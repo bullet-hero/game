@@ -1,0 +1,3 @@
+[submodule "Assets/Plugins/BulletHeroSDK"]
+	path = Assets/Plugins/BulletHeroSDK
+	url = https://github.com/vertoker/bullet-hero-sdk.git
