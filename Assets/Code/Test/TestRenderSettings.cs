@@ -8,6 +8,7 @@ namespace Test
     {
         public int EntityCount;
         public Entity Prototype;
+        public float ZCoefficient;
         
         public float SpeedRotate;
         public Vector2 BorderX;

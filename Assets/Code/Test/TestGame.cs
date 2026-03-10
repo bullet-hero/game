@@ -15,6 +15,8 @@ namespace Test
         public Mesh Mesh;
         public Material Material;
         
+        public float ZCoefficient = 0.01f;
+        
         public float SpeedRotate = 0.1f;
         public Vector2 BorderX = new(-1, 1);
         public Vector2 BorderY = new(-1, 1);
@@ -31,6 +33,7 @@ namespace Test
             {
                 EntityCount = EntityCount,
                 Prototype = prototype,
+                ZCoefficient = ZCoefficient,
                 BorderX = BorderX,
                 BorderY = BorderY,
                 SpeedRotate = SpeedRotate,

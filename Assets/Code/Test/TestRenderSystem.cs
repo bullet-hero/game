@@ -10,49 +10,53 @@ using Utils;
 
 namespace Test
 {
-    [BurstCompile]
     [DisableAutoCreation]
     public partial struct TestRenderSystem : ISystem
     {
         private float _speedRotate;
         private Vector2 _borderX, _borderY;
-        
+        private float _zCoefficient;
+
         private int _entityCount;
         private NativeArray<Entity> _entities;
         private NativeArray<float3> _pos;
         private NativeArray<quaternion> _rot;
         private NativeArray<float3> _sca;
         private NativeArray<float4> _clr;
-        
+
         private FastNoise _noise;
 
+        [BurstCompile]
         public void OnCreate(ref SystemState state)
         {
             state.RequireForUpdate<BeginSimulationEntityCommandBufferSystem.Singleton>();
-            
+
             // Debug.Log($"OnCreate");
             var configQuery = SystemAPI.QueryBuilder().WithAll<TestRenderSettings>().Build();
             var configEntity = configQuery.GetSingletonEntity();
             var settings = state.EntityManager.GetComponentData<TestRenderSettings>(configEntity);
-            
+
             _entityCount = settings.EntityCount;
             _speedRotate = settings.SpeedRotate;
+            _zCoefficient = settings.ZCoefficient;
             _borderX = settings.BorderX;
             _borderY = settings.BorderY;
-            
+
             OnInitialize(ref state, settings.Prototype);
         }
+        [BurstCompile]
         public void OnUpdate(ref SystemState state)
         {
             // Debug.Log($"OnUpdate");
-            
+
             for (var index = 0; index < _entityCount; index++)
             {
                 _rot[index] = quaternion.RotateZ(_speedRotate * Time.time);
             }
-            
+
             OnRender(ref state);
         }
+        [BurstCompile]
         public void OnDestroy(ref SystemState state)
         {
             if (_entities.IsCreated) _entities.Dispose();
@@ -68,7 +72,7 @@ namespace Test
             var ecb = ecbSingleton.CreateCommandBuffer(state.WorldUnmanaged);
 
             // var entities = SystemAPI.QueryBuilder().WithAll<LocalToWorld>().Build().ToEntityArray(Allocator.TempJob);
-            
+
             var rotateJob = new RenderJob
             {
                 Entities = _entities,
@@ -76,7 +80,7 @@ namespace Test
                 Rot = _rot,
                 Sca = _sca,
                 Clr = _clr,
-                
+
                 Ecb = ecb.AsParallelWriter(),
             };
 
@@ -107,17 +111,18 @@ namespace Test
             var lerpY = _noise.GetWhiteNoise(0f, index, 0f) / 2f + 0.5f;
             var x = Mathf.LerpUnclamped(_borderX.x, _borderX.y, lerpX);
             var y = Mathf.LerpUnclamped(_borderY.x, _borderY.y, lerpY);
-            return new float3(x, y, 0);
+            var z = index * _zCoefficient; // test "orderInLayer" analog
+            return new float3(x, y, z);
         }
         private float4 GetClr(int index)
         {
-            var r = _noise.GetWhiteNoise(0f, 0f, index) / 2f + 0.5f;
-            var g = _noise.GetWhiteNoise(-index, 0f, 0f) / 2f + 0.5f;
-            var b = _noise.GetWhiteNoise(0f, -index, 0f) / 2f + 0.5f;
-            var a = _noise.GetWhiteNoise(0f, 0f, -index) / 2f + 0.5f;
-            return new float4(r, g, b, a);
+            var r = _noise.GetWhiteNoise(-index, 0f, 0f) / 2f + 0.5f;
+            var g = _noise.GetWhiteNoise(0f, -index, 0f) / 2f + 0.5f;
+            var b = _noise.GetWhiteNoise(0f, 0f, -index) / 2f + 0.5f;
+            return new float4(r, g, b, 1f);
         }
 
+        [BurstCompile]
         [GenerateTestsForBurstCompatibility]
         public struct RenderJob : IJobParallelFor
         {
@@ -126,7 +131,7 @@ namespace Test
             [ReadOnly] public NativeArray<quaternion> Rot;
             [ReadOnly] public NativeArray<float3> Sca;
             [ReadOnly] public NativeArray<float4> Clr;
-            
+
             public EntityCommandBuffer.ParallelWriter Ecb;
 
             public void Execute(int index)
