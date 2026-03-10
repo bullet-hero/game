@@ -1,8 +1,7 @@
-﻿using System;
-using UnityEngine;
+﻿using UnityEngine;
 using Utils;
 
-namespace Code.Test
+namespace Test
 {
     public class TestFastNoise : MonoBehaviour
     {
@@ -17,7 +16,7 @@ namespace Code.Test
             var lerpY = _noise.GetWhiteNoise(0f, index) / 2f + 0.5f;
             var x = Mathf.LerpUnclamped(BorderX.x, BorderX.y, lerpX);
             var y = Mathf.LerpUnclamped(BorderY.x, BorderY.y, lerpY);
-            
+
             Debug.Log($"({x}, {y})");
         }
     }
