@@ -3,6 +3,7 @@ using Unity.Collections;
 using Unity.Entities;
 using Unity.Jobs;
 using Unity.Mathematics;
+using Unity.Rendering;
 using Unity.Transforms;
 using UnityEngine;
 using Utils;
@@ -97,16 +98,24 @@ namespace Test
                 _pos[index] = GetPos(index);
                 _rot[index] = quaternion.identity;
                 _sca[index] = new float3(1f, 1f, 1f);
-                _clr[index] = new float4(1f, 1f, 1f, 1f);
+                _clr[index] = GetClr(index);
             }
         }
         private float3 GetPos(int index)
         {
-            var lerpX = _noise.GetWhiteNoise(index, 0f) / 2f + 0.5f;
-            var lerpY = _noise.GetWhiteNoise(0f, index) / 2f + 0.5f;
+            var lerpX = _noise.GetWhiteNoise(index, 0f, 0f) / 2f + 0.5f;
+            var lerpY = _noise.GetWhiteNoise(0f, index, 0f) / 2f + 0.5f;
             var x = Mathf.LerpUnclamped(_borderX.x, _borderX.y, lerpX);
             var y = Mathf.LerpUnclamped(_borderY.x, _borderY.y, lerpY);
             return new float3(x, y, 0);
+        }
+        private float4 GetClr(int index)
+        {
+            var r = _noise.GetWhiteNoise(0f, 0f, index) / 2f + 0.5f;
+            var g = _noise.GetWhiteNoise(-index, 0f, 0f) / 2f + 0.5f;
+            var b = _noise.GetWhiteNoise(0f, -index, 0f) / 2f + 0.5f;
+            var a = _noise.GetWhiteNoise(0f, 0f, -index) / 2f + 0.5f;
+            return new float4(r, g, b, a);
         }
 
         [GenerateTestsForBurstCompatibility]
@@ -125,6 +134,7 @@ namespace Test
                 var entity = Entities[index];
                 var trs = float4x4.TRS(Pos[index], Rot[index], Sca[index]);
                 Ecb.SetComponent(index, entity, new LocalToWorld { Value = trs });
+                Ecb.SetComponent(index, entity, new URPMaterialPropertyBaseColor { Value = Clr[index] });
             }
         }
     }

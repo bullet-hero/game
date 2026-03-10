@@ -55,8 +55,10 @@ namespace Test
             var prototype = entityManager.CreateEntity();
             RenderMeshUtility.AddComponents(prototype, entityManager, desc, renderMeshArray, 
                 MaterialMeshInfo.FromRenderMeshArrayIndices(0, 0));
-            entityManager.AddComponentData(prototype, new LocalToWorld());
-            entityManager.AddComponentData(prototype, new InstanceComponent());
+            
+            entityManager.AddComponentData(prototype, new LocalToWorld()); // pos, rot, sca
+            entityManager.AddComponentData(prototype, new URPMaterialPropertyBaseColor()); // clr
+            entityManager.AddComponentData(prototype, new InstanceComponent()); // other
             return prototype;
         }
         
