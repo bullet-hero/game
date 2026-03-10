@@ -163,7 +163,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 74a05d69320d4ea69ce4d20c2a741898, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Code.TestGame
-  EntityCount: 100000
+  EntityCount: 5000
   Mesh: {fileID: 10210, guid: 0000000000000000e000000000000000, type: 0}
   Material: {fileID: 2100000, guid: 0120c4891778cf04fb3e15587650516a, type: 2}
   ZCoefficient: 0.01
