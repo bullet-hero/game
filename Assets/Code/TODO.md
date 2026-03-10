@@ -1,7 +1,8 @@
 ﻿- [x] add color updating (through material)
 - [x] analyze GC allocations, where it happens
 - [x] add culling for camera (automatically works)
-- [ ] remove all LODS
+- [x] remove all LODS
+- [x] try add 2D shadows (won't use it)
 - [ ] add parenting for demo (and update demo generation)
 - [x] test on Android via Development build, measure performance (limit is 5k)
-- [ ] create custom SRP for game
+- [x] create custom SRP for game (not necessary, URP is perfect and too hard too replace)

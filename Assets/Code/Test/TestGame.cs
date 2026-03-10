@@ -29,6 +29,7 @@ namespace Test
             _world = World.DefaultGameObjectInjectionWorld;
             var entityManager = _world.EntityManager;
 
+            // Register materials
             var entitiesGraphicsSystem = _world.GetOrCreateSystemManaged<EntitiesGraphicsSystem>();
             foreach (var texture in Textures)
             {
@@ -36,6 +37,13 @@ namespace Test
                 var batchMaterialId = entitiesGraphicsSystem.RegisterMaterial(material);
                 Debug.Log($"hashCode: {texture.GetHashCode()}, batchMaterialId: {batchMaterialId.value}");
             }
+            
+            // Shadows - only GameObjects, not supported in ECS, can be synchronized through Jobs
+            // However, I won't use it because
+            // 1. Too many passes (pass count = each light source * each caster)
+            // 2. Mobile performance, too heavy for weak GPU chips
+            // 3. GameObject usage, perfect conditions for complicated code
+            // More features is good, but this feature is not ready for this game, I won't use it
 
             var prototype = CreatePrototypeEntity(entityManager);
             var settings = new TestRenderSettings
