@@ -119,7 +119,8 @@ namespace Test
             var r = _noise.GetWhiteNoise(-index, 0f, 0f) / 2f + 0.5f;
             var g = _noise.GetWhiteNoise(0f, -index, 0f) / 2f + 0.5f;
             var b = _noise.GetWhiteNoise(0f, 0f, -index) / 2f + 0.5f;
-            return new float4(r, g, b, 1f);
+            var a = _noise.GetWhiteNoise(0f, 0f, index) / 2f + 0.5f;
+            return new float4(r, g, b, a);
         }
 
         [BurstCompile]

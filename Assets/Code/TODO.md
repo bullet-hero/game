@@ -1,5 +1,7 @@
 ﻿- [x] add color updating (through material)
-- [ ] analyze GC allocations, where it happens
+- [x] analyze GC allocations, where it happens
+- [x] add culling for camera (automatically works)
+- [ ] remove all LODS
 - [ ] add parenting for demo (and update demo generation)
-- [ ] test on Android via Development build, measure performance
+- [x] test on Android via Development build, measure performance (limit is 5k)
 - [ ] create custom SRP for game

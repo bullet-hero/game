@@ -14,6 +14,7 @@ namespace Test
         public int EntityCount = 50;
         public Mesh Mesh;
         public Material Material;
+        public Texture[] Textures;
         
         public float ZCoefficient = 0.01f;
         
@@ -27,6 +28,14 @@ namespace Test
         {
             _world = World.DefaultGameObjectInjectionWorld;
             var entityManager = _world.EntityManager;
+
+            var entitiesGraphicsSystem = _world.GetOrCreateSystemManaged<EntitiesGraphicsSystem>();
+            foreach (var texture in Textures)
+            {
+                var material = new Material(Material) { mainTexture = texture };
+                var batchMaterialId = entitiesGraphicsSystem.RegisterMaterial(material);
+                Debug.Log($"hashCode: {texture.GetHashCode()}, batchMaterialId: {batchMaterialId.value}");
+            }
 
             var prototype = CreatePrototypeEntity(entityManager);
             var settings = new TestRenderSettings
@@ -54,14 +63,20 @@ namespace Test
         {
             var desc = new RenderMeshDescription(ShadowCastingMode.Off);
             var renderMeshArray = new RenderMeshArray(new[] { Material }, new[] { Mesh });
+            
+            // material change (material from registered batchMaterialId.value) (can't direct change texture)
+            var materialMeshInfo = MaterialMeshInfo.FromRenderMeshArrayIndices(0, 0);
 
             var prototype = entityManager.CreateEntity();
-            RenderMeshUtility.AddComponents(prototype, entityManager, desc, renderMeshArray, 
-                MaterialMeshInfo.FromRenderMeshArrayIndices(0, 0));
+            RenderMeshUtility.AddComponents(prototype, entityManager, desc, renderMeshArray, materialMeshInfo);
             
             entityManager.AddComponentData(prototype, new LocalToWorld()); // pos, rot, sca
             entityManager.AddComponentData(prototype, new URPMaterialPropertyBaseColor()); // clr
             entityManager.AddComponentData(prototype, new InstanceComponent()); // other
+            
+            // disable rendering, item is not visible
+            // entityManager.SetComponentEnabled<MaterialMeshInfo>(prototype, false);
+            
             return prototype;
         }
         
