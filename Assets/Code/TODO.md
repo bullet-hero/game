@@ -3,6 +3,10 @@
 - [x] add culling for camera (automatically works)
 - [x] remove all LODS
 - [x] try add 2D shadows (won't use it)
-- [ ] add parenting for demo (and update demo generation)
 - [x] test on Android via Development build, measure performance (limit is 5k)
 - [x] create custom SRP for game (not necessary, URP is perfect and too hard too replace)
+
+- [x] add parenting for demo (and update demo generation)
+- [ ] add particle effects, performance like (if not - presets from demo)
+- [ ] add per object effects (glowing, border shifting, RGB shifting)
+- [ ] add text objects (with fonts and etc)

@@ -2,6 +2,7 @@
 using BH.Core.Components;
 using Unity.Collections;
 using Unity.Entities;
+using Unity.Mathematics;
 using Unity.Rendering;
 using Unity.Transforms;
 using UnityEngine;
@@ -45,7 +46,11 @@ namespace Test
             // 3. GameObject usage, perfect conditions for complicated code
             // More features is good, but this feature is not ready for this game, I won't use it
 
-            var prototype = CreatePrototypeEntity(entityManager);
+            var parentEntity = entityManager.CreateEntity();
+            entityManager.AddComponentData(parentEntity, new LocalToWorld { Value = float4x4.identity });
+            entityManager.AddComponentData(parentEntity, new Parent { Value = Entity.Null });
+            var prototype = CreatePrototypeEntity(entityManager, parentEntity);
+            
             var settings = new TestRenderSettings
             {
                 EntityCount = EntityCount,
@@ -67,19 +72,21 @@ namespace Test
             entityManager.DestroyEntity(prototype);
         }
 
-        private Entity CreatePrototypeEntity(EntityManager entityManager)
+        private Entity CreatePrototypeEntity(EntityManager entityManager, Entity parentEntity)
         {
             var desc = new RenderMeshDescription(ShadowCastingMode.Off);
             var renderMeshArray = new RenderMeshArray(new[] { Material }, new[] { Mesh });
-            
+
             // material change (material from registered batchMaterialId.value) (can't direct change texture)
             var materialMeshInfo = MaterialMeshInfo.FromRenderMeshArrayIndices(0, 0);
 
             var prototype = entityManager.CreateEntity();
             RenderMeshUtility.AddComponents(prototype, entityManager, desc, renderMeshArray, materialMeshInfo);
-            
-            entityManager.AddComponentData(prototype, new LocalToWorld()); // pos, rot, sca
-            entityManager.AddComponentData(prototype, new URPMaterialPropertyBaseColor()); // clr
+
+            entityManager.AddComponentData(prototype, new LocalToWorld { Value = float4x4.identity }); // pos, rot, sca
+            entityManager.AddComponentData(prototype, new URPMaterialPropertyBaseColor { Value = new float4(1f, 1f, 1f, 1f) }); // clr
+            entityManager.AddComponentData(prototype, new Parent { Value = parentEntity }); // parent
+            entityManager.AddComponentData(prototype, new HierarchyLevel { Level = 1 }); // parent hierarchy
             entityManager.AddComponentData(prototype, new InstanceComponent()); // other
             
             // disable rendering, item is not visible

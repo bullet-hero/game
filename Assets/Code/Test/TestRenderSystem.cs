@@ -43,6 +43,7 @@ namespace Test
             _borderY = settings.BorderY;
 
             OnInitialize(ref state, settings.Prototype);
+            // OnRender(ref state);
         }
         [BurstCompile]
         public void OnUpdate(ref SystemState state)
@@ -71,6 +72,9 @@ namespace Test
             var ecbSingleton = SystemAPI.GetSingleton<BeginSimulationEntityCommandBufferSystem.Singleton>();
             var ecb = ecbSingleton.CreateCommandBuffer(state.WorldUnmanaged);
 
+            var localToWorldLookup = state.GetComponentLookup<LocalToWorld>();
+            var parentLookup = state.GetComponentLookup<Parent>();
+
             // var entities = SystemAPI.QueryBuilder().WithAll<LocalToWorld>().Build().ToEntityArray(Allocator.TempJob);
 
             var rotateJob = new RenderJob
@@ -82,6 +86,8 @@ namespace Test
                 Clr = _clr,
 
                 Ecb = ecb.AsParallelWriter(),
+                ParentLookup = parentLookup,
+                LocalToWorldLookup = localToWorldLookup,
             };
 
             state.Dependency = rotateJob.Schedule(_entityCount, 128, state.Dependency);
@@ -134,11 +140,25 @@ namespace Test
             [ReadOnly] public NativeArray<float4> Clr;
 
             public EntityCommandBuffer.ParallelWriter Ecb;
+            [ReadOnly] public ComponentLookup<Parent> ParentLookup;
+            [ReadOnly] public ComponentLookup<LocalToWorld> LocalToWorldLookup;
 
             public void Execute(int index)
             {
+                // for multiple parents, sorting by layers (0 - parents, 1 - children, 2 - grandchildren) is necessary.
+                // Sorting every frame is not good, but every entity used as presentation,
+                // therefore auto sorting will be used by default when instance data (pos, rot, sca, parents) is updated
+                
                 var entity = Entities[index];
                 var trs = float4x4.TRS(Pos[index], Rot[index], Sca[index]);
+                
+                var parent = ParentLookup[entity];
+                if (parent.Value != Entity.Null)
+                {
+                    var parentLocalToWorld = LocalToWorldLookup[parent.Value];
+                    trs = math.mul(parentLocalToWorld.Value, trs); // order is important
+                }
+                
                 Ecb.SetComponent(index, entity, new LocalToWorld { Value = trs });
                 Ecb.SetComponent(index, entity, new URPMaterialPropertyBaseColor { Value = Clr[index] });
             }
