@@ -8,6 +8,9 @@
 
 - [x] add parenting for demo (and update demo generation)
 - [ ] make ParticleSystem into single VFXGraph
+    - https://github.com/Unity-Technologies/VisualEffectGraph-Samples
 - [ ] add per object effects (glowing, border shifting, RGB shifting)
-- [ ] add text objects (with fonts and etc)
+- [x] add text objects (with fonts and etc)
+  - wait UniTextWorld from here https://github.com/LightSideMeowshop/UniText/issues/24
+  - and wait ECS support too, it's a unique opportunity for him
 - [ ] add rhythm-depended events (reach it - pass next)
