@@ -7,6 +7,7 @@ using Unity.Rendering;
 using Unity.Transforms;
 using UnityEngine;
 using UnityEngine.Rendering;
+using UnityEngine.VFX;
 
 namespace Test
 {
@@ -45,7 +46,13 @@ namespace Test
             // 2. Mobile performance, too heavy for weak GPU chips
             // 3. GameObject usage, perfect conditions for complicated code
             // More features is good, but this feature is not ready for this game, I won't use it
-
+            
+            // Effects (has potential, but only predefined effects, can't create your effects for game)
+            // _requestBuffer = new GraphicsBuffer(GraphicsBuffer.Target.Structured, 1000, sizeof(float) * 8);
+            // _visualEffect.SetGraphicsBuffer("Requests", _requestBuffer);
+            // _visualEffect.Play();
+            
+            // Core logic
             var parentEntity = entityManager.CreateEntity();
             entityManager.AddComponentData(parentEntity, new LocalToWorld { Value = float4x4.identity });
             entityManager.AddComponentData(parentEntity, new Parent { Value = Entity.Null });

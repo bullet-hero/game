@@ -25,6 +25,8 @@ namespace Test
         private NativeArray<float4> _clr;
 
         private FastNoise _noise;
+        private ComponentLookup<Parent> _parentLookup;
+        private ComponentLookup<LocalToWorld> _localToWorldLookup;
 
         [BurstCompile]
         public void OnCreate(ref SystemState state)
@@ -42,7 +44,11 @@ namespace Test
             _borderX = settings.BorderX;
             _borderY = settings.BorderY;
 
+            _noise = new FastNoise(1337);
             OnInitialize(ref state, settings.Prototype);
+            
+            _localToWorldLookup = state.GetComponentLookup<LocalToWorld>();
+            _parentLookup = state.GetComponentLookup<Parent>();
             // OnRender(ref state);
         }
         [BurstCompile]
@@ -72,9 +78,8 @@ namespace Test
             var ecbSingleton = SystemAPI.GetSingleton<BeginSimulationEntityCommandBufferSystem.Singleton>();
             var ecb = ecbSingleton.CreateCommandBuffer(state.WorldUnmanaged);
 
-            var localToWorldLookup = state.GetComponentLookup<LocalToWorld>();
-            var parentLookup = state.GetComponentLookup<Parent>();
-
+            _localToWorldLookup.Update(ref state);
+            _parentLookup.Update(ref state);
             // var entities = SystemAPI.QueryBuilder().WithAll<LocalToWorld>().Build().ToEntityArray(Allocator.TempJob);
 
             var rotateJob = new RenderJob
@@ -86,8 +91,8 @@ namespace Test
                 Clr = _clr,
 
                 Ecb = ecb.AsParallelWriter(),
-                ParentLookup = parentLookup,
-                LocalToWorldLookup = localToWorldLookup,
+                ParentLookup = _parentLookup,
+                LocalToWorldLookup = _localToWorldLookup,
             };
 
             state.Dependency = rotateJob.Schedule(_entityCount, 128, state.Dependency);
@@ -101,7 +106,6 @@ namespace Test
             _rot = new NativeArray<quaternion>(_entityCount, Allocator.Persistent);
             _sca = new NativeArray<float3>(_entityCount, Allocator.Persistent);
             _clr = new NativeArray<float4>(_entityCount, Allocator.Persistent);
-            _noise = new FastNoise(1337);
 
             for (var index = 0; index < _entityCount; index++)
             {

@@ -7,6 +7,7 @@
 - [x] create custom SRP for game (not necessary, URP is perfect and too hard too replace)
 
 - [x] add parenting for demo (and update demo generation)
-- [ ] add particle effects, performance like (if not - presets from demo)
+- [ ] make ParticleSystem into single VFXGraph
 - [ ] add per object effects (glowing, border shifting, RGB shifting)
 - [ ] add text objects (with fonts and etc)
+- [ ] add rhythm-depended events (reach it - pass next)
