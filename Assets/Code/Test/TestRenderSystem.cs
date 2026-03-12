@@ -55,11 +55,8 @@ namespace Test
         public void OnUpdate(ref SystemState state)
         {
             // Debug.Log($"OnUpdate");
-
             for (var index = 0; index < _entityCount; index++)
-            {
                 _rot[index] = quaternion.RotateZ(_speedRotate * Time.time);
-            }
 
             OnRender(ref state);
         }

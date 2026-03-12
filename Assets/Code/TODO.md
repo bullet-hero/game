@@ -15,3 +15,8 @@
   - wait UniTextWorld from here https://github.com/LightSideMeowshop/UniText/issues/24
   - and wait ECS support too, it's a unique opportunity for him
 - [ ] add rhythm-depended events (reach it - pass next)
+- [x] inspect optimization (on mobile)
+  - to target 60 fps: 50 quads, 10 effects and all easy post processing effects
+  - to target 30 fps: 1500 quads, 150 effects and all easy post processing effects
+  - hard post-effects is not recommended for phones, they are to heavy
+  - quads is more heavy than effects (but I still will not transfer game to clear shaders)

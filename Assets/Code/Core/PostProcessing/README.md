@@ -2,12 +2,12 @@
 
 ## Shared Effects
 
-Bloom (BLM)
+Bloom (BLM) (HEAVY IN ANY CASE, PHONES DON'T LIKE IT)
 - Bloom Threshold - 0f (always, not a parameter)
 - Bloom Intensity - Intensity (0f-10f)
 - Bloom Scatter - Scatter (0f-1f)
 - Bloom Color - Color
-- Bloom Filter - Filter (Gaussian, Dual, Kawase)
+- Bloom Filter (player choose in settings: high - Gaussian, mid - Dual, low - Kawase)
 - PA Integration
   - Bloom Intensity (0f-50f) => x / 5f => Intensity (0f-10f)
   - Bloom Diffusion (5f-30f) => 1f / (Mathf.Max(x, 5f) / 30f) => Scatter (0f-1f)
@@ -53,6 +53,7 @@ Color Curves (CCV)
   - Sat - default 0.5f
 
 Digital Glitch (DGL) (source - https://github.com/saimarei/URPGlitch)
+(HEAVY IN ANY CASE, PHONES DON'T LIKE IT)
 - Intensity (0f-1f)
 - PA Integration
   - Glitch Intensity (0f-1f) - Intensity (0f-1f)
@@ -104,12 +105,13 @@ White Balance (WBL)
 - Temperature (-100f - 100f, default 0f)
 - Tint (-100f - 100f, default 0f)
 
-Motion Blur (MBR)
+Motion Blur (MBR) (HEAVY IN ANY CASE, PHONES DON'T LIKE IT)
 - Quality (client settings variable, he set it himself)
 - Intensity (0f-1f, default 0f)
 - Clamp (0.2f, predefined)
 
 Analog Glitch (AGL) (source - https://github.com/saimarei/URPGlitch)
+(HEAVY IN ANY CASE, PHONES DON'T LIKE IT)
 - Scan Line Jitter (0f-1f)
 - Vertical Jump (0f-1f)
 - Horizontal Shake (0f-1f)
