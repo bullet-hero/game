@@ -52,9 +52,22 @@ Color Curves (CCV)
   - Hue (0f-360f) => Mathf.Repeat((x / 360f) + 0.5f, 1f) => Hue (0f-1f)
   - Sat - default 0.5f
 
-Glitch - TODO find normal effect for URP
+Digital Glitch (DGL) (source - https://github.com/saimarei/URPGlitch)
+- Intensity (0f-1f)
+- PA Integration
+  - Glitch Intensity (0f-1f) - Intensity (0f-1f)
+  - Glitch Speed - Not Implemented
+  - Glitch Width - Not Implemented
 
-Background Gradient - TODO find normal solution
+Background Gradient (not post processing, highest layer and quad in it, 
+custom material and shader, 2 colors)
+- Intensity (0f-1f) (alpha channel)
+- Rotation (0f-360f, default 180f) (in angles)
+- Color A and Color B
+- PA Integration
+  - Gradient Intensity (0f-2f) => Clamp01(x) => Intensity (0f-1f)
+  - Gradient Rotation (0f-1f, default 0.5f) => Clamp01(x) * 360f => Rotation (0f-360f)
+  - Color A and Color B => Color A and Color B
 
 Shake Effect - TODO find normal realization for effect (not post processing)
 
@@ -72,7 +85,6 @@ Lift Gamma Gain (LGG)
 - Gain (bool)
 - Gain Color (only RGB)
 - Gain Alpha (0f-2f, default 1f)
-- No PA analogs
 
 Shadows Midtones Highlights (SMH)
 - Shadows (bool)
@@ -97,3 +109,8 @@ Motion Blur (MBR)
 - Intensity (0f-1f, default 0f)
 - Clamp (0.2f, predefined)
 
+Analog Glitch (AGL) (source - https://github.com/saimarei/URPGlitch)
+- Scan Line Jitter (0f-1f)
+- Vertical Jump (0f-1f)
+- Horizontal Shake (0f-1f)
+- Color Drift (0f-1f)
