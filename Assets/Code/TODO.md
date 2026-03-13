@@ -7,13 +7,21 @@
 - [x] create custom SRP for game (not necessary, URP is perfect and too hard too replace)
 
 - [x] add parenting for demo (and update demo generation)
-- [ ] make ParticleSystem into single VFXGraph
+- [ ] make ParticleSystem for game based on VFXGraph
     - https://github.com/Unity-Technologies/VisualEffectGraph-Samples
+    - [x] make them 2D
+      - Ok with it, works everywhere
+    - [x] make them player-predictable
+      - Really great work only with Simulate() function, see VisualEffectControlTrackMixerBehaviour
+    - [x] make them layer-independend (like text, different components, pool)
+      - Best solution: pool GO with VisualEffect on each, it solves all problems
+    - [ ] make universal effect for everything (like ParticleSystem)
 - [x] add per object effects (glowing, border shifting, RGB shifting)
   - In PA I don't found it, just complex PostProcessing effects
 - [x] add text objects (with fonts and etc)
   - wait UniTextWorld from here https://github.com/LightSideMeowshop/UniText/issues/24
   - and wait ECS support too, it's a unique opportunity for him
+  - [ ] don't forget about pooling text objects
 - [ ] add rhythm-depended events (reach it - pass next)
 - [x] inspect optimization (on mobile)
   - to target 60 fps: 50 quads, 10 effects and all easy post processing effects

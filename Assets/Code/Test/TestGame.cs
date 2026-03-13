@@ -1,13 +1,10 @@
-﻿using BH.Core;
-using BH.Core.Components;
-using Unity.Collections;
+﻿using BH.Core.Components;
 using Unity.Entities;
 using Unity.Mathematics;
 using Unity.Rendering;
 using Unity.Transforms;
 using UnityEngine;
 using UnityEngine.Rendering;
-using UnityEngine.VFX;
 
 namespace Test
 {
@@ -18,7 +15,7 @@ namespace Test
         public Material Material;
         public Texture[] Textures;
         
-        public float ZCoefficient = 0.01f;
+        public float ZCoefficient = -0.01f;
         
         public float SpeedRotate = 0.1f;
         public Vector2 BorderX = new(-1, 1);
