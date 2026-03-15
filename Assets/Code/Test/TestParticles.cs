@@ -7,17 +7,17 @@ namespace Test
     public class TestParticles : MonoBehaviour
     {
         public int VFXCount = 50;
-        public TestPredictedVFX PrefabVFX;
+        public GameObject PrefabVFX;
         
         public float ZCoefficient = -0.01f;
         public Vector2 BorderX = new(-1, 1);
         public Vector2 BorderY = new(-1, 1);
 
-        private TestPredictedVFX[] PrefabVFXArray;
+        private GameObject[] PrefabVFXArray;
         
         private void OnEnable()
         {
-            PrefabVFXArray = new TestPredictedVFX[VFXCount];
+            PrefabVFXArray = new GameObject[VFXCount];
             for (var i = 0; i < VFXCount; i++)
             {
                 var x = Mathf.LerpUnclamped(BorderX.x, BorderX.y, Random.value);
@@ -32,7 +32,7 @@ namespace Test
         private void OnDisable()
         {
             foreach (var vfx in PrefabVFXArray)
-                Destroy(vfx.gameObject);
+                Destroy(vfx);
             PrefabVFXArray = null;
         }
     }

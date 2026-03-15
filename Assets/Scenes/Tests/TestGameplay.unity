@@ -255,7 +255,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Test.TestParticles
   VFXCount: 500
-  PrefabVFX: {fileID: 3504237477694497301, guid: 9e6b1d4d3e33bcf4b880d4a26d0a6965, type: 3}
+  PrefabVFX: {fileID: 8707547132931548663, guid: 9e6b1d4d3e33bcf4b880d4a26d0a6965, type: 3}
   ZCoefficient: -0.1
   BorderX: {x: 0, y: 8}
   BorderY: {x: -4, y: 4}

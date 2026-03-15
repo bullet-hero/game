@@ -15,6 +15,9 @@
       - Really great work only with Simulate() function, see VisualEffectControlTrackMixerBehaviour
     - [x] make them layer-independend (like text, different components, pool)
       - Best solution: pool GO with VisualEffect on each, it solves all problems
+    - [x] make collision detection for particles works
+      - YES, after 3 days, I finally understand how to do it with 
+async request to 1 element GraphicsBuffer and custom HLSL code for counting events inside GPU 
     - [ ] make universal effect for everything (like ParticleSystem)
 - [x] add per object effects (glowing, border shifting, RGB shifting)
   - In PA I don't found it, just complex PostProcessing effects
