@@ -1,8 +1,8 @@
 ﻿using System;
+using BHSDK.Models.Components;
 using BHSDK.Models.Enum;
 using BHSDK.Models.Enum.Values;
-using BHSDK.Models.Interfaces.Components;
-using BHSDK.Models.Interfaces.Values;
+using BHSDK.Models.Values;
 
 namespace BH.Core.Models.Components
 {
@@ -17,7 +17,7 @@ namespace BH.Core.Models.Components
         public VectorType Type;
         public EaseType Ease;
 
-        public Sca(ISca sca)
+        public Sca(ScaModel sca)
         {
             Frame = sca.Frame;
             Type = sca.Vector.Type;
@@ -26,7 +26,7 @@ namespace BH.Core.Models.Components
             switch (sca.Vector.Type)
             {
                 case VectorType.Value:
-                    var vectorValue = (IVectorValue)sca.Vector;
+                    var vectorValue = (VectorValue)sca.Vector;
                     X = vectorValue.X;
                     Y = vectorValue.Y;
                     X2 = 0f;
@@ -34,7 +34,7 @@ namespace BH.Core.Models.Components
                     Additional = 0f;
                     break;
                 case VectorType.RandomRect:
-                    var vectorRandomRect = (IVectorRect)sca.Vector;
+                    var vectorRandomRect = (VectorRect)sca.Vector;
                     X = vectorRandomRect.MinX;
                     Y = vectorRandomRect.MinY;
                     X2 = vectorRandomRect.MaxX;
@@ -42,7 +42,7 @@ namespace BH.Core.Models.Components
                     Additional = 0f;
                     break;
                 case VectorType.RandomRectStep:
-                    var vectorRandomRectStep = (IVectorRectStep)sca.Vector;
+                    var vectorRandomRectStep = (VectorRectStep)sca.Vector;
                     X = vectorRandomRectStep.MinX;
                     Y = vectorRandomRectStep.MinY;
                     X2 = vectorRandomRectStep.MaxX;
@@ -50,7 +50,7 @@ namespace BH.Core.Models.Components
                     Additional = vectorRandomRectStep.Step;
                     break;
                 case VectorType.RandomCircle:
-                    var vectorRandomCircle = (IVectorCircle)sca.Vector;
+                    var vectorRandomCircle = (VectorCircle)sca.Vector;
                     X = vectorRandomCircle.X;
                     Y = vectorRandomCircle.Y;
                     X2 = 0f;

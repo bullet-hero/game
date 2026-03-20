@@ -1,8 +1,8 @@
 ﻿using System;
+using BHSDK.Models.Components;
 using BHSDK.Models.Enum;
 using BHSDK.Models.Enum.Values;
-using BHSDK.Models.Interfaces.Components;
-using BHSDK.Models.Interfaces.Values;
+using BHSDK.Models.Values;
 
 namespace BH.Core.Models.Components
 {
@@ -20,7 +20,7 @@ namespace BH.Core.Models.Components
         public ColorType Type;
         public EaseType Ease;
 
-        public Clr(IClr clr)
+        public Clr(ClrModel clr)
         {
             Frame = clr.Frame;
             Type = clr.Color.Type;
@@ -29,7 +29,7 @@ namespace BH.Core.Models.Components
             switch (clr.Color.Type)
             {
                 case ColorType.Value:
-                    var colorValue = (IColorValue)clr.Color;
+                    var colorValue = (ColorValue)clr.Color;
                     R = (byte)(colorValue.R * 255);
                     G = (byte)(colorValue.G * 255);
                     B = (byte)(colorValue.B * 255);
@@ -40,7 +40,7 @@ namespace BH.Core.Models.Components
                     A2 = 0;
                     break;
                 case ColorType.RandomMinMax:
-                    var colorRandomMinMax = (IColorMinMax)clr.Color;
+                    var colorRandomMinMax = (ColorMinMax)clr.Color;
                     R = (byte)(colorRandomMinMax.MinR * 255);
                     G = (byte)(colorRandomMinMax.MinG * 255);
                     B = (byte)(colorRandomMinMax.MinB * 255);

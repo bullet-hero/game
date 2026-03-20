@@ -1,8 +1,8 @@
 ﻿using System;
+using BHSDK.Models.Components;
 using BHSDK.Models.Enum;
 using BHSDK.Models.Enum.Values;
-using BHSDK.Models.Interfaces.Components;
-using BHSDK.Models.Interfaces.Values;
+using BHSDK.Models.Values;
 
 namespace BH.Core.Models.Components
 {
@@ -15,7 +15,7 @@ namespace BH.Core.Models.Components
         public FloatType Type;
         public EaseType Ease;
         
-        public Rot(IRot rot)
+        public Rot(RotModel rot)
         {
             Frame = rot.Frame;
             Type = rot.Angle.Type;
@@ -24,19 +24,19 @@ namespace BH.Core.Models.Components
             switch (rot.Angle.Type)
             {
                 case FloatType.Value:
-                    var angleValue = (IFloatValue)rot.Angle;
+                    var angleValue = (FloatValue)rot.Angle;
                     Value = angleValue.Value;
                     Value2 = 0f;
                     Value3 = 0f;
                     break;
                 case FloatType.RandomMinMax:
-                    var angleRandomMinMax = (IFloatMinMax)rot.Angle;
+                    var angleRandomMinMax = (FloatMinMax)rot.Angle;
                     Value = angleRandomMinMax.Min;
                     Value2 = angleRandomMinMax.Max;
                     Value3 = 0f;
                     break;
                 case FloatType.RandomMinMaxStep:
-                    var angleRandomMinMaxStep = (IFloatMinMaxStep)rot.Angle;
+                    var angleRandomMinMaxStep = (FloatMinMaxStep)rot.Angle;
                     Value = angleRandomMinMaxStep.Min;
                     Value2 = angleRandomMinMaxStep.Max;
                     Value3 = angleRandomMinMaxStep.Step;

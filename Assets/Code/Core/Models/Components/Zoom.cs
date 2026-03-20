@@ -1,8 +1,8 @@
 ﻿using System;
+using BHSDK.Models.Components;
 using BHSDK.Models.Enum;
 using BHSDK.Models.Enum.Values;
-using BHSDK.Models.Interfaces.Components;
-using BHSDK.Models.Interfaces.Values;
+using BHSDK.Models.Values;
 
 namespace BH.Core.Models.Components
 {
@@ -15,7 +15,7 @@ namespace BH.Core.Models.Components
         public FloatType Type;
         public EaseType Ease;
 
-        public Zoom(IZoom zoom)
+        public Zoom(ZoomModel zoom)
         {
             Frame = zoom.Frame;
             Type = zoom.Size.Type;
@@ -24,19 +24,19 @@ namespace BH.Core.Models.Components
             switch (zoom.Size.Type)
             {
                 case FloatType.Value:
-                    var angleValue = (IFloatValue)zoom.Size;
+                    var angleValue = (FloatValue)zoom.Size;
                     Value = angleValue.Value;
                     Value2 = 0f;
                     Value3 = 0f;
                     break;
                 case FloatType.RandomMinMax:
-                    var angleRandomMinMax = (IFloatMinMax)zoom.Size;
+                    var angleRandomMinMax = (FloatMinMax)zoom.Size;
                     Value = angleRandomMinMax.Min;
                     Value2 = angleRandomMinMax.Max;
                     Value3 = 0f;
                     break;
                 case FloatType.RandomMinMaxStep:
-                    var angleRandomMinMaxStep = (IFloatMinMaxStep)zoom.Size;
+                    var angleRandomMinMaxStep = (FloatMinMaxStep)zoom.Size;
                     Value = angleRandomMinMaxStep.Min;
                     Value2 = angleRandomMinMaxStep.Max;
                     Value3 = angleRandomMinMaxStep.Step;

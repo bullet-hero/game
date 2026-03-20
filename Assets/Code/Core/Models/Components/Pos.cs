@@ -1,8 +1,8 @@
 ﻿using System;
+using BHSDK.Models.Components;
 using BHSDK.Models.Enum;
 using BHSDK.Models.Enum.Values;
-using BHSDK.Models.Interfaces.Components;
-using BHSDK.Models.Interfaces.Values;
+using BHSDK.Models.Values;
 
 namespace BH.Core.Models.Components
 {
@@ -18,7 +18,7 @@ namespace BH.Core.Models.Components
         public EaseType Ease;
         public Anchor Anchor;
 
-        public Pos(IPos pos)
+        public Pos(PosModel pos)
         {
             Frame = pos.Frame;
             Type = pos.Vector.Type;
@@ -28,7 +28,7 @@ namespace BH.Core.Models.Components
             switch (pos.Vector.Type)
             {
                 case VectorType.Value:
-                    var vectorValue = (IVectorValue)pos.Vector;
+                    var vectorValue = (VectorValue)pos.Vector;
                     X = vectorValue.X;
                     Y = vectorValue.Y;
                     X2 = 0f;
@@ -36,7 +36,7 @@ namespace BH.Core.Models.Components
                     Additional = 0f;
                     break;
                 case VectorType.RandomRect:
-                    var vectorRandomRect = (IVectorRect)pos.Vector;
+                    var vectorRandomRect = (VectorRect)pos.Vector;
                     X = vectorRandomRect.MinX;
                     Y = vectorRandomRect.MinY;
                     X2 = vectorRandomRect.MaxX;
@@ -44,7 +44,7 @@ namespace BH.Core.Models.Components
                     Additional = 0f;
                     break;
                 case VectorType.RandomRectStep:
-                    var vectorRandomRectStep = (IVectorRectStep)pos.Vector;
+                    var vectorRandomRectStep = (VectorRectStep)pos.Vector;
                     X = vectorRandomRectStep.MinX;
                     Y = vectorRandomRectStep.MinY;
                     X2 = vectorRandomRectStep.MaxX;
@@ -52,7 +52,7 @@ namespace BH.Core.Models.Components
                     Additional = vectorRandomRectStep.Step;
                     break;
                 case VectorType.RandomCircle:
-                    var vectorRandomCircle = (IVectorCircle)pos.Vector;
+                    var vectorRandomCircle = (VectorCircle)pos.Vector;
                     X = vectorRandomCircle.X;
                     Y = vectorRandomCircle.Y;
                     X2 = 0f;
