@@ -6,7 +6,7 @@ using BHSDK.Models.Values;
 
 namespace BH.Core.Models.Components
 {
-    public struct Pos
+    public struct ScaGame
     {
         public int Frame;
         public float X;
@@ -16,19 +16,17 @@ namespace BH.Core.Models.Components
         public float Additional;
         public VectorType Type;
         public EaseType Ease;
-        public Anchor Anchor;
 
-        public Pos(PosModel pos)
+        public ScaGame(Sca sca)
         {
-            Frame = pos.Frame;
-            Type = pos.Vector.Type;
-            Ease = pos.Ease;
-            Anchor = pos.Anchor;
-            
-            switch (pos.Vector.Type)
+            Frame = sca.Frame;
+            Type = sca.Vector.Type;
+            Ease = sca.Ease;
+
+            switch (sca.Vector.Type)
             {
                 case VectorType.Value:
-                    var vectorValue = (VectorValue)pos.Vector;
+                    var vectorValue = (VectorValue)sca.Vector;
                     X = vectorValue.X;
                     Y = vectorValue.Y;
                     X2 = 0f;
@@ -36,7 +34,7 @@ namespace BH.Core.Models.Components
                     Additional = 0f;
                     break;
                 case VectorType.RandomRect:
-                    var vectorRandomRect = (VectorRect)pos.Vector;
+                    var vectorRandomRect = (VectorRect)sca.Vector;
                     X = vectorRandomRect.MinX;
                     Y = vectorRandomRect.MinY;
                     X2 = vectorRandomRect.MaxX;
@@ -44,7 +42,7 @@ namespace BH.Core.Models.Components
                     Additional = 0f;
                     break;
                 case VectorType.RandomRectStep:
-                    var vectorRandomRectStep = (VectorRectStep)pos.Vector;
+                    var vectorRandomRectStep = (VectorRectStep)sca.Vector;
                     X = vectorRandomRectStep.MinX;
                     Y = vectorRandomRectStep.MinY;
                     X2 = vectorRandomRectStep.MaxX;
@@ -52,7 +50,7 @@ namespace BH.Core.Models.Components
                     Additional = vectorRandomRectStep.Step;
                     break;
                 case VectorType.RandomCircle:
-                    var vectorRandomCircle = (VectorCircle)pos.Vector;
+                    var vectorRandomCircle = (VectorCircle)sca.Vector;
                     X = vectorRandomCircle.X;
                     Y = vectorRandomCircle.Y;
                     X2 = 0f;
@@ -64,13 +62,12 @@ namespace BH.Core.Models.Components
             }
         }
 
-        public Pos(int frame, VectorType type, EaseType ease, Anchor anchor,
+        public ScaGame(int frame, VectorType type, EaseType ease, 
             float x, float y, float x2, float y2, float additional)
         {
             Frame = frame;
             Type = type;
             Ease = ease;
-            Anchor = anchor;
             
             X = x;
             Y = y;

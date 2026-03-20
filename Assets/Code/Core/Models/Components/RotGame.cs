@@ -6,7 +6,7 @@ using BHSDK.Models.Values;
 
 namespace BH.Core.Models.Components
 {
-    public struct Zoom
+    public struct RotGame
     {
         public int Frame;
         public float Value;
@@ -14,29 +14,29 @@ namespace BH.Core.Models.Components
         public float Value3;
         public FloatType Type;
         public EaseType Ease;
-
-        public Zoom(ZoomModel zoom)
+        
+        public RotGame(Rot rot)
         {
-            Frame = zoom.Frame;
-            Type = zoom.Size.Type;
-            Ease = zoom.Ease;
+            Frame = rot.Frame;
+            Type = rot.Angle.Type;
+            Ease = rot.Ease;
 
-            switch (zoom.Size.Type)
+            switch (rot.Angle.Type)
             {
                 case FloatType.Value:
-                    var angleValue = (FloatValue)zoom.Size;
+                    var angleValue = (FloatValue)rot.Angle;
                     Value = angleValue.Value;
                     Value2 = 0f;
                     Value3 = 0f;
                     break;
                 case FloatType.RandomMinMax:
-                    var angleRandomMinMax = (FloatMinMax)zoom.Size;
+                    var angleRandomMinMax = (FloatMinMax)rot.Angle;
                     Value = angleRandomMinMax.Min;
                     Value2 = angleRandomMinMax.Max;
                     Value3 = 0f;
                     break;
                 case FloatType.RandomMinMaxStep:
-                    var angleRandomMinMaxStep = (FloatMinMaxStep)zoom.Size;
+                    var angleRandomMinMaxStep = (FloatMinMaxStep)rot.Angle;
                     Value = angleRandomMinMaxStep.Min;
                     Value2 = angleRandomMinMaxStep.Max;
                     Value3 = angleRandomMinMaxStep.Step;
@@ -46,15 +46,15 @@ namespace BH.Core.Models.Components
             }
         }
 
-        public Zoom(int frame, FloatType type, EaseType ease,
-            float value, float value2, float value3)
+        public RotGame(int frame, FloatType type, EaseType ease, float value, float value2, float value3)
         {
             Frame = frame;
+            Type = type;
+            Ease = ease;
+            
             Value = value;
             Value2 = value2;
             Value3 = value3;
-            Type = type;
-            Ease = ease;
         }
     }
 }

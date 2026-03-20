@@ -31,3 +31,4 @@ async request to 1 element GraphicsBuffer and custom HLSL code for counting even
   - to target 30 fps: 1500 quads, 150 effects and all easy post processing effects
   - hard post-effects is not recommended for phones, they are to heavy
   - quads is more heavy than effects (but I still will not transfer game to clear shaders)
+- [ ] add full runtime SVG support

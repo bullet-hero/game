@@ -6,7 +6,7 @@ using BHSDK.Models.Values;
 
 namespace BH.Core.Models.Components
 {
-    public struct Clr
+    public struct ClrGame
     {
         public int Frame;
         public byte R;
@@ -20,7 +20,7 @@ namespace BH.Core.Models.Components
         public ColorType Type;
         public EaseType Ease;
 
-        public Clr(ClrModel clr)
+        public ClrGame(Clr clr)
         {
             Frame = clr.Frame;
             Type = clr.Color.Type;
@@ -55,7 +55,7 @@ namespace BH.Core.Models.Components
             }
         }
 
-        public Clr(int frame, ColorType type, EaseType ease, 
+        public ClrGame(int frame, ColorType type, EaseType ease, 
             byte r, byte g, byte b, byte a, byte r2, byte g2, byte b2, byte a2)
         {
             Frame = frame;
