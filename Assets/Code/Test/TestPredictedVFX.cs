@@ -10,24 +10,35 @@ namespace Test
         
         // Both setup in player settings, for PC and Android - individual
         public bool play = true;
+        public float timeCounter;
         public uint targetFramerate = 40;
         public float maxScrubTime = 10f;
-        public float timeCounter;
+        [Header("Effect Parameters")]
+        public bool useStopTime = true;
+        public float stopTime = 10f;
 
         private TimeDataVFX _timeDataVFX;
 
         private struct TimeDataVFX
         {
-            public float LastTime;
+            public float CurrentTime;
+            public bool IsPlaying;
             public readonly float TargetDeltaTime; // 0.05f
             public readonly float MaxScrubTime; // 10f
+            public readonly bool UseStopTime; // true
+            public readonly float StopTime; // 5f
             public readonly VisualEffect VisualEffect;
 
-            public TimeDataVFX(float targetDeltaTime, float maxScrubTime, VisualEffect visualEffect)
+            private const bool DebugLog = false;
+
+            public TimeDataVFX(float targetDeltaTime, float maxScrubTime, float stopTime, bool useStopTime, VisualEffect visualEffect)
             {
-                LastTime = 0f;
+                CurrentTime = 0f;
+                IsPlaying = true; // by default new spawned effect is playing
                 TargetDeltaTime = targetDeltaTime;
                 MaxScrubTime = maxScrubTime;
+                StopTime = stopTime;
+                UseStopTime = useStopTime;
                 VisualEffect = visualEffect;
             }
 
@@ -41,39 +52,52 @@ namespace Test
                 
                 // snapping to global timeline
                 time = Mathf.Round(time / TargetDeltaTime) * TargetDeltaTime;
-                if (Mathf.Approximately(LastTime, time)) return; // limit if not applied framerate
-
-                if (LastTime < time) // move forwards
+                if (Mathf.Approximately(CurrentTime, time)) return; // limit if not applied framerate
+                
+                if (CurrentTime < time) // move forwards
                 {
-                    var diffTime = time - LastTime;
-
-                    if (diffTime > MaxScrubTime) // too far jump
+                    // if stopTime not called yet and time bypass or equal to stopTime - need call Stop somewhere
+                    // (switch conditions for optimization)
+                    if (UseStopTime && StopTime <= time && CurrentTime < StopTime) // check for call stop
                     {
-                        FarSimulate(diffTime);
-                        // Debug.Log($"Forward Far Simulate, time: {time}");
+                        ForwardSimulate(StopTime);
+                        SendStop();
                     }
-                    else // close jump
-                    {
-                        CloseSimulate(diffTime);
-                        // Debug.Log($"Forward Close Simulate, time: {time}");
-                    }
+                    
+                    ForwardSimulate(time);
                 }
-                else if (time < LastTime) // move backwards
+                else if (time < CurrentTime) // move backwards
                 {
-                    VisualEffect.Reinit();
-
-                    if (time > MaxScrubTime) // too far from start
+                    ResetSimulate();
+                    
+                    // we always start from 0, therefore there only 1 condition for event
+                    if (UseStopTime && time > StopTime) // check for call stop
                     {
-                        FarSimulate(time);
-                        // Debug.Log($"Backward Far Simulate, time: {time}");
+                        ForwardSimulate(StopTime);
+                        SendStop();
                     }
-                    else // close to start
-                    {
-                        CloseSimulate(time);
-                        // Debug.Log($"Backward Close Simulate, time: {time}");
-                    }
+                    ForwardSimulate(time);
                 }
-                LastTime = time;
+            }
+
+            private void ResetSimulate()
+            {
+                VisualEffect.Reinit();
+                CurrentTime = 0f;
+                IsPlaying = true;
+            }
+            private void ForwardSimulate(float time)
+            {
+                var diffTime = time - CurrentTime;
+                if (diffTime > MaxScrubTime) // far jump
+                {
+                    FarSimulate(diffTime);
+                }
+                else // close jump
+                {
+                    CloseSimulate(diffTime);
+                }
+                CurrentTime = time;
             }
             
             private void FarSimulate(float time)
@@ -81,13 +105,31 @@ namespace Test
                 var maxStepCount = (uint)Mathf.RoundToInt(MaxScrubTime / TargetDeltaTime);
                 var deltaTime = TargetDeltaTime * (time / MaxScrubTime);
                 VisualEffect.Simulate(deltaTime, maxStepCount);
-                // Debug.Log($"deltaTime: {deltaTime}, stepCount: {maxStepCount}");
+                if (DebugLog) Debug.Log($"deltaTime: {deltaTime}, stepCount: {maxStepCount}");
             }
             private void CloseSimulate(float time)
             {
                 var stepCount = (uint)Mathf.RoundToInt(time / TargetDeltaTime);
                 VisualEffect.Simulate(TargetDeltaTime, stepCount);
-                // Debug.Log($"deltaTime: {TargetDeltaTime}, stepCount: {stepCount}");
+                if (DebugLog) Debug.Log($"deltaTime: {TargetDeltaTime}, stepCount: {stepCount}");
+            }
+            
+            private static readonly int PlayEventId = Shader.PropertyToID("OnPlay");
+            private static readonly int StopEventId = Shader.PropertyToID("OnStop");
+            
+            private void SendPlay()
+            {
+                if (IsPlaying) return;
+                VisualEffect.SendEvent(PlayEventId);
+                IsPlaying = true;
+                if (DebugLog) Debug.Log($"Send play event {PlayEventId}");
+            }
+            private void SendStop()
+            {
+                if (!IsPlaying) return;
+                VisualEffect.SendEvent(StopEventId);
+                IsPlaying = false;
+                if (DebugLog) Debug.Log($"Send stop event {StopEventId}");
             }
         }
         
@@ -102,7 +144,7 @@ namespace Test
         {
             visualEffect.Reinit();
             timeCounter = 0f;
-            _timeDataVFX = new TimeDataVFX(1f / targetFramerate, maxScrubTime, visualEffect);
+            _timeDataVFX = new TimeDataVFX(1f / targetFramerate, maxScrubTime, stopTime, useStopTime, visualEffect);
         }
         private void Update()
         {

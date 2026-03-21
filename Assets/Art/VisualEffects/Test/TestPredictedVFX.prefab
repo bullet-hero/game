@@ -47,8 +47,12 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Test.TestPredictedVFX
   visualEffect: {fileID: 3516530024742379378}
+  play: 1
+  timeCounter: 0
   targetFramerate: 40
   maxScrubTime: 10
+  useStopTime: 1
+  stopTime: 10
 --- !u!2083052967 &3516530024742379378
 VisualEffect:
   m_ObjectHideFlags: 0

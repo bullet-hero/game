@@ -23,7 +23,7 @@ By default any spawned particle, without modifiers
 
 Core
 - Duration (float) - no (it controlled by instance lifetime)
-- Looping (bool) - no (it controlled by instance lifetime)
+- Looping (bool) - yes (Single Burst or Constant Spawn Rate)
 - Prewarm (bool) - no (this system will never need a looping)
 - Start Delay (float) - no (essential, controlled by instance lifetime)
 - Start Lifetime (float) - yes
@@ -41,7 +41,7 @@ Core
     - Option 2: random between 2 colors
 - Gravity Source (enum) - no (always 2D Physics)
 - Gravity Modifier (float) - yes (use global default gravity, default is (0f, -9.81f))
-    - Option 2: random between 2 floats
+    - Option 2: random between 2 floats --- HERE ---
 - Simulation Space (enum) - yes partially (Local, World, no Custom)
 - Custom Simulation Space (Instance) - no (replaced by default feature of Local and Parenting)
 - Simulation Speed (float) - yes (implement through speed up inner time value)
