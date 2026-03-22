@@ -41,7 +41,7 @@ Core
     - Option 2: random between 2 colors
 - Gravity Source (enum) - no (always 2D Physics)
 - Gravity Modifier (float) - yes (use global default gravity, default is (0f, -9.81f))
-    - Option 2: random between 2 floats --- HERE ---
+    - Option 2: random between 2 floats
 - Simulation Space (enum) - yes partially (Local, World, no Custom)
 - Custom Simulation Space (Instance) - no (replaced by default feature of Local and Parenting)
 - Simulation Speed (float) - yes (implement through speed up inner time value)
