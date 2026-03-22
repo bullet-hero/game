@@ -111,7 +111,7 @@ Force over Lifetime - yes (velocity for velocity)
     - Option 2: random between 2 Vec2 (each value)
 - Space (enum) - no (always World)
 
-Color over Lifetime - yes
+Color over Lifetime - yes ---HERE---
 - Active (bool) - yes
 - Color (Color Gradient) - yes
     - Option 2: random between 2 Color Gradients (each value)
