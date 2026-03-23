@@ -23,10 +23,10 @@ namespace BH.Core.Models.Components
         public ClrGame(Clr clr)
         {
             Frame = clr.Frame;
-            Type = clr.Color.Type;
+            Type = clr.Color.GetModelType();
             Ease = clr.Ease;
 
-            switch (clr.Color.Type)
+            switch (Type)
             {
                 case ColorType.Value:
                     var colorValue = (ColorValue)clr.Color;

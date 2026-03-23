@@ -18,10 +18,10 @@ namespace BH.Core.Models.Components
         public ZoomGame(Zoom zoom)
         {
             Frame = zoom.Frame;
-            Type = zoom.Size.Type;
+            Type = zoom.Size.GetModelType();
             Ease = zoom.Ease;
 
-            switch (zoom.Size.Type)
+            switch (Type)
             {
                 case FloatType.Value:
                     var angleValue = (FloatValue)zoom.Size;

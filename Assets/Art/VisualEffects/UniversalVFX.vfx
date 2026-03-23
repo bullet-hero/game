@@ -87,9 +87,9 @@ MonoBehaviour:
   - title: Circle Shape
     position:
       serializedVersion: 2
-      x: 549
-      y: 651
-      width: 903
+      x: 551
+      y: 656
+      width: 900
       height: 217
     contents:
     - model: {fileID: 8926484042661616455}
@@ -170,10 +170,10 @@ MonoBehaviour:
   - title: Torus Shape
     position:
       serializedVersion: 2
-      x: 718
-      y: 1569
-      width: 725
-      height: 220
+      x: 652
+      y: 1580
+      width: 769
+      height: 228
     contents:
     - model: {fileID: 8926484042661616551}
       id: 0
@@ -181,13 +181,13 @@ MonoBehaviour:
     - model: {fileID: 8926484042661616455}
       id: 4
       isStickyNote: 0
-    - model: {fileID: 8926484042661616463}
-      id: 1
-      isStickyNote: 0
     - model: {fileID: 8926484042661616465}
       id: 2
       isStickyNote: 0
     - model: {fileID: 8926484042661616557}
+      id: 0
+      isStickyNote: 0
+    - model: {fileID: 8926484042661618549}
       id: 0
       isStickyNote: 0
   - title: Random Shape Spread
@@ -927,7 +927,7 @@ MonoBehaviour:
   - name: Core
     collapsed: 1
   - name: Shape
-    collapsed: 0
+    collapsed: 1
   - name: Forces
     collapsed: 1
   - name: Collision
@@ -937,7 +937,7 @@ MonoBehaviour:
   - name: Scales
     collapsed: 1
   - name: Angles
-    collapsed: 1
+    collapsed: 0
   uiBounds:
     serializedVersion: 2
     x: -2161
@@ -1106,6 +1106,7 @@ MonoBehaviour:
   - {fileID: 8926484042661618528}
   - {fileID: 8926484042661618534}
   - {fileID: 8926484042661618547}
+  - {fileID: 8926484042661618549}
   m_UIPosition: {x: 0, y: 0}
   m_UICollapsed: 1
   m_UISuperCollapsed: 0
@@ -1241,8 +1242,8 @@ MonoBehaviour:
     max: Infinity
     enumValues: []
     descendantCount: 0
-  - name: ShapeRadius
-    path: ShapeRadius
+  - name: CircleRadius
+    path: CircleRadius
     tooltip: 
     space: -1
     spaceable: 0
@@ -1273,8 +1274,8 @@ MonoBehaviour:
     max: Infinity
     enumValues: []
     descendantCount: 0
-  - name: ShapeThickness
-    path: ShapeThickness
+  - name: CircleThickness
+    path: CircleThickness
     tooltip: 
     space: -1
     spaceable: 0
@@ -1419,6 +1420,22 @@ MonoBehaviour:
     descendantCount: 0
   - name: ShapeSpreadSpeed
     path: ShapeSpreadSpeed
+    tooltip: 
+    space: -1
+    spaceable: 0
+    sheetType: m_Float
+    realType: Single
+    defaultValue:
+      m_Type:
+        m_SerializableType: System.Single, mscorlib, Version=4.0.0.0, Culture=neutral,
+          PublicKeyToken=b77a5c561934e089
+      m_SerializableObject: 1
+    min: -Infinity
+    max: Infinity
+    enumValues: []
+    descendantCount: 0
+  - name: TorusRadiusMajor
+    path: TorusRadiusMajor
     tooltip: 
     space: -1
     spaceable: 0
@@ -8006,7 +8023,7 @@ MonoBehaviour:
   - {fileID: 8926484042661616290}
   - {fileID: 8926484042661616291}
   m_UIPosition: {x: 0, y: 0}
-  m_UICollapsed: 1
+  m_UICollapsed: 0
   m_UISuperCollapsed: 0
   m_MasterSlot: {fileID: 8926484042661616275}
   m_MasterData:
@@ -8497,7 +8514,7 @@ MonoBehaviour:
         PublicKeyToken=b77a5c561934e089
   m_Direction: 0
   m_LinkedSlots:
-  - {fileID: 8926484042661616464}
+  - {fileID: 8926484042661618550}
 --- !u!114 &8926484042661616291
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -10149,7 +10166,7 @@ MonoBehaviour:
     linkedSlots:
     - outputSlot: {fileID: 8926484042661616456}
       inputSlot: {fileID: 8926484042661616461}
-    position: {x: 574, y: 723}
+    position: {x: 576, y: 728}
     expandedSlots: []
     expanded: 1
     supecollapsed: 0
@@ -10181,7 +10198,7 @@ MonoBehaviour:
     linkedSlots:
     - outputSlot: {fileID: 8926484042661616456}
       inputSlot: {fileID: 8926484042661616555}
-    position: {x: 743, y: 1647}
+    position: {x: 677, y: 1658}
     expandedSlots: []
     expanded: 1
     supecollapsed: 0
@@ -10248,7 +10265,7 @@ MonoBehaviour:
   m_UIIgnoredErrors: []
   m_Parent: {fileID: 114350483966674976}
   m_Children: []
-  m_UIPosition: {x: 734, y: 710}
+  m_UIPosition: {x: 736, y: 715}
   m_UICollapsed: 0
   m_UISuperCollapsed: 0
   m_InputSlots:
@@ -10385,7 +10402,7 @@ MonoBehaviour:
   m_InputSlots: []
   m_OutputSlots:
   - {fileID: 8926484042661616464}
-  m_ExposedName: ShapeRadius
+  m_ExposedName: CircleRadius
   m_Exposed: 1
   m_Order: 18
   m_Category: Shape
@@ -10406,15 +10423,7 @@ MonoBehaviour:
     linkedSlots:
     - outputSlot: {fileID: 8926484042661616464}
       inputSlot: {fileID: 8926484042661616329}
-    position: {x: 953, y: 775}
-    expandedSlots: []
-    expanded: 1
-    supecollapsed: 0
-  - m_Id: 1
-    linkedSlots:
-    - outputSlot: {fileID: 8926484042661616464}
-      inputSlot: {fileID: 8926484042661616290}
-    position: {x: 1121, y: 1696}
+    position: {x: 955, y: 780}
     expandedSlots: []
     expanded: 1
     supecollapsed: 0
@@ -10453,7 +10462,6 @@ MonoBehaviour:
   m_Direction: 1
   m_LinkedSlots:
   - {fileID: 8926484042661616329}
-  - {fileID: 8926484042661616290}
 --- !u!114 &8926484042661616465
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -10496,7 +10504,7 @@ MonoBehaviour:
     linkedSlots:
     - outputSlot: {fileID: 8926484042661616466}
       inputSlot: {fileID: 8926484042661616330}
-    position: {x: 1111, y: 775}
+    position: {x: 1113, y: 780}
     expandedSlots: []
     expanded: 1
     supecollapsed: 0
@@ -10512,7 +10520,7 @@ MonoBehaviour:
     linkedSlots:
     - outputSlot: {fileID: 8926484042661616466}
       inputSlot: {fileID: 8926484042661616292}
-    position: {x: 1279, y: 1696}
+    position: {x: 1257, y: 1715}
     expandedSlots: []
     expanded: 1
     supecollapsed: 0
@@ -10574,7 +10582,7 @@ MonoBehaviour:
   m_InputSlots: []
   m_OutputSlots:
   - {fileID: 8926484042661616468}
-  m_ExposedName: ShapeThickness
+  m_ExposedName: CircleThickness
   m_Exposed: 1
   m_Order: 20
   m_Category: Shape
@@ -10595,7 +10603,7 @@ MonoBehaviour:
     linkedSlots:
     - outputSlot: {fileID: 8926484042661616468}
       inputSlot: {fileID: 8926484042661616452}
-    position: {x: 1250, y: 775}
+    position: {x: 1252, y: 780}
     expandedSlots: []
     expanded: 1
     supecollapsed: 0
@@ -11591,7 +11599,7 @@ MonoBehaviour:
   m_UIIgnoredErrors: []
   m_Parent: {fileID: 114350483966674976}
   m_Children: []
-  m_UIPosition: {x: 903, y: 1634}
+  m_UIPosition: {x: 837, y: 1645}
   m_UICollapsed: 0
   m_UISuperCollapsed: 0
   m_InputSlots:
@@ -11749,7 +11757,7 @@ MonoBehaviour:
     linkedSlots:
     - outputSlot: {fileID: 8926484042661616558}
       inputSlot: {fileID: 8926484042661616291}
-    position: {x: 1121, y: 1628}
+    position: {x: 1055, y: 1639}
     expandedSlots: []
     expanded: 1
     supecollapsed: 0
@@ -15316,7 +15324,7 @@ MonoBehaviour:
   m_Type:
     m_SerializableType: System.Single, mscorlib, Version=4.0.0.0, Culture=neutral,
       PublicKeyToken=b77a5c561934e089
-  seed: 1
+  seed: 0
   constant: 0
   independentSeed: 0
 --- !u!114 &8926484042661616847
@@ -15898,7 +15906,7 @@ MonoBehaviour:
   m_Type:
     m_SerializableType: System.Single, mscorlib, Version=4.0.0.0, Culture=neutral,
       PublicKeyToken=b77a5c561934e089
-  seed: 1
+  seed: 0
   constant: 0
   independentSeed: 0
 --- !u!114 &8926484042661616868
@@ -32147,3 +32155,84 @@ MonoBehaviour:
   m_Direction: 1
   m_LinkedSlots:
   - {fileID: 8926484042661614922}
+--- !u!114 &8926484042661618549
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 330e0fca1717dde4aaa144f48232aa64, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.VisualEffectGraph.Editor::UnityEditor.VFX.VFXParameter
+  m_UIIgnoredErrors: []
+  m_Parent: {fileID: 114350483966674976}
+  m_Children: []
+  m_UIPosition: {x: 0, y: 0}
+  m_UICollapsed: 1
+  m_UISuperCollapsed: 0
+  m_InputSlots: []
+  m_OutputSlots:
+  - {fileID: 8926484042661618550}
+  m_ExposedName: TorusRadiusMajor
+  m_Exposed: 1
+  m_Order: 51
+  m_Category: Shape
+  m_Min:
+    m_Type:
+      m_SerializableType: 
+    m_SerializableObject: 
+  m_Max:
+    m_Type:
+      m_SerializableType: 
+    m_SerializableObject: 
+  m_IsOutput: 0
+  m_EnumValues: []
+  m_ValueFilter: 0
+  m_Tooltip: 
+  m_Nodes:
+  - m_Id: 0
+    linkedSlots:
+    - outputSlot: {fileID: 8926484042661618550}
+      inputSlot: {fileID: 8926484042661616290}
+    position: {x: 1055, y: 1715}
+    expandedSlots: []
+    expanded: 1
+    supecollapsed: 0
+--- !u!114 &8926484042661618550
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f780aa281814f9842a7c076d436932e7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.VisualEffectGraph.Editor::UnityEditor.VFX.VFXSlotFloat
+  m_UIIgnoredErrors: []
+  m_Parent: {fileID: 0}
+  m_Children: []
+  m_UIPosition: {x: 0, y: 0}
+  m_UICollapsed: 1
+  m_UISuperCollapsed: 0
+  m_MasterSlot: {fileID: 8926484042661618550}
+  m_MasterData:
+    m_Owner: {fileID: 8926484042661618549}
+    m_Value:
+      m_Type:
+        m_SerializableType: System.Single, mscorlib, Version=4.0.0.0, Culture=neutral,
+          PublicKeyToken=b77a5c561934e089
+      m_SerializableObject: 1
+    m_Space: -1
+  m_Property:
+    name: o
+    m_serializedType:
+      m_SerializableType: System.Single, mscorlib, Version=4.0.0.0, Culture=neutral,
+        PublicKeyToken=b77a5c561934e089
+  m_Direction: 1
+  m_LinkedSlots:
+  - {fileID: 8926484042661616290}

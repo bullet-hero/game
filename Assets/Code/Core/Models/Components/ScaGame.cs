@@ -20,10 +20,10 @@ namespace BH.Core.Models.Components
         public ScaGame(Sca sca)
         {
             Frame = sca.Frame;
-            Type = sca.Vector2.Type;
+            Type = sca.Vector2.GetModelType();
             Ease = sca.Ease;
 
-            switch (sca.Vector2.Type)
+            switch (Type)
             {
                 case VectorType.Value:
                     var vectorValue = (Vector2Value)sca.Vector2;

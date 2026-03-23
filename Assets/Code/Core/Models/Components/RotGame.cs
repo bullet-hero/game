@@ -18,10 +18,10 @@ namespace BH.Core.Models.Components
         public RotGame(Rot rot)
         {
             Frame = rot.Frame;
-            Type = rot.Angle.Type;
+            Type = rot.Angle.GetModelType();
             Ease = rot.Ease;
 
-            switch (rot.Angle.Type)
+            switch (Type)
             {
                 case FloatType.Value:
                     var angleValue = (FloatValue)rot.Angle;

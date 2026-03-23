@@ -21,11 +21,11 @@ namespace BH.Core.Models.Components
         public PosGame(Pos pos)
         {
             Frame = pos.Frame;
-            Type = pos.Vector2.Type;
+            Type = pos.Vector2.GetModelType();
             Ease = pos.Ease;
             Anchor = pos.Anchor;
             
-            switch (pos.Vector2.Type)
+            switch (Type)
             {
                 case VectorType.Value:
                     var vectorValue = (Vector2Value)pos.Vector2;
