@@ -5286,7 +5286,10 @@ VisualEffect:
         m_Name: Seed
         m_Overridden: 0
     m_Int:
-      m_Array: []
+      m_Array:
+      - m_Value: 0
+        m_Name: ColorType
+        m_Overridden: 0
     m_Matrix4x4f:
       m_Array: []
     m_AnimationCurve:
@@ -5296,7 +5299,13 @@ VisualEffect:
     m_NamedObject:
       m_Array: []
     m_Bool:
-      m_Array: []
+      m_Array:
+      - m_Value: 0
+        m_Name: HasCollision
+        m_Overridden: 0
+      - m_Value: 0
+        m_Name: IsBurst
+        m_Overridden: 0
 --- !u!4 &923309147
 Transform:
   m_ObjectHideFlags: 0
@@ -5306,7 +5315,7 @@ Transform:
   m_GameObject: {fileID: 923309144}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 1, y: 1.5, z: 0}
+  m_LocalPosition: {x: 2.5, y: 1.5, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
