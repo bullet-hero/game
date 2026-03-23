@@ -7,7 +7,7 @@
 - [x] create custom SRP for game (not necessary, URP is perfect and too hard too replace)
 
 - [x] add parenting for demo (and update demo generation)
-- [ ] make ParticleSystem for game based on VFXGraph
+- [x] make ParticleSystem for game based on VFXGraph
     - https://github.com/Unity-Technologies/VisualEffectGraph-Samples
     - [x] make them 2D
       - Ok with it, works everywhere
@@ -18,17 +18,22 @@
     - [x] make collision detection for particles works
       - YES, after 3 days, I finally understand how to do it with 
 async request to 1 element GraphicsBuffer and custom HLSL code for counting events inside GPU 
-    - [ ] make universal effect for everything (like ParticleSystem)
+    - [x] make universal effect for everything (like ParticleSystem)
 - [x] add per object effects (glowing, border shifting, RGB shifting)
   - In PA I don't found it, just complex PostProcessing effects
 - [x] add text objects (with fonts and etc)
   - wait UniTextWorld from here https://github.com/LightSideMeowshop/UniText/issues/24
-  - and wait ECS support too, it's a unique opportunity for him
-  - [ ] don't forget about pooling text objects
-- [ ] add rhythm-depended events (reach it - pass next)
+    - and wait ECS support too, it's a unique opportunity for him
+    - apparently can't use it, v2.0.0 is free only for free projects
+  - [x] don't forget about pooling text objects
 - [x] inspect optimization (on mobile)
   - to target 60 fps: 50 quads, 10 effects and all easy post processing effects
   - to target 30 fps: 1500 quads, 150 effects and all easy post processing effects
   - hard post-effects is not recommended for phones, they are to heavy
   - quads is more heavy than effects (but I still will not transfer game to clear shaders)
+
 - [ ] add full runtime SVG support
+- [ ] fix issues for UniversalVFX
+  - [ ] seeded random for component, in reverse it reseed every frame
+  - [ ] check on performance how fast I can change parameters (still demo)
+  - [ ] check on transform compatibility, I think in backward it brokes

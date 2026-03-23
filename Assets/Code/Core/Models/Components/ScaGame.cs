@@ -20,13 +20,13 @@ namespace BH.Core.Models.Components
         public ScaGame(Sca sca)
         {
             Frame = sca.Frame;
-            Type = sca.Vector.Type;
+            Type = sca.Vector2.Type;
             Ease = sca.Ease;
 
-            switch (sca.Vector.Type)
+            switch (sca.Vector2.Type)
             {
                 case VectorType.Value:
-                    var vectorValue = (VectorValue)sca.Vector;
+                    var vectorValue = (Vector2Value)sca.Vector2;
                     X = vectorValue.X;
                     Y = vectorValue.Y;
                     X2 = 0f;
@@ -34,7 +34,7 @@ namespace BH.Core.Models.Components
                     Additional = 0f;
                     break;
                 case VectorType.RandomRect:
-                    var vectorRandomRect = (VectorRect)sca.Vector;
+                    var vectorRandomRect = (Vector2Rect)sca.Vector2;
                     X = vectorRandomRect.MinX;
                     Y = vectorRandomRect.MinY;
                     X2 = vectorRandomRect.MaxX;
@@ -42,7 +42,7 @@ namespace BH.Core.Models.Components
                     Additional = 0f;
                     break;
                 case VectorType.RandomRectStep:
-                    var vectorRandomRectStep = (VectorRectStep)sca.Vector;
+                    var vectorRandomRectStep = (Vector2RectStep)sca.Vector2;
                     X = vectorRandomRectStep.MinX;
                     Y = vectorRandomRectStep.MinY;
                     X2 = vectorRandomRectStep.MaxX;
@@ -50,7 +50,7 @@ namespace BH.Core.Models.Components
                     Additional = vectorRandomRectStep.Step;
                     break;
                 case VectorType.RandomCircle:
-                    var vectorRandomCircle = (VectorCircle)sca.Vector;
+                    var vectorRandomCircle = (Vector2Circle)sca.Vector2;
                     X = vectorRandomCircle.X;
                     Y = vectorRandomCircle.Y;
                     X2 = 0f;

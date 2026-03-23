@@ -21,14 +21,14 @@ namespace BH.Core.Models.Components
         public PosGame(Pos pos)
         {
             Frame = pos.Frame;
-            Type = pos.Vector.Type;
+            Type = pos.Vector2.Type;
             Ease = pos.Ease;
             Anchor = pos.Anchor;
             
-            switch (pos.Vector.Type)
+            switch (pos.Vector2.Type)
             {
                 case VectorType.Value:
-                    var vectorValue = (VectorValue)pos.Vector;
+                    var vectorValue = (Vector2Value)pos.Vector2;
                     X = vectorValue.X;
                     Y = vectorValue.Y;
                     X2 = 0f;
@@ -36,7 +36,7 @@ namespace BH.Core.Models.Components
                     Additional = 0f;
                     break;
                 case VectorType.RandomRect:
-                    var vectorRandomRect = (VectorRect)pos.Vector;
+                    var vectorRandomRect = (Vector2Rect)pos.Vector2;
                     X = vectorRandomRect.MinX;
                     Y = vectorRandomRect.MinY;
                     X2 = vectorRandomRect.MaxX;
@@ -44,7 +44,7 @@ namespace BH.Core.Models.Components
                     Additional = 0f;
                     break;
                 case VectorType.RandomRectStep:
-                    var vectorRandomRectStep = (VectorRectStep)pos.Vector;
+                    var vectorRandomRectStep = (Vector2RectStep)pos.Vector2;
                     X = vectorRandomRectStep.MinX;
                     Y = vectorRandomRectStep.MinY;
                     X2 = vectorRandomRectStep.MaxX;
@@ -52,7 +52,7 @@ namespace BH.Core.Models.Components
                     Additional = vectorRandomRectStep.Step;
                     break;
                 case VectorType.RandomCircle:
-                    var vectorRandomCircle = (VectorCircle)pos.Vector;
+                    var vectorRandomCircle = (Vector2Circle)pos.Vector2;
                     X = vectorRandomCircle.X;
                     Y = vectorRandomCircle.Y;
                     X2 = 0f;

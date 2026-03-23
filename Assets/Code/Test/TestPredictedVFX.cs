@@ -138,11 +138,11 @@ namespace Test
             var high = Random.Range(0, 65536); // 16 bit
             var low = Random.Range(0, 65536); // 16 bit
             visualEffect.startSeed = (uint)((high << 16) | low);
-            visualEffect.pause = true;
         }
         private void OnEnable()
         {
             visualEffect.Reinit();
+            visualEffect.pause = true;
             timeCounter = 0f;
             _timeDataVFX = new TimeDataVFX(1f / targetFramerate, maxScrubTime, stopTime, useStopTime, visualEffect);
         }
