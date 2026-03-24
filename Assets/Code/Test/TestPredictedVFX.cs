@@ -29,7 +29,7 @@ namespace Test
             public readonly float StopTime; // 5f
             public readonly VisualEffect VisualEffect;
 
-            private const bool DebugLog = false;
+            // private const bool DebugLog = false;
 
             public TimeDataVFX(float targetDeltaTime, float maxScrubTime, float stopTime, bool useStopTime, VisualEffect visualEffect)
             {
@@ -105,13 +105,13 @@ namespace Test
                 var maxStepCount = (uint)Mathf.RoundToInt(MaxScrubTime / TargetDeltaTime);
                 var deltaTime = TargetDeltaTime * (time / MaxScrubTime);
                 VisualEffect.Simulate(deltaTime, maxStepCount);
-                if (DebugLog) Debug.Log($"deltaTime: {deltaTime}, stepCount: {maxStepCount}");
+                // if (DebugLog) Debug.Log($"deltaTime: {deltaTime}, stepCount: {maxStepCount}");
             }
             private void CloseSimulate(float time)
             {
                 var stepCount = (uint)Mathf.RoundToInt(time / TargetDeltaTime);
                 VisualEffect.Simulate(TargetDeltaTime, stepCount);
-                if (DebugLog) Debug.Log($"deltaTime: {TargetDeltaTime}, stepCount: {stepCount}");
+                // if (DebugLog) Debug.Log($"deltaTime: {TargetDeltaTime}, stepCount: {stepCount}");
             }
             
             private static readonly int PlayEventId = Shader.PropertyToID("OnPlay");
@@ -122,14 +122,14 @@ namespace Test
                 if (IsPlaying) return;
                 VisualEffect.SendEvent(PlayEventId);
                 IsPlaying = true;
-                if (DebugLog) Debug.Log($"Send play event {PlayEventId}");
+                // if (DebugLog) Debug.Log($"Send play event {PlayEventId}");
             }
             private void SendStop()
             {
                 if (!IsPlaying) return;
                 VisualEffect.SendEvent(StopEventId);
                 IsPlaying = false;
-                if (DebugLog) Debug.Log($"Send stop event {StopEventId}");
+                // if (DebugLog) Debug.Log($"Send stop event {StopEventId}");
             }
         }
         
