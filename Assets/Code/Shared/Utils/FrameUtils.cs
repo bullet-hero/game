@@ -1,0 +1,35 @@
+﻿using System;
+using UnityEngine;
+
+namespace BH.Shared.Utils
+{
+    public static class FrameUtils
+    {
+        public static float ToTime(int frame, int framerate)
+        {
+            AssertFramerate(framerate);
+            AssertFrame(frame);
+            
+            return (float)frame / framerate;
+        }
+        public static int ToFrame(float time, int framerate)
+        {
+            AssertFramerate(framerate);
+            AssertTime(time);
+            
+            // use floor, not round. It will be easier to use indexing for arrays and etc
+            return (int)Math.Floor((double)time * framerate); // optimized version of math.floor
+        }
+        
+        public static void AssertFramerate(int framerate)
+            => Debug.Assert(ValidFramerate(framerate), "Framerate must be greater than 0");
+        public static void AssertFrame(int frame)
+            => Debug.Assert(ValidFrame(frame), "Frame can't be negative");
+        public static void AssertTime(float time)
+            => Debug.Assert(ValidTime(time), "Time can't be negative");
+        
+        public static bool ValidFramerate(int framerate) => framerate > 0;
+        public static bool ValidTime(float time) => time >= 0f;
+        public static bool ValidFrame(int frame) => frame >= 0;
+    }
+}

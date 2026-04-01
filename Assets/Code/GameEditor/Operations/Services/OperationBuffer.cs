@@ -1,0 +1,78 @@
+﻿using System.Collections.Generic;
+using BH.Shared;
+using Core.Interfaces;
+
+namespace BH.GameEditor.Operations.Services
+{
+    public class OperationBuffer
+    {
+        private readonly CircularBuffer<ILevelOperation> _bufferUndo;
+        private readonly CircularBuffer<ILevelOperation> _bufferRedo;
+        
+        public int Capacity { get; }
+        public IEnumerable<ILevelOperation> BufferUndo => _bufferUndo;
+        public IEnumerable<ILevelOperation> BufferRedo => _bufferRedo;
+
+        public OperationBuffer(int capacity)
+        {
+            Capacity = capacity;
+            _bufferUndo = new CircularBuffer<ILevelOperation>(capacity);
+            _bufferRedo = new CircularBuffer<ILevelOperation>(capacity);
+        }
+        
+        public bool CanUndo => !_bufferUndo.IsEmpty;
+        public bool CanRedo => !_bufferRedo.IsEmpty;
+
+        public void Add(ILevelOperation operation)
+        {
+            if (!_bufferUndo.IsEmpty)
+            {
+                // TODO save previous branch before clearing (create new buffer) (feature for editor)
+                _bufferRedo.Clear();
+            }
+            _bufferUndo.Enqueue(operation);
+        }
+        
+        public ILevelOperation Undo()
+        {
+            var operation = _bufferUndo.Dequeue();
+            _bufferRedo.Enqueue(operation);
+            return operation;
+        }
+        public ILevelOperation Redo()
+        {
+            var operation = _bufferRedo.Dequeue();
+            _bufferUndo.Enqueue(operation);
+            return operation;
+        }
+
+        public bool TryUndo(out ILevelOperation operation)
+        {
+            if (_bufferUndo.IsEmpty)
+            {
+                operation = null;
+                return false;
+            }
+            
+            operation = Undo();
+            return true;
+        }
+        public bool TryRedo(out ILevelOperation operation)
+        {
+            if (_bufferRedo.IsEmpty)
+            {
+                operation = null;
+                return false;
+            }
+            
+            operation = Redo();
+            return true;
+        }
+        
+        public void Clear()
+        {
+            _bufferUndo.Clear();
+            _bufferRedo.Clear();
+        }
+    }
+}

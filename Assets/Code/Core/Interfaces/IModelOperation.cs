@@ -1,8 +1,8 @@
 ﻿namespace Core.Interfaces
 {
-    public interface IModelOperation
+    public interface IModelOperation<in TModel>
     {
-        public void Execute();
-        public void Undo();
+        public void Redo(TModel model);
+        public void Undo(TModel model);
     }
 }
