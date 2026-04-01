@@ -6,37 +6,38 @@ using BHSDK.Models.Values;
 
 namespace Core.Models.Components
 {
-    public struct RotGame
+    public struct ZoomInstance
     {
         public int Frame;
+        public EaseType Ease;
+        
+        public readonly FloatType Type;
         public float Value;
         public float Value2;
         public float Value3;
-        public FloatType Type;
-        public EaseType Ease;
-        
-        public RotGame(Rot rot)
+
+        public ZoomInstance(Zoom zoom)
         {
-            Frame = rot.Frame;
-            Type = rot.Angle.GetModelType();
-            Ease = rot.Ease;
+            Frame = zoom.Frame;
+            Ease = zoom.Ease;
+            Type = zoom.Size.GetModelType();
 
             switch (Type)
             {
                 case FloatType.Value:
-                    var angleValue = (FloatValue)rot.Angle;
+                    var angleValue = (FloatValue)zoom.Size;
                     Value = angleValue.Value;
                     Value2 = 0f;
                     Value3 = 0f;
                     break;
                 case FloatType.RandomMinMax:
-                    var angleRandomMinMax = (FloatMinMax)rot.Angle;
+                    var angleRandomMinMax = (FloatMinMax)zoom.Size;
                     Value = angleRandomMinMax.Min;
                     Value2 = angleRandomMinMax.Max;
                     Value3 = 0f;
                     break;
                 case FloatType.RandomMinMaxStep:
-                    var angleRandomMinMaxStep = (FloatMinMaxStep)rot.Angle;
+                    var angleRandomMinMaxStep = (FloatMinMaxStep)zoom.Size;
                     Value = angleRandomMinMaxStep.Min;
                     Value2 = angleRandomMinMaxStep.Max;
                     Value3 = angleRandomMinMaxStep.Step;
@@ -46,15 +47,15 @@ namespace Core.Models.Components
             }
         }
 
-        public RotGame(int frame, FloatType type, EaseType ease, float value, float value2, float value3)
+        public ZoomInstance(int frame, FloatType type, EaseType ease,
+            float value, float value2, float value3)
         {
             Frame = frame;
-            Type = type;
-            Ease = ease;
-            
             Value = value;
             Value2 = value2;
             Value3 = value3;
+            Type = type;
+            Ease = ease;
         }
     }
 }

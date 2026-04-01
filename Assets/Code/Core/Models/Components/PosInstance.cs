@@ -6,25 +6,26 @@ using BHSDK.Models.Values;
 
 namespace Core.Models.Components
 {
-    public struct PosGame
+    public struct PosInstance
     {
         public int Frame;
+        public EaseType Ease;
+        
+        public readonly VectorType Type;
         public float X;
         public float Y;
         public float X2;
         public float Y2;
         public float Additional;
-        public VectorType Type;
-        public EaseType Ease;
         public Anchor Anchor;
 
-        public PosGame(Pos pos)
+        public PosInstance(Pos pos)
         {
             Frame = pos.Frame;
-            Type = pos.Vector2.GetModelType();
             Ease = pos.Ease;
-            Anchor = pos.Anchor;
+            Type = pos.Vector2.GetModelType();
             
+            Anchor = pos.Anchor;
             switch (Type)
             {
                 case VectorType.Value:
@@ -64,7 +65,7 @@ namespace Core.Models.Components
             }
         }
 
-        public PosGame(int frame, VectorType type, EaseType ease, Anchor anchor,
+        public PosInstance(int frame, VectorType type, EaseType ease, Anchor anchor,
             float x, float y, float x2, float y2, float additional)
         {
             Frame = frame;

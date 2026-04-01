@@ -1,15 +1,26 @@
 ﻿using System.Collections.Generic;
+using UnityEngine;
 
-namespace BH.Player.Instances
+namespace Core.Instances
 {
     public class InstanceManager
     {
-        public const int MaxInstances = 10_000; // Max - 16,777,216 (2^24)
+        public readonly int MaxInstances;
+        private readonly InstanceHandle[] _handles;
+        private readonly Queue<int> _freeIds;
         
-        private readonly InstanceHandle[] _handles = new InstanceHandle[MaxInstances];
-        private readonly Queue<int> _freeIds = new(MaxInstances);
         private int nextId;
-        
+
+        public InstanceManager(int maxInstances)
+        {
+            Debug.Assert(maxInstances > 0, "maxInstances must be positive");
+            Debug.Assert(maxInstances <= 16777216, "maxInstances can't be larger than 16,777,216 (2^24), other 8 bytes for generation");
+            
+            MaxInstances = maxInstances;
+            _handles = new InstanceHandle[MaxInstances];
+            _freeIds = new Queue<int>(MaxInstances);
+        }
+
         public int AllocateInstanceId(string tempObject = "temp object")
         {
             int id, generation;
@@ -26,7 +37,7 @@ namespace BH.Player.Instances
             }
             else if (nextId < MaxInstances)
             {
-                id = nextId++;
+                id = ++nextId; // 0 is not valid
                 generation = 1;
                 
                 ref var handleRef = ref _handles[id];
@@ -65,7 +76,7 @@ namespace BH.Player.Instances
             var id = instanceId & 0xFFFFFF;
             var generation = (instanceId >> 24) & 0xFF;
 
-            if (id is < 0 or >= MaxInstances)
+            if (id < 0 || id >= MaxInstances)
                 return null;
             
             ref var handleRef = ref _handles[id];

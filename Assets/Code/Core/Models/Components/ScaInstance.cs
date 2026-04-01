@@ -6,22 +6,23 @@ using BHSDK.Models.Values;
 
 namespace Core.Models.Components
 {
-    public struct ScaGame
+    public struct ScaInstance
     {
         public int Frame;
+        public EaseType Ease;
+        
+        public readonly VectorType Type;
         public float X;
         public float Y;
         public float X2;
         public float Y2;
         public float Additional;
-        public VectorType Type;
-        public EaseType Ease;
 
-        public ScaGame(Sca sca)
+        public ScaInstance(Sca sca)
         {
             Frame = sca.Frame;
-            Type = sca.Vector2.GetModelType();
             Ease = sca.Ease;
+            Type = sca.Vector2.GetModelType();
 
             switch (Type)
             {
@@ -62,7 +63,7 @@ namespace Core.Models.Components
             }
         }
 
-        public ScaGame(int frame, VectorType type, EaseType ease, 
+        public ScaInstance(int frame, VectorType type, EaseType ease, 
             float x, float y, float x2, float y2, float additional)
         {
             Frame = frame;

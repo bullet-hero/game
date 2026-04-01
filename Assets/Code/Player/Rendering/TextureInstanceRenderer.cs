@@ -1,10 +1,11 @@
-﻿using Unity.Collections;
+﻿using System;
+using Unity.Collections;
 using Unity.Entities;
 using Unity.Mathematics;
 
-namespace BH.Player
+namespace BH.Player.Rendering
 {
-    public class DataProvider
+    public class TextureInstanceRenderer : IDisposable
     {
         public int EntityCount;
         public NativeArray<Entity> Entities;
@@ -13,7 +14,7 @@ namespace BH.Player
         public NativeArray<float3> Sca;
         public NativeArray<float4> Clr;
 
-        public DataProvider(int entityCount)
+        public TextureInstanceRenderer(int entityCount)
         {
             EntityCount = entityCount;
             Entities = new NativeArray<Entity>(entityCount, Allocator.Persistent);
@@ -21,6 +22,14 @@ namespace BH.Player
             Rot = new NativeArray<quaternion>(entityCount, Allocator.Persistent);
             Sca = new NativeArray<float3>(entityCount, Allocator.Persistent);
             Clr = new NativeArray<float4>(entityCount, Allocator.Persistent);
+        }
+        public void Dispose()
+        {
+            Entities.Dispose();
+            Pos.Dispose();
+            Rot.Dispose();
+            Sca.Dispose();
+            Clr.Dispose();
         }
     }
 }

@@ -6,21 +6,16 @@ using BHSDK.Models.Values;
 
 namespace Core.Models.Components
 {
-    public struct ClrGame
+    public struct ClrInstance
     {
         public int Frame;
-        public byte R;
-        public byte G;
-        public byte B;
-        public byte A;
-        public byte R2;
-        public byte G2;
-        public byte B2;
-        public byte A2;
-        public ColorType Type;
         public EaseType Ease;
+        
+        public readonly ColorType Type;
+        public byte R, G, B, A;
+        public byte R2, G2, B2, A2;
 
-        public ClrGame(Clr clr)
+        public ClrInstance(Clr clr)
         {
             Frame = clr.Frame;
             Type = clr.Color.GetModelType();
@@ -55,7 +50,7 @@ namespace Core.Models.Components
             }
         }
 
-        public ClrGame(int frame, ColorType type, EaseType ease, 
+        public ClrInstance(int frame, ColorType type, EaseType ease, 
             byte r, byte g, byte b, byte a, byte r2, byte g2, byte b2, byte a2)
         {
             Frame = frame;
