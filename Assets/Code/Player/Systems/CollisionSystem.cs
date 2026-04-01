@@ -1,6 +1,6 @@
 ﻿using Unity.Entities;
 
-namespace BH.Core.Systems
+namespace BH.Player.Systems
 {
     [DisableAutoCreation]
     public partial struct CollisionSystem : ISystem

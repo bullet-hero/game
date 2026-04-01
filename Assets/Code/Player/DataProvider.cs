@@ -2,7 +2,7 @@
 using Unity.Entities;
 using Unity.Mathematics;
 
-namespace BH.Core
+namespace BH.Player
 {
     public class DataProvider
     {

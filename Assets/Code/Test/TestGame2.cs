@@ -1,4 +1,5 @@
-﻿using Unity.Collections;
+﻿using BH.Shared;
+using Unity.Collections;
 using Unity.Entities;
 using Unity.Jobs;
 using Unity.Mathematics;
@@ -6,7 +7,6 @@ using Unity.Rendering;
 using Unity.Transforms;
 using UnityEngine;
 using UnityEngine.Rendering;
-using Utils;
 
 namespace Test
 {

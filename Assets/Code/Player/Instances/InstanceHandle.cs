@@ -1,4 +1,4 @@
-﻿namespace BH.Core.Instances
+﻿namespace BH.Player.Instances
 {
     public struct InstanceHandle
     {

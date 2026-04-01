@@ -538,7 +538,7 @@ MonoBehaviour:
   Clip: {fileID: 8300000, guid: 4f2c7001351fa5448b6faccef1cfa655, type: 3}
   Source: {fileID: 1203068427}
   IsPlaying: 1
-  SettedTime: 0
+  SettedTime: 5
   ActualTime: 0
 --- !u!4 &1203068429
 Transform:

@@ -1,6 +1,6 @@
 ﻿using System.Collections.Generic;
 
-namespace BH.Core.Instances
+namespace BH.Player.Instances
 {
     public class InstanceManager
     {

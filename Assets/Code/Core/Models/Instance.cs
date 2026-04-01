@@ -1,4 +1,4 @@
-﻿namespace BH.Core.Models
+﻿namespace Core.Models
 {
     public struct Instance
     {

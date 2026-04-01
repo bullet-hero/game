@@ -1,10 +1,7 @@
-﻿using BH.Core.Components;
-using Unity.Entities;
-using Unity.Rendering;
+﻿using Unity.Entities;
 using Unity.Transforms;
-using UnityEngine.Rendering;
 
-namespace BH.Core.Systems
+namespace BH.Player.Systems
 {
     [DisableAutoCreation]
     public partial struct RenderSystem : ISystem

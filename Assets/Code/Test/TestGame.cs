@@ -1,4 +1,4 @@
-﻿using BH.Core.Components;
+﻿using Core.Components;
 using Unity.Entities;
 using Unity.Mathematics;
 using Unity.Rendering;

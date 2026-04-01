@@ -1,6 +1,6 @@
 ﻿using Unity.Entities;
 
-namespace BH.Core.Components
+namespace Core.Components
 {
     public struct HierarchyLevel : IComponentData
     {

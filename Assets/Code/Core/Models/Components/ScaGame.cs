@@ -4,7 +4,7 @@ using BHSDK.Models.Enum;
 using BHSDK.Models.Enum.Values;
 using BHSDK.Models.Values;
 
-namespace BH.Core.Models.Components
+namespace Core.Models.Components
 {
     public struct ScaGame
     {

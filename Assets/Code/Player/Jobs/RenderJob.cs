@@ -1,8 +1,8 @@
 ﻿using Unity.Jobs;
 
-namespace BH.Core.Jobs
+namespace BH.Player.Jobs
 {
-    public struct CollisionJob : IJobParallelFor
+    public struct RenderJob : IJobParallelFor
     {
         public void Execute(int index)
         {

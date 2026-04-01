@@ -1,6 +1,6 @@
 ﻿using Unity.Entities;
 
-namespace BH.Core.Extensions
+namespace BH.Shared.Extensions
 {
     public static class WorldExtensions
     {

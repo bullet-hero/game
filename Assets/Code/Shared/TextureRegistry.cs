@@ -1,7 +1,7 @@
 ﻿using System.Collections.Generic;
 using UnityEngine;
 
-namespace BH.Core
+namespace BH.Shared
 {
     public class TextureRegistry
     {
