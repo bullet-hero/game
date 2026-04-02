@@ -1,4 +1,5 @@
 ﻿using System;
+using BH.Shared.Utils;
 using BHSDK.Models.Components;
 using BHSDK.Models.Enum;
 using BHSDK.Models.Enum.Values;
@@ -9,6 +10,7 @@ namespace Core.Models.Components
     public struct RotInstance
     {
         public int Frame;
+        public float Time;
         public EaseType Ease;
         
         public readonly FloatType Type;
@@ -16,9 +18,10 @@ namespace Core.Models.Components
         public float Value2;
         public float Value3;
         
-        public RotInstance(Rot rot)
+        public RotInstance(Rot rot, int framerate)
         {
             Frame = rot.Frame;
+            Time = FrameUtils.ToTime(Frame, framerate);
             Ease = rot.Ease;
             Type = rot.Angle.GetModelType();
 
@@ -45,17 +48,6 @@ namespace Core.Models.Components
                 default:
                     throw new ArgumentOutOfRangeException();
             }
-        }
-
-        public RotInstance(int frame, FloatType type, EaseType ease, float value, float value2, float value3)
-        {
-            Frame = frame;
-            Type = type;
-            Ease = ease;
-            
-            Value = value;
-            Value2 = value2;
-            Value3 = value3;
         }
     }
 }

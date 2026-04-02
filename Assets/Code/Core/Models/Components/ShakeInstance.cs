@@ -1,4 +1,5 @@
-﻿using BHSDK.Models.Components;
+﻿using BH.Shared.Utils;
+using BHSDK.Models.Components;
 using BHSDK.Models.Enum;
 
 namespace Core.Models.Components
@@ -6,6 +7,7 @@ namespace Core.Models.Components
     public struct ShakeInstance
     {
         public int Frame;
+        public float Time;
         public EaseType Ease;
         
         public float Intensity;
@@ -13,9 +15,10 @@ namespace Core.Models.Components
         public float IntensityX;
         public float IntensityY;
 
-        public ShakeInstance(Shake shake)
+        public ShakeInstance(Shake shake, int framerate)
         {
             Frame = shake.Frame;
+            Time = FrameUtils.ToTime(Frame, framerate);
             Ease = shake.Ease;
             
             Intensity = shake.Intensity;

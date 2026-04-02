@@ -1,4 +1,5 @@
 ﻿using System;
+using BH.Shared.Utils;
 using BHSDK.Models.Components;
 using BHSDK.Models.Enum;
 using BHSDK.Models.Enum.Values;
@@ -9,15 +10,17 @@ namespace Core.Models.Components
     public struct ClrInstance
     {
         public int Frame;
+        public float Time;
         public EaseType Ease;
         
         public readonly ColorType Type;
         public byte R, G, B, A;
         public byte R2, G2, B2, A2;
 
-        public ClrInstance(Clr clr)
+        public ClrInstance(Clr clr, int framerate)
         {
             Frame = clr.Frame;
+            Time = FrameUtils.ToTime(Frame, framerate);
             Type = clr.Color.GetModelType();
             Ease = clr.Ease;
 
@@ -48,22 +51,6 @@ namespace Core.Models.Components
                 default:
                     throw new ArgumentOutOfRangeException();
             }
-        }
-
-        public ClrInstance(int frame, ColorType type, EaseType ease, 
-            byte r, byte g, byte b, byte a, byte r2, byte g2, byte b2, byte a2)
-        {
-            Frame = frame;
-            R = r;
-            G = g;
-            B = b;
-            A = a;
-            R2 = r2;
-            G2 = g2;
-            B2 = b2;
-            A2 = a2;
-            Type = type;
-            Ease = ease;
         }
     }
 }

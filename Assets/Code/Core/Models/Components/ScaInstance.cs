@@ -1,4 +1,5 @@
 ﻿using System;
+using BH.Shared.Utils;
 using BHSDK.Models.Components;
 using BHSDK.Models.Enum;
 using BHSDK.Models.Enum.Values;
@@ -9,6 +10,7 @@ namespace Core.Models.Components
     public struct ScaInstance
     {
         public int Frame;
+        public float Time;
         public EaseType Ease;
         
         public readonly VectorType Type;
@@ -18,9 +20,10 @@ namespace Core.Models.Components
         public float Y2;
         public float Additional;
 
-        public ScaInstance(Sca sca)
+        public ScaInstance(Sca sca, int framerate)
         {
             Frame = sca.Frame;
+            Time = FrameUtils.ToTime(Frame, framerate);
             Ease = sca.Ease;
             Type = sca.Vector2.GetModelType();
 
@@ -61,20 +64,6 @@ namespace Core.Models.Components
                 default:
                     throw new ArgumentOutOfRangeException();
             }
-        }
-
-        public ScaInstance(int frame, VectorType type, EaseType ease, 
-            float x, float y, float x2, float y2, float additional)
-        {
-            Frame = frame;
-            Type = type;
-            Ease = ease;
-            
-            X = x;
-            Y = y;
-            X2 = x2;
-            Y2 = y2;
-            Additional = additional;
         }
     }
 }

@@ -1,4 +1,5 @@
 ﻿using System;
+using BH.Shared.Utils;
 using BHSDK.Models.Components;
 using BHSDK.Models.Enum;
 using BHSDK.Models.Enum.Values;
@@ -6,9 +7,10 @@ using BHSDK.Models.Values;
 
 namespace Core.Models.Components
 {
-    public struct PosInstance
+    public struct PosInstance : IKeyframeInstance
     {
         public int Frame;
+        public float Time;
         public EaseType Ease;
         
         public readonly VectorType Type;
@@ -18,10 +20,15 @@ namespace Core.Models.Components
         public float Y2;
         public float Additional;
         public Anchor Anchor;
-
-        public PosInstance(Pos pos)
+        
+        public int GetFrame() => Frame;
+        public float GetTime() => Time;
+        public EaseType GetEase() => Ease;
+        
+        public PosInstance(Pos pos, int framerate)
         {
             Frame = pos.Frame;
+            Time = FrameUtils.ToTime(Frame, framerate);
             Ease = pos.Ease;
             Type = pos.Vector2.GetModelType();
             
@@ -63,21 +70,6 @@ namespace Core.Models.Components
                 default:
                     throw new ArgumentOutOfRangeException();
             }
-        }
-
-        public PosInstance(int frame, VectorType type, EaseType ease, Anchor anchor,
-            float x, float y, float x2, float y2, float additional)
-        {
-            Frame = frame;
-            Type = type;
-            Ease = ease;
-            Anchor = anchor;
-            
-            X = x;
-            Y = y;
-            X2 = x2;
-            Y2 = y2;
-            Additional = additional;
         }
     }
 }

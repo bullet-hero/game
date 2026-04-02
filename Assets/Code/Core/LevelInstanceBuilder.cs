@@ -1,28 +1,24 @@
 ﻿using BHSDK.Models;
 using Core.Extensions;
-using Core.Instances;
 using Core.Models;
 using Core.Models.Components;
 using Core.Models.Values;
 using Jamarino.IntervalTree;
 using Unity.Collections;
-using Unity.Mathematics;
 
 namespace Core
 {
     public class LevelInstanceBuilder
     {
-        private readonly InstanceManager _instanceManager;
+        private readonly InstanceIdManager _instanceIdManager;
 
-        public LevelInstanceBuilder(InstanceManager instanceManager)
+        public LevelInstanceBuilder(InstanceIdManager instanceIdManager)
         {
-            _instanceManager = instanceManager;
+            _instanceIdManager = instanceIdManager;
         }
 
         public LevelInstance Build(Level level)
         {
-            // TODO fill it
-
             var instanceCount = level.Game.Objects.Count;
             var levelInstance = new LevelInstance
             {
@@ -37,12 +33,12 @@ namespace Core
             for (var i = 0; i < instanceCount; i++)
             {
                 var obj = level.Game.Objects[i];
-                var instanceId = _instanceManager.AllocateInstanceId();
+                var instanceId = _instanceIdManager.AllocateInstanceId();
                 
                 levelInstance.Frame2InstanceId.Add(obj.StartFrame, obj.EndFrame, instanceId);
-                levelInstance.Pos.MoveNext(obj.Pos, pos => new PosInstance(pos), i);
-                levelInstance.Rot.MoveNext(obj.Rot, rot => new RotInstance(rot), i);
-                levelInstance.Sca.MoveNext(obj.Sca, sca => new ScaInstance(sca), i);
+                levelInstance.Pos.MoveNext(obj.Pos, pos => new PosInstance(pos, levelInstance.Framerate), i);
+                levelInstance.Rot.MoveNext(obj.Rot, rot => new RotInstance(rot, levelInstance.Framerate), i);
+                levelInstance.Sca.MoveNext(obj.Sca, sca => new ScaInstance(sca, levelInstance.Framerate), i);
             }
             
             return levelInstance;

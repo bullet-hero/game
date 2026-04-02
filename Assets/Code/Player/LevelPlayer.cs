@@ -51,18 +51,18 @@ namespace BH.Player
 
             // TODO unnecessary allocation
             var ids = new NativeArray<int>(_level.Frame2InstanceId.Query(frame).ToArray(), Allocator.TempJob);
-
+            
             if (ids.Length == 0)
             {
                 ids.Dispose();
                 return;
             }
             
-            var job = _jobConstructor.CreateTransformInstancesJob(_level, frame, _noise, ids, _positions, _rotations, _scales);
-            job.Schedule(ids.Length, 128).Complete();
+            var job = _jobConstructor.CreateTransformInstancesJob(_level, frame, time, _noise, ids, _positions, _rotations, _scales);
+            job.Schedule(ids.Length, 32).Complete();
             ids.Dispose();
             
-            // Debug.Log(_positions[0]);
+            Debug.Log(_positions[0]);
             
             
             // Step 2 - render frame state
