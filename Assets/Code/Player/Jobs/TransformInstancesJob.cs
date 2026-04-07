@@ -18,12 +18,12 @@ namespace BH.Player.Jobs
         [ReadOnly] public FlattenedArray<RotInstance> RotInstances;
         [ReadOnly] public FlattenedArray<ScaInstance> ScaInstances;
         
-        [ReadOnly] public int Frame;
-        [ReadOnly] public float Time;
+        [ReadOnly] public readonly int Frame;
+        [ReadOnly] public readonly float Time;
         public FastNoise Noise;
         public CameraContext CameraContext;
         
-        public NativeArray<float3> Pos;
+        public NativeArray<float2> Pos;
         public NativeArray<float> Rot;
         public NativeArray<float2> Sca;
 
@@ -48,7 +48,7 @@ namespace BH.Player.Jobs
         {
             var id = Ids[index];
             
-            Pos[id] = TransformInstanceMath.GetPos(id, Frame, Time, 0f, ref PosInstances, ref Noise, ref CameraContext);
+            Pos[id] = TransformInstanceMath.GetPos(id, Frame, Time, ref PosInstances, ref Noise, ref CameraContext);
             Rot[id] = TransformInstanceMath.GetRot(id, Frame, Time, ref RotInstances, ref Noise, ref CameraContext);
             Sca[id] = TransformInstanceMath.GetSca(id, Frame, Time, ref ScaInstances, ref Noise, ref CameraContext);
         }

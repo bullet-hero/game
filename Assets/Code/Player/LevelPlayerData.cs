@@ -12,7 +12,7 @@ namespace BH.Player
         
         public NativeList<int> FrameIds;
         
-        public NativeArray<float3> Pos;
+        public NativeArray<float2> Pos;
         public NativeArray<float> Rot;
         public NativeArray<float2> Sca;
         
@@ -26,7 +26,7 @@ namespace BH.Player
             
             FrameIds = new NativeList<int>(maxInstances, Allocator.Persistent);
             
-            Pos = new NativeArray<float3>(maxInstances, Allocator.Persistent);
+            Pos = new NativeArray<float2>(maxInstances, Allocator.Persistent);
             Rot = new NativeArray<float>(maxInstances, Allocator.Persistent);
             Sca = new NativeArray<float2>(maxInstances, Allocator.Persistent);
         }

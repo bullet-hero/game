@@ -14,11 +14,11 @@ namespace BH.Player.Math
     [BurstCompile]
     public static class TransformInstanceMath
     {
-        public static float3 GetPos(int index, int frame, float time, float layerZ,
+        public static float2 GetPos(int index, int frame, float time,
             ref FlattenedArray<PosInstance> instances, ref FastNoise noise, ref CameraContext cameraContext)
         {
             var length = instances.Lengths[index];
-            if (length == 0) return new float3(0f, 0f, layerZ);
+            if (length == 0) return new float2(0f, 0f);
             
             var offset = instances.Offsets[index];
             var slice = new NativeSlice<PosInstance>(instances.Data.AsArray(), offset, length);
@@ -27,15 +27,15 @@ namespace BH.Player.Math
             if (lowestIndex == highestIndex) // 1 element case
             {
                 var instance = slice[lowestIndex];
-                return instance.GetPos(ref noise, ref cameraContext, layerZ);
+                return instance.GetPos(ref noise, ref cameraContext);
             }
             
             // 2 elements case
             var startInstance = slice[lowestIndex];
             var endInstance = slice[highestIndex];
             
-            var startValue = startInstance.GetPos(ref noise, ref cameraContext, layerZ);
-            var endValue = endInstance.GetPos(ref noise, ref cameraContext, layerZ);
+            var startValue = startInstance.GetPos(ref noise, ref cameraContext);
+            var endValue = endInstance.GetPos(ref noise, ref cameraContext);
             
             // rather use time-based lerp than frame-based lerp, it's more matched with client fps
             var t = (time - startInstance.Time) / (endInstance.Time - startInstance.Time);

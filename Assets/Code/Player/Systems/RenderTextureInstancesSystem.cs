@@ -15,7 +15,7 @@ namespace BH.Player.Systems
     {
         private int _currentCount;
         private NativeArray<Entity> _entities;
-        private NativeArray<float3> _pos;
+        private NativeArray<float2> _pos;
         private NativeArray<float> _rot;
         private NativeArray<float2> _sca;
         

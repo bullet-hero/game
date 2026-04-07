@@ -12,7 +12,7 @@ namespace BH.Player.Jobs
     public struct RenderTextureInstancesJob : IJobParallelFor
     {
         [ReadOnly] public NativeArray<Entity> Entities;
-        [ReadOnly] public NativeArray<float3> Pos;
+        [ReadOnly] public NativeArray<float2> Pos;
         [ReadOnly] public NativeArray<float> Rot;
         [ReadOnly] public NativeArray<float2> Sca;
         
@@ -22,7 +22,7 @@ namespace BH.Player.Jobs
         public ComponentLookup<LocalToWorld> LocalToWorldLookup;
 
         public RenderTextureInstancesJob(NativeArray<Entity> entities, 
-            NativeArray<float3> pos, NativeArray<float> rot, NativeArray<float2> sca,
+            NativeArray<float2> pos, NativeArray<float> rot, NativeArray<float2> sca,
             ComponentLookup<Parent> parentLookup, ComponentLookup<LocalToWorld> localToWorldLookup)
         {
             Entities = entities;
@@ -36,25 +36,31 @@ namespace BH.Player.Jobs
 
         public void Execute(int index)
         {
-            // TODO for multiple parents, sorting by layers (0 - parents, 1 - children, 2 - grandchildren) is necessary.
-            // Sorting every frame is not good, but every entity used as presentation,
-            // therefore auto sorting will be used by default when instance data (pos, rot, sca, parents) is updated
-
             var entity = Entities[index];
-            var trs = TextureInstanceMath.TRS(Pos[index], Rot[index], Sca[index]);
-
-            var parent = ParentLookup.GetRefRO(entity);
-            var localToWorld = LocalToWorldLookup.GetRefRW(entity);
             
-            if (parent.ValueRO.Value != Entity.Null)
+            var currentEntity = entity;
+            var pos = Pos[index];
+            var rot = Rot[index];
+            var sca = Sca[index];
+            var matrix = TextureInstanceMath.TRS(pos, rot, sca, 0f); // TODO layer
+            
+            while (ParentLookup.TryGetComponent(currentEntity, out var parent) && parent.Value != Entity.Null)
             {
-                var parentLocalToWorld = LocalToWorldLookup.GetRefRO(parent.ValueRO.Value);
-                trs = math.mul(parentLocalToWorld.ValueRO.Value, trs); // order is important
+                currentEntity = parent.Value;
+                
+                var parentMatrix = LocalToWorldLookup[parent.Value];
+                matrix = math.mul(parentMatrix.Value, matrix); // TODO not optimal for 2D transforms
+                
+                // TODO enable when add parenting support for step 1 results (with pos/rot/sca)
+                // var parentPos = Pos[index];
+                // var parentRot = Rot[index];
+                // var parentSca = Sca[index];
+                // TextureInstanceMath.TRS2D(ref pos, ref rot, ref sca, parentPos, parentRot, parentSca);
             }
             
-            localToWorld.ValueRW = new LocalToWorld { Value = trs };
+            // var matrix = TextureInstanceMath.TRS(pos, rot, sca, 0f); // TODO layer
+            LocalToWorldLookup.GetRefRW(entity).ValueRW = new LocalToWorld { Value = matrix };
             // Ecb.SetComponent(index, entity, new URPMaterialPropertyBaseColor { Value = Clr[index] }); // TODO add clr
-            // TransformHelpers.ComputeWorldTransformMatrix();
         }
     }
 }

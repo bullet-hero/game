@@ -9,14 +9,14 @@ namespace Core.Math
 {
     public static class ComponentsMath
     {
-        public static float3 GetPos(this PosInstance instance, ref FastNoise noise, ref CameraContext cameraContext, float layerZ)
+        public static float2 GetPos(this PosInstance instance, ref FastNoise noise, ref CameraContext cameraContext)
         {
             var center = cameraContext.GetCenter(instance.Anchor);
             switch (instance.Type)
             {
                 case VectorType.Value:
                 {
-                    return new float3(center.x + instance.X, center.y + instance.Y, layerZ);
+                    return new float2(center.x + instance.X, center.y + instance.Y);
                 }
                 case VectorType.RandomRect:
                 {
@@ -24,7 +24,7 @@ namespace Core.Math
                     var yt = noise.GetPerlinYPlus(instance.Frame, instance.Y, instance.Y2) / 2f + 0.5f;
                     var xRect = math.lerp(instance.X, instance.X2, xt);
                     var yRect = math.lerp(instance.Y, instance.Y2, yt);
-                    return new float3(center.x + xRect, center.y + yRect, layerZ);
+                    return new float2(center.x + xRect, center.y + yRect);
                 }
                 case VectorType.RandomRectStep:
                 {
@@ -34,7 +34,7 @@ namespace Core.Math
                     var yRect = math.lerp(instance.Y, instance.Y2, yt);
                     xRect = UtilsMath.ClampStep(xRect, instance.X, instance.X2, instance.Additional); // step
                     yRect = UtilsMath.ClampStep(yRect, instance.Y, instance.Y2, instance.Additional); // step
-                    return new float3(center.x + xRect, center.y + yRect, layerZ);
+                    return new float2(center.x + xRect, center.y + yRect);
                 }
                 case VectorType.RandomCircle:
                 {
@@ -45,7 +45,7 @@ namespace Core.Math
                     var angleRadians = noise.GetPerlinYPlus(instance.Frame, instance.X, instance.Y) * math.PI; // -PI - PI
                     
                     var circlePoint = UtilsMath.PointInCircle(instance.X, instance.Y, angleRadians, distance);
-                    return new float3(center.x + circlePoint.x, center.y + circlePoint.y, layerZ);
+                    return new float2(center.x + circlePoint.x, center.y + circlePoint.y);
                 }
                 default: throw new ArgumentOutOfRangeException();
             }
