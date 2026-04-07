@@ -26,14 +26,31 @@ namespace BH.Player.Jobs
         public NativeArray<float3> Pos;
         public NativeArray<float> Rot;
         public NativeArray<float2> Sca;
-        
+
+        public TransformInstancesJob(LevelPlayerData data, LevelInstance level, int frame, float time)
+        {
+            Ids = data.FrameIds;
+            PosInstances = level.Pos;
+            RotInstances = level.Rot;
+            ScaInstances = level.Sca;
+
+            Frame = frame;
+            Time = time;
+            Noise = data.Noise;
+            CameraContext = level.CameraContext;
+
+            Pos = data.Pos;
+            Rot = data.Rot;
+            Sca = data.Sca;
+        }
+
         public void Execute(int index)
         {
             var id = Ids[index];
             
-            Pos[id] = InstanceMath.GetPos(id, Frame, Time, 0f, ref PosInstances, ref Noise, ref CameraContext);
-            Rot[id] = InstanceMath.GetRot(id, Frame, Time, ref RotInstances, ref Noise, ref CameraContext);
-            Sca[id] = InstanceMath.GetSca(id, Frame, Time, ref ScaInstances, ref Noise, ref CameraContext);
+            Pos[id] = TransformInstanceMath.GetPos(id, Frame, Time, 0f, ref PosInstances, ref Noise, ref CameraContext);
+            Rot[id] = TransformInstanceMath.GetRot(id, Frame, Time, ref RotInstances, ref Noise, ref CameraContext);
+            Sca[id] = TransformInstanceMath.GetSca(id, Frame, Time, ref ScaInstances, ref Noise, ref CameraContext);
         }
     }
 }

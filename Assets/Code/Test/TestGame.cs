@@ -99,6 +99,7 @@ namespace Test
             return prototype;
         }
         
+        
         /*private void InitRenderSystem(Entity prototype)
         {
             var ecb = new EntityCommandBuffer(Allocator.Temp);

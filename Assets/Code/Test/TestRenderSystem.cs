@@ -27,6 +27,7 @@ namespace Test
         private FastNoise _noise;
         private ComponentLookup<Parent> _parentLookup;
         private ComponentLookup<LocalToWorld> _localToWorldLookup;
+        
 
         [BurstCompile]
         public void OnCreate(ref SystemState state)

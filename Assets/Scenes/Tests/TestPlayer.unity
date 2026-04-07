@@ -148,9 +148,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: df1840f345a54ffb9f0aabb412bb105b, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Test.TestPlayer
-  play: 1
+  play: 0
   timeCounter: 0
-  maxInstances: 10000
+  frameCounter: 0
+  settings: {fileID: 11400000, guid: 84c9d99613705a94ca49a65a9aa09565, type: 2}
 --- !u!4 &625218918
 Transform:
   m_ObjectHideFlags: 0

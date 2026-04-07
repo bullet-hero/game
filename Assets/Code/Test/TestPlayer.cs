@@ -18,7 +18,7 @@ namespace Test
         public float timeCounter;
         [ReadOnly] public int frameCounter;
         [Header("Properties")]
-        public int maxInstances = 10000;
+        public LevelPlayerSettings settings;
         
         private InstanceIdManager _instanceIdManager;
         private LevelInstanceBuilder _levelInstanceBuilder;
@@ -27,12 +27,12 @@ namespace Test
 
         private void OnEnable()
         {
-            _instanceIdManager = new InstanceIdManager(maxInstances);
+            _instanceIdManager = new InstanceIdManager(settings.MaxInstances);
             _levelInstanceBuilder = new LevelInstanceBuilder(_instanceIdManager);
 
             var level = CreateLevelInstance();
             _levelInstance = _levelInstanceBuilder.Build(level);
-            _levelPlayer = new LevelPlayer(_levelInstance, maxInstances);
+            _levelPlayer = new LevelPlayer(_levelInstance, settings);
         }
         private void OnDisable()
         {

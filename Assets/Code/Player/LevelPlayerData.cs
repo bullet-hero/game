@@ -1,8 +1,5 @@
 ﻿using System;
-using System.Collections.Generic;
-using System.ComponentModel;
 using BH.Shared;
-using Core.Models;
 using Unity.Collections;
 using Unity.Mathematics;
 
@@ -13,18 +10,21 @@ namespace BH.Player
         public readonly int MaxInstances;
         public readonly FastNoise Noise;
         
-        public NativeList<int> Ids;
+        public NativeList<int> FrameIds;
         
         public NativeArray<float3> Pos;
         public NativeArray<float> Rot;
         public NativeArray<float2> Sca;
+        
+        public int FrameCount => FrameIds.Length;
+        public bool HasIds => FrameIds.Length > 0;
         
         public LevelPlayerData(int maxInstances, int seed)
         {
             MaxInstances = maxInstances;
             Noise = new FastNoise(seed);
             
-            Ids = new NativeList<int>(maxInstances, Allocator.Persistent);
+            FrameIds = new NativeList<int>(maxInstances, Allocator.Persistent);
             
             Pos = new NativeArray<float3>(maxInstances, Allocator.Persistent);
             Rot = new NativeArray<float>(maxInstances, Allocator.Persistent);
@@ -32,7 +32,7 @@ namespace BH.Player
         }
         public void Dispose()
         {
-            Ids.Dispose();
+            FrameIds.Dispose();
             Pos.Dispose();
             Rot.Dispose();
             Sca.Dispose();

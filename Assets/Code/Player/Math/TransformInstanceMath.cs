@@ -12,7 +12,7 @@ using UnityEngine;
 namespace BH.Player.Math
 {
     [BurstCompile]
-    public static class InstanceMath
+    public static class TransformInstanceMath
     {
         public static float3 GetPos(int index, int frame, float time, float layerZ,
             ref FlattenedArray<PosInstance> instances, ref FastNoise noise, ref CameraContext cameraContext)
