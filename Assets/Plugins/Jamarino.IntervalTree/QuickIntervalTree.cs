@@ -3,6 +3,10 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 
+#if INTERVALTREE_UNITYCOLLECTIONS_SUPPORT
+using Unity.Collections;
+#endif
+
 namespace Jamarino.IntervalTree
 {
     /// <summary>
@@ -59,6 +63,17 @@ namespace Jamarino.IntervalTree
         {
             return Query(target, target);
         }
+        public void Query(TKey target, List<TValue> result)
+        {
+            Query(target, target, result);
+        }
+#if INTERVALTREE_UNITYCOLLECTIONS_SUPPORT
+        public void Query<TValueUnmanaged>(TKey target, ref NativeList<TValueUnmanaged> result)
+            where TValueUnmanaged : unmanaged, TValue
+        {
+            Query(target, target, ref result);
+        }
+#endif
 
         public IEnumerable<TValue> Query(TKey low, TKey high)
         {
@@ -68,7 +83,7 @@ namespace Jamarino.IntervalTree
             if (!_isBuilt)
                 Build();
 
-            List<TValue>? result = null;
+            List<TValue> result = null;
 
             Span<int> stack = stackalloc int[_treeHeight];
             stack[0] = 1;
@@ -156,7 +171,195 @@ namespace Jamarino.IntervalTree
 
             return result ?? Enumerable.Empty<TValue>();
         }
+        
+        public void Query(TKey low, TKey high, List<TValue> result)
+        {
+            if (result == null)
+                throw new ArgumentNullException(nameof(result));
+            
+            if (high.CompareTo(low) < 0)
+                throw new ArgumentException("Argument 'high' must not be smaller than argument 'low'", nameof(high));
 
+            if (!_isBuilt)
+                Build();
+
+            result.Clear();
+            Span<int> stack = stackalloc int[_treeHeight];
+            stack[0] = 1;
+            var stackIndex = 0;
+
+            while (stackIndex >= 0)
+            {
+                var nodeIndex = stack[stackIndex--];
+
+                var node = _nodes[nodeIndex];
+
+                if (node.IntervalCount == 0) continue;
+
+                var compareLow = low.CompareTo(node.Center);
+                var compareHigh = high.CompareTo(node.Center);
+
+                if (compareHigh < 0)
+                {
+                    // look left
+                    // test node intervals for overlap
+                    for (var i = node.IntervalIndex; i < node.IntervalIndex + node.IntervalCount; i++)
+                    {
+                        var intv = _intervals[i];
+                        if (high.CompareTo(intv.From) >= 0)
+                        {
+                            result.Add(intv.Value);
+                        }
+                        else
+                        {
+                            break;
+                        }
+                    }
+
+                    if (node.Next is not 0)
+                    {
+                        // queue left child
+                        stack[++stackIndex] = node.Next;
+                    }
+                }
+                else if (compareLow > 0)
+                {
+                    // look right
+                    // test node intervals for overlap
+                    for (var i = node.IntervalIndex; i < node.IntervalIndex + node.IntervalCount; i++)
+                    {
+                        var half = _intervalsDescending[i];
+                        if (low.CompareTo(half.Start) <= 0)
+                        {
+                            var full = _intervals[half.Index];
+                            result.Add(full.Value);
+                        }
+                        else
+                        {
+                            break;
+                        }
+                    }
+
+                    if (node.Next is not 0)
+                    {
+                        // queue right child
+                        stack[++stackIndex] = node.Next + 1;
+                    }
+                }
+                else
+                {
+                    // add all node intervals
+                    for (var i = node.IntervalIndex; i < node.IntervalIndex + node.IntervalCount; i++)
+                    {
+                        var intv = _intervals[i];
+                        result.Add(intv.Value);
+                    }
+
+                    if (node.Next is not 0)
+                    {
+                        // queue left child
+                        stack[++stackIndex] = node.Next;
+                        // queue right child
+                        stack[++stackIndex] = node.Next + 1;
+                    }
+                }
+            }
+        }
+        
+#if INTERVALTREE_UNITYCOLLECTIONS_SUPPORT
+        public void Query<TValueUnmanaged>(TKey low, TKey high, ref NativeList<TValueUnmanaged> result)
+            where TValueUnmanaged : unmanaged, TValue
+        {
+            if (high.CompareTo(low) < 0)
+                throw new ArgumentException("Argument 'high' must not be smaller than argument 'low'", nameof(high));
+
+            if (!_isBuilt)
+                Build();
+
+            result.Clear();
+            Span<int> stack = stackalloc int[_treeHeight];
+            stack[0] = 1;
+            var stackIndex = 0;
+
+            while (stackIndex >= 0)
+            {
+                var nodeIndex = stack[stackIndex--];
+
+                var node = _nodes[nodeIndex];
+
+                if (node.IntervalCount == 0) continue;
+
+                var compareLow = low.CompareTo(node.Center);
+                var compareHigh = high.CompareTo(node.Center);
+
+                if (compareHigh < 0)
+                {
+                    // look left
+                    // test node intervals for overlap
+                    for (var i = node.IntervalIndex; i < node.IntervalIndex + node.IntervalCount; i++)
+                    {
+                        var intv = _intervals[i];
+                        if (high.CompareTo(intv.From) >= 0)
+                        {
+                            result.Add((TValueUnmanaged)intv.Value);
+                        }
+                        else
+                        {
+                            break;
+                        }
+                    }
+
+                    if (node.Next is not 0)
+                    {
+                        // queue left child
+                        stack[++stackIndex] = node.Next;
+                    }
+                }
+                else if (compareLow > 0)
+                {
+                    // look right
+                    // test node intervals for overlap
+                    for (var i = node.IntervalIndex; i < node.IntervalIndex + node.IntervalCount; i++)
+                    {
+                        var half = _intervalsDescending[i];
+                        if (low.CompareTo(half.Start) <= 0)
+                        {
+                            var full = _intervals[half.Index];
+                            result.Add((TValueUnmanaged)full.Value);
+                        }
+                        else
+                        {
+                            break;
+                        }
+                    }
+
+                    if (node.Next is not 0)
+                    {
+                        // queue right child
+                        stack[++stackIndex] = node.Next + 1;
+                    }
+                }
+                else
+                {
+                    // add all node intervals
+                    for (var i = node.IntervalIndex; i < node.IntervalIndex + node.IntervalCount; i++)
+                    {
+                        var intv = _intervals[i];
+                        result.Add((TValueUnmanaged)intv.Value);
+                    }
+
+                    if (node.Next is not 0)
+                    {
+                        // queue left child
+                        stack[++stackIndex] = node.Next;
+                        // queue right child
+                        stack[++stackIndex] = node.Next + 1;
+                    }
+                }
+            }
+        }
+#endif
+        
         /// <summary>
         /// Build the underlying tree structure.
         /// A build is automatically performed, if needed, on the first query after altering the tree.
