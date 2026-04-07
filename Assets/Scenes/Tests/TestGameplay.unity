@@ -226,7 +226,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &374179876
 Transform:
   m_ObjectHideFlags: 0
@@ -314,7 +314,7 @@ MonoBehaviour:
   - {fileID: 2800000, guid: 744cfa093eaf2d349a057056757cc6b3, type: 3}
   ZCoefficient: -0.1
   SpeedRotate: 1
-  BorderX: {x: -8, y: 0}
+  BorderX: {x: -4, y: 4}
   BorderY: {x: -4, y: 4}
 --- !u!1 &780384162
 GameObject:
@@ -746,7 +746,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!114 &1961271854
 MonoBehaviour:
   m_ObjectHideFlags: 0

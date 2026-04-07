@@ -15,32 +15,96 @@ namespace BH.Player.Math
     public static class InstanceMath
     {
         public static float3 GetPos(int index, int frame, float time, float layerZ,
-            ref FlattenedArray<PosInstance> posInstances, ref FastNoise noise, ref CameraContext cameraContext)
+            ref FlattenedArray<PosInstance> instances, ref FastNoise noise, ref CameraContext cameraContext)
         {
-            var slice = posInstances.GetSlice(index);
-            FindMatchIndexes(slice, frame, out var lowestIndex, out var highestIndex);
+            var length = instances.Lengths[index];
+            if (length == 0) return new float3(0f, 0f, layerZ);
+            
+            var offset = instances.Offsets[index];
+            var slice = new NativeSlice<PosInstance>(instances.Data.AsArray(), offset, length);
+            FindMatchIndexes(ref slice, frame, out var lowestIndex, out var highestIndex);
 
             if (lowestIndex == highestIndex) // 1 element case
             {
-                var pos = slice[lowestIndex];
-                return pos.GetPos(ref noise, ref cameraContext, 0);
+                var instance = slice[lowestIndex];
+                return instance.GetPos(ref noise, ref cameraContext, layerZ);
             }
             
             // 2 elements case
-            var startPos = slice[lowestIndex];
-            var endPos = slice[highestIndex];
+            var startInstance = slice[lowestIndex];
+            var endInstance = slice[highestIndex];
             
-            var startVec = startPos.GetPos(ref noise, ref cameraContext, 0);
-            var endVec = endPos.GetPos(ref noise, ref cameraContext, 0);
+            var startValue = startInstance.GetPos(ref noise, ref cameraContext, layerZ);
+            var endValue = endInstance.GetPos(ref noise, ref cameraContext, layerZ);
             
             // rather use time-based lerp than frame-based lerp, it's more matched with client fps
-            var t = (time - startPos.Time) / (endPos.Time - startPos.Time);
-            t = Easings.Get(t, endPos.Ease); // take ease from end
+            var t = (time - startInstance.Time) / (endInstance.Time - startInstance.Time);
+            t = Easings.Get(t, endInstance.Ease); // take ease from end
             
-            return math.lerp(startVec, endVec, t);
+            return math.lerp(startValue, endValue, t);
+        }
+        
+        public static float GetRot(int index, int frame, float time,
+            ref FlattenedArray<RotInstance> instances, ref FastNoise noise, ref CameraContext cameraContext)
+        {
+            var length = instances.Lengths[index];
+            if (length == 0) return 0f;
+            
+            var offset = instances.Offsets[index];
+            var slice = new NativeSlice<RotInstance>(instances.Data.AsArray(), offset, length);
+            FindMatchIndexes(ref slice, frame, out var lowestIndex, out var highestIndex);
+
+            if (lowestIndex == highestIndex) // 1 element case
+            {
+                var instance = slice[lowestIndex];
+                return instance.GetRot(ref noise, ref cameraContext);
+            }
+            
+            // 2 elements case
+            var startInstance = slice[lowestIndex];
+            var endInstance = slice[highestIndex];
+            
+            var startValue = startInstance.GetRot(ref noise, ref cameraContext);
+            var endValue = endInstance.GetRot(ref noise, ref cameraContext);
+            
+            // rather use time-based lerp than frame-based lerp, it's more matched with client fps
+            var t = (time - startInstance.Time) / (endInstance.Time - startInstance.Time);
+            t = Easings.Get(t, endInstance.Ease); // take ease from end
+            
+            return math.lerp(startValue, endValue, t);
         }
 
-        private static void FindMatchIndexes<TComponent>(NativeSlice<TComponent> slice, int frame,
+        public static float2 GetSca(int index, int frame, float time,
+            ref FlattenedArray<ScaInstance> instances, ref FastNoise noise, ref CameraContext cameraContext)
+        {
+            var length = instances.Lengths[index];
+            if (length == 0) return new float2(1f, 1f);
+            
+            var offset = instances.Offsets[index];
+            var slice = new NativeSlice<ScaInstance>(instances.Data.AsArray(), offset, length);
+            FindMatchIndexes(ref slice, frame, out var lowestIndex, out var highestIndex);
+
+            if (lowestIndex == highestIndex) // 1 element case
+            {
+                var instance = slice[lowestIndex];
+                return instance.GetSca(ref noise, ref cameraContext);
+            }
+            
+            // 2 elements case
+            var startInstance = slice[lowestIndex];
+            var endInstance = slice[highestIndex];
+            
+            var startValue = startInstance.GetSca(ref noise, ref cameraContext);
+            var endValue = endInstance.GetSca(ref noise, ref cameraContext);
+            
+            // rather use time-based lerp than frame-based lerp, it's more matched with client fps
+            var t = (time - startInstance.Time) / (endInstance.Time - startInstance.Time);
+            t = Easings.Get(t, endInstance.Ease); // take ease from end
+            
+            return math.lerp(startValue, endValue, t);
+        }
+        
+        private static void FindMatchIndexes<TComponent>(ref NativeSlice<TComponent> slice, int frame,
             out int lowestIndex, out int highestIndex) where TComponent : unmanaged, IKeyframeInstance
         {
             if (slice.Length == 1)
@@ -54,19 +118,19 @@ namespace BH.Player.Math
             highestIndex = -1;
             unsafe
             {
-                var ptr = (TComponent*)slice.GetUnsafeReadOnlyPtr();
-                for (var i = 0; i < slice.Length; i++)
+                var slicePtr = (TComponent*)slice.GetUnsafeReadOnlyPtr();
+                for (var index = 0; index < slice.Length; index++)
                 {
-                    var componentFrame = ptr[i].GetFrame();
+                    var indexFrame = slicePtr[index].GetFrame();
                     
-                    if (componentFrame < frame) // update all the time
-                        lowestIndex = i;
-                    else if (componentFrame > frame && highestIndex == -1) // update only once
-                        highestIndex = i;
+                    if (indexFrame < frame) // update all the time
+                        lowestIndex = index;
+                    else if (indexFrame > frame && highestIndex == -1) // update only once
+                        highestIndex = index;
                     else // absolute match
                     {
-                        lowestIndex = i;
-                        highestIndex = i;
+                        lowestIndex = index;
+                        highestIndex = index;
                         return;
                     }
                 }
@@ -88,6 +152,7 @@ namespace BH.Player.Math
                 return;
             }
             
+            // Case for 2 points, do nothing in this case
             Debug.Assert(lowestIndex != -1 && highestIndex != -1, "Both bounds indexes must be initialized");
         }
     }

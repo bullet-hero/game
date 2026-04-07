@@ -39,6 +39,8 @@ namespace Core.Models.Values
             var length = Lengths[index];
             return new NativeSlice<T>(Data.AsArray(), offset, length);
         }
+        
+        public bool HasElements(int index) => Offsets[index] != 0;
         public T GetElement(int subArrayIndex, int elementIndex)
         {
             var offset = Offsets[subArrayIndex];

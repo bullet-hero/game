@@ -4,7 +4,7 @@ using BHSDK.Models.Enum;
 
 namespace Core.Models.Components
 {
-    public struct ShakeInstance
+    public struct ShakeInstance : IKeyframeInstance
     {
         public int Frame;
         public float Time;
@@ -14,6 +14,10 @@ namespace Core.Models.Components
         public float Speed;
         public float IntensityX;
         public float IntensityY;
+        
+        public int GetFrame() => Frame;
+        public float GetTime() => Time;
+        public EaseType GetEase() => Ease;
 
         public ShakeInstance(Shake shake, int framerate)
         {

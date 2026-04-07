@@ -7,7 +7,7 @@ using BHSDK.Models.Values;
 
 namespace Core.Models.Components
 {
-    public struct ZoomInstance
+    public struct ZoomInstance : IKeyframeInstance
     {
         public int Frame;
         public float Time;
@@ -17,6 +17,10 @@ namespace Core.Models.Components
         public float Value;
         public float Value2;
         public float Value3;
+        
+        public int GetFrame() => Frame;
+        public float GetTime() => Time;
+        public EaseType GetEase() => Ease;
 
         public ZoomInstance(Zoom zoom, int framerate)
         {

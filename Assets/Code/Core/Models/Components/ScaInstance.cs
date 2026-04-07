@@ -7,7 +7,7 @@ using BHSDK.Models.Values;
 
 namespace Core.Models.Components
 {
-    public struct ScaInstance
+    public struct ScaInstance : IKeyframeInstance
     {
         public int Frame;
         public float Time;
@@ -19,6 +19,10 @@ namespace Core.Models.Components
         public float X2;
         public float Y2;
         public float Additional;
+        
+        public int GetFrame() => Frame;
+        public float GetTime() => Time;
+        public EaseType GetEase() => Ease;
 
         public ScaInstance(Sca sca, int framerate)
         {

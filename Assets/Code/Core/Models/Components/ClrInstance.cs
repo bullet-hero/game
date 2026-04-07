@@ -7,11 +7,15 @@ using BHSDK.Models.Values;
 
 namespace Core.Models.Components
 {
-    public struct ClrInstance
+    public struct ClrInstance : IKeyframeInstance
     {
         public int Frame;
         public float Time;
         public EaseType Ease;
+        
+        public int GetFrame() => Frame;
+        public float GetTime() => Time;
+        public EaseType GetEase() => Ease;
         
         public readonly ColorType Type;
         public byte R, G, B, A;

@@ -8,7 +8,7 @@ namespace Core
     public class InstanceIdManager
     {
         public readonly int MaxInstances;
-        private readonly BitArray _activeMask;
+        private readonly BitArray _validMask;
         private readonly Queue<int> _freeIds;
 
         private int _nextId;
@@ -18,7 +18,7 @@ namespace Core
             Debug.Assert(maxInstances > 0, "maxInstances must be positive and at least 1");
 
             MaxInstances = maxInstances;
-            _activeMask = new BitArray(MaxInstances);
+            _validMask = new BitArray(MaxInstances);
             _freeIds = new Queue<int>(MaxInstances);
         }
 
@@ -39,18 +39,20 @@ namespace Core
                 throw new OutOfMemoryException($"Can't allocate instanceId larger than maxInstances {MaxInstances}");
             }
             
-            Debug.Assert(!_activeMask.Get(instanceId), $"InstanceId {instanceId} must be inactive");
+            Debug.Assert(!_validMask.Get(instanceId), $"InstanceId {instanceId} must be inactive");
             
-            _activeMask.Set(instanceId, true);
+            _validMask.Set(instanceId, true);
             return instanceId;
         }
         public void ReleaseInstanceId(int instanceId)
         {
             Debug.Assert(instanceId >= 0, "instanceId must be non-negative");
-            Debug.Assert(_activeMask.Get(instanceId), $"InstanceId {instanceId} must be active");
+            Debug.Assert(_validMask.Get(instanceId), $"InstanceId {instanceId} must be active");
             
-            _activeMask.Set(instanceId, false);
+            _validMask.Set(instanceId, false);
             _freeIds.Enqueue(instanceId);
         }
+
+        public bool IsValid(int instanceId) => _validMask.Get(instanceId);
     }
 }

@@ -1,13 +1,18 @@
 ﻿using BH.Shared.Utils;
 using BHSDK.Models.Components;
+using BHSDK.Models.Enum;
 
 namespace Core.Models.Components
 {
-    public class BlnInstance
+    public struct BlnInstance : IKeyframeInstance
     {
         public int Frame;
         public float Time;
         public bool Boolean;
+        
+        public int GetFrame() => Frame;
+        public float GetTime() => Time;
+        public EaseType GetEase() => EaseType.Constant;
         
         public BlnInstance(Bln bln, int framerate)
         {
