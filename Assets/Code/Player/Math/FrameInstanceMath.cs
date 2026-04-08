@@ -20,7 +20,7 @@ namespace BH.Player.Math
             
             var offset = instances.Offsets[index];
             var slice = new NativeSlice<PosInstance>(instances.Data.AsArray(), offset, length);
-            PlayerMath.FindMatchIndexes(ref slice, frame, out var lowestIndex, out var highestIndex);
+            LevelPlayerMath.FindMatchIndexes(ref slice, frame, out var lowestIndex, out var highestIndex);
 
             if (lowestIndex == highestIndex) // 1 element case
             {
@@ -50,7 +50,7 @@ namespace BH.Player.Math
             
             var offset = instances.Offsets[index];
             var slice = new NativeSlice<RotInstance>(instances.Data.AsArray(), offset, length);
-            PlayerMath.FindMatchIndexes(ref slice, frame, out var lowestIndex, out var highestIndex);
+            LevelPlayerMath.FindMatchIndexes(ref slice, frame, out var lowestIndex, out var highestIndex);
 
             if (lowestIndex == highestIndex) // 1 element case
             {
@@ -80,7 +80,7 @@ namespace BH.Player.Math
             
             var offset = instances.Offsets[index];
             var slice = new NativeSlice<ScaInstance>(instances.Data.AsArray(), offset, length);
-            PlayerMath.FindMatchIndexes(ref slice, frame, out var lowestIndex, out var highestIndex);
+            LevelPlayerMath.FindMatchIndexes(ref slice, frame, out var lowestIndex, out var highestIndex);
 
             if (lowestIndex == highestIndex) // 1 element case
             {
@@ -110,7 +110,7 @@ namespace BH.Player.Math
             
             var offset = instances.Offsets[index];
             var slice = new NativeSlice<ClrInstance>(instances.Data.AsArray(), offset, length);
-            PlayerMath.FindMatchIndexes(ref slice, frame, out var lowestIndex, out var highestIndex);
+            LevelPlayerMath.FindMatchIndexes(ref slice, frame, out var lowestIndex, out var highestIndex);
 
             if (lowestIndex == highestIndex) // 1 element case
             {

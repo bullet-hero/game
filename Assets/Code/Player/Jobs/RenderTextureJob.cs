@@ -10,7 +10,7 @@ using Unity.Transforms;
 namespace BH.Player.Jobs
 {
     [BurstCompile]
-    public struct RenderTextureInstancesJob : IJobParallelFor
+    public struct RenderTextureJob : IJobParallelFor
     {
         [ReadOnly] public NativeArray<Entity> Entities;
         [ReadOnly] public NativeArray<int> MaterialIds;

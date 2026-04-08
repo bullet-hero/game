@@ -13,7 +13,7 @@ namespace BH.Player.Systems
 {
     [BurstCompile]
     [DisableAutoCreation]
-    public partial struct RenderTextureInstancesSystem : ISystem
+    public partial struct RenderTextureSystem : ISystem
     {
         private int _lastCount, _currentCount;
         private Entity _rootEntity;
@@ -66,6 +66,7 @@ namespace BH.Player.Systems
             SetEntitiesActive(_frameCount);
             PreRender(ref state);
             Render(ref state);
+            Collision(ref state);
         }
 
         private void PreRender(ref SystemState state)
@@ -73,7 +74,7 @@ namespace BH.Player.Systems
             _parentLookup.Update(ref state);
             _instanceTransformLookup.Update(ref state);
 
-            var job = new PreRenderTextureInstancesJob
+            var job = new PreRenderTextureJob
             {
                 CurrentCount = _currentCount,
                 RootEntity = _rootEntity,
@@ -95,7 +96,7 @@ namespace BH.Player.Systems
             _instanceTransformLookup.Update(ref state);
             _materialMeshInfoLookup.Update(ref state);
 
-            var job = new RenderTextureInstancesJob
+            var job = new RenderTextureJob
             {
                 Entities = _entities,
                 MaterialIds = _materialIds,
@@ -107,6 +108,14 @@ namespace BH.Player.Systems
                 LocalToWorldLookup = _localToWorldLookup,
                 ParentLookup = _parentLookup,
                 MaterialMeshInfoLookup = _materialMeshInfoLookup,
+            };
+            job.Schedule(_currentCount, 32).Complete();
+        }
+        private void Collision(ref SystemState state)
+        {
+            var job = new CollisionTextureJob
+            {
+                // TODO collision and player
             };
             job.Schedule(_currentCount, 32).Complete();
         }

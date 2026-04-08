@@ -7,7 +7,7 @@ using UnityEngine.Rendering;
 
 namespace BH.Player.Controllers
 {
-    public class TextureRegistry : IDisposable
+    public class BatchMaterialRegistry : IDisposable
     {
         private readonly Dictionary<Texture, BatchMaterialID> _texture2MaterialId;
         private readonly Dictionary<BatchMaterialID, Texture> _materialId2Texture;
@@ -21,7 +21,7 @@ namespace BH.Player.Controllers
         public BatchMaterialID Get(Texture2D texture) => _texture2MaterialId[texture];
         public Texture Get(BatchMaterialID batchMaterialId) => _materialId2Texture[batchMaterialId];
         
-        public TextureRegistry(Material templateMaterial, int initialMaterialCapacity = 16)
+        public BatchMaterialRegistry(Material templateMaterial, int initialMaterialCapacity = 16)
         {
             _texture2MaterialId = new Dictionary<Texture, BatchMaterialID>(initialMaterialCapacity);
             _materialId2Texture = new Dictionary<BatchMaterialID, Texture>(initialMaterialCapacity);

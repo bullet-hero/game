@@ -6,7 +6,7 @@ using UnityEngine;
 
 namespace BH.Player.Math
 {
-    public static class PlayerMath
+    public static class LevelPlayerMath
     {
         public static void FindMatchIndexes<TComponent>(ref NativeSlice<TComponent> slice, int frame,
             out int lowestIndex, out int highestIndex) where TComponent : unmanaged, IKeyframeInstance

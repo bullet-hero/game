@@ -14,8 +14,8 @@ namespace BH.Player
         private readonly LevelPlayerData _data;
         private readonly LevelPlayerInstanceData _instanceData;
         
-        private readonly TextureRegistry _textureRegistry;
-        private readonly TextureInstanceController _textureInstanceController;
+        private readonly BatchMaterialRegistry _batchMaterialRegistry;
+        private readonly TextureController _textureController;
 
         private int _currentFrame = -1;
         
@@ -25,15 +25,15 @@ namespace BH.Player
             _data = new LevelPlayerData(settings, _level.Seed);
             _instanceData = new LevelPlayerInstanceData(settings);
 
-            _textureRegistry = new TextureRegistry(settings.TextureMaterial);
+            _batchMaterialRegistry = new BatchMaterialRegistry(settings.TextureMaterial);
             InitTextures(settings);
             
-            _textureInstanceController = new TextureInstanceController(settings);
+            _textureController = new TextureController(settings);
         }
         public void Dispose()
         {
-            _textureInstanceController.Dispose();
-            _textureRegistry.Dispose();
+            _textureController.Dispose();
+            _batchMaterialRegistry.Dispose();
             
             _data.Dispose();
         }
@@ -42,7 +42,7 @@ namespace BH.Player
         {
             foreach (var texturePreset in settings.TexturePresets)
             {
-                var batchMaterialID = _textureRegistry.Register(texturePreset);
+                var batchMaterialID = _batchMaterialRegistry.Register(texturePreset);
                 _data.TextureIndex2MaterialId.Add((int)batchMaterialID.value);
             }
         }
@@ -67,7 +67,7 @@ namespace BH.Player
             
             // Step 2 - render frame state
             
-            _textureInstanceController.Simulate(_instanceData);
+            _textureController.Simulate(_instanceData);
             
             // What needs to simulate (in order)
             // 1. TextureObject

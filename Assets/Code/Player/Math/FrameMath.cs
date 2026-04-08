@@ -12,7 +12,7 @@ namespace BH.Player.Math
         {
             if (instances.Length == 0) return ThemeMatrix.Default;
             var slice = new NativeSlice<ThemeInstance>(instances.AsArray());
-            PlayerMath.FindMatchIndexes(ref slice, frame, out var lowestIndex, out var highestIndex);
+            LevelPlayerMath.FindMatchIndexes(ref slice, frame, out var lowestIndex, out var highestIndex);
 
             if (lowestIndex == highestIndex) // 1 element case
             {

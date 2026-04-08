@@ -12,7 +12,7 @@ using UnityEngine.Rendering;
 
 namespace BH.Player.Controllers
 {
-    public class TextureInstanceController : IDisposable
+    public class TextureController : IDisposable
     {
         private readonly int _entityCount;
         private readonly World _world;
@@ -24,7 +24,7 @@ namespace BH.Player.Controllers
         private readonly Mesh[] _renderMeshes;
         private SystemHandle _systemHandle;
 
-        public TextureInstanceController(LevelPlayerSettings settings)
+        public TextureController(LevelPlayerSettings settings)
         {
             _entityCount = settings.MaxFrameInstances;
             _world = World.DefaultGameObjectInjectionWorld;
@@ -32,11 +32,11 @@ namespace BH.Player.Controllers
             
             _renderMaterials = new[] { settings.TextureMaterial };
             _renderMeshes = new[] { settings.TextureMesh };
-            _systemHandle = _world.GetOrCreateSystem<RenderTextureInstancesSystem>();
+            _systemHandle = _world.GetOrCreateSystem<RenderTextureSystem>();
             
             CreateEntities();
             
-            ref var system = ref _world.Unmanaged.GetUnsafeSystemRef<RenderTextureInstancesSystem>(_systemHandle);
+            ref var system = ref _world.Unmanaged.GetUnsafeSystemRef<RenderTextureSystem>(_systemHandle);
             system.Init(_rootEntity, _entities);
         }
         public void Dispose()
@@ -50,7 +50,7 @@ namespace BH.Player.Controllers
 
         public void Simulate(LevelPlayerInstanceData data)
         {
-            ref var system = ref _world.Unmanaged.GetUnsafeSystemRef<RenderTextureInstancesSystem>(_systemHandle);
+            ref var system = ref _world.Unmanaged.GetUnsafeSystemRef<RenderTextureSystem>(_systemHandle);
             
             system.UpdateData(data);
             _systemHandle.Update(_world.Unmanaged);

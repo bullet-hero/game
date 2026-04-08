@@ -8,7 +8,7 @@ using Unity.Transforms;
 namespace BH.Player.Jobs
 {
     [BurstCompile]
-    public struct PreRenderTextureInstancesJob : IJobParallelFor
+    public struct PreRenderTextureJob : IJobParallelFor
     {
         [ReadOnly] public int CurrentCount;
         [ReadOnly] public Entity RootEntity;
