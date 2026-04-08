@@ -48,7 +48,7 @@ namespace BH.Player.Controllers
             _entities.Dispose();
         }
 
-        public void Simulate(LevelPlayerData data)
+        public void Simulate(LevelPlayerInstanceData data)
         {
             ref var system = ref _world.Unmanaged.GetUnsafeSystemRef<RenderTextureInstancesSystem>(_systemHandle);
             

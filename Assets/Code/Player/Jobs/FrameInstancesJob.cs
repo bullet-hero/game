@@ -36,9 +36,10 @@ namespace BH.Player.Jobs
         [ReadOnly] public FlattenedList<ClrInstance> ClrInstances;
         public NativeArray<float4> TexturesClr;
         
-        public FrameInstancesJob(LevelPlayerData data, LevelInstance level, int frame, float time)
+        public FrameInstancesJob(LevelPlayerData data, LevelPlayerInstanceData instanceData,
+            LevelInstance level, int frame, float time)
         {
-            FrameIds = data.FrameIds;
+            FrameIds = instanceData.FrameIds;
             Id2Index = level.Id2Index;
             Frame = frame;
             Time = time;
@@ -50,14 +51,14 @@ namespace BH.Player.Jobs
             PosInstances = level.Pos;
             RotInstances = level.Rot;
             ScaInstances = level.Sca;
-            Transforms = data.Transforms;
+            Transforms = instanceData.Transforms;
             
             TextureObjects = level.TextureObjects;
             TextureIndex2MaterialId = data.TextureIndex2MaterialId;
-            MaterialIds = data.MaterialIds;
+            MaterialIds = instanceData.MaterialIds;
 
             ClrInstances = level.Clr;
-            TexturesClr = data.TexturesClr;
+            TexturesClr = instanceData.TexturesClr;
         }
 
         public void Execute(int index)

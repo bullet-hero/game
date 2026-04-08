@@ -52,7 +52,7 @@ namespace BH.Player.Systems
             
         }
         
-        public void UpdateData(LevelPlayerData data)
+        public void UpdateData(LevelPlayerInstanceData data)
         {
             _frameCount = data.FrameCount;
             _frameParentIndexes = data.FrameParentIndexes;

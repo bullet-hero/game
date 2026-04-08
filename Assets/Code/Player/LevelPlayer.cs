@@ -5,7 +5,6 @@ using BH.Player.Math;
 using BH.Shared.Utils;
 using Core;
 using Unity.Jobs;
-using UnityEngine;
 
 namespace BH.Player
 {
@@ -13,6 +12,7 @@ namespace BH.Player
     {
         private readonly LevelInstance _level;
         private readonly LevelPlayerData _data;
+        private readonly LevelPlayerInstanceData _instanceData;
         
         private readonly TextureRegistry _textureRegistry;
         private readonly TextureInstanceController _textureInstanceController;
@@ -23,6 +23,7 @@ namespace BH.Player
         {
             _level = level;
             _data = new LevelPlayerData(settings, _level.Seed);
+            _instanceData = new LevelPlayerInstanceData(settings);
 
             _textureRegistry = new TextureRegistry(settings.TextureMaterial);
             InitTextures(settings);
@@ -54,18 +55,19 @@ namespace BH.Player
             
             // Step 1 - calculate frame state
 
+            // TODO make FrameJob
             CalculateIndexes(frame);
             CalculateTheme(frame, time);
             
-            if (_data.HasIds)
+            if (_instanceData.HasIds)
             {
-                var job = new FrameInstancesJob(_data, _level, frame, time);
-                job.Schedule(_data.FrameCount, 32).Complete();
+                var job = new FrameInstancesJob(_data, _instanceData, _level, frame, time);
+                job.Schedule(_instanceData.FrameCount, 32).Complete();
             }
             
             // Step 2 - render frame state
             
-            _textureInstanceController.Simulate(_data);
+            _textureInstanceController.Simulate(_instanceData);
             
             // What needs to simulate (in order)
             // 1. TextureObject
@@ -77,16 +79,16 @@ namespace BH.Player
         // TODO optimize it in the future, really not optimal
         private void CalculateIndexes(int frame)
         {
-            _level.Frame2Id.Query(frame, ref _data.FrameIds);
+            _level.Frame2Id.Query(frame, ref _instanceData.FrameIds);
             
-            _data.FrameMapIndexes.Clear();
-            for (var i = 0; i < _data.FrameCount; i++)
-                _data.FrameMapIndexes.Add(_data.FrameIds[i], i);
+            _instanceData.FrameMapIndexes.Clear();
+            for (var i = 0; i < _instanceData.FrameCount; i++)
+                _instanceData.FrameMapIndexes.Add(_instanceData.FrameIds[i], i);
             
-            for (var i = 0; i < _data.FrameCount; i++)
+            for (var i = 0; i < _instanceData.FrameCount; i++)
             {
-                var pid = _level.Id2ParentId[_data.FrameIds[i]];
-                _data.FrameParentIndexes[i] = pid == 0 ? -1 : _data.FrameMapIndexes[pid];
+                var pid = _level.Id2ParentId[_instanceData.FrameIds[i]];
+                _instanceData.FrameParentIndexes[i] = pid == 0 ? -1 : _instanceData.FrameMapIndexes[pid];
             }
         }
 
