@@ -10,7 +10,6 @@ namespace Core
     public class LevelInstance : IDisposable
     {
         // Settings
-        public int InstanceCount;
         public int Framerate;
         public int Seed;
         
@@ -18,12 +17,18 @@ namespace Core
         public QuickIntervalTree<int, int> Frame2Id; // TODO rewrite to native version
         public NativeHashMap<int, int> Id2ParentId;
         
-        // Values
+        // Events
+        public NativeList<ThemeMatrix> Themes;
+        public NativeList<ThemeInstance> ThemeKeys;
+        
+        // Objects
         public FlattenedList<PosInstance> Pos;
         public FlattenedList<RotInstance> Rot;
         public FlattenedList<ScaInstance> Sca;
         
-        // public NativeList<ClrInstance> Clr;
+        // Object Textures
+        public FlattenedList<ClrInstance> Clr;
+        
         // public NativeList<ShakeInstance> Shake;
         // public NativeList<ZoomInstance> Zoom;
         
@@ -34,13 +39,18 @@ namespace Core
         {
             Id2ParentId.Dispose();
             
+            Themes.Dispose();
+            ThemeKeys.Dispose();
+            
             Pos.Dispose();
             Rot.Dispose();
             Sca.Dispose();
             
-            // Clr.Dispose();
+            Clr.Dispose();
             // Shake.Dispose();
             // Zoom.Dispose();
+            
+            CameraContext.Dispose();
         }
     }
 }

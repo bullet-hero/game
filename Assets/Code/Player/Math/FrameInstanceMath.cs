@@ -5,14 +5,12 @@ using Core.Models;
 using Core.Models.Components;
 using Unity.Burst;
 using Unity.Collections;
-using Unity.Collections.LowLevel.Unsafe;
 using Unity.Mathematics;
-using UnityEngine;
 
 namespace BH.Player.Math
 {
     [BurstCompile]
-    public static class TransformInstanceMath
+    public static class FrameInstanceMath
     {
         public static float2 GetPos(int index, int frame, float time,
             ref FlattenedList<PosInstance> instances, ref FastNoise noise, ref CameraContext cameraContext)
@@ -22,7 +20,7 @@ namespace BH.Player.Math
             
             var offset = instances.Offsets[index];
             var slice = new NativeSlice<PosInstance>(instances.Data.AsArray(), offset, length);
-            FindMatchIndexes(ref slice, frame, out var lowestIndex, out var highestIndex);
+            PlayerMath.FindMatchIndexes(ref slice, frame, out var lowestIndex, out var highestIndex);
 
             if (lowestIndex == highestIndex) // 1 element case
             {
@@ -52,7 +50,7 @@ namespace BH.Player.Math
             
             var offset = instances.Offsets[index];
             var slice = new NativeSlice<RotInstance>(instances.Data.AsArray(), offset, length);
-            FindMatchIndexes(ref slice, frame, out var lowestIndex, out var highestIndex);
+            PlayerMath.FindMatchIndexes(ref slice, frame, out var lowestIndex, out var highestIndex);
 
             if (lowestIndex == highestIndex) // 1 element case
             {
@@ -82,7 +80,7 @@ namespace BH.Player.Math
             
             var offset = instances.Offsets[index];
             var slice = new NativeSlice<ScaInstance>(instances.Data.AsArray(), offset, length);
-            FindMatchIndexes(ref slice, frame, out var lowestIndex, out var highestIndex);
+            PlayerMath.FindMatchIndexes(ref slice, frame, out var lowestIndex, out var highestIndex);
 
             if (lowestIndex == highestIndex) // 1 element case
             {
@@ -103,57 +101,35 @@ namespace BH.Player.Math
             
             return math.lerp(startValue, endValue, t);
         }
-        
-        private static void FindMatchIndexes<TComponent>(ref NativeSlice<TComponent> slice, int frame,
-            out int lowestIndex, out int highestIndex) where TComponent : unmanaged, IKeyframeInstance
-        {
-            if (slice.Length == 1)
-            {
-                lowestIndex = 0;
-                highestIndex = 0;
-                return;
-            }
 
-            lowestIndex = -1;
-            highestIndex = -1;
-            unsafe
+        public static float4 GetClr(int index, int frame, float time,
+            ref FlattenedList<ClrInstance> instances, ref FastNoise noise, ref ThemeMatrix themeMatrix)
+        {
+            var length = instances.Lengths[index];
+            if (length == 0) return color.white;
+            
+            var offset = instances.Offsets[index];
+            var slice = new NativeSlice<ClrInstance>(instances.Data.AsArray(), offset, length);
+            PlayerMath.FindMatchIndexes(ref slice, frame, out var lowestIndex, out var highestIndex);
+
+            if (lowestIndex == highestIndex) // 1 element case
             {
-                var slicePtr = (TComponent*)slice.GetUnsafeReadOnlyPtr();
-                for (var index = 0; index < slice.Length; index++)
-                {
-                    var indexFrame = slicePtr[index].GetFrame();
-                    
-                    if (indexFrame < frame) // update all the time
-                        lowestIndex = index;
-                    else if (indexFrame > frame && highestIndex == -1) // update only once
-                        highestIndex = index;
-                    else // absolute match
-                    {
-                        lowestIndex = index;
-                        highestIndex = index;
-                        return;
-                    }
-                }
+                var instance = slice[lowestIndex];
+                return instance.GetClr(ref noise, ref themeMatrix);
             }
             
-            // anything must match, if not - this case must catch upper
-            Debug.Assert(lowestIndex != -1 || highestIndex != -1, "No matches for item");
+            // 2 elements case
+            var startInstance = slice[lowestIndex];
+            var endInstance = slice[highestIndex];
             
-            if (highestIndex == -1) // therefore lowestIndex != -1
-            {
-                // case if contains only low bound, therefore high = low
-                highestIndex = lowestIndex;
-                return;
-            }
-            if (lowestIndex == -1) // therefore highestIndex != -1
-            {
-                // case if contains only high bound, therefore low = high
-                lowestIndex = highestIndex;
-                return;
-            }
+            var startValue = startInstance.GetClr(ref noise, ref themeMatrix);
+            var endValue = endInstance.GetClr(ref noise, ref themeMatrix);
             
-            // Case for 2 points, do nothing in this case
-            Debug.Assert(lowestIndex != -1 && highestIndex != -1, "Both bounds indexes must be initialized");
+            // rather use time-based lerp than frame-based lerp, it's more matched with client fps
+            var t = (time - startInstance.Time) / (endInstance.Time - startInstance.Time);
+            t = Easings.Get(t, endInstance.Ease); // take ease from end
+            
+            return math.lerp(startValue, endValue, t);
         }
     }
 }

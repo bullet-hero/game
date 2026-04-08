@@ -1,11 +1,12 @@
-﻿using BHSDK.Models.Enum;
+﻿using System;
+using BHSDK.Models.Enum;
 using Core.Math;
 using Unity.Mathematics;
 using UnityEngine;
 
 namespace Core.Models
 {
-    public struct CameraContext
+    public struct CameraContext : IDisposable
     {
         public float2 Position;
         public float2 BorderScreen; // aka size
@@ -37,6 +38,11 @@ namespace Core.Models
                 Anchor.Right_Bottom => new float2(BorderScreen.x, -BorderScreen.y).RotateVectorFast(AngleSin, AngleCos),
                 _ => float2.zero
             };
+        }
+
+        public void Dispose()
+        {
+            // TODO release managed resources here
         }
     }
 }

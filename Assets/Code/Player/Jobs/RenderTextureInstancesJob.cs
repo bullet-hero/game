@@ -3,30 +3,23 @@ using Unity.Burst;
 using Unity.Collections;
 using Unity.Entities;
 using Unity.Jobs;
+using Unity.Mathematics;
+using Unity.Rendering;
 using Unity.Transforms;
 
 namespace BH.Player.Jobs
 {
-    [BurstCompile]
+    // [BurstCompile]
     public struct RenderTextureInstancesJob : IJobParallelFor
     {
         [ReadOnly] public NativeArray<Entity> Entities;
         
-        [NativeDisableParallelForRestriction]
-        public ComponentLookup<Parent> ParentLookup;
-        [NativeDisableParallelForRestriction]
-        public ComponentLookup<LocalToWorld> LocalToWorldLookup;
-        [NativeDisableParallelForRestriction]
-        public ComponentLookup<InstanceTransform> InstanceTransformLookup;
-
-        public RenderTextureInstancesJob(NativeArray<Entity> entities, ComponentLookup<Parent> parentLookup, 
-            ComponentLookup<LocalToWorld> localToWorldLookup, ComponentLookup<InstanceTransform> instanceTransformLookup)
-        {
-            Entities = entities;
-            ParentLookup = parentLookup;
-            LocalToWorldLookup = localToWorldLookup;
-            InstanceTransformLookup = instanceTransformLookup;
-        }
+        public NativeArray<float4> TexturesClr;
+        
+        [NativeDisableParallelForRestriction] public ComponentLookup<Parent> ParentLookup;
+        [NativeDisableParallelForRestriction] public ComponentLookup<URPMaterialPropertyBaseColor> ColorLookup;
+        [NativeDisableParallelForRestriction] public ComponentLookup<LocalToWorld> LocalToWorldLookup;
+        [ReadOnly] public ComponentLookup<InstanceTransform> InstanceTransformLookup;
 
         public void Execute(int index)
         {
@@ -44,7 +37,7 @@ namespace BH.Player.Jobs
             }
             
             LocalToWorldLookup.GetRefRW(entity).ValueRW = new LocalToWorld { Value = transform.TRS() };
-            // Ecb.SetComponent(index, entity, new URPMaterialPropertyBaseColor { Value = Clr[index] }); // TODO add clr
+            ColorLookup.GetRefRW(entity).ValueRW = new URPMaterialPropertyBaseColor { Value = TexturesClr[index] };
         }
     }
 }

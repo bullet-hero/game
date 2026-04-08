@@ -9,7 +9,7 @@ namespace Core.Math
         private const float C1 = 1.70158f;
         private const float C2 = C1 * 1.525f;
         private const float C3 = C1 + 1f;
-        private const float C4 = 2 * math.PI / 3;
+        private const float C4 = 2 * math.PI / 3f;
         private const float C5 = 2 * math.PI / 4.5f;
 
         public static float Get(float x, EaseType easing)

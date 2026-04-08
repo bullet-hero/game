@@ -18,8 +18,9 @@ namespace Core.Models.Components
         public EaseType GetEase() => Ease;
         
         public readonly ColorType Type;
-        public byte R, G, B, A;
-        public byte R2, G2, B2, A2;
+        public float R, G, B, A;
+        public float R2, G2, B2, A2;
+        public int Additional;
 
         public ClrInstance(Clr clr, int framerate)
         {
@@ -32,25 +33,39 @@ namespace Core.Models.Components
             {
                 case ColorType.Value:
                     var colorValue = (ColorValue)clr.Color;
-                    R = (byte)(colorValue.R * 255);
-                    G = (byte)(colorValue.G * 255);
-                    B = (byte)(colorValue.B * 255);
-                    A = (byte)(colorValue.A * 255);
-                    R2 = 0;
-                    G2 = 0;
-                    B2 = 0;
-                    A2 = 0;
+                    R = colorValue.R;
+                    G = colorValue.G;
+                    B = colorValue.B;
+                    A = colorValue.A;
+                    R2 = 0f;
+                    G2 = 0f;
+                    B2 = 0f;
+                    A2 = 0f;
+                    Additional = 0;
+                    break;
+                case ColorType.ThemeRef:
+                    var colorThemeRef = (ColorThemeRef)clr.Color;
+                    R = 0f;
+                    G = 0f;
+                    B = 0f;
+                    A = 0f;
+                    R2 = 0f;
+                    G2 = 0f;
+                    B2 = 0f;
+                    A2 = 0f;
+                    Additional = colorThemeRef.ThemeIndex.Value;
                     break;
                 case ColorType.RandomMinMax:
                     var colorRandomMinMax = (ColorMinMax)clr.Color;
-                    R = (byte)(colorRandomMinMax.MinR * 255);
-                    G = (byte)(colorRandomMinMax.MinG * 255);
-                    B = (byte)(colorRandomMinMax.MinB * 255);
-                    A = (byte)(colorRandomMinMax.MinA * 255);
-                    R2 = (byte)(colorRandomMinMax.MaxR * 255);
-                    G2 = (byte)(colorRandomMinMax.MaxG * 255);
-                    B2 = (byte)(colorRandomMinMax.MaxB * 255);
-                    A2 = (byte)(colorRandomMinMax.MaxA * 255);
+                    R = colorRandomMinMax.MinR;
+                    G = colorRandomMinMax.MinG;
+                    B = colorRandomMinMax.MinB;
+                    A = colorRandomMinMax.MinA;
+                    R2 = colorRandomMinMax.MaxR;
+                    G2 = colorRandomMinMax.MaxG;
+                    B2 = colorRandomMinMax.MaxB;
+                    A2 = colorRandomMinMax.MaxA;
+                    Additional = 0;
                     break;
                 default:
                     throw new ArgumentOutOfRangeException();

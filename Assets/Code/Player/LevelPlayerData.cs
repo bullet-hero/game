@@ -1,7 +1,10 @@
 ﻿using System;
 using BH.Player.Components;
+using BH.Player.Math;
 using BH.Shared;
+using BHSDK.Models.Objects;
 using Core;
+using Core.Math;
 using Core.Models;
 using Unity.Collections;
 using Unity.Mathematics;
@@ -21,6 +24,9 @@ namespace BH.Player
         public bool HasIds => FrameIds.Length > 0;
         
         public NativeArray<InstanceTransform> Transforms;
+        public NativeArray<float4> TexturesClr;
+        
+        public ThemeMatrix ThemeMatrix;
         
         public LevelPlayerData(int maxInstances, int seed)
         {
@@ -32,28 +38,18 @@ namespace BH.Player
             FrameParentIndexes = new NativeArray<int>(maxInstances, Allocator.Persistent);
             
             Transforms = new NativeArray<InstanceTransform>(maxInstances, Allocator.Persistent);
+            TexturesClr = new NativeArray<float4>(maxInstances, Allocator.Persistent);
+
+            ThemeMatrix = ThemeMatrix.Default;
         }
         public void Dispose()
         {
             FrameIds.Dispose();
             FrameMapIndexes.Dispose();
             FrameParentIndexes.Dispose();
-            Transforms.Dispose();
-        }
-
-        public void CalculateIndexes(LevelInstance level, int frame)
-        {
-            level.Frame2Id.Query(frame, ref FrameIds);
-
-            FrameMapIndexes.Clear();
-            for (var i = 0; i < FrameCount; i++)
-                FrameMapIndexes.Add(FrameIds[i], i);
             
-            for (var i = 0; i < FrameCount; i++)
-            {
-                var pid = level.Id2ParentId[FrameIds[i]];
-                FrameParentIndexes[i] = pid == 0 ? -1 : FrameMapIndexes[pid];
-            }
+            Transforms.Dispose();
+            TexturesClr.Dispose();
         }
     }
 }

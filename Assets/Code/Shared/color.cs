@@ -8,6 +8,8 @@ namespace BH.Shared
 {
     public struct color
     {
+        public const int size = 16; // sizeof(float4)
+        
         /// <summary>
         ///   <para>
         ///               float4 Preset of RGBA(0.9411765f, 0.9725491f, 1f, 1f)

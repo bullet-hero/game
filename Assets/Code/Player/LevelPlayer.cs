@@ -1,6 +1,7 @@
 ﻿using System;
 using BH.Player.Controllers;
 using BH.Player.Jobs;
+using BH.Player.Math;
 using BH.Shared.Utils;
 using Core;
 using Core.Models;
@@ -36,14 +37,13 @@ namespace BH.Player
             
             // Step 1 - calculate frame state
 
-            _data.CalculateIndexes(_level, frame);
+            CalculateIndexes(frame);
+            CalculateTheme(frame, time);
             
             if (_data.HasIds)
             {
-                var job = new TransformInstancesJob(_data, _level, frame, time);
+                var job = new FrameInstancesJob(_data, _level, frame, time);
                 job.Schedule(_data.FrameCount, 32).Complete();
-                
-                // Debug.Log(_data.Pos[0]);
             }
             
             // Step 2 - render frame state
@@ -55,6 +55,27 @@ namespace BH.Player
             // 2. EffectObject
             // 3. TextObject
             // 4. Audio
+        }
+
+        // TODO optimize it in the future, really not optimal
+        private void CalculateIndexes(int frame)
+        {
+            _level.Frame2Id.Query(frame, ref _data.FrameIds);
+            
+            _data.FrameMapIndexes.Clear();
+            for (var i = 0; i < _data.FrameCount; i++)
+                _data.FrameMapIndexes.Add(_data.FrameIds[i], i);
+            
+            for (var i = 0; i < _data.FrameCount; i++)
+            {
+                var pid = _level.Id2ParentId[_data.FrameIds[i]];
+                _data.FrameParentIndexes[i] = pid == 0 ? -1 : _data.FrameMapIndexes[pid];
+            }
+        }
+
+        private void CalculateTheme(int frame, float time)
+        {
+            _data.ThemeMatrix = FrameMath.GetTheme(frame, time, ref _level.ThemeKeys, ref _level.Themes);
         }
     }
 }
