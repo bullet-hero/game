@@ -1,5 +1,4 @@
-﻿using Core.Components;
-using Unity.Entities;
+﻿using Unity.Entities;
 using Unity.Mathematics;
 using Unity.Rendering;
 using Unity.Transforms;
@@ -85,13 +84,11 @@ namespace Test
             var materialMeshInfo = MaterialMeshInfo.FromRenderMeshArrayIndices(0, 0);
 
             var prototype = entityManager.CreateEntity();
+            
             RenderMeshUtility.AddComponents(prototype, entityManager, desc, renderMeshArray, materialMeshInfo);
-
             entityManager.AddComponentData(prototype, new LocalToWorld { Value = float4x4.identity }); // pos, rot, sca
             entityManager.AddComponentData(prototype, new URPMaterialPropertyBaseColor { Value = new float4(1f, 1f, 1f, 1f) }); // clr
             entityManager.AddComponentData(prototype, new Parent { Value = parentEntity }); // parent
-            entityManager.AddComponentData(prototype, new HierarchyLevel { Level = 1 }); // parent hierarchy
-            entityManager.AddComponentData(prototype, new InstanceComponent()); // other
             
             // disable rendering, item is not visible
             // entityManager.SetComponentEnabled<MaterialMeshInfo>(prototype, false);

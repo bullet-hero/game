@@ -1,7 +1,7 @@
 ﻿using System;
+using BH.Player.Components;
 using BH.Player.Systems;
 using BH.Shared;
-using Core.Components;
 using Unity.Collections;
 using Unity.Entities;
 using Unity.Mathematics;
@@ -18,18 +18,16 @@ namespace BH.Player.Controllers
         private readonly World _world;
         private EntityManager _entityManager;
         private NativeArray<Entity> _entities;
-        private Entity _parentEntity;
+        private Entity _rootEntity;
 
         // TODO add support for several textures (create materials from textures, build-in and custom)
         private readonly Material[] _renderMaterials;
         private readonly Mesh[] _renderMeshes;
         private SystemHandle _systemHandle;
-        
-        private int _activeEntityCount;
 
-        public TextureInstanceController(LevelPlayerSettings settings, LevelPlayerData data)
+        public TextureInstanceController(LevelPlayerSettings settings)
         {
-            _entityCount = settings.MaxInstances;
+            _entityCount = settings.MaxFrameInstances;
             _world = World.DefaultGameObjectInjectionWorld;
             _entityManager = _world.EntityManager;
             
@@ -40,14 +38,14 @@ namespace BH.Player.Controllers
             CreateEntities();
             
             ref var system = ref _world.Unmanaged.GetUnsafeSystemRef<RenderTextureInstancesSystem>(_systemHandle);
-            system.Init(data, _entities);
+            system.Init(_rootEntity, _entities);
         }
         public void Dispose()
         {
             _world.DestroySystem(_systemHandle);
             
             _entityManager.DestroyEntity(_entities);
-            _entityManager.DestroyEntity(_parentEntity);
+            _entityManager.DestroyEntity(_rootEntity);
             
             _entities.Dispose();
         }
@@ -55,13 +53,14 @@ namespace BH.Player.Controllers
         public void Simulate(LevelPlayerData data)
         {
             ref var system = ref _world.Unmanaged.GetUnsafeSystemRef<RenderTextureInstancesSystem>(_systemHandle);
-            system.SetEntitiesActive(data.FrameCount);
+            
+            system.UpdateData(data);
             _systemHandle.Update(_world.Unmanaged);
         }
 
         private void CreateEntities()
         {
-            _parentEntity = CreateParentEntity();
+            _rootEntity = CreateParentEntity();
             var prototypeEntity = CreatePrototypeEntity();
             _entities = _entityManager.Instantiate(prototypeEntity, _entityCount, Allocator.Persistent);
             _entityManager.DestroyEntity(prototypeEntity);
@@ -69,6 +68,7 @@ namespace BH.Player.Controllers
         private Entity CreateParentEntity()
         {
             var parentEntity = _entityManager.CreateEntity();
+            _entityManager.AddComponentData(parentEntity, InstanceTransform.Default);
             _entityManager.AddComponentData(parentEntity, new LocalToWorld { Value = float4x4.identity });
             _entityManager.AddComponentData(parentEntity, new Parent { Value = Entity.Null });
             return parentEntity;
@@ -81,20 +81,18 @@ namespace BH.Player.Controllers
             // material change (material from registered batchMaterialId.value) (can't direct change texture)
             var materialMeshInfo = MaterialMeshInfo.FromRenderMeshArrayIndices(0, 0);
 
-            var prototypeEntity = _entityManager.CreateEntity();
+            var prototype = _entityManager.CreateEntity();
             
-            RenderMeshUtility.AddComponents(prototypeEntity, _entityManager, desc, renderMeshArray, materialMeshInfo);
-            _entityManager.AddComponentData(prototypeEntity, new LocalToWorld { Value = float4x4.identity }); // pos, rot, sca
-            _entityManager.AddComponentData(prototypeEntity, new URPMaterialPropertyBaseColor { Value = color.white }); // clr
-            // TODO add support for parenting
-            _entityManager.AddComponentData(prototypeEntity, new Parent { Value = _parentEntity }); // parent
-            _entityManager.AddComponentData(prototypeEntity, new HierarchyLevel { Level = 1 }); // parent hierarchy
-            _entityManager.AddComponentData(prototypeEntity, new InstanceComponent()); // other
+            _entityManager.AddComponentData(prototype, InstanceTransform.Default);
+            _entityManager.AddComponentData(prototype, new LocalToWorld { Value = float4x4.identity });
+            _entityManager.AddComponentData(prototype, new URPMaterialPropertyBaseColor { Value = color.white });
+            _entityManager.AddComponentData(prototype, new Parent { Value = _rootEntity });
+            RenderMeshUtility.AddComponents(prototype, _entityManager, desc, renderMeshArray, materialMeshInfo);
             
             // disable rendering, mesh is not visible
-            _entityManager.SetComponentEnabled<MaterialMeshInfo>(prototypeEntity, false);
+            _entityManager.SetComponentEnabled<MaterialMeshInfo>(prototype, false);
             
-            return prototypeEntity;
+            return prototype;
         }
     }
 }

@@ -1,5 +1,8 @@
 ﻿using System;
+using BH.Player.Components;
 using BH.Shared;
+using Core;
+using Core.Models;
 using Unity.Collections;
 using Unity.Mathematics;
 
@@ -11,13 +14,13 @@ namespace BH.Player
         public readonly FastNoise Noise;
         
         public NativeList<int> FrameIds;
-        
-        public NativeArray<float2> Pos;
-        public NativeArray<float> Rot;
-        public NativeArray<float2> Sca;
+        public NativeHashMap<int, int> FrameMapIndexes;
+        public NativeArray<int> FrameParentIndexes;
         
         public int FrameCount => FrameIds.Length;
         public bool HasIds => FrameIds.Length > 0;
+        
+        public NativeArray<InstanceTransform> Transforms;
         
         public LevelPlayerData(int maxInstances, int seed)
         {
@@ -25,17 +28,32 @@ namespace BH.Player
             Noise = new FastNoise(seed);
             
             FrameIds = new NativeList<int>(maxInstances, Allocator.Persistent);
+            FrameMapIndexes = new NativeHashMap<int, int>(maxInstances, Allocator.Persistent);
+            FrameParentIndexes = new NativeArray<int>(maxInstances, Allocator.Persistent);
             
-            Pos = new NativeArray<float2>(maxInstances, Allocator.Persistent);
-            Rot = new NativeArray<float>(maxInstances, Allocator.Persistent);
-            Sca = new NativeArray<float2>(maxInstances, Allocator.Persistent);
+            Transforms = new NativeArray<InstanceTransform>(maxInstances, Allocator.Persistent);
         }
         public void Dispose()
         {
             FrameIds.Dispose();
-            Pos.Dispose();
-            Rot.Dispose();
-            Sca.Dispose();
+            FrameMapIndexes.Dispose();
+            FrameParentIndexes.Dispose();
+            Transforms.Dispose();
+        }
+
+        public void CalculateIndexes(LevelInstance level, int frame)
+        {
+            level.Frame2Id.Query(frame, ref FrameIds);
+
+            FrameMapIndexes.Clear();
+            for (var i = 0; i < FrameCount; i++)
+                FrameMapIndexes.Add(FrameIds[i], i);
+            
+            for (var i = 0; i < FrameCount; i++)
+            {
+                var pid = level.Id2ParentId[FrameIds[i]];
+                FrameParentIndexes[i] = pid == 0 ? -1 : FrameMapIndexes[pid];
+            }
         }
     }
 }

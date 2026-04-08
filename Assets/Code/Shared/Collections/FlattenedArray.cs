@@ -2,7 +2,7 @@
 using System.Collections.Generic;
 using Unity.Collections;
 
-namespace Core.Models.Values
+namespace BH.Shared.Collections
 {
     // Jagged array but for Jobs
     public struct FlattenedArray<T> : IDisposable where T : unmanaged
@@ -13,9 +13,9 @@ namespace Core.Models.Values
 
         public int SubArrayCount => Offsets.Length;
 
-        public FlattenedArray(int length, Allocator allocator, float lengthPerSubArray = 2f)
+        public FlattenedArray(int length, Allocator allocator, float capacityPerSubArray = 2f)
         {
-            var totalCapacity = (int)(length * lengthPerSubArray);
+            var totalCapacity = (int)(length * capacityPerSubArray);
             Data = new NativeList<T>(totalCapacity, allocator);
             Offsets = new NativeArray<int>(length, allocator);
             Lengths = new NativeArray<int>(length, allocator);
@@ -45,6 +45,25 @@ namespace Core.Models.Values
         {
             var offset = Offsets[subArrayIndex];
             return Data[offset + elementIndex];
+        }
+        
+        public void AddSubArray(int index, IReadOnlyList<T> collection)
+        {
+            var count = collection.Count;
+            Offsets[index] = Data.Length;
+            Lengths[index] = count;
+            
+            for (var i = 0; i < count; i++)
+                Data.Add(collection[i]);
+        }
+        public void AddSubArray<TFrom>(int index, IReadOnlyList<TFrom> collection, Func<TFrom, T> converter)
+        {
+            var count = collection.Count;
+            Offsets[index] = Data.Length;
+            Lengths[index] = count;
+            
+            for (var i = 0; i < count; i++)
+                Data.Add(converter(collection[i]));
         }
     }
 }

@@ -2,6 +2,7 @@
 using BH.Player.Controllers;
 using BH.Player.Jobs;
 using BH.Shared.Utils;
+using Core;
 using Core.Models;
 using Unity.Jobs;
 using UnityEngine;
@@ -19,8 +20,8 @@ namespace BH.Player
         public LevelPlayer(LevelInstance level, LevelPlayerSettings settings)
         {
             _level = level;
-            _data = new LevelPlayerData(settings.MaxInstances, _level.Seed);
-            _textureInstanceController = new TextureInstanceController(settings, _data);
+            _data = new LevelPlayerData(settings.MaxFrameInstances, _level.Seed);
+            _textureInstanceController = new TextureInstanceController(settings);
         }
         public void Dispose()
         {
@@ -33,9 +34,9 @@ namespace BH.Player
             if (frame == _currentFrame) return;
             _currentFrame = frame;
             
-            // Step 1 - recalculate frame state
+            // Step 1 - calculate frame state
 
-            _level.Frame2InstanceId.Query(frame, ref _data.FrameIds);
+            _data.CalculateIndexes(_level, frame);
             
             if (_data.HasIds)
             {

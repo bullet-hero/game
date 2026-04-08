@@ -10,7 +10,8 @@ namespace BH.Player
         [field: SerializeField] public Material TextureMaterial { get; private set; }
         [field: SerializeField] public Mesh TextureMesh { get; private set; }
 
+        /// <summary> Max instances in frame </summary>
         [field: Header("Limits")]
-        [field: SerializeField] public int MaxInstances { get; private set; } = 10000;
+        [field: SerializeField] public int MaxFrameInstances { get; private set; } = 10000;
     }
 }

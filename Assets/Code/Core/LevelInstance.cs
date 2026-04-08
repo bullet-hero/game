@@ -1,24 +1,27 @@
 ﻿using System;
-using BH.Shared;
+using BH.Shared.Collections;
+using Core.Models;
 using Core.Models.Components;
-using Core.Models.Values;
 using Jamarino.IntervalTree;
+using Unity.Collections;
 
-namespace Core.Models
+namespace Core
 {
     public class LevelInstance : IDisposable
     {
         // Settings
+        public int InstanceCount;
         public int Framerate;
         public int Seed;
         
-        // Trees
-        public QuickIntervalTree<int, int> Frame2InstanceId;
+        // Ids
+        public QuickIntervalTree<int, int> Frame2Id; // TODO rewrite to native version
+        public NativeHashMap<int, int> Id2ParentId;
         
         // Values
-        public FlattenedArray<PosInstance> Pos;
-        public FlattenedArray<RotInstance> Rot;
-        public FlattenedArray<ScaInstance> Sca;
+        public FlattenedList<PosInstance> Pos;
+        public FlattenedList<RotInstance> Rot;
+        public FlattenedList<ScaInstance> Sca;
         
         // public NativeList<ClrInstance> Clr;
         // public NativeList<ShakeInstance> Shake;
@@ -29,6 +32,8 @@ namespace Core.Models
         
         public void Dispose()
         {
+            Id2ParentId.Dispose();
+            
             Pos.Dispose();
             Rot.Dispose();
             Sca.Dispose();

@@ -1,8 +1,8 @@
 ﻿using BH.Shared;
+using BH.Shared.Collections;
 using Core.Math;
 using Core.Models;
 using Core.Models.Components;
-using Core.Models.Values;
 using Unity.Burst;
 using Unity.Collections;
 using Unity.Collections.LowLevel.Unsafe;
@@ -15,7 +15,7 @@ namespace BH.Player.Math
     public static class TransformInstanceMath
     {
         public static float2 GetPos(int index, int frame, float time,
-            ref FlattenedArray<PosInstance> instances, ref FastNoise noise, ref CameraContext cameraContext)
+            ref FlattenedList<PosInstance> instances, ref FastNoise noise, ref CameraContext cameraContext)
         {
             var length = instances.Lengths[index];
             if (length == 0) return new float2(0f, 0f);
@@ -45,7 +45,7 @@ namespace BH.Player.Math
         }
         
         public static float GetRot(int index, int frame, float time,
-            ref FlattenedArray<RotInstance> instances, ref FastNoise noise, ref CameraContext cameraContext)
+            ref FlattenedList<RotInstance> instances, ref FastNoise noise, ref CameraContext cameraContext)
         {
             var length = instances.Lengths[index];
             if (length == 0) return 0f;
@@ -75,7 +75,7 @@ namespace BH.Player.Math
         }
 
         public static float2 GetSca(int index, int frame, float time,
-            ref FlattenedArray<ScaInstance> instances, ref FastNoise noise, ref CameraContext cameraContext)
+            ref FlattenedList<ScaInstance> instances, ref FastNoise noise, ref CameraContext cameraContext)
         {
             var length = instances.Lengths[index];
             if (length == 0) return new float2(1f, 1f);

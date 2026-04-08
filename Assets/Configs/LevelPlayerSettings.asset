@@ -14,4 +14,4 @@ MonoBehaviour:
   m_EditorClassIdentifier: Player::BH.Player.LevelPlayerSettings
   <TextureMaterial>k__BackingField: {fileID: 2100000, guid: 0120c4891778cf04fb3e15587650516a, type: 2}
   <TextureMesh>k__BackingField: {fileID: 10210, guid: 0000000000000000e000000000000000, type: 0}
-  <MaxInstances>k__BackingField: 3
+  <MaxFrameInstances>k__BackingField: 3
