@@ -4,7 +4,6 @@ using BH.Player.Jobs;
 using BH.Player.Math;
 using BH.Shared.Utils;
 using Core;
-using Core.Models;
 using Unity.Jobs;
 using UnityEngine;
 
@@ -13,20 +12,38 @@ namespace BH.Player
     public class LevelPlayer : IDisposable
     {
         private readonly LevelInstance _level;
-        private readonly TextureInstanceController _textureInstanceController;
         private readonly LevelPlayerData _data;
+        
+        private readonly TextureRegistry _textureRegistry;
+        private readonly TextureInstanceController _textureInstanceController;
 
         private int _currentFrame = -1;
         
         public LevelPlayer(LevelInstance level, LevelPlayerSettings settings)
         {
             _level = level;
-            _data = new LevelPlayerData(settings.MaxFrameInstances, _level.Seed);
+            _data = new LevelPlayerData(settings, _level.Seed);
+
+            _textureRegistry = new TextureRegistry(settings.TextureMaterial);
+            InitTextures(settings);
+            
             _textureInstanceController = new TextureInstanceController(settings);
         }
         public void Dispose()
         {
+            _textureInstanceController.Dispose();
+            _textureRegistry.Dispose();
+            
             _data.Dispose();
+        }
+
+        public void InitTextures(LevelPlayerSettings settings)
+        {
+            foreach (var texturePreset in settings.TexturePresets)
+            {
+                var batchMaterialID = _textureRegistry.Register(texturePreset);
+                _data.TextureIndex2MaterialId.Add((int)batchMaterialID.value);
+            }
         }
 
         public void Simulate(float time, bool play)

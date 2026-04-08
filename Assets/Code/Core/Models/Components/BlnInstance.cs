@@ -8,11 +8,12 @@ namespace Core.Models.Components
     {
         public int Frame;
         public float Time;
-        public bool Boolean;
         
         public int GetFrame() => Frame;
         public float GetTime() => Time;
         public EaseType GetEase() => EaseType.Constant;
+        
+        public bool Boolean;
         
         public BlnInstance(Bln bln, int framerate)
         {

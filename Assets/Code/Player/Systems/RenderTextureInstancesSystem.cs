@@ -24,11 +24,13 @@ namespace BH.Player.Systems
         private ComponentLookup<URPMaterialPropertyBaseColor> _colorLookup;
         private ComponentLookup<LocalToWorld> _localToWorldLookup;
         private ComponentLookup<InstanceTransform> _instanceTransformLookup;
+        private ComponentLookup<MaterialMeshInfo> _materialMeshInfoLookup;
 
         private int _frameCount;
         private NativeArray<int> _frameParentIndexes;
-        private NativeArray<float4> _texturesClr;
         private NativeArray<InstanceTransform> _transforms;
+        private NativeArray<float4> _texturesClr;
+        private NativeArray<int> _materialIds;
 
         public void Init(Entity rootEntity, NativeArray<Entity> entities)
         {
@@ -43,6 +45,7 @@ namespace BH.Player.Systems
             _colorLookup = state.GetComponentLookup<URPMaterialPropertyBaseColor>();
             _localToWorldLookup = state.GetComponentLookup<LocalToWorld>();
             _instanceTransformLookup = state.GetComponentLookup<InstanceTransform>();
+            _materialMeshInfoLookup = state.GetComponentLookup<MaterialMeshInfo>();
         }
         public void OnDestroy(ref SystemState state)
         {
@@ -53,8 +56,10 @@ namespace BH.Player.Systems
         {
             _frameCount = data.FrameCount;
             _frameParentIndexes = data.FrameParentIndexes;
-            _texturesClr = data.TexturesClr;
+            
             _transforms = data.Transforms;
+            _texturesClr = data.TexturesClr;
+            _materialIds = data.MaterialIds;
         }
         public void OnUpdate(ref SystemState state)
         {
@@ -77,8 +82,8 @@ namespace BH.Player.Systems
                 FrameParentIndexes = _frameParentIndexes,
                 Transforms = _transforms,
                 
-                InstanceTransformLookup = _instanceTransformLookup,
                 ParentLookup = _parentLookup,
+                InstanceTransformLookup = _instanceTransformLookup,
             };
             job.Schedule(Mathf.Max(_lastCount, _currentCount), 32).Complete();
         }
@@ -88,16 +93,20 @@ namespace BH.Player.Systems
             _colorLookup.Update(ref state);
             _localToWorldLookup.Update(ref state);
             _instanceTransformLookup.Update(ref state);
+            _materialMeshInfoLookup.Update(ref state);
 
             var job = new RenderTextureInstancesJob
             {
                 Entities = _entities,
+                MaterialIds = _materialIds,
+                
                 TexturesClr = _texturesClr,
                 
                 ColorLookup = _colorLookup,
                 InstanceTransformLookup = _instanceTransformLookup,
                 LocalToWorldLookup = _localToWorldLookup,
                 ParentLookup = _parentLookup,
+                MaterialMeshInfoLookup = _materialMeshInfoLookup,
             };
             job.Schedule(_currentCount, 32).Complete();
         }

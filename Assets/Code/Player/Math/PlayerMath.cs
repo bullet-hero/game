@@ -1,4 +1,5 @@
-﻿using Core.Models.Components;
+﻿using Core.Models;
+using Core.Models.Components;
 using Unity.Collections;
 using Unity.Collections.LowLevel.Unsafe;
 using UnityEngine;

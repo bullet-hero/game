@@ -20,7 +20,6 @@ namespace BH.Player.Controllers
         private NativeArray<Entity> _entities;
         private Entity _rootEntity;
 
-        // TODO add support for several textures (create materials from textures, build-in and custom)
         private readonly Material[] _renderMaterials;
         private readonly Mesh[] _renderMeshes;
         private SystemHandle _systemHandle;
@@ -33,7 +32,7 @@ namespace BH.Player.Controllers
             
             _renderMaterials = new[] { settings.TextureMaterial };
             _renderMeshes = new[] { settings.TextureMesh };
-            _systemHandle = _world.CreateSystem<RenderTextureInstancesSystem>();
+            _systemHandle = _world.GetOrCreateSystem<RenderTextureInstancesSystem>();
             
             CreateEntities();
             
@@ -42,8 +41,7 @@ namespace BH.Player.Controllers
         }
         public void Dispose()
         {
-            _world.DestroySystem(_systemHandle);
-            
+            // _world.DestroySystem(_systemHandle);
             _entityManager.DestroyEntity(_entities);
             _entityManager.DestroyEntity(_rootEntity);
             

@@ -7,7 +7,7 @@ using Unity.Transforms;
 
 namespace BH.Player.Jobs
 {
-    // [BurstCompile]
+    [BurstCompile]
     public struct PreRenderTextureInstancesJob : IJobParallelFor
     {
         [ReadOnly] public int CurrentCount;
@@ -18,9 +18,9 @@ namespace BH.Player.Jobs
         [ReadOnly] public NativeArray<InstanceTransform> Transforms;
         
         [NativeDisableParallelForRestriction]
-        public ComponentLookup<Parent> ParentLookup;
-        [NativeDisableParallelForRestriction]
         public ComponentLookup<InstanceTransform> InstanceTransformLookup;
+        [NativeDisableParallelForRestriction]
+        public ComponentLookup<Parent> ParentLookup;
         
         public void Execute(int index)
         {

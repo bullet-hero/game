@@ -21,6 +21,7 @@ namespace Core
                 Seed = level.Settings.Seed,
                 
                 Frame2Id = new QuickIntervalTree<int, int>(instanceCount),
+                Id2Index = new NativeHashMap<int, int>(instanceCount, Allocator.Persistent),
                 Id2ParentId = new NativeHashMap<int, int>(instanceCount, Allocator.Persistent),
                 
                 Themes = new NativeList<ThemeMatrix>(level.Game.Themes.Count, Allocator.Persistent),
@@ -31,6 +32,7 @@ namespace Core
                 Sca = new FlattenedList<ScaInstance>(instanceCount, Allocator.Persistent, 2),
                 
                 // TODO make separate count for each type
+                TextureObjects = new NativeList<TextureObjectInstance>(instanceCount, Allocator.Persistent),
                 Clr = new FlattenedList<ClrInstance>(instanceCount, Allocator.Persistent, 2),
                 
                 CameraContext = new CameraContext(), // TODO add camera info
@@ -41,6 +43,7 @@ namespace Core
                 var obj = level.Game.Objects[i];
                 
                 levelInstance.Frame2Id.Add(obj.StartFrame, obj.EndFrame, obj.ObjectId);
+                levelInstance.Id2Index[obj.ObjectId] = i;
                 levelInstance.Id2ParentId[obj.ObjectId] = obj.ParentObjectId;
                 
                 levelInstance.Pos.AddSubArray(obj.Pos, pos => new PosInstance(pos, levelInstance.Framerate));
@@ -49,6 +52,7 @@ namespace Core
 
                 if (obj is TextureObject textureObject)
                 {
+                    levelInstance.TextureObjects.Add(new TextureObjectInstance(textureObject));
                     levelInstance.Clr.AddSubArray(textureObject.Clr, clr => new ClrInstance(clr, levelInstance.Framerate));
                 }
             }

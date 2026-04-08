@@ -127,7 +127,7 @@ namespace Core.Models
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static ThemeMatrix operator *(ThemeMatrix lhs, float rhs)
+        public static ThemeMatrix operator * (ThemeMatrix lhs, float rhs)
         {
             Span<float4> data = stackalloc float4[Length];
             for (var index = 0; index < Length; index++)
@@ -136,7 +136,7 @@ namespace Core.Models
             return new ThemeMatrix(data);
         }
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static ThemeMatrix operator *(float lhs, ThemeMatrix rhs)
+        public static ThemeMatrix operator * (float lhs, ThemeMatrix rhs)
         {
             Span<float4> data = stackalloc float4[Length];
             for (var index = 0; index < Length; index++)

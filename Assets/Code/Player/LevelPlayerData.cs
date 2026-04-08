@@ -1,10 +1,6 @@
 ﻿using System;
 using BH.Player.Components;
-using BH.Player.Math;
 using BH.Shared;
-using BHSDK.Models.Objects;
-using Core;
-using Core.Math;
 using Core.Models;
 using Unity.Collections;
 using Unity.Mathematics;
@@ -25,22 +21,26 @@ namespace BH.Player
         
         public NativeArray<InstanceTransform> Transforms;
         public NativeArray<float4> TexturesClr;
+        public NativeArray<int> MaterialIds;
         
         public ThemeMatrix ThemeMatrix;
+        public NativeList<int> TextureIndex2MaterialId;
         
-        public LevelPlayerData(int maxInstances, int seed)
+        public LevelPlayerData(LevelPlayerSettings settings, int seed)
         {
-            MaxInstances = maxInstances;
+            MaxInstances = settings.MaxFrameInstances;
             Noise = new FastNoise(seed);
             
-            FrameIds = new NativeList<int>(maxInstances, Allocator.Persistent);
-            FrameMapIndexes = new NativeHashMap<int, int>(maxInstances, Allocator.Persistent);
-            FrameParentIndexes = new NativeArray<int>(maxInstances, Allocator.Persistent);
+            FrameIds = new NativeList<int>(settings.MaxFrameInstances, Allocator.Persistent);
+            FrameMapIndexes = new NativeHashMap<int, int>(settings.MaxFrameInstances, Allocator.Persistent);
+            FrameParentIndexes = new NativeArray<int>(settings.MaxFrameInstances, Allocator.Persistent);
             
-            Transforms = new NativeArray<InstanceTransform>(maxInstances, Allocator.Persistent);
-            TexturesClr = new NativeArray<float4>(maxInstances, Allocator.Persistent);
+            Transforms = new NativeArray<InstanceTransform>(settings.MaxFrameInstances, Allocator.Persistent);
+            TexturesClr = new NativeArray<float4>(settings.MaxFrameInstances, Allocator.Persistent);
+            MaterialIds = new NativeArray<int>(settings.TexturePresets.Count, Allocator.Persistent);
 
             ThemeMatrix = ThemeMatrix.Default;
+            TextureIndex2MaterialId = new NativeList<int>(settings.TexturePresets.Count, Allocator.Persistent);
         }
         public void Dispose()
         {
@@ -50,6 +50,9 @@ namespace BH.Player
             
             Transforms.Dispose();
             TexturesClr.Dispose();
+            MaterialIds.Dispose();
+            
+            TextureIndex2MaterialId.Dispose();
         }
     }
 }

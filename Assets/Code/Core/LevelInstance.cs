@@ -15,6 +15,7 @@ namespace Core
         
         // Ids
         public QuickIntervalTree<int, int> Frame2Id; // TODO rewrite to native version
+        public NativeHashMap<int, int> Id2Index;
         public NativeHashMap<int, int> Id2ParentId;
         
         // Events
@@ -27,6 +28,7 @@ namespace Core
         public FlattenedList<ScaInstance> Sca;
         
         // Object Textures
+        public NativeList<TextureObjectInstance> TextureObjects;
         public FlattenedList<ClrInstance> Clr;
         
         // public NativeList<ShakeInstance> Shake;
@@ -37,6 +39,7 @@ namespace Core
         
         public void Dispose()
         {
+            Id2Index.Dispose();
             Id2ParentId.Dispose();
             
             Themes.Dispose();
@@ -46,7 +49,9 @@ namespace Core
             Rot.Dispose();
             Sca.Dispose();
             
+            TextureObjects.Dispose();
             Clr.Dispose();
+            
             // Shake.Dispose();
             // Zoom.Dispose();
             
