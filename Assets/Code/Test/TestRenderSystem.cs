@@ -1,4 +1,5 @@
 ﻿using BH.Shared;
+using Jamarino.IntervalTree.Native;
 using Unity.Burst;
 using Unity.Collections;
 using Unity.Entities;
@@ -10,6 +11,7 @@ using UnityEngine;
 
 namespace Test
 {
+    [BurstCompile]
     [DisableAutoCreation]
     public partial struct TestRenderSystem : ISystem
     {

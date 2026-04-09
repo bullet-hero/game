@@ -64,6 +64,8 @@ namespace Core
                 }
             }
             
+            dstLevel.Frame2Id.Build(); // must call everytime when added to tree
+            
             return dstLevel;
         }
 
