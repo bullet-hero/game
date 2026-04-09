@@ -1,6 +1,6 @@
 using System;
 using System.Linq;
-using Jamarino.IntervalTree.Extras;
+using Jamarino.IntervalTree.Tests.Extras;
 using NUnit.Framework;
 
 namespace Jamarino.IntervalTree.Tests
@@ -23,8 +23,8 @@ namespace Jamarino.IntervalTree.Tests
                 .Select((from, i) => new Jamarino.IntervalTree.Interval<long, int>(from, from + random.Next(1, IntervalMax), i))
                 .ToList();
 
-            var originalTree = TreeFactory.CreateEmptyTree<long, int>("reference");
-            var treeUnderTest = TreeFactory.CreateEmptyTree<long, int>(treeType);
+            using var originalTree = TreeFactory.CreateEmptyTree<long, int>("reference");
+            using var treeUnderTest = TreeFactory.CreateEmptyTree<long, int>(treeType);
 
             foreach (var interval in intervals)
             {
@@ -57,8 +57,8 @@ namespace Jamarino.IntervalTree.Tests
                 .Select((from, i) => new Jamarino.IntervalTree.Interval<long, int>(from, from + random.Next(1, IntervalMax), i))
                 .ToList();
 
-            var originalTree = TreeFactory.CreateEmptyTree<long, int>("reference");
-            var treeUnderTest = TreeFactory.CreateEmptyTree<long, int>(treeType);
+            using var originalTree = TreeFactory.CreateEmptyTree<long, int>("reference");
+            using var treeUnderTest = TreeFactory.CreateEmptyTree<long, int>(treeType);
 
             foreach (var interval in intervals)
             {
@@ -84,8 +84,8 @@ namespace Jamarino.IntervalTree.Tests
             const int MaxSize = 260;
             var random = new Random(123);
 
-            var originalTree = TreeFactory.CreateEmptyTree<long, int>("reference");
-            var treeUnderTest = TreeFactory.CreateEmptyTree<long, int>(treeType);
+            using var originalTree = TreeFactory.CreateEmptyTree<long, int>("reference");
+            using var treeUnderTest = TreeFactory.CreateEmptyTree<long, int>(treeType);
 
             for (var i = -MaxSize; i < MaxSize; i++)
             {
@@ -111,8 +111,8 @@ namespace Jamarino.IntervalTree.Tests
             const int MaxSize = 15;
             var random = new Random(seed);
 
-            var originalTree = TreeFactory.CreateEmptyTree<long, int>("reference");
-            var treeUnderTest = TreeFactory.CreateEmptyTree<long, int>(treeType);
+            using var originalTree = TreeFactory.CreateEmptyTree<long, int>("reference");
+            using var treeUnderTest = TreeFactory.CreateEmptyTree<long, int>(treeType);
 
             for (var i = 0; i < MaxSize; i++)
             {
@@ -143,8 +143,8 @@ namespace Jamarino.IntervalTree.Tests
         {
             var random = new Random(seed);
 
-            var originalTree = TreeFactory.CreateEmptyTree<long, int>("reference");
-            var treeUnderTest = TreeFactory.CreateEmptyTree<long, int>(treeType);
+            using var originalTree = TreeFactory.CreateEmptyTree<long, int>("reference");
+            using var treeUnderTest = TreeFactory.CreateEmptyTree<long, int>(treeType);
 
             for (int i = 0; i < 1000; i++)
             {

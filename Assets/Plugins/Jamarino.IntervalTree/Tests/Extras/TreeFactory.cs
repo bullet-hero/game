@@ -1,8 +1,10 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Jamarino.IntervalTree.Native;
+using Unity.Collections;
 
-namespace Jamarino.IntervalTree.Extras
+namespace Jamarino.IntervalTree.Tests.Extras
 {
     public static class TreeFactory
     {
@@ -11,11 +13,13 @@ namespace Jamarino.IntervalTree.Extras
             "linear",
             "light",
             "quick",
+            "native-quick",
         };
 
         public static IEnumerable<string> TreeTypesSansReference = TreeTypes.Where(t => t is not "reference");
 
-        public static IIntervalTree<TKey, TValue> CreateEmptyTree<TKey, TValue>(string type, int? capacity = null) where TKey : IComparable<TKey>
+        public static IIntervalTree<TKey, TValue> CreateEmptyTree<TKey, TValue>(string type, int? capacity = null)
+            where TKey : unmanaged, IComparable<TKey> where TValue : unmanaged
         {
             var tree = CreateEmptyTreeRaw<TKey, TValue>(type, capacity);
 
@@ -26,12 +30,13 @@ namespace Jamarino.IntervalTree.Extras
         }
 
         public static IIntervalTree<TKey, TValue> CreateNonReferenceTree<TKey, TValue>(string type, int? capacity = null)
-            where TKey : IComparable<TKey>
+            where TKey : unmanaged, IComparable<TKey> where TValue : unmanaged
         {
             return (IIntervalTree<TKey, TValue>)CreateEmptyTreeRaw<TKey, TValue>(type, capacity);
         }
 
-        public static object CreateEmptyTreeRaw<TKey, TValue>(string type, int? capacity = null) where TKey : IComparable<TKey>
+        public static object CreateEmptyTreeRaw<TKey, TValue>(string type, int? capacity = null)
+            where TKey : unmanaged, IComparable<TKey> where TValue : unmanaged
         { 
             if (capacity is null)
             {
@@ -41,6 +46,7 @@ namespace Jamarino.IntervalTree.Extras
                     "linear" => new LinearIntervalTree<TKey, TValue>(),
                     "light" => new LightIntervalTree<TKey, TValue>(),
                     "quick" => new QuickIntervalTree<TKey, TValue>(),
+                    "native-quick" => new NativeQuickIntervalTree<TKey, TValue>(Allocator.Temp),
                     _ => throw new ArgumentException($"Unknown tree type: {type}", nameof(type))
                 };
             }
@@ -51,6 +57,7 @@ namespace Jamarino.IntervalTree.Extras
                 "linear" => new LinearIntervalTree<TKey, TValue>(capacity),
                 "light" => new LightIntervalTree<TKey, TValue>(capacity),
                 "quick" => new QuickIntervalTree<TKey, TValue>(capacity),
+                "native-quick" => new NativeQuickIntervalTree<TKey, TValue>(capacity.Value, Allocator.Temp),
                 _ => throw new ArgumentException($"Unknown tree type: {type}", nameof(type))
             };
         }

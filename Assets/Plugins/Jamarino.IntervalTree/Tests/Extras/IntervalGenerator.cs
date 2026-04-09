@@ -1,6 +1,6 @@
 using System;
 
-namespace Jamarino.IntervalTree.Extras
+namespace Jamarino.IntervalTree.Tests.Extras
 {
     public static class IntervalGenerator
     {

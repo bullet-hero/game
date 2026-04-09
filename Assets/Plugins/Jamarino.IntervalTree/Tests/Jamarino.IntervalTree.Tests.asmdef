@@ -2,7 +2,8 @@
     "name": "Jamarino.IntervalTree.Tests",
     "rootNamespace": "Jamarino.IntervalTree.Tests",
     "references": [
-        "Jamarino.IntervalTree"
+        "Jamarino.IntervalTree",
+        "Jamarino.IntervalTree.Native"
     ],
     "includePlatforms": [
         "Editor"

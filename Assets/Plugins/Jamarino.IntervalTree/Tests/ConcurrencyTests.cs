@@ -1,7 +1,7 @@
 using System;
 using System.Linq;
 using System.Threading.Tasks;
-using Jamarino.IntervalTree.Extras;
+using Jamarino.IntervalTree.Tests.Extras;
 using NUnit.Framework;
 
 namespace Jamarino.IntervalTree.Tests
@@ -69,6 +69,8 @@ namespace Jamarino.IntervalTree.Tests
 
             if (!result.IsCompleted)
                 Assert.Fail("Not all parallel iterations completed.");
+
+            foreach (var tree in trees) tree.Dispose();
         }
     }
 }

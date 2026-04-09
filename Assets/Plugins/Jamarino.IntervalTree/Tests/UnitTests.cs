@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using Jamarino.IntervalTree.Extras;
+using Jamarino.IntervalTree.Tests.Extras;
 using NUnit.Framework;
 
 namespace Jamarino.IntervalTree.Tests
@@ -14,7 +14,7 @@ namespace Jamarino.IntervalTree.Tests
             [TestCaseSource(typeof(TreeFactory), nameof(TreeFactory.TreeTypes))]
             public void WhenQueried_Returns0Results(string treeType)
             {
-                var tree = TreeFactory.CreateEmptyTree<long, int>(treeType);
+                using var tree = TreeFactory.CreateEmptyTree<long, int>(treeType);
 
                 var results = tree.Query(0);
 
@@ -25,7 +25,7 @@ namespace Jamarino.IntervalTree.Tests
             [TestCaseSource(typeof(TreeFactory), nameof(TreeFactory.TreeTypes))]
             public void WhenQueriedRange_Returns0Results(string treeType)
             {
-                var tree = TreeFactory.CreateEmptyTree<long, int>(treeType);
+                using var tree = TreeFactory.CreateEmptyTree<long, int>(treeType);
 
                 var results = tree.Query(0, 10);
 
@@ -36,7 +36,7 @@ namespace Jamarino.IntervalTree.Tests
             [TestCaseSource(typeof(TreeFactory), nameof(TreeFactory.TreeTypes))]
             public void WhenAddedTo_DoesNotExplode(string treeType)
             {
-                var tree = TreeFactory.CreateEmptyTree<long, int>(treeType);
+                using var tree = TreeFactory.CreateEmptyTree<long, int>(treeType);
 
                 Assert.DoesNotThrow(() => tree.Add(10, 20, 1));
             }
@@ -45,7 +45,7 @@ namespace Jamarino.IntervalTree.Tests
             [TestCaseSource(typeof(TreeFactory), nameof(TreeFactory.TreeTypes))]
             public void WhenAddedTo_IncreasesCountTo1(string treeType)
             {
-                var tree = TreeFactory.CreateEmptyTree<long, int>(treeType);
+                using var tree = TreeFactory.CreateEmptyTree<long, int>(treeType);
 
                 tree.Add(10, 20, 1);
 
@@ -56,7 +56,7 @@ namespace Jamarino.IntervalTree.Tests
             [TestCaseSource(typeof(TreeFactory), nameof(TreeFactory.TreeTypes))]
             public void WhenCleared_RemainsEmpty(string treeType)
             {
-                var tree = TreeFactory.CreateEmptyTree<long, int>(treeType);
+                using var tree = TreeFactory.CreateEmptyTree<long, int>(treeType);
 
                 tree.Clear();
 
@@ -67,7 +67,7 @@ namespace Jamarino.IntervalTree.Tests
             [TestCaseSource(typeof(TreeFactory), nameof(TreeFactory.TreeTypes))]
             public void WhenRemoving_DoesNothing(string treeType)
             {
-                var tree = TreeFactory.CreateEmptyTree<long, int>(treeType);
+                using var tree = TreeFactory.CreateEmptyTree<long, int>(treeType);
 
                 tree.Remove(123);
 
@@ -81,7 +81,7 @@ namespace Jamarino.IntervalTree.Tests
             [TestCaseSource(typeof(TreeFactory), nameof(TreeFactory.TreeTypes))]
             public void WhenQueriedInInterval_ReturnsMatch(string treeType)
             {
-                var tree = TreeFactory.CreateEmptyTree<long, int>(treeType);
+                using var tree = TreeFactory.CreateEmptyTree<long, int>(treeType);
                 tree.Add(10, 19, 1);
 
                 var results = tree.Query(15);
@@ -94,7 +94,7 @@ namespace Jamarino.IntervalTree.Tests
             [TestCaseSource(typeof(TreeFactory), nameof(TreeFactory.TreeTypes))]
             public void WhenQueriedAtFromValue_ReturnsMatch(string treeType)
             {
-                var tree = TreeFactory.CreateEmptyTree<long, int>(treeType);
+                using var tree = TreeFactory.CreateEmptyTree<long, int>(treeType);
                 tree.Add(10, 19, 1);
 
                 var results = tree.Query(10);
@@ -107,7 +107,7 @@ namespace Jamarino.IntervalTree.Tests
             [TestCaseSource(typeof(TreeFactory), nameof(TreeFactory.TreeTypes))]
             public void WhenQueriedAtToValue_ReturnsMatch(string treeType)
             {
-                var tree = TreeFactory.CreateEmptyTree<long, int>(treeType);
+                using var tree = TreeFactory.CreateEmptyTree<long, int>(treeType);
                 tree.Add(10, 19, 1);
 
                 var results = tree.Query(19);
@@ -120,7 +120,7 @@ namespace Jamarino.IntervalTree.Tests
             [TestCaseSource(typeof(TreeFactory), nameof(TreeFactory.TreeTypes))]
             public void WhenQueriedBeforeFromValue_Returns0Matches(string treeType)
             {
-                var tree = TreeFactory.CreateEmptyTree<long, int>(treeType);
+                using var tree = TreeFactory.CreateEmptyTree<long, int>(treeType);
                 tree.Add(10, 19, 1);
 
                 var results = tree.Query(9);
@@ -132,7 +132,7 @@ namespace Jamarino.IntervalTree.Tests
             [TestCaseSource(typeof(TreeFactory), nameof(TreeFactory.TreeTypes))]
             public void WhenQueriedAfterToValue_Returns0Matches(string treeType)
             {
-                var tree = TreeFactory.CreateEmptyTree<long, int>(treeType);
+                using var tree = TreeFactory.CreateEmptyTree<long, int>(treeType);
                 tree.Add(10, 19, 1);
 
                 var results = tree.Query(20);
@@ -144,7 +144,7 @@ namespace Jamarino.IntervalTree.Tests
             [TestCaseSource(typeof(TreeFactory), nameof(TreeFactory.TreeTypes))]
             public void WhenQueriedRangeBeforeFromValue_Returns0Matches(string treeType)
             {
-                var tree = TreeFactory.CreateEmptyTree<long, int>(treeType);
+                using var tree = TreeFactory.CreateEmptyTree<long, int>(treeType);
                 tree.Add(10, 19, 1);
 
                 var results = tree.Query(5, 8);
@@ -156,7 +156,7 @@ namespace Jamarino.IntervalTree.Tests
             [TestCaseSource(typeof(TreeFactory), nameof(TreeFactory.TreeTypes))]
             public void WhenQueriedRangeAcrossFromValue_ReturnsMatch(string treeType)
             {
-                var tree = TreeFactory.CreateEmptyTree<long, int>(treeType);
+                using var tree = TreeFactory.CreateEmptyTree<long, int>(treeType);
                 tree.Add(10, 19, 1);
 
                 var results = tree.Query(8, 12);
@@ -169,7 +169,7 @@ namespace Jamarino.IntervalTree.Tests
             [TestCaseSource(typeof(TreeFactory), nameof(TreeFactory.TreeTypes))]
             public void WhenQueriedRangeInsideInterval_ReturnsMatch(string treeType)
             {
-                var tree = TreeFactory.CreateEmptyTree<long, int>(treeType);
+                using var tree = TreeFactory.CreateEmptyTree<long, int>(treeType);
                 tree.Add(10, 19, 1);
 
                 var results = tree.Query(12, 15);
@@ -182,7 +182,7 @@ namespace Jamarino.IntervalTree.Tests
             [TestCaseSource(typeof(TreeFactory), nameof(TreeFactory.TreeTypes))]
             public void WhenQueriedRangeAcrossTo_ReturnsMatch(string treeType)
             {
-                var tree = TreeFactory.CreateEmptyTree<long, int>(treeType);
+                using var tree = TreeFactory.CreateEmptyTree<long, int>(treeType);
                 tree.Add(10, 19, 1);
 
                 var results = tree.Query(18, 23);
@@ -195,7 +195,7 @@ namespace Jamarino.IntervalTree.Tests
             [TestCaseSource(typeof(TreeFactory), nameof(TreeFactory.TreeTypes))]
             public void WhenQueriedRangeAfterToValue_Returns0Matches(string treeType)
             {
-                var tree = TreeFactory.CreateEmptyTree<long, int>(treeType);
+                using var tree = TreeFactory.CreateEmptyTree<long, int>(treeType);
                 tree.Add(10, 19, 1);
 
                 var results = tree.Query(22, 25);
@@ -207,7 +207,7 @@ namespace Jamarino.IntervalTree.Tests
             [TestCaseSource(typeof(TreeFactory), nameof(TreeFactory.TreeTypes))]
             public void WhenCleared_Returns0Count(string treeType)
             {
-                var tree = TreeFactory.CreateEmptyTree<long, int>(treeType);
+                using var tree = TreeFactory.CreateEmptyTree<long, int>(treeType);
                 tree.Add(10, 20, 1);
 
                 tree.Clear();
@@ -219,7 +219,7 @@ namespace Jamarino.IntervalTree.Tests
             [TestCaseSource(typeof(TreeFactory), nameof(TreeFactory.TreeTypes))]
             public void WhenCleared_Returns0Results(string treeType)
             {
-                var tree = TreeFactory.CreateEmptyTree<long, int>(treeType);
+                using var tree = TreeFactory.CreateEmptyTree<long, int>(treeType);
                 tree.Add(10, 20, 1);
 
                 tree.Clear();
@@ -232,7 +232,7 @@ namespace Jamarino.IntervalTree.Tests
             [TestCaseSource(typeof(TreeFactory), nameof(TreeFactory.TreeTypes))]
             public void WhenRemovingValue_IsCount0(string treeType)
             {
-                var tree = TreeFactory.CreateEmptyTree<long, int>(treeType);
+                using var tree = TreeFactory.CreateEmptyTree<long, int>(treeType);
                 tree.Add(10, 20, 1);
 
                 tree.Remove(1);
@@ -244,7 +244,7 @@ namespace Jamarino.IntervalTree.Tests
             [TestCaseSource(typeof(TreeFactory), nameof(TreeFactory.TreeTypes))]
             public void WhenRemovingValue_IsEmpty(string treeType)
             {
-                var tree = TreeFactory.CreateEmptyTree<long, int>(treeType);
+                using var tree = TreeFactory.CreateEmptyTree<long, int>(treeType);
                 tree.Add(10, 20, 1);
 
                 tree.Remove(1);
@@ -256,7 +256,7 @@ namespace Jamarino.IntervalTree.Tests
             [TestCaseSource(typeof(TreeFactory), nameof(TreeFactory.TreeTypes))]
             public void WhenRemovingOtherValue_IsCount0(string treeType)
             {
-                var tree = TreeFactory.CreateEmptyTree<long, int>(treeType);
+                using var tree = TreeFactory.CreateEmptyTree<long, int>(treeType);
                 tree.Add(10, 20, 1);
 
                 tree.Remove(1337);
@@ -268,7 +268,7 @@ namespace Jamarino.IntervalTree.Tests
             [TestCaseSource(typeof(TreeFactory), nameof(TreeFactory.TreeTypes))]
             public void WhenRemovingOtherValue_IsEmpty(string treeType)
             {
-                var tree = TreeFactory.CreateEmptyTree<long, int>(treeType);
+                using var tree = TreeFactory.CreateEmptyTree<long, int>(treeType);
                 tree.Add(10, 20, 1);
 
                 tree.Remove(1337);
@@ -283,7 +283,7 @@ namespace Jamarino.IntervalTree.Tests
             [TestCaseSource(typeof(TreeFactory), nameof(TreeFactory.TreeTypes))]
             public void HasACountOfTwo(string treeType)
             {
-                var tree = TreeFactory.CreateEmptyTree<long, int>(treeType);
+                using var tree = TreeFactory.CreateEmptyTree<long, int>(treeType);
                 tree.Add(10, 19, 1);
                 tree.Add(50, 59, 2);
 
@@ -294,7 +294,7 @@ namespace Jamarino.IntervalTree.Tests
             [TestCaseSource(typeof(TreeFactory), nameof(TreeFactory.TreeTypes))]
             public void ThrowsWhenAddingReverseInterval(string treeType)
             {
-                var tree = TreeFactory.CreateEmptyTree<long, int>(treeType);
+                using var tree = TreeFactory.CreateEmptyTree<long, int>(treeType);
             
                 tree.Add(10, 10, 1);
 
@@ -307,7 +307,7 @@ namespace Jamarino.IntervalTree.Tests
             [TestCaseSource(typeof(TreeFactory), nameof(TreeFactory.TreeTypes))]
             public void WhenQueriedInFirstInterval_ReturnsValueOfFirstInterval(string treeType)
             {
-                var tree = TreeFactory.CreateEmptyTree<long, int>(treeType);
+                using var tree = TreeFactory.CreateEmptyTree<long, int>(treeType);
                 tree.Add(10, 19, 1);
                 tree.Add(50, 59, 2);
 
@@ -321,7 +321,7 @@ namespace Jamarino.IntervalTree.Tests
             [TestCaseSource(typeof(TreeFactory), nameof(TreeFactory.TreeTypes))]
             public void WhenQueriedInSecondInterval_ReturnsValueOfSecondInterval(string treeType)
             {
-                var tree = TreeFactory.CreateEmptyTree<long, int>(treeType);
+                using var tree = TreeFactory.CreateEmptyTree<long, int>(treeType);
                 tree.Add(10, 19, 1);
                 tree.Add(50, 59, 2);
 
@@ -335,7 +335,7 @@ namespace Jamarino.IntervalTree.Tests
             [TestCaseSource(typeof(TreeFactory), nameof(TreeFactory.TreeTypes))]
             public void WhenQueriedBeforeFirstInterval_Returns0Results(string treeType)
             {
-                var tree = TreeFactory.CreateEmptyTree<long, int>(treeType);
+                using var tree = TreeFactory.CreateEmptyTree<long, int>(treeType);
                 tree.Add(10, 19, 1);
                 tree.Add(50, 59, 2);
 
@@ -348,7 +348,7 @@ namespace Jamarino.IntervalTree.Tests
             [TestCaseSource(typeof(TreeFactory), nameof(TreeFactory.TreeTypes))]
             public void WhenQueriedBetweenIntervals_Returns0Results(string treeType)
             {
-                var tree = TreeFactory.CreateEmptyTree<long, int>(treeType);
+                using var tree = TreeFactory.CreateEmptyTree<long, int>(treeType);
                 tree.Add(10, 19, 1);
                 tree.Add(50, 59, 2);
 
@@ -361,7 +361,7 @@ namespace Jamarino.IntervalTree.Tests
             [TestCaseSource(typeof(TreeFactory), nameof(TreeFactory.TreeTypes))]
             public void WhenQueriedAfterSecondInterval_Returns0Results(string treeType)
             {
-                var tree = TreeFactory.CreateEmptyTree<long, int>(treeType);
+                using var tree = TreeFactory.CreateEmptyTree<long, int>(treeType);
                 tree.Add(10, 19, 1);
                 tree.Add(50, 59, 2);
 
@@ -374,7 +374,7 @@ namespace Jamarino.IntervalTree.Tests
             [TestCaseSource(typeof(TreeFactory), nameof(TreeFactory.TreeTypes))]
             public void WhenValueRemoved_CountIs1(string treeType)
             {
-                var tree = TreeFactory.CreateEmptyTree<long, int>(treeType);
+                using var tree = TreeFactory.CreateEmptyTree<long, int>(treeType);
                 tree.Add(10, 19, 1);
                 tree.Add(50, 59, 2);
 
@@ -387,7 +387,7 @@ namespace Jamarino.IntervalTree.Tests
             [TestCaseSource(typeof(TreeFactory), nameof(TreeFactory.TreeTypes))]
             public void WhenFirstValueRemoved_SecondValueRemains(string treeType)
             {
-                var tree = TreeFactory.CreateEmptyTree<long, int>(treeType);
+                using var tree = TreeFactory.CreateEmptyTree<long, int>(treeType);
                 tree.Add(10, 19, 1);
                 tree.Add(50, 59, 2);
 
@@ -400,7 +400,7 @@ namespace Jamarino.IntervalTree.Tests
             [TestCaseSource(typeof(TreeFactory), nameof(TreeFactory.TreeTypes))]
             public void WhenSecondValueRemoved_FirstValueRemains(string treeType)
             {
-                var tree = TreeFactory.CreateEmptyTree<long, int>(treeType);
+                using var tree = TreeFactory.CreateEmptyTree<long, int>(treeType);
                 tree.Add(10, 19, 1);
                 tree.Add(50, 59, 2);
 
@@ -413,7 +413,7 @@ namespace Jamarino.IntervalTree.Tests
             [TestCaseSource(typeof(TreeFactory), nameof(TreeFactory.TreeTypes))]
             public void WhenNoValuesAreRemoved_BothValuesRemain(string treeType)
             {
-                var tree = TreeFactory.CreateEmptyTree<long, int>(treeType);
+                using var tree = TreeFactory.CreateEmptyTree<long, int>(treeType);
                 tree.Add(10, 19, 1);
                 tree.Add(50, 59, 2);
 
@@ -428,7 +428,7 @@ namespace Jamarino.IntervalTree.Tests
             [TestCaseSource(typeof(TreeFactory), nameof(TreeFactory.TreeTypes))]
             public void WhenBothValuesAreRemoved_NoValuesRemain(string treeType)
             {
-                var tree = TreeFactory.CreateEmptyTree<long, int>(treeType);
+                using var tree = TreeFactory.CreateEmptyTree<long, int>(treeType);
                 tree.Add(10, 19, 2);
                 tree.Add(50, 59, 2);
 
@@ -445,7 +445,7 @@ namespace Jamarino.IntervalTree.Tests
             [TestCaseSource(typeof(TreeFactory), nameof(TreeFactory.TreeTypes))]
             public void HasACountOfTwo(string treeType)
             {
-                var tree = TreeFactory.CreateEmptyTree<long, int>(treeType);
+                using var tree = TreeFactory.CreateEmptyTree<long, int>(treeType);
                 tree.Add(10, 29, 1);
                 tree.Add(20, 39, 2);
 
@@ -456,7 +456,7 @@ namespace Jamarino.IntervalTree.Tests
             [TestCaseSource(typeof(TreeFactory), nameof(TreeFactory.TreeTypes))]
             public void WhenQueriedInFirstInterval_ReturnsValueOfFirstInterval(string treeType)
             {
-                var tree = TreeFactory.CreateEmptyTree<long, int>(treeType);
+                using var tree = TreeFactory.CreateEmptyTree<long, int>(treeType);
                 tree.Add(10, 29, 1);
                 tree.Add(20, 39, 2);
 
@@ -470,7 +470,7 @@ namespace Jamarino.IntervalTree.Tests
             [TestCaseSource(typeof(TreeFactory), nameof(TreeFactory.TreeTypes))]
             public void WhenQueriedInSecondInterval_ReturnsValueOfSecondInterval(string treeType)
             {
-                var tree = TreeFactory.CreateEmptyTree<long, int>(treeType);
+                using var tree = TreeFactory.CreateEmptyTree<long, int>(treeType);
                 tree.Add(10, 29, 1);
                 tree.Add(20, 39, 2);
 
@@ -484,7 +484,7 @@ namespace Jamarino.IntervalTree.Tests
             [TestCaseSource(typeof(TreeFactory), nameof(TreeFactory.TreeTypes))]
             public void WhenQueriedBeforeFirstInterval_Returns0Results(string treeType)
             {
-                var tree = TreeFactory.CreateEmptyTree<long, int>(treeType);
+                using var tree = TreeFactory.CreateEmptyTree<long, int>(treeType);
                 tree.Add(10, 29, 1);
                 tree.Add(20, 39, 2);
 
@@ -497,7 +497,7 @@ namespace Jamarino.IntervalTree.Tests
             [TestCaseSource(typeof(TreeFactory), nameof(TreeFactory.TreeTypes))]
             public void WhenQueriedInOverlap_ReturnsBothIntervalValues(string treeType)
             {
-                var tree = TreeFactory.CreateEmptyTree<long, int>(treeType);
+                using var tree = TreeFactory.CreateEmptyTree<long, int>(treeType);
                 tree.Add(10, 29, 1);
                 tree.Add(20, 39, 2);
 
@@ -512,7 +512,7 @@ namespace Jamarino.IntervalTree.Tests
             [TestCaseSource(typeof(TreeFactory), nameof(TreeFactory.TreeTypes))]
             public void WhenQueriedAfterSecondInterval_Returns0Results(string treeType)
             {
-                var tree = TreeFactory.CreateEmptyTree<long, int>(treeType);
+                using var tree = TreeFactory.CreateEmptyTree<long, int>(treeType);
                 tree.Add(10, 29, 1);
                 tree.Add(20, 39, 2);
 
@@ -528,7 +528,7 @@ namespace Jamarino.IntervalTree.Tests
             [TestCaseSource(typeof(TreeFactory), nameof(TreeFactory.TreeTypes))]
             public void HasACountOfTwo(string treeType)
             {
-                var tree = TreeFactory.CreateEmptyTree<long, int>(treeType);
+                using var tree = TreeFactory.CreateEmptyTree<long, int>(treeType);
                 tree.Add(10, 49, 1);
                 tree.Add(20, 39, 2);
 
@@ -539,7 +539,7 @@ namespace Jamarino.IntervalTree.Tests
             [TestCaseSource(typeof(TreeFactory), nameof(TreeFactory.TreeTypes))]
             public void WhenQueriedInFirstIntervalBeforeSecondInterval_ReturnsValueOfFirstInterval(string treeType)
             {
-                var tree = TreeFactory.CreateEmptyTree<long, int>(treeType);
+                using var tree = TreeFactory.CreateEmptyTree<long, int>(treeType);
                 tree.Add(10, 49, 1);
                 tree.Add(20, 39, 2);
 
@@ -553,7 +553,7 @@ namespace Jamarino.IntervalTree.Tests
             [TestCaseSource(typeof(TreeFactory), nameof(TreeFactory.TreeTypes))]
             public void WhenQueriedInFirstIntervalAfterSecondInterval_ReturnsValueOfFirstInterval(string treeType)
             {
-                var tree = TreeFactory.CreateEmptyTree<long, int>(treeType);
+                using var tree = TreeFactory.CreateEmptyTree<long, int>(treeType);
                 tree.Add(10, 49, 1);
                 tree.Add(20, 39, 2);
 
@@ -567,7 +567,7 @@ namespace Jamarino.IntervalTree.Tests
             [TestCaseSource(typeof(TreeFactory), nameof(TreeFactory.TreeTypes))]
             public void WhenQueriedBeforeFirstInterval_Returns0Results(string treeType)
             {
-                var tree = TreeFactory.CreateEmptyTree<long, int>(treeType);
+                using var tree = TreeFactory.CreateEmptyTree<long, int>(treeType);
                 tree.Add(10, 49, 1);
                 tree.Add(20, 39, 2);
 
@@ -580,7 +580,7 @@ namespace Jamarino.IntervalTree.Tests
             [TestCaseSource(typeof(TreeFactory), nameof(TreeFactory.TreeTypes))]
             public void WhenQueriedInOverlap_ReturnsBothIntervalValues(string treeType)
             {
-                var tree = TreeFactory.CreateEmptyTree<long, int>(treeType);
+                using var tree = TreeFactory.CreateEmptyTree<long, int>(treeType);
                 tree.Add(10, 49, 1);
                 tree.Add(20, 39, 2);
 
@@ -595,7 +595,7 @@ namespace Jamarino.IntervalTree.Tests
             [TestCaseSource(typeof(TreeFactory), nameof(TreeFactory.TreeTypes))]
             public void WhenQueriedAfterFirstInterval_Returns0Results(string treeType)
             {
-                var tree = TreeFactory.CreateEmptyTree<long, int>(treeType);
+                using var tree = TreeFactory.CreateEmptyTree<long, int>(treeType);
                 tree.Add(10, 49, 1);
                 tree.Add(20, 39, 2);
 
@@ -611,7 +611,7 @@ namespace Jamarino.IntervalTree.Tests
             [TestCaseSource(typeof(TreeFactory), nameof(TreeFactory.TreeTypes))]
             public void OfAEmptyTree_ShouldYield0Values(string treeType)
             {
-                var tree = TreeFactory.CreateEmptyTree<long, int>(treeType);
+                using var tree = TreeFactory.CreateEmptyTree<long, int>(treeType);
 
                 var values = tree.Values;
 
@@ -622,7 +622,7 @@ namespace Jamarino.IntervalTree.Tests
             [TestCaseSource(typeof(TreeFactory), nameof(TreeFactory.TreeTypes))]
             public void OfATreeWith1Interval_ShouldYield1Value(string treeType)
             {
-                var tree = TreeFactory.CreateEmptyTree<long, int>(treeType);
+                using var tree = TreeFactory.CreateEmptyTree<long, int>(treeType);
                 tree.Add(1, 2, 1);
 
                 var values = tree.Values;
@@ -635,7 +635,7 @@ namespace Jamarino.IntervalTree.Tests
             [TestCaseSource(typeof(TreeFactory), nameof(TreeFactory.TreeTypes))]
             public void OfATreeWith10Intervals_ShouldYield10Values(string treeType)
             {
-                var tree = TreeFactory.CreateEmptyTree<long, int>(treeType);
+                using var tree = TreeFactory.CreateEmptyTree<long, int>(treeType);
                 for (int i = 0; i < 10; i++)
                 {
                     tree.Add(i, i + 1, i);
@@ -651,7 +651,7 @@ namespace Jamarino.IntervalTree.Tests
             [TestCaseSource(typeof(TreeFactory), nameof(TreeFactory.TreeTypes))]
             public void OfATreeWithDuplicateValues_ShouldYieldDuplicateValues(string treeType)
             {
-                var tree = TreeFactory.CreateEmptyTree<long, int>(treeType);
+                using var tree = TreeFactory.CreateEmptyTree<long, int>(treeType);
                 tree.Add(1, 2, 1);
                 tree.Add(2, 3, 1);
                 tree.Add(3, 4, 1);
@@ -666,7 +666,7 @@ namespace Jamarino.IntervalTree.Tests
             [TestCaseSource(typeof(TreeFactory), nameof(TreeFactory.TreeTypes))]
             public void OfATreeWithDuplicateIntervals_ShouldYieldDuplicateValues(string treeType)
             {
-                var tree = TreeFactory.CreateEmptyTree<long, int>(treeType);
+                using var tree = TreeFactory.CreateEmptyTree<long, int>(treeType);
                 tree.Add(1, 2, 1);
                 tree.Add(1, 2, 1);
                 tree.Add(1, 2, 1);
@@ -684,7 +684,7 @@ namespace Jamarino.IntervalTree.Tests
             [TestCaseSource(typeof(TreeFactory), nameof(TreeFactory.TreeTypes))]
             public void AnEmptyTree_ShouldYield0Intervals(string treeType)
             {
-                var tree = TreeFactory.CreateEmptyTree<long, int>(treeType);
+                using var tree = TreeFactory.CreateEmptyTree<long, int>(treeType);
 
                 var intervals = tree.ToList();
 
@@ -698,7 +698,7 @@ namespace Jamarino.IntervalTree.Tests
             [TestCaseSource(typeof(TreeFactory), nameof(TreeFactory.TreeTypes))]
             public void FromAnEmptyTree_DoNothing(string treeType)
             {
-                var tree = TreeFactory.CreateEmptyTree<long, int>(treeType);
+                using var tree = TreeFactory.CreateEmptyTree<long, int>(treeType);
 
                 tree.Remove(1);
 
@@ -709,7 +709,7 @@ namespace Jamarino.IntervalTree.Tests
             [TestCaseSource(typeof(TreeFactory), nameof(TreeFactory.TreeTypes))]
             public void FromATreeWithMultipleOfSameValue_RemovesAllOccurences(string treeType)
             {
-                var tree = TreeFactory.CreateEmptyTree<long, int>(treeType);
+                using var tree = TreeFactory.CreateEmptyTree<long, int>(treeType);
                 tree.Add(1, 3, 5);
                 tree.Add(1, 3, 5);
                 tree.Add(41, 300, 5);
@@ -724,7 +724,7 @@ namespace Jamarino.IntervalTree.Tests
             [TestCaseSource(typeof(TreeFactory), nameof(TreeFactory.TreeTypes))]
             public void FromATreeUsingEnumerable_RemovesAllOccurences(string treeType)
             {
-                var tree = TreeFactory.CreateEmptyTree<long, int>(treeType);
+                using var tree = TreeFactory.CreateEmptyTree<long, int>(treeType);
             
                 tree.Add(1, 3, 5);
                 tree.Add(1, 3, 5);
@@ -744,7 +744,7 @@ namespace Jamarino.IntervalTree.Tests
             [TestCaseSource(typeof(TreeFactory), nameof(TreeFactory.TreeTypesSansReference))]
             public void FromATreeUsingPredicate_RemovesAllOccurencesByValue(string treeType)
             {
-                var tree = TreeFactory.CreateNonReferenceTree<long, int>(treeType);
+                using var tree = TreeFactory.CreateNonReferenceTree<long, int>(treeType);
 
                 tree.Add(1, 3, 5);
                 tree.Add(1, 3, 5);
@@ -763,7 +763,7 @@ namespace Jamarino.IntervalTree.Tests
             [TestCaseSource(typeof(TreeFactory), nameof(TreeFactory.TreeTypesSansReference))]
             public void FromATreeUsingPredicate_RemovesAllOccurencesByFrom(string treeType)
             {
-                var tree = TreeFactory.CreateNonReferenceTree<long, int>(treeType);
+                using var tree = TreeFactory.CreateNonReferenceTree<long, int>(treeType);
 
                 tree.Add(1, 3, 5);
                 tree.Add(1, 3, 5);
@@ -782,7 +782,7 @@ namespace Jamarino.IntervalTree.Tests
             [TestCaseSource(typeof(TreeFactory), nameof(TreeFactory.TreeTypesSansReference))]
             public void FromATreeUsingPredicate_RemovesAllOccurencesByTo(string treeType)
             {
-                var tree = TreeFactory.CreateNonReferenceTree<long, int>(treeType);
+                using var tree = TreeFactory.CreateNonReferenceTree<long, int>(treeType);
 
                 tree.Add(1, 3, 5);
                 tree.Add(1, 3, 5);

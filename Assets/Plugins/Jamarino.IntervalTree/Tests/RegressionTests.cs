@@ -1,4 +1,4 @@
-using Jamarino.IntervalTree.Extras;
+using Jamarino.IntervalTree.Tests.Extras;
 using NUnit.Framework;
 
 namespace Jamarino.IntervalTree.Tests
@@ -13,7 +13,7 @@ namespace Jamarino.IntervalTree.Tests
                 [ValueSource(typeof(TreeFactory), nameof(TreeFactory.TreeTypesSansReference))]
                 string treeType)
             {
-                var treeUnderTest = TreeFactory.CreateEmptyTree<long, int>(treeType);
+                using var treeUnderTest = TreeFactory.CreateEmptyTree<long, int>(treeType);
 
                 var from = 0;
                 var groupSize = 256;
@@ -36,7 +36,7 @@ namespace Jamarino.IntervalTree.Tests
                 [ValueSource(typeof(TreeFactory), nameof(TreeFactory.TreeTypesSansReference))]
                 string treeType)
             {
-                var treeUnderTest = TreeFactory.CreateEmptyTree<long, int>(treeType);
+                using var treeUnderTest = TreeFactory.CreateEmptyTree<long, int>(treeType);
 
                 var from = 0;
                 var groupSize = 1;
@@ -59,7 +59,7 @@ namespace Jamarino.IntervalTree.Tests
                 [ValueSource(typeof(TreeFactory), nameof(TreeFactory.TreeTypesSansReference))]
                 string treeType)
             {
-                var treeUnderTest = TreeFactory.CreateEmptyTree<long, int>(treeType);
+                using var treeUnderTest = TreeFactory.CreateEmptyTree<long, int>(treeType);
 
                 var from = 0;
                 var groupSize = 256;
@@ -82,7 +82,7 @@ namespace Jamarino.IntervalTree.Tests
                 [ValueSource(typeof(TreeFactory), nameof(TreeFactory.TreeTypesSansReference))]
                 string treeType)
             {
-                var treeUnderTest = TreeFactory.CreateEmptyTree<long, int>(treeType);
+                using var treeUnderTest = TreeFactory.CreateEmptyTree<long, int>(treeType);
 
                 var from = 0;
                 var groupSize = 1;

@@ -269,5 +269,10 @@ namespace Jamarino.IntervalTree
             public readonly Interval<TKey, TValue> ToInterval()
                 => new(From, To, Value);
         }
+
+        public void Dispose()
+        {
+            // TODO release managed resources here
+        }
     }
 }

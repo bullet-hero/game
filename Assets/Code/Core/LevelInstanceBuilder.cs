@@ -8,6 +8,7 @@ using Core.Models.Keyframes;
 using Core.Models.Objects;
 using Core.Models.Values;
 using Jamarino.IntervalTree;
+using Jamarino.IntervalTree.Native;
 using Unity.Collections;
 using Unity.Mathematics;
 
@@ -26,7 +27,7 @@ namespace Core
                 Framerate = srcLevel.Settings.Framerate,
                 Seed = srcLevel.Settings.Seed,
                 
-                Frame2Id = new QuickIntervalTree<int, int>(instanceCount),
+                Frame2Id = new NativeQuickIntervalTree<int, int>(instanceCount, Allocator.Persistent),
                 Id2Index = new NativeHashMap<int, int>(instanceCount, Allocator.Persistent),
                 Id2ParentId = new NativeHashMap<int, int>(instanceCount, Allocator.Persistent),
                 

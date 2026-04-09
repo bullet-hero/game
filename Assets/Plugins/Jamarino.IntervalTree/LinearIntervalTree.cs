@@ -112,5 +112,10 @@ namespace Jamarino.IntervalTree
         {
             _count = 0;
         }
+
+        public void Dispose()
+        {
+            // TODO release managed resources here
+        }
     }
 }

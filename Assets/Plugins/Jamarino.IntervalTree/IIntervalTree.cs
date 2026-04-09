@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace Jamarino.IntervalTree
 {
-    public interface IIntervalTree<TKey, TValue> : IEnumerable<Interval<TKey, TValue>>
+    public interface IIntervalTree<TKey, TValue> : IEnumerable<Interval<TKey, TValue>>, IDisposable
         where TKey : IComparable<TKey>
     {
         /// <summary>

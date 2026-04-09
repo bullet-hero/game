@@ -5,7 +5,7 @@ using Core.Models.Interfaces;
 using Core.Models.Keyframes;
 using Core.Models.Objects;
 using Core.Models.Values;
-using Jamarino.IntervalTree;
+using Jamarino.IntervalTree.Native;
 using Unity.Collections;
 
 namespace Core
@@ -17,7 +17,7 @@ namespace Core
         public int Seed;
         
         // Ids
-        public QuickIntervalTree<int, int> Frame2Id; // TODO rewrite to native version
+        public NativeQuickIntervalTree<int, int> Frame2Id;
         public NativeHashMap<int, int> Id2Index;
         public NativeHashMap<int, int> Id2ParentId;
         
@@ -47,6 +47,7 @@ namespace Core
         
         public void Dispose()
         {
+            Frame2Id.Dispose();
             Id2Index.Dispose();
             Id2ParentId.Dispose();
             

@@ -3,7 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 
-namespace Jamarino.IntervalTree.Extras
+namespace Jamarino.IntervalTree.Tests.Extras
 {
     public class TreeAdapter<TKey, TValue> : IIntervalTree<TKey, TValue>
         where TKey : IComparable<TKey>
@@ -44,5 +44,10 @@ namespace Jamarino.IntervalTree.Extras
         public void Remove(IEnumerable<TValue> items) => LightTree .Remove(items);
 
         IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
+
+        public void Dispose()
+        {
+            LightTree.Dispose();
+        }
     }
 }

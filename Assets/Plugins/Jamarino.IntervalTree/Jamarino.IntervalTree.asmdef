@@ -1,9 +1,7 @@
 {
     "name": "Jamarino.IntervalTree",
     "rootNamespace": "Jamarino.IntervalTree",
-    "references": [
-        "GUID:e0cd26848372d4e5c891c569017e11f1"
-    ],
+    "references": [],
     "includePlatforms": [],
     "excludePlatforms": [],
     "allowUnsafeCode": false,
@@ -11,12 +9,6 @@
     "precompiledReferences": [],
     "autoReferenced": true,
     "defineConstraints": [],
-    "versionDefines": [
-        {
-            "name": "com.unity.collections",
-            "expression": "",
-            "define": "INTERVALTREE_UNITYCOLLECTIONS_SUPPORT"
-        }
-    ],
+    "versionDefines": [],
     "noEngineReferences": false
 }
