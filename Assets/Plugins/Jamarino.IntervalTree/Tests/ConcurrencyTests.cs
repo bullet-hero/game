@@ -6,11 +6,10 @@ using NUnit.Framework;
 
 namespace Jamarino.IntervalTree.Tests
 {
-    [Ignore("Too heavy, it's ok with concurrency")]
     public class ConcurrencyTests
     {
-        // [Test]
-        // [TestCaseSource(typeof(TreeFactory), nameof(TreeFactory.TreeTypes))]
+        [Test]
+        [TestCaseSource(typeof(TreeFactory), nameof(TreeFactory.TreeTypes))]
         public void ConcurrentQueriesBuildSafely(string treeType)
         {
             const int numTrees = 5;

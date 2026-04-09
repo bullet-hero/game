@@ -1,6 +1,6 @@
-﻿# Jamarino.IntervalTree
+﻿# vertoker.UnityIntervalTree (based on [jamarino.IntervalTree](https://github.com/jamarino/IntervalTree))
 
-Light-weight, performant interval trees written in C#. ([GitHub](https://github.com/jamarino/IntervalTree))
+Light-weight, performant interval trees written in C#.
 
 Designed as a drop-in replacement for the popular [RangeTree (GitHub)](https://github.com/mbuchetics/RangeTree) package. This project provides a completely new implementation that is, from scratch, focused on reducing memory usage and allocations.
 
