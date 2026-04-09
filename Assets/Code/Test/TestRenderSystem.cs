@@ -1,5 +1,4 @@
 ﻿using BH.Shared;
-using Jamarino.IntervalTree.Native;
 using Unity.Burst;
 using Unity.Collections;
 using Unity.Entities;

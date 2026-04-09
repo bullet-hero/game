@@ -7,10 +7,9 @@ using Core.Models.Interfaces;
 using Core.Models.Keyframes;
 using Core.Models.Objects;
 using Core.Models.Values;
-using Jamarino.IntervalTree;
-using Jamarino.IntervalTree.Native;
 using Unity.Collections;
 using Unity.Mathematics;
+using vertoker.UnityIntervalTree.Native;
 
 namespace Core
 {
