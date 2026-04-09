@@ -1,5 +1,6 @@
 ﻿using Core.Models;
-using Core.Models.Components;
+using Core.Models.Interfaces;
+using Core.Models.Keyframes;
 using Unity.Collections;
 using Unity.Collections.LowLevel.Unsafe;
 using UnityEngine;
@@ -8,6 +9,7 @@ namespace BH.Player.Math
 {
     public static class LevelPlayerMath
     {
+        // TODO make version for binary search (there is guarantee for keyframes in sorted way)
         public static void FindMatchIndexes<TComponent>(ref NativeSlice<TComponent> slice, int frame,
             out int lowestIndex, out int highestIndex) where TComponent : unmanaged, IKeyframeInstance
         {

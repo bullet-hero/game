@@ -48,6 +48,8 @@ namespace Core.Models
                 return ref *(float4*)(ptr + index * color.size);
         }
 
+        public static readonly ThemeMatrix Default = new(color.white);
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public ThemeMatrix(float4 color)
         {
@@ -83,8 +85,6 @@ namespace Core.Models
             fixed (byte* ptr = _data)
                 UnsafeUtility.MemCpy(ptr, matrix._data, ByteSize);
         }
-
-        public static readonly ThemeMatrix Default = new(color.white);
         
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static ThemeMatrix lerp(ThemeMatrix start, ThemeMatrix end, float t) { return start + t * (end - start); }

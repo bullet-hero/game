@@ -9,17 +9,47 @@ namespace Core.Models
     public struct CameraContext : IDisposable
     {
         public float2 Position;
-        public float2 BorderScreen; // aka size
+        public float2 ScreenSize;
+        public float Angle; // in radians
         
-        public float AngleRadians;
         public float AngleSin;
         public float AngleCos;
 
+        public static readonly CameraContext Default = new(float2.zero, new float2(16, 9), 0f);
+
+        public CameraContext(float2 position, float2 screenSize, float angle) : this()
+        {
+            Position = position;
+            ScreenSize = screenSize;
+            Angle = angle;
+            AngleSin = math.sin(Angle);
+            AngleCos = math.cos(Angle);
+        }
+        public CameraContext(Transform transform)
+        {
+            var position = transform.position;
+            var rotation = transform.rotation;
+            var scale = transform.lossyScale;
+
+            Position = new float2(position.x, position.y);
+            ScreenSize = new float2(scale.x, scale.y);
+            
+            Angle = UtilsMath.GetAngleZ(rotation);
+            AngleSin = math.sin(Angle);
+            AngleCos = math.cos(Angle);
+        }
+
+        public void SetAngle(Quaternion rotation)
+        {
+            Angle = UtilsMath.GetAngleZ(rotation);
+            AngleSin = math.sin(Angle);
+            AngleCos = math.cos(Angle);
+        }
         public void SetAngle(float angleDegrees)
         {
-            AngleRadians = angleDegrees * Mathf.Deg2Rad;
-            AngleSin = math.sin(AngleRadians);
-            AngleCos = math.cos(AngleRadians);
+            Angle = math.radians(angleDegrees);
+            AngleSin = math.sin(Angle);
+            AngleCos = math.cos(Angle);
         }
         
         public float2 GetCenter(Anchor anchor)
@@ -28,14 +58,14 @@ namespace Core.Models
             {
                 Anchor.Undefined => float2.zero,
                 Anchor.Center_Middle => Position,
-                Anchor.Left_Top => Position + new float2(-BorderScreen.x, BorderScreen.y).RotateVectorFast(AngleSin, AngleCos),
-                Anchor.Center_Top => new float2(0, BorderScreen.y).RotateVectorFast(AngleSin, AngleCos),
-                Anchor.Right_Top => new float2(BorderScreen.x, BorderScreen.y).RotateVectorFast(AngleSin, AngleCos),
-                Anchor.Left_Middle => new float2(-BorderScreen.x, 0).RotateVectorFast(AngleSin, AngleCos),
-                Anchor.Right_Middle => new float2(BorderScreen.x, 0).RotateVectorFast(AngleSin, AngleCos),
-                Anchor.Left_Bottom => new float2(-BorderScreen.x, -BorderScreen.y).RotateVectorFast(AngleSin, AngleCos),
-                Anchor.Center_Bottom => new float2(0, -BorderScreen.y).RotateVectorFast(AngleSin, AngleCos),
-                Anchor.Right_Bottom => new float2(BorderScreen.x, -BorderScreen.y).RotateVectorFast(AngleSin, AngleCos),
+                Anchor.Left_Top => Position + new float2(-ScreenSize.x, ScreenSize.y).RotateVectorFast(AngleSin, AngleCos),
+                Anchor.Center_Top => new float2(0, ScreenSize.y).RotateVectorFast(AngleSin, AngleCos),
+                Anchor.Right_Top => new float2(ScreenSize.x, ScreenSize.y).RotateVectorFast(AngleSin, AngleCos),
+                Anchor.Left_Middle => new float2(-ScreenSize.x, 0).RotateVectorFast(AngleSin, AngleCos),
+                Anchor.Right_Middle => new float2(ScreenSize.x, 0).RotateVectorFast(AngleSin, AngleCos),
+                Anchor.Left_Bottom => new float2(-ScreenSize.x, -ScreenSize.y).RotateVectorFast(AngleSin, AngleCos),
+                Anchor.Center_Bottom => new float2(0, -ScreenSize.y).RotateVectorFast(AngleSin, AngleCos),
+                Anchor.Right_Bottom => new float2(ScreenSize.x, -ScreenSize.y).RotateVectorFast(AngleSin, AngleCos),
                 _ => float2.zero
             };
         }

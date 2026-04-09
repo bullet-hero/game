@@ -1,7 +1,10 @@
 ﻿using System;
 using BH.Shared.Collections;
 using Core.Models;
-using Core.Models.Components;
+using Core.Models.Interfaces;
+using Core.Models.Keyframes;
+using Core.Models.Objects;
+using Core.Models.Values;
 using Jamarino.IntervalTree;
 using Unity.Collections;
 
@@ -22,6 +25,13 @@ namespace Core
         public NativeList<ThemeMatrix> Themes;
         public NativeList<ThemeInstance> ThemeKeys;
         
+        // Camera Events
+        public ScreenLimitInstance ScreenLimit;
+        public NativeList<PosInstance> CameraPos;
+        public NativeList<RotInstance> CameraRot;
+        public NativeList<ShakeInstance> CameraShake;
+        public NativeList<ZoomInstance> CameraZoom;
+        
         // Objects
         public NativeList<ObjectInstance> Objects;
         public FlattenedList<PosInstance> Pos;
@@ -32,12 +42,6 @@ namespace Core
         public NativeList<TextureObjectInstance> TextureObjects;
         public FlattenedList<ClrInstance> Clr;
         
-        // public NativeList<ShakeInstance> Shake;
-        // public NativeList<ZoomInstance> Zoom;
-        
-        // Other
-        public CameraContext CameraContext;
-        
         public void Dispose()
         {
             Id2Index.Dispose();
@@ -46,17 +50,17 @@ namespace Core
             Themes.Dispose();
             ThemeKeys.Dispose();
             
+            CameraPos.Dispose();
+            CameraRot.Dispose();
+            CameraShake.Dispose();
+            CameraZoom.Dispose();
+            
             Pos.Dispose();
             Rot.Dispose();
             Sca.Dispose();
             
             TextureObjects.Dispose();
             Clr.Dispose();
-            
-            // Shake.Dispose();
-            // Zoom.Dispose();
-            
-            CameraContext.Dispose();
         }
     }
 }

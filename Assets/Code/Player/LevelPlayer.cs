@@ -4,7 +4,10 @@ using BH.Player.Jobs;
 using BH.Player.Math;
 using BH.Shared.Utils;
 using Core;
+using Core.Math;
+using Core.Models;
 using Unity.Jobs;
+using Unity.Mathematics;
 
 namespace BH.Player
 {
@@ -12,6 +15,7 @@ namespace BH.Player
     {
         private readonly LevelInstance _level;
         private readonly LevelPlayerData _data;
+        private readonly LevelPlayerSettings _settings;
         private readonly LevelPlayerInstanceData _instanceData;
         
         private readonly BatchMaterialRegistry _batchMaterialRegistry;
@@ -22,6 +26,7 @@ namespace BH.Player
         public LevelPlayer(LevelInstance level, LevelPlayerSettings settings)
         {
             _level = level;
+            _settings = settings;
             _data = new LevelPlayerData(settings, _level.Seed);
             _instanceData = new LevelPlayerInstanceData(settings);
 
@@ -57,10 +62,11 @@ namespace BH.Player
             // TODO make FrameJob
             CalculateIndexes(frame);
             CalculateTheme(frame, time);
+            CalculateCamera(frame, time);
             
             if (_instanceData.HasIds)
             {
-                var job = new FrameInstancesJob(_data, _instanceData, _level, frame, time);
+                var job = new FrameInstancesJob(_data, _instanceData, _level, _settings, frame, time);
                 job.Schedule(_instanceData.FrameCount, 32).Complete();
             }
             
@@ -94,6 +100,19 @@ namespace BH.Player
         private void CalculateTheme(int frame, float time)
         {
             _data.ThemeMatrix = FrameMath.GetTheme(frame, time, ref _level.ThemeKeys, ref _level.Themes);
+        }
+
+        private void CalculateCamera(int frame, float time)
+        {
+            var pos = FrameMath.GetPos(frame, time, ref _level.CameraPos, ref _data.Noise);
+            var rot = FrameMath.GetRot(frame, time, ref _level.CameraRot, ref _data.Noise);
+            var shake = FrameMath.GetShake(frame, time, ref _level.CameraShake, ref _data.Noise);
+            
+            var aspect = _level.ScreenLimit.GetGameAspect();
+            var zoom = FrameMath.GetZoom(frame, time, ref _level.CameraZoom, ref _data.Noise);
+            var screenSize = math.float2(_settings.CameraHeight * aspect, _settings.CameraHeight) * zoom;
+            
+            _data.CameraContext = new CameraContext(pos + shake, screenSize, rot);
         }
     }
 }

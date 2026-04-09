@@ -1,6 +1,7 @@
 ﻿using BHSDK.Models.Objects;
+using Core.Models.Objects;
 
-namespace Core.Models
+namespace Core.Models.Interfaces
 {
     public struct TextureObjectInstance : IObjectInstance
     {

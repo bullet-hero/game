@@ -1,6 +1,6 @@
 ﻿using BHSDK.Models.Enum;
 
-namespace Core.Models.Components
+namespace Core.Models.Interfaces
 {
     public interface IKeyframeInstance
     {

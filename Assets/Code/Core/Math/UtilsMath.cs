@@ -1,5 +1,6 @@
 ﻿using System.Runtime.CompilerServices;
 using Unity.Mathematics;
+using UnityEngine;
 
 namespace Core.Math
 {
@@ -48,6 +49,20 @@ namespace Core.Math
             x = distance * math.cos(angleRadians) + x;
             y = distance * math.sin(angleRadians) + y;
             return new float2(x, y);
+        }
+        
+        public static float GetAngleZ(quaternion q)
+        {
+            return math.atan2(2 * (q.value.w * q.value.z + q.value.x * q.value.y), 
+                1 - 2 * (q.value.y * q.value.y + q.value.z * q.value.z));
+        }
+        public static float GetAngleZ(Quaternion q)
+        {
+            return math.atan2(2 * (q.w * q.z + q.x * q.y), 1 - 2 * (q.y * q.y + q.z * q.z));
+        }
+        public static float GetAngleZ(float x, float y, float z, float w)
+        {
+            return math.atan2(2 * (w * z + x * y), 1 - 2 * (y * y + z * z));
         }
     }
 }

@@ -1,4 +1,5 @@
 ﻿using System;
+using Unity.Mathematics;
 using UnityEngine;
 
 namespace BH.Shared.Utils
@@ -18,7 +19,22 @@ namespace BH.Shared.Utils
             AssertTime(time);
             
             // use floor, not round. It will be easier to use indexing for arrays and etc
-            return (int)Math.Floor((double)time * framerate); // optimized version of math.floor
+            return (int)Math.Floor(time * framerate); // optimized version of math.floor
+        }
+
+        public static int LerpFrame(int startFrame, int endFrame, float t)
+        {
+            AssertFramerate(startFrame);
+            AssertFramerate(endFrame);
+            
+            return (int)Math.Floor(math.lerp(startFrame, endFrame, t)); // optimized version of math.floor
+        }
+        public static float LerpTime(float startTime, float endTime, float t)
+        {
+            AssertTime(startTime);
+            AssertTime(endTime);
+            
+            return math.floor(math.lerp(startTime, endTime, t)); // optimized version of math.floor
         }
         
         public static void AssertFramerate(int framerate)

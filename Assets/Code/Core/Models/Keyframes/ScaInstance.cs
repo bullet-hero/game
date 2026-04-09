@@ -4,8 +4,11 @@ using BHSDK.Models.Components;
 using BHSDK.Models.Enum;
 using BHSDK.Models.Enum.Values;
 using BHSDK.Models.Values;
+using Core.Extensions;
+using Core.Models.Interfaces;
+using Unity.Mathematics;
 
-namespace Core.Models.Components
+namespace Core.Models.Keyframes
 {
     public struct ScaInstance : IKeyframeInstance
     {
@@ -14,12 +17,11 @@ namespace Core.Models.Components
         public EaseType Ease;
         
         public readonly VectorType Type;
-        public float X;
-        public float Y;
-        public float X2;
-        public float Y2;
+        public float2 Value;
+        public float2 Value2;
         public float Additional;
         
+        public static readonly float2 Default = new(1f, 1f);
         public int GetFrame() => Frame;
         public float GetTime() => Time;
         public EaseType GetEase() => Ease;
@@ -34,36 +36,28 @@ namespace Core.Models.Components
             switch (Type)
             {
                 case VectorType.Value:
-                    var vectorValue = (Vector2Value)sca.Vector2;
-                    X = vectorValue.X;
-                    Y = vectorValue.Y;
-                    X2 = 0f;
-                    Y2 = 0f;
+                    var value = (Vector2Value)sca.Vector2;
+                    Value = value.ToFloat2();
+                    Value2 = math.float2(0f);
                     Additional = 0f;
                     break;
                 case VectorType.RandomRect:
-                    var vectorRandomRect = (Vector2Rect)sca.Vector2;
-                    X = vectorRandomRect.MinX;
-                    Y = vectorRandomRect.MinY;
-                    X2 = vectorRandomRect.MaxX;
-                    Y2 = vectorRandomRect.MaxY;
+                    var randomRect = (Vector2Rect)sca.Vector2;
+                    Value = randomRect.MinToFloat2();
+                    Value2 = randomRect.MaxToFloat2();
                     Additional = 0f;
                     break;
                 case VectorType.RandomRectStep:
-                    var vectorRandomRectStep = (Vector2RectStep)sca.Vector2;
-                    X = vectorRandomRectStep.MinX;
-                    Y = vectorRandomRectStep.MinY;
-                    X2 = vectorRandomRectStep.MaxX;
-                    Y2 = vectorRandomRectStep.MaxY;
-                    Additional = vectorRandomRectStep.Step;
+                    var randomRectStep = (Vector2RectStep)sca.Vector2;
+                    Value = randomRectStep.MinToFloat2();
+                    Value2 = randomRectStep.MaxToFloat2();
+                    Additional = randomRectStep.Step;
                     break;
                 case VectorType.RandomCircle:
-                    var vectorRandomCircle = (Vector2Circle)sca.Vector2;
-                    X = vectorRandomCircle.X;
-                    Y = vectorRandomCircle.Y;
-                    X2 = 0f;
-                    Y2 = 0f;
-                    Additional = vectorRandomCircle.Radius;
+                    var randomCircle = (Vector2Circle)sca.Vector2;
+                    Value = randomCircle.CenterToFloat2();
+                    Value2 = math.float2(0f);
+                    Additional = randomCircle.Radius;
                     break;
                 default:
                     throw new ArgumentOutOfRangeException();

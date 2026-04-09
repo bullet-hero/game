@@ -10,8 +10,9 @@ namespace BH.Player
     /// </summary>
     public class LevelPlayerData : IDisposable
     {
-        public readonly FastNoise Noise;
+        public FastNoise Noise;
         
+        public CameraContext CameraContext;
         public ThemeMatrix ThemeMatrix;
         public NativeList<int> TextureIndex2MaterialId;
         
@@ -19,6 +20,7 @@ namespace BH.Player
         {
             Noise = new FastNoise(seed);
             
+            CameraContext = CameraContext.Default;
             ThemeMatrix = ThemeMatrix.Default;
             TextureIndex2MaterialId = new NativeList<int>(settings.TexturePresets.Count, Allocator.Persistent);
         }

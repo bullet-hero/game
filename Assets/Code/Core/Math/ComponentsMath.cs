@@ -2,9 +2,11 @@
 using BH.Shared;
 using BHSDK.Models.Enum.Values;
 using Core.Models;
-using Core.Models.Components;
+using Core.Models.Keyframes;
+using Core.Models.Values;
 using Unity.Collections;
 using Unity.Mathematics;
+using UnityEngine;
 
 namespace Core.Math
 {
@@ -17,42 +19,83 @@ namespace Core.Math
             {
                 case VectorType.Value:
                 {
-                    return new float2(center.x + instance.X, center.y + instance.Y);
+                    return center + instance.Value;
                 }
                 case VectorType.RandomRect:
                 {
-                    var xt = noise.GetPerlin_XPlus(instance.Frame, instance.X, instance.X2) / 2f + 0.5f;
-                    var yt = noise.GetPerlin_YPlus(instance.Frame, instance.Y, instance.Y2) / 2f + 0.5f;
-                    var xRect = math.lerp(instance.X, instance.X2, xt);
-                    var yRect = math.lerp(instance.Y, instance.Y2, yt);
-                    return new float2(center.x + xRect, center.y + yRect);
+                    var xt = noise.GetPerlin_XPlus(instance.Frame, instance.Value.x, instance.Value2.x) / 2f + 0.5f;
+                    var yt = noise.GetPerlin_YPlus(instance.Frame, instance.Value.y, instance.Value2.y) / 2f + 0.5f;
+                    var xRect = math.lerp(instance.Value.x, instance.Value2.x, xt);
+                    var yRect = math.lerp(instance.Value.y, instance.Value2.y, yt);
+                    return center + new float2(xRect, yRect);
                 }
                 case VectorType.RandomRectStep:
                 {
-                    var xt = noise.GetPerlin_XPlus(instance.Frame, instance.X, instance.X2) / 2f + 0.5f;
-                    var yt = noise.GetPerlin_YPlus(instance.Frame, instance.Y, instance.Y2) / 2f + 0.5f;
-                    var xRect = math.lerp(instance.X, instance.X2, xt);
-                    var yRect = math.lerp(instance.Y, instance.Y2, yt);
-                    xRect = UtilsMath.ClampStep(xRect, instance.X, instance.X2, instance.Additional); // step
-                    yRect = UtilsMath.ClampStep(yRect, instance.Y, instance.Y2, instance.Additional); // step
-                    return new float2(center.x + xRect, center.y + yRect);
+                    var xt = noise.GetPerlin_XPlus(instance.Frame, instance.Value.x, instance.Value2.x) / 2f + 0.5f;
+                    var yt = noise.GetPerlin_YPlus(instance.Frame, instance.Value.y, instance.Value2.y) / 2f + 0.5f;
+                    var xRect = math.lerp(instance.Value.x, instance.Value2.x, xt);
+                    var yRect = math.lerp(instance.Value.y, instance.Value2.y, yt);
+                    xRect = UtilsMath.ClampStep(xRect, instance.Value.x, instance.Value2.x, instance.Additional); // step
+                    yRect = UtilsMath.ClampStep(yRect, instance.Value.y, instance.Value2.y, instance.Additional); // step
+                    return center + new float2(xRect, yRect);
                 }
                 case VectorType.RandomCircle:
                 {
                     // https://www.youtube.com/watch?v=4y_nmpv-9lI
                     // Use distribution through Sqrt, because it uses one number.
                     // Not optimal, but random predicted
-                    var distance = math.sqrt(noise.GetPerlin_XPlus(instance.Frame, instance.X, instance.Y)) * instance.Additional; // radius
-                    var angleRadians = noise.GetPerlin_YPlus(instance.Frame, instance.X, instance.Y) * math.PI; // -PI - PI
+                    var distance = math.sqrt(noise.GetPerlin_XPlus(instance.Frame, instance.Value.x, instance.Value.y)) * instance.Additional; // radius
+                    var angleRadians = noise.GetPerlin_YPlus(instance.Frame, instance.Value.x, instance.Value.y) * math.PI; // -PI - PI
                     
-                    var circlePoint = UtilsMath.PointInCircle(instance.X, instance.Y, angleRadians, distance);
-                    return new float2(center.x + circlePoint.x, center.y + circlePoint.y);
+                    var circlePoint = UtilsMath.PointInCircle(instance.Value.x, instance.Value.y, angleRadians, distance);
+                    return center + circlePoint;
                 }
                 default: throw new ArgumentOutOfRangeException();
             }
         }
         
-        public static float GetRot(this RotInstance instance, ref FastNoise noise, ref CameraContext cameraContext)
+        public static float2 GetPos(this PosInstance instance, ref FastNoise noise)
+        {
+            switch (instance.Type)
+            {
+                case VectorType.Value:
+                {
+                    return instance.Value;
+                }
+                case VectorType.RandomRect:
+                {
+                    var xt = noise.GetPerlin_XPlus(instance.Frame, instance.Value.x, instance.Value2.x) / 2f + 0.5f;
+                    var yt = noise.GetPerlin_YPlus(instance.Frame, instance.Value.y, instance.Value2.y) / 2f + 0.5f;
+                    var xRect = math.lerp(instance.Value.x, instance.Value2.x, xt);
+                    var yRect = math.lerp(instance.Value.y, instance.Value2.y, yt);
+                    return new float2(xRect, yRect);
+                }
+                case VectorType.RandomRectStep:
+                {
+                    var xt = noise.GetPerlin_XPlus(instance.Frame, instance.Value.x, instance.Value2.x) / 2f + 0.5f;
+                    var yt = noise.GetPerlin_YPlus(instance.Frame, instance.Value.y, instance.Value2.y) / 2f + 0.5f;
+                    var xRect = math.lerp(instance.Value.x, instance.Value2.x, xt);
+                    var yRect = math.lerp(instance.Value.y, instance.Value2.y, yt);
+                    xRect = UtilsMath.ClampStep(xRect, instance.Value.x, instance.Value2.x, instance.Additional); // step
+                    yRect = UtilsMath.ClampStep(yRect, instance.Value.y, instance.Value2.y, instance.Additional); // step
+                    return new float2(xRect, yRect);
+                }
+                case VectorType.RandomCircle:
+                {
+                    // https://www.youtube.com/watch?v=4y_nmpv-9lI
+                    // Use distribution through Sqrt, because it uses one number.
+                    // Not optimal, but random predicted
+                    var distance = math.sqrt(noise.GetPerlin_XPlus(instance.Frame, instance.Value.x, instance.Value.y)) * instance.Additional; // radius
+                    var angleRadians = noise.GetPerlin_YPlus(instance.Frame, instance.Value.x, instance.Value.y) * math.PI; // -PI - PI
+                    
+                    var circlePoint = UtilsMath.PointInCircle(instance.Value.x, instance.Value.y, angleRadians, distance);
+                    return circlePoint;
+                }
+                default: throw new ArgumentOutOfRangeException();
+            }
+        }
+        
+        public static float GetRot(this RotInstance instance, ref FastNoise noise)
         {
             switch (instance.Type)
             {
@@ -77,30 +120,30 @@ namespace Core.Math
             }
         }
         
-        public static float2 GetSca(this ScaInstance instance, ref FastNoise noise, ref CameraContext cameraContext)
+        public static float2 GetSca(this ScaInstance instance, ref FastNoise noise)
         {
             switch (instance.Type)
             {
                 case VectorType.Value:
                 {
-                    return new float2(instance.X, instance.Y);
+                    return instance.Value;
                 }
                 case VectorType.RandomRect:
                 {
-                    var xt = noise.GetPerlin_XMinus(instance.Frame, instance.X, instance.X2) / 2f + 0.5f;
-                    var yt = noise.GetPerlin_YMinus(instance.Frame, instance.Y, instance.Y2) / 2f + 0.5f;
-                    var xRect = math.lerp(instance.X, instance.X2, xt);
-                    var yRect = math.lerp(instance.Y, instance.Y2, yt);
+                    var xt = noise.GetPerlin_XMinus(instance.Frame, instance.Value.x, instance.Value2.x) / 2f + 0.5f;
+                    var yt = noise.GetPerlin_YMinus(instance.Frame, instance.Value.y, instance.Value2.y) / 2f + 0.5f;
+                    var xRect = math.lerp(instance.Value.x, instance.Value2.x, xt);
+                    var yRect = math.lerp(instance.Value.y, instance.Value2.y, yt);
                     return new float2(xRect, yRect);
                 }
                 case VectorType.RandomRectStep:
                 {
-                    var xt = noise.GetPerlin_XMinus(instance.Frame, instance.X, instance.X2) / 2f + 0.5f;
-                    var yt = noise.GetPerlin_YMinus(instance.Frame, instance.Y, instance.Y2) / 2f + 0.5f;
-                    var xRect = math.lerp(instance.X, instance.X2, xt);
-                    var yRect = math.lerp(instance.Y, instance.Y2, yt);
-                    xRect = UtilsMath.ClampStep(xRect, instance.X, instance.X2, instance.Additional); // step
-                    yRect = UtilsMath.ClampStep(yRect, instance.Y, instance.Y2, instance.Additional); // step
+                    var xt = noise.GetPerlin_XMinus(instance.Frame, instance.Value.x, instance.Value2.x) / 2f + 0.5f;
+                    var yt = noise.GetPerlin_YMinus(instance.Frame, instance.Value.y, instance.Value2.y) / 2f + 0.5f;
+                    var xRect = math.lerp(instance.Value.x, instance.Value2.x, xt);
+                    var yRect = math.lerp(instance.Value.y, instance.Value2.y, yt);
+                    xRect = UtilsMath.ClampStep(xRect, instance.Value.x, instance.Value2.x, instance.Additional); // step
+                    yRect = UtilsMath.ClampStep(yRect, instance.Value.y, instance.Value2.y, instance.Additional); // step
                     return new float2(xRect, yRect);
                 }
                 case VectorType.RandomCircle:
@@ -108,11 +151,11 @@ namespace Core.Math
                     // https://www.youtube.com/watch?v=4y_nmpv-9lI
                     // Use distribution through Sqrt, because it uses one number.
                     // Not optimal, but random predicted
-                    var distance = math.sqrt(noise.GetPerlin_XMinus(instance.Frame, instance.X, instance.Y)) * instance.Additional; // radius
-                    var angleRadians = noise.GetPerlin_YMinus(instance.Frame, instance.X, instance.Y) * math.PI; // -PI - PI
+                    var distance = math.sqrt(noise.GetPerlin_XMinus(instance.Frame, instance.Value.x, instance.Value.y)) * instance.Additional; // radius
+                    var angleRadians = noise.GetPerlin_YMinus(instance.Frame, instance.Value.x, instance.Value.y) * math.PI; // -PI - PI
                     
-                    var circlePoint = UtilsMath.PointInCircle(instance.X, instance.Y, angleRadians, distance);
-                    return new float2(circlePoint.x, circlePoint.y);
+                    var circlePoint = UtilsMath.PointInCircle(instance.Value.x, instance.Value.y, angleRadians, distance);
+                    return circlePoint;
                 }
                 default: throw new ArgumentOutOfRangeException();
             }
@@ -124,7 +167,7 @@ namespace Core.Math
             {
                 case ColorType.Value:
                 {
-                    return new float4(instance.R, instance.G, instance.B, instance.A);
+                    return instance.Value;
                 }
                 case ColorType.ThemeRef:
                 {
@@ -132,14 +175,70 @@ namespace Core.Math
                 }
                 case ColorType.RandomMinMax:
                 {
-                    var rt = noise.GetPerlin_XPlus(instance.Frame, instance.R, instance.R2) / 2f + 0.5f;
-                    var gt = noise.GetPerlin_YPlus(instance.Frame, instance.R, instance.R2) / 2f + 0.5f;
-                    var bt = noise.GetPerlin_XMinus(instance.Frame, instance.R, instance.R2) / 2f + 0.5f;
-                    var at = noise.GetPerlin_YMinus(instance.Frame, instance.R, instance.R2) / 2f + 0.5f;
+                    var rt = noise.GetPerlin_XPlus(instance.Frame, instance.Value.x, instance.Value2.x) / 2f + 0.5f;
+                    var gt = noise.GetPerlin_YPlus(instance.Frame, instance.Value.y, instance.Value2.y) / 2f + 0.5f;
+                    var bt = noise.GetPerlin_XMinus(instance.Frame, instance.Value.z, instance.Value2.z) / 2f + 0.5f;
+                    var at = noise.GetPerlin_YMinus(instance.Frame, instance.Value.w, instance.Value2.w) / 2f + 0.5f;
                     return new float4(rt, gt, bt, at);
                 }
                 default:
                     throw new ArgumentOutOfRangeException();
+            }
+        }
+        
+        public static float2 GetShake(this ShakeInstance instance, ref FastNoise noise)
+        {
+            var xt = noise.GetPerlin_XMinus(instance.Frame * instance.Speed);
+            var yt = noise.GetPerlin_YMinus(instance.Frame * instance.Speed);
+            return instance.Intensity * new float2(xt, yt);
+        }
+        
+        public static float GetZoom(this ZoomInstance instance, ref FastNoise noise)
+        {
+            switch (instance.Type)
+            {
+                case FloatType.Value:
+                {
+                    return instance.Value;
+                }
+                case FloatType.RandomMinMax:
+                {
+                    var zt = noise.GetPerlin_ZPlus(instance.Frame, instance.Value, instance.Value2) / 2f + 0.5f;
+                    var zRect = math.lerp(instance.Value, instance.Value2, zt);
+                    return zRect;
+                }
+                case FloatType.RandomMinMaxStep:
+                {
+                    var zt = noise.GetPerlin_ZPlus(instance.Frame, instance.Value, instance.Value2) / 2f + 0.5f;
+                    var zRect = math.lerp(instance.Value, instance.Value2, zt);
+                    zRect = UtilsMath.ClampStep(zRect, instance.Value, instance.Value2, instance.Additional); // step
+                    return zRect;
+                }
+                default: throw new ArgumentOutOfRangeException();
+            }
+        }
+
+        public static float GetRealAspect() => Screen.width / (float)Screen.height;
+        
+        public static float GetGameAspect(this ScreenLimitInstance instance)
+        {
+            switch (instance.Type)
+            {
+                case ScreenLimitType.None:
+                {
+                    return GetRealAspect();
+                }
+                case ScreenLimitType.Fixed:
+                {
+                    return instance.Value;
+                }
+                case ScreenLimitType.Bounds:
+                {
+                    var aspect = GetRealAspect();
+                    aspect = math.clamp(aspect, instance.Value, instance.Value2);
+                    return aspect;
+                }
+                default: throw new ArgumentOutOfRangeException();
             }
         }
     }

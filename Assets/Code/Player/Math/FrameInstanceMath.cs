@@ -2,7 +2,7 @@
 using BH.Shared.Collections;
 using Core.Math;
 using Core.Models;
-using Core.Models.Components;
+using Core.Models.Keyframes;
 using Unity.Burst;
 using Unity.Collections;
 using Unity.Mathematics;
@@ -16,7 +16,7 @@ namespace BH.Player.Math
             ref FlattenedList<PosInstance> instances, ref FastNoise noise, ref CameraContext cameraContext)
         {
             var length = instances.Lengths[index];
-            if (length == 0) return new float2(0f, 0f);
+            if (length == 0) return PosInstance.Default;
             
             var offset = instances.Offsets[index];
             var slice = new NativeSlice<PosInstance>(instances.Data.AsArray(), offset, length);
@@ -43,10 +43,10 @@ namespace BH.Player.Math
         }
         
         public static float GetRot(int index, int frame, float time,
-            ref FlattenedList<RotInstance> instances, ref FastNoise noise, ref CameraContext cameraContext)
+            ref FlattenedList<RotInstance> instances, ref FastNoise noise)
         {
             var length = instances.Lengths[index];
-            if (length == 0) return 0f;
+            if (length == 0) return RotInstance.Default;
             
             var offset = instances.Offsets[index];
             var slice = new NativeSlice<RotInstance>(instances.Data.AsArray(), offset, length);
@@ -55,15 +55,15 @@ namespace BH.Player.Math
             if (lowestIndex == highestIndex) // 1 element case
             {
                 var instance = slice[lowestIndex];
-                return instance.GetRot(ref noise, ref cameraContext);
+                return instance.GetRot(ref noise);
             }
             
             // 2 elements case
             var startInstance = slice[lowestIndex];
             var endInstance = slice[highestIndex];
             
-            var startValue = startInstance.GetRot(ref noise, ref cameraContext);
-            var endValue = endInstance.GetRot(ref noise, ref cameraContext);
+            var startValue = startInstance.GetRot(ref noise);
+            var endValue = endInstance.GetRot(ref noise);
             
             // rather use time-based lerp than frame-based lerp, it's more matched with client fps
             var t = (time - startInstance.Time) / (endInstance.Time - startInstance.Time);
@@ -73,10 +73,10 @@ namespace BH.Player.Math
         }
 
         public static float2 GetSca(int index, int frame, float time,
-            ref FlattenedList<ScaInstance> instances, ref FastNoise noise, ref CameraContext cameraContext)
+            ref FlattenedList<ScaInstance> instances, ref FastNoise noise)
         {
             var length = instances.Lengths[index];
-            if (length == 0) return new float2(1f, 1f);
+            if (length == 0) return ScaInstance.Default;
             
             var offset = instances.Offsets[index];
             var slice = new NativeSlice<ScaInstance>(instances.Data.AsArray(), offset, length);
@@ -85,15 +85,15 @@ namespace BH.Player.Math
             if (lowestIndex == highestIndex) // 1 element case
             {
                 var instance = slice[lowestIndex];
-                return instance.GetSca(ref noise, ref cameraContext);
+                return instance.GetSca(ref noise);
             }
             
             // 2 elements case
             var startInstance = slice[lowestIndex];
             var endInstance = slice[highestIndex];
             
-            var startValue = startInstance.GetSca(ref noise, ref cameraContext);
-            var endValue = endInstance.GetSca(ref noise, ref cameraContext);
+            var startValue = startInstance.GetSca(ref noise);
+            var endValue = endInstance.GetSca(ref noise);
             
             // rather use time-based lerp than frame-based lerp, it's more matched with client fps
             var t = (time - startInstance.Time) / (endInstance.Time - startInstance.Time);
@@ -106,7 +106,7 @@ namespace BH.Player.Math
             ref FlattenedList<ClrInstance> instances, ref FastNoise noise, ref ThemeMatrix themeMatrix)
         {
             var length = instances.Lengths[index];
-            if (length == 0) return color.white;
+            if (length == 0) return ClrInstance.Default;
             
             var offset = instances.Offsets[index];
             var slice = new NativeSlice<ClrInstance>(instances.Data.AsArray(), offset, length);

@@ -4,10 +4,11 @@ using BHSDK.Models.Components;
 using BHSDK.Models.Enum;
 using BHSDK.Models.Enum.Values;
 using BHSDK.Models.Values;
+using Core.Models.Interfaces;
 
-namespace Core.Models.Components
+namespace Core.Models.Keyframes
 {
-    public struct ZoomInstance : IKeyframeInstance
+    public struct RotInstance : IKeyframeInstance
     {
         public int Frame;
         public float Time;
@@ -16,38 +17,39 @@ namespace Core.Models.Components
         public readonly FloatType Type;
         public float Value;
         public float Value2;
-        public float Value3;
+        public float Additional;
         
+        public static readonly float Default = 0f;
         public int GetFrame() => Frame;
         public float GetTime() => Time;
         public EaseType GetEase() => Ease;
-
-        public ZoomInstance(Zoom zoom, int framerate)
+        
+        public RotInstance(Rot rot, int framerate)
         {
-            Frame = zoom.Frame;
+            Frame = rot.Frame;
             Time = FrameUtils.ToTime(Frame, framerate);
-            Ease = zoom.Ease;
-            Type = zoom.Size.GetModelType();
+            Ease = rot.Ease;
+            Type = rot.Angle.GetModelType();
 
             switch (Type)
             {
                 case FloatType.Value:
-                    var angleValue = (FloatValue)zoom.Size;
+                    var angleValue = (FloatValue)rot.Angle;
                     Value = angleValue.Value;
                     Value2 = 0f;
-                    Value3 = 0f;
+                    Additional = 0f;
                     break;
                 case FloatType.RandomMinMax:
-                    var angleRandomMinMax = (FloatMinMax)zoom.Size;
+                    var angleRandomMinMax = (FloatMinMax)rot.Angle;
                     Value = angleRandomMinMax.Min;
                     Value2 = angleRandomMinMax.Max;
-                    Value3 = 0f;
+                    Additional = 0f;
                     break;
                 case FloatType.RandomMinMaxStep:
-                    var angleRandomMinMaxStep = (FloatMinMaxStep)zoom.Size;
+                    var angleRandomMinMaxStep = (FloatMinMaxStep)rot.Angle;
                     Value = angleRandomMinMaxStep.Min;
                     Value2 = angleRandomMinMaxStep.Max;
-                    Value3 = angleRandomMinMaxStep.Step;
+                    Additional = angleRandomMinMaxStep.Step;
                     break;
                 default:
                     throw new ArgumentOutOfRangeException();

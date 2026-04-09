@@ -1,7 +1,7 @@
 ﻿using BHSDK.Models.Base;
 using BHSDK.Models.Enum;
 
-namespace Core.Models
+namespace Core.Models.Objects
 {
     public struct ObjectInstance : IObjectInstance
     {
