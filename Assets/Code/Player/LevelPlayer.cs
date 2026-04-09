@@ -8,15 +8,17 @@ using Core.Math;
 using Core.Models;
 using Unity.Jobs;
 using Unity.Mathematics;
+using UnityEngine;
 
 namespace BH.Player
 {
     public class LevelPlayer : IDisposable
     {
+        public readonly LevelPlayerData Data;
+        public readonly LevelPlayerInstanceData InstanceData;
+        
         private readonly LevelInstance _level;
-        private readonly LevelPlayerData _data;
         private readonly LevelPlayerSettings _settings;
-        private readonly LevelPlayerInstanceData _instanceData;
         
         private readonly BatchMaterialRegistry _batchMaterialRegistry;
         private readonly TextureController _textureController;
@@ -27,8 +29,8 @@ namespace BH.Player
         {
             _level = level;
             _settings = settings;
-            _data = new LevelPlayerData(settings, _level.Seed);
-            _instanceData = new LevelPlayerInstanceData(settings);
+            Data = new LevelPlayerData(settings, _level.Seed);
+            InstanceData = new LevelPlayerInstanceData(settings);
 
             _batchMaterialRegistry = new BatchMaterialRegistry(settings.TextureMaterial);
             InitTextures(settings);
@@ -39,7 +41,7 @@ namespace BH.Player
         {
             _textureController.Dispose();
             
-            _data.Dispose();
+            Data.Dispose();
         }
 
         public void InitTextures(LevelPlayerSettings settings)
@@ -47,7 +49,7 @@ namespace BH.Player
             foreach (var texturePreset in settings.TexturePresets)
             {
                 var batchMaterialID = _batchMaterialRegistry.Register(texturePreset);
-                _data.TextureIndex2MaterialId.Add((int)batchMaterialID.value);
+                Data.TextureIndex2MaterialId.Add((int)batchMaterialID.value);
             }
         }
 
@@ -64,15 +66,15 @@ namespace BH.Player
             CalculateTheme(frame, time);
             CalculateCamera(frame, time);
             
-            if (_instanceData.HasIds)
+            if (InstanceData.HasIds)
             {
-                var job = new FrameInstancesJob(_data, _instanceData, _level, _settings, frame, time);
-                job.Schedule(_instanceData.FrameCount, 32).Complete();
+                var job = new FrameInstancesJob(Data, InstanceData, _level, _settings, frame, time);
+                job.Schedule(InstanceData.FrameCount, 32).Complete();
             }
             
             // Step 2 - render frame state
             
-            _textureController.Simulate(_instanceData);
+            _textureController.Simulate(InstanceData);
             
             // What needs to simulate (in order)
             // 1. TextureObject
@@ -84,35 +86,35 @@ namespace BH.Player
         // TODO optimize it in the future, really not optimal
         private void CalculateIndexes(int frame)
         {
-            _level.Frame2Id.Query(frame, ref _instanceData.FrameIds);
+            _level.Frame2Id.Query(frame, ref InstanceData.FrameIds);
             
-            _instanceData.FrameMapIndexes.Clear();
-            for (var i = 0; i < _instanceData.FrameCount; i++)
-                _instanceData.FrameMapIndexes.Add(_instanceData.FrameIds[i], i);
+            InstanceData.FrameMapIndexes.Clear();
+            for (var i = 0; i < InstanceData.FrameCount; i++)
+                InstanceData.FrameMapIndexes.Add(InstanceData.FrameIds[i], i);
             
-            for (var i = 0; i < _instanceData.FrameCount; i++)
+            for (var i = 0; i < InstanceData.FrameCount; i++)
             {
-                var pid = _level.Id2ParentId[_instanceData.FrameIds[i]];
-                _instanceData.FrameParentIndexes[i] = pid == 0 ? -1 : _instanceData.FrameMapIndexes[pid];
+                var pid = _level.Id2ParentId[InstanceData.FrameIds[i]];
+                InstanceData.FrameParentIndexes[i] = pid == 0 ? -1 : InstanceData.FrameMapIndexes[pid];
             }
         }
 
         private void CalculateTheme(int frame, float time)
         {
-            _data.ThemeMatrix = FrameMath.GetTheme(frame, time, ref _level.ThemeKeys, ref _level.Themes);
+            Data.ThemeMatrix = FrameMath.GetTheme(frame, time, ref _level.ThemeKeys, ref _level.Themes);
         }
 
         private void CalculateCamera(int frame, float time)
         {
-            var pos = FrameMath.GetPos(frame, time, ref _level.CameraPos, ref _data.Noise);
-            var rot = FrameMath.GetRot(frame, time, ref _level.CameraRot, ref _data.Noise);
-            var shake = FrameMath.GetShake(frame, time, ref _level.CameraShake, ref _data.Noise);
+            var pos = FrameMath.GetPos(frame, time, ref _level.CameraPos, ref Data.Noise);
+            var rot = FrameMath.GetRot(frame, time, ref _level.CameraRot, ref Data.Noise);
+            var shake = FrameMath.GetShake(frame, time, ref _level.CameraShake, ref Data.Noise);
             
             var aspect = _level.ScreenLimit.GetGameAspect();
-            var zoom = FrameMath.GetZoom(frame, time, ref _level.CameraZoom, ref _data.Noise);
+            var zoom = FrameMath.GetZoom(frame, time, ref _level.CameraZoom, ref Data.Noise);
             var screenSize = math.float2(_settings.CameraHeight * aspect, _settings.CameraHeight) * zoom;
             
-            _data.CameraContext = new CameraContext(pos + shake, screenSize, rot);
+            Data.CameraContext = new CameraContext(pos + shake, screenSize, rot);
         }
     }
 }

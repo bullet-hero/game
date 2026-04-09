@@ -100,7 +100,7 @@ namespace BH.Player.Math
             if (lowestIndex == highestIndex) // 1 element case
             {
                 var instance = slice[lowestIndex];
-                return instance.GetShake(ref noise);
+                return instance.GetShake(ref noise, frame);
             }
             
             // 2 elements case
@@ -112,7 +112,7 @@ namespace BH.Player.Math
             t = Easings.Get(t, endInstance.Ease); // take ease from end
             
             var instance2 = ShakeInstance.lerp(startInstance, endInstance, t);
-            return instance2.GetShake(ref noise);
+            return instance2.GetShake(ref noise, frame);
         }
         
         public static float GetZoom(int frame, float time, ref NativeList<ZoomInstance> instances, ref FastNoise noise)

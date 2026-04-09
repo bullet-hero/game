@@ -103,11 +103,6 @@ namespace Core
             foreach (var zoom in srcLevel.Game.CameraEvents.Zoom)
                 dstLevel.CameraZoom.Add(new ZoomInstance(zoom, dstLevel.Framerate));
         }
-
-        public void Release(LevelInstance levelInstance)
-        {
-            levelInstance.Dispose();
-        }
         
         // TODO add prefab objects
     }

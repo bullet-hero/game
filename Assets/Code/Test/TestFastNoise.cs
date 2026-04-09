@@ -12,8 +12,8 @@ namespace Test
 
         private void Update()
         {
-            var lerpX = _noise.GetWhiteNoise(index, 0f) / 2f + 0.5f;
-            var lerpY = _noise.GetWhiteNoise(0f, index) / 2f + 0.5f;
+            var lerpX = _noise.GetPerlin(index, 0f) / 2f + 0.5f;
+            var lerpY = _noise.GetPerlin(0f, index) / 2f + 0.5f;
             var x = Mathf.LerpUnclamped(BorderX.x, BorderX.y, lerpX);
             var y = Mathf.LerpUnclamped(BorderY.x, BorderY.y, lerpY);
 

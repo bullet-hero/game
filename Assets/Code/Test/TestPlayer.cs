@@ -6,7 +6,6 @@ using BHSDK.Models.Enum;
 using BHSDK.Models.Objects;
 using BHSDK.Models.Values;
 using Core;
-using Core.Models;
 using NaughtyAttributes;
 using UnityEngine;
 
@@ -20,29 +19,28 @@ namespace Test
         [Header("Properties")]
         public LevelPlayerSettings settings;
         
-        private LevelInstanceBuilder _levelInstanceBuilder;
-        private LevelPlayer _levelPlayer;
-        private LevelInstance _levelInstance;
+        public LevelPlayer LevelPlayer;
+        public LevelInstance LevelInstance;
 
         private void OnEnable()
         {
-            _levelInstanceBuilder = new LevelInstanceBuilder();
+            var levelInstanceBuilder = new LevelInstanceBuilder();
 
             var level = CreateLevelInstance();
-            _levelInstance = _levelInstanceBuilder.Build(level);
-            _levelPlayer = new LevelPlayer(_levelInstance, settings);
+            LevelInstance = levelInstanceBuilder.Build(level);
+            LevelPlayer = new LevelPlayer(LevelInstance, settings);
         }
         private void OnDisable()
         {
-            _levelInstanceBuilder.Release(_levelInstance);
-            _levelPlayer.Dispose();
-            _levelPlayer = null;
+            LevelInstance.Dispose();
+            LevelPlayer.Dispose();
+            LevelPlayer = null;
         }
         private void Update()
         {
-            if (timeCounter >= 0f) _levelPlayer.Simulate(timeCounter, play);
+            if (timeCounter >= 0f) LevelPlayer.Simulate(timeCounter, play);
             if (play) timeCounter += Time.deltaTime;
-            frameCounter = timeCounter < 0f ? 0 : FrameUtils.ToFrame(timeCounter, _levelInstance.Framerate);
+            frameCounter = timeCounter < 0f ? 0 : FrameUtils.ToFrame(timeCounter, LevelInstance.Framerate);
         }
 
         private Level CreateLevelInstance()
@@ -69,6 +67,12 @@ namespace Test
             var level = new Level();
             level.Game.Objects.Add(textureObject2);
             level.Game.Objects.Add(textureObject1);
+            
+            level.Game.CameraEvents.Zoom.Add(new Zoom(0, EaseType.Linear, new FloatValue(1f)));
+            level.Game.CameraEvents.Zoom.Add(new Zoom(90, EaseType.Linear, new FloatValue(0.5f)));
+            level.Game.CameraEvents.Shake.Add(new Shake(0, EaseType.Linear, 0f, 1f));
+            level.Game.CameraEvents.Shake.Add(new Shake(120, EaseType.Constant, 1f, 100f));
+            level.Game.CameraEvents.Shake.Add(new Shake(180, EaseType.Constant, 0f, 1f));
             
             return level;
         }

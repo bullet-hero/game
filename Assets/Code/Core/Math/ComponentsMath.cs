@@ -23,16 +23,16 @@ namespace Core.Math
                 }
                 case VectorType.RandomRect:
                 {
-                    var xt = noise.GetPerlin_XPlus(instance.Frame, instance.Value.x, instance.Value2.x) / 2f + 0.5f;
-                    var yt = noise.GetPerlin_YPlus(instance.Frame, instance.Value.y, instance.Value2.y) / 2f + 0.5f;
+                    var xt = noise.GetWhiteNoise_XPlus(instance.Frame, instance.Value.x, instance.Value2.x) / 2f + 0.5f;
+                    var yt = noise.GetWhiteNoise_YPlus(instance.Frame, instance.Value.y, instance.Value2.y) / 2f + 0.5f;
                     var xRect = math.lerp(instance.Value.x, instance.Value2.x, xt);
                     var yRect = math.lerp(instance.Value.y, instance.Value2.y, yt);
                     return center + new float2(xRect, yRect);
                 }
                 case VectorType.RandomRectStep:
                 {
-                    var xt = noise.GetPerlin_XPlus(instance.Frame, instance.Value.x, instance.Value2.x) / 2f + 0.5f;
-                    var yt = noise.GetPerlin_YPlus(instance.Frame, instance.Value.y, instance.Value2.y) / 2f + 0.5f;
+                    var xt = noise.GetWhiteNoise_XPlus(instance.Frame, instance.Value.x, instance.Value2.x) / 2f + 0.5f;
+                    var yt = noise.GetWhiteNoise_YPlus(instance.Frame, instance.Value.y, instance.Value2.y) / 2f + 0.5f;
                     var xRect = math.lerp(instance.Value.x, instance.Value2.x, xt);
                     var yRect = math.lerp(instance.Value.y, instance.Value2.y, yt);
                     xRect = UtilsMath.ClampStep(xRect, instance.Value.x, instance.Value2.x, instance.Additional); // step
@@ -44,8 +44,8 @@ namespace Core.Math
                     // https://www.youtube.com/watch?v=4y_nmpv-9lI
                     // Use distribution through Sqrt, because it uses one number.
                     // Not optimal, but random predicted
-                    var distance = math.sqrt(noise.GetPerlin_XPlus(instance.Frame, instance.Value.x, instance.Value.y)) * instance.Additional; // radius
-                    var angleRadians = noise.GetPerlin_YPlus(instance.Frame, instance.Value.x, instance.Value.y) * math.PI; // -PI - PI
+                    var distance = math.sqrt(noise.GetWhiteNoise_XPlus(instance.Frame, instance.Value.x, instance.Value.y)) * instance.Additional; // radius
+                    var angleRadians = noise.GetWhiteNoise_YPlus(instance.Frame, instance.Value.x, instance.Value.y) * math.PI; // -PI - PI
                     
                     var circlePoint = UtilsMath.PointInCircle(instance.Value.x, instance.Value.y, angleRadians, distance);
                     return center + circlePoint;
@@ -64,16 +64,16 @@ namespace Core.Math
                 }
                 case VectorType.RandomRect:
                 {
-                    var xt = noise.GetPerlin_XPlus(instance.Frame, instance.Value.x, instance.Value2.x) / 2f + 0.5f;
-                    var yt = noise.GetPerlin_YPlus(instance.Frame, instance.Value.y, instance.Value2.y) / 2f + 0.5f;
+                    var xt = noise.GetWhiteNoise_XPlus(instance.Frame, instance.Value.x, instance.Value2.x) / 2f + 0.5f;
+                    var yt = noise.GetWhiteNoise_YPlus(instance.Frame, instance.Value.y, instance.Value2.y) / 2f + 0.5f;
                     var xRect = math.lerp(instance.Value.x, instance.Value2.x, xt);
                     var yRect = math.lerp(instance.Value.y, instance.Value2.y, yt);
                     return new float2(xRect, yRect);
                 }
                 case VectorType.RandomRectStep:
                 {
-                    var xt = noise.GetPerlin_XPlus(instance.Frame, instance.Value.x, instance.Value2.x) / 2f + 0.5f;
-                    var yt = noise.GetPerlin_YPlus(instance.Frame, instance.Value.y, instance.Value2.y) / 2f + 0.5f;
+                    var xt = noise.GetWhiteNoise_XPlus(instance.Frame, instance.Value.x, instance.Value2.x) / 2f + 0.5f;
+                    var yt = noise.GetWhiteNoise_YPlus(instance.Frame, instance.Value.y, instance.Value2.y) / 2f + 0.5f;
                     var xRect = math.lerp(instance.Value.x, instance.Value2.x, xt);
                     var yRect = math.lerp(instance.Value.y, instance.Value2.y, yt);
                     xRect = UtilsMath.ClampStep(xRect, instance.Value.x, instance.Value2.x, instance.Additional); // step
@@ -85,8 +85,8 @@ namespace Core.Math
                     // https://www.youtube.com/watch?v=4y_nmpv-9lI
                     // Use distribution through Sqrt, because it uses one number.
                     // Not optimal, but random predicted
-                    var distance = math.sqrt(noise.GetPerlin_XPlus(instance.Frame, instance.Value.x, instance.Value.y)) * instance.Additional; // radius
-                    var angleRadians = noise.GetPerlin_YPlus(instance.Frame, instance.Value.x, instance.Value.y) * math.PI; // -PI - PI
+                    var distance = math.sqrt(noise.GetWhiteNoise_XPlus(instance.Frame, instance.Value.x, instance.Value.y)) * instance.Additional; // radius
+                    var angleRadians = noise.GetWhiteNoise_YPlus(instance.Frame, instance.Value.x, instance.Value.y) * math.PI; // -PI - PI
                     
                     var circlePoint = UtilsMath.PointInCircle(instance.Value.x, instance.Value.y, angleRadians, distance);
                     return circlePoint;
@@ -105,13 +105,13 @@ namespace Core.Math
                 }
                 case FloatType.RandomMinMax:
                 {
-                    var zt = noise.GetPerlin_ZPlus(instance.Frame, instance.Value, instance.Value2) / 2f + 0.5f;
+                    var zt = noise.GetWhiteNoise_ZPlus(instance.Frame, instance.Value, instance.Value2) / 2f + 0.5f;
                     var zRect = math.lerp(instance.Value, instance.Value2, zt);
                     return zRect;
                 }
                 case FloatType.RandomMinMaxStep:
                 {
-                    var zt = noise.GetPerlin_ZPlus(instance.Frame, instance.Value, instance.Value2) / 2f + 0.5f;
+                    var zt = noise.GetWhiteNoise_ZPlus(instance.Frame, instance.Value, instance.Value2) / 2f + 0.5f;
                     var zRect = math.lerp(instance.Value, instance.Value2, zt);
                     zRect = UtilsMath.ClampStep(zRect, instance.Value, instance.Value2, instance.Additional); // step
                     return zRect;
@@ -130,16 +130,16 @@ namespace Core.Math
                 }
                 case VectorType.RandomRect:
                 {
-                    var xt = noise.GetPerlin_XMinus(instance.Frame, instance.Value.x, instance.Value2.x) / 2f + 0.5f;
-                    var yt = noise.GetPerlin_YMinus(instance.Frame, instance.Value.y, instance.Value2.y) / 2f + 0.5f;
+                    var xt = noise.GetWhiteNoise_XMinus(instance.Frame, instance.Value.x, instance.Value2.x) / 2f + 0.5f;
+                    var yt = noise.GetWhiteNoise_YMinus(instance.Frame, instance.Value.y, instance.Value2.y) / 2f + 0.5f;
                     var xRect = math.lerp(instance.Value.x, instance.Value2.x, xt);
                     var yRect = math.lerp(instance.Value.y, instance.Value2.y, yt);
                     return new float2(xRect, yRect);
                 }
                 case VectorType.RandomRectStep:
                 {
-                    var xt = noise.GetPerlin_XMinus(instance.Frame, instance.Value.x, instance.Value2.x) / 2f + 0.5f;
-                    var yt = noise.GetPerlin_YMinus(instance.Frame, instance.Value.y, instance.Value2.y) / 2f + 0.5f;
+                    var xt = noise.GetWhiteNoise_XMinus(instance.Frame, instance.Value.x, instance.Value2.x) / 2f + 0.5f;
+                    var yt = noise.GetWhiteNoise_YMinus(instance.Frame, instance.Value.y, instance.Value2.y) / 2f + 0.5f;
                     var xRect = math.lerp(instance.Value.x, instance.Value2.x, xt);
                     var yRect = math.lerp(instance.Value.y, instance.Value2.y, yt);
                     xRect = UtilsMath.ClampStep(xRect, instance.Value.x, instance.Value2.x, instance.Additional); // step
@@ -151,8 +151,8 @@ namespace Core.Math
                     // https://www.youtube.com/watch?v=4y_nmpv-9lI
                     // Use distribution through Sqrt, because it uses one number.
                     // Not optimal, but random predicted
-                    var distance = math.sqrt(noise.GetPerlin_XMinus(instance.Frame, instance.Value.x, instance.Value.y)) * instance.Additional; // radius
-                    var angleRadians = noise.GetPerlin_YMinus(instance.Frame, instance.Value.x, instance.Value.y) * math.PI; // -PI - PI
+                    var distance = math.sqrt(noise.GetWhiteNoise_XMinus(instance.Frame, instance.Value.x, instance.Value.y)) * instance.Additional; // radius
+                    var angleRadians = noise.GetWhiteNoise_ZMinus(instance.Frame, instance.Value.x, instance.Value.y) * math.PI; // -PI - PI
                     
                     var circlePoint = UtilsMath.PointInCircle(instance.Value.x, instance.Value.y, angleRadians, distance);
                     return circlePoint;
@@ -175,10 +175,10 @@ namespace Core.Math
                 }
                 case ColorType.RandomMinMax:
                 {
-                    var rt = noise.GetPerlin_XPlus(instance.Frame, instance.Value.x, instance.Value2.x) / 2f + 0.5f;
-                    var gt = noise.GetPerlin_YPlus(instance.Frame, instance.Value.y, instance.Value2.y) / 2f + 0.5f;
-                    var bt = noise.GetPerlin_XMinus(instance.Frame, instance.Value.z, instance.Value2.z) / 2f + 0.5f;
-                    var at = noise.GetPerlin_YMinus(instance.Frame, instance.Value.w, instance.Value2.w) / 2f + 0.5f;
+                    var rt = noise.GetWhiteNoise_XPlus(instance.Frame, instance.Value.x, instance.Value2.x) / 2f + 0.5f;
+                    var gt = noise.GetWhiteNoise_YPlus(instance.Frame, instance.Value.y, instance.Value2.y) / 2f + 0.5f;
+                    var bt = noise.GetWhiteNoise_XMinus(instance.Frame, instance.Value.z, instance.Value2.z) / 2f + 0.5f;
+                    var at = noise.GetWhiteNoise_YMinus(instance.Frame, instance.Value.w, instance.Value2.w) / 2f + 0.5f;
                     return new float4(rt, gt, bt, at);
                 }
                 default:
@@ -186,11 +186,13 @@ namespace Core.Math
             }
         }
         
-        public static float2 GetShake(this ShakeInstance instance, ref FastNoise noise)
+        public static float2 GetShake(this ShakeInstance instance, ref FastNoise noise, int frame)
         {
-            var xt = noise.GetPerlin_XMinus(instance.Frame * instance.Speed);
-            var yt = noise.GetPerlin_YMinus(instance.Frame * instance.Speed);
-            return instance.Intensity * new float2(xt, yt);
+            var xt = noise.GetWhiteNoise_XMinus(frame * instance.Speed);
+            var yt = noise.GetWhiteNoise_YMinus(frame * instance.Speed);
+            var result = instance.Intensity * new float2(xt, yt);
+            // Debug.Log($"result: {result}, frame: {frame}");
+            return result;
         }
         
         public static float GetZoom(this ZoomInstance instance, ref FastNoise noise)
@@ -203,13 +205,13 @@ namespace Core.Math
                 }
                 case FloatType.RandomMinMax:
                 {
-                    var zt = noise.GetPerlin_ZPlus(instance.Frame, instance.Value, instance.Value2) / 2f + 0.5f;
+                    var zt = noise.GetWhiteNoise_ZPlus(instance.Frame, instance.Value, instance.Value2) / 2f + 0.5f;
                     var zRect = math.lerp(instance.Value, instance.Value2, zt);
                     return zRect;
                 }
                 case FloatType.RandomMinMaxStep:
                 {
-                    var zt = noise.GetPerlin_ZPlus(instance.Frame, instance.Value, instance.Value2) / 2f + 0.5f;
+                    var zt = noise.GetWhiteNoise_ZPlus(instance.Frame, instance.Value, instance.Value2) / 2f + 0.5f;
                     var zRect = math.lerp(instance.Value, instance.Value2, zt);
                     zRect = UtilsMath.ClampStep(zRect, instance.Value, instance.Value2, instance.Additional); // step
                     return zRect;

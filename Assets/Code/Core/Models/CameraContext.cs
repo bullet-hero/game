@@ -1,12 +1,11 @@
-﻿using System;
-using BHSDK.Models.Enum;
+﻿using BHSDK.Models.Enum;
 using Core.Math;
 using Unity.Mathematics;
 using UnityEngine;
 
 namespace Core.Models
 {
-    public struct CameraContext : IDisposable
+    public struct CameraContext
     {
         public float2 Position;
         public float2 ScreenSize;
@@ -14,6 +13,9 @@ namespace Core.Models
         
         public float AngleSin;
         public float AngleCos;
+
+        public bool IsValid => !ScreenSize.Equals(float2.zero);
+        public float Aspect => ScreenSize.x / ScreenSize.y;
 
         public static readonly CameraContext Default = new(float2.zero, new float2(16, 9), 0f);
 
@@ -70,9 +72,13 @@ namespace Core.Models
             };
         }
 
-        public void Dispose()
+        public void ApplyTo(Camera camera)
         {
-            // TODO release managed resources here
+            if (!IsValid) return;
+            camera.orthographicSize = ScreenSize.y;
+            camera.aspect = Aspect;
+            camera.transform.localPosition = new Vector3(Position.x, Position.y, 0f);
+            camera.transform.localRotation = Quaternion.Euler(0, 0, Angle);
         }
     }
 }

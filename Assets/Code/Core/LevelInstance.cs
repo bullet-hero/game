@@ -38,6 +38,9 @@ namespace Core
         public FlattenedList<RotInstance> Rot;
         public FlattenedList<ScaInstance> Sca;
         
+        // TODO add inframe data, which can be updated anytime from scripts
+        // purpose: camera borders, camera ui, editor selection, maybe triggers and visual logic
+        
         // Object Textures
         public NativeList<TextureObjectInstance> TextureObjects;
         public FlattenedList<ClrInstance> Clr;
