@@ -23,6 +23,7 @@ namespace Core
         public NativeList<ThemeInstance> ThemeKeys;
         
         // Objects
+        public NativeList<ObjectInstance> Objects;
         public FlattenedList<PosInstance> Pos;
         public FlattenedList<RotInstance> Rot;
         public FlattenedList<ScaInstance> Sca;

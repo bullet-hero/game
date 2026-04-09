@@ -19,6 +19,7 @@ namespace BH.Player
         public int FrameCount => FrameIds.Length;
         public bool HasIds => FrameIds.Length > 0;
         
+        public NativeArray<bool> VisibleMask;
         public NativeArray<InstanceTransform> Transforms;
         public NativeArray<float4> TexturesClr;
         public NativeArray<int> MaterialIds;
@@ -31,6 +32,7 @@ namespace BH.Player
             FrameMapIndexes = new NativeHashMap<int, int>(settings.MaxFrameInstances, Allocator.Persistent);
             FrameParentIndexes = new NativeArray<int>(settings.MaxFrameInstances, Allocator.Persistent);
             
+            VisibleMask = new NativeArray<bool>(settings.MaxFrameInstances, Allocator.Persistent);
             Transforms = new NativeArray<InstanceTransform>(settings.MaxFrameInstances, Allocator.Persistent);
             TexturesClr = new NativeArray<float4>(settings.MaxFrameInstances, Allocator.Persistent);
             MaterialIds = new NativeArray<int>(settings.TexturePresets.Count, Allocator.Persistent);
@@ -41,6 +43,7 @@ namespace BH.Player
             FrameMapIndexes.Dispose();
             FrameParentIndexes.Dispose();
             
+            VisibleMask.Dispose();
             Transforms.Dispose();
             TexturesClr.Dispose();
             MaterialIds.Dispose();

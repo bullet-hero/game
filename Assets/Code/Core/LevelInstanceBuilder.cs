@@ -27,6 +27,7 @@ namespace Core
                 Themes = new NativeList<ThemeMatrix>(level.Game.Themes.Count, Allocator.Persistent),
                 ThemeKeys = new NativeList<ThemeInstance>(level.Game.Events.Themes.Count, Allocator.Persistent),
                 
+                Objects = new NativeList<ObjectInstance>(instanceCount, Allocator.Persistent),
                 Pos = new FlattenedList<PosInstance>(instanceCount, Allocator.Persistent, 2),
                 Rot = new FlattenedList<RotInstance>(instanceCount, Allocator.Persistent, 2),
                 Sca = new FlattenedList<ScaInstance>(instanceCount, Allocator.Persistent, 2),
@@ -46,6 +47,7 @@ namespace Core
                 levelInstance.Id2Index[obj.ObjectId] = i;
                 levelInstance.Id2ParentId[obj.ObjectId] = obj.ParentObjectId;
                 
+                levelInstance.Objects.Add(new ObjectInstance(obj));
                 levelInstance.Pos.AddSubArray(obj.Pos, pos => new PosInstance(pos, levelInstance.Framerate));
                 levelInstance.Rot.AddSubArray(obj.Rot, rot => new RotInstance(rot, levelInstance.Framerate));
                 levelInstance.Sca.AddSubArray(obj.Sca, sca => new ScaInstance(sca, levelInstance.Framerate));

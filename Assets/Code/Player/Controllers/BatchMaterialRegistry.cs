@@ -7,7 +7,7 @@ using UnityEngine.Rendering;
 
 namespace BH.Player.Controllers
 {
-    public class BatchMaterialRegistry : IDisposable
+    public class BatchMaterialRegistry
     {
         private readonly Dictionary<Texture, BatchMaterialID> _texture2MaterialId;
         private readonly Dictionary<BatchMaterialID, Texture> _materialId2Texture;
@@ -30,10 +30,6 @@ namespace BH.Player.Controllers
             
             var world = World.DefaultGameObjectInjectionWorld;
             _entitiesGraphicsSystem = world.GetOrCreateSystemManaged<EntitiesGraphicsSystem>();
-        }
-        public void Dispose()
-        {
-            Clear();
         }
         
         public BatchMaterialID Register(Texture texture)
@@ -68,8 +64,8 @@ namespace BH.Player.Controllers
         }
         public void Clear()
         {
-            foreach (var batchMaterialId in _texture2MaterialId.Values)
-                _entitiesGraphicsSystem.UnregisterMaterial(batchMaterialId);
+            // foreach (var batchMaterialId in _texture2MaterialId.Values)
+                // _entitiesGraphicsSystem.UnregisterMaterial(batchMaterialId);
             
             _materialId2Texture.Clear();
             _texture2MaterialId.Clear();

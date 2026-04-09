@@ -33,7 +33,6 @@ namespace BH.Player
         public void Dispose()
         {
             _textureController.Dispose();
-            _batchMaterialRegistry.Dispose();
             
             _data.Dispose();
         }

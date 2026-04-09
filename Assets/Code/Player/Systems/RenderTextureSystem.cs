@@ -11,13 +11,15 @@ using UnityEngine;
 
 namespace BH.Player.Systems
 {
-    [BurstCompile]
+    // [BurstCompile]
     [DisableAutoCreation]
     public partial struct RenderTextureSystem : ISystem
     {
         private int _lastCount, _currentCount;
         private Entity _rootEntity;
         private NativeArray<Entity> _entities;
+        
+        public int MaxCount => math.max(_lastCount, _currentCount);
         
         private EntityManager _entityManager;
         private ComponentLookup<Parent> _parentLookup;
@@ -28,6 +30,7 @@ namespace BH.Player.Systems
 
         private int _frameCount;
         private NativeArray<int> _frameParentIndexes;
+        private NativeArray<bool> _visibleMask;
         private NativeArray<InstanceTransform> _transforms;
         private NativeArray<float4> _texturesClr;
         private NativeArray<int> _materialIds;
@@ -57,13 +60,16 @@ namespace BH.Player.Systems
             _frameCount = data.FrameCount;
             _frameParentIndexes = data.FrameParentIndexes;
             
+            _visibleMask = data.VisibleMask;
             _transforms = data.Transforms;
             _texturesClr = data.TexturesClr;
             _materialIds = data.MaterialIds;
         }
         public void OnUpdate(ref SystemState state)
         {
-            SetEntitiesActive(_frameCount);
+            _lastCount = _currentCount;
+            _currentCount = _frameCount;
+            
             PreRender(ref state);
             Render(ref state);
             Collision(ref state);
@@ -73,6 +79,7 @@ namespace BH.Player.Systems
         {
             _parentLookup.Update(ref state);
             _instanceTransformLookup.Update(ref state);
+            _materialMeshInfoLookup.Update(ref state);
 
             var job = new PreRenderTextureJob
             {
@@ -81,12 +88,15 @@ namespace BH.Player.Systems
                 
                 Entities = _entities,
                 FrameParentIndexes = _frameParentIndexes,
+                
+                VisibleMask = _visibleMask,
                 Transforms = _transforms,
                 
                 ParentLookup = _parentLookup,
                 InstanceTransformLookup = _instanceTransformLookup,
+                MaterialMeshInfoLookup = _materialMeshInfoLookup,
             };
-            job.Schedule(Mathf.Max(_lastCount, _currentCount), 32).Complete();
+            job.Schedule(MaxCount, 32).Complete();
         }
         private void Render(ref SystemState state)
         {
@@ -118,28 +128,6 @@ namespace BH.Player.Systems
                 // TODO collision and player
             };
             job.Schedule(_currentCount, 32).Complete();
-        }
-
-        private void SetEntitiesActive(int currentCount)
-        {
-            // can be optimized via _entityManager.SetComponentEnabled and EntityQuery, for now it's enough
-            var ecb = new EntityCommandBuffer(Allocator.Temp);
-
-            if (currentCount > _currentCount) // need to enable
-            {
-                for (var i = _currentCount; i < currentCount; i++)
-                    ecb.SetComponentEnabled<MaterialMeshInfo>(_entities[i], true);
-            }
-            else if (currentCount < _currentCount) // need to disable
-            {
-                for (var i = _currentCount - 1; i >= currentCount; i--)
-                    ecb.SetComponentEnabled<MaterialMeshInfo>(_entities[i], false);
-            }
-
-            _lastCount = _currentCount;
-            _currentCount = currentCount;
-            ecb.Playback(_entityManager);
-            ecb.Dispose();
         }
     }
 }

@@ -41,10 +41,12 @@ namespace BH.Player.Controllers
         }
         public void Dispose()
         {
-            // _world.DestroySystem(_systemHandle);
-            _entityManager.DestroyEntity(_entities);
-            _entityManager.DestroyEntity(_rootEntity);
-            
+            if (_world.IsCreated)
+            {
+                _world.DestroySystem(_systemHandle);
+                _entityManager.DestroyEntity(_entities);
+                _entityManager.DestroyEntity(_rootEntity);
+            }
             _entities.Dispose();
         }
 

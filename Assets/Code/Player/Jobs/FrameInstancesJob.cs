@@ -24,6 +24,9 @@ namespace BH.Player.Jobs
         public CameraContext CameraContext;
         public ThemeMatrix ThemeMatrix;
         
+        [ReadOnly] public NativeList<ObjectInstance> Objects;
+        public NativeArray<bool> VisibleMask;
+        
         [ReadOnly] public FlattenedList<PosInstance> PosInstances;
         [ReadOnly] public FlattenedList<RotInstance> RotInstances;
         [ReadOnly] public FlattenedList<ScaInstance> ScaInstances;
@@ -48,6 +51,9 @@ namespace BH.Player.Jobs
             CameraContext = level.CameraContext;
             ThemeMatrix = data.ThemeMatrix;
             
+            Objects = level.Objects;
+            VisibleMask = instanceData.VisibleMask;
+            
             PosInstances = level.Pos;
             RotInstances = level.Rot;
             ScaInstances = level.Sca;
@@ -65,6 +71,9 @@ namespace BH.Player.Jobs
         {
             var instanceIndex = Id2Index[FrameIds[index]]; // TODO replace to something meaningful
             
+            var objectInstance = Objects[instanceIndex];
+            var textureObjectInstance = TextureObjects[instanceIndex];
+            
             var transform = new InstanceTransform
             {
                 Pos = FrameInstanceMath.GetPos(instanceIndex, Frame, Time, ref PosInstances, ref Noise, ref CameraContext),
@@ -73,9 +82,13 @@ namespace BH.Player.Jobs
                 LayerZ = 0f, // TODO layer
             };
             Transforms[index] = transform;
-            
+
+            VisibleMask[index] = objectInstance.Visible;
             TexturesClr[index] = FrameInstanceMath.GetClr(instanceIndex, Frame, Time, ref ClrInstances, ref Noise, ref ThemeMatrix);
-            MaterialIds[index] = TextureIndex2MaterialId[TextureObjects[instanceIndex].TextureIndex];
+            MaterialIds[index] = TextureIndex2MaterialId[textureObjectInstance.TextureIndex];
+            
+            // TODO camera context
+            // TODO pivot with camera
         }
     }
 }
