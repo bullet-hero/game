@@ -10,7 +10,7 @@ namespace Test
 
         public void Update()
         {
-            var cameraContext = testPlayer.LevelPlayer.Data.CameraContext;
+            var cameraContext = testPlayer.LevelPlayer.FrameData.CameraContext;
             cameraContext.ApplyTo(cam);
         }
     }

@@ -6,6 +6,7 @@ using BHSDK.Models.Enum.Values;
 using BHSDK.Models.Values;
 using Core.Extensions;
 using Core.Models.Interfaces;
+using Core.Models.Values;
 using Unity.Mathematics;
 
 namespace Core.Models.Keyframes
@@ -20,7 +21,7 @@ namespace Core.Models.Keyframes
         public float2 Value;
         public float2 Value2;
         public float Additional;
-        public Anchor Anchor;
+        public AlignmentInstance Anchor;
         
         public static readonly float2 Default = new(0f, 0f);
         public int GetFrame() => Frame;
@@ -34,7 +35,7 @@ namespace Core.Models.Keyframes
             Ease = pos.Ease;
             Type = pos.Vector2.GetModelType();
             
-            Anchor = pos.Anchor;
+            Anchor = new AlignmentInstance(pos.Anchor);
             switch (Type)
             {
                 case VectorType.Value:

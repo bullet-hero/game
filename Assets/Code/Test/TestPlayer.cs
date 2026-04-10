@@ -8,6 +8,7 @@ using BHSDK.Models.Values;
 using Core;
 using NaughtyAttributes;
 using UnityEngine;
+using Object = BHSDK.Models.Base.Object;
 
 namespace Test
 {
@@ -47,25 +48,35 @@ namespace Test
         {
             var textureObject1 = new TextureObject
             {
-                ObjectId = 1, ParentObjectId = 0, StartFrame = 30, EndFrame = 120,
-                TextureIndex = 27,
+                ObjectId = 1, ParentObjectId = Object.CameraId, StartFrame = 30, EndFrame = 120,
+                TextureIndex = 27, Pivot = Alignment.BottomLeft,
             };
-            textureObject1.Pos.Add(new Pos(30, EaseType.Linear, new Vector2Value(0, 0), Anchor.Undefined));
-            textureObject1.Pos.Add(new Pos(120, EaseType.Linear, new Vector2Value(1, 1), Anchor.Undefined));
+            textureObject1.Pos.Add(new Pos(30, EaseType.Linear, new Vector2Value(0, 0), Alignment.MiddleLeft));
+            textureObject1.Pos.Add(new Pos(120, EaseType.Linear, new Vector2Value(1, 1), Alignment.MiddleCenter));
             textureObject1.Clr.Add(new Clr(30, EaseType.Linear, new ColorValue(1f, 1f, 0f, 1f)));
             textureObject1.Clr.Add(new Clr(120, EaseType.Linear, new ColorValue(1f, 0f, 0f, 1f)));
             
             var textureObject2 = new TextureObject
             {
                 ObjectId = 2, ParentObjectId = 1, StartFrame = 60, EndFrame = 90,
-                TextureIndex = 0,
+                TextureIndex = 0, Pivot = Alignment.BottomLeft,
             };
-            textureObject2.Pos.Add(new Pos(60, EaseType.Linear, new Vector2Value(1, 0), Anchor.Undefined));
-            textureObject2.Pos.Add(new Pos(90, EaseType.Linear, new Vector2Value(1, 0), Anchor.Undefined));
+            textureObject2.Pos.Add(new Pos(60, EaseType.Linear, new Vector2Value(1, 0), Alignment.MiddleCenter));
+            textureObject2.Pos.Add(new Pos(90, EaseType.Linear, new Vector2Value(1, 0), Alignment.MiddleCenter));
+            textureObject2.Sca.Add(new Sca(75, EaseType.Linear, new Vector2Value(0.5f, 0.5f)));
+            
+            var textureObject3 = new TextureObject
+            {
+                ObjectId = 3, ParentObjectId = Object.UndefinedId, StartFrame = 60, EndFrame = 90,
+                TextureIndex = 0, Pivot = Alignment.BottomLeft,
+            };
+            textureObject2.Pos.Add(new Pos(60, EaseType.Linear, new Vector2Value(1, 0), Alignment.MiddleCenter));
+            textureObject2.Pos.Add(new Pos(90, EaseType.Linear, new Vector2Value(1, 0), Alignment.MiddleCenter));
             textureObject2.Sca.Add(new Sca(75, EaseType.Linear, new Vector2Value(0.5f, 0.5f)));
             
             var level = new Level();
             level.Game.Objects.Add(textureObject2);
+            level.Game.Objects.Add(textureObject3);
             level.Game.Objects.Add(textureObject1);
             
             level.Game.CameraEvents.Zoom.Add(new Zoom(0, EaseType.Linear, new FloatValue(1f)));

@@ -1,10 +1,6 @@
 ﻿using System;
-using BH.Shared.Collections;
-using Core.Models;
-using Core.Models.Interfaces;
-using Core.Models.Keyframes;
+using Core.Models.Data;
 using Core.Models.Objects;
-using Core.Models.Values;
 using Unity.Collections;
 using vertoker.UnityIntervalTree.Native;
 
@@ -18,53 +14,37 @@ namespace Core
         
         // Ids
         public NativeQuickIntervalTree<int, int> Frame2Id;
-        public NativeHashMap<int, int> Id2Index;
         public NativeHashMap<int, int> Id2ParentId;
         
-        // Events
-        public NativeList<ThemeMatrix> Themes;
-        public NativeList<ThemeInstance> ThemeKeys;
-        
-        // Camera Events
-        public ScreenLimitInstance ScreenLimit;
-        public NativeList<PosInstance> CameraPos;
-        public NativeList<RotInstance> CameraRot;
-        public NativeList<ShakeInstance> CameraShake;
-        public NativeList<ZoomInstance> CameraZoom;
+        // Data
+        public ThemeData ThemeData;
+        public CameraData CameraData;
         
         // Objects
-        public NativeList<ObjectInstance> Objects;
-        public FlattenedList<PosInstance> Pos;
-        public FlattenedList<RotInstance> Rot;
-        public FlattenedList<ScaInstance> Sca;
+        public NativeHashMap<int, ObjectInstance> Objects;
+        public NativeHashMap<int, TextureObjectInstance> TextureObjects;
         
         // TODO add inframe data, which can be updated anytime from scripts
         // purpose: camera borders, camera ui, editor selection, maybe triggers and visual logic
         
-        // Object Textures
-        public NativeList<TextureObjectInstance> TextureObjects;
-        public FlattenedList<ClrInstance> Clr;
-        
         public void Dispose()
         {
             Frame2Id.Dispose();
-            Id2Index.Dispose();
             Id2ParentId.Dispose();
             
-            Themes.Dispose();
-            ThemeKeys.Dispose();
+            ThemeData.Dispose();
+            CameraData.Dispose();
+
+            // Objects
             
-            CameraPos.Dispose();
-            CameraRot.Dispose();
-            CameraShake.Dispose();
-            CameraZoom.Dispose();
+            using var objectsEnumerator = Objects.GetEnumerator();
+            using var textureObjectsEnumerator = TextureObjects.GetEnumerator();
             
-            Pos.Dispose();
-            Rot.Dispose();
-            Sca.Dispose();
+            while (objectsEnumerator.MoveNext()) objectsEnumerator.Current.Value.Dispose();
+            while (textureObjectsEnumerator.MoveNext()) textureObjectsEnumerator.Current.Value.Dispose();
             
+            Objects.Dispose();
             TextureObjects.Dispose();
-            Clr.Dispose();
         }
     }
 }

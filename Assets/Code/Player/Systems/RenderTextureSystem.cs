@@ -1,13 +1,12 @@
-﻿using BH.Player.Components;
-using BH.Player.Jobs;
-using Unity.Burst;
+﻿using BH.Player.Jobs;
+using BH.Player.Models;
+using BH.Player.Models.Data;
 using Unity.Collections;
 using Unity.Entities;
 using Unity.Jobs;
 using Unity.Mathematics;
 using Unity.Rendering;
 using Unity.Transforms;
-using UnityEngine;
 
 namespace BH.Player.Systems
 {
@@ -16,7 +15,6 @@ namespace BH.Player.Systems
     public partial struct RenderTextureSystem : ISystem
     {
         private int _lastCount, _currentCount;
-        private Entity _rootEntity;
         private NativeArray<Entity> _entities;
         
         public int MaxCount => math.max(_lastCount, _currentCount);
@@ -29,16 +27,12 @@ namespace BH.Player.Systems
         private ComponentLookup<MaterialMeshInfo> _materialMeshInfoLookup;
 
         private int _frameCount;
-        private NativeArray<int> _frameParentIndexes;
-        private NativeArray<bool> _visibleMask;
-        private NativeArray<InstanceTransform> _transforms;
-        private NativeArray<float4> _texturesClr;
-        private NativeArray<int> _materialIds;
+        private FrameInstanceData _frameInstanceData;
+        private FrameTextureInstanceData _frameTextureInstanceData;
 
-        public void Init(Entity rootEntity, NativeArray<Entity> entities)
+        public void Init(NativeArray<Entity> entities)
         {
             _lastCount = _currentCount = 0;
-            _rootEntity = rootEntity;
             _entities = entities;
         }
         public void OnCreate(ref SystemState state)
@@ -55,42 +49,33 @@ namespace BH.Player.Systems
             
         }
         
-        public void UpdateData(LevelPlayerInstanceData data)
+        public void UpdateData(LevelFrameData data)
         {
-            _frameCount = data.FrameCount;
-            _frameParentIndexes = data.FrameParentIndexes;
-            
-            _visibleMask = data.VisibleMask;
-            _transforms = data.Transforms;
-            _texturesClr = data.TexturesClr;
-            _materialIds = data.MaterialIds;
+            _frameCount = data.IdData.FrameCount;
+            _frameInstanceData = data.InstanceData;
+            _frameTextureInstanceData = data.TextureInstanceData;
         }
         public void OnUpdate(ref SystemState state)
         {
             _lastCount = _currentCount;
             _currentCount = _frameCount;
             
-            PreRender(ref state);
-            Render(ref state);
+            RenderObjects(ref state);
+            RenderTextures(ref state);
             Collision(ref state);
         }
 
-        private void PreRender(ref SystemState state)
+        private void RenderObjects(ref SystemState state)
         {
             _parentLookup.Update(ref state);
             _instanceTransformLookup.Update(ref state);
             _materialMeshInfoLookup.Update(ref state);
 
-            var job = new PreRenderTextureJob
+            var job = new RenderObjectsJob
             {
                 CurrentCount = _currentCount,
-                RootEntity = _rootEntity,
-                
+                InstanceData = _frameInstanceData,
                 Entities = _entities,
-                FrameParentIndexes = _frameParentIndexes,
-                
-                VisibleMask = _visibleMask,
-                Transforms = _transforms,
                 
                 ParentLookup = _parentLookup,
                 InstanceTransformLookup = _instanceTransformLookup,
@@ -98,7 +83,7 @@ namespace BH.Player.Systems
             };
             job.Schedule(MaxCount, 32).Complete();
         }
-        private void Render(ref SystemState state)
+        private void RenderTextures(ref SystemState state)
         {
             _parentLookup.Update(ref state);
             _colorLookup.Update(ref state);
@@ -106,12 +91,10 @@ namespace BH.Player.Systems
             _instanceTransformLookup.Update(ref state);
             _materialMeshInfoLookup.Update(ref state);
 
-            var job = new RenderTextureJob
+            var job = new RenderTextureObjectsJob
             {
+                TextureInstanceData = _frameTextureInstanceData,
                 Entities = _entities,
-                MaterialIds = _materialIds,
-                
-                TexturesClr = _texturesClr,
                 
                 ColorLookup = _colorLookup,
                 InstanceTransformLookup = _instanceTransformLookup,

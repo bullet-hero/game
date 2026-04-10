@@ -1,5 +1,5 @@
 ﻿using System;
-using BH.Player.Components;
+using BH.Player.Models;
 using BH.Player.Systems;
 using BH.Shared;
 using Unity.Collections;
@@ -18,7 +18,6 @@ namespace BH.Player.Controllers
         private readonly World _world;
         private EntityManager _entityManager;
         private NativeArray<Entity> _entities;
-        private Entity _rootEntity;
 
         private readonly Material[] _renderMaterials;
         private readonly Mesh[] _renderMeshes;
@@ -37,7 +36,7 @@ namespace BH.Player.Controllers
             CreateEntities();
             
             ref var system = ref _world.Unmanaged.GetUnsafeSystemRef<RenderTextureSystem>(_systemHandle);
-            system.Init(_rootEntity, _entities);
+            system.Init(_entities);
         }
         public void Dispose()
         {
@@ -45,12 +44,11 @@ namespace BH.Player.Controllers
             {
                 _world.DestroySystem(_systemHandle);
                 _entityManager.DestroyEntity(_entities);
-                _entityManager.DestroyEntity(_rootEntity);
             }
             _entities.Dispose();
         }
 
-        public void Simulate(LevelPlayerInstanceData data)
+        public void Simulate(LevelFrameData data)
         {
             ref var system = ref _world.Unmanaged.GetUnsafeSystemRef<RenderTextureSystem>(_systemHandle);
             
@@ -60,18 +58,25 @@ namespace BH.Player.Controllers
 
         private void CreateEntities()
         {
-            _rootEntity = CreateParentEntity();
+            // _cameraEntity = CreateCameraEntity();
             var prototypeEntity = CreatePrototypeEntity();
+            
             _entities = _entityManager.Instantiate(prototypeEntity, _entityCount, Allocator.Persistent);
+            for (var i = 0; i < _entityCount; i++)
+            {
+                _entityManager.SetName(_entities[i], $"TextureEntity_{i}");
+            }
+            
             _entityManager.DestroyEntity(prototypeEntity);
         }
-        private Entity CreateParentEntity()
+        private Entity CreateCameraEntity()
         {
-            var parentEntity = _entityManager.CreateEntity();
-            _entityManager.AddComponentData(parentEntity, InstanceTransform.Default);
-            _entityManager.AddComponentData(parentEntity, new LocalToWorld { Value = float4x4.identity });
-            _entityManager.AddComponentData(parentEntity, new Parent { Value = Entity.Null });
-            return parentEntity;
+            var rootEntity = _entityManager.CreateEntity();
+            _entityManager.SetName(rootEntity, "CameraEntity");
+            _entityManager.AddComponentData(rootEntity, InstanceTransform.Default);
+            _entityManager.AddComponentData(rootEntity, new LocalToWorld { Value = float4x4.identity });
+            _entityManager.AddComponentData(rootEntity, new Parent { Value = Entity.Null });
+            return rootEntity;
         }
         private Entity CreatePrototypeEntity()
         {
@@ -86,7 +91,7 @@ namespace BH.Player.Controllers
             _entityManager.AddComponentData(prototype, InstanceTransform.Default);
             _entityManager.AddComponentData(prototype, new LocalToWorld { Value = float4x4.identity });
             _entityManager.AddComponentData(prototype, new URPMaterialPropertyBaseColor { Value = color.white });
-            _entityManager.AddComponentData(prototype, new Parent { Value = _rootEntity });
+            _entityManager.AddComponentData(prototype, new Parent { Value = Entity.Null });
             RenderMeshUtility.AddComponents(prototype, _entityManager, desc, renderMeshArray, materialMeshInfo);
             
             // disable rendering, mesh is not visible

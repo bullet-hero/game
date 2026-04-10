@@ -1,21 +1,19 @@
-﻿using BH.Player.Components;
+﻿using BH.Player.Models;
+using BH.Player.Models.Data;
 using Unity.Burst;
 using Unity.Collections;
 using Unity.Entities;
 using Unity.Jobs;
-using Unity.Mathematics;
 using Unity.Rendering;
 using Unity.Transforms;
 
 namespace BH.Player.Jobs
 {
     [BurstCompile]
-    public struct RenderTextureJob : IJobParallelFor
+    public struct RenderTextureObjectsJob : IJobParallelFor
     {
+        public FrameTextureInstanceData TextureInstanceData;
         [ReadOnly] public NativeArray<Entity> Entities;
-        [ReadOnly] public NativeArray<int> MaterialIds;
-        
-        public NativeArray<float4> TexturesClr;
         
         [NativeDisableParallelForRestriction] public ComponentLookup<Parent> ParentLookup;
         [NativeDisableParallelForRestriction] public ComponentLookup<URPMaterialPropertyBaseColor> ColorLookup;
@@ -35,15 +33,15 @@ namespace BH.Player.Jobs
                 currentEntity = parent.Value;
                 
                 var parentTransform = InstanceTransformLookup[currentEntity];
-                transform.Multiply(parentTransform);
+                transform.Apply(parentTransform);
             }
             
             LocalToWorldLookup.GetRefRW(entity).ValueRW = new LocalToWorld { Value = transform.TRS() };
             
-            ColorLookup.GetRefRW(entity).ValueRW = new URPMaterialPropertyBaseColor { Value = TexturesClr[index] };
+            ColorLookup.GetRefRW(entity).ValueRW = new URPMaterialPropertyBaseColor { Value = TextureInstanceData.TexturesClr[index] };
 
             MaterialMeshInfoLookup.GetRefRW(entity).ValueRW = new MaterialMeshInfo 
-                { Material = MaterialIds[index], Mesh = -1, SubMesh = 0, };
+                { Material = TextureInstanceData.MaterialIds[index], Mesh = -1, SubMesh = 0, };
         }
     }
 }

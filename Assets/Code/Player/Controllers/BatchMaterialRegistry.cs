@@ -7,7 +7,7 @@ using UnityEngine.Rendering;
 
 namespace BH.Player.Controllers
 {
-    public class BatchMaterialRegistry
+    public class BatchMaterialRegistry : IDisposable
     {
         private readonly Dictionary<Texture, BatchMaterialID> _texture2MaterialId;
         private readonly Dictionary<BatchMaterialID, Texture> _materialId2Texture;
@@ -69,6 +69,11 @@ namespace BH.Player.Controllers
             
             _materialId2Texture.Clear();
             _texture2MaterialId.Clear();
+        }
+
+        public void Dispose()
+        {
+            // TODO release managed resources here
         }
     }
 }

@@ -1,4 +1,5 @@
 ﻿using System;
+using BH.Player.Controllers;
 using BH.Shared;
 using Core.Models;
 using Unity.Collections;
@@ -12,21 +13,27 @@ namespace BH.Player
     {
         public FastNoise Noise;
         
-        public CameraContext CameraContext;
-        public ThemeMatrix ThemeMatrix;
         public NativeList<int> TextureIndex2MaterialId;
         
         public LevelPlayerData(LevelPlayerSettings settings, int seed)
         {
             Noise = new FastNoise(seed);
             
-            CameraContext = CameraContext.Default;
-            ThemeMatrix = ThemeMatrix.Default;
             TextureIndex2MaterialId = new NativeList<int>(settings.TexturePresets.Count, Allocator.Persistent);
         }
         public void Dispose()
         {
             TextureIndex2MaterialId.Dispose();
+        }
+        
+        public void BuildTextures(BatchMaterialRegistry batchMaterialRegistry, LevelPlayerSettings settings)
+        {
+            TextureIndex2MaterialId.Clear();
+            foreach (var texturePreset in settings.TexturePresets)
+            {
+                var batchMaterialID = batchMaterialRegistry.Register(texturePreset);
+                TextureIndex2MaterialId.Add((int)batchMaterialID.value);
+            }
         }
     }
 }

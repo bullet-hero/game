@@ -1,8 +1,9 @@
 ﻿using Core.Math;
+using Core.Models.Keyframes;
 using Unity.Entities;
 using Unity.Mathematics;
 
-namespace BH.Player.Components
+namespace BH.Player.Models
 {
     public struct InstanceTransform : IComponentData
     {
@@ -11,13 +12,15 @@ namespace BH.Player.Components
         public float2 Sca;
         
         public float LayerZ;
+        public float2 Anchor;
 
         public static readonly InstanceTransform Default = new()
         {
-            Pos = new float2(0f, 0f),
-            Rot = 0f,
-            Sca = new float2(1f, 1f),
+            Pos = PosInstance.Default,
+            Rot = RotInstance.Default,
+            Sca = ScaInstance.Default,
             LayerZ = 0f,
+            Anchor = float2.zero,
         };
         
         public float4x4 TRS()
@@ -41,7 +44,7 @@ namespace BH.Player.Components
             // math.float4(pos, 1.0f));
         }
 
-        public void Multiply(InstanceTransform parentTransform)
+        public void Apply2(InstanceTransform parentTransform)
         {
             // 1. Sca
             Sca = parentTransform.Sca * Sca;
@@ -53,6 +56,23 @@ namespace BH.Player.Components
             var rotatedPos = Pos.RotateVector(parentTransform.Rot);
             var scaledPos = rotatedPos * parentTransform.Sca;
             Pos = parentTransform.Pos + scaledPos;
+        }
+        public void Apply(InstanceTransform parentTransform)
+        {
+            // 1. Sca
+            Sca = parentTransform.Sca * Sca;
+            
+            // 2. Rot
+            Rot = parentTransform.Rot + Rot;
+            
+            // 3. Pos
+            var rotatedOffset = Anchor.RotateVector(parentTransform.Rot);
+            var scaledOffset = rotatedOffset * parentTransform.Sca;
+            
+            var rotatedPos = Pos.RotateVector(parentTransform.Rot);
+            var scaledPos = rotatedPos * parentTransform.Sca;
+            
+            Pos = parentTransform.Pos + scaledPos + scaledOffset;
         }
     }
 }

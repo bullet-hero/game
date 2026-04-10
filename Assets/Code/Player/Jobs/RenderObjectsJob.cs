@@ -1,4 +1,5 @@
-﻿using BH.Player.Components;
+﻿using BH.Player.Models;
+using BH.Player.Models.Data;
 using Unity.Burst;
 using Unity.Collections;
 using Unity.Entities;
@@ -9,16 +10,11 @@ using Unity.Transforms;
 namespace BH.Player.Jobs
 {
     [BurstCompile]
-    public struct PreRenderTextureJob : IJobParallelFor
+    public struct RenderObjectsJob : IJobParallelFor
     {
         [ReadOnly] public int CurrentCount;
-        [ReadOnly] public Entity RootEntity;
-        
+        public FrameInstanceData InstanceData;
         [ReadOnly] public NativeArray<Entity> Entities;
-        [ReadOnly] public NativeArray<int> FrameParentIndexes;
-        
-        [ReadOnly] public NativeArray<bool> VisibleMask;
-        [ReadOnly] public NativeArray<InstanceTransform> Transforms;
         
         [NativeDisableParallelForRestriction] public ComponentLookup<InstanceTransform> InstanceTransformLookup;
         [NativeDisableParallelForRestriction] public ComponentLookup<Parent> ParentLookup;
@@ -31,17 +27,17 @@ namespace BH.Player.Jobs
             if (index >= CurrentCount) // set for inactive
             {
                 InstanceTransformLookup.GetRefRW(entity).ValueRW = InstanceTransform.Default;
-                ParentLookup.GetRefRW(entity).ValueRW = new Parent { Value = RootEntity };
+                ParentLookup.GetRefRW(entity).ValueRW = new Parent { Value = Entity.Null };
                 MaterialMeshInfoLookup.GetEnabledRefRW<MaterialMeshInfo>(entity).ValueRW = false;
                 return;
             }
             
-            var parentIndex = FrameParentIndexes[index];
-            var parentEntity = parentIndex == -1 ? RootEntity : Entities[parentIndex];
+            var parentIndex = InstanceData.ParentFrameIndexes[index];
+            var parentEntity = parentIndex == 0 ? Entity.Null : Entities[parentIndex];
             
-            InstanceTransformLookup.GetRefRW(entity).ValueRW = Transforms[index];
+            InstanceTransformLookup.GetRefRW(entity).ValueRW = InstanceData.Transforms[index];
             ParentLookup.GetRefRW(entity).ValueRW = new Parent { Value = parentEntity };
-            MaterialMeshInfoLookup.GetEnabledRefRW<MaterialMeshInfo>(entity).ValueRW = VisibleMask[index];
+            MaterialMeshInfoLookup.GetEnabledRefRW<MaterialMeshInfo>(entity).ValueRW = InstanceData.VisibleMask[index];
         }
     }
 }

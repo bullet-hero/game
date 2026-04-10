@@ -1,4 +1,4 @@
-﻿namespace Core.Models.Objects
+﻿namespace Core.Models.Interfaces
 {
     public interface IObjectInstance
     {

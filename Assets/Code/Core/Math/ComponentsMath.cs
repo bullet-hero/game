@@ -1,10 +1,10 @@
 ﻿using System;
 using BH.Shared;
+using BHSDK.Models.Enum;
 using BHSDK.Models.Enum.Values;
 using Core.Models;
 using Core.Models.Keyframes;
 using Core.Models.Values;
-using Unity.Collections;
 using Unity.Mathematics;
 using UnityEngine;
 
@@ -12,14 +12,14 @@ namespace Core.Math
 {
     public static class ComponentsMath
     {
-        public static float2 GetPos(this PosInstance instance, ref FastNoise noise, ref CameraContext cameraContext)
+        public static float2 GetPos(this PosInstance instance, ref FastNoise noise, AlignmentInstance pivot, float2 sca)
         {
-            var center = cameraContext.GetCenter(instance.Anchor);
+            var pivotOffset = pivot.GetAlignment(ref noise, instance.Frame) * sca;
             switch (instance.Type)
             {
                 case VectorType.Value:
                 {
-                    return center + instance.Value;
+                    return pivotOffset + instance.Value;
                 }
                 case VectorType.RandomRect:
                 {
@@ -27,7 +27,7 @@ namespace Core.Math
                     var yt = noise.GetWhiteNoise_YPlus(instance.Frame, instance.Value.y, instance.Value2.y) / 2f + 0.5f;
                     var xRect = math.lerp(instance.Value.x, instance.Value2.x, xt);
                     var yRect = math.lerp(instance.Value.y, instance.Value2.y, yt);
-                    return center + new float2(xRect, yRect);
+                    return pivotOffset + new float2(xRect, yRect);
                 }
                 case VectorType.RandomRectStep:
                 {
@@ -37,7 +37,7 @@ namespace Core.Math
                     var yRect = math.lerp(instance.Value.y, instance.Value2.y, yt);
                     xRect = UtilsMath.ClampStep(xRect, instance.Value.x, instance.Value2.x, instance.Additional); // step
                     yRect = UtilsMath.ClampStep(yRect, instance.Value.y, instance.Value2.y, instance.Additional); // step
-                    return center + new float2(xRect, yRect);
+                    return pivotOffset + new float2(xRect, yRect);
                 }
                 case VectorType.RandomCircle:
                 {
@@ -48,7 +48,7 @@ namespace Core.Math
                     var angleRadians = noise.GetWhiteNoise_YPlus(instance.Frame, instance.Value.x, instance.Value.y) * math.PI; // -PI - PI
                     
                     var circlePoint = UtilsMath.PointInCircle(instance.Value.x, instance.Value.y, angleRadians, distance);
-                    return center + circlePoint;
+                    return pivotOffset + circlePoint;
                 }
                 default: throw new ArgumentOutOfRangeException();
             }
@@ -87,6 +87,47 @@ namespace Core.Math
                     // Not optimal, but random predicted
                     var distance = math.sqrt(noise.GetWhiteNoise_XPlus(instance.Frame, instance.Value.x, instance.Value.y)) * instance.Additional; // radius
                     var angleRadians = noise.GetWhiteNoise_YPlus(instance.Frame, instance.Value.x, instance.Value.y) * math.PI; // -PI - PI
+                    
+                    var circlePoint = UtilsMath.PointInCircle(instance.Value.x, instance.Value.y, angleRadians, distance);
+                    return circlePoint;
+                }
+                default: throw new ArgumentOutOfRangeException();
+            }
+        }
+        
+        public static float2 GetAlignment(this AlignmentInstance instance, ref FastNoise noise, int frame)
+        {
+            switch (instance.Type)
+            {
+                case VectorType.Value:
+                {
+                    return instance.Value;
+                }
+                case VectorType.RandomRect:
+                {
+                    var xt = noise.GetWhiteNoise_XPlus(frame, instance.Value.x, instance.Value2.x) / 2f + 0.5f;
+                    var yt = noise.GetWhiteNoise_YPlus(frame, instance.Value.y, instance.Value2.y) / 2f + 0.5f;
+                    var xRect = math.lerp(instance.Value.x, instance.Value2.x, xt);
+                    var yRect = math.lerp(instance.Value.y, instance.Value2.y, yt);
+                    return new float2(xRect, yRect);
+                }
+                case VectorType.RandomRectStep:
+                {
+                    var xt = noise.GetWhiteNoise_XPlus(frame, instance.Value.x, instance.Value2.x) / 2f + 0.5f;
+                    var yt = noise.GetWhiteNoise_YPlus(frame, instance.Value.y, instance.Value2.y) / 2f + 0.5f;
+                    var xRect = math.lerp(instance.Value.x, instance.Value2.x, xt);
+                    var yRect = math.lerp(instance.Value.y, instance.Value2.y, yt);
+                    xRect = UtilsMath.ClampStep(xRect, instance.Value.x, instance.Value2.x, instance.Additional); // step
+                    yRect = UtilsMath.ClampStep(yRect, instance.Value.y, instance.Value2.y, instance.Additional); // step
+                    return new float2(xRect, yRect);
+                }
+                case VectorType.RandomCircle:
+                {
+                    // https://www.youtube.com/watch?v=4y_nmpv-9lI
+                    // Use distribution through Sqrt, because it uses one number.
+                    // Not optimal, but random predicted
+                    var distance = math.sqrt(noise.GetWhiteNoise_XPlus(frame, instance.Value.x, instance.Value.y)) * instance.Additional; // radius
+                    var angleRadians = noise.GetWhiteNoise_YPlus(frame, instance.Value.x, instance.Value.y) * math.PI; // -PI - PI
                     
                     var circlePoint = UtilsMath.PointInCircle(instance.Value.x, instance.Value.y, angleRadians, distance);
                     return circlePoint;
