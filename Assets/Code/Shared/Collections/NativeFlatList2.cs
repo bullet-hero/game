@@ -9,7 +9,7 @@ namespace BH.Shared.Collections
     [NativeContainer]
     [NativeContainerSupportsMinMaxWriteRestriction]
     [DebuggerDisplay("SubArrays = {SubArrayCount}, TotalElements = {TotalElements}")]
-    public struct NativeFlatList<T> : IDisposable where T : unmanaged, IComparable<T>
+    public struct NativeFlatList2<T> : IDisposable where T : unmanaged, IComparable<T>
     {
         [NativeDisableUnsafePtrRestriction]
         private NativeList<T> _data;
@@ -31,10 +31,10 @@ namespace BH.Shared.Collections
 
         public float GetAverageSubArrayLength() => SubArrayCount > 0 ? (float)_totalElements / SubArrayCount : 0;
 
-        public NativeFlatList(Allocator allocator) : this(16, 4, allocator) { }
-        public NativeFlatList(int initialCapacity, Allocator allocator) : this(initialCapacity, 4, allocator) { }
+        public NativeFlatList2(Allocator allocator) : this(16, 4, allocator) { }
+        public NativeFlatList2(int initialCapacity, Allocator allocator) : this(initialCapacity, 4, allocator) { }
 
-        public NativeFlatList(int initialCapacity, int initialSubArrayCapacity, Allocator allocator)
+        public NativeFlatList2(int initialCapacity, int initialSubArrayCapacity, Allocator allocator)
         {
             _data = new NativeList<T>(initialCapacity, allocator);
             _offsets = new NativeList<int>(initialSubArrayCapacity, allocator);
@@ -252,7 +252,7 @@ namespace BH.Shared.Collections
             
             for (var i = 0; i < _offsets.Length; i++)
             {
-                // Пропускаем удаленные слоты
+                // Skip deleted slots
                 if (freeSlotIndex < sortedFreeSlots.Length && sortedFreeSlots[freeSlotIndex] == i)
                 {
                     freeSlotIndex++;
@@ -265,7 +265,7 @@ namespace BH.Shared.Collections
                 newOffsets.Add(currentOffset);
                 newLengths.Add(length);
                 
-                // Копируем данные
+                // Copy data
                 for (var j = 0; j < length; j++)
                     newData.Add(_data[offset + j]);
                 
@@ -345,7 +345,7 @@ namespace BH.Shared.Collections
         private void CheckInitialized()
         {
             if (!_data.IsCreated)
-                throw new InvalidOperationException("NativeFlatList has not been initialized");
+                throw new InvalidOperationException("NativeFlatList2 has not been initialized");
         }
         
         public void SortSubArray(int index)
@@ -362,22 +362,22 @@ namespace BH.Shared.Collections
         
         public struct Enumerator : IDisposable
         {
-            private NativeFlatList<T> _list;
+            private NativeFlatList2<T> _list2;
             private int _currentSubArray;
             private int _currentElement;
             private readonly int _savedVersion;
             
-            public Enumerator(NativeFlatList<T> list)
+            public Enumerator(NativeFlatList2<T> list2)
             {
-                _list = list;
+                _list2 = list2;
                 _currentSubArray = -1;
                 _currentElement = -1;
-                _savedVersion = list._version;
+                _savedVersion = list2._version;
             }
             
             public bool MoveNext()
             {
-                if (_list._version != _savedVersion)
+                if (_list2._version != _savedVersion)
                     throw new InvalidOperationException("Collection was modified");
                 
                 if (_currentSubArray < 0)
@@ -390,9 +390,9 @@ namespace BH.Shared.Collections
                     _currentElement++;
                 }
                 
-                while (_currentSubArray < _list.SubArrayCount)
+                while (_currentSubArray < _list2.SubArrayCount)
                 {
-                    if (_currentElement < _list.GetSubArrayLength(_currentSubArray))
+                    if (_currentElement < _list2.GetSubArrayLength(_currentSubArray))
                         return true;
                     
                     _currentSubArray++;
@@ -406,10 +406,10 @@ namespace BH.Shared.Collections
             {
                 get
                 {
-                    if (_currentSubArray < 0 || _currentSubArray >= _list.SubArrayCount)
+                    if (_currentSubArray < 0 || _currentSubArray >= _list2.SubArrayCount)
                         throw new InvalidOperationException();
                     
-                    return _list.GetElement(_currentSubArray, _currentElement);
+                    return _list2.GetElement(_currentSubArray, _currentElement);
                 }
             }
             

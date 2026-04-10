@@ -53,7 +53,7 @@ namespace BH.Player.Math
         }
         
         /*public static void GetPos(int index, int frame, float time, AlignmentInstance pivot, float2 sca,
-            ref NativeFlatList<PosInstance> instances, ref FastNoise noise, out float2 pos, out float2 anchor)
+            ref NativeFlatList2<PosInstance> instances, ref FastNoise noise, out float2 pos, out float2 anchor)
         {
             var length = instances.GetSubArrayLength(index);
             if (length == 0)
@@ -92,7 +92,7 @@ namespace BH.Player.Math
         }
         
         public static float GetRot(int index, int frame, float time,
-            ref NativeFlatList<RotInstance> instances, ref FastNoise noise)
+            ref NativeFlatList2<RotInstance> instances, ref FastNoise noise)
         {
             var length = instances.GetSubArrayLength(index);
             if (length == 0) return RotInstance.Default;
@@ -121,7 +121,7 @@ namespace BH.Player.Math
         }
 
         public static float2 GetSca(int index, int frame, float time,
-            ref NativeFlatList<ScaInstance> instances, ref FastNoise noise)
+            ref NativeFlatList2<ScaInstance> instances, ref FastNoise noise)
         {
             var length = instances.GetSubArrayLength(index);
             if (length == 0) return ScaInstance.Default;
@@ -150,7 +150,7 @@ namespace BH.Player.Math
         }
 
         public static float4 GetClr(int index, int frame, float time,
-            ref NativeFlatList<ClrInstance> instances, ref FastNoise noise, ref ThemeMatrix themeMatrix)
+            ref NativeFlatList2<ClrInstance> instances, ref FastNoise noise, ref ThemeMatrix themeMatrix)
         {
             var length = instances.GetSubArrayLength(index);
             if (length == 0) return ClrInstance.Default;
