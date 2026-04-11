@@ -58,8 +58,8 @@ namespace Core.Models
         }*/
         public float2 GetCameraOffset(float2 anchor)
         {
-            var lerpScreenSize = math.lerp(ScreenSize / -2f, ScreenSize, anchor);
-            var rotatedScreenSize = lerpScreenSize.RotateVector(Angle);
+            var lerpScreenOffset = math.lerp(-ScreenSize, ScreenSize, anchor);
+            var rotatedScreenSize = lerpScreenOffset.RotateVector(Angle);
             return Position + rotatedScreenSize;
         }
 
