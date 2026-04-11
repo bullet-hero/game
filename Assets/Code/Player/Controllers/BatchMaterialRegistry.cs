@@ -73,7 +73,7 @@ namespace BH.Player.Controllers
 
         public void Dispose()
         {
-            // TODO release managed resources here
+            
         }
     }
 }

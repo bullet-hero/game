@@ -1,4 +1,8 @@
-﻿using BHSDK.Models;
+﻿using System;
+using System.Collections.Generic;
+using System.Linq;
+using BH.Shared.Collections;
+using BHSDK.Models;
 using BHSDK.Models.Objects;
 using Core.Models;
 using Core.Models.Data;
@@ -15,7 +19,6 @@ namespace Core
     {
         public LevelInstance Build(Level srcLevel)
         {
-            var instanceCount = srcLevel.Game.Objects.Count;
             var framerate = srcLevel.Settings.Framerate;
             var seed = srcLevel.Settings.Seed;
             
@@ -23,39 +26,36 @@ namespace Core
             {
                 Framerate = framerate,
                 Seed = seed,
-                
-                Frame2Id = new NativeQuickIntervalTree<int, int>(instanceCount, Allocator.Persistent),
-                Id2ParentId = new NativeHashMap<int, int>(instanceCount, Allocator.Persistent),
-                
-                Objects = new NativeHashMap<int, ObjectInstance>(instanceCount, Allocator.Persistent),
-                TextureObjects = new NativeHashMap<int, TextureObjectInstance>(instanceCount, Allocator.Persistent),
             };
-
+            
+            BuildIds(srcLevel, ref dstLevel.IdsData);
             BuildThemes(srcLevel, ref dstLevel.ThemeData, framerate);
             BuildCamera(srcLevel, ref dstLevel.CameraData, framerate);
 
-            for (var i = 0; i < instanceCount; i++)
-            {
-                var obj = srcLevel.Game.Objects[i];
-                
-                dstLevel.Frame2Id.Add(obj.StartFrame, obj.EndFrame, obj.ObjectId);
-                dstLevel.Id2ParentId[obj.ObjectId] = obj.ParentObjectId;
+            BuildObjects(srcLevel, ref dstLevel.ObjectsData, framerate);
+            BuildTextureObjects(srcLevel, ref dstLevel.TextureObjectsData, framerate);
 
-                var objectInstance = new ObjectInstance(obj, framerate);
-                dstLevel.Objects.Add(obj.ObjectId, objectInstance);
-                
-                if (obj is TextureObject textureObject)
-                {
-                    var textureObjectInstance = new TextureObjectInstance(textureObject, framerate);
-                    dstLevel.TextureObjects.Add(obj.ObjectId, textureObjectInstance);
-                }
-            }
-            
-            dstLevel.Frame2Id.Build(); // must call everytime when change ids tree
             
             return dstLevel;
         }
 
+        private static void BuildIds(Level srcLevel, ref IdsData idsData)
+        {
+            var instanceCount = srcLevel.Game.Objects.Count;
+            idsData.Frame2Id = new NativeQuickIntervalTree<int, int>(instanceCount, Allocator.Persistent);
+            idsData.Id2ParentId = new NativeHashMap<int, int>(instanceCount, Allocator.Persistent);
+            
+            for (var i = 0; i < instanceCount; i++)
+            {
+                var obj = srcLevel.Game.Objects[i];
+                
+                idsData.Frame2Id.Add(obj.StartFrame, obj.EndFrame, obj.ObjectId);
+                idsData.Id2ParentId[obj.ObjectId] = obj.ParentObjectId;
+            }
+            
+            idsData.Frame2Id.Build(); // must call everytime when change ids tree
+        }
+        
         private static void BuildThemes(Level srcLevel, ref ThemeData themeData, int framerate)
         {
             var themesCapacity = math.max(srcLevel.Game.Themes.Count, 2);
@@ -92,6 +92,55 @@ namespace Core
                 cameraData.Shake.Add(new ShakeInstance(shake, framerate));
             foreach (var zoom in srcLevel.Game.CameraEvents.Zoom)
                 cameraData.Zoom.Add(new ZoomInstance(zoom, framerate));
+        }
+
+        private static void BuildObjects(Level srcLevel, ref ObjectsData objectsData, int framerate)
+        {
+            const int keyframesCapacity = 2;
+            var instanceCount = srcLevel.Game.Objects.Count;
+            
+            objectsData.Objects = new NativeHashMap<int, ObjectInstance>(instanceCount, Allocator.Persistent);
+            objectsData.PosInstance = new NativeListedHashMap<int, PosInstance>(instanceCount, keyframesCapacity, Allocator.Persistent);
+            objectsData.RotInstance = new NativeListedHashMap<int, RotInstance>(instanceCount, keyframesCapacity, Allocator.Persistent);
+            objectsData.ScaInstance = new NativeListedHashMap<int, ScaInstance>(instanceCount, keyframesCapacity, Allocator.Persistent);
+            
+            for (var i = 0; i < instanceCount; i++)
+            {
+                var obj = srcLevel.Game.Objects[i];
+                
+                var objectInstance = new ObjectInstance(obj);
+                objectsData.Objects.Add(obj.ObjectId, objectInstance);
+
+                var pos = obj.Pos.Select(pos => new PosInstance(pos, framerate));
+                var rot = obj.Rot.Select(rot => new RotInstance(rot, framerate));
+                var sca = obj.Sca.Select(sca => new ScaInstance(sca, framerate));
+                
+                objectsData.PosInstance.AddRange(obj.ObjectId, pos, obj.Pos.Count);
+                objectsData.RotInstance.AddRange(obj.ObjectId, rot, obj.Rot.Count);
+                objectsData.ScaInstance.AddRange(obj.ObjectId, sca, obj.Sca.Count);
+            }
+        }
+
+        private static void BuildTextureObjects(Level srcLevel, ref TextureObjectsData textureObjectsData, int framerate)
+        {
+            const int keyframesCapacity = 2;
+            var instanceCount = srcLevel.Game.Objects.Count;
+            
+            textureObjectsData.TextureObjects = new NativeHashMap<int, TextureObjectInstance>(instanceCount, Allocator.Persistent);
+            textureObjectsData.ClrInstance = new NativeListedHashMap<int, ClrInstance>(instanceCount, keyframesCapacity, Allocator.Persistent);
+            
+            for (var i = 0; i < instanceCount; i++)
+            {
+                var obj = srcLevel.Game.Objects[i];
+                if (obj is not TextureObject textureObject) continue;
+                
+                var textureObjectInstance = new TextureObjectInstance(textureObject);
+                textureObjectsData.TextureObjects.Add(obj.ObjectId, textureObjectInstance);
+
+                var clr = textureObject.Clr.Select(clr => new ClrInstance(clr, framerate));
+                
+                textureObjectsData.ClrInstance.AddRange(obj.ObjectId, clr, textureObject.Clr.Count);
+            }
         }
         
         // TODO add prefab objects

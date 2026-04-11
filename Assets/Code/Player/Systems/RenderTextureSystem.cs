@@ -1,6 +1,7 @@
 ﻿using BH.Player.Jobs;
 using BH.Player.Models;
 using BH.Player.Models.Data;
+using Unity.Burst;
 using Unity.Collections;
 using Unity.Entities;
 using Unity.Jobs;
@@ -10,7 +11,7 @@ using Unity.Transforms;
 
 namespace BH.Player.Systems
 {
-    // [BurstCompile]
+    [BurstCompile]
     [DisableAutoCreation]
     public partial struct RenderTextureSystem : ISystem
     {
@@ -19,8 +20,7 @@ namespace BH.Player.Systems
         
         public int MaxCount => math.max(_lastCount, _currentCount);
         
-        private EntityManager _entityManager;
-        private ComponentLookup<Parent> _parentLookup;
+        private ComponentLookup<InstanceParent> _parentLookup;
         private ComponentLookup<URPMaterialPropertyBaseColor> _colorLookup;
         private ComponentLookup<LocalToWorld> _localToWorldLookup;
         private ComponentLookup<InstanceTransform> _instanceTransformLookup;
@@ -37,8 +37,7 @@ namespace BH.Player.Systems
         }
         public void OnCreate(ref SystemState state)
         {
-            _entityManager = state.EntityManager;
-            _parentLookup = state.GetComponentLookup<Parent>();
+            _parentLookup = state.GetComponentLookup<InstanceParent>();
             _colorLookup = state.GetComponentLookup<URPMaterialPropertyBaseColor>();
             _localToWorldLookup = state.GetComponentLookup<LocalToWorld>();
             _instanceTransformLookup = state.GetComponentLookup<InstanceTransform>();
@@ -51,7 +50,7 @@ namespace BH.Player.Systems
         
         public void UpdateData(LevelFrameData data)
         {
-            _frameCount = data.IdData.FrameCount;
+            _frameCount = data.IdsData.FrameCount;
             _frameInstanceData = data.InstanceData;
             _frameTextureInstanceData = data.TextureInstanceData;
         }
@@ -62,7 +61,7 @@ namespace BH.Player.Systems
             
             RenderObjects(ref state);
             RenderTextures(ref state);
-            Collision(ref state);
+            // Collision(ref state);
         }
 
         private void RenderObjects(ref SystemState state)

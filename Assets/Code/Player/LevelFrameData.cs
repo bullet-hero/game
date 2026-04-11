@@ -6,6 +6,7 @@ using BH.Player.Models.Data;
 using Core;
 using Core.Math;
 using Core.Models;
+using Core.Models.Data;
 using Unity.Collections;
 using Unity.Jobs;
 using Unity.Mathematics;
@@ -19,7 +20,7 @@ namespace BH.Player
     {
         public readonly int MaxInstances;
      
-        public FrameIdData IdData;
+        public FrameIdsData IdsData;
         public FrameInstanceData InstanceData;
         public FrameTextureInstanceData TextureInstanceData;
         
@@ -30,7 +31,7 @@ namespace BH.Player
         {
             MaxInstances = settings.MaxFrameInstances;
             
-            IdData = new FrameIdData(MaxInstances);
+            IdsData = new FrameIdsData(MaxInstances);
             InstanceData = new FrameInstanceData(MaxInstances);
             TextureInstanceData = new FrameTextureInstanceData(MaxInstances, settings.TexturePresets.Count);
             
@@ -39,16 +40,9 @@ namespace BH.Player
         }
         public void Dispose()
         {
-            IdData.Dispose();
+            IdsData.Dispose();
             InstanceData.Dispose();
             TextureInstanceData.Dispose();
-        }
-        
-        public void BuildIndexes(LevelInstance levelInstance, int frame)
-        {
-            // necessary sync point, can't parallel this into job
-            IdData.BuildIds(levelInstance, frame);
-            IdData.BuildId2FrameIndex();
         }
 
         public void BuildTheme(LevelInstance levelInstance, int frame, float time)
@@ -73,28 +67,29 @@ namespace BH.Player
         public void BuildInstancesJob(LevelInstance levelInstance, LevelPlayerData playerData, 
             LevelPlayerSettings settings, int frame, float time)
         {
-            if (!IdData.HasIds) return;
+            if (!IdsData.HasIds) return;
             
             var job = new FrameInstanceJob
             {
-                IdData = IdData,
-                InstanceData = InstanceData,
-                TextureInstanceData = TextureInstanceData,
-                
-                Id2ParentId = levelInstance.Id2ParentId,
                 Frame = frame,
                 Time = time,
                 LayerCoefficient = settings.LayerCoefficient,
-            
-                Noise = playerData.Noise,
+                
+                IdsData = IdsData,
+                InstanceData = InstanceData,
+                TextureInstanceData = TextureInstanceData,
+                
                 CameraContext = CameraContext,
                 ThemeMatrix = ThemeMatrix,
             
-                Objects = levelInstance.Objects,
-                TextureObjects = levelInstance.TextureObjects,
                 TextureIndex2MaterialId = playerData.TextureIndex2MaterialId,
+                Noise = playerData.Noise,
+            
+                Id2ParentId = levelInstance.IdsData.Id2ParentId,
+                ObjectsData = levelInstance.ObjectsData,
+                TextureObjectsData = levelInstance.TextureObjectsData,
             };
-            job.Schedule(IdData.FrameCount, 32).Complete();
+            job.Schedule(IdsData.FrameCount, 32).Complete();
         }
     }
 }

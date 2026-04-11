@@ -75,7 +75,7 @@ namespace BH.Player.Controllers
             _entityManager.SetName(rootEntity, "CameraEntity");
             _entityManager.AddComponentData(rootEntity, InstanceTransform.Default);
             _entityManager.AddComponentData(rootEntity, new LocalToWorld { Value = float4x4.identity });
-            _entityManager.AddComponentData(rootEntity, new Parent { Value = Entity.Null });
+            _entityManager.AddComponentData(rootEntity, new InstanceParent { Value = Entity.Null });
             return rootEntity;
         }
         private Entity CreatePrototypeEntity()
@@ -91,7 +91,7 @@ namespace BH.Player.Controllers
             _entityManager.AddComponentData(prototype, InstanceTransform.Default);
             _entityManager.AddComponentData(prototype, new LocalToWorld { Value = float4x4.identity });
             _entityManager.AddComponentData(prototype, new URPMaterialPropertyBaseColor { Value = color.white });
-            _entityManager.AddComponentData(prototype, new Parent { Value = Entity.Null });
+            _entityManager.AddComponentData(prototype, new InstanceParent { Value = Entity.Null });
             RenderMeshUtility.AddComponents(prototype, _entityManager, desc, renderMeshArray, materialMeshInfo);
             
             // disable rendering, mesh is not visible

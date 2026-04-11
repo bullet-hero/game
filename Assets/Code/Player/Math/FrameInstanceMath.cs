@@ -15,16 +15,15 @@ namespace BH.Player.Math
     public static class FrameInstanceMath
     {
         public static void GetPos(int frame, float time, AlignmentInstance pivot, float2 sca,
-            ref NativeList<PosInstance> instances, ref FastNoise noise, out float2 pos, out float2 anchor)
+            ref NativeSlice<PosInstance> slice, ref FastNoise noise, out float2 pos, out float2 anchor)
         {
-            if (instances.Length == 0)
+            if (slice.Length == 0)
             {
                 pos = PosInstance.Default;
                 anchor = float2.zero;
                 return;
             }
             
-            var slice = new NativeSlice<PosInstance>(instances.AsArray());
             LevelPlayerMath.FindMatchIndexes(ref slice, frame, out var lowestIndex, out var highestIndex);
 
             if (lowestIndex == highestIndex) // 1 element case
@@ -52,52 +51,9 @@ namespace BH.Player.Math
             anchor = math.lerp(startAnchor, endAnchor, t);
         }
         
-        /*public static void GetPos(int index, int frame, float time, AlignmentInstance pivot, float2 sca,
-            ref NativeFlatList2<PosInstance> instances, ref FastNoise noise, out float2 pos, out float2 anchor)
+        public static float GetRot(int frame, float time, ref NativeSlice<RotInstance> slice, ref FastNoise noise)
         {
-            var length = instances.GetSubArrayLength(index);
-            if (length == 0)
-            {
-                pos = PosInstance.Default;
-                anchor = float2.zero;
-                return;
-            }
-            
-            var slice = instances.GetSlice(index);
-            LevelPlayerMath.FindMatchIndexes(ref slice, frame, out var lowestIndex, out var highestIndex);
-
-            if (lowestIndex == highestIndex) // 1 element case
-            {
-                var instance = slice[lowestIndex];
-                pos = instance.GetPos(ref noise, pivot, sca);
-                anchor = instance.Anchor.GetAlignment(ref noise, instance.Frame);
-                return;
-            }
-            
-            // 2 elements case
-            var startInstance = slice[lowestIndex];
-            var endInstance = slice[highestIndex];
-            
-            var startValue = startInstance.GetPos(ref noise, pivot, sca);
-            var endValue = endInstance.GetPos(ref noise, pivot, sca);
-            var startAnchor = startInstance.Anchor.GetAlignment(ref noise, startInstance.Frame);
-            var endAnchor = endInstance.Anchor.GetAlignment(ref noise, endInstance.Frame);
-            
-            // rather use time-based lerp than frame-based lerp, it's more matched with client fps
-            var t = (time - startInstance.Time) / (endInstance.Time - startInstance.Time);
-            t = Easings.Get(t, endInstance.Ease); // take ease from end
-            
-            pos = math.lerp(startValue, endValue, t);
-            anchor = math.lerp(startAnchor, endAnchor, t);
-        }
-        
-        public static float GetRot(int index, int frame, float time,
-            ref NativeFlatList2<RotInstance> instances, ref FastNoise noise)
-        {
-            var length = instances.GetSubArrayLength(index);
-            if (length == 0) return RotInstance.Default;
-            
-            var slice = instances.GetSlice(index);
+            if (slice.Length == 0) return RotInstance.Default;
             LevelPlayerMath.FindMatchIndexes(ref slice, frame, out var lowestIndex, out var highestIndex);
 
             if (lowestIndex == highestIndex) // 1 element case
@@ -120,13 +76,9 @@ namespace BH.Player.Math
             return math.lerp(startValue, endValue, t);
         }
 
-        public static float2 GetSca(int index, int frame, float time,
-            ref NativeFlatList2<ScaInstance> instances, ref FastNoise noise)
+        public static float2 GetSca(int frame, float time, ref NativeSlice<ScaInstance> slice, ref FastNoise noise)
         {
-            var length = instances.GetSubArrayLength(index);
-            if (length == 0) return ScaInstance.Default;
-            
-            var slice = instances.GetSlice(index);
+            if (slice.Length == 0) return ScaInstance.Default;
             LevelPlayerMath.FindMatchIndexes(ref slice, frame, out var lowestIndex, out var highestIndex);
 
             if (lowestIndex == highestIndex) // 1 element case
@@ -149,13 +101,10 @@ namespace BH.Player.Math
             return math.lerp(startValue, endValue, t);
         }
 
-        public static float4 GetClr(int index, int frame, float time,
-            ref NativeFlatList2<ClrInstance> instances, ref FastNoise noise, ref ThemeMatrix themeMatrix)
+        public static float4 GetClr(int frame, float time, ref NativeSlice<ClrInstance> slice, 
+            ref FastNoise noise, ref ThemeMatrix themeMatrix)
         {
-            var length = instances.GetSubArrayLength(index);
-            if (length == 0) return ClrInstance.Default;
-            
-            var slice = instances.GetSlice(index);
+            if (slice.Length == 0) return ClrInstance.Default;
             LevelPlayerMath.FindMatchIndexes(ref slice, frame, out var lowestIndex, out var highestIndex);
 
             if (lowestIndex == highestIndex) // 1 element case
@@ -176,6 +125,6 @@ namespace BH.Player.Math
             t = Easings.Get(t, endInstance.Ease); // take ease from end
             
             return math.lerp(startValue, endValue, t);
-        }*/
+        }
     }
 }

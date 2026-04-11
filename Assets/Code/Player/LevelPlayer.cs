@@ -54,7 +54,7 @@ namespace BH.Player
             // Step 1 - build frame
 
             // TODO make FrameJob
-            FrameData.BuildIndexes(_level, frame);
+            FrameData.IdsData.Build(ref _level.IdsData, frame);
             FrameData.BuildTheme(_level, frame, time);
             FrameData.BuildCamera(_level, PlayerData, _settings, frame, time);
             FrameData.BuildInstancesJob(_level, PlayerData, _settings, frame, time);

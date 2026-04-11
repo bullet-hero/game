@@ -1,12 +1,13 @@
 ﻿using System;
 using Core;
+using Core.Models.Data;
 using Unity.Collections;
 using vertoker.UnityIntervalTree.Native;
 using Object = BHSDK.Models.Base.Object;
 
 namespace BH.Player.Models.Data
 {
-    public struct FrameIdData : IDisposable
+    public struct FrameIdsData : IDisposable
     {
         /// <summary>Ids in current frame, build before everything</summary>
         public NativeList<int> Ids;
@@ -17,7 +18,7 @@ namespace BH.Player.Models.Data
         public int FrameCount => Ids.Length;
         public bool HasIds => Ids.Length > 0;
 
-        public FrameIdData(int maxInstances)
+        public FrameIdsData(int maxInstances)
         {
             Ids = new NativeList<int>(maxInstances, Allocator.Persistent);
             Id2FrameIndex = new NativeHashMap<int, int>(maxInstances, Allocator.Persistent);
@@ -28,19 +29,19 @@ namespace BH.Player.Models.Data
             Id2FrameIndex.Dispose();
         }
 
-        public void BuildIds(LevelInstance levelInstance, int frame)
+        public void Build(ref IdsData idsData, int frame)
         {
-            levelInstance.Frame2Id.Query(frame, ref Ids);
-        }
-        public void BuildId2FrameIndex()
-        {
+            // necessary sync point, can't parallel this into job
+            idsData.Frame2Id.Query(frame, ref Ids);
+            
             Id2FrameIndex.Clear();
             
             // reserved objects by game
-            Id2FrameIndex.Add(Object.CameraId, Object.CameraId);
+            Id2FrameIndex.Add(Object.UndefinedObjectId, Object.UndefinedFrameIndex);
+            Id2FrameIndex.Add(Object.CameraObjectId, Object.CameraObjectId);
             
-            for (var i = 0; i < FrameCount; i++)
-                Id2FrameIndex.Add(i, Ids[i]);
+            for (var frameIndex = 0; frameIndex < FrameCount; frameIndex++)
+                Id2FrameIndex.Add(Ids[frameIndex], frameIndex);
         }
     }
 }

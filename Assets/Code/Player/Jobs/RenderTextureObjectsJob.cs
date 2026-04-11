@@ -9,13 +9,13 @@ using Unity.Transforms;
 
 namespace BH.Player.Jobs
 {
-    [BurstCompile]
+    // [BurstCompile]
     public struct RenderTextureObjectsJob : IJobParallelFor
     {
         public FrameTextureInstanceData TextureInstanceData;
         [ReadOnly] public NativeArray<Entity> Entities;
         
-        [NativeDisableParallelForRestriction] public ComponentLookup<Parent> ParentLookup;
+        [NativeDisableParallelForRestriction] public ComponentLookup<InstanceParent> ParentLookup;
         [NativeDisableParallelForRestriction] public ComponentLookup<URPMaterialPropertyBaseColor> ColorLookup;
         [NativeDisableParallelForRestriction] public ComponentLookup<LocalToWorld> LocalToWorldLookup;
         [NativeDisableParallelForRestriction] public ComponentLookup<MaterialMeshInfo> MaterialMeshInfoLookup;
@@ -36,10 +36,10 @@ namespace BH.Player.Jobs
                 transform.Apply(parentTransform);
             }
             
-            LocalToWorldLookup.GetRefRW(entity).ValueRW = new LocalToWorld { Value = transform.TRS() };
-            
-            ColorLookup.GetRefRW(entity).ValueRW = new URPMaterialPropertyBaseColor { Value = TextureInstanceData.TexturesClr[index] };
-
+            LocalToWorldLookup.GetRefRW(entity).ValueRW = new LocalToWorld
+                { Value = transform.TRS() };
+            ColorLookup.GetRefRW(entity).ValueRW = new URPMaterialPropertyBaseColor
+                { Value = TextureInstanceData.TexturesClr[index] };
             MaterialMeshInfoLookup.GetRefRW(entity).ValueRW = new MaterialMeshInfo 
                 { Material = TextureInstanceData.MaterialIds[index], Mesh = -1, SubMesh = 0, };
         }
