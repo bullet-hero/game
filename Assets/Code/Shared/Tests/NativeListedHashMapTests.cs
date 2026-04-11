@@ -402,7 +402,7 @@ namespace BH.Code.Shared.Tests
             var offset3Before = hashMap.GetOffset(3);
             
             Assert.AreEqual(0, offset1Before);
-            Assert.AreEqual(NativeFlattenedList<int>.DefaultElementCapacity * 2, offset3Before);
+            Assert.AreEqual(NativeCollectionsValues.DefaultElementCapacity * 2, offset3Before);
             
             hashMap.Defragment(shrinkValidCapacities: false);
             
@@ -422,7 +422,7 @@ namespace BH.Code.Shared.Tests
             var offset3After = hashMap.GetOffset(3);
             
             Assert.AreEqual(0, offset1After);
-            Assert.AreEqual(NativeFlattenedList<int>.DefaultElementCapacity * 2, offset3After);
+            Assert.AreEqual(NativeCollectionsValues.DefaultElementCapacity * 2, offset3After);
             
             hashMap.Dispose();
         }

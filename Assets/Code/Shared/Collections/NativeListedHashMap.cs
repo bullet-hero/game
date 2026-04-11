@@ -8,6 +8,8 @@ using Unity.Collections.LowLevel.Unsafe;
 
 namespace BH.Shared.Collections
 {
+    // [NativeContainer]
+    // [NativeContainerSupportsMinMaxWriteRestriction]
     public unsafe struct NativeListedHashMap<TKey, TValue> : IEnumerable<TValue>, IDisposable 
         where TKey : unmanaged, IEquatable<TKey> where TValue : unmanaged
     {
@@ -38,12 +40,16 @@ namespace BH.Shared.Collections
             get => Values.DefragmentElementsRatio;
         }
 
-        public NativeListedHashMap(Allocator allocator) : this(16, allocator) { }
+        public NativeListedHashMap(Allocator allocator) : this(NativeCollectionsValues.DefaultListsCapacity, 
+            NativeCollectionsValues.DefaultElementCapacity, allocator) { }
         
-        public NativeListedHashMap(int initialCapacity, Allocator allocator)
+        public NativeListedHashMap(int listsCapacity, Allocator allocator) : this(listsCapacity, 
+            NativeCollectionsValues.DefaultElementCapacity, allocator) { }
+        
+        public NativeListedHashMap(int listsCapacity, int elementCapacity, Allocator allocator)
         {
-            Map = new NativeHashMap<TKey, int>(initialCapacity, allocator);
-            Values = new NativeFlattenedList<TValue>(initialCapacity, allocator);
+            Map = new NativeHashMap<TKey, int>(listsCapacity, allocator);
+            Values = new NativeFlattenedList<TValue>(listsCapacity, elementCapacity, allocator);
         }
         public void Dispose()
         {
@@ -152,30 +158,43 @@ namespace BH.Shared.Collections
             
             Values.Add(index, value);
         }
-        public void AddRange(TKey key, NativeSlice<TValue> values)
+        public void AddRange(TKey key, NativeSlice<TValue> slice)
         {
             if (!Map.TryGetValue(key, out var index))
             {
                 index = Map.Count;
                 Map.Add(key, index);
-                Values.AddSubList(values);
+                Values.AddSubList(slice);
             }
             else
             {
-                Values.AddRange(index, values);
+                Values.AddRange(index, slice);
             }
         }
-        public void AddRange(TKey key, ReadOnlySpan<TValue> values)
+        public void AddRange(TKey key, ReadOnlySpan<TValue> span)
         {
             if (!Map.TryGetValue(key, out var index))
             {
                 index = Map.Count;
                 Map.Add(key, index);
-                Values.AddSubList(values);
+                Values.AddSubList(span);
             }
             else
             {
-                Values.AddRange(index, values);
+                Values.AddRange(index, span);
+            }
+        }
+        public void AddRange(TKey key, IEnumerable<TValue> enumerable, int count)
+        {
+            if (!Map.TryGetValue(key, out var index))
+            {
+                index = Map.Count;
+                Map.Add(key, index);
+                Values.AddSubList(enumerable, count);
+            }
+            else
+            {
+                Values.AddRange(index, enumerable, count);
             }
         }
         

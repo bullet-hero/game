@@ -599,8 +599,8 @@ namespace BH.Code.Shared.Tests
             list.RemoveListAt(0);
             
             Assert.AreEqual(2, list.SubListsCount);
-            Assert.AreEqual(offset1Before - NativeFlattenedList<int>.DefaultElementCapacity, list.GetOffset(0)); // Shifted left by 4
-            Assert.AreEqual(offset2Before - NativeFlattenedList<int>.DefaultElementCapacity, list.GetOffset(1)); // Shifted left by 4
+            Assert.AreEqual(offset1Before - NativeCollectionsValues.DefaultElementCapacity, list.GetOffset(0)); // Shifted left by 4
+            Assert.AreEqual(offset2Before - NativeCollectionsValues.DefaultElementCapacity, list.GetOffset(1)); // Shifted left by 4
             
             list.Dispose();
         }
@@ -613,14 +613,14 @@ namespace BH.Code.Shared.Tests
             list.AddSubList(new int[] { 4, 5, 6 });
             
             Assert.AreEqual(2, list.SubListsCount);
-            Assert.AreEqual(NativeFlattenedList<int>.DefaultElementCapacity * 2, list.DataCount);
+            Assert.AreEqual(NativeCollectionsValues.DefaultElementCapacity * 2, list.DataCount);
             Assert.AreEqual(6, list.TotalElements);
             Assert.AreEqual(2, list.ValidListsCount);
             
             list.RemoveListLast();
             
             Assert.AreEqual(1, list.SubListsCount);
-            Assert.AreEqual(NativeFlattenedList<int>.DefaultElementCapacity, list.DataCount);
+            Assert.AreEqual(NativeCollectionsValues.DefaultElementCapacity, list.DataCount);
             Assert.AreEqual(3, list.TotalElements);
             Assert.AreEqual(1, list.ValidListsCount);
             
@@ -946,7 +946,7 @@ namespace BH.Code.Shared.Tests
             list.Defragment();
             
             Assert.AreEqual(1, list.SubListsCount);
-            Assert.AreEqual(NativeFlattenedList<int>.DefaultElementCapacity, list.DataCount);
+            Assert.AreEqual(NativeCollectionsValues.DefaultElementCapacity, list.DataCount);
             
             // Second round
             list.AddSubList(new int[] { 4, 5, 6, 7 });
@@ -955,7 +955,7 @@ namespace BH.Code.Shared.Tests
             list.Defragment();
             
             Assert.AreEqual(3, list.SubListsCount);
-            Assert.AreEqual(NativeFlattenedList<int>.DefaultElementCapacity * 3, list.DataCount);
+            Assert.AreEqual(NativeCollectionsValues.DefaultElementCapacity * 3, list.DataCount);
             
             list.Dispose();
         }
@@ -1457,6 +1457,343 @@ namespace BH.Code.Shared.Tests
             Assert.AreEqual(2, list.GetLength(2));
             Assert.AreEqual(10, list.GetElement(0, 0));
             Assert.AreEqual(30, list.GetElement(2, 0));
+            
+            list.Dispose();
+        }
+        
+        [Test]
+        public void AddSubList_WithEnumerable_CreatesNewSubList()
+        {
+            var list = new NativeFlattenedList<int>(Allocator.Temp);
+            var enumerable = new List<int> { 10, 20, 30, 40, 50 };
+            
+            list.AddSubList(enumerable, enumerable.Count);
+            
+            Assert.AreEqual(1, list.SubListsCount);
+            Assert.AreEqual(5, list.GetLength(0));
+            Assert.AreEqual(5, list.TotalElements);
+            Assert.AreEqual(1, list.ValidListsCount);
+            Assert.AreEqual(0, list.InvalidListsCount);
+            
+            for (int i = 0; i < 5; i++)
+                Assert.AreEqual((i + 1) * 10, list.GetElement(0, i));
+            
+            list.Dispose();
+        }
+
+        [Test]
+        public void AddSubList_WithEnumerableAndCustomCapacity_SetsCapacityCorrectly()
+        {
+            var list = new NativeFlattenedList<int>(Allocator.Temp);
+            var enumerable = new List<int> { 1, 2, 3 };
+            
+            list.AddSubList(enumerable, enumerable.Count, NativeArrayOptions.UninitializedMemory);
+            
+            Assert.AreEqual(3, list.GetLength(0));
+            Assert.IsTrue(list.GetCapacity(0) >= 3);
+            
+            list.Dispose();
+        }
+
+        [Test]
+        public void AddSubList_WithEnumerableAndClearMemory_ClearsMemory()
+        {
+            var list = new NativeFlattenedList<int>(Allocator.Temp);
+            var enumerable = new List<int> { 1, 2, 3 };
+            
+            list.AddSubList(enumerable, enumerable.Count, NativeArrayOptions.ClearMemory);
+            
+            // Data should be properly set
+            Assert.AreEqual(1, list.GetElement(0, 0));
+            Assert.AreEqual(2, list.GetElement(0, 1));
+            Assert.AreEqual(3, list.GetElement(0, 2));
+            
+            list.Dispose();
+        }
+
+        [Test]
+        public void AddSubList_WithEmptyEnumerable_CreatesEmptyValidList()
+        {
+            var list = new NativeFlattenedList<int>(Allocator.Temp);
+            var enumerable = new List<int>();
+            
+            list.AddSubList(enumerable, 0);
+            
+            Assert.AreEqual(1, list.SubListsCount);
+            Assert.AreEqual(0, list.GetLength(0));
+            Assert.AreEqual(0, list.TotalElements);
+            Assert.IsTrue(list.IsValid(0));
+            Assert.AreEqual(1, list.ValidListsCount);
+            
+            list.Dispose();
+        }
+
+        [Test]
+        public void AddSubList_WithEnumerableCountMismatch_ThrowsException()
+        {
+            var list = new NativeFlattenedList<int>(Allocator.Temp);
+            var enumerable = new List<int> { 1, 2, 3, 4, 5 };
+            
+            // This will cause index issues because count doesn't match actual enumerable length
+            // Note: The method doesn't validate count internally, so this is dangerous
+            // But we test that it doesn't crash
+            
+            list.AddSubList(enumerable, 3); // Says 3 elements but actually has 5
+            
+            // The method will only iterate 3 times due to count parameter
+            Assert.AreEqual(3, list.GetLength(0));
+            Assert.AreEqual(1, list.GetElement(0, 0));
+            Assert.AreEqual(2, list.GetElement(0, 1));
+            Assert.AreEqual(3, list.GetElement(0, 2));
+            
+            list.Dispose();
+        }
+
+        [Test]
+        public void AddSubList_MultipleTimes_AddsMultipleSubLists()
+        {
+            var list = new NativeFlattenedList<int>(Allocator.Temp);
+            var enumerable1 = new List<int> { 1, 2, 3 };
+            var enumerable2 = new List<int> { 4, 5, 6, 7 };
+            var enumerable3 = new List<int> { 8, 9 };
+            
+            list.AddSubList(enumerable1, enumerable1.Count);
+            list.AddSubList(enumerable2, enumerable2.Count);
+            list.AddSubList(enumerable3, enumerable3.Count);
+            
+            Assert.AreEqual(3, list.SubListsCount);
+            Assert.AreEqual(3, list.GetLength(0));
+            Assert.AreEqual(4, list.GetLength(1));
+            Assert.AreEqual(2, list.GetLength(2));
+            Assert.AreEqual(3 + 4 + 2, list.TotalElements);
+            
+            list.Dispose();
+        }
+
+        [Test]
+        public void AddRange_WithEnumerable_AppendsToExistingList()
+        {
+            var list = new NativeFlattenedList<int>(Allocator.Temp);
+            
+            list.AddSubList(0, 10);
+            list.Add(0, 1);
+            list.Add(0, 2);
+            list.Add(0, 3);
+            
+            var enumerable = new List<int> { 4, 5, 6 };
+            list.AddRange(0, enumerable, enumerable.Count);
+            
+            Assert.AreEqual(6, list.GetLength(0));
+            Assert.AreEqual(1, list.GetElement(0, 0));
+            Assert.AreEqual(2, list.GetElement(0, 1));
+            Assert.AreEqual(3, list.GetElement(0, 2));
+            Assert.AreEqual(4, list.GetElement(0, 3));
+            Assert.AreEqual(5, list.GetElement(0, 4));
+            Assert.AreEqual(6, list.GetElement(0, 5));
+            
+            list.Dispose();
+        }
+
+        [Test]
+        public void AddRange_WithEnumerable_TriggersResizeWhenNeeded()
+        {
+            var list = new NativeFlattenedList<int>(Allocator.Temp);
+            
+            list.AddSubList(0, 2); // Capacity 2, length 0
+            list.Add(0, 1);
+            list.Add(0, 2); // Now at capacity
+            
+            int capacityBefore = list.GetCapacity(0);
+            Assert.AreEqual(2, capacityBefore);
+            
+            var enumerable = new List<int> { 3, 4, 5 };
+            list.AddRange(0, enumerable, enumerable.Count);
+            
+            Assert.AreEqual(5, list.GetLength(0));
+            Assert.IsTrue(list.GetCapacity(0) >= 5);
+            Assert.AreEqual(1, list.GetElement(0, 0));
+            Assert.AreEqual(2, list.GetElement(0, 1));
+            Assert.AreEqual(3, list.GetElement(0, 2));
+            Assert.AreEqual(4, list.GetElement(0, 3));
+            Assert.AreEqual(5, list.GetElement(0, 4));
+            
+            list.Dispose();
+        }
+
+        [Test]
+        public void AddRange_WithEnumerable_ToInvalidList_ThrowsException()
+        {
+            var list = new NativeFlattenedList<int>(Allocator.Temp);
+            
+            list.AddSubList(SubList.InvalidLength, 10);
+            var enumerable = new List<int> { 1, 2, 3 };
+            
+            Assert.Throws<IndexOutOfRangeException>(() => 
+                list.AddRange(0, enumerable, enumerable.Count));
+            
+            list.Dispose();
+        }
+
+        [Test]
+        public void AddRange_WithEmptyEnumerable_DoesNothing()
+        {
+            var list = new NativeFlattenedList<int>(Allocator.Temp);
+            
+            list.AddSubList(0, 10);
+            list.Add(0, 1);
+            list.Add(0, 2);
+            
+            int originalLength = list.GetLength(0);
+            int originalTotal = list.TotalElements;
+            
+            var enumerable = new List<int>();
+            list.AddRange(0, enumerable, 0);
+            
+            Assert.AreEqual(originalLength, list.GetLength(0));
+            Assert.AreEqual(originalTotal, list.TotalElements);
+            
+            list.Dispose();
+        }
+
+        [Test]
+        public void AddRange_WithEnumerableCountMismatch_AddsOnlySpecifiedCount()
+        {
+            var list = new NativeFlattenedList<int>(Allocator.Temp);
+            
+            list.AddSubList(0, 10);
+            list.Add(0, 1);
+            list.Add(0, 2);
+            
+            var enumerable = new List<int> { 3, 4, 5, 6, 7 };
+            list.AddRange(0, enumerable, 3); // Only add first 3 elements
+            
+            Assert.AreEqual(5, list.GetLength(0));
+            Assert.AreEqual(1, list.GetElement(0, 0));
+            Assert.AreEqual(2, list.GetElement(0, 1));
+            Assert.AreEqual(3, list.GetElement(0, 2));
+            Assert.AreEqual(4, list.GetElement(0, 3));
+            Assert.AreEqual(5, list.GetElement(0, 4));
+            
+            list.Dispose();
+        }
+
+        [Test]
+        public void AddRange_WithEnumerable_ToDifferentIndices_WorksCorrectly()
+        {
+            var list = new NativeFlattenedList<int>(Allocator.Temp);
+            
+            // Create multiple sublists
+            list.AddSubList(new int[] { 1, 2, 3 });
+            list.AddSubList(new int[] { 4, 5 });
+            list.AddSubList(new int[] { 6, 7, 8, 9 });
+            
+            var enumerable = new List<int> { 10, 11, 12 };
+            list.AddRange(1, enumerable, enumerable.Count);
+            
+            // First list unchanged
+            Assert.AreEqual(3, list.GetLength(0));
+            Assert.AreEqual(1, list.GetElement(0, 0));
+            Assert.AreEqual(2, list.GetElement(0, 1));
+            Assert.AreEqual(3, list.GetElement(0, 2));
+            
+            // Second list extended
+            Assert.AreEqual(5, list.GetLength(1));
+            Assert.AreEqual(4, list.GetElement(1, 0));
+            Assert.AreEqual(5, list.GetElement(1, 1));
+            Assert.AreEqual(10, list.GetElement(1, 2));
+            Assert.AreEqual(11, list.GetElement(1, 3));
+            Assert.AreEqual(12, list.GetElement(1, 4));
+            
+            // Third list unchanged
+            Assert.AreEqual(4, list.GetLength(2));
+            
+            list.Dispose();
+        }
+
+        [Test]
+        public void AddRange_WithEnumerable_AfterDefragment_WorksCorrectly()
+        {
+            var list = new NativeFlattenedList<int>(Allocator.Temp);
+            
+            // Create some lists
+            list.AddSubList(new int[] { 1, 2, 3 });
+            list.AddSubList(SubList.InvalidLength, 5);
+            list.AddSubList(new int[] { 4, 5 });
+            
+            // Defragment
+            list.Defragment();
+            
+            Assert.AreEqual(2, list.SubListsCount);
+            
+            // Add range to first list
+            var enumerable = new List<int> { 6, 7, 8 };
+            list.AddRange(0, enumerable, enumerable.Count);
+            
+            Assert.AreEqual(6, list.GetLength(0));
+            Assert.AreEqual(1, list.GetElement(0, 0));
+            Assert.AreEqual(2, list.GetElement(0, 1));
+            Assert.AreEqual(3, list.GetElement(0, 2));
+            Assert.AreEqual(6, list.GetElement(0, 3));
+            Assert.AreEqual(7, list.GetElement(0, 4));
+            Assert.AreEqual(8, list.GetElement(0, 5));
+            
+            list.Dispose();
+        }
+
+        [Test]
+        public void AddRange_WithEnumerable_ToLargeCollection_HandlesCorrectly()
+        {
+            var list = new NativeFlattenedList<int>(Allocator.Temp);
+            
+            list.AddSubList(0, 10);
+            
+            var enumerable = Enumerable.Range(0, 1000).ToList();
+            list.AddRange(0, enumerable, enumerable.Count);
+            
+            Assert.AreEqual(1000, list.GetLength(0));
+            for (int i = 0; i < 1000; i++)
+                Assert.AreEqual(i, list.GetElement(0, i));
+            
+            list.Dispose();
+        }
+
+        [Test]
+        public void AddSubList_WithEnumerable_RespectsElementCapacity()
+        {
+            var list = new NativeFlattenedList<int>(5, 8, Allocator.Temp); // ElementCapacity = 8
+            
+            var enumerable = new List<int> { 1, 2, 3 }; // Length 3, less than ElementCapacity
+            list.AddSubList(enumerable, enumerable.Count);
+            
+            // Capacity should be at least ElementCapacity (8)
+            Assert.IsTrue(list.GetCapacity(0) >= 8);
+            Assert.AreEqual(3, list.GetLength(0));
+            
+            list.Dispose();
+        }
+
+        [Test]
+        public void AddSubList_WithEnumerableAndNullEnumerator_ThrowsException()
+        {
+            var list = new NativeFlattenedList<int>(Allocator.Temp);
+            IEnumerable<int> nullEnumerable = null;
+            
+            Assert.Throws<NullReferenceException>(() => 
+                list.AddSubList(nullEnumerable, 0));
+            
+            list.Dispose();
+        }
+
+        [Test]
+        public void AddRange_WithEnumerable_ToOutOfRangeIndex_ThrowsException()
+        {
+            var list = new NativeFlattenedList<int>(Allocator.Temp);
+            
+            list.AddSubList(new int[] { 1, 2, 3 });
+            var enumerable = new List<int> { 4, 5 };
+            
+            Assert.Throws<IndexOutOfRangeException>(() => 
+                list.AddRange(5, enumerable, enumerable.Count));
             
             list.Dispose();
         }

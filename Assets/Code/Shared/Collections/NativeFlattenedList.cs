@@ -32,8 +32,8 @@ namespace BH.Shared.Collections
     }
     
     // Jagged list but for Jobs
-    [NativeContainer]
-    [NativeContainerSupportsMinMaxWriteRestriction]
+    // [NativeContainer]
+    // [NativeContainerSupportsMinMaxWriteRestriction]
     [DebuggerDisplay("ValidListsCount = {ValidListsCount}, TotalElements = {TotalElements}")]
     public unsafe struct NativeFlattenedList<T> : IEnumerable<T>, IDisposable where T : unmanaged
     {
@@ -73,12 +73,10 @@ namespace BH.Shared.Collections
             get => Data.Length == 0 ? 0f : TotalElements / (float)Data.Length;
         }
         
-        public const int MaxCapacity = int.MaxValue;
-        public const int DefaultListsCapacity = 4;
-        public const int DefaultElementCapacity = 4;
-        
-        public NativeFlattenedList(Allocator allocator) : this(DefaultListsCapacity, DefaultElementCapacity, allocator) { }
-        public NativeFlattenedList(int listsCapacity, Allocator allocator) : this(listsCapacity, DefaultElementCapacity, allocator) { }
+        public NativeFlattenedList(Allocator allocator) : this(NativeCollectionsValues.DefaultListsCapacity, 
+            NativeCollectionsValues.DefaultElementCapacity, allocator) { }
+        public NativeFlattenedList(int listsCapacity, Allocator allocator) : this(listsCapacity, 
+            NativeCollectionsValues.DefaultElementCapacity, allocator) { }
 
         public NativeFlattenedList(int listsCapacity, int elementCapacity, Allocator allocator)
         {
@@ -330,20 +328,43 @@ namespace BH.Shared.Collections
             }
             else InvalidListsCount++;
         }
-        public void AddSubList(ReadOnlySpan<T> collection, NativeArrayOptions options = NativeArrayOptions.UninitializedMemory) // as last
+        public void AddSubList(ReadOnlySpan<T> span, NativeArrayOptions options = NativeArrayOptions.UninitializedMemory) // as last
         {
             Version++;
 
             var oldLength = DataCount;
-            var capacity = math.max(collection.Length, ElementCapacity);
-            var list = new SubList(oldLength, collection.Length, capacity);
+            var capacity = math.max(span.Length, ElementCapacity);
+            var list = new SubList(oldLength, span.Length, capacity);
             SubLists.Add(list);
             
             Data.Resize(oldLength + capacity, options);
-            for (var i = 0; i < collection.Length; i++)
-                Data[i + oldLength] = collection[i];
+            
+            for (var i = 0; i < span.Length; i++)
+                Data[i + oldLength] = span[i];
 
-            TotalElements += collection.Length;
+            TotalElements += span.Length;
+            ValidListsCount++;
+        }
+        public void AddSubList(IEnumerable<T> enumerable, int count, NativeArrayOptions options = NativeArrayOptions.UninitializedMemory) // as last
+        {
+            Version++;
+
+            var oldLength = DataCount;
+            var capacity = math.max(count, ElementCapacity);
+            var list = new SubList(oldLength, count, capacity);
+            SubLists.Add(list);
+            
+            Data.Resize(oldLength + capacity, options);
+
+            var counter = 0;
+            using var enumerator = enumerable.GetEnumerator();
+            while (enumerator.MoveNext() && counter < count)
+            {
+                Data[oldLength + counter] = enumerator.Current;
+                counter++;
+            }
+
+            TotalElements += count;
             ValidListsCount++;
         }
         public void AddSubList(NativeSlice<T> slice, NativeArrayOptions options = NativeArrayOptions.UninitializedMemory) // as last
@@ -425,26 +446,52 @@ namespace BH.Shared.Collections
             TotalElements += 1;
         }
         
-        public void AddRange(int index, ReadOnlySpan<T> slice)
+        public void AddRange(int index, ReadOnlySpan<T> span)
         {
             AssertIndex(index);
             
             ref var subList = ref SubLists.ElementAt(index);
             var oldLength = subList.Length;
 
-            if (subList.Length > subList.Capacity - slice.Length)
+            if (subList.Length > subList.Capacity - span.Length)
             {
-                AssertResize(oldLength, slice.Length);
-                Resize(index, oldLength + slice.Length);
+                AssertResize(oldLength, span.Length);
+                Resize(index, oldLength + span.Length);
             }
             else
             {
-                subList.Length += slice.Length;
-                TotalElements += slice.Length;
+                subList.Length += span.Length;
+                TotalElements += span.Length;
             }
 
-            for (var i = 0; i < slice.Length; i++)
-                Data[subList.Offset + oldLength + i] = slice[i];
+            for (var i = 0; i < span.Length; i++)
+                Data[subList.Offset + oldLength + i] = span[i];
+        }
+        public void AddRange(int index, IEnumerable<T> enumerable, int count)
+        {
+            AssertIndex(index);
+            
+            ref var subList = ref SubLists.ElementAt(index);
+            var oldLength = subList.Length;
+
+            if (subList.Length > subList.Capacity - count)
+            {
+                AssertResize(oldLength, count);
+                Resize(index, oldLength + count);
+            }
+            else
+            {
+                subList.Length += count;
+                TotalElements += count;
+            }
+
+            var counter = 0;
+            using var enumerator = enumerable.GetEnumerator();
+            while (enumerator.MoveNext() && counter < count)
+            {
+                Data[subList.Offset + oldLength + counter] = enumerator.Current;
+                counter++;
+            }
         }
         public void AddRange(int index, NativeSlice<T> slice)
         {
@@ -570,7 +617,7 @@ namespace BH.Shared.Collections
             
             var newCapacity = math.max(capacity, CollectionHelper.CacheLineSize / sizeof(T));
             var ceilPow2 = math.ceilpow2((long)newCapacity);
-            newCapacity = (int)math.min(MaxCapacity, ceilPow2);
+            newCapacity = (int)math.min(NativeCollectionsValues.MaxCapacity, ceilPow2);
 
             var subList = SubLists[index];
             if (newCapacity == subList.Capacity) return;
@@ -864,9 +911,9 @@ namespace BH.Shared.Collections
         {
             var newLength = (long)currentLength + numElements;
 
-            if (newLength > MaxCapacity)
+            if (newLength > NativeCollectionsValues.MaxCapacity)
                 throw new IndexOutOfRangeException($"Capacity is insufficient, and resize would fail (Capacity " +
-                                                   $"{MaxCapacity}, Length {currentLength}), requested length {newLength}!");
+                                                   $"{NativeCollectionsValues.MaxCapacity}, Length {currentLength}), requested length {newLength}!");
         }
         
         [Conditional("ENABLE_UNITY_COLLECTIONS_CHECKS"), Conditional("UNITY_DOTS_DEBUG")]
