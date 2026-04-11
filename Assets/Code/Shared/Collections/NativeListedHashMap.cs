@@ -1,0 +1,283 @@
+﻿using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
+using Unity.Collections;
+using Unity.Collections.LowLevel.Unsafe;
+
+namespace BH.Shared.Collections
+{
+    public unsafe struct NativeListedHashMap<TKey, TValue> : IEnumerable<TValue>, IDisposable 
+        where TKey : unmanaged, IEquatable<TKey> where TValue : unmanaged
+    {
+        internal NativeHashMap<TKey, int> Map;
+        internal NativeFlattenedList<TValue> Values;
+
+        public int Count
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get => Map.Count;
+        }
+        public int TotalElements
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get => Values.TotalElements;
+        }
+        
+        /// <summary> Defragmentation for lists (call Defragment at 30%+, ratio > 0.3f) </summary>
+        public float DefragmentRatio
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get => Values.DefragmentRatio;
+        }
+        /// <summary> Defragmentation for elements </summary>
+        public float DefragmentElementsRatio
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get => Values.DefragmentElementsRatio;
+        }
+
+        public NativeListedHashMap(Allocator allocator) : this(16, allocator) { }
+        
+        public NativeListedHashMap(int initialCapacity, Allocator allocator)
+        {
+            Map = new NativeHashMap<TKey, int>(initialCapacity, allocator);
+            Values = new NativeFlattenedList<TValue>(initialCapacity, allocator);
+        }
+        public void Dispose()
+        {
+            Map.Dispose();
+            Values.Dispose();
+        }
+        
+        public bool ContainsKey(TKey key) => Map.ContainsKey(key);
+        
+        public NativeSlice<TValue> GetSlice(TKey key)
+        {
+            var index = Map[key];
+            var slice = Values.GetSlice(index);
+            return slice;
+        }
+        public bool TryGetSlice(TKey key, out NativeSlice<TValue> slice)
+        {
+            if (!Map.TryGetValue(key, out var index))
+            {
+                slice = default;
+                return false;
+            }
+
+            return Values.TryGetSlice(index, out slice);
+        }
+        
+        public SubList GetSubList(TKey key) => Values.GetSubList(Map[key]);
+        public int GetLength(TKey key) => Values.GetLength(Map[key]);
+        public int GetCapacity(TKey key) => Values.GetCapacity(Map[key]);
+        public int GetOffset(TKey key) => Values.GetOffset(Map[key]);
+
+        public bool TryGetSubList(TKey key, out SubList subList)
+        {
+            if (Map.TryGetValue(key, out var index))
+            {
+                subList = Values.GetSubList(index);
+                return true;
+            }
+            subList = default;
+            return false;
+        }
+        public bool TryGetLength(TKey key, out int length)
+        {
+            if (Map.TryGetValue(key, out var index))
+            {
+                length = Values.GetLength(index);
+                return true;
+            }
+            length = 0;
+            return false;
+        }
+        public bool TryGetCapacity(TKey key, out int capacity)
+        {
+            if (Map.TryGetValue(key, out var index))
+            {
+                capacity = Values.GetCapacity(index);
+                return true;
+            }
+            capacity = 0;
+            return false;
+        }
+        public bool TryGetOffset(TKey key, out int offset)
+        {
+            if (Map.TryGetValue(key, out var index))
+            {
+                offset = Values.GetOffset(index);
+                return true;
+            }
+            offset = 0;
+            return false;
+        }
+        
+        public TValue GetElement(TKey key, int elementIndex) => Values.GetElement(Map[key], elementIndex);
+        public void SetElement(TKey key, int elementIndex, TValue value) => Values.SetElement(Map[key], elementIndex, value);
+        
+        public bool TryGetElement(TKey key, int elementIndex, out TValue value)
+        {
+            if (Map.TryGetValue(key, out var index) && elementIndex < Values.GetLength(index))
+                return Values.TryGetElement(index, elementIndex, out value);
+            
+            value = default;
+            return false;
+        }
+        public bool TrySetElement(TKey key, int elementIndex, TValue value)
+        {
+            if (Map.TryGetValue(key, out var index) && elementIndex < Values.GetLength(index))
+                return Values.TrySetElement(index, elementIndex, value);
+            
+            return false;
+        }
+
+        public void Clear()
+        {
+            Map.Clear();
+            Values.Clear();
+        }
+        
+        public void Add(TKey key, TValue value)
+        {
+            if (!Map.TryGetValue(key, out var index))
+            {
+                index = Map.Count;
+                Map.Add(key, index);
+                Values.AddSubList();
+            }
+            
+            Values.Add(index, value);
+        }
+        public void AddRange(TKey key, NativeSlice<TValue> values)
+        {
+            if (!Map.TryGetValue(key, out var index))
+            {
+                index = Map.Count;
+                Map.Add(key, index);
+                Values.AddSubList(values);
+            }
+            else
+            {
+                Values.AddRange(index, values);
+            }
+        }
+        public void AddRange(TKey key, ReadOnlySpan<TValue> values)
+        {
+            if (!Map.TryGetValue(key, out var index))
+            {
+                index = Map.Count;
+                Map.Add(key, index);
+                Values.AddSubList(values);
+            }
+            else
+            {
+                Values.AddRange(index, values);
+            }
+        }
+        
+        public void AddNoResize(TKey key, TValue value)
+        {
+            AssertKey(key);
+            Values.AddNoResize(Map[key], value);
+        }
+        
+        public void RemoveLast(TKey key)
+        {
+            AssertKey(key);
+            Values.RemoveLast(Map[key]);
+        }
+        public void RemoveAt(TKey key, int elementIndex)
+        {
+            AssertKey(key);
+            Values.RemoveAt(Map[key], elementIndex);
+        }
+        public void RemoveAtSwapBack(TKey key, int elementIndex)
+        {
+            AssertKey(key);
+            Values.RemoveAtSwapBack(Map[key], elementIndex);
+        }
+        public void RemoveRange(TKey key, int elementIndex, int count)
+        {
+            AssertKey(key);
+            Values.RemoveRange(Map[key], elementIndex, count);
+        }
+        public void RemoveRangeSwapBack(TKey key, int elementIndex, int count)
+        {
+            AssertKey(key);
+            Values.RemoveRangeSwapBack(Map[key], elementIndex, count);
+        }
+        
+        public void Defragment(bool shrinkValidCapacities = false)
+        {
+            if (Values.SubListsCount == 0) return;
+            
+            var writeIndex = 0;
+            var dataWriteOffset = 0;
+            var newMap = new NativeHashMap<TKey, int>(Map.Count, Allocator.Temp);
+    
+            for (var readIndex = 0; readIndex < Values.SubListsCount; readIndex++)
+            {
+                var subList = Values.SubLists[readIndex];
+                if (!subList.IsValid()) continue;
+        
+                var newCapacity = shrinkValidCapacities ? subList.Length : subList.Capacity;
+        
+                // Move data in-place
+                if (dataWriteOffset != subList.Offset)
+                {
+                    var elementSize = UnsafeUtility.SizeOf<TValue>();
+                    var srcPtr = (byte*)Values.Data.GetUnsafePtr() + subList.Offset * elementSize;
+                    var dstPtr = (byte*)Values.Data.GetUnsafePtr() + dataWriteOffset * elementSize;
+                    var bytesToCopy = subList.Length * elementSize;
+            
+                    UnsafeUtility.MemMove(dstPtr, srcPtr, bytesToCopy);
+                }
+        
+                Values.SubLists[writeIndex] = new SubList(dataWriteOffset, subList.Length, newCapacity);
+        
+                // Find which key maps to this sublist and update mapping
+                foreach (var kv in Map)
+                {
+                    if (kv.Value != readIndex) continue;
+                    newMap.Add(kv.Key, writeIndex);
+                    break;
+                }
+        
+                dataWriteOffset += newCapacity;
+                writeIndex++;
+            }
+    
+            // Replace old map with new one
+            Map.Clear();
+            foreach (var kv in newMap)
+                Map.Add(kv.Key, kv.Value);
+            newMap.Dispose();
+    
+            // Resize collections
+            Values.SubLists.Length = writeIndex;
+            Values.Data.Length = dataWriteOffset;
+    
+            // Update counters
+            Values.ValidListsCount = writeIndex;
+            Values.InvalidListsCount = 0;
+        }
+        
+        public NativeFlattenedList<TValue>.Enumerator GetEnumerator() => new(Values);
+
+        IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
+        IEnumerator<TValue> IEnumerable<TValue>.GetEnumerator() => GetEnumerator();
+        
+        // Assert
+        
+        [Conditional("ENABLE_UNITY_COLLECTIONS_CHECKS"), Conditional("UNITY_DOTS_DEBUG")]
+        private void AssertKey(TKey key)
+        {
+            if (!Map.ContainsKey(key))
+                throw new IndexOutOfRangeException($"Key '{key}' does not exist in the collection");
+        }
+    }
+}

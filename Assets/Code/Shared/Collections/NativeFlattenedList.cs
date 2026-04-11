@@ -42,11 +42,11 @@ namespace BH.Shared.Collections
         internal NativeList<SubList> SubLists;
         
         internal readonly int ElementCapacity;
-        public int Version { get; private set; }
-        public int TotalElements { get; private set; }
+        public int Version { get; internal set; }
+        public int TotalElements { get; internal set; }
 
-        public int ValidListsCount { get; private set; }
-        public int InvalidListsCount { get; private set; }
+        public int ValidListsCount { get; internal set; }
+        public int InvalidListsCount { get; internal set; }
 
         public int DataCount
         {
@@ -78,6 +78,7 @@ namespace BH.Shared.Collections
         public const int DefaultElementCapacity = 4;
         
         public NativeFlattenedList(Allocator allocator) : this(DefaultListsCapacity, DefaultElementCapacity, allocator) { }
+        public NativeFlattenedList(int listsCapacity, Allocator allocator) : this(listsCapacity, DefaultElementCapacity, allocator) { }
 
         public NativeFlattenedList(int listsCapacity, int elementCapacity, Allocator allocator)
         {
@@ -147,7 +148,7 @@ namespace BH.Shared.Collections
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public bool IsElementEmpty(int index)
         {
-            AssertIndex(index);
+            AssertSubListValid(index);
             return SubLists[index].Length == 0;
         }
         
@@ -239,31 +240,88 @@ namespace BH.Shared.Collections
             return Data[GetOffset(index) + elementIndex];
         }
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public bool TryGetElement(int index, int elementIndex, out T value)
+        {
+            if (index < 0 || index >= SubListsCount)
+            {
+                value = default;
+                return false;
+            }
+            
+            var subList = SubLists[index];
+            if (!subList.IsValid() || elementIndex < 0 || elementIndex >= subList.Length)
+            {
+                value = default;
+                return false;
+            }
+
+            value = Data[subList.Offset + elementIndex];
+            return true;
+        }
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void SetElement(int index, int elementIndex, T value)
         {
             AssertIndexes(index, elementIndex);
             Data[GetOffset(index) + elementIndex] = value;
         }
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public bool TrySetElement(int index, int elementIndex, T value)
+        {
+            if (index < 0 || index >= SubListsCount)
+                return false;
+            
+            var subList = SubLists[index];
+            if (!subList.IsValid() || elementIndex < 0 || elementIndex >= subList.Length)
+                return false;
+
+            Data[subList.Offset + elementIndex] = value;
+            return true;
+        }
+        
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public NativeSlice<T> GetSlice(int index)
         {
-            AssertIndex(index);
             AssertSubListValid(index);
             
             var subList = SubLists[index];
             return new NativeSlice<T>(Data.AsArray(), subList.Offset, subList.Length);
         }
-        
-        public void AddList(int length, int capacity, NativeArrayOptions options = NativeArrayOptions.UninitializedMemory) // as last
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public bool TryGetSlice(int index, out NativeSlice<T> slice)
+        {
+            if (index < 0 || index >= SubListsCount)
+            {
+                slice = default;
+                return false;
+            }
+            
+            var subList = SubLists[index];
+            if (!SubList.IsValid(subList.Length))
+            {
+                slice = default;
+                return false;
+            }
+            
+            slice = new NativeSlice<T>(Data.AsArray(), subList.Offset, subList.Length);
+            return true;
+        }
+
+        public void AddSubList(NativeArrayOptions options = NativeArrayOptions.UninitializedMemory)
+        {
+            AddSubList(0, ElementCapacity, options);
+        }
+        public void AddSubList(int length, int capacity, NativeArrayOptions options = NativeArrayOptions.UninitializedMemory) // as last
         {
             Version++;
 
             var oldLength = DataCount;
-            capacity = math.max(capacity, ElementCapacity);
+            capacity = capacity >= 0 ? capacity : ElementCapacity;
             var list = new SubList(oldLength, length, capacity);
             SubLists.Add(list);
             
             Data.Resize(oldLength + capacity, options);
+            if (options == NativeArrayOptions.UninitializedMemory && list.IsValid()) // anyway must clear valid elements
+                UnsafeUtility.MemClear(Data.GetUnsafePtr() + list.Offset, list.Length * sizeof(T));
 
             if (SubList.IsValid(length))
             {
@@ -272,7 +330,7 @@ namespace BH.Shared.Collections
             }
             else InvalidListsCount++;
         }
-        public void AddList(ReadOnlySpan<T> collection, NativeArrayOptions options = NativeArrayOptions.UninitializedMemory) // as last
+        public void AddSubList(ReadOnlySpan<T> collection, NativeArrayOptions options = NativeArrayOptions.UninitializedMemory) // as last
         {
             Version++;
 
@@ -288,7 +346,7 @@ namespace BH.Shared.Collections
             TotalElements += collection.Length;
             ValidListsCount++;
         }
-        public void AddList(NativeSlice<T> slice, NativeArrayOptions options = NativeArrayOptions.UninitializedMemory) // as last
+        public void AddSubList(NativeSlice<T> slice, NativeArrayOptions options = NativeArrayOptions.UninitializedMemory) // as last
         {
             Version++;
 
@@ -315,16 +373,17 @@ namespace BH.Shared.Collections
             ref var subList = ref SubLists.ElementAt(index);
             if (subList.Length < subList.Capacity)
             {
-                Data[subList.Length] = value;
+                Data[subList.Offset + subList.Length] = value;
                 
                 subList.Length++;
                 TotalElements++;
                 return;
             }
 
+            var oldLength = subList.Length;
             AssertResize(subList.Length, 1);
             Resize(index, subList.Length + 1);
-            Data[subList.Length] = value;
+            Data[subList.Offset + oldLength] = value;
         }
         
         public void AddReplicate(int index, in T value, int count)
@@ -417,7 +476,7 @@ namespace BH.Shared.Collections
         {
             AssertIndex(index);
             ref var subList = ref SubLists.ElementAt(index);
-            AssertAddNoResize(subList.Length, subList.Capacity, 1);
+            AssertAddNoResize(subList.Length, subList.Capacity, slice.Length);
             Version++;
             
             for (var i = 0; i < slice.Length; i++)
@@ -435,7 +494,7 @@ namespace BH.Shared.Collections
         {
             AssertIndex(index);
             ref var subList = ref SubLists.ElementAt(index);
-            AssertAddNoResize(subList.Length, subList.Capacity, 1);
+            AssertAddNoResize(subList.Length, subList.Capacity, count);
             Version++;
             
             void* dst = Data.GetUnsafePtr() + subList.Offset + subList.Length;
@@ -446,12 +505,14 @@ namespace BH.Shared.Collections
             TotalElements += count;
         }
         
-        public void InsertRange(int index, int elementIndex, int count)
+        public void InsertRange(int index, int elementIndex, int count, 
+            NativeArrayOptions options = NativeArrayOptions.ClearMemory)
         {
-            InsertRangeWithBeginEnd(index, elementIndex, elementIndex + count);
+            InsertRangeWithBeginEnd(index, elementIndex, elementIndex + count, options);
         }
 
-        public void InsertRangeWithBeginEnd(int index, int begin, int end)
+        public void InsertRangeWithBeginEnd(int index, int begin, int end, 
+            NativeArrayOptions options = NativeArrayOptions.ClearMemory)
         {
             AssertIndex(index);
             AssertBeginEndNoLength(begin, end);
@@ -474,13 +535,16 @@ namespace BH.Shared.Collections
                 TotalElements += items;
             }
 
-            var itemsToCopy = oldLength - begin;
+            var itemsToCopy = subList.Length - begin;
             if (itemsToCopy < 1) return;
 
-            var dst = Data.GetUnsafePtr() + subList.Offset + end;
-            var src = Data.GetUnsafePtr() + subList.Offset + begin;
+            var dst = Data.GetUnsafePtr() + subList.Offset + subList.Length;
+            var src = dst - items;
             for (var i = 0; i < itemsToCopy; i++)
-                *dst++ = *src++;
+                *dst-- = *src--;
+
+            if (options == NativeArrayOptions.ClearMemory)
+                UnsafeUtility.MemClear(Data.GetUnsafePtr() + subList.Offset + begin, items * sizeof(T));
         }
 
         public void Resize(int index, int length)
@@ -548,10 +612,9 @@ namespace BH.Shared.Collections
             if (subList.IsValid())
                 ValidListsCount--; else InvalidListsCount--;
         }
-        public void RemoveLast(int elementIndex)
+        public void RemoveLast(int index)
         {
-            var index = SubLists.Length - 1;
-            AssertIndexes(index, elementIndex);
+            AssertSubListValid(index);
             Version++;
 
             ref var subList = ref SubLists.ElementAt(index);
@@ -809,7 +872,7 @@ namespace BH.Shared.Collections
         [Conditional("ENABLE_UNITY_COLLECTIONS_CHECKS"), Conditional("UNITY_DOTS_DEBUG")]
         private void AssertAddNoResize(int length, int capacity, int toAdd)
         {
-            if (length + toAdd >= capacity)
+            if (length + toAdd > capacity)
                 throw new ArgumentOutOfRangeException($"AddNoResize assumes that list capacity is sufficient" +
                                                       $"(Capacity {capacity}, Length {length}), requested length {length + toAdd}!");
         }
