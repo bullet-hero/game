@@ -24,6 +24,8 @@ namespace Core
         public NativeHashMap<int, ObjectInstance> Objects;
         public NativeHashMap<int, TextureObjectInstance> TextureObjects;
         
+        // TODO place some king of NativeFlattenedList for Pos here
+        
         // TODO add inframe data, which can be updated anytime from scripts
         // purpose: camera borders, camera ui, editor selection, maybe triggers and visual logic
         

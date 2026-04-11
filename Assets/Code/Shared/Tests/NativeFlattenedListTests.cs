@@ -1,0 +1,963 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Linq;
+using BH.Shared.Collections;
+using NUnit.Framework;
+using Unity.Collections;
+
+namespace BH.Code.Shared.Tests
+{
+    public class NativeFlattenedListTests
+    {
+        [Test]
+        public void Constructor_Default_CreatesEmptyList()
+        {
+            using var list = new NativeFlattenedList<int>(Allocator.Temp);
+            
+            Assert.AreEqual(0, list.SubListsCount);
+            Assert.AreEqual(0, list.TotalElements);
+            Assert.AreEqual(0, list.ValidListsCount);
+            Assert.AreEqual(0, list.InvalidListsCount);
+        }
+        
+        [Test]
+        public void Constructor_WithCapacity_CreatesList()
+        {
+            using var list = new NativeFlattenedList<int>(10, 5, Allocator.Temp);
+            
+            Assert.AreEqual(0, list.SubListsCount);
+            Assert.AreEqual(0, list.TotalElements);
+        }
+        
+        [Test]
+        public void AddList_WithLengthAndCapacity_AddsNewList()
+        {
+            using var list = new NativeFlattenedList<int>(Allocator.Temp);
+            
+            list.AddList(3, 10);
+            
+            Assert.AreEqual(1, list.SubListsCount);
+            Assert.AreEqual(3, list.TotalElements);
+            Assert.AreEqual(3, list.GetLength(0));
+            Assert.AreEqual(10, list.GetCapacity(0));
+            Assert.AreEqual(0, list.GetOffset(0));
+        }
+        
+        [Test]
+        public void AddList_WithCollection_AddsElements()
+        {
+            using var list = new NativeFlattenedList<int>(Allocator.Temp);
+            var testData = new int[] { 1, 2, 3, 4, 5 };
+            
+            list.AddList(testData);
+            
+            Assert.AreEqual(1, list.SubListsCount);
+            Assert.AreEqual(5, list.TotalElements);
+            Assert.AreEqual(5, list.GetLength(0));
+            
+            for (int i = 0; i < 5; i++)
+            {
+                Assert.AreEqual(testData[i], list.GetElement(0, i));
+            }
+        }
+        
+        [Test]
+        public void AddList_WithNativeSlice_AddsElements()
+        {
+            using var list = new NativeFlattenedList<int>(Allocator.Temp);
+            using var source = new NativeArray<int>(new int[] { 10, 20, 30 }, Allocator.Temp);
+            
+            list.AddList(new NativeSlice<int>(source));
+            
+            Assert.AreEqual(1, list.SubListsCount);
+            Assert.AreEqual(3, list.TotalElements);
+            Assert.AreEqual(10, list.GetElement(0, 0));
+            Assert.AreEqual(20, list.GetElement(0, 1));
+            Assert.AreEqual(30, list.GetElement(0, 2));
+        }
+        
+        [Test]
+        public void AddList_MultipleLists_AddsCorrectly()
+        {
+            using var list = new NativeFlattenedList<int>(Allocator.Temp);
+            
+            list.AddList(new int[] { 1, 2 });
+            list.AddList(new int[] { 3, 4, 5 });
+            list.AddList(new int[] { 6 });
+            
+            Assert.AreEqual(3, list.SubListsCount);
+            Assert.AreEqual(6, list.TotalElements);
+            Assert.AreEqual(2, list.GetLength(0));
+            Assert.AreEqual(3, list.GetLength(1));
+            Assert.AreEqual(1, list.GetLength(2));
+        }
+        
+        [Test]
+        public void GetElement_ReturnsCorrectValue()
+        {
+            using var list = new NativeFlattenedList<int>(Allocator.Temp);
+            list.AddList(new int[] { 100, 200, 300 });
+            
+            Assert.AreEqual(100, list.GetElement(0, 0));
+            Assert.AreEqual(200, list.GetElement(0, 1));
+            Assert.AreEqual(300, list.GetElement(0, 2));
+        }
+        
+        [Test]
+        public void SetElement_ModifiesValue()
+        {
+            using var list = new NativeFlattenedList<int>(Allocator.Temp);
+            list.AddList(new int[] { 1, 2, 3 });
+            
+            list.SetElement(0, 1, 999);
+            
+            Assert.AreEqual(1, list.GetElement(0, 0));
+            Assert.AreEqual(999, list.GetElement(0, 1));
+            Assert.AreEqual(3, list.GetElement(0, 2));
+        }
+        
+        [Test]
+        public void GetSlice_ReturnsCorrectSlice()
+        {
+            using var list = new NativeFlattenedList<int>(Allocator.Temp);
+            list.AddList(new int[] { 5, 6, 7, 8 });
+            
+            var slice = list.GetSlice(0);
+            
+            Assert.AreEqual(4, slice.Length);
+            Assert.AreEqual(5, slice[0]);
+            Assert.AreEqual(8, slice[3]);
+        }
+        
+        [Test]
+        public void Add_ToExistingList_AppendsElement()
+        {
+            using var list = new NativeFlattenedList<int>(Allocator.Temp);
+            list.AddList(3, 5);
+            list.SetElement(0, 0, 10);
+            list.SetElement(0, 1, 20);
+            list.SetElement(0, 2, 30);
+            
+            list.Add(0, 40);
+            
+            Assert.AreEqual(4, list.GetLength(0));
+            Assert.AreEqual(4, list.TotalElements);
+            Assert.AreEqual(40, list.GetElement(0, 3));
+        }
+        
+        [Test]
+        public void AddReplicate_AddsMultipleSameElements()
+        {
+            using var list = new NativeFlattenedList<int>(Allocator.Temp);
+            list.AddList(0, 10);
+            
+            list.AddReplicate(0, 42, 5);
+            
+            Assert.AreEqual(5, list.GetLength(0));
+            for (int i = 0; i < 5; i++)
+            {
+                Assert.AreEqual(42, list.GetElement(0, i));
+            }
+        }
+        
+        [Test]
+        public void AddNoResize_WhenCapacitySufficient_AddsElement()
+        {
+            using var list = new NativeFlattenedList<int>(Allocator.Temp);
+            list.AddList(0, 5);
+            
+            list.AddNoResize(0, 100);
+            list.AddNoResize(0, 200);
+            
+            Assert.AreEqual(2, list.GetLength(0));
+            Assert.AreEqual(100, list.GetElement(0, 0));
+            Assert.AreEqual(200, list.GetElement(0, 1));
+        }
+        
+        [Test]
+        public void AddRange_AddsMultipleElements()
+        {
+            using var list = new NativeFlattenedList<int>(Allocator.Temp);
+            list.AddList(0, 10);
+            
+            var newData = new int[] { 1, 2, 3, 4 };
+            list.AddRange(0, newData);
+            
+            Assert.AreEqual(4, list.GetLength(0));
+            Assert.AreEqual(1, list.GetElement(0, 0));
+            Assert.AreEqual(4, list.GetElement(0, 3));
+        }
+        
+        [Test]
+        public void AddRange_WithNativeSlice_AddsElements()
+        {
+            using var list = new NativeFlattenedList<int>(Allocator.Temp);
+            list.AddList(0, 10);
+            using var slice = new NativeArray<int>(new int[] { 10, 20, 30 }, Allocator.Temp);
+            
+            list.AddRange(0, new NativeSlice<int>(slice));
+            
+            Assert.AreEqual(3, list.GetLength(0));
+            Assert.AreEqual(10, list.GetElement(0, 0));
+            Assert.AreEqual(30, list.GetElement(0, 2));
+        }
+        
+        [Test]
+        public void Resize_ExpandsList()
+        {
+            using var list = new NativeFlattenedList<int>(Allocator.Temp);
+            list.AddList(0, 5);
+            
+            list.Resize(0, 10);
+            
+            Assert.AreEqual(10, list.GetLength(0));
+            Assert.AreEqual(10, list.TotalElements);
+        }
+        
+        [Test]
+        public void Resize_ShrinksList()
+        {
+            using var list = new NativeFlattenedList<int>(Allocator.Temp);
+            list.AddList(new int[] { 1, 2, 3, 4, 5 });
+            
+            list.Resize(0, 3);
+            
+            Assert.AreEqual(3, list.GetLength(0));
+            Assert.AreEqual(3, list.TotalElements);
+            Assert.AreEqual(1, list.GetElement(0, 0));
+            Assert.AreEqual(3, list.GetElement(0, 2));
+        }
+        
+        [Test]
+        public void SetCapacity_ExpandsCapacity()
+        {
+            using var list = new NativeFlattenedList<int>(Allocator.Temp);
+            list.AddList(0, 5);
+            
+            int oldCapacity = list.GetCapacity(0);
+            list.SetCapacity(0, 20);
+            
+            Assert.Greater(list.GetCapacity(0), oldCapacity);
+            Assert.AreEqual(0, list.GetLength(0));
+        }
+        
+        [Test]
+        public void RemoveListAt_RemovesListAndShiftsData()
+        {
+            using var list = new NativeFlattenedList<int>(Allocator.Temp);
+            list.AddList(new int[] { 1, 2 });
+            list.AddList(new int[] { 3, 4, 5 });
+            list.AddList(new int[] { 6, 7 });
+            
+            list.RemoveListAt(1);
+            
+            Assert.AreEqual(2, list.SubListsCount);
+            Assert.AreEqual(0, list.InvalidListsCount);
+            Assert.AreEqual(2, list.ValidListsCount);
+            Assert.AreEqual(4, list.TotalElements);
+            
+            Assert.AreEqual(1, list.GetElement(0, 0));
+            Assert.AreEqual(2, list.GetElement(0, 1));
+            Assert.AreEqual(6, list.GetElement(1, 0));
+            Assert.AreEqual(7, list.GetElement(1, 1));
+        }
+        
+        [Test]
+        public void RemoveListLast_RemovesLastList2()
+        {
+            using var list = new NativeFlattenedList<int>(Allocator.Temp);
+            list.AddList(new int[] { 1, 2, 3 });
+            list.AddList(new int[] { 4, 5 });
+            
+            list.RemoveListLast();
+            
+            Assert.AreEqual(1, list.SubListsCount);
+            Assert.AreEqual(3, list.TotalElements);
+            Assert.AreEqual(1, list.GetElement(0, 0));
+            Assert.AreEqual(3, list.GetElement(0, 2));
+        }
+        
+        [Test]
+        public void RemoveAt_RemovesElementAtIndex()
+        {
+            using var list = new NativeFlattenedList<int>(Allocator.Temp);
+            list.AddList(new int[] { 10, 20, 30, 40 });
+            
+            list.RemoveAt(0, 1);
+            
+            Assert.AreEqual(3, list.GetLength(0));
+            Assert.AreEqual(10, list.GetElement(0, 0));
+            Assert.AreEqual(30, list.GetElement(0, 1));
+            Assert.AreEqual(40, list.GetElement(0, 2));
+        }
+        
+        [Test]
+        public void RemoveAtSwapBack_RemovesAndSwapsWithLast()
+        {
+            using var list = new NativeFlattenedList<int>(Allocator.Temp);
+            list.AddList(new int[] { 100, 200, 300, 400 });
+            
+            list.RemoveAtSwapBack(0, 1);
+            
+            Assert.AreEqual(3, list.GetLength(0));
+            Assert.AreEqual(100, list.GetElement(0, 0));
+            Assert.AreEqual(400, list.GetElement(0, 1)); // Swapped with last
+            Assert.AreEqual(300, list.GetElement(0, 2));
+        }
+        
+        [Test]
+        public void RemoveRange_RemovesMultipleElements()
+        {
+            using var list = new NativeFlattenedList<int>(Allocator.Temp);
+            list.AddList(new int[] { 1, 2, 3, 4, 5, 6 });
+            
+            list.RemoveRange(0, 2, 3);
+            
+            Assert.AreEqual(3, list.GetLength(0));
+            Assert.AreEqual(1, list.GetElement(0, 0));
+            Assert.AreEqual(2, list.GetElement(0, 1));
+            Assert.AreEqual(6, list.GetElement(0, 2));
+        }
+        
+        [Test]
+        public void SetValid_ValidatesInvalidList()
+        {
+            using var list = new NativeFlattenedList<int>(Allocator.Temp);
+            list.AddList(5, 10);
+            list.SetInvalid(0);
+            
+            Assert.AreEqual(0, list.ValidListsCount);
+            Assert.AreEqual(1, list.InvalidListsCount);
+            Assert.IsFalse(list.IsValid(0));
+            
+            list.SetValid(0);
+            
+            Assert.AreEqual(1, list.ValidListsCount);
+            Assert.AreEqual(0, list.InvalidListsCount);
+            Assert.IsTrue(list.IsValid(0));
+            Assert.AreEqual(0, list.GetLength(0));
+        }
+        
+        [Test]
+        public void HasElements_ReturnsCorrectly()
+        {
+            using var list = new NativeFlattenedList<int>(Allocator.Temp);
+            list.AddList(0, 10);
+            list.AddList(new int[] { 1, 2, 3 });
+            
+            Assert.IsFalse(list.HasElements(0));
+            Assert.IsTrue(list.HasElements(1));
+        }
+        
+        [Test]
+        public void Clear_RemovesAllData()
+        {
+            using var list = new NativeFlattenedList<int>(Allocator.Temp);
+            list.AddList(new int[] { 1, 2, 3 });
+            list.AddList(new int[] { 4, 5 });
+            
+            list.Clear();
+            
+            Assert.AreEqual(0, list.SubListsCount);
+            Assert.AreEqual(0, list.TotalElements);
+            Assert.AreEqual(0, list.ValidListsCount);
+            Assert.AreEqual(0, list.InvalidListsCount);
+        }
+        
+        [Test]
+        public void GetEnumerator_IteratesOverAllElements()
+        {
+            using var list = new NativeFlattenedList<int>(Allocator.Temp);
+            list.AddList(new int[] { 1, 2 });
+            list.AddList(new int[] { 3, 4, 5 });
+            list.AddList(new int[] { 6 });
+            
+            var elements = new List<int>();
+            foreach (var element in list)
+            {
+                elements.Add(element);
+            }
+            
+            Assert.AreEqual(6, elements.Count);
+            Assert.AreEqual(new int[] { 1, 2, 3, 4, 5, 6 }, elements);
+        }
+        
+        [Test]
+        public void DefragmentRatio_CalculatesCorrectly()
+        {
+            using var list = new NativeFlattenedList<int>(Allocator.Temp);
+            list.AddList(5, 10);
+            list.AddList(3, 10);
+            list.AddList(4, 10);
+            
+            list.SetInvalid(1);
+            
+            Assert.AreEqual(1f / 3f, list.DefragmentRatio, 0.001f);
+        }
+        
+        [Test]
+        public void TotalElements_UpdatesCorrectly()
+        {
+            using var list = new NativeFlattenedList<int>(Allocator.Temp);
+            
+            list.AddList(new int[] { 1, 2 });
+            Assert.AreEqual(2, list.TotalElements);
+            
+            list.Add(0, 3);
+            Assert.AreEqual(3, list.TotalElements);
+            
+            list.RemoveAt(0, 0);
+            Assert.AreEqual(2, list.TotalElements);
+            
+            list.RemoveListAt(0);
+            Assert.AreEqual(0, list.TotalElements);
+        }
+        
+        [Test]
+        public void MultipleLists_OffsetsAreCorrect()
+        {
+            using var list = new NativeFlattenedList<int>(4, 10, Allocator.Temp);
+            
+            list.AddList(new int[] { 1, 2 });
+            list.AddList(new int[] { 3, 4, 5 });
+            list.AddList(new int[] { 6 });
+            
+            Assert.AreEqual(0, list.GetOffset(0));
+            Assert.AreEqual(10, list.GetOffset(1)); // Capacity 10 from first list
+            Assert.AreEqual(20, list.GetOffset(2)); // Capacity 10 from second list
+        }
+        
+        [Test]
+        public void Version_IncrementsOnModification()
+        {
+            using var list = new NativeFlattenedList<int>(Allocator.Temp);
+            int initialVersion = list.Version;
+            
+            list.AddList(new int[] { 1 });
+            Assert.AreNotEqual(initialVersion, list.Version);
+            
+            initialVersion = list.Version;
+            list.Add(0, 2);
+            Assert.AreNotEqual(initialVersion, list.Version);
+            
+            initialVersion = list.Version;
+            list.RemoveAt(0, 0);
+            Assert.AreNotEqual(initialVersion, list.Version);
+        }
+        
+        [Test]
+        public void Constructor_InitializesCorrectly()
+        {
+            var list = new NativeFlattenedList<int>(Allocator.Temp);
+            
+            Assert.AreEqual(0, list.SubListsCount);
+            Assert.AreEqual(0, list.DataCount);
+            Assert.AreEqual(0, list.TotalElements);
+            Assert.AreEqual(0, list.ValidListsCount);
+            Assert.AreEqual(0, list.InvalidListsCount);
+            Assert.AreEqual(0f, list.DefragmentRatio);
+            Assert.AreEqual(0f, list.DefragmentElementsRatio);
+            
+            list.Dispose();
+        }
+
+        [Test]
+        public void AddList_WithValidLength_CreatesValidSubList()
+        {
+            var list = new NativeFlattenedList<int>(Allocator.Temp);
+            
+            list.AddList(5, 10); // length 5, capacity 10
+            
+            Assert.AreEqual(1, list.SubListsCount);
+            Assert.AreEqual(10, list.DataCount);
+            Assert.AreEqual(5, list.TotalElements);
+            Assert.AreEqual(1, list.ValidListsCount);
+            Assert.AreEqual(0, list.InvalidListsCount);
+            Assert.IsTrue(list.IsValid(0));
+            Assert.AreEqual(5, list.GetLength(0));
+            Assert.AreEqual(10, list.GetCapacity(0));
+            Assert.AreEqual(0, list.GetOffset(0));
+            
+            list.Dispose();
+        }
+
+        [Test]
+        public void AddList_WithInvalidLength_CreatesInvalidSubList()
+        {
+            var list = new NativeFlattenedList<int>(Allocator.Temp);
+            
+            list.AddList(SubList.InvalidLength, 10);
+            
+            Assert.AreEqual(1, list.SubListsCount);
+            Assert.AreEqual(10, list.DataCount);
+            Assert.AreEqual(0, list.TotalElements);
+            Assert.AreEqual(0, list.ValidListsCount);
+            Assert.AreEqual(1, list.InvalidListsCount);
+            Assert.IsFalse(list.IsValid(0));
+            
+            list.Dispose();
+        }
+
+        [Test]
+        public void AddList_WithCollection_CreatesValidSubList()
+        {
+            var list = new NativeFlattenedList<int>(Allocator.Temp);
+            var collection = new int[] { 1, 2, 3, 4, 5 };
+            
+            list.AddList(collection);
+            
+            Assert.AreEqual(1, list.SubListsCount);
+            Assert.AreEqual(5, list.DataCount);
+            Assert.AreEqual(5, list.TotalElements);
+            Assert.AreEqual(1, list.ValidListsCount);
+            
+            var slice = list.GetSlice(0);
+            for (int i = 0; i < collection.Length; i++)
+                Assert.AreEqual(collection[i], slice[i]);
+            
+            list.Dispose();
+        }
+
+        [Test]
+        public void SetValid_ConvertsInvalidToValid()
+        {
+            var list = new NativeFlattenedList<int>(Allocator.Temp);
+            list.AddList(SubList.InvalidLength, 10);
+            
+            Assert.IsFalse(list.IsValid(0));
+            Assert.AreEqual(0, list.ValidListsCount);
+            Assert.AreEqual(1, list.InvalidListsCount);
+            
+            list.SetValid(0);
+            
+            Assert.IsTrue(list.IsValid(0));
+            Assert.AreEqual(1, list.ValidListsCount);
+            Assert.AreEqual(0, list.InvalidListsCount);
+            Assert.AreEqual(0, list.GetLength(0));
+            
+            list.Dispose();
+        }
+
+        [Test]
+        public void SetInvalid_ConvertsValidToInvalid()
+        {
+            var list = new NativeFlattenedList<int>(Allocator.Temp);
+            list.AddList(new int[] { 1, 2, 3 });
+            
+            Assert.IsTrue(list.IsValid(0));
+            Assert.AreEqual(1, list.ValidListsCount);
+            Assert.AreEqual(0, list.InvalidListsCount);
+            
+            list.SetInvalid(0);
+            
+            Assert.IsFalse(list.IsValid(0));
+            Assert.AreEqual(0, list.ValidListsCount);
+            Assert.AreEqual(1, list.InvalidListsCount);
+            Assert.AreEqual(SubList.InvalidLength, list.GetLength(0));
+            
+            list.Dispose();
+        }
+
+        [Test]
+        public void Add_ToExistingList_IncreasesLength()
+        {
+            var list = new NativeFlattenedList<int>(Allocator.Temp);
+            list.AddList(2, 5);
+            list.Add(0, 100);
+            list.Add(0, 200);
+            
+            Assert.AreEqual(4, list.GetLength(0));
+            Assert.AreEqual(4, list.TotalElements);
+            Assert.AreEqual(100, list.GetElement(0, 2));
+            Assert.AreEqual(200, list.GetElement(0, 3));
+            
+            list.Dispose();
+        }
+
+        [Test]
+        public void Add_ToInvalidList_ThrowsException()
+        {
+            var list = new NativeFlattenedList<int>(Allocator.Temp);
+            list.AddList(SubList.InvalidLength, 10);
+            
+            Assert.Throws<ArgumentOutOfRangeException>(() => list.Add(0, 100));
+            
+            list.Dispose();
+        }
+
+        [Test]
+        public void RemoveListAt_RemovesAndShiftsOffsets()
+        {
+            var list = new NativeFlattenedList<int>(Allocator.Temp);
+            list.AddList(new int[] { 1, 2, 3 }); // List 0
+            list.AddList(new int[] { 4, 5, 6 }); // List 1
+            list.AddList(new int[] { 7, 8, 9 }); // List 2
+            
+            var offset1Before = list.GetOffset(1);
+            var offset2Before = list.GetOffset(2);
+            
+            list.RemoveListAt(0);
+            
+            Assert.AreEqual(2, list.SubListsCount);
+            Assert.AreEqual(offset1Before - NativeFlattenedList<int>.DefaultElementCapacity, list.GetOffset(0)); // Shifted left by 4
+            Assert.AreEqual(offset2Before - NativeFlattenedList<int>.DefaultElementCapacity, list.GetOffset(1)); // Shifted left by 4
+            
+            list.Dispose();
+        }
+
+        [Test]
+        public void RemoveListLast_RemovesLastList()
+        {
+            var list = new NativeFlattenedList<int>(Allocator.Temp);
+            list.AddList(new int[] { 1, 2, 3 });
+            list.AddList(new int[] { 4, 5, 6 });
+            
+            Assert.AreEqual(2, list.SubListsCount);
+            Assert.AreEqual(NativeFlattenedList<int>.DefaultElementCapacity * 2, list.DataCount);
+            Assert.AreEqual(6, list.TotalElements);
+            Assert.AreEqual(2, list.ValidListsCount);
+            
+            list.RemoveListLast();
+            
+            Assert.AreEqual(1, list.SubListsCount);
+            Assert.AreEqual(NativeFlattenedList<int>.DefaultElementCapacity, list.DataCount);
+            Assert.AreEqual(3, list.TotalElements);
+            Assert.AreEqual(1, list.ValidListsCount);
+            
+            list.Dispose();
+        }
+
+        [Test]
+        public void RemoveAt_RemovesElementAndShifts()
+        {
+            var list = new NativeFlattenedList<int>(Allocator.Temp);
+            list.AddList(new int[] { 1, 2, 3, 4, 5 });
+            
+            list.RemoveAt(0, 2); // Remove element at index 2 (value 3)
+            
+            Assert.AreEqual(4, list.GetLength(0));
+            Assert.AreEqual(4, list.TotalElements);
+            Assert.AreEqual(1, list.GetElement(0, 0));
+            Assert.AreEqual(2, list.GetElement(0, 1));
+            Assert.AreEqual(4, list.GetElement(0, 2));
+            Assert.AreEqual(5, list.GetElement(0, 3));
+            
+            list.Dispose();
+        }
+
+        [Test]
+        public void RemoveAtSwapBack_RemovesElementAndSwapsWithLast()
+        {
+            var list = new NativeFlattenedList<int>(Allocator.Temp);
+            list.AddList(new int[] { 1, 2, 3, 4, 5 });
+            
+            list.RemoveAtSwapBack(0, 2); // Remove element at index 2 (value 3)
+            
+            Assert.AreEqual(4, list.GetLength(0));
+            Assert.AreEqual(4, list.TotalElements);
+            Assert.AreEqual(1, list.GetElement(0, 0));
+            Assert.AreEqual(2, list.GetElement(0, 1));
+            Assert.AreEqual(5, list.GetElement(0, 2)); // Last element swapped in
+            Assert.AreEqual(4, list.GetElement(0, 3));
+            
+            list.Dispose();
+        }
+
+        [Test]
+        public void Defragment_RemovesInvalidListsAndCompactsData()
+        {
+            var list = new NativeFlattenedList<int>(Allocator.Temp);
+            
+            // Create lists
+            list.AddList(new int[] { 1, 2, 3 });     // Valid, Offset 0
+            list.AddList(SubList.InvalidLength, 5);  // Invalid
+            list.AddList(new int[] { 4, 5, 6, 7 });  // Valid, Offset 8
+            list.AddList(SubList.InvalidLength, 3);  // Invalid
+            list.AddList(new int[] { 8, 9 });        // Valid, Offset 15
+            
+            Assert.AreEqual(5, list.SubListsCount);
+            Assert.AreEqual(3, list.ValidListsCount);
+            Assert.AreEqual(2, list.InvalidListsCount);
+            Assert.AreEqual(3 + 4 + 2, list.TotalElements);
+            
+            // Capture original data
+            var originalData = new int[list.DataCount];
+            for (int i = 0; i < list.DataCount; i++)
+                originalData[i] = list.ElementAt(i);
+            
+            list.Defragment(shrinkValidCapacities: false);
+            
+            // After defragmentation
+            Assert.AreEqual(3, list.SubListsCount);
+            Assert.AreEqual(3, list.ValidListsCount);
+            Assert.AreEqual(0, list.InvalidListsCount);
+            Assert.AreEqual(3 + 4 + 2, list.TotalElements);
+            
+            // Check offsets are sequential
+            Assert.AreEqual(0, list.GetOffset(0));
+            Assert.AreEqual(4, list.GetOffset(1));
+            Assert.AreEqual(8, list.GetOffset(2));
+            
+            // Check data integrity
+            Assert.AreEqual(1, list.GetElement(0, 0));
+            Assert.AreEqual(2, list.GetElement(0, 1));
+            Assert.AreEqual(3, list.GetElement(0, 2));
+            
+            Assert.AreEqual(4, list.GetElement(1, 0));
+            Assert.AreEqual(5, list.GetElement(1, 1));
+            Assert.AreEqual(6, list.GetElement(1, 2));
+            Assert.AreEqual(7, list.GetElement(1, 3));
+            
+            Assert.AreEqual(8, list.GetElement(2, 0));
+            Assert.AreEqual(9, list.GetElement(2, 1));
+            
+            list.Dispose();
+        }
+
+        [Test]
+        public void Defragment_WithShrinkCapacities_ReducesCapacity()
+        {
+            var list = new NativeFlattenedList<int>(Allocator.Temp);
+            
+            list.AddList(3, 10); // Length 3, Capacity 10
+            list.AddList(SubList.InvalidLength, 5);
+            list.AddList(2, 8);  // Length 2, Capacity 8
+            
+            list.Defragment(shrinkValidCapacities: true);
+            
+            Assert.AreEqual(2, list.SubListsCount);
+            Assert.AreEqual(3, list.GetCapacity(0));
+            Assert.AreEqual(2, list.GetCapacity(1));
+            Assert.AreEqual(3 + 2, list.DataCount);
+            
+            list.Dispose();
+        }
+
+        [Test]
+        public void Defragment_WithNoInvalidLists_DoesNothing()
+        {
+            var list = new NativeFlattenedList<int>(Allocator.Temp);
+            list.AddList(new int[] { 1, 2, 3 });
+            list.AddList(new int[] { 4, 5 });
+            
+            var originalSubListsCount = list.SubListsCount;
+            var originalDataCount = list.DataCount;
+            
+            list.Defragment();
+            
+            Assert.AreEqual(originalSubListsCount, list.SubListsCount);
+            Assert.AreEqual(originalDataCount, list.DataCount);
+            
+            list.Dispose();
+        }
+
+        [Test]
+        public void Defragment_WithAllInvalidLists_RemovesAll()
+        {
+            var list = new NativeFlattenedList<int>(Allocator.Temp);
+            list.AddList(SubList.InvalidLength, 5);
+            list.AddList(SubList.InvalidLength, 3);
+            list.AddList(SubList.InvalidLength, 7);
+            
+            Assert.AreEqual(3, list.SubListsCount);
+            Assert.AreEqual(0, list.ValidListsCount);
+            Assert.AreEqual(3, list.InvalidListsCount);
+            
+            list.Defragment();
+            
+            Assert.AreEqual(0, list.SubListsCount);
+            Assert.AreEqual(0, list.DataCount);
+            Assert.AreEqual(0, list.TotalElements);
+            
+            list.Dispose();
+        }
+
+        [Test]
+        public void Defragment_PreservesDataOrder()
+        {
+            var list = new NativeFlattenedList<int>(Allocator.Temp);
+            
+            list.AddList(new int[] { 10, 11, 12 });     // Valid
+            list.AddList(SubList.InvalidLength, 5);     // Invalid
+            list.AddList(new int[] { 20, 21 });         // Valid
+            list.AddList(new int[] { 30, 31, 32, 33 }); // Valid
+            list.AddList(SubList.InvalidLength, 2);     // Invalid
+            
+            list.Defragment(shrinkValidCapacities: true);
+            
+            Assert.AreEqual(3, list.SubListsCount);
+            
+            // Check data order
+            var expected = new[] { 10, 11, 12, 20, 21, 30, 31, 32, 33 };
+            for (int i = 0; i < expected.Length; i++)
+                Assert.AreEqual(expected[i], list.ElementAt(i));
+            
+            list.Dispose();
+        }
+
+        [Test]
+        public void DefragmentRatio_ReturnsCorrectRatio()
+        {
+            var list = new NativeFlattenedList<int>(Allocator.Temp);
+            
+            Assert.AreEqual(0f, list.DefragmentRatio);
+            
+            list.AddList(new int[] { 1, 2, 3 }); // Valid
+            Assert.AreEqual(0f, list.DefragmentRatio);
+            
+            list.AddList(SubList.InvalidLength, 5); // Invalid
+            Assert.AreEqual(0.5f, list.DefragmentRatio);
+            
+            list.AddList(new int[] { 4, 5 }); // Valid
+            Assert.AreEqual(1f / 3f, list.DefragmentRatio);
+            
+            list.Dispose();
+        }
+
+        [Test]
+        public void DefragmentElementsRatio_ReturnsCorrectRatio()
+        {
+            var list = new NativeFlattenedList<int>(Allocator.Temp);
+            
+            list.AddList(3, 10); // 3 elements, 10 capacity
+            Assert.AreEqual(0.3f, list.DefragmentElementsRatio);
+            
+            list.AddList(SubList.InvalidLength, 5); // 0 elements, 5 capacity
+            Assert.AreEqual(3f / 15f, list.DefragmentElementsRatio);
+            
+            list.Defragment(shrinkValidCapacities: true);
+            Assert.AreEqual(1f, list.DefragmentElementsRatio);
+            
+            list.Dispose();
+        }
+
+        [Test]
+        public void Clear_ResetsAllState()
+        {
+            var list = new NativeFlattenedList<int>(Allocator.Temp);
+            list.AddList(new int[] { 1, 2, 3 });
+            list.AddList(new int[] { 4, 5 });
+            list.AddList(SubList.InvalidLength, 10);
+            
+            var versionBefore = list.Version;
+            
+            list.Clear();
+            
+            Assert.AreEqual(0, list.SubListsCount);
+            Assert.AreEqual(0, list.DataCount);
+            Assert.AreEqual(0, list.TotalElements);
+            Assert.AreEqual(0, list.ValidListsCount);
+            Assert.AreEqual(0, list.InvalidListsCount);
+            Assert.AreNotEqual(versionBefore, list.Version);
+            
+            list.Dispose();
+        }
+
+        [Test]
+        public void GetSlice_ReturnsCorrectView()
+        {
+            var list = new NativeFlattenedList<int>(Allocator.Temp);
+            list.AddList(new int[] { 1, 2, 3, 4, 5 });
+            
+            var slice = list.GetSlice(0);
+            
+            Assert.AreEqual(5, slice.Length);
+            for (int i = 0; i < 5; i++)
+                Assert.AreEqual(i + 1, slice[i]);
+            
+            list.Dispose();
+        }
+
+        [Test]
+        public void AddRange_ToExistingList_AppendsCorrectly()
+        {
+            var list = new NativeFlattenedList<int>(Allocator.Temp);
+            list.AddList(2, 10);
+            list.AddRange(0, new int[] { 100, 200, 300 });
+            
+            Assert.AreEqual(5, list.GetLength(0));
+            Assert.AreEqual(5, list.TotalElements);
+            Assert.AreEqual(100, list.GetElement(0, 2));
+            Assert.AreEqual(200, list.GetElement(0, 3));
+            Assert.AreEqual(300, list.GetElement(0, 4));
+            
+            list.Dispose();
+        }
+
+        [Test]
+        public void AddReplicate_AddsMultipleCopies()
+        {
+            var list = new NativeFlattenedList<int>(Allocator.Temp);
+            list.AddList(0, 10);
+            list.AddReplicate(0, 42, 5);
+            
+            Assert.AreEqual(5, list.GetLength(0));
+            for (int i = 0; i < 5; i++)
+                Assert.AreEqual(42, list.GetElement(0, i));
+            
+            list.Dispose();
+        }
+
+        [Test]
+        public void InsertRange_ShiftsElementsCorrectly()
+        {
+            var list = new NativeFlattenedList<int>(Allocator.Temp);
+            list.AddList(new int[] { 1, 2, 5, 6 });
+            
+            list.InsertRange(0, 2, 2); // Insert 2 empty slots at index 2
+            
+            Assert.AreEqual(6, list.GetLength(0));
+            Assert.AreEqual(1, list.GetElement(0, 0));
+            Assert.AreEqual(2, list.GetElement(0, 1));
+            Assert.AreEqual(5, list.GetElement(0, 4)); // Shifted right
+            Assert.AreEqual(6, list.GetElement(0, 5));
+            
+            list.Dispose();
+        }
+
+        [Test]
+        public void EnumeratesOnlyValidElements()
+        {
+            var list = new NativeFlattenedList<int>(Allocator.Temp);
+            list.AddList(new int[] { 1, 2, 3 });
+            list.AddList(SubList.InvalidLength, 5);
+            list.AddList(new int[] { 4, 5 });
+            
+            var enumerated = list.ToArray();
+            
+            Assert.AreEqual(5, enumerated.Length);
+            Assert.AreEqual(1, enumerated[0]);
+            Assert.AreEqual(2, enumerated[1]);
+            Assert.AreEqual(3, enumerated[2]);
+            Assert.AreEqual(4, enumerated[3]);
+            Assert.AreEqual(5, enumerated[4]);
+            
+            list.Dispose();
+        }
+
+        [Test]
+        public void MultipleDefragments_WorkCorrectly()
+        {
+            var list = new NativeFlattenedList<int>(Allocator.Temp);
+            
+            // First round
+            list.AddList(new int[] { 1, 2, 3 });
+            list.AddList(SubList.InvalidLength, 5);
+            list.Defragment();
+            
+            Assert.AreEqual(1, list.SubListsCount);
+            Assert.AreEqual(NativeFlattenedList<int>.DefaultElementCapacity, list.DataCount);
+            
+            // Second round
+            list.AddList(new int[] { 4, 5, 6, 7 });
+            list.AddList(SubList.InvalidLength, 2);
+            list.AddList(new int[] { 8, 9 });
+            list.Defragment();
+            
+            Assert.AreEqual(3, list.SubListsCount);
+            Assert.AreEqual(NativeFlattenedList<int>.DefaultElementCapacity * 3, list.DataCount);
+            
+            list.Dispose();
+        }
+    }
+}
