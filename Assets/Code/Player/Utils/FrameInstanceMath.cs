@@ -1,6 +1,4 @@
 ﻿using BH.Shared;
-using BH.Shared.Collections;
-using BHSDK.Models.Enum;
 using Core.Math;
 using Core.Models;
 using Core.Models.Keyframes;
@@ -9,7 +7,7 @@ using Unity.Burst;
 using Unity.Collections;
 using Unity.Mathematics;
 
-namespace BH.Player.Math
+namespace BH.Player.Utils
 {
     [BurstCompile]
     public static class FrameInstanceMath

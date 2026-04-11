@@ -49,7 +49,7 @@ namespace Test
             var textureObject1 = new TextureObject
             {
                 ObjectId = 1, ParentObjectId = Object.CameraObjectId, StartFrame = 30, EndFrame = 120,
-                TextureIndex = 27, Pivot = Alignment.BottomLeft,
+                TextureIndex = 27, Pivot = Alignment.BottomLeft, Name = "TexObj1",
             };
             textureObject1.Pos.Add(new Pos(30, EaseType.Linear, new Vector2Value(0, 0), Alignment.MiddleLeft));
             textureObject1.Pos.Add(new Pos(120, EaseType.Linear, new Vector2Value(1, 1), Alignment.MiddleCenter));
@@ -59,7 +59,7 @@ namespace Test
             var textureObject2 = new TextureObject
             {
                 ObjectId = 2, ParentObjectId = 1, StartFrame = 60, EndFrame = 90,
-                TextureIndex = 0, Pivot = Alignment.BottomLeft,
+                TextureIndex = 0, Pivot = Alignment.BottomLeft, Name = "TexObj2",
             };
             textureObject2.Pos.Add(new Pos(60, EaseType.Linear, new Vector2Value(1, 0), Alignment.MiddleCenter));
             textureObject2.Pos.Add(new Pos(90, EaseType.Linear, new Vector2Value(1, 0), Alignment.MiddleCenter));

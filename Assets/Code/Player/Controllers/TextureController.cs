@@ -1,6 +1,7 @@
 ﻿using System;
 using BH.Player.Models;
 using BH.Player.Systems;
+using BH.Player.Utils;
 using BH.Shared;
 using Unity.Collections;
 using Unity.Entities;
@@ -62,20 +63,25 @@ namespace BH.Player.Controllers
             var prototypeEntity = CreatePrototypeEntity();
             
             _entities = _entityManager.Instantiate(prototypeEntity, _entityCount, Allocator.Persistent);
+            
+            #if DEBUG
             for (var i = 0; i < _entityCount; i++)
-            {
-                _entityManager.SetName(_entities[i], $"TextureEntity_{i}");
-            }
+                _entityManager.SetName(_entities[i], NameUtils.GetTextureName(i));
+            #endif
             
             _entityManager.DestroyEntity(prototypeEntity);
         }
         private Entity CreateCameraEntity()
         {
             var rootEntity = _entityManager.CreateEntity();
-            _entityManager.SetName(rootEntity, "CameraEntity");
             _entityManager.AddComponentData(rootEntity, InstanceTransform.Default);
             _entityManager.AddComponentData(rootEntity, new LocalToWorld { Value = float4x4.identity });
             _entityManager.AddComponentData(rootEntity, new InstanceParent { Value = Entity.Null });
+            
+            #if DEBUG
+            _entityManager.SetName(rootEntity, NameUtils.CameraName);
+            #endif
+            
             return rootEntity;
         }
         private Entity CreatePrototypeEntity()

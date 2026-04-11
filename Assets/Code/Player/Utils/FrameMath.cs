@@ -6,7 +6,7 @@ using Core.Models.Keyframes;
 using Unity.Collections;
 using Unity.Mathematics;
 
-namespace BH.Player.Math
+namespace BH.Player.Utils
 {
     public static class FrameMath
     {

@@ -1,6 +1,7 @@
 ﻿using BH.Player.Jobs;
 using BH.Player.Models;
 using BH.Player.Models.Data;
+using BH.Player.Utils;
 using Unity.Burst;
 using Unity.Collections;
 using Unity.Entities;
@@ -8,6 +9,7 @@ using Unity.Jobs;
 using Unity.Mathematics;
 using Unity.Rendering;
 using Unity.Transforms;
+using UnityEngine;
 
 namespace BH.Player.Systems
 {
@@ -19,7 +21,8 @@ namespace BH.Player.Systems
         private NativeArray<Entity> _entities;
         
         public int MaxCount => math.max(_lastCount, _currentCount);
-        
+
+        private EntityManager _entityManager;
         private ComponentLookup<InstanceParent> _parentLookup;
         private ComponentLookup<URPMaterialPropertyBaseColor> _colorLookup;
         private ComponentLookup<LocalToWorld> _localToWorldLookup;
@@ -37,6 +40,7 @@ namespace BH.Player.Systems
         }
         public void OnCreate(ref SystemState state)
         {
+            _entityManager = state.EntityManager;
             _parentLookup = state.GetComponentLookup<InstanceParent>();
             _colorLookup = state.GetComponentLookup<URPMaterialPropertyBaseColor>();
             _localToWorldLookup = state.GetComponentLookup<LocalToWorld>();
@@ -62,6 +66,10 @@ namespace BH.Player.Systems
             RenderObjects(ref state);
             RenderTextures(ref state);
             // Collision(ref state);
+            
+            #if DEBUG
+            DebugUpdate(ref state); 
+            #endif
         }
 
         private void RenderObjects(ref SystemState state)
@@ -73,7 +81,7 @@ namespace BH.Player.Systems
             var job = new RenderObjectsJob
             {
                 CurrentCount = _currentCount,
-                InstanceData = _frameInstanceData,
+                FrameInstanceData = _frameInstanceData,
                 Entities = _entities,
                 
                 ParentLookup = _parentLookup,
@@ -92,7 +100,7 @@ namespace BH.Player.Systems
 
             var job = new RenderTextureObjectsJob
             {
-                TextureInstanceData = _frameTextureInstanceData,
+                FrameTextureInstanceData = _frameTextureInstanceData,
                 Entities = _entities,
                 
                 ColorLookup = _colorLookup,
@@ -111,5 +119,20 @@ namespace BH.Player.Systems
             };
             job.Schedule(_currentCount, 32).Complete();
         }
+        
+        #if DEBUG
+        private void DebugUpdate(ref SystemState state)
+        {
+            for (var i = 0; i < _currentCount; i++)
+            {
+                var debugName = NameUtils.GetActiveTextureName(i, _frameInstanceData.DebugNames[i]);
+                _entityManager.SetName(_entities[i], debugName);
+            }
+            for (var i = _currentCount; i < MaxCount; i++)
+            {
+                _entityManager.SetName(_entities[i], NameUtils.GetTextureName(i));
+            }
+        }
+        #endif
     }
 }

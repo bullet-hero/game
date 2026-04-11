@@ -1,11 +1,9 @@
-﻿using Core.Models;
-using Core.Models.Interfaces;
-using Core.Models.Keyframes;
+﻿using Core.Models.Interfaces;
 using Unity.Collections;
 using Unity.Collections.LowLevel.Unsafe;
 using UnityEngine;
 
-namespace BH.Player.Math
+namespace BH.Player.Utils
 {
     public static class LevelPlayerMath
     {

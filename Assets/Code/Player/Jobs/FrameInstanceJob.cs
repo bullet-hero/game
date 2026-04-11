@@ -1,6 +1,6 @@
-﻿using BH.Player.Math;
-using BH.Player.Models;
+﻿using BH.Player.Models;
 using BH.Player.Models.Data;
+using BH.Player.Utils;
 using BH.Shared;
 using BHSDK.Models.Base;
 using Core.Models;
@@ -63,6 +63,10 @@ namespace BH.Player.Jobs
             InstanceData.VisibleMask[index] = objectInstance.Visible;
             TextureInstanceData.TexturesClr[index] = FrameInstanceMath.GetClr(Frame, Time, ref clrSlice, ref Noise, ref ThemeMatrix);
             TextureInstanceData.MaterialIds[index] = TextureIndex2MaterialId[textureObjectInstance.TextureIndex];
+            
+            #if DEBUG
+            InstanceData.DebugNames[index] = objectInstance.DebugName;
+            #endif
         }
     }
 }

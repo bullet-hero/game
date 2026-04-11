@@ -5,7 +5,6 @@ using Unity.Collections;
 using Unity.Entities;
 using Unity.Jobs;
 using Unity.Rendering;
-using Unity.Transforms;
 
 namespace BH.Player.Jobs
 {
@@ -13,7 +12,7 @@ namespace BH.Player.Jobs
     public struct RenderObjectsJob : IJobParallelFor
     {
         [ReadOnly] public int CurrentCount;
-        public FrameInstanceData InstanceData;
+        public FrameInstanceData FrameInstanceData;
         [ReadOnly] public NativeArray<Entity> Entities;
         
         [NativeDisableParallelForRestriction] public ComponentLookup<InstanceTransform> InstanceTransformLookup;
@@ -32,12 +31,12 @@ namespace BH.Player.Jobs
                 return;
             }
             
-            var parentIndex = InstanceData.ParentFrameIndexes[index];
+            var parentIndex = FrameInstanceData.ParentFrameIndexes[index];
             var parentEntity = parentIndex >= 0 ? Entities[parentIndex] : Entity.Null;
             
-            InstanceTransformLookup.GetRefRW(entity).ValueRW = InstanceData.Transforms[index];
+            InstanceTransformLookup.GetRefRW(entity).ValueRW = FrameInstanceData.Transforms[index];
             ParentLookup.GetRefRW(entity).ValueRW = new InstanceParent { Value = parentEntity };
-            MaterialMeshInfoLookup.GetEnabledRefRW<MaterialMeshInfo>(entity).ValueRW = InstanceData.VisibleMask[index];
+            MaterialMeshInfoLookup.GetEnabledRefRW<MaterialMeshInfo>(entity).ValueRW = FrameInstanceData.VisibleMask[index];
         }
     }
 }
