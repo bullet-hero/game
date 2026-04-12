@@ -9,7 +9,7 @@ namespace BH.Player.Utils
     {
         // TODO make version for binary search (there is guarantee for keyframes in sorted way)
         public static void FindMatchIndexes<TComponent>(ref NativeSlice<TComponent> slice, int frame,
-            out int lowestIndex, out int highestIndex) where TComponent : unmanaged, IKeyframeInstance
+            out int lowestIndex, out int highestIndex) where TComponent : unmanaged, IKeyframeState
         {
             if (slice.Length == 1)
             {

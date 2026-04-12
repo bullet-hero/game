@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using Unity.Mathematics;
 using UnityEngine;
+using UnityEngine.VFX;
 
 namespace BH.Player
 {
@@ -15,6 +16,8 @@ namespace BH.Player
         
         [SerializeField] private Texture[] _texturePresets = Array.Empty<Texture>();
         public IReadOnlyList<Texture> TexturePresets => _texturePresets;
+        
+        [field: SerializeField] public VisualEffect UniversalVFX { get; private set; }
 
         [field: Header("Values")]
         [field: SerializeField] public float LayerCoefficient { get; private set; } = 0.1f;

@@ -44,4 +44,7 @@ MonoBehaviour:
   - {fileID: 2800000, guid: 55a6232847caa564896f60bc71a0dbb7, type: 3}
   - {fileID: 2800000, guid: 0db9a62b1b3a46047a074700502561db, type: 3}
   - {fileID: 2800000, guid: d41b65e1b0c8fb84a8c7ac896321b2ca, type: 3}
+  <UniversalVFX>k__BackingField: {fileID: 8647336407222653435, guid: a2d11ac4f4b72bb4883a13fce1ae24f3, type: 3}
+  <LayerCoefficient>k__BackingField: 0.1
+  <CameraHeight>k__BackingField: 10
   <MaxFrameInstances>k__BackingField: 3

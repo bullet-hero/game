@@ -12,12 +12,12 @@ namespace BH.Player.Utils
     [BurstCompile]
     public static class FrameInstanceMath
     {
-        public static void GetPos(int frame, float time, AlignmentInstance pivot, float2 sca,
-            ref NativeSlice<PosInstance> slice, ref FastNoise noise, out float2 pos, out float2 anchor)
+        public static void GetPos(int frame, float time, AlignmentState pivot, float2 sca,
+            ref NativeSlice<PosState> slice, ref FastNoise noise, out float2 pos, out float2 anchor)
         {
             if (slice.Length == 0)
             {
-                pos = PosInstance.Default;
+                pos = PosState.Default;
                 anchor = float2.zero;
                 return;
             }
@@ -49,9 +49,9 @@ namespace BH.Player.Utils
             anchor = math.lerp(startAnchor, endAnchor, t);
         }
         
-        public static float GetRot(int frame, float time, ref NativeSlice<RotInstance> slice, ref FastNoise noise)
+        public static float GetRot(int frame, float time, ref NativeSlice<RotState> slice, ref FastNoise noise)
         {
-            if (slice.Length == 0) return RotInstance.Default;
+            if (slice.Length == 0) return RotState.Default;
             LevelPlayerMath.FindMatchIndexes(ref slice, frame, out var lowestIndex, out var highestIndex);
 
             if (lowestIndex == highestIndex) // 1 element case
@@ -74,9 +74,9 @@ namespace BH.Player.Utils
             return math.lerp(startValue, endValue, t);
         }
 
-        public static float2 GetSca(int frame, float time, ref NativeSlice<ScaInstance> slice, ref FastNoise noise)
+        public static float2 GetSca(int frame, float time, ref NativeSlice<ScaState> slice, ref FastNoise noise)
         {
-            if (slice.Length == 0) return ScaInstance.Default;
+            if (slice.Length == 0) return ScaState.Default;
             LevelPlayerMath.FindMatchIndexes(ref slice, frame, out var lowestIndex, out var highestIndex);
 
             if (lowestIndex == highestIndex) // 1 element case
@@ -99,10 +99,10 @@ namespace BH.Player.Utils
             return math.lerp(startValue, endValue, t);
         }
 
-        public static float4 GetClr(int frame, float time, ref NativeSlice<ClrInstance> slice, 
+        public static float4 GetClr(int frame, float time, ref NativeSlice<ClrState> slice, 
             ref FastNoise noise, ref ThemeMatrix themeMatrix)
         {
-            if (slice.Length == 0) return ClrInstance.Default;
+            if (slice.Length == 0) return ClrState.Default;
             LevelPlayerMath.FindMatchIndexes(ref slice, frame, out var lowestIndex, out var highestIndex);
 
             if (lowestIndex == highestIndex) // 1 element case

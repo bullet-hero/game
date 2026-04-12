@@ -12,18 +12,19 @@ namespace BH.Player
 {
     public class LevelPlayer : IDisposable
     {
-        public readonly LevelPlayerData PlayerData;
-        public readonly LevelFrameData FrameData;
+        public LevelPlayerData PlayerData;
+        public LevelFrameData FrameData;
         
-        private readonly LevelInstance _level;
+        private readonly LevelState _level;
         private readonly LevelPlayerSettings _settings;
         
         private readonly BatchMaterialRegistry _batchMaterialRegistry;
         private readonly TextureController _textureController;
+        private readonly EffectController _effectController;
 
         private int _currentFrame = -1;
         
-        public LevelPlayer(LevelInstance level, LevelPlayerSettings settings)
+        public LevelPlayer(LevelState level, LevelPlayerSettings settings)
         {
             _level = level;
             _settings = settings;
@@ -34,6 +35,7 @@ namespace BH.Player
             PlayerData.BuildTextures(_batchMaterialRegistry, settings);
             
             _textureController = new TextureController(settings);
+            _effectController = new EffectController(settings);
         }
         public void Dispose()
         {
@@ -53,14 +55,15 @@ namespace BH.Player
             // Step 1 - build frame
 
             // TODO make FrameJob
-            FrameData.IdsData.Build(ref _level.IdsData, frame);
+            FrameData.IdsGroup.Build(ref _level.IdsGroup, frame);
             FrameData.BuildTheme(_level, frame, time);
-            FrameData.BuildCamera(_level, PlayerData, _settings, frame, time);
-            FrameData.BuildInstancesJob(_level, PlayerData, _settings, frame, time);
+            FrameData.BuildCamera(_level, ref PlayerData, _settings, frame, time);
+            FrameData.BuildInstancesJob(_level, ref PlayerData, _settings, frame, time);
             
             // Step 2 - render frame
             
-            _textureController.Simulate(FrameData);
+            _textureController.Simulate(ref FrameData);
+            _effectController.Simulate(ref FrameData, time);
             
             // What needs to simulate (in order)
             // 1. TextureObject

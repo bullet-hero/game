@@ -1,0 +1,77 @@
+﻿using System;
+using BH.Player.Utils;
+using Unity.Collections;
+using Unity.Entities;
+using Unity.Mathematics;
+using Unity.Transforms;
+using UnityEngine;
+using UnityEngine.VFX;
+using Object = UnityEngine.Object;
+
+namespace BH.Player.Controllers
+{
+    public class EffectController : IDisposable
+    {
+        private readonly int _entityCount;
+        private readonly World _world;
+        private EntityManager _entityManager;
+        
+        private GameObject[] _objects;
+        private NativeArray<Entity> _entities;
+
+        private VisualEffect _prefab;
+
+        public EffectController(LevelPlayerSettings settings)
+        {
+            _entityCount = settings.MaxFrameInstances;
+            _world = World.DefaultGameObjectInjectionWorld;
+            _entityManager = _world.EntityManager;
+            
+            _prefab = settings.UniversalVFX;
+            CreateEffects();
+        }
+        public void Dispose()
+        {
+            if (_world.IsCreated)
+            {
+                // _world.DestroySystem(_systemHandle);
+                _entityManager.DestroyEntity(_entities);
+            }
+            _entities.Dispose();
+        }
+
+
+        public void Simulate(ref LevelFrameData data, float time)
+        {
+            // TODO try make update transform applied to effect
+        }
+        
+        private void CreateEffects()
+        {
+            var prototypeEntity = CreatePrototypeEntity();
+            
+            _objects = new GameObject[_entityCount];
+            _entities = _entityManager.Instantiate(prototypeEntity, _entityCount, Allocator.Persistent);
+            
+#if DEBUG
+            for (var i = 0; i < _entityCount; i++)
+                _entityManager.SetName(_entities[i], NameUtils.GetEffectName(i));
+#endif
+            
+            _entityManager.DestroyEntity(prototypeEntity);
+        }
+        
+        private Entity CreatePrototypeEntity()
+        {
+            var prototype = _entityManager.CreateEntity();
+            var prototypeObject = Object.Instantiate(_prefab);
+            
+            _entityManager.AddComponentData(prototype, new LocalTransform
+                { Position = float3.zero, Rotation = quaternion.identity, Scale = 1f });
+            _entityManager.AddComponentData(prototype, new LocalToWorld { Value = float4x4.identity });
+            _entityManager.AddComponentObject(prototype, prototypeObject);
+            
+            return prototype;
+        }
+    }
+}

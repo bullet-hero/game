@@ -1,7 +1,7 @@
 ﻿using BH.Shared;
 using Core.Math;
 using Core.Models;
-using Core.Models.Data;
+using Core.Models.Groups;
 using Core.Models.Keyframes;
 using Unity.Collections;
 using Unity.Mathematics;
@@ -10,24 +10,24 @@ namespace BH.Player.Utils
 {
     public static class FrameMath
     {
-        public static ThemeMatrix GetTheme(int frame, float time, ref ThemeData themeData)
+        public static ThemeMatrix GetTheme(int frame, float time, ref ThemesGroup themesGroup)
         {
-            if (themeData.Keyframes.Length == 0) return ThemeMatrix.Default;
-            var slice = new NativeSlice<ThemeInstance>(themeData.Keyframes.AsArray());
+            if (themesGroup.Keyframes.Length == 0) return ThemeMatrix.Default;
+            var slice = new NativeSlice<ThemeState>(themesGroup.Keyframes.AsArray());
             LevelPlayerMath.FindMatchIndexes(ref slice, frame, out var lowestIndex, out var highestIndex);
 
             if (lowestIndex == highestIndex) // 1 element case
             {
                 var instance = slice[lowestIndex];
-                return themeData.Matrices[instance.ThemeIndex];
+                return themesGroup.Matrices[instance.ThemeIndex];
             }
             
             // 2 elements case
             var startInstance = slice[lowestIndex];
             var endInstance = slice[highestIndex];
 
-            var startValue = themeData.Matrices[startInstance.ThemeIndex];
-            var endValue = themeData.Matrices[endInstance.ThemeIndex];
+            var startValue = themesGroup.Matrices[startInstance.ThemeIndex];
+            var endValue = themesGroup.Matrices[endInstance.ThemeIndex];
             
             // rather use time-based lerp than frame-based lerp, it's more matched with client fps
             var t = (time - startInstance.Time) / (endInstance.Time - startInstance.Time);
@@ -36,11 +36,11 @@ namespace BH.Player.Utils
             return ThemeMatrix.lerp(startValue, endValue, t);
         }
         
-        public static float2 GetPos(int frame, float time, ref NativeList<PosInstance> instances, ref FastNoise noise)
+        public static float2 GetPos(int frame, float time, ref NativeList<PosState> instances, ref FastNoise noise)
         {
-            if (instances.Length == 0) return PosInstance.Default;
+            if (instances.Length == 0) return PosState.Default;
             
-            var slice = new NativeSlice<PosInstance>(instances.AsArray());
+            var slice = new NativeSlice<PosState>(instances.AsArray());
             LevelPlayerMath.FindMatchIndexes(ref slice, frame, out var lowestIndex, out var highestIndex);
 
             if (lowestIndex == highestIndex) // 1 element case
@@ -63,11 +63,11 @@ namespace BH.Player.Utils
             return math.lerp(startValue, endValue, t);
         }
         
-        public static float GetRot(int frame, float time, ref NativeList<RotInstance> instances, ref FastNoise noise)
+        public static float GetRot(int frame, float time, ref NativeList<RotState> instances, ref FastNoise noise)
         {
-            if (instances.Length == 0) return RotInstance.Default;
+            if (instances.Length == 0) return RotState.Default;
             
-            var slice = new NativeSlice<RotInstance>(instances.AsArray());
+            var slice = new NativeSlice<RotState>(instances.AsArray());
             LevelPlayerMath.FindMatchIndexes(ref slice, frame, out var lowestIndex, out var highestIndex);
 
             if (lowestIndex == highestIndex) // 1 element case
@@ -90,11 +90,11 @@ namespace BH.Player.Utils
             return math.lerp(startValue, endValue, t);
         }
 
-        public static float2 GetSca(int frame, float time, ref NativeList<ScaInstance> instances, ref FastNoise noise)
+        public static float2 GetSca(int frame, float time, ref NativeList<ScaState> instances, ref FastNoise noise)
         {
-            if (instances.Length == 0) return ScaInstance.Default;
+            if (instances.Length == 0) return ScaState.Default;
             
-            var slice = new NativeSlice<ScaInstance>(instances.AsArray());
+            var slice = new NativeSlice<ScaState>(instances.AsArray());
             LevelPlayerMath.FindMatchIndexes(ref slice, frame, out var lowestIndex, out var highestIndex);
 
             if (lowestIndex == highestIndex) // 1 element case
@@ -117,12 +117,12 @@ namespace BH.Player.Utils
             return math.lerp(startValue, endValue, t);
         }
 
-        public static float4 GetClr(int frame, float time, ref NativeList<ClrInstance> instances, 
+        public static float4 GetClr(int frame, float time, ref NativeList<ClrState> instances, 
             ref FastNoise noise, ref ThemeMatrix themeMatrix)
         {
-            if (instances.Length == 0) return ClrInstance.Default;
+            if (instances.Length == 0) return ClrState.Default;
             
-            var slice = new NativeSlice<ClrInstance>(instances.AsArray());
+            var slice = new NativeSlice<ClrState>(instances.AsArray());
             LevelPlayerMath.FindMatchIndexes(ref slice, frame, out var lowestIndex, out var highestIndex);
 
             if (lowestIndex == highestIndex) // 1 element case
@@ -145,11 +145,11 @@ namespace BH.Player.Utils
             return math.lerp(startValue, endValue, t);
         }
         
-        public static float2 GetShake(int frame, float time, ref NativeList<ShakeInstance> instances, ref FastNoise noise)
+        public static float2 GetShake(int frame, float time, ref NativeList<ShakeState> instances, ref FastNoise noise)
         {
-            if (instances.Length == 0) return ShakeInstance.Default;
+            if (instances.Length == 0) return ShakeState.Default;
             
-            var slice = new NativeSlice<ShakeInstance>(instances.AsArray());
+            var slice = new NativeSlice<ShakeState>(instances.AsArray());
             LevelPlayerMath.FindMatchIndexes(ref slice, frame, out var lowestIndex, out var highestIndex);
 
             if (lowestIndex == highestIndex) // 1 element case
@@ -166,15 +166,15 @@ namespace BH.Player.Utils
             var t = (time - startInstance.Time) / (endInstance.Time - startInstance.Time);
             t = Easings.Get(t, endInstance.Ease); // take ease from end
             
-            var instance2 = ShakeInstance.lerp(startInstance, endInstance, t);
+            var instance2 = ShakeState.lerp(startInstance, endInstance, t);
             return instance2.GetShake(ref noise, frame);
         }
         
-        public static float GetZoom(int frame, float time, ref NativeList<ZoomInstance> instances, ref FastNoise noise)
+        public static float GetZoom(int frame, float time, ref NativeList<ZoomState> instances, ref FastNoise noise)
         {
-            if (instances.Length == 0) return ZoomInstance.Default;
+            if (instances.Length == 0) return ZoomState.Default;
             
-            var slice = new NativeSlice<ZoomInstance>(instances.AsArray());
+            var slice = new NativeSlice<ZoomState>(instances.AsArray());
             LevelPlayerMath.FindMatchIndexes(ref slice, frame, out var lowestIndex, out var highestIndex);
 
             if (lowestIndex == highestIndex) // 1 element case

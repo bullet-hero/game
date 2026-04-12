@@ -21,19 +21,19 @@ namespace Test
         public LevelPlayerSettings settings;
         
         public LevelPlayer LevelPlayer;
-        public LevelInstance LevelInstance;
+        public LevelState LevelState;
 
         private void OnEnable()
         {
-            var levelInstanceBuilder = new LevelInstanceBuilder();
+            var levelInstanceBuilder = new LevelStateBuilder();
 
             var level = CreateLevelInstance();
-            LevelInstance = levelInstanceBuilder.Build(level);
-            LevelPlayer = new LevelPlayer(LevelInstance, settings);
+            LevelState = levelInstanceBuilder.Build(level);
+            LevelPlayer = new LevelPlayer(LevelState, settings);
         }
         private void OnDisable()
         {
-            LevelInstance.Dispose();
+            LevelState.Dispose();
             LevelPlayer.Dispose();
             LevelPlayer = null;
         }
@@ -41,7 +41,7 @@ namespace Test
         {
             if (timeCounter >= 0f) LevelPlayer.Simulate(timeCounter, play);
             if (play) timeCounter += Time.deltaTime;
-            frameCounter = timeCounter < 0f ? 0 : FrameUtils.ToFrame(timeCounter, LevelInstance.Framerate);
+            frameCounter = timeCounter < 0f ? 0 : FrameUtils.ToFrame(timeCounter, LevelState.Framerate);
         }
 
         private Level CreateLevelInstance()

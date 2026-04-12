@@ -182,6 +182,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Test.TestPlayerCamera
   testPlayer: {fileID: 625218917}
   cam: {fileID: 1139836599}
+  Position: {x: 0, y: 0}
+  ScreenSize: {x: 0, y: 0}
+  Angle: 0
 --- !u!1 &1139836597
 GameObject:
   m_ObjectHideFlags: 0

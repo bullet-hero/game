@@ -32,11 +32,11 @@ namespace BH.Player.Controllers
             
             _renderMaterials = new[] { settings.TextureMaterial };
             _renderMeshes = new[] { settings.TextureMesh };
-            _systemHandle = _world.GetOrCreateSystem<RenderTextureSystem>();
+            _systemHandle = _world.GetOrCreateSystem<RenderInstancesSystem>();
             
             CreateEntities();
             
-            ref var system = ref _world.Unmanaged.GetUnsafeSystemRef<RenderTextureSystem>(_systemHandle);
+            ref var system = ref _world.Unmanaged.GetUnsafeSystemRef<RenderInstancesSystem>(_systemHandle);
             system.Init(_entities);
         }
         public void Dispose()
@@ -49,17 +49,16 @@ namespace BH.Player.Controllers
             _entities.Dispose();
         }
 
-        public void Simulate(LevelFrameData data)
+        public void Simulate(ref LevelFrameData data)
         {
-            ref var system = ref _world.Unmanaged.GetUnsafeSystemRef<RenderTextureSystem>(_systemHandle);
+            ref var system = ref _world.Unmanaged.GetUnsafeSystemRef<RenderInstancesSystem>(_systemHandle);
             
-            system.UpdateData(data);
+            system.UpdateData(ref data);
             _systemHandle.Update(_world.Unmanaged);
         }
 
         private void CreateEntities()
         {
-            // _cameraEntity = CreateCameraEntity();
             var prototypeEntity = CreatePrototypeEntity();
             
             _entities = _entityManager.Instantiate(prototypeEntity, _entityCount, Allocator.Persistent);

@@ -16,9 +16,9 @@ namespace BH.Player.Models
 
         public static readonly InstanceTransform Default = new()
         {
-            Pos = PosInstance.Default,
-            Rot = RotInstance.Default,
-            Sca = ScaInstance.Default,
+            Pos = PosState.Default,
+            Rot = RotState.Default,
+            Sca = ScaState.Default,
             LayerZ = 0f,
             Anchor = float2.zero,
         };

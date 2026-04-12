@@ -12,31 +12,31 @@ namespace Core.Math
 {
     public static class ComponentsMath
     {
-        public static float2 GetPos(this PosInstance instance, ref FastNoise noise, AlignmentInstance pivot, float2 sca)
+        public static float2 GetPos(this PosState state, ref FastNoise noise, AlignmentState pivot, float2 sca)
         {
-            var pivotOffset = pivot.GetAlignment(ref noise, instance.Frame) * sca;
-            switch (instance.Type)
+            var pivotOffset = pivot.GetAlignment(ref noise, state.Frame) * sca;
+            switch (state.Type)
             {
                 case VectorType.Value:
                 {
-                    return pivotOffset + instance.Value;
+                    return pivotOffset + state.Value;
                 }
                 case VectorType.RandomRect:
                 {
-                    var xt = noise.GetWhiteNoise_XPlus(instance.Frame, instance.Value.x, instance.Value2.x) / 2f + 0.5f;
-                    var yt = noise.GetWhiteNoise_YPlus(instance.Frame, instance.Value.y, instance.Value2.y) / 2f + 0.5f;
-                    var xRect = math.lerp(instance.Value.x, instance.Value2.x, xt);
-                    var yRect = math.lerp(instance.Value.y, instance.Value2.y, yt);
+                    var xt = noise.GetWhiteNoise_XPlus(state.Frame, state.Value.x, state.Value2.x) / 2f + 0.5f;
+                    var yt = noise.GetWhiteNoise_YPlus(state.Frame, state.Value.y, state.Value2.y) / 2f + 0.5f;
+                    var xRect = math.lerp(state.Value.x, state.Value2.x, xt);
+                    var yRect = math.lerp(state.Value.y, state.Value2.y, yt);
                     return pivotOffset + new float2(xRect, yRect);
                 }
                 case VectorType.RandomRectStep:
                 {
-                    var xt = noise.GetWhiteNoise_XPlus(instance.Frame, instance.Value.x, instance.Value2.x) / 2f + 0.5f;
-                    var yt = noise.GetWhiteNoise_YPlus(instance.Frame, instance.Value.y, instance.Value2.y) / 2f + 0.5f;
-                    var xRect = math.lerp(instance.Value.x, instance.Value2.x, xt);
-                    var yRect = math.lerp(instance.Value.y, instance.Value2.y, yt);
-                    xRect = UtilsMath.ClampStep(xRect, instance.Value.x, instance.Value2.x, instance.Additional); // step
-                    yRect = UtilsMath.ClampStep(yRect, instance.Value.y, instance.Value2.y, instance.Additional); // step
+                    var xt = noise.GetWhiteNoise_XPlus(state.Frame, state.Value.x, state.Value2.x) / 2f + 0.5f;
+                    var yt = noise.GetWhiteNoise_YPlus(state.Frame, state.Value.y, state.Value2.y) / 2f + 0.5f;
+                    var xRect = math.lerp(state.Value.x, state.Value2.x, xt);
+                    var yRect = math.lerp(state.Value.y, state.Value2.y, yt);
+                    xRect = UtilsMath.ClampStep(xRect, state.Value.x, state.Value2.x, state.Additional); // step
+                    yRect = UtilsMath.ClampStep(yRect, state.Value.y, state.Value2.y, state.Additional); // step
                     return pivotOffset + new float2(xRect, yRect);
                 }
                 case VectorType.RandomCircle:
@@ -44,40 +44,40 @@ namespace Core.Math
                     // https://www.youtube.com/watch?v=4y_nmpv-9lI
                     // Use distribution through Sqrt, because it uses one number.
                     // Not optimal, but random predicted
-                    var distance = math.sqrt(noise.GetWhiteNoise_XPlus(instance.Frame, instance.Value.x, instance.Value.y)) * instance.Additional; // radius
-                    var angleRadians = noise.GetWhiteNoise_YPlus(instance.Frame, instance.Value.x, instance.Value.y) * math.PI; // -PI - PI
+                    var distance = math.sqrt(noise.GetWhiteNoise_XPlus(state.Frame, state.Value.x, state.Value.y)) * state.Additional; // radius
+                    var angleRadians = noise.GetWhiteNoise_YPlus(state.Frame, state.Value.x, state.Value.y) * math.PI; // -PI - PI
                     
-                    var circlePoint = UtilsMath.PointInCircle(instance.Value.x, instance.Value.y, angleRadians, distance);
+                    var circlePoint = UtilsMath.PointInCircle(state.Value.x, state.Value.y, angleRadians, distance);
                     return pivotOffset + circlePoint;
                 }
                 default: throw new ArgumentOutOfRangeException();
             }
         }
         
-        public static float2 GetPos(this PosInstance instance, ref FastNoise noise)
+        public static float2 GetPos(this PosState state, ref FastNoise noise)
         {
-            switch (instance.Type)
+            switch (state.Type)
             {
                 case VectorType.Value:
                 {
-                    return instance.Value;
+                    return state.Value;
                 }
                 case VectorType.RandomRect:
                 {
-                    var xt = noise.GetWhiteNoise_XPlus(instance.Frame, instance.Value.x, instance.Value2.x) / 2f + 0.5f;
-                    var yt = noise.GetWhiteNoise_YPlus(instance.Frame, instance.Value.y, instance.Value2.y) / 2f + 0.5f;
-                    var xRect = math.lerp(instance.Value.x, instance.Value2.x, xt);
-                    var yRect = math.lerp(instance.Value.y, instance.Value2.y, yt);
+                    var xt = noise.GetWhiteNoise_XPlus(state.Frame, state.Value.x, state.Value2.x) / 2f + 0.5f;
+                    var yt = noise.GetWhiteNoise_YPlus(state.Frame, state.Value.y, state.Value2.y) / 2f + 0.5f;
+                    var xRect = math.lerp(state.Value.x, state.Value2.x, xt);
+                    var yRect = math.lerp(state.Value.y, state.Value2.y, yt);
                     return new float2(xRect, yRect);
                 }
                 case VectorType.RandomRectStep:
                 {
-                    var xt = noise.GetWhiteNoise_XPlus(instance.Frame, instance.Value.x, instance.Value2.x) / 2f + 0.5f;
-                    var yt = noise.GetWhiteNoise_YPlus(instance.Frame, instance.Value.y, instance.Value2.y) / 2f + 0.5f;
-                    var xRect = math.lerp(instance.Value.x, instance.Value2.x, xt);
-                    var yRect = math.lerp(instance.Value.y, instance.Value2.y, yt);
-                    xRect = UtilsMath.ClampStep(xRect, instance.Value.x, instance.Value2.x, instance.Additional); // step
-                    yRect = UtilsMath.ClampStep(yRect, instance.Value.y, instance.Value2.y, instance.Additional); // step
+                    var xt = noise.GetWhiteNoise_XPlus(state.Frame, state.Value.x, state.Value2.x) / 2f + 0.5f;
+                    var yt = noise.GetWhiteNoise_YPlus(state.Frame, state.Value.y, state.Value2.y) / 2f + 0.5f;
+                    var xRect = math.lerp(state.Value.x, state.Value2.x, xt);
+                    var yRect = math.lerp(state.Value.y, state.Value2.y, yt);
+                    xRect = UtilsMath.ClampStep(xRect, state.Value.x, state.Value2.x, state.Additional); // step
+                    yRect = UtilsMath.ClampStep(yRect, state.Value.y, state.Value2.y, state.Additional); // step
                     return new float2(xRect, yRect);
                 }
                 case VectorType.RandomCircle:
@@ -85,40 +85,40 @@ namespace Core.Math
                     // https://www.youtube.com/watch?v=4y_nmpv-9lI
                     // Use distribution through Sqrt, because it uses one number.
                     // Not optimal, but random predicted
-                    var distance = math.sqrt(noise.GetWhiteNoise_XPlus(instance.Frame, instance.Value.x, instance.Value.y)) * instance.Additional; // radius
-                    var angleRadians = noise.GetWhiteNoise_YPlus(instance.Frame, instance.Value.x, instance.Value.y) * math.PI; // -PI - PI
+                    var distance = math.sqrt(noise.GetWhiteNoise_XPlus(state.Frame, state.Value.x, state.Value.y)) * state.Additional; // radius
+                    var angleRadians = noise.GetWhiteNoise_YPlus(state.Frame, state.Value.x, state.Value.y) * math.PI; // -PI - PI
                     
-                    var circlePoint = UtilsMath.PointInCircle(instance.Value.x, instance.Value.y, angleRadians, distance);
+                    var circlePoint = UtilsMath.PointInCircle(state.Value.x, state.Value.y, angleRadians, distance);
                     return circlePoint;
                 }
                 default: throw new ArgumentOutOfRangeException();
             }
         }
         
-        public static float2 GetAlignment(this AlignmentInstance instance, ref FastNoise noise, int frame)
+        public static float2 GetAlignment(this AlignmentState state, ref FastNoise noise, int frame)
         {
-            switch (instance.Type)
+            switch (state.Type)
             {
                 case VectorType.Value:
                 {
-                    return instance.Value;
+                    return state.Value;
                 }
                 case VectorType.RandomRect:
                 {
-                    var xt = noise.GetWhiteNoise_XPlus(frame, instance.Value.x, instance.Value2.x) / 2f + 0.5f;
-                    var yt = noise.GetWhiteNoise_YPlus(frame, instance.Value.y, instance.Value2.y) / 2f + 0.5f;
-                    var xRect = math.lerp(instance.Value.x, instance.Value2.x, xt);
-                    var yRect = math.lerp(instance.Value.y, instance.Value2.y, yt);
+                    var xt = noise.GetWhiteNoise_XPlus(frame, state.Value.x, state.Value2.x) / 2f + 0.5f;
+                    var yt = noise.GetWhiteNoise_YPlus(frame, state.Value.y, state.Value2.y) / 2f + 0.5f;
+                    var xRect = math.lerp(state.Value.x, state.Value2.x, xt);
+                    var yRect = math.lerp(state.Value.y, state.Value2.y, yt);
                     return new float2(xRect, yRect);
                 }
                 case VectorType.RandomRectStep:
                 {
-                    var xt = noise.GetWhiteNoise_XPlus(frame, instance.Value.x, instance.Value2.x) / 2f + 0.5f;
-                    var yt = noise.GetWhiteNoise_YPlus(frame, instance.Value.y, instance.Value2.y) / 2f + 0.5f;
-                    var xRect = math.lerp(instance.Value.x, instance.Value2.x, xt);
-                    var yRect = math.lerp(instance.Value.y, instance.Value2.y, yt);
-                    xRect = UtilsMath.ClampStep(xRect, instance.Value.x, instance.Value2.x, instance.Additional); // step
-                    yRect = UtilsMath.ClampStep(yRect, instance.Value.y, instance.Value2.y, instance.Additional); // step
+                    var xt = noise.GetWhiteNoise_XPlus(frame, state.Value.x, state.Value2.x) / 2f + 0.5f;
+                    var yt = noise.GetWhiteNoise_YPlus(frame, state.Value.y, state.Value2.y) / 2f + 0.5f;
+                    var xRect = math.lerp(state.Value.x, state.Value2.x, xt);
+                    var yRect = math.lerp(state.Value.y, state.Value2.y, yt);
+                    xRect = UtilsMath.ClampStep(xRect, state.Value.x, state.Value2.x, state.Additional); // step
+                    yRect = UtilsMath.ClampStep(yRect, state.Value.y, state.Value2.y, state.Additional); // step
                     return new float2(xRect, yRect);
                 }
                 case VectorType.RandomCircle:
@@ -126,65 +126,65 @@ namespace Core.Math
                     // https://www.youtube.com/watch?v=4y_nmpv-9lI
                     // Use distribution through Sqrt, because it uses one number.
                     // Not optimal, but random predicted
-                    var distance = math.sqrt(noise.GetWhiteNoise_XPlus(frame, instance.Value.x, instance.Value.y)) * instance.Additional; // radius
-                    var angleRadians = noise.GetWhiteNoise_YPlus(frame, instance.Value.x, instance.Value.y) * math.PI; // -PI - PI
+                    var distance = math.sqrt(noise.GetWhiteNoise_XPlus(frame, state.Value.x, state.Value.y)) * state.Additional; // radius
+                    var angleRadians = noise.GetWhiteNoise_YPlus(frame, state.Value.x, state.Value.y) * math.PI; // -PI - PI
                     
-                    var circlePoint = UtilsMath.PointInCircle(instance.Value.x, instance.Value.y, angleRadians, distance);
+                    var circlePoint = UtilsMath.PointInCircle(state.Value.x, state.Value.y, angleRadians, distance);
                     return circlePoint;
                 }
                 default: throw new ArgumentOutOfRangeException();
             }
         }
         
-        public static float GetRot(this RotInstance instance, ref FastNoise noise)
+        public static float GetRot(this RotState state, ref FastNoise noise)
         {
-            switch (instance.Type)
+            switch (state.Type)
             {
                 case FloatType.Value:
                 {
-                    return instance.Value;
+                    return state.Value;
                 }
                 case FloatType.RandomMinMax:
                 {
-                    var zt = noise.GetWhiteNoise_ZPlus(instance.Frame, instance.Value, instance.Value2) / 2f + 0.5f;
-                    var zRect = math.lerp(instance.Value, instance.Value2, zt);
+                    var zt = noise.GetWhiteNoise_ZPlus(state.Frame, state.Value, state.Value2) / 2f + 0.5f;
+                    var zRect = math.lerp(state.Value, state.Value2, zt);
                     return zRect;
                 }
                 case FloatType.RandomMinMaxStep:
                 {
-                    var zt = noise.GetWhiteNoise_ZPlus(instance.Frame, instance.Value, instance.Value2) / 2f + 0.5f;
-                    var zRect = math.lerp(instance.Value, instance.Value2, zt);
-                    zRect = UtilsMath.ClampStep(zRect, instance.Value, instance.Value2, instance.Additional); // step
+                    var zt = noise.GetWhiteNoise_ZPlus(state.Frame, state.Value, state.Value2) / 2f + 0.5f;
+                    var zRect = math.lerp(state.Value, state.Value2, zt);
+                    zRect = UtilsMath.ClampStep(zRect, state.Value, state.Value2, state.Additional); // step
                     return zRect;
                 }
                 default: throw new ArgumentOutOfRangeException();
             }
         }
         
-        public static float2 GetSca(this ScaInstance instance, ref FastNoise noise)
+        public static float2 GetSca(this ScaState state, ref FastNoise noise)
         {
-            switch (instance.Type)
+            switch (state.Type)
             {
                 case VectorType.Value:
                 {
-                    return instance.Value;
+                    return state.Value;
                 }
                 case VectorType.RandomRect:
                 {
-                    var xt = noise.GetWhiteNoise_XMinus(instance.Frame, instance.Value.x, instance.Value2.x) / 2f + 0.5f;
-                    var yt = noise.GetWhiteNoise_YMinus(instance.Frame, instance.Value.y, instance.Value2.y) / 2f + 0.5f;
-                    var xRect = math.lerp(instance.Value.x, instance.Value2.x, xt);
-                    var yRect = math.lerp(instance.Value.y, instance.Value2.y, yt);
+                    var xt = noise.GetWhiteNoise_XMinus(state.Frame, state.Value.x, state.Value2.x) / 2f + 0.5f;
+                    var yt = noise.GetWhiteNoise_YMinus(state.Frame, state.Value.y, state.Value2.y) / 2f + 0.5f;
+                    var xRect = math.lerp(state.Value.x, state.Value2.x, xt);
+                    var yRect = math.lerp(state.Value.y, state.Value2.y, yt);
                     return new float2(xRect, yRect);
                 }
                 case VectorType.RandomRectStep:
                 {
-                    var xt = noise.GetWhiteNoise_XMinus(instance.Frame, instance.Value.x, instance.Value2.x) / 2f + 0.5f;
-                    var yt = noise.GetWhiteNoise_YMinus(instance.Frame, instance.Value.y, instance.Value2.y) / 2f + 0.5f;
-                    var xRect = math.lerp(instance.Value.x, instance.Value2.x, xt);
-                    var yRect = math.lerp(instance.Value.y, instance.Value2.y, yt);
-                    xRect = UtilsMath.ClampStep(xRect, instance.Value.x, instance.Value2.x, instance.Additional); // step
-                    yRect = UtilsMath.ClampStep(yRect, instance.Value.y, instance.Value2.y, instance.Additional); // step
+                    var xt = noise.GetWhiteNoise_XMinus(state.Frame, state.Value.x, state.Value2.x) / 2f + 0.5f;
+                    var yt = noise.GetWhiteNoise_YMinus(state.Frame, state.Value.y, state.Value2.y) / 2f + 0.5f;
+                    var xRect = math.lerp(state.Value.x, state.Value2.x, xt);
+                    var yRect = math.lerp(state.Value.y, state.Value2.y, yt);
+                    xRect = UtilsMath.ClampStep(xRect, state.Value.x, state.Value2.x, state.Additional); // step
+                    yRect = UtilsMath.ClampStep(yRect, state.Value.y, state.Value2.y, state.Additional); // step
                     return new float2(xRect, yRect);
                 }
                 case VectorType.RandomCircle:
@@ -192,34 +192,34 @@ namespace Core.Math
                     // https://www.youtube.com/watch?v=4y_nmpv-9lI
                     // Use distribution through Sqrt, because it uses one number.
                     // Not optimal, but random predicted
-                    var distance = math.sqrt(noise.GetWhiteNoise_XMinus(instance.Frame, instance.Value.x, instance.Value.y)) * instance.Additional; // radius
-                    var angleRadians = noise.GetWhiteNoise_ZMinus(instance.Frame, instance.Value.x, instance.Value.y) * math.PI; // -PI - PI
+                    var distance = math.sqrt(noise.GetWhiteNoise_XMinus(state.Frame, state.Value.x, state.Value.y)) * state.Additional; // radius
+                    var angleRadians = noise.GetWhiteNoise_ZMinus(state.Frame, state.Value.x, state.Value.y) * math.PI; // -PI - PI
                     
-                    var circlePoint = UtilsMath.PointInCircle(instance.Value.x, instance.Value.y, angleRadians, distance);
+                    var circlePoint = UtilsMath.PointInCircle(state.Value.x, state.Value.y, angleRadians, distance);
                     return circlePoint;
                 }
                 default: throw new ArgumentOutOfRangeException();
             }
         }
         
-        public static float4 GetClr(this ClrInstance instance, ref FastNoise noise, ref ThemeMatrix themeMatrix)
+        public static float4 GetClr(this ClrState state, ref FastNoise noise, ref ThemeMatrix themeMatrix)
         {
-            switch (instance.Type)
+            switch (state.Type)
             {
                 case ColorType.Value:
                 {
-                    return instance.Value;
+                    return state.Value;
                 }
                 case ColorType.ThemeRef:
                 {
-                    return themeMatrix[instance.Additional];
+                    return themeMatrix[state.Additional];
                 }
                 case ColorType.RandomMinMax:
                 {
-                    var rt = noise.GetWhiteNoise_XPlus(instance.Frame, instance.Value.x, instance.Value2.x) / 2f + 0.5f;
-                    var gt = noise.GetWhiteNoise_YPlus(instance.Frame, instance.Value.y, instance.Value2.y) / 2f + 0.5f;
-                    var bt = noise.GetWhiteNoise_XMinus(instance.Frame, instance.Value.z, instance.Value2.z) / 2f + 0.5f;
-                    var at = noise.GetWhiteNoise_YMinus(instance.Frame, instance.Value.w, instance.Value2.w) / 2f + 0.5f;
+                    var rt = noise.GetWhiteNoise_XPlus(state.Frame, state.Value.x, state.Value2.x) / 2f + 0.5f;
+                    var gt = noise.GetWhiteNoise_YPlus(state.Frame, state.Value.y, state.Value2.y) / 2f + 0.5f;
+                    var bt = noise.GetWhiteNoise_XMinus(state.Frame, state.Value.z, state.Value2.z) / 2f + 0.5f;
+                    var at = noise.GetWhiteNoise_YMinus(state.Frame, state.Value.w, state.Value2.w) / 2f + 0.5f;
                     return new float4(rt, gt, bt, at);
                 }
                 default:
@@ -227,34 +227,34 @@ namespace Core.Math
             }
         }
         
-        public static float2 GetShake(this ShakeInstance instance, ref FastNoise noise, int frame)
+        public static float2 GetShake(this ShakeState state, ref FastNoise noise, int frame)
         {
-            var xt = noise.GetWhiteNoise_XMinus(frame * instance.Speed);
-            var yt = noise.GetWhiteNoise_YMinus(frame * instance.Speed);
-            var result = instance.Intensity * new float2(xt, yt);
+            var xt = noise.GetWhiteNoise_XMinus(frame * state.Speed);
+            var yt = noise.GetWhiteNoise_YMinus(frame * state.Speed);
+            var result = state.Intensity * new float2(xt, yt);
             // Debug.Log($"result: {result}, frame: {frame}");
             return result;
         }
         
-        public static float GetZoom(this ZoomInstance instance, ref FastNoise noise)
+        public static float GetZoom(this ZoomState state, ref FastNoise noise)
         {
-            switch (instance.Type)
+            switch (state.Type)
             {
                 case FloatType.Value:
                 {
-                    return instance.Value;
+                    return state.Value;
                 }
                 case FloatType.RandomMinMax:
                 {
-                    var zt = noise.GetWhiteNoise_ZPlus(instance.Frame, instance.Value, instance.Value2) / 2f + 0.5f;
-                    var zRect = math.lerp(instance.Value, instance.Value2, zt);
+                    var zt = noise.GetWhiteNoise_ZPlus(state.Frame, state.Value, state.Value2) / 2f + 0.5f;
+                    var zRect = math.lerp(state.Value, state.Value2, zt);
                     return zRect;
                 }
                 case FloatType.RandomMinMaxStep:
                 {
-                    var zt = noise.GetWhiteNoise_ZPlus(instance.Frame, instance.Value, instance.Value2) / 2f + 0.5f;
-                    var zRect = math.lerp(instance.Value, instance.Value2, zt);
-                    zRect = UtilsMath.ClampStep(zRect, instance.Value, instance.Value2, instance.Additional); // step
+                    var zt = noise.GetWhiteNoise_ZPlus(state.Frame, state.Value, state.Value2) / 2f + 0.5f;
+                    var zRect = math.lerp(state.Value, state.Value2, zt);
+                    zRect = UtilsMath.ClampStep(zRect, state.Value, state.Value2, state.Additional); // step
                     return zRect;
                 }
                 default: throw new ArgumentOutOfRangeException();
@@ -263,9 +263,9 @@ namespace Core.Math
 
         public static float GetRealAspect() => Screen.width / (float)Screen.height;
         
-        public static float GetGameAspect(this ScreenLimitInstance instance)
+        public static float GetGameAspect(this ScreenLimitState state)
         {
-            switch (instance.Type)
+            switch (state.Type)
             {
                 case ScreenLimitType.None:
                 {
@@ -273,12 +273,12 @@ namespace Core.Math
                 }
                 case ScreenLimitType.Fixed:
                 {
-                    return instance.Value;
+                    return state.Value;
                 }
                 case ScreenLimitType.Bounds:
                 {
                     var aspect = GetRealAspect();
-                    aspect = math.clamp(aspect, instance.Value, instance.Value2);
+                    aspect = math.clamp(aspect, state.Value, state.Value2);
                     return aspect;
                 }
                 default: throw new ArgumentOutOfRangeException();

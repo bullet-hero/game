@@ -1,13 +1,11 @@
 ﻿using System;
 using BH.Player.Jobs;
 using BH.Player.Models;
-using BH.Player.Models.Data;
+using BH.Player.Models.Groups;
 using BH.Player.Utils;
 using Core;
 using Core.Math;
 using Core.Models;
-using Core.Models.Data;
-using Unity.Collections;
 using Unity.Jobs;
 using Unity.Mathematics;
 
@@ -16,13 +14,13 @@ namespace BH.Player
     /// <summary>
     /// Storage for player instance data
     /// </summary>
-    public class LevelFrameData : IDisposable
+    public struct LevelFrameData : IDisposable
     {
         public readonly int MaxInstances;
      
-        public FrameIdsData IdsData;
-        public FrameInstanceData InstanceData;
-        public FrameTextureInstanceData TextureInstanceData;
+        public FrameIdsGroup IdsGroup;
+        public FrameInstancesGroup InstancesGroup;
+        public FrameTextureInstancesGroup TextureInstancesGroup;
         
         public CameraContext CameraContext;
         public ThemeMatrix ThemeMatrix;
@@ -31,53 +29,53 @@ namespace BH.Player
         {
             MaxInstances = settings.MaxFrameInstances;
             
-            IdsData = new FrameIdsData(MaxInstances);
-            InstanceData = new FrameInstanceData(MaxInstances);
-            TextureInstanceData = new FrameTextureInstanceData(MaxInstances, settings.TexturePresets.Count);
+            IdsGroup = new FrameIdsGroup(MaxInstances);
+            InstancesGroup = new FrameInstancesGroup(MaxInstances);
+            TextureInstancesGroup = new FrameTextureInstancesGroup(MaxInstances, settings.TexturePresets.Count);
             
             CameraContext = CameraContext.Default;
             ThemeMatrix = ThemeMatrix.Default;
         }
         public void Dispose()
         {
-            IdsData.Dispose();
-            InstanceData.Dispose();
-            TextureInstanceData.Dispose();
+            IdsGroup.Dispose();
+            InstancesGroup.Dispose();
+            TextureInstancesGroup.Dispose();
         }
 
-        public void BuildTheme(LevelInstance levelInstance, int frame, float time)
+        public void BuildTheme(LevelState levelState, int frame, float time)
         {
-            ThemeMatrix = FrameMath.GetTheme(frame, time, ref levelInstance.ThemeData);
+            ThemeMatrix = FrameMath.GetTheme(frame, time, ref levelState.ThemesGroup);
         }
 
-        public void BuildCamera(LevelInstance levelInstance, LevelPlayerData playerData, 
+        public void BuildCamera(LevelState levelState, ref LevelPlayerData playerData, 
             LevelPlayerSettings settings, int frame, float time)
         {
-            var pos = FrameMath.GetPos(frame, time, ref levelInstance.CameraData.Pos, ref playerData.Noise);
-            var rot = FrameMath.GetRot(frame, time, ref levelInstance.CameraData.Rot, ref playerData.Noise);
-            var shake = FrameMath.GetShake(frame, time, ref levelInstance.CameraData.Shake, ref playerData.Noise);
+            var pos = FrameMath.GetPos(frame, time, ref levelState.CameraGroup.Pos, ref playerData.Noise);
+            var rot = FrameMath.GetRot(frame, time, ref levelState.CameraGroup.Rot, ref playerData.Noise);
+            var shake = FrameMath.GetShake(frame, time, ref levelState.CameraGroup.Shake, ref playerData.Noise);
             
-            var aspect = levelInstance.CameraData.ScreenLimit.GetGameAspect();
-            var zoom = FrameMath.GetZoom(frame, time, ref levelInstance.CameraData.Zoom, ref playerData.Noise);
+            var aspect = levelState.CameraGroup.ScreenLimit.GetGameAspect();
+            var zoom = FrameMath.GetZoom(frame, time, ref levelState.CameraGroup.Zoom, ref playerData.Noise);
             var screenSize = math.float2(settings.CameraHeight * aspect, settings.CameraHeight) * zoom;
             
             CameraContext = new CameraContext(pos + shake, screenSize, rot);
         }
 
-        public void BuildInstancesJob(LevelInstance levelInstance, LevelPlayerData playerData, 
+        public void BuildInstancesJob(LevelState levelState, ref LevelPlayerData playerData, 
             LevelPlayerSettings settings, int frame, float time)
         {
-            if (!IdsData.HasIds) return;
+            if (!IdsGroup.HasIds) return;
             
-            var job = new FrameInstanceJob
+            var job = new BuildInstancesJob
             {
                 Frame = frame,
                 Time = time,
                 LayerCoefficient = settings.LayerCoefficient,
                 
-                IdsData = IdsData,
-                InstanceData = InstanceData,
-                TextureInstanceData = TextureInstanceData,
+                IdsGroup = IdsGroup,
+                InstancesGroup = InstancesGroup,
+                TextureInstancesGroup = TextureInstancesGroup,
                 
                 CameraContext = CameraContext,
                 ThemeMatrix = ThemeMatrix,
@@ -85,11 +83,11 @@ namespace BH.Player
                 TextureIndex2MaterialId = playerData.TextureIndex2MaterialId,
                 Noise = playerData.Noise,
             
-                Id2ParentId = levelInstance.IdsData.Id2ParentId,
-                ObjectsData = levelInstance.ObjectsData,
-                TextureObjectsData = levelInstance.TextureObjectsData,
+                Id2ParentId = levelState.IdsGroup.Id2ParentId,
+                ObjectsGroup = levelState.ObjectsGroup,
+                TextureObjectsGroup = levelState.TextureObjectsGroup,
             };
-            job.Schedule(IdsData.FrameCount, 32).Complete();
+            job.Schedule(IdsGroup.FrameCount, 32).Complete();
         }
     }
 }

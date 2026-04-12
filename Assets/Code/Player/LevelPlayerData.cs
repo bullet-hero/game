@@ -1,7 +1,6 @@
 ﻿using System;
 using BH.Player.Controllers;
 using BH.Shared;
-using Core.Models;
 using Unity.Collections;
 
 namespace BH.Player
@@ -9,7 +8,7 @@ namespace BH.Player
     /// <summary>
     /// Storage for player non-instance data
     /// </summary>
-    public class LevelPlayerData : IDisposable
+    public struct LevelPlayerData : IDisposable
     {
         public FastNoise Noise;
         

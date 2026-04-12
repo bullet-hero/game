@@ -10,13 +10,13 @@ namespace BH.GameEditor
     public class LevelEditor : IDisposable
     {
         private readonly Level _level;
-        private readonly LevelInstance _levelInstance;
+        private readonly LevelState _levelState;
         private readonly OperationBuffer _operationBuffer;
 
-        public LevelEditor(Level level, LevelInstance levelInstance, OperationBuffer operationBuffer)
+        public LevelEditor(Level level, LevelState levelState, OperationBuffer operationBuffer)
         {
             _level = level;
-            _levelInstance = levelInstance;
+            _levelState = levelState;
             _operationBuffer = operationBuffer;
         }
         public void Dispose()
@@ -28,7 +28,7 @@ namespace BH.GameEditor
         {
             _operationBuffer.Add(operation);
             operation.Redo(_level);
-            operation.Redo(_levelInstance);
+            operation.Redo(_levelState);
         }
         public bool Redo()
         {
@@ -36,7 +36,7 @@ namespace BH.GameEditor
                 return false;
             
             operation.Redo(_level);
-            operation.Redo(_levelInstance);
+            operation.Redo(_levelState);
             return true;
         }
         public bool Undo()
@@ -45,7 +45,7 @@ namespace BH.GameEditor
                 return false;
             
             operation.Undo(_level);
-            operation.Undo(_levelInstance);
+            operation.Undo(_levelState);
             return true;
         }
     }
