@@ -1,4 +1,21 @@
-﻿- [x] add color updating (through material)
+﻿Global rewriting
+- [ ] add full integration for Level into LevelState via LevelStateBuilder
+- [ ] rewrite jobs as a absolute prepass: it calculates ALL states into LevelFrameData without rendering
+  - [ ] redefine parent system for Instances, TextureInstances, EffectInstances and etc...
+  - [ ] move parent as a separate jobs prepass
+  - [ ] understand how implement transform with rect support
+    - [ ] may define size and scale as a separate values
+    - [ ] watch how it works in Unity Canvas 
+  - [ ] write tests for this
+- [ ] add collision detection jobs prepass
+- [ ] rendering separate states using several renderers ()
+  - [ ] TexturesRenderer
+  - [ ] EffectsRenderer
+  - [ ] TextsRenderer
+
+
+Tests
+- [x] add color updating (through material)
 - [x] analyze GC allocations, where it happens
 - [x] add culling for camera (automatically works)
 - [x] remove all LODS
