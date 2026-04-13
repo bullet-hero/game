@@ -3,7 +3,7 @@ using Unity.Collections;
 
 namespace BH.Player.Models.Groups
 {
-    public struct FrameInstancesGroup : IDisposable
+    public struct InstancesFrameGroup : IDisposable
     {
         /// <summary>Converter from frameIndex to parentFrameIndex, build in job</summary>
         public NativeArray<int> ParentFrameIndexes;
@@ -14,7 +14,7 @@ namespace BH.Player.Models.Groups
         public NativeArray<FixedString64Bytes> DebugNames;
         #endif
 
-        public FrameInstancesGroup(int maxInstances)
+        public InstancesFrameGroup(int maxInstances)
         {
             ParentFrameIndexes = new NativeArray<int>(maxInstances, Allocator.Persistent);
             VisibleMask = new NativeArray<bool>(maxInstances, Allocator.Persistent);

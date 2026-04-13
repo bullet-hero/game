@@ -6,6 +6,7 @@ using BHSDK.Models.Enum;
 using BHSDK.Models.Objects;
 using BHSDK.Models.Values;
 using Core;
+using Core.Services;
 using NaughtyAttributes;
 using UnityEngine;
 using Object = BHSDK.Models.Base.Object;
@@ -20,28 +21,36 @@ namespace Test
         [Header("Properties")]
         public LevelPlayerSettings settings;
         
+        public LevelStateBuilder LevelInstanceBuilder;
         public LevelPlayer LevelPlayer;
         public LevelState LevelState;
 
         private void OnEnable()
         {
-            var levelInstanceBuilder = new LevelStateBuilder();
+            var batchMaterialRegistry = new BatchMaterialRegistry(settings.StateSettings.TextureMaterial,
+                settings.StateSettings.TexturePresets.Count);
+            LevelInstanceBuilder = new LevelStateBuilder(settings.StateSettings, batchMaterialRegistry);
 
             var level = CreateLevelInstance();
-            LevelState = levelInstanceBuilder.Build(level);
-            LevelPlayer = new LevelPlayer(LevelState, settings);
+            LevelInstanceBuilder.Build(level, ref LevelState);
+            LevelPlayer = new LevelPlayer(settings);
         }
         private void OnDisable()
         {
+            LevelInstanceBuilder.Dispose();
             LevelState.Dispose();
             LevelPlayer.Dispose();
             LevelPlayer = null;
         }
         private void Update()
         {
-            if (timeCounter >= 0f) LevelPlayer.Simulate(timeCounter, play);
+            if (timeCounter >= 0f)
+            {
+                var data = new LevelFrameData(timeCounter, play, ref LevelState.Settings);
+                LevelPlayer.Simulate(ref LevelState, data);
+            }
             if (play) timeCounter += Time.deltaTime;
-            frameCounter = timeCounter < 0f ? 0 : FrameUtils.ToFrame(timeCounter, LevelState.Framerate);
+            frameCounter = timeCounter < 0f ? 0 : FrameUtils.ToFrame(timeCounter, LevelState.Settings.Framerate);
         }
 
         private Level CreateLevelInstance()
@@ -49,7 +58,7 @@ namespace Test
             var textureObject1 = new TextureObject
             {
                 ObjectId = 1, ParentObjectId = Object.CameraObjectId, StartFrame = 30, EndFrame = 120,
-                TextureIndex = 27, Pivot = Alignment.BottomLeft, Name = "TexObj1",
+                TextureId = -27, Pivot = Alignment.BottomLeft, Name = "TexObj1",
             };
             textureObject1.Pos.Add(new Pos(30, EaseType.Linear, new Vector2Value(0, 0), Alignment.MiddleLeft));
             textureObject1.Pos.Add(new Pos(120, EaseType.Linear, new Vector2Value(1, 1), Alignment.MiddleCenter));
@@ -59,7 +68,7 @@ namespace Test
             var textureObject2 = new TextureObject
             {
                 ObjectId = 2, ParentObjectId = 1, StartFrame = 60, EndFrame = 90,
-                TextureIndex = 0, Pivot = Alignment.BottomLeft, Name = "TexObj2",
+                TextureId = 0, Pivot = Alignment.BottomLeft, Name = "TexObj2",
             };
             textureObject2.Pos.Add(new Pos(60, EaseType.Linear, new Vector2Value(1, 0), Alignment.MiddleCenter));
             textureObject2.Pos.Add(new Pos(90, EaseType.Linear, new Vector2Value(1, 0), Alignment.MiddleCenter));
@@ -68,7 +77,7 @@ namespace Test
             var textureObject3 = new TextureObject
             {
                 ObjectId = 3, ParentObjectId = Object.UndefinedObjectId, StartFrame = 60, EndFrame = 90,
-                TextureIndex = 0, Pivot = Alignment.BottomLeft,
+                TextureId = 0, Pivot = Alignment.BottomLeft,
             };
             textureObject2.Pos.Add(new Pos(60, EaseType.Linear, new Vector2Value(1, 0), Alignment.MiddleCenter));
             textureObject2.Pos.Add(new Pos(90, EaseType.Linear, new Vector2Value(1, 0), Alignment.MiddleCenter));

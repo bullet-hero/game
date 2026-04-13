@@ -26,11 +26,11 @@ namespace BH.Player.Controllers
 
         public TextureController(LevelPlayerSettings settings)
         {
-            _entityCount = settings.MaxFrameInstances;
+            _entityCount = settings.FrameStateSettings.MaxFrameInstances;
             _world = World.DefaultGameObjectInjectionWorld;
             _entityManager = _world.EntityManager;
             
-            _renderMaterials = new[] { settings.TextureMaterial };
+            _renderMaterials = new[] { settings.StateSettings.TextureMaterial };
             _renderMeshes = new[] { settings.TextureMesh };
             _systemHandle = _world.GetOrCreateSystem<RenderInstancesSystem>();
             
@@ -49,11 +49,11 @@ namespace BH.Player.Controllers
             _entities.Dispose();
         }
 
-        public void Simulate(ref LevelFrameData data)
+        public void Simulate(ref LevelFrameState state)
         {
             ref var system = ref _world.Unmanaged.GetUnsafeSystemRef<RenderInstancesSystem>(_systemHandle);
             
-            system.UpdateData(ref data);
+            system.UpdateData(ref state);
             _systemHandle.Update(_world.Unmanaged);
         }
 

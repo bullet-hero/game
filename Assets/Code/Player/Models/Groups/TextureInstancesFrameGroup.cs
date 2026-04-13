@@ -4,12 +4,12 @@ using Unity.Mathematics;
 
 namespace BH.Player.Models.Groups
 {
-    public struct FrameTextureInstancesGroup : IDisposable
+    public struct TextureInstancesFrameGroup : IDisposable
     {
         public NativeArray<float4> TexturesClr;
         public NativeArray<int> MaterialIds;
 
-        public FrameTextureInstancesGroup(int maxInstances, int texturePresetsCount)
+        public TextureInstancesFrameGroup(int maxInstances, int texturePresetsCount)
         {
             TexturesClr = new NativeArray<float4>(maxInstances, Allocator.Persistent);
             // TODO make this NativeList and add custom textures support

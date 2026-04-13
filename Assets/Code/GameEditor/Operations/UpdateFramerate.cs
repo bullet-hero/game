@@ -39,12 +39,12 @@ namespace BH.GameEditor.Operations
         
         public void Redo(LevelState model)
         {
-            _levelInstanceFramerate.Init(model.Framerate);
-            model.Framerate = _framerate;
+            _levelInstanceFramerate.Init(model.Settings.Framerate);
+            model.Settings.Framerate = _framerate;
         }
         public void Undo(LevelState model)
         {
-            model.Framerate = _levelInstanceFramerate.Get();
+            model.Settings.Framerate = _levelInstanceFramerate.Get();
         }
     }
 }

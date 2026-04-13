@@ -1,0 +1,100 @@
+﻿using System;
+using BH.Player.Jobs;
+using BH.Player.Models.Groups;
+using Core;
+using Core.Models;
+using Core.Models.Groups;
+using Unity.Collections;
+using Unity.Jobs;
+using UnityEngine;
+
+namespace BH.Player
+{
+    public class LevelFrameStateBuilder : IDisposable
+    {
+        private readonly LevelFrameStateSettings _settings;
+
+        public LevelFrameStateBuilder(LevelFrameStateSettings settings)
+        {
+            _settings = settings;
+        }
+        public void Dispose()
+        {
+            
+        }
+
+        public void BuildFrame(ref LevelFrameState frameState, ref LevelState state, LevelFrameData frameData)
+        {
+            BuildIds(ref frameState.FrameIds, ref state.Ids, frameData);
+            
+            BuildTheme(ref frameState.FrameTheme, ref state.Themes, frameData);
+            BuildCamera(ref frameState.Camera, ref state.Camera, ref state.Settings, frameData);
+            BuildInstancesJob(ref frameState, ref state, frameData);
+        }
+
+        private void BuildIds(ref IdsFrameGroup frameIds, ref IdsGroup ids, LevelFrameData data)
+        {
+            var job = new BuildIdsJob
+            {
+                Data = data,
+                FrameIds = frameIds,
+                Ids = ids,
+                
+                OutputFrameCount = frameIds.FrameCount,
+            };
+            
+            // necessary sync point, can't parallel this between jobs
+            var handle = job.Schedule();
+            handle.Complete();
+        }
+        private void BuildTheme(ref NativeReference<ThemeMatrix> frameTheme, ref ThemesGroup themes, LevelFrameData data)
+        {
+            var job = new BuildThemeJob
+            {
+                Data = data,
+                Themes = themes,
+                OutputFrameTheme = frameTheme,
+            };
+            
+            var handle = job.Schedule();
+            handle.Complete();
+        }
+        private void BuildCamera(ref NativeReference<CameraContext> cameraContext, ref CameraGroup camera, 
+            ref SettingsGroup settings, LevelFrameData data)
+        {
+            var job = new BuildCameraJob
+            {
+                Data = data,
+                Camera = camera,
+                Settings = settings,
+                CameraHeight = _settings.CameraHeight,
+                OutputCameraContext = cameraContext,
+            };
+            
+            var handle = job.Schedule();
+            handle.Complete();
+        }
+
+        private void BuildInstancesJob(ref LevelFrameState frameState, ref LevelState state, LevelFrameData data)
+        {
+            // build only if has anything to build, no ids - no build
+            if (!frameState.FrameIds.HasIds) return;
+            
+            var job = new BuildInstancesJob
+            {
+                Data = data,
+                LayerCoefficient = _settings.LayerCoefficient,
+                
+                State = frameState,
+                
+                Noise = state.Settings.Noise,
+                Id2ParentId = state.Ids.Id2ParentId,
+                ObjectsGroup = state.Objects,
+                TextureObjects = state.TextureObjects,
+            };
+            
+            var handle = job.Schedule(frameState.FrameIds.FrameCount.Value, 32);
+            handle.Complete();
+        }
+    }
+}

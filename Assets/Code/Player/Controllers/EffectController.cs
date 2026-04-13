@@ -23,7 +23,7 @@ namespace BH.Player.Controllers
 
         public EffectController(LevelPlayerSettings settings)
         {
-            _entityCount = settings.MaxFrameInstances;
+            _entityCount = settings.FrameStateSettings.MaxFrameInstances;
             _world = World.DefaultGameObjectInjectionWorld;
             _entityManager = _world.EntityManager;
             
@@ -41,9 +41,10 @@ namespace BH.Player.Controllers
         }
 
 
-        public void Simulate(ref LevelFrameData data, float time)
+        public void Simulate(ref LevelFrameState state)
         {
             // TODO try make update transform applied to effect
+            // https://discussions.unity.com/t/how-to-access-gameobject-and-its-components-from-an-ecs-systems/347820
         }
         
         private void CreateEffects()

@@ -12,7 +12,7 @@ namespace BH.Player.Jobs
     public struct RenderInstancesJob : IJobParallelFor
     {
         [ReadOnly] public int CurrentCount;
-        public FrameInstancesGroup FrameInstancesGroup;
+        public InstancesFrameGroup InstancesFrameGroup;
         [ReadOnly] public NativeArray<Entity> Entities;
         
         [NativeDisableParallelForRestriction] public ComponentLookup<InstanceTransform> InstanceTransformLookup;
@@ -31,12 +31,12 @@ namespace BH.Player.Jobs
                 return;
             }
             
-            var parentIndex = FrameInstancesGroup.ParentFrameIndexes[index];
+            var parentIndex = InstancesFrameGroup.ParentFrameIndexes[index];
             var parentEntity = parentIndex >= 0 ? Entities[parentIndex] : Entity.Null;
             
-            InstanceTransformLookup.GetRefRW(entity).ValueRW = FrameInstancesGroup.Transforms[index];
+            InstanceTransformLookup.GetRefRW(entity).ValueRW = InstancesFrameGroup.Transforms[index];
             ParentLookup.GetRefRW(entity).ValueRW = new InstanceParent { Value = parentEntity };
-            MaterialMeshInfoLookup.GetEnabledRefRW<MaterialMeshInfo>(entity).ValueRW = FrameInstancesGroup.VisibleMask[index];
+            MaterialMeshInfoLookup.GetEnabledRefRW<MaterialMeshInfo>(entity).ValueRW = InstancesFrameGroup.VisibleMask[index];
         }
     }
 }

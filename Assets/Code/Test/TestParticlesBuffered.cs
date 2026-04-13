@@ -40,7 +40,7 @@ namespace Test
                 _spawnPoints[i] = new TestSpawnVFXPoint {  Position = position };
             }
             
-            _graphicsBuffer.SetData(_spawnPoints); // send data to buffer
+            _graphicsBuffer.SetData(_spawnPoints); // send state to buffer
             VisualEffect.SetInt(SpawnCountProperty, ParticleCount); // count of active elements
             VisualEffect.SendEvent("OnSpawn"); // Start it
         }

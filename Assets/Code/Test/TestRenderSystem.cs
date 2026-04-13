@@ -150,7 +150,7 @@ namespace Test
             {
                 // for multiple parents, sorting by layers (0 - parents, 1 - children, 2 - grandchildren) is necessary.
                 // Sorting every frame is not good, but every entity used as presentation,
-                // therefore auto sorting will be used by default when instance data (pos, rot, sca, parents) is updated
+                // therefore auto sorting will be used by default when instance state (pos, rot, sca, parents) is updated
                 
                 var entity = Entities[index];
                 var trs = float4x4.TRS(Pos[index], Rot[index], Sca[index]);

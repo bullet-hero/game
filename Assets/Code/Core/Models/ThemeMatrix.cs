@@ -3,6 +3,7 @@ using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using BH.Shared;
 using BHSDK.Models.Objects;
+using Unity.Assertions;
 using Unity.Collections.LowLevel.Unsafe;
 using Unity.Mathematics;
 using UnityEngine;
@@ -29,21 +30,21 @@ namespace Core.Models
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public float4 Get(int index)
         {
-            Debug.Assert(index is >= 0 and < Length, "Index out of range");
+            Assert.IsTrue(index is >= 0 and < Length, "Index out of range");
             fixed (byte* ptr = _data)
                 return *(float4*)(ptr + index * color.size);
         }
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void Set(int index, float4 value)
         {
-            Debug.Assert(index is >= 0 and < Length, "Index out of range");
+            Assert.IsTrue(index is >= 0 and < Length, "Index out of range");
             fixed (byte* ptr = _data)
                 *(float4*)(ptr + index * color.size) = value;
         }
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public ref float4 GetRef(int index)
         {
-            Debug.Assert(index is >= 0 and < Length, "Index out of range");
+            Assert.IsTrue(index is >= 0 and < Length, "Index out of range");
             fixed (byte* ptr = _data)
                 return ref *(float4*)(ptr + index * color.size);
         }
@@ -68,14 +69,14 @@ namespace Core.Models
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public ThemeMatrix(ReadOnlySpan<float4> data)
         {
-            Debug.Assert(data.Length == Length, "data length doesn't match with length of ThemeMatrix");
+            Assert.IsTrue(data.Length == Length, "data length doesn't match with length of ThemeMatrix");
             for (var index = 0; index < Length; index++)
                 Set(index, data[index]);
         }
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public ThemeMatrix(Span<float4> data)
         {
-            Debug.Assert(data.Length == Length, "data length doesn't match with length of ThemeMatrix");
+            Assert.IsTrue(data.Length == Length, "data length doesn't match with length of ThemeMatrix");
             for (var index = 0; index < Length; index++)
                 Set(index, data[index]);
         }
@@ -85,64 +86,68 @@ namespace Core.Models
             fixed (byte* ptr = _data)
                 UnsafeUtility.MemCpy(ptr, matrix._data, ByteSize);
         }
-        
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static ThemeMatrix lerp(ThemeMatrix start, ThemeMatrix end, float t) { return start + t * (end - start); }
+        public static ThemeMatrix lerp(ThemeMatrix start, ThemeMatrix end, float t)
+        {
+            var result = new ThemeMatrix();
+            for (var index = 0; index < Length; index++)
+            {
+                var startValue = start.Get(index);
+                var endValue = end.Get(index);
+                result[index] = startValue + t * (endValue - startValue);
+            }
+            return result;
+        }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static ThemeMatrix operator + (ThemeMatrix lhs, ThemeMatrix rhs)
         {
-            Span<float4> data = stackalloc float4[Length];
+            var result = new ThemeMatrix();
             for (var index = 0; index < Length; index++)
-                data[index] = lhs.Get(index) + rhs.Get(index);
-            
-            return new ThemeMatrix(data);
+                result[index] = lhs.Get(index) + rhs.Get(index);
+            return result;
         }
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static ThemeMatrix operator - (ThemeMatrix lhs, ThemeMatrix rhs)
         {
-            Span<float4> data = stackalloc float4[Length];
+            var result = new ThemeMatrix();
             for (var index = 0; index < Length; index++)
-                data[index] = lhs.Get(index) - rhs.Get(index);
-            
-            return new ThemeMatrix(data);
+                result[index] = lhs.Get(index) - rhs.Get(index);
+            return result;
         }
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static ThemeMatrix operator * (ThemeMatrix lhs, ThemeMatrix rhs)
         {
-            Span<float4> data = stackalloc float4[Length];
+            var result = new ThemeMatrix();
             for (var index = 0; index < Length; index++)
-                data[index] = lhs.Get(index) * rhs.Get(index);
-            
-            return new ThemeMatrix(data);
+                result[index] = lhs.Get(index) * rhs.Get(index);
+            return result;
         }
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static ThemeMatrix operator / (ThemeMatrix lhs, ThemeMatrix rhs)
         {
-            Span<float4> data = stackalloc float4[Length];
+            var result = new ThemeMatrix();
             for (var index = 0; index < Length; index++)
-                data[index] = lhs.Get(index) / rhs.Get(index);
-            
-            return new ThemeMatrix(data);
+                result[index] = lhs.Get(index) / rhs.Get(index);
+            return result;
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static ThemeMatrix operator * (ThemeMatrix lhs, float rhs)
         {
-            Span<float4> data = stackalloc float4[Length];
+            var result = new ThemeMatrix();
             for (var index = 0; index < Length; index++)
-                data[index] = lhs.Get(index) * rhs;
-            
-            return new ThemeMatrix(data);
+                result[index] = lhs.Get(index) * rhs;
+            return result;
         }
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static ThemeMatrix operator * (float lhs, ThemeMatrix rhs)
         {
-            Span<float4> data = stackalloc float4[Length];
+            var result = new ThemeMatrix();
             for (var index = 0; index < Length; index++)
-                data[index] = lhs * rhs.Get(index);
-            
-            return new ThemeMatrix(data);
+                result[index] = lhs * rhs.Get(index);
+            return result;
         }
     }
 }

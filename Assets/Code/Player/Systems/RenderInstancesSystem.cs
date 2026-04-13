@@ -30,8 +30,8 @@ namespace BH.Player.Systems
         private ComponentLookup<MaterialMeshInfo> _materialMeshInfoLookup;
 
         private int _frameCount;
-        private FrameInstancesGroup _frameInstancesGroup;
-        private FrameTextureInstancesGroup _frameTextureInstancesGroup;
+        private InstancesFrameGroup _instancesFrameGroup;
+        private TextureInstancesFrameGroup _textureInstancesFrameGroup;
 
         public void Init(NativeArray<Entity> entities)
         {
@@ -52,11 +52,11 @@ namespace BH.Player.Systems
             
         }
         
-        public void UpdateData(ref LevelFrameData data)
+        public void UpdateData(ref LevelFrameState state)
         {
-            _frameCount = data.IdsGroup.FrameCount;
-            _frameInstancesGroup = data.InstancesGroup;
-            _frameTextureInstancesGroup = data.TextureInstancesGroup;
+            _frameCount = state.FrameIds.FrameCount.Value;
+            _instancesFrameGroup = state.FrameInstances;
+            _textureInstancesFrameGroup = state.FrameTextureInstances;
         }
         public void OnUpdate(ref SystemState state)
         {
@@ -81,7 +81,7 @@ namespace BH.Player.Systems
             var job = new RenderInstancesJob
             {
                 CurrentCount = _currentCount,
-                FrameInstancesGroup = _frameInstancesGroup,
+                InstancesFrameGroup = _instancesFrameGroup,
                 Entities = _entities,
                 
                 ParentLookup = _parentLookup,
@@ -100,7 +100,7 @@ namespace BH.Player.Systems
 
             var job = new RenderTextureInstancesJob
             {
-                FrameTextureInstancesGroup = _frameTextureInstancesGroup,
+                TextureInstancesFrameGroup = _textureInstancesFrameGroup,
                 Entities = _entities,
                 
                 ColorLookup = _colorLookup,
@@ -125,7 +125,7 @@ namespace BH.Player.Systems
         {
             for (var i = 0; i < _currentCount; i++)
             {
-                var debugName = NameUtils.GetActiveTextureName(i, _frameInstancesGroup.DebugNames[i]);
+                var debugName = NameUtils.GetActiveTextureName(i, _instancesFrameGroup.DebugNames[i]);
                 _entityManager.SetName(_entities[i], debugName);
             }
             for (var i = _currentCount; i < MaxCount; i++)

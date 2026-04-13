@@ -1,4 +1,6 @@
-﻿using System.Linq;
+﻿using System;
+using System.Linq;
+using BH.Shared;
 using BH.Shared.Collections;
 using BHSDK.Models;
 using BHSDK.Models.Objects;
@@ -7,37 +9,56 @@ using Core.Models.Groups;
 using Core.Models.Keyframes;
 using Core.Models.Objects;
 using Core.Models.Values;
+using Core.Services;
 using Unity.Collections;
 using Unity.Mathematics;
 using vertoker.UnityIntervalTree.Native;
 
 namespace Core
 {
-    public class LevelStateBuilder
+    public class LevelStateBuilder : IDisposable
     {
-        public LevelState Build(Level srcLevel)
+        private readonly LevelStateSettings _settings;
+        private readonly BatchMaterialRegistry _batchMaterialRegistry;
+
+        public LevelStateBuilder(LevelStateSettings settings, BatchMaterialRegistry batchMaterialRegistry)
+        {
+            _settings = settings;
+            _batchMaterialRegistry = batchMaterialRegistry;
+            
+            // Build Textures itself
+            foreach (var texturePreset in _settings.TexturePresets)
+                _batchMaterialRegistry.Register(texturePreset);
+        }
+        public void Dispose()
+        {
+            // foreach (var texturePreset in _settings.TexturePresets)
+                // _batchMaterialRegistry.Unregister(texturePreset);
+        }
+
+        public void Build(Level srcLevel, ref LevelState dstLevel)
+        {
+            var framerate = srcLevel.Settings.Framerate;
+            
+            BuildSettings(srcLevel, ref dstLevel.Settings);
+            BuildIds(srcLevel, ref dstLevel.Ids);
+            BuildThemes(srcLevel, ref dstLevel.Themes, framerate);
+            BuildCamera(srcLevel, ref dstLevel.Camera, framerate);
+
+            BuildObjects(srcLevel, ref dstLevel.Objects, framerate);
+            BuildTextureObjects(srcLevel, ref dstLevel.TextureObjects, framerate);
+        }
+
+        private void BuildSettings(Level srcLevel, ref SettingsGroup settingsGroup)
         {
             var framerate = srcLevel.Settings.Framerate;
             var seed = srcLevel.Settings.Seed;
-            
-            var dstLevel = new LevelState
-            {
-                Framerate = framerate,
-                Seed = seed,
-            };
-            
-            BuildIds(srcLevel, ref dstLevel.IdsGroup);
-            BuildThemes(srcLevel, ref dstLevel.ThemesGroup, framerate);
-            BuildCamera(srcLevel, ref dstLevel.CameraGroup, framerate);
 
-            BuildObjects(srcLevel, ref dstLevel.ObjectsGroup, framerate);
-            BuildTextureObjects(srcLevel, ref dstLevel.TextureObjectsGroup, framerate);
-
-            
-            return dstLevel;
+            settingsGroup.Framerate = framerate;
+            settingsGroup.Noise = new FastNoise(seed);
         }
 
-        private static void BuildIds(Level srcLevel, ref IdsGroup idsGroup)
+        private void BuildIds(Level srcLevel, ref IdsGroup idsGroup)
         {
             var instanceCount = srcLevel.Game.Objects.Count;
             idsGroup.Frame2Id = new NativeQuickIntervalTree<int, int>(instanceCount, Allocator.Persistent);
@@ -54,7 +75,7 @@ namespace Core
             idsGroup.Frame2Id.Build(); // must call everytime when change ids tree
         }
         
-        private static void BuildThemes(Level srcLevel, ref ThemesGroup themesGroup, int framerate)
+        private void BuildThemes(Level srcLevel, ref ThemesGroup themesGroup, int framerate)
         {
             var themesCapacity = math.max(srcLevel.Game.Themes.Count, 2);
             var themeKeysCapacity = math.max(srcLevel.Game.Events.Themes.Count, 4);
@@ -68,7 +89,7 @@ namespace Core
                 themesGroup.Keyframes.Add(new ThemeState(themeKeyframe, framerate));
         }
 
-        private static void BuildCamera(Level srcLevel, ref CameraGroup cameraGroup, int framerate)
+        private void BuildCamera(Level srcLevel, ref CameraGroup cameraGroup, int framerate)
         {
             const int cameraKeyframeCapacity = 16;
             var posCapacity = math.max(srcLevel.Game.CameraEvents.Pos.Count, cameraKeyframeCapacity);
@@ -92,7 +113,7 @@ namespace Core
                 cameraGroup.Zoom.Add(new ZoomState(zoom, framerate));
         }
 
-        private static void BuildObjects(Level srcLevel, ref ObjectsGroup objectsGroup, int framerate)
+        private void BuildObjects(Level srcLevel, ref ObjectsGroup objectsGroup, int framerate)
         {
             const int keyframesCapacity = 2;
             var instanceCount = srcLevel.Game.Objects.Count;
@@ -119,25 +140,32 @@ namespace Core
             }
         }
 
-        private static void BuildTextureObjects(Level srcLevel, ref TextureObjectsGroup textureObjectsGroup, int framerate)
+        private void BuildTextureObjects(Level srcLevel, ref TextureObjectsGroup textureObjectsGroup, int framerate)
         {
             const int keyframesCapacity = 2;
             var instanceCount = srcLevel.Game.Objects.Count;
             
             textureObjectsGroup.TextureInstances = new NativeHashMap<int, TextureInstanceState>(instanceCount, Allocator.Persistent);
             textureObjectsGroup.ClrStates = new NativeListedHashMap<int, ClrState>(instanceCount, keyframesCapacity, Allocator.Persistent);
+            textureObjectsGroup.TextureIndex2MaterialId = new NativeList<int>(_settings.TexturePresets.Count, Allocator.Persistent);
             
             for (var i = 0; i < instanceCount; i++)
             {
                 var obj = srcLevel.Game.Objects[i];
                 if (obj is not TextureObject textureObject) continue;
                 
-                var textureObjectInstance = new TextureInstanceState(textureObject);
+                var textureObjectInstance = new TextureInstanceState(textureObject, _settings);
                 textureObjectsGroup.TextureInstances.Add(obj.ObjectId, textureObjectInstance);
 
                 var clr = textureObject.Clr.Select(clr => new ClrState(clr, framerate));
                 
                 textureObjectsGroup.ClrStates.AddRange(obj.ObjectId, clr, textureObject.Clr.Count);
+            }
+            
+            foreach (var texturePreset in _settings.TexturePresets)
+            {
+                var batchMaterialID = _batchMaterialRegistry.Get(texturePreset);
+                textureObjectsGroup.TextureIndex2MaterialId.Add((int)batchMaterialID.value);
             }
         }
         

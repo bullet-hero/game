@@ -1,12 +1,12 @@
 ﻿using BH.Player.Models;
-using BH.Player.Models.Groups;
 using BH.Player.Utils;
 using BH.Shared;
+using BH.Shared.Extensions;
 using BHSDK.Models.Base;
 using Core.Models;
 using Core.Models.Groups;
-using Unity.Burst;
 using Unity.Collections;
+using Unity.Collections.LowLevel.Unsafe;
 using Unity.Jobs;
 
 namespace BH.Player.Jobs
@@ -14,58 +14,55 @@ namespace BH.Player.Jobs
     // [BurstCompile]
     public struct BuildInstancesJob : IJobParallelFor
     {
-        [ReadOnly] public int Frame;
-        [ReadOnly] public float Time;
+        [ReadOnly] public LevelFrameData Data;
         [ReadOnly] public float LayerCoefficient;
         
-        [ReadOnly] public FrameIdsGroup IdsGroup;
-        public FrameInstancesGroup InstancesGroup;
-        public FrameTextureInstancesGroup TextureInstancesGroup;
+        public LevelFrameState State;
         
-        public CameraContext CameraContext;
-        public ThemeMatrix ThemeMatrix;
-        
-        [ReadOnly] public NativeList<int> TextureIndex2MaterialId;
-        public FastNoise Noise;
-        
+        [ReadOnly] public FastNoise Noise;
         [ReadOnly] public NativeHashMap<int, int> Id2ParentId;
         [ReadOnly] public ObjectsGroup ObjectsGroup;
-        [ReadOnly] public TextureObjectsGroup TextureObjectsGroup;
+        [ReadOnly] public TextureObjectsGroup TextureObjects;
         
         public void Execute(int index)
         {
-            var id = IdsGroup.Ids[index];
+            var id = State.FrameIds.Ids[index];
             var pid = Id2ParentId[id];
-            var pIndex = IdsGroup.Id2FrameIndex[pid];
-            InstancesGroup.ParentFrameIndexes[index] = pIndex;
+            var pIndex = State.FrameIds.Id2FrameIndex[pid];
+            State.FrameInstances.ParentFrameIndexes[index] = pIndex;
             
             var objectInstance = ObjectsGroup.Instances[id];
-            var textureObjectInstance = TextureObjectsGroup.TextureInstances[id];
+            var textureObjectInstance = TextureObjects.TextureInstances[id];
             var posSlice = ObjectsGroup.PosStates.GetSlice(id);
             var rotSlice = ObjectsGroup.RotStates.GetSlice(id);
             var scaSlice = ObjectsGroup.ScaStates.GetSlice(id);
-            var clrSlice = TextureObjectsGroup.ClrStates.GetSlice(id);
+            var clrSlice = TextureObjects.ClrStates.GetSlice(id);
             
             var transform = new InstanceTransform
             {
-                Rot = FrameInstanceMath.GetRot(Frame, Time, ref rotSlice, ref Noise),
-                Sca = FrameInstanceMath.GetSca(Frame, Time, ref scaSlice, ref Noise),
+                Rot = FrameInstanceMath.GetRot(Data.Frame, Data.Time, ref rotSlice, ref Noise),
+                Sca = FrameInstanceMath.GetSca(Data.Frame, Data.Time, ref scaSlice, ref Noise),
                 LayerZ = objectInstance.Layer * LayerCoefficient,
             };
             
-            FrameInstanceMath.GetPos(Frame, Time, objectInstance.Pivot, transform.Sca,
+            FrameInstanceMath.GetPos(Data.Frame, Data.Time, objectInstance.Pivot, transform.Sca,
                 ref posSlice, ref Noise, out transform.Pos, out transform.Anchor);
             
             if (pid == Object.CameraObjectId) // camera applied to transform here, it's faster
-                transform.Pos += CameraContext.GetCameraOffset(transform.Anchor);
+                transform.Pos += State.Camera.Value.GetCameraOffset(transform.Anchor);
             
-            InstancesGroup.Transforms[index] = transform;
-            InstancesGroup.VisibleMask[index] = objectInstance.Visible;
-            TextureInstancesGroup.TexturesClr[index] = FrameInstanceMath.GetClr(Frame, Time, ref clrSlice, ref Noise, ref ThemeMatrix);
-            TextureInstancesGroup.MaterialIds[index] = TextureIndex2MaterialId[textureObjectInstance.TextureIndex];
+            State.FrameInstances.Transforms[index] = transform;
+            State.FrameInstances.VisibleMask[index] = objectInstance.Visible;
+
+            // Yes, very bad code, but if use it only in readonly, it's kinda safe
+            ref var themeThemeRef = ref State.FrameTheme.GetUnsafeReadOnlyRef();
+            State.FrameTextureInstances.TexturesClr[index] = 
+                FrameInstanceMath.GetClr(Data.Frame, Data.Time, ref clrSlice, ref Noise, ref themeThemeRef);
+            State.FrameTextureInstances.MaterialIds[index] = 
+                TextureObjects.TextureIndex2MaterialId[textureObjectInstance.TextureIndex];
             
             #if DEBUG
-            InstancesGroup.DebugNames[index] = objectInstance.DebugName;
+            State.FrameInstances.DebugNames[index] = objectInstance.DebugName;
             #endif
         }
     }

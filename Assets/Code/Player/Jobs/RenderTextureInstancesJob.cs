@@ -12,7 +12,7 @@ namespace BH.Player.Jobs
     // [BurstCompile]
     public struct RenderTextureInstancesJob : IJobParallelFor
     {
-        public FrameTextureInstancesGroup FrameTextureInstancesGroup;
+        public TextureInstancesFrameGroup TextureInstancesFrameGroup;
         [ReadOnly] public NativeArray<Entity> Entities;
         
         [NativeDisableParallelForRestriction] public ComponentLookup<InstanceParent> ParentLookup;
@@ -39,9 +39,9 @@ namespace BH.Player.Jobs
             LocalToWorldLookup.GetRefRW(entity).ValueRW = new LocalToWorld
                 { Value = transform.TRS() };
             ColorLookup.GetRefRW(entity).ValueRW = new URPMaterialPropertyBaseColor
-                { Value = FrameTextureInstancesGroup.TexturesClr[index] };
+                { Value = TextureInstancesFrameGroup.TexturesClr[index] };
             MaterialMeshInfoLookup.GetRefRW(entity).ValueRW = new MaterialMeshInfo 
-                { Material = FrameTextureInstancesGroup.MaterialIds[index], Mesh = -1, SubMesh = 0, };
+                { Material = TextureInstancesFrameGroup.MaterialIds[index], Mesh = -1, SubMesh = 0, };
         }
     }
 }

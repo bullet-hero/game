@@ -5,7 +5,7 @@ using Unity.Rendering;
 using UnityEngine;
 using UnityEngine.Rendering;
 
-namespace BH.Player.Controllers
+namespace Core.Services
 {
     public class BatchMaterialRegistry : IDisposable
     {

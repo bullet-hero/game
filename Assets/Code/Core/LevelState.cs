@@ -1,35 +1,33 @@
 ﻿using System;
+using BH.Shared;
 using Core.Models.Groups;
 
 namespace Core
 {
-    public class LevelState : IDisposable
+    public struct LevelState : IDisposable
     {
-        // Settings
-        public int Framerate;
-        public int Seed;
+        public SettingsGroup Settings;
         
         // Data
-        public IdsGroup IdsGroup;
-        public ThemesGroup ThemesGroup;
-        public CameraGroup CameraGroup;
+        public IdsGroup Ids;
+        public ThemesGroup Themes;
+        public CameraGroup Camera;
         
         // Instances
-        public ObjectsGroup ObjectsGroup;
-        public TextureObjectsGroup TextureObjectsGroup;
+        public ObjectsGroup Objects;
+        public TextureObjectsGroup TextureObjects;
         
         // TODO add inframe data, which can be updated anytime from scripts
         // purpose: camera borders, camera UI, editor selection, maybe triggers and visual logic
         
         public void Dispose()
         {
-            IdsGroup.Dispose();
+            Ids.Dispose();
+            Themes.Dispose();
+            Camera.Dispose();
             
-            ObjectsGroup.Dispose();
-            TextureObjectsGroup.Dispose();
-            
-            ThemesGroup.Dispose();
-            CameraGroup.Dispose();
+            Objects.Dispose();
+            TextureObjects.Dispose();
         }
     }
 }
