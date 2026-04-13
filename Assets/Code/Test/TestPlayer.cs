@@ -58,7 +58,7 @@ namespace Test
             var textureObject1 = new TextureObject
             {
                 ObjectId = 1, ParentObjectId = Object.CameraObjectId, StartFrame = 30, EndFrame = 120,
-                TextureId = -27, Pivot = Alignment.BottomLeft, Name = "TexObj1",
+                TextureId = 27, Pivot = Alignment.BottomLeft, Name = "TexObj1",
             };
             textureObject1.Pos.Add(new Pos(30, EaseType.Linear, new Vector2Value(0, 0), Alignment.MiddleLeft));
             textureObject1.Pos.Add(new Pos(120, EaseType.Linear, new Vector2Value(1, 1), Alignment.MiddleCenter));
