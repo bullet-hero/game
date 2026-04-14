@@ -1,5 +1,5 @@
 ﻿using BHSDK.Models.Enum;
-using Core.Math;
+using Core.Utils;
 using Unity.Mathematics;
 using UnityEngine;
 

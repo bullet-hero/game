@@ -1,5 +1,5 @@
-﻿using Core.Math;
-using Core.Models.Keyframes;
+﻿using Core.Models.Keyframes;
+using Core.Utils;
 using Unity.Entities;
 using Unity.Mathematics;
 

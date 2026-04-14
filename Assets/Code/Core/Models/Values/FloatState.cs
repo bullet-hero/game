@@ -19,7 +19,7 @@ namespace Core.Models.Values
         public float Additional; // 4 bytes
         public FloatType Type; // 1 byte
         
-        public static readonly float Default = 0f;
+        public static readonly FloatState Default = new();
         
         public FloatState(IFloat value)
         {

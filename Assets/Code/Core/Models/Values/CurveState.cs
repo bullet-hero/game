@@ -69,6 +69,8 @@ namespace Core.Models.Values
                 UnsafeUtility.MemClear(ptr, ByteSize);
         }
         
+        public static readonly CurveState Default = new();
+        
         public CurveState(CurveValue value)
         {
             for (var index = 0; index < Length; index++)

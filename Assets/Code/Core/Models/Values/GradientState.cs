@@ -113,6 +113,8 @@ namespace Core.Models.Values
                 UnsafeUtility.MemClear(ptr, ColorByteSize);
         }
         
+        public static readonly GradientState Default = new();
+        
         public GradientState(GradientValue value)
         {
             for (var index = 0; index < AlphaLength; index++)

@@ -22,7 +22,7 @@ namespace Core.Models.Values
         public float Additional; // 4 bytes
         public readonly ColorType Type; // 1 byte
 
-        public static readonly float4 Default = color.white;
+        public static readonly Color4State Default = new() { Value = color.white };
         
         public Color4State(IColor value)
         {

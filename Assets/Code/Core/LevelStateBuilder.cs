@@ -3,6 +3,7 @@ using System.Linq;
 using BH.Shared;
 using BH.Shared.Collections;
 using BHSDK.Models;
+using BHSDK.Models.Enum;
 using BHSDK.Models.Objects;
 using Core.Models;
 using Core.Models.Groups;
@@ -45,8 +46,10 @@ namespace Core
             BuildThemes(srcLevel, ref dstLevel.Themes, framerate);
             BuildCamera(srcLevel, ref dstLevel.Camera, framerate);
 
-            BuildObjects(srcLevel, ref dstLevel.Objects, framerate);
-            BuildTextureObjects(srcLevel, ref dstLevel.TextureObjects, framerate);
+            InitObjects(srcLevel, ref dstLevel.Objects);
+            InitTextureObjects(srcLevel, ref dstLevel.TextureObjects);
+            InitEffectObjects(srcLevel, ref dstLevel.EffectObjects);
+            BuildObjects(srcLevel, ref dstLevel, framerate);
         }
 
         private void BuildSettings(Level srcLevel, ref SettingsGroup settingsGroup)
@@ -113,62 +116,89 @@ namespace Core
                 cameraGroup.Zoom.Add(new ZoomState(zoom, framerate));
         }
 
-        private void BuildObjects(Level srcLevel, ref ObjectsGroup objectsGroup, int framerate)
+        private void InitObjects(Level srcLevel, ref ObjectsGroup objects)
         {
-            const int keyframesCapacity = 2;
+            const int keyframesCapacity = 4;
             var instanceCount = srcLevel.Game.Objects.Count;
             
-            objectsGroup.Instances = new NativeHashMap<int, InstanceState>(instanceCount, Allocator.Persistent);
-            objectsGroup.PosStates = new NativeListedHashMap<int, PosState>(instanceCount, keyframesCapacity, Allocator.Persistent);
-            objectsGroup.RotStates = new NativeListedHashMap<int, RotState>(instanceCount, keyframesCapacity, Allocator.Persistent);
-            objectsGroup.ScaStates = new NativeListedHashMap<int, ScaState>(instanceCount, keyframesCapacity, Allocator.Persistent);
+            objects.Instances = new NativeHashMap<int, InstanceState>(instanceCount, Allocator.Persistent);
+            objects.PosStates = new NativeListedHashMap<int, PosState>(instanceCount, keyframesCapacity, Allocator.Persistent);
+            objects.RotStates = new NativeListedHashMap<int, RotState>(instanceCount, keyframesCapacity, Allocator.Persistent);
+            objects.ScaStates = new NativeListedHashMap<int, ScaState>(instanceCount, keyframesCapacity, Allocator.Persistent);
+        }
+        private void InitTextureObjects(Level srcLevel, ref TextureObjectsGroup textureObjects)
+        {
+            const int keyframesCapacity = 4;
+            var instanceCount = srcLevel.Game.Objects.Count;
+            
+            textureObjects.TextureInstances = new NativeHashMap<int, TextureInstanceState>(instanceCount, Allocator.Persistent);
+            textureObjects.ClrStates = new NativeListedHashMap<int, ClrState>(instanceCount, keyframesCapacity, Allocator.Persistent);
+            textureObjects.TextureIndex2MaterialId = new NativeList<int>(_settings.TexturePresets.Count, Allocator.Persistent);
+            
+            foreach (var texturePreset in _settings.TexturePresets)
+            {
+                var batchMaterialID = _batchMaterialRegistry.Get(texturePreset);
+                textureObjects.TextureIndex2MaterialId.Add((int)batchMaterialID.value);
+            }
+        }
+        private void InitEffectObjects(Level srcLevel, ref EffectObjectsGroup effectObjects)
+        {
+            var instanceCount = srcLevel.Game.Objects.Count;
+            
+            effectObjects.EffectInstances = new NativeHashMap<int, EffectInstance>(instanceCount, Allocator.Persistent);
+        }
+        
+        private void BuildObjects(Level srcLevel, ref LevelState dstLevel, int framerate)
+        {
+            var instanceCount = srcLevel.Game.Objects.Count;
             
             for (var i = 0; i < instanceCount; i++)
             {
                 var obj = srcLevel.Game.Objects[i];
+
+                var objectType = ObjectType.Object;
+                switch (obj)
+                {
+                    case TextureObject textureObject:
+                        AddTextureObject(textureObject, ref dstLevel.TextureObjects, framerate);
+                        objectType = ObjectType.Texture;
+                        break;
+                    case EffectObject effectObject:
+                        AddEffectObject(effectObject, ref dstLevel.EffectObjects);
+                        objectType = ObjectType.Effect;
+                        break;
+                    case TextObject textObject:
+                        break;
+                }
                 
-                var objectInstance = new InstanceState(obj);
-                objectsGroup.Instances.Add(obj.ObjectId, objectInstance);
+                var objectInstance = new InstanceState(obj, objectType);
+                dstLevel.Objects.Instances.Add(obj.ObjectId, objectInstance);
 
                 var pos = obj.Pos.Select(pos => new PosState(pos, framerate));
                 var rot = obj.Rot.Select(rot => new RotState(rot, framerate));
                 var sca = obj.Sca.Select(sca => new ScaState(sca, framerate));
                 
-                objectsGroup.PosStates.AddRange(obj.ObjectId, pos, obj.Pos.Count);
-                objectsGroup.RotStates.AddRange(obj.ObjectId, rot, obj.Rot.Count);
-                objectsGroup.ScaStates.AddRange(obj.ObjectId, sca, obj.Sca.Count);
+                dstLevel.Objects.PosStates.AddRange(obj.ObjectId, pos, obj.Pos.Count);
+                dstLevel.Objects.RotStates.AddRange(obj.ObjectId, rot, obj.Rot.Count);
+                dstLevel.Objects.ScaStates.AddRange(obj.ObjectId, sca, obj.Sca.Count);
             }
         }
 
-        private void BuildTextureObjects(Level srcLevel, ref TextureObjectsGroup textureObjectsGroup, int framerate)
+        private void AddTextureObject(TextureObject textureObject, ref TextureObjectsGroup textureObjects, int framerate)
         {
-            const int keyframesCapacity = 2;
-            var instanceCount = srcLevel.Game.Objects.Count;
-            
-            textureObjectsGroup.TextureInstances = new NativeHashMap<int, TextureInstanceState>(instanceCount, Allocator.Persistent);
-            textureObjectsGroup.ClrStates = new NativeListedHashMap<int, ClrState>(instanceCount, keyframesCapacity, Allocator.Persistent);
-            textureObjectsGroup.TextureIndex2MaterialId = new NativeList<int>(_settings.TexturePresets.Count, Allocator.Persistent);
-            
-            for (var i = 0; i < instanceCount; i++)
-            {
-                var obj = srcLevel.Game.Objects[i];
-                if (obj is not TextureObject textureObject) continue;
-                
-                var textureObjectInstance = new TextureInstanceState(textureObject, _settings);
-                textureObjectsGroup.TextureInstances.Add(obj.ObjectId, textureObjectInstance);
+            var textureInstance = new TextureInstanceState(textureObject, _settings);
+            textureObjects.TextureInstances.Add(textureObject.ObjectId, textureInstance);
 
-                var clr = textureObject.Clr.Select(clr => new ClrState(clr, framerate));
-                
-                textureObjectsGroup.ClrStates.AddRange(obj.ObjectId, clr, textureObject.Clr.Count);
-            }
-            
-            foreach (var texturePreset in _settings.TexturePresets)
-            {
-                var batchMaterialID = _batchMaterialRegistry.Get(texturePreset);
-                textureObjectsGroup.TextureIndex2MaterialId.Add((int)batchMaterialID.value);
-            }
+            var clr = textureObject.Clr.Select(clr => new ClrState(clr, framerate));
+            textureObjects.ClrStates.AddRange(textureObject.ObjectId, clr, textureObject.Clr.Count);
         }
-        
+
+        private void AddEffectObject(EffectObject effectObject, ref EffectObjectsGroup effectObjects)
+        {
+            var effectInstance = new EffectInstance(effectObject, _settings);
+            effectObjects.EffectInstances.Add(effectObject.ObjectId, effectInstance);
+        }
+
         // TODO add prefab objects
     }
 }

@@ -30,6 +30,16 @@ namespace Core.Models.Values
         public static readonly float2 BottomCenter = new(0.5f, 0.0f);
         public static readonly float2 BottomRight =  new(1.0f, 0.0f);
         
+        public static readonly AlignmentState TopLeftState =      new() { Value = TopLeft };
+        public static readonly AlignmentState TopCenterState =    new() { Value = TopCenter };
+        public static readonly AlignmentState TopRightState =     new() { Value = TopRight };
+        public static readonly AlignmentState MiddleLeftState =   new() { Value = MiddleLeft };
+        public static readonly AlignmentState MiddleCenterState = new() { Value = MiddleCenter };
+        public static readonly AlignmentState MiddleRightState =  new() { Value = MiddleRight };
+        public static readonly AlignmentState BottomLeftState =   new() { Value = BottomLeft };
+        public static readonly AlignmentState BottomCenterState = new() { Value = BottomCenter };
+        public static readonly AlignmentState BottomRightState =  new() { Value = BottomRight };
+        
         public AlignmentState(Alignment alignment)
         {
             Type = alignment.Value.GetModelType();

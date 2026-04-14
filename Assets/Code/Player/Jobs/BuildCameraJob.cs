@@ -1,7 +1,7 @@
 ﻿using BH.Player.Utils;
-using Core.Math;
 using Core.Models;
 using Core.Models.Groups;
+using Core.Utils;
 using Unity.Burst;
 using Unity.Collections;
 using Unity.Collections.LowLevel.Unsafe;

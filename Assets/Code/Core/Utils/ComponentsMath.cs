@@ -1,6 +1,5 @@
 ﻿using System;
 using BH.Shared;
-using BHSDK.Models.Enum;
 using BHSDK.Models.Enum.Values;
 using Core.Models;
 using Core.Models.Keyframes;
@@ -8,7 +7,7 @@ using Core.Models.Values;
 using Unity.Mathematics;
 using UnityEngine;
 
-namespace Core.Math
+namespace Core.Utils
 {
     public static class ComponentsMath
     {

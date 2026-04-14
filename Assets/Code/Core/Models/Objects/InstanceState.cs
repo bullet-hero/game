@@ -1,4 +1,5 @@
 ﻿using System.Runtime.InteropServices;
+using BHSDK.Models.Enum;
 using Core.Models.Interfaces;
 using Core.Models.Values;
 using Unity.Collections;
@@ -24,12 +25,14 @@ namespace Core.Models.Objects
         public AlignmentState Pivot; // 24 bytes
         public readonly int Layer; // 4 bytes
         public readonly bool Visible; // 1 byte
+        public readonly ObjectType Type; // 1 byte
         
-        public InstanceState(Object obj)
+        public InstanceState(Object obj, ObjectType objType)
         {
             Visible = obj.Visible;
             Layer = obj.Layer;
             Pivot = new AlignmentState(obj.Pivot);
+            Type = objType;
             
             #if DEBUG
             DebugName = new FixedString64Bytes(obj.Name);

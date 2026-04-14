@@ -21,7 +21,7 @@ namespace Core.Models.Values
         public float Additional; // 4 bytes
         public VectorType Type; // 1 byte
         
-        public static readonly float2 Default = new(0f, 0f);
+        public static readonly Vector2State Default = new();
         
         public Vector2State(IVector2 value)
         {

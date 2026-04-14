@@ -2,7 +2,7 @@
 using Unity.Mathematics;
 using UnityEngine;
 
-namespace Core.Math
+namespace Core.Utils
 {
     public static class UtilsMath
     {

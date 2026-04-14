@@ -2,6 +2,7 @@
 using BH.Shared.Utils;
 using BHSDK.Models;
 using BHSDK.Models.Components;
+using BHSDK.Models.Effects;
 using BHSDK.Models.Enum;
 using BHSDK.Models.Objects;
 using BHSDK.Models.Values;
@@ -82,6 +83,14 @@ namespace Test
             textureObject2.Pos.Add(new Pos(60, EaseType.Linear, new Vector2Value(1, 0), Alignment.MiddleCenter));
             textureObject2.Pos.Add(new Pos(90, EaseType.Linear, new Vector2Value(1, 0), Alignment.MiddleCenter));
             textureObject2.Sca.Add(new Sca(75, EaseType.Linear, new Vector2Value(0.5f, 0.5f)));
+
+            var effectObject1 = new EffectObject
+            {
+                Core = new EffectObjectCore
+                {
+                    
+                }
+            };
             
             var level = new Level();
             level.Game.Objects.Add(textureObject2);
