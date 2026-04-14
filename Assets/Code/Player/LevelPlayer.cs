@@ -1,5 +1,5 @@
 ﻿using System;
-using BH.Player.Controllers;
+using BH.Player.Renderers;
 using Core;
 using UnityEngine;
 
@@ -10,8 +10,8 @@ namespace BH.Player
         public LevelFrameState FrameState;
 
         private readonly LevelFrameStateBuilder _frameStateBuilder;
-        private readonly TextureController _textureController;
-        private readonly EffectController _effectController;
+        private readonly TexturesRenderer _texturesRenderer;
+        private readonly EffectsRenderer _effectsRenderer;
 
         private int _currentFrame = -1;
         
@@ -20,16 +20,16 @@ namespace BH.Player
             FrameState = new LevelFrameState(settings.FrameStateSettings);
             
             _frameStateBuilder = new LevelFrameStateBuilder(settings.FrameStateSettings);
-            _textureController = new TextureController(settings);
-            _effectController = new EffectController(settings);
+            _texturesRenderer = new TexturesRenderer(settings);
+            _effectsRenderer = new EffectsRenderer(settings);
         }
         public void Dispose()
         {
             FrameState.Dispose();
             
             _frameStateBuilder.Dispose();
-            _textureController.Dispose();
-            _effectController.Dispose();
+            _texturesRenderer.Dispose();
+            _effectsRenderer.Dispose();
         }
         
         public void Simulate(ref LevelState state, LevelFrameData data)
@@ -39,12 +39,13 @@ namespace BH.Player
             
             // Step 1 - build frame
 
+            // TODO move parenting stuff to build phase, here (path to normal renderers)
             _frameStateBuilder.BuildFrame(ref FrameState, ref state, data);
             
             // Step 2 - render frame
             
-            _textureController.Simulate(ref FrameState);
-            _effectController.Simulate(ref FrameState);
+            _texturesRenderer.Render(ref FrameState);
+            _effectsRenderer.Render(ref FrameState);
             
             // What needs to simulate (in order)
             // 1. TextureObject

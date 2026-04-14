@@ -12,36 +12,41 @@ namespace BH.Player.Jobs
     // [BurstCompile]
     public struct RenderTextureInstancesJob : IJobParallelFor
     {
-        public TextureInstancesFrameGroup TextureInstancesFrameGroup;
+        [ReadOnly] public int CurrentCount;
+        public InstancesFrameGroup InstancesFrame;
+        public TextureInstancesFrameGroup TextureInstancesFrame;
         [ReadOnly] public NativeArray<Entity> Entities;
         
-        [NativeDisableParallelForRestriction] public ComponentLookup<InstanceParent> ParentLookup;
+        [NativeDisableParallelForRestriction] public ComponentLookup<LocalToWorld> TransformLookup;
+        [NativeDisableParallelForRestriction] public ComponentLookup<MaterialMeshInfo> MaterialMeshLookup;
         [NativeDisableParallelForRestriction] public ComponentLookup<URPMaterialPropertyBaseColor> ColorLookup;
-        [NativeDisableParallelForRestriction] public ComponentLookup<LocalToWorld> LocalToWorldLookup;
-        [NativeDisableParallelForRestriction] public ComponentLookup<MaterialMeshInfo> MaterialMeshInfoLookup;
-        [ReadOnly] public ComponentLookup<InstanceTransform> InstanceTransformLookup;
 
         public void Execute(int index)
         {
             var entity = Entities[index];
             
-            var currentEntity = entity;
-            var transform = InstanceTransformLookup[entity];
-            
-            while (ParentLookup.TryGetComponent(currentEntity, out var parent) && parent.Value != Entity.Null)
+            if (index >= CurrentCount) // set for inactive
             {
-                currentEntity = parent.Value;
-                
-                var parentTransform = InstanceTransformLookup[currentEntity];
-                transform.Apply(parentTransform);
+                MaterialMeshLookup.GetEnabledRefRW<MaterialMeshInfo>(entity).ValueRW = false;
+                return;
             }
             
-            LocalToWorldLookup.GetRefRW(entity).ValueRW = new LocalToWorld
-                { Value = transform.TRS() };
+            var visible = InstancesFrame.VisibleMask[index];
+            if (!visible) // set for no visible
+            {
+                MaterialMeshLookup.GetEnabledRefRW<MaterialMeshInfo>(entity).ValueRW = false;
+                return;
+            }
+            
+            // it's only rendering, other calculations (collisions) take data from build arrays
+            TransformLookup.GetRefRW(entity).ValueRW = new LocalToWorld
+                { Value = InstancesFrame.GlobalTransforms[index].TRS() };
+            MaterialMeshLookup.GetRefRW(entity).ValueRW = new MaterialMeshInfo 
+                { Material = TextureInstancesFrame.MaterialIds[index], Mesh = -1, SubMesh = 0, };
             ColorLookup.GetRefRW(entity).ValueRW = new URPMaterialPropertyBaseColor
-                { Value = TextureInstancesFrameGroup.TexturesClr[index] };
-            MaterialMeshInfoLookup.GetRefRW(entity).ValueRW = new MaterialMeshInfo 
-                { Material = TextureInstancesFrameGroup.MaterialIds[index], Mesh = -1, SubMesh = 0, };
+                { Value = TextureInstancesFrame.TexturesClr[index] };
+            
+            MaterialMeshLookup.GetEnabledRefRW<MaterialMeshInfo>(entity).ValueRW = true;
         }
     }
 }

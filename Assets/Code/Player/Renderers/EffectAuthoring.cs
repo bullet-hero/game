@@ -1,6 +1,6 @@
 ﻿using UnityEngine;
 
-namespace BH.Player.Controllers
+namespace BH.Player.Renderers
 {
     public class EffectAuthoring : MonoBehaviour
     {

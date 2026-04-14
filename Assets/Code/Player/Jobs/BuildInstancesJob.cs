@@ -3,10 +3,8 @@ using BH.Player.Utils;
 using BH.Shared;
 using BH.Shared.Extensions;
 using BHSDK.Models.Base;
-using Core.Models;
 using Core.Models.Groups;
 using Unity.Collections;
-using Unity.Collections.LowLevel.Unsafe;
 using Unity.Jobs;
 
 namespace BH.Player.Jobs
@@ -51,7 +49,7 @@ namespace BH.Player.Jobs
             if (pid == Object.CameraObjectId) // camera applied to transform here, it's faster
                 transform.Pos += State.Camera.Value.GetCameraOffset(transform.Anchor);
             
-            State.FrameInstances.Transforms[index] = transform;
+            State.FrameInstances.LocalTransforms[index] = transform;
             State.FrameInstances.VisibleMask[index] = objectInstance.Visible;
 
             // Yes, very bad code, but if use it only in readonly, it's kinda safe

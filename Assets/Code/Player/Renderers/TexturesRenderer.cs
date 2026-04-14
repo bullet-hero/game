@@ -1,5 +1,4 @@
 ﻿using System;
-using BH.Player.Models;
 using BH.Player.Systems;
 using BH.Player.Utils;
 using BH.Shared;
@@ -11,9 +10,9 @@ using Unity.Transforms;
 using UnityEngine;
 using UnityEngine.Rendering;
 
-namespace BH.Player.Controllers
+namespace BH.Player.Renderers
 {
-    public class TextureController : IDisposable
+    public class TexturesRenderer : IDisposable
     {
         private readonly int _entityCount;
         private readonly World _world;
@@ -24,7 +23,7 @@ namespace BH.Player.Controllers
         private readonly Mesh[] _renderMeshes;
         private SystemHandle _systemHandle;
 
-        public TextureController(LevelPlayerSettings settings)
+        public TexturesRenderer(LevelPlayerSettings settings)
         {
             _entityCount = settings.FrameStateSettings.MaxFrameInstances;
             _world = World.DefaultGameObjectInjectionWorld;
@@ -49,7 +48,7 @@ namespace BH.Player.Controllers
             _entities.Dispose();
         }
 
-        public void Simulate(ref LevelFrameState state)
+        public void Render(ref LevelFrameState state)
         {
             ref var system = ref _world.Unmanaged.GetUnsafeSystemRef<RenderInstancesSystem>(_systemHandle);
             
@@ -73,9 +72,7 @@ namespace BH.Player.Controllers
         private Entity CreateCameraEntity()
         {
             var rootEntity = _entityManager.CreateEntity();
-            _entityManager.AddComponentData(rootEntity, InstanceTransform.Default);
             _entityManager.AddComponentData(rootEntity, new LocalToWorld { Value = float4x4.identity });
-            _entityManager.AddComponentData(rootEntity, new InstanceParent { Value = Entity.Null });
             
             #if DEBUG
             _entityManager.SetName(rootEntity, NameUtils.CameraName);
@@ -93,10 +90,8 @@ namespace BH.Player.Controllers
 
             var prototype = _entityManager.CreateEntity();
             
-            _entityManager.AddComponentData(prototype, InstanceTransform.Default);
             _entityManager.AddComponentData(prototype, new LocalToWorld { Value = float4x4.identity });
             _entityManager.AddComponentData(prototype, new URPMaterialPropertyBaseColor { Value = color.white });
-            _entityManager.AddComponentData(prototype, new InstanceParent { Value = Entity.Null });
             RenderMeshUtility.AddComponents(prototype, _entityManager, desc, renderMeshArray, materialMeshInfo);
             
             // disable rendering, mesh is not visible

@@ -6,7 +6,6 @@ using Core.Models;
 using Core.Models.Groups;
 using Unity.Collections;
 using Unity.Jobs;
-using UnityEngine;
 
 namespace BH.Player
 {
@@ -29,7 +28,8 @@ namespace BH.Player
             
             BuildTheme(ref frameState.FrameTheme, ref state.Themes, frameData);
             BuildCamera(ref frameState.Camera, ref state.Camera, ref state.Settings, frameData);
-            BuildInstancesJob(ref frameState, ref state, frameData);
+            BuildInstances(ref frameState, ref state, frameData);
+            BuildInstancesParenting(ref frameState);
         }
 
         private void BuildIds(ref IdsFrameGroup frameIds, ref IdsGroup ids, LevelFrameData data)
@@ -75,7 +75,7 @@ namespace BH.Player
             handle.Complete();
         }
 
-        private void BuildInstancesJob(ref LevelFrameState frameState, ref LevelState state, LevelFrameData data)
+        private void BuildInstances(ref LevelFrameState frameState, ref LevelState state, LevelFrameData data)
         {
             // build only if has anything to build, no ids - no build
             if (!frameState.FrameIds.HasIds) return;
@@ -91,6 +91,20 @@ namespace BH.Player
                 Id2ParentId = state.Ids.Id2ParentId,
                 ObjectsGroup = state.Objects,
                 TextureObjects = state.TextureObjects,
+            };
+            
+            var handle = job.Schedule(frameState.FrameIds.FrameCount.Value, 32);
+            handle.Complete();
+        }
+
+        private void BuildInstancesParenting(ref LevelFrameState frameState)
+        {
+            // build only if has anything to build, no ids - no build
+            if (!frameState.FrameIds.HasIds) return;
+            
+            var job = new BuildInstancesParentingJob
+            {
+                FrameInstances = frameState.FrameInstances,
             };
             
             var handle = job.Schedule(frameState.FrameIds.FrameCount.Value, 32);

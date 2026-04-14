@@ -23,15 +23,13 @@ namespace BH.Player.Systems
         public int MaxCount => math.max(_lastCount, _currentCount);
 
         private EntityManager _entityManager;
-        private ComponentLookup<InstanceParent> _parentLookup;
+        private ComponentLookup<LocalToWorld> _transformLookup;
+        private ComponentLookup<MaterialMeshInfo> _materialMeshLookup;
         private ComponentLookup<URPMaterialPropertyBaseColor> _colorLookup;
-        private ComponentLookup<LocalToWorld> _localToWorldLookup;
-        private ComponentLookup<InstanceTransform> _instanceTransformLookup;
-        private ComponentLookup<MaterialMeshInfo> _materialMeshInfoLookup;
 
         private int _frameCount;
-        private InstancesFrameGroup _instancesFrameGroup;
-        private TextureInstancesFrameGroup _textureInstancesFrameGroup;
+        private InstancesFrameGroup _instancesFrame;
+        private TextureInstancesFrameGroup _textureInstancesFrame;
 
         public void Init(NativeArray<Entity> entities)
         {
@@ -41,11 +39,9 @@ namespace BH.Player.Systems
         public void OnCreate(ref SystemState state)
         {
             _entityManager = state.EntityManager;
-            _parentLookup = state.GetComponentLookup<InstanceParent>();
             _colorLookup = state.GetComponentLookup<URPMaterialPropertyBaseColor>();
-            _localToWorldLookup = state.GetComponentLookup<LocalToWorld>();
-            _instanceTransformLookup = state.GetComponentLookup<InstanceTransform>();
-            _materialMeshInfoLookup = state.GetComponentLookup<MaterialMeshInfo>();
+            _transformLookup = state.GetComponentLookup<LocalToWorld>();
+            _materialMeshLookup = state.GetComponentLookup<MaterialMeshInfo>();
         }
         public void OnDestroy(ref SystemState state)
         {
@@ -55,15 +51,14 @@ namespace BH.Player.Systems
         public void UpdateData(ref LevelFrameState state)
         {
             _frameCount = state.FrameIds.FrameCount.Value;
-            _instancesFrameGroup = state.FrameInstances;
-            _textureInstancesFrameGroup = state.FrameTextureInstances;
+            _instancesFrame = state.FrameInstances;
+            _textureInstancesFrame = state.FrameTextureInstances;
         }
         public void OnUpdate(ref SystemState state)
         {
             _lastCount = _currentCount;
             _currentCount = _frameCount;
             
-            RenderObjects(ref state);
             RenderTextures(ref state);
             // Collision(ref state);
             
@@ -72,44 +67,24 @@ namespace BH.Player.Systems
             #endif
         }
 
-        private void RenderObjects(ref SystemState state)
-        {
-            _parentLookup.Update(ref state);
-            _instanceTransformLookup.Update(ref state);
-            _materialMeshInfoLookup.Update(ref state);
-
-            var job = new RenderInstancesJob
-            {
-                CurrentCount = _currentCount,
-                InstancesFrameGroup = _instancesFrameGroup,
-                Entities = _entities,
-                
-                ParentLookup = _parentLookup,
-                InstanceTransformLookup = _instanceTransformLookup,
-                MaterialMeshInfoLookup = _materialMeshInfoLookup,
-            };
-            job.Schedule(MaxCount, 32).Complete();
-        }
         private void RenderTextures(ref SystemState state)
         {
-            _parentLookup.Update(ref state);
             _colorLookup.Update(ref state);
-            _localToWorldLookup.Update(ref state);
-            _instanceTransformLookup.Update(ref state);
-            _materialMeshInfoLookup.Update(ref state);
+            _transformLookup.Update(ref state);
+            _materialMeshLookup.Update(ref state);
 
             var job = new RenderTextureInstancesJob
             {
-                TextureInstancesFrameGroup = _textureInstancesFrameGroup,
+                CurrentCount = _currentCount,
+                InstancesFrame = _instancesFrame,
+                TextureInstancesFrame = _textureInstancesFrame,
                 Entities = _entities,
                 
                 ColorLookup = _colorLookup,
-                InstanceTransformLookup = _instanceTransformLookup,
-                LocalToWorldLookup = _localToWorldLookup,
-                ParentLookup = _parentLookup,
-                MaterialMeshInfoLookup = _materialMeshInfoLookup,
+                TransformLookup = _transformLookup,
+                MaterialMeshLookup = _materialMeshLookup,
             };
-            job.Schedule(_currentCount, 32).Complete();
+            job.Schedule(MaxCount, 32).Complete();
         }
         private void Collision(ref SystemState state)
         {
@@ -125,7 +100,7 @@ namespace BH.Player.Systems
         {
             for (var i = 0; i < _currentCount; i++)
             {
-                var debugName = NameUtils.GetActiveTextureName(i, _instancesFrameGroup.DebugNames[i]);
+                var debugName = NameUtils.GetActiveTextureName(i, _instancesFrame.DebugNames[i]);
                 _entityManager.SetName(_entities[i], debugName);
             }
             for (var i = _currentCount; i < MaxCount; i++)

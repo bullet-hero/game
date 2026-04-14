@@ -8,9 +8,9 @@ using UnityEngine;
 using UnityEngine.VFX;
 using Object = UnityEngine.Object;
 
-namespace BH.Player.Controllers
+namespace BH.Player.Renderers
 {
-    public class EffectController : IDisposable
+    public class EffectsRenderer : IDisposable
     {
         private readonly int _entityCount;
         private readonly World _world;
@@ -21,7 +21,7 @@ namespace BH.Player.Controllers
 
         private VisualEffect _prefab;
 
-        public EffectController(LevelPlayerSettings settings)
+        public EffectsRenderer(LevelPlayerSettings settings)
         {
             _entityCount = settings.FrameStateSettings.MaxFrameInstances;
             _world = World.DefaultGameObjectInjectionWorld;
@@ -41,7 +41,7 @@ namespace BH.Player.Controllers
         }
 
 
-        public void Simulate(ref LevelFrameState state)
+        public void Render(ref LevelFrameState state)
         {
             // TODO try make update transform applied to effect
             // https://discussions.unity.com/t/how-to-access-gameobject-and-its-components-from-an-ecs-systems/347820
