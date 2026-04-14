@@ -9,7 +9,7 @@ using Unity.Transforms;
 
 namespace BH.Player.Jobs
 {
-    // [BurstCompile]
+    // [BurstCompile(FloatPrecision.Low, FloatMode.Fast, OptimizeFor = OptimizeFor.Performance)]
     public struct RenderTextureInstancesJob : IJobParallelFor
     {
         [ReadOnly] public int CurrentCount;

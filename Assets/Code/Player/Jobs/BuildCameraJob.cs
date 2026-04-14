@@ -10,7 +10,7 @@ using Unity.Mathematics;
 
 namespace BH.Player.Jobs
 {
-    // [BurstCompile]
+    // [BurstCompile(FloatPrecision.Low, FloatMode.Fast, OptimizeFor = OptimizeFor.Performance)]
     public struct BuildCameraJob : IJob
     {
         public LevelFrameData Data;

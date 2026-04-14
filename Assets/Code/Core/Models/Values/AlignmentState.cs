@@ -1,17 +1,24 @@
 ﻿using System;
+using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 using BHSDK.Models.Enum.Values;
 using BHSDK.Models.Values;
 using Core.Extensions;
+using Core.Models.Interfaces;
 using Unity.Mathematics;
 
 namespace Core.Models.Values
 {
-    public struct AlignmentState
+    [StructLayout(LayoutKind.Sequential, Size = ByteSize)]
+    public struct AlignmentState : IVector2State
     {
-        public readonly VectorType Type;
-        public float2 Value;
-        public float2 Value2;
-        public float Additional;
+        // size = 24 bytes, elements size = 21 bytes, padding = 3 bytes
+        public const int ByteSize = 24;
+        
+        public float2 Value; // 8 bytes
+        public float2 Value2; // 8 bytes
+        public float Additional; // 4 bytes
+        public readonly VectorType Type; // 1 byte
 
         public static readonly float2 TopLeft =      new(0.0f, 1.0f);
         public static readonly float2 TopCenter =    new(0.5f, 1.0f);
@@ -56,5 +63,17 @@ namespace Core.Models.Values
                     throw new ArgumentOutOfRangeException();
             }
         }
+        
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        VectorType IVector2State.GetType() => Type;
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        float2 IVector2State.GetValue() => Value;
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        float2 IVector2State.GetValue2() => Value2;
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        float IVector2State.GetAdditional() => Additional;
     }
 }

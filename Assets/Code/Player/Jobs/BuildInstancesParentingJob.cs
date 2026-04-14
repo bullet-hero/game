@@ -4,7 +4,7 @@ using Unity.Jobs;
 
 namespace BH.Player.Jobs
 {
-    // [BurstCompile]
+    // [BurstCompile(FloatPrecision.Low, FloatMode.Fast, OptimizeFor = OptimizeFor.Performance)]
     public struct BuildInstancesParentingJob : IJobParallelFor
     {
         public InstancesFrameGroup FrameInstances;

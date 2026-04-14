@@ -1,22 +1,24 @@
-﻿using BH.Shared.Utils;
+﻿using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
+using BH.Shared.Utils;
 using BHSDK.Models.Enum;
 using BHSDK.Models.Events;
 using Core.Models.Interfaces;
 
 namespace Core.Models.Keyframes
 {
+    [StructLayout(LayoutKind.Sequential, Size = ByteSize)]
     public struct ThemeState : IKeyframeState
     {
-        public int Frame;
-        public float Time;
-        public EaseType Ease;
-        
-        public int ThemeIndex;
+        // size = 16 bytes, elements size = 13 bytes, padding = 3 bytes
+        public const int ByteSize = 16;
+
+        public int ThemeIndex; // 4 bytes
+        public int Frame; // 4 bytes
+        public float Time; // 4 bytes
+        public EaseType Ease; // 1 byte
         
         public static readonly int Default = 0;
-        public int GetFrame() => Frame;
-        public float GetTime() => Time;
-        public EaseType GetEase() => Ease;
 
         public ThemeState(ThemeKeyframe theme, int framerate)
         {
@@ -26,5 +28,14 @@ namespace Core.Models.Keyframes
             
             ThemeIndex = theme.ThemeIndex;
         }
+        
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        int IKeyframeState.GetFrame() => Frame;
+        
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        float IKeyframeState.GetTime() => Time;
+        
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        EaseType IKeyframeState.GetEase() => Ease;
     }
 }

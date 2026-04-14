@@ -1,4 +1,5 @@
 ﻿using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 using BH.Shared.Utils;
 using BHSDK.Models.Components;
 using BHSDK.Models.Enum;
@@ -9,19 +10,19 @@ using Unity.Mathematics;
 
 namespace Core.Models.Keyframes
 {
+    [StructLayout(LayoutKind.Sequential, Size = ByteSize)]
     public struct ShakeState : IKeyframeState
     {
-        public int Frame;
-        public float Time;
-        public EaseType Ease;
+        // size = 32 bytes, elements size = 21 bytes, padding = 11 bytes
+        public const int ByteSize = 32;
         
-        public float Speed;
-        public float2 Intensity;
+        public float2 Intensity; // 8 bytes
+        public float Speed; // 4 bytes
+        public int Frame; // 4 bytes
+        public float Time; // 4 bytes
+        public EaseType Ease; // 1 byte
         
         public static readonly float2 Default = new(0f, 0f);
-        public int GetFrame() => Frame;
-        public float GetTime() => Time;
-        public EaseType GetEase() => Ease;
 
         public ShakeState(Shake shake, int framerate)
         {
@@ -46,5 +47,14 @@ namespace Core.Models.Keyframes
             };
             return instance;
         }
+        
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        int IKeyframeState.GetFrame() => Frame;
+        
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        float IKeyframeState.GetTime() => Time;
+        
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        EaseType IKeyframeState.GetEase() => Ease;
     }
 }

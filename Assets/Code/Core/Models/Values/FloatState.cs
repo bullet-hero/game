@@ -1,0 +1,65 @@
+﻿using System;
+using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
+using BHSDK.Models.Enum.Values;
+using BHSDK.Models.Interfaces.Values;
+using BHSDK.Models.Values;
+using Core.Models.Interfaces;
+
+namespace Core.Models.Values
+{
+    [StructLayout(LayoutKind.Sequential, Size = ByteSize)]
+    public struct FloatState : IFloatState
+    {
+        // size = 16 bytes, elements size = 13 bytes, padding = 3 bytes
+        public const int ByteSize = 16;
+        
+        public float Value; // 4 bytes
+        public float Value2; // 4 bytes
+        public float Additional; // 4 bytes
+        public FloatType Type; // 1 byte
+        
+        public static readonly float Default = 0f;
+        
+        public FloatState(IFloat value)
+        {
+            Type = value.GetModelType();
+
+            switch (Type)
+            {
+                case FloatType.Value:
+                    var floatValue = (FloatValue)value;
+                    Value = floatValue.Value;
+                    Value2 = 0f;
+                    Additional = 0f;
+                    break;
+                case FloatType.RandomMinMax:
+                    var floatRandomMinMax = (FloatMinMax)value;
+                    Value = floatRandomMinMax.Min;
+                    Value2 = floatRandomMinMax.Max;
+                    Additional = 0f;
+                    break;
+                case FloatType.RandomMinMaxStep:
+                    var floatRandomMinMaxStep = (FloatMinMaxStep)value;
+                    Value = floatRandomMinMaxStep.Min;
+                    Value2 = floatRandomMinMaxStep.Max;
+                    Additional = floatRandomMinMaxStep.Step;
+                    break;
+                default:
+                    throw new ArgumentOutOfRangeException();
+            }
+        }
+        
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        FloatType IFloatState.GetType() => Type;
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        float IFloatState.GetValue() => Value;
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        float IFloatState.GetValue2() => Value2;
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        float IFloatState.GetAdditional() => Additional;
+    }
+}

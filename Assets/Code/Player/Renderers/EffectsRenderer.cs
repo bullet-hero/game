@@ -43,7 +43,7 @@ namespace BH.Player.Renderers
 
         public void Render(ref LevelFrameState state)
         {
-            // TODO try make update transform applied to effect
+            // TODO try make update transform applied to effect (TransformHandle)
             // https://discussions.unity.com/t/how-to-access-gameobject-and-its-components-from-an-ecs-systems/347820
         }
         

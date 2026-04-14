@@ -3,10 +3,10 @@ using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using BH.Shared;
 using BHSDK.Models.Objects;
-using Unity.Assertions;
 using Unity.Collections.LowLevel.Unsafe;
 using Unity.Mathematics;
 using UnityEngine;
+
 // ReSharper disable InconsistentNaming
 
 namespace Core.Models
@@ -17,7 +17,8 @@ namespace Core.Models
         [FieldOffset(0)] private fixed byte _data[ByteSize];
     
         public const int Length = Theme.Count;
-        public const int ByteSize = Length * color.size;
+        public const int ElementSize = color.ByteSize;
+        public const int ByteSize = Length * ElementSize;
         
         public float4 this[int index]
         {
@@ -30,23 +31,47 @@ namespace Core.Models
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public float4 Get(int index)
         {
-            Assert.IsTrue(index is >= 0 and < Length, "Index out of range");
+            Debug.Assert(index is >= 0 and < Length, "Index out of range");
             fixed (byte* ptr = _data)
-                return *(float4*)(ptr + index * color.size);
+                return *(float4*)(ptr + index * ElementSize);
         }
+        
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void Set(int index, float4 value)
         {
-            Assert.IsTrue(index is >= 0 and < Length, "Index out of range");
+            Debug.Assert(index is >= 0 and < Length, "Index out of range");
             fixed (byte* ptr = _data)
-                *(float4*)(ptr + index * color.size) = value;
+                *(float4*)(ptr + index * ElementSize) = value;
         }
+        
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        // [UnscopedRef]
         public ref float4 GetRef(int index)
         {
-            Assert.IsTrue(index is >= 0 and < Length, "Index out of range");
+            Debug.Assert(index is >= 0 and < Length, "Index out of range");
             fixed (byte* ptr = _data)
-                return ref *(float4*)(ptr + index * color.size);
+                return ref *(float4*)(ptr + index * ElementSize);
+        }
+        
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public Span<float4> AsSpan()
+        {
+            fixed (byte* ptr = _data)
+                return new Span<float4>(ptr, Length);
+        }
+        
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public ReadOnlySpan<float4> AsReadOnlySpan()
+        {
+            fixed (byte* ptr = _data)
+                return new ReadOnlySpan<float4>(ptr, Length);
+        }
+        
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public void Clear()
+        {
+            fixed (byte* ptr = _data)
+                UnsafeUtility.MemClear(ptr, ByteSize);
         }
 
         public static readonly ThemeMatrix Default = new(color.white);
@@ -57,6 +82,7 @@ namespace Core.Models
             for (var index = 0; index < Length; index++)
                 Set(index, color);
         }
+        
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public ThemeMatrix(Theme theme)
         {
@@ -66,20 +92,23 @@ namespace Core.Models
                 Set(index, new float4(value.R, value.G, value.B, value.A));
             }
         }
+        
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public ThemeMatrix(ReadOnlySpan<float4> data)
         {
-            Assert.IsTrue(data.Length == Length, "data length doesn't match with length of ThemeMatrix");
+            Debug.Assert(data.Length == Length, "data length doesn't match with length of ThemeMatrix");
             for (var index = 0; index < Length; index++)
                 Set(index, data[index]);
         }
+        
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public ThemeMatrix(Span<float4> data)
         {
-            Assert.IsTrue(data.Length == Length, "data length doesn't match with length of ThemeMatrix");
+            Debug.Assert(data.Length == Length, "data length doesn't match with length of ThemeMatrix");
             for (var index = 0; index < Length; index++)
                 Set(index, data[index]);
         }
+        
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public ThemeMatrix(ThemeMatrix matrix)
         {

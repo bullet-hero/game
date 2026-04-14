@@ -41,6 +41,9 @@ namespace Core.Extensions
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static float3 MaxToFloat3(this Vector3RectStep value) => new(value.MaxX, value.MaxY, value.MaxZ);
         
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static float3 CenterToFloat3(this Vector3Circle value) => new(value.X, value.Y, value.Z);
+        
         
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static float4 ToFloat4(this Vector4Value value) => new(value.X, value.Y, value.Z, value.W);
@@ -56,6 +59,9 @@ namespace Core.Extensions
         
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static float4 MaxToFloat4(this Vector4RectStep value) => new(value.MaxX, value.MaxY, value.MaxZ, value.MaxW);
+        
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static float4 CenterToFloat4(this Vector4Circle value) => new(value.X, value.Y, value.Z, value.W);
         
         
         [MethodImpl(MethodImplOptions.AggressiveInlining)]

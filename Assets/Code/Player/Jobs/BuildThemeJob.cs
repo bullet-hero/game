@@ -8,7 +8,7 @@ using Unity.Jobs;
 
 namespace BH.Player.Jobs
 {
-    // [BurstCompile]
+    // [BurstCompile(FloatPrecision.Low, FloatMode.Fast, OptimizeFor = OptimizeFor.Performance)]
     public struct BuildThemeJob : IJob
     {
         [ReadOnly] public LevelFrameData Data;

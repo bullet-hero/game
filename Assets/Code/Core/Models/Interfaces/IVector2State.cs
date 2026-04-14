@@ -1,0 +1,14 @@
+﻿using BHSDK.Models.Enum.Values;
+using Unity.Mathematics;
+
+namespace Core.Models.Interfaces
+{
+    // use without boxing (T : unmanaged, IVector2State)
+    public interface IVector2State
+    {
+        public VectorType GetType();
+        public float2 GetValue();
+        public float2 GetValue2();
+        public float GetAdditional();
+    }
+}

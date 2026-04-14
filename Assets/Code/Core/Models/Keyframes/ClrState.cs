@@ -1,4 +1,6 @@
 ﻿using System;
+using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 using BH.Shared;
 using BH.Shared.Utils;
 using BHSDK.Models.Components;
@@ -11,21 +13,21 @@ using Unity.Mathematics;
 
 namespace Core.Models.Keyframes
 {
-    public struct ClrState : IKeyframeState
+    [StructLayout(LayoutKind.Sequential, Size = ByteSize)]
+    public struct ClrState : IKeyframeState, IColor4State
     {
-        public int Frame;
-        public float Time;
-        public EaseType Ease;
+        // size = 48 bytes, elements size = 46 bytes, padding = 2 bytes
+        public const int ByteSize = 48;
         
-        public readonly ColorType Type;
-        public float4 Value;
-        public float4 Value2;
-        public int Additional;
+        public float4 Value; // 16 bytes
+        public float4 Value2; // 16 bytes
+        public int Additional; // 4 bytes
+        public int Frame; // 4 bytes
+        public float Time; // 4 bytes
+        public EaseType Ease; // 1 byte
+        public ColorType Type; // 1 byte
 
         public static readonly float4 Default = color.white;
-        public int GetFrame() => Frame;
-        public float GetTime() => Time;
-        public EaseType GetEase() => Ease;
 
         public ClrState(Clr clr, int framerate)
         {
@@ -58,5 +60,27 @@ namespace Core.Models.Keyframes
                     throw new ArgumentOutOfRangeException();
             }
         }
+        
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        int IKeyframeState.GetFrame() => Frame;
+        
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        float IKeyframeState.GetTime() => Time;
+        
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        EaseType IKeyframeState.GetEase() => Ease;
+        
+        
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        ColorType IColor4State.GetType() => Type;
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        float4 IColor4State.GetValue() => Value;
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        float4 IColor4State.GetValue2() => Value2;
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        float IColor4State.GetAdditional() => Additional;
     }
 }

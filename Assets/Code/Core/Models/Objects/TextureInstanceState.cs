@@ -1,12 +1,17 @@
-﻿using BHSDK.Models.Objects;
+﻿using System.Runtime.InteropServices;
+using BHSDK.Models.Objects;
 using Core.Models.Interfaces;
 
 namespace Core.Models.Objects
 {
+    [StructLayout(LayoutKind.Sequential, Size = ByteSize)]
     public struct TextureInstanceState : IInstanceState
     {
-        public bool Collider;
-        public int TextureIndex;
+        // size = 16 bytes, elements size = 5 bytes, padding = 11 bytes
+        public const int ByteSize = 16;
+        
+        public int TextureIndex; // 4 bytes
+        public bool Collider; // 1 byte
         
         public TextureInstanceState(TextureObject texObj, LevelStateSettings settings)
         {

@@ -2,6 +2,7 @@
 
 namespace Core.Models.Interfaces
 {
+    // use without boxing (T : unmanaged, IKeyframeState)
     public interface IKeyframeState
     {
         public int GetFrame();

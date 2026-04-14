@@ -8,7 +8,9 @@ namespace BH.Shared
 {
     public struct color
     {
-        public const int size = 16; // sizeof(float4)
+        public float4 value;
+        
+        public const int ByteSize = 16; // sizeof(float4)
         
         /// <summary>
         ///   <para>

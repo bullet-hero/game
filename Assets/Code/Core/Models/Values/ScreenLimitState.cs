@@ -1,18 +1,23 @@
 ﻿using System;
+using System.Runtime.InteropServices;
 using BHSDK.Models.Enum.Values;
 using BHSDK.Models.Interfaces.Values;
 using BHSDK.Models.Values;
 
 namespace Core.Models.Values
 {
+    [StructLayout(LayoutKind.Sequential, Size = ByteSize)]
     public struct ScreenLimitState
     {
-        public readonly ScreenLimitType Type;
-        public float Value;
-        public float Value2;
+        // size = 16 bytes, elements size = 9 bytes, padding = 7 bytes
+        public const int ByteSize = 16;
 
-        public bool HasLimit => Type != ScreenLimitType.None;
+        public float Value; // 4 bytes
+        public float Value2; // 4 bytes
+        public ScreenLimitType Type; // 1 byte
         
+        public bool HasLimit => Type != ScreenLimitType.None;
+
         public ScreenLimitState(IScreenLimit screenLimit)
         {
             Type = screenLimit.GetModelType();

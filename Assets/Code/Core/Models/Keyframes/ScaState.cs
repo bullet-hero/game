@@ -1,4 +1,6 @@
 ﻿using System;
+using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 using BH.Shared.Utils;
 using BHSDK.Models.Components;
 using BHSDK.Models.Enum;
@@ -10,21 +12,23 @@ using Unity.Mathematics;
 
 namespace Core.Models.Keyframes
 {
-    public struct ScaState : IKeyframeState
+    [StructLayout(LayoutKind.Sequential, Size = ByteSize)]
+    public struct ScaState : IKeyframeState, IVector2State
     {
-        public int Frame;
-        public float Time;
-        public EaseType Ease;
+        // size = 32 bytes, elements size = 30 bytes, padding = 2 bytes
+        public const int ByteSize = 32;
         
-        public readonly VectorType Type;
-        public float2 Value;
-        public float2 Value2;
-        public float Additional;
+        // Why not use Vector2State? Because it has padding, only this way I can make Sca size is 32 bytes
+        
+        public float2 Value; // 8 bytes
+        public float2 Value2; // 8 bytes
+        public float Additional; // 4 bytes
+        public int Frame; // 4 bytes
+        public float Time; // 4 bytes
+        public EaseType Ease; // 1 byte
+        public VectorType Type; // 1 byte
         
         public static readonly float2 Default = new(1f, 1f);
-        public int GetFrame() => Frame;
-        public float GetTime() => Time;
-        public EaseType GetEase() => Ease;
 
         public ScaState(Sca sca, int framerate)
         {
@@ -63,5 +67,27 @@ namespace Core.Models.Keyframes
                     throw new ArgumentOutOfRangeException();
             }
         }
+        
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        int IKeyframeState.GetFrame() => Frame;
+        
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        float IKeyframeState.GetTime() => Time;
+        
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        EaseType IKeyframeState.GetEase() => Ease;
+
+        
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        VectorType IVector2State.GetType() => Type;
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        float2 IVector2State.GetValue() => Value;
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        float2 IVector2State.GetValue2() => Value2;
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        float IVector2State.GetAdditional() => Additional;
     }
 }

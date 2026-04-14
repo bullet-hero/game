@@ -10,7 +10,7 @@ using Object = BHSDK.Models.Base.Object;
 
 namespace BH.Player.Jobs
 {
-    // [BurstCompile]
+    // [BurstCompile(FloatPrecision.Low, FloatMode.Fast, OptimizeFor = OptimizeFor.Performance)]
     public struct BuildIdsJob : IJob
     {
         public LevelFrameData Data;

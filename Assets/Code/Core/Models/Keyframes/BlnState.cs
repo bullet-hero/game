@@ -1,21 +1,23 @@
-﻿using BH.Shared.Utils;
+﻿using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
+using BH.Shared.Utils;
 using BHSDK.Models.Components;
 using BHSDK.Models.Enum;
 using Core.Models.Interfaces;
 
 namespace Core.Models.Keyframes
 {
+    [StructLayout(LayoutKind.Sequential, Size = ByteSize)]
     public struct BlnState : IKeyframeState
     {
-        public int Frame;
-        public float Time;
+        // size = 16 bytes, elements size = 9 bytes, padding = 7 bytes
+        public const int ByteSize = 16;
         
-        public bool Value;
+        public int Frame; // 4 bytes
+        public float Time; // 4 bytes
+        public bool Value; // 1 byte
         
         public static readonly bool Default = false;
-        public int GetFrame() => Frame;
-        public float GetTime() => Time;
-        public EaseType GetEase() => EaseType.Constant;
         
         public BlnState(Bln bln, int framerate)
         {
@@ -23,5 +25,14 @@ namespace Core.Models.Keyframes
             Time = FrameUtils.ToTime(Frame, framerate);
             Value = bln.Boolean;
         }
+        
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        int IKeyframeState.GetFrame() => Frame;
+        
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        float IKeyframeState.GetTime() => Time;
+        
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        EaseType IKeyframeState.GetEase() => EaseType.Constant;
     }
 }
