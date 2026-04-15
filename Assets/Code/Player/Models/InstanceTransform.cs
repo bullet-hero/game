@@ -2,6 +2,7 @@
 using Core.Utils;
 using Unity.Entities;
 using Unity.Mathematics;
+using UnityEngine;
 
 namespace BH.Player.Models
 {
@@ -44,7 +45,7 @@ namespace BH.Player.Models
             // math.float4(pos, 1.0f));
         }
 
-        public void Apply2(InstanceTransform parentTransform)
+        public void ApplyNoAnchor(InstanceTransform parentTransform)
         {
             // 1. Sca
             Sca = parentTransform.Sca * Sca;
@@ -73,6 +74,15 @@ namespace BH.Player.Models
             var scaledPos = rotatedPos * parentTransform.Sca;
             
             Pos = parentTransform.Pos + scaledPos + scaledOffset;
+        }
+        public void ApplyTo(TransformHandle handle)
+        {
+            var pos = new Vector3(Pos.x, Pos.y, LayerZ);
+            var rot = UtilsMath.RotateZ(Rot);
+            var sca = new Vector3(Sca.x, Sca.y, 1f);
+            
+            handle.localScale = sca;
+            handle.SetLocalPositionAndRotation(pos, rot);
         }
     }
 }

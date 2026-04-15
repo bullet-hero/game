@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using BHSDK.Models.Enum.Values;
@@ -11,7 +12,7 @@ using Unity.Mathematics;
 namespace Core.Models.Values
 {
     [StructLayout(LayoutKind.Sequential, Size = ByteSize)]
-    public struct Vector4State : IVector4State
+    public struct Vector4State : IVector4State, IEquatable<Vector4State>
     {
         // size = 40 bytes, elements size = 37 bytes, padding = 3 bytes
         public const int ByteSize = 40;
@@ -69,5 +70,15 @@ namespace Core.Models.Values
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         float IVector4State.GetAdditional() => Additional;
+
+        
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public bool Equals(Vector4State other) => StateValuesEquatable.EqualsVector4(ref this, ref other);
+        
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public override bool Equals(object obj) => obj is Vector4State other && Equals(other);
+        
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public override int GetHashCode() => StateValuesEquatable.GetHashCodeVector4(ref this);
     }
 }

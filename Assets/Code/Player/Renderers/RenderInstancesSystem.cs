@@ -1,5 +1,4 @@
 ﻿using BH.Player.Jobs;
-using BH.Player.Models;
 using BH.Player.Models.Groups;
 using BH.Player.Utils;
 using Unity.Burst;
@@ -9,9 +8,8 @@ using Unity.Jobs;
 using Unity.Mathematics;
 using Unity.Rendering;
 using Unity.Transforms;
-using UnityEngine;
 
-namespace BH.Player.Systems
+namespace BH.Player.Renderers
 {
     [BurstCompile]
     [DisableAutoCreation]
@@ -50,7 +48,7 @@ namespace BH.Player.Systems
         
         public void UpdateData(ref LevelFrameState state)
         {
-            _frameCount = state.FrameIds.FrameCount.Value;
+            _frameCount = state.FrameIds.TextureInstanceCount;
             _instancesFrame = state.FrameInstances;
             _textureInstancesFrame = state.FrameTextureInstances;
         }

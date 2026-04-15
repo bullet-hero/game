@@ -9,6 +9,6 @@ namespace Core.Models.Interfaces
         public ColorType GetType();
         public float4 GetValue();
         public float4 GetValue2();
-        public float GetAdditional();
+        public int GetAdditional();
     }
 }

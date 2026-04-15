@@ -1,9 +1,11 @@
 ﻿using System;
-using BH.Player.Utils;
+using BH.Player.Jobs;
+using BH.Player.Models;
+using BH.Shared.Collections;
+using Core.Utils;
 using Unity.Collections;
 using Unity.Entities;
-using Unity.Mathematics;
-using Unity.Transforms;
+using Unity.Jobs;
 using UnityEngine;
 using UnityEngine.VFX;
 using Object = UnityEngine.Object;
@@ -12,67 +14,100 @@ namespace BH.Player.Renderers
 {
     public class EffectsRenderer : IDisposable
     {
-        private readonly int _entityCount;
-        private readonly World _world;
-        private EntityManager _entityManager;
-        
-        private GameObject[] _objects;
-        private NativeArray<Entity> _entities;
+        private readonly int _count;
 
-        private VisualEffect _prefab;
+        private Transform _root;
+        private VisualEffect[] _effects;
+        private NativeArray<TransformHandle> _transforms;
+        private NativeArray<FixedBitArray64> _masks;
+
+        private readonly VisualEffect _prefab;
 
         public EffectsRenderer(LevelPlayerSettings settings)
         {
-            _entityCount = settings.FrameStateSettings.MaxFrameInstances;
-            _world = World.DefaultGameObjectInjectionWorld;
-            _entityManager = _world.EntityManager;
-            
+            _count = settings.FrameStateSettings.MaxFrameInstances;
             _prefab = settings.UniversalVFX;
+            
+            _effects = new VisualEffect[_count];
+            _transforms = new NativeArray<TransformHandle>(_count, Allocator.Persistent);
+            _masks = new NativeArray<FixedBitArray64>(_count, Allocator.Persistent);
+            
             CreateEffects();
         }
         public void Dispose()
         {
-            if (_world.IsCreated)
-            {
-                // _world.DestroySystem(_systemHandle);
-                _entityManager.DestroyEntity(_entities);
-            }
-            _entities.Dispose();
+            _transforms.Dispose();
+            _masks.Dispose();
         }
-
-
+        
         public void Render(ref LevelFrameState state)
         {
-            // TODO try make update transform applied to effect (TransformHandle)
-            // https://discussions.unity.com/t/how-to-access-gameobject-and-its-components-from-an-ecs-systems/347820
+            RenderTransforms(ref state);
+
+            for (var effectIndex = 0; effectIndex < state.FrameIds.EffectInstanceCount; effectIndex++)
+            {
+                var index = state.FrameIds.EffectIndex2Index[effectIndex];
+                var data = state.FrameEffectInstances.EffectsData;
+                var mask = state.FrameEffectInstances.EffectMasks[effectIndex];
+                
+            }
+        }
+
+        private void SetActive()
+        {
+            
+        }
+
+        private void RenderTransforms(ref LevelFrameState state)
+        {
+            var job = new RenderEffectInstancesJob
+            {
+                IdsFrame = state.FrameIds,
+                InstancesFrame = state.FrameInstances,
+                Transforms = _transforms,
+            };
+            job.Schedule(state.FrameIds.EffectInstanceCount, 32).Complete();
+        }
+
+        private void SetEnable(VisualEffect effect, UniversalVFXData data)
+        {
+            
+        }
+        private void SetDisable(VisualEffect effect)
+        {
+            
+        }
+
+        public void SetOverride(int effectIndex, UniversalVFXProperty property)
+        {
+            
+        }
+        public void ClearOverrides(int effectIndex)
+        {
+            var mask = _masks[effectIndex];
+            var effect = _effects[effectIndex];
+            
+            var enumerator = mask.GetEnumerator();
+            while (enumerator.MoveNext())
+            {
+                if (!enumerator.CurrentBit) continue;
+                var userProperty = EffectShaderStatic.UserProperties[enumerator.CurrentIndex];
+                effect.ResetOverride(userProperty.ShaderID);
+            }
+            
+            _masks[effectIndex] = new FixedBitArray64();
         }
         
         private void CreateEffects()
         {
-            var prototypeEntity = CreatePrototypeEntity();
-            
-            _objects = new GameObject[_entityCount];
-            _entities = _entityManager.Instantiate(prototypeEntity, _entityCount, Allocator.Persistent);
-            
-#if DEBUG
-            for (var i = 0; i < _entityCount; i++)
-                _entityManager.SetName(_entities[i], NameUtils.GetEffectName(i));
-#endif
-            
-            _entityManager.DestroyEntity(prototypeEntity);
-        }
-        
-        private Entity CreatePrototypeEntity()
-        {
-            var prototype = _entityManager.CreateEntity();
-            var prototypeObject = Object.Instantiate(_prefab);
-            
-            _entityManager.AddComponentData(prototype, new LocalTransform
-                { Position = float3.zero, Rotation = quaternion.identity, Scale = 1f });
-            _entityManager.AddComponentData(prototype, new LocalToWorld { Value = float4x4.identity });
-            _entityManager.AddComponentObject(prototype, prototypeObject);
-            
-            return prototype;
+            _root = new GameObject("Effects").transform;
+            for (var i = 0; i < _count; i++)
+            {
+                var effect = Object.Instantiate(_prefab, Vector3.zero, Quaternion.identity, _root);
+                
+                _effects[i] = effect;
+                _transforms[i] = effect.transformHandle;
+            }
         }
     }
 }

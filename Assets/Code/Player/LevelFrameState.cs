@@ -15,6 +15,7 @@ namespace BH.Player
         [ReadOnly] public IdsFrameGroup FrameIds;
         public InstancesFrameGroup FrameInstances;
         public TextureInstancesFrameGroup FrameTextureInstances;
+        public EffectInstancesFrameGroup FrameEffectInstances;
         
         [ReadOnly] public NativeReference<CameraContext> Camera;
         [ReadOnly] public NativeReference<ThemeMatrix> FrameTheme;
@@ -26,6 +27,7 @@ namespace BH.Player
             FrameIds = new IdsFrameGroup(MaxInstances);
             FrameInstances = new InstancesFrameGroup(MaxInstances);
             FrameTextureInstances = new TextureInstancesFrameGroup(MaxInstances, settings.StateSettings.TexturePresets.Count);
+            FrameEffectInstances = new EffectInstancesFrameGroup(MaxInstances);
             
             Camera = new NativeReference<CameraContext>(CameraContext.Default, Allocator.Persistent);
             FrameTheme = new NativeReference<ThemeMatrix>(ThemeMatrix.Default, Allocator.Persistent);
@@ -35,6 +37,7 @@ namespace BH.Player
             FrameIds.Dispose();
             FrameInstances.Dispose();
             FrameTextureInstances.Dispose();
+            FrameEffectInstances.Dispose();
             
             Camera.Dispose();
             FrameTheme.Dispose();

@@ -7,6 +7,7 @@ namespace BH.Player.Models.Groups
     {
         /// <summary>Converter from frameIndex to parentFrameIndex, build in job</summary>
         public NativeArray<int> ParentFrameIndexes;
+        
         public NativeArray<bool> VisibleMask;
         
         // 2 array, 2 jobs, parenting requires precalculation in 1 job

@@ -81,6 +81,6 @@ namespace Core.Models.Keyframes
         float4 IColor4State.GetValue2() => Value2;
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        float IColor4State.GetAdditional() => Additional;
+        int IColor4State.GetAdditional() => Additional;
     }
 }

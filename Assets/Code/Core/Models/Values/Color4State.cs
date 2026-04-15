@@ -12,14 +12,14 @@ using Unity.Mathematics;
 namespace Core.Models.Values
 {
     [StructLayout(LayoutKind.Sequential, Size = ByteSize)]
-    public struct Color4State : IColor4State
+    public struct Color4State : IColor4State, IEquatable<Color4State>
     {
         // size = 48 bytes, elements size = 37 bytes, padding = 11 bytes
         public const int ByteSize = 48;
         
         public float4 Value; // 16 bytes
         public float4 Value2; // 16 bytes
-        public float Additional; // 4 bytes
+        public int Additional; // 4 bytes
         public readonly ColorType Type; // 1 byte
 
         public static readonly Color4State Default = new() { Value = color.white };
@@ -63,6 +63,16 @@ namespace Core.Models.Values
         float4 IColor4State.GetValue2() => Value2;
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        float IColor4State.GetAdditional() => Additional;
+        int IColor4State.GetAdditional() => Additional;
+
+        
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public bool Equals(Color4State other) => StateValuesEquatable.EqualsColor4(ref this, ref other);
+        
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public override bool Equals(object obj) => obj is Color4State other && Equals(other);
+        
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public override int GetHashCode() => StateValuesEquatable.GetHashCodeColor4(ref this);
     }
 }

@@ -4,12 +4,13 @@ using System.Runtime.InteropServices;
 using BHSDK.Models.Enum.Values;
 using BHSDK.Models.Interfaces.Values;
 using BHSDK.Models.Values;
+using Core.Extensions;
 using Core.Models.Interfaces;
 
 namespace Core.Models.Values
 {
     [StructLayout(LayoutKind.Sequential, Size = ByteSize)]
-    public struct FloatState : IFloatState
+    public struct FloatState : IFloatState, IEquatable<FloatState>
     {
         // size = 16 bytes, elements size = 13 bytes, padding = 3 bytes
         public const int ByteSize = 16;
@@ -61,5 +62,15 @@ namespace Core.Models.Values
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         float IFloatState.GetAdditional() => Additional;
+
+        
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public bool Equals(FloatState other) => StateValuesEquatable.EqualsFloat(ref this, ref other);
+        
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public override bool Equals(object obj) => obj is FloatState other && Equals(other);
+        
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public override int GetHashCode() => StateValuesEquatable.GetHashCodeFloat(ref this);
     }
 }

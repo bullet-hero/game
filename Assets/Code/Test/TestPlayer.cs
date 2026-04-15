@@ -88,13 +88,27 @@ namespace Test
             {
                 Core = new EffectObjectCore
                 {
-                    
-                }
+                    Loop = true,
+                    ParticleCount = 500,
+                    LifetimeBounds = new Vector2Value(3f, 15f),
+                    ParticlePivot = new Vector2Value(0f, 0.5f),
+                },
+                Forces = new EffectObjectForces
+                {
+                    StartGravityMin = new FloatValue(0f),
+                    StartGravityMax = new FloatValue(0.12f),
+                    StartVelocityMin = new Vector2Value(-0.3f, 0f),
+                    StartVelocityMax = new Vector2Value(-0.55f, 0f),
+                    StartAngularVelocityMin = new FloatValue(500f),
+                    StartAngularVelocityMax = new FloatValue(1000f),
+                    OrbitalVelocity = new Vector3Value(1f, 1f, 0f),
+                },
             };
             
             var level = new Level();
             level.Game.Objects.Add(textureObject2);
             level.Game.Objects.Add(textureObject3);
+            level.Game.Objects.Add(effectObject1);
             level.Game.Objects.Add(textureObject1);
             
             level.Game.CameraEvents.Zoom.Add(new Zoom(0, EaseType.Linear, new FloatValue(1f)));

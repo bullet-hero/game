@@ -1,5 +1,4 @@
 ﻿using System;
-using BH.Player.Systems;
 using BH.Player.Utils;
 using BH.Shared;
 using Unity.Collections;
@@ -14,7 +13,7 @@ namespace BH.Player.Renderers
 {
     public class TexturesRenderer : IDisposable
     {
-        private readonly int _entityCount;
+        private readonly int _count;
         private readonly World _world;
         private EntityManager _entityManager;
         private NativeArray<Entity> _entities;
@@ -25,7 +24,7 @@ namespace BH.Player.Renderers
 
         public TexturesRenderer(LevelPlayerSettings settings)
         {
-            _entityCount = settings.FrameStateSettings.MaxFrameInstances;
+            _count = settings.FrameStateSettings.MaxFrameInstances;
             _world = World.DefaultGameObjectInjectionWorld;
             _entityManager = _world.EntityManager;
             
@@ -60,10 +59,10 @@ namespace BH.Player.Renderers
         {
             var prototypeEntity = CreatePrototypeEntity();
             
-            _entities = _entityManager.Instantiate(prototypeEntity, _entityCount, Allocator.Persistent);
+            _entities = _entityManager.Instantiate(prototypeEntity, _count, Allocator.Persistent);
             
             #if DEBUG
-            for (var i = 0; i < _entityCount; i++)
+            for (var i = 0; i < _count; i++)
                 _entityManager.SetName(_entities[i], NameUtils.GetTextureName(i));
             #endif
             

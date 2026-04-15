@@ -1,4 +1,5 @@
-﻿using BHSDK.Models;
+﻿using System;
+using BHSDK.Models;
 using BHSDK.Models.Enum.Effects;
 using Unity.Mathematics;
 using UnityEngine;
@@ -11,69 +12,74 @@ namespace Test
         public VisualEffect effect;
 
         [Header("Core")]
-        public bool loop = EffectStatic.LoopDefault;
-        public uint particleCount = EffectStatic.ParticleCountDefault;
-        public Vector2 lifetimeBounds = EffectStatic.LifetimeBoundsDefault;
-        public Vector2 pivot = EffectStatic.PivotDefault;
-        // Vector2 GravityConstraint = GravityConstraintDefault;
+        public bool loop = EffectStatic.Core_LoopDefault;
+        public uint particleCount = EffectStatic.Core_ParticleCountDefault;
+        public Vector2 lifetimeBounds = EffectStatic.Core_LifetimeBoundsDefault;
+        public Vector2 pivot = EffectStatic.Core_PivotDefault;
+        // Vector2 GravityConstraint = Core_GravityConstraintDefault;
         public Texture2D particleTexture;
 
         [Header("Shape")]
-        public EffectShapeType shapeType = EffectStatic.ShapeTypeDefault;
-        public float circleRadius = EffectStatic.CircleRadiusDefault;
-        public float shapeArc = EffectStatic.ShapeArcDefault;
-        public float circleThickness = EffectStatic.CircleThicknessDefault;
-        public Vector2 lineStart = EffectStatic.LineStartDefault;
-        public Vector2 lineEnd = EffectStatic.LineEndDefault;
-        public float coneBaseRadius = EffectStatic.ConeBaseRadiusDefault;
-        public float coneTopRadius = EffectStatic.ConeTopRadiusDefault;
-        public float coneHeight = EffectStatic.ConeHeightDefault;
-        public float torusRadiusMinor = EffectStatic.TorusRadiusMinorDefault;
-        public float torusRadiusMajor = EffectStatic.TorusRadiusMajorDefault;
-        public EffectShapeSpreadType shapeSpreadType = EffectStatic.ShapeSpreadTypeDefault;
-        public float shapeSpread = EffectStatic.ShapeSpreadDefault;
-        public float shapeSpreadSpeed = EffectStatic.ShapeSpreadSpeedDefault;
+        public EffectShapeType shapeType = (EffectShapeType)EffectStatic.Shape_TypeDefault;
+        public float circleRadius = EffectStatic.Shape_CircleRadiusDefault;
+        public float shapeArc = EffectStatic.Shape_ArcDefault;
+        public float circleThickness = EffectStatic.Shape_CircleThicknessDefault;
+        public Vector2 lineStart = EffectStatic.Shape_LineStartDefault;
+        public Vector2 lineEnd = EffectStatic.Shape_LineEndDefault;
+        public float coneBaseRadius = EffectStatic.Shape_ConeBaseRadiusDefault;
+        public float coneTopRadius = EffectStatic.Shape_ConeTopRadiusDefault;
+        public float coneHeight = EffectStatic.Shape_ConeHeightDefault;
+        public float torusRadiusMinor = EffectStatic.Shape_TorusRadiusMinorDefault;
+        public float torusRadiusMajor = EffectStatic.Shape_TorusRadiusMajorDefault;
+        public EffectShapeSpreadType shapeSpreadType = (EffectShapeSpreadType)EffectStatic.ShapeSpread_TypeDefault;
+        public float shapeSpread = EffectStatic.ShapeSpread_SpreadDefault;
+        public float shapeSpreadSpeed = EffectStatic.ShapeSpread_SpeedDefault;
 
         [Header("Forces")]
-        public float startGravityModifierMin = EffectStatic.StartGravityMinDefault;
-        public float startGravityModifierMax = EffectStatic.StartGravityMaxDefault;
-        public Vector2 startVelocityMin = EffectStatic.StartVelocityMinDefault;
-        public Vector2 startVelocityMax = EffectStatic.StartVelocityMaxDefault;
-        public float startAngularVelocityMin = EffectStatic.StartAngularVelocityMinDefault;
-        public float startAngularVelocityMax = EffectStatic.StartAngularVelocityMaxDefault;
-        public Vector3 orbitalVelocity = EffectStatic.OrbitalVelocityDefault;
-        public Vector2 linearVelocity = EffectStatic.LinearVelocityDefault;
-        public Vector3 orbitalCenterOffset = EffectStatic.OrbitalCenterOffsetDefault;
-        public float velocitySpeedModifier = EffectStatic.VelocitySpeedDefault;
-        public Vector2 linearForce = EffectStatic.LinearForceDefault;
+        public float startGravityModifierMin = EffectStatic.Forces_StartGravityMinDefault;
+        public float startGravityModifierMax = EffectStatic.Forces_StartGravityMaxDefault;
+        public Vector2 startVelocityMin = EffectStatic.Forces_StartVelocityMinDefault;
+        public Vector2 startVelocityMax = EffectStatic.Forces_StartVelocityMaxDefault;
+        public float startAngularVelocityMin = EffectStatic.Forces_StartAngularVelocityMinDefault;
+        public float startAngularVelocityMax = EffectStatic.Forces_StartAngularVelocityMaxDefault;
+        public Vector3 orbitalVelocity = EffectStatic.Forces_OrbitalVelocityDefault;
+        public Vector2 linearVelocity = EffectStatic.Forces_LinearVelocityDefault;
+        public Vector3 orbitalCenterOffset = EffectStatic.Forces_OrbitalCenterOffsetDefault;
+        public float velocitySpeedModifier = EffectStatic.Forces_VelocitySpeedDefault;
+        public Vector2 linearForce = EffectStatic.Forces_LinearForceDefault;
         
         [Header("Collision")]
         // GraphicsBuffer OutputCollisionBuffer
-        public Vector2 collisionPosition = EffectStatic.CollisionPositionDefault;
-        public float collisionRotation = EffectStatic.CollisionRotationDefault;
-        public Vector2 collisionScale = EffectStatic.CollisionScaleDefault;
-        public bool hasCollision = EffectStatic.HasCollisionDefault;
+        public Vector2 collisionPosition = EffectStatic.Collision_PositionDefault;
+        public float collisionRotation = EffectStatic.Collision_RotationDefault;
+        public Vector2 collisionScale = EffectStatic.Collision_ScaleDefault;
+        public bool hasCollision = EffectStatic.Collision_HasDefault;
         
         [Header("Colors")]
-        public Color colorA = EffectStatic.ColorADefault;
-        public Color colorB = EffectStatic.ColorBDefault;
-        public EffectColorType colorType = EffectStatic.ColorTypeDefault;
+        public Color colorA = EffectStatic.Color_ADefault;
+        public Color colorB = EffectStatic.Color_BDefault;
+        public EffectColorType colorType = (EffectColorType)EffectStatic.Color_TypeDefault;
         public Gradient gradient = EffectStatic.GetDefaultGradient();
-        public Vector2 colorBySpeedRange = EffectStatic.ColorBySpeedRangeDefault;
+        public Vector2 colorBySpeedRange = EffectStatic.Color_BySpeedRangeDefault;
         
         [Header("Scales")]
-        public Vector2 scaleA = EffectStatic.ScaleADefault;
-        public Vector2 scaleB = EffectStatic.ScaleBDefault;
-        public EffectScaleType scaleType = EffectStatic.ScaleTypeDefault;
+        public Vector2 scaleA = EffectStatic.Scale_ADefault;
+        public Vector2 scaleB = EffectStatic.Scale_BDefault;
+        public EffectScaleType scaleType = (EffectScaleType)EffectStatic.Scale_TypeDefault;
         public AnimationCurve scaleCurveX = EffectStatic.GetDefaultCurve();
         public AnimationCurve scaleCurveY = EffectStatic.GetDefaultCurve();
-        public Vector2 scaleBySpeedRange = EffectStatic.ScaleBySpeedRangeDefault;
+        public Vector2 scaleBySpeedRange = EffectStatic.Scale_BySpeedRangeDefault;
         
         [Header("Angles")]
-        public float angleA = EffectStatic.AngleADefault;
-        public float angleB = EffectStatic.AngleBDefault;
-        public EffectAngleType angleType = EffectStatic.AngleTypeDefault;
+        public float angleA = EffectStatic.Angle_ADefault;
+        public float angleB = EffectStatic.Angle_BDefault;
+        public EffectAngleType angleType = (EffectAngleType)EffectStatic.Angle_TypeDefault;
         public AnimationCurve angleCurve = EffectStatic.GetDefaultCurve();
-        public Vector2 angleBySpeedRange = EffectStatic.AngleBySpeedRangeDefault;
+        public Vector2 angleBySpeedRange = EffectStatic.Angle_BySpeedRangeDefault;
+
+        private void Start()
+        {
+            
+        }
     }
 }

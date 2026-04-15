@@ -6,6 +6,8 @@ namespace BH.Player.Models.Groups
 {
     public struct TextureInstancesFrameGroup : IDisposable
     {
+        // access by textureIndex (objectId => instanceIndex => textureInstanceIndex)
+        
         public NativeArray<float4> TexturesClr;
         public NativeArray<int> MaterialIds;
 
@@ -15,7 +17,6 @@ namespace BH.Player.Models.Groups
             // TODO make this NativeList and add custom textures support
             MaterialIds = new NativeArray<int>(texturePresetsCount, Allocator.Persistent);
         }
-
         public void Dispose()
         {
             TexturesClr.Dispose();

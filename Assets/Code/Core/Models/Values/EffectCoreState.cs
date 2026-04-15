@@ -4,7 +4,7 @@ using BHSDK.Models.Effects;
 namespace Core.Models.Values
 {
     [StructLayout(LayoutKind.Sequential, Size = ByteSize)]
-    public struct EffectInstanceCoreState
+    public struct EffectCoreState
     {
         // size = 64 bytes, elements size = 63 bytes, padding = 1 bytes
         public const int ByteSize = 64;
@@ -18,7 +18,7 @@ namespace Core.Models.Values
         public bool HasStopTime; // 1 byte
         public bool Loop; // 1 byte
         
-        public EffectInstanceCoreState(EffectObjectCore value, LevelStateSettings settings)
+        public EffectCoreState(EffectObjectCore value, LevelStateSettings settings)
         {
             Loop = value.Loop;
             ParticleCount = value.ParticleCount;

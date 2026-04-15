@@ -44,12 +44,18 @@ namespace Core.Utils
             return math.clamp(value, min, max);
         }
         
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static float2 PointInCircle(float x, float y, float distance, float angleRadians)
         {
             x = distance * math.cos(angleRadians) + x;
             y = distance * math.sin(angleRadians) + y;
             return new float2(x, y);
         }
+        
+        /// <param name="value">Distribution (-1, 1)</param>
+        /// <returns>Distribution (0, 1)</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static float Redistribute01(float value) => value / 2f + 0.5f;
         
         public static float GetAngleZ(quaternion q)
         {
@@ -63,6 +69,22 @@ namespace Core.Utils
         public static float GetAngleZ(float x, float y, float z, float w)
         {
             return math.atan2(2 * (w * z + x * y), 1 - 2 * (y * y + z * z));
+        }
+        
+        public static Quaternion RotateX(float angle)
+        {
+            math.sincos(0.5f * angle, out var sinA, out var cosA);
+            return new Quaternion(sinA, 0.0f, 0.0f, cosA);
+        }
+        public static Quaternion RotateY(float angle)
+        {
+            math.sincos(0.5f * angle, out var sinA, out var cosA);
+            return new Quaternion(0.0f, sinA, 0.0f, cosA);
+        }
+        public static Quaternion RotateZ(float angle)
+        {
+            math.sincos(0.5f * angle, out var sinA, out var cosA);
+            return new Quaternion(0.0f, 0.0f, sinA, cosA);
         }
     }
 }

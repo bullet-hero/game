@@ -8,7 +8,7 @@ using UnityEngine;
 namespace Core.Models.Values
 {
     [StructLayout(LayoutKind.Explicit, Size = ByteSize)]
-    public unsafe struct CurveState
+    public unsafe struct CurveState : IEquatable<CurveState>
     {
         [FieldOffset(0)] private fixed byte _data[ByteSize];
     
@@ -68,6 +68,21 @@ namespace Core.Models.Values
             fixed (byte* ptr = _data)
                 UnsafeUtility.MemClear(ptr, ByteSize);
         }
+
+        public bool Any()
+        {
+            return Get(0).Active ||
+                   Get(1).Active ||
+                   Get(2).Active ||
+                   Get(3).Active;
+        }
+        public bool All()
+        {
+            return Get(0).Active &&
+                   Get(1).Active &&
+                   Get(2).Active &&
+                   Get(3).Active;
+        }
         
         public static readonly CurveState Default = new();
         
@@ -75,6 +90,24 @@ namespace Core.Models.Values
         {
             for (var index = 0; index < Length; index++)
                 Set(index, new CurveKeyState(value.KeyFrames[index]));
+        }
+
+        
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public bool Equals(CurveState other)
+        {
+            for (var i = 0; i < Length; i++)
+                if (!Get(i).Equals(other.Get(i))) return false;
+            return true;
+        }
+        
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public override bool Equals(object obj) => obj is CurveState other && Equals(other);
+        
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public override int GetHashCode()
+        {
+            return HashCode.Combine(Get(0), Get(1), Get(2), Get(3));
         }
     }
 }

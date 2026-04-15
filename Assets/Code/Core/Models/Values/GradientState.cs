@@ -8,7 +8,7 @@ using UnityEngine;
 namespace Core.Models.Values
 {
     [StructLayout(LayoutKind.Explicit, Size = ByteSize)]
-    public unsafe struct GradientState
+    public unsafe struct GradientState : IEquatable<GradientState>
     {
         [FieldOffset(0)] private fixed byte _alpha[AlphaByteSize];
         [FieldOffset(AlphaByteSize)] private fixed byte _color[ColorByteSize];
@@ -112,6 +112,21 @@ namespace Core.Models.Values
             fixed (byte* ptr = _color)
                 UnsafeUtility.MemClear(ptr, ColorByteSize);
         }
+
+        public bool Any()
+        {
+            return GetAlpha(0).Active || GetColor(0).Active ||
+                   GetAlpha(1).Active || GetColor(1).Active ||
+                   GetAlpha(2).Active || GetColor(2).Active ||
+                   GetAlpha(3).Active || GetColor(3).Active;
+        }
+        public bool All()
+        {
+            return GetAlpha(0).Active && GetColor(0).Active &&
+                   GetAlpha(1).Active && GetColor(1).Active &&
+                   GetAlpha(2).Active && GetColor(2).Active &&
+                   GetAlpha(3).Active && GetColor(3).Active;
+        }
         
         public static readonly GradientState Default = new();
         
@@ -121,6 +136,27 @@ namespace Core.Models.Values
                 SetAlpha(index, new GradientAlphaKeyState(value.AlphaKeys[index]));
             for (var index = 0; index < ColorLength; index++)
                 SetColor(index, new GradientColorKeyState(value.ColorKeys[index]));
+        }
+
+        
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public bool Equals(GradientState other)
+        {
+            for (var i = 0; i < AlphaLength; i++)
+                if (!GetAlpha(i).Equals(other.GetAlpha(i))) return false;
+            for (var i = 0; i < ColorLength; i++)
+                if (!GetColor(i).Equals(other.GetColor(i))) return false;
+            return true;
+        }
+        
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public override bool Equals(object obj) => obj is GradientState other && Equals(other);
+        
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public override int GetHashCode()
+        {
+            return HashCode.Combine(GetAlpha(0), GetAlpha(1), GetAlpha(2), GetAlpha(3),
+                GetColor(0), GetColor(1), GetColor(2), GetColor(3));
         }
     }
 }

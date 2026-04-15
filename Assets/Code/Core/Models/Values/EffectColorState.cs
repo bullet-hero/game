@@ -5,15 +5,15 @@ using BHSDK.Models.Interfaces.Effects;
 
 namespace Core.Models.Values
 {
-    public struct EffectShapeColorState
+    public struct EffectColorState
     {
         public GradientState Gradient;
         public Color4State ColorA;
         public Color4State ColorB;
-        public Vector2State Vector;
+        public Vector2State SpeedRange;
         public EffectColorType Type;
         
-        public EffectShapeColorState(IEffectColor value)
+        public EffectColorState(IEffectColor value)
         {
             Type = value.GetModelType();
 
@@ -24,42 +24,42 @@ namespace Core.Models.Values
                     Gradient = GradientState.Default;
                     ColorA = new Color4State(valueValue.Color);
                     ColorB = Color4State.Default;
-                    Vector = Vector2State.Default;
+                    SpeedRange = Vector2State.Default;
                     break;
                 case EffectColorType.GradientOverLife:
                     var lifeValue = (EffectColorGradientOverLife)value;
                     Gradient = new GradientState(lifeValue.Gradient);
                     ColorA = Color4State.Default;
                     ColorB = Color4State.Default;
-                    Vector = Vector2State.Default;
+                    SpeedRange = Vector2State.Default;
                     break;
                 case EffectColorType.GradientBySpeed:
                     var speedValue = (EffectColorGradientBySpeed)value;
                     Gradient = new GradientState(speedValue.Gradient);
                     ColorA = Color4State.Default;
                     ColorB = Color4State.Default;
-                    Vector = new Vector2State(speedValue.SpeedRange);
+                    SpeedRange = new Vector2State(speedValue.SpeedRange);
                     break;
                 case EffectColorType.RandomUniform:
                     var randomUniformValue = (EffectColorRandomUniform)value;
                     Gradient = GradientState.Default;
                     ColorA = new Color4State(randomUniformValue.ColorA);
                     ColorB = new Color4State(randomUniformValue.ColorB);
-                    Vector = Vector2State.Default;
+                    SpeedRange = Vector2State.Default;
                     break;
                 case EffectColorType.RandomPerComponent:
                     var randomPerComponentValue = (EffectColorRandomPerComponent)value;
                     Gradient = GradientState.Default;
                     ColorA = new Color4State(randomPerComponentValue.ColorA);
                     ColorB = new Color4State(randomPerComponentValue.ColorB);
-                    Vector = Vector2State.Default;
+                    SpeedRange = Vector2State.Default;
                     break;
                 case EffectColorType.GradientRandom:
                     var randomGradientValue = (EffectColorGradientRandom)value;
                     Gradient = new GradientState(randomGradientValue.Gradient);
                     ColorA = Color4State.Default;
                     ColorB = Color4State.Default;
-                    Vector = Vector2State.Default;
+                    SpeedRange = Vector2State.Default;
                     break;
                 default:
                     throw new ArgumentOutOfRangeException();

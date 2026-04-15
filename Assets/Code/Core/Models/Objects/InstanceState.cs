@@ -11,10 +11,10 @@ namespace Core.Models.Objects
     public struct InstanceState : IInstanceState
     {
         #if DEBUG
-        // size = 96 bytes, elements size = 93 bytes, padding = 3 bytes
+        // size = 96 bytes, elements size = 94 bytes, padding = 2 bytes
         public const int ByteSize = 96;
         #else
-        // size = 32 bytes, elements size = 29 bytes, padding = 3 bytes
+        // size = 32 bytes, elements size = 30 bytes, padding = 2 bytes
         public const int ByteSize = 32;
         #endif
         

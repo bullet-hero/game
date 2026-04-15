@@ -1,11 +1,13 @@
-﻿using BH.Player.Models;
+﻿using System;
+using BH.Player.Models;
 using BH.Player.Utils;
 using BH.Shared;
 using BH.Shared.Extensions;
-using BHSDK.Models.Base;
+using BHSDK.Models.Enum;
 using Core.Models.Groups;
 using Unity.Collections;
 using Unity.Jobs;
+using Object = BHSDK.Models.Base.Object;
 
 namespace BH.Player.Jobs
 {
@@ -21,20 +23,21 @@ namespace BH.Player.Jobs
         [ReadOnly] public NativeHashMap<int, int> Id2ParentId;
         [ReadOnly] public ObjectsGroup ObjectsGroup;
         [ReadOnly] public TextureObjectsGroup TextureObjects;
+        [ReadOnly] public EffectObjectsGroup EffectObjects;
         
         public void Execute(int index)
         {
             var id = State.FrameIds.Ids[index];
             var pid = Id2ParentId[id];
-            var pIndex = State.FrameIds.Id2FrameIndex[pid];
+            var pIndex = State.FrameIds.Id2InstanceIndex[pid];
             State.FrameInstances.ParentFrameIndexes[index] = pIndex;
             
             var objectInstance = ObjectsGroup.Instances[id];
-            var textureObjectInstance = TextureObjects.TextureInstances[id];
             var posSlice = ObjectsGroup.PosStates.GetSlice(id);
             var rotSlice = ObjectsGroup.RotStates.GetSlice(id);
             var scaSlice = ObjectsGroup.ScaStates.GetSlice(id);
-            var clrSlice = TextureObjects.ClrStates.GetSlice(id);
+            
+            ref var themeThemeRef = ref State.FrameTheme.GetUnsafeReadOnlyRef();
             
             var transform = new InstanceTransform
             {
@@ -42,7 +45,6 @@ namespace BH.Player.Jobs
                 Sca = FrameInstanceMath.GetSca(Data.Frame, Data.Time, ref scaSlice, ref Noise),
                 LayerZ = objectInstance.Layer * LayerCoefficient,
             };
-            
             FrameInstanceMath.GetPos(Data.Frame, Data.Time, objectInstance.Pivot, transform.Sca,
                 ref posSlice, ref Noise, out transform.Pos, out transform.Anchor);
             
@@ -51,17 +53,54 @@ namespace BH.Player.Jobs
             
             State.FrameInstances.LocalTransforms[index] = transform;
             State.FrameInstances.VisibleMask[index] = objectInstance.Visible;
-
-            // Yes, very bad code, but if use it only in readonly, it's kinda safe
-            ref var themeThemeRef = ref State.FrameTheme.GetUnsafeReadOnlyRef();
-            State.FrameTextureInstances.TexturesClr[index] = 
-                FrameInstanceMath.GetClr(Data.Frame, Data.Time, ref clrSlice, ref Noise, ref themeThemeRef);
-            State.FrameTextureInstances.MaterialIds[index] = 
-                TextureObjects.TextureIndex2MaterialId[textureObjectInstance.TextureIndex];
             
             #if DEBUG
             State.FrameInstances.DebugNames[index] = objectInstance.DebugName;
             #endif
+            
+            switch (objectInstance.Type)
+            {
+                case ObjectType.Texture:
+                {
+                    var textureIndex = State.FrameIds.Index2TextureIndex[index];
+                    var textureObjectInstance = TextureObjects.TextureInstances[id];
+                    var clrSlice = TextureObjects.ClrStates.GetSlice(id);
+                    
+                    // Yes, very bad code, but if use it only in readonly, it's kinda safe
+                    State.FrameTextureInstances.TexturesClr[textureIndex] = 
+                        FrameInstanceMath.GetClr(Data.Frame, Data.Time, ref clrSlice, ref Noise, ref themeThemeRef);
+                    
+                    State.FrameTextureInstances.MaterialIds[textureIndex] = 
+                        TextureObjects.TextureIndex2MaterialId[textureObjectInstance.TextureIndex];
+                    
+                    break;
+                }
+                case ObjectType.Effect:
+                {
+                    var effectIndex = State.FrameIds.Index2EffectIndex[index];
+                    var effectObjectInstance = EffectObjects.EffectInstances[id];
+
+                    EffectMath.GetEffect(Data.Frame, ref effectObjectInstance, 
+                        ref Noise, ref themeThemeRef, out var data, out var mask);
+                    State.FrameEffectInstances.EffectsData[effectIndex] = data;
+                    State.FrameEffectInstances.EffectMasks[effectIndex] = mask;
+                    
+                    break;
+                }
+                case ObjectType.Text:
+                {
+                    break;
+                }
+                case ObjectType.Object:
+                {
+                    // Do nothing
+                    break;
+                }
+                default:
+                {
+                    throw new ArgumentOutOfRangeException();
+                }
+            }
         }
     }
 }

@@ -11,6 +11,7 @@ using Core.Models.Keyframes;
 using Core.Models.Objects;
 using Core.Models.Values;
 using Core.Services;
+using Core.Utils;
 using Unity.Collections;
 using Unity.Mathematics;
 using vertoker.UnityIntervalTree.Native;
@@ -40,15 +41,16 @@ namespace Core
         public void Build(Level srcLevel, ref LevelState dstLevel)
         {
             var framerate = srcLevel.Settings.Framerate;
-            
-            BuildSettings(srcLevel, ref dstLevel.Settings);
-            BuildIds(srcLevel, ref dstLevel.Ids);
-            BuildThemes(srcLevel, ref dstLevel.Themes, framerate);
-            BuildCamera(srcLevel, ref dstLevel.Camera, framerate);
 
+            InitIds(srcLevel, ref dstLevel.Ids);
             InitObjects(srcLevel, ref dstLevel.Objects);
             InitTextureObjects(srcLevel, ref dstLevel.TextureObjects);
             InitEffectObjects(srcLevel, ref dstLevel.EffectObjects);
+            
+            BuildSettings(srcLevel, ref dstLevel.Settings);
+            BuildThemes(srcLevel, ref dstLevel.Themes, framerate);
+            BuildCamera(srcLevel, ref dstLevel.Camera, framerate);
+            
             BuildObjects(srcLevel, ref dstLevel, framerate);
         }
 
@@ -61,21 +63,11 @@ namespace Core
             settingsGroup.Noise = new FastNoise(seed);
         }
 
-        private void BuildIds(Level srcLevel, ref IdsGroup idsGroup)
+        private void InitIds(Level srcLevel, ref IdsGroup idsGroup)
         {
             var instanceCount = srcLevel.Game.Objects.Count;
             idsGroup.Frame2Id = new NativeQuickIntervalTree<int, int>(instanceCount, Allocator.Persistent);
             idsGroup.Id2ParentId = new NativeHashMap<int, int>(instanceCount, Allocator.Persistent);
-            
-            for (var i = 0; i < instanceCount; i++)
-            {
-                var obj = srcLevel.Game.Objects[i];
-                
-                idsGroup.Frame2Id.Add(obj.StartFrame, obj.EndFrame, obj.ObjectId);
-                idsGroup.Id2ParentId[obj.ObjectId] = obj.ParentObjectId;
-            }
-            
-            idsGroup.Frame2Id.Build(); // must call everytime when change ids tree
         }
         
         private void BuildThemes(Level srcLevel, ref ThemesGroup themesGroup, int framerate)
@@ -146,6 +138,12 @@ namespace Core
             var instanceCount = srcLevel.Game.Objects.Count;
             
             effectObjects.EffectInstances = new NativeHashMap<int, EffectInstance>(instanceCount, Allocator.Persistent);
+            effectObjects.UserPropertyIds = new NativeArray<int>(EffectShaderStatic.UserPropertyCountToAlloc, Allocator.Persistent);
+
+            for (var i = 0; i < EffectShaderStatic.UserPropertyCount; i++)
+            {
+                effectObjects.UserPropertyIds[i] = EffectShaderStatic.UserProperties[i].ShaderID;
+            }
         }
         
         private void BuildObjects(Level srcLevel, ref LevelState dstLevel, int framerate)
@@ -156,6 +154,9 @@ namespace Core
             {
                 var obj = srcLevel.Game.Objects[i];
 
+                dstLevel.Ids.Frame2Id.Add(obj.StartFrame, obj.EndFrame, obj.ObjectId);
+                dstLevel.Ids.Id2ParentId[obj.ObjectId] = obj.ParentObjectId;
+                
                 var objectType = ObjectType.Object;
                 switch (obj)
                 {
@@ -182,6 +183,8 @@ namespace Core
                 dstLevel.Objects.RotStates.AddRange(obj.ObjectId, rot, obj.Rot.Count);
                 dstLevel.Objects.ScaStates.AddRange(obj.ObjectId, sca, obj.Sca.Count);
             }
+            
+            dstLevel.Ids.Frame2Id.Build(); // must call everytime when change ids tree
         }
 
         private void AddTextureObject(TextureObject textureObject, ref TextureObjectsGroup textureObjects, int framerate)

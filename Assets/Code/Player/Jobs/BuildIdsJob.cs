@@ -1,8 +1,7 @@
-﻿using BH.Player.Models.Groups;
+﻿using System;
+using BH.Player.Models.Groups;
+using BHSDK.Models.Enum;
 using Core.Models.Groups;
-using Unity.Burst;
-using Unity.Collections;
-using Unity.Collections.LowLevel.Unsafe;
 using Unity.Jobs;
 
 using vertoker.UnityIntervalTree.Native;
@@ -16,24 +15,52 @@ namespace BH.Player.Jobs
         public LevelFrameData Data;
         public IdsFrameGroup FrameIds;
         public IdsGroup Ids;
-        
-        [NativeDisableContainerSafetyRestriction]
-        public NativeReference<int> OutputFrameCount;
+        public ObjectsGroup ObjectsGroup;
         
         public void Execute()
         {
-            Ids.Frame2Id.Query(Data.Frame, ref FrameIds.Ids, out var frameCount);
+            Ids.Frame2Id.Query(Data.Frame, ref FrameIds.Ids, out var instanceCount);
             
-            FrameIds.Id2FrameIndex.Clear();
+            FrameIds.Id2InstanceIndex.Clear();
             
             // reserved objects by game
-            FrameIds.Id2FrameIndex.Add(Object.UndefinedObjectId, Object.UndefinedFrameIndex);
-            FrameIds.Id2FrameIndex.Add(Object.CameraObjectId, Object.CameraObjectId);
-            
-            for (var frameIndex = 0; frameIndex < frameCount; frameIndex++)
-                FrameIds.Id2FrameIndex.Add(FrameIds.Ids[frameIndex], frameIndex);
-            
-            OutputFrameCount.Value = frameCount;
+            FrameIds.Id2InstanceIndex.Add(Object.UndefinedObjectId, Object.UndefinedFrameIndex);
+            FrameIds.Id2InstanceIndex.Add(Object.CameraObjectId, Object.CameraObjectId);
+
+            int textureIndex = 0, effectIndex = 0, textIndex = 0;
+            for (var instanceIndex = 0; instanceIndex < instanceCount; instanceIndex++)
+            {
+                FrameIds.Id2InstanceIndex.Add(FrameIds.Ids[instanceIndex], instanceIndex);
+                
+                switch (ObjectsGroup.Instances[instanceIndex].Type)
+                {
+                    case ObjectType.Texture:
+                        FrameIds.Index2TextureIndex[instanceIndex] = textureIndex;
+                        FrameIds.TextureIndex2Index[textureIndex] = instanceIndex;
+                        textureIndex++;
+                        break;
+                    case ObjectType.Effect:
+                        FrameIds.Index2EffectIndex[instanceIndex] = effectIndex;
+                        FrameIds.EffectIndex2Index[effectIndex] = instanceIndex;
+                        effectIndex++;
+                        break;
+                    case ObjectType.Text:
+                        FrameIds.Index2TextIndex[instanceIndex] = textIndex;
+                        FrameIds.TextIndex2Index[textIndex] = instanceIndex;
+                        textIndex++;
+                        break;
+                    case ObjectType.Object:
+                        // Do nothing
+                        break;
+                    default:
+                        throw new ArgumentOutOfRangeException();
+                }
+            }
+
+            FrameIds.InstanceCount = instanceCount;
+            FrameIds.TextureInstanceCount = textureIndex;
+            FrameIds.EffectInstanceCount = effectIndex;
+            FrameIds.TextInstanceCount = textIndex;
         }
     }
 }

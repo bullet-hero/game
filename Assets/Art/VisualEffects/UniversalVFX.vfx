@@ -1465,8 +1465,8 @@ MonoBehaviour:
     max: Infinity
     enumValues: []
     descendantCount: 0
-  - name: StartGravityModifierMin
-    path: StartGravityModifierMin
+  - name: StartGravityMin
+    path: StartGravityMin
     tooltip: 
     space: -1
     spaceable: 0
@@ -1481,8 +1481,8 @@ MonoBehaviour:
     max: Infinity
     enumValues: []
     descendantCount: 0
-  - name: StartGravityModifierMax
-    path: StartGravityModifierMax
+  - name: StartGravityMax
+    path: StartGravityMax
     tooltip: 
     space: -1
     spaceable: 0
@@ -1609,8 +1609,8 @@ MonoBehaviour:
     max: Infinity
     enumValues: []
     descendantCount: 0
-  - name: VelocitySpeedModifier
-    path: VelocitySpeedModifier
+  - name: VelocitySpeed
+    path: VelocitySpeed
     tooltip: 
     space: -1
     spaceable: 0
@@ -5952,7 +5952,7 @@ MonoBehaviour:
   m_InputSlots: []
   m_OutputSlots:
   - {fileID: 8926484042661615824}
-  m_ExposedName: StartGravityModifierMin
+  m_ExposedName: StartGravityMin
   m_Exposed: 1
   m_Order: 10
   m_Category: Forces
@@ -6033,7 +6033,7 @@ MonoBehaviour:
   m_InputSlots: []
   m_OutputSlots:
   - {fileID: 8926484042661615826}
-  m_ExposedName: StartGravityModifierMax
+  m_ExposedName: StartGravityMax
   m_Exposed: 1
   m_Order: 11
   m_Category: Forces
@@ -21253,7 +21253,7 @@ MonoBehaviour:
   m_InputSlots: []
   m_OutputSlots:
   - {fileID: 8926484042661617726}
-  m_ExposedName: VelocitySpeedModifier
+  m_ExposedName: VelocitySpeed
   m_Exposed: 1
   m_Order: 34
   m_Category: Forces

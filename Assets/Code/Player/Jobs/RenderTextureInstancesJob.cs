@@ -13,6 +13,7 @@ namespace BH.Player.Jobs
     public struct RenderTextureInstancesJob : IJobParallelFor
     {
         [ReadOnly] public int CurrentCount;
+        public IdsFrameGroup IdsFrame;
         public InstancesFrameGroup InstancesFrame;
         public TextureInstancesFrameGroup TextureInstancesFrame;
         [ReadOnly] public NativeArray<Entity> Entities;
@@ -21,17 +22,19 @@ namespace BH.Player.Jobs
         [NativeDisableParallelForRestriction] public ComponentLookup<MaterialMeshInfo> MaterialMeshLookup;
         [NativeDisableParallelForRestriction] public ComponentLookup<URPMaterialPropertyBaseColor> ColorLookup;
 
-        public void Execute(int index)
+        public void Execute(int textureIndex)
         {
-            var entity = Entities[index];
+            var entity = Entities[textureIndex];
             
-            if (index >= CurrentCount) // set for inactive
+            if (textureIndex >= CurrentCount) // set for inactive
             {
                 MaterialMeshLookup.GetEnabledRefRW<MaterialMeshInfo>(entity).ValueRW = false;
                 return;
             }
             
+            var index = IdsFrame.TextureIndex2Index[textureIndex];
             var visible = InstancesFrame.VisibleMask[index];
+            
             if (!visible) // set for no visible
             {
                 MaterialMeshLookup.GetEnabledRefRW<MaterialMeshInfo>(entity).ValueRW = false;
@@ -41,10 +44,11 @@ namespace BH.Player.Jobs
             // it's only rendering, other calculations (collisions) take data from build arrays
             TransformLookup.GetRefRW(entity).ValueRW = new LocalToWorld
                 { Value = InstancesFrame.GlobalTransforms[index].TRS() };
+            
             MaterialMeshLookup.GetRefRW(entity).ValueRW = new MaterialMeshInfo 
-                { Material = TextureInstancesFrame.MaterialIds[index], Mesh = -1, SubMesh = 0, };
+                { Material = TextureInstancesFrame.MaterialIds[textureIndex], Mesh = -1, SubMesh = 0, };
             ColorLookup.GetRefRW(entity).ValueRW = new URPMaterialPropertyBaseColor
-                { Value = TextureInstancesFrame.TexturesClr[index] };
+                { Value = TextureInstancesFrame.TexturesClr[textureIndex] };
             
             MaterialMeshLookup.GetEnabledRefRW<MaterialMeshInfo>(entity).ValueRW = true;
         }

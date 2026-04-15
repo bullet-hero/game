@@ -1,4 +1,5 @@
 ﻿using BH.Shared;
+using Core.Extensions;
 using Core.Models;
 using Core.Models.Groups;
 using Core.Models.Keyframes;
@@ -46,15 +47,15 @@ namespace BH.Player.Utils
             if (lowestIndex == highestIndex) // 1 element case
             {
                 var instance = slice[lowestIndex];
-                return instance.GetPos(ref noise);
+                return instance.GetFloat2(ref noise, instance.Frame);
             }
             
             // 2 elements case
             var startInstance = slice[lowestIndex];
             var endInstance = slice[highestIndex];
             
-            var startValue = startInstance.GetPos(ref noise);
-            var endValue = endInstance.GetPos(ref noise);
+            var startValue = startInstance.GetFloat2(ref noise, startInstance.Frame);
+            var endValue = endInstance.GetFloat2(ref noise, endInstance.Frame);
             
             // rather use time-based lerp than frame-based lerp, it's more matched with client fps
             var t = (time - startInstance.Time) / (endInstance.Time - startInstance.Time);
@@ -73,15 +74,15 @@ namespace BH.Player.Utils
             if (lowestIndex == highestIndex) // 1 element case
             {
                 var instance = slice[lowestIndex];
-                return instance.GetRot(ref noise);
+                return instance.GetFloat(ref noise, instance.Frame);
             }
             
             // 2 elements case
             var startInstance = slice[lowestIndex];
             var endInstance = slice[highestIndex];
             
-            var startValue = startInstance.GetRot(ref noise);
-            var endValue = endInstance.GetRot(ref noise);
+            var startValue = startInstance.GetFloat(ref noise, startInstance.Frame);
+            var endValue = endInstance.GetFloat(ref noise, endInstance.Frame);
             
             // rather use time-based lerp than frame-based lerp, it's more matched with client fps
             var t = (time - startInstance.Time) / (endInstance.Time - startInstance.Time);
@@ -100,15 +101,15 @@ namespace BH.Player.Utils
             if (lowestIndex == highestIndex) // 1 element case
             {
                 var instance = slice[lowestIndex];
-                return instance.GetSca(ref noise);
+                return instance.GetFloat2(ref noise, instance.Frame);
             }
             
             // 2 elements case
             var startInstance = slice[lowestIndex];
             var endInstance = slice[highestIndex];
             
-            var startValue = startInstance.GetSca(ref noise);
-            var endValue = endInstance.GetSca(ref noise);
+            var startValue = startInstance.GetFloat2(ref noise, startInstance.Frame);
+            var endValue = endInstance.GetFloat2(ref noise, endInstance.Frame);
             
             // rather use time-based lerp than frame-based lerp, it's more matched with client fps
             var t = (time - startInstance.Time) / (endInstance.Time - startInstance.Time);
@@ -128,15 +129,15 @@ namespace BH.Player.Utils
             if (lowestIndex == highestIndex) // 1 element case
             {
                 var instance = slice[lowestIndex];
-                return instance.GetClr(ref noise, ref themeMatrix);
+                return instance.GetColor(ref noise, ref themeMatrix, frame);
             }
             
             // 2 elements case
             var startInstance = slice[lowestIndex];
             var endInstance = slice[highestIndex];
             
-            var startValue = startInstance.GetClr(ref noise, ref themeMatrix);
-            var endValue = endInstance.GetClr(ref noise, ref themeMatrix);
+            var startValue = startInstance.GetColor(ref noise, ref themeMatrix, frame);
+            var endValue = endInstance.GetColor(ref noise, ref themeMatrix, frame);
             
             // rather use time-based lerp than frame-based lerp, it's more matched with client fps
             var t = (time - startInstance.Time) / (endInstance.Time - startInstance.Time);

@@ -11,7 +11,7 @@ using Unity.Mathematics;
 namespace Core.Models.Values
 {
     [StructLayout(LayoutKind.Sequential, Size = ByteSize)]
-    public struct Vector3State : IVector3State
+    public struct Vector3State : IVector3State, IEquatable<Vector3State>
     {
         // size = 32 bytes, elements size = 29 bytes, padding = 3 bytes
         public const int ByteSize = 32;
@@ -69,5 +69,15 @@ namespace Core.Models.Values
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         float IVector3State.GetAdditional() => Additional;
+
+        
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public bool Equals(Vector3State other) => StateValuesEquatable.EqualsVector3(ref this, ref other);
+        
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public override bool Equals(object obj) => obj is Vector3State other && Equals(other);
+        
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public override int GetHashCode() => StateValuesEquatable.GetHashCodeVector3(ref this);
     }
 }

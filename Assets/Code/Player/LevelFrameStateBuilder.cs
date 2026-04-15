@@ -39,8 +39,6 @@ namespace BH.Player
                 Data = data,
                 FrameIds = frameIds,
                 Ids = ids,
-                
-                OutputFrameCount = frameIds.FrameCount,
             };
             
             // necessary sync point, can't parallel this between jobs
@@ -91,9 +89,10 @@ namespace BH.Player
                 Id2ParentId = state.Ids.Id2ParentId,
                 ObjectsGroup = state.Objects,
                 TextureObjects = state.TextureObjects,
+                EffectObjects = state.EffectObjects,
             };
             
-            var handle = job.Schedule(frameState.FrameIds.FrameCount.Value, 32);
+            var handle = job.Schedule(frameState.FrameIds.InstanceCount, 32);
             handle.Complete();
         }
 
@@ -107,7 +106,7 @@ namespace BH.Player
                 FrameInstances = frameState.FrameInstances,
             };
             
-            var handle = job.Schedule(frameState.FrameIds.FrameCount.Value, 32);
+            var handle = job.Schedule(frameState.FrameIds.InstanceCount, 32);
             handle.Complete();
         }
     }

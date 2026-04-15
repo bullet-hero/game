@@ -1,11 +1,20 @@
-﻿using BH.Shared;
+﻿using System;
+using BH.Player.Models;
+using BH.Shared;
+using BH.Shared.Collections;
+using BH.Shared.Extensions;
+using BHSDK.Models;
+using BHSDK.Models.Enum.Effects;
+using Core.Extensions;
 using Core.Models;
 using Core.Models.Keyframes;
+using Core.Models.Objects;
 using Core.Models.Values;
 using Core.Utils;
 using Unity.Burst;
 using Unity.Collections;
 using Unity.Mathematics;
+using UnityEngine;
 
 namespace BH.Player.Utils
 {
@@ -28,7 +37,7 @@ namespace BH.Player.Utils
             {
                 var instance = slice[lowestIndex];
                 pos = instance.GetPos(ref noise, pivot, sca);
-                anchor = instance.Anchor.GetAlignment(ref noise, instance.Frame);
+                anchor = instance.Anchor.GetFloat2(ref noise, instance.Frame);
                 return;
             }
             
@@ -38,8 +47,8 @@ namespace BH.Player.Utils
             
             var startValue = startInstance.GetPos(ref noise, pivot, sca);
             var endValue = endInstance.GetPos(ref noise, pivot, sca);
-            var startAnchor = startInstance.Anchor.GetAlignment(ref noise, startInstance.Frame);
-            var endAnchor = endInstance.Anchor.GetAlignment(ref noise, endInstance.Frame);
+            var startAnchor = startInstance.Anchor.GetFloat2(ref noise, startInstance.Frame);
+            var endAnchor = endInstance.Anchor.GetFloat2(ref noise, endInstance.Frame);
             
             // rather use time-based lerp than frame-based lerp, it's more matched with client fps
             var t = (time - startInstance.Time) / (endInstance.Time - startInstance.Time);
@@ -57,15 +66,15 @@ namespace BH.Player.Utils
             if (lowestIndex == highestIndex) // 1 element case
             {
                 var instance = slice[lowestIndex];
-                return instance.GetRot(ref noise);
+                return instance.GetFloat(ref noise, instance.Frame);
             }
             
             // 2 elements case
             var startInstance = slice[lowestIndex];
             var endInstance = slice[highestIndex];
             
-            var startValue = startInstance.GetRot(ref noise);
-            var endValue = endInstance.GetRot(ref noise);
+            var startValue = startInstance.GetFloat(ref noise, startInstance.Frame);
+            var endValue = endInstance.GetFloat(ref noise, endInstance.Frame);
             
             // rather use time-based lerp than frame-based lerp, it's more matched with client fps
             var t = (time - startInstance.Time) / (endInstance.Time - startInstance.Time);
@@ -82,15 +91,15 @@ namespace BH.Player.Utils
             if (lowestIndex == highestIndex) // 1 element case
             {
                 var instance = slice[lowestIndex];
-                return instance.GetSca(ref noise);
+                return instance.GetFloat2(ref noise, instance.Frame);
             }
             
             // 2 elements case
             var startInstance = slice[lowestIndex];
             var endInstance = slice[highestIndex];
             
-            var startValue = startInstance.GetSca(ref noise);
-            var endValue = endInstance.GetSca(ref noise);
+            var startValue = startInstance.GetFloat2(ref noise, startInstance.Frame);
+            var endValue = endInstance.GetFloat2(ref noise, endInstance.Frame);
             
             // rather use time-based lerp than frame-based lerp, it's more matched with client fps
             var t = (time - startInstance.Time) / (endInstance.Time - startInstance.Time);
@@ -108,15 +117,15 @@ namespace BH.Player.Utils
             if (lowestIndex == highestIndex) // 1 element case
             {
                 var instance = slice[lowestIndex];
-                return instance.GetClr(ref noise, ref themeMatrix);
+                return instance.GetColor(ref noise, ref themeMatrix, instance.Frame);
             }
             
             // 2 elements case
             var startInstance = slice[lowestIndex];
             var endInstance = slice[highestIndex];
             
-            var startValue = startInstance.GetClr(ref noise, ref themeMatrix);
-            var endValue = endInstance.GetClr(ref noise, ref themeMatrix);
+            var startValue = startInstance.GetColor(ref noise, ref themeMatrix, startInstance.Frame);
+            var endValue = endInstance.GetColor(ref noise, ref themeMatrix, endInstance.Frame);
             
             // rather use time-based lerp than frame-based lerp, it's more matched with client fps
             var t = (time - startInstance.Time) / (endInstance.Time - startInstance.Time);
