@@ -1,6 +1,7 @@
 ﻿using System;
 using BH.Player.Renderers;
 using Core;
+using Core.Services;
 using UnityEngine;
 
 namespace BH.Player
@@ -15,13 +16,13 @@ namespace BH.Player
 
         private int _currentFrame = -1;
         
-        public LevelPlayer(LevelPlayerSettings settings)
+        public LevelPlayer(LevelPlayerSettings settings, TextureRegistry textureRegistry)
         {
             FrameState = new LevelFrameState(settings.FrameStateSettings);
             
             _frameStateBuilder = new LevelFrameStateBuilder(settings.FrameStateSettings);
             _texturesRenderer = new TexturesRenderer(settings);
-            _effectsRenderer = new EffectsRenderer(settings);
+            _effectsRenderer = new EffectsRenderer(settings, textureRegistry);
         }
         public void Dispose()
         {

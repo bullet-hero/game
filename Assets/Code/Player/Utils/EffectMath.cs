@@ -1,4 +1,6 @@
-﻿using BH.Player.Models;
+﻿using System;
+using BH.Player.Models;
+using BH.Player.Renderers;
 using BH.Shared;
 using BH.Shared.Collections;
 using BH.Shared.Extensions;
@@ -8,12 +10,95 @@ using Core.Extensions;
 using Core.Models;
 using Core.Models.Objects;
 using Core.Models.Values;
+using Core.Services;
 using Core.Utils;
+using UnityEngine;
+using UnityEngine.VFX;
 
 namespace BH.Player.Utils
 {
     public static class EffectMath
     {
+        public static void SetEffect(this VisualEffect effect, ref UniversalVFXData data, int effectIndex, int propertyIndex, 
+            TextureRegistry registry, EffectPropertyPool<AnimationCurve> curvePool, EffectPropertyPool<Gradient> gradientPool)
+        {
+            var userProperty = EffectShaderStatic.UserProperties[propertyIndex];
+            
+            if (userProperty.PropertyType == typeof(bool))
+            {
+                var value = UniversalVFXData.GetData<bool>(ref data, propertyIndex);
+                effect.SetBool(userProperty.ShaderID, value);
+            }
+            else if (userProperty.PropertyType == typeof(int))
+            {
+                var value = UniversalVFXData.GetData<int>(ref data, propertyIndex);
+                effect.SetInt(userProperty.ShaderID, value);
+            }
+            else if (userProperty.PropertyType == typeof(uint))
+            {
+                var value = UniversalVFXData.GetData<uint>(ref data, propertyIndex);
+                effect.SetUInt(userProperty.ShaderID, value);
+            }
+            else if (userProperty.PropertyType == typeof(float))
+            {
+                var value = UniversalVFXData.GetData<float>(ref data, propertyIndex);
+                effect.SetFloat(userProperty.ShaderID, value);
+            }
+            else if (userProperty.PropertyType == typeof(Vector2))
+            {
+                var value = UniversalVFXData.GetData<Vector2>(ref data, propertyIndex);
+                effect.SetVector2(userProperty.ShaderID, value);
+            }
+            else if (userProperty.PropertyType == typeof(Vector3))
+            {
+                var value = UniversalVFXData.GetData<Vector3>(ref data, propertyIndex);
+                effect.SetVector3(userProperty.ShaderID, value);
+            }
+            else if (userProperty.PropertyType == typeof(Vector4))
+            {
+                var value = UniversalVFXData.GetData<Vector4>(ref data, propertyIndex);
+                effect.SetVector4(userProperty.ShaderID, value);
+            }
+            else if (userProperty.PropertyType == typeof(Texture))
+            {
+                var index = UniversalVFXData.GetData<int>(ref data, propertyIndex);
+                var texture = registry.GetTexture(index);
+                effect.SetTexture(userProperty.ShaderID, texture);
+            }
+            else if (userProperty.PropertyType == typeof(AnimationCurve))
+            {
+                var state = UniversalVFXData.GetData<CurveState>(ref data, propertyIndex);
+                var curve = curvePool.Get(effectIndex, propertyIndex);
+                curve.Initialize(ref state);
+                effect.SetAnimationCurve(userProperty.ShaderID, curve);
+            }
+            else if (userProperty.PropertyType == typeof(Gradient))
+            {
+                var state = UniversalVFXData.GetData<GradientState>(ref data, propertyIndex);
+                var gradient = gradientPool.Get(effectIndex, propertyIndex);
+                gradient.Initialize(ref state);
+                effect.SetGradient(userProperty.ShaderID, gradient);
+            }
+            else
+            {
+                throw new ArgumentOutOfRangeException(nameof(userProperty.PropertyType));
+            }
+            
+            // Unsupported stuff, just don't have this types in UniversalVFX
+            
+            // else if (userProperty.PropertyType == typeof(Matrix4x4))
+            // {
+                // var value = UniversalVFXData.GetData<Matrix4x4>(ref data, propertyIndex);
+                // effect.SetMatrix4x4(userProperty.ShaderID, value);
+            // }
+            // else if (userProperty.PropertyType == typeof(Mesh))
+            // { effect.SetMesh(userProperty.ShaderID, value); }
+            // else if (userProperty.PropertyType == typeof(SkinnedMeshRenderer))
+            // { effect.SetSkinnedMeshRenderer(userProperty.ShaderID, value); }
+            // else if (userProperty.PropertyType == typeof(GraphicsBuffer))
+            // { effect.SetGraphicsBuffer(userProperty.ShaderID, value); }
+        }
+        
         public static void GetEffect(int frame, ref EffectInstance instance, 
             ref FastNoise noise, ref ThemeMatrix themeMatrix, out UniversalVFXData effect, out FixedBitArray64 mask)
         {

@@ -21,21 +21,21 @@ namespace Core
     public class LevelStateBuilder : IDisposable
     {
         private readonly LevelStateSettings _settings;
-        private readonly BatchMaterialRegistry _batchMaterialRegistry;
+        private readonly TextureRegistry _textureRegistry;
 
-        public LevelStateBuilder(LevelStateSettings settings, BatchMaterialRegistry batchMaterialRegistry)
+        public LevelStateBuilder(LevelStateSettings settings, TextureRegistry textureRegistry)
         {
             _settings = settings;
-            _batchMaterialRegistry = batchMaterialRegistry;
+            _textureRegistry = textureRegistry;
             
             // Build Textures itself
-            foreach (var texturePreset in _settings.TexturePresets)
-                _batchMaterialRegistry.Register(texturePreset);
+            for (var i = 0; i < _settings.TexturePresets.Count; i++)
+                _textureRegistry.Register(i, _settings.TexturePresets[i]);
         }
         public void Dispose()
         {
             // foreach (var texturePreset in _settings.TexturePresets)
-                // _batchMaterialRegistry.Unregister(texturePreset);
+                // _textureRegistry.Unregister(texturePreset);
         }
 
         public void Build(Level srcLevel, ref LevelState dstLevel)
@@ -129,7 +129,7 @@ namespace Core
             
             foreach (var texturePreset in _settings.TexturePresets)
             {
-                var batchMaterialID = _batchMaterialRegistry.Get(texturePreset);
+                var batchMaterialID = _textureRegistry.GetBatchMaterialID(texturePreset);
                 textureObjects.TextureIndex2MaterialId.Add((int)batchMaterialID.value);
             }
         }

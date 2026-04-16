@@ -28,13 +28,13 @@ namespace Test
 
         private void OnEnable()
         {
-            var batchMaterialRegistry = new BatchMaterialRegistry(settings.StateSettings.TextureMaterial,
+            var textureRegistry = new TextureRegistry(settings.StateSettings.TextureMaterial,
                 settings.StateSettings.TexturePresets.Count);
-            LevelInstanceBuilder = new LevelStateBuilder(settings.StateSettings, batchMaterialRegistry);
+            LevelInstanceBuilder = new LevelStateBuilder(settings.StateSettings, textureRegistry);
 
             var level = CreateLevelInstance();
             LevelInstanceBuilder.Build(level, ref LevelState);
-            LevelPlayer = new LevelPlayer(settings);
+            LevelPlayer = new LevelPlayer(settings, textureRegistry);
         }
         private void OnDisable()
         {
@@ -98,7 +98,7 @@ namespace Test
                     StartGravityMin = new FloatValue(0f),
                     StartGravityMax = new FloatValue(0.12f),
                     StartVelocityMin = new Vector2Value(-0.3f, 0f),
-                    StartVelocityMax = new Vector2Value(-0.55f, 0f),
+                    StartVelocityMax = new Vector2Value(-3f, 0f),
                     StartAngularVelocityMin = new FloatValue(500f),
                     StartAngularVelocityMax = new FloatValue(1000f),
                     OrbitalVelocity = new Vector3Value(1f, 1f, 0f),

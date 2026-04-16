@@ -11,6 +11,7 @@ namespace Core.Utils
         // Shader IDs
         // -----------------------------------------------------------------------------
 
+        // Core
         public static readonly int Loop = Shader.PropertyToID(nameof(Loop));
         public static readonly int ParticleCount = Shader.PropertyToID(nameof(ParticleCount));
         public static readonly int LifetimeBounds = Shader.PropertyToID(nameof(LifetimeBounds));
@@ -18,6 +19,7 @@ namespace Core.Utils
         public static readonly int GravityConstraint = Shader.PropertyToID(nameof(GravityConstraint));
         public static readonly int ParticleTexture = Shader.PropertyToID(nameof(ParticleTexture));
         
+        // Forces
         public static readonly int StartGravityMin = Shader.PropertyToID(nameof(StartGravityMin));
         public static readonly int StartGravityMax = Shader.PropertyToID(nameof(StartGravityMax));
         public static readonly int StartVelocityMin = Shader.PropertyToID(nameof(StartVelocityMin));
@@ -30,6 +32,7 @@ namespace Core.Utils
         public static readonly int VelocitySpeed = Shader.PropertyToID(nameof(VelocitySpeed));
         public static readonly int LinearForce = Shader.PropertyToID(nameof(LinearForce));
         
+        // Shape
         public static readonly int ShapeType = Shader.PropertyToID(nameof(ShapeType));
         public static readonly int CircleRadius = Shader.PropertyToID(nameof(CircleRadius));
         public static readonly int ShapeArc = Shader.PropertyToID(nameof(ShapeArc));
@@ -45,18 +48,21 @@ namespace Core.Utils
         public static readonly int ShapeSpread = Shader.PropertyToID(nameof(ShapeSpread));
         public static readonly int ShapeSpreadSpeed = Shader.PropertyToID(nameof(ShapeSpreadSpeed));
         
+        // Collision
         public static readonly int OutputCollisionBuffer = Shader.PropertyToID(nameof(OutputCollisionBuffer));
         public static readonly int CollisionPosition = Shader.PropertyToID(nameof(CollisionPosition));
         public static readonly int CollisionRotation = Shader.PropertyToID(nameof(CollisionRotation));
         public static readonly int CollisionScale = Shader.PropertyToID(nameof(CollisionScale));
         public static readonly int HasCollision = Shader.PropertyToID(nameof(HasCollision));
         
+        // Colors
         public static readonly int ColorA = Shader.PropertyToID(nameof(ColorA));
         public static readonly int ColorB = Shader.PropertyToID(nameof(ColorB));
         public static readonly int ColorType = Shader.PropertyToID(nameof(ColorType));
         public static readonly int Gradient = Shader.PropertyToID(nameof(Gradient));
         public static readonly int ColorBySpeedRange = Shader.PropertyToID(nameof(ColorBySpeedRange));
         
+        // Scales
         public static readonly int ScaleA = Shader.PropertyToID(nameof(ScaleA));
         public static readonly int ScaleB = Shader.PropertyToID(nameof(ScaleB));
         public static readonly int ScaleType = Shader.PropertyToID(nameof(ScaleType));
@@ -64,6 +70,7 @@ namespace Core.Utils
         public static readonly int ScaleCurveY = Shader.PropertyToID(nameof(ScaleCurveY));
         public static readonly int ScaleBySpeedRange = Shader.PropertyToID(nameof(ScaleBySpeedRange));
         
+        // Angles
         public static readonly int AngleA = Shader.PropertyToID(nameof(AngleA));
         public static readonly int AngleB = Shader.PropertyToID(nameof(AngleB));
         public static readonly int AngleType = Shader.PropertyToID(nameof(AngleType));
@@ -74,62 +81,60 @@ namespace Core.Utils
         public const int Index_ParticleCount = 1;
         public const int Index_LifetimeBounds = 2;
         public const int Index_Pivot = 3;
-        public const int Index_GravityConstraint = 4;
-        public const int Index_ParticleTexture = 5;
+        public const int Index_ParticleTexture = 4;
         
-        public const int Index_StartGravityMin = 6;
-        public const int Index_StartGravityMax = 7;
-        public const int Index_StartVelocityMin = 8;
-        public const int Index_StartVelocityMax = 9;
-        public const int Index_StartAngularVelocityMin = 10;
-        public const int Index_StartAngularVelocityMax = 11;
-        public const int Index_OrbitalVelocity = 12;
-        public const int Index_LinearVelocity = 13;
-        public const int Index_OrbitalCenterOffset = 14;
-        public const int Index_VelocitySpeed = 15;
-        public const int Index_LinearForce = 16;
+        public const int Index_StartGravityMin = 5;
+        public const int Index_StartGravityMax = 6;
+        public const int Index_StartVelocityMin = 7;
+        public const int Index_StartVelocityMax = 8;
+        public const int Index_StartAngularVelocityMin = 9;
+        public const int Index_StartAngularVelocityMax = 10;
+        public const int Index_OrbitalVelocity = 11;
+        public const int Index_LinearVelocity = 12;
+        public const int Index_OrbitalCenterOffset = 13;
+        public const int Index_VelocitySpeed = 14;
+        public const int Index_LinearForce = 15;
         
-        public const int Index_ShapeType = 17;
-        public const int Index_CircleRadius = 18;
-        public const int Index_ShapeArc = 19;
-        public const int Index_CircleThickness = 20;
-        public const int Index_LineStart = 21;
-        public const int Index_LineEnd = 22;
-        public const int Index_ConeBaseRadius = 23;
-        public const int Index_ConeTopRadius = 24;
-        public const int Index_ConeHeight = 25;
-        public const int Index_TorusRadiusMinor = 26;
-        public const int Index_TorusRadiusMajor = 27;
-        public const int Index_ShapeSpreadType = 28;
-        public const int Index_ShapeSpread = 29;
-        public const int Index_ShapeSpreadSpeed = 30;
+        public const int Index_ShapeType = 16;
+        public const int Index_CircleRadius = 17;
+        public const int Index_ShapeArc = 18;
+        public const int Index_CircleThickness = 19;
+        public const int Index_LineStart = 20;
+        public const int Index_LineEnd = 21;
+        public const int Index_ConeBaseRadius = 22;
+        public const int Index_ConeTopRadius = 23;
+        public const int Index_ConeHeight = 24;
+        public const int Index_TorusRadiusMinor = 25;
+        public const int Index_TorusRadiusMajor = 26;
+        public const int Index_ShapeSpreadType = 27;
+        public const int Index_ShapeSpread = 28;
+        public const int Index_ShapeSpreadSpeed = 29;
         
-        public const int Index_OutputCollisionBuffer = 31;
-        public const int Index_CollisionPosition = 32;
-        public const int Index_CollisionRotation = 33;
-        public const int Index_CollisionScale = 34;
-        public const int Index_HasCollision = 35;
+        public const int Index_CollisionPosition = 30;
+        public const int Index_CollisionRotation = 31;
+        public const int Index_CollisionScale = 32;
+        public const int Index_HasCollision = 33;
         
-        public const int Index_ColorType = 36;
-        public const int Index_ColorA = 37;
-        public const int Index_ColorB = 38;
-        public const int Index_Gradient = 39;
-        public const int Index_ColorBySpeedRange = 40;
+        public const int Index_ColorType = 34;
+        public const int Index_ColorA = 35;
+        public const int Index_ColorB = 36;
+        public const int Index_Gradient = 37;
+        public const int Index_ColorBySpeedRange = 38;
         
-        public const int Index_ScaleType = 41;
-        public const int Index_ScaleA = 42;
-        public const int Index_ScaleB = 43;
-        public const int Index_ScaleCurveX = 44;
-        public const int Index_ScaleCurveY = 45;
-        public const int Index_ScaleBySpeedRange = 46;
+        public const int Index_ScaleType = 39;
+        public const int Index_ScaleA = 40;
+        public const int Index_ScaleB = 41;
+        public const int Index_ScaleCurveX = 42;
+        public const int Index_ScaleCurveY = 43;
+        public const int Index_ScaleBySpeedRange = 44;
         
-        public const int Index_AngleType = 47;
-        public const int Index_AngleA = 48;
-        public const int Index_AngleB = 49;
-        public const int Index_AngleCurve = 50;
-        public const int Index_AngleBySpeedRange = 51;
+        public const int Index_AngleType = 45;
+        public const int Index_AngleA = 46;
+        public const int Index_AngleB = 47;
+        public const int Index_AngleCurve = 48;
+        public const int Index_AngleBySpeedRange = 49;
         
-        public const int UserPropertyCount = 52;
+        public const int UserPropertyCount = 50;
         public const int UserPropertyCountToAlloc = 64; // to prevent cache misses
         
         public static readonly UniversalVFXProperty[] UserProperties = new UniversalVFXProperty[UserPropertyCount]
@@ -139,7 +144,6 @@ namespace Core.Utils
             new(ParticleCount, typeof(uint), Index_ParticleCount),
             new(LifetimeBounds, typeof(Vector2), Index_LifetimeBounds),
             new(Pivot, typeof(Vector2), Index_Pivot),
-            new(GravityConstraint, typeof(Vector2), Index_GravityConstraint),
             new(ParticleTexture, typeof(Texture2D), Index_ParticleTexture),
             
             // Forces
@@ -172,7 +176,6 @@ namespace Core.Utils
             new(ShapeSpreadSpeed, typeof(float), Index_ShapeSpreadSpeed),
             
             // Collision
-            new(OutputCollisionBuffer, typeof(GraphicsBuffer), Index_OutputCollisionBuffer),
             new(CollisionPosition, typeof(Vector2), Index_CollisionPosition),
             new(CollisionRotation, typeof(float), Index_CollisionRotation),
             new(CollisionScale, typeof(Vector2), Index_CollisionScale),

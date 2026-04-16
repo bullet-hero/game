@@ -7,7 +7,7 @@ using System.Runtime.InteropServices;
 namespace BH.Shared.Collections
 {
     [StructLayout(LayoutKind.Sequential, Size = ByteSize)]
-    public struct FixedBitArray64
+    public struct FixedBitArray64 : IEquatable<FixedBitArray64>
     {
         private ulong _data;
         
@@ -97,16 +97,45 @@ namespace BH.Shared.Collections
         
         
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public void And(in FixedBitArray64 other) => _data &= other._data;
+        public void And(FixedBitArray64 other) => _data &= other._data;
         
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public void Or(in FixedBitArray64 other) => _data |= other._data;
+        public void Or(FixedBitArray64 other) => _data |= other._data;
         
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public void Xor(in FixedBitArray64 other) => _data ^= other._data;
+        public void Xor(FixedBitArray64 other) => _data ^= other._data;
         
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void Not() => _data = ~_data;
+
+        
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public bool Equals(FixedBitArray64 other) => _data == other._data;
+        
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public override bool Equals(object obj) => obj is FixedBitArray64 other && Equals(other);
+        
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public override int GetHashCode() => _data.GetHashCode();
+        
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static bool operator ==(FixedBitArray64 a, FixedBitArray64 b) => a._data == b._data;
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static bool operator !=(FixedBitArray64 a, FixedBitArray64 b) => a._data != b._data;
+        
+        
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static FixedBitArray64 operator & (FixedBitArray64 a, FixedBitArray64 b) => new(a.Value & b.Value);
+        
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static FixedBitArray64 operator | (FixedBitArray64 a, FixedBitArray64 b) => new(a.Value | b.Value);
+        
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static FixedBitArray64 operator ^ (FixedBitArray64 a, FixedBitArray64 b) => new(a.Value ^ b.Value);
+        
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static FixedBitArray64 operator ~ (FixedBitArray64 a) => new(~a.Value);
 
         
         public IEnumerable<int> EnumerateTrue()
@@ -114,9 +143,9 @@ namespace BH.Shared.Collections
             var value = _data;
             var bitIndex = 0;
             
-            while (value != 0UL)
+            while (value != ConstNone)
             {
-                if ((value & 1UL) == 1UL)
+                if ((value & ConstOne) == ConstOne)
                     yield return bitIndex;
 
                 bitIndex++;
@@ -128,9 +157,9 @@ namespace BH.Shared.Collections
             var value = _data;
             var bitIndex = 0;
             
-            while (value != 0UL)
+            while (value != ConstNone)
             {
-                if ((value & 1UL) == 0UL)
+                if ((value & ConstOne) == ConstNone)
                     yield return bitIndex;
 
                 bitIndex++;

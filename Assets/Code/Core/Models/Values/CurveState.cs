@@ -12,7 +12,7 @@ namespace Core.Models.Values
     {
         [FieldOffset(0)] private fixed byte _data[ByteSize];
     
-        public const int Length = CurveValue.MaxCount;
+        public const int Length = CurveValue.MaxCount; // 4
         public const int ElementSize = CurveKeyState.ByteSize;
         public const int ByteSize = Length * ElementSize;
         
