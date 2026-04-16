@@ -1,5 +1,6 @@
 ﻿using System;
 using BH.Player.Models;
+using BH.Player.Models.Effects;
 using BH.Player.Renderers;
 using BH.Shared;
 using BH.Shared.Collections;
@@ -19,76 +20,93 @@ namespace BH.Player.Utils
 {
     public static class EffectMath
     {
-        public static void SetEffect(this VisualEffect effect, ref UniversalVFXProperties properties, int effectIndex, int propertyIndex, 
+        public static void SetEffect(this VisualEffect effect, ref EffectProperties properties, int effectIndex, int propertyIndex, 
             TextureRegistry registry, EffectPropertyPool<AnimationCurve> curvePool, EffectPropertyPool<Gradient> gradientPool)
         {
             var userProperty = EffectShaderStatic.UserProperties[propertyIndex];
-            
-            if (userProperty.PropertyType == typeof(bool))
+
+            switch (userProperty.PropertyType)
             {
-                var value = UniversalVFXProperties.GetData<bool>(ref properties, propertyIndex);
-                effect.SetBool(userProperty.ShaderID, value);
-            }
-            else if (userProperty.PropertyType == typeof(int))
-            {
-                var value = UniversalVFXProperties.GetData<int>(ref properties, propertyIndex);
-                effect.SetInt(userProperty.ShaderID, value);
-            }
-            else if (userProperty.PropertyType == typeof(uint))
-            {
-                var value = UniversalVFXProperties.GetData<uint>(ref properties, propertyIndex);
-                effect.SetUInt(userProperty.ShaderID, value);
-            }
-            else if (userProperty.PropertyType == typeof(float))
-            {
-                var value = UniversalVFXProperties.GetData<float>(ref properties, propertyIndex);
-                effect.SetFloat(userProperty.ShaderID, value);
-            }
-            else if (userProperty.PropertyType == typeof(Vector2))
-            {
-                var value = UniversalVFXProperties.GetData<Vector2>(ref properties, propertyIndex);
-                effect.SetVector2(userProperty.ShaderID, value);
-            }
-            else if (userProperty.PropertyType == typeof(Vector3))
-            {
-                var value = UniversalVFXProperties.GetData<Vector3>(ref properties, propertyIndex);
-                effect.SetVector3(userProperty.ShaderID, value);
-            }
-            else if (userProperty.PropertyType == typeof(Vector4))
-            {
-                var value = UniversalVFXProperties.GetData<Vector4>(ref properties, propertyIndex);
-                effect.SetVector4(userProperty.ShaderID, value);
-            }
-            else if (userProperty.PropertyType == typeof(Texture))
-            {
-                var index = UniversalVFXProperties.GetData<int>(ref properties, propertyIndex);
-                var texture = registry.GetTexture(index);
-                effect.SetTexture(userProperty.ShaderID, texture);
-            }
-            else if (userProperty.PropertyType == typeof(AnimationCurve))
-            {
-                var state = UniversalVFXProperties.GetData<CurveState>(ref properties, propertyIndex);
-                var curve = curvePool.Get(effectIndex, propertyIndex);
-                curve.Initialize(ref state);
-                effect.SetAnimationCurve(userProperty.ShaderID, curve);
-            }
-            else if (userProperty.PropertyType == typeof(Gradient))
-            {
-                var state = UniversalVFXProperties.GetData<GradientState>(ref properties, propertyIndex);
-                var gradient = gradientPool.Get(effectIndex, propertyIndex);
-                gradient.Initialize(ref state);
-                effect.SetGradient(userProperty.ShaderID, gradient);
-            }
-            else
-            {
-                throw new ArgumentOutOfRangeException(nameof(userProperty.PropertyType));
+                case EffectPropertyType.Bool:
+                {
+                    var value = EffectProperties.GetData<bool>(ref properties, propertyIndex);
+                    effect.SetBool(userProperty.ShaderID, value);
+                    break;
+                }
+                case EffectPropertyType.Int:
+                {
+                    var value = EffectProperties.GetData<int>(ref properties, propertyIndex);
+                    effect.SetInt(userProperty.ShaderID, value);
+                    break;
+                }
+                case EffectPropertyType.UInt:
+                {
+                    var value = EffectProperties.GetData<uint>(ref properties, propertyIndex);
+                    effect.SetUInt(userProperty.ShaderID, value);
+                    break;
+                }
+                case EffectPropertyType.Float:
+                {
+                    var value = EffectProperties.GetData<float>(ref properties, propertyIndex);
+                    effect.SetFloat(userProperty.ShaderID, value);
+                    break;
+                }
+                case EffectPropertyType.Vector2:
+                {
+                    var value = EffectProperties.GetData<Vector2>(ref properties, propertyIndex);
+                    effect.SetVector2(userProperty.ShaderID, value);
+                    break;
+                }
+                case EffectPropertyType.Vector3:
+                {
+                    var value = EffectProperties.GetData<Vector3>(ref properties, propertyIndex);
+                    effect.SetVector3(userProperty.ShaderID, value);
+                    break;
+                }
+                case EffectPropertyType.Vector4:
+                {
+                    var value = EffectProperties.GetData<Vector4>(ref properties, propertyIndex);
+                    effect.SetVector4(userProperty.ShaderID, value);
+                    break;
+                }
+                case EffectPropertyType.Color:
+                {
+                    // TODO what, where is SetColor?
+                    break;
+                }
+                case EffectPropertyType.Texture:
+                {
+                    var index = EffectProperties.GetData<int>(ref properties, propertyIndex);
+                    var texture = registry.GetTexture(index);
+                    effect.SetTexture(userProperty.ShaderID, texture);
+                    break;
+                }
+                case EffectPropertyType.Curve:
+                {
+                    var state = EffectProperties.GetData<CurveState>(ref properties, propertyIndex);
+                    var curve = curvePool.Get(effectIndex, propertyIndex);
+                    curve.Initialize(ref state);
+                    effect.SetAnimationCurve(userProperty.ShaderID, curve);
+                    break;
+                }
+                case EffectPropertyType.Gradient:
+                {
+                    var state = EffectProperties.GetData<GradientState>(ref properties, propertyIndex);
+                    var gradient = gradientPool.Get(effectIndex, propertyIndex);
+                    gradient.Initialize(ref state);
+                    effect.SetGradient(userProperty.ShaderID, gradient);
+                    break;
+                }
+                case EffectPropertyType.None:
+                default:
+                    throw new ArgumentOutOfRangeException();
             }
             
             // Unsupported stuff, just don't have this types in UniversalVFX
             
             // else if (userProperty.PropertyType == typeof(Matrix4x4))
             // {
-                // var value = UniversalVFXProperties.GetData<Matrix4x4>(ref properties, propertyIndex);
+                // var value = EffectProperties.GetData<Matrix4x4>(ref properties, propertyIndex);
                 // effect.SetMatrix4x4(userProperty.ShaderID, value);
             // }
             // else if (userProperty.PropertyType == typeof(Mesh))
@@ -100,9 +118,9 @@ namespace BH.Player.Utils
         }
         
         public static void GetEffect(int frame, ref EffectInstance instance, 
-            ref FastNoise noise, ref ThemeMatrix themeMatrix, out UniversalVFXProperties properties)
+            ref FastNoise noise, ref ThemeMatrix themeMatrix, out EffectProperties properties)
         {
-            properties = new UniversalVFXProperties();
+            properties = new EffectProperties();
             
             GetEffectCore(frame, ref properties, ref instance.Core, ref noise);
             GetEffectForces(frame, ref properties, ref instance.Forces, ref noise);
@@ -116,7 +134,7 @@ namespace BH.Player.Utils
             GetEffectAngle(frame, ref properties, ref instance.Angle, ref noise);
         }
 
-        private static void GetEffectCore(int frame, ref UniversalVFXProperties properties,
+        private static void GetEffectCore(int frame, ref EffectProperties properties,
             ref EffectCoreState state, ref FastNoise noise)
         {
             properties.Core_Loop = state.Loop;
@@ -137,7 +155,7 @@ namespace BH.Player.Utils
                 properties.Core_ParticleTextureIndex != EffectStatic.Core_ParticleTextureIdDefault);
         }
         
-        private static void GetEffectForces(int frame, ref UniversalVFXProperties properties,
+        private static void GetEffectForces(int frame, ref EffectProperties properties,
             ref EffectForcesState state, ref FastNoise noise)
         {
             properties.Forces_StartGravityMin = state.StartGravityMin.GetFloat(ref noise, frame);
@@ -176,7 +194,7 @@ namespace BH.Player.Utils
                 properties.Forces_LinearForce != EffectStatic.Forces_LinearForceDefault);
         }
         
-        private static void GetEffectShape(int frame, ref UniversalVFXProperties properties,
+        private static void GetEffectShape(int frame, ref EffectProperties properties,
             ref EffectShapeState state, ref FastNoise noise)
         {
             properties.Shape_Type = (byte)state.Type;
@@ -270,7 +288,7 @@ namespace BH.Player.Utils
                 !UtilsMath.Approximately(properties.Shape_TorusRadiusMajor, EffectStatic.Shape_TorusRadiusMajorDefault));
         }
         
-        private static void GetEffectShapeSpread(int frame, ref UniversalVFXProperties properties,
+        private static void GetEffectShapeSpread(int frame, ref EffectProperties properties,
             ref EffectShapeSpreadState state, ref FastNoise noise)
         {
             properties.ShapeSpread_Type = (byte)state.Type;
@@ -300,7 +318,7 @@ namespace BH.Player.Utils
                 !UtilsMath.Approximately(properties.ShapeSpread_Speed, EffectStatic.ShapeSpread_SpeedDefault));
         }
         
-        private static void GetEffectCollision(ref UniversalVFXProperties properties)
+        private static void GetEffectCollision(ref EffectProperties properties)
         {
             // TODO update this part when I start to implement collision like it should be (need special player context)
             
@@ -319,7 +337,7 @@ namespace BH.Player.Utils
                 properties.Collision_Has != EffectStatic.Collision_HasDefault);
         }
         
-        private static void GetEffectColor(int frame, ref UniversalVFXProperties properties,
+        private static void GetEffectColor(int frame, ref EffectProperties properties,
             ref EffectColorState state, ref FastNoise noise, ref ThemeMatrix themeMatrix)
         {
             properties.Color_Type = (byte)state.Type;
@@ -371,7 +389,7 @@ namespace BH.Player.Utils
                 properties.Color_Type != EffectStatic.Color_TypeDefault);
         }
         
-        private static void GetEffectScale(int frame, ref UniversalVFXProperties properties,
+        private static void GetEffectScale(int frame, ref EffectProperties properties,
             ref EffectScaleState state, ref FastNoise noise)
         {
             properties.Scale_Type = (byte)state.Type;
@@ -429,7 +447,7 @@ namespace BH.Player.Utils
                 properties.Scale_BySpeedRange != EffectStatic.Scale_BySpeedRangeDefault);
         }
         
-        private static void GetEffectAngle(int frame, ref UniversalVFXProperties properties,
+        private static void GetEffectAngle(int frame, ref EffectProperties properties,
             ref EffectAngleState state, ref FastNoise noise)
         {
             properties.Angle_Type = (byte)state.Type;

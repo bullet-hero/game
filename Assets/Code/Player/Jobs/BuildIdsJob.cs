@@ -2,6 +2,7 @@
 using BH.Player.Models.Groups;
 using BHSDK.Models.Enum;
 using Core.Models.Groups;
+using Unity.Burst;
 using Unity.Jobs;
 
 using vertoker.UnityIntervalTree.Native;

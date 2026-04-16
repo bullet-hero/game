@@ -14,6 +14,9 @@ namespace BH.Player
         [field: Header("Resources")]
         [field: SerializeField] public Mesh TextureMesh { get; private set; }
         [field: SerializeField] public VisualEffect UniversalVFX { get; private set; }
-
+        
+        [field: Header("Effects")]
+        [field: SerializeField] public float TargetDeltaTime { get; private set; } = 0.05f;
+        [field: SerializeField] public float MaxScrubTime { get; private set; } = 10f;
     }
 }

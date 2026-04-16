@@ -1,4 +1,5 @@
 ﻿using BH.Player.Models.Groups;
+using Unity.Burst;
 using Unity.Entities;
 using Unity.Jobs;
 

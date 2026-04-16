@@ -148,7 +148,7 @@ namespace Test
         }
         private void Update()
         {
-            // _timeDataVFX.Simulate(time);
+            // _timeDataVFX.WriteSimulate(time);
             _timeDataVFX.Simulate(timeCounter);
             if (play) timeCounter += Time.deltaTime;
         }

@@ -1,4 +1,5 @@
 ﻿using System;
+using Core.Models;
 using UnityEngine;
 
 // ReSharper disable InconsistentNaming
@@ -140,80 +141,78 @@ namespace Core.Utils
         public static readonly UniversalVFXProperty[] UserProperties = new UniversalVFXProperty[UserPropertyCount]
         {
             // Core
-            new(Loop, typeof(bool), Index_Loop),
-            new(ParticleCount, typeof(uint), Index_ParticleCount),
-            new(LifetimeBounds, typeof(Vector2), Index_LifetimeBounds),
-            new(Pivot, typeof(Vector2), Index_Pivot),
-            new(ParticleTexture, typeof(Texture2D), Index_ParticleTexture),
+            new(Loop, EffectPropertyType.Bool, Index_Loop),
+            new(ParticleCount, EffectPropertyType.UInt, Index_ParticleCount),
+            new(LifetimeBounds, EffectPropertyType.Vector2, Index_LifetimeBounds),
+            new(Pivot, EffectPropertyType.Vector2, Index_Pivot),
+            new(ParticleTexture, EffectPropertyType.Texture, Index_ParticleTexture),
             
             // Forces
-            new(StartGravityMin, typeof(float), Index_StartGravityMin),
-            new(StartGravityMax, typeof(float), Index_StartGravityMax),
-            new(StartVelocityMin, typeof(Vector2), Index_StartVelocityMin),
-            new(StartVelocityMax, typeof(Vector2), Index_StartVelocityMax),
-            new(StartAngularVelocityMin, typeof(float), Index_StartAngularVelocityMin),
-            new(StartAngularVelocityMax, typeof(float), Index_StartAngularVelocityMax),
-            new(OrbitalVelocity, typeof(Vector3), Index_OrbitalVelocity),
-            new(LinearVelocity, typeof(Vector2), Index_LinearVelocity),
-            new(OrbitalCenterOffset, typeof(Vector3), Index_OrbitalCenterOffset),
-            new(VelocitySpeed, typeof(Vector2), Index_VelocitySpeed),
-            new(LinearForce, typeof(Vector2), Index_LinearForce),
+            new(StartGravityMin, EffectPropertyType.Float, Index_StartGravityMin),
+            new(StartGravityMax, EffectPropertyType.Float, Index_StartGravityMax),
+            new(StartVelocityMin, EffectPropertyType.Vector2, Index_StartVelocityMin),
+            new(StartVelocityMax, EffectPropertyType.Vector2, Index_StartVelocityMax),
+            new(StartAngularVelocityMin, EffectPropertyType.Float, Index_StartAngularVelocityMin),
+            new(StartAngularVelocityMax, EffectPropertyType.Float, Index_StartAngularVelocityMax),
+            new(OrbitalVelocity, EffectPropertyType.Vector3, Index_OrbitalVelocity),
+            new(LinearVelocity, EffectPropertyType.Vector2, Index_LinearVelocity),
+            new(OrbitalCenterOffset, EffectPropertyType.Vector3, Index_OrbitalCenterOffset),
+            new(VelocitySpeed, EffectPropertyType.Vector2, Index_VelocitySpeed),
+            new(LinearForce, EffectPropertyType.Vector2, Index_LinearForce),
             
             // Shape
-            new(ShapeType, typeof(int), Index_ShapeType),
-            new(CircleRadius, typeof(float), Index_CircleRadius),
-            new(ShapeArc, typeof(float), Index_ShapeArc),
-            new(CircleThickness, typeof(float), Index_CircleThickness),
-            new(LineStart, typeof(Vector2), Index_LineStart),
-            new(LineEnd, typeof(Vector2), Index_LineEnd),
-            new(ConeBaseRadius, typeof(float), Index_ConeBaseRadius),
-            new(ConeTopRadius, typeof(float), Index_ConeTopRadius),
-            new(ConeHeight, typeof(float), Index_ConeHeight),
-            new(TorusRadiusMinor, typeof(float), Index_TorusRadiusMinor),
-            new(TorusRadiusMajor, typeof(float), Index_TorusRadiusMajor),
-            new(ShapeSpreadType, typeof(int), Index_ShapeSpreadType),
-            new(ShapeSpread, typeof(float), Index_ShapeSpread),
-            new(ShapeSpreadSpeed, typeof(float), Index_ShapeSpreadSpeed),
+            new(ShapeType, EffectPropertyType.Int, Index_ShapeType),
+            new(CircleRadius, EffectPropertyType.Float, Index_CircleRadius),
+            new(ShapeArc, EffectPropertyType.Float, Index_ShapeArc),
+            new(CircleThickness, EffectPropertyType.Float, Index_CircleThickness),
+            new(LineStart, EffectPropertyType.Vector2, Index_LineStart),
+            new(LineEnd, EffectPropertyType.Vector2, Index_LineEnd),
+            new(ConeBaseRadius, EffectPropertyType.Float, Index_ConeBaseRadius),
+            new(ConeTopRadius, EffectPropertyType.Float, Index_ConeTopRadius),
+            new(ConeHeight, EffectPropertyType.Float, Index_ConeHeight),
+            new(TorusRadiusMinor, EffectPropertyType.Float, Index_TorusRadiusMinor),
+            new(TorusRadiusMajor, EffectPropertyType.Float, Index_TorusRadiusMajor),
+            new(ShapeSpreadType, EffectPropertyType.Int, Index_ShapeSpreadType),
+            new(ShapeSpread, EffectPropertyType.Float, Index_ShapeSpread),
+            new(ShapeSpreadSpeed, EffectPropertyType.Float, Index_ShapeSpreadSpeed),
             
             // Collision
-            new(CollisionPosition, typeof(Vector2), Index_CollisionPosition),
-            new(CollisionRotation, typeof(float), Index_CollisionRotation),
-            new(CollisionScale, typeof(Vector2), Index_CollisionScale),
-            new(HasCollision, typeof(bool), Index_HasCollision),
+            new(CollisionPosition, EffectPropertyType.Vector2, Index_CollisionPosition),
+            new(CollisionRotation, EffectPropertyType.Float, Index_CollisionRotation),
+            new(CollisionScale, EffectPropertyType.Vector2, Index_CollisionScale),
+            new(HasCollision, EffectPropertyType.Bool, Index_HasCollision),
             
             // Colors
-            new(ColorType, typeof(int), Index_ColorType),
-            new(ColorA, typeof(Color), Index_ColorA),
-            new(ColorB, typeof(Color), Index_ColorB),
-            new(Gradient, typeof(Gradient), Index_Gradient),
-            new(ColorBySpeedRange, typeof(Vector2), Index_ColorBySpeedRange),
+            new(ColorType, EffectPropertyType.Int, Index_ColorType),
+            new(ColorA, EffectPropertyType.Color, Index_ColorA),
+            new(ColorB, EffectPropertyType.Color, Index_ColorB),
+            new(Gradient, EffectPropertyType.Gradient, Index_Gradient),
+            new(ColorBySpeedRange, EffectPropertyType.Vector2, Index_ColorBySpeedRange),
             
             // Scales
-            new(ScaleType, typeof(int), Index_ScaleType),
-            new(ScaleA, typeof(Vector2), Index_ScaleA),
-            new(ScaleB, typeof(Vector2), Index_ScaleB),
-            new(ScaleCurveX, typeof(AnimationCurve), Index_ScaleCurveX),
-            new(ScaleCurveY, typeof(AnimationCurve), Index_ScaleCurveY),
-            new(ScaleBySpeedRange, typeof(Vector2), Index_ScaleBySpeedRange),
+            new(ScaleType, EffectPropertyType.Int, Index_ScaleType),
+            new(ScaleA, EffectPropertyType.Vector2, Index_ScaleA),
+            new(ScaleB, EffectPropertyType.Vector2, Index_ScaleB),
+            new(ScaleCurveX, EffectPropertyType.Curve, Index_ScaleCurveX),
+            new(ScaleCurveY, EffectPropertyType.Curve, Index_ScaleCurveY),
+            new(ScaleBySpeedRange, EffectPropertyType.Vector2, Index_ScaleBySpeedRange),
             
             // Angles
-            new(AngleType, typeof(int), Index_AngleType),
-            new(AngleA, typeof(float), Index_AngleA),
-            new(AngleB, typeof(float), Index_AngleB),
-            new(AngleCurve, typeof(AnimationCurve), Index_AngleCurve),
-            new(AngleBySpeedRange, typeof(Vector2), Index_AngleBySpeedRange),
+            new(AngleType, EffectPropertyType.Int, Index_AngleType),
+            new(AngleA, EffectPropertyType.Float, Index_AngleA),
+            new(AngleB, EffectPropertyType.Float, Index_AngleB),
+            new(AngleCurve, EffectPropertyType.Curve, Index_AngleCurve),
+            new(AngleBySpeedRange, EffectPropertyType.Vector2, Index_AngleBySpeedRange),
         };
     }
 
     public readonly struct UniversalVFXProperty
     {
         public readonly int ShaderID;
-        public readonly Type PropertyType;
+        public readonly EffectPropertyType PropertyType;
         public readonly int Index;
-
-        public bool Managed => PropertyType.IsClass;
-
-        public UniversalVFXProperty(int shaderID, Type propertyType, int index)
+        
+        public UniversalVFXProperty(int shaderID, EffectPropertyType propertyType, int index)
         {
             ShaderID = shaderID;
             PropertyType = propertyType;

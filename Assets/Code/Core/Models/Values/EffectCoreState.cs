@@ -1,4 +1,5 @@
 ﻿using System.Runtime.InteropServices;
+using BH.Shared.Utils;
 using BHSDK.Models.Effects;
 
 namespace Core.Models.Values
@@ -13,19 +14,19 @@ namespace Core.Models.Values
         public int ParticleTextureIndex; // 4 bytes
         public uint ParticleCount; // 4 bytes
         public Vector2State ParticlePivot; // 24 bytes
-        public float StopTime; // 4 bytes
+        public float StopLocalTime; // 4 bytes
         public bool ParticleCollider; // 1 byte
-        public bool HasStopTime; // 1 byte
+        public bool HasStopLocalTime; // 1 byte
         public bool Loop; // 1 byte
         
-        public EffectCoreState(EffectObjectCore value, LevelStateSettings settings)
+        public EffectCoreState(EffectObjectCore value, LevelStateSettings settings, int framerate)
         {
             Loop = value.Loop;
             ParticleCount = value.ParticleCount;
             LifetimeBounds = new Vector2State(value.LifetimeBounds);
             ParticleCollider = value.ParticleCollider;
-            HasStopTime = value.HasStopTime;
-            StopTime = value.StopTime;
+            HasStopLocalTime = value.HasStopLocalFrame;
+            StopLocalTime = FrameUtils.ToTime(value.StopLocalFrame, framerate);
             ParticlePivot = new Vector2State(value.ParticlePivot);
             
             // textureId => (game-defined) -3, -2, -1, 0 | 1, 2, 3 (user-defined)

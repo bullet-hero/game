@@ -16,3 +16,5 @@ MonoBehaviour:
   <FrameStateSettings>k__BackingField: {fileID: 11400000, guid: 35ca46ac39500084c8c0816a30ce36ef, type: 2}
   <TextureMesh>k__BackingField: {fileID: 10210, guid: 0000000000000000e000000000000000, type: 0}
   <UniversalVFX>k__BackingField: {fileID: 8647336407222653435, guid: a2d11ac4f4b72bb4883a13fce1ae24f3, type: 3}
+  <TargetDeltaTime>k__BackingField: 0.01
+  <MaxScrubTime>k__BackingField: 10

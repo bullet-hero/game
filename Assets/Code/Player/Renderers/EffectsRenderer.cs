@@ -1,6 +1,7 @@
 ﻿using System;
 using BH.Player.Jobs;
 using BH.Player.Models;
+using BH.Player.Models.Effects;
 using BH.Player.Utils;
 using BH.Shared.Collections;
 using Core.Extensions;
@@ -18,8 +19,9 @@ namespace BH.Player.Renderers
     public class EffectsRenderer : IDisposable
     {
         private readonly VisualEffect[] _effects;
-        private NativeArray<TimeDataVFX> _timeData;
+        private NativeArray<EffectTimeData> _timeData;
         private NativeArray<FixedBitArray64> _masks;
+        private NativeArray<EffectCommandBuffer> _commandBuffers;
         private NativeArray<TransformHandle> _transforms;
         private TransformAccessArray _activeTransforms;
 
@@ -36,8 +38,9 @@ namespace BH.Player.Renderers
             var prefab = settings.UniversalVFX;
             
             _effects = new VisualEffect[maxCount];
-            _timeData = new NativeArray<TimeDataVFX>(maxCount, Allocator.Persistent);
+            _timeData = new NativeArray<EffectTimeData>(maxCount, Allocator.Persistent);
             _masks = new NativeArray<FixedBitArray64>(maxCount, Allocator.Persistent);
+            _commandBuffers = new NativeArray<EffectCommandBuffer>(maxCount, Allocator.Persistent);
             _transforms = new NativeArray<TransformHandle>(maxCount, Allocator.Persistent);
             _activeTransforms = new TransformAccessArray(maxCount);
 
@@ -51,7 +54,7 @@ namespace BH.Player.Renderers
                 
                 DisableConstruct(effect);
                 _effects[effectIndex] = effect;
-                _timeData[effectIndex] = new TimeDataVFX(0.05f, 10f, 5f, true);
+                _timeData[effectIndex] = new EffectTimeData(settings.TargetDeltaTime, settings.MaxScrubTime);
                 _transforms[effectIndex] = effect.transformHandle;
             }
         }
@@ -59,6 +62,7 @@ namespace BH.Player.Renderers
         {
             _timeData.Dispose();
             _masks.Dispose();
+            _commandBuffers.Dispose();
             _transforms.Dispose();
             _activeTransforms.Dispose();
         }
@@ -66,9 +70,12 @@ namespace BH.Player.Renderers
         public void Render(ref LevelFrameState state)
         {
             SetEffectsVisible(state.FrameIds.EffectInstanceCount);
-            RenderTransforms(ref state);
+            RenderTransformsJob(ref state);
             UpdateData(ref state);
-            Simulate(ref state);
+            
+            PreSimulateJob(ref state);
+            Simulate();
+            // SimulateDebug(ref state);
         }
         
         private void SetEffectsVisible(int count)
@@ -91,7 +98,7 @@ namespace BH.Player.Renderers
             }
             _currentCount = count;
         }
-        private void RenderTransforms(ref LevelFrameState state)
+        private void RenderTransformsJob(ref LevelFrameState state)
         {
             var job = new RenderEffectTransformsJob
             {
@@ -115,21 +122,43 @@ namespace BH.Player.Renderers
                 SetOverrides(effectIndex, ref effectProperties, enableMask);
             }
         }
-        private void Simulate(ref LevelFrameState state)
+        private void PreSimulateJob(ref LevelFrameState state)
+        {
+            var job = new RenderEffectSimulateJob
+            {
+                TimeData = _timeData,
+                EffectData = state.FrameEffectInstances.EffectData,
+                CommandBuffers = _commandBuffers,
+            };
+            job.Schedule(_currentCount, 32).Complete();
+        }
+        private void Simulate()
+        {
+            for (var effectIndex = 0; effectIndex < _currentCount; effectIndex++)
+            {
+                var effect = _effects[effectIndex];
+                var effectBuffer = _commandBuffers[effectIndex];
+                effectBuffer.Playback(effect);
+            }
+        }
+        private void SimulateDebug(ref LevelFrameState state)
         {
             for (var effectIndex = 0; effectIndex < _currentCount; effectIndex++)
             {
                 var effect = _effects[effectIndex];
                 var timeData = _timeData[effectIndex];
-                var data = state.FrameEffectInstances.EffectData[effectIndex];
-                var outputTimeData = timeData.Simulate(data.LocalTime);
+                var frameData = state.FrameEffectInstances.EffectData[effectIndex];
+
+                var effectBuffer = new EffectCommandBuffer();
+                timeData.WriteSimulate(ref frameData, ref effectBuffer);
                 _timeData[effectIndex] = timeData;
-                outputTimeData.ApplyTo(effect);
+                effectBuffer.Playback(effect);
             }
         }
         
-        private void SetOverrides(int effectIndex, ref UniversalVFXProperties effectProperties, FixedBitArray64 enableMask)
+        private void SetOverrides(int effectIndex, ref EffectProperties effectProperties, FixedBitArray64 enableMask)
         {
+            if (enableMask.None()) return;
             var effect = _effects[effectIndex];
             var enumerator = enableMask.GetEnumerator();
             
@@ -142,6 +171,7 @@ namespace BH.Player.Renderers
         }
         private void ResetOverrides(int effectIndex, FixedBitArray64 disableMask)
         {
+            if (disableMask.None()) return;
             var effect = _effects[effectIndex];
             var enumerator = disableMask.GetEnumerator();
             
@@ -176,6 +206,10 @@ namespace BH.Player.Renderers
         }
         private void Disable(int effectIndex)
         {
+            var timeData = _timeData[effectIndex];
+            timeData.Reset();
+            _timeData[effectIndex] = timeData;
+            
             var effect = _effects[effectIndex];
             effect.enabled = false;
         }

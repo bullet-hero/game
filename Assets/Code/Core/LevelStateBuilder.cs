@@ -165,7 +165,7 @@ namespace Core
                         objectType = ObjectType.Texture;
                         break;
                     case EffectObject effectObject:
-                        AddEffectObject(effectObject, ref dstLevel.EffectObjects);
+                        AddEffectObject(effectObject, ref dstLevel.EffectObjects, framerate);
                         objectType = ObjectType.Effect;
                         break;
                     case TextObject textObject:
@@ -196,9 +196,9 @@ namespace Core
             textureObjects.ClrStates.AddRange(textureObject.ObjectId, clr, textureObject.Clr.Count);
         }
 
-        private void AddEffectObject(EffectObject effectObject, ref EffectObjectsGroup effectObjects)
+        private void AddEffectObject(EffectObject effectObject, ref EffectObjectsGroup effectObjects, int framerate)
         {
-            var effectInstance = new EffectInstance(effectObject, _settings);
+            var effectInstance = new EffectInstance(effectObject, _settings, framerate);
             effectObjects.EffectInstances.Add(effectObject.ObjectId, effectInstance);
         }
 

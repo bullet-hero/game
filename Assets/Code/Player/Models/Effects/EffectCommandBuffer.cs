@@ -1,9 +1,9 @@
 ﻿using UnityEngine;
 using UnityEngine.VFX;
 
-namespace BH.Player.Models
+namespace BH.Player.Models.Effects
 {
-    public struct OutputTimeDataVFX
+    public struct EffectCommandBuffer
     {
         public float StepDeltaTime;
         public float StepDeltaTime2;
@@ -55,7 +55,7 @@ namespace BH.Player.Models
             SendSimulate2 = false;
         }
         
-        public void ApplyTo(VisualEffect effect)
+        public void Playback(VisualEffect effect)
         {
             if (SendReinit)
             {

@@ -1,4 +1,5 @@
 ﻿using System;
+using BH.Player.Models.Effects;
 using Unity.Collections;
 
 namespace BH.Player.Models.Groups
@@ -8,12 +9,12 @@ namespace BH.Player.Models.Groups
         // access by effectIndex (objectId => instanceIndex => effectInstanceIndex)
 
         public NativeArray<EffectFrameData> EffectData;
-        public NativeArray<UniversalVFXProperties> EffectProperties;
+        public NativeArray<EffectProperties> EffectProperties;
         
         public EffectInstancesFrameGroup(int maxInstances)
         {
             EffectData = new NativeArray<EffectFrameData>(maxInstances, Allocator.Persistent);
-            EffectProperties = new NativeArray<UniversalVFXProperties>(maxInstances, Allocator.Persistent);
+            EffectProperties = new NativeArray<EffectProperties>(maxInstances, Allocator.Persistent);
         }
         public void Dispose()
         {

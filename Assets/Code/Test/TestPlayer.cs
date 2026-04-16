@@ -93,6 +93,8 @@ namespace Test
                     ParticleCount = 500,
                     LifetimeBounds = new Vector2Value(3f, 15f),
                     ParticlePivot = new Vector2Value(0f, 0.5f),
+                    HasStopLocalFrame = true,
+                    StopLocalFrame = 300,
                 },
                 Forces = new EffectObjectForces
                 {
@@ -106,6 +108,7 @@ namespace Test
                 },
             };
             effectObject1.Pos.Add(new Pos(60, EaseType.Constant, new Vector2Value(2f, 0f), Alignment.MiddleCenter));
+            effectObject1.Pos.Add(new Pos(600, EaseType.Linear, new Vector2Value(3f, 2f), Alignment.MiddleCenter));
             
             var level = new Level();
             level.Game.Objects.Add(textureObject2);

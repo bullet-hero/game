@@ -6,10 +6,10 @@ using UnityEngine;
 
 // ReSharper disable InconsistentNaming
 
-namespace BH.Player.Models
+namespace BH.Player.Models.Effects
 {
     [StructLayout(LayoutKind.Explicit, Size = ByteSize)]
-    public struct UniversalVFXProperties
+    public struct EffectProperties
     {
         [FieldOffset(Offset_Color_Gradient)] public GradientState Color_Gradient; // 160 bytes
         
@@ -141,7 +141,7 @@ namespace BH.Player.Models
         public static readonly int[] Data2Property;
         public static readonly int[] Property2Data;
         
-        static UniversalVFXProperties()
+        static EffectProperties()
         {
             Offsets = new int[EffectShaderStatic.UserPropertyCount];
             Data2Property = new int[EffectShaderStatic.UserPropertyCount];
@@ -149,11 +149,11 @@ namespace BH.Player.Models
             SetElements();
         }
 
-        public static unsafe T GetData<T>(ref UniversalVFXProperties properties, int propertyIndex) where T : unmanaged
+        public static unsafe T GetData<T>(ref EffectProperties properties, int propertyIndex) where T : unmanaged
         {
             var dataIndex = Property2Data[propertyIndex];
             var offset = Offsets[dataIndex];
-            fixed (UniversalVFXProperties* ptr = &properties)
+            fixed (EffectProperties* ptr = &properties)
             {
                 var offsetPtr = (byte*)ptr + offset; // move pointer to property
                 return *(T*)offsetPtr; // reinterpret to pointer on necessary type
