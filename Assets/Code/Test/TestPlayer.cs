@@ -86,6 +86,7 @@ namespace Test
 
             var effectObject1 = new EffectObject
             {
+                ObjectId = 4, ParentObjectId = Object.UndefinedObjectId, StartFrame = 60, EndFrame = 600,
                 Core = new EffectObjectCore
                 {
                     Loop = true,
@@ -104,6 +105,7 @@ namespace Test
                     OrbitalVelocity = new Vector3Value(1f, 1f, 0f),
                 },
             };
+            effectObject1.Pos.Add(new Pos(60, EaseType.Constant, new Vector2Value(2f, 0f), Alignment.MiddleCenter));
             
             var level = new Level();
             level.Game.Objects.Add(textureObject2);

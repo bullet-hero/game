@@ -24,7 +24,7 @@ namespace BH.Player
 
         public void BuildFrame(ref LevelFrameState frameState, ref LevelState state, LevelFrameData frameData)
         {
-            BuildIds(ref frameState.FrameIds, ref state.Ids, frameData);
+            BuildIds(ref frameState.FrameIds, ref state.Ids, ref state.Objects, frameData);
             
             BuildTheme(ref frameState.FrameTheme, ref state.Themes, frameData);
             BuildCamera(ref frameState.Camera, ref state.Camera, ref state.Settings, frameData);
@@ -32,13 +32,14 @@ namespace BH.Player
             BuildInstancesParenting(ref frameState);
         }
 
-        private void BuildIds(ref IdsFrameGroup frameIds, ref IdsGroup ids, LevelFrameData data)
+        private void BuildIds(ref IdsFrameGroup frameIds, ref IdsGroup ids, ref ObjectsGroup objects, LevelFrameData data)
         {
             var job = new BuildIdsJob
             {
                 Data = data,
                 FrameIds = frameIds,
                 Ids = ids,
+                Objects = objects,
             };
             
             // necessary sync point, can't parallel this between jobs

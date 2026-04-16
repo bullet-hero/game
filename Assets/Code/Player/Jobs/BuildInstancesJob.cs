@@ -3,6 +3,7 @@ using BH.Player.Models;
 using BH.Player.Utils;
 using BH.Shared;
 using BH.Shared.Extensions;
+using BH.Shared.Utils;
 using BHSDK.Models.Enum;
 using Core.Models.Groups;
 using Unity.Collections;
@@ -80,10 +81,13 @@ namespace BH.Player.Jobs
                     var effectIndex = State.FrameIds.Index2EffectIndex[index];
                     var effectObjectInstance = EffectObjects.EffectInstances[id];
 
+                    var localTime = FrameUtils.ToLocalTime(Data.Time, objectInstance.StartTime);
+                    var data = new EffectFrameData(localTime, ref effectObjectInstance.Core);
                     EffectMath.GetEffect(Data.Frame, ref effectObjectInstance, 
-                        ref Noise, ref themeThemeRef, out var data, out var mask);
-                    State.FrameEffectInstances.EffectsData[effectIndex] = data;
-                    State.FrameEffectInstances.EffectMasks[effectIndex] = mask;
+                        ref Noise, ref themeThemeRef, out var properties);
+                    
+                    State.FrameEffectInstances.EffectData[effectIndex] = data;
+                    State.FrameEffectInstances.EffectProperties[effectIndex] = properties;
                     
                     break;
                 }

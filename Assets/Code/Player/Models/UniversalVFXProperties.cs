@@ -1,4 +1,5 @@
 ﻿using System.Runtime.InteropServices;
+using BH.Shared.Collections;
 using Core.Models.Values;
 using Core.Utils;
 using UnityEngine;
@@ -8,7 +9,7 @@ using UnityEngine;
 namespace BH.Player.Models
 {
     [StructLayout(LayoutKind.Explicit, Size = ByteSize)]
-    public struct UniversalVFXData
+    public struct UniversalVFXProperties
     {
         [FieldOffset(Offset_Color_Gradient)] public GradientState Color_Gradient; // 160 bytes
         
@@ -18,10 +19,10 @@ namespace BH.Player.Models
         
         [FieldOffset(Offset_Color_A)]                    public Color Color_A; // 16 bytes
         [FieldOffset(Offset_Color_B)]                    public Color Color_B; // 16 bytes
-        
         [FieldOffset(Offset_Forces_OrbitalVelocity)]     public Vector3 Forces_OrbitalVelocity; // 12 bytes + 4 padding
         [FieldOffset(Offset_Forces_OrbitalCenterOffset)] public Vector3 Forces_OrbitalCenterOffset; // 12 bytes + 4 padding
         
+        [FieldOffset(Offset_Mask)]                    public FixedBitArray64 Mask; // 8 bytes
         [FieldOffset(Offset_Core_LifetimeBounds)]     public Vector2 Core_LifetimeBounds; // 8 bytes
         [FieldOffset(Offset_Core_ParticlePivot)]      public Vector2 Core_ParticlePivot; // 8 bytes
         [FieldOffset(Offset_Shape_LineStart)]         public Vector2 Shape_LineStart; // 8 bytes
@@ -85,22 +86,23 @@ namespace BH.Player.Models
         private const int Offset_Forces_OrbitalCenterOffset = OffsetEnd128 + 16 * 3;
         private const int OffsetEnd16 =                       OffsetEnd128 + 16 * 4;
         
-        private const int Offset_Core_LifetimeBounds =     OffsetEnd16 + 8 * 00;
-        private const int Offset_Core_ParticlePivot =      OffsetEnd16 + 8 * 01;
-        private const int Offset_Shape_LineStart =         OffsetEnd16 + 8 * 02;
-        private const int Offset_Shape_LineEnd =           OffsetEnd16 + 8 * 03;
-        private const int Offset_Forces_StartVelocityMin = OffsetEnd16 + 8 * 04;
-        private const int Offset_Forces_StartVelocityMax = OffsetEnd16 + 8 * 05;
-        private const int Offset_Forces_LinearVelocity =   OffsetEnd16 + 8 * 06;
-        private const int Offset_Forces_LinearForce =      OffsetEnd16 + 8 * 07;
-        private const int Offset_Collision_Position =      OffsetEnd16 + 8 * 08;
-        private const int Offset_Collision_Scale =         OffsetEnd16 + 8 * 09;
-        private const int Offset_Color_BySpeedRange =      OffsetEnd16 + 8 * 10;
-        private const int Offset_Scale_A =                 OffsetEnd16 + 8 * 11;
-        private const int Offset_Scale_B =                 OffsetEnd16 + 8 * 12;
-        private const int Offset_Scale_BySpeedRange =      OffsetEnd16 + 8 * 13;
-        private const int Offset_Angle_BySpeedRange =      OffsetEnd16 + 8 * 14;
-        private const int OffsetEnd8 =                     OffsetEnd16 + 8 * 15;
+        private const int Offset_Mask =                    OffsetEnd16 + 8 * 00;
+        private const int Offset_Core_LifetimeBounds =     OffsetEnd16 + 8 * 01;
+        private const int Offset_Core_ParticlePivot =      OffsetEnd16 + 8 * 02;
+        private const int Offset_Shape_LineStart =         OffsetEnd16 + 8 * 03;
+        private const int Offset_Shape_LineEnd =           OffsetEnd16 + 8 * 04;
+        private const int Offset_Forces_StartVelocityMin = OffsetEnd16 + 8 * 05;
+        private const int Offset_Forces_StartVelocityMax = OffsetEnd16 + 8 * 06;
+        private const int Offset_Forces_LinearVelocity =   OffsetEnd16 + 8 * 07;
+        private const int Offset_Forces_LinearForce =      OffsetEnd16 + 8 * 08;
+        private const int Offset_Collision_Position =      OffsetEnd16 + 8 * 09;
+        private const int Offset_Collision_Scale =         OffsetEnd16 + 8 * 10;
+        private const int Offset_Color_BySpeedRange =      OffsetEnd16 + 8 * 11;
+        private const int Offset_Scale_A =                 OffsetEnd16 + 8 * 12;
+        private const int Offset_Scale_B =                 OffsetEnd16 + 8 * 13;
+        private const int Offset_Scale_BySpeedRange =      OffsetEnd16 + 8 * 14;
+        private const int Offset_Angle_BySpeedRange =      OffsetEnd16 + 8 * 15;
+        private const int OffsetEnd8 =                     OffsetEnd16 + 8 * 16;
         
         private const int Offset_Core_ParticleCount =             OffsetEnd8 + 4 * 00;
         private const int Offset_Core_ParticleTextureIndex =      OffsetEnd8 + 4 * 01;
@@ -133,13 +135,13 @@ namespace BH.Player.Models
         private const int Offset_Collision_Has = OffsetEnd4 + 1 * 1;
         private const int OffsetEnd1 =           OffsetEnd4 + 1 * 2;
         
-        public const int ByteSize = OffsetEnd1 + 2; // 2 padding
+        public const int ByteSize = OffsetEnd1 + 10; // 10 padding
         
         public static readonly int[] Offsets;
         public static readonly int[] Data2Property;
         public static readonly int[] Property2Data;
         
-        static UniversalVFXData()
+        static UniversalVFXProperties()
         {
             Offsets = new int[EffectShaderStatic.UserPropertyCount];
             Data2Property = new int[EffectShaderStatic.UserPropertyCount];
@@ -147,11 +149,11 @@ namespace BH.Player.Models
             SetElements();
         }
 
-        public static unsafe T GetData<T>(ref UniversalVFXData data, int propertyIndex) where T : unmanaged
+        public static unsafe T GetData<T>(ref UniversalVFXProperties properties, int propertyIndex) where T : unmanaged
         {
             var dataIndex = Property2Data[propertyIndex];
             var offset = Offsets[dataIndex];
-            fixed (UniversalVFXData* ptr = &data)
+            fixed (UniversalVFXProperties* ptr = &properties)
             {
                 var offsetPtr = (byte*)ptr + offset; // move pointer to property
                 return *(T*)offsetPtr; // reinterpret to pointer on necessary type

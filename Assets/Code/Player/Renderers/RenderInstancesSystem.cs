@@ -26,6 +26,7 @@ namespace BH.Player.Renderers
         private ComponentLookup<URPMaterialPropertyBaseColor> _colorLookup;
 
         private int _frameCount;
+        private IdsFrameGroup _idsFrame;
         private InstancesFrameGroup _instancesFrame;
         private TextureInstancesFrameGroup _textureInstancesFrame;
 
@@ -49,6 +50,8 @@ namespace BH.Player.Renderers
         public void UpdateData(ref LevelFrameState state)
         {
             _frameCount = state.FrameIds.TextureInstanceCount;
+            _idsFrame = state.FrameIds;
+            _instancesFrame = state.FrameInstances;
             _instancesFrame = state.FrameInstances;
             _textureInstancesFrame = state.FrameTextureInstances;
         }
@@ -74,6 +77,7 @@ namespace BH.Player.Renderers
             var job = new RenderTextureInstancesJob
             {
                 CurrentCount = _currentCount,
+                IdsFrame = _idsFrame,
                 InstancesFrame = _instancesFrame,
                 TextureInstancesFrame = _textureInstancesFrame,
                 Entities = _entities,

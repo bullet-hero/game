@@ -15,7 +15,7 @@ namespace BH.Player.Jobs
         public LevelFrameData Data;
         public IdsFrameGroup FrameIds;
         public IdsGroup Ids;
-        public ObjectsGroup ObjectsGroup;
+        public ObjectsGroup Objects;
         
         public void Execute()
         {
@@ -30,9 +30,10 @@ namespace BH.Player.Jobs
             int textureIndex = 0, effectIndex = 0, textIndex = 0;
             for (var instanceIndex = 0; instanceIndex < instanceCount; instanceIndex++)
             {
-                FrameIds.Id2InstanceIndex.Add(FrameIds.Ids[instanceIndex], instanceIndex);
+                var instanceId = FrameIds.Ids[instanceIndex];
+                FrameIds.Id2InstanceIndex.Add(instanceId, instanceIndex);
                 
-                switch (ObjectsGroup.Instances[instanceIndex].Type)
+                switch (Objects.Instances[instanceId].Type)
                 {
                     case ObjectType.Texture:
                         FrameIds.Index2TextureIndex[instanceIndex] = textureIndex;

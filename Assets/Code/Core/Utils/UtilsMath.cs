@@ -57,30 +57,36 @@ namespace Core.Utils
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static float Redistribute01(float value) => value / 2f + 0.5f;
         
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static float GetAngleZ(quaternion q)
         {
             return math.atan2(2 * (q.value.w * q.value.z + q.value.x * q.value.y), 
                 1 - 2 * (q.value.y * q.value.y + q.value.z * q.value.z));
         }
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static float GetAngleZ(Quaternion q)
         {
             return math.atan2(2 * (q.w * q.z + q.x * q.y), 1 - 2 * (q.y * q.y + q.z * q.z));
         }
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static float GetAngleZ(float x, float y, float z, float w)
         {
             return math.atan2(2 * (w * z + x * y), 1 - 2 * (y * y + z * z));
         }
         
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static Quaternion RotateX(float angle)
         {
             math.sincos(0.5f * angle, out var sinA, out var cosA);
             return new Quaternion(sinA, 0.0f, 0.0f, cosA);
         }
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static Quaternion RotateY(float angle)
         {
             math.sincos(0.5f * angle, out var sinA, out var cosA);
             return new Quaternion(0.0f, sinA, 0.0f, cosA);
         }
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static Quaternion RotateZ(float angle)
         {
             math.sincos(0.5f * angle, out var sinA, out var cosA);

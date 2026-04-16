@@ -13,8 +13,8 @@ namespace BH.Player.Jobs
     public struct RenderTextureInstancesJob : IJobParallelFor
     {
         [ReadOnly] public int CurrentCount;
-        public IdsFrameGroup IdsFrame;
-        public InstancesFrameGroup InstancesFrame;
+        [ReadOnly] public IdsFrameGroup IdsFrame;
+        [ReadOnly] public InstancesFrameGroup InstancesFrame;
         public TextureInstancesFrameGroup TextureInstancesFrame;
         [ReadOnly] public NativeArray<Entity> Entities;
         

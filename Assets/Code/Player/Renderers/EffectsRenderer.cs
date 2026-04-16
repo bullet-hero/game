@@ -7,9 +7,9 @@ using Core.Extensions;
 using Core.Services;
 using Core.Utils;
 using Unity.Collections;
-using Unity.Entities;
 using Unity.Jobs;
 using UnityEngine;
+using UnityEngine.Jobs;
 using UnityEngine.VFX;
 using Object = UnityEngine.Object;
 
@@ -17,74 +17,118 @@ namespace BH.Player.Renderers
 {
     public class EffectsRenderer : IDisposable
     {
-        private readonly int _count;
-        
         private readonly VisualEffect[] _effects;
-        private NativeArray<TransformHandle> _transforms;
+        private NativeArray<TimeDataVFX> _timeData;
         private NativeArray<FixedBitArray64> _masks;
+        private NativeArray<TransformHandle> _transforms;
+        private TransformAccessArray _activeTransforms;
 
         private readonly TextureRegistry _textureRegistry;
         private readonly EffectPropertyPool<AnimationCurve> _curvePool;
         private readonly EffectPropertyPool<Gradient> _gradientPool;
         
+        private int _currentCount;
+        
         public EffectsRenderer(LevelPlayerSettings settings, TextureRegistry textureRegistry)
         {
             _textureRegistry = textureRegistry;
-            _count = settings.FrameStateSettings.MaxFrameInstances;
+            var maxCount = settings.FrameStateSettings.MaxFrameInstances;
             var prefab = settings.UniversalVFX;
             
-            _effects = new VisualEffect[_count];
-            _transforms = new NativeArray<TransformHandle>(_count, Allocator.Persistent);
-            _masks = new NativeArray<FixedBitArray64>(_count, Allocator.Persistent);
+            _effects = new VisualEffect[maxCount];
+            _timeData = new NativeArray<TimeDataVFX>(maxCount, Allocator.Persistent);
+            _masks = new NativeArray<FixedBitArray64>(maxCount, Allocator.Persistent);
+            _transforms = new NativeArray<TransformHandle>(maxCount, Allocator.Persistent);
+            _activeTransforms = new TransformAccessArray(maxCount);
 
             _curvePool = new EffectPropertyPool<AnimationCurve>(StateValuesExtensions.CreateDefaultCurve);
             _gradientPool = new EffectPropertyPool<Gradient>(StateValuesExtensions.CreateDefaultGradient);
             
             var root = new GameObject("Effects").transform;
-            for (var i = 0; i < _count; i++)
+            for (var effectIndex = 0; effectIndex < maxCount; effectIndex++)
             {
                 var effect = Object.Instantiate(prefab, Vector3.zero, Quaternion.identity, root);
                 
-                _effects[i] = effect;
-                _transforms[i] = effect.transformHandle;
+                DisableConstruct(effect);
+                _effects[effectIndex] = effect;
+                _timeData[effectIndex] = new TimeDataVFX(0.05f, 10f, 5f, true);
+                _transforms[effectIndex] = effect.transformHandle;
             }
         }
         public void Dispose()
         {
-            _transforms.Dispose();
+            _timeData.Dispose();
             _masks.Dispose();
+            _transforms.Dispose();
+            _activeTransforms.Dispose();
         }
         
         public void Render(ref LevelFrameState state)
         {
+            SetEffectsVisible(state.FrameIds.EffectInstanceCount);
             RenderTransforms(ref state);
-
-            for (var effectIndex = 0; effectIndex < state.FrameIds.EffectInstanceCount; effectIndex++)
-            {
-                // var index = state.FrameIds.EffectIndex2Index[effectIndex];
-                var effectData = state.FrameEffectInstances.EffectsData[effectIndex];
-                var prevMask = _masks[effectIndex];
-                var nextMask = state.FrameEffectInstances.EffectMasks[effectIndex];
-
-                var enableMask = nextMask & ~prevMask;
-                var disableMask = prevMask & ~nextMask;
-                ResetOverrides(effectIndex, disableMask);
-                SetOverrides(effectIndex, ref effectData, enableMask);
-            }
+            UpdateData(ref state);
+            Simulate(ref state);
         }
         
+        private void SetEffectsVisible(int count)
+        {
+            if (_currentCount < count) // to enable
+            {
+                for (var effectIndex = _currentCount; effectIndex < count; effectIndex++)
+                {
+                    Enable(effectIndex);
+                    _activeTransforms.Add(_transforms[effectIndex]);
+                }
+            }
+            else if (_currentCount > count) // to disable
+            {
+                for (var effectIndex = _currentCount - 1; effectIndex >= count; effectIndex--)
+                {
+                    _activeTransforms.RemoveAtSwapBack(effectIndex);
+                    Disable(effectIndex);
+                }
+            }
+            _currentCount = count;
+        }
         private void RenderTransforms(ref LevelFrameState state)
         {
-            var job = new RenderEffectInstancesJob
+            var job = new RenderEffectTransformsJob
             {
                 IdsFrame = state.FrameIds,
                 InstancesFrame = state.FrameInstances,
-                Transforms = _transforms,
             };
-            job.Schedule(state.FrameIds.EffectInstanceCount, 32).Complete();
+            job.Schedule(_activeTransforms).Complete();
+        }
+        private void UpdateData(ref LevelFrameState state)
+        {
+            for (var effectIndex = 0; effectIndex < _currentCount; effectIndex++)
+            {
+                var effectProperties = state.FrameEffectInstances.EffectProperties[effectIndex];
+                
+                var prevMask = _masks[effectIndex];
+                var nextMask = effectProperties.Mask;
+                var enableMask = nextMask & ~prevMask;
+                var disableMask = prevMask & ~nextMask;
+                
+                ResetOverrides(effectIndex, disableMask);
+                SetOverrides(effectIndex, ref effectProperties, enableMask);
+            }
+        }
+        private void Simulate(ref LevelFrameState state)
+        {
+            for (var effectIndex = 0; effectIndex < _currentCount; effectIndex++)
+            {
+                var effect = _effects[effectIndex];
+                var timeData = _timeData[effectIndex];
+                var data = state.FrameEffectInstances.EffectData[effectIndex];
+                var outputTimeData = timeData.Simulate(data.LocalTime);
+                _timeData[effectIndex] = timeData;
+                outputTimeData.ApplyTo(effect);
+            }
         }
         
-        public void SetOverrides(int effectIndex, ref UniversalVFXData effectData, FixedBitArray64 enableMask)
+        private void SetOverrides(int effectIndex, ref UniversalVFXProperties effectProperties, FixedBitArray64 enableMask)
         {
             var effect = _effects[effectIndex];
             var enumerator = enableMask.GetEnumerator();
@@ -92,11 +136,11 @@ namespace BH.Player.Renderers
             while (enumerator.MoveNext())
             {
                 if (!enumerator.CurrentBit) continue;
-                effect.SetEffect(ref effectData, effectIndex, enumerator.CurrentIndex, 
+                effect.SetEffect(ref effectProperties, effectIndex, enumerator.CurrentIndex, 
                     _textureRegistry, _curvePool, _gradientPool);
             }
         }
-        public void ResetOverrides(int effectIndex, FixedBitArray64 disableMask)
+        private void ResetOverrides(int effectIndex, FixedBitArray64 disableMask)
         {
             var effect = _effects[effectIndex];
             var enumerator = disableMask.GetEnumerator();
@@ -108,8 +152,7 @@ namespace BH.Player.Renderers
                 effect.ResetOverride(userProperty.ShaderID);
             }
         }
-        
-        public void ClearOverrides(int effectIndex)
+        private void ClearOverrides(int effectIndex)
         {
             var mask = _masks[effectIndex];
             var effect = _effects[effectIndex];
@@ -123,6 +166,23 @@ namespace BH.Player.Renderers
             }
             
             _masks[effectIndex] = new FixedBitArray64();
+        }
+
+        private void Enable(int effectIndex)
+        {
+            var effect = _effects[effectIndex];
+            effect.enabled = true;
+            effect.Reinit();
+        }
+        private void Disable(int effectIndex)
+        {
+            var effect = _effects[effectIndex];
+            effect.enabled = false;
+        }
+        private void DisableConstruct(VisualEffect effect)
+        {
+            effect.pause = true;
+            effect.enabled = false;
         }
     }
 }

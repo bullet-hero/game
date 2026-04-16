@@ -3,6 +3,7 @@ using Core.Utils;
 using Unity.Entities;
 using Unity.Mathematics;
 using UnityEngine;
+using UnityEngine.Jobs;
 
 namespace BH.Player.Models
 {
@@ -83,6 +84,15 @@ namespace BH.Player.Models
             
             handle.localScale = sca;
             handle.SetLocalPositionAndRotation(pos, rot);
+        }
+        public void ApplyTo(TransformAccess access)
+        {
+            var pos = new Vector3(Pos.x, Pos.y, LayerZ);
+            var rot = UtilsMath.RotateZ(Rot);
+            var sca = new Vector3(Sca.x, Sca.y, 1f);
+            
+            access.localScale = sca;
+            access.SetLocalPositionAndRotation(pos, rot);
         }
     }
 }

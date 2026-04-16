@@ -172,7 +172,7 @@ namespace Core
                         break;
                 }
                 
-                var objectInstance = new InstanceState(obj, objectType);
+                var objectInstance = new InstanceState(obj, objectType, framerate);
                 dstLevel.Objects.Instances.Add(obj.ObjectId, objectInstance);
 
                 var pos = obj.Pos.Select(pos => new PosState(pos, framerate));

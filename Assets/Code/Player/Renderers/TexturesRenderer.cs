@@ -13,7 +13,6 @@ namespace BH.Player.Renderers
 {
     public class TexturesRenderer : IDisposable
     {
-        private readonly int _count;
         private readonly World _world;
         private EntityManager _entityManager;
         private NativeArray<Entity> _entities;
@@ -24,7 +23,7 @@ namespace BH.Player.Renderers
 
         public TexturesRenderer(LevelPlayerSettings settings)
         {
-            _count = settings.FrameStateSettings.MaxFrameInstances;
+            var maxCount = settings.FrameStateSettings.MaxFrameInstances;
             _world = World.DefaultGameObjectInjectionWorld;
             _entityManager = _world.EntityManager;
             
@@ -32,7 +31,16 @@ namespace BH.Player.Renderers
             _renderMeshes = new[] { settings.TextureMesh };
             _systemHandle = _world.GetOrCreateSystem<RenderInstancesSystem>();
             
-            CreateEntities();
+            var prototypeEntity = CreatePrototypeEntity();
+            
+            _entities = _entityManager.Instantiate(prototypeEntity, maxCount, Allocator.Persistent);
+            
+#if DEBUG
+            for (var i = 0; i < maxCount; i++)
+                _entityManager.SetName(_entities[i], NameUtils.GetTextureName(i));
+#endif
+            
+            _entityManager.DestroyEntity(prototypeEntity);
             
             ref var system = ref _world.Unmanaged.GetUnsafeSystemRef<RenderInstancesSystem>(_systemHandle);
             system.Init(_entities);
@@ -55,19 +63,6 @@ namespace BH.Player.Renderers
             _systemHandle.Update(_world.Unmanaged);
         }
 
-        private void CreateEntities()
-        {
-            var prototypeEntity = CreatePrototypeEntity();
-            
-            _entities = _entityManager.Instantiate(prototypeEntity, _count, Allocator.Persistent);
-            
-            #if DEBUG
-            for (var i = 0; i < _count; i++)
-                _entityManager.SetName(_entities[i], NameUtils.GetTextureName(i));
-            #endif
-            
-            _entityManager.DestroyEntity(prototypeEntity);
-        }
         private Entity CreateCameraEntity()
         {
             var rootEntity = _entityManager.CreateEntity();

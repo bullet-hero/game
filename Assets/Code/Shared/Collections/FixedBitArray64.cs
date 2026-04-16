@@ -182,7 +182,7 @@ namespace BH.Shared.Collections
             }
         
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
-            public bool MoveNext() => _index++ < Length;
+            public bool MoveNext() => ++_index < Length;
         
             public bool CurrentBit
             {

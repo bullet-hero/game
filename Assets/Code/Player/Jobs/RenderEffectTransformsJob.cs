@@ -1,22 +1,20 @@
 ﻿using BH.Player.Models.Groups;
 using Unity.Collections;
-using Unity.Jobs;
-using UnityEngine;
+using UnityEngine.Jobs;
 
 namespace BH.Player.Jobs
 {
     // [BurstCompile(FloatPrecision.Low, FloatMode.Fast, OptimizeFor = OptimizeFor.Performance)]
-    public struct RenderEffectInstancesJob : IJobParallelFor
+    public struct RenderEffectTransformsJob : IJobParallelForTransform
     {
-        public IdsFrameGroup IdsFrame;
-        public InstancesFrameGroup InstancesFrame;
-        public NativeArray<TransformHandle> Transforms;
+        [ReadOnly] public IdsFrameGroup IdsFrame;
+        [ReadOnly] public InstancesFrameGroup InstancesFrame;
         
-        public void Execute(int effectIndex)
+        public void Execute(int effectIndex, TransformAccess access)
         {
             var index = IdsFrame.EffectIndex2Index[effectIndex];
-            var transform = InstancesFrame.GlobalTransforms[index];
-            transform.ApplyTo(Transforms[index]);
+            var instanceTransform = InstancesFrame.GlobalTransforms[index];
+            instanceTransform.ApplyTo(access);
         }
         
         // TODO There are problem with movable effects. I call Simulate in frame, but particles is World by default.
