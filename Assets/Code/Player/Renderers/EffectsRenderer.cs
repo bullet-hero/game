@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Runtime.InteropServices;
 using BH.Player.Jobs;
 using BH.Player.Models;
 using BH.Player.Models.Effects;
@@ -11,6 +12,7 @@ using Unity.Collections;
 using Unity.Jobs;
 using UnityEngine;
 using UnityEngine.Jobs;
+using UnityEngine.Rendering;
 using UnityEngine.VFX;
 using Object = UnityEngine.Object;
 
@@ -29,6 +31,11 @@ namespace BH.Player.Renderers
         private readonly EffectPropertyPool<AnimationCurve> _curvePool;
         private readonly EffectPropertyPool<Gradient> _gradientPool;
         
+        private readonly GraphicsBuffer _collisionBuffer;
+        private readonly GraphicsBuffer _collisionShapeBuffer;
+        private int _outputCollisionCount;
+        private bool _isReadingPendingCollision;
+        
         private int _currentCount;
         
         public EffectsRenderer(LevelPlayerSettings settings, TextureRegistry textureRegistry)
@@ -43,6 +50,11 @@ namespace BH.Player.Renderers
             _commandBuffers = new NativeArray<EffectCommandBuffer>(maxCount, Allocator.Persistent);
             _transforms = new NativeArray<TransformHandle>(maxCount, Allocator.Persistent);
             _activeTransforms = new TransformAccessArray(maxCount);
+            
+            _collisionBuffer = new GraphicsBuffer(GraphicsBuffer.Target.Structured, 1, Marshal.SizeOf<EffectCollisionData>());
+            _collisionShapeBuffer = new GraphicsBuffer(GraphicsBuffer.Target.Structured, 1, Marshal.SizeOf<EffectCollisionShapeData>());
+            ResetCollisionBuffer();
+            ResetCollisionShape();
 
             _curvePool = new EffectPropertyPool<AnimationCurve>(StateValuesExtensions.CreateDefaultCurve);
             _gradientPool = new EffectPropertyPool<Gradient>(StateValuesExtensions.CreateDefaultGradient);
@@ -52,7 +64,7 @@ namespace BH.Player.Renderers
             {
                 var effect = Object.Instantiate(prefab, Vector3.zero, Quaternion.identity, root);
                 
-                DisableConstruct(effect);
+                Construct(effect);
                 _effects[effectIndex] = effect;
                 _timeData[effectIndex] = new EffectTimeData(settings.TargetDeltaTime, settings.MaxScrubTime);
                 _transforms[effectIndex] = effect.transformHandle;
@@ -65,6 +77,7 @@ namespace BH.Player.Renderers
             _commandBuffers.Dispose();
             _transforms.Dispose();
             _activeTransforms.Dispose();
+            _collisionBuffer.Dispose();
         }
         
         public void Render(ref LevelFrameState state)
@@ -76,7 +89,22 @@ namespace BH.Player.Renderers
             PreSimulateJob(ref state);
             Simulate();
             // SimulateDebug(ref state);
+            
+            UpdateCollisionBuffer();
+            
+            // TODO known issues with effects
+            // TODO 3. Test Curves and Gradients, I don't have enough confidence about this
+
+            // TODO There are problem with movable effects. I call WriteSimulate in frame, but particles is World by default.
+            // TODO If I simulate on several steps, I didn't move transform of effect through every frame of level,
+            // TODO it just spawn particles like this effect always be in this frame. I have several solutions
+            // TODO 1. Make particles Local by default - not cool, variant if anything will not work
+            // TODO 2. Call WriteSimulate several times, between calls move "virtual" transform
+            // TODO 3. Do nothing - effects simulate frame by frame, it just an issue for timeline in editor
+            // I need to see how JSaB solve this issue, they also can spawn effects
         }
+        
+        // Steps
         
         private void SetEffectsVisible(int count)
         {
@@ -115,11 +143,11 @@ namespace BH.Player.Renderers
                 
                 var prevMask = _masks[effectIndex];
                 var nextMask = effectProperties.Mask;
-                var enableMask = nextMask & ~prevMask;
+                // enableMask is nextMask, because active PrevValue and active NextValue may be different
                 var disableMask = prevMask & ~nextMask;
                 
                 ResetOverrides(effectIndex, disableMask);
-                SetOverrides(effectIndex, ref effectProperties, enableMask);
+                SetOverrides(effectIndex, ref effectProperties, nextMask);
             }
         }
         private void PreSimulateJob(ref LevelFrameState state)
@@ -156,6 +184,8 @@ namespace BH.Player.Renderers
             }
         }
         
+        // Utils
+        
         private void SetOverrides(int effectIndex, ref EffectProperties effectProperties, FixedBitArray64 enableMask)
         {
             if (enableMask.None()) return;
@@ -178,8 +208,7 @@ namespace BH.Player.Renderers
             while (enumerator.MoveNext())
             {
                 if (!enumerator.CurrentBit) continue;
-                var userProperty = EffectShaderStatic.UserProperties[enumerator.CurrentIndex];
-                effect.ResetOverride(userProperty.ShaderID);
+                effect.ResetEffect(effectIndex, enumerator.CurrentIndex, _curvePool, _gradientPool);
             }
         }
         private void ClearOverrides(int effectIndex)
@@ -191,12 +220,71 @@ namespace BH.Player.Renderers
             while (enumerator.MoveNext())
             {
                 if (!enumerator.CurrentBit) continue;
-                var userProperty = EffectShaderStatic.UserProperties[enumerator.CurrentIndex];
-                effect.ResetOverride(userProperty.ShaderID);
+                effect.ResetEffect(effectIndex, enumerator.CurrentIndex, _curvePool, _gradientPool);
             }
-            
             _masks[effectIndex] = new FixedBitArray64();
         }
+        
+        // Collision
+
+        public void UpdateCollisionBuffer()
+        {
+            if (!_isReadingPendingCollision)
+            {
+                AsyncGPUReadback.Request(_collisionBuffer, Marshal.SizeOf<EffectCollisionData>(), 0, OnCompleteReadback);
+                _isReadingPendingCollision = true;
+            }
+        }
+        private void OnCompleteReadback(AsyncGPUReadbackRequest request)
+        {
+            if (request.hasError)
+            {
+                Debug.LogError($"Has error with effect collision");
+            }
+            else if (request.done)
+            {
+                var arrayBuffer = request.GetData<EffectCollisionData>();
+                _outputCollisionCount = arrayBuffer[0].CollisionCount;
+                // Debug.Log($"Collision effect count: {_outputCollisionCount}");
+            }
+            _isReadingPendingCollision = false;
+        }
+        public void ResetCollisionBuffer()
+        {
+            var startData = new EffectCollisionData[] { new() { CollisionCount = 0 } };
+            _outputCollisionCount = 0;
+            _collisionBuffer.SetData(startData);
+        }
+        public void UpdateCollisionShape(Vector2 position, float rotation, Vector2 scale)
+        {
+            var shapeData = new EffectCollisionShapeData[]
+            {
+                new()
+                {
+                    ShapePosition = position,
+                    ShapeRotation = rotation,
+                    ShapeScale = scale,
+                    HasCollision = 1,
+                }
+            };
+            _collisionShapeBuffer.SetData(shapeData);
+        }
+        public void ResetCollisionShape()
+        {
+            var shapeData = new EffectCollisionShapeData[]
+            {
+                new()
+                {
+                    ShapePosition = new Vector2(0f, 0f),
+                    ShapeRotation = 0f,
+                    ShapeScale = new Vector2(1f, 1f),
+                    HasCollision = 0,
+                }
+            };
+            _collisionShapeBuffer.SetData(shapeData);
+        }
+        
+        // Effect
 
         private void Enable(int effectIndex)
         {
@@ -213,10 +301,12 @@ namespace BH.Player.Renderers
             var effect = _effects[effectIndex];
             effect.enabled = false;
         }
-        private void DisableConstruct(VisualEffect effect)
+        private void Construct(VisualEffect effect)
         {
             effect.pause = true;
             effect.enabled = false;
+            effect.SetGraphicsBuffer(EffectShaderStatic.OutputCollisionBuffer, _collisionBuffer);
+            effect.SetGraphicsBuffer(EffectShaderStatic.CollisionShapeBuffer, _collisionShapeBuffer);
         }
     }
 }

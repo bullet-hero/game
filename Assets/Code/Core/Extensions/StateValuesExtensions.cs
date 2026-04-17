@@ -263,10 +263,17 @@ namespace Core.Extensions
 
         public static Keyframe GetKey(this CurveKeyState state)
         {
-            return new Keyframe(state.Time, state.Value,
-                state.InTangent, state.OutTangent, state.InWeight, state.OutWeight);
+            var keyframe = new Keyframe(state.Time, state.Value,
+                state.InTangent, state.OutTangent, state.InWeight, state.OutWeight)
+            {
+                weightedMode = (WeightedMode)state.WeightedMode,
+                
+#pragma warning disable CS0618 // Type or member is obsolete
+                tangentMode = (int)state.TangentMode,
+#pragma warning restore CS0618 // Type or member is obsolete
+            };
+            return keyframe;
         }
-
         public static GradientColorKey GetColorKey(this GradientColorKeyState state)
         {
             return new GradientColorKey(state.ColorHDR.ToColor(), state.Time);
@@ -286,6 +293,9 @@ namespace Core.Extensions
                 if (keyState.Active) keys[counter++] = keyState.GetKey();
             }
             ReadOnlySpan<Keyframe> result = keys.Slice(0, counter);
+            
+            curve.postWrapMode = (WrapMode)curveState.PreWrapMode;
+            curve.preWrapMode = (WrapMode)curveState.PreWrapMode;
             curve.SetKeys(result);
         }
         public static void Initialize(this Gradient gradient, ref GradientState gradientState)
@@ -305,6 +315,9 @@ namespace Core.Extensions
             
             ReadOnlySpan<GradientColorKey> colorResult = colorKeys.Slice(0, counterColor);
             ReadOnlySpan<GradientAlphaKey> alphaResult = alphaKeys.Slice(0, counterAlpha);
+
+            gradient.mode = (GradientMode)gradientState.Mode;
+            gradient.colorSpace = (ColorSpace)gradientState.ColorSpace;
             gradient.SetKeys(colorResult, alphaResult);
         }
 

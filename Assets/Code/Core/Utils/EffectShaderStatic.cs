@@ -51,10 +51,7 @@ namespace Core.Utils
         
         // Collision
         public static readonly int OutputCollisionBuffer = Shader.PropertyToID(nameof(OutputCollisionBuffer));
-        public static readonly int CollisionPosition = Shader.PropertyToID(nameof(CollisionPosition));
-        public static readonly int CollisionRotation = Shader.PropertyToID(nameof(CollisionRotation));
-        public static readonly int CollisionScale = Shader.PropertyToID(nameof(CollisionScale));
-        public static readonly int HasCollision = Shader.PropertyToID(nameof(HasCollision));
+        public static readonly int CollisionShapeBuffer = Shader.PropertyToID(nameof(CollisionShapeBuffer));
         
         // Colors
         public static readonly int ColorA = Shader.PropertyToID(nameof(ColorA));
@@ -111,31 +108,26 @@ namespace Core.Utils
         public const int Index_ShapeSpread = 28;
         public const int Index_ShapeSpreadSpeed = 29;
         
-        public const int Index_CollisionPosition = 30;
-        public const int Index_CollisionRotation = 31;
-        public const int Index_CollisionScale = 32;
-        public const int Index_HasCollision = 33;
+        public const int Index_ColorType = 30;
+        public const int Index_ColorA = 31;
+        public const int Index_ColorB = 32;
+        public const int Index_Gradient = 33;
+        public const int Index_ColorBySpeedRange = 34;
         
-        public const int Index_ColorType = 34;
-        public const int Index_ColorA = 35;
-        public const int Index_ColorB = 36;
-        public const int Index_Gradient = 37;
-        public const int Index_ColorBySpeedRange = 38;
+        public const int Index_ScaleType = 35;
+        public const int Index_ScaleA = 36;
+        public const int Index_ScaleB = 37;
+        public const int Index_ScaleCurveX = 38;
+        public const int Index_ScaleCurveY = 39;
+        public const int Index_ScaleBySpeedRange = 40;
         
-        public const int Index_ScaleType = 39;
-        public const int Index_ScaleA = 40;
-        public const int Index_ScaleB = 41;
-        public const int Index_ScaleCurveX = 42;
-        public const int Index_ScaleCurveY = 43;
-        public const int Index_ScaleBySpeedRange = 44;
+        public const int Index_AngleType = 41;
+        public const int Index_AngleA = 42;
+        public const int Index_AngleB = 43;
+        public const int Index_AngleCurve = 44;
+        public const int Index_AngleBySpeedRange = 45;
         
-        public const int Index_AngleType = 45;
-        public const int Index_AngleA = 46;
-        public const int Index_AngleB = 47;
-        public const int Index_AngleCurve = 48;
-        public const int Index_AngleBySpeedRange = 49;
-        
-        public const int UserPropertyCount = 50;
+        public const int UserPropertyCount = 46;
         public const int UserPropertyCountToAlloc = 64; // to prevent cache misses
         
         public static readonly UniversalVFXProperty[] UserProperties = new UniversalVFXProperty[UserPropertyCount]
@@ -175,12 +167,6 @@ namespace Core.Utils
             new(ShapeSpreadType, EffectPropertyType.Int, Index_ShapeSpreadType),
             new(ShapeSpread, EffectPropertyType.Float, Index_ShapeSpread),
             new(ShapeSpreadSpeed, EffectPropertyType.Float, Index_ShapeSpreadSpeed),
-            
-            // Collision
-            new(CollisionPosition, EffectPropertyType.Vector2, Index_CollisionPosition),
-            new(CollisionRotation, EffectPropertyType.Float, Index_CollisionRotation),
-            new(CollisionScale, EffectPropertyType.Vector2, Index_CollisionScale),
-            new(HasCollision, EffectPropertyType.Bool, Index_HasCollision),
             
             // Colors
             new(ColorType, EffectPropertyType.Int, Index_ColorType),

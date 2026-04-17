@@ -84,13 +84,13 @@ namespace BH.Player.Models.Effects
             var maxStepCount = (uint)math.round(MaxScrubTime / TargetDeltaTime);
             var deltaTime = TargetDeltaTime * (time / MaxScrubTime);
             buffer.WriteSimulate(deltaTime, maxStepCount);
-            Debug.Log($"deltaTime: {deltaTime}, stepCount: {maxStepCount}");
+            // Debug.Log($"deltaTime: {deltaTime}, stepCount: {maxStepCount}");
         }
         private void CloseSimulate(float time, ref EffectCommandBuffer buffer)
         {
             var stepCount = (uint)math.round(time / TargetDeltaTime);
             buffer.WriteSimulate(TargetDeltaTime, stepCount);
-            Debug.Log($"deltaTime: {TargetDeltaTime}, stepCount: {stepCount}");
+            // Debug.Log($"deltaTime: {TargetDeltaTime}, stepCount: {stepCount}");
         }
         
         private void SendPlay(ref EffectCommandBuffer buffer)
@@ -104,7 +104,7 @@ namespace BH.Player.Models.Effects
             if (!IsPlaying) return;
             buffer.WriteStop();
             IsPlaying = false;
-            Debug.Log($"Send stop event");
+            // Debug.Log($"Send stop event");
         }
     }
 }

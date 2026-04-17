@@ -48,13 +48,6 @@ namespace Test
         public float velocitySpeedModifier = EffectStatic.Forces_VelocitySpeedDefault;
         public Vector2 linearForce = EffectStatic.Forces_LinearForceDefault;
         
-        [Header("Collision")]
-        // GraphicsBuffer OutputCollisionBuffer
-        public Vector2 collisionPosition = EffectStatic.Collision_PositionDefault;
-        public float collisionRotation = EffectStatic.Collision_RotationDefault;
-        public Vector2 collisionScale = EffectStatic.Collision_ScaleDefault;
-        public bool hasCollision = EffectStatic.Collision_HasDefault;
-        
         [Header("Colors")]
         public Color colorA = EffectStatic.Color_ADefault;
         public Color colorB = EffectStatic.Color_BDefault;

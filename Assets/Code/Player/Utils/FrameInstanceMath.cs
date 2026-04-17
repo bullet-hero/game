@@ -1,20 +1,12 @@
-﻿using System;
-using BH.Player.Models;
-using BH.Shared;
-using BH.Shared.Collections;
-using BH.Shared.Extensions;
-using BHSDK.Models;
-using BHSDK.Models.Enum.Effects;
+﻿using BH.Shared;
 using Core.Extensions;
 using Core.Models;
 using Core.Models.Keyframes;
-using Core.Models.Objects;
 using Core.Models.Values;
 using Core.Utils;
 using Unity.Burst;
 using Unity.Collections;
 using Unity.Mathematics;
-using UnityEngine;
 
 namespace BH.Player.Utils
 {

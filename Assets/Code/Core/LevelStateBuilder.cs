@@ -202,6 +202,6 @@ namespace Core
             effectObjects.EffectInstances.Add(effectObject.ObjectId, effectInstance);
         }
 
-        // TODO add prefab objects
+        // TODO add prefab objects and makes this with "&this" and offsets technique
     }
 }

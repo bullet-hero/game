@@ -1,4 +1,6 @@
 ﻿using System.Runtime.InteropServices;
+using BH.Player.Models;
+using BH.Player.Models.Effects;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.VFX;
@@ -23,9 +25,9 @@ namespace Test
         
         private void OnEnable()
         {
-            var startData = new TestCollisionValueData[1] { new() { CollisionCount = 0 } };
+            var startData = new EffectCollisionData[1] { new() { CollisionCount = 0 } };
             outputCollisionCount = 0;
-            _collisionBuffer = new GraphicsBuffer(GraphicsBuffer.Target.Structured, 1, Marshal.SizeOf<TestCollisionValueData>());
+            _collisionBuffer = new GraphicsBuffer(GraphicsBuffer.Target.Structured, 1, Marshal.SizeOf<EffectCollisionData>());
             _collisionBuffer.SetData(startData);
             
             PrefabVFXArray = new VisualEffect[VFXCount];
@@ -54,7 +56,7 @@ namespace Test
         {
             if (!_isReadingPending)
             {
-                AsyncGPUReadback.Request(_collisionBuffer, Marshal.SizeOf<TestCollisionValueData>(), 0, OnCompleteReadback);
+                AsyncGPUReadback.Request(_collisionBuffer, Marshal.SizeOf<EffectCollisionData>(), 0, OnCompleteReadback);
                 _isReadingPending = true;
             }
         }
@@ -69,7 +71,7 @@ namespace Test
             }
             if (request.done)
             {
-                var data = request.GetData<TestCollisionValueData>();
+                var data = request.GetData<EffectCollisionData>();
                 outputCollisionCount = data[0].CollisionCount;
             }
         }

@@ -8,8 +8,8 @@ namespace Core.Models.Values
     [StructLayout(LayoutKind.Sequential, Size = ByteSize)]
     public struct GradientAlphaKeyState : IEquatable<GradientAlphaKeyState>
     {
-        // size = 16 bytes, elements size = 9 bytes, padding = 7 bytes
-        public const int ByteSize = 16;
+        // size = 12 bytes, elements size = 9 bytes, padding = 3 bytes
+        public const int ByteSize = 12;
         
         public float Alpha; // 4 bytes
         public float Time; // 4 bytes

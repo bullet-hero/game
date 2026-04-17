@@ -2,7 +2,6 @@
 using BH.Player.Renderers;
 using Core;
 using Core.Services;
-using UnityEngine;
 
 namespace BH.Player
 {
@@ -39,8 +38,7 @@ namespace BH.Player
             _currentFrame = data.Frame;
             
             // Step 1 - build frame
-
-            // TODO move parenting stuff to build phase, here (path to normal renderers)
+            
             _frameStateBuilder.BuildFrame(ref FrameState, ref state, data);
             
             // Step 2 - render frame

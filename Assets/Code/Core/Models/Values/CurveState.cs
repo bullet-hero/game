@@ -1,27 +1,50 @@
 ﻿using System;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
+using BHSDK.Models.Enum.Values;
 using BHSDK.Models.Values;
 using Unity.Collections.LowLevel.Unsafe;
+using Unity.Mathematics;
 using UnityEngine;
+// ReSharper disable InconsistentNaming
 
 namespace Core.Models.Values
 {
     [StructLayout(LayoutKind.Explicit, Size = ByteSize)]
     public unsafe struct CurveState : IEquatable<CurveState>
     {
-        [FieldOffset(0)] private fixed byte _data[ByteSize];
+        // TODO replace to key0...key3 and get this with "&this"
+        [FieldOffset(0)] private fixed byte _data[DataByteSize];
+        [FieldOffset(Offset_PreWrapMode)] private CurveWrapMode _preWrapMode; // 1 byte
+        [FieldOffset(Offset_PostWrapMode)] private CurveWrapMode _postWrapMode; // 1 byte
     
         public const int Length = CurveValue.MaxCount; // 4
         public const int ElementSize = CurveKeyState.ByteSize;
-        public const int ByteSize = Length * ElementSize;
-        
+        public const int DataByteSize = Length * ElementSize;
+        public const int Offset_PreWrapMode = DataByteSize;
+        public const int Offset_PostWrapMode = Offset_PreWrapMode + 1;
+        public const int ByteSize = Offset_PostWrapMode + 1 + 2; // 2 padding
+
         public CurveKeyState this[int index]
         {
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
             get => Get(index);
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
             set => Set(index, value);
+        }
+        public CurveWrapMode PreWrapMode
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get => _preWrapMode;
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            set => _preWrapMode = value;
+        }
+        public CurveWrapMode PostWrapMode
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get => _postWrapMode;
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            set => _postWrapMode = value;
         }
         
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -71,24 +94,39 @@ namespace Core.Models.Values
 
         public bool Any()
         {
-            return Get(0).Active ||
-                   Get(1).Active ||
-                   Get(2).Active ||
-                   Get(3).Active;
+            ref var value0 = ref GetRef(0);
+            if (value0.Active) return true;
+            ref var value1 = ref GetRef(1);
+            if (value1.Active) return true;
+            ref var value2 = ref GetRef(2);
+            if (value2.Active) return true;
+            ref var value3 = ref GetRef(3);
+            if (value3.Active) return true;
+            
+            return false;
         }
         public bool All()
         {
-            return Get(0).Active &&
-                   Get(1).Active &&
-                   Get(2).Active &&
-                   Get(3).Active;
+            ref var value0 = ref GetRef(0);
+            if (!value0.Active) return false;
+            ref var value1 = ref GetRef(1);
+            if (!value1.Active) return false;
+            ref var value2 = ref GetRef(2);
+            if (!value2.Active) return false;
+            ref var value3 = ref GetRef(3);
+            if (!value3.Active) return false;
+            
+            return true;
         }
         
         public static readonly CurveState Default = new();
         
         public CurveState(CurveValue value)
         {
-            for (var index = 0; index < Length; index++)
+            _preWrapMode = value.PreWrapMode;
+            _postWrapMode = value.PostWrapMode;
+            var length = math.min(Length, value.KeyFrames.Count);
+            for (var index = 0; index < length; index++)
                 Set(index, new CurveKeyState(value.KeyFrames[index]));
         }
 

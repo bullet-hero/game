@@ -1,20 +1,13 @@
 ﻿using System;
 using System.Runtime.InteropServices;
+using BH.Player.Models;
+using BH.Player.Models.Effects;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.VFX;
 
 namespace Test
 {
-    [StructLayout(LayoutKind.Sequential)] // for HLSL compatibility
-    [VFXType(VFXTypeAttribute.Usage.GraphicsBuffer)] // only for graphics buffer
-    public struct TestCollisionValueData
-    {
-        // Yes, this is not an atomic and value in this int is not accurate and representative.
-        // In real game this will be replaced to bool value (any collision in any effect at the time)
-        public int CollisionCount;
-    }
-    
     [ExecuteAlways]
     public class TestParticleCollisionReader : MonoBehaviour //VFXOutputEventAbstractHandler
     {
@@ -35,9 +28,9 @@ namespace Test
         }
         private void OnEnable()
         {
-            var startData = new TestCollisionValueData[1] { new() { CollisionCount = 0 } };
+            var startData = new EffectCollisionData[1] { new() { CollisionCount = 0 } };
             outputCollisionCount = 0;
-            _collisionBuffer = new GraphicsBuffer(GraphicsBuffer.Target.Structured, 1, Marshal.SizeOf<TestCollisionValueData>());
+            _collisionBuffer = new GraphicsBuffer(GraphicsBuffer.Target.Structured, 1, Marshal.SizeOf<EffectCollisionData>());
             
             _collisionBuffer.SetData(startData);
             visualEffect.SetGraphicsBuffer(CollisionBuffer, _collisionBuffer);
@@ -59,13 +52,13 @@ namespace Test
                     if (!_isReadingPending)
                     {
                         _readbackRequest = AsyncGPUReadback.Request(_collisionBuffer, 
-                            Marshal.SizeOf<TestCollisionValueData>(), 0, OnCompleteReadback);
+                            Marshal.SizeOf<EffectCollisionData>(), 0, OnCompleteReadback);
                         _isReadingPending = true;
                     }
                 }
                 else
                 {
-                    var outputData = new TestCollisionValueData[1];
+                    var outputData = new EffectCollisionData[1];
                     _collisionBuffer.GetData(outputData);
                     outputCollisionCount = outputData[0].CollisionCount;
                 }
@@ -82,7 +75,7 @@ namespace Test
             }
             if (request.done)
             {
-                var data = request.GetData<TestCollisionValueData>();
+                var data = request.GetData<EffectCollisionData>();
                 outputCollisionCount = data[0].CollisionCount;
             }
         }

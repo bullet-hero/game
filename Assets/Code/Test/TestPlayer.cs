@@ -1,4 +1,5 @@
-﻿using BH.Player;
+﻿using System.Collections.Generic;
+using BH.Player;
 using BH.Shared.Utils;
 using BHSDK.Models;
 using BHSDK.Models.Components;
@@ -9,6 +10,7 @@ using BHSDK.Models.Values;
 using Core;
 using Core.Services;
 using NaughtyAttributes;
+using Unity.Mathematics;
 using UnityEngine;
 using Object = BHSDK.Models.Base.Object;
 
@@ -90,7 +92,7 @@ namespace Test
                 Core = new EffectObjectCore
                 {
                     Loop = true,
-                    ParticleCount = 500,
+                    ParticleCount = 100,
                     LifetimeBounds = new Vector2Value(3f, 15f),
                     ParticlePivot = new Vector2Value(0f, 0.5f),
                     HasStopLocalFrame = true,
@@ -106,9 +108,17 @@ namespace Test
                     StartAngularVelocityMax = new FloatValue(1000f),
                     OrbitalVelocity = new Vector3Value(1f, 1f, 0f),
                 },
+                EffectColor = new EffectColorGradientOverLife(),
+                EffectShape = new EffectShapeCircle(1f, 0f, math.PI2,
+                    new EffectShapeSpreadLoop(0f, 1f)),
+                EffectScale = new EffectScaleCurvesOverLife(
+                    AnimationCurve.Linear(0f, 2f, 1f, 0f),
+                    AnimationCurve.Linear(0f, 2f, 1f, 0f)),
             };
             effectObject1.Pos.Add(new Pos(60, EaseType.Constant, new Vector2Value(2f, 0f), Alignment.MiddleCenter));
             effectObject1.Pos.Add(new Pos(600, EaseType.Linear, new Vector2Value(3f, 2f), Alignment.MiddleCenter));
+            ((EffectColorGradientOverLife)effectObject1.EffectColor).Gradient.ColorKeys[0].ColorHDR = new ColorValue(Color.red);
+            ((EffectColorGradientOverLife)effectObject1.EffectColor).Gradient.ColorKeys[1].ColorHDR = new ColorValue(Color.blue);
             
             var level = new Level();
             level.Game.Objects.Add(textureObject2);

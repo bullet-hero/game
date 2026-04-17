@@ -9,8 +9,8 @@ namespace Core.Models.Values
     [StructLayout(LayoutKind.Sequential, Size = ByteSize)]
     public struct CurveKeyState : IEquatable<CurveKeyState>
     {
-        // size = 32 bytes, elements size = 27 bytes, padding = 5 bytes
-        public const int ByteSize = 32;
+        // size = 28 bytes, elements size = 27 bytes, padding = 1 bytes
+        public const int ByteSize = 28;
         
         public float Value; // 4 bytes
         public float Time; // 4 bytes

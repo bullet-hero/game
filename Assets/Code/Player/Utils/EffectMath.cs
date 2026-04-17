@@ -3,7 +3,6 @@ using BH.Player.Models;
 using BH.Player.Models.Effects;
 using BH.Player.Renderers;
 using BH.Shared;
-using BH.Shared.Collections;
 using BH.Shared.Extensions;
 using BHSDK.Models;
 using BHSDK.Models.Enum.Effects;
@@ -71,7 +70,9 @@ namespace BH.Player.Utils
                 }
                 case EffectPropertyType.Color:
                 {
-                    // TODO what, where is SetColor?
+                    var value = EffectProperties.GetData<Color>(ref properties, propertyIndex);
+                    // In VFX it's just float4, same value, same layout
+                    effect.SetVector4(userProperty.ShaderID, value);
                     break;
                 }
                 case EffectPropertyType.Texture:
@@ -116,6 +117,27 @@ namespace BH.Player.Utils
             // else if (userProperty.PropertyType == typeof(GraphicsBuffer))
             // { effect.SetGraphicsBuffer(userProperty.ShaderID, value); }
         }
+
+        public static void ResetEffect(this VisualEffect effect, int effectIndex, int propertyIndex,
+            EffectPropertyPool<AnimationCurve> curvePool, EffectPropertyPool<Gradient> gradientPool)
+        {
+            var userProperty = EffectShaderStatic.UserProperties[propertyIndex];
+
+            switch (userProperty.PropertyType)
+            {
+                case EffectPropertyType.Curve:
+                {
+                    curvePool.Return(effectIndex, propertyIndex);
+                    break;
+                }
+                case EffectPropertyType.Gradient:
+                {
+                    gradientPool.Return(effectIndex, propertyIndex);
+                    break;
+                }
+            }
+            effect.ResetOverride(userProperty.ShaderID);
+        }
         
         public static void GetEffect(int frame, ref EffectInstance instance, 
             ref FastNoise noise, ref ThemeMatrix themeMatrix, out EffectProperties properties)
@@ -127,7 +149,6 @@ namespace BH.Player.Utils
             
             GetEffectShape(frame, ref properties, ref instance.Shape, ref noise);
             GetEffectShapeSpread(frame, ref properties, ref instance.Shape.Spread, ref noise);
-            GetEffectCollision(ref properties);
             
             GetEffectColor(frame, ref properties, ref instance.Color, ref noise, ref themeMatrix);
             GetEffectScale(frame, ref properties, ref instance.Scale, ref noise);
@@ -318,25 +339,6 @@ namespace BH.Player.Utils
                 !UtilsMath.Approximately(properties.ShapeSpread_Speed, EffectStatic.ShapeSpread_SpeedDefault));
         }
         
-        private static void GetEffectCollision(ref EffectProperties properties)
-        {
-            // TODO update this part when I start to implement collision like it should be (need special player context)
-            
-            properties.Collision_Position = EffectStatic.Collision_PositionDefault;
-            properties.Collision_Rotation = EffectStatic.Collision_RotationDefault;
-            properties.Collision_Scale = EffectStatic.Collision_ScaleDefault;
-            properties.Collision_Has = EffectStatic.Collision_HasDefault;
-            
-            properties.Mask.Set(EffectShaderStatic.Index_CollisionPosition,
-                properties.Collision_Position != EffectStatic.Collision_PositionDefault);
-            properties.Mask.Set(EffectShaderStatic.Index_CollisionRotation,
-                !UtilsMath.Approximately(properties.Collision_Rotation, EffectStatic.Collision_RotationDefault));
-            properties.Mask.Set(EffectShaderStatic.Index_CollisionScale,
-                properties.Collision_Scale != EffectStatic.Collision_ScaleDefault);
-            properties.Mask.Set(EffectShaderStatic.Index_HasCollision,
-                properties.Collision_Has != EffectStatic.Collision_HasDefault);
-        }
-        
         private static void GetEffectColor(int frame, ref EffectProperties properties,
             ref EffectColorState state, ref FastNoise noise, ref ThemeMatrix themeMatrix)
         {
@@ -384,7 +386,7 @@ namespace BH.Player.Utils
             properties.Mask.Set(EffectShaderStatic.Index_ColorB,
                 properties.Color_B != EffectStatic.Color_BDefault);
             properties.Mask.Set(EffectShaderStatic.Index_Gradient,
-                !properties.Color_Gradient.Any()); // empty gradient is default
+                properties.Color_Gradient.Any()); // empty gradient is default
             properties.Mask.Set(EffectShaderStatic.Index_ColorBySpeedRange,
                 properties.Color_Type != EffectStatic.Color_TypeDefault);
         }
@@ -440,9 +442,9 @@ namespace BH.Player.Utils
             properties.Mask.Set(EffectShaderStatic.Index_ScaleB,
                 properties.Scale_B != EffectStatic.Scale_BDefault);
             properties.Mask.Set(EffectShaderStatic.Index_ScaleCurveX,
-                !properties.Scale_CurveX.Any()); // empty curve is default
+                properties.Scale_CurveX.Any()); // empty curve is default
             properties.Mask.Set(EffectShaderStatic.Index_ScaleCurveY,
-                !properties.Scale_CurveY.Any()); // empty curve is default
+                properties.Scale_CurveY.Any()); // empty curve is default
             properties.Mask.Set(EffectShaderStatic.Index_ScaleBySpeedRange,
                 properties.Scale_BySpeedRange != EffectStatic.Scale_BySpeedRangeDefault);
         }
@@ -493,7 +495,7 @@ namespace BH.Player.Utils
             properties.Mask.Set(EffectShaderStatic.Index_AngleB,
                 !UtilsMath.Approximately(properties.Angle_B, EffectStatic.Angle_BDefault));
             properties.Mask.Set(EffectShaderStatic.Index_AngleCurve,
-                !properties.Angle_Curve.Any()); // empty curve is default
+                properties.Angle_Curve.Any()); // empty curve is default
             properties.Mask.Set(EffectShaderStatic.Index_AngleBySpeedRange,
                 properties.Angle_BySpeedRange != EffectStatic.Angle_BySpeedRangeDefault);
         }
