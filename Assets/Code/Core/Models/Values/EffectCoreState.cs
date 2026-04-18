@@ -29,9 +29,10 @@ namespace Core.Models.Values
             StopLocalTime = FrameUtils.ToTime(value.StopLocalFrame, framerate);
             ParticlePivot = new Vector2State(value.ParticlePivot);
             
-            // textureId => (game-defined) -3, -2, -1, 0 | 1, 2, 3 (user-defined)
-            // textureIndex = textureId >= 0 ? textureId : <count of game-defined textures> - textureId
-            ParticleTextureIndex = value.ParticleTextureId >= 0 ? value.ParticleTextureId : settings.TexturePresets.Count - value.ParticleTextureId;
+            // textureId => (user-defined) -3, -2, -1 | 0, 1, 2, 3 (game-defined)
+            // textureIndex = textureId >= 0 ? textureId : <count of game-defined textures> - textureId - 1
+            ParticleTextureIndex = value.ParticleTextureId >= 0 ? value.ParticleTextureId
+                : settings.TexturePresets.Count - value.ParticleTextureId - 1;
         }
     }
 }

@@ -92,11 +92,12 @@ namespace Test
                 Core = new EffectObjectCore
                 {
                     Loop = true,
-                    ParticleCount = 100,
+                    ParticleCount = 25,
                     LifetimeBounds = new Vector2Value(3f, 15f),
-                    ParticlePivot = new Vector2Value(0f, 0.5f),
+                    ParticlePivot = Alignment.Equilateral3Value,
                     HasStopLocalFrame = true,
                     StopLocalFrame = 300,
+                    ParticleTextureId = 1,
                 },
                 Forces = new EffectObjectForces
                 {
@@ -111,9 +112,7 @@ namespace Test
                 EffectColor = new EffectColorGradientOverLife(),
                 EffectShape = new EffectShapeCircle(1f, 0f, math.PI2,
                     new EffectShapeSpreadLoop(0f, 1f)),
-                EffectScale = new EffectScaleCurvesOverLife(
-                    AnimationCurve.Linear(0f, 2f, 1f, 0f),
-                    AnimationCurve.Linear(0f, 2f, 1f, 0f)),
+                EffectScale = new EffectScaleValue(new Vector2Value(5f, 5f)),
             };
             effectObject1.Pos.Add(new Pos(60, EaseType.Constant, new Vector2Value(2f, 0f), Alignment.MiddleCenter));
             effectObject1.Pos.Add(new Pos(600, EaseType.Linear, new Vector2Value(3f, 2f), Alignment.MiddleCenter));

@@ -15,12 +15,14 @@ using UnityEngine.Jobs;
 using UnityEngine.Rendering;
 using UnityEngine.VFX;
 using Object = UnityEngine.Object;
+using BHObject = BHSDK.Models.Base.Object;
 
 namespace BH.Player.Renderers
 {
     public class EffectsRenderer : IDisposable
     {
         private readonly VisualEffect[] _effects;
+        private NativeArray<int> _effectIds;
         private NativeArray<EffectTimeData> _timeData;
         private NativeArray<FixedBitArray64> _masks;
         private NativeArray<EffectCommandBuffer> _commandBuffers;
@@ -45,6 +47,7 @@ namespace BH.Player.Renderers
             var prefab = settings.UniversalVFX;
             
             _effects = new VisualEffect[maxCount];
+            _effectIds = new NativeArray<int>(maxCount, Allocator.Persistent);
             _timeData = new NativeArray<EffectTimeData>(maxCount, Allocator.Persistent);
             _masks = new NativeArray<FixedBitArray64>(maxCount, Allocator.Persistent);
             _commandBuffers = new NativeArray<EffectCommandBuffer>(maxCount, Allocator.Persistent);
@@ -72,6 +75,7 @@ namespace BH.Player.Renderers
         }
         public void Dispose()
         {
+            _effectIds.Dispose();
             _timeData.Dispose();
             _masks.Dispose();
             _commandBuffers.Dispose();
@@ -84,7 +88,7 @@ namespace BH.Player.Renderers
         {
             SetEffectsVisible(state.FrameIds.EffectInstanceCount);
             RenderTransformsJob(ref state);
-            UpdateData(ref state);
+            UpdateProperties(ref state);
             
             PreSimulateJob(ref state);
             Simulate();
@@ -93,15 +97,7 @@ namespace BH.Player.Renderers
             UpdateCollisionBuffer();
             
             // TODO known issues with effects
-            // TODO 3. Test Curves and Gradients, I don't have enough confidence about this
-
-            // TODO There are problem with movable effects. I call WriteSimulate in frame, but particles is World by default.
-            // TODO If I simulate on several steps, I didn't move transform of effect through every frame of level,
-            // TODO it just spawn particles like this effect always be in this frame. I have several solutions
-            // TODO 1. Make particles Local by default - not cool, variant if anything will not work
-            // TODO 2. Call WriteSimulate several times, between calls move "virtual" transform
-            // TODO 3. Do nothing - effects simulate frame by frame, it just an issue for timeline in editor
-            // I need to see how JSaB solve this issue, they also can spawn effects
+            // TODO 1. Test pivots, still can't figure out how they works
         }
         
         // Steps
@@ -135,10 +131,21 @@ namespace BH.Player.Renderers
             };
             job.Schedule(_activeTransforms).Complete();
         }
-        private void UpdateData(ref LevelFrameState state)
+        private void UpdateProperties(ref LevelFrameState state)
         {
             for (var effectIndex = 0; effectIndex < _currentCount; effectIndex++)
             {
+                var index = state.FrameIds.EffectIndex2Index[effectIndex];
+                var id = state.FrameIds.Ids[index];
+                var effectId = _effectIds[effectIndex];
+                
+                // Process effect only if id is changed.
+                // Effect properties doesn't need to update every frame, only once.
+                // Case 1: effectId = UndefinedId, in previous frame it was disabled
+                // Case 2: effectId = some another id, in previous frame it was active different properties 
+                if (effectId == id) return;
+                _effectIds[effectIndex] = id;
+                
                 var effectProperties = state.FrameEffectInstances.EffectProperties[effectIndex];
                 
                 var prevMask = _masks[effectIndex];
@@ -297,6 +304,7 @@ namespace BH.Player.Renderers
             var timeData = _timeData[effectIndex];
             timeData.Reset();
             _timeData[effectIndex] = timeData;
+            _effectIds[effectIndex] = BHObject.UndefinedObjectId;
             
             var effect = _effects[effectIndex];
             effect.enabled = false;

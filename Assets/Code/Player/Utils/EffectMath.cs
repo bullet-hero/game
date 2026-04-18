@@ -173,7 +173,7 @@ namespace BH.Player.Utils
             properties.Mask.Set(EffectShaderStatic.Index_Pivot,
                 properties.Core_ParticlePivot != EffectStatic.Core_PivotDefault);
             properties.Mask.Set(EffectShaderStatic.Index_ParticleTexture,
-                properties.Core_ParticleTextureIndex != EffectStatic.Core_ParticleTextureIdDefault);
+                properties.Core_ParticleTextureIndex != EffectStatic.Core_ParticleTextureIndexDefault);
         }
         
         private static void GetEffectForces(int frame, ref EffectProperties properties,
