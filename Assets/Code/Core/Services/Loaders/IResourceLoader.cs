@@ -1,0 +1,12 @@
+﻿using BHSDK.Models.Base;
+using BHSDK.Models.Enum.Resources;
+using Cysharp.Threading.Tasks;
+
+namespace Core.Services.Loaders
+{
+    public interface IResourceLoader
+    {
+        public UniTask<object> Load(string uri, ResourceType type);
+        public void Unload(ResourceKey resourceKey);
+    }
+}

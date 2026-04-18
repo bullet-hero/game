@@ -50,8 +50,9 @@ namespace Core
             BuildSettings(srcLevel, ref dstLevel.Settings);
             BuildThemes(srcLevel, ref dstLevel.Themes, framerate);
             BuildCamera(srcLevel, ref dstLevel.Camera, framerate);
-            
             BuildObjects(srcLevel, ref dstLevel, framerate);
+            
+            InitBuildAudio(srcLevel, ref dstLevel.Audio);
         }
 
         private void BuildSettings(Level srcLevel, ref SettingsGroup settingsGroup)
@@ -200,6 +201,20 @@ namespace Core
         {
             var effectInstance = new EffectInstance(effectObject, _settings, framerate);
             effectObjects.EffectInstances.Add(effectObject.ObjectId, effectInstance);
+        }
+        
+        private void InitBuildAudio(Level srcLevel, ref AudioGroup audio)
+        {
+            var audioCount = srcLevel.Audio.Tracks.Count;
+            
+            audio.Instances = new NativeHashMap<int, AudioTrackInstance>(audioCount, Allocator.Persistent);
+
+            for (var i = 0; i < audioCount; i++)
+            {
+                var track = srcLevel.Audio.Tracks[i];
+                var trackInstance = new AudioTrackInstance(track);
+                audio.Instances.Add(i, trackInstance);
+            }
         }
 
         // TODO add prefab objects and makes this with "&this" and offsets technique

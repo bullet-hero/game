@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Audio;
 
 namespace Core
 {
@@ -12,5 +13,8 @@ namespace Core
         
         [SerializeField] private Texture2D[] _texturePresets = Array.Empty<Texture2D>();
         public IReadOnlyList<Texture2D> TexturePresets => _texturePresets;
+        
+        [SerializeField] private AudioMixer[] _audioMixers = Array.Empty<AudioMixer>();
+        public IReadOnlyList<AudioMixer> AudioMixers => _audioMixers;
     }
 }

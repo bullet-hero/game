@@ -18,6 +18,8 @@ namespace Core
         public TextureObjectsGroup TextureObjects;
         public EffectObjectsGroup EffectObjects;
         
+        public AudioGroup Audio;
+        
         // TODO add inframe data, which can be updated anytime from scripts
         // purpose: camera borders, camera UI, editor selection, maybe triggers and visual logic
         
@@ -30,6 +32,8 @@ namespace Core
             Objects.Dispose();
             TextureObjects.Dispose();
             EffectObjects.Dispose();
+            
+            Audio.Dispose();
         }
     }
 }

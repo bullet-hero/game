@@ -1,0 +1,116 @@
+﻿using System;
+using System.IO;
+using BHSDK.Models.Base;
+using BHSDK.Models.Enum.Resources;
+using Core.Utils;
+using Cysharp.Threading.Tasks;
+using UnityEngine;
+using UnityEngine.Networking;
+
+namespace Core.Services.Loaders
+{
+    public class WebResourceLoader : IResourceLoader, IDisposable
+    {
+        public WebResourceLoader()
+        {
+            // TODO add caching in another service
+        }
+        public void Dispose()
+        {
+            
+        }
+
+        public async UniTask<object> Load(string uri, ResourceType type)
+        {
+            switch (type)
+            {
+                case ResourceType.Bytes:
+                {
+                    using var request = UnityWebRequest.Get(uri);
+                    await request.SendWebRequest().ToUniTask();
+                    if (request.result != UnityWebRequest.Result.Success)
+                    {
+                        Debug.LogWarning($"Can't load resource by url {uri} ({request.result})");
+                        return null;
+                    }
+                    return request.downloadHandler.data;
+                }
+                case ResourceType.Text:
+                {
+                    using var request = UnityWebRequest.Get(uri);
+                    await request.SendWebRequest().ToUniTask();
+                    if (request.result != UnityWebRequest.Result.Success)
+                    {
+                        Debug.LogWarning($"Can't load resource by url {uri} ({request.result})");
+                        return null;
+                    }
+                    return request.downloadHandler.text;
+                }
+                case ResourceType.Texture:
+                {
+                    using var request = UnityWebRequestTexture.GetTexture(uri);
+                    await request.SendWebRequest().ToUniTask();
+                    if (request.result != UnityWebRequest.Result.Success)
+                    {
+                        Debug.LogWarning($"Can't load resource by url {uri} ({request.result})");
+                        return null;
+                    }
+                    return DownloadHandlerTexture.GetContent(request);
+                }
+                case ResourceType.Audio:
+                {
+                    var audioType = await GetAudioType(uri);
+                    if (audioType == AudioType.UNKNOWN)
+                    {
+                        Debug.LogWarning($"Cannot load audio by uri {uri}");
+                        return null;
+                    }
+                    
+                    using var request = UnityWebRequestMultimedia.GetAudioClip(uri, audioType);
+                    await request.SendWebRequest().ToUniTask();
+                    if (request.result != UnityWebRequest.Result.Success)
+                    {
+                        Debug.LogWarning($"Can't load resource by url {uri} ({request.result})");
+                        return null;
+                    }
+                    return DownloadHandlerAudioClip.GetContent(request);
+                }
+                case ResourceType.Font:
+                {
+                    return null;
+                }
+                default:
+                    throw new ArgumentOutOfRangeException();
+            }
+        }
+
+        public void Unload(ResourceKey resourceKey)
+        {
+            
+        }
+
+        private async UniTask<AudioType> GetAudioType(string uri)
+        {
+            // 1. Get with mime type from HEAD
+            using var headRequest = UnityWebRequest.Head(uri);
+            await headRequest.SendWebRequest().ToUniTask();
+
+            if (headRequest.result == UnityWebRequest.Result.Success)
+            {
+                var contentType = headRequest.GetResponseHeader("Content-Type"); 
+                var audioType = ResourceUtils.GetAudioTypeFromMimeType(contentType);
+                if (audioType != AudioType.UNKNOWN) return audioType;
+            }
+            
+            // 2. Get with file extension
+            var extension = Path.GetExtension(new Uri(uri).AbsolutePath);
+            if (string.IsNullOrEmpty(extension))
+            {
+                var audioType = ResourceUtils.GetAudioTypeFromFileExtension(extension);
+                if (audioType != AudioType.UNKNOWN) return audioType;
+            }
+            
+            return AudioType.UNKNOWN;
+        }
+    }
+}

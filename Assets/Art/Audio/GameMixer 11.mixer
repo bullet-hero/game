@@ -1,0 +1,582 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!244 &-8693248592898949981
+AudioMixerEffectController:
+  m_ObjectHideFlags: 3
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: 
+  m_EffectID: eb2729edc053cde4f9a24ae5c96947cc
+  m_EffectName: ParamEQ
+  m_MixLevel: 42c869559404ff646b3f07d8f938615c
+  m_Parameters:
+  - m_ParameterName: Center freq
+    m_GUID: 9bc137d1e1c310a4cb3bcafdce83188a
+  - m_ParameterName: Octave range
+    m_GUID: 4f83093d3f102a4469feeae3c19c1477
+  - m_ParameterName: Frequency gain
+    m_GUID: d9ed76de8219a1449b1c186e387b158b
+  m_SendTarget: {fileID: 0}
+  m_EnableWetMix: 1
+  m_Bypass: 0
+--- !u!244 &-7856240378575789726
+AudioMixerEffectController:
+  m_ObjectHideFlags: 3
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: 
+  m_EffectID: a966a57c569806943a6799d36518a750
+  m_EffectName: Echo
+  m_MixLevel: 63a83c260992b6f4c85ac15ca51b9f5b
+  m_Parameters:
+  - m_ParameterName: Delay
+    m_GUID: 3fac7f2bd8393e44b8c6e0e353c93442
+  - m_ParameterName: Decay
+    m_GUID: 51c81f2aed81c5b43a60fe969d9ad70e
+  - m_ParameterName: Max channels
+    m_GUID: 51fbe20a24c581145a9888541157f61f
+  - m_ParameterName: Drymix
+    m_GUID: 6168cf04a41d5ce4e867cf6d19559c94
+  - m_ParameterName: Wetmix
+    m_GUID: a2a6e05be5e6b9547b874f1d87c2b256
+  m_SendTarget: {fileID: 0}
+  m_EnableWetMix: 1
+  m_Bypass: 0
+--- !u!244 &-7054681769479957477
+AudioMixerEffectController:
+  m_ObjectHideFlags: 3
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: 
+  m_EffectID: 4490e940937f7424ca02eb6d88e0e475
+  m_EffectName: Lowpass Simple
+  m_MixLevel: b6c6fcd51d26f824d94981c0c5f27714
+  m_Parameters:
+  - m_ParameterName: Cutoff freq
+    m_GUID: 9427b2223cfb49e469b577cfb2eda451
+  m_SendTarget: {fileID: 0}
+  m_EnableWetMix: 1
+  m_Bypass: 0
+--- !u!244 &-4930653760866453649
+AudioMixerEffectController:
+  m_ObjectHideFlags: 3
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: 
+  m_EffectID: 047e5965029332a44a42bb3e3fade16d
+  m_EffectName: Chorus
+  m_MixLevel: 87ad852857627194eb1692303f8f16bd
+  m_Parameters:
+  - m_ParameterName: Dry mix
+    m_GUID: 031a56a101ce96a47bc49cd16023680e
+  - m_ParameterName: Wet mix tap 1
+    m_GUID: 90df20249e7af6446a66561b975e73a4
+  - m_ParameterName: Wet mix tap 2
+    m_GUID: f72616f2ea0ddff4aa89c65780b82420
+  - m_ParameterName: Wet mix tap 3
+    m_GUID: f85cec98b53709343bb8f7a137bc4096
+  - m_ParameterName: Delay
+    m_GUID: 8266dd2f42b82864fa819fbf9f2c54db
+  - m_ParameterName: Rate
+    m_GUID: 3e64c61ebb36c7746b6186701cb8c73e
+  - m_ParameterName: Depth
+    m_GUID: 6cbaaaabc695ea0498755bbac4c8e94f
+  - m_ParameterName: Feedback
+    m_GUID: 181a3b22b43a27446a12f275283ac3db
+  m_SendTarget: {fileID: 0}
+  m_EnableWetMix: 1
+  m_Bypass: 0
+--- !u!241 &24100000
+AudioMixerController:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: GameMixer 11
+  m_OutputGroup: {fileID: 0}
+  m_MasterGroup: {fileID: 24300002}
+  m_Snapshots:
+  - {fileID: 24500006}
+  m_StartSnapshot: {fileID: 24500006}
+  m_SuspendThreshold: -80
+  m_EnableSuspend: 1
+  m_UpdateMode: 0
+  m_ExposedParameters:
+  - guid: 5bb49f3a4645e63478ae8aa1643f32db
+    name: Pitch
+  - guid: 83e5f312678d56d4e9190590f8fa672b
+    name: Volume
+  - guid: 031a56a101ce96a47bc49cd16023680e
+    name: Chorus_DryMix
+  - guid: 8266dd2f42b82864fa819fbf9f2c54db
+    name: Chorus_Delay
+  - guid: 87ad852857627194eb1692303f8f16bd
+    name: Chorus_MixLevel
+  - guid: 6cbaaaabc695ea0498755bbac4c8e94f
+    name: Chorus_Depth
+  - guid: f72616f2ea0ddff4aa89c65780b82420
+    name: Chorus_WetMixTap2
+  - guid: 90df20249e7af6446a66561b975e73a4
+    name: Chorus_WetMixTap1
+  - guid: 3e64c61ebb36c7746b6186701cb8c73e
+    name: Chorus_Rate
+  - guid: 181a3b22b43a27446a12f275283ac3db
+    name: Chorus_Feedback
+  - guid: f85cec98b53709343bb8f7a137bc4096
+    name: Chorus_WetMixTap3
+  - guid: 69dd99195dc5c804cac86075e4f602eb
+    name: Compressor_Attack
+  - guid: 23a6ec2a28c9b704b9c1290a00ac505c
+    name: Compressor_Threshold
+  - guid: af45ab9d637f85b42aa8197f1f05b078
+    name: Compressor_MixLevel
+  - guid: 9b8c9f7e44f2ba540b1cf6eb632d0afc
+    name: Compressor_Release
+  - guid: 4b622b0d539740648873e4250d363f51
+    name: Compressor_MakeUpGain
+  - guid: 376eeca4667b70c4a841d29f9f5f70e9
+    name: Distortion_Level
+  - guid: 8616ad3d4ced7a742b3d0fc6fa661b7d
+    name: Distortion_MixLevel
+  - guid: 3fac7f2bd8393e44b8c6e0e353c93442
+    name: Echo_Delay
+  - guid: a2a6e05be5e6b9547b874f1d87c2b256
+    name: Echo_WetMix
+  - guid: 6168cf04a41d5ce4e867cf6d19559c94
+    name: Echo_DryMix
+  - guid: 63a83c260992b6f4c85ac15ca51b9f5b
+    name: Echo_MixLevel
+  - guid: 51c81f2aed81c5b43a60fe969d9ad70e
+    name: Echo_Decay
+  - guid: 51fbe20a24c581145a9888541157f61f
+    name: Echo_MaxChannels
+  - guid: df5757fa635b7ad46897d1c9050c4ed1
+    name: Flange_Depth
+  - guid: a3c83aa856aa92e4f9b3d39640d89ecb
+    name: Flange_MixLevel
+  - guid: 6f8b1ae55c848e340a49856cd172e347
+    name: Flange_DryMix
+  - guid: 4c9c3876a4e5b26488dec90b1587fd5d
+    name: Flange_Rate
+  - guid: 08b50f97e3ec725419fdcd3ed1b3d4bf
+    name: Flange_WetMix
+  - guid: 1e94744084ec87a4e9c5856e4967a303
+    name: Highpass_MixLevel
+  - guid: 24df63499c7efc2468b6c511b6443063
+    name: Highpass_CutoffFreq
+  - guid: 9427b2223cfb49e469b577cfb2eda451
+    name: Lowpass_CutoffFreq
+  - guid: b6c6fcd51d26f824d94981c0c5f27714
+    name: Lowpass_MixLevel
+  - guid: 3228977969ba84444b8c5cb7e98e6d6c
+    name: Normalize_LowestVolume
+  - guid: 74bf12e4575c672439b5e68e6578b238
+    name: Normalize_MixLevel
+  - guid: 486a4b4d7ea3fa64dacfb20a7ab1893d
+    name: Normalize_MaximumAmp
+  - guid: 59973182784fcdf4ab758b846e9c74dd
+    name: Normalize_FadeInTime
+  - guid: 4f83093d3f102a4469feeae3c19c1477
+    name: ParamEQ_OctaveRange
+  - guid: 42c869559404ff646b3f07d8f938615c
+    name: ParamEQ_MixLevel
+  - guid: d9ed76de8219a1449b1c186e387b158b
+    name: ParamEQ_FrequencyGain
+  - guid: 9bc137d1e1c310a4cb3bcafdce83188a
+    name: ParamEQ_CenterFreq
+  - guid: 751d7310dc7bfe246b7d39b526682f49
+    name: PitchShifter_FFTSize
+  - guid: a2c528d1f3e3f094a8fb6d38dd26d95a
+    name: PitchShifter_MixLevel
+  - guid: 87838d7950ab4aa43a8082519ae61de2
+    name: PitchShifter_MaxChannels
+  - guid: ebcc43827dbcb874992a304415c04379
+    name: PitchShifter_Pitch
+  - guid: 182f319c88b3bc349aaeaf57ab649e88
+    name: PitchShifter_Overlap
+  - guid: 7de8fbb4680018147a00a03baba7bb36
+    name: SFXReverb_LFReference
+  - guid: fbe4964f1f37f0c468740fe01f91f963
+    name: SFXReverb_RoomLF
+  - guid: ed286580a3fcf1240a9a2b0b0e0502e9
+    name: SFXReverb_Density
+  - guid: 649cb1c9985709b4fb9cb7a90d7e5b8f
+    name: SFXReverb_ReflectDelay
+  - guid: 2eee9c2fe31d1e4499c4686994c79829
+    name: SFXReverb_DryLevel
+  - guid: 4f4646427b480064c84562def13193dd
+    name: SFXReverb_Room
+  - guid: e04bc328c5bd87e4a83ccadc6217d37e
+    name: SFXReverb_DecayTime
+  - guid: d47c4526bbf6e7e43ab5f138071f85cb
+    name: SFXReverb_Diffusion
+  - guid: 103521b272e6cfb4798b3e9b907d77a1
+    name: SFXReverb_HFReference
+  - guid: 5110c369f955bdd488be20836deff1f3
+    name: SFXReverb_DecayHFRatio
+  - guid: 0d53755bba3a39a43a6c56790a6842fd
+    name: SFXReverb_RoomHF
+  - guid: d7cf60e47a7807342a26f522ea8d9d2b
+    name: SFXReverb_Reflections
+  - guid: 02e8050af98c99b439ce0d98ef9ccc8b
+    name: SFXReverb_MixLevel
+  - guid: 0655afa9b7e0d874fb0870acf53f4bc0
+    name: SFXReverb_ReverbDelay
+  - guid: 1e45902bd24a1cc45af41fc36eb14753
+    name: SFXReverb_Reverb
+  m_AudioMixerGroupViews:
+  - guids:
+    - 9dbb9b7c855c4ae418d0052d157625ca
+    name: View
+  m_CurrentViewIndex: 0
+  m_TargetSnapshot: {fileID: 24500006}
+--- !u!243 &24300002
+AudioMixerGroupController:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Master
+  m_AudioMixer: {fileID: 24100000}
+  m_GroupID: 9dbb9b7c855c4ae418d0052d157625ca
+  m_Children: []
+  m_Volume: 83e5f312678d56d4e9190590f8fa672b
+  m_Pitch: 5bb49f3a4645e63478ae8aa1643f32db
+  m_Send: 00000000000000000000000000000000
+  m_Effects:
+  - {fileID: 24400004}
+  - {fileID: -7054681769479957477}
+  - {fileID: 5777062950554702155}
+  - {fileID: -7856240378575789726}
+  - {fileID: 1123853381999489663}
+  - {fileID: -4930653760866453649}
+  - {fileID: 2994888064589367182}
+  - {fileID: 3100997138171597870}
+  - {fileID: 7804639463416810087}
+  - {fileID: 1299255219132448207}
+  - {fileID: 1596879212045395772}
+  - {fileID: -8693248592898949981}
+  m_UserColorIndex: 0
+  m_Mute: 0
+  m_Solo: 0
+  m_BypassEffects: 0
+--- !u!244 &24400004
+AudioMixerEffectController:
+  m_ObjectHideFlags: 3
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: 
+  m_EffectID: 2d72c72001f720040950bfb9aabbc063
+  m_EffectName: Attenuation
+  m_MixLevel: b4b9f0fbdd89b05409ca19b2ced2dc8c
+  m_Parameters: []
+  m_SendTarget: {fileID: 0}
+  m_EnableWetMix: 0
+  m_Bypass: 0
+--- !u!245 &24500006
+AudioMixerSnapshotController:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Snapshot
+  m_AudioMixer: {fileID: 24100000}
+  m_SnapshotID: 0541b58f776a9dd4995c6bb3d35900cd
+  m_FloatValues:
+    47c06300ae9277c46a5062eea8276241: 172
+    751d7310dc7bfe246b7d39b526682f49: 1024
+    01c2f830ef0a2bc439dbc30b7f414e12: 2032
+    65baff50a2ca78f46b5a8442988cce54: -80
+    98cca2603efbfa94d9027239a6bf0adf: -10000
+    0cc365b030a6c3c46ad5bef90d055f6b: 10
+    7ea0b2e0d7bff0347b97d37f46751b65: 7409
+    031a56a101ce96a47bc49cd16023680e: 0.5
+    0145b3b1ddff4c44a826cfe9f65b1930: 40.6
+    003588c1209e1e64eb6b0f08718126b5: 1
+    fd3dacc169c72f945b0bc8be2f092d42: 1
+    9bc137d1e1c310a4cb3bcafdce83188a: 5000
+    a2c528d1f3e3f094a8fb6d38dd26d95a: 0
+    6af64ae119df00245a40f4e8f84aa618: 153
+    cde100121f9884848b1687ba64161a3d: 0
+    83e5f312678d56d4e9190590f8fa672b: 0
+    9427b2223cfb49e469b577cfb2eda451: 5000
+    181a3b22b43a27446a12f275283ac3db: 0
+    4f4646427b480064c84562def13193dd: -10000
+    17ba685215cf48c438cc043688149837: 0.64
+    45aa3572bd231d64fb3fa43ba64ad8b6: -80
+    59973182784fcdf4ab758b846e9c74dd: 5000
+    ebcc43827dbcb874992a304415c04379: 1
+    103521b272e6cfb4798b3e9b907d77a1: 5000
+    2ae66eb2ceb798a4d97a0fa2d58c16f4: 1
+    a6f608d2de3abe34a926ca47763cbbf4: -1604
+    6542e0e292068894489e07a8f2006c51: 0
+    1ae937e20c01df346803dc9478e6e8cc: 0.269
+    4cf72503d571f204b9123b35ee7cdd2c: 0
+    9cb2252306347ac4cb12bc178040cb04: 1
+    94c47193792b0e54db91cfd2a5bc92b2: 0.1
+    f08c8ef32c5059c4293a0d84f8cccdb2: 121
+    34ddb704ce52f2a4ea02b310e8667b68: 4096
+    6168cf04a41d5ce4e867cf6d19559c94: 1
+    21efae142125a8841b68b22929fd46b9: 0.204
+    6c4acc24b64a09540918fa4713f1c5d9: 177
+    ddbbe1a48d021274698505864d8ee938: 0.837
+    376eeca4667b70c4a841d29f9f5f70e9: 0.5
+    341137b4207fec44eb9b108b9018e59a: 1
+    7de8fbb4680018147a00a03baba7bb36: 250
+    2be6beb4b6a836342a218102db0a9b33: 1
+    d7cf60e47a7807342a26f522ea8d9d2b: -10000
+    74bf12e4575c672439b5e68e6578b238: -80
+    fdf5a7f4b5cc72d4fb9f53728f9e6e31: 0.759
+    ec2c9225da6228645a545715d0a9155e: 0
+    42c869559404ff646b3f07d8f938615c: -80
+    b5551a656690c5d42a071a1e3bca1640: 0.0957
+    99699e75d6bbb87429ba6bd73b19cf02: 1717
+    e66e47855dc1dc44fbdafa989f4a431d: 1
+    c8ed929570287ab4da31dba98162d99c: 2774
+    7bf0a695ab7c463499af5bce90d435e8: 0
+    bdd539a5fc4da8a4d96f2c1c45dbb58d: 2000
+    eb4529c58ee3fc8478ec965f90e7c3f1: 0.0683
+    e0d04dc509f035a4699172bd4c689d17: -2781
+    9d8f61d56013afd4eada4f35e15506e3: -1925
+    0579d6d59436bd741b62f0a0a05b0f5e: 9626
+    b6c6fcd51d26f824d94981c0c5f27714: -80
+    63a83c260992b6f4c85ac15ca51b9f5b: -80
+    4c9c3876a4e5b26488dec90b1587fd5d: 0.1
+    c8fab0e6904ed4340a1cb26066f6106c: 30.5
+    d81a5137474e4c748bbaabc80eb3f304: 2
+    02592297002f42141bf117a32b210327: 7.3
+    981971a7efa2f23408707af37255b577: 1
+    418cd0d7731f042439992654f68f61c7: -80
+    deaf43e7d5275ed4bba0ffa094225276: 0.556
+    e04bc328c5bd87e4a83ccadc6217d37e: 1
+    87ad852857627194eb1692303f8f16bd: -80
+    0bb5fb3801024dd479b72b454937e322: 8713
+    5c4aaa78bfac63541b92d6e26eaf7baf: -80
+    a3c83aa856aa92e4f9b3d39640d89ecb: -80
+    7a4af3b85f448184eb04ea7c5466f431: -80
+    9303deb8f47031e43a38350cf5fc4a82: -80
+    e68203d8ef2608846b066cb0cfe96831: -80
+    233126e813f2dfd4a80d8bde4d2ae0ee: 5
+    69dd99195dc5c804cac86075e4f602eb: 50
+    24df63499c7efc2468b6c511b6443063: 1000
+    5110c369f955bdd488be20836deff1f3: 0.5
+    3228977969ba84444b8c5cb7e98e6d6c: 0.1
+    87838d7950ab4aa43a8082519ae61de2: 0
+    0655afa9b7e0d874fb0870acf53f4bc0: 0.04
+    649cb1c9985709b4fb9cb7a90d7e5b8f: 0.02
+    ae2b30d95987fb841a993628d178d036: 0.194
+    51fbe20a24c581145a9888541157f61f: 0
+    02e8050af98c99b439ce0d98ef9ccc8b: -80
+    fd5b762ad4d7366419589bdfa694d3ce: 3.7
+    f82c292ac56e1cf41991f17e3e463124: 3
+    23a6ec2a28c9b704b9c1290a00ac505c: 0
+    51c81f2aed81c5b43a60fe969d9ad70e: 0.8
+    5bb49f3a4645e63478ae8aa1643f32db: 1
+    fb46b84acaf7b48498bd7daffe63c818: -3.2
+    c7f3c4cabf226b54bae782bfacccaf52: 0.7
+    154323dad5f122d42a804d463d2a99a5: 745
+    df5757fa635b7ad46897d1c9050c4ed1: 1
+    1e45902bd24a1cc45af41fc36eb14753: 0
+    3fac7f2bd8393e44b8c6e0e353c93442: 100
+    a2a6e05be5e6b9547b874f1d87c2b256: 1
+    0d53755bba3a39a43a6c56790a6842fd: 0
+    b8da867bfb80af341af503f9f0123545: 0.59000015
+    6cbaaaabc695ea0498755bbac4c8e94f: 0.03
+    357b1bfb6da1cff49b31f4bb5b2a9453: 7643
+    9626fa2c78e87ef4f957e0b1bdee6bd2: 0
+    182f319c88b3bc349aaeaf57ab649e88: 4
+    299b03ac50b1cc6428ad44453936937a: 0.283
+    4b622b0d539740648873e4250d363f51: 0
+    4f83093d3f102a4469feeae3c19c1477: 1
+    8616ad3d4ced7a742b3d0fc6fa661b7d: -80
+    898dc64d820050c4792dfa9bb58616b6: -4930
+    486a4b4d7ea3fa64dacfb20a7ab1893d: 20
+    9cdd498d46f151549ab2a3ccaf85b24d: -80
+    98f3fb8dc0df3ec4dbd904a6fb803ce1: 0
+    af45ab9d637f85b42aa8197f1f05b078: -80
+    25667dbd200242341b1d9267f0a7f81d: -80
+    df11b9dd5b24cb244ba02290910e32b0: 1
+    3e64c61ebb36c7746b6186701cb8c73e: 0.8
+    13a0022eafae55d488e3149f3d25f1de: 7359
+    6796a74e62399ca40b0f95c485c60a10: 1
+    cba23f4edc020e547b35b841485b2aa4: -80
+    9b8c9f7e44f2ba540b1cf6eb632d0afc: 50
+    63aa968e83b27d2479c2ec60e4ad0e06: 11.6
+    2047f09ee40bd324197fa968e6803cfb: 1
+    d9ed76de8219a1449b1c186e387b158b: 2
+    9cfd1cee58a60fe4e91b1b0fde9b04ad: 100
+    2eee9c2fe31d1e4499c4686994c79829: 0
+    8266dd2f42b82864fa819fbf9f2c54db: 40
+    6840d93f0b74cd44ea288ba46bb3ebda: 1
+    fbe4964f1f37f0c468740fe01f91f963: 0
+    ba8e245f8125e894f92e6f9f5a5314b7: 1
+    c2ed975f24270674a89f6e24a9cc2606: 1.7
+    30e6f09f9ab25154cb3355f4356238b3: -9706
+    2257a7dfe7077dc45972001a42cdb4c8: -10000
+    68a6a3ffc28801d44ba6576d39894743: 0
+  m_TransitionOverrides: {}
+--- !u!244 &1123853381999489663
+AudioMixerEffectController:
+  m_ObjectHideFlags: 3
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: 
+  m_EffectID: f83bcbb380589d64ab1827721cbd4a5a
+  m_EffectName: SFX Reverb
+  m_MixLevel: 02e8050af98c99b439ce0d98ef9ccc8b
+  m_Parameters:
+  - m_ParameterName: Dry Level
+    m_GUID: 2eee9c2fe31d1e4499c4686994c79829
+  - m_ParameterName: Room
+    m_GUID: 4f4646427b480064c84562def13193dd
+  - m_ParameterName: Room HF
+    m_GUID: 0d53755bba3a39a43a6c56790a6842fd
+  - m_ParameterName: Decay Time
+    m_GUID: e04bc328c5bd87e4a83ccadc6217d37e
+  - m_ParameterName: Decay HF Ratio
+    m_GUID: 5110c369f955bdd488be20836deff1f3
+  - m_ParameterName: Reflections
+    m_GUID: d7cf60e47a7807342a26f522ea8d9d2b
+  - m_ParameterName: Reflect Delay
+    m_GUID: 649cb1c9985709b4fb9cb7a90d7e5b8f
+  - m_ParameterName: Reverb
+    m_GUID: 1e45902bd24a1cc45af41fc36eb14753
+  - m_ParameterName: Reverb Delay
+    m_GUID: 0655afa9b7e0d874fb0870acf53f4bc0
+  - m_ParameterName: Diffusion
+    m_GUID: d47c4526bbf6e7e43ab5f138071f85cb
+  - m_ParameterName: Density
+    m_GUID: ed286580a3fcf1240a9a2b0b0e0502e9
+  - m_ParameterName: HF Reference
+    m_GUID: 103521b272e6cfb4798b3e9b907d77a1
+  - m_ParameterName: Room LF
+    m_GUID: fbe4964f1f37f0c468740fe01f91f963
+  - m_ParameterName: LF Reference
+    m_GUID: 7de8fbb4680018147a00a03baba7bb36
+  m_SendTarget: {fileID: 0}
+  m_EnableWetMix: 1
+  m_Bypass: 0
+--- !u!244 &1299255219132448207
+AudioMixerEffectController:
+  m_ObjectHideFlags: 3
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: 
+  m_EffectID: 5a1acc2792de0ee4d8be97f8455609c6
+  m_EffectName: Compressor
+  m_MixLevel: af45ab9d637f85b42aa8197f1f05b078
+  m_Parameters:
+  - m_ParameterName: Threshold
+    m_GUID: 23a6ec2a28c9b704b9c1290a00ac505c
+  - m_ParameterName: Attack
+    m_GUID: 69dd99195dc5c804cac86075e4f602eb
+  - m_ParameterName: Release
+    m_GUID: 9b8c9f7e44f2ba540b1cf6eb632d0afc
+  - m_ParameterName: Make up gain
+    m_GUID: 4b622b0d539740648873e4250d363f51
+  m_SendTarget: {fileID: 0}
+  m_EnableWetMix: 1
+  m_Bypass: 0
+--- !u!244 &1596879212045395772
+AudioMixerEffectController:
+  m_ObjectHideFlags: 3
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: 
+  m_EffectID: dad1dd80cee1c8d439b661bd1038e92d
+  m_EffectName: Normalize
+  m_MixLevel: 74bf12e4575c672439b5e68e6578b238
+  m_Parameters:
+  - m_ParameterName: Fade in time
+    m_GUID: 59973182784fcdf4ab758b846e9c74dd
+  - m_ParameterName: Lowest volume
+    m_GUID: 3228977969ba84444b8c5cb7e98e6d6c
+  - m_ParameterName: Maximum amp
+    m_GUID: 486a4b4d7ea3fa64dacfb20a7ab1893d
+  m_SendTarget: {fileID: 0}
+  m_EnableWetMix: 1
+  m_Bypass: 0
+--- !u!244 &2994888064589367182
+AudioMixerEffectController:
+  m_ObjectHideFlags: 3
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: 
+  m_EffectID: dfb80e50a5910ac42ab4d51e9c959e6c
+  m_EffectName: Pitch Shifter
+  m_MixLevel: a2c528d1f3e3f094a8fb6d38dd26d95a
+  m_Parameters:
+  - m_ParameterName: Pitch
+    m_GUID: ebcc43827dbcb874992a304415c04379
+  - m_ParameterName: FFT size
+    m_GUID: 751d7310dc7bfe246b7d39b526682f49
+  - m_ParameterName: Overlap
+    m_GUID: 182f319c88b3bc349aaeaf57ab649e88
+  - m_ParameterName: Max channels
+    m_GUID: 87838d7950ab4aa43a8082519ae61de2
+  m_SendTarget: {fileID: 0}
+  m_EnableWetMix: 1
+  m_Bypass: 0
+--- !u!244 &3100997138171597870
+AudioMixerEffectController:
+  m_ObjectHideFlags: 3
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: 
+  m_EffectID: dd03513745c14cd43873be7f92125b87
+  m_EffectName: Distortion
+  m_MixLevel: 8616ad3d4ced7a742b3d0fc6fa661b7d
+  m_Parameters:
+  - m_ParameterName: Level
+    m_GUID: 376eeca4667b70c4a841d29f9f5f70e9
+  m_SendTarget: {fileID: 0}
+  m_EnableWetMix: 1
+  m_Bypass: 0
+--- !u!244 &5777062950554702155
+AudioMixerEffectController:
+  m_ObjectHideFlags: 3
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: 
+  m_EffectID: 4722a90770b9db94ea55f1c50f9f3978
+  m_EffectName: Highpass Simple
+  m_MixLevel: 1e94744084ec87a4e9c5856e4967a303
+  m_Parameters:
+  - m_ParameterName: Cutoff freq
+    m_GUID: 24df63499c7efc2468b6c511b6443063
+  m_SendTarget: {fileID: 0}
+  m_EnableWetMix: 1
+  m_Bypass: 0
+--- !u!244 &7804639463416810087
+AudioMixerEffectController:
+  m_ObjectHideFlags: 3
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: 
+  m_EffectID: 626bea3fdb70e0642bc83f1dfe2b1ac7
+  m_EffectName: Flange
+  m_MixLevel: a3c83aa856aa92e4f9b3d39640d89ecb
+  m_Parameters:
+  - m_ParameterName: Drymix
+    m_GUID: 6f8b1ae55c848e340a49856cd172e347
+  - m_ParameterName: Wetmix
+    m_GUID: 08b50f97e3ec725419fdcd3ed1b3d4bf
+  - m_ParameterName: Depth
+    m_GUID: df5757fa635b7ad46897d1c9050c4ed1
+  - m_ParameterName: Rate
+    m_GUID: 4c9c3876a4e5b26488dec90b1587fd5d
+  m_SendTarget: {fileID: 0}
+  m_EnableWetMix: 1
+  m_Bypass: 0

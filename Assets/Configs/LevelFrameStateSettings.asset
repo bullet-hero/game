@@ -15,4 +15,4 @@ MonoBehaviour:
   <StateSettings>k__BackingField: {fileID: 11400000, guid: da66b22c740589147ab2bb49a5db19aa, type: 2}
   <LayerCoefficient>k__BackingField: 0.1
   <CameraHeight>k__BackingField: 10
-  <MaxFrameInstances>k__BackingField: 5
+  <MaxFrameInstances>k__BackingField: 10
