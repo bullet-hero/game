@@ -80,7 +80,7 @@ namespace Core.Services.Loaders
             }
         }
 
-        public void Unload(ResourceKey resourceKey)
+        public void Unload(string uri, ResourceType type)
         {
             
         }

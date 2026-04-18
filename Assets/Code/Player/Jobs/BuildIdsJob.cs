@@ -15,18 +15,21 @@ namespace BH.Player.Jobs
     {
         public LevelFrameData Data;
         public IdsFrameGroup FrameIds;
+        
         public IdsGroup Ids;
         public ObjectsGroup Objects;
+        public AudioGroup Audio;
         
         public void Execute()
         {
             Ids.Frame2Id.Query(Data.Frame, ref FrameIds.Ids, out var instanceCount);
+            Ids.Frame2AudioId.Query(Data.Frame, ref FrameIds.AudioIds, out var trackCount);
             
             FrameIds.Id2InstanceIndex.Clear();
             
             // reserved objects by game
-            FrameIds.Id2InstanceIndex.Add(Object.UndefinedObjectId, Object.UndefinedFrameIndex);
-            FrameIds.Id2InstanceIndex.Add(Object.CameraObjectId, Object.CameraObjectId);
+            FrameIds.Id2InstanceIndex.Add(Object.UndefinedId, Object.UndefinedFrameIndex);
+            FrameIds.Id2InstanceIndex.Add(Object.CameraId, Object.CameraId);
 
             int textureIndex = 0, effectIndex = 0, textIndex = 0;
             for (var instanceIndex = 0; instanceIndex < instanceCount; instanceIndex++)
@@ -63,6 +66,7 @@ namespace BH.Player.Jobs
             FrameIds.TextureInstanceCount = textureIndex;
             FrameIds.EffectInstanceCount = effectIndex;
             FrameIds.TextInstanceCount = textIndex;
+            FrameIds.TrackCount = trackCount;
         }
     }
 }

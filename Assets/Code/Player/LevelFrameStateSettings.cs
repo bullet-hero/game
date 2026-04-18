@@ -16,5 +16,6 @@ namespace BH.Player
         /// <summary> Max instances in frame </summary>
         [field: Header("Limits")]
         [field: SerializeField] public int MaxFrameInstances { get; private set; } = 10000;
+        [field: SerializeField] public int MaxFrameTracks { get; private set; } = 16;
     }
 }

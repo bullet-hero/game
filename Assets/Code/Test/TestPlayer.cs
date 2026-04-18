@@ -2,10 +2,13 @@
 using BH.Player;
 using BH.Shared.Utils;
 using BHSDK.Models;
+using BHSDK.Models.Audio;
 using BHSDK.Models.Components;
 using BHSDK.Models.Effects;
 using BHSDK.Models.Enum;
+using BHSDK.Models.Enum.Resources;
 using BHSDK.Models.Objects;
+using BHSDK.Models.Resources;
 using BHSDK.Models.Values;
 using Core;
 using Core.Services;
@@ -28,15 +31,17 @@ namespace Test
         public LevelPlayer LevelPlayer;
         public LevelState LevelState;
 
-        private void OnEnable()
+        private async void OnEnable()
         {
+            var resourceManager = new ResourceManager();
             var textureRegistry = new TextureRegistry(settings.StateSettings.TextureMaterial,
                 settings.StateSettings.TexturePresets.Count);
-            LevelInstanceBuilder = new LevelStateBuilder(settings.StateSettings, textureRegistry);
+            LevelInstanceBuilder = new LevelStateBuilder(settings.StateSettings, textureRegistry, resourceManager);
 
             var level = CreateLevelInstance();
+            await LevelInstanceBuilder.LoadResourcesAsync(level);
             LevelInstanceBuilder.Build(level, ref LevelState);
-            LevelPlayer = new LevelPlayer(settings, textureRegistry);
+            LevelPlayer = new LevelPlayer(settings, textureRegistry, resourceManager);
         }
         private void OnDisable()
         {
@@ -60,7 +65,7 @@ namespace Test
         {
             var textureObject1 = new TextureObject
             {
-                ObjectId = 1, ParentObjectId = Object.CameraObjectId, StartFrame = 30, EndFrame = 120,
+                ObjectId = 1, ParentObjectId = Object.CameraId, StartFrame = 30, EndFrame = 120,
                 TextureId = 27, Pivot = Alignment.BottomLeft, Name = "TexObj1",
             };
             textureObject1.Pos.Add(new Pos(30, EaseType.Linear, new Vector2Value(0, 0), Alignment.MiddleLeft));
@@ -79,7 +84,7 @@ namespace Test
             
             var textureObject3 = new TextureObject
             {
-                ObjectId = 3, ParentObjectId = Object.UndefinedObjectId, StartFrame = 60, EndFrame = 90,
+                ObjectId = 3, ParentObjectId = Object.UndefinedId, StartFrame = 60, EndFrame = 90,
                 TextureId = 0, Pivot = Alignment.BottomLeft,
             };
             textureObject2.Pos.Add(new Pos(60, EaseType.Linear, new Vector2Value(1, 0), Alignment.MiddleCenter));
@@ -88,7 +93,7 @@ namespace Test
 
             var effectObject1 = new EffectObject
             {
-                ObjectId = 4, ParentObjectId = Object.UndefinedObjectId, StartFrame = 60, EndFrame = 600,
+                ObjectId = 4, ParentObjectId = Object.UndefinedId, StartFrame = 60, EndFrame = 600,
                 Core = new EffectObjectCore
                 {
                     Loop = true,
@@ -118,6 +123,39 @@ namespace Test
             effectObject1.Pos.Add(new Pos(600, EaseType.Linear, new Vector2Value(3f, 2f), Alignment.MiddleCenter));
             ((EffectColorGradientOverLife)effectObject1.EffectColor).Gradient.ColorKeys[0].ColorHDR = new ColorValue(Color.red);
             ((EffectColorGradientOverLife)effectObject1.EffectColor).Gradient.ColorKeys[1].ColorHDR = new ColorValue(Color.blue);
+
+            var track1 = new LevelTrack
+            {
+                AudioId = 1, Author = "Toby Fox", Title = "Spider Dance",
+                StartFrame = 0, EndFrame = 1000, OffsetTime = 0f,
+                Sources = new List<AudioResourceKey>
+                {
+                    new(ResourceUriType.RelativePath, "TestResources/Spider Dance.mp3")
+                },
+                Effects = new LevelTrackEffects
+                {
+                    Volume = 1f,
+                    UseMixer = false,
+                },
+            };
+            var track2 = new LevelTrack
+            {
+                AudioId = 2, Author = "amogus", Title = "amogus",
+                StartFrame = 500, EndFrame = 1000, OffsetTime = 0f,
+                Sources = new List<AudioResourceKey>
+                {
+                    new(ResourceUriType.RelativePath, "TestResources/amogus.wav"),
+                }
+            };
+            var track3 = new LevelTrack
+            {
+                AudioId = 3, Author = "sugoma", Title = "sugoma",
+                StartFrame = 550, EndFrame = 1000, OffsetTime = 0f,
+                Sources = new List<AudioResourceKey>
+                {
+                    new(ResourceUriType.RelativePath, "TestResources/sugoma.wav"),
+                }
+            };
             
             var level = new Level();
             level.Game.Objects.Add(textureObject2);
@@ -130,6 +168,10 @@ namespace Test
             level.Game.CameraEvents.Shake.Add(new Shake(0, EaseType.Linear, 0f, 1f));
             level.Game.CameraEvents.Shake.Add(new Shake(120, EaseType.Constant, 1f, 100f));
             level.Game.CameraEvents.Shake.Add(new Shake(180, EaseType.Constant, 0f, 1f));
+            
+            level.Audio.Tracks.Add(track1);
+            level.Audio.Tracks.Add(track2);
+            level.Audio.Tracks.Add(track3);
             
             return level;
         }

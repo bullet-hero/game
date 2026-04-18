@@ -62,9 +62,9 @@ namespace Core.Services.Loaders
             }
         }
 
-        public void Unload(ResourceKey resourceKey)
+        public void Unload(string uri, ResourceType type)
         {
-            if (_handles.Remove(resourceKey.Uri, out var handle))
+            if (_handles.Remove(uri, out var handle))
                 Addressables.Release(handle);
         }
     }

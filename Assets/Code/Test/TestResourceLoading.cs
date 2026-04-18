@@ -24,23 +24,23 @@ namespace Test
             
             var resource = ResourceKey.Construct(type, uriType, uri);
             var context = new ResourceContext(Application.streamingAssetsPath);
-            var success = await _resourceManager.Load(resource, context);
-            Debug.Log(success);
+            var resourceId = await _resourceManager.Load(resource, context);
+            Debug.Log(resourceId);
 
             switch (type)
             {
                 case ResourceType.Bytes:
-                    Debug.Log(_resourceManager.GetBytes(resource));
+                    Debug.Log(_resourceManager.GetBytes(resourceId));
                     break;
                 case ResourceType.Text:
-                    Debug.Log(_resourceManager.GetText(resource));
+                    Debug.Log(_resourceManager.GetText(resourceId));
                     break;
                 case ResourceType.Texture:
-                    var texture = _resourceManager.GetTexture(resource);
+                    var texture = _resourceManager.GetTexture(resourceId);
                     spriteRenderer.sprite = Sprite.Create(texture, new Rect(0, 0, texture.width, texture.height), Vector2.zero);
                     break;
                 case ResourceType.Audio:
-                    source.clip = _resourceManager.GetAudio(resource);
+                    source.clip = _resourceManager.GetAudio(resourceId);
                     source.Play();
                     break;
                 case ResourceType.Font:

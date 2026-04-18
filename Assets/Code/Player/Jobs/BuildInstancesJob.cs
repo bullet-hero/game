@@ -51,8 +51,8 @@ namespace BH.Player.Jobs
             FrameInstanceMath.GetPos(Data.Frame, Data.Time, objectInstance.Pivot, transform.Sca,
                 ref posSlice, ref Noise, out transform.Pos, out transform.Anchor);
             
-            if (pid == Object.CameraObjectId) // camera applied to transform here, it's faster
-                transform.Pos += State.Camera.Value.GetCameraOffset(transform.Anchor);
+            if (pid == Object.CameraId) // camera applied to transform here, it's faster
+                transform.Pos += State.FrameCamera.Value.GetCameraOffset(transform.Anchor);
             
             State.FrameInstances.LocalTransforms[index] = transform;
             State.FrameInstances.VisibleMask[index] = objectInstance.Visible;

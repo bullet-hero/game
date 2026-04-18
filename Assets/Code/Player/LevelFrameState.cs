@@ -10,26 +10,27 @@ namespace BH.Player
     /// </summary>
     public struct LevelFrameState : IDisposable
     {
-        public readonly int MaxInstances;
-     
         [ReadOnly] public IdsFrameGroup FrameIds;
         public InstancesFrameGroup FrameInstances;
         public TextureInstancesFrameGroup FrameTextureInstances;
         public EffectInstancesFrameGroup FrameEffectInstances;
+        public AudioFrameGroup FrameAudio;
         
-        [ReadOnly] public NativeReference<CameraContext> Camera;
+        [ReadOnly] public NativeReference<CameraContext> FrameCamera;
         [ReadOnly] public NativeReference<ThemeMatrix> FrameTheme;
         
         public LevelFrameState(LevelFrameStateSettings settings)
         {
-            MaxInstances = settings.MaxFrameInstances;
+            var maxInstances = settings.MaxFrameInstances;
+            var maxTracks = settings.MaxFrameTracks;
             
-            FrameIds = new IdsFrameGroup(MaxInstances);
-            FrameInstances = new InstancesFrameGroup(MaxInstances);
-            FrameTextureInstances = new TextureInstancesFrameGroup(MaxInstances, settings.StateSettings.TexturePresets.Count);
-            FrameEffectInstances = new EffectInstancesFrameGroup(MaxInstances);
+            FrameIds = new IdsFrameGroup(maxInstances, maxTracks);
+            FrameInstances = new InstancesFrameGroup(maxInstances);
+            FrameTextureInstances = new TextureInstancesFrameGroup(maxInstances, settings.StateSettings.TexturePresets.Count);
+            FrameEffectInstances = new EffectInstancesFrameGroup(maxInstances);
+            FrameAudio = new AudioFrameGroup(maxTracks);
             
-            Camera = new NativeReference<CameraContext>(CameraContext.Default, Allocator.Persistent);
+            FrameCamera = new NativeReference<CameraContext>(CameraContext.Default, Allocator.Persistent);
             FrameTheme = new NativeReference<ThemeMatrix>(ThemeMatrix.Default, Allocator.Persistent);
         }
         public void Dispose()
@@ -38,8 +39,9 @@ namespace BH.Player
             FrameInstances.Dispose();
             FrameTextureInstances.Dispose();
             FrameEffectInstances.Dispose();
+            FrameAudio.Dispose();
             
-            Camera.Dispose();
+            FrameCamera.Dispose();
             FrameTheme.Dispose();
         }
     }

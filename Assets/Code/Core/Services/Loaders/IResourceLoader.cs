@@ -7,6 +7,6 @@ namespace Core.Services.Loaders
     public interface IResourceLoader
     {
         public UniTask<object> Load(string uri, ResourceType type);
-        public void Unload(ResourceKey resourceKey);
+        public void Unload(string uri, ResourceType type);
     }
 }

@@ -304,7 +304,7 @@ namespace BH.Player.Renderers
             var timeData = _timeData[effectIndex];
             timeData.Reset();
             _timeData[effectIndex] = timeData;
-            _effectIds[effectIndex] = BHObject.UndefinedObjectId;
+            _effectIds[effectIndex] = BHObject.UndefinedId;
             
             var effect = _effects[effectIndex];
             effect.enabled = false;

@@ -1,8 +1,10 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.Linq;
 using BH.Shared;
 using BH.Shared.Collections;
 using BHSDK.Models;
+using BHSDK.Models.Audio;
 using BHSDK.Models.Enum;
 using BHSDK.Models.Objects;
 using Core.Models;
@@ -12,9 +14,12 @@ using Core.Models.Objects;
 using Core.Models.Values;
 using Core.Services;
 using Core.Utils;
+using Cysharp.Threading.Tasks;
 using Unity.Collections;
 using Unity.Mathematics;
+using UnityEngine;
 using vertoker.UnityIntervalTree.Native;
+using Object = BHSDK.Models.Base.Object;
 
 namespace Core
 {
@@ -22,20 +27,44 @@ namespace Core
     {
         private readonly LevelStateSettings _settings;
         private readonly TextureRegistry _textureRegistry;
+        private readonly ResourceManager _resourceManager;
 
-        public LevelStateBuilder(LevelStateSettings settings, TextureRegistry textureRegistry)
+        private Dictionary<int, int> _audioResources; // audioId 2 resourceId
+        private ResourceContext _resourceContext;
+
+        public LevelStateBuilder(LevelStateSettings settings, 
+            TextureRegistry textureRegistry, ResourceManager resourceManager)
         {
             _settings = settings;
             _textureRegistry = textureRegistry;
+            _resourceManager = resourceManager;
             
+            _audioResources = new Dictionary<int, int>();
+            _resourceContext = new ResourceContext(Application.streamingAssetsPath);
+
             // Build Textures itself
             for (var i = 0; i < _settings.TexturePresets.Count; i++)
                 _textureRegistry.Register(i, _settings.TexturePresets[i]);
         }
         public void Dispose()
         {
-            // foreach (var texturePreset in _settings.TexturePresets)
-                // _textureRegistry.Unregister(texturePreset);
+            UnloadAllResources();
+            _textureRegistry.Dispose();
+            _resourceManager.Dispose();
+        }
+
+        public async UniTask LoadResourcesAsync(Level srcLevel)
+        {
+            foreach (var track in srcLevel.Audio.Tracks)
+            {
+                var resourceId = await LoadAudioAsync(track);
+                _audioResources.Add(track.AudioId, resourceId);
+            }
+        }
+        public void UnloadAllResources()
+        {
+            foreach (var resourceId in _audioResources.Values)
+                _resourceManager.Unload(resourceId);
         }
 
         public void Build(Level srcLevel, ref LevelState dstLevel)
@@ -52,7 +81,7 @@ namespace Core
             BuildCamera(srcLevel, ref dstLevel.Camera, framerate);
             BuildObjects(srcLevel, ref dstLevel, framerate);
             
-            InitBuildAudio(srcLevel, ref dstLevel.Audio);
+            InitBuildAudio(srcLevel, ref dstLevel.Audio, ref dstLevel.Ids);
         }
 
         private void BuildSettings(Level srcLevel, ref SettingsGroup settingsGroup)
@@ -68,6 +97,7 @@ namespace Core
         {
             var instanceCount = srcLevel.Game.Objects.Count;
             idsGroup.Frame2Id = new NativeQuickIntervalTree<int, int>(instanceCount, Allocator.Persistent);
+            idsGroup.Frame2AudioId = new NativeQuickIntervalTree<int, int>(instanceCount, Allocator.Persistent);
             idsGroup.Id2ParentId = new NativeHashMap<int, int>(instanceCount, Allocator.Persistent);
         }
         
@@ -203,7 +233,9 @@ namespace Core
             effectObjects.EffectInstances.Add(effectObject.ObjectId, effectInstance);
         }
         
-        private void InitBuildAudio(Level srcLevel, ref AudioGroup audio)
+        // TODO add prefab objects and makes this with "&this" and offsets technique
+        
+        private void InitBuildAudio(Level srcLevel, ref AudioGroup audio, ref IdsGroup idsGroup)
         {
             var audioCount = srcLevel.Audio.Tracks.Count;
             
@@ -212,11 +244,24 @@ namespace Core
             for (var i = 0; i < audioCount; i++)
             {
                 var track = srcLevel.Audio.Tracks[i];
-                var trackInstance = new AudioTrackInstance(track);
-                audio.Instances.Add(i, trackInstance);
+                var resourceId = _audioResources.GetValueOrDefault(track.AudioId, ResourceUtils.UndefinedId);
+                var trackInstance = new AudioTrackInstance(track, resourceId);
+
+                idsGroup.Frame2AudioId.Add(track.StartFrame, track.EndFrame, track.AudioId);
+                audio.Instances.Add(track.AudioId, trackInstance);
             }
+            idsGroup.Frame2AudioId.Build();
         }
 
-        // TODO add prefab objects and makes this with "&this" and offsets technique
+        private async UniTask<int> LoadAudioAsync(LevelTrack track)
+        {
+            foreach (var resourceKey in track.Sources)
+            {
+                var resourceId = await _resourceManager.Load(resourceKey, _resourceContext);
+                if (resourceId != ResourceUtils.UndefinedId) return resourceId;
+            }
+            return ResourceUtils.UndefinedId;
+        }
+
     }
 }

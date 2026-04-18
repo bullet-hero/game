@@ -3,39 +3,44 @@ using System.Collections.Generic;
 using BHSDK.Models.Base;
 using BHSDK.Models.Enum;
 using BHSDK.Models.Enum.Resources;
+using UnityEngine;
 
 namespace Core.Services
 {
     public class ResourceRegistry : IDisposable
     {
-        private readonly Dictionary<string, ResourceDescriptor> _descriptors;
+        private readonly Dictionary<int, ResourceDescriptor> _descriptors;
+        
+        private int _resourceIdCounter;
         
         public ResourceRegistry(int initialCapacity = 16)
         {
-            _descriptors = new Dictionary<string, ResourceDescriptor>(initialCapacity);
+            _descriptors = new Dictionary<int, ResourceDescriptor>(initialCapacity);
         }
         public void Dispose()
         {
             
         }
 
-        public void Add(ResourceKey resourceKey, object obj)
+        public int Add(ResourceKey resourceKey, object obj)
         {
+            var newResourceId = ++_resourceIdCounter;
             var descriptor = new ResourceDescriptor(resourceKey, obj);
-            _descriptors.Add(resourceKey.Uri, descriptor);
+            _descriptors.Add(newResourceId, descriptor);
+            return newResourceId;
         }
-        public bool Remove(ResourceKey resourceKey)
+        public bool Remove(int resourceId)
         {
-            return _descriptors.Remove(resourceKey.Uri);
+            return _descriptors.Remove(resourceId);
         }
-        public bool Remove(ResourceKey resourceKey, out object obj)
+        public bool Remove(int resourceId, out ResourceDescriptor obj)
         {
-            if (_descriptors.Remove(resourceKey.Uri, out var descriptor))
+            if (_descriptors.Remove(resourceId, out var descriptor))
             {
-                obj = descriptor.Object;
+                obj = descriptor;
                 return true;
             }
-            obj = null;
+            obj = default;
             return false;
         }
         public void Clear()
@@ -43,7 +48,7 @@ namespace Core.Services
             _descriptors.Clear();
         }
         
-        public object Get(ResourceKey resourceKey) => _descriptors[resourceKey.Uri].Object;
+        public object Get(int resourceId) => _descriptors[resourceId].Object;
     }
 
     public struct ResourceDescriptor

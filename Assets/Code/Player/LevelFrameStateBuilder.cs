@@ -24,22 +24,25 @@ namespace BH.Player
 
         public void BuildFrame(ref LevelFrameState frameState, ref LevelState state, LevelFrameData frameData)
         {
-            BuildIds(ref frameState.FrameIds, ref state.Ids, ref state.Objects, frameData);
+            BuildIds(ref frameState.FrameIds, ref state, frameData);
             
             BuildTheme(ref frameState.FrameTheme, ref state.Themes, frameData);
-            BuildCamera(ref frameState.Camera, ref state.Camera, ref state.Settings, frameData);
+            BuildCamera(ref frameState.FrameCamera, ref state.Camera, ref state.Settings, frameData);
+            BuildAudio(ref frameState.FrameAudio, ref state.Audio, ref state.Ids, frameData);
             BuildInstances(ref frameState, ref state, frameData);
             BuildInstancesParenting(ref frameState);
         }
 
-        private void BuildIds(ref IdsFrameGroup frameIds, ref IdsGroup ids, ref ObjectsGroup objects, LevelFrameData data)
+        private void BuildIds(ref IdsFrameGroup frameIds, ref LevelState state, LevelFrameData data)
         {
             var job = new BuildIdsJob
             {
                 Data = data,
                 FrameIds = frameIds,
-                Ids = ids,
-                Objects = objects,
+                
+                Ids = state.Ids,
+                Objects = state.Objects,
+                Audio = state.Audio,
             };
             
             // necessary sync point, can't parallel this between jobs
@@ -68,6 +71,19 @@ namespace BH.Player
                 Settings = settings,
                 CameraHeight = _settings.CameraHeight,
                 OutputCameraContext = cameraContext,
+            };
+            
+            var handle = job.Schedule();
+            handle.Complete();
+        }
+        private void BuildAudio(ref AudioFrameGroup frameState, ref AudioGroup state, ref IdsGroup ids, LevelFrameData data)
+        {
+            var job = new BuildAudioJob
+            {
+                Data = data,
+                Ids = ids,
+                FrameAudio = frameState,
+                Audio = state,
             };
             
             var handle = job.Schedule();

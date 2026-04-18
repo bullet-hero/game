@@ -4,6 +4,8 @@ namespace Core.Utils
 {
     public static class ResourceUtils
     {
+        public const int UndefinedId = 0;
+        
         public static string FilePathToUri(string path) => $"file://{path}";
 
         public static AudioType GetAudioTypeFromFileExtension(string extension)

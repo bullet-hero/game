@@ -1,4 +1,5 @@
 ﻿using System;
+using BHSDK.Models.Audio;
 using Unity.Collections;
 
 namespace BH.Player.Models.Groups
@@ -9,11 +10,15 @@ namespace BH.Player.Models.Groups
         public int TextureInstanceCount { get => Counts[TextureInstanceIndex]; set => Counts[TextureInstanceIndex] = value; }
         public int EffectInstanceCount { get => Counts[EffectInstanceIndex]; set => Counts[EffectInstanceIndex] = value; }
         public int TextInstanceCount { get => Counts[TextInstanceIndex]; set => Counts[TextInstanceIndex] = value; }
+        public int TrackCount { get => Counts[TrackIndex]; set => Counts[TrackIndex] = value; }
         
         public NativeArray<int> Counts;
         
-        /// <summary>Ids in current frame</summary>
+        /// <summary>Object ids in current frame</summary>
         public NativeArray<int> Ids;
+        
+        /// <summary>Audio ids in current frame</summary>
+        public NativeArray<int> AudioIds;
         
         /// <summary>Converter from objectId to instanceIndex for frame</summary>
         public NativeHashMap<int, int> Id2InstanceIndex;
@@ -39,12 +44,14 @@ namespace BH.Player.Models.Groups
         public const int TextureInstanceIndex = 1;
         public const int EffectInstanceIndex = 2;
         public const int TextInstanceIndex = 3;
-        public const int CountsCount = 4;
+        public const int TrackIndex = 4;
+        public const int CountsCount = 5;
         
-        public IdsFrameGroup(int maxInstances)
+        public IdsFrameGroup(int maxInstances, int maxTracks)
         {
             Counts = new NativeArray<int>(CountsCount, Allocator.Persistent);
             Ids = new NativeArray<int>(maxInstances, Allocator.Persistent);
+            AudioIds = new NativeArray<int>(maxTracks, Allocator.Persistent);
             Id2InstanceIndex = new NativeHashMap<int, int>(maxInstances, Allocator.Persistent);
             
             Index2TextureIndex = new NativeArray<int>(maxInstances, Allocator.Persistent);
@@ -58,6 +65,7 @@ namespace BH.Player.Models.Groups
         {
             Counts.Dispose();
             Ids.Dispose();
+            AudioIds.Dispose();
             Id2InstanceIndex.Dispose();
             
             Index2TextureIndex.Dispose();

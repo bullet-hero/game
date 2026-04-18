@@ -15,7 +15,7 @@ namespace Test
 
         public void Update()
         {
-            var cameraContext = testPlayer.LevelPlayer.FrameState.Camera.Value;
+            var cameraContext = testPlayer.LevelPlayer.FrameState.FrameCamera.Value;
             cameraContext.ApplyTo(cam);
             
             Position = cameraContext.Position;
