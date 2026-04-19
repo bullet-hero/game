@@ -31,6 +31,12 @@ namespace Core.Utils
         {
             return math.abs(b - a) < math.max(1E-06f * math.max(math.abs(a), math.abs(b)), math.EPSILON * 8f);
         }
+        
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static bool EqualsEpsilon(float a, float b, float epsilon)
+        {
+            return math.abs(b - a) < epsilon;
+        }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static float Step(float value, float step)

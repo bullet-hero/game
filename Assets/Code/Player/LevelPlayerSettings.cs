@@ -19,5 +19,6 @@ namespace BH.Player
         [field: Header("Effects")]
         [field: SerializeField] public float TargetDeltaTime { get; private set; } = 0.05f;
         [field: SerializeField] public float MaxScrubTime { get; private set; } = 10f;
+        [field: SerializeField] public float AudioMaxDiffTime { get; private set; } = 0.2f;
     }
 }

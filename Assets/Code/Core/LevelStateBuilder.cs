@@ -81,7 +81,7 @@ namespace Core
             BuildCamera(srcLevel, ref dstLevel.Camera, framerate);
             BuildObjects(srcLevel, ref dstLevel, framerate);
             
-            InitBuildAudio(srcLevel, ref dstLevel.Audio, ref dstLevel.Ids);
+            InitBuildAudio(srcLevel, ref dstLevel.Audio, ref dstLevel.Ids, framerate);
         }
 
         private void BuildSettings(Level srcLevel, ref SettingsGroup settingsGroup)
@@ -97,7 +97,7 @@ namespace Core
         {
             var instanceCount = srcLevel.Game.Objects.Count;
             idsGroup.Frame2Id = new NativeQuickIntervalTree<int, int>(instanceCount, Allocator.Persistent);
-            idsGroup.Frame2AudioId = new NativeQuickIntervalTree<int, int>(instanceCount, Allocator.Persistent);
+            idsGroup.Audio2Id = new NativeQuickIntervalTree<int, int>(instanceCount, Allocator.Persistent);
             idsGroup.Id2ParentId = new NativeHashMap<int, int>(instanceCount, Allocator.Persistent);
         }
         
@@ -235,7 +235,7 @@ namespace Core
         
         // TODO add prefab objects and makes this with "&this" and offsets technique
         
-        private void InitBuildAudio(Level srcLevel, ref AudioGroup audio, ref IdsGroup idsGroup)
+        private void InitBuildAudio(Level srcLevel, ref AudioGroup audio, ref IdsGroup idsGroup, int framerate)
         {
             var audioCount = srcLevel.Audio.Tracks.Count;
             
@@ -245,12 +245,12 @@ namespace Core
             {
                 var track = srcLevel.Audio.Tracks[i];
                 var resourceId = _audioResources.GetValueOrDefault(track.AudioId, ResourceUtils.UndefinedId);
-                var trackInstance = new AudioTrackInstance(track, resourceId);
+                var trackInstance = new AudioTrackInstance(track, resourceId, framerate);
 
-                idsGroup.Frame2AudioId.Add(track.StartFrame, track.EndFrame, track.AudioId);
+                idsGroup.Audio2Id.Add(track.StartFrame, track.EndFrame, track.AudioId);
                 audio.Instances.Add(track.AudioId, trackInstance);
             }
-            idsGroup.Frame2AudioId.Build();
+            idsGroup.Audio2Id.Build();
         }
 
         private async UniTask<int> LoadAudioAsync(LevelTrack track)

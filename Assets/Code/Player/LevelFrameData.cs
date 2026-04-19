@@ -7,13 +7,22 @@ namespace BH.Player
     {
         public float Time;
         public int Frame;
+        public float Speed;
         public bool Play;
 
-        public LevelFrameData(float time, bool play, ref SettingsGroup settings)
+        public LevelFrameData(float time, bool play, float speed, ref SettingsGroup settings)
         {
             Time = time;
-            Play = play;
             Frame = FrameUtils.ToFrame(time, settings.Framerate);
+            Speed = speed;
+            Play = play && speed != 0;
+        }
+        public LevelFrameData(float time, int frame, bool play, float speed)
+        {
+            Time = time;
+            Frame = frame;
+            Speed = speed;
+            Play = play && speed != 0;
         }
     }
 }

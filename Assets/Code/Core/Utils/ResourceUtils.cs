@@ -6,6 +6,8 @@ namespace Core.Utils
     {
         public const int UndefinedId = 0;
         
+        public static bool IsValidId(int resourceId) => resourceId != UndefinedId;
+        
         public static string FilePathToUri(string path) => $"file://{path}";
 
         public static AudioType GetAudioTypeFromFileExtension(string extension)

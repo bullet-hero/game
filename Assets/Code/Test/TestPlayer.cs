@@ -23,6 +23,7 @@ namespace Test
     {
         public bool play = true;
         public float timeCounter;
+        public float speedModifier = 1f;
         [ReadOnly] public int frameCounter;
         [Header("Properties")]
         public LevelPlayerSettings settings;
@@ -54,10 +55,10 @@ namespace Test
         {
             if (timeCounter >= 0f)
             {
-                var data = new LevelFrameData(timeCounter, play, ref LevelState.Settings);
+                var data = new LevelFrameData(timeCounter, play, speedModifier, ref LevelState.Settings);
                 LevelPlayer.Simulate(ref LevelState, data);
             }
-            if (play) timeCounter += Time.deltaTime;
+            if (play) timeCounter += Time.deltaTime * speedModifier;
             frameCounter = timeCounter < 0f ? 0 : FrameUtils.ToFrame(timeCounter, LevelState.Settings.Framerate);
         }
 
@@ -127,7 +128,7 @@ namespace Test
             var track1 = new LevelTrack
             {
                 AudioId = 1, Author = "Toby Fox", Title = "Spider Dance",
-                StartFrame = 0, EndFrame = 1000, OffsetTime = 0f,
+                StartFrame = 0, EndFrame = 1000, OffsetLocalTime = 0f,
                 Sources = new List<AudioResourceKey>
                 {
                     new(ResourceUriType.RelativePath, "TestResources/Spider Dance.mp3")
@@ -141,7 +142,7 @@ namespace Test
             var track2 = new LevelTrack
             {
                 AudioId = 2, Author = "amogus", Title = "amogus",
-                StartFrame = 500, EndFrame = 1000, OffsetTime = 0f,
+                StartFrame = 500, EndFrame = 1000, OffsetLocalTime = 0f,
                 Sources = new List<AudioResourceKey>
                 {
                     new(ResourceUriType.RelativePath, "TestResources/amogus.wav"),
@@ -150,7 +151,7 @@ namespace Test
             var track3 = new LevelTrack
             {
                 AudioId = 3, Author = "sugoma", Title = "sugoma",
-                StartFrame = 550, EndFrame = 1000, OffsetTime = 0f,
+                StartFrame = 550, EndFrame = 1000, OffsetLocalTime = 0f,
                 Sources = new List<AudioResourceKey>
                 {
                     new(ResourceUriType.RelativePath, "TestResources/sugoma.wav"),

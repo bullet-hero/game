@@ -5,15 +5,18 @@ namespace BH.Player.Models.Groups
 {
     public struct AudioFrameGroup : IDisposable
     {
-        public NativeArray<float> Timestamps;
+        public NativeArray<float> LocalTimes;
+        public NativeArray<int> ResourceIds;
         
         public AudioFrameGroup(int maxTracks)
         {
-            Timestamps = new NativeArray<float>(maxTracks, Allocator.Persistent);
+            LocalTimes = new NativeArray<float>(maxTracks, Allocator.Persistent);
+            ResourceIds = new NativeArray<int>(maxTracks, Allocator.Persistent);
         }
         public void Dispose()
         {
-            Timestamps.Dispose();
+            LocalTimes.Dispose();
+            ResourceIds.Dispose();
         }
     }
 }

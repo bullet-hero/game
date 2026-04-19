@@ -15,7 +15,7 @@ namespace BH.Player
         // place for _textRenderer
         private readonly AudioRenderer _audioRenderer;
 
-        private int _currentFrame = -1;
+        private LevelFrameData _current = new(0f, -1, false, 1f);
         
         public LevelPlayer(LevelPlayerSettings settings, TextureRegistry textureRegistry, ResourceManager resourceManager)
         {
@@ -38,25 +38,29 @@ namespace BH.Player
         
         public void Simulate(ref LevelState state, LevelFrameData data)
         {
-            if (data.Frame == _currentFrame) return;
-            _currentFrame = data.Frame;
-            
-            // Step 1 - build frame
-            
-            _frameStateBuilder.BuildFrame(ref FrameState, ref state, data);
-            
-            // Step 2 - render frame
-            
-            _texturesRenderer.Render(ref FrameState);
-            _effectsRenderer.Render(ref FrameState);
-            // place for text
-            _audioRenderer.Render(ref FrameState, data);
-            
-            // What needs to simulate (in order)
-            // 1. TextureObject
-            // 2. EffectObject
-            // 3. TextObject
-            // 4. Audio
+            if (data.Frame != _current.Frame)
+            {
+                _current = data;
+
+                // Step 1 - build frame
+                _frameStateBuilder.BuildFrame(ref FrameState, ref state, data);
+
+                // Step 2 - render frame
+                _texturesRenderer.Render(ref FrameState);
+                _effectsRenderer.Render(ref FrameState);
+                // place for text
+                _audioRenderer.Render(ref FrameState, data);
+            }
+            else if (data.Play != _current.Play)
+            {
+                // special case only for audio because "play" is important for audio sources
+                // also don't need to rebuild frame, because frame isn't changed if execution is here
+                
+                _current = data;
+                
+                // Step 2 - only render frame
+                _audioRenderer.Render(ref FrameState, data);
+            }
         }
     }
 }

@@ -23,7 +23,7 @@ namespace BH.Player.Jobs
         public void Execute()
         {
             Ids.Frame2Id.Query(Data.Frame, ref FrameIds.Ids, out var instanceCount);
-            Ids.Frame2AudioId.Query(Data.Frame, ref FrameIds.AudioIds, out var trackCount);
+            Ids.Audio2Id.Query(Data.Frame, ref FrameIds.AudioIds, out var trackCount);
             
             FrameIds.Id2InstanceIndex.Clear();
             
