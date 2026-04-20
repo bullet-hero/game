@@ -13,10 +13,14 @@ namespace BH.Shared.Collections
         
         public const int ByteSize = 8;
         public const int Length = ByteSize * 8;
+
+        private const ulong ConstAllValue = ulong.MaxValue;
+        private const ulong ConstOneValue = 1UL;
+        private const ulong ConstNoneValue = ulong.MinValue;
         
-        public const ulong ConstAll = ulong.MaxValue;
-        public const ulong ConstOne = 1UL;
-        public const ulong ConstNone = ulong.MinValue;
+        public static readonly FixedBitArray64 ConstAll = new(ConstAllValue);
+        public static readonly FixedBitArray64 ConstOne = new(ConstOneValue);
+        public static readonly FixedBitArray64 ConstNone = new(ConstNoneValue);
         
         public ulong Value
         {
@@ -30,6 +34,9 @@ namespace BH.Shared.Collections
         {
             _data = data;
         }
+        
+        public static implicit operator ulong(FixedBitArray64 mask) => mask.Value;
+        public static implicit operator FixedBitArray64(ulong value) => new(value);
         
         public bool this[int index]
         {
@@ -45,7 +52,7 @@ namespace BH.Shared.Collections
 #if ENABLE_UNITY_COLLECTIONS_CHECKS
             CheckIndex(index);
 #endif
-            return ((_data >> index) & ConstOne) == ConstOne;
+            return ((_data >> index) & ConstOneValue) == ConstOneValue;
         }
         
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -55,9 +62,9 @@ namespace BH.Shared.Collections
             CheckIndex(index);
 #endif
             if (value)
-                _data |= (ConstOne << index);
+                _data |= (ConstOneValue << index);
             else
-                _data &= ~(ConstOne << index);
+                _data &= ~(ConstOneValue << index);
         }
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void SetTrue(int index)
@@ -65,7 +72,7 @@ namespace BH.Shared.Collections
 #if ENABLE_UNITY_COLLECTIONS_CHECKS
             CheckIndex(index);
 #endif
-            _data |= (ConstOne << index);
+            _data |= (ConstOneValue << index);
         }
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void SetFalse(int index)
@@ -73,27 +80,27 @@ namespace BH.Shared.Collections
 #if ENABLE_UNITY_COLLECTIONS_CHECKS
             CheckIndex(index);
 #endif
-            _data &= ~(ConstOne << index);
+            _data &= ~(ConstOneValue << index);
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public void SetAll(bool value) => _data = value ? ConstAll : ConstNone;
+        public void SetAll(bool value) => _data = value ? ConstAllValue : ConstNoneValue;
         
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public void SetAllTrue() => _data = ConstAll;
+        public void SetAllTrue() => _data = ConstAllValue;
         
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public void SetAllFalse() => _data = ConstNone;
+        public void SetAllFalse() => _data = ConstNoneValue;
         
         
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public bool All() => _data == ConstAll;
+        public bool All() => _data == ConstAllValue;
         
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public bool Any() => _data != ConstNone;
+        public bool Any() => _data != ConstNoneValue;
         
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public bool None() => _data == ConstNone;
+        public bool None() => _data == ConstNoneValue;
         
         
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -143,9 +150,9 @@ namespace BH.Shared.Collections
             var value = _data;
             var bitIndex = 0;
             
-            while (value != ConstNone)
+            while (value != ConstNoneValue)
             {
-                if ((value & ConstOne) == ConstOne)
+                if ((value & ConstOneValue) == ConstOneValue)
                     yield return bitIndex;
 
                 bitIndex++;
@@ -157,9 +164,9 @@ namespace BH.Shared.Collections
             var value = _data;
             var bitIndex = 0;
             
-            while (value != ConstNone)
+            while (value != ConstNoneValue)
             {
-                if ((value & ConstOne) == ConstNone)
+                if ((value & ConstOneValue) == ConstNoneValue)
                     yield return bitIndex;
 
                 bitIndex++;

@@ -6,7 +6,7 @@ using UnityEngine;
 
 namespace Core.Utils
 {
-    public static class EffectShaderStatic
+    public static class EffectGameStatic
     {
         // -----------------------------------------------------------------------------
         // Shader IDs
@@ -74,7 +74,11 @@ namespace Core.Utils
         public static readonly int AngleType = Shader.PropertyToID(nameof(AngleType));
         public static readonly int AngleCurve = Shader.PropertyToID(nameof(AngleCurve));
         public static readonly int AngleBySpeedRange = Shader.PropertyToID(nameof(AngleBySpeedRange));
-
+        
+        // -----------------------------------------------------------------------------
+        // Indexes
+        // -----------------------------------------------------------------------------
+        
         public const int Index_Loop = 0;
         public const int Index_ParticleCount = 1;
         public const int Index_LifetimeBounds = 2;
@@ -127,10 +131,14 @@ namespace Core.Utils
         public const int Index_AngleCurve = 44;
         public const int Index_AngleBySpeedRange = 45;
         
+        // -----------------------------------------------------------------------------
+        // Properties
+        // -----------------------------------------------------------------------------
+        
         public const int UserPropertyCount = 46;
         public const int UserPropertyCountToAlloc = 64; // to prevent cache misses
         
-        public static readonly UniversalVFXProperty[] UserProperties = new UniversalVFXProperty[UserPropertyCount]
+        public static readonly EffectProperty[] UserProperties = new EffectProperty[UserPropertyCount]
         {
             // Core
             new(Loop, EffectPropertyType.Bool, Index_Loop),
@@ -192,13 +200,13 @@ namespace Core.Utils
         };
     }
 
-    public readonly struct UniversalVFXProperty
+    public readonly struct EffectProperty
     {
         public readonly int ShaderID;
         public readonly EffectPropertyType PropertyType;
         public readonly int Index;
         
-        public UniversalVFXProperty(int shaderID, EffectPropertyType propertyType, int index)
+        public EffectProperty(int shaderID, EffectPropertyType propertyType, int index)
         {
             ShaderID = shaderID;
             PropertyType = propertyType;

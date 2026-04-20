@@ -52,13 +52,13 @@ namespace Core.Services.Loaders
                 }
                 case ResourceType.Audio:
                 {
-                    var audioType = ResourceUtils.GetAudioTypeFromFileExtension(fileInfo.Extension);
+                    var audioType = ResourceStatic.GetAudioTypeFromFileExtension(fileInfo.Extension);
                     if (audioType == AudioType.UNKNOWN)
                     {
                         Debug.LogWarning($"Cannot load audio with extension {fileInfo.Extension}");
                         return null;
                     }
-                    var audioUri = ResourceUtils.FilePathToUri(uri);
+                    var audioUri = ResourceStatic.FilePathToUri(uri);
                     
                     var request = UnityWebRequestMultimedia.GetAudioClip(audioUri, audioType);
                     await request.SendWebRequest().ToUniTask();

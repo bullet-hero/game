@@ -1,4 +1,5 @@
 ﻿using Core.Models.Values;
+using Core.Models.Values.Effects;
 
 namespace BH.Player.Models.Effects
 {

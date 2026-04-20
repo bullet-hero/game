@@ -29,7 +29,7 @@ namespace BH.Player
             BuildTheme(ref frameState.FrameTheme, ref state.Themes, frameData);
             BuildCamera(ref frameState.FrameCamera, ref state.Camera, ref state.Settings, frameData);
             
-            BuildAudio(ref frameState.FrameAudio, ref frameState.FrameIds, ref state.Audio, frameData);
+            BuildAudio(ref frameState, ref state, frameData);
             BuildInstances(ref frameState, ref state, frameData);
             
             BuildInstancesParenting(ref frameState);
@@ -78,17 +78,18 @@ namespace BH.Player
             var handle = job.Schedule();
             handle.Complete();
         }
-        private void BuildAudio(ref AudioFrameGroup frameState, ref IdsFrameGroup frameIds, ref AudioGroup state, LevelFrameData data)
+        private void BuildAudio(ref LevelFrameState frameState, ref LevelState state, LevelFrameData data)
         {
             var job = new BuildAudioJob
             {
                 Data = data,
-                FrameIds = frameIds,
-                FrameAudio = frameState,
-                Audio = state,
+                FrameIds = frameState.FrameIds,
+                Audio = state.Audio,
+                Noise = state.Settings.Noise,
+                FrameAudio = frameState.FrameAudio,
             };
 
-            var handle = job.Schedule(frameIds.TrackCount, 32);
+            var handle = job.Schedule(frameState.FrameIds.TrackCount, 32);
             handle.Complete();
         }
 

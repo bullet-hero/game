@@ -1,6 +1,7 @@
 ﻿using BHSDK.Models.Objects;
 using Core.Models.Interfaces;
 using Core.Models.Values;
+using Core.Models.Values.Effects;
 
 namespace Core.Models.Objects
 {

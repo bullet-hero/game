@@ -3,10 +3,11 @@ using BH.Player;
 using BH.Shared.Utils;
 using BHSDK.Models;
 using BHSDK.Models.Audio;
-using BHSDK.Models.Components;
+using BHSDK.Models.AudioEffects;
 using BHSDK.Models.Effects;
 using BHSDK.Models.Enum;
 using BHSDK.Models.Enum.Resources;
+using BHSDK.Models.Keyframes;
 using BHSDK.Models.Objects;
 using BHSDK.Models.Resources;
 using BHSDK.Models.Values;
@@ -128,15 +129,22 @@ namespace Test
             var track1 = new LevelTrack
             {
                 AudioId = 1, Author = "Toby Fox", Title = "Spider Dance",
-                StartFrame = 0, EndFrame = 1000, OffsetLocalTime = 0f,
+                StartFrame = 0, EndFrame = 10000, OffsetLocalTime = 0f,
                 Sources = new List<AudioResourceKey>
                 {
                     new(ResourceUriType.RelativePath, "TestResources/Spider Dance.mp3")
                 },
                 Effects = new LevelTrackEffects
                 {
-                    Volume = 1f,
-                    UseMixer = false,
+                    Volume = new List<Flt>
+                    {
+                        new(0, EaseType.Linear, new FloatValue(1f)),
+                    },
+                    Active = true,
+                    PitchShifter = new AudioPitchShifter
+                    {
+                        Pitch = 1.25f,
+                    },
                 },
             };
             var track2 = new LevelTrack
@@ -146,16 +154,32 @@ namespace Test
                 Sources = new List<AudioResourceKey>
                 {
                     new(ResourceUriType.RelativePath, "TestResources/amogus.wav"),
-                }
+                },
+                Effects = new LevelTrackEffects
+                {
+                    Volume = new List<Flt>
+                    {
+                        new(500, EaseType.Linear, new FloatValue(1f)),
+                    },
+                    Active = false,
+                },
             };
             var track3 = new LevelTrack
             {
                 AudioId = 3, Author = "sugoma", Title = "sugoma",
-                StartFrame = 550, EndFrame = 1000, OffsetLocalTime = 0f,
+                StartFrame = 580, EndFrame = 800, OffsetLocalTime = 0f,
                 Sources = new List<AudioResourceKey>
                 {
                     new(ResourceUriType.RelativePath, "TestResources/sugoma.wav"),
-                }
+                },
+                Effects = new LevelTrackEffects
+                {
+                    Volume = new List<Flt>
+                    {
+                        new(550, EaseType.Linear, new FloatValue(1f)),
+                    },
+                    Active = false,
+                },
             };
             
             var level = new Level();

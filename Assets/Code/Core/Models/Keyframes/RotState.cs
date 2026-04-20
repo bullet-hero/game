@@ -2,9 +2,9 @@
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using BH.Shared.Utils;
-using BHSDK.Models.Components;
 using BHSDK.Models.Enum;
 using BHSDK.Models.Enum.Values;
+using BHSDK.Models.Keyframes;
 using Core.Models.Interfaces;
 using Core.Models.Values;
 

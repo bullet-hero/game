@@ -98,7 +98,7 @@ namespace Core.Services.Loaders
             if (headRequest.result == UnityWebRequest.Result.Success)
             {
                 var contentType = headRequest.GetResponseHeader("Content-Type"); 
-                var audioType = ResourceUtils.GetAudioTypeFromMimeType(contentType);
+                var audioType = ResourceStatic.GetAudioTypeFromMimeType(contentType);
                 if (audioType != AudioType.UNKNOWN) return audioType;
             }
             
@@ -106,7 +106,7 @@ namespace Core.Services.Loaders
             var extension = Path.GetExtension(new Uri(uri).AbsolutePath);
             if (string.IsNullOrEmpty(extension))
             {
-                var audioType = ResourceUtils.GetAudioTypeFromFileExtension(extension);
+                var audioType = ResourceStatic.GetAudioTypeFromFileExtension(extension);
                 if (audioType != AudioType.UNKNOWN) return audioType;
             }
             

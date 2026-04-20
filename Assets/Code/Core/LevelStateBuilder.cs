@@ -169,11 +169,11 @@ namespace Core
             var instanceCount = srcLevel.Game.Objects.Count;
             
             effectObjects.EffectInstances = new NativeHashMap<int, EffectInstance>(instanceCount, Allocator.Persistent);
-            effectObjects.UserPropertyIds = new NativeArray<int>(EffectShaderStatic.UserPropertyCountToAlloc, Allocator.Persistent);
+            effectObjects.UserPropertyIds = new NativeArray<int>(EffectGameStatic.UserPropertyCountToAlloc, Allocator.Persistent);
 
-            for (var i = 0; i < EffectShaderStatic.UserPropertyCount; i++)
+            for (var i = 0; i < EffectGameStatic.UserPropertyCount; i++)
             {
-                effectObjects.UserPropertyIds[i] = EffectShaderStatic.UserProperties[i].ShaderID;
+                effectObjects.UserPropertyIds[i] = EffectGameStatic.UserProperties[i].ShaderID;
             }
         }
         
@@ -237,18 +237,33 @@ namespace Core
         
         private void InitBuildAudio(Level srcLevel, ref AudioGroup audio, ref IdsGroup idsGroup, int framerate)
         {
+            const int keyframesCapacity = 4;
             var audioCount = srcLevel.Audio.Tracks.Count;
             
-            audio.Instances = new NativeHashMap<int, AudioTrackInstance>(audioCount, Allocator.Persistent);
+            audio.Instances = new NativeHashMap<int, AudioInstance>(audioCount, Allocator.Persistent);
+            audio.EffectInstances = new NativeHashMap<int, AudioEffectsInstance>(audioCount, Allocator.Persistent);
+            audio.VolumeStates = new NativeListedHashMap<int, FltState>(audioCount, keyframesCapacity, Allocator.Persistent);
+            audio.StereoPanStates = new NativeListedHashMap<int, FltState>(audioCount, keyframesCapacity, Allocator.Persistent);
 
             for (var i = 0; i < audioCount; i++)
             {
                 var track = srcLevel.Audio.Tracks[i];
-                var resourceId = _audioResources.GetValueOrDefault(track.AudioId, ResourceUtils.UndefinedId);
-                var trackInstance = new AudioTrackInstance(track, resourceId, framerate);
+                var resourceId = _audioResources.GetValueOrDefault(track.AudioId, ResourceStatic.UndefinedId);
+                var trackInstance = new AudioInstance(track, resourceId, framerate);
 
                 idsGroup.Audio2Id.Add(track.StartFrame, track.EndFrame, track.AudioId);
                 audio.Instances.Add(track.AudioId, trackInstance);
+                
+                var volume = track.Effects.Volume.Select(flt => new FltState(flt, framerate));
+                var stereoPan = track.Effects.StereoPan.Select(flt => new FltState(flt, framerate));
+                
+                audio.VolumeStates.AddRange(track.AudioId, volume, track.Effects.Volume.Count);
+                audio.StereoPanStates.AddRange(track.AudioId, stereoPan, track.Effects.StereoPan.Count);
+
+                if (track.Effects.Active)
+                {
+                    audio.EffectInstances.Add(track.AudioId, new AudioEffectsInstance(track.Effects));
+                }
             }
             idsGroup.Audio2Id.Build();
         }
@@ -258,9 +273,9 @@ namespace Core
             foreach (var resourceKey in track.Sources)
             {
                 var resourceId = await _resourceManager.Load(resourceKey, _resourceContext);
-                if (resourceId != ResourceUtils.UndefinedId) return resourceId;
+                if (resourceId != ResourceStatic.UndefinedId) return resourceId;
             }
-            return ResourceUtils.UndefinedId;
+            return ResourceStatic.UndefinedId;
         }
 
     }

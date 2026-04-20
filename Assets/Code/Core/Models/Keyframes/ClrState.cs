@@ -3,9 +3,9 @@ using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using BH.Shared;
 using BH.Shared.Utils;
-using BHSDK.Models.Components;
 using BHSDK.Models.Enum;
 using BHSDK.Models.Enum.Values;
+using BHSDK.Models.Keyframes;
 using BHSDK.Models.Values;
 using Core.Extensions;
 using Core.Models.Interfaces;
@@ -29,29 +29,29 @@ namespace Core.Models.Keyframes
 
         public static readonly float4 Default = color.white;
 
-        public ClrState(Clr clr, int framerate)
+        public ClrState(Clr value, int framerate)
         {
-            Frame = clr.Frame;
+            Frame = value.Frame;
             Time = FrameUtils.ToTime(Frame, framerate);
-            Type = clr.Color.GetModelType();
-            Ease = clr.Ease;
+            Type = value.Value.GetModelType();
+            Ease = value.Ease;
 
             switch (Type)
             {
                 case ColorType.Value:
-                    var value = (ColorValue)clr.Color;
-                    Value = value.ToFloat4();
+                    var valueValue = (ColorValue)value.Value;
+                    Value = valueValue.ToFloat4();
                     Value2 = math.float4(0f);
                     Additional = 0;
                     break;
                 case ColorType.ThemeRef:
-                    var themeRef = (ColorThemeRef)clr.Color;
+                    var themeRef = (ColorThemeRef)value.Value;
                     Value = math.float4(0f);
                     Value2 = math.float4(0f);
                     Additional = themeRef.ThemeIndex.Value;
                     break;
                 case ColorType.RandomMinMax:
-                    var randomMinMax = (ColorMinMax)clr.Color;
+                    var randomMinMax = (ColorMinMax)value.Value;
                     Value = randomMinMax.MinToFloat4();
                     Value2 = randomMinMax.MaxToFloat4();
                     Additional = 0;

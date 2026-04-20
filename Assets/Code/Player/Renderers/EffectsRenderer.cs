@@ -146,15 +146,17 @@ namespace BH.Player.Renderers
                 if (effectId == id) return;
                 _effectIds[effectIndex] = id;
                 
-                var effectProperties = state.FrameEffectInstances.EffectProperties[effectIndex];
+                var effect = _effects[effectIndex];
+                var properties = state.FrameEffectInstances.EffectProperties[effectIndex];
                 
                 var prevMask = _masks[effectIndex];
-                var nextMask = effectProperties.Mask;
+                var nextMask = properties.Mask;
                 // enableMask is nextMask, because active PrevValue and active NextValue may be different
                 var disableMask = prevMask & ~nextMask;
                 
-                ResetOverrides(effectIndex, disableMask);
-                SetOverrides(effectIndex, ref effectProperties, nextMask);
+                ResetOverrides(effect, effectIndex, disableMask);
+                SetOverrides(effect, effectIndex, ref properties, nextMask);
+                _masks[effectIndex] = nextMask;
             }
         }
         private void PreSimulateJob(ref LevelFrameState state)
@@ -193,23 +195,21 @@ namespace BH.Player.Renderers
         
         // Utils
         
-        private void SetOverrides(int effectIndex, ref EffectProperties effectProperties, FixedBitArray64 enableMask)
+        private void SetOverrides(VisualEffect effect, int effectIndex, ref EffectProperties properties, FixedBitArray64 enableMask)
         {
             if (enableMask.None()) return;
-            var effect = _effects[effectIndex];
             var enumerator = enableMask.GetEnumerator();
             
             while (enumerator.MoveNext())
             {
                 if (!enumerator.CurrentBit) continue;
-                effect.SetEffect(ref effectProperties, effectIndex, enumerator.CurrentIndex, 
+                effect.SetEffect(ref properties, effectIndex, enumerator.CurrentIndex, 
                     _textureRegistry, _curvePool, _gradientPool);
             }
         }
-        private void ResetOverrides(int effectIndex, FixedBitArray64 disableMask)
+        private void ResetOverrides(VisualEffect effect, int effectIndex, FixedBitArray64 disableMask)
         {
             if (disableMask.None()) return;
-            var effect = _effects[effectIndex];
             var enumerator = disableMask.GetEnumerator();
             
             while (enumerator.MoveNext())
@@ -313,8 +313,8 @@ namespace BH.Player.Renderers
         {
             effect.pause = true;
             effect.enabled = false;
-            effect.SetGraphicsBuffer(EffectShaderStatic.OutputCollisionBuffer, _collisionBuffer);
-            effect.SetGraphicsBuffer(EffectShaderStatic.CollisionShapeBuffer, _collisionShapeBuffer);
+            effect.SetGraphicsBuffer(EffectGameStatic.OutputCollisionBuffer, _collisionBuffer);
+            effect.SetGraphicsBuffer(EffectGameStatic.CollisionShapeBuffer, _collisionShapeBuffer);
         }
     }
 }

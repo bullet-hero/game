@@ -1,5 +1,9 @@
 ﻿using BH.Player.Models.Groups;
+using BH.Player.Utils;
+using BH.Shared;
+using BH.Shared.Collections;
 using BH.Shared.Utils;
+using BHSDK.Models;
 using Core.Models.Groups;
 using Unity.Collections;
 using Unity.Jobs;
@@ -13,6 +17,7 @@ namespace BH.Player.Jobs
         [ReadOnly] public LevelFrameData Data;
         [ReadOnly] public IdsFrameGroup FrameIds;
         [ReadOnly] public AudioGroup Audio;
+        [ReadOnly] public FastNoise Noise;
         public AudioFrameGroup FrameAudio;
         
         public void Execute(int audioIndex)
@@ -24,8 +29,26 @@ namespace BH.Player.Jobs
             localTime = math.clamp(localTime, 0, audioInstance.EndTime);
             localTime = audioInstance.OffsetLocalTime + localTime;
             
-            FrameAudio.LocalTimes[audioIndex] = localTime;
-            FrameAudio.ResourceIds[audioIndex] = audioInstance.ResourceId;
+            var volumeSlice = Audio.VolumeStates.GetSlice(audioId);
+            var stereoPanSlice = Audio.StereoPanStates.GetSlice(audioId);
+            var volume = FrameMath.GetFloat(Data.Frame, Data.Time, ref volumeSlice, ref Noise, AudioStatic.VolumeDefault);
+            var stereoPan = FrameMath.GetFloat(Data.Frame, Data.Time, ref stereoPanSlice, ref Noise, AudioStatic.StereoPanDefault);
+            
+            FrameAudio.AudioLocalTimes[audioIndex] = localTime;
+            FrameAudio.AudioResourceIds[audioIndex] = audioInstance.ResourceId;
+            FrameAudio.Volumes[audioIndex] = volume;
+            FrameAudio.StereoPans[audioIndex] = stereoPan;
+
+            if (Audio.EffectInstances.TryGetValue(audioId, out var effectInstance))
+            {
+                AudioMath.GetAudio(ref effectInstance, out var properties, out var mask);
+                FrameAudio.AudioProperties[audioIndex] = properties;
+                FrameAudio.AudioMasks[audioIndex] = mask;
+            }
+            else
+            {
+                FrameAudio.AudioMasks[audioIndex] = FixedBitArray64.ConstNone;
+            }
         }
     }
 }

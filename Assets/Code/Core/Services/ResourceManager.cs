@@ -38,34 +38,34 @@ namespace Core.Services
                 case ResourceUriType.Undefined:
                 {
                     Debug.LogWarning($"Can't load resource with undefined type, uri={resourceKey.Uri}");
-                    return ResourceUtils.UndefinedId;
+                    return ResourceStatic.UndefinedId;
                 }
                 case ResourceUriType.RelativePath:
                 {
                     var absolutePath = Path.Combine(context.BasePath, resourceKey.Uri);
                     var obj = await _fileLoader.Load(absolutePath, resourceKey.Type);
-                    if (obj == null) return ResourceUtils.UndefinedId;
+                    if (obj == null) return ResourceStatic.UndefinedId;
                     var resourceId = _registry.Add(resourceKey, obj);
                     return resourceId;
                 }
                 case ResourceUriType.AbsolutePath:
                 {
                     var obj = await _fileLoader.Load(resourceKey.Uri, resourceKey.Type);
-                    if (obj == null) return ResourceUtils.UndefinedId;
+                    if (obj == null) return ResourceStatic.UndefinedId;
                     var resourceId = _registry.Add(resourceKey, obj);
                     return resourceId;
                 }
                 case ResourceUriType.DirectUrl:
                 {
                     var obj = await _webLoader.Load(resourceKey.Uri, resourceKey.Type);
-                    if (obj == null) return ResourceUtils.UndefinedId;
+                    if (obj == null) return ResourceStatic.UndefinedId;
                     var resourceId = _registry.Add(resourceKey, obj);
                     return resourceId;
                 }
                 case ResourceUriType.AddressableKey:
                 {
                     var obj = await _addressableLoader.Load(resourceKey.Uri, resourceKey.Type);
-                    if (obj == null) return ResourceUtils.UndefinedId;
+                    if (obj == null) return ResourceStatic.UndefinedId;
                     var resourceId = _registry.Add(resourceKey, obj);
                     return resourceId;
                 }

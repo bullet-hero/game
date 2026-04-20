@@ -1,5 +1,5 @@
 ﻿using System.Runtime.CompilerServices;
-using BHSDK.Models.Components;
+using BHSDK.Models.Keyframes;
 using BHSDK.Models.Values;
 using Unity.Mathematics;
 

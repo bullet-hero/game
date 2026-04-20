@@ -2,7 +2,7 @@
 
 namespace Core.Utils
 {
-    public static class ResourceUtils
+    public static class ResourceStatic
     {
         public const int UndefinedId = 0;
         

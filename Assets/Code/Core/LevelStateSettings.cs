@@ -16,5 +16,8 @@ namespace Core
         
         [SerializeField] private AudioMixer[] _audioMixers = Array.Empty<AudioMixer>();
         public IReadOnlyList<AudioMixer> AudioMixers => _audioMixers;
+        
+        [SerializeField] private AudioMixerGroup[] _audioMixerGroups = Array.Empty<AudioMixerGroup>();
+        public IReadOnlyList<AudioMixerGroup> AudioMixerGroups => _audioMixerGroups;
     }
 }

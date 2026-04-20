@@ -1,8 +1,8 @@
 ﻿using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using BH.Shared.Utils;
-using BHSDK.Models.Components;
 using BHSDK.Models.Enum;
+using BHSDK.Models.Keyframes;
 using Core.Models.Interfaces;
 
 namespace Core.Models.Keyframes
@@ -19,11 +19,11 @@ namespace Core.Models.Keyframes
         
         public static readonly bool Default = false;
         
-        public BlnState(Bln bln, int framerate)
+        public BlnState(Bln value, int framerate)
         {
-            Frame = bln.Frame;
+            Frame = value.Frame;
             Time = FrameUtils.ToTime(Frame, framerate);
-            Value = bln.Boolean;
+            Value = value.Value;
         }
         
         [MethodImpl(MethodImplOptions.AggressiveInlining)]

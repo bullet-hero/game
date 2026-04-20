@@ -197,5 +197,32 @@ namespace BH.Player.Utils
             
             return math.lerp(startValue, endValue, t);
         }
+        
+        public static float GetFloat(int frame, float time,
+            ref NativeSlice<FltState> slice, ref FastNoise noise, float fallbackValue)
+        {
+            if (slice.Length == 0) return fallbackValue;
+            
+            LevelPlayerMath.FindMatchIndexes(ref slice, frame, out var lowestIndex, out var highestIndex);
+
+            if (lowestIndex == highestIndex) // 1 element case
+            {
+                var instance = slice[lowestIndex];
+                return instance.Value.GetFloat(ref noise, frame);
+            }
+            
+            // 2 elements case
+            var startInstance = slice[lowestIndex];
+            var endInstance = slice[highestIndex];
+            
+            var startValue = startInstance.Value.GetFloat(ref noise, frame);
+            var endValue = endInstance.Value.GetFloat(ref noise, frame);
+            
+            // rather use time-based lerp than frame-based lerp, it's more matched with client fps
+            var t = (time - startInstance.Time) / (endInstance.Time - startInstance.Time);
+            t = Easings.Get(t, endInstance.Ease); // take ease from end
+            
+            return math.lerp(startValue, endValue, t);
+        }
     }
 }

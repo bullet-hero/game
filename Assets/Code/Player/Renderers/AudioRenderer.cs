@@ -1,10 +1,11 @@
 ﻿using System;
-using System.Collections.Generic;
 using System.Linq;
-using BH.Shared.Utils;
-using BHSDK.Models.Audio;
+using BH.Player.Models.Audio;
+using BH.Player.Utils;
+using BH.Shared.Collections;
 using Core.Services;
 using Core.Utils;
+using Cysharp.Threading.Tasks;
 using Unity.Collections;
 using Unity.Mathematics;
 using UnityEngine;
@@ -18,10 +19,16 @@ namespace BH.Player.Renderers
         private readonly ResourceManager _resourceManager;
         
         private readonly AudioSource[] _sources;
+        private readonly AudioMixer[] _mixers;
         private readonly AudioMixerGroup[] _mixerGroups;
         private NativeArray<int> _resourceIds;
         private NativeArray<bool> _played;
+        private NativeArray<TrackTimeControl> _timeControls;
+        private NativeArray<FixedBitArray64> _masks;
 
+        private readonly Transform _root;
+        private readonly bool _useScrubTime;
+        private readonly float _scrubTime;
         private readonly float _maxDiffTime;
         private int _currentCount;
         
@@ -30,60 +37,47 @@ namespace BH.Player.Renderers
             _resourceManager = resourceManager;
             var maxCount = settings.FrameStateSettings.MaxFrameTracks;
             var prefab = settings.TrackPrefab;
-            _maxDiffTime = settings.AudioMaxDiffTime;
+            _useScrubTime = settings.UseScrubTime;
+            _scrubTime = settings.ScrubTime;
+            _maxDiffTime = settings.MaxDiffTime;
             
             _sources = new AudioSource[maxCount];
-            _mixerGroups = settings.StateSettings.AudioMixers.Select(mixer => mixer.outputAudioMixerGroup).ToArray();
+            _mixers = settings.StateSettings.AudioMixers.ToArray();
+            _mixerGroups = settings.StateSettings.AudioMixerGroups.ToArray();
             _resourceIds = new NativeArray<int>(maxCount, Allocator.Persistent);
             _played = new NativeArray<bool>(maxCount, Allocator.Persistent);
+            _timeControls = new NativeArray<TrackTimeControl>(maxCount, Allocator.Persistent);
+            _masks = new NativeArray<FixedBitArray64>(maxCount, Allocator.Persistent);
             
-            var root = new GameObject("Tracks").transform;
+            _root = new GameObject("Tracks").transform;
             for (var trackIndex = 0; trackIndex < maxCount; trackIndex++)
             {
-                var source = Object.Instantiate(prefab, Vector3.zero, Quaternion.identity, root);
+                var source = Object.Instantiate(prefab, Vector3.zero, Quaternion.identity, _root);
                 
-                _resourceIds[trackIndex] = ResourceUtils.UndefinedId;
+                _resourceIds[trackIndex] = ResourceStatic.UndefinedId;
                 _sources[trackIndex] = source;
                 source.enabled = false;
             }
         }
         public void Dispose()
         {
+            Object.Destroy(_root);
             _resourceIds.Dispose();
             _played.Dispose();
+            _timeControls.Dispose();
+            _masks.Dispose();
         }
 
         public void Render(ref LevelFrameState state, LevelFrameData frameData)
         {
-            UpdateTime(frameData);
             SetTracksEnabled(state.FrameIds.TrackCount);
+            UpdateTime(frameData);
             UpdateContent(ref state);
             UpdateProperties(ref state, frameData);
-            Simulate(ref state, frameData);
+            UpdateSources(ref state, frameData);
         }
         
         // Steps
-        
-        private float _lastGameTime;
-        private float _lastTime;
-        private bool _hasTimeDiff;
-        
-        private void UpdateTime(LevelFrameData frameData)
-        {
-            var hasTimeDiff = true;
-            if (frameData.Play && frameData.Speed != 0f)
-            {
-                var gameDeltaTime = Time.time - _lastGameTime;
-                var predictedDeltaTime = math.abs((frameData.Time - _lastTime) / frameData.Speed);
-                hasTimeDiff = !UtilsMath.EqualsEpsilon(gameDeltaTime, predictedDeltaTime, _maxDiffTime);
-                Debug.Log($"Game: {gameDeltaTime:F4}, Predicted: {predictedDeltaTime:F4}, diff: {hasTimeDiff}");
-                // change only if any difference
-            }
-            
-            _lastGameTime = Time.time;
-            _lastTime = frameData.Time;
-            _hasTimeDiff = hasTimeDiff;
-        }
         
         private void SetTracksEnabled(int count)
         {
@@ -103,14 +97,23 @@ namespace BH.Player.Renderers
             }
             _currentCount = count;
         }
+        private void UpdateTime(LevelFrameData frameData)
+        {
+            for (var trackIndex = 0; trackIndex < _currentCount; trackIndex++)
+            {
+                var timeControl = _timeControls[trackIndex];
+                timeControl.UpdateTime(frameData, _maxDiffTime);
+                _timeControls[trackIndex] = timeControl;
+            }
+        }
         private void UpdateContent(ref LevelFrameState state)
         {
             for (var trackIndex = 0; trackIndex < _currentCount; trackIndex++)
             {
                 var prevResourceId = _resourceIds[trackIndex];
-                var nextResourceId = state.FrameAudio.ResourceIds[trackIndex];
-                var prevValid = ResourceUtils.IsValidId(prevResourceId);
-                var nextValid = ResourceUtils.IsValidId(nextResourceId);
+                var nextResourceId = state.FrameAudio.AudioResourceIds[trackIndex];
+                var prevValid = ResourceStatic.IsValidId(prevResourceId);
+                var nextValid = ResourceStatic.IsValidId(nextResourceId);
                 var source = _sources[trackIndex];
 
                 if (prevValid)
@@ -147,27 +150,42 @@ namespace BH.Player.Renderers
             {
                 var source = _sources[trackIndex];
                 source.pitch = frameData.Speed;
+                source.volume = state.FrameAudio.Volumes[trackIndex];
+                source.panStereo = state.FrameAudio.StereoPans[trackIndex];
+                
+                var mixer = _mixers[trackIndex];
+                var properties = state.FrameAudio.AudioProperties[trackIndex];
+                
+                var prevMask = _masks[trackIndex];
+                var nextMask = state.FrameAudio.AudioMasks[trackIndex];
+                // enableMask is nextMask, because active PrevValue and active NextValue may be different
+                var disableMask = prevMask & ~nextMask;
+                
+                ResetOverrides(mixer, disableMask);
+                SetOverrides(mixer, ref properties, nextMask);
+                _masks[trackIndex] = nextMask;
             }
         }
-        private void Simulate(ref LevelFrameState state, LevelFrameData frameData)
+        private void UpdateSources(ref LevelFrameState state, LevelFrameData frameData)
         {
             for (var trackIndex = 0; trackIndex < _currentCount; trackIndex++)
             {
                 var source = _sources[trackIndex];
-                var played = _played[trackIndex];
-                Debug.Log($"index: {trackIndex}, prev: {played}, next: {frameData.Play}");
-
-                if (played)
+                // Debug.Log($"index: {trackIndex}, prev: {IsPlaying(trackIndex)}, next: {frameData.Play}");
+                
+                // special case if AudioSource want to Stop() by itself
+                if (!source.isPlaying && ValidLocalTime(ref state, source, trackIndex))
+                {
+                    source.Play();
+                    UpdateLocalTime(ref state, source, trackIndex);
+                    Pause(source, trackIndex);
+                }
+                
+                if (IsPlaying(trackIndex))
                 {
                     if (!frameData.Play)
                     {
                         Pause(source, trackIndex);
-                    }
-                    else if (!source.isPlaying) // special case if AudioSource want to Stop() by itself
-                    {
-                        source.Play();
-                        UpdateTime(ref state, source, trackIndex);
-                        UnPause(source, trackIndex);
                     }
                 }
                 else
@@ -178,32 +196,70 @@ namespace BH.Player.Renderers
                     }
                 }
 
-                if (_hasTimeDiff)
+                if (_timeControls[trackIndex].HasTimeDiff)
                 {
-                    if (!_played[trackIndex])
+                    UpdateLocalTime(ref state, source, trackIndex);
+                    if (_useScrubTime && IsPaused(trackIndex))
                     {
-                        
+                        UnPause(source, trackIndex);
+                        ScrubPauseAsync(source, trackIndex).Forget();
                     }
-                    UpdateTime(ref state, source, trackIndex);
                 }
             }
         }
 
         // Utils
 
-        private void UpdateTime(ref LevelFrameState state, AudioSource source, int trackIndex)
+        private void SetOverrides(AudioMixer mixer, ref AudioProperties properties, FixedBitArray64 enableMask)
         {
-            var length = source.clip.length;
+            if (enableMask.None()) return;
+            var enumerator = enableMask.GetEnumerator();
             
-            var localTime = state.FrameAudio.LocalTimes[trackIndex];
-            localTime = math.clamp(localTime, 0, length);
+            while (enumerator.MoveNext())
+            {
+                if (!enumerator.CurrentBit) continue;
+                mixer.SetMixer(ref properties, enumerator.CurrentIndex);
+            }
+        }
+        private void ResetOverrides(AudioMixer mixer, FixedBitArray64 disableMask)
+        {
+            if (disableMask.None()) return;
+            var enumerator = disableMask.GetEnumerator();
             
-            Debug.Log($"index: {trackIndex}, source: {source.time}, predicted: {localTime}");
-            source.time = localTime;
+            while (enumerator.MoveNext())
+            {
+                if (!enumerator.CurrentBit) continue;
+                mixer.ResetMixer(enumerator.CurrentIndex);
+            }
         }
         
-        // Audio
+        private void UpdateLocalTime(ref LevelFrameState state, AudioSource source, int trackIndex)
+        {
+            var length = source.clip.length;
+            var localTime = state.FrameAudio.AudioLocalTimes[trackIndex];
+            localTime = math.clamp(localTime, 0, length);
+            
+            // Debug.Log($"index: {trackIndex}, source: {source.time:F4}, predicted: {localTime:F4}");
+            source.time = localTime;
+        }
+
+        private bool ValidLocalTime(ref LevelFrameState state, AudioSource source, int trackIndex)
+        {
+            var length = source.clip.length;
+            var localTime = state.FrameAudio.AudioLocalTimes[trackIndex];
+            return localTime >= 0 && localTime < length;
+        }
         
+        private bool IsPlaying(int trackIndex) => _played[trackIndex];
+        private bool IsPaused(int trackIndex) => !_played[trackIndex];
+        
+        // Audio
+
+        private async UniTaskVoid ScrubPauseAsync(AudioSource source, int trackIndex)
+        {
+            await UniTask.WaitForSeconds(_scrubTime);
+            Pause(source, trackIndex);
+        }
         private void Pause(AudioSource source, int trackIndex)
         {
             _played[trackIndex] = false;
@@ -228,7 +284,7 @@ namespace BH.Player.Renderers
         }
         private void RemoveClip(AudioSource source, int trackIndex)
         {
-            _resourceIds[trackIndex] = ResourceUtils.UndefinedId;
+            _resourceIds[trackIndex] = ResourceStatic.UndefinedId;
             
             source.Stop();
             source.clip = null;
@@ -244,7 +300,7 @@ namespace BH.Player.Renderers
         }
         private void Disable(int trackIndex)
         {
-            _resourceIds[trackIndex] = ResourceUtils.UndefinedId;
+            _resourceIds[trackIndex] = ResourceStatic.UndefinedId;
             var source = _sources[trackIndex];
             
             source.Stop();

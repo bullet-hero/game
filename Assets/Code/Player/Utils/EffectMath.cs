@@ -10,6 +10,7 @@ using Core.Extensions;
 using Core.Models;
 using Core.Models.Objects;
 using Core.Models.Values;
+using Core.Models.Values.Effects;
 using Core.Services;
 using Core.Utils;
 using UnityEngine;
@@ -22,7 +23,7 @@ namespace BH.Player.Utils
         public static void SetEffect(this VisualEffect effect, ref EffectProperties properties, int effectIndex, int propertyIndex, 
             TextureRegistry registry, EffectPropertyPool<AnimationCurve> curvePool, EffectPropertyPool<Gradient> gradientPool)
         {
-            var userProperty = EffectShaderStatic.UserProperties[propertyIndex];
+            var userProperty = EffectGameStatic.UserProperties[propertyIndex];
 
             switch (userProperty.PropertyType)
             {
@@ -121,7 +122,7 @@ namespace BH.Player.Utils
         public static void ResetEffect(this VisualEffect effect, int effectIndex, int propertyIndex,
             EffectPropertyPool<AnimationCurve> curvePool, EffectPropertyPool<Gradient> gradientPool)
         {
-            var userProperty = EffectShaderStatic.UserProperties[propertyIndex];
+            var userProperty = EffectGameStatic.UserProperties[propertyIndex];
 
             switch (userProperty.PropertyType)
             {
@@ -164,15 +165,15 @@ namespace BH.Player.Utils
             properties.Core_ParticlePivot = state.ParticlePivot.GetFloat2(ref noise, frame);
             properties.Core_ParticleTextureIndex = state.ParticleTextureIndex;
             
-            properties.Mask.Set(EffectShaderStatic.Index_Loop,
+            properties.Mask.Set(EffectGameStatic.Index_Loop,
                 properties.Core_Loop != EffectStatic.Core_LoopDefault);
-            properties.Mask.Set(EffectShaderStatic.Index_ParticleCount,
+            properties.Mask.Set(EffectGameStatic.Index_ParticleCount,
                 properties.Core_ParticleCount != EffectStatic.Core_ParticleCountDefault);
-            properties.Mask.Set(EffectShaderStatic.Index_LifetimeBounds,
+            properties.Mask.Set(EffectGameStatic.Index_LifetimeBounds,
                 properties.Core_LifetimeBounds != EffectStatic.Core_LifetimeBoundsDefault);
-            properties.Mask.Set(EffectShaderStatic.Index_Pivot,
+            properties.Mask.Set(EffectGameStatic.Index_Pivot,
                 properties.Core_ParticlePivot != EffectStatic.Core_PivotDefault);
-            properties.Mask.Set(EffectShaderStatic.Index_ParticleTexture,
+            properties.Mask.Set(EffectGameStatic.Index_ParticleTexture,
                 properties.Core_ParticleTextureIndex != EffectStatic.Core_ParticleTextureIndexDefault);
         }
         
@@ -191,27 +192,27 @@ namespace BH.Player.Utils
             properties.Forces_VelocitySpeed = state.VelocitySpeed.GetFloat(ref noise, frame);
             properties.Forces_LinearForce = state.LinearForce.GetFloat2(ref noise, frame);
             
-            properties.Mask.Set(EffectShaderStatic.Index_StartGravityMin,
-                !UtilsMath.Approximately(properties.Forces_StartGravityMin, EffectStatic.Forces_StartGravityMinDefault));
-            properties.Mask.Set(EffectShaderStatic.Index_StartGravityMax,
-                !UtilsMath.Approximately(properties.Forces_StartGravityMax, EffectStatic.Forces_StartGravityMaxDefault));
-            properties.Mask.Set(EffectShaderStatic.Index_StartVelocityMin,
+            properties.Mask.Set(EffectGameStatic.Index_StartGravityMin,
+                HasDiff(properties.Forces_StartGravityMin, EffectStatic.Forces_StartGravityMinDefault));
+            properties.Mask.Set(EffectGameStatic.Index_StartGravityMax,
+                HasDiff(properties.Forces_StartGravityMax, EffectStatic.Forces_StartGravityMaxDefault));
+            properties.Mask.Set(EffectGameStatic.Index_StartVelocityMin,
                 properties.Forces_StartVelocityMin != EffectStatic.Forces_StartVelocityMinDefault);
-            properties.Mask.Set(EffectShaderStatic.Index_StartVelocityMax,
+            properties.Mask.Set(EffectGameStatic.Index_StartVelocityMax,
                 properties.Forces_StartVelocityMax != EffectStatic.Forces_StartVelocityMaxDefault);
-            properties.Mask.Set(EffectShaderStatic.Index_StartAngularVelocityMin,
-                !UtilsMath.Approximately(properties.Forces_StartAngularVelocityMin, EffectStatic.Forces_StartAngularVelocityMinDefault));
-            properties.Mask.Set(EffectShaderStatic.Index_StartAngularVelocityMax,
-                !UtilsMath.Approximately(properties.Forces_StartAngularVelocityMax, EffectStatic.Forces_StartAngularVelocityMaxDefault));
-            properties.Mask.Set(EffectShaderStatic.Index_OrbitalVelocity,
+            properties.Mask.Set(EffectGameStatic.Index_StartAngularVelocityMin,
+                HasDiff(properties.Forces_StartAngularVelocityMin, EffectStatic.Forces_StartAngularVelocityMinDefault));
+            properties.Mask.Set(EffectGameStatic.Index_StartAngularVelocityMax,
+                HasDiff(properties.Forces_StartAngularVelocityMax, EffectStatic.Forces_StartAngularVelocityMaxDefault));
+            properties.Mask.Set(EffectGameStatic.Index_OrbitalVelocity,
                 properties.Forces_OrbitalVelocity != EffectStatic.Forces_OrbitalVelocityDefault);
-            properties.Mask.Set(EffectShaderStatic.Index_LinearVelocity,
+            properties.Mask.Set(EffectGameStatic.Index_LinearVelocity,
                 properties.Forces_LinearVelocity != EffectStatic.Forces_LinearVelocityDefault);
-            properties.Mask.Set(EffectShaderStatic.Index_OrbitalCenterOffset,
+            properties.Mask.Set(EffectGameStatic.Index_OrbitalCenterOffset,
                 properties.Forces_OrbitalCenterOffset != EffectStatic.Forces_OrbitalCenterOffsetDefault);
-            properties.Mask.Set(EffectShaderStatic.Index_VelocitySpeed,
-                !UtilsMath.Approximately(properties.Forces_VelocitySpeed, EffectStatic.Forces_VelocitySpeedDefault));
-            properties.Mask.Set(EffectShaderStatic.Index_LinearForce,
+            properties.Mask.Set(EffectGameStatic.Index_VelocitySpeed,
+                HasDiff(properties.Forces_VelocitySpeed, EffectStatic.Forces_VelocitySpeedDefault));
+            properties.Mask.Set(EffectGameStatic.Index_LinearForce,
                 properties.Forces_LinearForce != EffectStatic.Forces_LinearForceDefault);
         }
         
@@ -285,28 +286,28 @@ namespace BH.Player.Utils
                     break;
             }
             
-            properties.Mask.Set(EffectShaderStatic.Index_ShapeType,
+            properties.Mask.Set(EffectGameStatic.Index_ShapeType,
                 properties.Shape_Type != EffectStatic.Shape_TypeDefault);
-            properties.Mask.Set(EffectShaderStatic.Index_CircleRadius,
-                !UtilsMath.Approximately(properties.Shape_CircleRadius, EffectStatic.Shape_CircleRadiusDefault));
-            properties.Mask.Set(EffectShaderStatic.Index_ShapeArc,
-                !UtilsMath.Approximately(properties.Shape_Arc, EffectStatic.Shape_ArcDefault));
-            properties.Mask.Set(EffectShaderStatic.Index_CircleThickness,
-                !UtilsMath.Approximately(properties.Shape_CircleThickness, EffectStatic.Shape_CircleThicknessDefault));
-            properties.Mask.Set(EffectShaderStatic.Index_LineStart,
+            properties.Mask.Set(EffectGameStatic.Index_CircleRadius,
+                HasDiff(properties.Shape_CircleRadius, EffectStatic.Shape_CircleRadiusDefault));
+            properties.Mask.Set(EffectGameStatic.Index_ShapeArc,
+                HasDiff(properties.Shape_Arc, EffectStatic.Shape_ArcDefault));
+            properties.Mask.Set(EffectGameStatic.Index_CircleThickness,
+                HasDiff(properties.Shape_CircleThickness, EffectStatic.Shape_CircleThicknessDefault));
+            properties.Mask.Set(EffectGameStatic.Index_LineStart,
                 properties.Shape_LineStart != EffectStatic.Shape_LineStartDefault);
-            properties.Mask.Set(EffectShaderStatic.Index_LineEnd,
+            properties.Mask.Set(EffectGameStatic.Index_LineEnd,
                 properties.Shape_LineEnd != EffectStatic.Shape_LineEndDefault);
-            properties.Mask.Set(EffectShaderStatic.Index_ConeBaseRadius,
-                !UtilsMath.Approximately(properties.Shape_ConeBaseRadius, EffectStatic.Shape_ConeBaseRadiusDefault));
-            properties.Mask.Set(EffectShaderStatic.Index_ConeTopRadius,
-                !UtilsMath.Approximately(properties.Shape_ConeTopRadius, EffectStatic.Shape_ConeTopRadiusDefault));
-            properties.Mask.Set(EffectShaderStatic.Index_ConeHeight,
-                !UtilsMath.Approximately(properties.Shape_ConeHeight, EffectStatic.Shape_ConeHeightDefault));
-            properties.Mask.Set(EffectShaderStatic.Index_TorusRadiusMinor,
-                !UtilsMath.Approximately(properties.Shape_TorusRadiusMinor, EffectStatic.Shape_TorusRadiusMinorDefault));
-            properties.Mask.Set(EffectShaderStatic.Index_TorusRadiusMajor,
-                !UtilsMath.Approximately(properties.Shape_TorusRadiusMajor, EffectStatic.Shape_TorusRadiusMajorDefault));
+            properties.Mask.Set(EffectGameStatic.Index_ConeBaseRadius,
+                HasDiff(properties.Shape_ConeBaseRadius, EffectStatic.Shape_ConeBaseRadiusDefault));
+            properties.Mask.Set(EffectGameStatic.Index_ConeTopRadius,
+                HasDiff(properties.Shape_ConeTopRadius, EffectStatic.Shape_ConeTopRadiusDefault));
+            properties.Mask.Set(EffectGameStatic.Index_ConeHeight,
+                HasDiff(properties.Shape_ConeHeight, EffectStatic.Shape_ConeHeightDefault));
+            properties.Mask.Set(EffectGameStatic.Index_TorusRadiusMinor,
+                HasDiff(properties.Shape_TorusRadiusMinor, EffectStatic.Shape_TorusRadiusMinorDefault));
+            properties.Mask.Set(EffectGameStatic.Index_TorusRadiusMajor,
+                HasDiff(properties.Shape_TorusRadiusMajor, EffectStatic.Shape_TorusRadiusMajorDefault));
         }
         
         private static void GetEffectShapeSpread(int frame, ref EffectProperties properties,
@@ -331,12 +332,12 @@ namespace BH.Player.Utils
                     break;
             }
             
-            properties.Mask.Set(EffectShaderStatic.Index_ShapeSpreadType,
+            properties.Mask.Set(EffectGameStatic.Index_ShapeSpreadType,
                 properties.ShapeSpread_Type != EffectStatic.ShapeSpread_TypeDefault);
-            properties.Mask.Set(EffectShaderStatic.Index_ShapeSpread,
-                !UtilsMath.Approximately(properties.ShapeSpread_Spread, EffectStatic.ShapeSpread_SpreadDefault));
-            properties.Mask.Set(EffectShaderStatic.Index_ShapeSpreadSpeed,
-                !UtilsMath.Approximately(properties.ShapeSpread_Speed, EffectStatic.ShapeSpread_SpeedDefault));
+            properties.Mask.Set(EffectGameStatic.Index_ShapeSpread,
+                HasDiff(properties.ShapeSpread_Spread, EffectStatic.ShapeSpread_SpreadDefault));
+            properties.Mask.Set(EffectGameStatic.Index_ShapeSpreadSpeed,
+                HasDiff(properties.ShapeSpread_Speed, EffectStatic.ShapeSpread_SpeedDefault));
         }
         
         private static void GetEffectColor(int frame, ref EffectProperties properties,
@@ -379,15 +380,15 @@ namespace BH.Player.Utils
                     break;
             }
             
-            properties.Mask.Set(EffectShaderStatic.Index_ColorType,
+            properties.Mask.Set(EffectGameStatic.Index_ColorType,
                 properties.Color_Type != EffectStatic.Color_TypeDefault);
-            properties.Mask.Set(EffectShaderStatic.Index_ColorA,
+            properties.Mask.Set(EffectGameStatic.Index_ColorA,
                 properties.Color_A != EffectStatic.Color_ADefault);
-            properties.Mask.Set(EffectShaderStatic.Index_ColorB,
+            properties.Mask.Set(EffectGameStatic.Index_ColorB,
                 properties.Color_B != EffectStatic.Color_BDefault);
-            properties.Mask.Set(EffectShaderStatic.Index_Gradient,
+            properties.Mask.Set(EffectGameStatic.Index_Gradient,
                 properties.Color_Gradient.Any()); // empty gradient is default
-            properties.Mask.Set(EffectShaderStatic.Index_ColorBySpeedRange,
+            properties.Mask.Set(EffectGameStatic.Index_ColorBySpeedRange,
                 properties.Color_Type != EffectStatic.Color_TypeDefault);
         }
         
@@ -435,17 +436,17 @@ namespace BH.Player.Utils
                     break;
             }
             
-            properties.Mask.Set(EffectShaderStatic.Index_ScaleType,
+            properties.Mask.Set(EffectGameStatic.Index_ScaleType,
                 properties.Scale_Type != EffectStatic.Scale_TypeDefault);
-            properties.Mask.Set(EffectShaderStatic.Index_ScaleA,
+            properties.Mask.Set(EffectGameStatic.Index_ScaleA,
                 properties.Scale_A != EffectStatic.Scale_ADefault);
-            properties.Mask.Set(EffectShaderStatic.Index_ScaleB,
+            properties.Mask.Set(EffectGameStatic.Index_ScaleB,
                 properties.Scale_B != EffectStatic.Scale_BDefault);
-            properties.Mask.Set(EffectShaderStatic.Index_ScaleCurveX,
+            properties.Mask.Set(EffectGameStatic.Index_ScaleCurveX,
                 properties.Scale_CurveX.Any()); // empty curve is default
-            properties.Mask.Set(EffectShaderStatic.Index_ScaleCurveY,
+            properties.Mask.Set(EffectGameStatic.Index_ScaleCurveY,
                 properties.Scale_CurveY.Any()); // empty curve is default
-            properties.Mask.Set(EffectShaderStatic.Index_ScaleBySpeedRange,
+            properties.Mask.Set(EffectGameStatic.Index_ScaleBySpeedRange,
                 properties.Scale_BySpeedRange != EffectStatic.Scale_BySpeedRangeDefault);
         }
         
@@ -488,16 +489,18 @@ namespace BH.Player.Utils
                     break;
             }
             
-            properties.Mask.Set(EffectShaderStatic.Index_AngleType,
+            properties.Mask.Set(EffectGameStatic.Index_AngleType,
                 properties.Angle_Type != EffectStatic.Angle_TypeDefault);
-            properties.Mask.Set(EffectShaderStatic.Index_AngleA,
-                !UtilsMath.Approximately(properties.Angle_A, EffectStatic.Angle_ADefault));
-            properties.Mask.Set(EffectShaderStatic.Index_AngleB,
-                !UtilsMath.Approximately(properties.Angle_B, EffectStatic.Angle_BDefault));
-            properties.Mask.Set(EffectShaderStatic.Index_AngleCurve,
+            properties.Mask.Set(EffectGameStatic.Index_AngleA,
+                HasDiff(properties.Angle_A, EffectStatic.Angle_ADefault));
+            properties.Mask.Set(EffectGameStatic.Index_AngleB,
+                HasDiff(properties.Angle_B, EffectStatic.Angle_BDefault));
+            properties.Mask.Set(EffectGameStatic.Index_AngleCurve,
                 properties.Angle_Curve.Any()); // empty curve is default
-            properties.Mask.Set(EffectShaderStatic.Index_AngleBySpeedRange,
+            properties.Mask.Set(EffectGameStatic.Index_AngleBySpeedRange,
                 properties.Angle_BySpeedRange != EffectStatic.Angle_BySpeedRangeDefault);
         }
+        
+        private static bool HasDiff(float a, float b) => !UtilsMath.Approximately(a, b);
     }
 }

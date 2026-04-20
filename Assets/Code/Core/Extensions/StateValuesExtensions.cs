@@ -1,6 +1,7 @@
 ﻿using System;
 using BH.Shared;
 using BH.Shared.Extensions;
+using BHSDK.Models;
 using BHSDK.Models.Enum.Values;
 using BHSDK.Models.Objects;
 using BHSDK.Models.Values;
@@ -259,6 +260,12 @@ namespace Core.Extensions
                 default:
                     throw new ArgumentOutOfRangeException();
             }
+        }
+        
+        public static bool IsActive<T>(this T state)
+            where T : unmanaged, IAudioState
+        {
+            return AudioStatic.IsActiveMixLevel(state.GetMixLevel());
         }
 
         public static Keyframe GetKey(this CurveKeyState state)
