@@ -15,8 +15,9 @@ namespace Core
         
         // Instances
         public ObjectsGroup Objects;
-        public TextureObjectsGroup TextureObjects;
-        public EffectObjectsGroup EffectObjects;
+        public TextureInstancesGroup TextureInstances;
+        public EffectInstancesGroup EffectInstances;
+        public TextInstancesGroup TextInstances;
         
         public AudioGroup Audio;
         
@@ -30,8 +31,9 @@ namespace Core
             Camera.Dispose();
             
             Objects.Dispose();
-            TextureObjects.Dispose();
-            EffectObjects.Dispose();
+            TextureInstances.Dispose();
+            EffectInstances.Dispose();
+            TextInstances.Dispose();
             
             Audio.Dispose();
         }

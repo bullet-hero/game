@@ -1,7 +1,7 @@
 ﻿using System;
 using System.IO;
-using BHSDK.Models.Base;
 using BHSDK.Models.Enum.Resources;
+using BHSDK.Models.Resources;
 using Core.Services.Loaders;
 using Core.Utils;
 using Cysharp.Threading.Tasks;
@@ -26,52 +26,55 @@ namespace Core.Services
         }
         public void Dispose()
         {
+            foreach (var descriptor in _registry.Descriptors.Values)
+                UnloadInternal(descriptor);
+            
             _registry.Dispose();
             _fileLoader.Dispose();
             _webLoader.Dispose();
             _addressableLoader.Dispose();
         }
 
-        public async UniTask<int> Load(ResourceKey resourceKey, ResourceContext context)
+        public async UniTask<int> Load(string uri, ResourceUriType uriType, ResourceType type, ResourceContext context)
         {
-            switch (resourceKey.UriType)
+            switch (uriType)
             {
                 case ResourceUriType.Undefined:
                 {
-                    Debug.LogWarning($"Can't load resource with undefined type, uri={resourceKey.Uri}");
-                    return ResourceStatic.UndefinedId;
+                    Debug.LogWarning($"Can't load resource with undefined type, uri={uri}");
+                    return ResourceStatic.UndefinedResourceId;
                 }
                 case ResourceUriType.RelativePath:
                 {
-                    var absolutePath = Path.Combine(context.BasePath, resourceKey.Uri);
-                    var obj = await _fileLoader.Load(absolutePath, resourceKey.Type);
-                    if (obj == null) return ResourceStatic.UndefinedId;
+                    var absolutePath = Path.Combine(context.BasePath, uri);
+                    var obj = await _fileLoader.Load(absolutePath, type);
+                    if (obj == null) return ResourceStatic.UndefinedResourceId;
                     
-                    var resourceId = _registry.Add(resourceKey, obj);
+                    var resourceId = _registry.Add(uri, uriType, type, obj);
                     return resourceId;
                 }
                 case ResourceUriType.AbsolutePath:
                 {
-                    var obj = await _fileLoader.Load(resourceKey.Uri, resourceKey.Type);
-                    if (obj == null) return ResourceStatic.UndefinedId;
+                    var obj = await _fileLoader.Load(uri, type);
+                    if (obj == null) return ResourceStatic.UndefinedResourceId;
                     
-                    var resourceId = _registry.Add(resourceKey, obj);
+                    var resourceId = _registry.Add(uri, uriType, type, obj);
                     return resourceId;
                 }
                 case ResourceUriType.DirectUrl:
                 {
-                    var obj = await _webLoader.Load(resourceKey.Uri, resourceKey.Type);
-                    if (obj == null) return ResourceStatic.UndefinedId;
+                    var obj = await _webLoader.Load(uri, type);
+                    if (obj == null) return ResourceStatic.UndefinedResourceId;
                     
-                    var resourceId = _registry.Add(resourceKey, obj);
+                    var resourceId = _registry.Add(uri, uriType, type, obj);
                     return resourceId;
                 }
                 case ResourceUriType.AddressableKey:
                 {
-                    var obj = await _addressableLoader.Load(resourceKey.Uri, resourceKey.Type);
-                    if (obj == null) return ResourceStatic.UndefinedId;
+                    var obj = await _addressableLoader.Load(uri, type);
+                    if (obj == null) return ResourceStatic.UndefinedResourceId;
                     
-                    var resourceId = _registry.Add(resourceKey, obj);
+                    var resourceId = _registry.Add(uri, uriType, type, obj);
                     return resourceId;
                 }
                 default: throw new ArgumentOutOfRangeException();
@@ -84,7 +87,12 @@ namespace Core.Services
                 Debug.LogWarning($"Can't find resource {descriptor.UriType} in registry");
                 return;
             }
-            
+
+            UnloadInternal(descriptor);
+        }
+
+        private void UnloadInternal(ResourceDescriptor descriptor)
+        {
             switch (descriptor.UriType)
             {
                 case ResourceUriType.Undefined:
@@ -111,12 +119,14 @@ namespace Core.Services
                 default:
                     throw new ArgumentOutOfRangeException();
             }
+
+            ResourceStatic.DestroyResource(descriptor);
         }
 
         public byte[] GetBytes(int resourceId) => (byte[])_registry.Get(resourceId);
         public string GetText(int resourceId) => (string)_registry.Get(resourceId);
         public Texture2D GetTexture(int resourceId) => (Texture2D)_registry.Get(resourceId);
         public AudioClip GetAudio(int resourceId) => (AudioClip)_registry.Get(resourceId);
-        public UniTextFontStack GetFontStack(int resourceId) => (UniTextFontStack)_registry.Get(resourceId);
+        public UniTextFont GetFont(int resourceId) => (UniTextFont)_registry.Get(resourceId);
     }
 }

@@ -9,9 +9,9 @@ using Unity.Transforms;
 using UnityEngine;
 using UnityEngine.Rendering;
 
-namespace BH.Player.Renderers
+namespace BH.Player.Providers
 {
-    public class TexturesRenderer : IDisposable
+    public class TexturesProvider : IDisposable
     {
         private readonly World _world;
         private EntityManager _entityManager;
@@ -21,7 +21,7 @@ namespace BH.Player.Renderers
         private readonly Mesh[] _renderMeshes;
         private SystemHandle _systemHandle;
 
-        public TexturesRenderer(LevelPlayerSettings settings)
+        public TexturesProvider(LevelPlayerSettings settings)
         {
             var maxCount = settings.FrameStateSettings.MaxFrameInstances;
             _world = World.DefaultGameObjectInjectionWorld;
@@ -55,7 +55,7 @@ namespace BH.Player.Renderers
             _entities.Dispose();
         }
 
-        public void Render(ref LevelFrameState state)
+        public void Apply(ref LevelFrameState state)
         {
             ref var system = ref _world.Unmanaged.GetUnsafeSystemRef<RenderInstancesSystem>(_systemHandle);
             

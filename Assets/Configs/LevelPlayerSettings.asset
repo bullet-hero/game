@@ -17,8 +17,9 @@ MonoBehaviour:
   <TextureMesh>k__BackingField: {fileID: 10210, guid: 0000000000000000e000000000000000, type: 0}
   <UniversalVFX>k__BackingField: {fileID: 8647336407222653435, guid: a2d11ac4f4b72bb4883a13fce1ae24f3, type: 3}
   <TrackPrefab>k__BackingField: {fileID: 5538059159220819465, guid: 2817f01ef8a0d754992d15bb36502bd2, type: 3}
-  <EffectTargetDeltaTime>k__BackingField: 0.01
-  <EffectMaxScrubTime>k__BackingField: 10
-  <AudioMaxDiffTime>k__BackingField: 0.2
-  <AudioUseScrubTime>k__BackingField: 1
-  <AudioScrubTime>k__BackingField: 0.1
+  <TextPrefab>k__BackingField: {fileID: 7847451546321311941, guid: b92b6f62f561eb64da2c2a2f111291a0, type: 3}
+  <TargetDeltaTime>k__BackingField: 0.01
+  <MaxScrubTime>k__BackingField: 10
+  <MaxDiffTime>k__BackingField: 0.2
+  <UseScrubTime>k__BackingField: 1
+  <ScrubTime>k__BackingField: 0.1

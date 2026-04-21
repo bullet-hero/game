@@ -1,25 +1,23 @@
 ﻿using System;
 using BH.Shared.Collections;
+using Core.Models.Instances;
 using Core.Models.Keyframes;
-using Core.Models.Objects;
 using Core.Services;
 using Unity.Collections;
 
 namespace Core.Models.Groups
 {
-    public struct TextureObjectsGroup : IDisposable
+    public struct TextureInstancesGroup : IDisposable
     {
-        public NativeHashMap<int, TextureInstanceState> TextureInstances;
+        public NativeHashMap<int, TextureInstance> TextureInstances;
         public NativeListedHashMap<int, ClrState> ClrStates;
-        
-        // TODO add support for user-defined textures
-        public NativeList<int> TextureIndex2MaterialId;
+        public NativeHashMap<int, int> ResourceId2MaterialId;
 
         public void Dispose()
         {
             TextureInstances.Dispose();
             ClrStates.Dispose();
-            TextureIndex2MaterialId.Dispose();
+            ResourceId2MaterialId.Dispose();
         }
     }
 }

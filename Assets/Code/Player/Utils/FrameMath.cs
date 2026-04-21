@@ -199,7 +199,7 @@ namespace BH.Player.Utils
         }
         
         public static float GetFloat(int frame, float time,
-            ref NativeSlice<FltState> slice, ref FastNoise noise, float fallbackValue)
+            ref NativeSlice<FloatKeyState> slice, ref FastNoise noise, float fallbackValue)
         {
             if (slice.Length == 0) return fallbackValue;
             

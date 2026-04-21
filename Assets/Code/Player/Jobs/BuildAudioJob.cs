@@ -35,7 +35,7 @@ namespace BH.Player.Jobs
             var stereoPan = FrameMath.GetFloat(Data.Frame, Data.Time, ref stereoPanSlice, ref Noise, AudioStatic.StereoPanDefault);
             
             FrameAudio.AudioLocalTimes[audioIndex] = localTime;
-            FrameAudio.AudioResourceIds[audioIndex] = audioInstance.ResourceId;
+            FrameAudio.AudioResourceIds[audioIndex] = audioInstance.AudioResourceId;
             FrameAudio.Volumes[audioIndex] = volume;
             FrameAudio.StereoPans[audioIndex] = stereoPan;
 

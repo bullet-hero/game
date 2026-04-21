@@ -1,7 +1,6 @@
 ﻿using System;
 using BH.Player.Models.Audio;
 using BH.Shared.Collections;
-using Core.Models.Objects;
 using Unity.Collections;
 
 namespace BH.Player.Models.Groups

@@ -12,9 +12,9 @@ using UnityEngine;
 using UnityEngine.Audio;
 using Object = UnityEngine.Object;
 
-namespace BH.Player.Renderers
+namespace BH.Player.Providers
 {
-    public class AudioRenderer : IDisposable
+    public class AudioProvider : IDisposable
     {
         private readonly ResourceManager _resourceManager;
         
@@ -32,7 +32,7 @@ namespace BH.Player.Renderers
         private readonly float _maxDiffTime;
         private int _currentCount;
         
-        public AudioRenderer(LevelPlayerSettings settings, ResourceManager resourceManager)
+        public AudioProvider(LevelPlayerSettings settings, ResourceManager resourceManager)
         {
             _resourceManager = resourceManager;
             var maxCount = settings.FrameStateSettings.MaxFrameTracks;
@@ -54,7 +54,7 @@ namespace BH.Player.Renderers
             {
                 var source = Object.Instantiate(prefab, Vector3.zero, Quaternion.identity, _root);
                 
-                _resourceIds[trackIndex] = ResourceStatic.UndefinedId;
+                _resourceIds[trackIndex] = ResourceStatic.UndefinedResourceId;
                 _sources[trackIndex] = source;
                 source.enabled = false;
             }
@@ -68,9 +68,9 @@ namespace BH.Player.Renderers
             _masks.Dispose();
         }
 
-        public void Render(ref LevelFrameState state, LevelFrameData frameData)
+        public void Apply(ref LevelFrameState state, LevelFrameData frameData)
         {
-            SetTracksEnabled(state.FrameIds.TrackCount);
+            SetSourcesActive(state.FrameIds.TrackCount);
             UpdateTime(frameData);
             UpdateContent(ref state);
             UpdateProperties(ref state, frameData);
@@ -79,7 +79,7 @@ namespace BH.Player.Renderers
         
         // Steps
         
-        private void SetTracksEnabled(int count)
+        private void SetSourcesActive(int count)
         {
             if (_currentCount < count) // to enable
             {
@@ -284,7 +284,7 @@ namespace BH.Player.Renderers
         }
         private void RemoveClip(AudioSource source, int trackIndex)
         {
-            _resourceIds[trackIndex] = ResourceStatic.UndefinedId;
+            _resourceIds[trackIndex] = ResourceStatic.UndefinedResourceId;
             
             source.Stop();
             source.clip = null;
@@ -300,7 +300,7 @@ namespace BH.Player.Renderers
         }
         private void Disable(int trackIndex)
         {
-            _resourceIds[trackIndex] = ResourceStatic.UndefinedId;
+            _resourceIds[trackIndex] = ResourceStatic.UndefinedResourceId;
             var source = _sources[trackIndex];
             
             source.Stop();

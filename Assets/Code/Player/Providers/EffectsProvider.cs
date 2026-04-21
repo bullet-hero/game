@@ -1,7 +1,6 @@
 ﻿using System;
 using System.Runtime.InteropServices;
 using BH.Player.Jobs;
-using BH.Player.Models;
 using BH.Player.Models.Effects;
 using BH.Player.Utils;
 using BH.Shared.Collections;
@@ -15,11 +14,11 @@ using UnityEngine.Jobs;
 using UnityEngine.Rendering;
 using UnityEngine.VFX;
 using Object = UnityEngine.Object;
-using BHObject = BHSDK.Models.Base.Object;
+using BHObject = BHSDK.Models.Objects.Object;
 
-namespace BH.Player.Renderers
+namespace BH.Player.Providers
 {
-    public class EffectsRenderer : IDisposable
+    public class EffectsProvider : IDisposable
     {
         private readonly VisualEffect[] _effects;
         private NativeArray<int> _effectIds;
@@ -40,7 +39,7 @@ namespace BH.Player.Renderers
         
         private int _currentCount;
         
-        public EffectsRenderer(LevelPlayerSettings settings, TextureRegistry textureRegistry)
+        public EffectsProvider(LevelPlayerSettings settings, TextureRegistry textureRegistry)
         {
             _textureRegistry = textureRegistry;
             var maxCount = settings.FrameStateSettings.MaxFrameInstances;
@@ -84,9 +83,9 @@ namespace BH.Player.Renderers
             _collisionBuffer.Dispose();
         }
         
-        public void Render(ref LevelFrameState state)
+        public void Apply(ref LevelFrameState state)
         {
-            SetEffectsVisible(state.FrameIds.EffectInstanceCount);
+            SetEffectsActive(state.FrameIds.EffectInstanceCount);
             RenderTransformsJob(ref state);
             UpdateProperties(ref state);
             
@@ -102,7 +101,7 @@ namespace BH.Player.Renderers
         
         // Steps
         
-        private void SetEffectsVisible(int count)
+        private void SetEffectsActive(int count)
         {
             if (_currentCount < count) // to enable
             {
@@ -141,7 +140,7 @@ namespace BH.Player.Renderers
                 
                 // Process effect only if id is changed.
                 // Effect properties doesn't need to update every frame, only once.
-                // Case 1: effectId = UndefinedId, in previous frame it was disabled
+                // Case 1: effectId = UndefinedResourceId, in previous frame it was disabled
                 // Case 2: effectId = some another id, in previous frame it was active different properties 
                 if (effectId == id) return;
                 _effectIds[effectIndex] = id;

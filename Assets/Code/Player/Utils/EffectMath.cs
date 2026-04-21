@@ -1,14 +1,13 @@
 ﻿using System;
-using BH.Player.Models;
 using BH.Player.Models.Effects;
-using BH.Player.Renderers;
+using BH.Player.Providers;
 using BH.Shared;
 using BH.Shared.Extensions;
 using BHSDK.Models;
 using BHSDK.Models.Enum.Effects;
 using Core.Extensions;
 using Core.Models;
-using Core.Models.Objects;
+using Core.Models.Instances;
 using Core.Models.Values;
 using Core.Models.Values.Effects;
 using Core.Services;

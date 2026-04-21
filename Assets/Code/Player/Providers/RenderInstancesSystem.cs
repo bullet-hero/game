@@ -9,7 +9,7 @@ using Unity.Mathematics;
 using Unity.Rendering;
 using Unity.Transforms;
 
-namespace BH.Player.Renderers
+namespace BH.Player.Providers
 {
     [BurstCompile]
     [DisableAutoCreation]

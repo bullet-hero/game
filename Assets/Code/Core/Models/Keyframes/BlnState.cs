@@ -19,7 +19,7 @@ namespace Core.Models.Keyframes
         
         public static readonly bool Default = false;
         
-        public BlnState(Bln value, int framerate)
+        public BlnState(BoolKey value, int framerate)
         {
             Frame = value.Frame;
             Time = FrameUtils.ToTime(Frame, framerate);

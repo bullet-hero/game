@@ -9,25 +9,25 @@ using Core.Models.Values;
 namespace Core.Models.Keyframes
 {
     [StructLayout(LayoutKind.Sequential, Size = ByteSize)]
-    public struct FltState : IKeyframeState
+    public struct IntKeyState : IKeyframeState
     {
         // size = 24 bytes, elements size = 24 bytes, padding = 0 bytes
         public const int ByteSize = 24;
         
-        public FloatState Value; // 16 byte
+        public IntState Value; // 16 byte
         public int Frame; // 4 bytes
         public float Time; // 4 bytes
         public EaseType Ease; // 1 byte
         
         public static readonly float Default = 0f;
         
-        public FltState(Flt value, int framerate)
+        public IntKeyState(IntKey value, int framerate)
         {
             Frame = value.Frame;
             Time = FrameUtils.ToTime(Frame, framerate);
             Ease = value.Ease;
             
-            Value = new FloatState(value.Value);
+            Value = new IntState(value.Value);
         }
         
         [MethodImpl(MethodImplOptions.AggressiveInlining)]

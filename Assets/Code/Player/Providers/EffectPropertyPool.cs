@@ -1,7 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 
-namespace BH.Player.Renderers
+namespace BH.Player.Providers
 {
     public class EffectPropertyPool<T>
     {

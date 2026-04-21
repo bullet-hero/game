@@ -36,6 +36,35 @@ namespace Core.Extensions
             };
         }
         
+        public static bool EqualsInt<T>(ref T self, ref T other) where T : unmanaged, IIntState
+        {
+            var selfType = self.GetType();
+            if (selfType != other.GetType()) return false;
+
+            return selfType switch
+            {
+                IntType.Value => self.GetValue().Equals(other.GetValue()),
+                IntType.RandomMinMax => self.GetValue().Equals(other.GetValue())
+                                        && self.GetValue2().Equals(other.GetValue2()),
+                IntType.RandomMinMaxStep => self.GetValue().Equals(other.GetValue())
+                                            && self.GetValue2().Equals(other.GetValue2())
+                                            && self.GetAdditional().Equals(other.GetAdditional()),
+                _ => throw new ArgumentOutOfRangeException()
+            };
+        }
+
+        public static int GetHashCodeInt<T>(ref T self) where T : unmanaged, IIntState
+        {
+            var selfType = self.GetType();
+            return selfType switch
+            {
+                IntType.Value => HashCode.Combine(selfType, self.GetValue()),
+                IntType.RandomMinMax => HashCode.Combine(selfType, self.GetValue(), self.GetValue2()),
+                IntType.RandomMinMaxStep => HashCode.Combine(selfType, self.GetValue(), self.GetValue2(), self.GetAdditional()),
+                _ => throw new ArgumentOutOfRangeException()
+            };
+        }
+        
         public static bool EqualsVector2<T>(ref T self, ref T other) where T : unmanaged, IVector2State
         {
             var selfType = self.GetType();

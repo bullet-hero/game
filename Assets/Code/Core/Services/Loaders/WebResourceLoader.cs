@@ -99,21 +99,13 @@ namespace Core.Services.Loaders
                         Debug.LogWarning($"Failed to create font asset from url {uri}");
                         return null;
                     }
-
-                    var fontsAsset = ScriptableObject.CreateInstance<UniTextFontStack>();
-                    fontsAsset.families = new[] { new FontFamily { primary = fontAsset } };
-                    
-                    return fontsAsset;
+                    return fontAsset;
                 }
                 default:
                     throw new ArgumentOutOfRangeException();
             }
         }
-
-        public void Unload(ResourceDescriptor descriptor)
-        {
-            ResourceStatic.DestroyResource(descriptor);
-        }
+        public void Unload(ResourceDescriptor descriptor) { }
 
         private async UniTask<AudioType> GetAudioType(string uri)
         {

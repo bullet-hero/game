@@ -2,7 +2,7 @@
 using Core.Models.Interfaces;
 using Core.Models.Values.Audio;
 
-namespace Core.Models.Objects
+namespace Core.Models.Instances
 {
     public struct AudioEffectsInstance : IInstanceState
     {

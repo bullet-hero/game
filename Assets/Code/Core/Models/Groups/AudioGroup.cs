@@ -1,7 +1,7 @@
 ﻿using System;
 using BH.Shared.Collections;
+using Core.Models.Instances;
 using Core.Models.Keyframes;
-using Core.Models.Objects;
 using Unity.Collections;
 
 namespace Core.Models.Groups
@@ -10,8 +10,8 @@ namespace Core.Models.Groups
     {
         public NativeHashMap<int, AudioInstance> Instances;
         public NativeHashMap<int, AudioEffectsInstance> EffectInstances; // if no effect, therefore useMixer = false
-        public NativeListedHashMap<int, FltState> VolumeStates;
-        public NativeListedHashMap<int, FltState> StereoPanStates;
+        public NativeListedHashMap<int, FloatKeyState> VolumeStates;
+        public NativeListedHashMap<int, FloatKeyState> StereoPanStates;
         
         public void Dispose()
         {

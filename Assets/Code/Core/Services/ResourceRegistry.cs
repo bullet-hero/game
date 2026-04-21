@@ -1,8 +1,8 @@
 ﻿using System;
 using System.Collections.Generic;
-using BHSDK.Models.Base;
 using BHSDK.Models.Enum;
 using BHSDK.Models.Enum.Resources;
+using BHSDK.Models.Resources;
 using UnityEngine;
 
 namespace Core.Services
@@ -13,19 +13,21 @@ namespace Core.Services
         
         private int _resourceIdCounter;
         
+        public IReadOnlyDictionary<int, ResourceDescriptor> Descriptors => _descriptors;
+        
         public ResourceRegistry(int initialCapacity = 16)
         {
             _descriptors = new Dictionary<int, ResourceDescriptor>(initialCapacity);
         }
         public void Dispose()
         {
-            
+            _descriptors.Clear();
         }
 
-        public int Add(ResourceKey resourceKey, object obj)
+        public int Add(string uri, ResourceUriType uriType, ResourceType type, object obj)
         {
             var newResourceId = ++_resourceIdCounter;
-            var descriptor = new ResourceDescriptor(resourceKey, obj);
+            var descriptor = new ResourceDescriptor(uri, uriType, type, obj);
             _descriptors.Add(newResourceId, descriptor);
             return newResourceId;
         }
@@ -48,15 +50,15 @@ namespace Core.Services
     public struct ResourceDescriptor
     {
         public string Uri;
-        public ResourceType Type;
         public ResourceUriType UriType;
+        public ResourceType Type;
         public object Object;
 
-        public ResourceDescriptor(ResourceKey resourceKey, object obj)
+        public ResourceDescriptor(string uri, ResourceUriType uriType, ResourceType type, object obj)
         {
-            Uri = resourceKey.Uri;
-            Type = resourceKey.Type;
-            UriType = resourceKey.UriType;
+            Uri = uri;
+            UriType = uriType;
+            Type = type;
             Object = obj;
         }
     }

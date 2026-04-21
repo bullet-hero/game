@@ -7,82 +7,67 @@ using UnityEngine.Rendering;
 
 namespace Core.Services
 {
-    public class TextureRegistry : IDisposable
+    public class TextureRegistry
     {
-        private readonly Dictionary<Texture, (int, BatchMaterialID)> _textures;
-        private readonly Dictionary<BatchMaterialID, Texture> _materialId2Texture;
-        private readonly Dictionary<int, Texture> _index2Texture;
+        private readonly Dictionary<int, (BatchMaterialID, Texture)> _indexes;
+        private readonly Dictionary<BatchMaterialID, int> _batchId2Id;
         
         private readonly Material _templateMaterial;
         private readonly EntitiesGraphicsSystem _entitiesGraphicsSystem;
         
-        public int GetIndex(Texture2D texture) => _textures[texture].Item1;
-        public BatchMaterialID GetBatchMaterialID(Texture2D texture) => _textures[texture].Item2;
-        public Texture GetTexture(BatchMaterialID batchMaterialId) => _materialId2Texture[batchMaterialId];
-        public Texture GetTexture(int index) => _index2Texture[index];
+        public int GetTextureResourceId(BatchMaterialID batchMaterialId) => _batchId2Id[batchMaterialId];
+        public BatchMaterialID GetBatchMaterialID(int textureResourceId) => _indexes[textureResourceId].Item1;
+        public Texture GetTexture(int textureResourceId) => _indexes[textureResourceId].Item2;
         
-        public TextureRegistry(Material templateMaterial, int initialMaterialCapacity = 16)
+        public IReadOnlyDictionary<int, (BatchMaterialID, Texture)> Indexes => _indexes;
+        public IReadOnlyDictionary<BatchMaterialID, int> BatchId2Indexes => _batchId2Id;
+        
+        public TextureRegistry(Material templateMaterial, int initialCapacity = 16)
         {
-            _textures = new Dictionary<Texture, (int, BatchMaterialID)>(initialMaterialCapacity);
-            _materialId2Texture = new Dictionary<BatchMaterialID, Texture>(initialMaterialCapacity);
-            _index2Texture = new Dictionary<int, Texture>(initialMaterialCapacity);
+            _indexes = new Dictionary<int, (BatchMaterialID, Texture)>(initialCapacity);
+            _batchId2Id = new Dictionary<BatchMaterialID, int>(initialCapacity);
             
             _templateMaterial = templateMaterial;
             
             var world = World.DefaultGameObjectInjectionWorld;
             _entitiesGraphicsSystem = world.GetOrCreateSystemManaged<EntitiesGraphicsSystem>();
         }
-        public void Dispose() { }
         
-        public BatchMaterialID Register(int index, Texture texture)
+        public BatchMaterialID Register(int textureResourceId, Texture texture)
         {
-            if (_textures.TryGetValue(texture, out var identifiers))
-                return identifiers.Item2;
+            if (_indexes.TryGetValue(textureResourceId, out var content))
+                return content.Item1;
             
             var material = new Material(_templateMaterial) { mainTexture = texture };
             var batchMaterialId = _entitiesGraphicsSystem.RegisterMaterial(material);
             
-            _textures[texture] = (index, batchMaterialId);
-            _materialId2Texture[batchMaterialId] = texture;
-            _index2Texture[index] = texture;
+            _indexes[textureResourceId] = (batchMaterialId, texture);
+            _batchId2Id[batchMaterialId] = textureResourceId;
             // Debug.Log($"hashCode: {texture.GetHashCode()}, batchMaterialId: {batchMaterialId.value}");
             
             return batchMaterialId;
         }
-        public void Unregister(int index)
+        public void Unregister(int textureResourceId)
         {
-            if (!_index2Texture.TryGetValue(index, out var texture)) return;
+            if (!_indexes.Remove(textureResourceId, out var content)) return;
             
-            _textures.Remove(texture, out var identifiers);
-            _entitiesGraphicsSystem.UnregisterMaterial(identifiers.Item2);
-            _materialId2Texture.Remove(identifiers.Item2);
-            _index2Texture.Remove(identifiers.Item1);
+            _entitiesGraphicsSystem.UnregisterMaterial(content.Item1);
+            _batchId2Id.Remove(content.Item1);
         }
         public void Unregister(BatchMaterialID batchMaterialId)
         {
-            if (!_materialId2Texture.TryGetValue(batchMaterialId, out var texture)) return;
+            if (!_batchId2Id.Remove(batchMaterialId, out var textureResourceId)) return;
             
-            _textures.Remove(texture, out var identifiers);
-            _entitiesGraphicsSystem.UnregisterMaterial(identifiers.Item2);
-            _materialId2Texture.Remove(identifiers.Item2);
-            _index2Texture.Remove(identifiers.Item1);
-        }
-        public void Unregister(Texture texture)
-        {
-            if (!_textures.Remove(texture, out var identifiers)) return;
-            
-            _entitiesGraphicsSystem.UnregisterMaterial(identifiers.Item2);
-            _materialId2Texture.Remove(identifiers.Item2);
-            _index2Texture.Remove(identifiers.Item1);
+            _entitiesGraphicsSystem.UnregisterMaterial(batchMaterialId);
+            _indexes.Remove(textureResourceId);
         }
         public void Clear()
         {
             // foreach (var batchMaterialId in _texture2MaterialId.Values)
                 // _entitiesGraphicsSystem.UnregisterMaterial(batchMaterialId);
             
-            _textures.Clear();
-            _materialId2Texture.Clear();
-            _index2Texture.Clear();
+            _indexes.Clear();
+            _batchId2Id.Clear();
         }
     }
 }

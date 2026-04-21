@@ -6,7 +6,7 @@ using Unity.Burst;
 using Unity.Jobs;
 
 using vertoker.UnityIntervalTree.Native;
-using Object = BHSDK.Models.Base.Object;
+using Object = BHSDK.Models.Objects.Object;
 
 namespace BH.Player.Jobs
 {

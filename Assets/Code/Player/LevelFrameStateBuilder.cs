@@ -22,7 +22,7 @@ namespace BH.Player
             
         }
 
-        public void BuildFrame(ref LevelFrameState frameState, ref LevelState state, LevelFrameData frameData)
+        public void Build(ref LevelFrameState frameState, ref LevelState state, LevelFrameData frameData)
         {
             BuildIds(ref frameState.FrameIds, ref state, frameData);
             
@@ -108,8 +108,8 @@ namespace BH.Player
                 Noise = state.Settings.Noise,
                 Id2ParentId = state.Ids.Id2ParentId,
                 ObjectsGroup = state.Objects,
-                TextureObjects = state.TextureObjects,
-                EffectObjects = state.EffectObjects,
+                TextureInstances = state.TextureInstances,
+                EffectInstances = state.EffectInstances,
             };
             
             var handle = job.Schedule(frameState.FrameIds.InstanceCount, 32);

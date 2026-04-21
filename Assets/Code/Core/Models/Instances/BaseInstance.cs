@@ -1,14 +1,13 @@
-﻿using System.Runtime.InteropServices;
-using BH.Shared.Utils;
+﻿using BH.Shared.Utils;
 using BHSDK.Models.Enum;
 using Core.Models.Interfaces;
 using Core.Models.Values;
 using Unity.Collections;
-using Object = BHSDK.Models.Base.Object;
+using Object = BHSDK.Models.Objects.Object;
 
-namespace Core.Models.Objects
+namespace Core.Models.Instances
 {
-    public struct InstanceState : IInstanceState
+    public struct BaseInstance : IInstanceState
     {
         #if DEBUG
         public FixedString64Bytes DebugName; // 64 bytes
@@ -23,7 +22,7 @@ namespace Core.Models.Objects
         public readonly bool Visible; // 1 byte
         public readonly ObjectType Type; // 1 byte
         
-        public InstanceState(Object obj, ObjectType objType, int framerate)
+        public BaseInstance(Object obj, ObjectType objType, int framerate)
         {
             Visible = obj.Visible;
             StartFrame = obj.StartFrame;

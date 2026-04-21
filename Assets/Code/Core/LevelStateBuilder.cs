@@ -7,10 +7,11 @@ using BHSDK.Models;
 using BHSDK.Models.Audio;
 using BHSDK.Models.Enum;
 using BHSDK.Models.Objects;
+using BHSDK.Models.Resources;
 using Core.Models;
 using Core.Models.Groups;
+using Core.Models.Instances;
 using Core.Models.Keyframes;
-using Core.Models.Objects;
 using Core.Models.Values;
 using Core.Services;
 using Core.Utils;
@@ -19,62 +20,29 @@ using Unity.Collections;
 using Unity.Mathematics;
 using UnityEngine;
 using vertoker.UnityIntervalTree.Native;
-using Object = BHSDK.Models.Base.Object;
 
 namespace Core
 {
-    public class LevelStateBuilder : IDisposable
+    public class LevelStateBuilder
     {
         private readonly LevelStateSettings _settings;
-        private readonly TextureRegistry _textureRegistry;
-        private readonly ResourceManager _resourceManager;
+        private readonly RegistryManager _registryManager;
 
-        private Dictionary<int, int> _audioResources; // audioId 2 resourceId
-        private ResourceContext _resourceContext;
-
-        public LevelStateBuilder(LevelStateSettings settings, 
-            TextureRegistry textureRegistry, ResourceManager resourceManager)
+        public LevelStateBuilder(LevelStateSettings settings, RegistryManager registryManager)
         {
             _settings = settings;
-            _textureRegistry = textureRegistry;
-            _resourceManager = resourceManager;
-            
-            _audioResources = new Dictionary<int, int>();
-            _resourceContext = new ResourceContext(Application.streamingAssetsPath);
-
-            // Build Textures itself
-            for (var i = 0; i < _settings.TexturePresets.Count; i++)
-                _textureRegistry.Register(i, _settings.TexturePresets[i]);
+            _registryManager = registryManager;
         }
-        public void Dispose()
-        {
-            UnloadAllResources();
-            _textureRegistry.Dispose();
-            _resourceManager.Dispose();
-        }
-
-        public async UniTask LoadResourcesAsync(Level srcLevel)
-        {
-            foreach (var track in srcLevel.Audio.Tracks)
-            {
-                var resourceId = await LoadAudioAsync(track);
-                _audioResources.Add(track.AudioId, resourceId);
-            }
-        }
-        public void UnloadAllResources()
-        {
-            foreach (var resourceId in _audioResources.Values)
-                _resourceManager.Unload(resourceId);
-        }
-
+        
         public void Build(Level srcLevel, ref LevelState dstLevel)
         {
             var framerate = srcLevel.Settings.Framerate;
 
             InitIds(srcLevel, ref dstLevel.Ids);
             InitObjects(srcLevel, ref dstLevel.Objects);
-            InitTextureObjects(srcLevel, ref dstLevel.TextureObjects);
-            InitEffectObjects(srcLevel, ref dstLevel.EffectObjects);
+            InitTextureObjects(srcLevel, ref dstLevel.TextureInstances);
+            InitEffectObjects(srcLevel, ref dstLevel.EffectInstances);
+            InitTextObjects(srcLevel, ref dstLevel.TextInstances);
             
             BuildSettings(srcLevel, ref dstLevel.Settings);
             BuildThemes(srcLevel, ref dstLevel.Themes, framerate);
@@ -144,37 +112,45 @@ namespace Core
             const int keyframesCapacity = 4;
             var instanceCount = srcLevel.Game.Objects.Count;
             
-            objects.Instances = new NativeHashMap<int, InstanceState>(instanceCount, Allocator.Persistent);
+            objects.Instances = new NativeHashMap<int, BaseInstance>(instanceCount, Allocator.Persistent);
             objects.PosStates = new NativeListedHashMap<int, PosState>(instanceCount, keyframesCapacity, Allocator.Persistent);
             objects.RotStates = new NativeListedHashMap<int, RotState>(instanceCount, keyframesCapacity, Allocator.Persistent);
             objects.ScaStates = new NativeListedHashMap<int, ScaState>(instanceCount, keyframesCapacity, Allocator.Persistent);
         }
-        private void InitTextureObjects(Level srcLevel, ref TextureObjectsGroup textureObjects)
+        private void InitTextureObjects(Level srcLevel, ref TextureInstancesGroup textureInstances)
         {
             const int keyframesCapacity = 4;
             var instanceCount = srcLevel.Game.Objects.Count;
             
-            textureObjects.TextureInstances = new NativeHashMap<int, TextureInstanceState>(instanceCount, Allocator.Persistent);
-            textureObjects.ClrStates = new NativeListedHashMap<int, ClrState>(instanceCount, keyframesCapacity, Allocator.Persistent);
-            textureObjects.TextureIndex2MaterialId = new NativeList<int>(_settings.TexturePresets.Count, Allocator.Persistent);
+            textureInstances.TextureInstances = new NativeHashMap<int, TextureInstance>(instanceCount, Allocator.Persistent);
+            textureInstances.ClrStates = new NativeListedHashMap<int, ClrState>(instanceCount, keyframesCapacity, Allocator.Persistent);
+            textureInstances.ResourceId2MaterialId = new NativeHashMap<int, int>(_settings.TexturePresets.Count, Allocator.Persistent);
             
-            foreach (var texturePreset in _settings.TexturePresets)
+            foreach (var (batchMaterialID, textureResourceId) in _registryManager.Textures.BatchId2Indexes)
             {
-                var batchMaterialID = _textureRegistry.GetBatchMaterialID(texturePreset);
-                textureObjects.TextureIndex2MaterialId.Add((int)batchMaterialID.value);
+                textureInstances.ResourceId2MaterialId.Add(textureResourceId, (int)batchMaterialID.value);
             }
         }
-        private void InitEffectObjects(Level srcLevel, ref EffectObjectsGroup effectObjects)
+        private void InitEffectObjects(Level srcLevel, ref EffectInstancesGroup effectInstances)
         {
             var instanceCount = srcLevel.Game.Objects.Count;
             
-            effectObjects.EffectInstances = new NativeHashMap<int, EffectInstance>(instanceCount, Allocator.Persistent);
-            effectObjects.UserPropertyIds = new NativeArray<int>(EffectGameStatic.UserPropertyCountToAlloc, Allocator.Persistent);
+            effectInstances.EffectInstances = new NativeHashMap<int, EffectInstance>(instanceCount, Allocator.Persistent);
+            effectInstances.UserPropertyIds = new NativeArray<int>(EffectGameStatic.UserPropertyCountToAlloc, Allocator.Persistent);
 
             for (var i = 0; i < EffectGameStatic.UserPropertyCount; i++)
             {
-                effectObjects.UserPropertyIds[i] = EffectGameStatic.UserProperties[i].ShaderID;
+                effectInstances.UserPropertyIds[i] = EffectGameStatic.UserProperties[i].ShaderID;
             }
+        }
+        private void InitTextObjects(Level srcLevel, ref TextInstancesGroup textInstances)
+        {
+            const int keyframesCapacity = 4;
+            var instanceCount = srcLevel.Game.Objects.Count;
+            
+            textInstances.TextInstances = new NativeHashMap<int, TextInstance>(instanceCount, Allocator.Persistent);
+            textInstances.ClrStates = new NativeListedHashMap<int, ClrState>(instanceCount, keyframesCapacity, Allocator.Persistent);
+            textInstances.FontSizeStates = new NativeListedHashMap<int, FloatKeyState>(instanceCount, keyframesCapacity, Allocator.Persistent);
         }
         
         private void BuildObjects(Level srcLevel, ref LevelState dstLevel, int framerate)
@@ -192,18 +168,18 @@ namespace Core
                 switch (obj)
                 {
                     case TextureObject textureObject:
-                        AddTextureObject(textureObject, ref dstLevel.TextureObjects, framerate);
+                        AddTextureObject(textureObject, ref dstLevel.TextureInstances, framerate);
                         objectType = ObjectType.Texture;
                         break;
                     case EffectObject effectObject:
-                        AddEffectObject(effectObject, ref dstLevel.EffectObjects, framerate);
+                        AddEffectObject(effectObject, ref dstLevel.EffectInstances, framerate);
                         objectType = ObjectType.Effect;
                         break;
                     case TextObject textObject:
                         break;
                 }
                 
-                var objectInstance = new InstanceState(obj, objectType, framerate);
+                var objectInstance = new BaseInstance(obj, objectType, framerate);
                 dstLevel.Objects.Instances.Add(obj.ObjectId, objectInstance);
 
                 var pos = obj.Pos.Select(pos => new PosState(pos, framerate));
@@ -218,19 +194,29 @@ namespace Core
             dstLevel.Ids.Frame2Id.Build(); // must call everytime when change ids tree
         }
 
-        private void AddTextureObject(TextureObject textureObject, ref TextureObjectsGroup textureObjects, int framerate)
+        private void AddTextureObject(TextureObject textureObject, ref TextureInstancesGroup textureInstances, int framerate)
         {
-            var textureInstance = new TextureInstanceState(textureObject, _settings);
-            textureObjects.TextureInstances.Add(textureObject.ObjectId, textureInstance);
+            var textureInstance = new TextureInstance(textureObject, _settings);
+            textureInstances.TextureInstances.Add(textureObject.ObjectId, textureInstance);
 
             var clr = textureObject.Clr.Select(clr => new ClrState(clr, framerate));
-            textureObjects.ClrStates.AddRange(textureObject.ObjectId, clr, textureObject.Clr.Count);
+            textureInstances.ClrStates.AddRange(textureObject.ObjectId, clr, textureObject.Clr.Count);
         }
-
-        private void AddEffectObject(EffectObject effectObject, ref EffectObjectsGroup effectObjects, int framerate)
+        private void AddEffectObject(EffectObject effectObject, ref EffectInstancesGroup effectInstances, int framerate)
         {
             var effectInstance = new EffectInstance(effectObject, _settings, framerate);
-            effectObjects.EffectInstances.Add(effectObject.ObjectId, effectInstance);
+            effectInstances.EffectInstances.Add(effectObject.ObjectId, effectInstance);
+        }
+        private void AddTextObject(TextObject textObject, ref TextInstancesGroup textInstances, int framerate)
+        {
+            var textInstance = new TextInstance(textObject, _settings);
+            textInstances.TextInstances.Add(textObject.ObjectId, textInstance);
+            
+            var clr = textObject.Clr.Select(clr => new ClrState(clr, framerate));
+            textInstances.ClrStates.AddRange(textObject.ObjectId, clr, textObject.Clr.Count);
+
+            var fontSizes = textObject.FontSizes.Select(floatKey => new FloatKeyState(floatKey, framerate));
+            textInstances.FontSizeStates.AddRange(textObject.ObjectId, fontSizes, textObject.FontSizes.Count);
         }
         
         // TODO add prefab objects and makes this with "&this" and offsets technique
@@ -242,20 +228,19 @@ namespace Core
             
             audio.Instances = new NativeHashMap<int, AudioInstance>(audioCount, Allocator.Persistent);
             audio.EffectInstances = new NativeHashMap<int, AudioEffectsInstance>(audioCount, Allocator.Persistent);
-            audio.VolumeStates = new NativeListedHashMap<int, FltState>(audioCount, keyframesCapacity, Allocator.Persistent);
-            audio.StereoPanStates = new NativeListedHashMap<int, FltState>(audioCount, keyframesCapacity, Allocator.Persistent);
+            audio.VolumeStates = new NativeListedHashMap<int, FloatKeyState>(audioCount, keyframesCapacity, Allocator.Persistent);
+            audio.StereoPanStates = new NativeListedHashMap<int, FloatKeyState>(audioCount, keyframesCapacity, Allocator.Persistent);
 
             for (var i = 0; i < audioCount; i++)
             {
                 var track = srcLevel.Audio.Tracks[i];
-                var resourceId = _audioResources.GetValueOrDefault(track.AudioId, ResourceStatic.UndefinedId);
-                var trackInstance = new AudioInstance(track, resourceId, framerate);
+                var trackInstance = new AudioInstance(track, framerate);
 
                 idsGroup.Audio2Id.Add(track.StartFrame, track.EndFrame, track.AudioId);
                 audio.Instances.Add(track.AudioId, trackInstance);
                 
-                var volume = track.Effects.Volume.Select(flt => new FltState(flt, framerate));
-                var stereoPan = track.Effects.StereoPan.Select(flt => new FltState(flt, framerate));
+                var volume = track.Effects.Volume.Select(flt => new FloatKeyState(flt, framerate));
+                var stereoPan = track.Effects.StereoPan.Select(flt => new FloatKeyState(flt, framerate));
                 
                 audio.VolumeStates.AddRange(track.AudioId, volume, track.Effects.Volume.Count);
                 audio.StereoPanStates.AddRange(track.AudioId, stereoPan, track.Effects.StereoPan.Count);
@@ -267,16 +252,5 @@ namespace Core
             }
             idsGroup.Audio2Id.Build();
         }
-
-        private async UniTask<int> LoadAudioAsync(LevelTrack track)
-        {
-            foreach (var resourceKey in track.Sources)
-            {
-                var resourceId = await _resourceManager.Load(resourceKey, _resourceContext);
-                if (resourceId != ResourceStatic.UndefinedId) return resourceId;
-            }
-            return ResourceStatic.UndefinedId;
-        }
-
     }
 }

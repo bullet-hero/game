@@ -1,0 +1,13 @@
+﻿using BHSDK.Models.Enum.Values;
+
+namespace Core.Models.Interfaces
+{
+    // use without boxing (T : unmanaged, IIntState)
+    public interface IIntState
+    {
+        public IntType GetType();
+        public int GetValue();
+        public int GetValue2();
+        public int GetAdditional();
+    }
+}

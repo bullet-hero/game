@@ -1,4 +1,5 @@
 ﻿using Core;
+using LightSide;
 using UnityEngine;
 using UnityEngine.VFX;
 
@@ -15,6 +16,7 @@ namespace BH.Player
         [field: SerializeField] public Mesh TextureMesh { get; private set; }
         [field: SerializeField] public VisualEffect UniversalVFX { get; private set; }
         [field: SerializeField] public AudioSource TrackPrefab { get; private set; }
+        [field: SerializeField] public UniTextWorld TextPrefab { get; private set; }
         
         [field: Header("Effects")]
         [field: SerializeField] public float TargetDeltaTime { get; private set; } = 0.01f;

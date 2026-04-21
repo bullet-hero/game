@@ -1,0 +1,76 @@
+﻿using System;
+using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
+using BHSDK.Models.Enum.Values;
+using BHSDK.Models.Interfaces.Values;
+using BHSDK.Models.Values;
+using Core.Extensions;
+using Core.Models.Interfaces;
+
+namespace Core.Models.Values
+{
+    [StructLayout(LayoutKind.Sequential, Size = ByteSize)]
+    public struct IntState : IIntState, IEquatable<IntState>
+    {
+        // size = 16 bytes, elements size = 13 bytes, padding = 3 bytes
+        public const int ByteSize = 16;
+        
+        public int Value; // 4 bytes
+        public int Value2; // 4 bytes
+        public int Additional; // 4 bytes
+        public IntType Type; // 1 byte
+        
+        public static readonly IntState Default = new();
+        
+        public IntState(IInt value)
+        {
+            Type = value.GetModelType();
+
+            switch (Type)
+            {
+                case IntType.Value:
+                    var intValue = (IntValue)value;
+                    Value = intValue.Value;
+                    Value2 = 0;
+                    Additional = 0;
+                    break;
+                case IntType.RandomMinMax:
+                    var intRandomMinMax = (IntMinMax)value;
+                    Value = intRandomMinMax.Min;
+                    Value2 = intRandomMinMax.Max;
+                    Additional = 0;
+                    break;
+                case IntType.RandomMinMaxStep:
+                    var intRandomMinMaxStep = (IntMinMaxStep)value;
+                    Value = intRandomMinMaxStep.Min;
+                    Value2 = intRandomMinMaxStep.Max;
+                    Additional = intRandomMinMaxStep.Step;
+                    break;
+                default:
+                    throw new ArgumentOutOfRangeException();
+            }
+        }
+        
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        IntType IIntState.GetType() => Type;
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        int IIntState.GetValue() => Value;
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        int IIntState.GetValue2() => Value2;
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        int IIntState.GetAdditional() => Additional;
+
+        
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public bool Equals(IntState other) => StateValuesEquatable.EqualsInt(ref this, ref other);
+        
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public override bool Equals(object obj) => obj is IntState other && Equals(other);
+        
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public override int GetHashCode() => StateValuesEquatable.GetHashCodeInt(ref this);
+    }
+}

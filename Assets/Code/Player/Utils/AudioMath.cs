@@ -3,7 +3,7 @@ using BH.Player.Models.Effects;
 using BH.Shared.Collections;
 using BHSDK.Models;
 using Core.Extensions;
-using Core.Models.Objects;
+using Core.Models.Instances;
 using Core.Models.Values.Audio;
 using Core.Utils;
 using UnityEngine.Audio;

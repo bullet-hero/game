@@ -9,9 +9,9 @@ namespace Core.Utils
 {
     public static class ResourceStatic
     {
-        public const int UndefinedId = 0;
+        public const int UndefinedResourceId = 0;
         
-        public static bool IsValidId(int resourceId) => resourceId != UndefinedId;
+        public static bool IsValidId(int resourceId) => resourceId != UndefinedResourceId;
         
         public static string FilePathToUri(string path) => $"file://{path}";
 
@@ -82,19 +82,25 @@ namespace Core.Utils
             {
                 case ResourceType.Bytes:
                 case ResourceType.Text:
+                {
                     break;
+                }
                 case ResourceType.Texture:
-                    Object.Destroy(descriptor.Object as Texture2D);
+                {
+                    if (descriptor.Object is Texture2D texture)
+                        Object.Destroy(texture);
                     break;
+                }
                 case ResourceType.Audio:
-                    Object.Destroy(descriptor.Object as AudioClip);
+                {
+                    if (descriptor.Object is AudioClip clip)
+                        Object.Destroy(clip);
                     break;
+                }
                 case ResourceType.Font:
                 {
-                    var fontsAsset = (UniTextFontStack)descriptor.Object;
-                    foreach (var family in fontsAsset.families)
-                        Object.Destroy(family.primary);
-                    Object.Destroy(fontsAsset);
+                    if (descriptor.Object is UniTextFont font)
+                        Object.Destroy(font);
                     break;
                 }
                 default: throw new ArgumentOutOfRangeException();

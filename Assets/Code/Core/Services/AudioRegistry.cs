@@ -1,0 +1,43 @@
+﻿using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Core.Services
+{
+    public class AudioRegistry
+    {
+        private readonly Dictionary<AudioClip, int> _clip2Id;
+        private readonly Dictionary<int, AudioClip> _id2Clip;
+        
+        public int GetAudioResourceId(AudioClip font) => _clip2Id[font];
+        public AudioClip GetClip(int audioResourceId) => _id2Clip[audioResourceId];
+        
+        public AudioRegistry(int initialCapacity = 16)
+        {
+            _clip2Id = new Dictionary<AudioClip, int>(initialCapacity);
+            _id2Clip = new Dictionary<int, AudioClip>(initialCapacity);
+        }
+        
+        public void Register(int audioResourceId, AudioClip clip)
+        {
+            if (!_clip2Id.TryAdd(clip, audioResourceId)) return;
+            _id2Clip[audioResourceId] = clip;
+            // Debug.Log($"hashCode: {texture.GetHashCode()}, batchMaterialId: {batchMaterialId.value}");
+        }
+        public void Unregister(int audioResourceId)
+        {
+            if (!_id2Clip.Remove(audioResourceId, out var texture)) return;
+            _clip2Id.Remove(texture);
+        }
+        public void Unregister(AudioClip clip)
+        {
+            if (!_clip2Id.Remove(clip, out var index)) return;
+            _id2Clip.Remove(index);
+        }
+        public void Clear()
+        {
+            _clip2Id.Clear();
+            _id2Clip.Clear();
+        }
+    }
+}

@@ -1,7 +1,12 @@
-﻿using System.Runtime.CompilerServices;
+﻿using System;
+using System.Runtime.CompilerServices;
+using BHSDK.Models.Enum.Values;
+using BHSDK.Models.Interfaces.Values;
 using BHSDK.Models.Keyframes;
 using BHSDK.Models.Values;
+using Unity.Collections;
 using Unity.Mathematics;
+using UnityEngine;
 
 namespace Core.Extensions
 {
@@ -76,5 +81,32 @@ namespace Core.Extensions
         
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static float2 IntensityToFloat2(this Shake value) => new(value.IntensityX * value.Intensity, value.IntensityY * value.Intensity);
+
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static FixedString512Bytes ToFixedString512(this IString value)
+        {
+            switch (value.GetModelType())
+            {
+                case StringType.Value:
+                {
+                    var valueValue = (StringValue)value;
+                    return new FixedString512Bytes(valueValue.Value);
+                }
+                case StringType.Localized:
+                {
+                    var localizedValue = (StringLocalized)value;
+                    var language = Application.systemLanguage;
+                    foreach (var stringLanguage in localizedValue.Strings)
+                    {
+                        if (stringLanguage.Language == language)
+                            return new FixedString512Bytes(stringLanguage.Value);
+                    }
+                    return new FixedString512Bytes();
+                }
+                default:
+                    throw new ArgumentOutOfRangeException();
+            }
+        }
     }
 }

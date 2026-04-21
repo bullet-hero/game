@@ -1,5 +1,4 @@
 ﻿using System;
-using BHSDK.Models.Base;
 using BHSDK.Models.Enum.Resources;
 using BHSDK.Models.Resources;
 using Core.Services;
@@ -24,9 +23,8 @@ namespace Test
         {
             _resourceManager = new ResourceManager();
             
-            var resource = ResourceKey.Construct(type, uriType, uri);
             var context = new ResourceContext(Application.streamingAssetsPath);
-            var resourceId = await _resourceManager.Load(resource, context);
+            var resourceId = await _resourceManager.Load(uri, uriType, type, context);
             Debug.Log(resourceId);
 
             switch (type)
@@ -46,7 +44,9 @@ namespace Test
                     source.Play();
                     break;
                 case ResourceType.Font:
-                    var fontStack = _resourceManager.GetFontStack(resourceId);
+                    var font = _resourceManager.GetFont(resourceId);
+                    var fontStack = ScriptableObject.CreateInstance<UniTextFontStack>();
+                    fontStack.families = new FontFamily[] { new() { primary = font } };
                     text.FontStack = fontStack;
                     break;
                 default:

@@ -10,7 +10,7 @@ using Core.Models.Groups;
 using Unity.Burst;
 using Unity.Collections;
 using Unity.Jobs;
-using Object = BHSDK.Models.Base.Object;
+using Object = BHSDK.Models.Objects.Object;
 
 namespace BH.Player.Jobs
 {
@@ -25,8 +25,8 @@ namespace BH.Player.Jobs
         [ReadOnly] public FastNoise Noise;
         [ReadOnly] public NativeHashMap<int, int> Id2ParentId;
         [ReadOnly] public ObjectsGroup ObjectsGroup;
-        [ReadOnly] public TextureObjectsGroup TextureObjects;
-        [ReadOnly] public EffectObjectsGroup EffectObjects;
+        [ReadOnly] public TextureInstancesGroup TextureInstances;
+        [ReadOnly] public EffectInstancesGroup EffectInstances;
         
         public void Execute(int index)
         {
@@ -66,22 +66,22 @@ namespace BH.Player.Jobs
                 case ObjectType.Texture:
                 {
                     var textureIndex = State.FrameIds.Index2TextureIndex[index];
-                    var textureObjectInstance = TextureObjects.TextureInstances[id];
-                    var clrSlice = TextureObjects.ClrStates.GetSlice(id);
+                    var textureObjectInstance = TextureInstances.TextureInstances[id];
+                    var clrSlice = TextureInstances.ClrStates.GetSlice(id);
                     
                     // Yes, very bad code, but if use it only in readonly, it's kinda safe
                     State.FrameTextureInstances.TexturesClr[textureIndex] = 
                         FrameInstanceMath.GetClr(Data.Frame, Data.Time, ref clrSlice, ref Noise, ref themeThemeRef);
                     
                     State.FrameTextureInstances.MaterialIds[textureIndex] = 
-                        TextureObjects.TextureIndex2MaterialId[textureObjectInstance.TextureIndex];
+                        TextureInstances.ResourceId2MaterialId[textureObjectInstance.TextureResourceIndex];
                     
                     break;
                 }
                 case ObjectType.Effect:
                 {
                     var effectIndex = State.FrameIds.Index2EffectIndex[index];
-                    var effectObjectInstance = EffectObjects.EffectInstances[id];
+                    var effectObjectInstance = EffectInstances.EffectInstances[id];
 
                     var localTime = FrameUtils.ToLocalTime(Data.Time, objectInstance.StartTime);
                     var data = new EffectFrameData(localTime, ref effectObjectInstance.Core);

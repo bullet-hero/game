@@ -1,10 +1,10 @@
 ﻿using System;
-using Core.Models.Objects;
+using Core.Models.Instances;
 using Unity.Collections;
 
 namespace Core.Models.Groups
 {
-    public struct EffectObjectsGroup : IDisposable
+    public struct EffectInstancesGroup : IDisposable
     {
         public NativeHashMap<int, EffectInstance> EffectInstances;
 

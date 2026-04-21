@@ -14,6 +14,7 @@ namespace BH.Player
         public InstancesFrameGroup FrameInstances;
         public TextureInstancesFrameGroup FrameTextureInstances;
         public EffectInstancesFrameGroup FrameEffectInstances;
+        public TextInstancesFrameGroup FrameTextInstances;
         public AudioFrameGroup FrameAudio;
         
         [ReadOnly] public NativeReference<CameraContext> FrameCamera;
@@ -28,6 +29,7 @@ namespace BH.Player
             FrameInstances = new InstancesFrameGroup(maxInstances);
             FrameTextureInstances = new TextureInstancesFrameGroup(maxInstances, settings.StateSettings.TexturePresets.Count);
             FrameEffectInstances = new EffectInstancesFrameGroup(maxInstances);
+            FrameTextInstances = new TextInstancesFrameGroup(maxInstances);
             FrameAudio = new AudioFrameGroup(maxTracks);
             
             FrameCamera = new NativeReference<CameraContext>(CameraContext.Default, Allocator.Persistent);
