@@ -3,6 +3,7 @@ using BHSDK.Models.Base;
 using BHSDK.Models.Enum.Resources;
 using BHSDK.Models.Resources;
 using Core.Services;
+using LightSide;
 using UnityEngine;
 
 namespace Test
@@ -15,6 +16,7 @@ namespace Test
         
         public AudioSource source;
         public SpriteRenderer spriteRenderer;
+        public UniTextWorld text;
         
         private ResourceManager _resourceManager;
 
@@ -44,6 +46,8 @@ namespace Test
                     source.Play();
                     break;
                 case ResourceType.Font:
+                    var fontStack = _resourceManager.GetFontStack(resourceId);
+                    text.FontStack = fontStack;
                     break;
                 default:
                     throw new ArgumentOutOfRangeException();
@@ -54,6 +58,7 @@ namespace Test
             source.Stop();
             source.clip = null;
             spriteRenderer.sprite = null;
+            text.FontStack = null;
             _resourceManager.Dispose();
         }
     }

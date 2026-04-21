@@ -33,15 +33,9 @@ namespace Core.Services
         {
             return _descriptors.Remove(resourceId);
         }
-        public bool Remove(int resourceId, out ResourceDescriptor obj)
+        public bool Remove(int resourceId, out ResourceDescriptor descriptor)
         {
-            if (_descriptors.Remove(resourceId, out var descriptor))
-            {
-                obj = descriptor;
-                return true;
-            }
-            obj = default;
-            return false;
+            return _descriptors.Remove(resourceId, out descriptor);
         }
         public void Clear()
         {

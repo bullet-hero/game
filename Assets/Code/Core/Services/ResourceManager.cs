@@ -5,6 +5,7 @@ using BHSDK.Models.Enum.Resources;
 using Core.Services.Loaders;
 using Core.Utils;
 using Cysharp.Threading.Tasks;
+using LightSide;
 using UnityEngine;
 
 namespace Core.Services
@@ -45,6 +46,7 @@ namespace Core.Services
                     var absolutePath = Path.Combine(context.BasePath, resourceKey.Uri);
                     var obj = await _fileLoader.Load(absolutePath, resourceKey.Type);
                     if (obj == null) return ResourceStatic.UndefinedId;
+                    
                     var resourceId = _registry.Add(resourceKey, obj);
                     return resourceId;
                 }
@@ -52,6 +54,7 @@ namespace Core.Services
                 {
                     var obj = await _fileLoader.Load(resourceKey.Uri, resourceKey.Type);
                     if (obj == null) return ResourceStatic.UndefinedId;
+                    
                     var resourceId = _registry.Add(resourceKey, obj);
                     return resourceId;
                 }
@@ -59,6 +62,7 @@ namespace Core.Services
                 {
                     var obj = await _webLoader.Load(resourceKey.Uri, resourceKey.Type);
                     if (obj == null) return ResourceStatic.UndefinedId;
+                    
                     var resourceId = _registry.Add(resourceKey, obj);
                     return resourceId;
                 }
@@ -66,6 +70,7 @@ namespace Core.Services
                 {
                     var obj = await _addressableLoader.Load(resourceKey.Uri, resourceKey.Type);
                     if (obj == null) return ResourceStatic.UndefinedId;
+                    
                     var resourceId = _registry.Add(resourceKey, obj);
                     return resourceId;
                 }
@@ -90,17 +95,17 @@ namespace Core.Services
                 case ResourceUriType.RelativePath:
                 case ResourceUriType.AbsolutePath:
                 {
-                    _fileLoader.Unload(descriptor.Uri, descriptor.Type);
+                    _fileLoader.Unload(descriptor);
                     break;
                 }
                 case ResourceUriType.DirectUrl:
                 {
-                    _webLoader.Unload(descriptor.Uri, descriptor.Type);
+                    _webLoader.Unload(descriptor);
                     break;
                 }
                 case ResourceUriType.AddressableKey:
                 {
-                    _addressableLoader.Unload(descriptor.Uri, descriptor.Type);
+                    _addressableLoader.Unload(descriptor);
                     break;
                 }
                 default:
@@ -112,6 +117,6 @@ namespace Core.Services
         public string GetText(int resourceId) => (string)_registry.Get(resourceId);
         public Texture2D GetTexture(int resourceId) => (Texture2D)_registry.Get(resourceId);
         public AudioClip GetAudio(int resourceId) => (AudioClip)_registry.Get(resourceId);
-        public Font GetFont(int resourceId) => (Font)_registry.Get(resourceId);
+        public UniTextFontStack GetFontStack(int resourceId) => (UniTextFontStack)_registry.Get(resourceId);
     }
 }

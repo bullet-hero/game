@@ -2,10 +2,13 @@
 using System.Collections.Generic;
 using BHSDK.Models.Base;
 using BHSDK.Models.Enum.Resources;
+using Core.Utils;
 using Cysharp.Threading.Tasks;
+using LightSide;
 using UnityEngine;
 using UnityEngine.AddressableAssets;
 using UnityEngine.ResourceManagement.AsyncOperations;
+using Object = UnityEngine.Object;
 
 namespace Core.Services.Loaders
 {
@@ -54,7 +57,7 @@ namespace Core.Services.Loaders
                 }
                 case ResourceType.Font:
                 {
-                    var handle = Addressables.LoadAssetAsync<Font>(uri);
+                    var handle = Addressables.LoadAssetAsync<UniTextFontStack>(uri);
                     _handles.Add(uri, handle);
                     return await handle;
                 }
@@ -62,9 +65,10 @@ namespace Core.Services.Loaders
             }
         }
 
-        public void Unload(string uri, ResourceType type)
+        public void Unload(ResourceDescriptor descriptor)
         {
-            if (_handles.Remove(uri, out var handle))
+            ResourceStatic.DestroyResource(descriptor);
+            if (_handles.Remove(descriptor.Uri, out var handle))
                 Addressables.Release(handle);
         }
     }

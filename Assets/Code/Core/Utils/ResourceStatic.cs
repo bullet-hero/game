@@ -1,4 +1,9 @@
-﻿using UnityEngine;
+﻿using System;
+using BHSDK.Models.Enum.Resources;
+using Core.Services;
+using LightSide;
+using UnityEngine;
+using Object = UnityEngine.Object;
 
 namespace Core.Utils
 {
@@ -58,6 +63,42 @@ namespace Core.Utils
                 "application/flac" or "audio/flac" => AudioType.UNKNOWN,  // FLAC not supported natively
                 _ => AudioType.UNKNOWN
             };
+        }
+
+        public static FontResourceType GetFontTypeFromFileExtension(string extension)
+        {
+            return extension?.ToLower() switch
+            {
+                ".ttf" => FontResourceType.TTF,
+                ".otf" => FontResourceType.OTF,
+                ".ttc" => FontResourceType.TTC,
+                _ => FontResourceType.Undefined,
+            };
+        }
+
+        public static void DestroyResource(ResourceDescriptor descriptor)
+        {
+            switch (descriptor.Type)
+            {
+                case ResourceType.Bytes:
+                case ResourceType.Text:
+                    break;
+                case ResourceType.Texture:
+                    Object.Destroy(descriptor.Object as Texture2D);
+                    break;
+                case ResourceType.Audio:
+                    Object.Destroy(descriptor.Object as AudioClip);
+                    break;
+                case ResourceType.Font:
+                {
+                    var fontsAsset = (UniTextFontStack)descriptor.Object;
+                    foreach (var family in fontsAsset.families)
+                        Object.Destroy(family.primary);
+                    Object.Destroy(fontsAsset);
+                    break;
+                }
+                default: throw new ArgumentOutOfRangeException();
+            }
         }
     }
 }

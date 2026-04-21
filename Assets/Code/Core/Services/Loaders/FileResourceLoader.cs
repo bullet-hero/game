@@ -1,11 +1,12 @@
 ﻿using System;
 using System.IO;
-using BHSDK.Models.Base;
 using BHSDK.Models.Enum.Resources;
 using Core.Utils;
 using Cysharp.Threading.Tasks;
+using LightSide;
 using UnityEngine;
 using UnityEngine.Networking;
+using Object = UnityEngine.Object;
 
 namespace Core.Services.Loaders
 {
@@ -73,16 +74,34 @@ namespace Core.Services.Loaders
                 }
                 case ResourceType.Font:
                 {
-                    return null;
+                    var fontType = ResourceStatic.GetFontTypeFromFileExtension(fileInfo.Extension);
+                    if (fontType == FontResourceType.Undefined)
+                    {
+                        Debug.LogWarning($"Can't load font with extension {fileInfo.Extension}");
+                        return null;
+                    }
+                    var fontBytes = await File.ReadAllBytesAsync(fileInfo.FullName).AsUniTask();
+                    
+                    var fontAsset = UniTextFont.CreateFontAsset(fontBytes);
+                    if (!fontAsset)
+                    {
+                        Debug.LogWarning($"Failed to create font asset from {fileInfo.Name}");
+                        return null;
+                    }
+
+                    var fontsAsset = ScriptableObject.CreateInstance<UniTextFontStack>();
+                    fontsAsset.families = new[] { new FontFamily { primary = fontAsset } };
+                    
+                    return fontsAsset;
                 }
                 default:
                     throw new ArgumentOutOfRangeException();
             }
         }
 
-        public void Unload(string uri, ResourceType type)
+        public void Unload(ResourceDescriptor descriptor)
         {
-            
+            ResourceStatic.DestroyResource(descriptor);
         }
     }
 }
