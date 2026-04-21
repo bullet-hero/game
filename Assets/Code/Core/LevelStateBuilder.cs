@@ -176,6 +176,8 @@ namespace Core
                         objectType = ObjectType.Effect;
                         break;
                     case TextObject textObject:
+                        AddTextObject(textObject, ref dstLevel.TextInstances, framerate);
+                        objectType = ObjectType.Text;
                         break;
                 }
                 

@@ -12,8 +12,7 @@ namespace BH.Player.Providers
 {
     public class TextsProvider : IDisposable
     {
-        private readonly ResourceManager _resourceManager;
-
+        private readonly FontRegistry _fontRegistry;
         private readonly UniTextWorld[] _texts;
         private readonly UniTextFontStack[] _fontStacks;
         private readonly char[] _textBuffer;
@@ -25,9 +24,9 @@ namespace BH.Player.Providers
         private int _currentCount;
         private const int MaxSizePerText = 256; // 512 utf-8 => 256 utf-16
         
-        public TextsProvider(LevelPlayerSettings settings, ResourceManager resourceManager)
+        public TextsProvider(LevelPlayerSettings settings, FontRegistry fontRegistry)
         {
-            _resourceManager = resourceManager;
+            _fontRegistry = fontRegistry;
             var maxCount = settings.FrameStateSettings.MaxFrameInstances;
             var prefab = settings.TextPrefab;
             

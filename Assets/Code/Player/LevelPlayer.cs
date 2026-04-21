@@ -18,15 +18,15 @@ namespace BH.Player
 
         private LevelFrameData _current = new(0f, -1, false, 1f);
         
-        public LevelPlayer(LevelPlayerSettings settings, ResourceManager resourceManager, RegistryManager registryManager)
+        public LevelPlayer(LevelPlayerSettings settings, RegistryManager registryManager)
         {
             FrameState = new LevelFrameState(settings.FrameStateSettings);
             
             _frameStateBuilder = new LevelFrameStateBuilder(settings.FrameStateSettings);
             _texturesProvider = new TexturesProvider(settings);
             _effectsProvider = new EffectsProvider(settings, registryManager.Textures);
-            _textsProvider = new TextsProvider(settings, resourceManager);
-            _audioProvider = new AudioProvider(settings, resourceManager);
+            _textsProvider = new TextsProvider(settings, registryManager.Fonts);
+            _audioProvider = new AudioProvider(settings, registryManager.Audios);
         }
         public void Dispose()
         {
@@ -54,7 +54,7 @@ namespace BH.Player
                 _textsProvider.Apply(ref FrameState);
                 _audioProvider.Apply(ref FrameState, data);
             }
-            else if (data.Play != _current.Play && !UtilsMath.Approximately(data.Speed, _current.Speed))
+            else if (data.Play != _current.Play || !UtilsMath.Approximately(data.Speed, _current.Speed))
             {
                 // special case only for audio because "play" and "speed" is important for sources, especially in pause
                 // also don't need to rebuild frame, because frame isn't changed if execution is here

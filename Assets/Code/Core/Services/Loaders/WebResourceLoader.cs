@@ -122,7 +122,7 @@ namespace Core.Services.Loaders
             
             // 2. Get with file extension
             var extension = Path.GetExtension(new Uri(uri).AbsolutePath);
-            if (string.IsNullOrEmpty(extension))
+            if (!string.IsNullOrEmpty(extension))
             {
                 var audioType = ResourceStatic.GetAudioTypeFromFileExtension(extension);
                 if (audioType != AudioType.UNKNOWN) return audioType;
@@ -133,7 +133,7 @@ namespace Core.Services.Loaders
         {
             // 1. Get with file extension
             var extension = Path.GetExtension(new Uri(uri).AbsolutePath);
-            if (string.IsNullOrEmpty(extension))
+            if (!string.IsNullOrEmpty(extension))
             {
                 var fontType = ResourceStatic.GetFontTypeFromFileExtension(extension);
                 if (fontType != FontResourceType.Undefined) return fontType;

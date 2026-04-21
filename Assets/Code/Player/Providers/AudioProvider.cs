@@ -16,8 +16,7 @@ namespace BH.Player.Providers
 {
     public class AudioProvider : IDisposable
     {
-        private readonly ResourceManager _resourceManager;
-        
+        private readonly AudioRegistry _audioRegistry;
         private readonly AudioSource[] _sources;
         private readonly AudioMixer[] _mixers;
         private readonly AudioMixerGroup[] _mixerGroups;
@@ -32,9 +31,9 @@ namespace BH.Player.Providers
         private readonly float _maxDiffTime;
         private int _currentCount;
         
-        public AudioProvider(LevelPlayerSettings settings, ResourceManager resourceManager)
+        public AudioProvider(LevelPlayerSettings settings, AudioRegistry audioRegistry)
         {
-            _resourceManager = resourceManager;
+            _audioRegistry = audioRegistry;
             var maxCount = settings.FrameStateSettings.MaxFrameTracks;
             var prefab = settings.TrackPrefab;
             _useScrubTime = settings.UseScrubTime;
@@ -176,8 +175,8 @@ namespace BH.Player.Providers
                 // special case if AudioSource want to Stop() by itself
                 if (!source.isPlaying && ValidLocalTime(ref state, source, trackIndex))
                 {
-                    source.Play();
                     UpdateLocalTime(ref state, source, trackIndex);
+                    source.Play();
                     Pause(source, trackIndex);
                 }
                 
@@ -275,7 +274,7 @@ namespace BH.Player.Providers
         {
             _resourceIds[trackIndex] = resourceId;
             _played[trackIndex] = false;
-            var clip = _resourceManager.GetAudio(resourceId);
+            var clip = _audioRegistry.GetClip(resourceId);
             
             source.clip = clip;
             source.time = 0f;

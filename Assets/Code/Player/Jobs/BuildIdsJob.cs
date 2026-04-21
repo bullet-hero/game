@@ -18,7 +18,6 @@ namespace BH.Player.Jobs
         
         public IdsGroup Ids;
         public ObjectsGroup Objects;
-        public AudioGroup Audio;
         
         public void Execute()
         {

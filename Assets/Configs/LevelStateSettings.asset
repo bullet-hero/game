@@ -13,6 +13,40 @@ MonoBehaviour:
   m_Name: LevelStateSettings
   m_EditorClassIdentifier: Core::Core.LevelStateSettings
   <TextureMaterial>k__BackingField: {fileID: 2100000, guid: 0120c4891778cf04fb3e15587650516a, type: 2}
+  _audioMixers:
+  - {fileID: 24100000, guid: 795d63df05423b3438d1c851a0bf44c5, type: 2}
+  - {fileID: 24100000, guid: 8c87788901d2b5c46bf8b8785567afce, type: 2}
+  - {fileID: 24100000, guid: 0fffe812e0a14d147b3294db07533177, type: 2}
+  - {fileID: 24100000, guid: c4c54ceb92d59d24cb437d3db1b2dc66, type: 2}
+  - {fileID: 24100000, guid: 5fb73bda515779743b908aa2a1d53505, type: 2}
+  - {fileID: 24100000, guid: cdcded91831a280479314e75cb34e1d1, type: 2}
+  - {fileID: 24100000, guid: fc4695b1f86a75b48b5c79417ad23e28, type: 2}
+  - {fileID: 24100000, guid: 5bf9ab7417aac234aa4542b987812774, type: 2}
+  - {fileID: 24100000, guid: e9d588eb134263b45a38409d3fb029da, type: 2}
+  - {fileID: 24100000, guid: fa62db27610d70d4d9512b491a277b27, type: 2}
+  - {fileID: 24100000, guid: c29484d311889df46ac42f423e4e6a98, type: 2}
+  - {fileID: 24100000, guid: 84ceebf860dd7eb4c88a03e587335c4d, type: 2}
+  - {fileID: 24100000, guid: bf9e1f0e4a73b9946834a6dd7eacd6fe, type: 2}
+  - {fileID: 24100000, guid: 26d86ac29698e9b4983216d3c8797385, type: 2}
+  - {fileID: 24100000, guid: 656e7b79d7afba44b93106ba180934e3, type: 2}
+  - {fileID: 24100000, guid: ba1160293e22a2447b8452f1d738eaf7, type: 2}
+  _audioMixerGroups:
+  - {fileID: 24300002, guid: 795d63df05423b3438d1c851a0bf44c5, type: 2}
+  - {fileID: 24300002, guid: 8c87788901d2b5c46bf8b8785567afce, type: 2}
+  - {fileID: 24300002, guid: 0fffe812e0a14d147b3294db07533177, type: 2}
+  - {fileID: 24300002, guid: c4c54ceb92d59d24cb437d3db1b2dc66, type: 2}
+  - {fileID: 24300002, guid: 5fb73bda515779743b908aa2a1d53505, type: 2}
+  - {fileID: 24300002, guid: cdcded91831a280479314e75cb34e1d1, type: 2}
+  - {fileID: 24300002, guid: fc4695b1f86a75b48b5c79417ad23e28, type: 2}
+  - {fileID: 24300002, guid: 5bf9ab7417aac234aa4542b987812774, type: 2}
+  - {fileID: 24300002, guid: e9d588eb134263b45a38409d3fb029da, type: 2}
+  - {fileID: 24300002, guid: fa62db27610d70d4d9512b491a277b27, type: 2}
+  - {fileID: 24300002, guid: c29484d311889df46ac42f423e4e6a98, type: 2}
+  - {fileID: 24300002, guid: 84ceebf860dd7eb4c88a03e587335c4d, type: 2}
+  - {fileID: 24300002, guid: bf9e1f0e4a73b9946834a6dd7eacd6fe, type: 2}
+  - {fileID: 24300002, guid: 26d86ac29698e9b4983216d3c8797385, type: 2}
+  - {fileID: 24300002, guid: 656e7b79d7afba44b93106ba180934e3, type: 2}
+  - {fileID: 24300002, guid: ba1160293e22a2447b8452f1d738eaf7, type: 2}
   _texturePresets:
   - {fileID: 2800000, guid: 8b7499c74bc9eba4a941a930811df7b2, type: 3}
   - {fileID: 2800000, guid: ceb01f74f3a301d4d9c9781d8181e75a, type: 3}
@@ -94,37 +128,7 @@ MonoBehaviour:
   - {fileID: 2800000, guid: da90d73a40837074693cf703e7680f19, type: 3}
   - {fileID: 2800000, guid: 0db9a62b1b3a46047a074700502561db, type: 3}
   - {fileID: 2800000, guid: d41b65e1b0c8fb84a8c7ac896321b2ca, type: 3}
-  _audioMixers:
-  - {fileID: 24100000, guid: 795d63df05423b3438d1c851a0bf44c5, type: 2}
-  - {fileID: 24100000, guid: 8c87788901d2b5c46bf8b8785567afce, type: 2}
-  - {fileID: 24100000, guid: 0fffe812e0a14d147b3294db07533177, type: 2}
-  - {fileID: 24100000, guid: c4c54ceb92d59d24cb437d3db1b2dc66, type: 2}
-  - {fileID: 24100000, guid: 5fb73bda515779743b908aa2a1d53505, type: 2}
-  - {fileID: 24100000, guid: cdcded91831a280479314e75cb34e1d1, type: 2}
-  - {fileID: 24100000, guid: fc4695b1f86a75b48b5c79417ad23e28, type: 2}
-  - {fileID: 24100000, guid: 5bf9ab7417aac234aa4542b987812774, type: 2}
-  - {fileID: 24100000, guid: e9d588eb134263b45a38409d3fb029da, type: 2}
-  - {fileID: 24100000, guid: fa62db27610d70d4d9512b491a277b27, type: 2}
-  - {fileID: 24100000, guid: c29484d311889df46ac42f423e4e6a98, type: 2}
-  - {fileID: 24100000, guid: 84ceebf860dd7eb4c88a03e587335c4d, type: 2}
-  - {fileID: 24100000, guid: bf9e1f0e4a73b9946834a6dd7eacd6fe, type: 2}
-  - {fileID: 24100000, guid: 26d86ac29698e9b4983216d3c8797385, type: 2}
-  - {fileID: 24100000, guid: 656e7b79d7afba44b93106ba180934e3, type: 2}
-  - {fileID: 24100000, guid: ba1160293e22a2447b8452f1d738eaf7, type: 2}
-  _audioMixerGroups:
-  - {fileID: 24300002, guid: 795d63df05423b3438d1c851a0bf44c5, type: 2}
-  - {fileID: 24300002, guid: 8c87788901d2b5c46bf8b8785567afce, type: 2}
-  - {fileID: 24300002, guid: 0fffe812e0a14d147b3294db07533177, type: 2}
-  - {fileID: 24300002, guid: c4c54ceb92d59d24cb437d3db1b2dc66, type: 2}
-  - {fileID: 24300002, guid: 5fb73bda515779743b908aa2a1d53505, type: 2}
-  - {fileID: 24300002, guid: cdcded91831a280479314e75cb34e1d1, type: 2}
-  - {fileID: 24300002, guid: fc4695b1f86a75b48b5c79417ad23e28, type: 2}
-  - {fileID: 24300002, guid: 5bf9ab7417aac234aa4542b987812774, type: 2}
-  - {fileID: 24300002, guid: e9d588eb134263b45a38409d3fb029da, type: 2}
-  - {fileID: 24300002, guid: fa62db27610d70d4d9512b491a277b27, type: 2}
-  - {fileID: 24300002, guid: c29484d311889df46ac42f423e4e6a98, type: 2}
-  - {fileID: 24300002, guid: 84ceebf860dd7eb4c88a03e587335c4d, type: 2}
-  - {fileID: 24300002, guid: bf9e1f0e4a73b9946834a6dd7eacd6fe, type: 2}
-  - {fileID: 24300002, guid: 26d86ac29698e9b4983216d3c8797385, type: 2}
-  - {fileID: 24300002, guid: 656e7b79d7afba44b93106ba180934e3, type: 2}
-  - {fileID: 24300002, guid: ba1160293e22a2447b8452f1d738eaf7, type: 2}
+  _fontPresets:
+  - {fileID: 11400000, guid: 293ca0ae4d029894cbb18f45f94554a0, type: 2}
+  _audioPresets: []
+  <UserResourcesCapacity>k__BackingField: 32

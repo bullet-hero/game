@@ -20,6 +20,7 @@ namespace BH.Player.Providers
 {
     public class EffectsProvider : IDisposable
     {
+        private readonly TextureRegistry _textureRegistry;
         private readonly VisualEffect[] _effects;
         private NativeArray<int> _effectIds;
         private NativeArray<EffectTimeData> _timeData;
@@ -28,7 +29,6 @@ namespace BH.Player.Providers
         private NativeArray<TransformHandle> _transforms;
         private TransformAccessArray _activeTransforms;
 
-        private readonly TextureRegistry _textureRegistry;
         private readonly EffectPropertyPool<AnimationCurve> _curvePool;
         private readonly EffectPropertyPool<Gradient> _gradientPool;
         

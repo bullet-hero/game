@@ -44,7 +44,6 @@ namespace BH.Player
                 
                 Ids = state.Ids,
                 Objects = state.Objects,
-                Audio = state.Audio,
             };
             
             // necessary sync point, can't parallel this between jobs

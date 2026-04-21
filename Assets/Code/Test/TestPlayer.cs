@@ -26,6 +26,7 @@ namespace Test
         public float timeCounter;
         public float speedModifier = 1f;
         [ReadOnly] public int frameCounter;
+        [ReadOnly] public bool initialized;
         [Header("Properties")]
         public LevelPlayerSettings settings;
         
@@ -40,15 +41,17 @@ namespace Test
             ResourceManager = new ResourceManager();
             RegistryManager = new RegistryManager(ResourceManager, settings.StateSettings);
             LevelInstanceBuilder = new LevelStateBuilder(settings.StateSettings, RegistryManager);
-            LevelPlayer = new LevelPlayer(settings, ResourceManager, RegistryManager);
+            LevelPlayer = new LevelPlayer(settings, RegistryManager);
 
             var level = CreateLevelInstance();
             RegistryManager.BuildGameDefined(settings.StateSettings);
             await RegistryManager.LoadBuildUserDefined(level);
             LevelInstanceBuilder.Build(level, ref LevelState);
+            initialized = true;
         }
         private void OnDisable()
         {
+            initialized = false;
             ResourceManager.Dispose();
             
             LevelState.Dispose();
@@ -57,6 +60,7 @@ namespace Test
         }
         private void Update()
         {
+            if (!initialized) return;
             if (timeCounter >= 0f)
             {
                 var data = new LevelFrameData(timeCounter, play, speedModifier, ref LevelState.Settings);
@@ -187,8 +191,21 @@ namespace Test
                     Active = false,
                 },
             };
+            var track4 = new LevelTrack
+            {
+                AudioId = 5, Author = "wikipedia", Title = "67", AudioResourceId = -1,
+                StartFrame = 200, EndFrame = 700, OffsetLocalTime = 0f,
+                Effects = new LevelTrackEffects
+                {
+                    Volume = new List<FloatKey>
+                    {
+                        new(550, EaseType.Linear, new FloatValue(1f)),
+                    },
+                    Active = false,
+                },
+            };
 
-            var textureResource = new TextureResource(1, new List<ResourceKey>
+            var textureResource = new TextureResource(-1, new List<ResourceKey>
             {
                 new(ResourceUriType.DirectUrl,
                     "https://upload.wikimedia.org/wikipedia/commons/4/47/PNG_transparency_demonstration_1.png"),
@@ -232,6 +249,7 @@ namespace Test
             level.Audio.Tracks.Add(track1);
             level.Audio.Tracks.Add(track2);
             level.Audio.Tracks.Add(track3);
+            level.Audio.Tracks.Add(track4);
             
             level.Resources.Textures.Add(textureResource);
             level.Resources.Fonts.Add(fontResource);

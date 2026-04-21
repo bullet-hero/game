@@ -77,8 +77,7 @@ namespace Core.Services
             {
                 var resourceId = await _resourceManager.Load(resourceKey.Uri, 
                     resourceKey.UriType, resource.Type, _resourceContext);
-
-                if (resourceId == ResourceStatic.UndefinedResourceId) return resourceId;
+                if (resourceId != ResourceStatic.UndefinedResourceId) return resourceId;
             }
             return ResourceStatic.UndefinedResourceId;
         }
