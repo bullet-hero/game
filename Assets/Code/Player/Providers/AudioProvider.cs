@@ -111,36 +111,11 @@ namespace BH.Player.Providers
             {
                 var prevResourceId = _resourceIds[trackIndex];
                 var nextResourceId = state.FrameAudio.AudioResourceIds[trackIndex];
-                var prevValid = ResourceStatic.IsValidId(prevResourceId);
-                var nextValid = ResourceStatic.IsValidId(nextResourceId);
+                if (prevResourceId == nextResourceId) continue;
+                
                 var source = _sources[trackIndex];
-
-                if (prevValid)
-                {
-                    if (nextValid)
-                    {
-                        if (prevResourceId != nextResourceId)
-                        {
-                            RemoveClip(source, trackIndex);
-                            AddClip(source, trackIndex, nextResourceId);
-                        }
-                    }
-                    else
-                    {
-                        RemoveClip(source, trackIndex);
-                    }
-                }
-                else
-                {
-                    if (nextValid)
-                    {
-                        AddClip(source, trackIndex, nextResourceId);
-                    }
-                    else
-                    {
-                        throw new Exception($"Can't reach here");
-                    }
-                }
+                RemoveClip(source, trackIndex);
+                AddClip(source, trackIndex, nextResourceId);
             }
         }
         private void UpdateProperties(ref LevelFrameState state, LevelFrameData frameData)
@@ -270,11 +245,11 @@ namespace BH.Player.Providers
             source.UnPause();
         }
 
-        private void AddClip(AudioSource source, int trackIndex, int resourceId)
+        private void AddClip(AudioSource source, int trackIndex, int audioResourceId)
         {
-            _resourceIds[trackIndex] = resourceId;
+            _resourceIds[trackIndex] = audioResourceId;
             _played[trackIndex] = false;
-            var clip = _audioRegistry.GetClip(resourceId);
+            var clip = _audioRegistry.GetClip(audioResourceId);
             
             source.clip = clip;
             source.time = 0f;

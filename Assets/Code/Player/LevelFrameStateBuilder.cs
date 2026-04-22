@@ -94,7 +94,7 @@ namespace BH.Player
 
         private void BuildInstances(ref LevelFrameState frameState, ref LevelState state, LevelFrameData data)
         {
-            // build only if has anything to build, no ids - no build
+            // build only if it has anything to build, no ids - no build
             if (!frameState.FrameIds.HasIds) return;
             
             var job = new BuildInstancesJob
@@ -109,6 +109,7 @@ namespace BH.Player
                 ObjectsGroup = state.Objects,
                 TextureInstances = state.TextureInstances,
                 EffectInstances = state.EffectInstances,
+                TextInstances = state.TextInstances,
             };
             
             var handle = job.Schedule(frameState.FrameIds.InstanceCount, 32);

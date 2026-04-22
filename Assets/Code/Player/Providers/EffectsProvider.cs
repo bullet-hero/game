@@ -81,6 +81,7 @@ namespace BH.Player.Providers
             _transforms.Dispose();
             _activeTransforms.Dispose();
             _collisionBuffer.Dispose();
+            _collisionShapeBuffer.Dispose();
         }
         
         public void Apply(ref LevelFrameState state)

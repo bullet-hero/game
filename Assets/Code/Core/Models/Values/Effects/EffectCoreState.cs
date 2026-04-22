@@ -11,7 +11,7 @@ namespace Core.Models.Values.Effects
         public const int ByteSize = 64;
         
         public Vector2State LifetimeBounds; // 24 bytes
-        public int ParticleTextureIndex; // 4 bytes
+        public int TextureResourceId; // 4 bytes
         public uint ParticleCount; // 4 bytes
         public Vector2State ParticlePivot; // 24 bytes
         public float StopLocalTime; // 4 bytes
@@ -19,7 +19,7 @@ namespace Core.Models.Values.Effects
         public bool HasStopLocalTime; // 1 byte
         public bool Loop; // 1 byte
         
-        public EffectCoreState(EffectObjectCore value, LevelStateSettings settings, int framerate)
+        public EffectCoreState(EffectObjectCore value, int framerate)
         {
             Loop = value.Loop;
             ParticleCount = value.ParticleCount;
@@ -31,8 +31,9 @@ namespace Core.Models.Values.Effects
             
             // textureId => (user-defined) -3, -2, -1 | 0, 1, 2, 3 (game-defined)
             // textureIndex = textureId >= 0 ? textureId : <count of game-defined textures> - textureId - 1
-            ParticleTextureIndex = value.ParticleTextureId >= 0 ? value.ParticleTextureId
-                : settings.TexturePresets.Count - value.ParticleTextureId - 1;
+            // ParticleTextureIndex = value.TextureResourceId >= 0 ? value.TextureResourceId
+                // : settings.TexturePresets.Count - value.TextureResourceId - 1;
+            TextureResourceId = value.TextureResourceId;
         }
     }
 }

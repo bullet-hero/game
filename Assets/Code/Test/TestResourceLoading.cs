@@ -21,7 +21,7 @@ namespace Test
 
         private async void OnEnable()
         {
-            _resourceManager = new ResourceManager();
+            _resourceManager = new ResourceManager(5);
             
             var context = new ResourceContext(Application.streamingAssetsPath);
             var resourceId = await _resourceManager.Load(uri, uriType, type, context);

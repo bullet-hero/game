@@ -13,12 +13,13 @@ namespace Core
         public ThemesGroup Themes;
         public CameraGroup Camera;
         
-        // Instances
+        // Game
         public ObjectsGroup Objects;
         public TextureInstancesGroup TextureInstances;
         public EffectInstancesGroup EffectInstances;
         public TextInstancesGroup TextInstances;
         
+        // Other
         public AudioGroup Audio;
         
         // TODO add inframe data, which can be updated anytime from scripts

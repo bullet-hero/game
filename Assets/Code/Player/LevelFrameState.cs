@@ -27,7 +27,7 @@ namespace BH.Player
             
             FrameIds = new IdsFrameGroup(maxInstances, maxTracks);
             FrameInstances = new InstancesFrameGroup(maxInstances);
-            FrameTextureInstances = new TextureInstancesFrameGroup(maxInstances, settings.StateSettings.TexturePresets.Count);
+            FrameTextureInstances = new TextureInstancesFrameGroup(maxInstances);
             FrameEffectInstances = new EffectInstancesFrameGroup(maxInstances);
             FrameTextInstances = new TextInstancesFrameGroup(maxInstances);
             FrameAudio = new AudioFrameGroup(maxTracks);
@@ -41,6 +41,7 @@ namespace BH.Player
             FrameInstances.Dispose();
             FrameTextureInstances.Dispose();
             FrameEffectInstances.Dispose();
+            FrameTextInstances.Dispose();
             FrameAudio.Dispose();
             
             FrameCamera.Dispose();

@@ -30,15 +30,41 @@ namespace Core.Services.Loaders
             {
                 case ResourceType.Bytes:
                 {
-                    return await File.ReadAllBytesAsync(uri).AsUniTask();
+                    try
+                    {
+                        return await File.ReadAllBytesAsync(uri).AsUniTask();
+                    }
+                    catch (Exception e)
+                    {
+                        Debug.LogWarning($"Couldn't read file as bytes: {e}");
+                        return null;
+                    }
                 }
                 case ResourceType.Text:
                 {
-                    return await File.ReadAllTextAsync(uri).AsUniTask();
+                    try
+                    {
+                        return await File.ReadAllTextAsync(uri).AsUniTask();
+                    }
+                    catch (Exception e)
+                    {
+                        Debug.LogWarning($"Couldn't read file as text: {e}");
+                        return null;
+                    }
                 }
                 case ResourceType.Texture:
                 {
-                    var textureData = await File.ReadAllBytesAsync(uri).AsUniTask();
+                    byte[] textureData;
+                    try
+                    {
+                        textureData = await File.ReadAllBytesAsync(uri).AsUniTask();
+                    }
+                    catch (Exception e)
+                    {
+                        Debug.LogWarning($"Couldn't read file as texture: {e}");
+                        return null;
+                    }
+                    
                     var texture = new Texture2D(2, 2, TextureFormat.RGBA32, false)
                     {
                         filterMode = FilterMode.Bilinear,
@@ -62,7 +88,15 @@ namespace Core.Services.Loaders
                     var audioUri = ResourceStatic.FilePathToUri(uri);
                     
                     var request = UnityWebRequestMultimedia.GetAudioClip(audioUri, audioType);
-                    await request.SendWebRequest().ToUniTask();
+                    try
+                    {
+                        await request.SendWebRequest().ToUniTask();
+                    }
+                    catch (Exception e)
+                    {
+                        Debug.LogWarning($"Couldn't read file as audio: {e}");
+                        return null;
+                    }
                     
                     if (request.result != UnityWebRequest.Result.Success)
                     {
@@ -80,7 +114,17 @@ namespace Core.Services.Loaders
                         Debug.LogWarning($"Can't load font with extension {fileInfo.Extension}");
                         return null;
                     }
-                    var fontBytes = await File.ReadAllBytesAsync(fileInfo.FullName).AsUniTask();
+                    
+                    byte[] fontBytes;
+                    try
+                    {
+                        fontBytes = await File.ReadAllBytesAsync(fileInfo.FullName).AsUniTask();
+                    }
+                    catch (Exception e)
+                    {
+                        Debug.LogWarning($"Couldn't read file as font: {e}");
+                        return null;
+                    }
                     
                     var fontAsset = UniTextFont.CreateFontAsset(fontBytes);
                     if (!fontAsset)

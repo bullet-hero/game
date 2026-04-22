@@ -9,10 +9,6 @@ namespace Core.Models.Instances
 {
     public struct BaseInstance : IInstanceState
     {
-        #if DEBUG
-        public FixedString64Bytes DebugName; // 64 bytes
-        #endif
-        
         public readonly AlignmentState Pivot; // 24 bytes
         public readonly int StartFrame; // 4 bytes
         public readonly int EndFrame; // 4 bytes
@@ -32,10 +28,6 @@ namespace Core.Models.Instances
             Layer = obj.Layer;
             Pivot = new AlignmentState(obj.Pivot);
             Type = objType;
-            
-            #if DEBUG
-            DebugName = new FixedString64Bytes(obj.Name);
-            #endif
         }
     }
 }

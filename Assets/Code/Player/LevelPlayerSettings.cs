@@ -26,5 +26,8 @@ namespace BH.Player
         [field: SerializeField] public float MaxDiffTime { get; private set; } = 0.2f;
         [field: SerializeField] public bool UseScrubTime { get; private set; } = true;
         [field: SerializeField] public float ScrubTime { get; private set; } = 0.1f;
+        
+        [field: Header("Values")]
+        [field: SerializeField] public int ResourceDefaultWebTimeout { get; private set; } = 10;
     }
 }

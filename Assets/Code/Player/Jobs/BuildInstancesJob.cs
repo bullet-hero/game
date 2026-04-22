@@ -5,9 +5,9 @@ using BH.Player.Utils;
 using BH.Shared;
 using BH.Shared.Extensions;
 using BH.Shared.Utils;
+using BHSDK.Models;
 using BHSDK.Models.Enum;
 using Core.Models.Groups;
-using Unity.Burst;
 using Unity.Collections;
 using Unity.Jobs;
 using Object = BHSDK.Models.Objects.Object;
@@ -27,6 +27,7 @@ namespace BH.Player.Jobs
         [ReadOnly] public ObjectsGroup ObjectsGroup;
         [ReadOnly] public TextureInstancesGroup TextureInstances;
         [ReadOnly] public EffectInstancesGroup EffectInstances;
+        [ReadOnly] public TextInstancesGroup TextInstances;
         
         public void Execute(int index)
         {
@@ -57,10 +58,6 @@ namespace BH.Player.Jobs
             State.FrameInstances.LocalTransforms[index] = transform;
             State.FrameInstances.VisibleMask[index] = objectInstance.Visible;
             
-            #if DEBUG
-            State.FrameInstances.DebugNames[index] = objectInstance.DebugName;
-            #endif
-            
             switch (objectInstance.Type)
             {
                 case ObjectType.Texture:
@@ -74,7 +71,7 @@ namespace BH.Player.Jobs
                         FrameInstanceMath.GetClr(Data.Frame, Data.Time, ref clrSlice, ref Noise, ref themeThemeRef);
                     
                     State.FrameTextureInstances.MaterialIds[textureIndex] = 
-                        TextureInstances.ResourceId2MaterialId[textureObjectInstance.TextureResourceIndex];
+                        TextureInstances.ResourceId2MaterialId[textureObjectInstance.TextureResourceId];
                     
                     break;
                 }
@@ -95,6 +92,38 @@ namespace BH.Player.Jobs
                 }
                 case ObjectType.Text:
                 {
+                    var textIndex = State.FrameIds.Index2TextIndex[index];
+                    var textInstance = TextInstances.TextInstances[id];
+
+                    var sizeSlice = TextInstances.SizeStates.GetSlice(id);
+                    var clrSlice = TextInstances.ClrStates.GetSlice(id);
+                    var fontSizeSlice = TextInstances.FontSizeStates.GetSlice(id);
+                    
+                    var size = FrameInstanceMath.GetSca(Data.Frame, Data.Time,
+                        ref sizeSlice, ref Noise);
+                    var color = FrameInstanceMath.GetClr(Data.Frame, Data.Time, 
+                        ref clrSlice, ref Noise, ref themeThemeRef);
+                    var fontSize = FrameMath.GetFloat(Data.Frame, Data.Time, 
+                        ref fontSizeSlice, ref Noise, TextStatic.FontSizeFallback);
+                    
+                    var frameData = new TextFrameData
+                    {
+                        Color = color,
+                        Size = size,
+                        FontSize = fontSize,
+                        FontResourceId = textInstance.FontResourceId,
+                        
+                        Direction = textInstance.Direction,
+                        WordWrap = textInstance.WordWrap,
+                        HorizontalAlignment = textInstance.HorizontalAlignment,
+                        VerticalAlignment = textInstance.VerticalAlignment,
+                        OverEdge = textInstance.OverEdge,
+                        UnderEdge = textInstance.UnderEdge,
+                        LeadingDistribution = textInstance.LeadingDistribution,
+                    };
+                    State.FrameTextInstances.FrameData[textIndex] = frameData;
+
+                    State.FrameTextInstances.TextData[textIndex] = TextInstances.Texts[id];
                     break;
                 }
                 case ObjectType.Object:

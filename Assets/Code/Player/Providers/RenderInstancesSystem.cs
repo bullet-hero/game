@@ -64,7 +64,7 @@ namespace BH.Player.Providers
             // Collision(ref state);
             
             #if DEBUG
-            DebugUpdate(ref state); 
+            DebugUpdate(); 
             #endif
         }
 
@@ -98,12 +98,11 @@ namespace BH.Player.Providers
         }
         
         #if DEBUG
-        private void DebugUpdate(ref SystemState state)
+        private void DebugUpdate()
         {
             for (var i = 0; i < _currentCount; i++)
             {
-                var debugName = NameUtils.GetActiveTextureName(i, _instancesFrame.DebugNames[i]);
-                _entityManager.SetName(_entities[i], debugName);
+                _entityManager.SetName(_entities[i], NameUtils.GetActiveTextureName(i));
             }
             for (var i = _currentCount; i < MaxCount; i++)
             {

@@ -17,11 +17,11 @@ namespace Core.Services
         private readonly WebResourceLoader _webLoader;
         private readonly AddressableResourceLoader _addressableLoader;
         
-        public ResourceManager(int initialCapacity = 16)
+        public ResourceManager(int defaultTimeout, int initialCapacity = 16)
         {
             _registry = new ResourceRegistry(initialCapacity);
             _fileLoader = new FileResourceLoader();
-            _webLoader = new WebResourceLoader();
+            _webLoader = new WebResourceLoader(defaultTimeout);
             _addressableLoader = new AddressableResourceLoader(initialCapacity);
         }
         public void Dispose()

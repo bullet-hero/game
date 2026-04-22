@@ -1,5 +1,4 @@
 ﻿using System;
-using BHSDK.Models.SaveData;
 using Unity.Collections;
 
 namespace BH.Player.Models.Groups

@@ -12,9 +12,7 @@ namespace BH.Player.Utils
         public static FixedString64Bytes GetEffectName(int index) => $"EffectEntity_{index}";
         public static string GetEffectNameString(int index) => $"EffectEntity_{index}";
 
-        public static FixedString64Bytes GetActiveTextureName(int index, FixedString64Bytes name)
-            => name.IsEmpty ? $"ActiveTextureEntity_{index}" : name;
-        public static FixedString64Bytes GetActiveEffectName(int index, FixedString64Bytes name)
-            => name.IsEmpty ? $"ActiveEffectEntity_{index}" : name;
+        public static FixedString64Bytes GetActiveTextureName(int index) => $"ActiveTextureEntity_{index}";
+        public static FixedString64Bytes GetActiveEffectName(int index) => $"ActiveEffectEntity_{index}";
     }
 }

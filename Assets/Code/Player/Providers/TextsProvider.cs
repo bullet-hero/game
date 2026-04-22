@@ -47,8 +47,9 @@ namespace BH.Player.Providers
                 _fontStacks[textIndex] = fontStack;
                 _transforms[textIndex] = text.transformHandle;
                 
-                text.FontStack = fontStack; 
                 text.enabled = false;
+                text.FontStack = fontStack;
+                ResetFont(fontStack, textIndex);
             }
         }
         public void Dispose()
@@ -100,7 +101,15 @@ namespace BH.Player.Providers
         }
         private void UpdateFonts(ref LevelFrameState state)
         {
-            // TODO update fonts
+            for (var textIndex = 0; textIndex < _currentCount; textIndex++)
+            {
+                var prevResourceId = _resourceIds[textIndex];
+                var nextResourceId = state.FrameTextInstances.FrameData[textIndex].FontResourceId;
+                if (prevResourceId == nextResourceId) continue;
+                
+                var fontStack = _fontStacks[textIndex];
+                SetFont(fontStack, textIndex, nextResourceId);
+            }
         }
         private void UpdateTexts(ref LevelFrameState state)
         {
@@ -114,6 +123,7 @@ namespace BH.Player.Providers
                 var text = _texts[textIndex];
                 
                 text.SetText(_textBuffer, offset, length);
+                text.rectTransform.sizeDelta = frameData.Size;
                 text.FontSize = frameData.FontSize;
                 text.color = frameData.Color.ToColor();
                 
@@ -129,6 +139,19 @@ namespace BH.Player.Providers
         
         
         // Text
+        
+        private void SetFont(UniTextFontStack fontStack, int textIndex, int fontResourceId)
+        {
+            _resourceIds[textIndex] = fontResourceId;
+            var font = _fontRegistry.GetFont(fontResourceId);
+
+            fontStack.families[0] = new FontFamily { primary = font };
+        }
+        private void ResetFont(UniTextFontStack fontStack, int textIndex)
+        {
+            _resourceIds[textIndex] = int.MinValue;
+            fontStack.families[0] = new FontFamily();
+        }
         
         private void Enable(int textIndex)
         {

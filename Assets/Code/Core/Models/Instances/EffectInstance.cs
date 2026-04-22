@@ -13,9 +13,9 @@ namespace Core.Models.Instances
         public EffectScaleState Scale;
         public EffectColorState Color;
         
-        public EffectInstance(EffectObject effectObject, LevelStateSettings settings, int framerate)
+        public EffectInstance(EffectObject effectObject, int framerate)
         {
-            Core = new EffectCoreState(effectObject.Core, settings, framerate);
+            Core = new EffectCoreState(effectObject.Core, framerate);
             Forces = new EffectForcesState(effectObject.Forces);
             Shape = new EffectShapeState(effectObject.EffectShape);
             Angle = new EffectAngleState(effectObject.EffectAngle);

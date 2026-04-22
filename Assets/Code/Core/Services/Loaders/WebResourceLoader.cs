@@ -12,8 +12,11 @@ namespace Core.Services.Loaders
 {
     public class WebResourceLoader : IResourceLoader, IDisposable
     {
-        public WebResourceLoader()
+        private readonly int _defaultTimeout;
+
+        public WebResourceLoader(int defaultTimeout = 10)
         {
+            _defaultTimeout = defaultTimeout;
             // TODO add caching in another service
         }
         public void Dispose()
@@ -28,7 +31,17 @@ namespace Core.Services.Loaders
                 case ResourceType.Bytes:
                 {
                     using var request = UnityWebRequest.Get(uri);
-                    await request.SendWebRequest().ToUniTask();
+                    request.timeout = _defaultTimeout;
+                    try
+                    {
+                        await request.SendWebRequest().ToUniTask();
+                    }
+                    catch (Exception e)
+                    {
+                        Debug.LogWarning($"Couldn't load data as bytes: {e}");
+                        return null;
+                    }
+                    
                     if (request.result != UnityWebRequest.Result.Success)
                     {
                         Debug.LogWarning($"Can't load resource by url {uri} ({request.result})");
@@ -39,7 +52,17 @@ namespace Core.Services.Loaders
                 case ResourceType.Text:
                 {
                     using var request = UnityWebRequest.Get(uri);
-                    await request.SendWebRequest().ToUniTask();
+                    request.timeout = _defaultTimeout;
+                    try
+                    {
+                        await request.SendWebRequest().ToUniTask();
+                    }
+                    catch (Exception e)
+                    {
+                        Debug.LogWarning($"Couldn't load data as text: {e}");
+                        return null;
+                    }
+                    
                     if (request.result != UnityWebRequest.Result.Success)
                     {
                         Debug.LogWarning($"Can't load resource by url {uri} ({request.result})");
@@ -50,7 +73,17 @@ namespace Core.Services.Loaders
                 case ResourceType.Texture:
                 {
                     using var request = UnityWebRequestTexture.GetTexture(uri);
-                    await request.SendWebRequest().ToUniTask();
+                    request.timeout = _defaultTimeout;
+                    try
+                    {
+                        await request.SendWebRequest().ToUniTask();
+                    }
+                    catch (Exception e)
+                    {
+                        Debug.LogWarning($"Couldn't load data as texture: {e}");
+                        return null;
+                    }
+                    
                     if (request.result != UnityWebRequest.Result.Success)
                     {
                         Debug.LogWarning($"Can't load resource by url {uri} ({request.result})");
@@ -68,7 +101,17 @@ namespace Core.Services.Loaders
                     }
                     
                     using var request = UnityWebRequestMultimedia.GetAudioClip(uri, audioType);
-                    await request.SendWebRequest().ToUniTask();
+                    request.timeout = _defaultTimeout;
+                    try
+                    {
+                        await request.SendWebRequest().ToUniTask();
+                    }
+                    catch (Exception e)
+                    {
+                        Debug.LogWarning($"Couldn't load data as audio: {e}");
+                        return null;
+                    }
+                    
                     if (request.result != UnityWebRequest.Result.Success)
                     {
                         Debug.LogWarning($"Can't load resource by url {uri} ({request.result})");
@@ -86,7 +129,17 @@ namespace Core.Services.Loaders
                     }
                     
                     using var request = UnityWebRequest.Get(uri);
-                    await request.SendWebRequest().ToUniTask();
+                    request.timeout = _defaultTimeout;
+                    try
+                    {
+                        await request.SendWebRequest().ToUniTask();
+                    }
+                    catch (Exception e)
+                    {
+                        Debug.LogWarning($"Couldn't load data as font: {e}");
+                        return null;
+                    }
+                    
                     if (request.result != UnityWebRequest.Result.Success)
                     {
                         Debug.LogWarning($"Can't load resource by url {uri} ({request.result})");

@@ -8,6 +8,7 @@ using BHSDK.Models.Audio;
 using BHSDK.Models.Enum;
 using BHSDK.Models.Objects;
 using BHSDK.Models.Resources;
+using Core.Extensions;
 using Core.Models;
 using Core.Models.Groups;
 using Core.Models.Instances;
@@ -149,6 +150,8 @@ namespace Core
             var instanceCount = srcLevel.Game.Objects.Count;
             
             textInstances.TextInstances = new NativeHashMap<int, TextInstance>(instanceCount, Allocator.Persistent);
+            textInstances.Texts = new NativeHashMap<int, FixedString512Bytes>(instanceCount, Allocator.Persistent);
+            textInstances.SizeStates = new NativeListedHashMap<int, ScaState>(instanceCount, keyframesCapacity, Allocator.Persistent);
             textInstances.ClrStates = new NativeListedHashMap<int, ClrState>(instanceCount, keyframesCapacity, Allocator.Persistent);
             textInstances.FontSizeStates = new NativeListedHashMap<int, FloatKeyState>(instanceCount, keyframesCapacity, Allocator.Persistent);
         }
@@ -198,7 +201,7 @@ namespace Core
 
         private void AddTextureObject(TextureObject textureObject, ref TextureInstancesGroup textureInstances, int framerate)
         {
-            var textureInstance = new TextureInstance(textureObject, _settings);
+            var textureInstance = new TextureInstance(textureObject);
             textureInstances.TextureInstances.Add(textureObject.ObjectId, textureInstance);
 
             var clr = textureObject.Clr.Select(clr => new ClrState(clr, framerate));
@@ -206,13 +209,17 @@ namespace Core
         }
         private void AddEffectObject(EffectObject effectObject, ref EffectInstancesGroup effectInstances, int framerate)
         {
-            var effectInstance = new EffectInstance(effectObject, _settings, framerate);
+            var effectInstance = new EffectInstance(effectObject, framerate);
             effectInstances.EffectInstances.Add(effectObject.ObjectId, effectInstance);
         }
         private void AddTextObject(TextObject textObject, ref TextInstancesGroup textInstances, int framerate)
         {
-            var textInstance = new TextInstance(textObject, _settings);
+            var textInstance = new TextInstance(textObject);
             textInstances.TextInstances.Add(textObject.ObjectId, textInstance);
+            textInstances.Texts.Add(textObject.ObjectId, textObject.Text.ToFixedString512());
+            
+            var sizes = textObject.Sizes.Select(size => new ScaState(size, framerate));
+            textInstances.SizeStates.AddRange(textObject.ObjectId, sizes, textObject.Sizes.Count);
             
             var clr = textObject.Clr.Select(clr => new ClrState(clr, framerate));
             textInstances.ClrStates.AddRange(textObject.ObjectId, clr, textObject.Clr.Count);

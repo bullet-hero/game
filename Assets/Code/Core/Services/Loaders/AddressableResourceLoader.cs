@@ -31,33 +31,83 @@ namespace Core.Services.Loaders
             {
                 case ResourceType.Bytes:
                 {
-                    var handle = Addressables.LoadAssetAsync<byte[]>(uri);
-                    _handles.Add(uri, handle);
-                    return await handle;
+                    IBytesDataProvider data;
+                    try
+                    {
+                        var handle = Addressables.LoadAssetAsync<IBytesDataProvider>(uri);
+                        data = await handle.ToUniTask();
+                        _handles.Add(uri, handle);
+                    }
+                    catch (Exception e)
+                    {
+                        Debug.LogWarning($"Couldn't load addressable as bytes: {e}");
+                        return null;
+                    }
+                    return data.Data;
                 }
                 case ResourceType.Text:
                 {
-                    var handle = Addressables.LoadAssetAsync<string>(uri);
-                    _handles.Add(uri, handle);
-                    return await handle;
+                    ITextDataProvider data;
+                    try
+                    {
+                        var handle = Addressables.LoadAssetAsync<ITextDataProvider>(uri);
+                        data = await handle.ToUniTask();
+                        _handles.Add(uri, handle);
+                    }
+                    catch (Exception e)
+                    {
+                        Debug.LogWarning($"Couldn't load addressable as text: {e}");
+                        return null;
+                    }
+                    return data.Text;
                 }
                 case ResourceType.Texture:
                 {
-                    var handle = Addressables.LoadAssetAsync<Texture2D>(uri);
-                    _handles.Add(uri, handle);
-                    return await handle;
+                    Texture2D data;
+                    try
+                    {
+                        var handle = Addressables.LoadAssetAsync<Texture2D>(uri);
+                        data = await handle.ToUniTask();
+                        _handles.Add(uri, handle);
+                    }
+                    catch (Exception e)
+                    {
+                        Debug.LogWarning($"Couldn't load addressable as texture: {e}");
+                        return null;
+                    }
+                    return data;
                 }
                 case ResourceType.Audio:
                 {
-                    var handle = Addressables.LoadAssetAsync<AudioClip>(uri);
-                    _handles.Add(uri, handle);
-                    return await handle;
+                    AudioClip data;
+                    try
+                    {
+                        var handle = Addressables.LoadAssetAsync<AudioClip>(uri);
+                        data = await handle.ToUniTask();
+                        _handles.Add(uri, handle);
+                    }
+                    catch (Exception e)
+                    {
+                        Debug.LogWarning($"Couldn't load addressable as audio: {e}");
+                        return null;
+                    }
+                    return data;
                 }
                 case ResourceType.Font:
                 {
-                    var handle = Addressables.LoadAssetAsync<UniTextFont>(uri);
-                    _handles.Add(uri, handle);
-                    return await handle;
+                    UniTextFont data;
+                    try
+                    {
+                        var handle = Addressables.LoadAssetAsync<UniTextFont>(uri);
+                        data = await handle.ToUniTask();
+                        _handles.Add(uri, handle);
+                    }
+                    catch (Exception e)
+                    {
+                        Debug.LogWarning($"Couldn't load addressable as font: {e}");
+                        return null;
+                    }
+                    return data;
                 }
                 default: throw new ArgumentOutOfRangeException();
             }

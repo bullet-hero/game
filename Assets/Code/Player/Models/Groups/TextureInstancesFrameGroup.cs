@@ -11,11 +11,10 @@ namespace BH.Player.Models.Groups
         public NativeArray<float4> TexturesClr;
         public NativeArray<int> MaterialIds;
 
-        public TextureInstancesFrameGroup(int maxInstances, int texturePresetsCount)
+        public TextureInstancesFrameGroup(int maxInstances)
         {
             TexturesClr = new NativeArray<float4>(maxInstances, Allocator.Persistent);
-            // TODO make this NativeList and add custom textures support
-            MaterialIds = new NativeArray<int>(texturePresetsCount, Allocator.Persistent);
+            MaterialIds = new NativeArray<int>(maxInstances, Allocator.Persistent);
         }
         public void Dispose()
         {

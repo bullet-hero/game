@@ -153,6 +153,7 @@ MonoBehaviour:
   timeCounter: 0
   speedModifier: 1
   frameCounter: 0
+  initialized: 0
   settings: {fileID: 11400000, guid: 84c9d99613705a94ca49a65a9aa09565, type: 2}
 --- !u!4 &625218918
 Transform:

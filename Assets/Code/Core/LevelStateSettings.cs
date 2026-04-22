@@ -28,8 +28,12 @@ namespace Core
         
         [SerializeField] private AudioClip[] _audioPresets = Array.Empty<AudioClip>();
         public IReadOnlyList<AudioClip> AudioPresets => _audioPresets;
+        
+        public int GameDefinedTexturesCount => _texturePresets.Length;
+        public int GameDefinedFontsCount => _fontPresets.Length;
+        public int GameDefinedAudiosCount => _audioMixerGroups.Length;
 
         [field: Header("Values")]
-        [field: SerializeField] public int UserResourcesCapacity { get; private set; } = 32;
+        [field: SerializeField] public int DefaultUserResourcesCapacity { get; private set; } = 32;
     }
 }

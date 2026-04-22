@@ -77,8 +77,8 @@ namespace BH.Player.Utils
                 }
                 case EffectPropertyType.Texture:
                 {
-                    var index = EffectProperties.GetData<int>(ref properties, propertyIndex);
-                    var texture = registry.GetTexture(index);
+                    var textureId = EffectProperties.GetData<int>(ref properties, propertyIndex);
+                    var texture = registry.GetTexture(textureId);
                     effect.SetTexture(userProperty.ShaderID, texture);
                     break;
                 }
@@ -162,7 +162,7 @@ namespace BH.Player.Utils
             properties.Core_ParticleCount = state.ParticleCount;
             properties.Core_LifetimeBounds = state.LifetimeBounds.GetFloat2(ref noise, frame);
             properties.Core_ParticlePivot = state.ParticlePivot.GetFloat2(ref noise, frame);
-            properties.Core_ParticleTextureIndex = state.ParticleTextureIndex;
+            properties.Core_TextureResourceId = state.TextureResourceId;
             
             properties.Mask.Set(EffectGameStatic.Index_Loop,
                 properties.Core_Loop != EffectStatic.Core_LoopDefault);
@@ -173,7 +173,7 @@ namespace BH.Player.Utils
             properties.Mask.Set(EffectGameStatic.Index_Pivot,
                 properties.Core_ParticlePivot != EffectStatic.Core_PivotDefault);
             properties.Mask.Set(EffectGameStatic.Index_ParticleTexture,
-                properties.Core_ParticleTextureIndex != EffectStatic.Core_ParticleTextureIndexDefault);
+                properties.Core_TextureResourceId != EffectStatic.Core_TextureResourceIdDefault);
         }
         
         private static void GetEffectForces(int frame, ref EffectProperties properties,

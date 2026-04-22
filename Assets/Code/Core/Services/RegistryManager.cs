@@ -25,7 +25,7 @@ namespace Core.Services
             Textures = new TextureRegistry(settings.TextureMaterial, settings.TexturePresets.Count);
             Fonts = new FontRegistry(settings.FontPresets.Count);
             Audios = new AudioRegistry(settings.AudioPresets.Count);
-            _id2TypedId = new Dictionary<int, int>(settings.UserResourcesCapacity);
+            _id2TypedId = new Dictionary<int, int>(settings.DefaultUserResourcesCapacity);
         }
         
         public int GetTypedResourceId(int resourceId) => _id2TypedId[resourceId];

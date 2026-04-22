@@ -38,7 +38,7 @@ namespace BH.Player.Models.Effects
         [FieldOffset(Offset_Angle_BySpeedRange)]      public Vector2 Angle_BySpeedRange; // 8 bytes
         
         [FieldOffset(Offset_Core_ParticleCount)]             public uint Core_ParticleCount; // 4 bytes
-        [FieldOffset(Offset_Core_ParticleTextureIndex)]      public int Core_ParticleTextureIndex; // 4 bytes
+        [FieldOffset(Offset_Core_TextureResourceId)]         public int Core_TextureResourceId; // 4 bytes
         [FieldOffset(Offset_Shape_Type)]                     public int Shape_Type; // 4 bytes
         [FieldOffset(Offset_Shape_CircleRadius)]             public float Shape_CircleRadius; // 4 bytes
         [FieldOffset(Offset_Shape_Arc)]                      public float Shape_Arc; // 4 bytes
@@ -99,7 +99,7 @@ namespace BH.Player.Models.Effects
         private const int OffsetEnd8 =                     OffsetEnd16 + 8 * 14;
         
         private const int Offset_Core_ParticleCount =             OffsetEnd8 + 4 * 00;
-        private const int Offset_Core_ParticleTextureIndex =      OffsetEnd8 + 4 * 01;
+        private const int Offset_Core_TextureResourceId =         OffsetEnd8 + 4 * 01;
         private const int Offset_Shape_Type =                     OffsetEnd8 + 4 * 02;
         private const int Offset_Shape_CircleRadius =             OffsetEnd8 + 4 * 03;
         private const int Offset_Shape_Arc =                      OffsetEnd8 + 4 * 04;
@@ -185,7 +185,7 @@ namespace BH.Player.Models.Effects
             
             // 4
             Add(21, Offset_Core_ParticleCount, EffectGameStatic.Index_ParticleCount);
-            Add(22, Offset_Core_ParticleTextureIndex, EffectGameStatic.Index_ParticleTexture);
+            Add(22, Offset_Core_TextureResourceId, EffectGameStatic.Index_ParticleTexture);
             Add(23, Offset_Shape_Type, EffectGameStatic.Index_ShapeType);
             Add(24, Offset_Shape_CircleRadius, EffectGameStatic.Index_CircleRadius);
             Add(25, Offset_Shape_Arc, EffectGameStatic.Index_ShapeArc);

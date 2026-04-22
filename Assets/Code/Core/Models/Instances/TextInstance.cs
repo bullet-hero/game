@@ -1,24 +1,35 @@
-﻿using BHSDK.Models.Objects;
-using Core.Extensions;
-using Core.Models.Values;
-using Unity.Collections;
+﻿using BHSDK.Models.Enum.Text;
+using BHSDK.Models.Objects;
 
 namespace Core.Models.Instances
 {
     public struct TextInstance
     {
-        public FixedString512Bytes Text;
+        public int FontResourceId; // 4 bytes
         
-        public int FontResourceIndex; // 4 bytes
+        public TextObjectDirection Direction;
+        public bool WordWrap;
+        public TextObjectHorizontalAlignment HorizontalAlignment;
+        public TextObjectVerticalAlignment VerticalAlignment;
+        public TextObjectOverEdge OverEdge;
+        public TextObjectUnderEdge UnderEdge;
+        public TextObjectLeadingDistribution LeadingDistribution;
         
-        public TextInstance(TextObject textObj, LevelStateSettings settings)
+        public TextInstance(TextObject textObj)
         {
-            Text = textObj.Text.ToFixedString512();
-            
             // textureId => (user-defined) -3, -2, -1 | 0, 1, 2, 3 (game-defined)
             // textureIndex = textureId >= 0 ? textureId : <count of game-defined textures> - textureId - 1
-            FontResourceIndex = textObj.FontResourceId >= 0 ? textObj.FontResourceId
-                : settings.FontPresets.Count - textObj.FontResourceId - 1;
+            // FontResourceId = textObj.FontResourceId >= 0 ? textObj.FontResourceId
+                // : settings.FontPresets.Count - textObj.FontResourceId - 1;
+            FontResourceId = textObj.FontResourceId;
+            
+            Direction = textObj.Direction;
+            WordWrap = textObj.WordWrap;
+            HorizontalAlignment = textObj.HorizontalAlignment;
+            VerticalAlignment = textObj.VerticalAlignment;
+            OverEdge = textObj.OverEdge;
+            UnderEdge = textObj.UnderEdge;
+            LeadingDistribution = textObj.LeadingDistribution;
         }
     }
 }

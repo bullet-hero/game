@@ -38,7 +38,7 @@ namespace Test
 
         private async void OnEnable()
         {
-            ResourceManager = new ResourceManager();
+            ResourceManager = new ResourceManager(settings.ResourceDefaultWebTimeout);
             RegistryManager = new RegistryManager(ResourceManager, settings.StateSettings);
             LevelInstanceBuilder = new LevelStateBuilder(settings.StateSettings, RegistryManager);
             LevelPlayer = new LevelPlayer(settings, RegistryManager);
@@ -52,11 +52,10 @@ namespace Test
         private void OnDisable()
         {
             initialized = false;
-            ResourceManager.Dispose();
-            
-            LevelState.Dispose();
             LevelPlayer.Dispose();
-            LevelPlayer = null;
+            RegistryManager.Clear();
+            ResourceManager.Dispose();
+            LevelState.Dispose();
         }
         private void Update()
         {
@@ -111,7 +110,7 @@ namespace Test
                     ParticlePivot = Alignment.Equilateral3Value,
                     HasStopLocalFrame = true,
                     StopLocalFrame = 300,
-                    ParticleTextureId = 1,
+                    TextureResourceId = 1,
                 },
                 Forces = new EffectObjectForces
                 {
@@ -136,15 +135,20 @@ namespace Test
             var textObject1 = new TextObject
             {
                 ObjectId = 5, ParentObjectId = Object.UndefinedId, StartFrame = 90, EndFrame = 120,
-                FontResourceId = 0, Text = new StringValue("cool text"),
-                FontSizes = new List<FloatKey>
+                FontResourceId = -1, Text = new StringValue("cool text"),
+                Sizes = new List<Sca>
                 {
-                    new(90, EaseType.Linear, new FloatValue(2f))
+                    new(90, EaseType.Linear, new Vector2Value(10f, 2f))
                 },
-                Clr = new List<Clr>()
+                Clr = new List<Clr>
                 {
                     new(90, EaseType.Linear, new ColorValue(Color.white)),
                     new(120, EaseType.Linear, new ColorValue(Color.red)),
+                },
+                FontSizes = new List<FloatKey>
+                {
+                    new(90, EaseType.Linear, new FloatValue(2f)),
+                    new(120, EaseType.Linear, new FloatValue(0.3f)),
                 },
             };
             
@@ -214,6 +218,7 @@ namespace Test
             {
                 new(ResourceUriType.DirectUrl,
                     "https://github.com/google/fonts/raw/refs/heads/main/ofl/dekko/Dekko-Regular.ttf"),
+                new(ResourceUriType.RelativePath, "TestResources/RubikStorm-Regular.ttf"),
             });
             var audioResource = new AudioResource(-1, new List<ResourceKey>
             {
@@ -222,7 +227,7 @@ namespace Test
             });
             var audioResource2 = new AudioResource(-2, new List<ResourceKey>
             {
-                new(ResourceUriType.RelativePath, "TestResources/Spider Dance.mp3")
+                new(ResourceUriType.RelativePath, "TestResources/Spider Dance.mp3"),
             });
             var audioResource3 = new AudioResource(-3, new List<ResourceKey>
             {
