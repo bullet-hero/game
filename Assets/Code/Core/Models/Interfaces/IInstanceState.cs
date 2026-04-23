@@ -2,6 +2,9 @@
 {
     public interface IInstanceState
     {
-        // public int GetObjectId();
+        public int GetStartFrame();
+        public int GetEndFrame();
+        public float GetStartTime();
+        public float GetEndTime();
     }
 }

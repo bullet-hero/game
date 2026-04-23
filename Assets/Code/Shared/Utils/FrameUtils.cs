@@ -36,6 +36,23 @@ namespace BH.Shared.Utils
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static int ToLocalFrame(int frame, int startFrame)
+        {
+            AssertFrame(frame);
+            AssertFrame(startFrame);
+            
+            return frame - startFrame;
+        }
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static int ToGlobalFrame(int localFrame, int startFrame)
+        {
+            AssertFrame(localFrame);
+            AssertFrame(startFrame);
+            
+            return startFrame + localFrame;
+        }
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static int LerpFrame(int startFrame, int endFrame, float t)
         {
             AssertFramerate(startFrame);

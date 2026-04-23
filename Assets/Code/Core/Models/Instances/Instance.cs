@@ -1,4 +1,5 @@
-﻿using BH.Shared.Utils;
+﻿using System.Runtime.CompilerServices;
+using BH.Shared.Utils;
 using BHSDK.Models.Enum;
 using Core.Models.Interfaces;
 using Core.Models.Values;
@@ -7,7 +8,7 @@ using Object = BHSDK.Models.Objects.Object;
 
 namespace Core.Models.Instances
 {
-    public struct BaseInstance : IInstanceState
+    public readonly struct Instance : IInstanceState
     {
         public readonly AlignmentState Pivot; // 24 bytes
         public readonly int StartFrame; // 4 bytes
@@ -18,7 +19,7 @@ namespace Core.Models.Instances
         public readonly bool Visible; // 1 byte
         public readonly ObjectType Type; // 1 byte
         
-        public BaseInstance(Object obj, ObjectType objType, int framerate)
+        public Instance(Object obj, ObjectType objType, int framerate)
         {
             Visible = obj.Visible;
             StartFrame = obj.StartFrame;
@@ -29,5 +30,17 @@ namespace Core.Models.Instances
             Pivot = new AlignmentState(obj.Pivot);
             Type = objType;
         }
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        int IInstanceState.GetStartFrame() => StartFrame;
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        int IInstanceState.GetEndFrame() => EndFrame;
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        float IInstanceState.GetStartTime() => StartTime;
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        float IInstanceState.GetEndTime() => EndTime;
     }
 }

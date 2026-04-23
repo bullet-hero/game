@@ -74,6 +74,7 @@ namespace BH.Player.Providers
             UpdateContent(ref state);
             UpdateProperties(ref state, frameData);
             UpdateSources(ref state, frameData);
+            // TODO still bug with wrong playing audio, need to test it more
         }
         
         // Steps

@@ -4,7 +4,7 @@ using Core.Models.Values.Audio;
 
 namespace Core.Models.Instances
 {
-    public struct AudioEffectsInstance : IInstanceState
+    public struct AudioEffectsInstance
     {
         public AudioLowpassState Lowpass;
         public AudioHighpassState Highpass;

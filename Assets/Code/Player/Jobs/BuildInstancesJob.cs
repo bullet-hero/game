@@ -36,7 +36,7 @@ namespace BH.Player.Jobs
             var pIndex = State.FrameIds.Id2InstanceIndex[pid];
             State.FrameInstances.ParentFrameIndexes[index] = pIndex;
             
-            var objectInstance = ObjectsGroup.Instances[id];
+            var instance = ObjectsGroup.Instances[id];
             var posSlice = ObjectsGroup.PosStates.GetSlice(id);
             var rotSlice = ObjectsGroup.RotStates.GetSlice(id);
             var scaSlice = ObjectsGroup.ScaStates.GetSlice(id);
@@ -45,20 +45,20 @@ namespace BH.Player.Jobs
             
             var transform = new InstanceTransform
             {
-                Rot = FrameInstanceMath.GetRot(Data.Frame, Data.Time, ref rotSlice, ref Noise),
-                Sca = FrameInstanceMath.GetSca(Data.Frame, Data.Time, ref scaSlice, ref Noise),
-                LayerZ = objectInstance.Layer * LayerCoefficient,
+                Rot = FrameMath.GetGlobalRot(Data.Frame, Data.Time, ref instance, ref rotSlice, ref Noise),
+                Sca = FrameMath.GetGlobalSca(Data.Frame, Data.Time, ref instance, ref scaSlice, ref Noise),
+                LayerZ = instance.Layer * LayerCoefficient,
             };
-            FrameInstanceMath.GetPos(Data.Frame, Data.Time, objectInstance.Pivot, transform.Sca,
+            FrameMath.GetGlobalPos(Data.Frame, Data.Time, ref instance, instance.Pivot, transform.Sca,
                 ref posSlice, ref Noise, out transform.Pos, out transform.Anchor);
             
             if (pid == Object.CameraId) // camera applied to transform here, it's faster
                 transform.Pos += State.FrameCamera.Value.GetCameraOffset(transform.Anchor);
             
             State.FrameInstances.LocalTransforms[index] = transform;
-            State.FrameInstances.VisibleMask[index] = objectInstance.Visible;
+            State.FrameInstances.VisibleMask[index] = instance.Visible;
             
-            switch (objectInstance.Type)
+            switch (instance.Type)
             {
                 case ObjectType.Texture:
                 {
@@ -67,8 +67,8 @@ namespace BH.Player.Jobs
                     var clrSlice = TextureInstances.ClrStates.GetSlice(id);
                     
                     // Yes, very bad code, but if use it only in readonly, it's kinda safe
-                    State.FrameTextureInstances.TexturesClr[textureIndex] = 
-                        FrameInstanceMath.GetClr(Data.Frame, Data.Time, ref clrSlice, ref Noise, ref themeThemeRef);
+                    State.FrameTextureInstances.TexturesClr[textureIndex] = FrameMath.GetGlobalClr(Data.Frame,
+                        Data.Time, ref instance, ref clrSlice, ref Noise, ref themeThemeRef);
                     
                     State.FrameTextureInstances.MaterialIds[textureIndex] = 
                         TextureInstances.ResourceId2MaterialId[textureObjectInstance.TextureResourceId];
@@ -80,7 +80,7 @@ namespace BH.Player.Jobs
                     var effectIndex = State.FrameIds.Index2EffectIndex[index];
                     var effectObjectInstance = EffectInstances.EffectInstances[id];
 
-                    var localTime = FrameUtils.ToLocalTime(Data.Time, objectInstance.StartTime);
+                    var localTime = FrameUtils.ToLocalTime(Data.Time, instance.StartTime);
                     var data = new EffectFrameData(localTime, ref effectObjectInstance.Core);
                     EffectMath.GetEffect(Data.Frame, ref effectObjectInstance, 
                         ref Noise, ref themeThemeRef, out var properties);
@@ -99,11 +99,11 @@ namespace BH.Player.Jobs
                     var clrSlice = TextInstances.ClrStates.GetSlice(id);
                     var fontSizeSlice = TextInstances.FontSizeStates.GetSlice(id);
                     
-                    var size = FrameInstanceMath.GetSca(Data.Frame, Data.Time,
+                    var size = FrameMath.GetGlobalSca(Data.Frame, Data.Time, ref instance,
                         ref sizeSlice, ref Noise);
-                    var color = FrameInstanceMath.GetClr(Data.Frame, Data.Time, 
+                    var color = FrameMath.GetGlobalClr(Data.Frame, Data.Time, ref instance,
                         ref clrSlice, ref Noise, ref themeThemeRef);
-                    var fontSize = FrameMath.GetFloat(Data.Frame, Data.Time, 
+                    var fontSize = FrameMath.GetGlobalFloat(Data.Frame, Data.Time, ref instance,
                         ref fontSizeSlice, ref Noise, TextStatic.FontSizeFallback);
                     
                     var frameData = new TextFrameData

@@ -4,7 +4,7 @@ using Core.Models.Values.Effects;
 
 namespace Core.Models.Instances
 {
-    public struct EffectInstance : IInstanceState
+    public struct EffectInstance
     {
         public EffectCoreState Core;
         public EffectForcesState Forces;

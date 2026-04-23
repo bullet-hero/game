@@ -76,32 +76,32 @@ namespace Test
                 ObjectId = 1, ParentObjectId = Object.CameraId, StartFrame = 30, EndFrame = 120,
                 TextureResourceId = 27, Pivot = Alignment.BottomLeft, Name = "TexObj1",
             };
-            textureObject1.Pos.Add(new Pos(30, EaseType.Linear, new Vector2Value(0, 0), Alignment.MiddleLeft));
-            textureObject1.Pos.Add(new Pos(120, EaseType.Linear, new Vector2Value(1, 1), Alignment.MiddleCenter));
-            textureObject1.Clr.Add(new Clr(30, EaseType.Linear, new ColorValue(1f, 1f, 0f, 1f)));
-            textureObject1.Clr.Add(new Clr(120, EaseType.Linear, new ColorValue(1f, 0f, 0f, 1f)));
+            textureObject1.Pos.Add(new Pos(0, EaseType.Linear, new Vector2Value(0, 0), Alignment.MiddleLeft));
+            textureObject1.Pos.Add(new Pos(90, EaseType.Linear, new Vector2Value(1, 1), Alignment.MiddleCenter));
+            textureObject1.Clr.Add(new Clr(0, EaseType.Linear, new ColorValue(1f, 1f, 0f, 1f)));
+            textureObject1.Clr.Add(new Clr(90, EaseType.Linear, new ColorValue(1f, 0f, 0f, 1f)));
             
             var textureObject2 = new TextureObject
             {
                 ObjectId = 2, ParentObjectId = 1, StartFrame = 60, EndFrame = 90,
                 TextureResourceId = 0, Pivot = Alignment.BottomLeft, Name = "TexObj2",
             };
-            textureObject2.Pos.Add(new Pos(60, EaseType.Linear, new Vector2Value(1, 0), Alignment.MiddleCenter));
-            textureObject2.Pos.Add(new Pos(90, EaseType.Linear, new Vector2Value(1, 0), Alignment.MiddleCenter));
-            textureObject2.Sca.Add(new Sca(75, EaseType.Linear, new Vector2Value(0.5f, 0.5f)));
+            textureObject2.Pos.Add(new Pos(0, EaseType.Linear, new Vector2Value(1, 0), Alignment.MiddleCenter));
+            textureObject2.Pos.Add(new Pos(30, EaseType.Linear, new Vector2Value(1, 0), Alignment.MiddleCenter));
+            textureObject2.Sca.Add(new Sca(15, EaseType.Linear, new Vector2Value(0.5f, 0.5f)));
             
             var textureObject3 = new TextureObject
             {
                 ObjectId = 3, ParentObjectId = Object.UndefinedId, StartFrame = 60, EndFrame = 90,
                 TextureResourceId = 0, Pivot = Alignment.BottomLeft,
             };
-            textureObject2.Pos.Add(new Pos(60, EaseType.Linear, new Vector2Value(1, 0), Alignment.MiddleCenter));
-            textureObject2.Pos.Add(new Pos(90, EaseType.Linear, new Vector2Value(1, 0), Alignment.MiddleCenter));
-            textureObject2.Sca.Add(new Sca(75, EaseType.Linear, new Vector2Value(0.5f, 0.5f)));
+            textureObject2.Pos.Add(new Pos(0, EaseType.Linear, new Vector2Value(1, 0), Alignment.MiddleCenter));
+            textureObject2.Pos.Add(new Pos(30, EaseType.Linear, new Vector2Value(1, 0), Alignment.MiddleCenter));
+            textureObject2.Sca.Add(new Sca(15, EaseType.Linear, new Vector2Value(0.5f, 0.5f)));
 
             var effectObject1 = new EffectObject
             {
-                ObjectId = 4, ParentObjectId = Object.UndefinedId, StartFrame = 60, EndFrame = 600,
+                ObjectId = 4, ParentObjectId = Object.UndefinedId, StartFrame = 60, EndFrame = 660,
                 Core = new EffectObjectCore
                 {
                     Loop = true,
@@ -127,7 +127,7 @@ namespace Test
                     new EffectShapeSpreadLoop(0f, 1f)),
                 EffectScale = new EffectScaleValue(new Vector2Value(5f, 5f)),
             };
-            effectObject1.Pos.Add(new Pos(60, EaseType.Constant, new Vector2Value(2f, 0f), Alignment.MiddleCenter));
+            effectObject1.Pos.Add(new Pos(0, EaseType.Constant, new Vector2Value(2f, 0f), Alignment.MiddleCenter));
             effectObject1.Pos.Add(new Pos(600, EaseType.Linear, new Vector2Value(3f, 2f), Alignment.MiddleCenter));
             ((EffectColorGradientOverLife)effectObject1.EffectColor).Gradient.ColorKeys[0].ColorHDR = new ColorValue(Color.red);
             ((EffectColorGradientOverLife)effectObject1.EffectColor).Gradient.ColorKeys[1].ColorHDR = new ColorValue(Color.blue);
@@ -136,21 +136,12 @@ namespace Test
             {
                 ObjectId = 5, ParentObjectId = Object.UndefinedId, StartFrame = 90, EndFrame = 120,
                 FontResourceId = -1, Text = new StringValue("cool text"),
-                Sizes = new List<Sca>
-                {
-                    new(90, EaseType.Linear, new Vector2Value(10f, 2f))
-                },
-                Clr = new List<Clr>
-                {
-                    new(90, EaseType.Linear, new ColorValue(Color.white)),
-                    new(120, EaseType.Linear, new ColorValue(Color.red)),
-                },
-                FontSizes = new List<FloatKey>
-                {
-                    new(90, EaseType.Linear, new FloatValue(2f)),
-                    new(120, EaseType.Linear, new FloatValue(0.3f)),
-                },
             };
+            textObject1.Sizes.Add(new Sca(0, EaseType.Linear, new Vector2Value(10f, 2f)));
+            textObject1.Clr.Add(new Clr(0, EaseType.Linear, new ColorValue(Color.white)));
+            textObject1.Clr.Add(new Clr(30, EaseType.Linear, new ColorValue(Color.red)));
+            textObject1.FontSizes.Add(new FloatKey(0, EaseType.Linear, new FloatValue(2f)));
+            textObject1.FontSizes.Add(new FloatKey(30, EaseType.Linear, new FloatValue(0.3f)));
             
             var track1 = new LevelTrack
             {
@@ -165,7 +156,7 @@ namespace Test
                     Active = true,
                     PitchShifter = new AudioPitchShifter
                     {
-                        Pitch = 1.25f,
+                        Pitch = 0.75f,
                     },
                 },
             };

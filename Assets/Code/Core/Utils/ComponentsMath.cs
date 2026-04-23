@@ -12,10 +12,10 @@ namespace Core.Utils
 {
     public static class ComponentsMath
     {
-        public static float2 GetPos(this PosState state, ref FastNoise noise, AlignmentState pivot, float2 sca)
+        public static float2 GetPos(this PosState state, ref FastNoise noise, AlignmentState pivot, float2 sca, int frame)
         {
-            var pivotOffset = pivot.GetFloat2(ref noise, state.Frame) * sca;
-            return pivotOffset + state.GetFloat2(ref noise, state.Frame);
+            var pivotOffset = pivot.GetFloat2(ref noise, frame) * sca;
+            return pivotOffset + state.GetFloat2(ref noise, frame);
         }
 
         public static float2 GetShake(this ShakeState state, ref FastNoise noise, int frame)

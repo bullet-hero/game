@@ -5,7 +5,7 @@ using Core.Models.Interfaces;
 namespace Core.Models.Instances
 {
     [StructLayout(LayoutKind.Sequential, Size = ByteSize)]
-    public struct TextureInstance : IInstanceState
+    public struct TextureInstance
     {
         // size = 16 bytes, elements size = 5 bytes, padding = 11 bytes
         public const int ByteSize = 16;

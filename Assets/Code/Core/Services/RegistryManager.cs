@@ -41,6 +41,8 @@ namespace Core.Services
         }
         public async UniTask LoadBuildUserDefined(Level level)
         {
+            // TODO parallel all loading, too long to wait every resource
+            
             foreach (var textureResource in level.Resources.Textures)
             {
                 var resourceId = await LoadResourceAsync(textureResource);

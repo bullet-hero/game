@@ -1,10 +1,14 @@
-﻿using BH.Shared.Utils;
+﻿using System.Runtime.CompilerServices;
+using BH.Shared.Utils;
 using BHSDK.Models.Audio;
+using Core.Models.Interfaces;
 
 namespace Core.Models.Instances
 {
-    public struct AudioInstance
+    public struct AudioInstance : IInstanceState
     {
+        public int StartFrame;
+        public int EndFrame;
         public float StartTime;
         public float EndTime;
         public float OffsetLocalTime;
@@ -12,10 +16,24 @@ namespace Core.Models.Instances
         
         public AudioInstance(LevelTrack value, int framerate)
         {
+            StartFrame = value.StartFrame;
+            EndFrame = value.EndFrame;
             StartTime = FrameUtils.ToTime(value.StartFrame, framerate);
             EndTime = FrameUtils.ToTime(value.EndFrame, framerate);
             OffsetLocalTime = value.OffsetLocalTime;
             AudioResourceId = value.AudioResourceId;
         }
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        int IInstanceState.GetStartFrame() => StartFrame;
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        int IInstanceState.GetEndFrame() => EndFrame;
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        float IInstanceState.GetStartTime() => StartTime;
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        float IInstanceState.GetEndTime() => EndTime;
     }
 }

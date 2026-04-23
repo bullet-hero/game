@@ -8,7 +8,7 @@ namespace Core.Models.Groups
 {
     public struct ObjectsGroup : IDisposable
     {
-        public NativeHashMap<int, BaseInstance> Instances;
+        public NativeHashMap<int, Instance> Instances;
         public NativeListedHashMap<int, PosState> PosStates;
         public NativeListedHashMap<int, RotState> RotStates;
         public NativeListedHashMap<int, ScaState> ScaStates;

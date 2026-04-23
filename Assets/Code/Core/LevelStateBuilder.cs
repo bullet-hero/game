@@ -113,7 +113,7 @@ namespace Core
             const int keyframesCapacity = 4;
             var instanceCount = srcLevel.Game.Objects.Count;
             
-            objects.Instances = new NativeHashMap<int, BaseInstance>(instanceCount, Allocator.Persistent);
+            objects.Instances = new NativeHashMap<int, Instance>(instanceCount, Allocator.Persistent);
             objects.PosStates = new NativeListedHashMap<int, PosState>(instanceCount, keyframesCapacity, Allocator.Persistent);
             objects.RotStates = new NativeListedHashMap<int, RotState>(instanceCount, keyframesCapacity, Allocator.Persistent);
             objects.ScaStates = new NativeListedHashMap<int, ScaState>(instanceCount, keyframesCapacity, Allocator.Persistent);
@@ -184,7 +184,7 @@ namespace Core
                         break;
                 }
                 
-                var objectInstance = new BaseInstance(obj, objectType, framerate);
+                var objectInstance = new Instance(obj, objectType, framerate);
                 dstLevel.Objects.Instances.Add(obj.ObjectId, objectInstance);
 
                 var pos = obj.Pos.Select(pos => new PosState(pos, framerate));

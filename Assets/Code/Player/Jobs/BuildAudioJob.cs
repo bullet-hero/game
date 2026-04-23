@@ -31,8 +31,10 @@ namespace BH.Player.Jobs
             
             var volumeSlice = Audio.VolumeStates.GetSlice(audioId);
             var stereoPanSlice = Audio.StereoPanStates.GetSlice(audioId);
-            var volume = FrameMath.GetFloat(Data.Frame, Data.Time, ref volumeSlice, ref Noise, AudioStatic.VolumeDefault);
-            var stereoPan = FrameMath.GetFloat(Data.Frame, Data.Time, ref stereoPanSlice, ref Noise, AudioStatic.StereoPanDefault);
+            var volume = FrameMath.GetGlobalFloat(Data.Frame, Data.Time, ref audioInstance,
+                ref volumeSlice, ref Noise, AudioStatic.VolumeDefault);
+            var stereoPan = FrameMath.GetGlobalFloat(Data.Frame, Data.Time, ref audioInstance,
+                ref stereoPanSlice, ref Noise, AudioStatic.StereoPanDefault);
             
             FrameAudio.AudioLocalTimes[audioIndex] = localTime;
             FrameAudio.AudioResourceIds[audioIndex] = audioInstance.AudioResourceId;

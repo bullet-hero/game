@@ -1,8 +1,12 @@
 ﻿using BH.Shared;
+using BH.Shared.Utils;
+using BHSDK.Models.Enum;
 using Core.Extensions;
 using Core.Models;
 using Core.Models.Groups;
+using Core.Models.Interfaces;
 using Core.Models.Keyframes;
+using Core.Models.Values;
 using Core.Utils;
 using Unity.Collections;
 using Unity.Mathematics;
@@ -11,6 +15,10 @@ namespace BH.Player.Utils
 {
     public static class FrameMath
     {
+        // --------------------------------------------------------------------------------------------------
+        // Local (with global time, for general purpose)
+        // --------------------------------------------------------------------------------------------------
+        
         public static ThemeMatrix GetTheme(int frame, float time, ref ThemesGroup themesGroup)
         {
             if (themesGroup.Keyframes.Length == 0) return ThemeMatrix.Default;
@@ -30,10 +38,7 @@ namespace BH.Player.Utils
             var startValue = themesGroup.Matrices[startInstance.ThemeIndex];
             var endValue = themesGroup.Matrices[endInstance.ThemeIndex];
             
-            // rather use time-based lerp than frame-based lerp, it's more matched with client fps
-            var t = (time - startInstance.Time) / (endInstance.Time - startInstance.Time);
-            t = Easings.Get(t, endInstance.Ease); // take ease from end
-            
+            var t = GetLerpT(time, startInstance.Time, endInstance.Time, endInstance.Ease);
             return ThemeMatrix.lerp(startValue, endValue, t);
         }
         
@@ -57,10 +62,7 @@ namespace BH.Player.Utils
             var startValue = startInstance.GetFloat2(ref noise, startInstance.Frame);
             var endValue = endInstance.GetFloat2(ref noise, endInstance.Frame);
             
-            // rather use time-based lerp than frame-based lerp, it's more matched with client fps
-            var t = (time - startInstance.Time) / (endInstance.Time - startInstance.Time);
-            t = Easings.Get(t, endInstance.Ease); // take ease from end
-            
+            var t = GetLerpT(time, startInstance.Time, endInstance.Time, endInstance.Ease);
             return math.lerp(startValue, endValue, t);
         }
         
@@ -84,10 +86,7 @@ namespace BH.Player.Utils
             var startValue = startInstance.GetFloat(ref noise, startInstance.Frame);
             var endValue = endInstance.GetFloat(ref noise, endInstance.Frame);
             
-            // rather use time-based lerp than frame-based lerp, it's more matched with client fps
-            var t = (time - startInstance.Time) / (endInstance.Time - startInstance.Time);
-            t = Easings.Get(t, endInstance.Ease); // take ease from end
-            
+            var t = GetLerpT(time, startInstance.Time, endInstance.Time, endInstance.Ease);
             return math.lerp(startValue, endValue, t);
         }
 
@@ -111,10 +110,7 @@ namespace BH.Player.Utils
             var startValue = startInstance.GetFloat2(ref noise, startInstance.Frame);
             var endValue = endInstance.GetFloat2(ref noise, endInstance.Frame);
             
-            // rather use time-based lerp than frame-based lerp, it's more matched with client fps
-            var t = (time - startInstance.Time) / (endInstance.Time - startInstance.Time);
-            t = Easings.Get(t, endInstance.Ease); // take ease from end
-            
+            var t = GetLerpT(time, startInstance.Time, endInstance.Time, endInstance.Ease);
             return math.lerp(startValue, endValue, t);
         }
 
@@ -139,10 +135,7 @@ namespace BH.Player.Utils
             var startValue = startInstance.GetColor(ref noise, ref themeMatrix, frame);
             var endValue = endInstance.GetColor(ref noise, ref themeMatrix, frame);
             
-            // rather use time-based lerp than frame-based lerp, it's more matched with client fps
-            var t = (time - startInstance.Time) / (endInstance.Time - startInstance.Time);
-            t = Easings.Get(t, endInstance.Ease); // take ease from end
-            
+            var t = GetLerpT(time, startInstance.Time, endInstance.Time, endInstance.Ease);
             return math.lerp(startValue, endValue, t);
         }
         
@@ -163,10 +156,7 @@ namespace BH.Player.Utils
             var startInstance = slice[lowestIndex];
             var endInstance = slice[highestIndex];
             
-            // rather use time-based lerp than frame-based lerp, it's more matched with client fps
-            var t = (time - startInstance.Time) / (endInstance.Time - startInstance.Time);
-            t = Easings.Get(t, endInstance.Ease); // take ease from end
-            
+            var t = GetLerpT(time, startInstance.Time, endInstance.Time, endInstance.Ease);
             var instance2 = ShakeState.lerp(startInstance, endInstance, t);
             return instance2.GetShake(ref noise, frame);
         }
@@ -191,10 +181,7 @@ namespace BH.Player.Utils
             var startValue = startInstance.GetZoom(ref noise);
             var endValue = endInstance.GetZoom(ref noise);
             
-            // rather use time-based lerp than frame-based lerp, it's more matched with client fps
-            var t = (time - startInstance.Time) / (endInstance.Time - startInstance.Time);
-            t = Easings.Get(t, endInstance.Ease); // take ease from end
-            
+            var t = GetLerpT(time, startInstance.Time, endInstance.Time, endInstance.Ease);
             return math.lerp(startValue, endValue, t);
         }
         
@@ -218,11 +205,211 @@ namespace BH.Player.Utils
             var startValue = startInstance.Value.GetFloat(ref noise, frame);
             var endValue = endInstance.Value.GetFloat(ref noise, frame);
             
-            // rather use time-based lerp than frame-based lerp, it's more matched with client fps
-            var t = (time - startInstance.Time) / (endInstance.Time - startInstance.Time);
-            t = Easings.Get(t, endInstance.Ease); // take ease from end
-            
+            var t = GetLerpT(time, startInstance.Time, endInstance.Time, endInstance.Ease);
             return math.lerp(startValue, endValue, t);
+        }
+        
+        // --------------------------------------------------------------------------------------------------
+        // Global (with local time, for instances)
+        // --------------------------------------------------------------------------------------------------
+        
+        public static void GetGlobalPos<TInstance>(int frame, float time, ref TInstance instance, AlignmentState pivot,
+            float2 sca, ref NativeSlice<PosState> slice, ref FastNoise noise, out float2 pos, out float2 anchor)
+            where TInstance : unmanaged, IInstanceState
+        {
+            if (slice.Length == 0)
+            {
+                pos = PosState.Default;
+                anchor = float2.zero;
+                return;
+            }
+            
+            var localFrame = FrameUtils.ToLocalFrame(frame, instance.GetStartFrame());
+            LevelPlayerMath.FindMatchIndexes(ref slice, localFrame, out var lowestIndex, out var highestIndex);
+
+            if (lowestIndex == highestIndex) // 1 element case
+            {
+                var state = slice[lowestIndex];
+                var stateFrame = FrameUtils.ToGlobalFrame(state.Frame, instance.GetStartFrame());
+                pos = state.GetPos(ref noise, pivot, sca, stateFrame);
+                anchor = state.Anchor.GetFloat2(ref noise, stateFrame);
+                return;
+            }
+            
+            // 2 elements case
+            var startState = slice[lowestIndex];
+            var endState = slice[highestIndex];
+            
+            var startStateFrame = FrameUtils.ToGlobalFrame(startState.Frame, instance.GetStartFrame());
+            var startValue = startState.GetPos(ref noise, pivot, sca, startStateFrame);
+            var startAnchor = startState.Anchor.GetFloat2(ref noise, startStateFrame);
+            
+            // case if elements stay at same frame, lerp for them doesn't work, use start value
+            if (startState.Frame == endState.Frame)
+            {
+                pos = startValue;
+                anchor = startAnchor;
+                return;
+            }
+            
+            var endStateFrame = FrameUtils.ToGlobalFrame(endState.Frame, instance.GetStartFrame());
+            var endValue = endState.GetPos(ref noise, pivot, sca, endStateFrame);
+            var endAnchor = endState.Anchor.GetFloat2(ref noise, endStateFrame);
+            
+            var t = GetLerpT(time, instance.GetStartTime(), startState.Time, endState.Time, endState.Ease);
+            pos = math.lerp(startValue, endValue, t);
+            anchor = math.lerp(startAnchor, endAnchor, t);
+        }
+        
+        public static float GetGlobalRot<TInstance>(int frame, float time, ref TInstance instance,
+            ref NativeSlice<RotState> slice, ref FastNoise noise)
+            where TInstance : unmanaged, IInstanceState
+        {
+            if (slice.Length == 0) return RotState.Default;
+            
+            var localFrame = FrameUtils.ToLocalFrame(frame, instance.GetStartFrame());
+            LevelPlayerMath.FindMatchIndexes(ref slice, localFrame, out var lowestIndex, out var highestIndex);
+
+            if (lowestIndex == highestIndex) // 1 element case
+            {
+                var state = slice[lowestIndex];
+                var stateFrame = FrameUtils.ToGlobalFrame(state.Frame, instance.GetStartFrame());
+                return state.GetFloat(ref noise, stateFrame);
+            }
+            
+            // 2 elements case
+            var startState = slice[lowestIndex];
+            var endState = slice[highestIndex];
+            
+            var startStateFrame = FrameUtils.ToGlobalFrame(startState.Frame, instance.GetStartFrame());
+            var startValue = startState.GetFloat(ref noise, startStateFrame);
+            
+            // case if elements stay at same frame, lerp for them doesn't work, use start value
+            if (startState.Frame == endState.Frame) return startValue;
+            
+            var endStateFrame = FrameUtils.ToGlobalFrame(endState.Frame, instance.GetStartFrame());
+            var endValue = endState.GetFloat(ref noise, endStateFrame);
+            
+            var t = GetLerpT(time, instance.GetStartTime(), startState.Time, endState.Time, endState.Ease);
+            return math.lerp(startValue, endValue, t);
+        }
+
+        public static float2 GetGlobalSca<TInstance>(int frame, float time, ref TInstance instance,
+            ref NativeSlice<ScaState> slice, ref FastNoise noise)
+            where TInstance : unmanaged, IInstanceState
+        {
+            if (slice.Length == 0) return ScaState.Default;
+            
+            var localFrame = FrameUtils.ToLocalFrame(frame, instance.GetStartFrame());
+            LevelPlayerMath.FindMatchIndexes(ref slice, localFrame, out var lowestIndex, out var highestIndex);
+
+            if (lowestIndex == highestIndex) // 1 element case
+            {
+                var state = slice[lowestIndex];
+                var stateFrame = FrameUtils.ToGlobalFrame(state.Frame, instance.GetStartFrame());
+                return state.GetFloat2(ref noise, stateFrame);
+            }
+            
+            // 2 elements case
+            var startState = slice[lowestIndex];
+            var endState = slice[highestIndex];
+            
+            var startStateFrame = FrameUtils.ToGlobalFrame(startState.Frame, instance.GetStartFrame());
+            var startValue = startState.GetFloat2(ref noise, startStateFrame);
+            
+            // case if elements stay at same frame, lerp for them doesn't work, use start value
+            if (startState.Frame == endState.Frame) return startValue;
+            
+            var endStateFrame = FrameUtils.ToGlobalFrame(endState.Frame, instance.GetStartFrame());
+            var endValue = endState.GetFloat2(ref noise, endStateFrame);
+            
+            var t = GetLerpT(time, instance.GetStartTime(), startState.Time, endState.Time, endState.Ease);
+            return math.lerp(startValue, endValue, t);
+        }
+
+        public static float4 GetGlobalClr<TInstance>(int frame, float time, ref TInstance instance,
+            ref NativeSlice<ClrState> slice, ref FastNoise noise, ref ThemeMatrix themeMatrix)
+            where TInstance : unmanaged, IInstanceState
+        {
+            if (slice.Length == 0) return ClrState.Default;
+            
+            var localFrame = FrameUtils.ToLocalFrame(frame, instance.GetStartFrame());
+            LevelPlayerMath.FindMatchIndexes(ref slice, localFrame, out var lowestIndex, out var highestIndex);
+
+            if (lowestIndex == highestIndex) // 1 element case
+            {
+                var state = slice[lowestIndex];
+                var stateFrame = FrameUtils.ToGlobalFrame(state.Frame, instance.GetStartFrame());
+                return state.GetColor(ref noise, ref themeMatrix, stateFrame);
+            }
+            
+            // 2 elements case
+            var startState = slice[lowestIndex];
+            var endState = slice[highestIndex];
+            
+            var startStateFrame = FrameUtils.ToGlobalFrame(startState.Frame, instance.GetStartFrame());
+            var startValue = startState.GetColor(ref noise, ref themeMatrix, startStateFrame);
+            
+            // case if elements stay at same frame, lerp for them doesn't work, use start value
+            if (startState.Frame == endState.Frame) return startValue;
+
+            var endStateFrame = FrameUtils.ToGlobalFrame(endState.Frame, instance.GetStartFrame());
+            var endValue = endState.GetColor(ref noise, ref themeMatrix, endStateFrame);
+            
+            var t = GetLerpT(time, instance.GetStartTime(), startState.Time, endState.Time, endState.Ease);
+            return math.lerp(startValue, endValue, t);
+        }
+        
+        public static float GetGlobalFloat<TInstance>(int frame, float time, ref TInstance instance,
+            ref NativeSlice<FloatKeyState> slice, ref FastNoise noise, float fallbackValue)
+            where TInstance : unmanaged, IInstanceState
+        {
+            if (slice.Length == 0) return fallbackValue;
+            
+            var localFrame = FrameUtils.ToLocalFrame(frame, instance.GetStartFrame());
+            LevelPlayerMath.FindMatchIndexes(ref slice, localFrame, out var lowestIndex, out var highestIndex);
+
+            if (lowestIndex == highestIndex) // 1 element case
+            {
+                var state = slice[lowestIndex];
+                var stateFrame = FrameUtils.ToGlobalFrame(state.Frame, instance.GetStartFrame());
+                return state.Value.GetFloat(ref noise, stateFrame);
+            }
+            
+            // 2 elements case
+            var startState = slice[lowestIndex];
+            var endState = slice[highestIndex];
+            
+            var startStateFrame = FrameUtils.ToGlobalFrame(startState.Frame, instance.GetStartFrame());
+            var startValue = startState.Value.GetFloat(ref noise, startStateFrame);
+            
+            // case if elements stay at same frame, lerp for them doesn't work, use start value
+            if (startState.Frame == endState.Frame) return startValue;
+            
+            var endStateFrame = FrameUtils.ToGlobalFrame(endState.Frame, instance.GetStartFrame());
+            var endValue = endState.Value.GetFloat(ref noise, endStateFrame);
+            
+            var t = GetLerpT(time, instance.GetStartTime(), startState.Time, endState.Time, endState.Ease);
+            return math.lerp(startValue, endValue, t);
+        }
+        
+        
+        private static float GetLerpT(float time, float startTime,
+            float startStateTime, float endStateTime, EaseType endEase)
+        {
+            time = FrameUtils.ToLocalTime(time, startTime);
+            
+            // rather use time-based lerp than frame-based lerp, it's more matched with client fps
+            var t = (time - startStateTime) / (endStateTime - startStateTime);
+            t = Easings.Get(t, endEase); // take ease from end
+            return t;
+        }
+        private static float GetLerpT(float time, float startStateTime, float endStateTime, EaseType endEase)
+        {
+            // rather use time-based lerp than frame-based lerp, it's more matched with client fps
+            var t = (time - startStateTime) / (endStateTime - startStateTime);
+            t = Easings.Get(t, endEase); // take ease from end
+            return t;
         }
     }
 }
