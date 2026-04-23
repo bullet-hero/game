@@ -46,10 +46,11 @@ namespace BH.Player.Providers
                 var fontStack = CreateFontStack();
                 _fontStacks[textIndex] = fontStack;
                 _transforms[textIndex] = text.transformHandle;
-                
-                text.enabled = false;
+
+                text.enabled = true;
                 text.FontStack = fontStack;
                 ResetFont(fontStack, textIndex);
+                Disable(textIndex);
             }
         }
         public void Dispose()
@@ -137,7 +138,6 @@ namespace BH.Player.Providers
             }
         }
         
-        
         // Text
         
         private void SetFont(UniTextFontStack fontStack, int textIndex, int fontResourceId)
@@ -155,16 +155,15 @@ namespace BH.Player.Providers
         
         private void Enable(int textIndex)
         {
-            var text = _texts[textIndex];
-
-            text.enabled = true;
+            // var text = _texts[textIndex];
+            // text.enabled = true;
         }
         private void Disable(int textIndex)
         {
             var text = _texts[textIndex];
-            
-            text.enabled = false;
-            text.Text = string.Empty;
+            // text.enabled = false;
+            var offset = textIndex * MaxSizePerText;
+            text.SetText(_textBuffer, offset, 0);
         }
 
         private static UniTextFontStack CreateFontStack()

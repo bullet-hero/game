@@ -84,14 +84,14 @@ namespace Core.Extensions
 
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static FixedString512Bytes ToFixedString512(this IString value)
+        public static string ToStringValue(this IString value)
         {
             switch (value.GetModelType())
             {
                 case StringType.Value:
                 {
                     var valueValue = (StringValue)value;
-                    return new FixedString512Bytes(valueValue.Value);
+                    return valueValue.Value;
                 }
                 case StringType.Localized:
                 {
@@ -100,9 +100,9 @@ namespace Core.Extensions
                     foreach (var stringLanguage in localizedValue.Strings)
                     {
                         if (stringLanguage.Language == language)
-                            return new FixedString512Bytes(stringLanguage.Value);
+                            return stringLanguage.Value;
                     }
-                    return new FixedString512Bytes();
+                    return string.Empty;
                 }
                 default:
                     throw new ArgumentOutOfRangeException();

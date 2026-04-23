@@ -17,12 +17,5 @@ namespace BH.Player
         [field: Header("Limits")]
         [field: SerializeField] public int MaxFrameInstances { get; private set; } = 10000;
         [field: SerializeField] public int MaxFrameTracks { get; private set; } = 16;
-        [field: SerializeField] public int MaxUserDefinedTextures { get; private set; } = 64;
-        [field: SerializeField] public int MaxUserDefinedFonts { get; private set; } = 64;
-        [field: SerializeField] public int MaxUserDefinedAudios { get; private set; } = 64;
-        
-        public int MaxTextureResources => StateSettings.GameDefinedTexturesCount + MaxUserDefinedTextures;
-        public int MaxFontResources => StateSettings.GameDefinedFontsCount + MaxUserDefinedFonts;
-        public int MaxAudioResources => StateSettings.GameDefinedAudiosCount + MaxUserDefinedAudios;
     }
 }

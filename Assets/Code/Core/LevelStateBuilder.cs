@@ -1,13 +1,9 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
+﻿using System.Linq;
 using BH.Shared;
 using BH.Shared.Collections;
 using BHSDK.Models;
-using BHSDK.Models.Audio;
 using BHSDK.Models.Enum;
 using BHSDK.Models.Objects;
-using BHSDK.Models.Resources;
 using Core.Extensions;
 using Core.Models;
 using Core.Models.Groups;
@@ -16,7 +12,6 @@ using Core.Models.Keyframes;
 using Core.Models.Values;
 using Core.Services;
 using Core.Utils;
-using Cysharp.Threading.Tasks;
 using Unity.Collections;
 using Unity.Mathematics;
 using UnityEngine;
@@ -28,11 +23,14 @@ namespace Core
     {
         private readonly LevelStateSettings _settings;
         private readonly RegistryManager _registryManager;
+        private readonly FontCharacterCache _fontCharacterCache;
 
-        public LevelStateBuilder(LevelStateSettings settings, RegistryManager registryManager)
+        public LevelStateBuilder(LevelStateSettings settings,
+            RegistryManager registryManager, FontCharacterCache fontCharacterCache)
         {
             _settings = settings;
             _registryManager = registryManager;
+            _fontCharacterCache = fontCharacterCache;
         }
         
         public void Build(Level srcLevel, ref LevelState dstLevel)
@@ -52,15 +50,8 @@ namespace Core
             
             InitBuildAudio(srcLevel, ref dstLevel.Audio, ref dstLevel.Ids, framerate);
         }
-
-        private void BuildSettings(Level srcLevel, ref SettingsGroup settingsGroup)
-        {
-            var framerate = srcLevel.Settings.Framerate;
-            var seed = srcLevel.Settings.Seed;
-
-            settingsGroup.Framerate = framerate;
-            settingsGroup.Noise = new FastNoise(seed);
-        }
+        
+        // Init
 
         private void InitIds(Level srcLevel, ref IdsGroup idsGroup)
         {
@@ -68,44 +59,6 @@ namespace Core
             idsGroup.Frame2Id = new NativeQuickIntervalTree<int, int>(instanceCount, Allocator.Persistent);
             idsGroup.Audio2Id = new NativeQuickIntervalTree<int, int>(instanceCount, Allocator.Persistent);
             idsGroup.Id2ParentId = new NativeHashMap<int, int>(instanceCount, Allocator.Persistent);
-        }
-        
-        private void BuildThemes(Level srcLevel, ref ThemesGroup themesGroup, int framerate)
-        {
-            var themesCapacity = math.max(srcLevel.Game.Themes.Count, 2);
-            var themeKeysCapacity = math.max(srcLevel.Game.Events.Themes.Count, 4);
-            
-            themesGroup.Matrices = new NativeList<ThemeMatrix>(themesCapacity, Allocator.Persistent);
-            themesGroup.Keyframes = new NativeList<ThemeState>(themeKeysCapacity, Allocator.Persistent);
-            
-            foreach (var theme in srcLevel.Game.Themes)
-                themesGroup.Matrices.Add(new ThemeMatrix(theme));
-            foreach (var themeKeyframe in srcLevel.Game.Events.Themes)
-                themesGroup.Keyframes.Add(new ThemeState(themeKeyframe, framerate));
-        }
-
-        private void BuildCamera(Level srcLevel, ref CameraGroup cameraGroup, int framerate)
-        {
-            const int cameraKeyframeCapacity = 16;
-            var posCapacity = math.max(srcLevel.Game.CameraEvents.Pos.Count, cameraKeyframeCapacity);
-            var rotCapacity = math.max(srcLevel.Game.CameraEvents.Rot.Count, cameraKeyframeCapacity);
-            var shakeCapacity = math.max(srcLevel.Game.CameraEvents.Shake.Count, cameraKeyframeCapacity);
-            var zoomCapacity = math.max(srcLevel.Game.CameraEvents.Zoom.Count, cameraKeyframeCapacity);
-
-            cameraGroup.ScreenLimit = new ScreenLimitState(srcLevel.Settings.ScreenLimit);
-            cameraGroup.Pos = new NativeList<PosState>(posCapacity, Allocator.Persistent);
-            cameraGroup.Rot = new NativeList<RotState>(rotCapacity, Allocator.Persistent);
-            cameraGroup.Shake = new NativeList<ShakeState>(shakeCapacity, Allocator.Persistent);
-            cameraGroup.Zoom = new NativeList<ZoomState>(zoomCapacity, Allocator.Persistent);
-            
-            foreach (var pos in srcLevel.Game.CameraEvents.Pos)
-                cameraGroup.Pos.Add(new PosState(pos, framerate));
-            foreach (var rot in srcLevel.Game.CameraEvents.Rot)
-                cameraGroup.Rot.Add(new RotState(rot, framerate));
-            foreach (var shake in srcLevel.Game.CameraEvents.Shake)
-                cameraGroup.Shake.Add(new ShakeState(shake, framerate));
-            foreach (var zoom in srcLevel.Game.CameraEvents.Zoom)
-                cameraGroup.Zoom.Add(new ZoomState(zoom, framerate));
         }
 
         private void InitObjects(Level srcLevel, ref ObjectsGroup objects)
@@ -154,6 +107,55 @@ namespace Core
             textInstances.SizeStates = new NativeListedHashMap<int, ScaState>(instanceCount, keyframesCapacity, Allocator.Persistent);
             textInstances.ClrStates = new NativeListedHashMap<int, ClrState>(instanceCount, keyframesCapacity, Allocator.Persistent);
             textInstances.FontSizeStates = new NativeListedHashMap<int, FloatKeyState>(instanceCount, keyframesCapacity, Allocator.Persistent);
+        }
+        
+        // Build
+        
+        private void BuildSettings(Level srcLevel, ref SettingsGroup settingsGroup)
+        {
+            var framerate = srcLevel.Settings.Framerate;
+            var seed = srcLevel.Settings.Seed;
+
+            settingsGroup.Framerate = framerate;
+            settingsGroup.Noise = new FastNoise(seed);
+        }
+        
+        private void BuildThemes(Level srcLevel, ref ThemesGroup themesGroup, int framerate)
+        {
+            var themesCapacity = math.max(srcLevel.Game.Themes.Count, 2);
+            var themeKeysCapacity = math.max(srcLevel.Game.Events.Themes.Count, 4);
+            
+            themesGroup.Matrices = new NativeList<ThemeMatrix>(themesCapacity, Allocator.Persistent);
+            themesGroup.Keyframes = new NativeList<ThemeState>(themeKeysCapacity, Allocator.Persistent);
+            
+            foreach (var theme in srcLevel.Game.Themes)
+                themesGroup.Matrices.Add(new ThemeMatrix(theme));
+            foreach (var themeKeyframe in srcLevel.Game.Events.Themes)
+                themesGroup.Keyframes.Add(new ThemeState(themeKeyframe, framerate));
+        }
+
+        private void BuildCamera(Level srcLevel, ref CameraGroup cameraGroup, int framerate)
+        {
+            const int cameraKeyframeCapacity = 16;
+            var posCapacity = math.max(srcLevel.Game.CameraEvents.Pos.Count, cameraKeyframeCapacity);
+            var rotCapacity = math.max(srcLevel.Game.CameraEvents.Rot.Count, cameraKeyframeCapacity);
+            var shakeCapacity = math.max(srcLevel.Game.CameraEvents.Shake.Count, cameraKeyframeCapacity);
+            var zoomCapacity = math.max(srcLevel.Game.CameraEvents.Zoom.Count, cameraKeyframeCapacity);
+
+            cameraGroup.ScreenLimit = new ScreenLimitState(srcLevel.Settings.ScreenLimit);
+            cameraGroup.Pos = new NativeList<PosState>(posCapacity, Allocator.Persistent);
+            cameraGroup.Rot = new NativeList<RotState>(rotCapacity, Allocator.Persistent);
+            cameraGroup.Shake = new NativeList<ShakeState>(shakeCapacity, Allocator.Persistent);
+            cameraGroup.Zoom = new NativeList<ZoomState>(zoomCapacity, Allocator.Persistent);
+            
+            foreach (var pos in srcLevel.Game.CameraEvents.Pos)
+                cameraGroup.Pos.Add(new PosState(pos, framerate));
+            foreach (var rot in srcLevel.Game.CameraEvents.Rot)
+                cameraGroup.Rot.Add(new RotState(rot, framerate));
+            foreach (var shake in srcLevel.Game.CameraEvents.Shake)
+                cameraGroup.Shake.Add(new ShakeState(shake, framerate));
+            foreach (var zoom in srcLevel.Game.CameraEvents.Zoom)
+                cameraGroup.Zoom.Add(new ZoomState(zoom, framerate));
         }
         
         private void BuildObjects(Level srcLevel, ref LevelState dstLevel, int framerate)
@@ -215,8 +217,16 @@ namespace Core
         private void AddTextObject(TextObject textObject, ref TextInstancesGroup textInstances, int framerate)
         {
             var textInstance = new TextInstance(textObject);
+            var text = textObject.Text.ToStringValue();
+            if (text.Length > _settings.MaxTextLength)
+            {
+                Debug.LogWarning($"Too long text, make substring {text.Length}=>{_settings.MaxTextLength}");
+                text = text[.._settings.MaxTextLength];
+            }
+            
             textInstances.TextInstances.Add(textObject.ObjectId, textInstance);
-            textInstances.Texts.Add(textObject.ObjectId, textObject.Text.ToFixedString512());
+            textInstances.Texts.Add(textObject.ObjectId, new FixedString512Bytes(text));
+            _fontCharacterCache.Add(textObject.FontResourceId, text);
             
             var sizes = textObject.Sizes.Select(size => new ScaState(size, framerate));
             textInstances.SizeStates.AddRange(textObject.ObjectId, sizes, textObject.Sizes.Count);
@@ -229,6 +239,8 @@ namespace Core
         }
         
         // TODO add prefab objects and makes this with "&this" and offsets technique
+        
+        // Not sorted
         
         private void InitBuildAudio(Level srcLevel, ref AudioGroup audio, ref IdsGroup idsGroup, int framerate)
         {

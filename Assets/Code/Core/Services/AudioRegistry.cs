@@ -12,6 +12,10 @@ namespace Core.Services
         public int GetAudioResourceId(AudioClip font) => _clip2Id[font];
         public AudioClip GetClip(int audioResourceId) => _id2Clip[audioResourceId];
         
+        public IEnumerable<AudioClip> Clips => _clip2Id.Keys;
+        public IEnumerable<int> AudioResourceId => _clip2Id.Values;
+        public int Count => _clip2Id.Count;
+        
         public AudioRegistry(int initialCapacity = 16)
         {
             _clip2Id = new Dictionary<AudioClip, int>(initialCapacity);

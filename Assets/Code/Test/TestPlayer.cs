@@ -32,6 +32,7 @@ namespace Test
         
         public ResourceManager ResourceManager;
         public RegistryManager RegistryManager;
+        public FontCharacterCache FontCharacterCache;
         public LevelStateBuilder LevelInstanceBuilder;
         public LevelPlayer LevelPlayer;
         public LevelState LevelState;
@@ -40,19 +41,22 @@ namespace Test
         {
             ResourceManager = new ResourceManager(settings.ResourceDefaultWebTimeout);
             RegistryManager = new RegistryManager(ResourceManager, settings.StateSettings);
-            LevelInstanceBuilder = new LevelStateBuilder(settings.StateSettings, RegistryManager);
-            LevelPlayer = new LevelPlayer(settings, RegistryManager);
+            FontCharacterCache = new FontCharacterCache(settings.StateSettings);
+            LevelInstanceBuilder = new LevelStateBuilder(settings.StateSettings, RegistryManager, FontCharacterCache);
+            LevelPlayer = new LevelPlayer(settings, RegistryManager, FontCharacterCache);
 
             var level = CreateLevelInstance();
             RegistryManager.BuildGameDefined(settings.StateSettings);
             await RegistryManager.LoadBuildUserDefined(level);
             LevelInstanceBuilder.Build(level, ref LevelState);
+            LevelPlayer.Start();
             initialized = true;
         }
         private void OnDisable()
         {
             initialized = false;
             LevelPlayer.Dispose();
+            FontCharacterCache.Clear();
             RegistryManager.Clear();
             ResourceManager.Dispose();
             LevelState.Dispose();
@@ -132,10 +136,20 @@ namespace Test
             ((EffectColorGradientOverLife)effectObject1.EffectColor).Gradient.ColorKeys[0].ColorHDR = new ColorValue(Color.red);
             ((EffectColorGradientOverLife)effectObject1.EffectColor).Gradient.ColorKeys[1].ColorHDR = new ColorValue(Color.blue);
 
+            var allText = "\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[]^_`abcdefghijklmnopqrstuvwxyz" +
+                          "{|}~ ¡¢£¤¥¦§¨©ª«¬-®¯°±²³´µ¶·¸¹º»¼½¾¿ÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖ×ØÙÚÛÜÝÞßàáâãäåæçèéêëìíîïðñòóô" +
+                          "õö÷øùúûüýþÿĀāĂăĄąĆćĈĉĊċČčĎďĐđĒēĔĕĖėĘęĚěĜĝĞğĠġĢģĤĥĦħĨĩĪīĬĭĮįİıĲĳĴĵĶķĸĹĺĻļĽľĿŀŁłŃńŅņŇňŉŊŋŌō" +
+                          "ŎŏŐőŒœŔŕŖŗŘřŚśŜŝŞşŠšŤťŦŧŨũŪūŬŭŮůŰűŲųŴŵŶŷŸŹźŻżŽžſƒǼǽǾǿȘșȚțȷʼˆˇ˘˙˚˛˜˝̀́̂̃̄ЀЁЂЃЄЅІЇЈЉЊЋЌЍЎЏАБВГДЕ" +
+                          "ЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯабвгдежзийклмнопрстуфхцчшщъыьэюяѐёђѓєѕіїјљњћќѝўџѢѣѪѫѲѳѴѵҐґҒғҔҕҖ" +
+                          "җҘҙҚқҜҝҠҡҢңҤҥҪҫҮүҰұҶҷҸҹҺһӀӁӂӋӌӏӐӑӒӓӔӕӖӗӘәӜӝӞӟӢӣӤӥӦӧӨөӮӯӰӱӲӳӴӵӶӷӸӹԚԛԜԝ" +
+                          "Ԥԥְֱֲֳִ־ׇׁׂאבגדהוזחטיךכלםמןנסעףפץצקרשתײ׳״ẀẁẂẃẄẅỲỳ–—‘’‚“”„†‡•…‰‹›⁄⁰⁴⁵⁶⁷⁸⁹⁽⁾₀₁₂₃₄₅₆₇₈₉₍₎" +
+                          "₪€₮₴₸₹₽№™℮⅓⅔⅛⅜⅝⅞∂∆∏∑−∕√∞∫≈≠≤≥◊ﬁﬂשׁשׂשּׁשּׂאַאָאּבּגּדּהּוּזּטּיּךּכּלּמּנּסּףּפּצּקּרּשּתּוֹ";
+            var coolText = "cool text";
+            
             var textObject1 = new TextObject
             {
                 ObjectId = 5, ParentObjectId = Object.UndefinedId, StartFrame = 90, EndFrame = 120,
-                FontResourceId = -1, Text = new StringValue("cool text"),
+                FontResourceId = -1, Text = new StringValue(allText),
             };
             textObject1.Sizes.Add(new Sca(0, EaseType.Linear, new Vector2Value(10f, 2f)));
             textObject1.Clr.Add(new Clr(0, EaseType.Linear, new ColorValue(Color.white)));
@@ -242,7 +256,7 @@ namespace Test
             level.Game.CameraEvents.Shake.Add(new Shake(120, EaseType.Constant, 1f, 100f));
             level.Game.CameraEvents.Shake.Add(new Shake(180, EaseType.Constant, 0f, 1f));
             
-            level.Audio.Tracks.Add(track1);
+            // level.Audio.Tracks.Add(track1);
             level.Audio.Tracks.Add(track2);
             level.Audio.Tracks.Add(track3);
             level.Audio.Tracks.Add(track4);

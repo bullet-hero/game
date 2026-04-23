@@ -28,12 +28,22 @@ namespace Core
         
         [SerializeField] private AudioClip[] _audioPresets = Array.Empty<AudioClip>();
         public IReadOnlyList<AudioClip> AudioPresets => _audioPresets;
+
+        [field: Header("Values")]
+        [field: SerializeField] public int DefaultUserResourcesCapacity { get; private set; } = 32;
+        [field: SerializeField] public int MaxTextLength { get; private set; } = 254;
+        [field: SerializeField] public int MaxTextAlloc { get; private set; } = 256;
+        
+        [field: SerializeField] public int MaxUserDefinedTextures { get; private set; } = 64;
+        [field: SerializeField] public int MaxUserDefinedFonts { get; private set; } = 64;
+        [field: SerializeField] public int MaxUserDefinedAudios { get; private set; } = 64;
         
         public int GameDefinedTexturesCount => _texturePresets.Length;
         public int GameDefinedFontsCount => _fontPresets.Length;
         public int GameDefinedAudiosCount => _audioMixerGroups.Length;
-
-        [field: Header("Values")]
-        [field: SerializeField] public int DefaultUserResourcesCapacity { get; private set; } = 32;
+        
+        public int MaxTextureResources => GameDefinedTexturesCount + MaxUserDefinedTextures;
+        public int MaxFontResources => GameDefinedFontsCount + MaxUserDefinedFonts;
+        public int MaxAudioResources => GameDefinedAudiosCount + MaxUserDefinedAudios;
     }
 }

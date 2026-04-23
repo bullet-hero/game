@@ -12,6 +12,10 @@ namespace Core.Services
         public int GetFontResourceId(UniTextFont font) => _font2Id[font];
         public UniTextFont GetFont(int fontResourceId) => _id2Font[fontResourceId];
         
+        public IEnumerable<UniTextFont> Fonts => _font2Id.Keys;
+        public IEnumerable<int> FontResourceId => _font2Id.Values;
+        public int Count => _font2Id.Count;
+        
         public FontRegistry(int initialCapacity = 16)
         {
             _font2Id = new Dictionary<UniTextFont, int>(initialCapacity);

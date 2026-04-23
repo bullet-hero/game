@@ -11,6 +11,8 @@ namespace BH.Player
         public LevelFrameState FrameState;
 
         private readonly LevelFrameStateBuilder _frameStateBuilder;
+        private readonly TextCharacterCache _textCharacterCache;
+        
         private readonly TexturesProvider _texturesProvider;
         private readonly EffectsProvider _effectsProvider;
         private readonly TextsProvider _textsProvider;
@@ -18,9 +20,10 @@ namespace BH.Player
 
         private LevelFrameData _current = new(0f, -1, false, 1f);
         
-        public LevelPlayer(LevelPlayerSettings settings, RegistryManager registryManager)
+        public LevelPlayer(LevelPlayerSettings settings, RegistryManager registryManager, FontCharacterCache fontCharacterCache)
         {
             FrameState = new LevelFrameState(settings.FrameStateSettings);
+            _textCharacterCache = new TextCharacterCache(settings, registryManager.Fonts, fontCharacterCache);
             
             _frameStateBuilder = new LevelFrameStateBuilder(settings.FrameStateSettings);
             _texturesProvider = new TexturesProvider(settings);
@@ -31,6 +34,7 @@ namespace BH.Player
         public void Dispose()
         {
             FrameState.Dispose();
+            _textCharacterCache.Dispose();
             
             _frameStateBuilder.Dispose();
             _texturesProvider.Dispose();
@@ -38,7 +42,11 @@ namespace BH.Player
             _textsProvider.Dispose();
             _audioProvider.Dispose();
         }
-        
+
+        public void Start()
+        {
+            _textCharacterCache.UpdateCache();
+        }
         public void Simulate(ref LevelState state, LevelFrameData data)
         {
             if (data.Frame != _current.Frame)

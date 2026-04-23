@@ -74,6 +74,7 @@ namespace BH.Player.Providers
             UpdateContent(ref state);
             UpdateProperties(ref state, frameData);
             UpdateSources(ref state, frameData);
+            
             // TODO still bug with wrong playing audio, need to test it more
         }
         
@@ -146,7 +147,7 @@ namespace BH.Player.Providers
             for (var trackIndex = 0; trackIndex < _currentCount; trackIndex++)
             {
                 var source = _sources[trackIndex];
-                // Debug.Log($"index: {trackIndex}, prev: {IsPlaying(trackIndex)}, next: {frameData.Play}");
+                Debug.Log($"index: {trackIndex}, prev: {IsPlaying(trackIndex)}, next: {frameData.Play}");
                 
                 // special case if AudioSource want to Stop() by itself
                 if (!source.isPlaying && ValidLocalTime(ref state, source, trackIndex))
