@@ -74,7 +74,6 @@ namespace BH.Player.Providers
         }
         public void Dispose()
         {
-            Object.Destroy(_root.gameObject);
             _effectIds.Dispose();
             _timeData.Dispose();
             _masks.Dispose();
@@ -83,6 +82,7 @@ namespace BH.Player.Providers
             _activeTransforms.Dispose();
             _collisionBuffer.Dispose();
             _collisionShapeBuffer.Dispose();
+            if (_root) Object.Destroy(_root.gameObject);
         }
         
         public void Apply(ref LevelFrameState state)

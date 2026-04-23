@@ -8,6 +8,7 @@ using Core.Models.Groups;
 using Unity.Collections;
 using Unity.Jobs;
 using Unity.Mathematics;
+using UnityEngine;
 
 namespace BH.Player.Jobs
 {
@@ -26,8 +27,11 @@ namespace BH.Player.Jobs
             var audioInstance = Audio.Instances[audioId];
 
             var localTime = FrameUtils.ToLocalTime(Data.Time, audioInstance.StartTime);
-            localTime = math.clamp(localTime, 0, audioInstance.EndTime);
+            var localEndTime = FrameUtils.ToLocalTime(audioInstance.EndTime, audioInstance.StartTime);
+            localTime = math.clamp(localTime, 0, localEndTime);
             localTime = audioInstance.OffsetLocalTime + localTime;
+            // Debug.Log($"Local time: {localTime}, id: {audioId}, index: {audioIndex}," +
+                      // $"time: {Data.Time}, start: {audioInstance.StartTime}, end: {audioInstance.EndTime}");
             
             var volumeSlice = Audio.VolumeStates.GetSlice(audioId);
             var stereoPanSlice = Audio.StereoPanStates.GetSlice(audioId);

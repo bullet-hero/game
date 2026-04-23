@@ -60,22 +60,19 @@ namespace BH.Player.Providers
         }
         public void Dispose()
         {
-            Object.Destroy(_root.gameObject);
             _resourceIds.Dispose();
             _played.Dispose();
             _timeControls.Dispose();
             _masks.Dispose();
+            if (_root) Object.Destroy(_root.gameObject);
         }
 
         public void Apply(ref LevelFrameState state, LevelFrameData frameData)
         {
             SetSourcesActive(state.FrameIds.TrackCount);
-            UpdateTime(frameData);
             UpdateContent(ref state);
             UpdateProperties(ref state, frameData);
             UpdateSources(ref state, frameData);
-            
-            // TODO still bug with wrong playing audio, need to test it more
         }
         
         // Steps
@@ -98,15 +95,6 @@ namespace BH.Player.Providers
             }
             _currentCount = count;
         }
-        private void UpdateTime(LevelFrameData frameData)
-        {
-            for (var trackIndex = 0; trackIndex < _currentCount; trackIndex++)
-            {
-                var timeControl = _timeControls[trackIndex];
-                timeControl.UpdateTime(frameData, _maxDiffTime);
-                _timeControls[trackIndex] = timeControl;
-            }
-        }
         private void UpdateContent(ref LevelFrameState state)
         {
             for (var trackIndex = 0; trackIndex < _currentCount; trackIndex++)
@@ -116,8 +104,10 @@ namespace BH.Player.Providers
                 if (prevResourceId == nextResourceId) continue;
                 
                 var source = _sources[trackIndex];
+                ResetTimeControl(trackIndex);
                 RemoveClip(source, trackIndex);
                 AddClip(source, trackIndex, nextResourceId);
+                // Debug.Log($"set clip to index {trackIndex}, prev: {prevResourceId}, next: {nextResourceId}");
             }
         }
         private void UpdateProperties(ref LevelFrameState state, LevelFrameData frameData)
@@ -147,10 +137,17 @@ namespace BH.Player.Providers
             for (var trackIndex = 0; trackIndex < _currentCount; trackIndex++)
             {
                 var source = _sources[trackIndex];
-                Debug.Log($"index: {trackIndex}, prev: {IsPlaying(trackIndex)}, next: {frameData.Play}");
+                if (!IsValidLocalTime(ref state, source, trackIndex))
+                {
+                    Pause(source, trackIndex);
+                    continue;
+                }
+                UpdateTimeControl(frameData, trackIndex);
+                
+                // Debug.Log($"index: {trackIndex}, prev: {IsPlaying(trackIndex)}, next: {frameData.Play}");
                 
                 // special case if AudioSource want to Stop() by itself
-                if (!source.isPlaying && ValidLocalTime(ref state, source, trackIndex))
+                if (!source.isPlaying)
                 {
                     UpdateLocalTime(ref state, source, trackIndex);
                     source.Play();
@@ -171,7 +168,7 @@ namespace BH.Player.Providers
                         UnPause(source, trackIndex);
                     }
                 }
-
+                
                 if (_timeControls[trackIndex].HasTimeDiff)
                 {
                     UpdateLocalTime(ref state, source, trackIndex);
@@ -211,15 +208,16 @@ namespace BH.Player.Providers
         
         private void UpdateLocalTime(ref LevelFrameState state, AudioSource source, int trackIndex)
         {
-            var length = source.clip.length;
+            // var length = source.clip.length;
             var localTime = state.FrameAudio.AudioLocalTimes[trackIndex];
-            localTime = math.clamp(localTime, 0, length);
+            // if (localTime >= length || localTime < 0) return;
+            // localTime = math.clamp(localTime, 0, length);
             
             // Debug.Log($"index: {trackIndex}, source: {source.time:F4}, predicted: {localTime:F4}");
             source.time = localTime;
         }
 
-        private bool ValidLocalTime(ref LevelFrameState state, AudioSource source, int trackIndex)
+        private bool IsValidLocalTime(ref LevelFrameState state, AudioSource source, int trackIndex)
         {
             var length = source.clip.length;
             var localTime = state.FrameAudio.AudioLocalTimes[trackIndex];
@@ -228,6 +226,19 @@ namespace BH.Player.Providers
         
         private bool IsPlaying(int trackIndex) => _played[trackIndex];
         private bool IsPaused(int trackIndex) => !_played[trackIndex];
+        
+        private void UpdateTimeControl(LevelFrameData frameData, int trackIndex)
+        {
+            var timeControl = _timeControls[trackIndex];
+            timeControl.UpdateTime(frameData, _maxDiffTime);
+            _timeControls[trackIndex] = timeControl;
+        }
+        private void ResetTimeControl(int trackIndex)
+        {
+            var timeControl = _timeControls[trackIndex];
+            timeControl.ResetTime();
+            _timeControls[trackIndex] = timeControl;
+        }
         
         // Audio
 

@@ -55,10 +55,10 @@ namespace BH.Player.Providers
         }
         public void Dispose()
         {
-            Object.Destroy(_root.gameObject);
             _resourceIds.Dispose();
             _transforms.Dispose();
             _activeTransforms.Dispose();
+            if (_root) Object.Destroy(_root.gameObject);
         }
         
         public void Apply(ref LevelFrameState state)

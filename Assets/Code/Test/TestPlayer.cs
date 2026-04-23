@@ -262,7 +262,7 @@ namespace Test
             level.Game.CameraEvents.Shake.Add(new Shake(120, EaseType.Constant, 1f, 100f));
             level.Game.CameraEvents.Shake.Add(new Shake(180, EaseType.Constant, 0f, 1f));
             
-            // level.Audio.Tracks.Add(track1);
+            level.Audio.Tracks.Add(track1);
             level.Audio.Tracks.Add(track2);
             level.Audio.Tracks.Add(track3);
             level.Audio.Tracks.Add(track4);

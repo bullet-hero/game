@@ -47,8 +47,8 @@ namespace BH.Player.Providers
         }
         public void Dispose()
         {
-            Object.Destroy(_root);
             _resourceIds.Dispose();
+            if (_root) Object.Destroy(_root.gameObject);
         }
 
         public void UpdateCache()
