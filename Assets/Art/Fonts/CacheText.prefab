@@ -57,7 +57,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   text: 
-  fontStack: {fileID: 11400000, guid: 2969485968278d44ebc75ffb13f70649, type: 2}
+  fontStack: {fileID: 0}
   fontSize: 1
   baseDirection: 2
   wordWrap: 1

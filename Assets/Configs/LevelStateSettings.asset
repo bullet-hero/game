@@ -131,4 +131,9 @@ MonoBehaviour:
   _fontPresets:
   - {fileID: 11400000, guid: 293ca0ae4d029894cbb18f45f94554a0, type: 2}
   _audioPresets: []
-  <UserResourcesCapacity>k__BackingField: 32
+  <DefaultUserResourcesCapacity>k__BackingField: 32
+  <MaxTextLength>k__BackingField: 254
+  <MaxTextAlloc>k__BackingField: 256
+  <MaxUserDefinedTextures>k__BackingField: 32
+  <MaxUserDefinedFonts>k__BackingField: 16
+  <MaxUserDefinedAudios>k__BackingField: 32

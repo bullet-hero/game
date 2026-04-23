@@ -72,7 +72,8 @@ MonoBehaviour:
   styles:
     items: []
   stylePresets:
-    items: []
+    items:
+    - {fileID: 11400000, guid: 36bf9c20bdb4fd144bf69fd8bb866d18, type: 2}
   renderMode: 0
   sortingOrder: 0
   sortingLayerID: 0
