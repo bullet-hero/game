@@ -32,11 +32,11 @@ namespace BH.Player.Providers
         private readonly EffectPropertyPool<AnimationCurve> _curvePool;
         private readonly EffectPropertyPool<Gradient> _gradientPool;
         
+        private readonly Transform _root;
         private readonly GraphicsBuffer _collisionBuffer;
         private readonly GraphicsBuffer _collisionShapeBuffer;
         private int _outputCollisionCount;
         private bool _isReadingPendingCollision;
-        
         private int _currentCount;
         
         public EffectsProvider(LevelPlayerSettings settings, TextureRegistry textureRegistry)
@@ -61,10 +61,10 @@ namespace BH.Player.Providers
             _curvePool = new EffectPropertyPool<AnimationCurve>(StateValuesExtensions.CreateDefaultCurve);
             _gradientPool = new EffectPropertyPool<Gradient>(StateValuesExtensions.CreateDefaultGradient);
             
-            var root = new GameObject("Effects").transform;
+            _root = new GameObject("Effects").transform;
             for (var effectIndex = 0; effectIndex < maxCount; effectIndex++)
             {
-                var effect = Object.Instantiate(prefab, Vector3.zero, Quaternion.identity, root);
+                var effect = Object.Instantiate(prefab, Vector3.zero, Quaternion.identity, _root);
                 
                 Construct(effect);
                 _effects[effectIndex] = effect;
@@ -74,6 +74,7 @@ namespace BH.Player.Providers
         }
         public void Dispose()
         {
+            Object.Destroy(_root.gameObject);
             _effectIds.Dispose();
             _timeData.Dispose();
             _masks.Dispose();

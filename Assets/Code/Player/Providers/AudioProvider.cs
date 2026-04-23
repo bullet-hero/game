@@ -60,7 +60,7 @@ namespace BH.Player.Providers
         }
         public void Dispose()
         {
-            Object.Destroy(_root);
+            Object.Destroy(_root.gameObject);
             _resourceIds.Dispose();
             _played.Dispose();
             _timeControls.Dispose();

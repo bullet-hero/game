@@ -1,4 +1,5 @@
 ﻿using System.Collections.Generic;
+using System.Diagnostics;
 using BH.Player;
 using BH.Shared.Utils;
 using BHSDK.Models;
@@ -16,6 +17,7 @@ using Core.Services;
 using NaughtyAttributes;
 using Unity.Mathematics;
 using UnityEngine;
+using Debug = UnityEngine.Debug;
 using Object = BHSDK.Models.Objects.Object;
 
 namespace Test
@@ -39,6 +41,7 @@ namespace Test
 
         private async void OnEnable()
         {
+            var stopwatch = Stopwatch.StartNew();
             ResourceManager = new ResourceManager(settings.ResourceDefaultWebTimeout);
             RegistryManager = new RegistryManager(ResourceManager, settings.StateSettings);
             FontCharacterCache = new FontCharacterCache(settings.StateSettings);
@@ -50,6 +53,9 @@ namespace Test
             await RegistryManager.LoadBuildUserDefined(level);
             LevelInstanceBuilder.Build(level, ref LevelState);
             LevelPlayer.Start();
+            
+            stopwatch.Stop();
+            Debug.Log($"OnEnable time: {stopwatch.ElapsedMilliseconds}ms");
             initialized = true;
         }
         private void OnDisable()

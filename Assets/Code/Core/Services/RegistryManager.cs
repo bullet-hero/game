@@ -1,4 +1,5 @@
 ﻿using System.Collections.Generic;
+using System.Threading;
 using BHSDK.Models;
 using BHSDK.Models.Resources;
 using Core.Utils;
@@ -41,29 +42,10 @@ namespace Core.Services
         }
         public async UniTask LoadBuildUserDefined(Level level)
         {
-            // TODO parallel all loading, too long to wait every resource
-            
-            foreach (var textureResource in level.Resources.Textures)
-            {
-                var resourceId = await LoadResourceAsync(textureResource);
-                if (resourceId == ResourceStatic.UndefinedResourceId) continue;
-                _id2TypedId.Add(resourceId, textureResource.TextureResourceId);
-                Textures.Register(textureResource.TextureResourceId, _resourceManager.GetTexture(resourceId));
-            }
-            foreach (var fontResource in level.Resources.Fonts)
-            {
-                var resourceId = await LoadResourceAsync(fontResource);
-                if (resourceId == ResourceStatic.UndefinedResourceId) continue;
-                _id2TypedId.Add(resourceId, fontResource.FontResourceId);
-                Fonts.Register(fontResource.FontResourceId, _resourceManager.GetFont(resourceId));
-            }
-            foreach (var audioResource in level.Resources.Audios)
-            {
-                var resourceId = await LoadResourceAsync(audioResource);
-                if (resourceId == ResourceStatic.UndefinedResourceId) continue;
-                _id2TypedId.Add(resourceId, audioResource.AudioResourceId);
-                Audios.Register(audioResource.AudioResourceId, _resourceManager.GetAudio(resourceId));
-            }
+            var textureTask = LoadTexturesAsync(level.Resources.Textures);
+            var fontTask = LoadFontsAsync(level.Resources.Fonts);
+            var audioTask = LoadAudiosAsync(level.Resources.Audios);
+            await UniTask.WhenAll(textureTask, fontTask, audioTask);
         }
         public void Clear()
         {
@@ -72,14 +54,62 @@ namespace Core.Services
             Audios.Clear();
             _id2TypedId.Clear();
         }
+
+        private async UniTask LoadTexturesAsync(List<TextureResource> textureResources)
+        {
+            var tasks = textureResources.Select(LoadResourceAsync);
+            var resourceIds = await UniTask.WhenAll(tasks);
+
+            for (var i = 0; i < textureResources.Count; i++)
+            {
+                var resourceId = resourceIds[i];
+                if (resourceId == ResourceStatic.UndefinedResourceId) continue;
+                
+                var textureResource = textureResources[i];
+                _id2TypedId.Add(resourceId, textureResource.TextureResourceId);
+                Textures.Register(textureResource.TextureResourceId, _resourceManager.GetTexture(resourceId));
+            }
+        }
+        private async UniTask LoadFontsAsync(List<FontResource> fontResources)
+        {
+            var tasks = fontResources.Select(LoadResourceAsync);
+            var resourceIds = await UniTask.WhenAll(tasks);
+
+            for (var i = 0; i < fontResources.Count; i++)
+            {
+                var resourceId = resourceIds[i];
+                if (resourceId == ResourceStatic.UndefinedResourceId) continue;
+                
+                var fontResource = fontResources[i];
+                _id2TypedId.Add(resourceId, fontResource.FontResourceId);
+                Fonts.Register(fontResource.FontResourceId, _resourceManager.GetFont(resourceId));
+            }
+        }
+        private async UniTask LoadAudiosAsync(List<AudioResource> audioResources)
+        {
+            var tasks = audioResources.Select(LoadResourceAsync);
+            var resourceIds = await UniTask.WhenAll(tasks);
+            
+            for (var i = 0; i < audioResources.Count; i++)
+            {
+                var resourceId = resourceIds[i];
+                if (resourceId == ResourceStatic.UndefinedResourceId) continue;
+                
+                var audioResource = audioResources[i];
+                _id2TypedId.Add(resourceId, audioResource.AudioResourceId);
+                Audios.Register(audioResource.AudioResourceId, _resourceManager.GetAudio(resourceId));
+            }
+        }
         
         private async UniTask<int> LoadResourceAsync(Resource resource)
         {
-            foreach (var resourceKey in resource.Sources)
+            var tasks = resource.Sources.Select(key =>
+                _resourceManager.Load(key.Uri, key.UriType, resource.Type, _resourceContext));
+            await foreach (var result in UniTask.WhenEach(tasks))
             {
-                var resourceId = await _resourceManager.Load(resourceKey.Uri, 
-                    resourceKey.UriType, resource.Type, _resourceContext);
-                if (resourceId != ResourceStatic.UndefinedResourceId) return resourceId;
+                if (result.IsFaulted) continue;
+                if (result.Result != ResourceStatic.UndefinedResourceId)
+                    return result.Result; // resourceId
             }
             return ResourceStatic.UndefinedResourceId;
         }
