@@ -292,14 +292,15 @@ namespace Core.Extensions
 
         public static void Initialize(this AnimationCurve curve, ref CurveState curveState)
         {
-            var counter = 0;
-            Span<Keyframe> keys = stackalloc Keyframe[CurveState.Length];
-            for (var i = 0; i < CurveState.Length; i++)
+            Span<Keyframe> keys = stackalloc Keyframe[curveState.Length];
+            
+            for (var i = 0; i < curveState.Length; i++)
             {
                 ref var keyState = ref curveState.GetRef(i);
-                if (keyState.Active) keys[counter++] = keyState.GetKey();
+                keys[i] = keyState.GetKey();
             }
-            ReadOnlySpan<Keyframe> result = keys.Slice(0, counter);
+            
+            ReadOnlySpan<Keyframe> result = keys.Slice(0, curveState.Length);
             
             curve.postWrapMode = (WrapMode)curveState.PreWrapMode;
             curve.preWrapMode = (WrapMode)curveState.PreWrapMode;
@@ -307,21 +308,22 @@ namespace Core.Extensions
         }
         public static void Initialize(this Gradient gradient, ref GradientState gradientState)
         {
-            int counterColor = 0, counterAlpha = 0;
-            Span<GradientColorKey> colorKeys = stackalloc GradientColorKey[GradientState.ColorLength];
-            Span<GradientAlphaKey> alphaKeys = stackalloc GradientAlphaKey[GradientState.AlphaLength];
-            
-            for (var i = 0; i < GradientValue.MaxCount; i++)
+            Span<GradientAlphaKey> alphaKeys = stackalloc GradientAlphaKey[gradientState.AlphaLength];
+            Span<GradientColorKey> colorKeys = stackalloc GradientColorKey[gradientState.ColorLength];
+
+            for (var i = 0; i < gradientState.AlphaLength; i++)
+            {
+                ref var alphaKeyState = ref gradientState.GetRefAlpha(i);
+                alphaKeys[i] = alphaKeyState.GetAlphaKey();
+            }
+            for (var i = 0; i < gradientState.ColorLength; i++)
             {
                 ref var colorKeyState = ref gradientState.GetRefColor(i);
-                ref var alphaKeyState = ref gradientState.GetRefAlpha(i);
-                
-                if (colorKeyState.Active) colorKeys[counterColor++] = colorKeyState.GetColorKey();
-                if (alphaKeyState.Active) alphaKeys[counterAlpha++] = alphaKeyState.GetAlphaKey();
+                colorKeys[i] = colorKeyState.GetColorKey();
             }
             
-            ReadOnlySpan<GradientColorKey> colorResult = colorKeys.Slice(0, counterColor);
-            ReadOnlySpan<GradientAlphaKey> alphaResult = alphaKeys.Slice(0, counterAlpha);
+            ReadOnlySpan<GradientAlphaKey> alphaResult = alphaKeys.Slice(0, gradientState.AlphaLength);
+            ReadOnlySpan<GradientColorKey> colorResult = colorKeys.Slice(0, gradientState.ColorLength);
 
             gradient.mode = (GradientMode)gradientState.Mode;
             gradient.colorSpace = (ColorSpace)gradientState.ColorSpace;
@@ -333,7 +335,7 @@ namespace Core.Extensions
             var curve = new AnimationCurve();
             
             // Trick to allocate necessary array under class
-            ReadOnlySpan<Keyframe> dummyKeys = stackalloc Keyframe[GradientState.ColorLength];
+            ReadOnlySpan<Keyframe> dummyKeys = stackalloc Keyframe[CurveState.MaxLength];
             curve.SetKeys(dummyKeys);
             return curve;
         }
@@ -342,8 +344,8 @@ namespace Core.Extensions
             var gradient = new Gradient();
             
             // Trick to allocate necessary array under class
-            ReadOnlySpan<GradientColorKey> dummyColorKeys = stackalloc GradientColorKey[GradientState.ColorLength];
-            ReadOnlySpan<GradientAlphaKey> dummyAlphaKeys = stackalloc GradientAlphaKey[GradientState.AlphaLength];
+            ReadOnlySpan<GradientAlphaKey> dummyAlphaKeys = stackalloc GradientAlphaKey[GradientState.MaxAlphaLength];
+            ReadOnlySpan<GradientColorKey> dummyColorKeys = stackalloc GradientColorKey[GradientState.MaxColorLength];
             gradient.SetKeys(dummyColorKeys, dummyAlphaKeys);
             
             return gradient;

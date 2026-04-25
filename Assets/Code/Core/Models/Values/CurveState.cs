@@ -3,34 +3,42 @@ using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using BHSDK.Models.Enum.Values;
 using BHSDK.Models.Values;
-using Unity.Collections.LowLevel.Unsafe;
 using Unity.Mathematics;
 using UnityEngine;
+using UnityEngine.UIElements;
+
 // ReSharper disable InconsistentNaming
 
 namespace Core.Models.Values
 {
-    [StructLayout(LayoutKind.Explicit, Size = ByteSize)]
+    [StructLayout(LayoutKind.Explicit, Size = ByteSize, Pack = BytePack)]
     public unsafe struct CurveState : IEquatable<CurveState>
     {
-        // TODO replace to key0...key3 and get this with "&this"
-        [FieldOffset(0)] private fixed byte _data[DataByteSize];
-        [FieldOffset(Offset_PreWrapMode)] private CurveWrapMode _preWrapMode; // 1 byte
-        [FieldOffset(Offset_PostWrapMode)] private CurveWrapMode _postWrapMode; // 1 byte
-    
-        public const int Length = CurveValue.MaxCount; // 4
-        public const int ElementSize = CurveKeyState.ByteSize;
-        public const int DataByteSize = Length * ElementSize;
-        public const int Offset_PreWrapMode = DataByteSize;
-        public const int Offset_PostWrapMode = Offset_PreWrapMode + 1;
-        public const int ByteSize = Offset_PostWrapMode + 1 + 2; // 2 padding
+        [FieldOffset(0)] private byte _length; // 1 byte
+        [FieldOffset(1)] private CurveWrapMode _preWrapMode; // 1 byte
+        [FieldOffset(2)] private CurveWrapMode _postWrapMode; // 1 byte
+        [FieldOffset(4)] private CurveKeyState _key0;
+        [FieldOffset(36)] private CurveKeyState _key1;
+        [FieldOffset(68)] private CurveKeyState _key2;
+        [FieldOffset(100)] private CurveKeyState _key3;
+        
+        public const int ByteSize = 128;
+        public const int BytePack = 64;
+        public const byte MaxLength = CurveValue.MaxCount;
 
-        public CurveKeyState this[int index]
+        private const int KeyOffset = 4;
+        private const int KeyStride = 32;
+
+        public byte Length
         {
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
-            get => Get(index);
+            get => _length;
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
-            set => Set(index, value);
+            set
+            {
+                Debug.Assert(value < MaxLength, "Length out of range");
+                _length = value;
+            }
         }
         public CurveWrapMode PreWrapMode
         {
@@ -46,78 +54,64 @@ namespace Core.Models.Values
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
             set => _postWrapMode = value;
         }
+        public CurveKeyState this[int index]
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get => Get(index);
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            set => Set(index, value);
+        }
         
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public CurveKeyState Get(int index)
         {
-            Debug.Assert(index is >= 0 and < Length, "Index out of range");
-            fixed (byte* ptr = _data)
-                return *(CurveKeyState*)(ptr + index * ElementSize);
+            Debug.Assert(index >= 0 && index < Length, "Index out of range");
+            
+            fixed (CurveState* pThis = &this)
+            {
+                var pBytes = (byte*)pThis;
+                var pKey = (CurveKeyState*)(pBytes + KeyOffset + index * KeyStride);
+                return *pKey;
+            }
         }
         
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void Set(int index, CurveKeyState value)
         {
-            Debug.Assert(index is >= 0 and < Length, "Index out of range");
-            fixed (byte* ptr = _data)
-                *(CurveKeyState*)(ptr + index * ElementSize) = value;
+            Debug.Assert(index >= 0 && index < Length, "Index out of range");
+            
+            fixed (CurveState* pThis = &this)
+            {
+                var pBytes = (byte*)pThis;
+                var pKey = (CurveKeyState*)(pBytes + KeyOffset + index * KeyStride);
+                *pKey = value;
+            }
         }
         
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public ref CurveKeyState GetRef(int index)
         {
-            Debug.Assert(index is >= 0 and < Length, "Index out of range");
-            fixed (byte* ptr = _data)
-                return ref *(CurveKeyState*)(ptr + index * ElementSize);
-        }
-        
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public Span<CurveKeyState> AsSpan()
-        {
-            fixed (byte* ptr = _data)
-                return new Span<CurveKeyState>(ptr, Length);
-        }
-        
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public ReadOnlySpan<CurveKeyState> AsReadOnlySpan()
-        {
-            fixed (byte* ptr = _data)
-                return new ReadOnlySpan<CurveKeyState>(ptr, Length);
+            Debug.Assert(index >= 0 && index < Length, "Index out of range");
+            
+            fixed (CurveState* pThis = &this)
+            {
+                var pBytes = (byte*)pThis;
+                var pKey = (CurveKeyState*)(pBytes + KeyOffset + index * KeyStride);
+                return ref *pKey;
+            }
         }
         
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void Clear()
         {
-            fixed (byte* ptr = _data)
-                UnsafeUtility.MemClear(ptr, ByteSize);
+            this = default;
         }
 
-        public bool Any()
-        {
-            ref var value0 = ref GetRef(0);
-            if (value0.Active) return true;
-            ref var value1 = ref GetRef(1);
-            if (value1.Active) return true;
-            ref var value2 = ref GetRef(2);
-            if (value2.Active) return true;
-            ref var value3 = ref GetRef(3);
-            if (value3.Active) return true;
-            
-            return false;
-        }
-        public bool All()
-        {
-            ref var value0 = ref GetRef(0);
-            if (!value0.Active) return false;
-            ref var value1 = ref GetRef(1);
-            if (!value1.Active) return false;
-            ref var value2 = ref GetRef(2);
-            if (!value2.Active) return false;
-            ref var value3 = ref GetRef(3);
-            if (!value3.Active) return false;
-            
-            return true;
-        }
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public bool Any() => Length > 0;
+        
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public bool All() => Length == MaxLength;
         
         public static readonly CurveState Default = new();
         
@@ -125,16 +119,48 @@ namespace Core.Models.Values
         {
             _preWrapMode = value.PreWrapMode;
             _postWrapMode = value.PostWrapMode;
-            var length = math.min(Length, value.KeyFrames.Count);
-            for (var index = 0; index < length; index++)
-                Set(index, new CurveKeyState(value.KeyFrames[index]));
+            _length = (byte)math.min(MaxLength, value.KeyFrames.Count);
+
+            switch (_length)
+            {
+                case 4:
+                    _key0 = new CurveKeyState(value.KeyFrames[0]);
+                    _key1 = new CurveKeyState(value.KeyFrames[1]);
+                    _key2 = new CurveKeyState(value.KeyFrames[2]);
+                    _key3 = new CurveKeyState(value.KeyFrames[3]);
+                    break;
+                case 3:
+                    _key0 = new CurveKeyState(value.KeyFrames[0]);
+                    _key1 = new CurveKeyState(value.KeyFrames[1]);
+                    _key2 = new CurveKeyState(value.KeyFrames[2]);
+                    _key3 = default;
+                    break;
+                case 2:
+                    _key0 = new CurveKeyState(value.KeyFrames[0]);
+                    _key1 = new CurveKeyState(value.KeyFrames[1]);
+                    _key2 = default;
+                    _key3 = default;
+                    break;
+                case 1:
+                    _key0 = new CurveKeyState(value.KeyFrames[0]);
+                    _key1 = default;
+                    _key2 = default;
+                    _key3 = default;
+                    break;
+                default:
+                    _key0 = default;
+                    _key1 = default;
+                    _key2 = default;
+                    _key3 = default;
+                    break;
+            }
         }
 
         
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public bool Equals(CurveState other)
         {
-            for (var i = 0; i < Length; i++)
+            for (var i = 0; i < _length; i++)
                 if (!Get(i).Equals(other.Get(i))) return false;
             return true;
         }

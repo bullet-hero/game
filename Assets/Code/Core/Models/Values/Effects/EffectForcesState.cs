@@ -11,15 +11,18 @@ namespace Core.Models.Values.Effects
         
         public Vector3State OrbitalVelocity; // 32 bytes
         public Vector3State OrbitalCenterOffset; // 32 bytes
+        
         public Vector2State StartVelocityMin; // 24 bytes
         public Vector2State StartVelocityMax; // 24 bytes
+        public FloatState VelocitySpeed; // 16 bytes
+        
         public Vector2State LinearVelocity; // 24 bytes
         public Vector2State LinearForce; // 24 bytes
         public FloatState StartGravityMin; // 16 bytes
+        
         public FloatState StartGravityMax; // 16 bytes
         public FloatState StartAngularVelocityMin; // 16 bytes
         public FloatState StartAngularVelocityMax; // 16 bytes
-        public FloatState VelocitySpeed; // 16 bytes
         
         public EffectForcesState(EffectObjectForces value)
         {

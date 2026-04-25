@@ -5,6 +5,7 @@ using System.Runtime.InteropServices;
 using BHSDK.Models.Enum.Values;
 using BHSDK.Models.Interfaces.Values;
 using BHSDK.Models.Values;
+using BHSDK.Models.Values.Vectors;
 using Core.Extensions;
 using Core.Models.Interfaces;
 using Unity.Mathematics;

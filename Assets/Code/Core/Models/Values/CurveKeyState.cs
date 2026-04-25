@@ -6,23 +6,23 @@ using BHSDK.Models.Values;
 
 namespace Core.Models.Values
 {
-    [StructLayout(LayoutKind.Sequential, Size = ByteSize)]
+    [StructLayout(LayoutKind.Explicit, Size = ByteSize, Pack = BytePack)]
     public struct CurveKeyState : IEquatable<CurveKeyState>
     {
-        // size = 28 bytes, elements size = 27 bytes, padding = 1 bytes
+        // size = 28 bytes, elements size = 26 bytes, padding = 2 bytes
         public const int ByteSize = 28;
+        public const int BytePack = 4;
         
-        public float Value; // 4 bytes
-        public float Time; // 4 bytes
-        public float InTangent; // 4 bytes
-        public float OutTangent; // 4 bytes
-        public float InWeight; // 4 bytes
-        public float OutWeight; // 4 bytes
+        [FieldOffset(0)] public float Value; // 4 bytes
+        [FieldOffset(4)] public float Time; // 4 bytes
+        [FieldOffset(8)] public CurveWeightedMode WeightedMode; // 1 byte
+        [FieldOffset(9)] public CurveTangentMode TangentMode; // 1 byte
         
-        public CurveWeightedMode WeightedMode; // 1 byte
-        public CurveTangentMode TangentMode; // 1 byte
-        public bool Active; // 1 byte
-
+        [FieldOffset(12)] public float InTangent; // 4 bytes
+        [FieldOffset(16)] public float OutTangent; // 4 bytes
+        [FieldOffset(20)] public float InWeight; // 4 bytes
+        [FieldOffset(24)] public float OutWeight; // 4 bytes
+        
         public CurveKeyState(CurveKeyframeValue value)
         {
             Value = value.Value.Value;
@@ -34,15 +34,12 @@ namespace Core.Models.Values
             
             WeightedMode = value.WeightedMode;
             TangentMode = value.TangentMode;
-            Active = true;
         }
         
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public bool Equals(CurveKeyState other)
         {
-            if (!Active) return Active == other.Active;
-            return Active == other.Active 
-                   && Value.Equals(other.Value) 
+            return Value.Equals(other.Value) 
                    && Time.Equals(other.Time) 
                    && WeightedMode.Equals(other.WeightedMode) 
                    && TangentMode.Equals(other.TangentMode) 
@@ -58,8 +55,7 @@ namespace Core.Models.Values
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public override int GetHashCode()
         {
-            var parameters = HashCode.Combine(WeightedMode, TangentMode, InTangent, OutTangent, InWeight, OutWeight);
-            return HashCode.Combine(Active, Value, Time, parameters);
+            return HashCode.Combine(Value, Time, WeightedMode, TangentMode, InTangent, OutTangent, InWeight, OutWeight);
         }
     }
 }

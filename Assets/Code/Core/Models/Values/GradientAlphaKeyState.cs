@@ -5,36 +5,32 @@ using BHSDK.Models.Values;
 
 namespace Core.Models.Values
 {
-    [StructLayout(LayoutKind.Sequential, Size = ByteSize)]
+    [StructLayout(LayoutKind.Sequential, Size = ByteSize, Pack = BytePack)]
     public struct GradientAlphaKeyState : IEquatable<GradientAlphaKeyState>
     {
-        // size = 12 bytes, elements size = 9 bytes, padding = 3 bytes
-        public const int ByteSize = 12;
+        // size = 8 bytes, elements size = 8 bytes, padding = 0 bytes
+        public const int ByteSize = 8;
+        public const int BytePack = 4;
         
-        public float Alpha; // 4 bytes
         public float Time; // 4 bytes
-        public bool Active; // 1 byte
+        public float Alpha; // 4 bytes
         
         public GradientAlphaKeyState(GradientAlphaKeyValue value)
         {
-            Alpha = value.Alpha.Value;
             Time = value.Time.Value;
-            Active = true;
+            Alpha = value.Alpha.Value;
         }
         
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public bool Equals(GradientAlphaKeyState other)
         {
-            if (!Active) return Active == other.Active;
-            return Active == other.Active
-                   && Alpha.Equals(other.Alpha)
-                   && Time.Equals(other.Time);
+            return Time.Equals(other.Time) && Alpha.Equals(other.Alpha);
         }
         
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public override bool Equals(object obj) => obj is GradientAlphaKeyState other && Equals(other);
         
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public override int GetHashCode() => HashCode.Combine(Active, Alpha, Time);
+        public override int GetHashCode() => HashCode.Combine(Time, Alpha);
     }
 }

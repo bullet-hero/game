@@ -15,7 +15,7 @@ namespace BH.Player.Jobs
         [ReadOnly] public int CurrentCount;
         [ReadOnly] public IdsFrameGroup IdsFrame;
         [ReadOnly] public InstancesFrameGroup InstancesFrame;
-        public TextureInstancesFrameGroup TextureInstancesFrame;
+        [ReadOnly] public TextureInstancesFrameGroup TextureInstancesFrame;
         [ReadOnly] public NativeArray<Entity> Entities;
         
         [NativeDisableParallelForRestriction] public ComponentLookup<LocalToWorld> TransformLookup;

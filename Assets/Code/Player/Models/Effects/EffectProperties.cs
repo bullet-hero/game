@@ -11,11 +11,10 @@ namespace BH.Player.Models.Effects
     [StructLayout(LayoutKind.Explicit, Size = ByteSize)]
     public struct EffectProperties
     {
-        [FieldOffset(Offset_Color_Gradient)] public GradientState Color_Gradient; // 148 bytes
-        
-        [FieldOffset(Offset_Scale_CurveX)] public CurveState Scale_CurveX; // 116 bytes
-        [FieldOffset(Offset_Scale_CurveY)] public CurveState Scale_CurveY; // 116 bytes
-        [FieldOffset(Offset_Angle_Curve)]  public CurveState Angle_Curve; // 116 bytes
+        [FieldOffset(Offset_Color_Gradient)] public GradientState Color_Gradient; // 128 bytes
+        [FieldOffset(Offset_Scale_CurveX)] public CurveState Scale_CurveX; // 128 bytes
+        [FieldOffset(Offset_Scale_CurveY)] public CurveState Scale_CurveY; // 128 bytes
+        [FieldOffset(Offset_Angle_Curve)]  public CurveState Angle_Curve; // 128 bytes
         
         [FieldOffset(Offset_Color_A)]                    public Color Color_A; // 16 bytes
         [FieldOffset(Offset_Color_B)]                    public Color Color_B; // 16 bytes
@@ -68,19 +67,17 @@ namespace BH.Player.Models.Effects
         // Offsets
         // ----------------------------------------------------------------------------------------
 
-        private const int Offset_Color_Gradient = GradientState.ByteSize * 0;
-        private const int OffsetEnd148 =          GradientState.ByteSize * 1;
+        private const int Offset_Color_Gradient = 128 * 0;
+        private const int Offset_Scale_CurveX =   128 * 1;
+        private const int Offset_Scale_CurveY =   128 * 2;
+        private const int Offset_Angle_Curve =    128 * 3;
+        private const int OffsetEnd128 =          128 * 4;
         
-        private const int Offset_Scale_CurveX = OffsetEnd148 + CurveState.ByteSize * 0;
-        private const int Offset_Scale_CurveY = OffsetEnd148 + CurveState.ByteSize * 1;
-        private const int Offset_Angle_Curve =  OffsetEnd148 + CurveState.ByteSize * 2;
-        private const int OffsetEnd116 =        OffsetEnd148 + CurveState.ByteSize * 3;
-        
-        private const int Offset_Color_A =                    OffsetEnd116 + 16 * 0;
-        private const int Offset_Color_B =                    OffsetEnd116 + 16 * 1;
-        private const int Offset_Forces_OrbitalVelocity =     OffsetEnd116 + 16 * 2;
-        private const int Offset_Forces_OrbitalCenterOffset = OffsetEnd116 + 16 * 3;
-        private const int OffsetEnd16 =                       OffsetEnd116 + 16 * 4;
+        private const int Offset_Color_A =                    OffsetEnd128 + 16 * 0;
+        private const int Offset_Color_B =                    OffsetEnd128 + 16 * 1;
+        private const int Offset_Forces_OrbitalVelocity =     OffsetEnd128 + 16 * 2;
+        private const int Offset_Forces_OrbitalCenterOffset = OffsetEnd128 + 16 * 3;
+        private const int OffsetEnd16 =                       OffsetEnd128 + 16 * 4;
         
         private const int Offset_Mask =                    OffsetEnd16 + 8 * 00;
         private const int Offset_Core_LifetimeBounds =     OffsetEnd16 + 8 * 01;
@@ -125,9 +122,9 @@ namespace BH.Player.Models.Effects
         private const int OffsetEnd4 =                            OffsetEnd8 + 4 * 24;
         
         private const int Offset_Core_Loop =     OffsetEnd4 + 1 * 0;
-        private const int OffsetEnd1 =           OffsetEnd4 + 1 * 2;
+        private const int OffsetEnd1 =           OffsetEnd4 + 1 * 1;
         
-        public const int ByteSize = OffsetEnd1 + 14; // 14 padding
+        public const int ByteSize = OffsetEnd1 + 15; // 15 padding
         
         public static readonly int[] Offsets;
         public static readonly int[] Data2Property;
