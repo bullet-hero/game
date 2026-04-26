@@ -1,0 +1,44 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 36cf4ff675eb4502a4fcf0c864d0932a, type: 3}
+  m_Name: 26_Decagon_F2
+  m_EditorClassIdentifier: Core::Core.Models.Scriptables.CompositeColliderShape
+  <ColliderId>k__BackingField: 26
+  _colliders:
+  - Value1: 0
+    Value2: 0.5
+    Value3: 0.2938926
+    Value4: 0.4045085
+    Value5: 0.4755282
+    Value6: 0.1545086
+    Type: 2
+  - Value1: 0
+    Value2: 0.5
+    Value3: 0.4755282
+    Value4: 0.1545086
+    Value5: 0.4755282
+    Value6: -0.1545086
+    Type: 2
+  - Value1: 0
+    Value2: 0.5
+    Value3: 0.4755282
+    Value4: -0.1545086
+    Value5: 0.2938927
+    Value6: -0.4045084
+    Type: 2
+  - Value1: 0
+    Value2: 0.5
+    Value3: 0.2938927
+    Value4: -0.4045084
+    Value5: 0
+    Value6: -0.5
+    Type: 2

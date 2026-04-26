@@ -1,0 +1,464 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 36cf4ff675eb4502a4fcf0c864d0932a, type: 3}
+  m_Name: 34_Circle_T4
+  m_EditorClassIdentifier: Core::Core.Models.Scriptables.CompositeColliderShape
+  <ColliderId>k__BackingField: 34
+  _colliders:
+  - Value1: 0.46053046
+    Value2: 0.19470917
+    Value3: 0.30950087
+    Value4: 0.21174091
+    Value5: 0.4900333
+    Value6: 0.09933469
+    Type: 2
+  - Value1: 0.30950087
+    Value2: 0.21174091
+    Value3: 0.3453979
+    Value4: 0.14603187
+    Value5: 0.4900333
+    Value6: 0.09933469
+    Type: 2
+  - Value1: 0.36752498
+    Value2: 0.074501015
+    Value3: 0.5
+    Value4: 0
+    Value5: 0.3453979
+    Value6: 0.14603187
+    Type: 2
+  - Value1: 0.5
+    Value2: 0
+    Value3: 0.4900333
+    Value4: 0.09933469
+    Value5: 0.3453979
+    Value6: 0.14603187
+    Type: 2
+  - Value1: 0.375
+    Value2: 0
+    Value3: 0.5
+    Value4: 0
+    Value5: 0.36752498
+    Value6: 0.074501015
+    Type: 2
+  - Value1: 0.375
+    Value2: 0
+    Value3: 0.37370318
+    Value4: -0.031159226
+    Value5: 0.5
+    Value6: 0
+    Type: 2
+  - Value1: 0.37370318
+    Value2: -0.031159226
+    Value3: 0.49827093
+    Value4: -0.041545637
+    Value5: 0.5
+    Value6: 0
+    Type: 2
+  - Value1: 0.37370318
+    Value2: -0.031159226
+    Value3: 0.36006373
+    Value4: -0.10478137
+    Value5: 0.49827093
+    Value6: -0.041545637
+    Type: 2
+  - Value1: 0.36006373
+    Value2: -0.10478137
+    Value3: 0.48008496
+    Value4: -0.1397085
+    Value5: 0.49827093
+    Value6: -0.041545637
+    Type: 2
+  - Value1: 0.36006373
+    Value2: -0.10478137
+    Value3: 0.33206958
+    Value4: -0.17422628
+    Value5: 0.48008496
+    Value6: -0.1397085
+    Type: 2
+  - Value1: 0.33206958
+    Value2: -0.17422628
+    Value3: 0.44275942
+    Value4: -0.23230171
+    Value5: 0.48008496
+    Value6: -0.1397085
+    Type: 2
+  - Value1: 0.44275942
+    Value2: -0.23230171
+    Value3: 0.33206958
+    Value4: -0.17422628
+    Value5: 0.2908369
+    Value6: -0.23672538
+    Type: 2
+  - Value1: 0.2908369
+    Value2: -0.23672538
+    Value3: 0.23800954
+    Value4: -0.289787
+    Value5: 0.44275942
+    Value6: -0.23230171
+    Type: 2
+  - Value1: 0.23800954
+    Value2: -0.289787
+    Value3: 0.38778254
+    Value4: -0.31563383
+    Value5: 0.44275942
+    Value6: -0.23230171
+    Type: 2
+  - Value1: 0.23800954
+    Value2: -0.289787
+    Value3: 0.17569347
+    Value4: -0.33129567
+    Value5: 0.38778254
+    Value6: -0.31563383
+    Type: 2
+  - Value1: 0.17569347
+    Value2: -0.33129567
+    Value3: 0.23425797
+    Value4: -0.44172755
+    Value5: 0.38778254
+    Value6: -0.31563383
+    Type: 2
+  - Value1: 0.23425797
+    Value2: -0.44172755
+    Value3: 0.31734604
+    Value4: -0.38638258
+    Value5: 0.38778254
+    Value6: -0.31563383
+    Type: 2
+  - Value1: 0.23425797
+    Value2: -0.44172755
+    Value3: 0.17569347
+    Value4: -0.33129567
+    Value5: 0.14183082
+    Value6: -0.47946224
+    Type: 2
+  - Value1: 0.17569347
+    Value2: -0.33129567
+    Value3: 0.10637312
+    Value4: -0.35959667
+    Value5: 0.14183082
+    Value6: -0.47946224
+    Type: 2
+  - Value1: 0.10637312
+    Value2: -0.35959667
+    Value3: 0.03281195
+    Value4: -0.37356177
+    Value5: 0.14183082
+    Value6: -0.47946224
+    Type: 2
+  - Value1: 0.03281195
+    Value2: -0.37356177
+    Value3: -0.042057276
+    Value4: -0.3726341
+    Value5: 0.14183082
+    Value6: -0.47946224
+    Type: 2
+  - Value1: -0.042057276
+    Value2: -0.3726341
+    Value3: -0.15366645
+    Value4: -0.47580105
+    Value5: 0.14183082
+    Value6: -0.47946224
+    Type: 2
+  - Value1: -0.15366645
+    Value2: -0.47580105
+    Value3: -0.056076363
+    Value4: -0.4968455
+    Value5: 0.14183082
+    Value6: -0.47946224
+    Type: 2
+  - Value1: -0.056076363
+    Value2: -0.4968455
+    Value3: 0.04374927
+    Value4: -0.4980823
+    Value5: 0.14183082
+    Value6: -0.47946224
+    Type: 2
+  - Value1: -0.042057276
+    Value2: -0.3726341
+    Value3: -0.11524984
+    Value4: -0.35685077
+    Value5: -0.15366645
+    Value6: -0.47580105
+    Type: 2
+  - Value1: -0.15366645
+    Value2: -0.47580105
+    Value3: -0.11524984
+    Value4: -0.35685077
+    Value5: -0.18384771
+    Value6: -0.326841
+    Type: 2
+  - Value1: -0.18384771
+    Value2: -0.326841
+    Value3: -0.24511623
+    Value4: -0.283801
+    Value5: -0.15366645
+    Value6: -0.47580105
+    Type: 2
+  - Value1: -0.24511623
+    Value2: -0.283801
+    Value3: -0.32682166
+    Value4: -0.37840128
+    Value5: -0.15366645
+    Value6: -0.47580105
+    Type: 2
+  - Value1: -0.32682166
+    Value2: -0.37840128
+    Value3: -0.24513029
+    Value4: -0.43578804
+    Value5: -0.15366645
+    Value6: -0.47580105
+    Type: 2
+  - Value1: -0.24511623
+    Value2: -0.283801
+    Value3: -0.29661277
+    Value4: -0.22944692
+    Value5: -0.32682166
+    Value6: -0.37840128
+    Type: 2
+  - Value1: -0.29661277
+    Value2: -0.22944692
+    Value3: -0.33628434
+    Value4: -0.16594534
+    Value5: -0.32682166
+    Value6: -0.37840128
+    Type: 2
+  - Value1: -0.33628434
+    Value2: -0.16594534
+    Value3: -0.4483791
+    Value4: -0.22126043
+    Value5: -0.32682166
+    Value6: -0.37840128
+    Type: 2
+  - Value1: -0.4483791
+    Value2: -0.22126043
+    Value3: -0.3954837
+    Value4: -0.30592924
+    Value5: -0.32682166
+    Value6: -0.37840128
+    Type: 2
+  - Value1: -0.4483791
+    Value2: -0.22126043
+    Value3: -0.33628434
+    Value4: -0.16594534
+    Value5: -0.483399
+    Value6: -0.12777068
+    Type: 2
+  - Value1: -0.33628434
+    Value2: -0.16594534
+    Value3: -0.36254925
+    Value4: -0.095828004
+    Value5: -0.483399
+    Value6: -0.12777068
+    Type: 2
+  - Value1: -0.36254925
+    Value2: -0.095828004
+    Value3: -0.37436053
+    Value4: -0.021890448
+    Value5: -0.483399
+    Value6: -0.12777068
+    Type: 2
+  - Value1: -0.49914742
+    Value2: -0.029187266
+    Value3: -0.483399
+    Value4: -0.12777068
+    Value5: -0.49499628
+    Value6: 0.07055983
+    Type: 2
+  - Value1: -0.483399
+    Value2: -0.12777068
+    Value3: -0.37436053
+    Value4: -0.021890448
+    Value5: -0.49499628
+    Value6: 0.07055983
+    Type: 2
+  - Value1: -0.37436053
+    Value2: -0.021890448
+    Value3: -0.3712472
+    Value4: 0.05291988
+    Value5: -0.49499628
+    Value6: 0.07055983
+    Type: 2
+  - Value1: -0.3712472
+    Value2: 0.05291988
+    Value3: -0.35333338
+    Value4: 0.12562045
+    Value5: -0.49499628
+    Value6: 0.07055983
+    Type: 2
+  - Value1: -0.35333338
+    Value2: 0.12562045
+    Value3: -0.4711112
+    Value4: 0.16749392
+    Value5: -0.49499628
+    Value6: 0.07055983
+    Type: 2
+  - Value1: -0.32133335
+    Value2: 0.19331293
+    Value3: -0.36869693
+    Value4: 0.3377315
+    Value5: -0.35333338
+    Value6: 0.12562045
+    Type: 2
+  - Value1: -0.36869693
+    Value2: 0.3377315
+    Value3: -0.42844447
+    Value4: 0.25775057
+    Value5: -0.35333338
+    Value6: 0.12562045
+    Type: 2
+  - Value1: -0.42844447
+    Value2: 0.25775057
+    Value3: -0.4711112
+    Value4: 0.16749392
+    Value5: -0.35333338
+    Value6: 0.12562045
+    Type: 2
+  - Value1: -0.36869693
+    Value2: 0.3377315
+    Value3: -0.32133335
+    Value4: 0.19331293
+    Value5: -0.29425067
+    Value6: 0.40424815
+    Type: 2
+  - Value1: -0.32133335
+    Value2: 0.19331293
+    Value3: -0.2765227
+    Value4: 0.25329864
+    Value5: -0.29425067
+    Value6: 0.40424815
+    Type: 2
+  - Value1: -0.2765227
+    Value2: 0.25329864
+    Value3: -0.22068797
+    Value4: 0.30318612
+    Value5: -0.29425067
+    Value6: 0.40424815
+    Type: 2
+  - Value1: -0.20807345
+    Value2: 0.45464873
+    Value3: -0.29425067
+    Value4: 0.40424815
+    Value5: -0.11360107
+    Value6: 0.4869238
+    Type: 2
+  - Value1: -0.29425067
+    Value2: 0.40424815
+    Value3: -0.22068797
+    Value4: 0.30318612
+    Value5: -0.11360107
+    Value6: 0.4869238
+    Type: 2
+  - Value1: -0.22068797
+    Value2: 0.30318612
+    Value3: -0.15605508
+    Value4: 0.34098655
+    Value5: -0.11360107
+    Value6: 0.4869238
+    Type: 2
+  - Value1: -0.0852008
+    Value2: 0.36519286
+    Value3: -0.11360107
+    Value4: 0.4869238
+    Value5: -0.15605508
+    Value6: 0.34098655
+    Type: 2
+  - Value1: -0.014599767
+    Value2: 0.49978685
+    Value3: -0.11360107
+    Value4: 0.4869238
+    Value5: 0.084983535
+    Value6: 0.49272484
+    Type: 2
+  - Value1: -0.11360107
+    Value2: 0.4869238
+    Value3: -0.0852008
+    Value4: 0.36519286
+    Value5: 0.084983535
+    Value6: 0.49272484
+    Type: 2
+  - Value1: -0.0852008
+    Value2: 0.36519286
+    Value3: -0.010949824
+    Value4: 0.3748401
+    Value5: 0.084983535
+    Value6: 0.49272484
+    Type: 2
+  - Value1: -0.010949824
+    Value2: 0.3748401
+    Value3: 0.06373765
+    Value4: 0.3695436
+    Value5: 0.084983535
+    Value6: 0.49272484
+    Type: 2
+  - Value1: 0.13588414
+    Value2: 0.34951463
+    Value3: 0.27015114
+    Value4: 0.42073542
+    Value5: 0.06373765
+    Value6: 0.3695436
+    Type: 2
+  - Value1: 0.27015114
+    Value2: 0.42073542
+    Value3: 0.18117887
+    Value4: 0.46601954
+    Value5: 0.06373765
+    Value6: 0.3695436
+    Type: 2
+  - Value1: 0.18117887
+    Value2: 0.46601954
+    Value3: 0.084983535
+    Value4: 0.49272484
+    Value5: 0.06373765
+    Value6: 0.3695436
+    Type: 2
+  - Value1: 0.13588414
+    Value2: 0.34951463
+    Value3: 0.20261335
+    Value4: 0.31555158
+    Value5: 0.27015114
+    Value6: 0.42073542
+    Type: 2
+  - Value1: 0.26126498
+    Value2: 0.26900855
+    Value3: 0.3483533
+    Value4: 0.35867804
+    Value5: 0.20261335
+    Value6: 0.31555158
+    Type: 2
+  - Value1: 0.3483533
+    Value2: 0.35867804
+    Value3: 0.27015114
+    Value4: 0.42073542
+    Value5: 0.20261335
+    Value6: 0.31555158
+    Type: 2
+  - Value1: 0.4126678
+    Value2: 0.2823212
+    Value3: 0.3483533
+    Value4: 0.35867804
+    Value5: 0.46053046
+    Value6: 0.19470917
+    Type: 2
+  - Value1: 0.3483533
+    Value2: 0.35867804
+    Value3: 0.26126498
+    Value4: 0.26900855
+    Value5: 0.46053046
+    Value6: 0.19470917
+    Type: 2
+  - Value1: 0.26126498
+    Value2: 0.26900855
+    Value3: 0.30950087
+    Value4: 0.21174091
+    Value5: 0.46053046
+    Value6: 0.19470917
+    Type: 2

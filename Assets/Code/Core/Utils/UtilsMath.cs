@@ -25,6 +25,27 @@ namespace Core.Utils
                 vector.x * sin + vector.y * cos
             );
         }
+        
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static void RotateVector(ref float x, ref float y, float radians)
+        {
+            var sin = math.sin(radians);
+            var cos = math.cos(radians);
+
+            var resX = x * cos - y * sin;
+            var resY = x * sin + y * cos;
+            x = resX; y = resY;
+        }
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static Vector2 RotateVector(float x, float y, float radians)
+        {
+            var sin = math.sin(radians);
+            var cos = math.cos(radians);
+            return new Vector2(
+                x * cos - y * sin,
+                x * sin + y * cos
+            );
+        }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static bool Approximately(float a, float b)

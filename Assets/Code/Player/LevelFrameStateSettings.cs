@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace BH.Player
 {
-    [CreateAssetMenu(menuName = "Game/" + nameof(LevelFrameStateSettings),
+    [CreateAssetMenu(menuName = "Game/Settings/" + nameof(LevelFrameStateSettings),
         fileName = nameof(LevelFrameStateSettings))]
     public class LevelFrameStateSettings : ScriptableObject
     {

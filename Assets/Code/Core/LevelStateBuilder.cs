@@ -42,6 +42,7 @@ namespace Core
             InitTextureObjects(srcLevel, ref dstLevel.TextureInstances);
             InitEffectObjects(srcLevel, ref dstLevel.EffectInstances);
             InitTextObjects(srcLevel, ref dstLevel.TextInstances);
+            InitColliders(srcLevel, ref dstLevel.Colliders);
             
             BuildSettings(srcLevel, ref dstLevel.Settings);
             BuildThemes(srcLevel, ref dstLevel.Themes, framerate);
@@ -107,6 +108,13 @@ namespace Core
             textInstances.SizeStates = new NativeListedHashMap<int, ScaState>(instanceCount, keyframesCapacity, Allocator.Persistent);
             textInstances.ClrStates = new NativeListedHashMap<int, ClrState>(instanceCount, keyframesCapacity, Allocator.Persistent);
             textInstances.FontSizeStates = new NativeListedHashMap<int, FloatKeyState>(instanceCount, keyframesCapacity, Allocator.Persistent);
+        }
+        private void InitColliders(Level srcLevel, ref ColliderGroup colliderGroup)
+        {
+            const int shapesCapacity = 16;
+            var compositesCount = 64 + srcLevel.Resources.Shapes.Count;
+            
+            colliderGroup.Colliders = new NativeListedHashMap<int, ColliderShapeState>(compositesCount, shapesCapacity, Allocator.Persistent);
         }
         
         // Build

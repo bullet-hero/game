@@ -5,7 +5,7 @@ using UnityEngine.VFX;
 
 namespace BH.Player
 {
-    [CreateAssetMenu(menuName = "Game/" + nameof(LevelPlayerSettings),
+    [CreateAssetMenu(menuName = "Game/Settings/" + nameof(LevelPlayerSettings),
         fileName = nameof(LevelPlayerSettings))]
     public class LevelPlayerSettings : ScriptableObject
     {

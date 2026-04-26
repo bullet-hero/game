@@ -1,0 +1,65 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 36cf4ff675eb4502a4fcf0c864d0932a, type: 3}
+  m_Name: 8_Nonagon
+  m_EditorClassIdentifier: Core::Core.Models.Scriptables.CompositeColliderShape
+  <ColliderId>k__BackingField: 8
+  _colliders:
+  - Value1: -0.00000002219286
+    Value2: 0.5077135
+    Value3: -0.326352
+    Value4: 0.3889311
+    Value5: -0.5000002
+    Value6: 0.08816347
+    Type: 2
+  - Value1: -0.00000002219286
+    Value2: 0.5077135
+    Value3: -0.5000002
+    Value4: 0.08816347
+    Value5: -0.4396927
+    Value6: -0.2538568
+    Type: 2
+  - Value1: -0.00000002219286
+    Value2: 0.5077135
+    Value3: -0.4396927
+    Value4: -0.2538568
+    Value5: -0.1736482
+    Value6: -0.4770947
+    Type: 2
+  - Value1: -0.00000002219286
+    Value2: 0.5077135
+    Value3: -0.1736482
+    Value4: -0.4770947
+    Value5: 0.1736484
+    Value6: -0.4770946
+    Type: 2
+  - Value1: -0.00000002219286
+    Value2: 0.5077135
+    Value3: 0.1736484
+    Value4: -0.4770946
+    Value5: 0.4396929
+    Value6: -0.2538566
+    Type: 2
+  - Value1: -0.00000002219286
+    Value2: 0.5077135
+    Value3: 0.4396929
+    Value4: -0.2538566
+    Value5: 0.5000002
+    Value6: 0.08816359
+    Type: 2
+  - Value1: -0.00000002219286
+    Value2: 0.5077135
+    Value3: 0.5000002
+    Value4: 0.08816359
+    Value5: 0.3263517
+    Value6: 0.3889312
+    Type: 2

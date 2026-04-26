@@ -1,12 +1,13 @@
 ﻿using System;
 using System.Collections.Generic;
+using Core.Models.Scriptables;
 using LightSide;
 using UnityEngine;
 using UnityEngine.Audio;
 
 namespace Core
 {
-    [CreateAssetMenu(menuName = "Game/" + nameof(LevelStateSettings),
+    [CreateAssetMenu(menuName = "Game/Settings/" + nameof(LevelStateSettings),
         fileName = nameof(LevelStateSettings))]
     public class LevelStateSettings : ScriptableObject
     {
@@ -28,6 +29,9 @@ namespace Core
         
         [SerializeField] private AudioClip[] _audioPresets = Array.Empty<AudioClip>();
         public IReadOnlyList<AudioClip> AudioPresets => _audioPresets;
+        
+        [SerializeField] private CompositeColliderShapeScriptable[] _colliderPresets = Array.Empty<CompositeColliderShapeScriptable>();
+        public IReadOnlyList<CompositeColliderShapeScriptable> ColliderPresets => _colliderPresets;
 
         [field: Header("Values")]
         [field: SerializeField] public int DefaultUserResourcesCapacity { get; private set; } = 32;
