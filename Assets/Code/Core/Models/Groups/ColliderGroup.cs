@@ -7,7 +7,7 @@ namespace Core.Models.Groups
 {
     public struct ColliderGroup : IDisposable
     {
-        public NativeListedHashMap<ColliderId, ColliderTriangleState> CompositeShapes;
+        public NativeListedHashMap<ColliderId, TriangleColliderState> CompositeShapes;
         
         public void Dispose()
         {

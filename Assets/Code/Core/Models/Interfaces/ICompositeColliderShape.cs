@@ -5,6 +5,6 @@ namespace Core.Models.Interfaces
 {
     public interface ICompositeColliderShape
     {
-        public IReadOnlyList<ColliderTriangleState> Triangles { get; }
+        public IReadOnlyList<TriangleColliderState> Triangles { get; }
     }
 }

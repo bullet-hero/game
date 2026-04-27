@@ -1,7 +1,9 @@
 ﻿using System;
+using System.Threading;
 using BH.Player.Models;
 using BH.Player.Models.Groups;
 using BH.Player.Utils;
+using BH.Shared.Extensions;
 using BHSDK.Models.Enum.Values;
 using Core.Models.Groups;
 using Core.Utils;
@@ -22,11 +24,12 @@ namespace BH.Player.Jobs
         [ReadOnly] public InstancesFrameGroup InstancesFrame;
         [ReadOnly] public TextureInstancesFrameGroup TextureInstancesFrame;
         
-        [NativeDisableParallelForRestriction] public NativeReference<bool> IsCollided;
+        [NativeDisableParallelForRestriction] public NativeReference<int> ShouldStop;
         
         public void Execute(int textureIndex)
         {
-            if (IsCollided.Value) return;
+            if (Interlocked.CompareExchange(ref ShouldStop.GetUnsafeRef(), 0, 0) == 1) return;
+            // if (ShouldStop.Value == 1) return;
             
             var colliderId = TextureInstancesFrame.ColliderIds[textureIndex];
             if (!colliderId.IsValid()) return;
@@ -39,22 +42,25 @@ namespace BH.Player.Jobs
 
             var compositeShape = Colliders.CompositeShapes.GetSlice(colliderId);
 
-            // TODO rewrite it
-            instanceTransform.GlobalToLocal(PlayerData.Position, PlayerData.Radius,
-                out var localCenter, out var localRadius);
             var collided = false;
-            
+            float sin = math.sin(instanceTransform.Rot), cos = math.cos(instanceTransform.Rot);
             foreach (var triangle in compositeShape)
             {
+                var globalTriangle = instanceTransform.LocalToGlobalFast(triangle, sin, cos);
+                
                 collided = CollisionDetection.CircleTriangle(
-                    localCenter.x, localCenter.y, localRadius,
-                    triangle.Point1.x, triangle.Point1.y,
-                    triangle.Point2.x, triangle.Point2.y,
-                    triangle.Point3.x, triangle.Point3.y);
+                    PlayerData.Position.x, PlayerData.Position.y, PlayerData.Radius,
+                    globalTriangle.Point1.x, globalTriangle.Point1.y,
+                    globalTriangle.Point2.x, globalTriangle.Point2.y,
+                    globalTriangle.Point3.x, globalTriangle.Point3.y);
                 if (collided) break;
             }
-            
-            if (collided) IsCollided.Value = true;
+
+            if (collided)
+            {
+                Interlocked.CompareExchange(ref ShouldStop.GetUnsafeRef(), 1, 0);
+                // ShouldStop.Value = 1;
+            }
         }
     }
 }

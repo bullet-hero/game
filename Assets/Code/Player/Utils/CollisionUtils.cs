@@ -1,5 +1,6 @@
 ﻿using System;
 using BH.Player.Models;
+using Core.Models.Values;
 using Core.Utils;
 using Unity.Mathematics;
 
@@ -54,10 +55,32 @@ namespace BH.Player.Utils
             var rotatedY = translated.x * sin + translated.y * cos;
             localCenter = new float2(rotatedX / transform.Sca.x, rotatedY / transform.Sca.y);
             
-            // TODO Can be inaccurate
+            // Can be inaccurate
             // var uniformScale = (transform.Sca.x + transform.Sca.y) * 0.5f;
             var uniformScale = math.max(transform.Sca.x, transform.Sca.y);
             localRadius = globalRadius / uniformScale;
+        }
+
+        public static TriangleColliderState LocalToGlobal(this InstanceTransform transform,
+            TriangleColliderState triangle)
+        {
+            float sin = math.sin(transform.Rot), cos = math.cos(transform.Rot);
+            return new TriangleColliderState
+            {
+                Point1 = (triangle.Point1 * transform.Sca).RotateVectorFast(sin, cos) + transform.Pos,
+                Point2 = (triangle.Point2 * transform.Sca).RotateVectorFast(sin, cos) + transform.Pos,
+                Point3 = (triangle.Point3 * transform.Sca).RotateVectorFast(sin, cos) + transform.Pos
+            };
+        }
+        public static TriangleColliderState LocalToGlobalFast(this InstanceTransform transform,
+            TriangleColliderState triangle, float sin, float cos)
+        {
+            return new TriangleColliderState
+            {
+                Point1 = (triangle.Point1 * transform.Sca).RotateVectorFast(sin, cos) + transform.Pos,
+                Point2 = (triangle.Point2 * transform.Sca).RotateVectorFast(sin, cos) + transform.Pos,
+                Point3 = (triangle.Point3 * transform.Sca).RotateVectorFast(sin, cos) + transform.Pos
+            };
         }
     }
 }

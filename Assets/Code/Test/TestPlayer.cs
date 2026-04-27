@@ -22,7 +22,10 @@ namespace Test
         private void Update()
         {
             var isCollided = _levelPlayer.LevelPlayer.OverlapDetectionProvider.IsCollided;
+            
             _spriteRenderer.color = isCollided ? _enabledColor : _disabledColor;
+            transform.localScale = new Vector3(_radius * 2f, _radius * 2f, 1f);
+            
             _levelPlayer.LevelPlayer.OverlapDetectionProvider.UpdateOverlap(GetPosition(), _radius);
         }
     }

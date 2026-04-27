@@ -67,7 +67,7 @@ namespace BH.Player
                 _textsProvider.Apply(ref FrameState);
                 _audioProvider.Apply(ref FrameState, data);
                 
-                OverlapDetectionProvider.Update(ref state, ref FrameState, data);
+                OverlapDetectionProvider.Update(ref state, ref FrameState);
             }
             else if (data.Play != _current.Play || !UtilsMath.Approximately(data.Speed, _current.Speed))
             {

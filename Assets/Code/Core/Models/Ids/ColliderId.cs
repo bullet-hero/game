@@ -31,5 +31,7 @@ namespace Core.Models.Ids
         
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public override int GetHashCode() => Value;
+
+        public override string ToString() => $"{nameof(ColliderId)}: {Value}";
     }
 }

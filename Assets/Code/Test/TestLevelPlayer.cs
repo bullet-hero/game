@@ -31,7 +31,6 @@ namespace Test
         [ReadOnly] public int frameCounter;
         [ReadOnly] public bool initialized;
         [Header("Properties")]
-        public TestPlayer player;
         public LevelPlayerSettings settings;
         
         public ResourceManager ResourceManager;
@@ -86,7 +85,7 @@ namespace Test
             var textureObject1 = new TextureObject
             {
                 ObjectId = 1, ParentObjectId = Object.CameraId, StartFrame = 30, EndFrame = 120,
-                TextureResourceId = 27, Pivot = Alignment.BottomLeft, Name = "TexObj1",
+                TextureResourceId = 27, ColliderId = 27, Pivot = Alignment.BottomLeft, Name = "TexObj1",
             };
             textureObject1.Pos.Add(new Pos(0, EaseType.Linear, new Vector2Value(0, 0), Alignment.MiddleLeft));
             textureObject1.Pos.Add(new Pos(90, EaseType.Linear, new Vector2Value(1, 1), Alignment.MiddleCenter));
@@ -96,7 +95,7 @@ namespace Test
             var textureObject2 = new TextureObject
             {
                 ObjectId = 2, ParentObjectId = 1, StartFrame = 60, EndFrame = 90,
-                TextureResourceId = 0, Pivot = Alignment.BottomLeft, Name = "TexObj2",
+                TextureResourceId = 0, ColliderId = 0, Pivot = Alignment.BottomLeft, Name = "TexObj2",
             };
             textureObject2.Pos.Add(new Pos(0, EaseType.Linear, new Vector2Value(1, 0), Alignment.MiddleCenter));
             textureObject2.Pos.Add(new Pos(30, EaseType.Linear, new Vector2Value(1, 0), Alignment.MiddleCenter));
@@ -105,7 +104,7 @@ namespace Test
             var textureObject3 = new TextureObject
             {
                 ObjectId = 3, ParentObjectId = Object.UndefinedId, StartFrame = 60, EndFrame = 90,
-                TextureResourceId = 0, Pivot = Alignment.BottomLeft,
+                TextureResourceId = 0, ColliderId = 0, Pivot = Alignment.BottomLeft,
             };
             textureObject2.Pos.Add(new Pos(0, EaseType.Linear, new Vector2Value(1, 0), Alignment.MiddleCenter));
             textureObject2.Pos.Add(new Pos(30, EaseType.Linear, new Vector2Value(1, 0), Alignment.MiddleCenter));

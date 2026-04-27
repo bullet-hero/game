@@ -281,7 +281,7 @@ namespace Core
             const int shapesCapacity = 16;
             var compositeShapesCapacity = _settings.CompositeShapes.Count + srcLevel.Resources.CompositeShapes.Count;
             
-            colliderGroup.CompositeShapes = new NativeListedHashMap<ColliderId, ColliderTriangleState>(compositeShapesCapacity, shapesCapacity, Allocator.Persistent);
+            colliderGroup.CompositeShapes = new NativeListedHashMap<ColliderId, TriangleColliderState>(compositeShapesCapacity, shapesCapacity, Allocator.Persistent);
 
             foreach (var compositeShape in _settings.CompositeShapes)
             {
@@ -292,7 +292,7 @@ namespace Core
             foreach (var compositeShape in srcLevel.Resources.CompositeShapes)
             {
                 var compositeShapeState = 
-                    compositeShape.Triangles.Select(shape => new ColliderTriangleState(shape));
+                    compositeShape.Triangles.Select(shape => new TriangleColliderState(shape));
                 
                 colliderGroup.CompositeShapes.AddRange(new ColliderId(compositeShape.ColliderId),
                     compositeShapeState, compositeShape.Triangles.Count);

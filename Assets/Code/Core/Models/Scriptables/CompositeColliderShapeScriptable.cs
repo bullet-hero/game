@@ -13,26 +13,7 @@ namespace Core.Models.Scriptables
     {
         [field: SerializeField] public int ColliderId { get; private set; }
         
-        [SerializeField] private List<ColliderTriangleState> _triangles = new();
-        public IReadOnlyList<ColliderTriangleState> Triangles => _triangles;
-
-        /*private void OnValidate()
-        {
-            _triangles = new List<ColliderTriangleState>(_colliders.Count);
-
-            foreach (var colliderState in _colliders)
-            {
-                _triangles.Add(new ColliderTriangleState
-                {
-                    Point1 = new float2(colliderState.Value1, colliderState.Value2),
-                    Point2 = new float2(colliderState.Value3, colliderState.Value4),
-                    Point3 = new float2(colliderState.Value5, colliderState.Value6),
-                });
-            }
-            
-            #if UNITY_EDITOR
-            UnityEditor.EditorUtility.SetDirty(this);
-            #endif
-        }*/
+        [SerializeField] private List<TriangleColliderState> _triangles = new();
+        public IReadOnlyList<TriangleColliderState> Triangles => _triangles;
     }
 }

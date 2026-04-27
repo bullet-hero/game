@@ -11,7 +11,7 @@ namespace Test
 {
     public class TestCollisionGenerator : MonoBehaviour, ICompositeColliderShape
     {
-        [SerializeField] private List<ColliderTriangleState> _triangles = new();
+        [SerializeField] private List<TriangleColliderState> _triangles = new();
         [Header("Parameters")]
         [SerializeField] private ConstructType _type = ConstructType.CircleFill;
         [SerializeField] private Vector2 _vertexScale = new(0.5f, 0.5f);
@@ -19,8 +19,8 @@ namespace Test
         [SerializeField] private float _curveStride = 0.06f;
         [SerializeField] private float _thickness = 16f;
         [SerializeField] private FillType _fill = FillType.Full;
-        [SerializeField] private List<ColliderTriangleState> _include = new();
-        [SerializeField] private List<ColliderTriangleState> _exclude = new();
+        [SerializeField] private List<TriangleColliderState> _include = new();
+        [SerializeField] private List<TriangleColliderState> _exclude = new();
 
         private enum ConstructType
         {
@@ -37,7 +37,7 @@ namespace Test
             Eighth = 3,
         }
         
-        public IReadOnlyList<ColliderTriangleState> Triangles => _triangles;
+        public IReadOnlyList<TriangleColliderState> Triangles => _triangles;
 
         [Button]
         private void UpdateColliders()
