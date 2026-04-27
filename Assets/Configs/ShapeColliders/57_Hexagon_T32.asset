@@ -13,4 +13,88 @@ MonoBehaviour:
   m_Name: 57_Hexagon_T32
   m_EditorClassIdentifier: Core::Core.Models.Scriptables.CompositeColliderShape
   <ColliderId>k__BackingField: 57
-  _colliders: []
+  _colliders:
+  - Value1: -0.00000002185569
+    Value2: 0.5
+    Value3: -0.4330127
+    Value4: 0.25
+    Value5: -0.00000002185569
+    Value6: 0.484375
+    Type: 2
+  - Value1: -0.419481
+    Value2: 0.2421875
+    Value3: -0.4330127
+    Value4: 0.25
+    Value5: -0.00000002185569
+    Value6: 0.484375
+    Type: 2
+  - Value1: -0.419481
+    Value2: 0.2421875
+    Value3: -0.4330127
+    Value4: 0.25
+    Value5: -0.4330126
+    Value6: -0.2500001
+    Type: 2
+  - Value1: -0.419481
+    Value2: 0.2421875
+    Value3: -0.4194809
+    Value4: -0.2421876
+    Value5: -0.4330126
+    Value6: -0.2500001
+    Type: 2
+  - Value1: 0.00000000596244
+    Value2: -0.5
+    Value3: -0.4194809
+    Value4: -0.2421876
+    Value5: -0.4330126
+    Value6: -0.2500001
+    Type: 2
+  - Value1: 0.00000000596244
+    Value2: -0.5
+    Value3: -0.4194809
+    Value4: -0.2421876
+    Value5: 0.00000000596244
+    Value6: -0.484375
+    Type: 2
+  - Value1: 0.00000000596244
+    Value2: -0.5
+    Value3: 0.4330128
+    Value4: -0.2499999
+    Value5: 0.00000000596244
+    Value6: -0.484375
+    Type: 2
+  - Value1: 0.4194812
+    Value2: -0.2421874
+    Value3: 0.4330128
+    Value4: -0.2499999
+    Value5: 0.00000000596244
+    Value6: -0.484375
+    Type: 2
+  - Value1: 0.4194812
+    Value2: -0.2421874
+    Value3: 0.4330128
+    Value4: -0.2499999
+    Value5: 0.4330127
+    Value6: 0.25
+    Type: 2
+  - Value1: 0.4194812
+    Value2: -0.2421874
+    Value3: 0.419481
+    Value4: 0.2421875
+    Value5: 0.4330127
+    Value6: 0.25
+    Type: 2
+  - Value1: -0.00000002185569
+    Value2: 0.5
+    Value3: 0.419481
+    Value4: 0.2421875
+    Value5: 0.4330127
+    Value6: 0.25
+    Type: 2
+  - Value1: -0.00000002185569
+    Value2: 0.5
+    Value3: 0.419481
+    Value4: 0.2421875
+    Value5: -0.00000002185569
+    Value6: 0.484375
+    Type: 2

@@ -13,4 +13,74 @@ MonoBehaviour:
   m_Name: 50_Pentagon_T8
   m_EditorClassIdentifier: Core::Core.Models.Scriptables.CompositeColliderShape
   <ColliderId>k__BackingField: 50
-  _colliders: []
+  _colliders:
+  - Value1: -0.00000002298043
+    Value2: 0.525731
+    Value3: -0.5
+    Value4: 0.1624597
+    Value5: -0.00000002298043
+    Value6: 0.4603146
+    Type: 2
+  - Value1: -0.4375
+    Value2: 0.1421522
+    Value3: -0.5
+    Value4: 0.1624597
+    Value5: -0.00000002298043
+    Value6: 0.4603146
+    Type: 2
+  - Value1: -0.4375
+    Value2: 0.1421522
+    Value3: -0.5
+    Value4: 0.1624597
+    Value5: -0.2703898
+    Value6: -0.3721047
+    Type: 2
+  - Value1: -0.3090169
+    Value2: -0.4253254
+    Value3: -0.5
+    Value4: 0.1624597
+    Value5: -0.2703898
+    Value6: -0.3721047
+    Type: 2
+  - Value1: -0.3090169
+    Value2: -0.4253254
+    Value3: 0.3090171
+    Value4: -0.4253252
+    Value5: -0.2703898
+    Value6: -0.3721047
+    Type: 2
+  - Value1: 0.27039
+    Value2: -0.3721045
+    Value3: 0.3090171
+    Value4: -0.4253252
+    Value5: -0.2703898
+    Value6: -0.3721047
+    Type: 2
+  - Value1: 0.27039
+    Value2: -0.3721045
+    Value3: 0.3090171
+    Value4: -0.4253252
+    Value5: 0.4374999
+    Value6: 0.1421525
+    Type: 2
+  - Value1: 0.5
+    Value2: 0.16246
+    Value3: 0.3090171
+    Value4: -0.4253252
+    Value5: 0.4374999
+    Value6: 0.1421525
+    Type: 2
+  - Value1: 0.5
+    Value2: 0.16246
+    Value3: -0.00000002298043
+    Value4: 0.4603146
+    Value5: 0.4374999
+    Value6: 0.1421525
+    Type: 2
+  - Value1: 0.5
+    Value2: 0.16246
+    Value3: -0.00000002298043
+    Value4: 0.4603146
+    Value5: -0.00000002298043
+    Value6: 0.525731
+    Type: 2
