@@ -15,7 +15,7 @@ namespace BH.Player.Jobs
     // [BurstCompile(FloatPrecision.Low, FloatMode.Fast, OptimizeFor = OptimizeFor.Performance)]
     public struct BuildAudioJob : IJobParallelFor
     {
-        [ReadOnly] public LevelFrameData Data;
+        [ReadOnly] public LevelPlayer.FrameData Data;
         [ReadOnly] public IdsFrameGroup FrameIds;
         [ReadOnly] public AudioGroup Audio;
         [ReadOnly] public FastNoise Noise;

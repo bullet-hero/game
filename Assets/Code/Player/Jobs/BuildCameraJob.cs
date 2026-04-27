@@ -13,7 +13,7 @@ namespace BH.Player.Jobs
     // [BurstCompile(FloatPrecision.Low, FloatMode.Fast, OptimizeFor = OptimizeFor.Performance)]
     public struct BuildCameraJob : IJob
     {
-        public LevelFrameData Data;
+        public LevelPlayer.FrameData Data;
         public CameraGroup Camera;
         public SettingsGroup Settings; 
         public float CameraHeight; 

@@ -4495,20 +4495,16 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7427bd9d5d49472f9d361dca6d238b02, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Test.TestFiguresRendering
-  VerticesCount: 10
+  VerticesCount: 6
   Radius: 0.5
   StartAngleDegrees: 90
   Vertices:
   - {x: -0.000000021855694, y: 0.5}
-  - {x: -0.2938926, y: 0.4045085}
-  - {x: -0.4755283, y: 0.1545084}
-  - {x: -0.47552827, y: -0.15450849}
-  - {x: -0.29389253, y: -0.40450856}
+  - {x: -0.4330127, y: 0.25000003}
+  - {x: -0.43301263, y: -0.2500001}
   - {x: 0.0000000059624403, y: -0.5}
-  - {x: 0.29389274, y: -0.4045084}
-  - {x: 0.47552827, y: -0.15450847}
-  - {x: 0.4755282, y: 0.15450864}
-  - {x: 0.2938926, y: 0.40450853}
+  - {x: 0.43301278, y: -0.24999988}
+  - {x: 0.4330127, y: 0.25000003}
 --- !u!4 &784976210
 Transform:
   m_ObjectHideFlags: 0
@@ -10779,265 +10775,97 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Test.TestCollisionGenerator
   _colliders:
-  - Value1: 0.2938926
-    Value2: 0.4045085
-    Value3: 0.28470844
-    Value4: 0.39186758
-    Value5: 0.4755282
-    Value6: 0.1545086
-    Type: 2
-  - Value1: 0.28470844
-    Value2: 0.39186758
-    Value3: 0.46066797
-    Value4: 0.14968021
-    Value5: 0.4755282
-    Value6: 0.1545086
-    Type: 2
-  - Value1: -0.000000021
-    Value2: 0.484375
-    Value3: 0.28470844
-    Value4: 0.39186758
-    Value5: -0.000000021
-    Value6: 0.5
-    Type: 2
-  - Value1: 0.28470844
-    Value2: 0.39186758
-    Value3: 0.2938926
-    Value4: 0.4045085
-    Value5: -0.000000021
-    Value6: 0.5
-    Type: 2
-  - Value1: -0.2938926
-    Value2: 0.4045085
-    Value3: -0.28470844
-    Value4: 0.39186758
-    Value5: -0.000000021
-    Value6: 0.5
-    Type: 2
-  - Value1: -0.28470844
-    Value2: 0.39186758
-    Value3: -0.000000021
-    Value4: 0.484375
-    Value5: -0.000000021
-    Value6: 0.5
-    Type: 2
-  - Value1: -0.46066803
-    Value2: 0.14968
-    Value3: -0.28470844
-    Value4: 0.39186758
-    Value5: -0.4755283
-    Value6: 0.1545084
-    Type: 2
-  - Value1: -0.28470844
-    Value2: 0.39186758
-    Value3: -0.2938926
-    Value4: 0.4045085
-    Value5: -0.4755283
-    Value6: 0.1545084
-    Type: 2
-  - Value1: -0.46066803
-    Value2: -0.14968011
-    Value3: -0.46066803
-    Value4: 0.14968
-    Value5: -0.4755283
-    Value6: -0.15450852
-    Type: 2
-  - Value1: -0.46066803
-    Value2: 0.14968
-    Value3: -0.4755283
-    Value4: 0.1545084
-    Value5: -0.4755283
-    Value6: -0.15450852
-    Type: 2
-  - Value1: -0.2938925
-    Value2: -0.4045086
-    Value3: -0.28470835
-    Value4: -0.3918677
-    Value5: -0.4755283
-    Value6: -0.15450852
-    Type: 2
-  - Value1: -0.28470835
-    Value2: -0.3918677
-    Value3: -0.46066803
-    Value4: -0.14968011
-    Value5: -0.4755283
-    Value6: -0.15450852
-    Type: 2
-  - Value1: 0.000000005
+  - Value1: -0.484375
     Value2: -0.484375
-    Value3: -0.28470835
-    Value4: -0.3918677
-    Value5: 0.000000005
+    Value3: -0.484375
+    Value4: 0.484375
+    Value5: -0.5
     Value6: -0.5
     Type: 2
-  - Value1: -0.28470835
-    Value2: -0.3918677
-    Value3: -0.2938925
-    Value4: -0.4045086
-    Value5: 0.000000005
+  - Value1: -0.484375
+    Value2: 0.484375
+    Value3: -0.5
+    Value4: 0.5
+    Value5: -0.5
     Value6: -0.5
     Type: 2
-  - Value1: 0.2938927
-    Value2: -0.40450838
-    Value3: 0.28470853
-    Value4: -0.39186752
-    Value5: 0.000000005
-    Value6: -0.5
+  - Value1: -0.5
+    Value2: 0.5
+    Value3: -0.484375
+    Value4: 0.484375
+    Value5: 0.5
+    Value6: 0.5
     Type: 2
-  - Value1: 0.28470853
-    Value2: -0.39186752
-    Value3: 0.000000005
+  - Value1: -0.484375
+    Value2: 0.484375
+    Value3: 0.484375
+    Value4: 0.484375
+    Value5: 0.5
+    Value6: 0.5
+    Type: 2
+  - Value1: 0.484375
+    Value2: 0.484375
+    Value3: 0.484375
     Value4: -0.484375
-    Value5: 0.000000005
+    Value5: 0.5
+    Value6: 0.5
+    Type: 2
+  - Value1: 0.484375
+    Value2: -0.484375
+    Value3: 0.5
+    Value4: -0.5
+    Value5: 0.5
+    Value6: 0.5
+    Type: 2
+  - Value1: 0.484375
+    Value2: -0.484375
+    Value3: -0.484375
+    Value4: -0.484375
+    Value5: 0.5
     Value6: -0.5
     Type: 2
-  - Value1: 0.46066803
-    Value2: -0.14968011
-    Value3: 0.28470853
-    Value4: -0.39186752
-    Value5: 0.4755283
-    Value6: -0.15450852
-    Type: 2
-  - Value1: 0.28470853
-    Value2: -0.39186752
-    Value3: 0.2938927
-    Value4: -0.40450838
-    Value5: 0.4755283
-    Value6: -0.15450852
-    Type: 2
-  - Value1: 0.4755282
-    Value2: 0.1545086
-    Value3: 0.46066797
-    Value4: 0.14968021
-    Value5: 0.4755283
-    Value6: -0.15450852
-    Type: 2
-  - Value1: 0.46066797
-    Value2: 0.14968021
-    Value3: 0.46066803
-    Value4: -0.14968011
-    Value5: 0.4755283
-    Value6: -0.15450852
+  - Value1: -0.484375
+    Value2: -0.484375
+    Value3: -0.5
+    Value4: -0.5
+    Value5: 0.5
+    Value6: -0.5
     Type: 2
   _type: 2
   _vertexScale: {x: 100, y: 100}
   _triangleMult: 0.01
-  _curveStride: 0.05
+  _curveStride: 0.19
   _thickness: 2
-  _fill: 1
+  _fill: 0
   _include:
-  - Value1: -0.00000002185569
+  - Value1: -0.5
     Value2: 0.5
-    Value3: -0.2938926
-    Value4: 0.4045085
-    Value5: -0.4755283
-    Value6: 0.1545084
-    Type: 2
-  - Value1: -0.00000002185569
-    Value2: 0.5
-    Value3: -0.4755283
-    Value4: 0.1545084
-    Value5: -0.4755283
-    Value6: -0.1545085
-    Type: 2
-  - Value1: -0.00000002185569
-    Value2: 0.5
-    Value3: -0.4755283
-    Value4: -0.1545085
-    Value5: -0.2938925
-    Value6: -0.4045086
-    Type: 2
-  - Value1: -0.00000002185569
-    Value2: 0.5
-    Value3: -0.2938925
-    Value4: -0.4045086
-    Value5: 0.00000000596244
+    Value3: 0.5
+    Value4: 0.5
+    Value5: -0.5
     Value6: -0.5
     Type: 2
-  - Value1: -0.00000002185569
-    Value2: 0.5
-    Value3: 0.00000000596244
+  - Value1: 0.5
+    Value2: -0.5
+    Value3: -0.5
     Value4: -0.5
-    Value5: 0.2938927
-    Value6: -0.4045084
-    Type: 2
-  - Value1: -0.00000002185569
-    Value2: 0.5
-    Value3: 0.2938927
-    Value4: -0.4045084
-    Value5: 0.4755283
-    Value6: -0.1545085
-    Type: 2
-  - Value1: -0.00000002185569
-    Value2: 0.5
-    Value3: 0.4755283
-    Value4: -0.1545085
-    Value5: 0.4755282
-    Value6: 0.1545086
-    Type: 2
-  - Value1: -0.00000002185569
-    Value2: 0.5
-    Value3: 0.4755282
-    Value4: 0.1545086
-    Value5: 0.2938926
-    Value6: 0.4045085
+    Value5: 0.5
+    Value6: 0.5
     Type: 2
   _exclude:
-  - Value1: -0.00000002185569
+  - Value1: -0.484375
     Value2: 0.484375
-    Value3: -0.28470847
-    Value4: 0.3918676
-    Value5: -0.46066803
-    Value6: 0.14968002
-    Type: 2
-  - Value1: -0.00000002185569
-    Value2: 0.484375
-    Value3: -0.46066803
-    Value4: 0.14968002
-    Value5: -0.46066803
-    Value6: -0.14968011
-    Type: 2
-  - Value1: -0.00000002185569
-    Value2: 0.484375
-    Value3: -0.46066803
-    Value4: -0.14968011
-    Value5: -0.28470835
-    Value6: -0.3918677
-    Type: 2
-  - Value1: -0.00000002185569
-    Value2: 0.484375
-    Value3: -0.28470835
-    Value4: -0.3918677
-    Value5: 0.00000000596244
+    Value3: 0.484375
+    Value4: 0.484375
+    Value5: -0.484375
     Value6: -0.484375
     Type: 2
-  - Value1: -0.00000002185569
-    Value2: 0.484375
-    Value3: 0.00000000596244
+  - Value1: 0.484375
+    Value2: -0.484375
+    Value3: -0.484375
     Value4: -0.484375
-    Value5: 0.28470856
-    Value6: -0.39186752
-    Type: 2
-  - Value1: -0.00000002185569
-    Value2: 0.484375
-    Value3: 0.28470856
-    Value4: -0.39186752
-    Value5: 0.46066803
-    Value6: -0.14968011
-    Type: 2
-  - Value1: -0.00000002185569
-    Value2: 0.484375
-    Value3: 0.46066803
-    Value4: -0.14968011
-    Value5: 0.46066794
-    Value6: 0.14968021
-    Type: 2
-  - Value1: -0.00000002185569
-    Value2: 0.484375
-    Value3: 0.46066794
-    Value4: 0.14968021
-    Value5: 0.28470847
-    Value6: 0.3918676
+    Value5: 0.484375
+    Value6: 0.484375
     Type: 2
 --- !u!4 &1759303932
 Transform:
@@ -11048,7 +10876,7 @@ Transform:
   m_GameObject: {fileID: 1759303930}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 9.5, y: 5.25, z: 0}
+  m_LocalPosition: {x: -2.75, y: 1.75, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 1
   m_Children: []

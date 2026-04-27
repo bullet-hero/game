@@ -14,31 +14,45 @@ MonoBehaviour:
   m_EditorClassIdentifier: Core::Core.Models.Scriptables.CompositeColliderShape
   <ColliderId>k__BackingField: 7
   _colliders:
-  - Value1: 0
-    Value2: 0
-    Value3: 0.4142136
-    Value4: 1
-    Value5: 0
-    Value6: 0
-    Type: 1
-  - Value1: 0
-    Value2: 0
-    Value3: 1
-    Value4: 0.4142136
-    Value5: 0
-    Value6: 0
-    Type: 1
-  - Value1: 0
-    Value2: 0
-    Value3: 0.4142136
-    Value4: 1
-    Value5: 0.7853982
-    Value6: 0
-    Type: 1
-  - Value1: 0
-    Value2: 0
-    Value3: 0.4142136
-    Value4: 1
-    Value5: -0.7853982
-    Value6: 0
-    Type: 1
+  - Value1: 0.4999999
+    Value2: 0.2071068
+    Value3: 0.2071067
+    Value4: 0.4999999
+    Value5: -0.2071068
+    Value6: 0.4999999
+    Type: 2
+  - Value1: 0.4999999
+    Value2: 0.2071068
+    Value3: -0.2071068
+    Value4: 0.4999999
+    Value5: -0.4999999
+    Value6: 0.2071066
+    Type: 2
+  - Value1: 0.4999999
+    Value2: 0.2071068
+    Value3: -0.4999999
+    Value4: 0.2071066
+    Value5: -0.4999999
+    Value6: -0.2071067
+    Type: 2
+  - Value1: 0.4999999
+    Value2: 0.2071068
+    Value3: -0.4999999
+    Value4: -0.2071067
+    Value5: -0.2071066
+    Value6: -0.5
+    Type: 2
+  - Value1: 0.4999999
+    Value2: 0.2071068
+    Value3: -0.2071066
+    Value4: -0.5
+    Value5: 0.2071068
+    Value6: -0.4999999
+    Type: 2
+  - Value1: 0.4999999
+    Value2: 0.2071068
+    Value3: 0.2071068
+    Value4: -0.4999999
+    Value5: 0.4999999
+    Value6: -0.2071067
+    Type: 2

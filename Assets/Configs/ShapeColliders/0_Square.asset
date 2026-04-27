@@ -14,10 +14,17 @@ MonoBehaviour:
   m_EditorClassIdentifier: Core::Core.Models.Scriptables.CompositeColliderShape
   <ColliderId>k__BackingField: 0
   _colliders:
-  - Value1: 0
-    Value2: 0
-    Value3: 1
-    Value4: 1
-    Value5: 0
-    Value6: 0
-    Type: 1
+  - Value1: -0.5
+    Value2: 0.5
+    Value3: -0.5
+    Value4: -0.5
+    Value5: 0.5
+    Value6: 0.5
+    Type: 2
+  - Value1: -0.5
+    Value2: -0.5
+    Value3: 0.5
+    Value4: -0.5
+    Value5: 0.5
+    Value6: 0.5
+    Type: 2

@@ -11,7 +11,7 @@ namespace BH.Player.Jobs
     // [BurstCompile(FloatPrecision.Low, FloatMode.Fast, OptimizeFor = OptimizeFor.Performance)]
     public struct BuildThemeJob : IJob
     {
-        [ReadOnly] public LevelFrameData Data;
+        [ReadOnly] public LevelPlayer.FrameData Data;
         [ReadOnly] public ThemesGroup Themes;
         
         [NativeDisableContainerSafetyRestriction]

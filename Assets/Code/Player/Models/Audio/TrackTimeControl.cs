@@ -12,20 +12,20 @@ namespace BH.Player.Models.Audio
 
         public bool HasTimeDiff { get; private set; }
         
-        public void UpdateTime(LevelFrameData frameData, float maxDiffTime)
+        public void UpdateTime(LevelPlayer.FrameData data, float maxDiffTime)
         {
             var hasTimeDiff = _initialTimeDiff;
-            if (frameData.Play && frameData.Speed != 0f)
+            if (data.Play && data.Speed != 0f)
             {
                 var gameDeltaTime = Time.time - _lastGameTime;
-                var predictedDeltaTime = math.abs((frameData.Time - _lastTime) / frameData.Speed);
+                var predictedDeltaTime = math.abs((data.Time - _lastTime) / data.Speed);
                 hasTimeDiff = !UtilsMath.EqualsEpsilon(gameDeltaTime, predictedDeltaTime, maxDiffTime);
                 // change only if any difference
                 // Debug.Log($"Game: {gameDeltaTime:F4}, Predicted: {predictedDeltaTime:F4}, diff: {hasTimeDiff}");
             }
             
             _lastGameTime = Time.time;
-            _lastTime = frameData.Time;
+            _lastTime = data.Time;
             HasTimeDiff = hasTimeDiff;
             _initialTimeDiff = true;
         }

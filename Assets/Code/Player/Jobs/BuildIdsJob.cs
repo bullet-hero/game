@@ -13,7 +13,7 @@ namespace BH.Player.Jobs
     // [BurstCompile(FloatPrecision.Low, FloatMode.Fast, OptimizeFor = OptimizeFor.Performance)]
     public struct BuildIdsJob : IJob
     {
-        public LevelFrameData Data;
+        public LevelPlayer.FrameData Data;
         public IdsFrameGroup FrameIds;
         
         public IdsGroup Ids;

@@ -8,7 +8,7 @@ using UnityEngine.LowLevelPhysics2D;
 
 namespace Core.Utils
 {
-    public static class ColliderUtils
+    public static class CompositeShapeUtils
     {
         public static List<ColliderShapeState> CreateCompositeShape(ColliderConstructor<PhysicsComposer> constructor)
         {

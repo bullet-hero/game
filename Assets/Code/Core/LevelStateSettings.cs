@@ -30,8 +30,8 @@ namespace Core
         [SerializeField] private AudioClip[] _audioPresets = Array.Empty<AudioClip>();
         public IReadOnlyList<AudioClip> AudioPresets => _audioPresets;
         
-        [SerializeField] private CompositeColliderShapeScriptable[] _colliderPresets = Array.Empty<CompositeColliderShapeScriptable>();
-        public IReadOnlyList<CompositeColliderShapeScriptable> ColliderPresets => _colliderPresets;
+        [SerializeField] private CompositeColliderShapeScriptable[] _compositeShapes = Array.Empty<CompositeColliderShapeScriptable>();
+        public IReadOnlyList<CompositeColliderShapeScriptable> CompositeShapes => _compositeShapes;
 
         [field: Header("Values")]
         [field: SerializeField] public int DefaultUserResourcesCapacity { get; private set; } = 32;

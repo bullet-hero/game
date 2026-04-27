@@ -1,6 +1,8 @@
 ﻿using System;
 using BH.Player.Providers;
+using BH.Shared.Utils;
 using Core;
+using Core.Models.Groups;
 using Core.Services;
 using Core.Utils;
 
@@ -9,6 +11,7 @@ namespace BH.Player
     public class LevelPlayer : IDisposable
     {
         public LevelFrameState FrameState;
+        public readonly OverlapDetectionProvider OverlapDetectionProvider;
 
         private readonly LevelFrameStateBuilder _frameStateBuilder;
         private readonly TextCharacterCache _textCharacterCache;
@@ -18,7 +21,7 @@ namespace BH.Player
         private readonly TextsProvider _textsProvider;
         private readonly AudioProvider _audioProvider;
 
-        private LevelFrameData _current = new(0f, -1, false, 1f);
+        private FrameData _current = new(0f, -1, false, 1f);
         
         public LevelPlayer(LevelPlayerSettings settings, RegistryManager registryManager, FontCharacterCache fontCharacterCache)
         {
@@ -30,6 +33,7 @@ namespace BH.Player
             _effectsProvider = new EffectsProvider(settings, registryManager.Textures);
             _textsProvider = new TextsProvider(settings, registryManager.Fonts);
             _audioProvider = new AudioProvider(settings, registryManager.Audios);
+            OverlapDetectionProvider = new OverlapDetectionProvider();
         }
         public void Dispose()
         {
@@ -41,13 +45,14 @@ namespace BH.Player
             _effectsProvider.Dispose();
             _textsProvider.Dispose();
             _audioProvider.Dispose();
+            OverlapDetectionProvider.Dispose();
         }
 
         public void Start()
         {
             _textCharacterCache.UpdateCache();
         }
-        public void Simulate(ref LevelState state, LevelFrameData data)
+        public void Simulate(ref LevelState state, FrameData data)
         {
             if (data.Frame != _current.Frame)
             {
@@ -61,6 +66,8 @@ namespace BH.Player
                 _effectsProvider.Apply(ref FrameState);
                 _textsProvider.Apply(ref FrameState);
                 _audioProvider.Apply(ref FrameState, data);
+                
+                OverlapDetectionProvider.Update(ref state, ref FrameState, data);
             }
             else if (data.Play != _current.Play || !UtilsMath.Approximately(data.Speed, _current.Speed))
             {
@@ -72,6 +79,39 @@ namespace BH.Player
                 // Step 1 - apply frame, only audio
                 _audioProvider.Apply(ref FrameState, data);
             }
+        }
+        
+        public struct FrameData : IEquatable<FrameData>
+        {
+            public float Time;
+            public int Frame;
+            public float Speed;
+            public bool Play;
+
+            public FrameData(float time, bool play, float speed, ref SettingsGroup settings)
+            {
+                Time = time;
+                Frame = FrameUtils.ToFrame(time, settings.Framerate);
+                Speed = speed;
+                Play = play && speed != 0;
+            }
+            public FrameData(float time, int frame, bool play, float speed)
+            {
+                Time = time;
+                Frame = frame;
+                Speed = speed;
+                Play = play && speed != 0;
+            }
+
+            public bool Equals(FrameData other)
+            {
+                return Time.Equals(other.Time)
+                       && Frame == other.Frame
+                       && Speed.Equals(other.Speed)
+                       && Play == other.Play;
+            }
+            public override bool Equals(object obj) => obj is FrameData other && Equals(other);
+            public override int GetHashCode() => HashCode.Combine(Time, Frame, Speed, Play);
         }
     }
 }

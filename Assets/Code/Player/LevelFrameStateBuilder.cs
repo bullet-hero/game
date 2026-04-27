@@ -22,20 +22,20 @@ namespace BH.Player
             
         }
 
-        public void Build(ref LevelFrameState frameState, ref LevelState state, LevelFrameData frameData)
+        public void Build(ref LevelFrameState frameState, ref LevelState state, LevelPlayer.FrameData data)
         {
-            BuildIds(ref frameState.FrameIds, ref state, frameData);
+            BuildIds(ref frameState.FrameIds, ref state, data);
             
-            BuildTheme(ref frameState.FrameTheme, ref state.Themes, frameData);
-            BuildCamera(ref frameState.FrameCamera, ref state.Camera, ref state.Settings, frameData);
+            BuildTheme(ref frameState.FrameTheme, ref state.Themes, data);
+            BuildCamera(ref frameState.FrameCamera, ref state.Camera, ref state.Settings, data);
             
-            BuildAudio(ref frameState, ref state, frameData);
-            BuildInstances(ref frameState, ref state, frameData);
+            BuildAudio(ref frameState, ref state, data);
+            BuildInstances(ref frameState, ref state, data);
             
             BuildInstancesParenting(ref frameState);
         }
 
-        private void BuildIds(ref IdsFrameGroup frameIds, ref LevelState state, LevelFrameData data)
+        private void BuildIds(ref IdsFrameGroup frameIds, ref LevelState state, LevelPlayer.FrameData data)
         {
             var job = new BuildIdsJob
             {
@@ -50,7 +50,7 @@ namespace BH.Player
             var handle = job.Schedule();
             handle.Complete();
         }
-        private void BuildTheme(ref NativeReference<ThemeMatrix> frameTheme, ref ThemesGroup themes, LevelFrameData data)
+        private void BuildTheme(ref NativeReference<ThemeMatrix> frameTheme, ref ThemesGroup themes, LevelPlayer.FrameData data)
         {
             var job = new BuildThemeJob
             {
@@ -63,7 +63,7 @@ namespace BH.Player
             handle.Complete();
         }
         private void BuildCamera(ref NativeReference<CameraContext> cameraContext, ref CameraGroup camera, 
-            ref SettingsGroup settings, LevelFrameData data)
+            ref SettingsGroup settings, LevelPlayer.FrameData data)
         {
             var job = new BuildCameraJob
             {
@@ -77,7 +77,7 @@ namespace BH.Player
             var handle = job.Schedule();
             handle.Complete();
         }
-        private void BuildAudio(ref LevelFrameState frameState, ref LevelState state, LevelFrameData data)
+        private void BuildAudio(ref LevelFrameState frameState, ref LevelState state, LevelPlayer.FrameData data)
         {
             var job = new BuildAudioJob
             {
@@ -92,7 +92,7 @@ namespace BH.Player
             handle.Complete();
         }
 
-        private void BuildInstances(ref LevelFrameState frameState, ref LevelState state, LevelFrameData data)
+        private void BuildInstances(ref LevelFrameState frameState, ref LevelState state, LevelPlayer.FrameData data)
         {
             // build only if it has anything to build, no ids - no build
             if (!frameState.FrameIds.HasIds) return;

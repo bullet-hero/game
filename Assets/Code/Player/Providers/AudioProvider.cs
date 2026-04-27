@@ -67,12 +67,12 @@ namespace BH.Player.Providers
             if (_root) Object.Destroy(_root.gameObject);
         }
 
-        public void Apply(ref LevelFrameState state, LevelFrameData frameData)
+        public void Apply(ref LevelFrameState state, LevelPlayer.FrameData data)
         {
             SetSourcesActive(state.FrameIds.TrackCount);
             UpdateContent(ref state);
-            UpdateProperties(ref state, frameData);
-            UpdateSources(ref state, frameData);
+            UpdateProperties(ref state, data);
+            UpdateSources(ref state, data);
         }
         
         // Steps
@@ -110,12 +110,12 @@ namespace BH.Player.Providers
                 // Debug.Log($"set clip to index {trackIndex}, prev: {prevResourceId}, next: {nextResourceId}");
             }
         }
-        private void UpdateProperties(ref LevelFrameState state, LevelFrameData frameData)
+        private void UpdateProperties(ref LevelFrameState state, LevelPlayer.FrameData data)
         {
             for (var trackIndex = 0; trackIndex < _currentCount; trackIndex++)
             {
                 var source = _sources[trackIndex];
-                source.pitch = frameData.Speed;
+                source.pitch = data.Speed;
                 source.volume = state.FrameAudio.Volumes[trackIndex];
                 source.panStereo = state.FrameAudio.StereoPans[trackIndex];
                 
@@ -132,7 +132,7 @@ namespace BH.Player.Providers
                 _masks[trackIndex] = nextMask;
             }
         }
-        private void UpdateSources(ref LevelFrameState state, LevelFrameData frameData)
+        private void UpdateSources(ref LevelFrameState state, LevelPlayer.FrameData data)
         {
             for (var trackIndex = 0; trackIndex < _currentCount; trackIndex++)
             {
@@ -142,9 +142,9 @@ namespace BH.Player.Providers
                     Pause(source, trackIndex);
                     continue;
                 }
-                UpdateTimeControl(frameData, trackIndex);
+                UpdateTimeControl(data, trackIndex);
                 
-                // Debug.Log($"index: {trackIndex}, prev: {IsPlaying(trackIndex)}, next: {frameData.Play}");
+                // Debug.Log($"index: {trackIndex}, prev: {IsPlaying(trackIndex)}, next: {data.Play}");
                 
                 // special case if AudioSource want to Stop() by itself
                 if (!source.isPlaying)
@@ -156,14 +156,14 @@ namespace BH.Player.Providers
                 
                 if (IsPlaying(trackIndex))
                 {
-                    if (!frameData.Play)
+                    if (!data.Play)
                     {
                         Pause(source, trackIndex);
                     }
                 }
                 else
                 {
-                    if (frameData.Play)
+                    if (data.Play)
                     {
                         UnPause(source, trackIndex);
                     }
@@ -227,10 +227,10 @@ namespace BH.Player.Providers
         private bool IsPlaying(int trackIndex) => _played[trackIndex];
         private bool IsPaused(int trackIndex) => !_played[trackIndex];
         
-        private void UpdateTimeControl(LevelFrameData frameData, int trackIndex)
+        private void UpdateTimeControl(LevelPlayer.FrameData data, int trackIndex)
         {
             var timeControl = _timeControls[trackIndex];
-            timeControl.UpdateTime(frameData, _maxDiffTime);
+            timeControl.UpdateTime(data, _maxDiffTime);
             _timeControls[trackIndex] = timeControl;
         }
         private void ResetTimeControl(int trackIndex)

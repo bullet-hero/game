@@ -17,7 +17,7 @@ namespace BH.Player.Jobs
     // [BurstCompile(FloatPrecision.Low, FloatMode.Fast, OptimizeFor = OptimizeFor.Performance)]
     public struct BuildInstancesJob : IJobParallelFor
     {
-        [ReadOnly] public LevelFrameData Data;
+        [ReadOnly] public LevelPlayer.FrameData Data;
         [ReadOnly] public float LayerCoefficient;
         
         public LevelFrameState State;
@@ -72,6 +72,8 @@ namespace BH.Player.Jobs
                     
                     State.FrameTextureInstances.MaterialIds[textureIndex] = 
                         TextureInstances.ResourceId2MaterialId[textureObjectInstance.TextureResourceId];
+
+                    State.FrameTextureInstances.ColliderIds[textureIndex] = textureObjectInstance.ColliderId;
                     
                     break;
                 }

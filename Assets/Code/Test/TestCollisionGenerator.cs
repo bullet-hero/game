@@ -43,7 +43,7 @@ namespace Test
         private void UpdateColliders()
         {
             var constructor = GetConstructor();
-            _colliders = ColliderUtils.CreateCompositeShape(constructor, _vertexScale);
+            _colliders = CompositeShapeUtils.CreateCompositeShape(constructor, _vertexScale);
             
             for (var i = 0; i < _colliders.Count; i++)
             {
@@ -58,7 +58,7 @@ namespace Test
             }
         }
 
-        private ColliderUtils.ColliderConstructor<PhysicsComposer> GetConstructor()
+        private CompositeShapeUtils.ColliderConstructor<PhysicsComposer> GetConstructor()
         {
             return _type switch
             {

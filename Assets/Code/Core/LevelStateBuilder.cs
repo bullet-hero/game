@@ -7,8 +7,10 @@ using BHSDK.Models.Objects;
 using Core.Extensions;
 using Core.Models;
 using Core.Models.Groups;
+using Core.Models.Ids;
 using Core.Models.Instances;
 using Core.Models.Keyframes;
+using Core.Models.Scriptables;
 using Core.Models.Values;
 using Core.Services;
 using Core.Utils;
@@ -42,7 +44,6 @@ namespace Core
             InitTextureObjects(srcLevel, ref dstLevel.TextureInstances);
             InitEffectObjects(srcLevel, ref dstLevel.EffectInstances);
             InitTextObjects(srcLevel, ref dstLevel.TextInstances);
-            InitColliders(srcLevel, ref dstLevel.Colliders);
             
             BuildSettings(srcLevel, ref dstLevel.Settings);
             BuildThemes(srcLevel, ref dstLevel.Themes, framerate);
@@ -50,6 +51,7 @@ namespace Core
             BuildObjects(srcLevel, ref dstLevel, framerate);
             
             InitBuildAudio(srcLevel, ref dstLevel.Audio, ref dstLevel.Ids, framerate);
+            InitBuildColliders(srcLevel, ref dstLevel.Colliders);
         }
         
         // Init
@@ -108,13 +110,6 @@ namespace Core
             textInstances.SizeStates = new NativeListedHashMap<int, ScaState>(instanceCount, keyframesCapacity, Allocator.Persistent);
             textInstances.ClrStates = new NativeListedHashMap<int, ClrState>(instanceCount, keyframesCapacity, Allocator.Persistent);
             textInstances.FontSizeStates = new NativeListedHashMap<int, FloatKeyState>(instanceCount, keyframesCapacity, Allocator.Persistent);
-        }
-        private void InitColliders(Level srcLevel, ref ColliderGroup colliderGroup)
-        {
-            const int shapesCapacity = 16;
-            var compositesCount = 64 + srcLevel.Resources.Shapes.Count;
-            
-            colliderGroup.Colliders = new NativeListedHashMap<int, ColliderShapeState>(compositesCount, shapesCapacity, Allocator.Persistent);
         }
         
         // Build
@@ -280,6 +275,28 @@ namespace Core
                 }
             }
             idsGroup.Audio2Id.Build();
+        }
+        private void InitBuildColliders(Level srcLevel, ref ColliderGroup colliderGroup)
+        {
+            const int shapesCapacity = 16;
+            var compositeShapesCapacity = _settings.CompositeShapes.Count + srcLevel.Resources.CompositeShapes.Count;
+            
+            colliderGroup.CompositeShapes = new NativeListedHashMap<ColliderId, ColliderShapeState>(compositeShapesCapacity, shapesCapacity, Allocator.Persistent);
+
+            foreach (var compositeShape in _settings.CompositeShapes)
+            {
+                colliderGroup.CompositeShapes.AddRange(new ColliderId(compositeShape.ColliderId),
+                    compositeShape.Colliders, compositeShape.Colliders.Count);
+            }
+
+            foreach (var compositeShape in srcLevel.Resources.CompositeShapes)
+            {
+                var compositeShapeState =
+                    compositeShape.Shapes.Select(shape => new ColliderShapeState(shape));
+                
+                colliderGroup.CompositeShapes.AddRange(new ColliderId(compositeShape.ColliderId),
+                    compositeShapeState, compositeShape.Shapes.Count);
+            }
         }
     }
 }

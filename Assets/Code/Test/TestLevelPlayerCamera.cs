@@ -4,9 +4,9 @@ using UnityEngine;
 
 namespace Test
 {
-    public class TestPlayerCamera : MonoBehaviour
+    public class TestLevelPlayerCamera : MonoBehaviour
     {
-        public TestPlayer testPlayer;
+        public TestLevelPlayer _testLevelPlayer;
         public Camera cam;
         
         [ReadOnly] public Vector2 Position;
@@ -15,7 +15,7 @@ namespace Test
 
         public void Update()
         {
-            var cameraContext = testPlayer.LevelPlayer.FrameState.FrameCamera.Value;
+            var cameraContext = _testLevelPlayer.LevelPlayer.FrameState.FrameCamera.Value;
             cameraContext.ApplyTo(cam);
             
             Position = cameraContext.Position;
