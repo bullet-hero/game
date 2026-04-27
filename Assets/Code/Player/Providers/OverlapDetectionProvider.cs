@@ -33,20 +33,14 @@ namespace BH.Player.Providers
         public void UpdateData(ref LevelState state, ref LevelFrameState levelState)
         {
             if (!IsPlayerDirty) return;
-            UpdateImpl(ref state, ref levelState);
+            IsCollided = CalculateTextures(ref state, ref levelState);
         }
         public void ForceUpdateData(ref LevelState state, ref LevelFrameState levelState)
         {
-            UpdateImpl(ref state, ref levelState);
+            IsCollided = CalculateTextures(ref state, ref levelState);
             IsPlayerDirty = false;
         }
-
-        private void UpdateImpl(ref LevelState state, ref LevelFrameState levelState)
-        {
-            IsCollided = CalculateTextures(ref state, ref levelState);
-            // TODO add effects
-        }
-
+        
         private bool CalculateTextures(ref LevelState state, ref LevelFrameState levelState)
         {
             var shouldStop = new NativeReference<int>(0, Allocator.TempJob);

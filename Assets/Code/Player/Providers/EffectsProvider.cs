@@ -1,17 +1,14 @@
 ﻿using System;
-using System.Runtime.InteropServices;
 using BH.Player.Jobs;
 using BH.Player.Models.Effects;
 using BH.Player.Utils;
 using BH.Shared.Collections;
 using Core.Extensions;
 using Core.Services;
-using Core.Utils;
 using Unity.Collections;
 using Unity.Jobs;
 using UnityEngine;
 using UnityEngine.Jobs;
-using UnityEngine.Rendering;
 using UnityEngine.VFX;
 using Object = UnityEngine.Object;
 using BHObject = BHSDK.Models.Objects.Object;
@@ -33,10 +30,6 @@ namespace BH.Player.Providers
         private readonly EffectPropertyPool<Gradient> _gradientPool;
         
         private readonly Transform _root;
-        private readonly GraphicsBuffer _collisionBuffer;
-        private readonly GraphicsBuffer _collisionShapeBuffer;
-        private int _outputCollisionCount;
-        private bool _isReadingPendingCollision;
         private int _currentCount;
         
         public EffectsProvider(LevelPlayerSettings settings, TextureRegistry textureRegistry)
@@ -53,11 +46,6 @@ namespace BH.Player.Providers
             _transforms = new NativeArray<TransformHandle>(maxCount, Allocator.Persistent);
             _activeTransforms = new TransformAccessArray(maxCount);
             
-            _collisionBuffer = new GraphicsBuffer(GraphicsBuffer.Target.Structured, 1, Marshal.SizeOf<EffectCollisionData>());
-            _collisionShapeBuffer = new GraphicsBuffer(GraphicsBuffer.Target.Structured, 1, Marshal.SizeOf<EffectCollisionShapeData>());
-            ResetCollisionBuffer();
-            ResetCollisionShape();
-
             _curvePool = new EffectPropertyPool<AnimationCurve>(StateValuesExtensions.CreateDefaultCurve);
             _gradientPool = new EffectPropertyPool<Gradient>(StateValuesExtensions.CreateDefaultGradient);
             
@@ -80,8 +68,6 @@ namespace BH.Player.Providers
             _commandBuffers.Dispose();
             _transforms.Dispose();
             _activeTransforms.Dispose();
-            _collisionBuffer.Dispose();
-            _collisionShapeBuffer.Dispose();
             if (_root) Object.Destroy(_root.gameObject);
         }
         
@@ -94,8 +80,6 @@ namespace BH.Player.Providers
             PreSimulateJob(ref state);
             Simulate();
             // SimulateDebug(ref state);
-            
-            UpdateCollisionBuffer();
             
             // TODO known issues with effects
             // TODO 1. Test pivots, still can't figure out how they works
@@ -233,65 +217,6 @@ namespace BH.Player.Providers
             _masks[effectIndex] = new FixedBitArray64();
         }
         
-        // Collision
-
-        public void UpdateCollisionBuffer()
-        {
-            if (!_isReadingPendingCollision)
-            {
-                AsyncGPUReadback.Request(_collisionBuffer, Marshal.SizeOf<EffectCollisionData>(), 0, OnCompleteReadback);
-                _isReadingPendingCollision = true;
-            }
-        }
-        private void OnCompleteReadback(AsyncGPUReadbackRequest request)
-        {
-            if (request.hasError)
-            {
-                Debug.LogError($"Has error with effect collision");
-            }
-            else if (request.done)
-            {
-                var arrayBuffer = request.GetData<EffectCollisionData>();
-                _outputCollisionCount = arrayBuffer[0].CollisionCount;
-                // Debug.Log($"Collision effect count: {_outputCollisionCount}");
-            }
-            _isReadingPendingCollision = false;
-        }
-        public void ResetCollisionBuffer()
-        {
-            var startData = new EffectCollisionData[] { new() { CollisionCount = 0 } };
-            _outputCollisionCount = 0;
-            _collisionBuffer.SetData(startData);
-        }
-        public void UpdateCollisionShape(Vector2 position, float rotation, Vector2 scale)
-        {
-            var shapeData = new EffectCollisionShapeData[]
-            {
-                new()
-                {
-                    ShapePosition = position,
-                    ShapeRotation = rotation,
-                    ShapeScale = scale,
-                    HasCollision = 1,
-                }
-            };
-            _collisionShapeBuffer.SetData(shapeData);
-        }
-        public void ResetCollisionShape()
-        {
-            var shapeData = new EffectCollisionShapeData[]
-            {
-                new()
-                {
-                    ShapePosition = new Vector2(0f, 0f),
-                    ShapeRotation = 0f,
-                    ShapeScale = new Vector2(1f, 1f),
-                    HasCollision = 0,
-                }
-            };
-            _collisionShapeBuffer.SetData(shapeData);
-        }
-        
         // Effect
 
         private void Enable(int effectIndex)
@@ -314,8 +239,6 @@ namespace BH.Player.Providers
         {
             effect.pause = true;
             effect.enabled = false;
-            effect.SetGraphicsBuffer(EffectGameStatic.OutputCollisionBuffer, _collisionBuffer);
-            effect.SetGraphicsBuffer(EffectGameStatic.CollisionShapeBuffer, _collisionShapeBuffer);
         }
     }
 }

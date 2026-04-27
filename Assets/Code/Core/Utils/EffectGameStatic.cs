@@ -49,10 +49,6 @@ namespace Core.Utils
         public static readonly int ShapeSpread = Shader.PropertyToID(nameof(ShapeSpread));
         public static readonly int ShapeSpreadSpeed = Shader.PropertyToID(nameof(ShapeSpreadSpeed));
         
-        // Collision
-        public static readonly int OutputCollisionBuffer = Shader.PropertyToID(nameof(OutputCollisionBuffer));
-        public static readonly int CollisionShapeBuffer = Shader.PropertyToID(nameof(CollisionShapeBuffer));
-        
         // Colors
         public static readonly int ColorA = Shader.PropertyToID(nameof(ColorA));
         public static readonly int ColorB = Shader.PropertyToID(nameof(ColorB));

@@ -38,7 +38,6 @@ namespace BH.Player.Models.Effects
         
         [FieldOffset(Offset_Core_ParticleCount)]             public uint Core_ParticleCount; // 4 bytes
         [FieldOffset(Offset_Core_TextureResourceId)]         public int Core_TextureResourceId; // 4 bytes
-        [FieldOffset(Offset_Shape_Type)]                     public int Shape_Type; // 4 bytes
         [FieldOffset(Offset_Shape_CircleRadius)]             public float Shape_CircleRadius; // 4 bytes
         [FieldOffset(Offset_Shape_Arc)]                      public float Shape_Arc; // 4 bytes
         [FieldOffset(Offset_Shape_CircleThickness)]          public float Shape_CircleThickness; // 4 bytes
@@ -47,7 +46,6 @@ namespace BH.Player.Models.Effects
         [FieldOffset(Offset_Shape_ConeHeight)]               public float Shape_ConeHeight; // 4 bytes
         [FieldOffset(Offset_Shape_TorusRadiusMinor)]         public float Shape_TorusRadiusMinor; // 4 bytes
         [FieldOffset(Offset_Shape_TorusRadiusMajor)]         public float Shape_TorusRadiusMajor; // 4 bytes
-        [FieldOffset(Offset_ShapeSpread_Type)]               public int ShapeSpread_Type; // 4 bytes
         [FieldOffset(Offset_ShapeSpread_Spread)]             public float ShapeSpread_Spread; // 4 bytes
         [FieldOffset(Offset_ShapeSpread_Speed)]              public float ShapeSpread_Speed; // 4 bytes
         [FieldOffset(Offset_Forces_StartGravityMin)]         public float Forces_StartGravityMin; // 4 bytes
@@ -55,13 +53,15 @@ namespace BH.Player.Models.Effects
         [FieldOffset(Offset_Forces_StartAngularVelocityMin)] public float Forces_StartAngularVelocityMin; // 4 bytes
         [FieldOffset(Offset_Forces_StartAngularVelocityMax)] public float Forces_StartAngularVelocityMax; // 4 bytes
         [FieldOffset(Offset_Forces_VelocitySpeed)]           public float Forces_VelocitySpeed; // 4 bytes
-        [FieldOffset(Offset_Color_Type)]                     public int Color_Type; // 4 bytes
-        [FieldOffset(Offset_Scale_Type)]                     public int Scale_Type; // 4 bytes
         [FieldOffset(Offset_Angle_A)]                        public float Angle_A; // 4 bytes
         [FieldOffset(Offset_Angle_B)]                        public float Angle_B; // 4 bytes
-        [FieldOffset(Offset_Angle_Type)]                     public int Angle_Type; // 4 bytes
         
-        [FieldOffset(Offset_Core_Loop)]     public bool Core_Loop; // 1 byte
+        [FieldOffset(Offset_Shape_Type)]       public byte Shape_Type; // 1 byte
+        [FieldOffset(Offset_ShapeSpread_Type)] public byte ShapeSpread_Type; // 1 byte
+        [FieldOffset(Offset_Color_Type)]       public byte Color_Type; // 1 byte
+        [FieldOffset(Offset_Scale_Type)]       public byte Scale_Type; // 1 byte
+        [FieldOffset(Offset_Angle_Type)]       public byte Angle_Type; // 1 byte
+        [FieldOffset(Offset_Core_Loop)]        public bool Core_Loop; // 1 byte
         
         // ----------------------------------------------------------------------------------------
         // Offsets
@@ -97,34 +97,34 @@ namespace BH.Player.Models.Effects
         
         private const int Offset_Core_ParticleCount =             OffsetEnd8 + 4 * 00;
         private const int Offset_Core_TextureResourceId =         OffsetEnd8 + 4 * 01;
-        private const int Offset_Shape_Type =                     OffsetEnd8 + 4 * 02;
-        private const int Offset_Shape_CircleRadius =             OffsetEnd8 + 4 * 03;
-        private const int Offset_Shape_Arc =                      OffsetEnd8 + 4 * 04;
-        private const int Offset_Shape_CircleThickness =          OffsetEnd8 + 4 * 05;
-        private const int Offset_Shape_ConeBaseRadius =           OffsetEnd8 + 4 * 06;
-        private const int Offset_Shape_ConeTopRadius =            OffsetEnd8 + 4 * 07;
-        private const int Offset_Shape_ConeHeight =               OffsetEnd8 + 4 * 08;
-        private const int Offset_Shape_TorusRadiusMinor =         OffsetEnd8 + 4 * 09;
-        private const int Offset_Shape_TorusRadiusMajor =         OffsetEnd8 + 4 * 10;
-        private const int Offset_ShapeSpread_Type =               OffsetEnd8 + 4 * 11;
-        private const int Offset_ShapeSpread_Spread =             OffsetEnd8 + 4 * 12;
-        private const int Offset_ShapeSpread_Speed =              OffsetEnd8 + 4 * 13;
-        private const int Offset_Forces_StartGravityMin =         OffsetEnd8 + 4 * 14;
-        private const int Offset_Forces_StartGravityMax =         OffsetEnd8 + 4 * 15;
-        private const int Offset_Forces_StartAngularVelocityMin = OffsetEnd8 + 4 * 16;
-        private const int Offset_Forces_StartAngularVelocityMax = OffsetEnd8 + 4 * 17;
-        private const int Offset_Forces_VelocitySpeed =           OffsetEnd8 + 4 * 18;
-        private const int Offset_Color_Type =                     OffsetEnd8 + 4 * 19;
-        private const int Offset_Scale_Type =                     OffsetEnd8 + 4 * 20;
-        private const int Offset_Angle_A =                        OffsetEnd8 + 4 * 21;
-        private const int Offset_Angle_B =                        OffsetEnd8 + 4 * 22;
-        private const int Offset_Angle_Type =                     OffsetEnd8 + 4 * 23;
-        private const int OffsetEnd4 =                            OffsetEnd8 + 4 * 24;
+        private const int Offset_Shape_CircleRadius =             OffsetEnd8 + 4 * 02;
+        private const int Offset_Shape_Arc =                      OffsetEnd8 + 4 * 03;
+        private const int Offset_Shape_CircleThickness =          OffsetEnd8 + 4 * 04;
+        private const int Offset_Shape_ConeBaseRadius =           OffsetEnd8 + 4 * 05;
+        private const int Offset_Shape_ConeTopRadius =            OffsetEnd8 + 4 * 06;
+        private const int Offset_Shape_ConeHeight =               OffsetEnd8 + 4 * 07;
+        private const int Offset_Shape_TorusRadiusMinor =         OffsetEnd8 + 4 * 08;
+        private const int Offset_Shape_TorusRadiusMajor =         OffsetEnd8 + 4 * 09;
+        private const int Offset_ShapeSpread_Spread =             OffsetEnd8 + 4 * 10;
+        private const int Offset_ShapeSpread_Speed =              OffsetEnd8 + 4 * 11;
+        private const int Offset_Forces_StartGravityMin =         OffsetEnd8 + 4 * 12;
+        private const int Offset_Forces_StartGravityMax =         OffsetEnd8 + 4 * 13;
+        private const int Offset_Forces_StartAngularVelocityMin = OffsetEnd8 + 4 * 14;
+        private const int Offset_Forces_StartAngularVelocityMax = OffsetEnd8 + 4 * 15;
+        private const int Offset_Forces_VelocitySpeed =           OffsetEnd8 + 4 * 16;
+        private const int Offset_Angle_A =                        OffsetEnd8 + 4 * 17;
+        private const int Offset_Angle_B =                        OffsetEnd8 + 4 * 18;
+        private const int OffsetEnd4 =                            OffsetEnd8 + 4 * 19;
         
-        private const int Offset_Core_Loop =     OffsetEnd4 + 1 * 0;
-        private const int OffsetEnd1 =           OffsetEnd4 + 1 * 1;
+        private const int Offset_Shape_Type =       OffsetEnd4 + 1 * 0;
+        private const int Offset_ShapeSpread_Type = OffsetEnd4 + 1 * 1;
+        private const int Offset_Color_Type =       OffsetEnd4 + 1 * 2;
+        private const int Offset_Scale_Type =       OffsetEnd4 + 1 * 3;
+        private const int Offset_Angle_Type =       OffsetEnd4 + 1 * 4;
+        private const int Offset_Core_Loop =        OffsetEnd4 + 1 * 5;
+        private const int OffsetEnd1 =              OffsetEnd4 + 1 * 6;
         
-        public const int ByteSize = OffsetEnd1 + 15; // 15 padding
+        public const int ByteSize = OffsetEnd1 + 14; // 14 padding
         
         public static readonly int[] Offsets;
         public static readonly int[] Data2Property;
@@ -183,30 +183,30 @@ namespace BH.Player.Models.Effects
             // 4
             Add(21, Offset_Core_ParticleCount, EffectGameStatic.Index_ParticleCount);
             Add(22, Offset_Core_TextureResourceId, EffectGameStatic.Index_ParticleTexture);
-            Add(23, Offset_Shape_Type, EffectGameStatic.Index_ShapeType);
-            Add(24, Offset_Shape_CircleRadius, EffectGameStatic.Index_CircleRadius);
-            Add(25, Offset_Shape_Arc, EffectGameStatic.Index_ShapeArc);
-            Add(26, Offset_Shape_CircleThickness, EffectGameStatic.Index_CircleThickness);
-            Add(27, Offset_Shape_ConeBaseRadius, EffectGameStatic.Index_ConeBaseRadius);
-            Add(28, Offset_Shape_ConeTopRadius, EffectGameStatic.Index_ConeTopRadius);
-            Add(29, Offset_Shape_ConeHeight, EffectGameStatic.Index_ConeHeight);
-            Add(30, Offset_Shape_TorusRadiusMinor, EffectGameStatic.Index_TorusRadiusMinor);
-            Add(31, Offset_Shape_TorusRadiusMajor, EffectGameStatic.Index_TorusRadiusMajor);
-            Add(32, Offset_ShapeSpread_Type, EffectGameStatic.Index_ShapeSpreadType);
-            Add(33, Offset_ShapeSpread_Spread, EffectGameStatic.Index_ShapeSpread);
-            Add(34, Offset_ShapeSpread_Speed, EffectGameStatic.Index_ShapeSpreadSpeed);
-            Add(35, Offset_Forces_StartGravityMin, EffectGameStatic.Index_StartGravityMin);
-            Add(36, Offset_Forces_StartGravityMax, EffectGameStatic.Index_StartGravityMax);
-            Add(37, Offset_Forces_StartAngularVelocityMin, EffectGameStatic.Index_StartAngularVelocityMin);
-            Add(38, Offset_Forces_StartAngularVelocityMax, EffectGameStatic.Index_StartAngularVelocityMax);
-            Add(39, Offset_Forces_VelocitySpeed, EffectGameStatic.Index_VelocitySpeed);
-            Add(40, Offset_Color_Type, EffectGameStatic.Index_ColorType);
-            Add(41, Offset_Scale_Type, EffectGameStatic.Index_ScaleType);
-            Add(42, Offset_Angle_A, EffectGameStatic.Index_AngleA);
-            Add(43, Offset_Angle_B, EffectGameStatic.Index_AngleB);
-            Add(44, Offset_Angle_Type, EffectGameStatic.Index_AngleType);
+            Add(23, Offset_Shape_CircleRadius, EffectGameStatic.Index_CircleRadius);
+            Add(24, Offset_Shape_Arc, EffectGameStatic.Index_ShapeArc);
+            Add(25, Offset_Shape_CircleThickness, EffectGameStatic.Index_CircleThickness);
+            Add(26, Offset_Shape_ConeBaseRadius, EffectGameStatic.Index_ConeBaseRadius);
+            Add(27, Offset_Shape_ConeTopRadius, EffectGameStatic.Index_ConeTopRadius);
+            Add(28, Offset_Shape_ConeHeight, EffectGameStatic.Index_ConeHeight);
+            Add(29, Offset_Shape_TorusRadiusMinor, EffectGameStatic.Index_TorusRadiusMinor);
+            Add(30, Offset_Shape_TorusRadiusMajor, EffectGameStatic.Index_TorusRadiusMajor);
+            Add(31, Offset_ShapeSpread_Spread, EffectGameStatic.Index_ShapeSpread);
+            Add(32, Offset_ShapeSpread_Speed, EffectGameStatic.Index_ShapeSpreadSpeed);
+            Add(33, Offset_Forces_StartGravityMin, EffectGameStatic.Index_StartGravityMin);
+            Add(34, Offset_Forces_StartGravityMax, EffectGameStatic.Index_StartGravityMax);
+            Add(35, Offset_Forces_StartAngularVelocityMin, EffectGameStatic.Index_StartAngularVelocityMin);
+            Add(36, Offset_Forces_StartAngularVelocityMax, EffectGameStatic.Index_StartAngularVelocityMax);
+            Add(37, Offset_Forces_VelocitySpeed, EffectGameStatic.Index_VelocitySpeed);
+            Add(38, Offset_Angle_A, EffectGameStatic.Index_AngleA);
+            Add(39, Offset_Angle_B, EffectGameStatic.Index_AngleB);
             
             // 1
+            Add(40, Offset_Shape_Type, EffectGameStatic.Index_ShapeType);
+            Add(41, Offset_ShapeSpread_Type, EffectGameStatic.Index_ShapeSpreadType);
+            Add(42, Offset_Color_Type, EffectGameStatic.Index_ColorType);
+            Add(43, Offset_Scale_Type, EffectGameStatic.Index_ScaleType);
+            Add(44, Offset_Angle_Type, EffectGameStatic.Index_AngleType);
             Add(45, Offset_Core_Loop, EffectGameStatic.Index_Loop);
         }
         private static void Add(int dataIndex, int offset, int propertyIndex)
