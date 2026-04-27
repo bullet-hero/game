@@ -1,10 +1,11 @@
-﻿using BH.Player.Utils;
+﻿using System;
+using BH.Player.Utils;
 using Unity.Mathematics;
 using Unity.Mathematics.Geometry;
 
 namespace BH.Player.Models
 {
-    public struct PlayerCollisionData
+    public struct PlayerCollisionData : IEquatable<PlayerCollisionData>
     {
         public float2 Position;
         public float Radius;
@@ -16,5 +17,11 @@ namespace BH.Player.Models
             Radius = radius;
             AABB = CollisionUtils.GetAABB(position, radius);
         }
+
+        public bool Equals(PlayerCollisionData other)
+            => Position.Equals(other.Position) && Radius.Equals(other.Radius);
+        public override bool Equals(object obj)
+            => obj is PlayerCollisionData other && Equals(other);
+        public override int GetHashCode() => HashCode.Combine(Position, Radius, AABB);
     }
 }

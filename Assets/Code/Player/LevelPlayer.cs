@@ -67,7 +67,7 @@ namespace BH.Player
                 _textsProvider.Apply(ref FrameState);
                 _audioProvider.Apply(ref FrameState, data);
                 
-                OverlapDetectionProvider.Update(ref state, ref FrameState);
+                OverlapDetectionProvider.ForceUpdateData(ref state, ref FrameState);
             }
             else if (data.Play != _current.Play || !UtilsMath.Approximately(data.Speed, _current.Speed))
             {
@@ -79,6 +79,11 @@ namespace BH.Player
                 // Step 1 - apply frame, only audio
                 _audioProvider.Apply(ref FrameState, data);
             }
+        }
+
+        public void UpdateData(ref LevelState state)
+        {
+            OverlapDetectionProvider.UpdateData(ref state, ref FrameState);
         }
         
         public struct FrameData : IEquatable<FrameData>

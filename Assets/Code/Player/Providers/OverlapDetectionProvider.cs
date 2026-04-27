@@ -11,6 +11,7 @@ namespace BH.Player.Providers
     public class OverlapDetectionProvider : IDisposable
     {
         public bool IsCollided { get; private set; }
+        public bool IsPlayerDirty { get; private set; }
         public PlayerCollisionData PlayerData { get; private set; }
         
         public OverlapDetectionProvider()
@@ -24,11 +25,23 @@ namespace BH.Player.Providers
         
         public void UpdateOverlap(float2 position, float radius)
         {
-            PlayerData = new PlayerCollisionData(position, radius);
-            // IsCollided = CalculateTextures(state, levelState);
+            var newPlayerData = new PlayerCollisionData(position, radius);
+            IsPlayerDirty = !PlayerData.Equals(newPlayerData);
+            PlayerData = newPlayerData;
         }
 
-        public void Update(ref LevelState state, ref LevelFrameState levelState)
+        public void UpdateData(ref LevelState state, ref LevelFrameState levelState)
+        {
+            if (!IsPlayerDirty) return;
+            UpdateImpl(ref state, ref levelState);
+        }
+        public void ForceUpdateData(ref LevelState state, ref LevelFrameState levelState)
+        {
+            UpdateImpl(ref state, ref levelState);
+            IsPlayerDirty = false;
+        }
+
+        private void UpdateImpl(ref LevelState state, ref LevelFrameState levelState)
         {
             IsCollided = CalculateTextures(ref state, ref levelState);
             // TODO add effects
