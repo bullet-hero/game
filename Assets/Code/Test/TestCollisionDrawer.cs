@@ -34,50 +34,16 @@ namespace Test
                 source = _generator;
             else return;
             
-            Span<Vector3> vertices = stackalloc Vector3[4];
+            Span<Vector3> vertices = stackalloc Vector3[3];
             
-            foreach (var shape in source.Colliders)
+            foreach (var shape in source.Triangles)
             {
-                switch (shape.Type)
-                {
-                    case ColliderShapeType.Circle:
-                    {
-                        Gizmos.color = _color;
-                        Gizmos.DrawWireSphere(transform.position + Vector3.Scale(
-                            new Vector3(shape.Value1, shape.Value2), transform.lossyScale), shape.Value3);
-                        break;
-                    }
-                    case ColliderShapeType.Rectangle:
-                    {
-                        vertices[0] = transform.position + Vector3.Scale(new Vector2(shape.Value1, shape.Value2) + UtilsMath
-                            .RotateVector(shape.Value3 / 2f, shape.Value4 / 2f, shape.Value5), transform.lossyScale);
+                vertices[0] = transform.position + Vector3.Scale(new Vector3(shape.Point1.x, shape.Point1.y), transform.lossyScale);
+                vertices[1] = transform.position + Vector3.Scale(new Vector3(shape.Point2.x, shape.Point2.y), transform.lossyScale);
+                vertices[2] = transform.position + Vector3.Scale(new Vector3(shape.Point3.x, shape.Point3.y), transform.lossyScale);
                         
-                        vertices[1] = transform.position + Vector3.Scale(new Vector2(shape.Value1, shape.Value2) + UtilsMath
-                            .RotateVector(shape.Value3 / -2f, shape.Value4 / 2f, shape.Value5), transform.lossyScale);
-                        
-                        vertices[2] = transform.position + Vector3.Scale(new Vector2(shape.Value1, shape.Value2) + UtilsMath
-                            .RotateVector(shape.Value3 / -2f, shape.Value4 / -2f, shape.Value5), transform.lossyScale);
-                        
-                        vertices[3] = transform.position + Vector3.Scale(new Vector2(shape.Value1, shape.Value2) + UtilsMath
-                            .RotateVector(shape.Value3 / 2f, shape.Value4 / -2f, shape.Value5), transform.lossyScale);
-                        
-                        Gizmos.color = _color;
-                        Gizmos.DrawLineStrip(vertices.Slice(0, 4), true);
-                        break;
-                    }
-                    case ColliderShapeType.Triangle:
-                    {
-                        vertices[0] = transform.position + Vector3.Scale(new Vector3(shape.Value1, shape.Value2), transform.lossyScale);
-                        vertices[1] = transform.position + Vector3.Scale(new Vector3(shape.Value3, shape.Value4), transform.lossyScale);
-                        vertices[2] = transform.position + Vector3.Scale(new Vector3(shape.Value5, shape.Value6), transform.lossyScale);
-                        
-                        Gizmos.color = _color;
-                        Gizmos.DrawLineStrip(vertices.Slice(0, 3), true);
-                        break;
-                    }
-                    default:
-                        throw new ArgumentOutOfRangeException();
-                }
+                Gizmos.color = _color;
+                Gizmos.DrawLineStrip(vertices, true);
             }
         }
     }

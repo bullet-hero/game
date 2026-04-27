@@ -39,37 +39,18 @@ namespace BH.Player.Jobs
 
             var compositeShape = Colliders.CompositeShapes.GetSlice(colliderId);
 
+            // TODO rewrite it
             instanceTransform.GlobalToLocal(PlayerData.Position, PlayerData.Radius,
                 out var localCenter, out var localRadius);
             var collided = false;
             
-            foreach (var shape in compositeShape)
+            foreach (var triangle in compositeShape)
             {
-                switch (shape.Type)
-                {
-                    case ColliderShapeType.Circle:
-                    {
-                        collided = CollisionDetection.CircleCircle(localCenter.x, localCenter.y,
-                            localRadius, shape.Value1, shape.Value2, shape.Value3);
-                        break;
-                    }
-                    case ColliderShapeType.Rectangle:
-                    {
-                        var circleOffset = localCenter - new float2(shape.Value1, shape.Value2);
-                        var localLocalCenter = circleOffset.RotateVector(-shape.Value5);
-                        
-                        collided = CollisionDetection.CircleRectangle(localLocalCenter.x, localLocalCenter.y,
-                            localRadius, shape.Value1, shape.Value2, shape.Value3, shape.Value4);
-                        break;
-                    }
-                    case ColliderShapeType.Triangle:
-                    {
-                        collided = CollisionDetection.CircleTriangle(localCenter.x, localCenter.y, localRadius,
-                            shape.Value1, shape.Value2, shape.Value3, shape.Value4, shape.Value5, shape.Value6);
-                        break;
-                    }
-                    default: throw new ArgumentOutOfRangeException();
-                }
+                collided = CollisionDetection.CircleTriangle(
+                    localCenter.x, localCenter.y, localRadius,
+                    triangle.Point1.x, triangle.Point1.y,
+                    triangle.Point2.x, triangle.Point2.y,
+                    triangle.Point3.x, triangle.Point3.y);
                 if (collided) break;
             }
             

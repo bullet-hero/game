@@ -11,7 +11,7 @@ namespace Test
 {
     public class TestCollisionGenerator : MonoBehaviour, ICompositeColliderShape
     {
-        [SerializeField] private List<ColliderShapeState> _colliders = new();
+        [SerializeField] private List<ColliderTriangleState> _triangles = new();
         [Header("Parameters")]
         [SerializeField] private ConstructType _type = ConstructType.CircleFill;
         [SerializeField] private Vector2 _vertexScale = new(0.5f, 0.5f);
@@ -19,8 +19,8 @@ namespace Test
         [SerializeField] private float _curveStride = 0.06f;
         [SerializeField] private float _thickness = 16f;
         [SerializeField] private FillType _fill = FillType.Full;
-        [SerializeField] private List<ColliderShapeState> _include = new();
-        [SerializeField] private List<ColliderShapeState> _exclude = new();
+        [SerializeField] private List<ColliderTriangleState> _include = new();
+        [SerializeField] private List<ColliderTriangleState> _exclude = new();
 
         private enum ConstructType
         {
@@ -37,24 +37,21 @@ namespace Test
             Eighth = 3,
         }
         
-        public IReadOnlyList<ColliderShapeState> Colliders => _colliders;
+        public IReadOnlyList<ColliderTriangleState> Triangles => _triangles;
 
         [Button]
         private void UpdateColliders()
         {
             var constructor = GetConstructor();
-            _colliders = CompositeShapeUtils.CreateCompositeShape(constructor, _vertexScale);
+            _triangles = CompositeShapeUtils.CreateCompositeShape(constructor, _vertexScale);
             
-            for (var i = 0; i < _colliders.Count; i++)
+            for (var i = 0; i < _triangles.Count; i++)
             {
-                var shape = _colliders[i];
-                shape.Value1 *= _triangleMult;
-                shape.Value2 *= _triangleMult;
-                shape.Value3 *= _triangleMult;
-                shape.Value4 *= _triangleMult;
-                shape.Value5 *= _triangleMult;
-                shape.Value6 *= _triangleMult;
-                _colliders[i] = shape;
+                var shape = _triangles[i];
+                shape.Point1 *= _triangleMult;
+                shape.Point2 *= _triangleMult;
+                shape.Point3 *= _triangleMult;
+                _triangles[i] = shape;
             }
         }
 

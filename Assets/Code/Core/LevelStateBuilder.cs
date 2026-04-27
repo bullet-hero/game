@@ -281,21 +281,21 @@ namespace Core
             const int shapesCapacity = 16;
             var compositeShapesCapacity = _settings.CompositeShapes.Count + srcLevel.Resources.CompositeShapes.Count;
             
-            colliderGroup.CompositeShapes = new NativeListedHashMap<ColliderId, ColliderShapeState>(compositeShapesCapacity, shapesCapacity, Allocator.Persistent);
+            colliderGroup.CompositeShapes = new NativeListedHashMap<ColliderId, ColliderTriangleState>(compositeShapesCapacity, shapesCapacity, Allocator.Persistent);
 
             foreach (var compositeShape in _settings.CompositeShapes)
             {
                 colliderGroup.CompositeShapes.AddRange(new ColliderId(compositeShape.ColliderId),
-                    compositeShape.Colliders, compositeShape.Colliders.Count);
+                    compositeShape.Triangles, compositeShape.Triangles.Count);
             }
 
             foreach (var compositeShape in srcLevel.Resources.CompositeShapes)
             {
-                var compositeShapeState =
-                    compositeShape.Shapes.Select(shape => new ColliderShapeState(shape));
+                var compositeShapeState = 
+                    compositeShape.Triangles.Select(shape => new ColliderTriangleState(shape));
                 
                 colliderGroup.CompositeShapes.AddRange(new ColliderId(compositeShape.ColliderId),
-                    compositeShapeState, compositeShape.Shapes.Count);
+                    compositeShapeState, compositeShape.Triangles.Count);
             }
         }
     }

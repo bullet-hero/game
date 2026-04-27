@@ -42,3 +42,40 @@ MonoBehaviour:
     Value5: -0.1787
     Value6: -0.3071
     Type: 2
+  _triangles:
+  - Point1:
+      x: -0.04835
+      y: 0.4624
+    Point2:
+      x: 0.5
+      y: 0
+    Point3:
+      x: -0.1787
+      y: 0.3071
+  - Point1:
+      x: 0.5
+      y: 0
+    Point2:
+      x: -0.1787
+      y: 0.3071
+    Point3:
+      x: 0.187
+      y: 0
+  - Point1:
+      x: 0.5
+      y: 0
+    Point2:
+      x: -0.1787
+      y: -0.3071
+    Point3:
+      x: 0.187
+      y: 0
+  - Point1:
+      x: -0.04835
+      y: -0.4624
+    Point2:
+      x: 0.5
+      y: 0
+    Point3:
+      x: -0.1787
+      y: -0.3071

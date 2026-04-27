@@ -21,3 +21,13 @@ MonoBehaviour:
     Value5: 0.5
     Value6: -0.5
     Type: 2
+  _triangles:
+  - Point1:
+      x: -0.5
+      y: 0.5
+    Point2:
+      x: -0.5
+      y: -0.5
+    Point3:
+      x: 0.5
+      y: -0.5

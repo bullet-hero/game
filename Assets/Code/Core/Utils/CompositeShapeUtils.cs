@@ -10,11 +10,11 @@ namespace Core.Utils
 {
     public static class CompositeShapeUtils
     {
-        public static List<ColliderShapeState> CreateCompositeShape(ColliderConstructor<PhysicsComposer> constructor)
+        public static List<ColliderTriangleState> CreateCompositeShape(ColliderConstructor<PhysicsComposer> constructor)
         {
             return CreateCompositeShape(constructor, new Vector2(1f, 1f));
         }
-        public static List<ColliderShapeState> CreateCompositeShape(ColliderConstructor<PhysicsComposer> constructor, Vector2 vertexScale)
+        public static List<ColliderTriangleState> CreateCompositeShape(ColliderConstructor<PhysicsComposer> constructor, Vector2 vertexScale)
         {
             var composer = PhysicsComposer.Create();
 
@@ -37,9 +37,9 @@ namespace Core.Utils
             return result;
         }
 
-        public static List<ColliderShapeState> ConvertToShapeStates(NativeArray<PolygonGeometry> polygons)
+        public static List<ColliderTriangleState> ConvertToShapeStates(NativeArray<PolygonGeometry> polygons)
         {
-            var result = new List<ColliderShapeState>(polygons.Length * 3);
+            var result = new List<ColliderTriangleState>(polygons.Length * 3);
             
             foreach (var polygon in polygons)
             {
@@ -88,7 +88,7 @@ namespace Core.Utils
                 var point1 = vertices[index1];
                 var point2 = vertices[index2];
                 var point3 = vertices[index3];
-                var triangle = ColliderShapeState.CreateTriangle(point1, point2, point3);
+                var triangle = new ColliderTriangleState(point1, point2, point3);
                 result.Add(triangle);
             }
         }
