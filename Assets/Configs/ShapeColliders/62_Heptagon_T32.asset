@@ -13,4 +13,102 @@ MonoBehaviour:
   m_Name: 62_Heptagon_T32
   m_EditorClassIdentifier: Core::Core.Models.Scriptables.CompositeColliderShape
   <ColliderId>k__BackingField: 62
-  _colliders: []
+  _colliders:
+  - Value1: 0.40096888
+    Value2: 0.3197621
+    Value3: 0.3884386
+    Value4: 0.30976954
+    Value5: 0.5000001
+    Value6: -0.11412169
+    Type: 2
+  - Value1: 0.3884386
+    Value2: 0.30976954
+    Value3: 0.48437506
+    Value4: -0.11055539
+    Value5: 0.5000001
+    Value6: -0.11412169
+    Type: 2
+  - Value1: 0.48437506
+    Value2: -0.11055539
+    Value3: 0.21556732
+    Value4: -0.44762984
+    Value5: 0.5000001
+    Value6: -0.11412169
+    Type: 2
+  - Value1: 0.21556732
+    Value2: -0.44762984
+    Value3: 0.2225211
+    Value4: -0.4620695
+    Value5: 0.5000001
+    Value6: -0.11412169
+    Type: 2
+  - Value1: 0.21556732
+    Value2: -0.44762984
+    Value3: -0.21556732
+    Value4: -0.44762984
+    Value5: 0.2225211
+    Value6: -0.4620695
+    Type: 2
+  - Value1: -0.21556732
+    Value2: -0.44762984
+    Value3: -0.2225211
+    Value4: -0.4620695
+    Value5: 0.2225211
+    Value6: -0.4620695
+    Type: 2
+  - Value1: -0.2225211
+    Value2: -0.4620695
+    Value3: -0.21556732
+    Value4: -0.44762984
+    Value5: -0.5000001
+    Value6: -0.11412169
+    Type: 2
+  - Value1: -0.21556732
+    Value2: -0.44762984
+    Value3: -0.48437506
+    Value4: -0.11055539
+    Value5: -0.5000001
+    Value6: -0.11412169
+    Type: 2
+  - Value1: -0.48437506
+    Value2: -0.11055539
+    Value3: -0.3884386
+    Value4: 0.30976948
+    Value5: -0.5000001
+    Value6: -0.11412169
+    Type: 2
+  - Value1: -0.3884386
+    Value2: 0.30976948
+    Value3: -0.40096888
+    Value4: 0.31976202
+    Value5: -0.5000001
+    Value6: -0.11412169
+    Type: 2
+  - Value1: -0.40096888
+    Value2: 0.31976202
+    Value3: -0.3884386
+    Value4: 0.30976948
+    Value5: -0.000000021999998
+    Value6: 0.5128585
+    Type: 2
+  - Value1: -0.3884386
+    Value2: 0.30976948
+    Value3: -0.000000021999998
+    Value4: 0.4968317
+    Value5: -0.000000021999998
+    Value6: 0.5128585
+    Type: 2
+  - Value1: -0.000000021999998
+    Value2: 0.4968317
+    Value3: 0.3884386
+    Value4: 0.30976954
+    Value5: -0.000000021999998
+    Value6: 0.5128585
+    Type: 2
+  - Value1: 0.3884386
+    Value2: 0.30976954
+    Value3: 0.40096888
+    Value4: 0.3197621
+    Value5: -0.000000021999998
+    Value6: 0.5128585
+    Type: 2

@@ -13,4 +13,144 @@ MonoBehaviour:
   m_Name: 74_Decagon_T4
   m_EditorClassIdentifier: Core::Core.Models.Scriptables.CompositeColliderShape
   <ColliderId>k__BackingField: 74
-  _colliders: []
+  _colliders:
+  - Value1: 0.2938926
+    Value2: 0.4045085
+    Value3: 0.22041944
+    Value4: 0.30338138
+    Value5: 0.4755282
+    Value6: 0.1545086
+    Type: 2
+  - Value1: 0.22041944
+    Value2: 0.30338138
+    Value3: 0.35664615
+    Value4: 0.11588146
+    Value5: 0.4755282
+    Value6: 0.1545086
+    Type: 2
+  - Value1: 0.4755282
+    Value2: 0.1545086
+    Value3: 0.35664615
+    Value4: 0.11588146
+    Value5: 0.4755283
+    Value6: -0.15450852
+    Type: 2
+  - Value1: 0.35664615
+    Value2: 0.11588146
+    Value3: 0.3566462
+    Value4: -0.115881376
+    Value5: 0.4755283
+    Value6: -0.15450852
+    Type: 2
+  - Value1: 0.3566462
+    Value2: -0.115881376
+    Value3: 0.22041951
+    Value4: -0.3033813
+    Value5: 0.4755283
+    Value6: -0.15450852
+    Type: 2
+  - Value1: 0.22041951
+    Value2: -0.3033813
+    Value3: 0.2938927
+    Value4: -0.40450838
+    Value5: 0.4755283
+    Value6: -0.15450852
+    Type: 2
+  - Value1: 0.2938927
+    Value2: -0.40450838
+    Value3: 0.22041951
+    Value4: -0.3033813
+    Value5: 0.000000005
+    Value6: -0.5
+    Type: 2
+  - Value1: 0.22041951
+    Value2: -0.3033813
+    Value3: 0.000000005
+    Value4: -0.375
+    Value5: 0.000000005
+    Value6: -0.5
+    Type: 2
+  - Value1: 0.000000005
+    Value2: -0.375
+    Value3: -0.22041938
+    Value4: -0.30338144
+    Value5: 0.000000005
+    Value6: -0.5
+    Type: 2
+  - Value1: -0.22041938
+    Value2: -0.30338144
+    Value3: -0.2938925
+    Value4: -0.4045086
+    Value5: 0.000000005
+    Value6: -0.5
+    Type: 2
+  - Value1: -0.2938925
+    Value2: -0.4045086
+    Value3: -0.22041938
+    Value4: -0.30338144
+    Value5: -0.3566462
+    Value6: -0.115881376
+    Type: 2
+  - Value1: -0.4755283
+    Value2: -0.15450852
+    Value3: -0.2938925
+    Value4: -0.4045086
+    Value5: -0.3566462
+    Value6: -0.1158814
+    Type: 2
+  - Value1: -0.4755283
+    Value2: -0.1545085
+    Value3: -0.3566462
+    Value4: -0.115881376
+    Value5: -0.4755283
+    Value6: 0.1545084
+    Type: 2
+  - Value1: -0.3566462
+    Value2: -0.115881376
+    Value3: -0.3566462
+    Value4: 0.115881294
+    Value5: -0.4755283
+    Value6: 0.1545084
+    Type: 2
+  - Value1: -0.3566462
+    Value2: 0.115881294
+    Value3: -0.22041944
+    Value4: 0.30338138
+    Value5: -0.4755283
+    Value6: 0.1545084
+    Type: 2
+  - Value1: -0.22041944
+    Value2: 0.30338138
+    Value3: -0.2938926
+    Value4: 0.4045085
+    Value5: -0.4755283
+    Value6: 0.1545084
+    Type: 2
+  - Value1: -0.2938926
+    Value2: 0.4045085
+    Value3: -0.22041944
+    Value4: 0.30338138
+    Value5: -0.000000021
+    Value6: 0.5
+    Type: 2
+  - Value1: -0.22041944
+    Value2: 0.30338138
+    Value3: -0.000000021
+    Value4: 0.375
+    Value5: -0.000000021
+    Value6: 0.5
+    Type: 2
+  - Value1: -0.000000021
+    Value2: 0.375
+    Value3: 0.22041944
+    Value4: 0.30338138
+    Value5: -0.000000021
+    Value6: 0.5
+    Type: 2
+  - Value1: 0.22041944
+    Value2: 0.30338138
+    Value3: 0.2938926
+    Value4: 0.4045085
+    Value5: -0.000000021
+    Value6: 0.5
+    Type: 2

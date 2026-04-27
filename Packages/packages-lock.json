@@ -493,7 +493,7 @@
       }
     },
     "media.lightside.unitext": {
-      "version": "2.0.15",
+      "version": "2.1.2",
       "depth": 0,
       "source": "registry",
       "dependencies": {

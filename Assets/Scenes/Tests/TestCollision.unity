@@ -959,6 +959,8 @@ MonoBehaviour:
   _curveStride: 0.2
   _thickness: 16
   _fill: 0
+  _include: []
+  _exclude: []
 --- !u!1 &135269307
 GameObject:
   m_ObjectHideFlags: 0
@@ -1278,6 +1280,8 @@ MonoBehaviour:
   _curveStride: 0.21
   _thickness: 2
   _fill: 3
+  _include: []
+  _exclude: []
 --- !u!1 &315701801
 GameObject:
   m_ObjectHideFlags: 0
@@ -3151,6 +3155,8 @@ MonoBehaviour:
   _curveStride: 0.2
   _thickness: 32
   _fill: 0
+  _include: []
+  _exclude: []
 --- !u!1 &604057013
 GameObject:
   m_ObjectHideFlags: 0
@@ -4295,6 +4301,8 @@ MonoBehaviour:
   _curveStride: 0.2
   _thickness: 2
   _fill: 2
+  _include: []
+  _exclude: []
 --- !u!1 &765160612
 GameObject:
   m_ObjectHideFlags: 0
@@ -4487,16 +4495,20 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7427bd9d5d49472f9d361dca6d238b02, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Test.TestFiguresRendering
-  VerticesCount: 6
+  VerticesCount: 10
   Radius: 0.5
   StartAngleDegrees: 90
   Vertices:
   - {x: -0.000000021855694, y: 0.5}
-  - {x: -0.4330127, y: 0.25000003}
-  - {x: -0.43301263, y: -0.2500001}
+  - {x: -0.2938926, y: 0.4045085}
+  - {x: -0.4755283, y: 0.1545084}
+  - {x: -0.47552827, y: -0.15450849}
+  - {x: -0.29389253, y: -0.40450856}
   - {x: 0.0000000059624403, y: -0.5}
-  - {x: 0.43301278, y: -0.24999988}
-  - {x: 0.4330127, y: 0.25000003}
+  - {x: 0.29389274, y: -0.4045084}
+  - {x: 0.47552827, y: -0.15450847}
+  - {x: 0.4755282, y: 0.15450864}
+  - {x: 0.2938926, y: 0.40450853}
 --- !u!4 &784976210
 Transform:
   m_ObjectHideFlags: 0
@@ -5124,6 +5136,8 @@ MonoBehaviour:
   _curveStride: 0.2
   _thickness: 2
   _fill: 1
+  _include: []
+  _exclude: []
 --- !u!1 &885887718
 GameObject:
   m_ObjectHideFlags: 0
@@ -6127,6 +6141,8 @@ MonoBehaviour:
   _curveStride: 0.2
   _thickness: 2
   _fill: 0
+  _include: []
+  _exclude: []
 --- !u!1 &1077737517
 GameObject:
   m_ObjectHideFlags: 0
@@ -7320,6 +7336,8 @@ MonoBehaviour:
   _curveStride: 0.2
   _thickness: 4
   _fill: 0
+  _include: []
+  _exclude: []
 --- !u!1 &1179943934
 GameObject:
   m_ObjectHideFlags: 0
@@ -10761,124 +10779,266 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Test.TestCollisionGenerator
   _colliders:
-  - Value1: 0.48008496
-    Value2: -0.1397085
-    Value3: 0.49827093
-    Value4: -0.041545637
-    Value5: 0
-    Value6: -0.49754024
+  - Value1: 0.2938926
+    Value2: 0.4045085
+    Value3: 0.28470844
+    Value4: 0.39186758
+    Value5: 0.4755282
+    Value6: 0.1545086
     Type: 2
-  - Value1: 0.49827093
-    Value2: -0.041545637
-    Value3: 0.5
-    Value4: 0
-    Value5: 0
-    Value6: -0.49754024
+  - Value1: 0.28470844
+    Value2: 0.39186758
+    Value3: 0.46066797
+    Value4: 0.14968021
+    Value5: 0.4755282
+    Value6: 0.1545086
     Type: 2
-  - Value1: 0.5
-    Value2: 0
-    Value3: 0.4900333
-    Value4: 0.09933469
-    Value5: 0
-    Value6: -0.49754024
+  - Value1: -0.000000021
+    Value2: 0.484375
+    Value3: 0.28470844
+    Value4: 0.39186758
+    Value5: -0.000000021
+    Value6: 0.5
     Type: 2
-  - Value1: 0.4900333
-    Value2: 0.09933469
-    Value3: 0.46053046
-    Value4: 0.19470917
-    Value5: 0
-    Value6: -0.49754024
+  - Value1: 0.28470844
+    Value2: 0.39186758
+    Value3: 0.2938926
+    Value4: 0.4045085
+    Value5: -0.000000021
+    Value6: 0.5
     Type: 2
-  - Value1: 0
-    Value2: -0.49754024
-    Value3: 0.04374927
-    Value4: -0.4980823
-    Value5: 0.48008496
-    Value6: -0.1397085
+  - Value1: -0.2938926
+    Value2: 0.4045085
+    Value3: -0.28470844
+    Value4: 0.39186758
+    Value5: -0.000000021
+    Value6: 0.5
     Type: 2
-  - Value1: 0.04374927
-    Value2: -0.4980823
-    Value3: 0.14183082
-    Value4: -0.47946224
-    Value5: 0.48008496
-    Value6: -0.1397085
+  - Value1: -0.28470844
+    Value2: 0.39186758
+    Value3: -0.000000021
+    Value4: 0.484375
+    Value5: -0.000000021
+    Value6: 0.5
     Type: 2
-  - Value1: 0.14183082
-    Value2: -0.47946224
-    Value3: 0.23425797
-    Value4: -0.44172755
-    Value5: 0.48008496
-    Value6: -0.1397085
+  - Value1: -0.46066803
+    Value2: 0.14968
+    Value3: -0.28470844
+    Value4: 0.39186758
+    Value5: -0.4755283
+    Value6: 0.1545084
     Type: 2
-  - Value1: 0.23425797
-    Value2: -0.44172755
-    Value3: 0.31734604
-    Value4: -0.38638258
-    Value5: 0.48008496
-    Value6: -0.1397085
+  - Value1: -0.28470844
+    Value2: 0.39186758
+    Value3: -0.2938926
+    Value4: 0.4045085
+    Value5: -0.4755283
+    Value6: 0.1545084
     Type: 2
-  - Value1: 0.31734604
-    Value2: -0.38638258
-    Value3: 0.38778254
-    Value4: -0.31563383
-    Value5: 0.48008496
-    Value6: -0.1397085
+  - Value1: -0.46066803
+    Value2: -0.14968011
+    Value3: -0.46066803
+    Value4: 0.14968
+    Value5: -0.4755283
+    Value6: -0.15450852
     Type: 2
-  - Value1: 0.38778254
-    Value2: -0.31563383
-    Value3: 0.44275942
-    Value4: -0.23230171
-    Value5: 0.48008496
-    Value6: -0.1397085
+  - Value1: -0.46066803
+    Value2: 0.14968
+    Value3: -0.4755283
+    Value4: 0.1545084
+    Value5: -0.4755283
+    Value6: -0.15450852
     Type: 2
-  - Value1: 0
-    Value2: -0.49754024
-    Value3: 0.46053046
-    Value4: 0.19470917
-    Value5: 0
-    Value6: 0.4987515
+  - Value1: -0.2938925
+    Value2: -0.4045086
+    Value3: -0.28470835
+    Value4: -0.3918677
+    Value5: -0.4755283
+    Value6: -0.15450852
     Type: 2
-  - Value1: 0.46053046
-    Value2: 0.19470917
-    Value3: 0.4126678
-    Value4: 0.2823212
-    Value5: 0
-    Value6: 0.4987515
+  - Value1: -0.28470835
+    Value2: -0.3918677
+    Value3: -0.46066803
+    Value4: -0.14968011
+    Value5: -0.4755283
+    Value6: -0.15450852
     Type: 2
-  - Value1: 0.4126678
-    Value2: 0.2823212
-    Value3: 0.3483533
-    Value4: 0.35867804
-    Value5: 0
-    Value6: 0.4987515
+  - Value1: 0.000000005
+    Value2: -0.484375
+    Value3: -0.28470835
+    Value4: -0.3918677
+    Value5: 0.000000005
+    Value6: -0.5
     Type: 2
-  - Value1: 0.3483533
-    Value2: 0.35867804
-    Value3: 0.27015114
-    Value4: 0.42073542
-    Value5: 0
-    Value6: 0.4987515
+  - Value1: -0.28470835
+    Value2: -0.3918677
+    Value3: -0.2938925
+    Value4: -0.4045086
+    Value5: 0.000000005
+    Value6: -0.5
     Type: 2
-  - Value1: 0.27015114
-    Value2: 0.42073542
-    Value3: 0.18117887
-    Value4: 0.46601954
-    Value5: 0
-    Value6: 0.4987515
+  - Value1: 0.2938927
+    Value2: -0.40450838
+    Value3: 0.28470853
+    Value4: -0.39186752
+    Value5: 0.000000005
+    Value6: -0.5
     Type: 2
-  - Value1: 0.18117887
-    Value2: 0.46601954
-    Value3: 0.084983535
-    Value4: 0.49272484
-    Value5: 0
-    Value6: 0.4987515
+  - Value1: 0.28470853
+    Value2: -0.39186752
+    Value3: 0.000000005
+    Value4: -0.484375
+    Value5: 0.000000005
+    Value6: -0.5
     Type: 2
-  _type: 0
+  - Value1: 0.46066803
+    Value2: -0.14968011
+    Value3: 0.28470853
+    Value4: -0.39186752
+    Value5: 0.4755283
+    Value6: -0.15450852
+    Type: 2
+  - Value1: 0.28470853
+    Value2: -0.39186752
+    Value3: 0.2938927
+    Value4: -0.40450838
+    Value5: 0.4755283
+    Value6: -0.15450852
+    Type: 2
+  - Value1: 0.4755282
+    Value2: 0.1545086
+    Value3: 0.46066797
+    Value4: 0.14968021
+    Value5: 0.4755283
+    Value6: -0.15450852
+    Type: 2
+  - Value1: 0.46066797
+    Value2: 0.14968021
+    Value3: 0.46066803
+    Value4: -0.14968011
+    Value5: 0.4755283
+    Value6: -0.15450852
+    Type: 2
+  _type: 2
   _vertexScale: {x: 100, y: 100}
   _triangleMult: 0.01
-  _curveStride: 0.2
+  _curveStride: 0.05
   _thickness: 2
   _fill: 1
+  _include:
+  - Value1: -0.00000002185569
+    Value2: 0.5
+    Value3: -0.2938926
+    Value4: 0.4045085
+    Value5: -0.4755283
+    Value6: 0.1545084
+    Type: 2
+  - Value1: -0.00000002185569
+    Value2: 0.5
+    Value3: -0.4755283
+    Value4: 0.1545084
+    Value5: -0.4755283
+    Value6: -0.1545085
+    Type: 2
+  - Value1: -0.00000002185569
+    Value2: 0.5
+    Value3: -0.4755283
+    Value4: -0.1545085
+    Value5: -0.2938925
+    Value6: -0.4045086
+    Type: 2
+  - Value1: -0.00000002185569
+    Value2: 0.5
+    Value3: -0.2938925
+    Value4: -0.4045086
+    Value5: 0.00000000596244
+    Value6: -0.5
+    Type: 2
+  - Value1: -0.00000002185569
+    Value2: 0.5
+    Value3: 0.00000000596244
+    Value4: -0.5
+    Value5: 0.2938927
+    Value6: -0.4045084
+    Type: 2
+  - Value1: -0.00000002185569
+    Value2: 0.5
+    Value3: 0.2938927
+    Value4: -0.4045084
+    Value5: 0.4755283
+    Value6: -0.1545085
+    Type: 2
+  - Value1: -0.00000002185569
+    Value2: 0.5
+    Value3: 0.4755283
+    Value4: -0.1545085
+    Value5: 0.4755282
+    Value6: 0.1545086
+    Type: 2
+  - Value1: -0.00000002185569
+    Value2: 0.5
+    Value3: 0.4755282
+    Value4: 0.1545086
+    Value5: 0.2938926
+    Value6: 0.4045085
+    Type: 2
+  _exclude:
+  - Value1: -0.00000002185569
+    Value2: 0.484375
+    Value3: -0.28470847
+    Value4: 0.3918676
+    Value5: -0.46066803
+    Value6: 0.14968002
+    Type: 2
+  - Value1: -0.00000002185569
+    Value2: 0.484375
+    Value3: -0.46066803
+    Value4: 0.14968002
+    Value5: -0.46066803
+    Value6: -0.14968011
+    Type: 2
+  - Value1: -0.00000002185569
+    Value2: 0.484375
+    Value3: -0.46066803
+    Value4: -0.14968011
+    Value5: -0.28470835
+    Value6: -0.3918677
+    Type: 2
+  - Value1: -0.00000002185569
+    Value2: 0.484375
+    Value3: -0.28470835
+    Value4: -0.3918677
+    Value5: 0.00000000596244
+    Value6: -0.484375
+    Type: 2
+  - Value1: -0.00000002185569
+    Value2: 0.484375
+    Value3: 0.00000000596244
+    Value4: -0.484375
+    Value5: 0.28470856
+    Value6: -0.39186752
+    Type: 2
+  - Value1: -0.00000002185569
+    Value2: 0.484375
+    Value3: 0.28470856
+    Value4: -0.39186752
+    Value5: 0.46066803
+    Value6: -0.14968011
+    Type: 2
+  - Value1: -0.00000002185569
+    Value2: 0.484375
+    Value3: 0.46066803
+    Value4: -0.14968011
+    Value5: 0.46066794
+    Value6: 0.14968021
+    Type: 2
+  - Value1: -0.00000002185569
+    Value2: 0.484375
+    Value3: 0.46066794
+    Value4: 0.14968021
+    Value5: 0.28470847
+    Value6: 0.3918676
+    Type: 2
 --- !u!4 &1759303932
 Transform:
   m_ObjectHideFlags: 0
@@ -10888,7 +11048,7 @@ Transform:
   m_GameObject: {fileID: 1759303930}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -4.5, y: 9, z: 0}
+  m_LocalPosition: {x: 9.5, y: 5.25, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 1
   m_Children: []
@@ -10906,7 +11066,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c270a8c28ec64ea4a72d716dd27ad5a9, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Test.TestCollisionDrawer
-  _renderOnSelected: 1
+  _renderOnSelected: 0
   _color: {r: 0, g: 1, b: 0, a: 1}
   _scriptable: {fileID: 0}
   _generator: {fileID: 1759303931}
@@ -12076,6 +12236,8 @@ MonoBehaviour:
   _curveStride: 0.2
   _thickness: 8
   _fill: 0
+  _include: []
+  _exclude: []
 --- !u!1 &2039032810
 GameObject:
   m_ObjectHideFlags: 0

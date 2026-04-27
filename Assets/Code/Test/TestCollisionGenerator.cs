@@ -19,11 +19,14 @@ namespace Test
         [SerializeField] private float _curveStride = 0.06f;
         [SerializeField] private float _thickness = 16f;
         [SerializeField] private FillType _fill = FillType.Full;
+        [SerializeField] private List<ColliderShapeState> _include = new();
+        [SerializeField] private List<ColliderShapeState> _exclude = new();
 
         private enum ConstructType
         {
             CircleFill = 0,
             CircleThickness = 1,
+            CustomThickness = 2,
         }
         
         private enum FillType
@@ -61,6 +64,7 @@ namespace Test
             {
                 ConstructType.CircleFill => CircleFill,
                 ConstructType.CircleThickness => CircleThickness,
+                ConstructType.CustomThickness => CustomThickness,
                 _ => throw new ArgumentOutOfRangeException()
             };
         }
@@ -102,6 +106,19 @@ namespace Test
                 PhysicsComposer.Operation.OR, 0, _curveStride);
             composer.AddLayer(CircleGeometry.Create(0.5f - 0.5f / _thickness, Vector2.zero), PhysicsTransform.identity,
                 PhysicsComposer.Operation.NOT, 0, _curveStride);
+        }
+        private void CustomThickness(ref PhysicsComposer composer)
+        {
+            foreach (var shape in _include)
+            {
+                composer.AddLayer(shape.ToPolygon(), PhysicsTransform.identity,
+                    PhysicsComposer.Operation.OR, 0, _curveStride);
+            }
+            foreach (var shape in _exclude)
+            {
+                composer.AddLayer(shape.ToPolygon(), PhysicsTransform.identity,
+                    PhysicsComposer.Operation.NOT, 0, _curveStride);
+            }
         }
     }
 }

@@ -13,4 +13,32 @@ MonoBehaviour:
   m_Name: 79_CroppedArrow
   m_EditorClassIdentifier: Core::Core.Models.Scriptables.CompositeColliderShape
   <ColliderId>k__BackingField: 79
-  _colliders: []
+  _colliders:
+  - Value1: -0.04835
+    Value2: 0.4624
+    Value3: 0.5
+    Value4: 0
+    Value5: -0.1787
+    Value6: 0.3071
+    Type: 2
+  - Value1: 0.5
+    Value2: 0
+    Value3: -0.1787
+    Value4: 0.3071
+    Value5: 0.187
+    Value6: 0
+    Type: 2
+  - Value1: 0.5
+    Value2: 0
+    Value3: -0.1787
+    Value4: -0.3071
+    Value5: 0.187
+    Value6: 0
+    Type: 2
+  - Value1: -0.04835
+    Value2: -0.4624
+    Value3: 0.5
+    Value4: 0
+    Value5: -0.1787
+    Value6: -0.3071
+    Type: 2

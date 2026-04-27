@@ -4,6 +4,7 @@ using BHSDK.Models.Enum.Values;
 using BHSDK.Models.Interfaces.Values;
 using BHSDK.Models.Values.Shapes;
 using UnityEngine;
+using UnityEngine.LowLevelPhysics2D;
 
 // ReSharper disable InconsistentNaming
 
@@ -106,6 +107,15 @@ namespace Core.Models.Values
                 Value3 = point2.x, Value4 = point2.y,
                 Value5 = point3.x, Value6 = point3.y,
             };
+        }
+
+        public PolygonGeometry ToPolygon()
+        {
+            Span<Vector2> data = stackalloc Vector2[3];
+            data[0] = new Vector2(Value1, Value2);
+            data[1] = new Vector2(Value3, Value4);
+            data[2] = new Vector2(Value5, Value6);
+            return PolygonGeometry.Create(data);
         }
     }
 }

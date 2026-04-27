@@ -49,21 +49,17 @@ namespace Test
                     }
                     case ColliderShapeType.Rectangle:
                     {
-                        vertices[0] = transform.position + Vector3.Scale(UtilsMath.
-                            RotateVector(shape.Value1 + shape.Value3 / 2f,  shape.Value2 + shape.Value4 / 2f,
-                                shape.Value5), transform.lossyScale);
+                        vertices[0] = transform.position + Vector3.Scale(new Vector2(shape.Value1, shape.Value2) + UtilsMath
+                            .RotateVector(shape.Value3 / 2f, shape.Value4 / 2f, shape.Value5), transform.lossyScale);
                         
-                        vertices[1] = transform.position + Vector3.Scale(UtilsMath.
-                            RotateVector(shape.Value1 + shape.Value3 / -2f, shape.Value2 + shape.Value4 / 2f,
-                                shape.Value5), transform.lossyScale);
+                        vertices[1] = transform.position + Vector3.Scale(new Vector2(shape.Value1, shape.Value2) + UtilsMath
+                            .RotateVector(shape.Value3 / -2f, shape.Value4 / 2f, shape.Value5), transform.lossyScale);
                         
-                        vertices[2] = transform.position + Vector3.Scale(UtilsMath.
-                            RotateVector(shape.Value1 + shape.Value3 / -2f, shape.Value2 + shape.Value4 / -2f,
-                                shape.Value5), transform.lossyScale);
+                        vertices[2] = transform.position + Vector3.Scale(new Vector2(shape.Value1, shape.Value2) + UtilsMath
+                            .RotateVector(shape.Value3 / -2f, shape.Value4 / -2f, shape.Value5), transform.lossyScale);
                         
-                        vertices[3] = transform.position + Vector3.Scale(UtilsMath.
-                            RotateVector(shape.Value1 + shape.Value3 / 2f,  shape.Value2 + shape.Value4 / -2f,
-                                shape.Value5), transform.lossyScale);
+                        vertices[3] = transform.position + Vector3.Scale(new Vector2(shape.Value1, shape.Value2) + UtilsMath
+                            .RotateVector(shape.Value3 / 2f, shape.Value4 / -2f, shape.Value5), transform.lossyScale);
                         
                         Gizmos.color = _color;
                         Gizmos.DrawLineStrip(vertices.Slice(0, 4), true);
