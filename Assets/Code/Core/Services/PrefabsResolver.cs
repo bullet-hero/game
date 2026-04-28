@@ -1,0 +1,186 @@
+﻿using System;
+using System.Collections.Generic;
+using BH.Shared.Utils;
+using BHSDK.Models;
+using BHSDK.Models.Enum;
+using BHSDK.Models.Interfaces;
+using BHSDK.Models.Objects;
+using UnityEngine.Pool;
+using Object = BHSDK.Models.Objects.Object;
+
+namespace Core.Services
+{
+    public class PrefabsResolver
+    {
+        private readonly ObjectPool<Object> _objectPool;
+        private readonly ObjectPool<TextureObject> _texturePool;
+        private readonly ObjectPool<EffectObject> _effectPool;
+        private readonly ObjectPool<TextObject> _textPool;
+        
+        private readonly ObjectPool<Dictionary<int, Object>> _results;
+        private readonly ObjectPool<Dictionary<int, int>> _resolveIds;
+        private readonly ObjectPool<Dictionary<int, Modification>> _resolveModifications;
+        private readonly ObjectPool<Dictionary<Guid, Prefab>> _resolvePrefabs;
+
+        public PrefabsResolver(int defaultCapacity = 1000)
+        {
+            _objectPool = ObjectPoolFactory.CreateDefault<Object>(defaultCapacity);
+            _texturePool = ObjectPoolFactory.CreateDefault<TextureObject>(defaultCapacity);
+            _effectPool = ObjectPoolFactory.CreateDefault<EffectObject>(defaultCapacity);
+            _textPool = ObjectPoolFactory.CreateDefault<TextObject>(defaultCapacity);
+            
+            _results = ObjectPoolFactory.CreateDefault(() => new Dictionary<int, Object>(1024),
+                null, dict => dict.Clear(), 1);
+            _resolveIds = ObjectPoolFactory.CreateDefault(() => new Dictionary<int, int>(1024),
+                null, dict => dict.Clear(), 8);
+            _resolveModifications = ObjectPoolFactory.CreateDefault(() => new Dictionary<int, Modification>(1024),
+                null, dict => dict.Clear(), 8);
+            _resolvePrefabs = ObjectPoolFactory.CreateDefault(() => new Dictionary<Guid, Prefab>(32),
+                null, dict => dict.Clear(), 1);
+        }
+
+        public Dictionary<int, Object> ResolvePrefabs(Level srcLevel)
+        {
+            var objects = _results.Get();
+            var prefabs = _resolvePrefabs.Get();
+            foreach (var prefab in srcLevel.Game.Prefabs)
+                prefabs.Add(prefab.PrefabGuid, prefab);
+
+            // No process for srcLevel.Game.Objects because it works by default without prefab system
+            ResolveRecursivePrefabs(objects, srcLevel.Game, prefabs);
+            
+            _resolvePrefabs.Release(prefabs);
+            return objects;
+        }
+        private void ResolveRecursivePrefabs(Dictionary<int, Object> objects,
+            IObjectScope objectScope, Dictionary<Guid, Prefab> prefabs)
+        {
+            foreach (var prefabObject in objectScope.PrefabObjects)
+            {
+                var nextIds = _resolveIds.Get();
+                var nextModifications = _resolveModifications.Get();
+                
+                foreach (var modification in prefabObject.ObjectIds)
+                    nextIds.Add(modification.PrevObjectId, modification.NextObjectId);
+                foreach (var modification in prefabObject.Modifications)
+                    nextModifications.Add(modification.ObjectId, modification);
+                
+                var prefab = prefabs[prefabObject.PrefabGuid];
+                ResolveRecursiveScope(objects, prefab, prefabs, nextIds, nextModifications);
+                
+                _resolveIds.Release(nextIds);
+                _resolveModifications.Release(nextModifications);
+            }
+        }
+        private void ResolveRecursiveScope(Dictionary<int, Object> objects, IObjectScope objectScope,
+            Dictionary<Guid, Prefab> prefabs, Dictionary<int, int> ids, Dictionary<int, Modification> modifications)
+        {
+            ResolveRecursivePrefabs(objects, objectScope, prefabs);
+
+            if (objects.Count > 0)
+            {
+                // For already registered objects
+                foreach (var prevObjectId in ids.Keys)
+                {
+                    if (objects.Remove(prevObjectId, out var obj))
+                    {
+                        UpdateIds(obj, ids);
+                        objects.Add(obj.ObjectId, obj);
+                    }
+                }
+            }
+            // For new objects
+            foreach (var obj in objectScope.Objects)
+            {
+                var pooledObject = CreatePooledObject(obj);
+                UpdateIds(pooledObject, ids);
+                objects.Add(pooledObject.ObjectId, pooledObject);
+            }
+            // Apply modifications
+            foreach (var modification in modifications.Values)
+            {
+                var nextObjectId = ids[modification.ObjectId];
+                if (objects.TryGetValue(nextObjectId, out var obj))
+                {
+                    
+                }
+            }
+        }
+
+        private static void UpdateIds(Object obj, Dictionary<int, int> ids)
+        {
+            if (ids.TryGetValue(obj.ObjectId, out var nextObjectId)) 
+                obj.ObjectId = nextObjectId;
+            if (ids.TryGetValue(obj.ParentObjectId, out var nextParentObjectId))
+                obj.ParentObjectId = nextParentObjectId;
+        }
+        private Object CreatePooledObject(Object srcObj)
+        {
+            // TODO optimize Update(), internally they call new() for some elements
+            switch (srcObj.GetModelType())
+            {
+                case ObjectType.Texture:
+                {
+                    var textureSrc = (TextureObject)srcObj;
+                    var textureObject = _texturePool.Get();
+                    textureObject.Update(textureSrc);
+                    return textureObject;
+                }
+                case ObjectType.Effect:
+                {
+                    var effectSrc = (EffectObject)srcObj;
+                    var effectObject = _effectPool.Get();
+                    effectObject.Update(effectSrc);
+                    return effectObject;
+                }
+                case ObjectType.Text:
+                {
+                    var textSrc = (TextObject)srcObj;
+                    var textObject = _textPool.Get();
+                    textObject.Update(textSrc);
+                    return textObject;
+                }
+                case ObjectType.Object:
+                {
+                    var obj = _objectPool.Get();
+                    obj.Update(srcObj);
+                    return obj;
+                }
+                default: throw new ArgumentOutOfRangeException();
+            }
+        }
+        
+        
+        public void Release(Dictionary<int, Object> objects)
+        {
+            foreach (var obj in objects.Values)
+            {
+                switch (obj.GetModelType())
+                {
+                    case ObjectType.Texture:
+                    {
+                        _texturePool.Release((TextureObject)obj);
+                        break;
+                    }
+                    case ObjectType.Effect:
+                    {
+                        _effectPool.Release((EffectObject)obj);
+                        break;
+                    }
+                    case ObjectType.Text:
+                    {
+                        _textPool.Release((TextObject)obj);
+                        break;
+                    }
+                    case ObjectType.Object:
+                    {
+                        _objectPool.Release(obj);
+                        break;
+                    }
+                    default: throw new ArgumentOutOfRangeException();
+                }
+            }
+            _results.Release(objects);
+        }
+    }
+}

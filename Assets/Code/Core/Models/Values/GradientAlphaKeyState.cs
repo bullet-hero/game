@@ -17,8 +17,8 @@ namespace Core.Models.Values
         
         public GradientAlphaKeyState(GradientAlphaKeyValue value)
         {
-            Time = value.Time.Value;
-            Alpha = value.Alpha.Value;
+            Time = value.Time;
+            Alpha = value.Alpha;
         }
         
         [MethodImpl(MethodImplOptions.AggressiveInlining)]

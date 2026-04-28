@@ -4,6 +4,7 @@ using BH.Shared;
 using BH.Shared.Collections;
 using BH.Shared.Utils;
 using BHSDK.Models;
+using BHSDK.Utils;
 using Core.Models.Groups;
 using Unity.Collections;
 using Unity.Jobs;

@@ -7,6 +7,7 @@ using BH.Shared.Extensions;
 using BH.Shared.Utils;
 using BHSDK.Models;
 using BHSDK.Models.Enum;
+using BHSDK.Utils;
 using Core.Models.Groups;
 using Unity.Collections;
 using Unity.Jobs;

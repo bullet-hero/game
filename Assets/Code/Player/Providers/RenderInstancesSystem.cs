@@ -61,7 +61,6 @@ namespace BH.Player.Providers
             _currentCount = _frameCount;
             
             RenderTextures(ref state);
-            // Collision(ref state);
             
             #if DEBUG
             DebugUpdate(); 
@@ -87,14 +86,6 @@ namespace BH.Player.Providers
                 MaterialMeshLookup = _materialMeshLookup,
             };
             job.Schedule(MaxCount, 32).Complete();
-        }
-        private void Collision(ref SystemState state)
-        {
-            var job = new CollisionTextureJob
-            {
-                // TODO collision and player
-            };
-            job.Schedule(_currentCount, 32).Complete();
         }
         
         #if DEBUG

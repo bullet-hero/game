@@ -1,8 +1,10 @@
-﻿using System.Linq;
+﻿using System.Collections.Generic;
+using System.Linq;
 using BH.Shared;
 using BH.Shared.Collections;
 using BHSDK.Models;
 using BHSDK.Models.Enum;
+using BHSDK.Models.Interfaces;
 using BHSDK.Models.Objects;
 using Core.Extensions;
 using Core.Models;
@@ -10,7 +12,6 @@ using Core.Models.Groups;
 using Core.Models.Ids;
 using Core.Models.Instances;
 using Core.Models.Keyframes;
-using Core.Models.Scriptables;
 using Core.Models.Values;
 using Core.Services;
 using Core.Utils;
@@ -18,6 +19,7 @@ using Unity.Collections;
 using Unity.Mathematics;
 using UnityEngine;
 using vertoker.UnityIntervalTree.Native;
+using Object = BHSDK.Models.Objects.Object;
 
 namespace Core
 {
@@ -26,13 +28,15 @@ namespace Core
         private readonly LevelStateSettings _settings;
         private readonly RegistryManager _registryManager;
         private readonly FontCharacterCache _fontCharacterCache;
+        private readonly PrefabsResolver _prefabsResolver;
 
-        public LevelStateBuilder(LevelStateSettings settings,
-            RegistryManager registryManager, FontCharacterCache fontCharacterCache)
+        public LevelStateBuilder(LevelStateSettings settings, RegistryManager registryManager,
+            FontCharacterCache fontCharacterCache, PrefabsResolver prefabsResolver)
         {
             _settings = settings;
             _registryManager = registryManager;
             _fontCharacterCache = fontCharacterCache;
+            _prefabsResolver = prefabsResolver;
         }
         
         public void Build(Level srcLevel, ref LevelState dstLevel)
@@ -163,45 +167,50 @@ namespace Core
         
         private void BuildObjects(Level srcLevel, ref LevelState dstLevel, int framerate)
         {
-            var instanceCount = srcLevel.Game.Objects.Count;
+            // Objects
+            foreach (var obj in srcLevel.Game.Objects)
+                BuildObject(obj, ref dstLevel, framerate);
             
-            for (var i = 0; i < instanceCount; i++)
-            {
-                var obj = srcLevel.Game.Objects[i];
-
-                dstLevel.Ids.Frame2Id.Add(obj.StartFrame, obj.EndFrame, obj.ObjectId);
-                dstLevel.Ids.Id2ParentId[obj.ObjectId] = obj.ParentObjectId;
-                
-                var objectType = ObjectType.Object;
-                switch (obj)
-                {
-                    case TextureObject textureObject:
-                        AddTextureObject(textureObject, ref dstLevel.TextureInstances, framerate);
-                        objectType = ObjectType.Texture;
-                        break;
-                    case EffectObject effectObject:
-                        AddEffectObject(effectObject, ref dstLevel.EffectInstances, framerate);
-                        objectType = ObjectType.Effect;
-                        break;
-                    case TextObject textObject:
-                        AddTextObject(textObject, ref dstLevel.TextInstances, framerate);
-                        objectType = ObjectType.Text;
-                        break;
-                }
-                
-                var objectInstance = new Instance(obj, objectType, framerate);
-                dstLevel.Objects.Instances.Add(obj.ObjectId, objectInstance);
-
-                var pos = obj.Pos.Select(pos => new PosState(pos, framerate));
-                var rot = obj.Rot.Select(rot => new RotState(rot, framerate));
-                var sca = obj.Sca.Select(sca => new ScaState(sca, framerate));
-                
-                dstLevel.Objects.PosStates.AddRange(obj.ObjectId, pos, obj.Pos.Count);
-                dstLevel.Objects.RotStates.AddRange(obj.ObjectId, rot, obj.Rot.Count);
-                dstLevel.Objects.ScaStates.AddRange(obj.ObjectId, sca, obj.Sca.Count);
-            }
+            // Prefab objects
+            var prefabObjects = _prefabsResolver.ResolvePrefabs(srcLevel);
+            foreach (var prefabObject in prefabObjects.Values)
+                BuildObject(prefabObject, ref dstLevel, framerate);
+            _prefabsResolver.Release(prefabObjects);
             
             dstLevel.Ids.Frame2Id.Build(); // must call everytime when change ids tree
+        }
+        private void BuildObject(Object obj, ref LevelState dstLevel, int framerate)
+        {
+            dstLevel.Ids.Frame2Id.Add(obj.StartFrame, obj.EndFrame, obj.ObjectId);
+            dstLevel.Ids.Id2ParentId[obj.ObjectId] = obj.ParentObjectId;
+                
+            var objectType = ObjectType.Object;
+            switch (obj)
+            {
+                case TextureObject textureObject:
+                    AddTextureObject(textureObject, ref dstLevel.TextureInstances, framerate);
+                    objectType = ObjectType.Texture;
+                    break;
+                case EffectObject effectObject:
+                    AddEffectObject(effectObject, ref dstLevel.EffectInstances, framerate);
+                    objectType = ObjectType.Effect;
+                    break;
+                case TextObject textObject:
+                    AddTextObject(textObject, ref dstLevel.TextInstances, framerate);
+                    objectType = ObjectType.Text;
+                    break;
+            }
+                
+            var objectInstance = new Instance(obj, objectType, framerate);
+            dstLevel.Objects.Instances.Add(obj.ObjectId, objectInstance);
+
+            var pos = obj.Pos.Select(pos => new PosState(pos, framerate));
+            var rot = obj.Rot.Select(rot => new RotState(rot, framerate));
+            var sca = obj.Sca.Select(sca => new ScaState(sca, framerate));
+                
+            dstLevel.Objects.PosStates.AddRange(obj.ObjectId, pos, obj.Pos.Count);
+            dstLevel.Objects.RotStates.AddRange(obj.ObjectId, rot, obj.Rot.Count);
+            dstLevel.Objects.ScaStates.AddRange(obj.ObjectId, sca, obj.Sca.Count);
         }
 
         private void AddTextureObject(TextureObject textureObject, ref TextureInstancesGroup textureInstances, int framerate)
@@ -240,8 +249,6 @@ namespace Core
             var fontSizes = textObject.FontSizes.Select(floatKey => new FloatKeyState(floatKey, framerate));
             textInstances.FontSizeStates.AddRange(textObject.ObjectId, fontSizes, textObject.FontSizes.Count);
         }
-        
-        // TODO add prefab objects and makes this with "&this" and offsets technique
         
         // Not sorted
         

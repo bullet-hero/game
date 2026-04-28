@@ -19,7 +19,7 @@ namespace Core.Models.Values
 
         public GradientColorKeyState(GradientColorKeyValue value)
         {
-            Time = value.Time.Value;
+            Time = value.Time;
             ColorHDR = value.ColorHDR.ToFloat4();
         }
 

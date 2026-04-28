@@ -1,4 +1,5 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using BH.Player;
 using BH.Shared.Utils;
@@ -43,10 +44,12 @@ namespace Test
         private async void OnEnable()
         {
             var stopwatch = Stopwatch.StartNew();
+            
+            var prefabsResolver = new PrefabsResolver();
             ResourceManager = new ResourceManager(settings.ResourceDefaultWebTimeout);
             RegistryManager = new RegistryManager(ResourceManager, settings.StateSettings);
             FontCharacterCache = new FontCharacterCache(settings.StateSettings);
-            LevelInstanceBuilder = new LevelStateBuilder(settings.StateSettings, RegistryManager, FontCharacterCache);
+            LevelInstanceBuilder = new LevelStateBuilder(settings.StateSettings, RegistryManager, FontCharacterCache, prefabsResolver);
             LevelPlayer = new LevelPlayer(settings, RegistryManager, FontCharacterCache);
 
             var level = CreateLevelInstance();
@@ -118,7 +121,7 @@ namespace Test
                     Loop = true,
                     ParticleCount = 25,
                     LifetimeBounds = new Vector2Value(3f, 15f),
-                    ParticlePivot = Alignment.Equilateral3Value,
+                    ParticlePivot = Alignment.Equilateral3,
                     HasStopLocalFrame = true,
                     StopLocalFrame = 300,
                     TextureResourceId = 1,
@@ -249,6 +252,69 @@ namespace Test
             {
                 new(ResourceUriType.RelativePath, "TestResources/sugoma.wav"),
             });
+
+            var prefabGuid1 = new Guid("aaaa0001-0000-0000-0000-000000000000");
+            var prefabGuid2 = new Guid("aaaa0002-0000-0000-0000-000000000000");
+            
+            var prefab1 = new Prefab
+            {
+                PrefabGuid = prefabGuid1,
+                Objects = new List<Object>
+                {
+                    new TextureObject
+                    {
+                        ObjectId = 1, ParentObjectId = Object.UndefinedId, TextureResourceId = 78, ColliderId = 78, 
+                        StartFrame = 150, EndFrame = 210, Name = "Prefab 1",
+                    },
+                    new TextureObject
+                    {
+                        ObjectId = 2, ParentObjectId = 1, TextureResourceId = 79, ColliderId = 79,
+                        StartFrame = 150, EndFrame = 210, Name = "Prefab 2",
+                        Pos = new List<Pos>
+                        {
+                            new(150, EaseType.Linear, new Vector2Value(2f, 2f), Alignment.MiddleCenter)
+                        }
+                    }
+                }
+            };
+            var prefab2 = new Prefab
+            {
+                PrefabGuid = prefabGuid2,
+                PrefabObjects = new List<PrefabObject>
+                {
+                    new()
+                    {
+                        PrefabGuid = prefabGuid1,
+                        ObjectIds = new List<ObjectIdModification>
+                        {
+                            new(1, 11),
+                            new(2, 12),
+                        },
+                        Modifications = new List<Modification>(),
+                    }
+                }
+            };
+            
+            var prefabObject1 = new PrefabObject
+            {
+                PrefabGuid = prefabGuid1,
+                ObjectIds = new List<ObjectIdModification>
+                {
+                    new(1, 21),
+                    new(2, 22),
+                },
+                Modifications = new List<Modification>(),
+            };
+            var prefabObject2 = new PrefabObject
+            {
+                PrefabGuid = prefabGuid2,
+                ObjectIds = new List<ObjectIdModification>
+                {
+                    new(11, 23),
+                    new(12, 24),
+                },
+                Modifications = new List<Modification>(),
+            };
             
             var level = new Level();
             level.Game.Objects.Add(textureObject2);
@@ -256,6 +322,11 @@ namespace Test
             level.Game.Objects.Add(effectObject1);
             level.Game.Objects.Add(textureObject1);
             level.Game.Objects.Add(textObject1);
+            
+            level.Game.Prefabs.Add(prefab1);
+            level.Game.Prefabs.Add(prefab2);
+            level.Game.PrefabObjects.Add(prefabObject1);
+            level.Game.PrefabObjects.Add(prefabObject2);
             
             level.Game.CameraEvents.Zoom.Add(new Zoom(0, EaseType.Linear, new FloatValue(1f)));
             level.Game.CameraEvents.Zoom.Add(new Zoom(90, EaseType.Linear, new FloatValue(0.5f)));

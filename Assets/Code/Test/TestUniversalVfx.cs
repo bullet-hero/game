@@ -1,6 +1,7 @@
 ﻿using System;
 using BHSDK.Models;
 using BHSDK.Models.Enum.Effects;
+using BHSDK.Utils;
 using Unity.Mathematics;
 using UnityEngine;
 using UnityEngine.VFX;

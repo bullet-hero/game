@@ -25,12 +25,12 @@ namespace Core.Models.Values
         
         public CurveKeyState(CurveKeyframeValue value)
         {
-            Value = value.Value.Value;
-            Time = value.Time.Value;
-            InTangent = value.InTangent.Value;
-            OutTangent = value.OutTangent.Value;
-            InWeight = value.InWeight.Value;
-            OutWeight = value.OutWeight.Value;
+            Value = value.Value;
+            Time = value.Time;
+            InTangent = value.InTangent;
+            OutTangent = value.OutTangent;
+            InWeight = value.InWeight;
+            OutWeight = value.OutWeight;
             
             WeightedMode = value.WeightedMode;
             TangentMode = value.TangentMode;
