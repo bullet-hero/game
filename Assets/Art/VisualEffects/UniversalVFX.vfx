@@ -64,8 +64,8 @@ MonoBehaviour:
   - title: Circle Shape
     position:
       serializedVersion: 2
-      x: 551
-      y: 656
+      x: 535
+      y: 578
       width: 900
       height: 217
     contents:
@@ -87,10 +87,10 @@ MonoBehaviour:
   - title: Box Shape
     position:
       serializedVersion: 2
-      x: 1045
-      y: 879
-      width: 404
-      height: 214
+      x: 573
+      y: 818
+      width: 564
+      height: 222
     contents:
     - model: {fileID: 8926484042661616469}
       id: 0
@@ -98,11 +98,14 @@ MonoBehaviour:
     - model: {fileID: 8926484042661616455}
       id: 1
       isStickyNote: 0
+    - model: {fileID: 8926484042661618694}
+      id: 0
+      isStickyNote: 0
   - title: Line Shape
     position:
       serializedVersion: 2
-      x: 744
-      y: 1099
+      x: 525
+      y: 1045
       width: 703
       height: 215
     contents:
@@ -121,9 +124,9 @@ MonoBehaviour:
   - title: Cone Shape
     position:
       serializedVersion: 2
-      x: 676
-      y: 1324
-      width: 770
+      x: 530
+      y: 1301
+      width: 764
       height: 220
     contents:
     - model: {fileID: 8926484042661616539}
@@ -147,10 +150,10 @@ MonoBehaviour:
   - title: Torus Shape
     position:
       serializedVersion: 2
-      x: 652
-      y: 1580
-      width: 769
-      height: 228
+      x: 519
+      y: 1624
+      width: 923
+      height: 214
     contents:
     - model: {fileID: 8926484042661616551}
       id: 0
@@ -173,7 +176,7 @@ MonoBehaviour:
       x: -2161
       y: 662
       width: 2677
-      height: 1189
+      height: 1210
     contents:
     - model: {fileID: 8926484042661616591}
       id: 0
@@ -396,8 +399,8 @@ MonoBehaviour:
   - title: Point Shape
     position:
       serializedVersion: 2
-      x: 729
-      y: 438
+      x: 81
+      y: 312
       width: 404
       height: 214
     contents:
@@ -916,9 +919,9 @@ MonoBehaviour:
     colorTheme: 1
   categories:
   - name: Core
-    collapsed: 0
-  - name: Shape
     collapsed: 1
+  - name: Shape
+    collapsed: 0
   - name: Forces
     collapsed: 1
   - name: Colors
@@ -1089,6 +1092,7 @@ MonoBehaviour:
   - {fileID: 8926484042661618655}
   - {fileID: 8926484042661618661}
   - {fileID: 8926484042661618684}
+  - {fileID: 8926484042661618694}
   m_UIPosition: {x: 0, y: 0}
   m_UICollapsed: 1
   m_UISuperCollapsed: 0
@@ -1428,6 +1432,22 @@ MonoBehaviour:
         m_SerializableType: System.Single, mscorlib, Version=4.0.0.0, Culture=neutral,
           PublicKeyToken=b77a5c561934e089
       m_SerializableObject: 1
+    min: -Infinity
+    max: Infinity
+    enumValues: []
+    descendantCount: 0
+  - name: BoxSize
+    path: BoxSize
+    tooltip: 
+    space: -1
+    spaceable: 0
+    sheetType: m_Vector2f
+    realType: Vector2
+    defaultValue:
+      m_Type:
+        m_SerializableType: UnityEngine.Vector2, UnityEngine.CoreModule, Version=0.0.0.0,
+          Culture=neutral, PublicKeyToken=null
+      m_SerializableObject: '{"x":1.0,"y":1.0}'
     min: -Infinity
     max: Infinity
     enumValues: []
@@ -8805,7 +8825,7 @@ MonoBehaviour:
   - {fileID: 8926484042661616444}
   - {fileID: 8926484042661616448}
   m_UIPosition: {x: 0, y: 0}
-  m_UICollapsed: 0
+  m_UICollapsed: 1
   m_UISuperCollapsed: 0
   m_MasterSlot: {fileID: 8926484042661616439}
   m_MasterData:
@@ -9161,7 +9181,8 @@ MonoBehaviour:
       m_SerializableType: System.Single, mscorlib, Version=4.0.0.0, Culture=neutral,
         PublicKeyToken=b77a5c561934e089
   m_Direction: 0
-  m_LinkedSlots: []
+  m_LinkedSlots:
+  - {fileID: 8926484042661618696}
 --- !u!114 &8926484042661616450
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -9194,7 +9215,8 @@ MonoBehaviour:
       m_SerializableType: System.Single, mscorlib, Version=4.0.0.0, Culture=neutral,
         PublicKeyToken=b77a5c561934e089
   m_Direction: 0
-  m_LinkedSlots: []
+  m_LinkedSlots:
+  - {fileID: 8926484042661618697}
 --- !u!114 &8926484042661616451
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -9305,7 +9327,7 @@ MonoBehaviour:
     linkedSlots:
     - outputSlot: {fileID: 8926484042661616456}
       inputSlot: {fileID: 8926484042661616461}
-    position: {x: 576, y: 728}
+    position: {x: 560, y: 650}
     expandedSlots: []
     expanded: 1
     supecollapsed: 0
@@ -9313,7 +9335,7 @@ MonoBehaviour:
     linkedSlots:
     - outputSlot: {fileID: 8926484042661616456}
       inputSlot: {fileID: 8926484042661616473}
-    position: {x: 1070, y: 951}
+    position: {x: 598, y: 890}
     expandedSlots: []
     expanded: 1
     supecollapsed: 0
@@ -9321,7 +9343,7 @@ MonoBehaviour:
     linkedSlots:
     - outputSlot: {fileID: 8926484042661616456}
       inputSlot: {fileID: 8926484042661616529}
-    position: {x: 769, y: 1171}
+    position: {x: 550, y: 1117}
     expandedSlots: []
     expanded: 1
     supecollapsed: 0
@@ -9329,7 +9351,7 @@ MonoBehaviour:
     linkedSlots:
     - outputSlot: {fileID: 8926484042661616456}
       inputSlot: {fileID: 8926484042661616543}
-    position: {x: 701, y: 1395}
+    position: {x: 555, y: 1372}
     expandedSlots: []
     expanded: 1
     supecollapsed: 0
@@ -9337,7 +9359,7 @@ MonoBehaviour:
     linkedSlots:
     - outputSlot: {fileID: 8926484042661616456}
       inputSlot: {fileID: 8926484042661616555}
-    position: {x: 677, y: 1658}
+    position: {x: 544, y: 1683}
     expandedSlots: []
     expanded: 1
     supecollapsed: 0
@@ -9345,7 +9367,7 @@ MonoBehaviour:
     linkedSlots:
     - outputSlot: {fileID: 8926484042661616456}
       inputSlot: {fileID: 8926484042661617158}
-    position: {x: 754, y: 510}
+    position: {x: 106, y: 384}
     expandedSlots: []
     expanded: 1
     supecollapsed: 0
@@ -9404,7 +9426,7 @@ MonoBehaviour:
   m_UIIgnoredErrors: []
   m_Parent: {fileID: 114350483966674976}
   m_Children: []
-  m_UIPosition: {x: 736, y: 715}
+  m_UIPosition: {x: 720, y: 637}
   m_UICollapsed: 0
   m_UISuperCollapsed: 0
   m_InputSlots:
@@ -9562,7 +9584,7 @@ MonoBehaviour:
     linkedSlots:
     - outputSlot: {fileID: 8926484042661616464}
       inputSlot: {fileID: 8926484042661616329}
-    position: {x: 955, y: 780}
+    position: {x: 939, y: 702}
     expandedSlots: []
     expanded: 1
     supecollapsed: 0
@@ -9643,7 +9665,7 @@ MonoBehaviour:
     linkedSlots:
     - outputSlot: {fileID: 8926484042661616466}
       inputSlot: {fileID: 8926484042661616330}
-    position: {x: 1113, y: 780}
+    position: {x: 1097, y: 702}
     expandedSlots: []
     expanded: 1
     supecollapsed: 0
@@ -9651,7 +9673,7 @@ MonoBehaviour:
     linkedSlots:
     - outputSlot: {fileID: 8926484042661616466}
       inputSlot: {fileID: 8926484042661616273}
-    position: {x: 1263, y: 1451}
+    position: {x: 1117, y: 1428}
     expandedSlots: []
     expanded: 1
     supecollapsed: 0
@@ -9659,7 +9681,7 @@ MonoBehaviour:
     linkedSlots:
     - outputSlot: {fileID: 8926484042661616466}
       inputSlot: {fileID: 8926484042661616292}
-    position: {x: 1257, y: 1715}
+    position: {x: 1278, y: 1683}
     expandedSlots: []
     expanded: 1
     supecollapsed: 0
@@ -9742,7 +9764,7 @@ MonoBehaviour:
     linkedSlots:
     - outputSlot: {fileID: 8926484042661616468}
       inputSlot: {fileID: 8926484042661616452}
-    position: {x: 1252, y: 780}
+    position: {x: 1236, y: 702}
     expandedSlots: []
     expanded: 1
     supecollapsed: 0
@@ -9796,7 +9818,7 @@ MonoBehaviour:
   m_UIIgnoredErrors: []
   m_Parent: {fileID: 114350483966674976}
   m_Children: []
-  m_UIPosition: {x: 1230, y: 938}
+  m_UIPosition: {x: 758, y: 877}
   m_UICollapsed: 0
   m_UISuperCollapsed: 0
   m_InputSlots:
@@ -9927,7 +9949,7 @@ MonoBehaviour:
   m_UIIgnoredErrors: []
   m_Parent: {fileID: 114350483966674976}
   m_Children: []
-  m_UIPosition: {x: 929, y: 1158}
+  m_UIPosition: {x: 710, y: 1104}
   m_UICollapsed: 0
   m_UISuperCollapsed: 0
   m_InputSlots:
@@ -10087,7 +10109,7 @@ MonoBehaviour:
       inputSlot: {fileID: 8926484042661616369}
     - outputSlot: {fileID: 8926484042661616534}
       inputSlot: {fileID: 8926484042661616370}
-    position: {x: 1141, y: 1188}
+    position: {x: 922, y: 1134}
     expandedSlots:
     - {fileID: 8926484042661616532}
     expanded: 1
@@ -10240,7 +10262,7 @@ MonoBehaviour:
       inputSlot: {fileID: 8926484042661616373}
     - outputSlot: {fileID: 8926484042661616538}
       inputSlot: {fileID: 8926484042661616374}
-    position: {x: 1292, y: 1189}
+    position: {x: 1073, y: 1135}
     expandedSlots:
     - {fileID: 8926484042661616536}
     expanded: 1
@@ -10364,7 +10386,7 @@ MonoBehaviour:
   m_UIIgnoredErrors: []
   m_Parent: {fileID: 114350483966674976}
   m_Children: []
-  m_UIPosition: {x: 869, y: 1386}
+  m_UIPosition: {x: 723, y: 1363}
   m_UICollapsed: 0
   m_UISuperCollapsed: 0
   m_InputSlots:
@@ -10522,7 +10544,7 @@ MonoBehaviour:
     linkedSlots:
     - outputSlot: {fileID: 8926484042661616546}
       inputSlot: {fileID: 8926484042661616270}
-    position: {x: 1076, y: 1383}
+    position: {x: 930, y: 1360}
     expandedSlots: []
     expanded: 1
     supecollapsed: 0
@@ -10603,7 +10625,7 @@ MonoBehaviour:
     linkedSlots:
     - outputSlot: {fileID: 8926484042661616548}
       inputSlot: {fileID: 8926484042661616271}
-    position: {x: 1083, y: 1451}
+    position: {x: 937, y: 1428}
     expandedSlots: []
     expanded: 1
     supecollapsed: 0
@@ -10684,7 +10706,7 @@ MonoBehaviour:
     linkedSlots:
     - outputSlot: {fileID: 8926484042661616550}
       inputSlot: {fileID: 8926484042661616272}
-    position: {x: 1263, y: 1383}
+    position: {x: 1117, y: 1360}
     expandedSlots: []
     expanded: 1
     supecollapsed: 0
@@ -10738,7 +10760,7 @@ MonoBehaviour:
   m_UIIgnoredErrors: []
   m_Parent: {fileID: 114350483966674976}
   m_Children: []
-  m_UIPosition: {x: 837, y: 1645}
+  m_UIPosition: {x: 707, y: 1683}
   m_UICollapsed: 0
   m_UISuperCollapsed: 0
   m_InputSlots:
@@ -10896,7 +10918,7 @@ MonoBehaviour:
     linkedSlots:
     - outputSlot: {fileID: 8926484042661616558}
       inputSlot: {fileID: 8926484042661616291}
-    position: {x: 1055, y: 1639}
+    position: {x: 906, y: 1683}
     expandedSlots: []
     expanded: 1
     supecollapsed: 0
@@ -11199,7 +11221,7 @@ MonoBehaviour:
   m_UIIgnoredErrors: []
   m_Parent: {fileID: 114350483966674976}
   m_Children: []
-  m_UIPosition: {x: 366, y: 750}
+  m_UIPosition: {x: 366, y: 793}
   m_UICollapsed: 0
   m_UISuperCollapsed: 0
   m_InputSlots:
@@ -14584,7 +14606,7 @@ MonoBehaviour:
   m_UIIgnoredErrors: []
   m_Parent: {fileID: 114350483966674976}
   m_Children: []
-  m_UIPosition: {x: 366, y: 1417}
+  m_UIPosition: {x: 366, y: 1459}
   m_UICollapsed: 0
   m_UISuperCollapsed: 0
   m_InputSlots:
@@ -14679,7 +14701,7 @@ MonoBehaviour:
   m_UIIgnoredErrors: []
   m_Parent: {fileID: 114350483966674976}
   m_Children: []
-  m_UIPosition: {x: 366, y: 1492}
+  m_UIPosition: {x: 366, y: 1541}
   m_UICollapsed: 0
   m_UISuperCollapsed: 0
   m_InputSlots:
@@ -14844,7 +14866,7 @@ MonoBehaviour:
   m_UIIgnoredErrors: []
   m_Parent: {fileID: 114350483966674976}
   m_Children: []
-  m_UIPosition: {x: 366, y: 1672}
+  m_UIPosition: {x: 366, y: 1697}
   m_UICollapsed: 0
   m_UISuperCollapsed: 0
   m_InputSlots:
@@ -14939,7 +14961,7 @@ MonoBehaviour:
   m_UIIgnoredErrors: []
   m_Parent: {fileID: 114350483966674976}
   m_Children: []
-  m_UIPosition: {x: 366, y: 1751}
+  m_UIPosition: {x: 366, y: 1772}
   m_UICollapsed: 0
   m_UISuperCollapsed: 0
   m_InputSlots:
@@ -17045,7 +17067,7 @@ MonoBehaviour:
   m_UIIgnoredErrors: []
   m_Parent: {fileID: 114350483966674976}
   m_Children: []
-  m_UIPosition: {x: 914, y: 497}
+  m_UIPosition: {x: 266, y: 371}
   m_UICollapsed: 0
   m_UISuperCollapsed: 0
   m_InputSlots:
@@ -28913,7 +28935,7 @@ MonoBehaviour:
     linkedSlots:
     - outputSlot: {fileID: 8926484042661618550}
       inputSlot: {fileID: 8926484042661616290}
-    position: {x: 1055, y: 1715}
+    position: {x: 1092, y: 1683}
     expandedSlots: []
     expanded: 1
     supecollapsed: 0
@@ -30729,3 +30751,156 @@ MonoBehaviour:
         PublicKeyToken=b77a5c561934e089
   m_Direction: 1
   m_LinkedSlots: []
+--- !u!114 &8926484042661618694
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 330e0fca1717dde4aaa144f48232aa64, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.VisualEffectGraph.Editor::UnityEditor.VFX.VFXParameter
+  m_UIIgnoredErrors: []
+  m_Parent: {fileID: 114350483966674976}
+  m_Children: []
+  m_UIPosition: {x: 0, y: 0}
+  m_UICollapsed: 0
+  m_UISuperCollapsed: 0
+  m_InputSlots: []
+  m_OutputSlots:
+  - {fileID: 8926484042661618695}
+  m_ExposedName: BoxSize
+  m_Exposed: 1
+  m_Order: 47
+  m_Category: Shape
+  m_Min:
+    m_Type:
+      m_SerializableType: 
+    m_SerializableObject: 
+  m_Max:
+    m_Type:
+      m_SerializableType: 
+    m_SerializableObject: 
+  m_IsOutput: 0
+  m_EnumValues: []
+  m_ValueFilter: 0
+  m_Tooltip: 
+  m_Nodes:
+  - m_Id: 0
+    linkedSlots:
+    - outputSlot: {fileID: 8926484042661618696}
+      inputSlot: {fileID: 8926484042661616449}
+    - outputSlot: {fileID: 8926484042661618697}
+      inputSlot: {fileID: 8926484042661616450}
+    position: {x: 968, y: 915}
+    expandedSlots:
+    - {fileID: 8926484042661618695}
+    expanded: 1
+    supecollapsed: 0
+--- !u!114 &8926484042661618695
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1b2b751071c7fc14f9fa503163991826, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.VisualEffectGraph.Editor::UnityEditor.VFX.VFXSlotFloat2
+  m_UIIgnoredErrors: []
+  m_Parent: {fileID: 0}
+  m_Children:
+  - {fileID: 8926484042661618696}
+  - {fileID: 8926484042661618697}
+  m_UIPosition: {x: 0, y: 0}
+  m_UICollapsed: 1
+  m_UISuperCollapsed: 0
+  m_MasterSlot: {fileID: 8926484042661618695}
+  m_MasterData:
+    m_Owner: {fileID: 8926484042661618694}
+    m_Value:
+      m_Type:
+        m_SerializableType: UnityEngine.Vector2, UnityEngine.CoreModule, Version=0.0.0.0,
+          Culture=neutral, PublicKeyToken=null
+      m_SerializableObject: '{"x":1.0,"y":1.0}'
+    m_Space: -1
+  m_Property:
+    name: o
+    m_serializedType:
+      m_SerializableType: UnityEngine.Vector2, UnityEngine.CoreModule, Version=0.0.0.0,
+        Culture=neutral, PublicKeyToken=null
+  m_Direction: 1
+  m_LinkedSlots: []
+--- !u!114 &8926484042661618696
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f780aa281814f9842a7c076d436932e7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.VisualEffectGraph.Editor::UnityEditor.VFX.VFXSlotFloat
+  m_UIIgnoredErrors: []
+  m_Parent: {fileID: 8926484042661618695}
+  m_Children: []
+  m_UIPosition: {x: 0, y: 0}
+  m_UICollapsed: 1
+  m_UISuperCollapsed: 0
+  m_MasterSlot: {fileID: 8926484042661618695}
+  m_MasterData:
+    m_Owner: {fileID: 0}
+    m_Value:
+      m_Type:
+        m_SerializableType: 
+      m_SerializableObject: 
+    m_Space: -1
+  m_Property:
+    name: x
+    m_serializedType:
+      m_SerializableType: System.Single, mscorlib, Version=4.0.0.0, Culture=neutral,
+        PublicKeyToken=b77a5c561934e089
+  m_Direction: 1
+  m_LinkedSlots:
+  - {fileID: 8926484042661616449}
+--- !u!114 &8926484042661618697
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f780aa281814f9842a7c076d436932e7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.VisualEffectGraph.Editor::UnityEditor.VFX.VFXSlotFloat
+  m_UIIgnoredErrors: []
+  m_Parent: {fileID: 8926484042661618695}
+  m_Children: []
+  m_UIPosition: {x: 0, y: 0}
+  m_UICollapsed: 1
+  m_UISuperCollapsed: 0
+  m_MasterSlot: {fileID: 8926484042661618695}
+  m_MasterData:
+    m_Owner: {fileID: 0}
+    m_Value:
+      m_Type:
+        m_SerializableType: 
+      m_SerializableObject: 
+    m_Space: -1
+  m_Property:
+    name: y
+    m_serializedType:
+      m_SerializableType: System.Single, mscorlib, Version=4.0.0.0, Culture=neutral,
+        PublicKeyToken=b77a5c561934e089
+  m_Direction: 1
+  m_LinkedSlots:
+  - {fileID: 8926484042661616450}

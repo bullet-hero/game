@@ -3,7 +3,6 @@ using BH.Player.Models.Effects;
 using BH.Player.Providers;
 using BH.Shared;
 using BH.Shared.Extensions;
-using BHSDK.Models;
 using BHSDK.Models.Enum.Effects;
 using BHSDK.Utils;
 using Core.Extensions;
@@ -234,6 +233,7 @@ namespace BH.Player.Utils
                     properties.Shape_CircleThickness = state.Value2.GetFloat(ref noise, frame);
                     properties.Shape_LineStart = EffectStatic.Shape_LineStartDefault;
                     properties.Shape_LineEnd = EffectStatic.Shape_LineEndDefault;
+                    properties.Shape_BoxSize = EffectStatic.Shape_BoxSizeDefault;
                     properties.Shape_ConeBaseRadius = EffectStatic.Shape_ConeBaseRadiusDefault;
                     properties.Shape_ConeTopRadius = EffectStatic.Shape_ConeTopRadiusDefault;
                     properties.Shape_ConeHeight = EffectStatic.Shape_ConeHeightDefault;
@@ -244,8 +244,9 @@ namespace BH.Player.Utils
                     properties.Shape_CircleRadius = EffectStatic.Shape_CircleRadiusDefault;
                     properties.Shape_Arc = EffectStatic.Shape_ArcDefault;
                     properties.Shape_CircleThickness = EffectStatic.Shape_CircleThicknessDefault;
-                    properties.Shape_LineStart = state.LineStart.GetFloat2(ref noise, frame);
-                    properties.Shape_LineEnd = state.LineEnd.GetFloat2(ref noise, frame);
+                    properties.Shape_LineStart = state.Vector1.GetFloat2(ref noise, frame);
+                    properties.Shape_LineEnd = state.Vector2.GetFloat2(ref noise, frame);
+                    properties.Shape_BoxSize = EffectStatic.Shape_BoxSizeDefault;
                     properties.Shape_ConeBaseRadius = EffectStatic.Shape_ConeBaseRadiusDefault;
                     properties.Shape_ConeTopRadius = EffectStatic.Shape_ConeTopRadiusDefault;
                     properties.Shape_ConeHeight = EffectStatic.Shape_ConeHeightDefault;
@@ -258,6 +259,7 @@ namespace BH.Player.Utils
                     properties.Shape_CircleThickness = EffectStatic.Shape_CircleThicknessDefault;
                     properties.Shape_LineStart = EffectStatic.Shape_LineStartDefault;
                     properties.Shape_LineEnd = EffectStatic.Shape_LineEndDefault;
+                    properties.Shape_BoxSize = EffectStatic.Shape_BoxSizeDefault;
                     properties.Shape_ConeBaseRadius = state.Value2.GetFloat(ref noise, frame);
                     properties.Shape_ConeTopRadius = state.Value1.GetFloat(ref noise, frame);
                     properties.Shape_ConeHeight = state.Height.GetFloat(ref noise, frame);
@@ -270,20 +272,34 @@ namespace BH.Player.Utils
                     properties.Shape_CircleThickness = EffectStatic.Shape_CircleThicknessDefault;
                     properties.Shape_LineStart = EffectStatic.Shape_LineStartDefault;
                     properties.Shape_LineEnd = EffectStatic.Shape_LineEndDefault;
+                    properties.Shape_BoxSize = EffectStatic.Shape_BoxSizeDefault;
                     properties.Shape_ConeBaseRadius = EffectStatic.Shape_ConeBaseRadiusDefault;
                     properties.Shape_ConeTopRadius = EffectStatic.Shape_ConeTopRadiusDefault;
                     properties.Shape_ConeHeight = EffectStatic.Shape_ConeHeightDefault;
                     properties.Shape_TorusRadiusMinor = state.Value1.GetFloat(ref noise, frame);
                     properties.Shape_TorusRadiusMajor = state.Value2.GetFloat(ref noise, frame);
                     break;
-                case EffectShapeType.Point:
                 case EffectShapeType.Rectangle:
+                    properties.Shape_CircleRadius = EffectStatic.Shape_CircleRadiusDefault;
+                    properties.Shape_Arc = EffectStatic.Shape_ArcDefault;
+                    properties.Shape_CircleThickness = EffectStatic.Shape_CircleThicknessDefault;
+                    properties.Shape_LineStart = EffectStatic.Shape_LineStartDefault;
+                    properties.Shape_LineEnd = EffectStatic.Shape_LineEndDefault;
+                    properties.Shape_BoxSize = state.Vector1.GetFloat2(ref noise, frame);
+                    properties.Shape_ConeBaseRadius = EffectStatic.Shape_ConeBaseRadiusDefault;
+                    properties.Shape_ConeTopRadius = EffectStatic.Shape_ConeTopRadiusDefault;
+                    properties.Shape_ConeHeight = EffectStatic.Shape_ConeHeightDefault;
+                    properties.Shape_TorusRadiusMinor = EffectStatic.Shape_TorusRadiusMinorDefault;
+                    properties.Shape_TorusRadiusMajor = EffectStatic.Shape_TorusRadiusMajorDefault;
+                    break;
+                case EffectShapeType.Point:
                 default:
                     properties.Shape_CircleRadius = EffectStatic.Shape_CircleRadiusDefault;
                     properties.Shape_Arc = EffectStatic.Shape_ArcDefault;
                     properties.Shape_CircleThickness = EffectStatic.Shape_CircleThicknessDefault;
                     properties.Shape_LineStart = EffectStatic.Shape_LineStartDefault;
                     properties.Shape_LineEnd = EffectStatic.Shape_LineEndDefault;
+                    properties.Shape_BoxSize = EffectStatic.Shape_BoxSizeDefault;
                     properties.Shape_ConeBaseRadius = EffectStatic.Shape_ConeBaseRadiusDefault;
                     properties.Shape_ConeTopRadius = EffectStatic.Shape_ConeTopRadiusDefault;
                     properties.Shape_ConeHeight = EffectStatic.Shape_ConeHeightDefault;
@@ -304,6 +320,8 @@ namespace BH.Player.Utils
                 properties.Shape_LineStart != EffectStatic.Shape_LineStartDefault);
             properties.Mask.Set(EffectGameStatic.Index_LineEnd,
                 properties.Shape_LineEnd != EffectStatic.Shape_LineEndDefault);
+            properties.Mask.Set(EffectGameStatic.Index_BoxSize,
+                properties.Shape_BoxSize != EffectStatic.Shape_BoxSizeDefault);
             properties.Mask.Set(EffectGameStatic.Index_ConeBaseRadius,
                 HasDiff(properties.Shape_ConeBaseRadius, EffectStatic.Shape_ConeBaseRadiusDefault));
             properties.Mask.Set(EffectGameStatic.Index_ConeTopRadius,

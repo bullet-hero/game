@@ -12,8 +12,8 @@ namespace Core.Models.Values.Effects
         public FloatState Value2;
         public FloatState Arc;
         public FloatState Height;
-        public Vector2State LineStart;
-        public Vector2State LineEnd;
+        public Vector2State Vector1;
+        public Vector2State Vector2;
         public EffectShapeType Type;
 
         public EffectShapeState(IEffectShape value)
@@ -29,8 +29,8 @@ namespace Core.Models.Values.Effects
                     Value2 = FloatState.Default;
                     Arc = FloatState.Default;
                     Height = FloatState.Default;
-                    LineStart = Vector2State.Default;
-                    LineEnd = Vector2State.Default;
+                    Vector1 = Vector2State.Default;
+                    Vector2 = Vector2State.Default;
                     break;
                 case EffectShapeType.Circle:
                     var circleValue = (EffectShapeCircle)value;
@@ -39,18 +39,18 @@ namespace Core.Models.Values.Effects
                     Value2 = new FloatState(circleValue.Thickness);
                     Arc = new FloatState(circleValue.Arc);
                     Height = FloatState.Default;
-                    LineStart = Vector2State.Default;
-                    LineEnd = Vector2State.Default;
+                    Vector1 = Vector2State.Default;
+                    Vector2 = Vector2State.Default;
                     break;
                 case EffectShapeType.Rectangle:
-                    // var rectangleValue = (EffectShapeRectangle)value;
+                    var rectangleValue = (EffectShapeRectangle)value;
                     Spread = EffectShapeSpreadState.Invalid;
                     Value1 = FloatState.Default;
                     Value2 = FloatState.Default;
                     Arc = FloatState.Default;
                     Height = FloatState.Default;
-                    LineStart = Vector2State.Default;
-                    LineEnd = Vector2State.Default;
+                    Vector1 = new Vector2State(rectangleValue.Size);
+                    Vector2 = Vector2State.Default;
                     break;
                 case EffectShapeType.Line:
                     var lineValue = (EffectShapeLine)value;
@@ -59,8 +59,8 @@ namespace Core.Models.Values.Effects
                     Value2 = FloatState.Default;
                     Arc = FloatState.Default;
                     Height = FloatState.Default;
-                    LineStart = new Vector2State(lineValue.Start);
-                    LineEnd = new Vector2State(lineValue.End);
+                    Vector1 = new Vector2State(lineValue.Start);
+                    Vector2 = new Vector2State(lineValue.End);
                     break;
                 case EffectShapeType.Cone:
                     var coneValue = (EffectShapeCone)value;
@@ -69,8 +69,8 @@ namespace Core.Models.Values.Effects
                     Value2 = new FloatState(coneValue.BaseRadius);
                     Arc = new FloatState(coneValue.Arc);
                     Height = new FloatState(coneValue.Height);
-                    LineStart = Vector2State.Default;
-                    LineEnd = Vector2State.Default;
+                    Vector1 = Vector2State.Default;
+                    Vector2 = Vector2State.Default;
                     break;
                 case EffectShapeType.Torus:
                     var torusValue = (EffectShapeTorus)value;
@@ -79,8 +79,8 @@ namespace Core.Models.Values.Effects
                     Value2 = new FloatState(torusValue.RadiusMajor);
                     Arc = new FloatState(torusValue.Arc);
                     Height = FloatState.Default;
-                    LineStart = Vector2State.Default;
-                    LineEnd = Vector2State.Default;
+                    Vector1 = Vector2State.Default;
+                    Vector2 = Vector2State.Default;
                     break;
                 default:
                     throw new ArgumentOutOfRangeException();
