@@ -149,7 +149,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: df1840f345a54ffb9f0aabb412bb105b, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Test.TestPlayer
-  play: 0
+  play: 1
   timeCounter: 0
   speedModifier: 1
   frameCounter: 0

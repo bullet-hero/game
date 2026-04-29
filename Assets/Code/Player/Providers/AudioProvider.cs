@@ -69,7 +69,7 @@ namespace BH.Player.Providers
 
         public void Apply(ref LevelFrameState state, LevelPlayer.FrameData data)
         {
-            SetSourcesActive(state.FrameIds.TrackCount);
+            SetSourcesActive(state.FrameIds.AudioTrackCount);
             UpdateContent(ref state);
             UpdateProperties(ref state, data);
             UpdateSources(ref state, data);

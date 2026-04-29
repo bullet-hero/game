@@ -11,7 +11,6 @@ using Random = UnityEngine.Random;
 
 namespace Test
 {
-    // TODO make diff array and in job calculate only those, which is changed 
     public class TestCollision : MonoBehaviour
     {
         [SerializeField] private bool useJobs = true;

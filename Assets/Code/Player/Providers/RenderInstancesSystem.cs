@@ -52,7 +52,6 @@ namespace BH.Player.Providers
             _frameCount = state.FrameIds.TextureInstanceCount;
             _idsFrame = state.FrameIds;
             _instancesFrame = state.FrameInstances;
-            _instancesFrame = state.FrameInstances;
             _textureInstancesFrame = state.FrameTextureInstances;
         }
         public void OnUpdate(ref SystemState state)

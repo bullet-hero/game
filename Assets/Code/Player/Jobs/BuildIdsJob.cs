@@ -1,6 +1,7 @@
 ﻿using System;
 using BH.Player.Models.Groups;
 using BHSDK.Models.Enum;
+using BHSDK.Utils;
 using Core.Models.Groups;
 using Unity.Burst;
 using Unity.Jobs;
@@ -17,18 +18,19 @@ namespace BH.Player.Jobs
         public IdsFrameGroup FrameIds;
         
         public IdsGroup Ids;
-        public ObjectsGroup Objects;
+        public InstancesGroup Instances;
+        public InframeInstancesGroup InframeInstances;
         
         public void Execute()
         {
             Ids.Frame2Id.Query(Data.Frame, ref FrameIds.Ids, out var instanceCount);
-            Ids.Audio2Id.Query(Data.Frame, ref FrameIds.AudioIds, out var trackCount);
+            Ids.Audio2Id.Query(Data.Frame, ref FrameIds.AudioIds, out var audioTrackCount);
             
             FrameIds.Id2InstanceIndex.Clear();
             
             // reserved objects by game
-            FrameIds.Id2InstanceIndex.Add(Object.UndefinedId, Object.UndefinedFrameIndex);
-            FrameIds.Id2InstanceIndex.Add(Object.CameraId, Object.CameraId);
+            FrameIds.Id2InstanceIndex.Add(ObjectStatic.UndefinedId, ObjectStatic.UndefinedFrameIndex);
+            FrameIds.Id2InstanceIndex.Add(ObjectStatic.CameraId, ObjectStatic.CameraId);
 
             int textureIndex = 0, effectIndex = 0, textIndex = 0;
             for (var instanceIndex = 0; instanceIndex < instanceCount; instanceIndex++)
@@ -36,7 +38,7 @@ namespace BH.Player.Jobs
                 var instanceId = FrameIds.Ids[instanceIndex];
                 FrameIds.Id2InstanceIndex.Add(instanceId, instanceIndex);
                 
-                switch (Objects.Instances[instanceId].Type)
+                switch (Instances.Instances[instanceId].Type)
                 {
                     case ObjectType.Texture:
                         FrameIds.Index2TextureIndex[instanceIndex] = textureIndex;
@@ -61,11 +63,19 @@ namespace BH.Player.Jobs
                 }
             }
 
+            var inframeCount = InframeInstances.TextureInstances.Count;
+            for (var inframeIndex = instanceCount; inframeIndex < inframeCount; inframeIndex++)
+            {
+                var instanceIndex = instanceCount + inframeIndex;
+                // TODO finish design for inframe objects, too hard to implement
+            }
+
             FrameIds.InstanceCount = instanceCount;
             FrameIds.TextureInstanceCount = textureIndex;
             FrameIds.EffectInstanceCount = effectIndex;
             FrameIds.TextInstanceCount = textIndex;
-            FrameIds.TrackCount = trackCount;
+            FrameIds.AudioTrackCount = audioTrackCount;
+            FrameIds.InframeTextureCount = InframeInstances.TextureInstances.Count;
         }
     }
 }

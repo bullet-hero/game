@@ -43,7 +43,8 @@ namespace BH.Player
                 FrameIds = frameIds,
                 
                 Ids = state.Ids,
-                Objects = state.Objects,
+                Instances = state.Instances,
+                InframeInstances = state.InframeInstances,
             };
             
             // necessary sync point, can't parallel this between jobs
@@ -88,7 +89,7 @@ namespace BH.Player
                 FrameAudio = frameState.FrameAudio,
             };
 
-            var handle = job.Schedule(frameState.FrameIds.TrackCount, 32);
+            var handle = job.Schedule(frameState.FrameIds.AudioTrackCount, 32);
             handle.Complete();
         }
 
@@ -106,7 +107,7 @@ namespace BH.Player
                 
                 Noise = state.Settings.Noise,
                 Id2ParentId = state.Ids.Id2ParentId,
-                ObjectsGroup = state.Objects,
+                InstancesGroup = state.Instances,
                 TextureInstances = state.TextureInstances,
                 EffectInstances = state.EffectInstances,
                 TextInstances = state.TextInstances,

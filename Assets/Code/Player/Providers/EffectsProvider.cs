@@ -3,6 +3,7 @@ using BH.Player.Jobs;
 using BH.Player.Models.Effects;
 using BH.Player.Utils;
 using BH.Shared.Collections;
+using BHSDK.Utils;
 using Core.Extensions;
 using Core.Services;
 using Unity.Collections;
@@ -230,7 +231,7 @@ namespace BH.Player.Providers
             var timeData = _timeData[effectIndex];
             timeData.Reset();
             _timeData[effectIndex] = timeData;
-            _effectIds[effectIndex] = BHObject.UndefinedId;
+            _effectIds[effectIndex] = ObjectStatic.UndefinedId;
             
             var effect = _effects[effectIndex];
             effect.enabled = false;

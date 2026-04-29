@@ -25,7 +25,7 @@ namespace BH.Player.Jobs
         
         [ReadOnly] public FastNoise Noise;
         [ReadOnly] public NativeHashMap<int, int> Id2ParentId;
-        [ReadOnly] public ObjectsGroup ObjectsGroup;
+        [ReadOnly] public InstancesGroup InstancesGroup;
         [ReadOnly] public TextureInstancesGroup TextureInstances;
         [ReadOnly] public EffectInstancesGroup EffectInstances;
         [ReadOnly] public TextInstancesGroup TextInstances;
@@ -37,10 +37,10 @@ namespace BH.Player.Jobs
             var pIndex = State.FrameIds.Id2InstanceIndex[pid];
             State.FrameInstances.ParentFrameIndexes[index] = pIndex;
             
-            var instance = ObjectsGroup.Instances[id];
-            var posSlice = ObjectsGroup.PosStates.GetSlice(id);
-            var rotSlice = ObjectsGroup.RotStates.GetSlice(id);
-            var scaSlice = ObjectsGroup.ScaStates.GetSlice(id);
+            var instance = InstancesGroup.Instances[id];
+            var posSlice = InstancesGroup.PosStates.GetSlice(id);
+            var rotSlice = InstancesGroup.RotStates.GetSlice(id);
+            var scaSlice = InstancesGroup.ScaStates.GetSlice(id);
             
             ref var themeThemeRef = ref State.FrameTheme.GetUnsafeReadOnlyRef();
             
@@ -53,7 +53,7 @@ namespace BH.Player.Jobs
             FrameMath.GetGlobalPos(Data.Frame, Data.Time, ref instance, instance.Pivot, transform.Sca,
                 ref posSlice, ref Noise, out transform.Pos, out transform.Anchor);
             
-            if (pid == Object.CameraId) // camera applied to transform here, it's faster
+            if (pid == ObjectStatic.CameraId) // camera applied to transform here, it's faster
                 transform.Pos += State.FrameCamera.Value.GetCameraOffset(transform.Anchor);
             
             State.FrameInstances.LocalTransforms[index] = transform;

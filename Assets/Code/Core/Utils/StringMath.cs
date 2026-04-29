@@ -1,12 +1,11 @@
-﻿using System.Text;
+﻿using System;
+using System.Text;
 using Unity.Mathematics;
 
 namespace Core.Utils
 {
     public static class StringMath
     {
-        // TODO expand for FixedStrings (each 64, 128, 256, 512)
-        
         public static string Lerp(string a, string b, float t)
         {
             if (string.IsNullOrEmpty(a)) return b;
@@ -26,6 +25,15 @@ namespace Core.Utils
                 result.Append(lerpChar);
             }
             return result.ToString();
+        }
+        public static string LerpDistance(string s, int start1, int start2, int length1, int length2, float t)
+        {
+            if (string.IsNullOrEmpty(s)) return s;
+            t = math.clamp(t, 0f, 1f);
+
+            var targetStart = (int)math.round(math.lerp(start1, start2, t));
+            var targetLength = (int)math.round(math.lerp(length1, length2, t));
+            return s.Substring(targetStart, targetLength);
         }
     }
 }

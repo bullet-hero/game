@@ -6,7 +6,7 @@ using Unity.Collections;
 
 namespace Core.Models.Groups
 {
-    public struct ObjectsGroup : IDisposable
+    public struct InstancesGroup : IDisposable
     {
         public NativeHashMap<int, Instance> Instances;
         public NativeListedHashMap<int, PosState> PosStates;

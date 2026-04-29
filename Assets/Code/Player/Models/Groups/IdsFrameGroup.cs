@@ -10,7 +10,8 @@ namespace BH.Player.Models.Groups
         public int TextureInstanceCount { get => Counts[TextureInstanceIndex]; set => Counts[TextureInstanceIndex] = value; }
         public int EffectInstanceCount { get => Counts[EffectInstanceIndex]; set => Counts[EffectInstanceIndex] = value; }
         public int TextInstanceCount { get => Counts[TextInstanceIndex]; set => Counts[TextInstanceIndex] = value; }
-        public int TrackCount { get => Counts[TrackIndex]; set => Counts[TrackIndex] = value; }
+        public int AudioTrackCount { get => Counts[AudioTrackIndex]; set => Counts[AudioTrackIndex] = value; }
+        public int InframeTextureCount { get => Counts[InframeTextureIndex]; set => Counts[InframeTextureIndex] = value; }
         
         public NativeArray<int> Counts;
         
@@ -38,14 +39,20 @@ namespace BH.Player.Models.Groups
         /// <summary>Converter from textInstanceIndex to instanceIndex for frame</summary>
         public NativeArray<int> TextIndex2Index;
         
+        /// <summary>Converter from instanceIndex to inframeTextureIndex for frame</summary>
+        public NativeArray<int> Index2InframeIndex;
+        /// <summary>Converter from inframeTextureIndex to instanceIndex for frame</summary>
+        public NativeArray<int> InframeIndex2Index;
+        
         public bool HasIds => InstanceCount > 0;
 
         public const int InstanceIndex = 0;
         public const int TextureInstanceIndex = 1;
         public const int EffectInstanceIndex = 2;
         public const int TextInstanceIndex = 3;
-        public const int TrackIndex = 4;
-        public const int CountsCount = 5;
+        public const int AudioTrackIndex = 4;
+        public const int InframeTextureIndex = 5;
+        public const int CountsCount = 6;
         
         public IdsFrameGroup(int maxInstances, int maxTracks)
         {
@@ -60,6 +67,9 @@ namespace BH.Player.Models.Groups
             EffectIndex2Index = new NativeArray<int>(maxInstances, Allocator.Persistent);
             Index2TextIndex = new NativeArray<int>(maxInstances, Allocator.Persistent);
             TextIndex2Index = new NativeArray<int>(maxInstances, Allocator.Persistent);
+            
+            Index2InframeIndex = new NativeArray<int>(maxInstances, Allocator.Persistent);
+            InframeIndex2Index = new NativeArray<int>(maxInstances, Allocator.Persistent);
         }
         public void Dispose()
         {
@@ -74,6 +84,9 @@ namespace BH.Player.Models.Groups
             EffectIndex2Index.Dispose();
             Index2TextIndex.Dispose();
             TextIndex2Index.Dispose();
+            
+            Index2InframeIndex.Dispose();
+            InframeIndex2Index.Dispose();
         }
     }
 }

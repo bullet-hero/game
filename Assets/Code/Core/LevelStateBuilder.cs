@@ -45,10 +45,11 @@ namespace Core
             var framerate = srcLevel.Settings.Framerate;
 
             InitIds(srcLevel, ref dstLevel.Ids);
-            InitObjects(srcLevel, ref dstLevel.Objects);
+            InitObjects(srcLevel, ref dstLevel.Instances);
             InitTextureObjects(srcLevel, ref dstLevel.TextureInstances);
             InitEffectObjects(srcLevel, ref dstLevel.EffectInstances);
             InitTextObjects(srcLevel, ref dstLevel.TextInstances);
+            InitInframe(srcLevel, ref dstLevel.InframeInstances);
             
             BuildSettings(srcLevel, ref dstLevel.Settings);
             BuildThemes(srcLevel, ref dstLevel.Themes, framerate);
@@ -69,15 +70,15 @@ namespace Core
             idsGroup.Id2ParentId = new NativeHashMap<int, int>(instanceCount, Allocator.Persistent);
         }
 
-        private void InitObjects(Level srcLevel, ref ObjectsGroup objects)
+        private void InitObjects(Level srcLevel, ref InstancesGroup instances)
         {
             const int keyframesCapacity = 4;
             var instanceCount = srcLevel.Game.Objects.Count;
             
-            objects.Instances = new NativeHashMap<int, Instance>(instanceCount, Allocator.Persistent);
-            objects.PosStates = new NativeListedHashMap<int, PosState>(instanceCount, keyframesCapacity, Allocator.Persistent);
-            objects.RotStates = new NativeListedHashMap<int, RotState>(instanceCount, keyframesCapacity, Allocator.Persistent);
-            objects.ScaStates = new NativeListedHashMap<int, ScaState>(instanceCount, keyframesCapacity, Allocator.Persistent);
+            instances.Instances = new NativeHashMap<int, Instance>(instanceCount, Allocator.Persistent);
+            instances.PosStates = new NativeListedHashMap<int, PosState>(instanceCount, keyframesCapacity, Allocator.Persistent);
+            instances.RotStates = new NativeListedHashMap<int, RotState>(instanceCount, keyframesCapacity, Allocator.Persistent);
+            instances.ScaStates = new NativeListedHashMap<int, ScaState>(instanceCount, keyframesCapacity, Allocator.Persistent);
         }
         private void InitTextureObjects(Level srcLevel, ref TextureInstancesGroup textureInstances)
         {
@@ -115,6 +116,10 @@ namespace Core
             textInstances.SizeStates = new NativeListedHashMap<int, ScaState>(instanceCount, keyframesCapacity, Allocator.Persistent);
             textInstances.ClrStates = new NativeListedHashMap<int, ClrState>(instanceCount, keyframesCapacity, Allocator.Persistent);
             textInstances.FontSizeStates = new NativeListedHashMap<int, FloatKeyState>(instanceCount, keyframesCapacity, Allocator.Persistent);
+        }
+        private void InitInframe(Level srcLevel, ref InframeInstancesGroup inframeInstancesGroup)
+        {
+            inframeInstancesGroup.TextureInstances = new NativeHashMap<int, TextureInstance>(64, Allocator.Persistent);
         }
         
         // Build
@@ -203,15 +208,15 @@ namespace Core
             }
                 
             var objectInstance = new Instance(obj, objectType, framerate);
-            dstLevel.Objects.Instances.Add(obj.ObjectId, objectInstance);
+            dstLevel.Instances.Instances.Add(obj.ObjectId, objectInstance);
 
             var pos = obj.Pos.Select(pos => new PosState(pos, framerate));
             var rot = obj.Rot.Select(rot => new RotState(rot, framerate));
             var sca = obj.Sca.Select(sca => new ScaState(sca, framerate));
                 
-            dstLevel.Objects.PosStates.AddRange(obj.ObjectId, pos, obj.Pos.Count);
-            dstLevel.Objects.RotStates.AddRange(obj.ObjectId, rot, obj.Rot.Count);
-            dstLevel.Objects.ScaStates.AddRange(obj.ObjectId, sca, obj.Sca.Count);
+            dstLevel.Instances.PosStates.AddRange(obj.ObjectId, pos, obj.Pos.Count);
+            dstLevel.Instances.RotStates.AddRange(obj.ObjectId, rot, obj.Rot.Count);
+            dstLevel.Instances.ScaStates.AddRange(obj.ObjectId, sca, obj.Sca.Count);
         }
 
         private void AddTextureObject(TextureObject textureObject, ref TextureInstancesGroup textureInstances, int framerate)
