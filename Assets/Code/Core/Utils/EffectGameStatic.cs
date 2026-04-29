@@ -157,7 +157,7 @@ namespace Core.Utils
             new(LinearForce, EffectPropertyType.Vector2, Index_LinearForce),
             
             // Shape
-            new(ShapeType, EffectPropertyType.Int, Index_ShapeType),
+            new(ShapeType, EffectPropertyType.Byte, Index_ShapeType),
             new(CircleRadius, EffectPropertyType.Float, Index_CircleRadius),
             new(ShapeArc, EffectPropertyType.Float, Index_ShapeArc),
             new(CircleThickness, EffectPropertyType.Float, Index_CircleThickness),
@@ -168,19 +168,19 @@ namespace Core.Utils
             new(ConeHeight, EffectPropertyType.Float, Index_ConeHeight),
             new(TorusRadiusMinor, EffectPropertyType.Float, Index_TorusRadiusMinor),
             new(TorusRadiusMajor, EffectPropertyType.Float, Index_TorusRadiusMajor),
-            new(ShapeSpreadType, EffectPropertyType.Int, Index_ShapeSpreadType),
+            new(ShapeSpreadType, EffectPropertyType.Byte, Index_ShapeSpreadType),
             new(ShapeSpread, EffectPropertyType.Float, Index_ShapeSpread),
             new(ShapeSpreadSpeed, EffectPropertyType.Float, Index_ShapeSpreadSpeed),
             
             // Colors
-            new(ColorType, EffectPropertyType.Int, Index_ColorType),
+            new(ColorType, EffectPropertyType.Byte, Index_ColorType),
             new(ColorA, EffectPropertyType.Color, Index_ColorA),
             new(ColorB, EffectPropertyType.Color, Index_ColorB),
             new(Gradient, EffectPropertyType.Gradient, Index_Gradient),
             new(ColorBySpeedRange, EffectPropertyType.Vector2, Index_ColorBySpeedRange),
             
             // Scales
-            new(ScaleType, EffectPropertyType.Int, Index_ScaleType),
+            new(ScaleType, EffectPropertyType.Byte, Index_ScaleType),
             new(ScaleA, EffectPropertyType.Vector2, Index_ScaleA),
             new(ScaleB, EffectPropertyType.Vector2, Index_ScaleB),
             new(ScaleCurveX, EffectPropertyType.Curve, Index_ScaleCurveX),
@@ -188,7 +188,7 @@ namespace Core.Utils
             new(ScaleBySpeedRange, EffectPropertyType.Vector2, Index_ScaleBySpeedRange),
             
             // Angles
-            new(AngleType, EffectPropertyType.Int, Index_AngleType),
+            new(AngleType, EffectPropertyType.Byte, Index_AngleType),
             new(AngleA, EffectPropertyType.Float, Index_AngleA),
             new(AngleB, EffectPropertyType.Float, Index_AngleB),
             new(AngleCurve, EffectPropertyType.Curve, Index_AngleCurve),

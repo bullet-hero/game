@@ -33,6 +33,12 @@ namespace BH.Player.Utils
                     effect.SetBool(userProperty.ShaderID, value);
                     break;
                 }
+                case EffectPropertyType.Byte:
+                {
+                    var value = EffectProperties.GetData<byte>(ref properties, propertyIndex);
+                    effect.SetInt(userProperty.ShaderID, value);
+                    break;
+                }
                 case EffectPropertyType.Int:
                 {
                     var value = EffectProperties.GetData<int>(ref properties, propertyIndex);
