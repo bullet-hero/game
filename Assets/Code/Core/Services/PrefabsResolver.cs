@@ -5,6 +5,7 @@ using BHSDK.Models;
 using BHSDK.Models.Enum;
 using BHSDK.Models.Interfaces;
 using BHSDK.Models.Objects;
+using BHSDK.Utils;
 using UnityEngine.Pool;
 using Object = BHSDK.Models.Objects.Object;
 
@@ -101,9 +102,7 @@ namespace Core.Services
             {
                 var nextObjectId = ids[modification.ObjectId];
                 if (objects.TryGetValue(nextObjectId, out var obj))
-                {
-                    
-                }
+                    obj.Apply(modification);
             }
         }
 
