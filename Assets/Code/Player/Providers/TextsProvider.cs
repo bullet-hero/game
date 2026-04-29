@@ -22,7 +22,7 @@ namespace BH.Player.Providers
         
         private readonly Transform _root;
         private int _currentCount;
-        private const int MaxSizePerText = 256; // 512 utf-8 => 256 utf-16
+        private const int MaxSizePerText = 254; // 509 utf-8 => 254 utf-16
         
         public TextsProvider(LevelPlayerSettings settings, FontRegistry fontRegistry)
         {

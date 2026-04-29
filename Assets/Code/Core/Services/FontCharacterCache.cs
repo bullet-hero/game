@@ -1,8 +1,4 @@
-﻿using System;
-using System.Collections;
-using System.Collections.Generic;
-using BH.Shared.Collections;
-using Unity.Mathematics;
+﻿using System.Collections.Generic;
 using UnityEngine;
 
 namespace Core.Services
@@ -21,7 +17,7 @@ namespace Core.Services
         public FontCharacterCache(LevelStateSettings settings)
         {
             _maxFontLength = settings.MaxFontResources;
-            _textLength = settings.MaxTextLength;
+            _textLength = settings.MaxFontTextLength;
             _textAlloc = settings.MaxTextAlloc;
             
             _id2Index = new Dictionary<int, int>(_maxFontLength);
@@ -34,7 +30,11 @@ namespace Core.Services
 
         public void Add(int fontResourceId, string text)
         {
-            if (Length > _maxFontLength) return; // Can't add fontResourceId to cache
+            if (Length > _maxFontLength)
+            {
+                Debug.LogWarning($"Fonts overflow, available only {_maxFontLength}");
+                return; // Can't add fontResourceId to cache
+            }
             
             if (!_id2Index.TryGetValue(fontResourceId, out var index))
             {
@@ -43,13 +43,21 @@ namespace Core.Services
             }
 
             var hashSet = _hashSets[index];
-            if (hashSet.Count == _textLength) return;
+            if (hashSet.Count == _textLength)
+            {
+                Debug.LogWarning($"Text {index} overflow, available only {_textLength}");
+                return;
+            }
             foreach (var character in text)
             {
                 if (hashSet.Add(character))
                 {
                     Buffer[hashSet.Count - 1] = character;
-                    if (hashSet.Count == _textLength) break;
+                    if (hashSet.Count == _textLength)
+                    {
+                        Debug.LogWarning($"Text {index} overflow, available only {_textLength}");
+                        break;
+                    }
                 }
             }
         }

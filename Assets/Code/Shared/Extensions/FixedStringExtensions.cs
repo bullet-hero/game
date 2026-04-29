@@ -1,6 +1,7 @@
 ﻿using System;
+using System.Diagnostics;
 using Unity.Collections;
-using UnityEngine;
+using Debug = UnityEngine.Debug;
 
 namespace BH.Shared.Extensions
 {
@@ -18,6 +19,42 @@ namespace BH.Shared.Extensions
                 Unicode.Utf8ToUtf16(fs.GetUnsafePtr(), fs.Length, ptr + offset, out var length, capacity);
                 return length;
             }
+        }
+
+        public static unsafe TFixedString TruncateToFixedString<TFixedString>(this string s)
+            where TFixedString : unmanaged, INativeList<byte>, IUTF8Bytes
+        {
+            var fs = new TFixedString();
+            if (string.IsNullOrEmpty(s)) return fs;
+            
+            fixed (char* chars = s)
+            {
+                var error = TruncateCopy(fs.GetUnsafePtr(), out var utf8Len, fs.Capacity, chars, s.Length);
+                fs.Length = utf8Len;
+                CheckCopyError(error, s);
+            }
+            return fs;
+        }
+        
+        private static unsafe CopyError TruncateCopy(byte *dest, out int destLength, int destUTF8MaxLengthInBytes, char *src, int srcLength)
+        {
+            var error = Unicode.Utf16ToUtf8(src, srcLength, dest, out destLength, destUTF8MaxLengthInBytes);
+
+            if (error == ConversionError.Overflow)
+            {
+                Debug.LogWarning($"Too long text, truncate {srcLength}=>{destLength}");
+                return CopyError.None;
+            }
+            if (error == ConversionError.None)
+                return CopyError.None;
+            return CopyError.Truncation;
+        }
+        
+        [Conditional("ENABLE_UNITY_COLLECTIONS_CHECKS"), Conditional("UNITY_DOTS_DEBUG")]
+        static void CheckCopyError(CopyError error, string source)
+        {
+            if (error != CopyError.None)
+                throw new ArgumentException($"FixedString4096Bytes: {error} while copying \"{source}\"");
         }
     }
 }

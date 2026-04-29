@@ -35,8 +35,8 @@ namespace Core
 
         [field: Header("Values")]
         [field: SerializeField] public int DefaultUserResourcesCapacity { get; private set; } = 32;
-        [field: SerializeField] public int MaxTextLength { get; private set; } = 254;
-        [field: SerializeField] public int MaxTextAlloc { get; private set; } = 256;
+        [field: SerializeField] public int MaxFontTextLength { get; private set; } = 512;
+        [field: SerializeField] public int MaxTextAlloc { get; private set; } = 512;
         
         [field: SerializeField] public int MaxUserDefinedTextures { get; private set; } = 64;
         [field: SerializeField] public int MaxUserDefinedFonts { get; private set; } = 64;

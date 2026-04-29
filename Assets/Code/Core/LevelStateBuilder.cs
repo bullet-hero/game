@@ -2,6 +2,7 @@
 using System.Linq;
 using BH.Shared;
 using BH.Shared.Collections;
+using BH.Shared.Extensions;
 using BHSDK.Models;
 using BHSDK.Models.Enum;
 using BHSDK.Models.Interfaces;
@@ -229,16 +230,11 @@ namespace Core
         private void AddTextObject(TextObject textObject, ref TextInstancesGroup textInstances, int framerate)
         {
             var textInstance = new TextInstance(textObject);
-            var text = textObject.Text.ToStringValue();
-            if (text.Length > _settings.MaxTextLength)
-            {
-                Debug.LogWarning($"Too long text, make substring {text.Length}=>{_settings.MaxTextLength}");
-                text = text[.._settings.MaxTextLength];
-            }
-            
             textInstances.TextInstances.Add(textObject.ObjectId, textInstance);
-            textInstances.Texts.Add(textObject.ObjectId, new FixedString512Bytes(text));
+            
+            var text = textObject.Text.ToStringValue();
             _fontCharacterCache.Add(textObject.FontResourceId, text);
+            textInstances.Texts.Add(textObject.ObjectId, text.TruncateToFixedString<FixedString512Bytes>());
             
             var sizes = textObject.Sizes.Select(size => new ScaState(size, framerate));
             textInstances.SizeStates.AddRange(textObject.ObjectId, sizes, textObject.Sizes.Count);
