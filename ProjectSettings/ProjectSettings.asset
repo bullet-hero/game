@@ -796,6 +796,7 @@ PlayerSettings:
   webEnableSubmoduleStrippingCompatibility: 0
   scriptingDefineSymbols:
     Android: UNITEXT
+    Standalone: UNITEXT
   additionalCompilerArguments: {}
   platformArchitecture: {}
   scriptingBackend:

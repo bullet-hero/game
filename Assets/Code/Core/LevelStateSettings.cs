@@ -42,6 +42,8 @@ namespace Core
         [field: SerializeField] public int MaxUserDefinedFonts { get; private set; } = 64;
         [field: SerializeField] public int MaxUserDefinedAudios { get; private set; } = 64;
         
+        [field: SerializeField] public int ResourceLoadingLimitCount { get; private set; } = 2;
+        
         public int GameDefinedTexturesCount => _texturePresets.Length;
         public int GameDefinedFontsCount => _fontPresets.Length;
         public int GameDefinedAudiosCount => _audioMixerGroups.Length;

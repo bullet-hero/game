@@ -1,5 +1,6 @@
 ﻿using System;
 using System.IO;
+using BH.Shared.Logging;
 using BHSDK.Models.Enum.Resources;
 using Core.Utils;
 using Cysharp.Threading.Tasks;
@@ -12,58 +13,84 @@ namespace Core.Services.Loaders
 {
     public class FileResourceLoader : IResourceLoader, IDisposable
     {
+        private readonly int _defaultTimeout;
+
+        public FileResourceLoader(int defaultTimeout = 10)
+        {
+            _defaultTimeout = defaultTimeout;
+        }
+
         public void Dispose()
         {
-            
         }
 
         public async UniTask<object> Load(string uri, ResourceType type)
         {
-            var fileInfo = new FileInfo(uri);
-            if (!fileInfo.Exists)
-            {
-                Debug.LogWarning($"File {uri} does not exist");
-                return null;
-            }
-            
             switch (type)
             {
                 case ResourceType.Bytes:
                 {
+                    using var request = UnityWebRequest.Get(uri);
+                    request.timeout = _defaultTimeout;
                     try
                     {
-                        return await File.ReadAllBytesAsync(uri).AsUniTask();
+                        await request.SendWebRequest().ToUniTask();
                     }
                     catch (Exception e)
                     {
-                        Debug.LogWarning($"Couldn't read file as bytes: {e}");
+                        BHLogger.LogWarning<FileResourceLoader>($"Couldn't load data as bytes: {e}");
                         return null;
                     }
+
+                    if (request.result != UnityWebRequest.Result.Success)
+                    {
+                        BHLogger.LogWarning<FileResourceLoader>($"Can't load resource by url {uri} ({request.result})");
+                        return null;
+                    }
+
+                    return request.downloadHandler.data;
                 }
                 case ResourceType.Text:
                 {
+                    using var request = UnityWebRequest.Get(uri);
+                    request.timeout = _defaultTimeout;
                     try
                     {
-                        return await File.ReadAllTextAsync(uri).AsUniTask();
+                        await request.SendWebRequest().ToUniTask();
                     }
                     catch (Exception e)
                     {
-                        Debug.LogWarning($"Couldn't read file as text: {e}");
+                        BHLogger.LogWarning<FileResourceLoader>($"Couldn't load data as text: {e}");
                         return null;
                     }
+                    
+                    if (request.result != UnityWebRequest.Result.Success)
+                    {
+                        BHLogger.LogWarning<FileResourceLoader>($"Can't load resource by url {uri} ({request.result})");
+                        return null;
+                    }
+                    return request.downloadHandler.text;
                 }
                 case ResourceType.Texture:
                 {
-                    byte[] textureData;
+                    using var request = UnityWebRequest.Get(uri);
+                    request.timeout = _defaultTimeout;
                     try
                     {
-                        textureData = await File.ReadAllBytesAsync(uri).AsUniTask();
+                        await request.SendWebRequest().ToUniTask();
                     }
                     catch (Exception e)
                     {
-                        Debug.LogWarning($"Couldn't read file as texture: {e}");
+                        BHLogger.LogWarning<FileResourceLoader>($"Couldn't load data as texture: {e}");
                         return null;
                     }
+
+                    if (request.result != UnityWebRequest.Result.Success)
+                    {
+                        BHLogger.LogWarning<FileResourceLoader>($"Can't load resource by url {uri} ({request.result})");
+                        return null;
+                    }
+                    var textureData = request.downloadHandler.data;
                     
                     var texture = new Texture2D(2, 2, TextureFormat.RGBA32, false)
                     {
@@ -72,72 +99,86 @@ namespace Core.Services.Loaders
                     };
                     if (!texture.LoadImage(textureData))
                     {
-                        Debug.LogWarning($"Can't parse file to texture {uri}");
+                        BHLogger.LogWarning<FileResourceLoader>($"Can't parse file to texture {uri}");
                         return null;
                     }
+
                     return texture;
                 }
                 case ResourceType.Audio:
                 {
-                    var audioType = ResourceStatic.GetAudioTypeFromFileExtension(fileInfo.Extension);
+                    var extension = Path.GetExtension(uri);
+                    var audioType = ResourceStatic.GetAudioTypeFromFileExtension(extension);
                     if (audioType == AudioType.UNKNOWN)
                     {
-                        Debug.LogWarning($"Cannot load audio with extension {fileInfo.Extension}");
+                        BHLogger.LogWarning<FileResourceLoader>($"Cannot load audio with extension {extension}");
                         return null;
                     }
-                    var audioUri = ResourceStatic.FilePathToUri(uri);
                     
-                    var request = UnityWebRequestMultimedia.GetAudioClip(audioUri, audioType);
+                    try
+                    {
+                        using var request = UnityWebRequestMultimedia.GetAudioClip(uri, audioType);
+                        request.timeout = _defaultTimeout;
+                        await request.SendWebRequest().ToUniTask();
+                        
+                        if (request.result != UnityWebRequest.Result.Success)
+                        {
+                            BHLogger.LogWarning<FileResourceLoader>($"Can't load audio by uri {uri}");
+                            return null;
+                        }
+                        return DownloadHandlerAudioClip.GetContent(request);
+                    }
+                    catch (Exception e)
+                    {
+                        BHLogger.LogWarning<FileResourceLoader>($"Couldn't read file as audio, uri: {uri}, exception: {e}");
+                        return null;
+                    }
+                }
+                case ResourceType.Font:
+                {
+                    var extension = Path.GetExtension(uri);
+                    var fontType = ResourceStatic.GetFontTypeFromFileExtension(extension);
+                    if (fontType == FontResourceType.Undefined)
+                    {
+                        BHLogger.LogWarning<FileResourceLoader>($"Can't load font with extension {extension}");
+                        return null;
+                    }
+                    
+                    using var request = UnityWebRequest.Get(uri);
+                    request.timeout = _defaultTimeout;
                     try
                     {
                         await request.SendWebRequest().ToUniTask();
                     }
                     catch (Exception e)
                     {
-                        Debug.LogWarning($"Couldn't read file as audio: {e}");
+                        BHLogger.LogWarning<FileResourceLoader>($"Couldn't load data as font: {e}");
                         return null;
                     }
-                    
+
                     if (request.result != UnityWebRequest.Result.Success)
                     {
-                        Debug.LogWarning($"Can't load audio by uri {audioUri}");
+                        BHLogger.LogWarning<FileResourceLoader>($"Can't load resource by url {uri} ({request.result})");
                         return null;
                     }
-                    
-                    return DownloadHandlerAudioClip.GetContent(request);
-                }
-                case ResourceType.Font:
-                {
-                    var fontType = ResourceStatic.GetFontTypeFromFileExtension(fileInfo.Extension);
-                    if (fontType == FontResourceType.Undefined)
-                    {
-                        Debug.LogWarning($"Can't load font with extension {fileInfo.Extension}");
-                        return null;
-                    }
-                    
-                    byte[] fontBytes;
-                    try
-                    {
-                        fontBytes = await File.ReadAllBytesAsync(fileInfo.FullName).AsUniTask();
-                    }
-                    catch (Exception e)
-                    {
-                        Debug.LogWarning($"Couldn't read file as font: {e}");
-                        return null;
-                    }
-                    
+                    var fontBytes = request.downloadHandler.data;
+
                     var fontAsset = UniTextFont.CreateFontAsset(fontBytes);
                     if (!fontAsset)
                     {
-                        Debug.LogWarning($"Failed to create font asset from {fileInfo.Name}");
+                        BHLogger.LogWarning<FileResourceLoader>($"Failed to create font asset from url {uri} ({request.result})");
                         return null;
                     }
+
                     return fontAsset;
                 }
                 default:
                     throw new ArgumentOutOfRangeException();
             }
         }
-        public void Unload(ResourceDescriptor descriptor) { }
+
+        public void Unload(ResourceDescriptor descriptor)
+        {
+        }
     }
 }

@@ -1,7 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
+using BH.Shared.Logging;
 using BHSDK.Models.Enum.Resources;
-using Core.Utils;
 using Cysharp.Threading.Tasks;
 using LightSide;
 using UnityEngine;
@@ -40,7 +40,7 @@ namespace Core.Services.Loaders
                     }
                     catch (Exception e)
                     {
-                        Debug.LogWarning($"Couldn't load addressable as bytes: {e}");
+                        BHLogger.LogWarning<AddressableResourceLoader>($"Couldn't load addressable as bytes: {e}");
                         return null;
                     }
                     return data.Data;
@@ -56,7 +56,7 @@ namespace Core.Services.Loaders
                     }
                     catch (Exception e)
                     {
-                        Debug.LogWarning($"Couldn't load addressable as text: {e}");
+                        BHLogger.LogWarning<AddressableResourceLoader>($"Couldn't load addressable as text: {e}");
                         return null;
                     }
                     return data.Text;
@@ -72,7 +72,7 @@ namespace Core.Services.Loaders
                     }
                     catch (Exception e)
                     {
-                        Debug.LogWarning($"Couldn't load addressable as texture: {e}");
+                        BHLogger.LogWarning<AddressableResourceLoader>($"Couldn't load addressable as texture: {e}");
                         return null;
                     }
                     return data;
@@ -88,7 +88,7 @@ namespace Core.Services.Loaders
                     }
                     catch (Exception e)
                     {
-                        Debug.LogWarning($"Couldn't load addressable as audio: {e}");
+                        BHLogger.LogWarning<AddressableResourceLoader>($"Couldn't load addressable as audio: {e}");
                         return null;
                     }
                     return data;
@@ -104,7 +104,7 @@ namespace Core.Services.Loaders
                     }
                     catch (Exception e)
                     {
-                        Debug.LogWarning($"Couldn't load addressable as font: {e}");
+                        BHLogger.LogWarning<AddressableResourceLoader>($"Couldn't load addressable as font: {e}");
                         return null;
                     }
                     return data;

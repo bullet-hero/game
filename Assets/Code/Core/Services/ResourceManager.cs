@@ -1,7 +1,7 @@
 ﻿using System;
 using System.IO;
+using BH.Shared.Logging;
 using BHSDK.Models.Enum.Resources;
-using BHSDK.Models.Resources;
 using Core.Services.Loaders;
 using Core.Utils;
 using Cysharp.Threading.Tasks;
@@ -20,14 +20,14 @@ namespace Core.Services
         public ResourceManager(int defaultTimeout, int initialCapacity = 16)
         {
             _registry = new ResourceRegistry(initialCapacity);
-            _fileLoader = new FileResourceLoader();
+            _fileLoader = new FileResourceLoader(defaultTimeout);
             _webLoader = new WebResourceLoader(defaultTimeout);
             _addressableLoader = new AddressableResourceLoader(initialCapacity);
         }
         public void Dispose()
         {
-            foreach (var descriptor in _registry.Descriptors.Values)
-                UnloadInternal(descriptor);
+            foreach (var (resourceId, descriptor) in _registry.Descriptors)
+                UnloadInternal(resourceId, descriptor);
             
             _registry.Dispose();
             _fileLoader.Dispose();
@@ -41,7 +41,7 @@ namespace Core.Services
             {
                 case ResourceUriType.Undefined:
                 {
-                    Debug.LogWarning($"Can't load resource with undefined type, uri={uri}");
+                    BHLogger.LogWarning<ResourceManager>($"Can't load resource with undefined type, uri={uri}");
                     return ResourceStatic.UndefinedResourceId;
                 }
                 case ResourceUriType.RelativePath:
@@ -51,6 +51,7 @@ namespace Core.Services
                     if (obj == null) return ResourceStatic.UndefinedResourceId;
                     
                     var resourceId = _registry.Add(uri, uriType, type, obj);
+                    BHLogger.Log<ResourceManager>($"Load resourceId: {resourceId}, type: {type}, uriType: {uriType}, uri: {uri}");
                     return resourceId;
                 }
                 case ResourceUriType.AbsolutePath:
@@ -59,6 +60,7 @@ namespace Core.Services
                     if (obj == null) return ResourceStatic.UndefinedResourceId;
                     
                     var resourceId = _registry.Add(uri, uriType, type, obj);
+                    BHLogger.Log<ResourceManager>($"Load resourceId: {resourceId}, type: {type}, uriType: {uriType}, uri: {uri}");
                     return resourceId;
                 }
                 case ResourceUriType.DirectUrl:
@@ -67,6 +69,7 @@ namespace Core.Services
                     if (obj == null) return ResourceStatic.UndefinedResourceId;
                     
                     var resourceId = _registry.Add(uri, uriType, type, obj);
+                    BHLogger.Log<ResourceManager>($"Load resourceId: {resourceId}, type: {type}, uriType: {uriType}, uri: {uri}");
                     return resourceId;
                 }
                 case ResourceUriType.AddressableKey:
@@ -75,6 +78,7 @@ namespace Core.Services
                     if (obj == null) return ResourceStatic.UndefinedResourceId;
                     
                     var resourceId = _registry.Add(uri, uriType, type, obj);
+                    BHLogger.Log<ResourceManager>($"Load resourceId: {resourceId}, type: {type}, uriType: {uriType}, uri: {uri}");
                     return resourceId;
                 }
                 default: throw new ArgumentOutOfRangeException();
@@ -84,14 +88,14 @@ namespace Core.Services
         {
             if (!_registry.Remove(resourceId, out var descriptor))
             {
-                Debug.LogWarning($"Can't find resource {descriptor.UriType} in registry");
+                BHLogger.LogWarning<ResourceManager>($"Can't find resource {descriptor.UriType} in registry");
                 return;
             }
 
-            UnloadInternal(descriptor);
+            UnloadInternal(resourceId, descriptor);
         }
 
-        private void UnloadInternal(ResourceDescriptor descriptor)
+        private void UnloadInternal(int resourceId, ResourceDescriptor descriptor)
         {
             switch (descriptor.UriType)
             {
@@ -121,6 +125,8 @@ namespace Core.Services
             }
 
             ResourceStatic.DestroyResource(descriptor);
+            BHLogger.Log<ResourceManager>($"Unload resourceId: {resourceId}, type: {descriptor.Type}, " +
+                                          $"uriType: {descriptor.UriType}, uri: {descriptor.Uri}");
         }
 
         public byte[] GetBytes(int resourceId) => (byte[])_registry.Get(resourceId);

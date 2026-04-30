@@ -12,6 +12,7 @@
     "com.unity.2d.tooling": "2.0.1",
     "com.unity.addressables": "2.9.1",
     "com.unity.addressables.android": "1.0.10",
+    "com.unity.device-simulator.devices": "1.0.1",
     "com.unity.entities.graphics": "6.4.0",
     "com.unity.feature.ecs": "1.0.0",
     "com.unity.feature.mobile": "1.0.0",
@@ -28,6 +29,7 @@
     "com.unity.timeline": "1.8.12",
     "com.unity.ugui": "2.0.0",
     "com.unity.visualeffectgraph": "17.4.0",
+    "media.lightside.unitext": "2.1.2",
     "com.unity.modules.accessibility": "1.0.0",
     "com.unity.modules.adaptiveperformance": "1.0.0",
     "com.unity.modules.ai": "1.0.0",
@@ -54,8 +56,7 @@
     "com.unity.modules.unitywebrequesttexture": "1.0.0",
     "com.unity.modules.unitywebrequestwww": "1.0.0",
     "com.unity.modules.vectorgraphics": "1.0.0",
-    "com.unity.modules.video": "1.0.0",
-    "media.lightside.unitext": "2.1.2"
+    "com.unity.modules.video": "1.0.0"
   },
   "scopedRegistries": [
     {

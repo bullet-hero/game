@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Diagnostics;
+using BH.Shared.Logging;
 using Unity.Collections;
 using Debug = UnityEngine.Debug;
 
@@ -42,7 +43,7 @@ namespace BH.Shared.Extensions
 
             if (error == ConversionError.Overflow)
             {
-                Debug.LogWarning($"Too long text, truncate {srcLength}=>{destLength}");
+                BHLogger.LogWarning($"Too long text, truncate {srcLength}=>{destLength}", null, nameof(FixedStringExtensions));
                 return CopyError.None;
             }
             if (error == ConversionError.None)

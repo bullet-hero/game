@@ -81,9 +81,6 @@ namespace BH.Player.Providers
             PreSimulateJob(ref state);
             Simulate();
             // SimulateDebug(ref state);
-            
-            // TODO known issues with effects
-            // TODO 1. Test pivots, still can't figure out how they works
         }
         
         // Steps

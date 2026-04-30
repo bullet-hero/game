@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Diagnostics;
 using BH.Player;
+using BH.Shared.Logging;
 using BH.Shared.Utils;
 using BHSDK.Models;
 using BHSDK.Models.Audio;
@@ -20,7 +21,6 @@ using Core.Services;
 using NaughtyAttributes;
 using Unity.Mathematics;
 using UnityEngine;
-using Debug = UnityEngine.Debug;
 using Object = BHSDK.Models.Objects.Object;
 
 namespace Test
@@ -44,6 +44,12 @@ namespace Test
 
         private async void OnEnable()
         {
+            // Set target fps
+            QualitySettings.vSyncCount = 0;
+            var targetHz = (int)math.round(Screen.currentResolution.refreshRateRatio.value);
+            Application.targetFrameRate = targetHz;
+            BHLogger.Log<TestLevelPlayer>($"Target FPS: {targetHz}");
+            
             var stopwatch = Stopwatch.StartNew();
             
             var prefabsResolver = new PrefabsResolver();
@@ -60,7 +66,7 @@ namespace Test
             LevelPlayer.Start();
             
             stopwatch.Stop();
-            Debug.Log($"OnEnable time: {stopwatch.ElapsedMilliseconds}ms");
+            BHLogger.Log<TestLevelPlayer>($"OnEnable time: {stopwatch.ElapsedMilliseconds}ms");
             initialized = true;
         }
         private void OnDisable()

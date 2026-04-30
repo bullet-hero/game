@@ -1,4 +1,5 @@
 ﻿using System.Collections.Generic;
+using BH.Shared.Logging;
 using UnityEngine;
 
 namespace Core.Services
@@ -32,7 +33,7 @@ namespace Core.Services
         {
             if (Length > _maxFontLength)
             {
-                Debug.LogWarning($"Fonts overflow, available only {_maxFontLength}");
+                BHLogger.LogWarning<FontCharacterCache>($"Fonts overflow, available only {_maxFontLength}");
                 return; // Can't add fontResourceId to cache
             }
             
@@ -45,7 +46,7 @@ namespace Core.Services
             var hashSet = _hashSets[index];
             if (hashSet.Count == _textLength)
             {
-                Debug.LogWarning($"Text {index} overflow, available only {_textLength}");
+                BHLogger.LogWarning<FontCharacterCache>($"Text {index} overflow, available only {_textLength}");
                 return;
             }
             foreach (var character in text)
@@ -55,7 +56,7 @@ namespace Core.Services
                     Buffer[hashSet.Count - 1] = character;
                     if (hashSet.Count == _textLength)
                     {
-                        Debug.LogWarning($"Text {index} overflow, available only {_textLength}");
+                        BHLogger.LogWarning<FontCharacterCache>($"Text {index} overflow, available only {_textLength}");
                         break;
                     }
                 }

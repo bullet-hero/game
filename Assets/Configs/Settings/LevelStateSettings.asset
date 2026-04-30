@@ -213,8 +213,9 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 425c1871e6f71504eaa95c5ef87e1294, type: 2}
   - {fileID: 11400000, guid: 7391efb9b37c180478d8342b5ba57226, type: 2}
   <DefaultUserResourcesCapacity>k__BackingField: 32
-  <MaxTextLength>k__BackingField: 254
+  <MaxFontTextLength>k__BackingField: 512
   <MaxTextAlloc>k__BackingField: 256
   <MaxUserDefinedTextures>k__BackingField: 32
   <MaxUserDefinedFonts>k__BackingField: 16
   <MaxUserDefinedAudios>k__BackingField: 32
+  <ResourceLoadingLimitCount>k__BackingField: 2
