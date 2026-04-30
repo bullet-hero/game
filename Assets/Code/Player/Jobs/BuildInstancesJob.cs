@@ -5,17 +5,18 @@ using BH.Player.Utils;
 using BH.Shared;
 using BH.Shared.Extensions;
 using BH.Shared.Utils;
-using BHSDK.Models;
 using BHSDK.Models.Enum;
 using BHSDK.Utils;
 using Core.Models.Groups;
 using Unity.Collections;
 using Unity.Jobs;
-using Object = BHSDK.Models.Objects.Object;
 
 namespace BH.Player.Jobs
 {
-    // [BurstCompile(FloatPrecision.Low, FloatMode.Fast, OptimizeFor = OptimizeFor.Performance)]
+#if BH_USE_BURST
+    // TODO fix bug with visual effects, it disable by itself because burst compiler (see EffectMath.SetEffect)
+    // [Unity.Burst.BurstCompile(Unity.Burst.FloatPrecision.Low, Unity.Burst.FloatMode.Fast, OptimizeFor = Unity.Burst.OptimizeFor.Performance)]
+#endif
     public struct BuildInstancesJob : IJobParallelFor
     {
         [ReadOnly] public LevelPlayer.FrameData Data;

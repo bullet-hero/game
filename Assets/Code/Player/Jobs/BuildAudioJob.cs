@@ -3,17 +3,17 @@ using BH.Player.Utils;
 using BH.Shared;
 using BH.Shared.Collections;
 using BH.Shared.Utils;
-using BHSDK.Models;
 using BHSDK.Utils;
 using Core.Models.Groups;
 using Unity.Collections;
 using Unity.Jobs;
 using Unity.Mathematics;
-using UnityEngine;
 
 namespace BH.Player.Jobs
 {
-    // [BurstCompile(FloatPrecision.Low, FloatMode.Fast, OptimizeFor = OptimizeFor.Performance)]
+#if BH_USE_BURST
+    [Unity.Burst.BurstCompile(Unity.Burst.FloatPrecision.Low, Unity.Burst.FloatMode.Fast, OptimizeFor = Unity.Burst.OptimizeFor.Performance)]
+#endif
     public struct BuildAudioJob : IJobParallelFor
     {
         [ReadOnly] public LevelPlayer.FrameData Data;

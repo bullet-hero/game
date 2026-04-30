@@ -3,15 +3,14 @@ using BH.Player.Models.Groups;
 using BHSDK.Models.Enum;
 using BHSDK.Utils;
 using Core.Models.Groups;
-using Unity.Burst;
 using Unity.Jobs;
-
 using vertoker.UnityIntervalTree.Native;
-using Object = BHSDK.Models.Objects.Object;
 
 namespace BH.Player.Jobs
 {
-    // [BurstCompile(FloatPrecision.Low, FloatMode.Fast, OptimizeFor = OptimizeFor.Performance)]
+#if BH_USE_BURST
+    [Unity.Burst.BurstCompile(Unity.Burst.FloatPrecision.Low, Unity.Burst.FloatMode.Fast, OptimizeFor = Unity.Burst.OptimizeFor.Performance)]
+#endif
     public struct BuildIdsJob : IJob
     {
         public LevelPlayer.FrameData Data;

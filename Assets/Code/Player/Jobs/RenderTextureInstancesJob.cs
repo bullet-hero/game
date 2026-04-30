@@ -1,6 +1,4 @@
-﻿using BH.Player.Models;
-using BH.Player.Models.Groups;
-using Unity.Burst;
+﻿using BH.Player.Models.Groups;
 using Unity.Collections;
 using Unity.Entities;
 using Unity.Jobs;
@@ -9,7 +7,9 @@ using Unity.Transforms;
 
 namespace BH.Player.Jobs
 {
-    // [BurstCompile(FloatPrecision.Low, FloatMode.Fast, OptimizeFor = OptimizeFor.Performance)]
+#if BH_USE_BURST
+    [Unity.Burst.BurstCompile(Unity.Burst.FloatPrecision.Low, Unity.Burst.FloatMode.Fast, OptimizeFor = Unity.Burst.OptimizeFor.Performance)]
+#endif
     public struct RenderTextureInstancesJob : IJobParallelFor
     {
         [ReadOnly] public int CurrentCount;

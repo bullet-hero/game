@@ -195,15 +195,15 @@ namespace BH.Player.Utils
             if (lowestIndex == highestIndex) // 1 element case
             {
                 var instance = slice[lowestIndex];
-                return instance.Value.GetFloat(ref noise, frame);
+                return instance.GetFloat(ref noise, frame);
             }
             
             // 2 elements case
             var startInstance = slice[lowestIndex];
             var endInstance = slice[highestIndex];
             
-            var startValue = startInstance.Value.GetFloat(ref noise, frame);
-            var endValue = endInstance.Value.GetFloat(ref noise, frame);
+            var startValue = startInstance.GetFloat(ref noise, frame);
+            var endValue = endInstance.GetFloat(ref noise, frame);
             
             var t = GetLerpT(time, startInstance.Time, endInstance.Time, endInstance.Ease);
             return math.lerp(startValue, endValue, t);
@@ -373,7 +373,7 @@ namespace BH.Player.Utils
             {
                 var state = slice[lowestIndex];
                 var stateFrame = FrameUtils.ToGlobalFrame(state.Frame, instance.GetStartFrame());
-                return state.Value.GetFloat(ref noise, stateFrame);
+                return state.GetFloat(ref noise, stateFrame);
             }
             
             // 2 elements case
@@ -381,13 +381,13 @@ namespace BH.Player.Utils
             var endState = slice[highestIndex];
             
             var startStateFrame = FrameUtils.ToGlobalFrame(startState.Frame, instance.GetStartFrame());
-            var startValue = startState.Value.GetFloat(ref noise, startStateFrame);
+            var startValue = startState.GetFloat(ref noise, startStateFrame);
             
             // case if elements stay at same frame, lerp for them doesn't work, use start value
             if (startState.Frame == endState.Frame) return startValue;
             
             var endStateFrame = FrameUtils.ToGlobalFrame(endState.Frame, instance.GetStartFrame());
-            var endValue = endState.Value.GetFloat(ref noise, endStateFrame);
+            var endValue = endState.GetFloat(ref noise, endStateFrame);
             
             var t = GetLerpT(time, instance.GetStartTime(), startState.Time, endState.Time, endState.Ease);
             return math.lerp(startValue, endValue, t);
