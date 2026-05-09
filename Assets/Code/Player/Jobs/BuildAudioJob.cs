@@ -8,6 +8,7 @@ using Core.Models.Groups;
 using Unity.Collections;
 using Unity.Jobs;
 using Unity.Mathematics;
+using FrameUtils = BH.Shared.Utils.FrameUtils;
 
 namespace BH.Player.Jobs
 {

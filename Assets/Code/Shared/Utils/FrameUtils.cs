@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Runtime.CompilerServices;
+using BHSDK.Rules;
 using Unity.Mathematics;
 using UnityEngine;
 
@@ -10,8 +11,8 @@ namespace BH.Shared.Utils
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static float ToTime(int frame, int framerate)
         {
-            AssertFramerate(framerate);
-            AssertFrame(frame);
+            FrameRules.AssertFramerate(framerate);
+            FrameRules.AssertFrame(frame);
             
             return (float)frame / framerate;
         }
@@ -19,8 +20,8 @@ namespace BH.Shared.Utils
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static int ToFrame(float time, int framerate)
         {
-            AssertFramerate(framerate);
-            AssertTime(time);
+            FrameRules.AssertFramerate(framerate);
+            FrameRules.AssertTime(time);
             
             // use floor, not round. It will be easier to use indexing for arrays and etc
             return (int)Math.Floor(time * framerate); // optimized version of math.floor
@@ -29,8 +30,8 @@ namespace BH.Shared.Utils
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static float ToLocalTime(float time, float startTime)
         {
-            AssertTime(time);
-            AssertTime(startTime);
+            FrameRules.AssertTime(time);
+            FrameRules.AssertTime(startTime);
             
             return time - startTime;
         }
@@ -38,16 +39,17 @@ namespace BH.Shared.Utils
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static int ToLocalFrame(int frame, int startFrame)
         {
-            AssertFrame(frame);
-            AssertFrame(startFrame);
+            FrameRules.AssertFrame(frame);
+            FrameRules.AssertFrame(startFrame);
+            FrameRules.AssertFrame(frame - startFrame);
             
             return frame - startFrame;
         }
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static int ToGlobalFrame(int localFrame, int startFrame)
         {
-            AssertFrame(localFrame);
-            AssertFrame(startFrame);
+            FrameRules.AssertFrame(localFrame);
+            FrameRules.AssertFrame(startFrame);
             
             return startFrame + localFrame;
         }
@@ -55,41 +57,18 @@ namespace BH.Shared.Utils
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static int LerpFrame(int startFrame, int endFrame, float t)
         {
-            AssertFramerate(startFrame);
-            AssertFramerate(endFrame);
+            FrameRules.AssertFramerate(startFrame);
+            FrameRules.AssertFramerate(endFrame);
             
             return (int)Math.Floor(math.lerp(startFrame, endFrame, t)); // optimized version of math.floor
         }
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static float LerpTime(float startTime, float endTime, float t)
         {
-            AssertTime(startTime);
-            AssertTime(endTime);
+            FrameRules.AssertTime(startTime);
+            FrameRules.AssertTime(endTime);
             
             return math.floor(math.lerp(startTime, endTime, t)); // optimized version of math.floor
         }
-        
-        
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static void AssertFramerate(int framerate)
-            => Debug.Assert(ValidFramerate(framerate), "Framerate must be greater than 0");
-        
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static void AssertFrame(int frame)
-            => Debug.Assert(ValidFrame(frame), "Frame can't be negative");
-        
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static void AssertTime(float time)
-            => Debug.Assert(ValidTime(time), "Time can't be negative");
-        
-        
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool ValidFramerate(int framerate) => framerate > 0;
-        
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool ValidTime(float time) => time >= 0f;
-        
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool ValidFrame(int frame) => frame >= 0;
     }
 }

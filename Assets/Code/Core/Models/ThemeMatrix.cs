@@ -4,6 +4,7 @@ using System.Runtime.InteropServices;
 using BH.Shared;
 using BHSDK.Models.Objects;
 using BHSDK.Models.Values;
+using BHSDK.Rules;
 using Unity.Collections.LowLevel.Unsafe;
 using Unity.Mathematics;
 using UnityEngine;
@@ -17,7 +18,7 @@ namespace Core.Models
     {
         [FieldOffset(0)] private fixed byte _data[ByteSize];
     
-        public const int Length = Theme.Count;
+        public const int Length = ValueRules.ThemeCount;
         public const int ElementSize = color.ByteSize;
         public const int ByteSize = Length * ElementSize;
         

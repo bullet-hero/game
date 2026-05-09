@@ -1,113 +1,100 @@
 ﻿using System;
-using System.Runtime.CompilerServices;
+using System.Collections.Generic;
 using BHSDK.Models.Enum.Values;
-using BHSDK.Models.Interfaces.Values;
-using BHSDK.Models.Keyframes;
 using BHSDK.Models.Values;
 using BHSDK.Models.Values.Vectors;
-using Unity.Collections;
-using Unity.Mathematics;
 using UnityEngine;
 
 namespace Core.Extensions
 {
     public static class LevelValuesExtensions
     {
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static float2 ToFloat2(this Vector2Value value) => new(value.X, value.Y);
-        
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static float2 MinToFloat2(this Vector2Rect value) => new(value.MinX, value.MinY);
-        
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static float2 MaxToFloat2(this Vector2Rect value) => new(value.MaxX, value.MaxY);
-        
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static float2 MinToFloat2(this Vector2RectStep value) => new(value.MinX, value.MinY);
-        
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static float2 MaxToFloat2(this Vector2RectStep value) => new(value.MaxX, value.MaxY);
-        
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static float2 CenterToFloat2(this Vector2Circle value) => new(value.X, value.Y);
-        
-        
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static float3 ToFloat3(this Vector3Value value) => new(value.X, value.Y, value.Z);
-        
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static float3 MinToFloat3(this Vector3Rect value) => new(value.MinX, value.MinY, value.MinZ);
-        
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static float3 MaxToFloat3(this Vector3Rect value) => new(value.MaxX, value.MaxY, value.MaxZ);
-        
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static float3 MinToFloat3(this Vector3RectStep value) => new(value.MinX, value.MinY, value.MinZ);
-        
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static float3 MaxToFloat3(this Vector3RectStep value) => new(value.MaxX, value.MaxY, value.MaxZ);
-        
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static float3 CenterToFloat3(this Vector3Circle value) => new(value.X, value.Y, value.Z);
-        
-        
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static float4 ToFloat4(this Vector4Value value) => new(value.X, value.Y, value.Z, value.W);
-        
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static float4 MinToFloat4(this Vector4Rect value) => new(value.MinX, value.MinY, value.MinZ, value.MinW);
-        
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static float4 MaxToFloat4(this Vector4Rect value) => new(value.MaxX, value.MaxY, value.MaxZ, value.MaxW);
-        
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static float4 MinToFloat4(this Vector4RectStep value) => new(value.MinX, value.MinY, value.MinZ, value.MinW);
-        
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static float4 MaxToFloat4(this Vector4RectStep value) => new(value.MaxX, value.MaxY, value.MaxZ, value.MaxW);
-        
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static float4 CenterToFloat4(this Vector4Circle value) => new(value.X, value.Y, value.Z, value.W);
-        
-        
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static float4 ToFloat4(this ColorValue value) => new(value.R, value.G, value.B, value.A);
-        
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static float4 MinToFloat4(this ColorMinMax value) => new(value.MinR, value.MinG, value.MinB, value.MinA);
-        
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static float4 MaxToFloat4(this ColorMinMax value) => new(value.MaxR, value.MaxG, value.MaxB, value.MaxA);
-        
-        
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static float2 IntensityToFloat2(this Shake value) => new(value.IntensityX * value.Intensity, value.IntensityY * value.Intensity);
+        public static FloatValue ToFloatValue(this float value) => new(value);
+        public static IntValue ToIntValue(this int value) => new(value);
+        public static Vector2Value ToVector2Value(this Vector2 value) => new(value.x, value.y);
+        public static Vector3Value ToVector3Value(this Vector3 value) => new(value.x, value.y, value.z);
+        public static Vector4Value ToVector4Value(this Vector4 value) => new(value.x, value.y, value.z, value.w);
+        public static ColorValue ToColorValue(this Color value) => new(value.r, value.g, value.b, value.a);
 
-
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static string ToStringValue(this IString value)
+        public static GradientValue ToGradientValue(this Gradient value)
         {
-            switch (value.GetModelType())
-            {
-                case StringType.Value:
-                {
-                    var valueValue = (StringValue)value;
-                    return valueValue.Value;
-                }
-                case StringType.Localized:
-                {
-                    var localizedValue = (StringLocalized)value;
-                    var language = Application.systemLanguage;
-                    foreach (var stringLanguage in localizedValue.Strings)
-                    {
-                        if (stringLanguage.Language == language)
-                            return stringLanguage.Value;
-                    }
-                    return string.Empty;
-                }
-                default:
-                    throw new ArgumentOutOfRangeException();
-            }
+            var alphaKeys = new List<GradientAlphaKeyValue>(value.alphaKeyCount);
+            var colorKeys = new List<GradientColorKeyValue>(value.colorKeyCount);
+            
+            foreach (var alphaKey in value.alphaKeys)
+                alphaKeys.Add(alphaKey.ToGradientAlphaKeyValue());
+            foreach (var colorKey in value.colorKeys)
+                colorKeys.Add(colorKey.ToGradientColorKeyValue());
+
+            var mode = (GradientInterpolationMode)value.mode;
+            var colorSpace = (GradientColorSpace)value.colorSpace;
+            return new GradientValue(colorKeys, alphaKeys, mode, colorSpace);
         }
+        public static Gradient ToGradient(this GradientValue value)
+        {
+            Span<GradientColorKey> colorKeys = stackalloc GradientColorKey[value.ColorKeys.Count];
+            Span<GradientAlphaKey> alphaKeys = stackalloc GradientAlphaKey[value.AlphaKeys.Count];
+            
+            for (var i = 0; i < colorKeys.Length; i++) colorKeys[i] = value.ColorKeys[i].ToGradientColorKey();
+            for (var i = 0; i < alphaKeys.Length; i++) alphaKeys[i] = value.AlphaKeys[i].ToGradientAlphaKey();
+
+            var gradient = new Gradient();
+            gradient.SetKeys(colorKeys, alphaKeys);
+            gradient.mode = (GradientMode)value.Mode;
+            gradient.colorSpace = (ColorSpace)value.ColorSpace;
+            
+            return gradient;
+        }
+        
+        public static CurveValue ToCurveValue(this AnimationCurve value)
+        {
+            var keyFrames = new List<CurveKeyframeValue>(value.length);
+            foreach (var keyframe in value.keys)
+                keyFrames.Add(keyframe.ToCurveKeyValue());
+            var preWrapMode = (CurveWrapMode)value.preWrapMode;
+            var postWrapMode = (CurveWrapMode)value.postWrapMode;
+            return new CurveValue(keyFrames, preWrapMode, postWrapMode);
+        }
+
+        public static AnimationCurve ToCurve(this CurveValue value)
+        {
+            Span<Keyframe> keyframes = stackalloc Keyframe[value.KeyFrames.Count];
+            for (var i = 0; i < value.KeyFrames.Count; i++) keyframes[i] = value.KeyFrames[i].ToCurveKey();
+            
+            var curve = new AnimationCurve();
+            curve.SetKeys(keyframes);
+            curve.preWrapMode = (WrapMode)value.PreWrapMode;
+            curve.postWrapMode = (WrapMode)value.PostWrapMode;
+            
+            return curve;
+        }
+        
+        public static Keyframe ToCurveKey(this CurveKeyframeValue value)
+        {
+            var keyframe = new Keyframe(value.Time, value.Value, 
+                value.InTangent, value.OutTangent, value.InWeight, value.OutWeight)
+            {
+                weightedMode = (WeightedMode)value.WeightedMode,
+#pragma warning disable CS0618 // Type or member is obsolete
+                tangentMode = (int)value.TangentMode,
+#pragma warning restore CS0618 // Type or member is obsolete
+            };
+            return keyframe;
+        }
+        public static GradientAlphaKey ToGradientAlphaKey(this GradientAlphaKeyValue value)
+            => new(value.Alpha, value.Time);
+        public static GradientColorKey ToGradientColorKey(this GradientColorKeyValue value)
+            => new(value.ColorHDR.ToColor(), value.Time);
+
+        public static CurveKeyframeValue ToCurveKeyValue(this Keyframe value)
+        {
+            return new CurveKeyframeValue(value.time, value.value,
+                (CurveWeightedMode)value.weightedMode, CurveTangentMode.Free, 
+                value.inTangent, value.outTangent, value.inWeight, value.outWeight);
+        }
+        public static GradientAlphaKeyValue ToGradientAlphaKeyValue(this GradientAlphaKey value)
+            => new(value.alpha, value.time);
+        public static GradientColorKeyValue ToGradientColorKeyValue(this GradientColorKey value)
+            => new(value.color.ToColorValue(), value.time);
     }
 }

@@ -28,6 +28,8 @@ namespace BH.Player.Models.Effects
             frameData.LocalTime = math.round(frameData.LocalTime / TargetDeltaTime) * TargetDeltaTime;
             if (UtilsMath.Approximately(CurrentTime, frameData.LocalTime)) return; // limit if not applied framerate
             
+            // TODO error with simulation timings, especially it doesn't lower quality after stop event (reproduce in reserve speed)
+            
             if (CurrentTime < frameData.LocalTime) // move forwards
             {
                 // if stopTime not called yet and localTime bypass or equal to stopTime - need call Stop somewhere

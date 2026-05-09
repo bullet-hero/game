@@ -171,15 +171,15 @@ namespace BH.Player.Utils
             properties.Core_TextureResourceId = state.TextureResourceId;
             
             properties.Mask.Set(EffectGameStatic.Index_Loop,
-                properties.Core_Loop != EffectStatic.Core_LoopDefault);
+                properties.Core_Loop != EffectStatic.Core_Loop_Default);
             properties.Mask.Set(EffectGameStatic.Index_ParticleCount,
-                properties.Core_ParticleCount != EffectStatic.Core_ParticleCountDefault);
+                properties.Core_ParticleCount != EffectStatic.Core_ParticleCount_Default);
             properties.Mask.Set(EffectGameStatic.Index_LifetimeBounds,
-                properties.Core_LifetimeBounds != EffectStatic.Core_LifetimeBoundsDefault);
+                properties.Core_LifetimeBounds != EffectGameStatic.Core_LifetimeBounds_Default);
             properties.Mask.Set(EffectGameStatic.Index_Pivot,
-                properties.Core_ParticlePivot != EffectStatic.Core_PivotDefault);
+                properties.Core_ParticlePivot != EffectGameStatic.Core_Pivot_Default);
             properties.Mask.Set(EffectGameStatic.Index_ParticleTexture,
-                properties.Core_TextureResourceId != EffectStatic.Core_TextureResourceIdDefault);
+                properties.Core_TextureResourceId != EffectStatic.Core_TextureResourceId_Default);
         }
         
         private static void GetEffectForces(int frame, ref EffectProperties properties,
@@ -198,27 +198,27 @@ namespace BH.Player.Utils
             properties.Forces_LinearForce = state.LinearForce.GetFloat2(ref noise, frame);
             
             properties.Mask.Set(EffectGameStatic.Index_StartGravityMin,
-                HasDiff(properties.Forces_StartGravityMin, EffectStatic.Forces_StartGravityMinDefault));
+                HasDiff(properties.Forces_StartGravityMin, EffectStatic.Forces_StartGravityMin_Default));
             properties.Mask.Set(EffectGameStatic.Index_StartGravityMax,
-                HasDiff(properties.Forces_StartGravityMax, EffectStatic.Forces_StartGravityMaxDefault));
+                HasDiff(properties.Forces_StartGravityMax, EffectStatic.Forces_StartGravityMax_Default));
             properties.Mask.Set(EffectGameStatic.Index_StartVelocityMin,
-                properties.Forces_StartVelocityMin != EffectStatic.Forces_StartVelocityMinDefault);
+                properties.Forces_StartVelocityMin != EffectGameStatic.Forces_StartVelocityMin_Default);
             properties.Mask.Set(EffectGameStatic.Index_StartVelocityMax,
-                properties.Forces_StartVelocityMax != EffectStatic.Forces_StartVelocityMaxDefault);
+                properties.Forces_StartVelocityMax != EffectGameStatic.Forces_StartVelocityMax_Default);
             properties.Mask.Set(EffectGameStatic.Index_StartAngularVelocityMin,
-                HasDiff(properties.Forces_StartAngularVelocityMin, EffectStatic.Forces_StartAngularVelocityMinDefault));
+                HasDiff(properties.Forces_StartAngularVelocityMin, EffectStatic.Forces_StartAngularVelocityMin_Default));
             properties.Mask.Set(EffectGameStatic.Index_StartAngularVelocityMax,
-                HasDiff(properties.Forces_StartAngularVelocityMax, EffectStatic.Forces_StartAngularVelocityMaxDefault));
+                HasDiff(properties.Forces_StartAngularVelocityMax, EffectStatic.Forces_StartAngularVelocityMax_Default));
             properties.Mask.Set(EffectGameStatic.Index_OrbitalVelocity,
-                properties.Forces_OrbitalVelocity != EffectStatic.Forces_OrbitalVelocityDefault);
+                properties.Forces_OrbitalVelocity != EffectGameStatic.Forces_OrbitalVelocity_Default);
             properties.Mask.Set(EffectGameStatic.Index_LinearVelocity,
-                properties.Forces_LinearVelocity != EffectStatic.Forces_LinearVelocityDefault);
+                properties.Forces_LinearVelocity != EffectGameStatic.Forces_LinearVelocity_Default);
             properties.Mask.Set(EffectGameStatic.Index_OrbitalCenterOffset,
-                properties.Forces_OrbitalCenterOffset != EffectStatic.Forces_OrbitalCenterOffsetDefault);
+                properties.Forces_OrbitalCenterOffset != EffectGameStatic.Forces_OrbitalCenterOffset_Default);
             properties.Mask.Set(EffectGameStatic.Index_VelocitySpeed,
-                HasDiff(properties.Forces_VelocitySpeed, EffectStatic.Forces_VelocitySpeedDefault));
+                HasDiff(properties.Forces_VelocitySpeed, EffectStatic.Forces_VelocitySpeed_Default));
             properties.Mask.Set(EffectGameStatic.Index_LinearForce,
-                properties.Forces_LinearForce != EffectStatic.Forces_LinearForceDefault);
+                properties.Forces_LinearForce != EffectGameStatic.Forces_LinearForce_Default);
         }
         
         private static void GetEffectShape(int frame, ref EffectProperties properties,
@@ -231,107 +231,107 @@ namespace BH.Player.Utils
                     properties.Shape_CircleRadius = state.Value1.GetFloat(ref noise, frame);
                     properties.Shape_Arc = state.Arc.GetFloat(ref noise, frame);
                     properties.Shape_CircleThickness = state.Value2.GetFloat(ref noise, frame);
-                    properties.Shape_LineStart = EffectStatic.Shape_LineStartDefault;
-                    properties.Shape_LineEnd = EffectStatic.Shape_LineEndDefault;
-                    properties.Shape_BoxSize = EffectStatic.Shape_BoxSizeDefault;
-                    properties.Shape_ConeBaseRadius = EffectStatic.Shape_ConeBaseRadiusDefault;
-                    properties.Shape_ConeTopRadius = EffectStatic.Shape_ConeTopRadiusDefault;
-                    properties.Shape_ConeHeight = EffectStatic.Shape_ConeHeightDefault;
-                    properties.Shape_TorusRadiusMinor = EffectStatic.Shape_TorusRadiusMinorDefault;
-                    properties.Shape_TorusRadiusMajor = EffectStatic.Shape_TorusRadiusMajorDefault;
+                    properties.Shape_LineStart = EffectGameStatic.Shape_LineStart_Default;
+                    properties.Shape_LineEnd = EffectGameStatic.Shape_LineEnd_Default;
+                    properties.Shape_BoxSize = EffectGameStatic.Shape_BoxSize_Default;
+                    properties.Shape_ConeBaseRadius = EffectStatic.Shape_ConeBaseRadius_Default;
+                    properties.Shape_ConeTopRadius = EffectStatic.Shape_ConeTopRadius_Default;
+                    properties.Shape_ConeHeight = EffectStatic.Shape_ConeHeight_Default;
+                    properties.Shape_TorusRadiusMinor = EffectStatic.Shape_TorusRadiusMinor_Default;
+                    properties.Shape_TorusRadiusMajor = EffectStatic.Shape_TorusRadiusMajor_Default;
                     break;
                 case EffectShapeType.Line:
-                    properties.Shape_CircleRadius = EffectStatic.Shape_CircleRadiusDefault;
-                    properties.Shape_Arc = EffectStatic.Shape_ArcDefault;
-                    properties.Shape_CircleThickness = EffectStatic.Shape_CircleThicknessDefault;
+                    properties.Shape_CircleRadius = EffectStatic.Shape_CircleRadius_Default;
+                    properties.Shape_Arc = EffectStatic.Shape_Arc_Default;
+                    properties.Shape_CircleThickness = EffectStatic.Shape_CircleThickness_Default;
                     properties.Shape_LineStart = state.Vector1.GetFloat2(ref noise, frame);
                     properties.Shape_LineEnd = state.Vector2.GetFloat2(ref noise, frame);
-                    properties.Shape_BoxSize = EffectStatic.Shape_BoxSizeDefault;
-                    properties.Shape_ConeBaseRadius = EffectStatic.Shape_ConeBaseRadiusDefault;
-                    properties.Shape_ConeTopRadius = EffectStatic.Shape_ConeTopRadiusDefault;
-                    properties.Shape_ConeHeight = EffectStatic.Shape_ConeHeightDefault;
-                    properties.Shape_TorusRadiusMinor = EffectStatic.Shape_TorusRadiusMinorDefault;
-                    properties.Shape_TorusRadiusMajor = EffectStatic.Shape_TorusRadiusMajorDefault;
+                    properties.Shape_BoxSize = EffectGameStatic.Shape_BoxSize_Default;
+                    properties.Shape_ConeBaseRadius = EffectStatic.Shape_ConeBaseRadius_Default;
+                    properties.Shape_ConeTopRadius = EffectStatic.Shape_ConeTopRadius_Default;
+                    properties.Shape_ConeHeight = EffectStatic.Shape_ConeHeight_Default;
+                    properties.Shape_TorusRadiusMinor = EffectStatic.Shape_TorusRadiusMinor_Default;
+                    properties.Shape_TorusRadiusMajor = EffectStatic.Shape_TorusRadiusMajor_Default;
                     break;
                 case EffectShapeType.Cone:
-                    properties.Shape_CircleRadius = EffectStatic.Shape_CircleRadiusDefault;
+                    properties.Shape_CircleRadius = EffectStatic.Shape_CircleRadius_Default;
                     properties.Shape_Arc = state.Arc.GetFloat(ref noise, frame);
-                    properties.Shape_CircleThickness = EffectStatic.Shape_CircleThicknessDefault;
-                    properties.Shape_LineStart = EffectStatic.Shape_LineStartDefault;
-                    properties.Shape_LineEnd = EffectStatic.Shape_LineEndDefault;
-                    properties.Shape_BoxSize = EffectStatic.Shape_BoxSizeDefault;
+                    properties.Shape_CircleThickness = EffectStatic.Shape_CircleThickness_Default;
+                    properties.Shape_LineStart = EffectGameStatic.Shape_LineStart_Default;
+                    properties.Shape_LineEnd = EffectGameStatic.Shape_LineEnd_Default;
+                    properties.Shape_BoxSize = EffectGameStatic.Shape_BoxSize_Default;
                     properties.Shape_ConeBaseRadius = state.Value2.GetFloat(ref noise, frame);
                     properties.Shape_ConeTopRadius = state.Value1.GetFloat(ref noise, frame);
                     properties.Shape_ConeHeight = state.Height.GetFloat(ref noise, frame);
-                    properties.Shape_TorusRadiusMinor = EffectStatic.Shape_TorusRadiusMinorDefault;
-                    properties.Shape_TorusRadiusMajor = EffectStatic.Shape_TorusRadiusMajorDefault;
+                    properties.Shape_TorusRadiusMinor = EffectStatic.Shape_TorusRadiusMinor_Default;
+                    properties.Shape_TorusRadiusMajor = EffectStatic.Shape_TorusRadiusMajor_Default;
                     break;
                 case EffectShapeType.Torus:
-                    properties.Shape_CircleRadius = EffectStatic.Shape_CircleRadiusDefault;
+                    properties.Shape_CircleRadius = EffectStatic.Shape_CircleRadius_Default;
                     properties.Shape_Arc = state.Arc.GetFloat(ref noise, frame);
-                    properties.Shape_CircleThickness = EffectStatic.Shape_CircleThicknessDefault;
-                    properties.Shape_LineStart = EffectStatic.Shape_LineStartDefault;
-                    properties.Shape_LineEnd = EffectStatic.Shape_LineEndDefault;
-                    properties.Shape_BoxSize = EffectStatic.Shape_BoxSizeDefault;
-                    properties.Shape_ConeBaseRadius = EffectStatic.Shape_ConeBaseRadiusDefault;
-                    properties.Shape_ConeTopRadius = EffectStatic.Shape_ConeTopRadiusDefault;
-                    properties.Shape_ConeHeight = EffectStatic.Shape_ConeHeightDefault;
+                    properties.Shape_CircleThickness = EffectStatic.Shape_CircleThickness_Default;
+                    properties.Shape_LineStart = EffectGameStatic.Shape_LineStart_Default;
+                    properties.Shape_LineEnd = EffectGameStatic.Shape_LineEnd_Default;
+                    properties.Shape_BoxSize = EffectGameStatic.Shape_BoxSize_Default;
+                    properties.Shape_ConeBaseRadius = EffectStatic.Shape_ConeBaseRadius_Default;
+                    properties.Shape_ConeTopRadius = EffectStatic.Shape_ConeTopRadius_Default;
+                    properties.Shape_ConeHeight = EffectStatic.Shape_ConeHeight_Default;
                     properties.Shape_TorusRadiusMinor = state.Value1.GetFloat(ref noise, frame);
                     properties.Shape_TorusRadiusMajor = state.Value2.GetFloat(ref noise, frame);
                     break;
                 case EffectShapeType.Rectangle:
-                    properties.Shape_CircleRadius = EffectStatic.Shape_CircleRadiusDefault;
-                    properties.Shape_Arc = EffectStatic.Shape_ArcDefault;
-                    properties.Shape_CircleThickness = EffectStatic.Shape_CircleThicknessDefault;
-                    properties.Shape_LineStart = EffectStatic.Shape_LineStartDefault;
-                    properties.Shape_LineEnd = EffectStatic.Shape_LineEndDefault;
+                    properties.Shape_CircleRadius = EffectStatic.Shape_CircleRadius_Default;
+                    properties.Shape_Arc = EffectStatic.Shape_Arc_Default;
+                    properties.Shape_CircleThickness = EffectStatic.Shape_CircleThickness_Default;
+                    properties.Shape_LineStart = EffectGameStatic.Shape_LineStart_Default;
+                    properties.Shape_LineEnd = EffectGameStatic.Shape_LineEnd_Default;
                     properties.Shape_BoxSize = state.Vector1.GetFloat2(ref noise, frame);
-                    properties.Shape_ConeBaseRadius = EffectStatic.Shape_ConeBaseRadiusDefault;
-                    properties.Shape_ConeTopRadius = EffectStatic.Shape_ConeTopRadiusDefault;
-                    properties.Shape_ConeHeight = EffectStatic.Shape_ConeHeightDefault;
-                    properties.Shape_TorusRadiusMinor = EffectStatic.Shape_TorusRadiusMinorDefault;
-                    properties.Shape_TorusRadiusMajor = EffectStatic.Shape_TorusRadiusMajorDefault;
+                    properties.Shape_ConeBaseRadius = EffectStatic.Shape_ConeBaseRadius_Default;
+                    properties.Shape_ConeTopRadius = EffectStatic.Shape_ConeTopRadius_Default;
+                    properties.Shape_ConeHeight = EffectStatic.Shape_ConeHeight_Default;
+                    properties.Shape_TorusRadiusMinor = EffectStatic.Shape_TorusRadiusMinor_Default;
+                    properties.Shape_TorusRadiusMajor = EffectStatic.Shape_TorusRadiusMajor_Default;
                     break;
                 case EffectShapeType.Point:
                 default:
-                    properties.Shape_CircleRadius = EffectStatic.Shape_CircleRadiusDefault;
-                    properties.Shape_Arc = EffectStatic.Shape_ArcDefault;
-                    properties.Shape_CircleThickness = EffectStatic.Shape_CircleThicknessDefault;
-                    properties.Shape_LineStart = EffectStatic.Shape_LineStartDefault;
-                    properties.Shape_LineEnd = EffectStatic.Shape_LineEndDefault;
-                    properties.Shape_BoxSize = EffectStatic.Shape_BoxSizeDefault;
-                    properties.Shape_ConeBaseRadius = EffectStatic.Shape_ConeBaseRadiusDefault;
-                    properties.Shape_ConeTopRadius = EffectStatic.Shape_ConeTopRadiusDefault;
-                    properties.Shape_ConeHeight = EffectStatic.Shape_ConeHeightDefault;
-                    properties.Shape_TorusRadiusMinor = EffectStatic.Shape_TorusRadiusMinorDefault;
-                    properties.Shape_TorusRadiusMajor = EffectStatic.Shape_TorusRadiusMajorDefault;
+                    properties.Shape_CircleRadius = EffectStatic.Shape_CircleRadius_Default;
+                    properties.Shape_Arc = EffectStatic.Shape_Arc_Default;
+                    properties.Shape_CircleThickness = EffectStatic.Shape_CircleThickness_Default;
+                    properties.Shape_LineStart = EffectGameStatic.Shape_LineStart_Default;
+                    properties.Shape_LineEnd = EffectGameStatic.Shape_LineEnd_Default;
+                    properties.Shape_BoxSize = EffectGameStatic.Shape_BoxSize_Default;
+                    properties.Shape_ConeBaseRadius = EffectStatic.Shape_ConeBaseRadius_Default;
+                    properties.Shape_ConeTopRadius = EffectStatic.Shape_ConeTopRadius_Default;
+                    properties.Shape_ConeHeight = EffectStatic.Shape_ConeHeight_Default;
+                    properties.Shape_TorusRadiusMinor = EffectStatic.Shape_TorusRadiusMinor_Default;
+                    properties.Shape_TorusRadiusMajor = EffectStatic.Shape_TorusRadiusMajor_Default;
                     break;
             }
             
             properties.Mask.Set(EffectGameStatic.Index_ShapeType,
-                properties.Shape_Type != EffectStatic.Shape_TypeDefault);
+                properties.Shape_Type != EffectStatic.Shape_Type_Default);
             properties.Mask.Set(EffectGameStatic.Index_CircleRadius,
-                HasDiff(properties.Shape_CircleRadius, EffectStatic.Shape_CircleRadiusDefault));
+                HasDiff(properties.Shape_CircleRadius, EffectStatic.Shape_CircleRadius_Default));
             properties.Mask.Set(EffectGameStatic.Index_ShapeArc,
-                HasDiff(properties.Shape_Arc, EffectStatic.Shape_ArcDefault));
+                HasDiff(properties.Shape_Arc, EffectStatic.Shape_Arc_Default));
             properties.Mask.Set(EffectGameStatic.Index_CircleThickness,
-                HasDiff(properties.Shape_CircleThickness, EffectStatic.Shape_CircleThicknessDefault));
+                HasDiff(properties.Shape_CircleThickness, EffectStatic.Shape_CircleThickness_Default));
             properties.Mask.Set(EffectGameStatic.Index_LineStart,
-                properties.Shape_LineStart != EffectStatic.Shape_LineStartDefault);
+                properties.Shape_LineStart != EffectGameStatic.Shape_LineStart_Default);
             properties.Mask.Set(EffectGameStatic.Index_LineEnd,
-                properties.Shape_LineEnd != EffectStatic.Shape_LineEndDefault);
+                properties.Shape_LineEnd != EffectGameStatic.Shape_LineEnd_Default);
             properties.Mask.Set(EffectGameStatic.Index_BoxSize,
-                properties.Shape_BoxSize != EffectStatic.Shape_BoxSizeDefault);
+                properties.Shape_BoxSize != EffectGameStatic.Shape_BoxSize_Default);
             properties.Mask.Set(EffectGameStatic.Index_ConeBaseRadius,
-                HasDiff(properties.Shape_ConeBaseRadius, EffectStatic.Shape_ConeBaseRadiusDefault));
+                HasDiff(properties.Shape_ConeBaseRadius, EffectStatic.Shape_ConeBaseRadius_Default));
             properties.Mask.Set(EffectGameStatic.Index_ConeTopRadius,
-                HasDiff(properties.Shape_ConeTopRadius, EffectStatic.Shape_ConeTopRadiusDefault));
+                HasDiff(properties.Shape_ConeTopRadius, EffectStatic.Shape_ConeTopRadius_Default));
             properties.Mask.Set(EffectGameStatic.Index_ConeHeight,
-                HasDiff(properties.Shape_ConeHeight, EffectStatic.Shape_ConeHeightDefault));
+                HasDiff(properties.Shape_ConeHeight, EffectStatic.Shape_ConeHeight_Default));
             properties.Mask.Set(EffectGameStatic.Index_TorusRadiusMinor,
-                HasDiff(properties.Shape_TorusRadiusMinor, EffectStatic.Shape_TorusRadiusMinorDefault));
+                HasDiff(properties.Shape_TorusRadiusMinor, EffectStatic.Shape_TorusRadiusMinor_Default));
             properties.Mask.Set(EffectGameStatic.Index_TorusRadiusMajor,
-                HasDiff(properties.Shape_TorusRadiusMajor, EffectStatic.Shape_TorusRadiusMajorDefault));
+                HasDiff(properties.Shape_TorusRadiusMajor, EffectStatic.Shape_TorusRadiusMajor_Default));
         }
         
         private static void GetEffectShapeSpread(int frame, ref EffectProperties properties,
@@ -342,7 +342,7 @@ namespace BH.Player.Utils
             {
                 case EffectShapeSpreadType.Random:
                     properties.ShapeSpread_Spread = state.Spread.GetFloat(ref noise, frame);
-                    properties.ShapeSpread_Speed = EffectStatic.ShapeSpread_SpeedDefault;
+                    properties.ShapeSpread_Speed = EffectStatic.ShapeSpread_Speed_Default;
                     break;
                 case EffectShapeSpreadType.Loop:
                 case EffectShapeSpreadType.PingPong:
@@ -351,17 +351,17 @@ namespace BH.Player.Utils
                     break;
                 case EffectShapeSpreadType.Sine:
                 default:
-                    properties.ShapeSpread_Spread = EffectStatic.ShapeSpread_SpreadDefault;
-                    properties.ShapeSpread_Speed = EffectStatic.ShapeSpread_SpeedDefault;
+                    properties.ShapeSpread_Spread = EffectStatic.ShapeSpread_Spread_Default;
+                    properties.ShapeSpread_Speed = EffectStatic.ShapeSpread_Speed_Default;
                     break;
             }
             
             properties.Mask.Set(EffectGameStatic.Index_ShapeSpreadType,
-                properties.ShapeSpread_Type != EffectStatic.ShapeSpread_TypeDefault);
+                properties.ShapeSpread_Type != EffectStatic.ShapeSpread_Type_Default);
             properties.Mask.Set(EffectGameStatic.Index_ShapeSpread,
-                HasDiff(properties.ShapeSpread_Spread, EffectStatic.ShapeSpread_SpreadDefault));
+                HasDiff(properties.ShapeSpread_Spread, EffectStatic.ShapeSpread_Spread_Default));
             properties.Mask.Set(EffectGameStatic.Index_ShapeSpreadSpeed,
-                HasDiff(properties.ShapeSpread_Speed, EffectStatic.ShapeSpread_SpeedDefault));
+                HasDiff(properties.ShapeSpread_Speed, EffectStatic.ShapeSpread_Speed_Default));
         }
         
         private static void GetEffectColor(int frame, ref EffectProperties properties,
@@ -372,48 +372,48 @@ namespace BH.Player.Utils
             {
                 case EffectColorType.Value:
                     properties.Color_A = state.ColorA.GetColor(ref noise, ref themeMatrix, frame).ToColor();
-                    properties.Color_B = EffectStatic.Color_BDefault;
+                    properties.Color_B = EffectGameStatic.Color_B_Default;
                     properties.Color_Gradient = GradientState.Default;
-                    properties.Color_BySpeedRange = EffectStatic.Color_BySpeedRangeDefault;
+                    properties.Color_BySpeedRange = EffectGameStatic.Color_BySpeedRange_Default;
                     break;
                 case EffectColorType.GradientBySpeed:
-                    properties.Color_A = EffectStatic.Color_ADefault;
-                    properties.Color_B = EffectStatic.Color_BDefault;
+                    properties.Color_A = EffectGameStatic.Color_A_Default;
+                    properties.Color_B = EffectGameStatic.Color_B_Default;
                     properties.Color_Gradient = state.Gradient;
                     properties.Color_BySpeedRange = state.SpeedRange.GetFloat2(ref noise, frame);
                     break;
                 case EffectColorType.GradientOverLife:
                 case EffectColorType.GradientRandom:
-                    properties.Color_A = EffectStatic.Color_ADefault;
-                    properties.Color_B = EffectStatic.Color_BDefault;
+                    properties.Color_A = EffectGameStatic.Color_A_Default;
+                    properties.Color_B = EffectGameStatic.Color_B_Default;
                     properties.Color_Gradient = state.Gradient;
-                    properties.Color_BySpeedRange = EffectStatic.Color_BySpeedRangeDefault;
+                    properties.Color_BySpeedRange = EffectGameStatic.Color_BySpeedRange_Default;
                     break;
                 case EffectColorType.RandomUniform:
                 case EffectColorType.RandomPerComponent:
                     properties.Color_A = state.ColorA.GetColor(ref noise, ref themeMatrix, frame).ToColor();
                     properties.Color_B = state.ColorB.GetColor(ref noise, ref themeMatrix, frame).ToColor();
                     properties.Color_Gradient = GradientState.Default;
-                    properties.Color_BySpeedRange = EffectStatic.Color_BySpeedRangeDefault;
+                    properties.Color_BySpeedRange = EffectGameStatic.Color_BySpeedRange_Default;
                     break;
                 default:
-                    properties.Color_A = EffectStatic.Color_ADefault;
-                    properties.Color_B = EffectStatic.Color_BDefault;
+                    properties.Color_A = EffectGameStatic.Color_A_Default;
+                    properties.Color_B = EffectGameStatic.Color_B_Default;
                     properties.Color_Gradient = GradientState.Default;
-                    properties.Color_BySpeedRange = EffectStatic.Color_BySpeedRangeDefault;
+                    properties.Color_BySpeedRange = EffectGameStatic.Color_BySpeedRange_Default;
                     break;
             }
             
             properties.Mask.Set(EffectGameStatic.Index_ColorType,
-                properties.Color_Type != EffectStatic.Color_TypeDefault);
+                properties.Color_Type != EffectStatic.Color_Type_Default);
             properties.Mask.Set(EffectGameStatic.Index_ColorA,
-                properties.Color_A != EffectStatic.Color_ADefault);
+                properties.Color_A != EffectGameStatic.Color_A_Default);
             properties.Mask.Set(EffectGameStatic.Index_ColorB,
-                properties.Color_B != EffectStatic.Color_BDefault);
+                properties.Color_B != EffectGameStatic.Color_B_Default);
             properties.Mask.Set(EffectGameStatic.Index_Gradient,
                 properties.Color_Gradient.Any()); // empty gradient is default
             properties.Mask.Set(EffectGameStatic.Index_ColorBySpeedRange,
-                properties.Color_Type != EffectStatic.Color_TypeDefault);
+                properties.Color_Type != EffectStatic.Color_Type_Default);
         }
         
         private static void GetEffectScale(int frame, ref EffectProperties properties,
@@ -424,21 +424,21 @@ namespace BH.Player.Utils
             {
                 case EffectScaleType.Value:
                     properties.Scale_A = state.ScaleA.GetFloat2(ref noise, frame);
-                    properties.Scale_B = EffectStatic.Scale_BDefault;
+                    properties.Scale_B = EffectGameStatic.Scale_B_Default;
                     properties.Scale_CurveX = CurveState.Default;
                     properties.Scale_CurveY = CurveState.Default;
-                    properties.Scale_BySpeedRange = EffectStatic.Scale_BySpeedRangeDefault;
+                    properties.Scale_BySpeedRange = EffectGameStatic.Scale_BySpeedRange_Default;
                     break;
                 case EffectScaleType.CurvesOverLife:
-                    properties.Scale_A = EffectStatic.Scale_ADefault;
-                    properties.Scale_B = EffectStatic.Scale_BDefault;
+                    properties.Scale_A = EffectGameStatic.Scale_A_Default;
+                    properties.Scale_B = EffectGameStatic.Scale_B_Default;
                     properties.Scale_CurveX = state.CurveX;
                     properties.Scale_CurveY = state.CurveY;
-                    properties.Scale_BySpeedRange = EffectStatic.Scale_BySpeedRangeDefault;
+                    properties.Scale_BySpeedRange = EffectGameStatic.Scale_BySpeedRange_Default;
                     break;
                 case EffectScaleType.CurvesBySpeed:
-                    properties.Scale_A = EffectStatic.Scale_ADefault;
-                    properties.Scale_B = EffectStatic.Scale_BDefault;
+                    properties.Scale_A = EffectGameStatic.Scale_A_Default;
+                    properties.Scale_B = EffectGameStatic.Scale_B_Default;
                     properties.Scale_CurveX = state.CurveX;
                     properties.Scale_CurveY = state.CurveY;
                     properties.Scale_BySpeedRange = state.ScaleA.GetFloat2(ref noise, frame);
@@ -449,29 +449,29 @@ namespace BH.Player.Utils
                     properties.Scale_B = state.ScaleB.GetFloat2(ref noise, frame);
                     properties.Scale_CurveX = CurveState.Default;
                     properties.Scale_CurveY = CurveState.Default;
-                    properties.Scale_BySpeedRange = EffectStatic.Scale_BySpeedRangeDefault;
+                    properties.Scale_BySpeedRange = EffectGameStatic.Scale_BySpeedRange_Default;
                     break;
                 default:
-                    properties.Scale_A = EffectStatic.Scale_ADefault;
-                    properties.Scale_B = EffectStatic.Scale_BDefault;
+                    properties.Scale_A = EffectGameStatic.Scale_A_Default;
+                    properties.Scale_B = EffectGameStatic.Scale_B_Default;
                     properties.Scale_CurveX = CurveState.Default;
                     properties.Scale_CurveY = CurveState.Default;
-                    properties.Scale_BySpeedRange = EffectStatic.Scale_BySpeedRangeDefault;
+                    properties.Scale_BySpeedRange = EffectGameStatic.Scale_BySpeedRange_Default;
                     break;
             }
             
             properties.Mask.Set(EffectGameStatic.Index_ScaleType,
-                properties.Scale_Type != EffectStatic.Scale_TypeDefault);
+                properties.Scale_Type != EffectStatic.Scale_Type_Default);
             properties.Mask.Set(EffectGameStatic.Index_ScaleA,
-                properties.Scale_A != EffectStatic.Scale_ADefault);
+                properties.Scale_A != EffectGameStatic.Scale_A_Default);
             properties.Mask.Set(EffectGameStatic.Index_ScaleB,
-                properties.Scale_B != EffectStatic.Scale_BDefault);
+                properties.Scale_B != EffectGameStatic.Scale_B_Default);
             properties.Mask.Set(EffectGameStatic.Index_ScaleCurveX,
                 properties.Scale_CurveX.Any()); // empty curve is default
             properties.Mask.Set(EffectGameStatic.Index_ScaleCurveY,
                 properties.Scale_CurveY.Any()); // empty curve is default
             properties.Mask.Set(EffectGameStatic.Index_ScaleBySpeedRange,
-                properties.Scale_BySpeedRange != EffectStatic.Scale_BySpeedRangeDefault);
+                properties.Scale_BySpeedRange != EffectGameStatic.Scale_BySpeedRange_Default);
         }
         
         private static void GetEffectAngle(int frame, ref EffectProperties properties,
@@ -482,19 +482,19 @@ namespace BH.Player.Utils
             {
                 case EffectAngleType.Value:
                     properties.Angle_A = state.AngleA.GetFloat(ref noise, frame);
-                    properties.Angle_B = EffectStatic.Angle_BDefault;
+                    properties.Angle_B = EffectStatic.Angle_B_Default;
                     properties.Angle_Curve = CurveState.Default;
-                    properties.Angle_BySpeedRange = EffectStatic.Angle_BySpeedRangeDefault;
+                    properties.Angle_BySpeedRange = EffectGameStatic.Angle_BySpeedRange_Default;
                     break;
                 case EffectAngleType.CurvesOverLife:
-                    properties.Angle_A = EffectStatic.Angle_ADefault;
-                    properties.Angle_B = EffectStatic.Angle_BDefault;
+                    properties.Angle_A = EffectStatic.Angle_A_Default;
+                    properties.Angle_B = EffectStatic.Angle_B_Default;
                     properties.Angle_Curve = state.Curve;
-                    properties.Angle_BySpeedRange = EffectStatic.Angle_BySpeedRangeDefault;
+                    properties.Angle_BySpeedRange = EffectGameStatic.Angle_BySpeedRange_Default;
                     break;
                 case EffectAngleType.CurvesBySpeed:
-                    properties.Angle_A = EffectStatic.Angle_ADefault;
-                    properties.Angle_B = EffectStatic.Angle_BDefault;
+                    properties.Angle_A = EffectStatic.Angle_A_Default;
+                    properties.Angle_B = EffectStatic.Angle_B_Default;
                     properties.Angle_Curve = state.Curve;
                     properties.Angle_BySpeedRange = state.SpeedRange.GetFloat2(ref noise, frame);
                     break;
@@ -503,26 +503,26 @@ namespace BH.Player.Utils
                     properties.Angle_A = state.AngleA.GetFloat(ref noise, frame);
                     properties.Angle_B = state.AngleB.GetFloat(ref noise, frame);
                     properties.Angle_Curve = CurveState.Default;
-                    properties.Angle_BySpeedRange = EffectStatic.Angle_BySpeedRangeDefault;
+                    properties.Angle_BySpeedRange = EffectGameStatic.Angle_BySpeedRange_Default;
                     break;
                 default:
-                    properties.Angle_A = EffectStatic.Angle_ADefault;
-                    properties.Angle_B = EffectStatic.Angle_BDefault;
+                    properties.Angle_A = EffectStatic.Angle_A_Default;
+                    properties.Angle_B = EffectStatic.Angle_B_Default;
                     properties.Angle_Curve = CurveState.Default;
-                    properties.Angle_BySpeedRange = EffectStatic.Angle_BySpeedRangeDefault;
+                    properties.Angle_BySpeedRange = EffectGameStatic.Angle_BySpeedRange_Default;
                     break;
             }
             
             properties.Mask.Set(EffectGameStatic.Index_AngleType,
-                properties.Angle_Type != EffectStatic.Angle_TypeDefault);
+                properties.Angle_Type != EffectStatic.Angle_Type_Default);
             properties.Mask.Set(EffectGameStatic.Index_AngleA,
-                HasDiff(properties.Angle_A, EffectStatic.Angle_ADefault));
+                HasDiff(properties.Angle_A, EffectStatic.Angle_A_Default));
             properties.Mask.Set(EffectGameStatic.Index_AngleB,
-                HasDiff(properties.Angle_B, EffectStatic.Angle_BDefault));
+                HasDiff(properties.Angle_B, EffectStatic.Angle_B_Default));
             properties.Mask.Set(EffectGameStatic.Index_AngleCurve,
                 properties.Angle_Curve.Any()); // empty curve is default
             properties.Mask.Set(EffectGameStatic.Index_AngleBySpeedRange,
-                properties.Angle_BySpeedRange != EffectStatic.Angle_BySpeedRangeDefault);
+                properties.Angle_BySpeedRange != EffectGameStatic.Angle_BySpeedRange_Default);
         }
         
         private static bool HasDiff(float a, float b) => !UtilsMath.Approximately(a, b);

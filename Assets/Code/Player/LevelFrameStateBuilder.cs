@@ -22,6 +22,8 @@ namespace BH.Player
             
         }
 
+        // TODO found a way to parallelize jobs (after fix frame issue)
+        
         public void Build(ref LevelFrameState frameState, ref LevelState state, LevelPlayer.FrameData data)
         {
             BuildIds(ref frameState.FrameIds, ref state, data);

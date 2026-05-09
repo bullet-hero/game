@@ -10,6 +10,7 @@ using BHSDK.Utils;
 using Core.Models.Groups;
 using Unity.Collections;
 using Unity.Jobs;
+using FrameUtils = BH.Shared.Utils.FrameUtils;
 
 namespace BH.Player.Jobs
 {
@@ -108,7 +109,7 @@ namespace BH.Player.Jobs
                     var color = FrameMath.GetGlobalClr(Data.Frame, Data.Time, ref instance,
                         ref clrSlice, ref Noise, ref themeThemeRef);
                     var fontSize = FrameMath.GetGlobalFloat(Data.Frame, Data.Time, ref instance,
-                        ref fontSizeSlice, ref Noise, TextStatic.FontSizeFallback);
+                        ref fontSizeSlice, ref Noise, TextStatic.FontSize_Fallback);
                     
                     var frameData = new TextFrameData
                     {

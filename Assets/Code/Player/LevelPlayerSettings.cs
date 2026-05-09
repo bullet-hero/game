@@ -30,11 +30,5 @@ namespace BH.Player
         
         [field: Header("Values")]
         [field: SerializeField] public int ResourceDefaultWebTimeout { get; private set; } = 10;
-        
-        // approximate size for min/max coordinates, because this allows
-        // to calculate collision detection with at least 3 digits precision
-        // S_max = (0.5·10⁻ᵈ) / (2ε) = 10⁻ᵈ / (4ε) = 2²¹ · 10⁻ᵈ = 2 097 152 · 10⁻ᵈ
-        // d = 2, S_max = 20971.52, make this 10k for more beauty.
-        [field: SerializeField] public float CoordBound { get; private set; } = 10000;
     }
 }

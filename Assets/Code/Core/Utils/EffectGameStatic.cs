@@ -1,4 +1,5 @@
 ﻿using System;
+using BHSDK.Utils;
 using Core.Models;
 using UnityEngine;
 
@@ -197,6 +198,109 @@ namespace Core.Utils
             new(AngleCurve,        EffectPropertyType.Curve,   Index_AngleCurve),
             new(AngleBySpeedRange, EffectPropertyType.Vector2, Index_AngleBySpeedRange),
         };
+        
+        // -----------------------------------------------------------------------------
+        // Defaults
+        // -----------------------------------------------------------------------------
+
+        public static readonly Vector2 Core_LifetimeBounds_Default = new(
+            EffectStatic.Core_LifetimeBounds_X_Default,
+            EffectStatic.Core_LifetimeBounds_Y_Default);
+        public static readonly Vector2 Core_Pivot_Default = new(
+            EffectStatic.Core_Pivot_X_Default,
+            EffectStatic.Core_Pivot_Y_Default);
+        public static readonly Vector2 Core_GravityConstraint_Default = new(
+            EffectStatic.Core_GravityConstraint_X_Default,
+            EffectStatic.Core_GravityConstraint_Y_Default);
+        
+        public static readonly Vector2 Shape_LineStart_Default = new(
+            EffectStatic.Shape_LineStart_X_Default,
+            EffectStatic.Shape_LineStart_Y_Default);
+        public static readonly Vector2 Shape_LineEnd_Default = new(
+            EffectStatic.Shape_LineEnd_X_Default,
+            EffectStatic.Shape_LineEnd_Y_Default);
+        public static readonly Vector2 Shape_BoxSize_Default = new(
+            EffectStatic.Shape_BoxSize_X_Default,
+            EffectStatic.Shape_BoxSize_Y_Default);
+        
+        public static readonly Vector2 Forces_StartVelocityMin_Default = new(
+            EffectStatic.Forces_StartVelocityMin_X_Default,
+            EffectStatic.Forces_StartVelocityMin_Y_Default);
+        public static readonly Vector2 Forces_StartVelocityMax_Default = new(
+            EffectStatic.Forces_StartVelocityMax_X_Default,
+            EffectStatic.Forces_StartVelocityMax_Y_Default);
+        public static readonly Vector3 Forces_OrbitalVelocity_Default = new(
+            EffectStatic.Forces_OrbitalVelocity_X_Default,
+            EffectStatic.Forces_OrbitalVelocity_Y_Default,
+            EffectStatic.Forces_OrbitalVelocity_Z_Default);
+        public static readonly Vector2 Forces_LinearVelocity_Default = new(
+            EffectStatic.Forces_LinearVelocity_X_Default,
+            EffectStatic.Forces_LinearVelocity_Y_Default);
+        public static readonly Vector3 Forces_OrbitalCenterOffset_Default = new(
+            EffectStatic.Forces_OrbitalCenterOffset_X_Default,
+            EffectStatic.Forces_OrbitalCenterOffset_Y_Default,
+            EffectStatic.Forces_OrbitalCenterOffset_Z_Default);
+        public static readonly Vector2 Forces_LinearForce_Default = new(
+            EffectStatic.Forces_LinearForce_X_Default,
+            EffectStatic.Forces_LinearForce_Y_Default);
+        
+        public static readonly Color Color_A_Default = new(
+            EffectStatic.Color_A_R_Default,
+            EffectStatic.Color_A_G_Default,
+            EffectStatic.Color_A_B_Default,
+            EffectStatic.Color_A_A_Default);
+        public static readonly Color Color_B_Default = new(
+            EffectStatic.Color_B_R_Default,
+            EffectStatic.Color_B_G_Default,
+            EffectStatic.Color_B_B_Default,
+            EffectStatic.Color_B_A_Default);
+        public static readonly Vector2 Color_BySpeedRange_Default = new(
+            EffectStatic.Color_BySpeedRange_X_Default,
+            EffectStatic.Color_BySpeedRange_Y_Default);
+        
+        public static readonly Vector2 Scale_A_Default = new(
+            EffectStatic.Scale_A_X_Default,
+            EffectStatic.Scale_A_Y_Default);
+        public static readonly Vector2 Scale_B_Default = new(
+            EffectStatic.Scale_B_X_Default,
+            EffectStatic.Scale_B_Y_Default);
+        public static readonly Vector2 Scale_BySpeedRange_Default = new(
+            EffectStatic.Scale_BySpeedRange_X_Default,
+            EffectStatic.Scale_BySpeedRange_Y_Default);
+        
+        public static readonly Vector2 Angle_BySpeedRange_Default = new(
+            EffectStatic.Angle_BySpeedRange_X_Default,
+            EffectStatic.Angle_BySpeedRange_Y_Default);
+        
+        public static AnimationCurve GetCurve_Default()
+        {
+            var key0 = new Keyframe(0f, 0f);
+            var key1 = new Keyframe(1f, 1f);
+            var curve = new AnimationCurve(key0, key1)
+            {
+                postWrapMode = WrapMode.Default,
+                preWrapMode = WrapMode.Default
+            };
+            return curve;
+        }
+        public static Gradient GetGradient_Default()
+        {
+            var gradient = new Gradient();
+            
+            Span<GradientColorKey> colorKeys = stackalloc GradientColorKey[2];
+            colorKeys[0] = new GradientColorKey(Color.white, 0f);
+            colorKeys[1] = new GradientColorKey(Color.white, 1f);
+            
+            Span<GradientAlphaKey> alphaKeys = stackalloc GradientAlphaKey[2];
+            alphaKeys[0] = new GradientAlphaKey(1f, 0f);
+            alphaKeys[1] = new GradientAlphaKey(1f, 1f);
+            
+            gradient.SetKeys(colorKeys, alphaKeys);
+            gradient.mode = GradientMode.PerceptualBlend;
+            gradient.colorSpace = ColorSpace.Linear;
+            
+            return gradient;
+        }
     }
 
     public readonly struct EffectProperty

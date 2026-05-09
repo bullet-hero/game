@@ -21,6 +21,7 @@ using Core.Services;
 using NaughtyAttributes;
 using Unity.Mathematics;
 using UnityEngine;
+using FrameUtils = BH.Shared.Utils.FrameUtils;
 using Object = BHSDK.Models.Objects.Object;
 
 namespace Test
@@ -97,8 +98,8 @@ namespace Test
                 ObjectId = 1, ParentObjectId = ObjectStatic.CameraId, StartFrame = 30, EndFrame = 120,
                 TextureResourceId = 27, ColliderId = 27, Pivot = Alignment.BottomLeft, Name = "TexObj1",
             };
-            textureObject1.Pos.Add(new Pos(0, EaseType.Linear, new Vector2Value(0, 0), Alignment.MiddleLeft));
-            textureObject1.Pos.Add(new Pos(90, EaseType.Linear, new Vector2Value(1, 1), Alignment.MiddleCenter));
+            textureObject1.Positions.Add(new Pos(0, EaseType.Linear, new Vector2Value(0, 0), Alignment.MiddleLeft));
+            textureObject1.Positions.Add(new Pos(90, EaseType.Linear, new Vector2Value(1, 1), Alignment.MiddleCenter));
             textureObject1.Clr.Add(new Clr(0, EaseType.Linear, new ColorValue(1f, 1f, 0f, 1f)));
             textureObject1.Clr.Add(new Clr(90, EaseType.Linear, new ColorValue(1f, 0f, 0f, 1f)));
             
@@ -107,18 +108,18 @@ namespace Test
                 ObjectId = 2, ParentObjectId = 1, StartFrame = 60, EndFrame = 90,
                 TextureResourceId = 0, ColliderId = 0, Pivot = Alignment.BottomLeft, Name = "TexObj2",
             };
-            textureObject2.Pos.Add(new Pos(0, EaseType.Linear, new Vector2Value(1, 0), Alignment.MiddleCenter));
-            textureObject2.Pos.Add(new Pos(30, EaseType.Linear, new Vector2Value(1, 0), Alignment.MiddleCenter));
-            textureObject2.Sca.Add(new Sca(15, EaseType.Linear, new Vector2Value(0.5f, 0.5f)));
+            textureObject2.Positions.Add(new Pos(0, EaseType.Linear, new Vector2Value(1, 0), Alignment.MiddleCenter));
+            textureObject2.Positions.Add(new Pos(30, EaseType.Linear, new Vector2Value(1, 0), Alignment.MiddleCenter));
+            textureObject2.Scales.Add(new Sca(15, EaseType.Linear, new Vector2Value(0.5f, 0.5f)));
             
             var textureObject3 = new TextureObject
             {
                 ObjectId = 3, ParentObjectId = ObjectStatic.UndefinedId, StartFrame = 60, EndFrame = 90,
                 TextureResourceId = 0, ColliderId = 0, Pivot = Alignment.BottomLeft,
             };
-            textureObject2.Pos.Add(new Pos(0, EaseType.Linear, new Vector2Value(1, 0), Alignment.MiddleCenter));
-            textureObject2.Pos.Add(new Pos(30, EaseType.Linear, new Vector2Value(1, 0), Alignment.MiddleCenter));
-            textureObject2.Sca.Add(new Sca(15, EaseType.Linear, new Vector2Value(0.5f, 0.5f)));
+            textureObject2.Positions.Add(new Pos(0, EaseType.Linear, new Vector2Value(1, 0), Alignment.MiddleCenter));
+            textureObject2.Positions.Add(new Pos(30, EaseType.Linear, new Vector2Value(1, 0), Alignment.MiddleCenter));
+            textureObject2.Scales.Add(new Sca(15, EaseType.Linear, new Vector2Value(0.5f, 0.5f)));
 
             var effectObject1 = new EffectObject
             {
@@ -144,14 +145,14 @@ namespace Test
                     OrbitalVelocity = new Vector3Value(1f, 1f, 0f),
                 },
                 EffectColor = new EffectColorGradientOverLife(),
-                EffectShape = new EffectShapeCircle(1f, 0f, math.PI2,
+                EffectShape = new EffectShapeCircle(new FloatValue(1f), new FloatValue(0f), new FloatValue(math.PI2),
                     new EffectShapeSpreadLoop(0f, 1f)),
                 EffectScale = new EffectScaleValue(new Vector2Value(5f, 5f)),
             };
-            effectObject1.Pos.Add(new Pos(0, EaseType.Constant, new Vector2Value(2f, 0f), Alignment.MiddleCenter));
-            effectObject1.Pos.Add(new Pos(600, EaseType.Linear, new Vector2Value(3f, 2f), Alignment.MiddleCenter));
-            ((EffectColorGradientOverLife)effectObject1.EffectColor).Gradient.ColorKeys[0].ColorHDR = new ColorValue(Color.red);
-            ((EffectColorGradientOverLife)effectObject1.EffectColor).Gradient.ColorKeys[1].ColorHDR = new ColorValue(Color.blue);
+            effectObject1.Positions.Add(new Pos(0, EaseType.Constant, new Vector2Value(2f, 0f), Alignment.MiddleCenter));
+            effectObject1.Positions.Add(new Pos(600, EaseType.Linear, new Vector2Value(3f, 2f), Alignment.MiddleCenter));
+            ((EffectColorGradientOverLife)effectObject1.EffectColor).Gradient.ColorKeys[0].ColorHDR = ColorValue.red;
+            ((EffectColorGradientOverLife)effectObject1.EffectColor).Gradient.ColorKeys[1].ColorHDR = ColorValue.blue;
 
             var allText = "\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[]^_`abcdefghijklmnopqrstuvwxyz" +
                           "{|}~ ¡¢£¤¥¦§¨©ª«¬-®¯°±²³´µ¶·¸¹º»¼½¾¿ÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖ×ØÙÚÛÜÝÞßàáâãäåæçèéêëìíîïðñòóô" +
@@ -169,8 +170,8 @@ namespace Test
                 FontResourceId = -1, Text = new StringValue(allText),
             };
             textObject1.Sizes.Add(new Sca(0, EaseType.Linear, new Vector2Value(10f, 2f)));
-            textObject1.Clr.Add(new Clr(0, EaseType.Linear, new ColorValue(Color.white)));
-            textObject1.Clr.Add(new Clr(30, EaseType.Linear, new ColorValue(Color.red)));
+            textObject1.Clr.Add(new Clr(0, EaseType.Linear, ColorValue.white));
+            textObject1.Clr.Add(new Clr(30, EaseType.Linear, ColorValue.red));
             textObject1.FontSizes.Add(new FloatKey(0, EaseType.Linear, new FloatValue(2f)));
             textObject1.FontSizes.Add(new FloatKey(30, EaseType.Linear, new FloatValue(0.3f)));
             
@@ -277,7 +278,7 @@ namespace Test
                     {
                         ObjectId = 2, ParentObjectId = 1, TextureResourceId = 79, ColliderId = 79,
                         StartFrame = 150, EndFrame = 210, Name = "Prefab 2",
-                        Pos = new List<Pos>
+                        Positions = new List<Pos>
                         {
                             new(150, EaseType.Linear, new Vector2Value(2f, 2f), Alignment.MiddleCenter)
                         }
@@ -335,11 +336,11 @@ namespace Test
             level.Game.PrefabObjects.Add(prefabObject1);
             level.Game.PrefabObjects.Add(prefabObject2);
             
-            level.Game.CameraEvents.Zoom.Add(new Zoom(0, EaseType.Linear, new FloatValue(1f)));
-            level.Game.CameraEvents.Zoom.Add(new Zoom(90, EaseType.Linear, new FloatValue(0.5f)));
-            level.Game.CameraEvents.Shake.Add(new Shake(0, EaseType.Linear, 0f, 1f));
-            level.Game.CameraEvents.Shake.Add(new Shake(120, EaseType.Constant, 1f, 100f));
-            level.Game.CameraEvents.Shake.Add(new Shake(180, EaseType.Constant, 0f, 1f));
+            level.Game.CameraEvents.Zooms.Add(new Zoom(0, EaseType.Linear, new FloatValue(1f)));
+            level.Game.CameraEvents.Zooms.Add(new Zoom(90, EaseType.Linear, new FloatValue(0.5f)));
+            level.Game.CameraEvents.Shakes.Add(new Shake(0, EaseType.Linear, 0f, 1f));
+            level.Game.CameraEvents.Shakes.Add(new Shake(120, EaseType.Constant, 1f, 100f));
+            level.Game.CameraEvents.Shakes.Add(new Shake(180, EaseType.Constant, 0f, 1f));
             
             level.Audio.Tracks.Add(track1);
             level.Audio.Tracks.Add(track2);

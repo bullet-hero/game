@@ -18,9 +18,9 @@ using Core.Services;
 using Core.Utils;
 using Unity.Collections;
 using Unity.Mathematics;
-using UnityEngine;
 using vertoker.UnityIntervalTree.Native;
 using Object = BHSDK.Models.Objects.Object;
+using Random = UnityEngine.Random;
 
 namespace Core
 {
@@ -127,7 +127,7 @@ namespace Core
         private void BuildSettings(Level srcLevel, ref SettingsGroup settingsGroup)
         {
             var framerate = srcLevel.Settings.Framerate;
-            var seed = srcLevel.Settings.Seed;
+            var seed = Random.Range(int.MinValue, int.MaxValue);
 
             settingsGroup.Framerate = framerate;
             settingsGroup.Noise = new FastNoise(seed);
@@ -150,10 +150,10 @@ namespace Core
         private void BuildCamera(Level srcLevel, ref CameraGroup cameraGroup, int framerate)
         {
             const int cameraKeyframeCapacity = 16;
-            var posCapacity = math.max(srcLevel.Game.CameraEvents.Pos.Count, cameraKeyframeCapacity);
-            var rotCapacity = math.max(srcLevel.Game.CameraEvents.Rot.Count, cameraKeyframeCapacity);
-            var shakeCapacity = math.max(srcLevel.Game.CameraEvents.Shake.Count, cameraKeyframeCapacity);
-            var zoomCapacity = math.max(srcLevel.Game.CameraEvents.Zoom.Count, cameraKeyframeCapacity);
+            var posCapacity = math.max(srcLevel.Game.CameraEvents.Positions.Count, cameraKeyframeCapacity);
+            var rotCapacity = math.max(srcLevel.Game.CameraEvents.Rotations.Count, cameraKeyframeCapacity);
+            var shakeCapacity = math.max(srcLevel.Game.CameraEvents.Shakes.Count, cameraKeyframeCapacity);
+            var zoomCapacity = math.max(srcLevel.Game.CameraEvents.Zooms.Count, cameraKeyframeCapacity);
 
             cameraGroup.ScreenLimit = new ScreenLimitState(srcLevel.Settings.ScreenLimit);
             cameraGroup.Pos = new NativeList<PosState>(posCapacity, Allocator.Persistent);
@@ -161,13 +161,13 @@ namespace Core
             cameraGroup.Shake = new NativeList<ShakeState>(shakeCapacity, Allocator.Persistent);
             cameraGroup.Zoom = new NativeList<ZoomState>(zoomCapacity, Allocator.Persistent);
             
-            foreach (var pos in srcLevel.Game.CameraEvents.Pos)
+            foreach (var pos in srcLevel.Game.CameraEvents.Positions)
                 cameraGroup.Pos.Add(new PosState(pos, framerate));
-            foreach (var rot in srcLevel.Game.CameraEvents.Rot)
+            foreach (var rot in srcLevel.Game.CameraEvents.Rotations)
                 cameraGroup.Rot.Add(new RotState(rot, framerate));
-            foreach (var shake in srcLevel.Game.CameraEvents.Shake)
+            foreach (var shake in srcLevel.Game.CameraEvents.Shakes)
                 cameraGroup.Shake.Add(new ShakeState(shake, framerate));
-            foreach (var zoom in srcLevel.Game.CameraEvents.Zoom)
+            foreach (var zoom in srcLevel.Game.CameraEvents.Zooms)
                 cameraGroup.Zoom.Add(new ZoomState(zoom, framerate));
         }
         
@@ -210,13 +210,13 @@ namespace Core
             var objectInstance = new Instance(obj, objectType, framerate);
             dstLevel.Instances.Instances.Add(obj.ObjectId, objectInstance);
 
-            var pos = obj.Pos.Select(pos => new PosState(pos, framerate));
-            var rot = obj.Rot.Select(rot => new RotState(rot, framerate));
-            var sca = obj.Sca.Select(sca => new ScaState(sca, framerate));
+            var pos = obj.Positions.Select(pos => new PosState(pos, framerate));
+            var rot = obj.Rotations.Select(rot => new RotState(rot, framerate));
+            var sca = obj.Scales.Select(sca => new ScaState(sca, framerate));
                 
-            dstLevel.Instances.PosStates.AddRange(obj.ObjectId, pos, obj.Pos.Count);
-            dstLevel.Instances.RotStates.AddRange(obj.ObjectId, rot, obj.Rot.Count);
-            dstLevel.Instances.ScaStates.AddRange(obj.ObjectId, sca, obj.Sca.Count);
+            dstLevel.Instances.PosStates.AddRange(obj.ObjectId, pos, obj.Positions.Count);
+            dstLevel.Instances.RotStates.AddRange(obj.ObjectId, rot, obj.Rotations.Count);
+            dstLevel.Instances.ScaStates.AddRange(obj.ObjectId, sca, obj.Scales.Count);
         }
 
         private void AddTextureObject(TextureObject textureObject, ref TextureInstancesGroup textureInstances, int framerate)

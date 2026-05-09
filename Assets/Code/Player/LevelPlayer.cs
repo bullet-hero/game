@@ -54,6 +54,8 @@ namespace BH.Player
         }
         public void Simulate(ref LevelState state, FrameData data)
         {
+            // TODO split build process: for level-frame build and real-frame build.
+            // TODO Lerp values must update each real-frame, ids must update each level-frame
             if (data.Frame != _current.Frame)
             {
                 _current = data;

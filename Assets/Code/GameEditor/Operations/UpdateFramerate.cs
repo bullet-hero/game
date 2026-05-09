@@ -1,6 +1,7 @@
 ﻿using BH.GameEditor.Operations.Values;
 using BH.Shared.Utils;
 using BHSDK.Models;
+using BHSDK.Rules;
 using Core;
 using Core.Interfaces;
 using Core.Models;
@@ -16,7 +17,7 @@ namespace BH.GameEditor.Operations
         
         public void Init(int framerate)
         {
-            FrameUtils.AssertFramerate(framerate);
+            FrameRules.AssertFramerate(framerate);
             _framerate = framerate;
         }
         public void Reset()
