@@ -40,7 +40,7 @@ namespace Core.Models.Values
                     var themeRef = (ColorThemeRef)value;
                     Value = math.float4(0f);
                     Value2 = math.float4(0f);
-                    Additional = themeRef.ThemeIndex;
+                    Additional = themeRef.ThemeColorIndex;
                     break;
                 case ColorType.RandomMinMax:
                     var randomMinMax = (ColorMinMax)value;

@@ -1,6 +1,7 @@
 ﻿using System;
 using BH.Player.Models.Groups;
 using BHSDK.Models.Enum;
+using BHSDK.Rules;
 using BHSDK.Utils;
 using Core.Models.Groups;
 using Unity.Jobs;
@@ -28,8 +29,8 @@ namespace BH.Player.Jobs
             FrameIds.Id2InstanceIndex.Clear();
             
             // reserved objects by game
-            FrameIds.Id2InstanceIndex.Add(ObjectStatic.UndefinedId, ObjectStatic.UndefinedFrameIndex);
-            FrameIds.Id2InstanceIndex.Add(ObjectStatic.CameraId, ObjectStatic.CameraId);
+            FrameIds.Id2InstanceIndex.Add(ObjectRules.UndefinedId, ObjectRules.UndefinedFrameIndex);
+            FrameIds.Id2InstanceIndex.Add(ObjectRules.CameraId, ObjectRules.CameraId);
 
             int textureIndex = 0, effectIndex = 0, textIndex = 0;
             for (var instanceIndex = 0; instanceIndex < instanceCount; instanceIndex++)

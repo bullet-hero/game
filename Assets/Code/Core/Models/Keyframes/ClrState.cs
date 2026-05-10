@@ -48,7 +48,7 @@ namespace Core.Models.Keyframes
                     var themeRef = (ColorThemeRef)value.Value;
                     Value = math.float4(0f);
                     Value2 = math.float4(0f);
-                    Additional = themeRef.ThemeIndex;
+                    Additional = themeRef.ThemeColorIndex;
                     break;
                 case ColorType.RandomMinMax:
                     var randomMinMax = (ColorMinMax)value.Value;

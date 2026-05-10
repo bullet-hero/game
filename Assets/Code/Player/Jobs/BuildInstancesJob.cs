@@ -6,6 +6,7 @@ using BH.Shared;
 using BH.Shared.Extensions;
 using BH.Shared.Utils;
 using BHSDK.Models.Enum;
+using BHSDK.Rules;
 using BHSDK.Utils;
 using Core.Models.Groups;
 using Unity.Collections;
@@ -55,7 +56,7 @@ namespace BH.Player.Jobs
             FrameMath.GetGlobalPos(Data.Frame, Data.Time, ref instance, instance.Pivot, transform.Sca,
                 ref posSlice, ref Noise, out transform.Pos, out transform.Anchor);
             
-            if (pid == ObjectStatic.CameraId) // camera applied to transform here, it's faster
+            if (pid == ObjectRules.CameraId) // camera applied to transform here, it's faster
                 transform.Pos += State.FrameCamera.Value.GetCameraOffset(transform.Anchor);
             
             State.FrameInstances.LocalTransforms[index] = transform;
@@ -109,7 +110,7 @@ namespace BH.Player.Jobs
                     var color = FrameMath.GetGlobalClr(Data.Frame, Data.Time, ref instance,
                         ref clrSlice, ref Noise, ref themeThemeRef);
                     var fontSize = FrameMath.GetGlobalFloat(Data.Frame, Data.Time, ref instance,
-                        ref fontSizeSlice, ref Noise, TextStatic.FontSize_Fallback);
+                        ref fontSizeSlice, ref Noise, TextRules.FontSize_Fallback);
                     
                     var frameData = new TextFrameData
                     {

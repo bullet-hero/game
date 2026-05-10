@@ -15,6 +15,7 @@ using BHSDK.Models.Objects;
 using BHSDK.Models.Resources;
 using BHSDK.Models.Values;
 using BHSDK.Models.Values.Vectors;
+using BHSDK.Rules;
 using BHSDK.Utils;
 using Core;
 using Core.Services;
@@ -95,7 +96,7 @@ namespace Test
         {
             var textureObject1 = new TextureObject
             {
-                ObjectId = 1, ParentObjectId = ObjectStatic.CameraId, StartFrame = 30, EndFrame = 120,
+                ObjectId = 1, ParentObjectId = ObjectRules.CameraId, StartFrame = 30, EndFrame = 120,
                 TextureResourceId = 27, ColliderId = 27, Pivot = Alignment.BottomLeft, Name = "TexObj1",
             };
             textureObject1.Positions.Add(new Pos(0, EaseType.Linear, new Vector2Value(0, 0), Alignment.MiddleLeft));
@@ -114,7 +115,7 @@ namespace Test
             
             var textureObject3 = new TextureObject
             {
-                ObjectId = 3, ParentObjectId = ObjectStatic.UndefinedId, StartFrame = 60, EndFrame = 90,
+                ObjectId = 3, ParentObjectId = ObjectRules.UndefinedId, StartFrame = 60, EndFrame = 90,
                 TextureResourceId = 0, ColliderId = 0, Pivot = Alignment.BottomLeft,
             };
             textureObject2.Positions.Add(new Pos(0, EaseType.Linear, new Vector2Value(1, 0), Alignment.MiddleCenter));
@@ -123,7 +124,7 @@ namespace Test
 
             var effectObject1 = new EffectObject
             {
-                ObjectId = 4, ParentObjectId = ObjectStatic.UndefinedId, StartFrame = 60, EndFrame = 660,
+                ObjectId = 4, ParentObjectId = ObjectRules.UndefinedId, StartFrame = 60, EndFrame = 660,
                 Core = new EffectObjectCore
                 {
                     Loop = true,
@@ -166,7 +167,7 @@ namespace Test
             
             var textObject1 = new TextObject
             {
-                ObjectId = 5, ParentObjectId = ObjectStatic.UndefinedId, StartFrame = 90, EndFrame = 120,
+                ObjectId = 5, ParentObjectId = ObjectRules.UndefinedId, StartFrame = 90, EndFrame = 120,
                 FontResourceId = -1, Text = new StringValue(allText),
             };
             textObject1.Sizes.Add(new Sca(0, EaseType.Linear, new Vector2Value(10f, 2f)));
@@ -271,7 +272,7 @@ namespace Test
                 {
                     new TextureObject
                     {
-                        ObjectId = 1, ParentObjectId = ObjectStatic.UndefinedId, TextureResourceId = 78, ColliderId = 78, 
+                        ObjectId = 1, ParentObjectId = ObjectRules.UndefinedId, TextureResourceId = 78, ColliderId = 78, 
                         StartFrame = 150, EndFrame = 210, Name = "Prefab 1",
                     },
                     new TextureObject
