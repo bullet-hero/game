@@ -181,7 +181,7 @@ namespace Test
                 StartFrame = 0, EndFrame = 10000, OffsetLocalTime = 0f,
                 Effects = new LevelTrackEffects
                 {
-                    Volume = new List<FloatKey>
+                    Volumes = new List<FloatKey>
                     {
                         new(0, EaseType.Linear, new FloatValue(1f)),
                     },
@@ -198,7 +198,7 @@ namespace Test
                 StartFrame = 500, EndFrame = 1000, OffsetLocalTime = 0f,
                 Effects = new LevelTrackEffects
                 {
-                    Volume = new List<FloatKey>
+                    Volumes = new List<FloatKey>
                     {
                         new(500, EaseType.Linear, new FloatValue(1f)),
                     },
@@ -211,7 +211,7 @@ namespace Test
                 StartFrame = 580, EndFrame = 800, OffsetLocalTime = 0f,
                 Effects = new LevelTrackEffects
                 {
-                    Volume = new List<FloatKey>
+                    Volumes = new List<FloatKey>
                     {
                         new(550, EaseType.Linear, new FloatValue(1f)),
                     },
@@ -224,7 +224,7 @@ namespace Test
                 StartFrame = 200, EndFrame = 700, OffsetLocalTime = 0f,
                 Effects = new LevelTrackEffects
                 {
-                    Volume = new List<FloatKey>
+                    Volumes = new List<FloatKey>
                     {
                         new(550, EaseType.Linear, new FloatValue(1f)),
                     },

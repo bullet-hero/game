@@ -5,6 +5,7 @@ using BHSDK.Models;
 using BHSDK.Models.Enum.Values;
 using BHSDK.Models.Objects;
 using BHSDK.Models.Values;
+using BHSDK.Rules;
 using BHSDK.Utils;
 using Core.Models;
 using Core.Models.Interfaces;
@@ -266,7 +267,7 @@ namespace Core.Extensions
         public static bool IsActive<T>(this T state)
             where T : unmanaged, IAudioState
         {
-            return AudioStatic.IsActiveMixLevel(state.GetMixLevel());
+            return AudioRules.IsActiveMixLevel(state.GetMixLevel());
         }
 
         public static Keyframe GetKey(this CurveKeyState state)

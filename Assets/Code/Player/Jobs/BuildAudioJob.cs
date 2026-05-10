@@ -3,6 +3,7 @@ using BH.Player.Utils;
 using BH.Shared;
 using BH.Shared.Collections;
 using BH.Shared.Utils;
+using BHSDK.Rules;
 using BHSDK.Utils;
 using Core.Models.Groups;
 using Unity.Collections;
@@ -38,9 +39,9 @@ namespace BH.Player.Jobs
             var volumeSlice = Audio.VolumeStates.GetSlice(audioId);
             var stereoPanSlice = Audio.StereoPanStates.GetSlice(audioId);
             var volume = FrameMath.GetGlobalFloat(Data.Frame, Data.Time, ref audioInstance,
-                ref volumeSlice, ref Noise, AudioStatic.VolumeDefault);
+                ref volumeSlice, ref Noise, AudioRules.VolumeDefault);
             var stereoPan = FrameMath.GetGlobalFloat(Data.Frame, Data.Time, ref audioInstance,
-                ref stereoPanSlice, ref Noise, AudioStatic.StereoPanDefault);
+                ref stereoPanSlice, ref Noise, AudioRules.StereoPanDefault);
             
             FrameAudio.AudioLocalTimes[audioIndex] = localTime;
             FrameAudio.AudioResourceIds[audioIndex] = audioInstance.AudioResourceId;

@@ -271,11 +271,11 @@ namespace Core
                 idsGroup.Audio2Id.Add(track.StartFrame, track.EndFrame, track.AudioId);
                 audio.Instances.Add(track.AudioId, trackInstance);
                 
-                var volume = track.Effects.Volume.Select(flt => new FloatKeyState(flt, framerate));
-                var stereoPan = track.Effects.StereoPan.Select(flt => new FloatKeyState(flt, framerate));
+                var volume = track.Effects.Volumes.Select(flt => new FloatKeyState(flt, framerate));
+                var stereoPan = track.Effects.StereoPans.Select(flt => new FloatKeyState(flt, framerate));
                 
-                audio.VolumeStates.AddRange(track.AudioId, volume, track.Effects.Volume.Count);
-                audio.StereoPanStates.AddRange(track.AudioId, stereoPan, track.Effects.StereoPan.Count);
+                audio.VolumeStates.AddRange(track.AudioId, volume, track.Effects.Volumes.Count);
+                audio.StereoPanStates.AddRange(track.AudioId, stereoPan, track.Effects.StereoPans.Count);
 
                 if (track.Effects.Active)
                 {
