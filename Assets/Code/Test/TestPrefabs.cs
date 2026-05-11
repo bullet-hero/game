@@ -2,7 +2,6 @@
 using BHSDK.Models.Keyframes;
 using BHSDK.Models.Objects;
 using BHSDK.Models.Values;
-using BHSDK.Models.Values.Vectors;
 using BHSDK.Utils;
 using Core.Extensions;
 using NaughtyAttributes;

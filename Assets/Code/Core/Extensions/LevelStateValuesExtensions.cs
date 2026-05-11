@@ -4,7 +4,6 @@ using BHSDK.Models.Enum.Values;
 using BHSDK.Models.Interfaces.Values;
 using BHSDK.Models.Keyframes;
 using BHSDK.Models.Values;
-using BHSDK.Models.Values.Vectors;
 using Core.Utils;
 using Unity.Mathematics;
 using UnityEngine;

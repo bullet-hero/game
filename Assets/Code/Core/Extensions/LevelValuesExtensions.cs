@@ -2,7 +2,6 @@
 using System.Collections.Generic;
 using BHSDK.Models.Enum.Values;
 using BHSDK.Models.Values;
-using BHSDK.Models.Values.Vectors;
 using UnityEngine;
 
 namespace Core.Extensions

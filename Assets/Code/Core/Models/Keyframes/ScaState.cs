@@ -6,7 +6,6 @@ using BHSDK.Models.Enum;
 using BHSDK.Models.Enum.Values;
 using BHSDK.Models.Keyframes;
 using BHSDK.Models.Values;
-using BHSDK.Models.Values.Vectors;
 using Core.Extensions;
 using Core.Models.Interfaces;
 using Unity.Mathematics;
