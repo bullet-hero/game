@@ -170,8 +170,8 @@ namespace Test
                 FontResourceId = -1, Text = new StringValue(allText),
             };
             textObject1.Sizes.Add(new Sca(new Vector2Value(10f, 2f), 0));
-            textObject1.Clr.Add(new Clr(ColorValue.white, 0));
-            textObject1.Clr.Add(new Clr(ColorValue.red, 30));
+            textObject1.Colors.Add(new Clr(ColorValue.white, 0));
+            textObject1.Colors.Add(new Clr(ColorValue.red, 30));
             textObject1.FontSizes.Add(new FloatKey(new FloatValue(2f), 0));
             textObject1.FontSizes.Add(new FloatKey(new FloatValue(0.3f), 30));
             

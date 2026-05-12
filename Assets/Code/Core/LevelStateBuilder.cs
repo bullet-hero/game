@@ -244,8 +244,8 @@ namespace Core
             var sizes = textObject.Sizes.Select(size => new ScaState(size, framerate));
             textInstances.SizeStates.AddRange(textObject.ObjectId, sizes, textObject.Sizes.Count);
             
-            var clr = textObject.Clr.Select(clr => new ClrState(clr, framerate));
-            textInstances.ClrStates.AddRange(textObject.ObjectId, clr, textObject.Clr.Count);
+            var clr = textObject.Colors.Select(clr => new ClrState(clr, framerate));
+            textInstances.ClrStates.AddRange(textObject.ObjectId, clr, textObject.Colors.Count);
 
             var fontSizes = textObject.FontSizes.Select(floatKey => new FloatKeyState(floatKey, framerate));
             textInstances.FontSizeStates.AddRange(textObject.ObjectId, fontSizes, textObject.FontSizes.Count);
