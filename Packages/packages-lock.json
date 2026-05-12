@@ -500,7 +500,7 @@
       }
     },
     "media.lightside.unitext": {
-      "version": "2.1.2",
+      "version": "2.1.10",
       "depth": 0,
       "source": "registry",
       "dependencies": {

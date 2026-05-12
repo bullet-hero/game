@@ -224,8 +224,8 @@ namespace Core
             var textureInstance = new TextureInstance(textureObject);
             textureInstances.TextureInstances.Add(textureObject.ObjectId, textureInstance);
 
-            var clr = textureObject.Clr.Select(clr => new ClrState(clr, framerate));
-            textureInstances.ClrStates.AddRange(textureObject.ObjectId, clr, textureObject.Clr.Count);
+            var clr = textureObject.Colors.Select(clr => new ClrState(clr, framerate));
+            textureInstances.ClrStates.AddRange(textureObject.ObjectId, clr, textureObject.Colors.Count);
         }
         private void AddEffectObject(EffectObject effectObject, ref EffectInstancesGroup effectInstances, int framerate)
         {

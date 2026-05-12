@@ -98,28 +98,28 @@ namespace Test
                 ObjectId = 1, ParentObjectId = ObjectRules.CameraId, StartFrame = 30, EndFrame = 120,
                 TextureResourceId = 27, ColliderId = 27, Pivot = Alignment.BottomLeft, Name = "TexObj1",
             };
-            textureObject1.Positions.Add(new Pos(0, EaseType.Linear, new Vector2Value(0, 0), Alignment.MiddleLeft));
-            textureObject1.Positions.Add(new Pos(90, EaseType.Linear, new Vector2Value(1, 1), Alignment.MiddleCenter));
-            textureObject1.Clr.Add(new Clr(0, EaseType.Linear, new ColorValue(1f, 1f, 0f, 1f)));
-            textureObject1.Clr.Add(new Clr(90, EaseType.Linear, new ColorValue(1f, 0f, 0f, 1f)));
+            textureObject1.Positions.Add(new Pos(new Vector2Value(0, 0), Alignment.MiddleLeft, 0));
+            textureObject1.Positions.Add(new Pos(new Vector2Value(1, 1), Alignment.MiddleCenter, 90));
+            textureObject1.Colors.Add(new Clr(new ColorValue(1f, 1f, 0f, 1f), 0));
+            textureObject1.Colors.Add(new Clr(new ColorValue(1f, 0f, 0f, 1f), 90));
             
             var textureObject2 = new TextureObject
             {
                 ObjectId = 2, ParentObjectId = 1, StartFrame = 60, EndFrame = 90,
                 TextureResourceId = 0, ColliderId = 0, Pivot = Alignment.BottomLeft, Name = "TexObj2",
             };
-            textureObject2.Positions.Add(new Pos(0, EaseType.Linear, new Vector2Value(1, 0), Alignment.MiddleCenter));
-            textureObject2.Positions.Add(new Pos(30, EaseType.Linear, new Vector2Value(1, 0), Alignment.MiddleCenter));
-            textureObject2.Scales.Add(new Sca(15, EaseType.Linear, new Vector2Value(0.5f, 0.5f)));
+            textureObject2.Positions.Add(new Pos(new Vector2Value(1, 0), Alignment.MiddleCenter, 0));
+            textureObject2.Positions.Add(new Pos(new Vector2Value(1, 0), Alignment.MiddleCenter, 30));
+            textureObject2.Scales.Add(new Sca(new Vector2Value(0.5f, 0.5f), 15));
             
             var textureObject3 = new TextureObject
             {
                 ObjectId = 3, ParentObjectId = ObjectRules.UndefinedId, StartFrame = 60, EndFrame = 90,
                 TextureResourceId = 0, ColliderId = 0, Pivot = Alignment.BottomLeft,
             };
-            textureObject2.Positions.Add(new Pos(0, EaseType.Linear, new Vector2Value(1, 0), Alignment.MiddleCenter));
-            textureObject2.Positions.Add(new Pos(30, EaseType.Linear, new Vector2Value(1, 0), Alignment.MiddleCenter));
-            textureObject2.Scales.Add(new Sca(15, EaseType.Linear, new Vector2Value(0.5f, 0.5f)));
+            textureObject2.Positions.Add(new Pos(new Vector2Value(1, 0), Alignment.MiddleCenter, 0));
+            textureObject2.Positions.Add(new Pos(new Vector2Value(1, 0), Alignment.MiddleCenter, 30));
+            textureObject2.Scales.Add(new Sca(new Vector2Value(0.5f, 0.5f), 15));
 
             var effectObject1 = new EffectObject
             {
@@ -149,8 +149,8 @@ namespace Test
                     new EffectShapeSpreadLoop(0f, 1f)),
                 EffectScale = new EffectScaleValue(new Vector2Value(5f, 5f)),
             };
-            effectObject1.Positions.Add(new Pos(0, EaseType.Constant, new Vector2Value(2f, 0f), Alignment.MiddleCenter));
-            effectObject1.Positions.Add(new Pos(600, EaseType.Linear, new Vector2Value(3f, 2f), Alignment.MiddleCenter));
+            effectObject1.Positions.Add(new Pos(new Vector2Value(2f, 0f), Alignment.MiddleCenter, 0));
+            effectObject1.Positions.Add(new Pos(new Vector2Value(3f, 2f), Alignment.MiddleCenter, 600));
             ((EffectColorGradientOverLife)effectObject1.EffectColor).Gradient.ColorKeys[0].ColorHDR = ColorValue.red;
             ((EffectColorGradientOverLife)effectObject1.EffectColor).Gradient.ColorKeys[1].ColorHDR = ColorValue.blue;
 
@@ -169,11 +169,11 @@ namespace Test
                 ObjectId = 5, ParentObjectId = ObjectRules.UndefinedId, StartFrame = 90, EndFrame = 120,
                 FontResourceId = -1, Text = new StringValue(allText),
             };
-            textObject1.Sizes.Add(new Sca(0, EaseType.Linear, new Vector2Value(10f, 2f)));
-            textObject1.Clr.Add(new Clr(0, EaseType.Linear, ColorValue.white));
-            textObject1.Clr.Add(new Clr(30, EaseType.Linear, ColorValue.red));
-            textObject1.FontSizes.Add(new FloatKey(0, EaseType.Linear, new FloatValue(2f)));
-            textObject1.FontSizes.Add(new FloatKey(30, EaseType.Linear, new FloatValue(0.3f)));
+            textObject1.Sizes.Add(new Sca(new Vector2Value(10f, 2f), 0));
+            textObject1.Clr.Add(new Clr(ColorValue.white, 0));
+            textObject1.Clr.Add(new Clr(ColorValue.red, 30));
+            textObject1.FontSizes.Add(new FloatKey(new FloatValue(2f), 0));
+            textObject1.FontSizes.Add(new FloatKey(new FloatValue(0.3f), 30));
             
             var track1 = new LevelTrack
             {
@@ -183,7 +183,7 @@ namespace Test
                 {
                     Volumes = new List<FloatKey>
                     {
-                        new(0, EaseType.Linear, new FloatValue(1f)),
+                        new(new FloatValue(1f), 0),
                     },
                     Active = true,
                     PitchShifter = new AudioPitchShifter
@@ -200,7 +200,7 @@ namespace Test
                 {
                     Volumes = new List<FloatKey>
                     {
-                        new(500, EaseType.Linear, new FloatValue(1f)),
+                        new(new FloatValue(1f), 500),
                     },
                     Active = false,
                 },
@@ -213,7 +213,7 @@ namespace Test
                 {
                     Volumes = new List<FloatKey>
                     {
-                        new(550, EaseType.Linear, new FloatValue(1f)),
+                        new(new FloatValue(1f), 550),
                     },
                     Active = false,
                 },
@@ -226,7 +226,7 @@ namespace Test
                 {
                     Volumes = new List<FloatKey>
                     {
-                        new(550, EaseType.Linear, new FloatValue(1f)),
+                        new(new FloatValue(1f), 550),
                     },
                     Active = false,
                 },
@@ -280,7 +280,7 @@ namespace Test
                         StartFrame = 150, EndFrame = 210, Name = "Prefab 2",
                         Positions = new List<Pos>
                         {
-                            new(150, EaseType.Linear, new Vector2Value(2f, 2f), Alignment.MiddleCenter)
+                            new(new Vector2Value(2f, 2f), Alignment.MiddleCenter, 150)
                         }
                     }
                 }
@@ -336,11 +336,11 @@ namespace Test
             level.Game.PrefabObjects.Add(prefabObject1);
             level.Game.PrefabObjects.Add(prefabObject2);
             
-            level.Game.CameraEvents.Zooms.Add(new Zoom(0, EaseType.Linear, new FloatValue(1f)));
-            level.Game.CameraEvents.Zooms.Add(new Zoom(90, EaseType.Linear, new FloatValue(0.5f)));
-            level.Game.CameraEvents.Shakes.Add(new Shake(0, EaseType.Linear, 0f, 1f));
-            level.Game.CameraEvents.Shakes.Add(new Shake(120, EaseType.Constant, 1f, 100f));
-            level.Game.CameraEvents.Shakes.Add(new Shake(180, EaseType.Constant, 0f, 1f));
+            level.Game.CameraEvents.Zooms.Add(new Zoom(new FloatValue(1f), 0));
+            level.Game.CameraEvents.Zooms.Add(new Zoom(new FloatValue(0.5f), 90));
+            level.Game.CameraEvents.Shakes.Add(new Shake(0f, 1f, 0));
+            level.Game.CameraEvents.Shakes.Add(new Shake(1f, 100f, 120));
+            level.Game.CameraEvents.Shakes.Add(new Shake(0f, 1f, 180));
             
             level.Audio.Tracks.Add(track1);
             level.Audio.Tracks.Add(track2);

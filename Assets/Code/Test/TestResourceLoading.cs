@@ -25,7 +25,7 @@ namespace Test
             
             var context = new ResourceContext(Application.streamingAssetsPath);
             var resourceId = await _resourceManager.Load(uri, uriType, type, context);
-            Debug.Log(resourceId);
+            Debug.Log($"Resource ID: {resourceId}");
 
             switch (type)
             {
@@ -37,6 +37,11 @@ namespace Test
                     break;
                 case ResourceType.Texture:
                     var texture = _resourceManager.GetTexture(resourceId);
+
+                    var data = texture.GetPixelData<Color32>(0);
+                    Debug.Log($"{data.Length}, {data[0]}");
+                    data.Dispose();
+                    
                     spriteRenderer.sprite = Sprite.Create(texture, new Rect(0, 0, texture.width, texture.height), Vector2.zero);
                     break;
                 case ResourceType.Audio:

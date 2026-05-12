@@ -148,9 +148,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6fc8f5cc29b14e26b481a295d5dd1667, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Test.TestResourceLoading
-  uri: TestResources/Spear of Justice.mp3
+  uri: TestResources/0_Square.png
   uriType: 1
-  type: 3
+  type: 2
   source: {fileID: 895169596}
   spriteRenderer: {fileID: 1084689142}
   text: {fileID: 744415334}
@@ -428,11 +428,20 @@ MonoBehaviour:
   stylePresets:
     items: []
   renderMode: 0
+  highlighter:
+    rid: 1416050276442833186
   sortingOrder: 0
   sortingLayerID: 0
+  raycastTarget: 1
   references:
     version: 2
-    RefIds: []
+    RefIds:
+    - rid: 1416050276442833186
+      type: {class: DefaultTextHighlighter, ns: LightSide, asm: LightSide.UniText}
+      data:
+        clickColor: {r: 0.2, g: 0.5, b: 1, a: 0.6}
+        fadeDuration: 0.25
+        hoverColor: {r: 0.2, g: 0.5, b: 1, a: 0.1}
 --- !u!1 &895169595
 GameObject:
   m_ObjectHideFlags: 0
