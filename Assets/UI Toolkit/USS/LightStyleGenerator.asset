@@ -12,162 +12,173 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f089f1aa5cfa4e53a0ca33efcd8586d7, type: 3}
   m_Name: LightStyleGenerator
   m_EditorClassIdentifier: UI::UI.Generators.StyleGenerator
+  assetSheet: {fileID: 7433441132597879392, guid: eccdceb1895b420fb8b61b23ef22842d, type: 3}
   propertySeparator: '-'
   propertyPrefix: '-'
   propertyPostfix: color
   alphaProperties:
+  - propertyName: disabled
+    value: 0
+    invertValue: 1
+    isDisabled: 1
   - propertyName: hover
-    value: 0.06
+    value: 0.1
+    invertValue: 0.9
+    isDisabled: 0
   - propertyName: focus
-    value: 0.12
+    value: 0.25
+    invertValue: 0.75
+    isDisabled: 0
   - propertyName: active
-    value: 0.12
+    value: 0.4
+    invertValue: 0.6
+    isDisabled: 0
   colors:
   - color: {r: 0.25490198, g: 0.37254903, b: 0.5686275, a: 1}
     colorName: primary
-    generateAlphaProperties: 1
-    inverseAlphaProperties: 0
+    type: 1
+    baseBlendColor: {r: 1, g: 1, b: 1, a: 1}
   - color: {r: 1, g: 1, b: 1, a: 1}
     colorName: on-primary
-    generateAlphaProperties: 1
-    inverseAlphaProperties: 1
+    type: 2
+    baseBlendColor: {r: 0.25490198, g: 0.37254903, b: 0.5686275, a: 1}
   - color: {r: 0.8392157, g: 0.8901961, b: 1, a: 1}
     colorName: primary-container
-    generateAlphaProperties: 1
-    inverseAlphaProperties: 0
+    type: 1
+    baseBlendColor: {r: 1, g: 1, b: 1, a: 1}
   - color: {r: 0.15686275, g: 0.2784314, b: 0.46666667, a: 1}
     colorName: on-primary-container
-    generateAlphaProperties: 1
-    inverseAlphaProperties: 1
+    type: 2
+    baseBlendColor: {r: 0.83921576, g: 0.89019614, b: 1, a: 1}
   - color: {r: 0.3372549, g: 0.37254903, b: 0.44313726, a: 1}
     colorName: secondary
-    generateAlphaProperties: 1
-    inverseAlphaProperties: 0
+    type: 1
+    baseBlendColor: {r: 1, g: 1, b: 1, a: 1}
   - color: {r: 1, g: 1, b: 1, a: 1}
     colorName: on-secondary
-    generateAlphaProperties: 1
-    inverseAlphaProperties: 1
+    type: 2
+    baseBlendColor: {r: 0.3372549, g: 0.37254903, b: 0.43921572, a: 1}
   - color: {r: 0.85490197, g: 0.8862745, b: 0.9764706, a: 1}
     colorName: secondary-container
-    generateAlphaProperties: 1
-    inverseAlphaProperties: 0
+    type: 1
+    baseBlendColor: {r: 1, g: 1, b: 1, a: 1}
   - color: {r: 0.24313726, g: 0.2784314, b: 0.34901962, a: 1}
     colorName: on-secondary-container
-    generateAlphaProperties: 1
-    inverseAlphaProperties: 1
+    type: 2
+    baseBlendColor: {r: 0.854902, g: 0.8862746, b: 0.97647065, a: 1}
   - color: {r: 0.4392157, g: 0.33333334, b: 0.45882353, a: 1}
     colorName: tetriary
-    generateAlphaProperties: 1
-    inverseAlphaProperties: 0
+    type: 1
+    baseBlendColor: {r: 1, g: 1, b: 1, a: 1}
   - color: {r: 1, g: 1, b: 1, a: 1}
     colorName: on-tetriary
-    generateAlphaProperties: 1
-    inverseAlphaProperties: 1
+    type: 2
+    baseBlendColor: {r: 0.43921572, g: 0.33333334, b: 0.454902, a: 1}
   - color: {r: 0.98039216, g: 0.84705883, b: 0.99215686, a: 1}
     colorName: tetriary-container
-    generateAlphaProperties: 1
-    inverseAlphaProperties: 0
+    type: 1
+    baseBlendColor: {r: 1, g: 1, b: 1, a: 1}
   - color: {r: 0.34117648, g: 0.24313726, b: 0.36078432, a: 1}
     colorName: on-tetriary-container
-    generateAlphaProperties: 1
-    inverseAlphaProperties: 1
+    type: 2
+    baseBlendColor: {r: 0.9803922, g: 0.8470589, b: 0.9921569, a: 1}
   - color: {r: 0.7294118, g: 0.101960786, b: 0.101960786, a: 1}
     colorName: error
-    generateAlphaProperties: 1
-    inverseAlphaProperties: 0
+    type: 1
+    baseBlendColor: {r: 1, g: 1, b: 1, a: 1}
   - color: {r: 1, g: 1, b: 1, a: 1}
     colorName: on-error
-    generateAlphaProperties: 1
-    inverseAlphaProperties: 1
+    type: 2
+    baseBlendColor: {r: 0.7294118, g: 0.10196079, b: 0.10196079, a: 1}
   - color: {r: 1, g: 0.85490197, b: 0.8392157, a: 1}
     colorName: error-container
-    generateAlphaProperties: 1
-    inverseAlphaProperties: 0
+    type: 1
+    baseBlendColor: {r: 1, g: 1, b: 1, a: 1}
   - color: {r: 0.5764706, g: 0, b: 0.039215688, a: 1}
     colorName: on-error-container
-    generateAlphaProperties: 1
-    inverseAlphaProperties: 1
+    type: 2
+    baseBlendColor: {r: 1, g: 0.854902, b: 0.83921576, a: 1}
   - color: {r: 0.42745098, g: 0.36862746, b: 0.05882353, a: 1}
     colorName: warning
-    generateAlphaProperties: 1
-    inverseAlphaProperties: 0
+    type: 1
+    baseBlendColor: {r: 1, g: 1, b: 1, a: 1}
   - color: {r: 1, g: 1, b: 1, a: 1}
     colorName: on-warning
-    generateAlphaProperties: 1
-    inverseAlphaProperties: 1
+    type: 2
+    baseBlendColor: {r: 0.427451, g: 0.36862746, b: 0.058823533, a: 1}
   - color: {r: 0.972549, g: 0.8862745, b: 0.5294118, a: 1}
     colorName: warning-container
-    generateAlphaProperties: 1
-    inverseAlphaProperties: 0
+    type: 1
+    baseBlendColor: {r: 1, g: 1, b: 1, a: 1}
   - color: {r: 0.3254902, g: 0.27450982, b: 0, a: 1}
     colorName: on-warning-container
-    generateAlphaProperties: 1
-    inverseAlphaProperties: 1
+    type: 2
+    baseBlendColor: {r: 0.9725491, g: 0.8862746, b: 0.5294118, a: 1}
   - color: {r: 0.8509804, g: 0.8509804, b: 0.8784314, a: 1}
     colorName: surface-dim
-    generateAlphaProperties: 1
-    inverseAlphaProperties: 0
+    type: 1
+    baseBlendColor: {r: 1, g: 1, b: 1, a: 1}
   - color: {r: 0.9764706, g: 0.9764706, b: 1, a: 1}
     colorName: surface
-    generateAlphaProperties: 1
-    inverseAlphaProperties: 0
+    type: 1
+    baseBlendColor: {r: 1, g: 1, b: 1, a: 1}
   - color: {r: 0.9764706, g: 0.9764706, b: 1, a: 1}
     colorName: surface-bright
-    generateAlphaProperties: 1
-    inverseAlphaProperties: 0
+    type: 1
+    baseBlendColor: {r: 1, g: 1, b: 1, a: 1}
   - color: {r: 1, g: 1, b: 1, a: 1}
     colorName: surface-container-lowest
-    generateAlphaProperties: 1
-    inverseAlphaProperties: 0
+    type: 1
+    baseBlendColor: {r: 1, g: 1, b: 1, a: 1}
   - color: {r: 0.9529412, g: 0.9529412, b: 0.98039216, a: 1}
     colorName: surface-container-low
-    generateAlphaProperties: 1
-    inverseAlphaProperties: 0
+    type: 1
+    baseBlendColor: {r: 1, g: 1, b: 1, a: 1}
   - color: {r: 0.92941177, g: 0.92941177, b: 0.95686275, a: 1}
     colorName: surface-container
-    generateAlphaProperties: 1
-    inverseAlphaProperties: 0
+    type: 1
+    baseBlendColor: {r: 1, g: 1, b: 1, a: 1}
   - color: {r: 0.90588236, g: 0.9098039, b: 0.93333334, a: 1}
     colorName: surface-container-high
-    generateAlphaProperties: 1
-    inverseAlphaProperties: 0
+    type: 1
+    baseBlendColor: {r: 1, g: 1, b: 1, a: 1}
   - color: {r: 0.8862745, g: 0.8862745, b: 0.9137255, a: 1}
     colorName: surface-container-highest
-    generateAlphaProperties: 1
-    inverseAlphaProperties: 0
+    type: 1
+    baseBlendColor: {r: 1, g: 1, b: 1, a: 1}
   - color: {r: 0.09803922, g: 0.10980392, b: 0.1254902, a: 1}
     colorName: on-surface
-    generateAlphaProperties: 1
-    inverseAlphaProperties: 1
+    type: 2
+    baseBlendColor: {r: 0.97647065, g: 0.97647065, b: 1, a: 1}
   - color: {r: 0.26666668, g: 0.2784314, b: 0.30588236, a: 1}
     colorName: on-surface-variable
-    generateAlphaProperties: 1
-    inverseAlphaProperties: 1
+    type: 2
+    baseBlendColor: {r: 0.97647065, g: 0.97647065, b: 1, a: 1}
   - color: {r: 0.45490196, g: 0.46666667, b: 0.49803922, a: 1}
     colorName: outline
-    generateAlphaProperties: 1
-    inverseAlphaProperties: 1
+    type: 2
+    baseBlendColor: {r: 0.97647065, g: 0.97647065, b: 1, a: 1}
   - color: {r: 0.76862746, g: 0.7764706, b: 0.8156863, a: 1}
     colorName: outline-variant
-    generateAlphaProperties: 1
-    inverseAlphaProperties: 1
+    type: 2
+    baseBlendColor: {r: 0.97647065, g: 0.97647065, b: 1, a: 1}
   - color: {r: 0.18039216, g: 0.1882353, b: 0.21176471, a: 1}
     colorName: inverse-surface
-    generateAlphaProperties: 1
-    inverseAlphaProperties: 0
+    type: 1
+    baseBlendColor: {r: 1, g: 1, b: 1, a: 1}
   - color: {r: 0.9411765, g: 0.9411765, b: 0.96862745, a: 1}
     colorName: inverse-on-surface
-    generateAlphaProperties: 1
-    inverseAlphaProperties: 1
+    type: 2
+    baseBlendColor: {r: 0.18039216, g: 0.18823531, b: 0.21176472, a: 1}
   - color: {r: 0.6666667, g: 0.78039217, b: 1, a: 1}
     colorName: inverse-primary
-    generateAlphaProperties: 1
-    inverseAlphaProperties: 0
+    type: 1
+    baseBlendColor: {r: 1, g: 1, b: 1, a: 1}
   - color: {r: 0, g: 0, b: 0, a: 1}
     colorName: scrim
-    generateAlphaProperties: 0
-    inverseAlphaProperties: 0
+    type: 0
+    baseBlendColor: {r: 1, g: 1, b: 1, a: 1}
   - color: {r: 0, g: 0, b: 0, a: 1}
     colorName: shadow
-    generateAlphaProperties: 0
-    inverseAlphaProperties: 0
+    type: 0
+    baseBlendColor: {r: 1, g: 1, b: 1, a: 1}

@@ -2,9 +2,12 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.IO;
 using System.Text;
 using NaughtyAttributes;
+using UnityEditor;
 using UnityEngine;
+using UnityEngine.UIElements;
 
 namespace UI.Generators
 {
@@ -13,6 +16,7 @@ namespace UI.Generators
     public class StyleGenerator : ScriptableObject
     {
         [Header("Settings")]
+        public StyleSheet assetSheet;
         public string propertySeparator = "-";
         public string propertyPrefix = "-";
         public string propertyPostfix = "color";
@@ -31,30 +35,75 @@ namespace UI.Generators
                 ProcessColor(colorBinding, builder);
             builder.AppendLine("}");
 
-            Debug.Log(builder.ToString());
+            var text = builder.ToString();
+            Debug.Log(text);
+            var assetPath = AssetDatabase.GetAssetPath(assetSheet);
+            File.WriteAllText(Path.GetFullPath(assetPath), text);
         }
 
         private void ProcessColor(ColorBinding binding, StringBuilder builder)
         {
             const string tab = "    ";
+            const string blend = "blend";
+            
             builder.Append(tab);
             BuildProperty(builder, binding.colorName);
             builder.Append(": ");
             BuildRGB(builder, binding.color);
             builder.Append(";\n");
 
-            if (binding.generateAlphaProperties)
+            if (binding.type == AdditionalPropertiesType.Regular)
             {
                 foreach (var alphaBinding in alphaProperties)
                 {
                     builder.Append(tab);
                     BuildProperty(builder, binding.colorName, alphaBinding.propertyName);
                     builder.Append(": ");
-                    var alpha = binding.inverseAlphaProperties ? 1f - alphaBinding.value : alphaBinding.value;
-                    BuildRGBA(builder, binding.color, alpha);
+
+                    BuildRGBA(builder, binding.color, alphaBinding.isDisabled ? 0f : alphaBinding.value);
+
                     builder.Append(";\n");
                 }
             }
+            if (binding.type == AdditionalPropertiesType.Inverted)
+            {
+                foreach (var alphaBinding in alphaProperties)
+                {
+                    builder.Append(tab);
+                    BuildProperty(builder, binding.colorName, alphaBinding.propertyName);
+                    builder.Append(": ");
+                    
+                    BuildRGBA(builder, binding.color, alphaBinding.isDisabled ? 0f : alphaBinding.invertValue);
+                    
+                    builder.Append(";\n");
+                }
+            }
+            else if (binding.type == AdditionalPropertiesType.RegularAndBlended)
+            {
+                foreach (var alphaBinding in alphaProperties)
+                {
+                    builder.Append(tab);
+                    BuildProperty(builder, binding.colorName, alphaBinding.propertyName);
+                    builder.Append(": ");
+
+                    BuildRGBA(builder, binding.color, alphaBinding.isDisabled ? 0f : alphaBinding.value);
+                    builder.Append(";\n");
+                }
+                foreach (var alphaBinding in alphaProperties)
+                {
+                    if (alphaBinding.isDisabled) continue;
+                    builder.Append(tab);
+                    BuildProperty(builder, binding.colorName, alphaBinding.propertyName, blend);
+                    builder.Append(": ");
+                        
+                    var color = Color.Lerp(binding.baseBlendColor, binding.color, alphaBinding.value);
+                    BuildRGB(builder, color);
+                    builder.Append("; /* ");
+                    builder.Append(alphaBinding.value.ToString("0.00", CultureInfo.InvariantCulture));
+                    builder.Append(" */\n");
+                }
+            }
+
             builder.AppendLine(tab);
         }
         private void BuildProperty(StringBuilder builder, params string[] parts)
@@ -83,7 +132,7 @@ namespace UI.Generators
         private void BuildRGBA(StringBuilder builder, Color color, float alpha)
         {
             const float byteValue = byte.MaxValue;
-            builder.Append("rgb(");
+            builder.Append("rgba(");
             builder.Append((int)(color.r * byteValue));
             builder.Append(", ");
             builder.Append((int)(color.g * byteValue));
@@ -94,20 +143,32 @@ namespace UI.Generators
             builder.Append(")");
         }
 
+        public enum AdditionalPropertiesType
+        {
+            None = 0,
+            Inverted = 3, // primary, secondary
+            RegularAndBlended = 2, // on-primary, on-secondary
+            Regular = 1, // primary, secondary
+        }
+        
         [Serializable]
         public class AlphaPropertyBinding
         {
             public string propertyName = "hover";
-            [Range(0f, 1f)]
-            public float value = 0.1f;
+            [Range(0f, 1f)] public float value = 0.1f;
+            [Range(0f, 1f)] public float invertValue = 0.9f;
+            public bool isDisabled;
         }
         [Serializable]
         public class ColorBinding
         {
             public Color color = Color.white;
             public string colorName = "primary";
-            public bool generateAlphaProperties = true;
-            public bool inverseAlphaProperties = false;
+            public AdditionalPropertiesType type = AdditionalPropertiesType.Regular;
+            [AllowNesting, ShowIf(nameof(IsBlending))]
+            public Color baseBlendColor = Color.white;
+            
+            private bool IsBlending => type == AdditionalPropertiesType.RegularAndBlended;
         }
     }
 }

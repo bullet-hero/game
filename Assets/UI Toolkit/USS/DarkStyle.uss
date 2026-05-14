@@ -1,181 +1,261 @@
 :root { /* Auto-generated */
     --primary-color: rgb(170, 199, 255);
-    --primary-hover-color: rgb(170, 199, 255, 0.06);
-    --primary-focus-color: rgb(170, 199, 255, 0.12);
-    --primary-active-color: rgb(170, 199, 255, 0.12);
-
+    --primary-disabled-color: rgba(170, 199, 255, 0.00);
+    --primary-hover-color: rgba(170, 199, 255, 0.10);
+    --primary-focus-color: rgba(170, 199, 255, 0.25);
+    --primary-active-color: rgba(170, 199, 255, 0.40);
+    
     --on-primary-color: rgb(10, 48, 95);
-    --on-primary-hover-color: rgb(10, 48, 95, 0.94);
-    --on-primary-focus-color: rgb(10, 48, 95, 0.88);
-    --on-primary-active-color: rgb(10, 48, 95, 0.88);
-
+    --on-primary-disabled-color: rgba(10, 48, 95, 0.00);
+    --on-primary-hover-color: rgba(10, 48, 95, 0.10);
+    --on-primary-focus-color: rgba(10, 48, 95, 0.25);
+    --on-primary-active-color: rgba(10, 48, 95, 0.40);
+    --on-primary-hover-blend-color: rgb(154, 183, 239); /* 0.10 */
+    --on-primary-focus-blend-color: rgb(130, 161, 215); /* 0.25 */
+    --on-primary-active-blend-color: rgb(106, 138, 191); /* 0.40 */
+    
     --primary-container-color: rgb(40, 71, 119);
-    --primary-container-hover-color: rgb(40, 71, 119, 0.06);
-    --primary-container-focus-color: rgb(40, 71, 119, 0.12);
-    --primary-container-active-color: rgb(40, 71, 119, 0.12);
-
+    --primary-container-disabled-color: rgba(40, 71, 119, 0.00);
+    --primary-container-hover-color: rgba(40, 71, 119, 0.10);
+    --primary-container-focus-color: rgba(40, 71, 119, 0.25);
+    --primary-container-active-color: rgba(40, 71, 119, 0.40);
+    
     --on-primary-container-color: rgb(214, 227, 255);
-    --on-primary-container-hover-color: rgb(214, 227, 255, 0.94);
-    --on-primary-container-focus-color: rgb(214, 227, 255, 0.88);
-    --on-primary-container-active-color: rgb(214, 227, 255, 0.88);
-
+    --on-primary-container-disabled-color: rgba(214, 227, 255, 0.00);
+    --on-primary-container-hover-color: rgba(214, 227, 255, 0.10);
+    --on-primary-container-focus-color: rgba(214, 227, 255, 0.25);
+    --on-primary-container-active-color: rgba(214, 227, 255, 0.40);
+    --on-primary-container-hover-blend-color: rgb(57, 86, 131); /* 0.10 */
+    --on-primary-container-focus-blend-color: rgb(83, 110, 152); /* 0.25 */
+    --on-primary-container-active-blend-color: rgb(109, 133, 172); /* 0.40 */
+    
     --secondary-color: rgb(190, 198, 220);
-    --secondary-hover-color: rgb(190, 198, 220, 0.06);
-    --secondary-focus-color: rgb(190, 198, 220, 0.12);
-    --secondary-active-color: rgb(190, 198, 220, 0.12);
-
+    --secondary-disabled-color: rgba(190, 198, 220, 0.00);
+    --secondary-hover-color: rgba(190, 198, 220, 0.10);
+    --secondary-focus-color: rgba(190, 198, 220, 0.25);
+    --secondary-active-color: rgba(190, 198, 220, 0.40);
+    
     --on-secondary-color: rgb(40, 49, 65);
-    --on-secondary-hover-color: rgb(40, 49, 65, 0.94);
-    --on-secondary-focus-color: rgb(40, 49, 65, 0.88);
-    --on-secondary-active-color: rgb(40, 49, 65, 0.88);
-
+    --on-secondary-disabled-color: rgba(40, 49, 65, 0.00);
+    --on-secondary-hover-color: rgba(40, 49, 65, 0.10);
+    --on-secondary-focus-color: rgba(40, 49, 65, 0.25);
+    --on-secondary-active-color: rgba(40, 49, 65, 0.40);
+    --on-secondary-hover-blend-color: rgb(175, 183, 204); /* 0.10 */
+    --on-secondary-focus-blend-color: rgb(152, 160, 181); /* 0.25 */
+    --on-secondary-active-blend-color: rgb(130, 138, 158); /* 0.40 */
+    
     --secondary-container-color: rgb(62, 71, 89);
-    --secondary-container-hover-color: rgb(62, 71, 89, 0.06);
-    --secondary-container-focus-color: rgb(62, 71, 89, 0.12);
-    --secondary-container-active-color: rgb(62, 71, 89, 0.12);
-
+    --secondary-container-disabled-color: rgba(62, 71, 89, 0.00);
+    --secondary-container-hover-color: rgba(62, 71, 89, 0.10);
+    --secondary-container-focus-color: rgba(62, 71, 89, 0.25);
+    --secondary-container-active-color: rgba(62, 71, 89, 0.40);
+    
     --on-secondary-container-color: rgb(218, 226, 249);
-    --on-secondary-container-hover-color: rgb(218, 226, 249, 0.94);
-    --on-secondary-container-focus-color: rgb(218, 226, 249, 0.88);
-    --on-secondary-container-active-color: rgb(218, 226, 249, 0.88);
-
+    --on-secondary-container-disabled-color: rgba(218, 226, 249, 0.00);
+    --on-secondary-container-hover-color: rgba(218, 226, 249, 0.10);
+    --on-secondary-container-focus-color: rgba(218, 226, 249, 0.25);
+    --on-secondary-container-active-color: rgba(218, 226, 249, 0.40);
+    --on-secondary-container-hover-blend-color: rgb(77, 86, 105); /* 0.10 */
+    --on-secondary-container-focus-blend-color: rgb(101, 109, 129); /* 0.25 */
+    --on-secondary-container-active-blend-color: rgb(124, 133, 153); /* 0.40 */
+    
     --tetriary-color: rgb(221, 188, 224);
-    --tetriary-hover-color: rgb(221, 188, 224, 0.06);
-    --tetriary-focus-color: rgb(221, 188, 224, 0.12);
-    --tetriary-active-color: rgb(221, 188, 224, 0.12);
-
+    --tetriary-disabled-color: rgba(221, 188, 224, 0.00);
+    --tetriary-hover-color: rgba(221, 188, 224, 0.10);
+    --tetriary-focus-color: rgba(221, 188, 224, 0.25);
+    --tetriary-active-color: rgba(221, 188, 224, 0.40);
+    
     --on-tetriary-color: rgb(63, 40, 68);
-    --on-tetriary-hover-color: rgb(63, 40, 68, 0.94);
-    --on-tetriary-focus-color: rgb(63, 40, 68, 0.88);
-    --on-tetriary-active-color: rgb(63, 40, 68, 0.88);
-
+    --on-tetriary-disabled-color: rgba(63, 40, 68, 0.00);
+    --on-tetriary-hover-color: rgba(63, 40, 68, 0.10);
+    --on-tetriary-focus-color: rgba(63, 40, 68, 0.25);
+    --on-tetriary-active-color: rgba(63, 40, 68, 0.40);
+    --on-tetriary-hover-blend-color: rgb(205, 173, 208); /* 0.10 */
+    --on-tetriary-focus-blend-color: rgb(181, 151, 185); /* 0.25 */
+    --on-tetriary-active-blend-color: rgb(157, 128, 161); /* 0.40 */
+    
     --tetriary-container-color: rgb(87, 62, 92);
-    --tetriary-container-hover-color: rgb(87, 62, 92, 0.06);
-    --tetriary-container-focus-color: rgb(87, 62, 92, 0.12);
-    --tetriary-container-active-color: rgb(87, 62, 92, 0.12);
-
+    --tetriary-container-disabled-color: rgba(87, 62, 92, 0.00);
+    --tetriary-container-hover-color: rgba(87, 62, 92, 0.10);
+    --tetriary-container-focus-color: rgba(87, 62, 92, 0.25);
+    --tetriary-container-active-color: rgba(87, 62, 92, 0.40);
+    
     --on-tetriary-container-color: rgb(250, 216, 253);
-    --on-tetriary-container-hover-color: rgb(250, 216, 253, 0.94);
-    --on-tetriary-container-focus-color: rgb(250, 216, 253, 0.88);
-    --on-tetriary-container-active-color: rgb(250, 216, 253, 0.88);
-
+    --on-tetriary-container-disabled-color: rgba(250, 216, 253, 0.00);
+    --on-tetriary-container-hover-color: rgba(250, 216, 253, 0.10);
+    --on-tetriary-container-focus-color: rgba(250, 216, 253, 0.25);
+    --on-tetriary-container-active-color: rgba(250, 216, 253, 0.40);
+    --on-tetriary-container-hover-blend-color: rgb(103, 77, 108); /* 0.10 */
+    --on-tetriary-container-focus-blend-color: rgb(127, 100, 132); /* 0.25 */
+    --on-tetriary-container-active-blend-color: rgb(152, 123, 156); /* 0.40 */
+    
     --error-color: rgb(255, 180, 171);
-    --error-hover-color: rgb(255, 180, 171, 0.06);
-    --error-focus-color: rgb(255, 180, 171, 0.12);
-    --error-active-color: rgb(255, 180, 171, 0.12);
-
+    --error-disabled-color: rgba(255, 180, 171, 0.00);
+    --error-hover-color: rgba(255, 180, 171, 0.10);
+    --error-focus-color: rgba(255, 180, 171, 0.25);
+    --error-active-color: rgba(255, 180, 171, 0.40);
+    
     --on-error-color: rgb(105, 0, 5);
-    --on-error-hover-color: rgb(105, 0, 5, 0.94);
-    --on-error-focus-color: rgb(105, 0, 5, 0.88);
-    --on-error-active-color: rgb(105, 0, 5, 0.88);
-
+    --on-error-disabled-color: rgba(105, 0, 5, 0.00);
+    --on-error-hover-color: rgba(105, 0, 5, 0.10);
+    --on-error-focus-color: rgba(105, 0, 5, 0.25);
+    --on-error-active-color: rgba(105, 0, 5, 0.40);
+    --on-error-hover-blend-color: rgb(240, 162, 154); /* 0.10 */
+    --on-error-focus-blend-color: rgb(217, 135, 129); /* 0.25 */
+    --on-error-active-blend-color: rgb(195, 108, 104); /* 0.40 */
+    
     --error-container-color: rgb(147, 0, 10);
-    --error-container-hover-color: rgb(147, 0, 10, 0.06);
-    --error-container-focus-color: rgb(147, 0, 10, 0.12);
-    --error-container-active-color: rgb(147, 0, 10, 0.12);
-
+    --error-container-disabled-color: rgba(147, 0, 10, 0.00);
+    --error-container-hover-color: rgba(147, 0, 10, 0.10);
+    --error-container-focus-color: rgba(147, 0, 10, 0.25);
+    --error-container-active-color: rgba(147, 0, 10, 0.40);
+    
     --on-error-container-color: rgb(255, 218, 214);
-    --on-error-container-hover-color: rgb(255, 218, 214, 0.94);
-    --on-error-container-focus-color: rgb(255, 218, 214, 0.88);
-    --on-error-container-active-color: rgb(255, 218, 214, 0.88);
-
+    --on-error-container-disabled-color: rgba(255, 218, 214, 0.00);
+    --on-error-container-hover-color: rgba(255, 218, 214, 0.10);
+    --on-error-container-focus-color: rgba(255, 218, 214, 0.25);
+    --on-error-container-active-color: rgba(255, 218, 214, 0.40);
+    --on-error-container-hover-blend-color: rgb(157, 21, 30); /* 0.10 */
+    --on-error-container-focus-blend-color: rgb(174, 54, 61); /* 0.25 */
+    --on-error-container-active-blend-color: rgb(190, 87, 91); /* 0.40 */
+    
     --warning-color: rgb(219, 198, 110);
-    --warning-hover-color: rgb(219, 198, 110, 0.06);
-    --warning-focus-color: rgb(219, 198, 110, 0.12);
-    --warning-active-color: rgb(219, 198, 110, 0.12);
-
+    --warning-disabled-color: rgba(219, 198, 110, 0.00);
+    --warning-hover-color: rgba(219, 198, 110, 0.10);
+    --warning-focus-color: rgba(219, 198, 110, 0.25);
+    --warning-active-color: rgba(219, 198, 110, 0.40);
+    
     --on-warning-color: rgb(58, 48, 0);
-    --on-warning-hover-color: rgb(58, 48, 0, 0.94);
-    --on-warning-focus-color: rgb(58, 48, 0, 0.88);
-    --on-warning-active-color: rgb(58, 48, 0, 0.88);
-
+    --on-warning-disabled-color: rgba(58, 48, 0, 0.00);
+    --on-warning-hover-color: rgba(58, 48, 0, 0.10);
+    --on-warning-focus-color: rgba(58, 48, 0, 0.25);
+    --on-warning-active-color: rgba(58, 48, 0, 0.40);
+    --on-warning-hover-blend-color: rgb(202, 183, 99); /* 0.10 */
+    --on-warning-focus-blend-color: rgb(178, 160, 82); /* 0.25 */
+    --on-warning-active-blend-color: rgb(154, 138, 66); /* 0.40 */
+    
     --warning-container-color: rgb(83, 70, 0);
-    --warning-container-hover-color: rgb(83, 70, 0, 0.06);
-    --warning-container-focus-color: rgb(83, 70, 0, 0.12);
-    --warning-container-active-color: rgb(83, 70, 0, 0.12);
-
+    --warning-container-disabled-color: rgba(83, 70, 0, 0.00);
+    --warning-container-hover-color: rgba(83, 70, 0, 0.10);
+    --warning-container-focus-color: rgba(83, 70, 0, 0.25);
+    --warning-container-active-color: rgba(83, 70, 0, 0.40);
+    
     --on-warning-container-color: rgb(248, 226, 135);
-    --on-warning-container-hover-color: rgb(248, 226, 135, 0.94);
-    --on-warning-container-focus-color: rgb(248, 226, 135, 0.88);
-    --on-warning-container-active-color: rgb(248, 226, 135, 0.88);
-
+    --on-warning-container-disabled-color: rgba(248, 226, 135, 0.00);
+    --on-warning-container-hover-color: rgba(248, 226, 135, 0.10);
+    --on-warning-container-focus-color: rgba(248, 226, 135, 0.25);
+    --on-warning-container-active-color: rgba(248, 226, 135, 0.40);
+    --on-warning-container-hover-blend-color: rgb(99, 85, 13); /* 0.10 */
+    --on-warning-container-focus-blend-color: rgb(124, 109, 33); /* 0.25 */
+    --on-warning-container-active-blend-color: rgb(149, 132, 54); /* 0.40 */
+    
     --surface-dim-color: rgb(17, 19, 24);
-    --surface-dim-hover-color: rgb(17, 19, 24, 0.06);
-    --surface-dim-focus-color: rgb(17, 19, 24, 0.12);
-    --surface-dim-active-color: rgb(17, 19, 24, 0.12);
-
+    --surface-dim-disabled-color: rgba(17, 19, 24, 0.00);
+    --surface-dim-hover-color: rgba(17, 19, 24, 0.10);
+    --surface-dim-focus-color: rgba(17, 19, 24, 0.25);
+    --surface-dim-active-color: rgba(17, 19, 24, 0.40);
+    
     --surface-color: rgb(17, 19, 24);
-    --surface-hover-color: rgb(17, 19, 24, 0.06);
-    --surface-focus-color: rgb(17, 19, 24, 0.12);
-    --surface-active-color: rgb(17, 19, 24, 0.12);
-
+    --surface-disabled-color: rgba(17, 19, 24, 0.00);
+    --surface-hover-color: rgba(17, 19, 24, 0.10);
+    --surface-focus-color: rgba(17, 19, 24, 0.25);
+    --surface-active-color: rgba(17, 19, 24, 0.40);
+    
     --surface-bright-color: rgb(55, 57, 62);
-    --surface-bright-hover-color: rgb(55, 57, 62, 0.06);
-    --surface-bright-focus-color: rgb(55, 57, 62, 0.12);
-    --surface-bright-active-color: rgb(55, 57, 62, 0.12);
-
+    --surface-bright-disabled-color: rgba(55, 57, 62, 0.00);
+    --surface-bright-hover-color: rgba(55, 57, 62, 0.10);
+    --surface-bright-focus-color: rgba(55, 57, 62, 0.25);
+    --surface-bright-active-color: rgba(55, 57, 62, 0.40);
+    
     --surface-container-lowest-color: rgb(12, 14, 19);
-    --surface-container-lowest-hover-color: rgb(12, 14, 19, 0.06);
-    --surface-container-lowest-focus-color: rgb(12, 14, 19, 0.12);
-    --surface-container-lowest-active-color: rgb(12, 14, 19, 0.12);
-
+    --surface-container-lowest-disabled-color: rgba(12, 14, 19, 0.00);
+    --surface-container-lowest-hover-color: rgba(12, 14, 19, 0.10);
+    --surface-container-lowest-focus-color: rgba(12, 14, 19, 0.25);
+    --surface-container-lowest-active-color: rgba(12, 14, 19, 0.40);
+    
     --surface-container-low-color: rgb(25, 28, 32);
-    --surface-container-low-hover-color: rgb(25, 28, 32, 0.06);
-    --surface-container-low-focus-color: rgb(25, 28, 32, 0.12);
-    --surface-container-low-active-color: rgb(25, 28, 32, 0.12);
-
+    --surface-container-low-disabled-color: rgba(25, 28, 32, 0.00);
+    --surface-container-low-hover-color: rgba(25, 28, 32, 0.10);
+    --surface-container-low-focus-color: rgba(25, 28, 32, 0.25);
+    --surface-container-low-active-color: rgba(25, 28, 32, 0.40);
+    
     --surface-container-color: rgb(29, 32, 36);
-    --surface-container-hover-color: rgb(29, 32, 36, 0.06);
-    --surface-container-focus-color: rgb(29, 32, 36, 0.12);
-    --surface-container-active-color: rgb(29, 32, 36, 0.12);
-
+    --surface-container-disabled-color: rgba(29, 32, 36, 0.00);
+    --surface-container-hover-color: rgba(29, 32, 36, 0.10);
+    --surface-container-focus-color: rgba(29, 32, 36, 0.25);
+    --surface-container-active-color: rgba(29, 32, 36, 0.40);
+    
     --surface-container-high-color: rgb(40, 42, 47);
-    --surface-container-high-hover-color: rgb(40, 42, 47, 0.06);
-    --surface-container-high-focus-color: rgb(40, 42, 47, 0.12);
-    --surface-container-high-active-color: rgb(40, 42, 47, 0.12);
-
+    --surface-container-high-disabled-color: rgba(40, 42, 47, 0.00);
+    --surface-container-high-hover-color: rgba(40, 42, 47, 0.10);
+    --surface-container-high-focus-color: rgba(40, 42, 47, 0.25);
+    --surface-container-high-active-color: rgba(40, 42, 47, 0.40);
+    
     --surface-container-highest-color: rgb(51, 53, 58);
-    --surface-container-highest-hover-color: rgb(51, 53, 58, 0.06);
-    --surface-container-highest-focus-color: rgb(51, 53, 58, 0.12);
-    --surface-container-highest-active-color: rgb(51, 53, 58, 0.12);
-
+    --surface-container-highest-disabled-color: rgba(51, 53, 58, 0.00);
+    --surface-container-highest-hover-color: rgba(51, 53, 58, 0.10);
+    --surface-container-highest-focus-color: rgba(51, 53, 58, 0.25);
+    --surface-container-highest-active-color: rgba(51, 53, 58, 0.40);
+    
     --on-surface-color: rgb(226, 226, 233);
-    --on-surface-hover-color: rgb(226, 226, 233, 0.94);
-    --on-surface-focus-color: rgb(226, 226, 233, 0.88);
-    --on-surface-active-color: rgb(226, 226, 233, 0.88);
-
+    --on-surface-disabled-color: rgba(226, 226, 233, 0.00);
+    --on-surface-hover-color: rgba(226, 226, 233, 0.10);
+    --on-surface-focus-color: rgba(226, 226, 233, 0.25);
+    --on-surface-active-color: rgba(226, 226, 233, 0.40);
+    --on-surface-hover-blend-color: rgb(37, 39, 44); /* 0.10 */
+    --on-surface-focus-blend-color: rgb(69, 70, 76); /* 0.25 */
+    --on-surface-active-blend-color: rgb(100, 101, 107); /* 0.40 */
+    
     --on-surface-variable-color: rgb(196, 198, 208);
-    --on-surface-variable-hover-color: rgb(196, 198, 208, 0.94);
-    --on-surface-variable-focus-color: rgb(196, 198, 208, 0.88);
-    --on-surface-variable-active-color: rgb(196, 198, 208, 0.88);
-
+    --on-surface-variable-disabled-color: rgba(196, 198, 208, 0.00);
+    --on-surface-variable-hover-color: rgba(196, 198, 208, 0.10);
+    --on-surface-variable-focus-color: rgba(196, 198, 208, 0.25);
+    --on-surface-variable-active-color: rgba(196, 198, 208, 0.40);
+    --on-surface-variable-hover-blend-color: rgb(34, 36, 42); /* 0.10 */
+    --on-surface-variable-focus-blend-color: rgb(61, 63, 70); /* 0.25 */
+    --on-surface-variable-active-blend-color: rgb(88, 90, 97); /* 0.40 */
+    
     --outline-color: rgb(142, 144, 153);
-    --outline-hover-color: rgb(142, 144, 153, 0.94);
-    --outline-focus-color: rgb(142, 144, 153, 0.88);
-    --outline-active-color: rgb(142, 144, 153, 0.88);
-
+    --outline-disabled-color: rgba(142, 144, 153, 0.00);
+    --outline-hover-color: rgba(142, 144, 153, 0.10);
+    --outline-focus-color: rgba(142, 144, 153, 0.25);
+    --outline-active-color: rgba(142, 144, 153, 0.40);
+    --outline-hover-blend-color: rgb(29, 31, 36); /* 0.10 */
+    --outline-focus-blend-color: rgb(48, 50, 56); /* 0.25 */
+    --outline-active-blend-color: rgb(67, 69, 75); /* 0.40 */
+    
     --outline-variant-color: rgb(68, 71, 78);
-    --outline-variant-hover-color: rgb(68, 71, 78, 0.94);
-    --outline-variant-focus-color: rgb(68, 71, 78, 0.88);
-    --outline-variant-active-color: rgb(68, 71, 78, 0.88);
-
+    --outline-variant-disabled-color: rgba(68, 71, 78, 0.00);
+    --outline-variant-hover-color: rgba(68, 71, 78, 0.10);
+    --outline-variant-focus-color: rgba(68, 71, 78, 0.25);
+    --outline-variant-active-color: rgba(68, 71, 78, 0.40);
+    --outline-variant-hover-blend-color: rgb(22, 24, 29); /* 0.10 */
+    --outline-variant-focus-blend-color: rgb(29, 32, 37); /* 0.25 */
+    --outline-variant-active-blend-color: rgb(37, 39, 45); /* 0.40 */
+    
     --inverse-surface-color: rgb(226, 226, 233);
-    --inverse-surface-hover-color: rgb(226, 226, 233, 0.06);
-    --inverse-surface-focus-color: rgb(226, 226, 233, 0.12);
-    --inverse-surface-active-color: rgb(226, 226, 233, 0.12);
-
+    --inverse-surface-disabled-color: rgba(226, 226, 233, 0.00);
+    --inverse-surface-hover-color: rgba(226, 226, 233, 0.10);
+    --inverse-surface-focus-color: rgba(226, 226, 233, 0.25);
+    --inverse-surface-active-color: rgba(226, 226, 233, 0.40);
+    
     --inverse-on-surface-color: rgb(46, 48, 54);
-    --inverse-on-surface-hover-color: rgb(46, 48, 54, 0.94);
-    --inverse-on-surface-focus-color: rgb(46, 48, 54, 0.88);
-    --inverse-on-surface-active-color: rgb(46, 48, 54, 0.88);
-
+    --inverse-on-surface-disabled-color: rgba(46, 48, 54, 0.00);
+    --inverse-on-surface-hover-color: rgba(46, 48, 54, 0.10);
+    --inverse-on-surface-focus-color: rgba(46, 48, 54, 0.25);
+    --inverse-on-surface-active-color: rgba(46, 48, 54, 0.40);
+    --inverse-on-surface-hover-blend-color: rgb(208, 208, 215); /* 0.10 */
+    --inverse-on-surface-focus-blend-color: rgb(181, 181, 188); /* 0.25 */
+    --inverse-on-surface-active-blend-color: rgb(154, 154, 161); /* 0.40 */
+    
     --inverse-primary-color: rgb(65, 95, 145);
-    --inverse-primary-hover-color: rgb(65, 95, 145, 0.06);
-    --inverse-primary-focus-color: rgb(65, 95, 145, 0.12);
-    --inverse-primary-active-color: rgb(65, 95, 145, 0.12);
-
+    --inverse-primary-disabled-color: rgba(65, 95, 145, 0.00);
+    --inverse-primary-hover-color: rgba(65, 95, 145, 0.10);
+    --inverse-primary-focus-color: rgba(65, 95, 145, 0.25);
+    --inverse-primary-active-color: rgba(65, 95, 145, 0.40);
+    
     --scrim-color: rgb(0, 0, 0);
-
+    
     --shadow-color: rgb(0, 0, 0);
-
+    
 }

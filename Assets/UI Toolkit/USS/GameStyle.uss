@@ -1,16 +1,44 @@
 .primary-button {
-    background-color: var(--surface-color);
-    color: var(--on-surface-color);
-    border-color: var(--surface-color);
+    background-color: var(--primary-color);
+    border-color: var(--primary-color);
+    color: var(--on-primary-color);
     border-radius: 4px;
 }
 .primary-button:hover {
-    background-color: var(--primary-hover-color);
+    transition-duration: 0.2s;
+    background-color: var(--on-primary-hover-blend-color);
+    border-color: var(--on-primary-hover-blend-color);
 }
 .primary-button:focus {
-    background-color: var(--primary-focus-color);
+    background-color: var(--on-primary-focus-blend-color);
+    border-color: var(--on-primary-focus-blend-color);
 }
 .primary-button:active {
     transition-duration: 0.2s;
+    background-color: var(--on-primary-active-blend-color);
+    border-color: var(--on-primary-active-blend-color);
+}
+.primary-button:inactive {
+    transition-duration: 0.2s;
+}
+
+.primary-text-button {
+    background-color: var(--primary-disabled-color);
+    border-color: var(--primary-disabled-color);
+    color: var(--on-surface-color);
+    border-radius: 4px;
+}
+.primary-text-button:hover {
+    transition-duration: 0.2s;
+    background-color: var(--primary-hover-color);
+}
+.primary-text-button:focus {
+    background-color: var(--primary-focus-color);
+}
+.primary-text-button:active {
+    transition-duration: 0.2s;
     background-color: var(--primary-active-color);
+}
+.primary-text-button:inactive {
+    transition-duration: 0.2s;
 }
