@@ -1,0 +1,48 @@
+:root {
+    --primary-color: #aac7ff;
+    --on-primary-color: #0a305f;
+    --primary-container-color: #284777;
+    --on-primary-container-color: #d6e3ff;
+    
+    --secondary-color: #bec6dc;
+    --on-secondary-color: #283141;
+    --secondary-container-color: #3e4759;
+    --on-secondary-container-color: #dae2f9;
+    
+    --tetriary-color: #ddbce0;
+    --on-tetriary-color: #3f2844;
+    --tetriary-container-color: #573e5c;
+    --on-tetriary-container-color: #fad8fd;
+    
+    --error-color: #ffb4ab;
+    --on-error-color: #690005;
+    --error-container-color: #93000a;
+    --on-error-container-color: #ffdad6;
+    
+    --warning-color: #dbc66e;
+    --on-warning-color: #3a3000;
+    --warning-container-color: #534600;
+    --on-warning-container-color: #f8e287;
+    
+    --surface-dim-color: #111318;
+    --surface-color: #111318;
+    --surface-bright-color: #37393e;
+    
+    --surface-container-lowest-color: #0c0e13;
+    --surface-container-low-color: #191c20;
+    --surface-container-color: #1d2024;
+    --surface-container-high-color: #282a2f;
+    --surface-container-highest-color: #33353a;
+
+    --on-surface-color: #e2e2e9;
+    --on-surface-variable-color: #c4c6d0;
+    --outline-color: #8e9099;
+    --outline-variant-color: #44474e;
+    
+    --inverse-surface-color: #e2e2e9;
+    --inverse-on-surface-color: #2e3036;
+    --inverse-primary-color: #415f91;
+    
+    --scrim-color: #000000;
+    --shadow-color: #000000;
+}

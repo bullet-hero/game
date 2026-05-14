@@ -19,6 +19,7 @@
     "com.unity.ide.rider": "3.0.40",
     "com.unity.ide.visualstudio": "2.0.27",
     "com.unity.inputsystem": "1.19.0",
+    "com.unity.localization": "1.5.11",
     "com.unity.memoryprofiler": "1.1.12",
     "com.unity.nuget.newtonsoft-json": "3.2.2",
     "com.unity.project-auditor": "1.0.2",
@@ -78,6 +79,18 @@
       "url": "https://package.openupm.com/",
       "scopes": [
         "com.needle.compilation-visualizer"
+      ]
+    },
+    {
+      "name": "package.openupm.com",
+      "url": "https://package.openupm.com",
+      "scopes": [
+        "com.ivanmurzak",
+        "extensions.unity",
+        "org.nuget.com.ivanmurzak",
+        "org.nuget.microsoft",
+        "org.nuget.system",
+        "org.nuget.r3"
       ]
     }
   ]
