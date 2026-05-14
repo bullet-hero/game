@@ -1,0 +1,10 @@
+<ui:UXML xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" noNamespaceSchemaLocation="../../UIElementsSchema/UIElements.xsd" editor-extension-mode="False">
+    <ui:VisualElement name="buttons" style="flex-grow: 1; justify-content: center; align-self: center; align-content: center;">
+        <ui:Button selectable="true" focusable="true" text="Story" name="story"/>
+        <ui:Button selectable="true" focusable="true" text="Levels" name="levels"/>
+        <ui:Button selectable="true" focusable="true" text="Multiplayer" name="multiplayer"/>
+        <ui:Button selectable="true" focusable="true" text="Editor" name="editor"/>
+        <ui:Button selectable="true" focusable="true" text="Settings" name="settings"/>
+        <ui:Button selectable="true" focusable="true" text="Exit" name="exit"/>
+    </ui:VisualElement>
+</ui:UXML>
