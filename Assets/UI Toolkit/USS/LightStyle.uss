@@ -1,41 +1,181 @@
-:root {
+:root { /* Auto-generated */
     --primary-color: rgb(65, 95, 145);
+    --primary-hover-color: rgb(65, 95, 145, 0.06);
+    --primary-focus-color: rgb(65, 95, 145, 0.12);
+    --primary-active-color: rgb(65, 95, 145, 0.12);
+
     --on-primary-color: rgb(255, 255, 255);
+    --on-primary-hover-color: rgb(255, 255, 255, 0.94);
+    --on-primary-focus-color: rgb(255, 255, 255, 0.88);
+    --on-primary-active-color: rgb(255, 255, 255, 0.88);
+
     --primary-container-color: rgb(214, 227, 255);
+    --primary-container-hover-color: rgb(214, 227, 255, 0.06);
+    --primary-container-focus-color: rgb(214, 227, 255, 0.12);
+    --primary-container-active-color: rgb(214, 227, 255, 0.12);
+
     --on-primary-container-color: rgb(40, 71, 119);
+    --on-primary-container-hover-color: rgb(40, 71, 119, 0.94);
+    --on-primary-container-focus-color: rgb(40, 71, 119, 0.88);
+    --on-primary-container-active-color: rgb(40, 71, 119, 0.88);
+
     --secondary-color: rgb(86, 95, 113);
+    --secondary-hover-color: rgb(86, 95, 113, 0.06);
+    --secondary-focus-color: rgb(86, 95, 113, 0.12);
+    --secondary-active-color: rgb(86, 95, 113, 0.12);
+
     --on-secondary-color: rgb(255, 255, 255);
+    --on-secondary-hover-color: rgb(255, 255, 255, 0.94);
+    --on-secondary-focus-color: rgb(255, 255, 255, 0.88);
+    --on-secondary-active-color: rgb(255, 255, 255, 0.88);
+
     --secondary-container-color: rgb(218, 226, 249);
+    --secondary-container-hover-color: rgb(218, 226, 249, 0.06);
+    --secondary-container-focus-color: rgb(218, 226, 249, 0.12);
+    --secondary-container-active-color: rgb(218, 226, 249, 0.12);
+
     --on-secondary-container-color: rgb(62, 71, 89);
+    --on-secondary-container-hover-color: rgb(62, 71, 89, 0.94);
+    --on-secondary-container-focus-color: rgb(62, 71, 89, 0.88);
+    --on-secondary-container-active-color: rgb(62, 71, 89, 0.88);
+
     --tetriary-color: rgb(112, 85, 117);
+    --tetriary-hover-color: rgb(112, 85, 117, 0.06);
+    --tetriary-focus-color: rgb(112, 85, 117, 0.12);
+    --tetriary-active-color: rgb(112, 85, 117, 0.12);
+
     --on-tetriary-color: rgb(255, 255, 255);
+    --on-tetriary-hover-color: rgb(255, 255, 255, 0.94);
+    --on-tetriary-focus-color: rgb(255, 255, 255, 0.88);
+    --on-tetriary-active-color: rgb(255, 255, 255, 0.88);
+
     --tetriary-container-color: rgb(250, 216, 253);
+    --tetriary-container-hover-color: rgb(250, 216, 253, 0.06);
+    --tetriary-container-focus-color: rgb(250, 216, 253, 0.12);
+    --tetriary-container-active-color: rgb(250, 216, 253, 0.12);
+
     --on-tetriary-container-color: rgb(87, 62, 92);
+    --on-tetriary-container-hover-color: rgb(87, 62, 92, 0.94);
+    --on-tetriary-container-focus-color: rgb(87, 62, 92, 0.88);
+    --on-tetriary-container-active-color: rgb(87, 62, 92, 0.88);
+
     --error-color: rgb(186, 26, 26);
+    --error-hover-color: rgb(186, 26, 26, 0.06);
+    --error-focus-color: rgb(186, 26, 26, 0.12);
+    --error-active-color: rgb(186, 26, 26, 0.12);
+
     --on-error-color: rgb(255, 255, 255);
+    --on-error-hover-color: rgb(255, 255, 255, 0.94);
+    --on-error-focus-color: rgb(255, 255, 255, 0.88);
+    --on-error-active-color: rgb(255, 255, 255, 0.88);
+
     --error-container-color: rgb(255, 218, 214);
+    --error-container-hover-color: rgb(255, 218, 214, 0.06);
+    --error-container-focus-color: rgb(255, 218, 214, 0.12);
+    --error-container-active-color: rgb(255, 218, 214, 0.12);
+
     --on-error-container-color: rgb(147, 0, 10);
+    --on-error-container-hover-color: rgb(147, 0, 10, 0.94);
+    --on-error-container-focus-color: rgb(147, 0, 10, 0.88);
+    --on-error-container-active-color: rgb(147, 0, 10, 0.88);
+
     --warning-color: rgb(109, 94, 15);
+    --warning-hover-color: rgb(109, 94, 15, 0.06);
+    --warning-focus-color: rgb(109, 94, 15, 0.12);
+    --warning-active-color: rgb(109, 94, 15, 0.12);
+
     --on-warning-color: rgb(255, 255, 255);
+    --on-warning-hover-color: rgb(255, 255, 255, 0.94);
+    --on-warning-focus-color: rgb(255, 255, 255, 0.88);
+    --on-warning-active-color: rgb(255, 255, 255, 0.88);
+
     --warning-container-color: rgb(248, 226, 135);
+    --warning-container-hover-color: rgb(248, 226, 135, 0.06);
+    --warning-container-focus-color: rgb(248, 226, 135, 0.12);
+    --warning-container-active-color: rgb(248, 226, 135, 0.12);
+
     --on-warning-container-color: rgb(83, 70, 0);
+    --on-warning-container-hover-color: rgb(83, 70, 0, 0.94);
+    --on-warning-container-focus-color: rgb(83, 70, 0, 0.88);
+    --on-warning-container-active-color: rgb(83, 70, 0, 0.88);
+
     --surface-dim-color: rgb(217, 217, 224);
+    --surface-dim-hover-color: rgb(217, 217, 224, 0.06);
+    --surface-dim-focus-color: rgb(217, 217, 224, 0.12);
+    --surface-dim-active-color: rgb(217, 217, 224, 0.12);
+
     --surface-color: rgb(249, 249, 255);
+    --surface-hover-color: rgb(249, 249, 255, 0.06);
+    --surface-focus-color: rgb(249, 249, 255, 0.12);
+    --surface-active-color: rgb(249, 249, 255, 0.12);
+
     --surface-bright-color: rgb(249, 249, 255);
+    --surface-bright-hover-color: rgb(249, 249, 255, 0.06);
+    --surface-bright-focus-color: rgb(249, 249, 255, 0.12);
+    --surface-bright-active-color: rgb(249, 249, 255, 0.12);
+
     --surface-container-lowest-color: rgb(255, 255, 255);
+    --surface-container-lowest-hover-color: rgb(255, 255, 255, 0.06);
+    --surface-container-lowest-focus-color: rgb(255, 255, 255, 0.12);
+    --surface-container-lowest-active-color: rgb(255, 255, 255, 0.12);
+
     --surface-container-low-color: rgb(243, 243, 250);
+    --surface-container-low-hover-color: rgb(243, 243, 250, 0.06);
+    --surface-container-low-focus-color: rgb(243, 243, 250, 0.12);
+    --surface-container-low-active-color: rgb(243, 243, 250, 0.12);
+
     --surface-container-color: rgb(237, 237, 244);
+    --surface-container-hover-color: rgb(237, 237, 244, 0.06);
+    --surface-container-focus-color: rgb(237, 237, 244, 0.12);
+    --surface-container-active-color: rgb(237, 237, 244, 0.12);
+
     --surface-container-high-color: rgb(231, 232, 238);
+    --surface-container-high-hover-color: rgb(231, 232, 238, 0.06);
+    --surface-container-high-focus-color: rgb(231, 232, 238, 0.12);
+    --surface-container-high-active-color: rgb(231, 232, 238, 0.12);
+
     --surface-container-highest-color: rgb(226, 226, 233);
+    --surface-container-highest-hover-color: rgb(226, 226, 233, 0.06);
+    --surface-container-highest-focus-color: rgb(226, 226, 233, 0.12);
+    --surface-container-highest-active-color: rgb(226, 226, 233, 0.12);
+
     --on-surface-color: rgb(25, 28, 32);
+    --on-surface-hover-color: rgb(25, 28, 32, 0.94);
+    --on-surface-focus-color: rgb(25, 28, 32, 0.88);
+    --on-surface-active-color: rgb(25, 28, 32, 0.88);
+
     --on-surface-variable-color: rgb(68, 71, 78);
+    --on-surface-variable-hover-color: rgb(68, 71, 78, 0.94);
+    --on-surface-variable-focus-color: rgb(68, 71, 78, 0.88);
+    --on-surface-variable-active-color: rgb(68, 71, 78, 0.88);
+
     --outline-color: rgb(116, 119, 127);
+    --outline-hover-color: rgb(116, 119, 127, 0.94);
+    --outline-focus-color: rgb(116, 119, 127, 0.88);
+    --outline-active-color: rgb(116, 119, 127, 0.88);
+
     --outline-variant-color: rgb(196, 198, 208);
+    --outline-variant-hover-color: rgb(196, 198, 208, 0.94);
+    --outline-variant-focus-color: rgb(196, 198, 208, 0.88);
+    --outline-variant-active-color: rgb(196, 198, 208, 0.88);
+
     --inverse-surface-color: rgb(46, 48, 54);
+    --inverse-surface-hover-color: rgb(46, 48, 54, 0.06);
+    --inverse-surface-focus-color: rgb(46, 48, 54, 0.12);
+    --inverse-surface-active-color: rgb(46, 48, 54, 0.12);
+
     --inverse-on-surface-color: rgb(240, 240, 247);
+    --inverse-on-surface-hover-color: rgb(240, 240, 247, 0.94);
+    --inverse-on-surface-focus-color: rgb(240, 240, 247, 0.88);
+    --inverse-on-surface-active-color: rgb(240, 240, 247, 0.88);
+
     --inverse-primary-color: rgb(170, 199, 255);
+    --inverse-primary-hover-color: rgb(170, 199, 255, 0.06);
+    --inverse-primary-focus-color: rgb(170, 199, 255, 0.12);
+    --inverse-primary-active-color: rgb(170, 199, 255, 0.12);
+
     --scrim-color: rgb(0, 0, 0);
+
     --shadow-color: rgb(0, 0, 0);
+
 }
-
-

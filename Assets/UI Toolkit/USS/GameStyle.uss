@@ -1,5 +1,16 @@
 .primary-button {
-    background-color: var(--primary-color);
-    color: var(--on-primary-color);
+    background-color: var(--surface-color);
+    color: var(--on-surface-color);
+    border-color: var(--surface-color);
     border-radius: 4px;
+}
+.primary-button:hover {
+    background-color: var(--primary-hover-color);
+}
+.primary-button:focus {
+    background-color: var(--primary-focus-color);
+}
+.primary-button:active {
+    transition-duration: 0.2s;
+    background-color: var(--primary-active-color);
 }

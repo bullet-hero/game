@@ -1,12 +1,12 @@
 <ui:UXML xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" noNamespaceSchemaLocation="../../UIElementsSchema/UIElements.xsd" editor-extension-mode="False">
-    <Style src="project://database/Assets/UI%20Toolkit/USS/LightStyle.uss?fileID=7433441132597879392&amp;guid=eccdceb1895b420fb8b61b23ef22842d&amp;type=3#LightStyle"/>
+    <Style src="project://database/Assets/UI%20Toolkit/USS/DarkStyle.uss?fileID=7433441132597879392&amp;guid=8a86548ab369e4145962fbcdf0e22340&amp;type=3#DarkStyle"/>
     <Style src="project://database/Assets/UI%20Toolkit/USS/GameStyle.uss?fileID=7433441132597879392&amp;guid=9f961a4b3758a8a448707924ad021c99&amp;type=3#GameStyle"/>
     <ui:VisualElement name="buttons" style="flex-grow: 1; justify-content: center; align-self: center; align-content: center;">
         <ui:Button selectable="true" focusable="true" text="Story" name="story" class="primary-button"/>
-        <ui:Button selectable="true" focusable="true" text="Levels" name="levels"/>
-        <ui:Button selectable="true" focusable="true" text="Multiplayer" name="multiplayer"/>
-        <ui:Button selectable="true" focusable="true" text="Editor" name="editor"/>
-        <ui:Button selectable="true" focusable="true" text="Settings" name="settings"/>
-        <ui:Button selectable="true" focusable="true" text="Exit" name="exit"/>
+        <ui:Button selectable="true" focusable="true" text="Levels" name="levels" class="primary-button secondary-button"/>
+        <ui:Button selectable="true" focusable="true" text="Multiplayer" name="multiplayer" class="primary-button tetriary-button"/>
+        <ui:Button selectable="true" focusable="true" text="Editor" name="editor" class="primary-button error-button"/>
+        <ui:Button selectable="true" focusable="true" text="Settings" name="settings" class="primary-button warning-button"/>
+        <ui:Button selectable="true" focusable="true" text="Exit" name="exit" class="primary-button"/>
     </ui:VisualElement>
 </ui:UXML>
