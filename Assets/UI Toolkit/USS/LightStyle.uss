@@ -1,48 +1,39 @@
 :root {
-    --primary-color: #415f91;
-    --on-primary-color: #ffffff;
-    --primary-container-color: #d6e3ff;
-    --on-primary-container-color: #284777;
-    
-    --secondary-color: #565f71;
-    --on-secondary-color: #ffffff;
-    --secondary-container-color: #dae2f9;
-    --on-secondary-container-color: #3e4759;
-    
-    --tetriary-color: #705575;
-    --on-tetriary-color: #ffffff;
-    --tetriary-container-color: #fad8fd;
-    --on-tetriary-container-color: #573e5c;
-    
-    --error-color: #ba1a1a;
-    --on-error-color: #ffffff;
-    --error-container-color: #ffdad6;
-    --on-error-container-color: #93000a;
-    
-    --warning-color: #6d5e0f;
-    --on-warning-color: #ffffff;
-    --warning-container-color: #f8e287;
-    --on-warning-container-color: #534600;
-    
-    --surface-dim-color: #d9d9e0;
-    --surface-color: #f9f9ff;
-    --surface-bright-color: #f9f9ff;
-    
-    --surface-container-lowest-color: #ffffff;
-    --surface-container-low-color: #f3f3fa;
-    --surface-container-color: #ededf4;
-    --surface-container-high-color: #e7e8ee;
-    --surface-container-highest-color: #e2e2e9;
-
-    --on-surface-color: #191c20;
-    --on-surface-variable-color: #44474e;
-    --outline-color: #74777f;
-    --outline-variant-color: #c4c6d0;
-    
-    --inverse-surface-color: #2e3036;
-    --inverse-on-surface-color: #f0f0f7;
-    --inverse-primary-color: #aac7ff;
-    
-    --scrim-color: #000000;
-    --shadow-color: #000000;
+    --primary-color: rgb(65, 95, 145);
+    --on-primary-color: rgb(255, 255, 255);
+    --primary-container-color: rgb(214, 227, 255);
+    --on-primary-container-color: rgb(40, 71, 119);
+    --secondary-color: rgb(86, 95, 113);
+    --on-secondary-color: rgb(255, 255, 255);
+    --secondary-container-color: rgb(218, 226, 249);
+    --on-secondary-container-color: rgb(62, 71, 89);
+    --tetriary-color: rgb(112, 85, 117);
+    --on-tetriary-color: rgb(255, 255, 255);
+    --tetriary-container-color: rgb(250, 216, 253);
+    --on-tetriary-container-color: rgb(87, 62, 92);
+    --error-color: rgb(186, 26, 26);
+    --on-error-color: rgb(255, 255, 255);
+    --error-container-color: rgb(255, 218, 214);
+    --on-error-container-color: rgb(147, 0, 10);
+    --warning-color: rgb(109, 94, 15);
+    --on-warning-color: rgb(255, 255, 255);
+    --warning-container-color: rgb(248, 226, 135);
+    --on-warning-container-color: rgb(83, 70, 0);
+    --surface-dim-color: rgb(217, 217, 224);
+    --surface-color: rgb(249, 249, 255);
+    --surface-bright-color: rgb(249, 249, 255);
+    --surface-container-lowest-color: rgb(255, 255, 255);
+    --surface-container-low-color: rgb(243, 243, 250);
+    --surface-container-color: rgb(237, 237, 244);
+    --surface-container-high-color: rgb(231, 232, 238);
+    --surface-container-highest-color: rgb(226, 226, 233);
+    --on-surface-color: rgb(25, 28, 32);
+    --on-surface-variable-color: rgb(68, 71, 78);
+    --outline-color: rgb(116, 119, 127);
+    --outline-variant-color: rgb(196, 198, 208);
+    --inverse-surface-color: rgb(46, 48, 54);
+    --inverse-on-surface-color: rgb(240, 240, 247);
+    --inverse-primary-color: rgb(170, 199, 255);
+    --scrim-color: rgb(0, 0, 0);
+    --shadow-color: rgb(0, 0, 0);
 }
