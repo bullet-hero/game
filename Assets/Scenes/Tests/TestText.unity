@@ -178,6 +178,7 @@ MonoBehaviour:
     rid: 9170964476786377118
   sortingOrder: 0
   sortingLayerID: 0
+  raycastTarget: 1
   references:
     version: 2
     RefIds:
@@ -893,6 +894,7 @@ MonoBehaviour:
     rid: 9170964476786377119
   sortingOrder: 0
   sortingLayerID: 0
+  raycastTarget: 1
   references:
     version: 2
     RefIds:

@@ -2,11 +2,10 @@
     <Style src="project://database/Assets/UI%20Toolkit/USS/DarkStyle.uss?fileID=7433441132597879392&amp;guid=8a86548ab369e4145962fbcdf0e22340&amp;type=3#DarkStyle"/>
     <Style src="project://database/Assets/UI%20Toolkit/USS/GameStyle.uss?fileID=7433441132597879392&amp;guid=9f961a4b3758a8a448707924ad021c99&amp;type=3#GameStyle"/>
     <ui:VisualElement name="buttons" style="flex-grow: 1; justify-content: center; align-self: center; align-content: center;">
-        <ui:Button focusable="true" text="Story" name="story" class="primary-button"/>
-        <ui:Button focusable="true" text="Levels" name="levels" class="secondary-button"/>
-        <ui:Button focusable="true" text="Multiplayer" name="multiplayer" class="tetriary-button"/>
-        <ui:Button focusable="true" text="Editor" name="editor" class="error-button primary-text-button"/>
-        <ui:Button focusable="true" text="Settings" name="settings" class="warning-button secondary-text-button"/>
-        <ui:Button focusable="true" text="Exit" name="exit" class="tetriary-text-button"/>
+        <ui:Button focusable="true" text="Story" name="story" enabled="false" class="primary-button btn text--medium"/>
+        <ui:Button focusable="true" text="Levels" name="levels" class="secondary-button btn text--medium"/>
+        <ui:Button focusable="true" text="Multiplayer" name="multiplayer" enabled="false" class="tetriary-button btn text--medium"/>
+        <ui:Button focusable="true" text="Editor" name="editor" enabled="false" class="error-button primary-text-button btn text--medium"/>
+        <ui:Button focusable="true" text="Settings" name="settings" class="warning-button secondary-text-button btn text--medium"/>
     </ui:VisualElement>
 </ui:UXML>

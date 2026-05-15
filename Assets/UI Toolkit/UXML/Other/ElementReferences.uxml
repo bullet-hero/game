@@ -37,13 +37,17 @@
             <ui:EnumField label="Enum" value="Center" type="UnityEngine.TextAlignment, UnityEngine.TextRenderingModule" include-obsolete-values="false"/>
             <ui:RadioButton label="Radio Button" value="true"/>
             <ui:RadioButtonGroup label="Radio Button Group" choices="123,321,000" value="1"/>
-            <ui:Tab label="Tab" closeable="true">
-                <ui:Label text="Cool content"/>
-            </ui:Tab>
             <ui:Vector2Field label="Vec2 Field"/>
             <ui:IntegerField label="Integer Field" value="42"/>
             <ui:Hash128Field label="Hash128 Field" value="885eea9fcca73bdadde4ecd6a3af1312"/>
-            <ui:TabView/>
+            <ui:TabView>
+                <ui:Tab label="1" name="">
+                    <ui:Label text="Tab 1" name="" class="text"/>
+                </ui:Tab>
+                <ui:Tab label="2">
+                    <ui:Label text="Tab 2" class="text"/>
+                </ui:Tab>
+            </ui:TabView>
         </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>

@@ -16,7 +16,6 @@
     background-color: transparent;
     border-color: transparent;
     color: var(--on-primary-color);
-    font-size: var(--text-tiny);
 }
 
 /* .text--___ (size) */
@@ -70,7 +69,6 @@
     border-color: transparent;
     color: var(--on-primary-color);
     border-radius: var(--border-radius-element);
-    font-size: var(--text-tiny);
 }
 .btn:hover {
     transition-duration: var(--transition-duration);
@@ -183,6 +181,92 @@
     background-color: var(--tetriary-active-color);
 }
 
+/* .btn:disabled */
+
+.btn:disabled {
+    background-color: var(--on-surface-hover-color);   /* on-surface 10% */
+    color: var(--on-surface-active-color);              /* on-surface 40% */
+    transition-duration: var(--transition-duration);
+}
+.btn:disabled:hover,
+.btn:disabled:focus,
+.btn:disabled:active {
+    background-color: var(--on-surface-hover-color);
+    color: var(--on-surface-active-color);
+}
+
+/* .btn--primary */
+.btn--primary:disabled {
+    background-color: var(--on-surface-hover-color);
+    color: var(--on-surface-active-color);
+}
+.btn--primary:disabled:hover,
+.btn--primary:disabled:focus,
+.btn--primary:disabled:active {
+    background-color: var(--on-surface-hover-color);
+    color: var(--on-surface-active-color);
+}
+
+/* .btn--secondary */
+.btn--secondary:disabled {
+    background-color: var(--on-surface-hover-color);
+    color: var(--on-surface-active-color);
+}
+.btn--secondary:disabled:hover,
+.btn--secondary:disabled:focus,
+.btn--secondary:disabled:active {
+    background-color: var(--on-surface-hover-color);
+    color: var(--on-surface-active-color);
+}
+
+/* .btn--tetriary */
+.btn--tetriary:disabled {
+    background-color: var(--on-surface-hover-color);
+    color: var(--on-surface-active-color);
+}
+.btn--tetriary:disabled:hover,
+.btn--tetriary:disabled:focus,
+.btn--tetriary:disabled:active {
+    background-color: var(--on-surface-hover-color);
+    color: var(--on-surface-active-color);
+}
+
+/* .btn--text-primary */
+.btn--text-primary:disabled {
+    background-color: transparent;
+    color: var(--on-surface-active-color);
+}
+.btn--text-primary:disabled:hover,
+.btn--text-primary:disabled:focus,
+.btn--text-primary:disabled:active {
+    background-color: transparent;
+    color: var(--on-surface-active-color);
+}
+
+/* .btn--text-secondary */
+.btn--text-secondary:disabled {
+    background-color: transparent;
+    color: var(--on-surface-active-color);
+}
+.btn--text-secondary:disabled:hover,
+.btn--text-secondary:disabled:focus,
+.btn--text-secondary:disabled:active {
+    background-color: transparent;
+    color: var(--on-surface-active-color);
+}
+
+/* .btn--text-tetriary */
+.btn--text-tetriary:disabled {
+    background-color: transparent;
+    color: var(--on-surface-active-color);
+}
+.btn--text-tetriary:disabled:hover,
+.btn--text-tetriary:disabled:focus,
+.btn--text-tetriary:disabled:active {
+    background-color: transparent;
+    color: var(--on-surface-active-color);
+}
+
 /* ============================================================
    .container
    ============================================================ */
@@ -192,7 +276,6 @@
     border-color: transparent;
     color: var(--on-primary-container-color);
     border-radius: var(--border-radius-element);
-    font-size: var(--text-tiny);
 }
 .container:hover {
     transition-duration: var(--transition-duration);
@@ -266,7 +349,6 @@
     border-color: transparent;
     color: var(--on-primary-container-color);
     border-radius: var(--border-radius-element);
-    font-size: var(--text-tiny);
     transition-duration: var(--transition-duration);
 }
 .toggle:hover {
