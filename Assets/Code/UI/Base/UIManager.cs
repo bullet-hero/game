@@ -23,10 +23,11 @@ namespace UI.Base
 
         private void Awake()
         {
-            
+            RegisterViews();
         }
         private void OnDestroy()
         {
+            UnregisterViews();
             foreach (var view in _views.Values)
                 view.Dispose();
             _views.Clear();

@@ -12,7 +12,7 @@ namespace UI.Views
         private Button _editor;
         private Button _settings;
         
-        public StartMenuView(VisualElement root, UIManager manager) : base(root, manager)
+        public StartMenuView(VisualElement root, UIManager manager) : base(root, manager, true)
         {
             
         }

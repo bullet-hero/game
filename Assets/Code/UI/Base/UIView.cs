@@ -10,7 +10,7 @@ namespace UI.Base
         
         public bool IsVisible => Root.style.display == DisplayStyle.Flex;
 
-        public UIView(VisualElement root, UIManager manager, bool visibleOnStart = true)
+        public UIView(VisualElement root, UIManager manager, bool visibleOnStart = false)
         {
             Manager = manager;
             Root = root ?? throw new ArgumentNullException(nameof(root));

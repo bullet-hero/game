@@ -2,7 +2,7 @@
     <ui:Template name="MenuScreen" src="project://database/Assets/UI%20Toolkit/UXML/Menu/MenuScreen.uxml?fileID=9197481963319205126&amp;guid=8dac2de5be9bf7a4697cf414f3286a03&amp;type=3#MenuScreen"/>
     <ui:Template name="SettingsScreen" src="project://database/Assets/UI%20Toolkit/UXML/Settings/SettingsScreen.uxml?fileID=9197481963319205126&amp;guid=94efc4eb51fa0ee41b456d2768ccf743&amp;type=3#SettingsScreen"/>
     <ui:VisualElement name="screens-container" enabled="true" style="flex-grow: 1; width: 100%; height: 100%; justify-content: center; align-self: center; align-content: center; align-items: center;">
-        <ui:Instance template="MenuScreen" name="start-menu-screen" enabled="true"/>
-        <ui:Instance template="SettingsScreen" name="settings-screen"/>
+        <ui:Instance template="MenuScreen" name="start-menu-screen" enabled="true" style="overflow: hidden; width: 100%; height: 100%; position: absolute; display: flex;"/>
+        <ui:Instance template="SettingsScreen" name="settings-screen" style="position: absolute; width: 100%; height: 100%;"/>
     </ui:VisualElement>
 </ui:UXML>
