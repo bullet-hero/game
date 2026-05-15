@@ -1,165 +1,396 @@
 :root {
     --border-radius-element: 8px;
     --transition-duration: 0.2s;
-    --text-small: 24px;
+    --text-tiny: 24px;
+    --text-small: 36px;
     --text-medium: 48px;
+    --text-big: 60px;
     --text-large: 72px;
 }
 
-.primary-button {
+/* ============================================================
+   .text
+   ============================================================ */
+
+.text {
+    background-color: transparent;
+    border-color: transparent;
+    color: var(--on-primary-color);
+    font-size: var(--text-tiny);
+}
+
+/* .text--___ (size) */
+
+.text--tiny {
+    font-size: var(--text-tiny);
+}
+.text--small {
+    font-size: var(--text-small);
+}
+.text--medium {
+    font-size: var(--text-medium);
+}
+.text--big {
+    font-size: var(--text-big);
+}
+.text--large {
+    font-size: var(--text-large);
+}
+
+/* .text--___ (themes) */
+
+.text--primary {
+    color: var(--on-primary-color);
+}
+.text--secondary {
+    color: var(--on-secondary-color);
+}
+.text--tetriary {
+    color: var(--on-tetriary-color);
+}
+
+/* .text--___-container */
+
+.text--primary-container {
+    color: var(--on-primary-container-color);
+}
+.text--secondary-container {
+    color: var(--on-secondary-container-color);
+}
+.text--tetriary-container {
+    color: var(--on-tetriary-container-color);
+}
+
+/* ============================================================
+   .btn
+   ============================================================ */
+
+.btn {
     background-color: var(--primary-color);
     border-color: transparent;
     color: var(--on-primary-color);
     border-radius: var(--border-radius-element);
-    font-size: var(--text-medium);
+    font-size: var(--text-tiny);
 }
-
-.primary-button:hover {
+.btn:hover {
     transition-duration: var(--transition-duration);
     background-color: var(--on-primary-hover-blend-color);
 }
-
-.primary-button:focus {
+.btn:focus {
     background-color: var(--on-primary-focus-blend-color);
 }
-
-.primary-button:active {
+.btn:active {
     transition-duration: var(--transition-duration);
     background-color: var(--on-primary-active-blend-color);
 }
-
-.primary-button:inactive {
+.btn:inactive {
     transition-duration: var(--transition-duration);
 }
 
-.secondary-button {
+/* .btn--primary */
+
+.btn--primary {
+    background-color: var(--primary-color);
+    color: var(--on-primary-color);
+}
+.btn--primary:hover {
+    background-color: var(--on-primary-hover-blend-color);
+}
+.btn--primary:focus {
+    background-color: var(--on-primary-focus-blend-color);
+}
+.btn--primary:active {
+    background-color: var(--on-primary-active-blend-color);
+}
+
+/* .btn--secondary */
+
+.btn--secondary {
     background-color: var(--secondary-color);
-    border-color: transparent;
     color: var(--on-secondary-color);
-    border-radius: var(--border-radius-element);
-    font-size: var(--text-medium);
 }
-
-.secondary-button:hover {
-    transition-duration: var(--transition-duration);
+.btn--secondary:hover {
     background-color: var(--on-secondary-hover-blend-color);
 }
-
-.secondary-button:focus {
+.btn--secondary:focus {
     background-color: var(--on-secondary-focus-blend-color);
 }
-
-.secondary-button:active {
-    transition-duration: var(--transition-duration);
+.btn--secondary:active {
     background-color: var(--on-secondary-active-blend-color);
 }
 
-.secondary-button:inactive {
-    transition-duration: var(--transition-duration);
-}
+/* .btn--tetriary */
 
-.tetriary-button {
+.btn--tetriary {
     background-color: var(--tetriary-color);
-    border-color: transparent;
-    color: var(--on-secondary-color);
-    border-radius: var(--border-radius-element);
-    font-size: var(--text-medium);
+    color: var(--on-tetriary-color);
 }
-
-.tetriary-button:hover {
-    transition-duration: var(--transition-duration);
+.btn--tetriary:hover {
     background-color: var(--on-tetriary-hover-blend-color);
 }
-
-.tetriary-button:focus {
+.btn--tetriary:focus {
     background-color: var(--on-tetriary-focus-blend-color);
 }
-
-.tetriary-button:active {
-    transition-duration: var(--transition-duration);
+.btn--tetriary:active {
     background-color: var(--on-tetriary-active-blend-color);
 }
 
-.tetriary-button:inactive {
-    transition-duration: var(--transition-duration);
-}
+/* .btn--text-primary */
 
-.primary-text-button {
+.btn--text-primary {
     background-color: var(--primary-disabled-color);
-    border-color: transparent;
     color: var(--on-surface-color);
-    border-radius: var(--border-radius-element);
-    font-size: var(--text-medium);
 }
-
-.primary-text-button:hover {
-    transition-duration: var(--transition-duration);
+.btn--text-primary:hover {
     background-color: var(--primary-hover-color);
 }
-
-.primary-text-button:focus {
+.btn--text-primary:focus {
     background-color: var(--primary-focus-color);
 }
-
-.primary-text-button:active {
-    transition-duration: var(--transition-duration);
+.btn--text-primary:active {
     background-color: var(--primary-active-color);
 }
 
-.primary-text-button:inactive {
-    transition-duration: var(--transition-duration);
-}
+/* .btn--text-secondary */
 
-.secondary-text-button {
+.btn--text-secondary {
     background-color: var(--secondary-disabled-color);
-    border-color: transparent;
     color: var(--on-surface-color);
-    border-radius: var(--border-radius-element);
-    font-size: var(--text-medium);
 }
-
-.secondary-text-button:hover {
-    transition-duration: var(--transition-duration);
+.btn--text-secondary:hover {
     background-color: var(--secondary-hover-color);
 }
-
-.secondary-text-button:focus {
+.btn--text-secondary:focus {
     background-color: var(--secondary-focus-color);
 }
-
-.secondary-text-button:active {
-    transition-duration: var(--transition-duration);
+.btn--text-secondary:active {
     background-color: var(--secondary-active-color);
 }
 
-.secondary-text-button:inactive {
-    transition-duration: var(--transition-duration);
-}
+/* .btn--text-tetriary */
 
-.tetriary-text-button {
+.btn--text-tetriary {
     background-color: var(--tetriary-disabled-color);
-    border-color: transparent;
     color: var(--on-surface-color);
-    border-radius: var(--border-radius-element);
-    font-size: var(--text-medium);
 }
-
-.tetriary-text-button:hover {
-    transition-duration: var(--transition-duration);
+.btn--text-tetriary:hover {
     background-color: var(--tetriary-hover-color);
 }
-
-.tetriary-text-button:focus {
+.btn--text-tetriary:focus {
     background-color: var(--tetriary-focus-color);
 }
-
-.tetriary-text-button:active {
-    transition-duration: var(--transition-duration);
+.btn--text-tetriary:active {
     background-color: var(--tetriary-active-color);
 }
 
-.tetriary-text-button:inactive {
+/* ============================================================
+   .container
+   ============================================================ */
+
+.container {
+    background-color: var(--primary-container-color);
+    border-color: transparent;
+    color: var(--on-primary-container-color);
+    border-radius: var(--border-radius-element);
+    font-size: var(--text-tiny);
+}
+.container:hover {
+    transition-duration: var(--transition-duration);
+    background-color: var(--on-primary-container-hover-blend-color);
+}
+.container:focus {
+    background-color: var(--on-primary-container-focus-blend-color);
+}
+.container:active {
+    transition-duration: var(--transition-duration);
+    background-color: var(--on-primary-container-active-blend-color);
+}
+.container:inactive {
     transition-duration: var(--transition-duration);
 }
 
+/* .container--primary */
 
+.container--primary {
+    background-color: var(--primary-container-color);
+    color: var(--on-primary-container-color);
+}
+.container--primary:hover {
+    background-color: var(--on-primary-container-hover-blend-color);
+}
+.container--primary:focus {
+    background-color: var(--on-primary-container-focus-blend-color);
+}
+.container--primary:active {
+    background-color: var(--on-primary-container-active-blend-color);
+}
+
+/* .container--secondary */
+
+.container--secondary {
+    background-color: var(--secondary-container-color);
+    color: var(--on-secondary-container-color);
+}
+.container--secondary:hover {
+    background-color: var(--on-secondary-container-hover-blend-color);
+}
+.container--secondary:focus {
+    background-color: var(--on-secondary-container-focus-blend-color);
+}
+.container--secondary:active {
+    background-color: var(--on-secondary-container-active-blend-color);
+}
+
+/* .container--tetriary */
+
+.container--tetriary {
+    background-color: var(--tetriary-container-color);
+    color: var(--on-tetriary-container-color);
+}
+.container--tetriary:hover {
+    background-color: var(--on-tetriary-container-hover-blend-color);
+}
+.container--tetriary:focus {
+    background-color: var(--on-tetriary-container-focus-blend-color);
+}
+.container--tetriary:active {
+    background-color: var(--on-tetriary-container-active-blend-color);
+}
+
+/* ============================================================
+   .toggle
+   ============================================================ */
+
+.toggle {
+    background-color: var(--primary-container-color);
+    border-color: transparent;
+    color: var(--on-primary-container-color);
+    border-radius: var(--border-radius-element);
+    font-size: var(--text-tiny);
+    transition-duration: var(--transition-duration);
+}
+.toggle:hover {
+    background-color: var(--on-primary-container-hover-blend-color);
+}
+.toggle:focus {
+    background-color: var(--on-primary-container-focus-blend-color);
+}
+.toggle:active {
+    background-color: var(--on-primary-container-active-blend-color);
+}
+.toggle:disabled {
+    background-color: var(--primary-disabled-color);
+    color: var(--on-surface-color);
+}
+.toggle:checked {
+    background-color: var(--primary-color);
+    color: var(--on-primary-color);
+}
+.toggle:checked:hover {
+    background-color: var(--on-primary-hover-blend-color);
+}
+.toggle:checked:focus {
+    background-color: var(--on-primary-focus-blend-color);
+}
+.toggle:checked:active {
+    background-color: var(--on-primary-active-blend-color);
+}
+
+/* .toggle--primary */
+
+.toggle--primary {
+    background-color: var(--primary-color);
+    color: var(--on-primary-color);
+}
+.toggle--primary:hover {
+    background-color: var(--on-primary-hover-blend-color);
+}
+.toggle--primary:focus {
+    background-color: var(--on-primary-focus-blend-color);
+}
+.toggle--primary:active {
+    background-color: var(--on-primary-active-blend-color);
+}
+.toggle--primary:disabled {
+    background-color: var(--primary-disabled-color);
+    color: var(--on-surface-color);
+}
+.toggle--primary:checked {
+    background-color: var(--primary-color);
+    color: var(--on-primary-color);
+}
+.toggle--primary:checked:hover {
+    background-color: var(--on-primary-hover-blend-color);
+}
+.toggle--primary:checked:focus {
+    background-color: var(--on-primary-focus-blend-color);
+}
+.toggle--primary:checked:active {
+    background-color: var(--on-primary-active-blend-color);
+}
+
+/* .toggle--secondary */
+
+.toggle--secondary {
+    background-color: var(--secondary-color);
+    color: var(--on-secondary-color);
+}
+.toggle--secondary:hover {
+    background-color: var(--on-secondary-hover-blend-color);
+}
+.toggle--secondary:focus {
+    background-color: var(--on-secondary-focus-blend-color);
+}
+.toggle--secondary:active {
+    background-color: var(--on-secondary-active-blend-color);
+}
+.toggle--secondary:disabled {
+    background-color: var(--secondary-disabled-color);
+    color: var(--on-surface-color);
+}
+.toggle--secondary:checked {
+    background-color: var(--secondary-color);
+    color: var(--on-secondary-color);
+}
+.toggle--secondary:checked:hover {
+    background-color: var(--on-secondary-hover-blend-color);
+}
+.toggle--secondary:checked:focus {
+    background-color: var(--on-secondary-focus-blend-color);
+}
+.toggle--secondary:checked:active {
+    background-color: var(--on-secondary-active-blend-color);
+}
+
+/* .toggle--tetriary */
+
+.toggle--tetriary {
+    background-color: var(--tetriary-color);
+    color: var(--on-tetriary-color);
+}
+.toggle--tetriary:hover {
+    background-color: var(--on-tetriary-hover-blend-color);
+}
+.toggle--tetriary:focus {
+    background-color: var(--on-tetriary-focus-blend-color);
+}
+.toggle--tetriary:active {
+    background-color: var(--on-tetriary-active-blend-color);
+}
+.toggle--tetriary:disabled {
+    background-color: var(--tetriary-disabled-color);
+    color: var(--on-surface-color);
+}
+.toggle--tetriary:checked {
+    background-color: var(--tetriary-color);
+    color: var(--on-tetriary-color);
+}
+.toggle--tetriary:checked:hover {
+    background-color: var(--on-tetriary-hover-blend-color);
+}
+.toggle--tetriary:checked:focus {
+    background-color: var(--on-tetriary-focus-blend-color);
+}
+.toggle--tetriary:checked:active {
+    background-color: var(--on-tetriary-active-blend-color);
+}

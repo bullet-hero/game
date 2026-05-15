@@ -1,10 +1,49 @@
 <ui:UXML xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" noNamespaceSchemaLocation="../../../UIElementsSchema/UIElements.xsd" editor-extension-mode="False">
     <Style src="project://database/Assets/UI%20Toolkit/USS/DarkStyle.uss?fileID=7433441132597879392&amp;guid=8a86548ab369e4145962fbcdf0e22340&amp;type=3#DarkStyle"/>
     <Style src="project://database/Assets/UI%20Toolkit/USS/GameStyle.uss?fileID=7433441132597879392&amp;guid=9f961a4b3758a8a448707924ad021c99&amp;type=3#GameStyle"/>
-    <ui:VisualElement name="buttons" style="flex-grow: 1; height: 100%; width: 300px;">
-        <ui:Button text="Button" class="primary-button"/>
-        <ui:VisualElement name="primary" style="flex-grow: 1;">
-            <ui:Label text="Label"/>
+    <ui:VisualElement style="flex-grow: 1; width: 100%; height: 100%; flex-direction: row;">
+        <ui:VisualElement name="buttons" style="flex-grow: 1; height: 100%; width: auto; align-self: center; justify-content: space-evenly; flex-direction: column; flex-wrap: nowrap; align-content: center; align-items: stretch;">
+            <ui:VisualElement name="primary" class="primary-container container container--primary" style="flex-grow: 1;">
+                <ui:Button text="Button" class="primary-button btn btn--primary"/>
+                <ui:Label text="Test text" class="text--medium"/>
+            </ui:VisualElement>
+            <ui:VisualElement name="secondary" class="primary-container container container--secondary" style="flex-grow: 1;">
+                <ui:Button text="Button" class="primary-button btn btn--secondary"/>
+                <ui:Label text="Test text" class="text--medium"/>
+            </ui:VisualElement>
+            <ui:VisualElement name="tetriary" class="primary-container container container--tetriary" style="flex-grow: 1;">
+                <ui:Button text="Button" class="primary-button btn btn--tetriary"/>
+                <ui:Label text="Test text" class="text--medium"/>
+            </ui:VisualElement>
+            <ui:Button text="Button" class="btn btn--text-primary"/>
+            <ui:Button text="Button" class="btn btn--text-secondary"/>
+            <ui:Button text="Button" class="btn btn--text-tetriary"/>
+        </ui:VisualElement>
+        <ui:VisualElement name="toggles" style="flex-grow: 1; height: 100%; width: 13%; align-self: center; justify-content: flex-start; flex-direction: column; flex-wrap: nowrap; align-content: flex-start; align-items: stretch;">
+            <ui:Toggle label="lhjkhjk" value="false" class="toggle"/>
+            <ui:ToggleButtonGroup label="Toggle Button Group" name="" value="0000" allow-empty-selection="true" class="toggle" style="flex-direction: row;">
+                <ui:Button text="Button" name="" class="btn btn--text-primary"/>
+                <ui:Button text="Button" class="btn btn--text-primary"/>
+                <ui:Button text="Button" class="btn btn--text-primary"/>
+                <ui:Button text="Button" class="btn btn--text-primary"/>
+            </ui:ToggleButtonGroup>
+            <ui:ToggleButtonGroup label="Toggle Button Group" class="toggle toggle--secondary"/>
+            <ui:Scroller high-value="1" direction="Horizontal" value="0.7" low-value="0" style="flex-direction: row;"/>
+            <ui:SliderInt label="hjkhkhjkhk" value="4" high-value="5" fill="true" page-size="0.03" inverted="true"/>
+            <ui:MinMaxSlider label="Min/Max Slider" value="8.65,13.6" low-limit="-10" high-limit="40"/>
+            <ui:Slider label="" value="0.54" high-value="1" fill="true" direction="Horizontal" inverted="false" show-input-field="false"/>
+            <ui:ProgressBar value="71.2" title="hjkhkhjhjkhjkh"/>
+            <ui:DropdownField label="Dropdown" choices="123,321,000" index="1"/>
+            <ui:EnumField label="Enum" value="Center" type="UnityEngine.TextAlignment, UnityEngine.TextRenderingModule" include-obsolete-values="false"/>
+            <ui:RadioButton label="Radio Button" value="true"/>
+            <ui:RadioButtonGroup label="Radio Button Group" choices="123,321,000" value="1"/>
+            <ui:Tab label="Tab" closeable="true">
+                <ui:Label text="Cool content"/>
+            </ui:Tab>
+            <ui:Vector2Field label="Vec2 Field"/>
+            <ui:IntegerField label="Integer Field" value="42"/>
+            <ui:Hash128Field label="Hash128 Field" value="885eea9fcca73bdadde4ecd6a3af1312"/>
+            <ui:TabView/>
         </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>
