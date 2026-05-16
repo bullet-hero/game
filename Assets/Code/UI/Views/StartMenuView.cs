@@ -8,7 +8,7 @@ namespace UI.Views
     public class StartMenuView : UIView
     {
         private readonly Button _story;
-        private readonly Button _levels;
+        private readonly Button _playlists;
         private readonly Button _multiplayer;
         private readonly Button _editor;
         private readonly Button _settings;
@@ -16,7 +16,7 @@ namespace UI.Views
         public StartMenuView(VisualElement root, UIManager manager) : base(root, manager)
         {
             _story = Root.Q<Button>("story");
-            _levels = Root.Q<Button>("levels");
+            _playlists = Root.Q<Button>("playlists");
             _multiplayer = Root.Q<Button>("multiplayer");
             _editor = Root.Q<Button>("editor");
             _settings = Root.Q<Button>("settings");
@@ -25,7 +25,7 @@ namespace UI.Views
         public override void Initialize()
         {
             _story.RegisterCallback<ClickEvent>(OpenStory);
-            _levels.RegisterCallback<ClickEvent>(OpenLevels);
+            _playlists.RegisterCallback<ClickEvent>(OpenPlaylists);
             _multiplayer.RegisterCallback<ClickEvent>(OpenMultiplayer);
             _editor.RegisterCallback<ClickEvent>(OpenEditor);
             _settings.RegisterCallback<ClickEvent>(OpenSettings);
@@ -33,7 +33,7 @@ namespace UI.Views
         public override void Dispose()
         {
             _story.UnregisterCallback<ClickEvent>(OpenStory);
-            _levels.UnregisterCallback<ClickEvent>(OpenLevels);
+            _playlists.UnregisterCallback<ClickEvent>(OpenPlaylists);
             _multiplayer.UnregisterCallback<ClickEvent>(OpenMultiplayer);
             _editor.UnregisterCallback<ClickEvent>(OpenEditor);
             _settings.UnregisterCallback<ClickEvent>(OpenSettings);
@@ -60,7 +60,7 @@ namespace UI.Views
         {
             
         }
-        private void OpenLevels(ClickEvent e)
+        private void OpenPlaylists(ClickEvent e)
         {
             
         }

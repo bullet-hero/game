@@ -1,4 +1,6 @@
-﻿using UI.Base;
+﻿using BHSDK.Models;
+using Core;
+using UI.Base;
 using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
 
@@ -8,20 +10,29 @@ namespace UI.Views
     {
         private readonly Button _back;
         private readonly Button _reset;
+        private readonly ToggleButtonGroup _navigation;
+        private readonly ScrollView _content;
+        
+        private readonly SettingsValues _values;
         
         public SettingsView(VisualElement root, UIManager manager) : base(root, manager)
         {
             _back = Root.Q<Button>("back");
             _reset = Root.Q<Button>("reset");
+            _navigation = Root.Q<ToggleButtonGroup>("navigation");
+            _content = Root.Q<ScrollView>("content");
+            _values = new SettingsValues(Root);
         }
 
         public override void Initialize()
         {
             _back.RegisterCallback<ClickEvent>(Close);
             _reset.RegisterCallback<ClickEvent>(Reset);
+            _values.Register();
         }
         public override void Dispose()
         {
+            _values.Unregister();
             _back.UnregisterCallback<ClickEvent>(Close);
             _reset.UnregisterCallback<ClickEvent>(Reset);
         }
@@ -51,7 +62,8 @@ namespace UI.Views
         }
         private void Reset(ClickEvent e)
         {
-            
+            Game.Settings = new UserSettings();
+            _values.Push(Game.Settings);
         }
     }
 }

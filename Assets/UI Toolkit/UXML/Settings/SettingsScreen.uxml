@@ -18,30 +18,48 @@
             </ui:ToggleButtonGroup>
             <ui:ScrollView name="content" style="width: 100%;">
                 <ui:Label text="General" class="header"/>
-                <ui:Toggle label="Toggle"/>
+                <ui:IntegerField label="Resource Parallel Load Count" value="2" name="general-resource-parallel-load-count"/>
+                <ui:FloatField label="Resource Web Timeout" value="5" name="general-resource-web-timeout"/>
                 <ui:Label text="Controls" class="header"/>
-                <ui:Button text="Button"/>
-                <ui:Label text="Graphics" class="header"/>
-                <ui:ToggleButtonGroup label="Toggle Button Group" value="000100">
-                    <ui:Button text="Button"/>
-                    <ui:Button text="Button"/>
-                    <ui:Button text="Button"/>
-                    <ui:Button text="Button"/>
-                    <ui:Button text="Button"/>
-                    <ui:Button text="Button"/>
-                </ui:ToggleButtonGroup>
+                <ui:EnumField label="Classic Controls Type" value="Keyboard" type="BHSDK.Models.Enum.Settings.ClassicControlsType, BulletHeroSDK" name="controls-classic-controls-type"/>
                 <ui:Label text="Audio" class="header"/>
-                <ui:Slider label="Slider" value="42" high-value="100"/>
+                <ui:Slider label="Volume" value="42" high-value="1" name="audio-volume"/>
+                <ui:Slider label="Game" value="42" high-value="1" name="audio-game"/>
+                <ui:Slider label="UI" value="42" high-value="1" name="audio-ui"/>
+                <ui:Label text="Graphics" class="header"/>
+                <ui:EnumField label="Framerate Target" value="ScreenHz" type="BHSDK.Models.Enum.Settings.FramerateTarget, BulletHeroSDK" name="graphics-framerate-target"/>
+                <ui:IntegerField label="Fixed Framerate" value="60" name="graphics-fixed-framerate"/>
+                <ui:Label text="Graphics Audio" name="" class="header"/>
+                <ui:Toggle label="Render" name="graphics-audio-render" value="true"/>
+                <ui:FloatField label="Scrub Time" value="0.1" name="graphics-audio-scrub-time"/>
+                <ui:Toggle label="Use Scrub" name="graphics-audio-use-scrub" value="true"/>
+                <ui:Toggle label="Render Effects" name="graphics-audio-render-effects" value="true"/>
+                <ui:FloatField label="Max Diff Time" value="0.2" name="graphics-audio-max-diff-time"/>
+                <ui:Label text="Graphics Effects" name="" class="header"/>
+                <ui:Toggle label="Render" name="graphics-effects-render" value="true"/>
+                <ui:EnumField label="Framerate Target" value="Fixed" type="BHSDK.Models.Enum.Settings.FramerateTarget, BulletHeroSDK" name="graphics-effects-framerate-target"/>
+                <ui:IntegerField label="Fixed Framerate" value="50" name="graphics-effects-fixed-framerate"/>
+                <ui:FloatField label="Max Scrub Time" value="0.5" name="graphics-effects-max-scrub-time"/>
+                <ui:Label text="Graphics Post Processing" name="" class="header"/>
+                <ui:Toggle label="Render" name="graphics-postprocessing-render" value="true"/>
+                <ui:Toggle label="Render Bloom" name="graphics-postprocessing-render-bloom" value="true"/>
+                <ui:Toggle label="Render Chroma" name="graphics-postprocessing-render-chroma" value="true"/>
+                <ui:Toggle label="Render Vignette" name="graphics-postprocessing-render-vignette" value="true"/>
+                <ui:Toggle label="Render Lens" name="graphics-postprocessing-render-lens" value="true"/>
+                <ui:Toggle label="Render Grain" name="graphics-postprocessing-render-grain" value="true"/>
+                <ui:Toggle label="Render Motion Blur" name="graphics-postprocessing-render-motion-blur" value="true"/>
+                <ui:Toggle label="Render Color Curves" name="graphics-postprocessing-render-color-curves" value="true"/>
+                <ui:Toggle label="Render Lift Gamma Gain" name="graphics-postprocessing-render-lift-gamma-gain" value="true"/>
+                <ui:Toggle label="Render Shadows Midtones Highlights" name="graphics-postprocessing-render-shadows-midtones-highlights" value="true"/>
+                <ui:Toggle label="Render White Balance" name="graphics-postprocessing-render-white-balance" value="true"/>
+                <ui:Toggle label="Render Analog Glitch" name="graphics-postprocessing-render-analog-glitch" value="true"/>
+                <ui:Toggle label="Render Digital Glitch" name="graphics-postprocessing-render-digital-glitch" value="true"/>
                 <ui:Label text="Game Editor" class="header"/>
-                <ui:EnumField label="Enum" value="Center" type="UnityEngine.TextAlignment, UnityEngine.TextRenderingModule"/>
-                <ui:RectIntField label="RectInt"/>
-                <ui:RectIntField label="RectInt"/>
-                <ui:RectIntField label="RectInt"/>
-                <ui:RectIntField label="RectInt"/>
-                <ui:RectIntField label="RectInt"/>
-                <ui:RectIntField label="RectInt"/>
-                <ui:RectIntField label="RectInt"/>
-                <ui:RectIntField label="RectInt"/>
+                <ui:Toggle label="Auto Save" name="game-editor-autosave" value="true"/>
+                <ui:FloatField label="Autosave Rate" value="60" name="game-editor-autosave-rate"/>
+                <ui:IntegerField label="Max Autosave Files" value="25" name="game-editor-max-autosave-files"/>
+                <ui:FloatField label="Camera Min Size" value="0.1" name="game-editor-camera-min-size"/>
+                <ui:FloatField label="Camera Max Size" value="100" name="game-editor-camera-max-size"/>
             </ui:ScrollView>
             <ui:VisualElement style="width: 10%;"/>
         </ui:VisualElement>
