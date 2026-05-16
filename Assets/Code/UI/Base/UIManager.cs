@@ -8,12 +8,15 @@ namespace UI.Base
     {
         private readonly Dictionary<Type, UIView> _views = new();
 
-        public void Register(UIView view)
+        public void Register(UIView view, bool visible = false)
         {
             _views.Add(view.GetType(), view);
+            view.Initialize();
+            view.SetVisible(visible);
         }
         public void Unregister(UIView view)
         {
+            view.Dispose();
             _views.Remove(view.GetType());
         }
         public void Clear()

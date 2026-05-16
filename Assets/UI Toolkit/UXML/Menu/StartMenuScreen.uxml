@@ -1,0 +1,11 @@
+<ui:UXML xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" noNamespaceSchemaLocation="../../UIElementsSchema/UIElements.xsd" editor-extension-mode="False">
+    <Style src="project://database/Assets/UI%20Toolkit/UXML/Menu/StartMenuStyle.uss?fileID=7433441132597879392&amp;guid=6fa22f4f200d935418816b1b96e130a6&amp;type=3#StartMenuStyle"/>
+    <Style src="project://database/Assets/UI%20Toolkit/USS/DarkStyle.uss?fileID=7433441132597879392&amp;guid=8a86548ab369e4145962fbcdf0e22340&amp;type=3#DarkStyle"/>
+    <ui:VisualElement name="buttons" style="flex-grow: 1; justify-content: center; align-self: center; align-content: center;">
+        <ui:Button focusable="true" text="Story" name="story" enabled="false"/>
+        <ui:Button focusable="true" text="Levels" name="levels"/>
+        <ui:Button focusable="true" text="Multiplayer" name="multiplayer" enabled="false"/>
+        <ui:Button focusable="true" text="Editor" name="editor" enabled="false"/>
+        <ui:Button focusable="true" text="Settings" name="settings"/>
+    </ui:VisualElement>
+</ui:UXML>

@@ -1,4 +1,5 @@
 ﻿using UI.Base;
+using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 using UnityEngine.UIElements;
 
@@ -6,25 +7,23 @@ namespace UI.Views
 {
     public class StartMenuView : UIView
     {
-        private Button _story;
-        private Button _levels;
-        private Button _multiplayer;
-        private Button _editor;
-        private Button _settings;
+        private readonly Button _story;
+        private readonly Button _levels;
+        private readonly Button _multiplayer;
+        private readonly Button _editor;
+        private readonly Button _settings;
         
-        public StartMenuView(VisualElement root, UIManager manager) : base(root, manager, true)
-        {
-            
-        }
-
-        public override void Initialize()
+        public StartMenuView(VisualElement root, UIManager manager) : base(root, manager)
         {
             _story = Root.Q<Button>("story");
             _levels = Root.Q<Button>("levels");
             _multiplayer = Root.Q<Button>("multiplayer");
             _editor = Root.Q<Button>("editor");
             _settings = Root.Q<Button>("settings");
-            
+        }
+
+        public override void Initialize()
+        {
             _story.RegisterCallback<ClickEvent>(OpenStory);
             _levels.RegisterCallback<ClickEvent>(OpenLevels);
             _multiplayer.RegisterCallback<ClickEvent>(OpenMultiplayer);
@@ -40,6 +39,23 @@ namespace UI.Views
             _settings.UnregisterCallback<ClickEvent>(OpenSettings);
         }
 
+        private static readonly InputAction CancelAction = InputSystem.actions.FindAction("Cancel");
+        
+        public override void Show()
+        {
+            base.Show();
+            CancelAction.performed += OpenCancelWindow;
+        }
+        public override void Hide()
+        {
+            base.Hide();
+            CancelAction.performed -= OpenCancelWindow;
+        }
+
+        private void OpenCancelWindow(InputAction.CallbackContext ctx)
+        {
+            Manager.Show<ExitGameView>();
+        }
         private void OpenStory(ClickEvent e)
         {
             

@@ -1,28 +1,49 @@
 <ui:UXML xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" noNamespaceSchemaLocation="../../../../UIElementsSchema/UIElements.xsd" editor-extension-mode="False">
+    <Style src="project://database/Assets/UI%20Toolkit/UXML/Settings/SettingsStyle.uss?fileID=7433441132597879392&amp;guid=c30d792a11b944d42893ecf252ef750e&amp;type=3#SettingsStyle"/>
     <Style src="project://database/Assets/UI%20Toolkit/USS/DarkStyle.uss?fileID=7433441132597879392&amp;guid=8a86548ab369e4145962fbcdf0e22340&amp;type=3#DarkStyle"/>
-    <Style src="project://database/Assets/UI%20Toolkit/USS/GameStyle.uss?fileID=7433441132597879392&amp;guid=9f961a4b3758a8a448707924ad021c99&amp;type=3#GameStyle"/>
-    <ui:VisualElement name="top" style="justify-content: space-between; align-items: stretch; align-self: auto; align-content: auto; flex-direction: row;">
-        <ui:Label text="Settings" class="text text--big"/>
-        <ui:VisualElement style="flex-grow: 1;"/>
-        <ui:Button text="Reset" name="reset" class="btn text text--medium"/>
-        <ui:Button text="Back" name="back" class="btn text text--medium"/>
-    </ui:VisualElement>
-    <ui:VisualElement name="content" style="flex-grow: 1; flex-direction: row;">
-        <ui:TabView>
-            <ui:Tab label="General" name="">
-                <ui:ScrollView>
-                    <ui:Toggle label="Toggle"/>
-                </ui:ScrollView>
-            </ui:Tab>
-            <ui:Tab label="Controls">
-                <ui:Label text="Controls Settings"/>
-            </ui:Tab>
-            <ui:Tab label="Audio">
-                <ui:Label text="Audio Settings"/>
-            </ui:Tab>
-            <ui:Tab label="Graphics">
-                <ui:Label text="Graphics Settings"/>
-            </ui:Tab>
-        </ui:TabView>
+    <ui:VisualElement name="container" style="flex-grow: 1;">
+        <ui:VisualElement name="top" style="justify-content: space-between; align-items: stretch; align-self: auto; align-content: auto; flex-direction: row;">
+            <ui:Label text="Settings"/>
+            <ui:VisualElement style="flex-grow: 1;"/>
+            <ui:Button text="Reset" name="reset"/>
+            <ui:Button text="Back" name="back"/>
+        </ui:VisualElement>
+        <ui:VisualElement name="container" style="flex-direction: row;">
+            <ui:ToggleButtonGroup label="" allow-empty-selection="true" value="00000" name="navigation" picking-mode="Ignore" enabled="true" style="flex-direction: column; flex-wrap: nowrap; justify-content: space-between; align-items: center; align-content: flex-start; align-self: flex-start;">
+                <ui:Button text="General" name="general"/>
+                <ui:Button text="Controls" name="controls"/>
+                <ui:Button text="Graphics" name="graphics"/>
+                <ui:Button text="Audio" name="audio"/>
+                <ui:Button text="Game Editor" name="game-editor"/>
+            </ui:ToggleButtonGroup>
+            <ui:ScrollView name="content" style="width: 100%;">
+                <ui:Label text="General" class="header"/>
+                <ui:Toggle label="Toggle"/>
+                <ui:Label text="Controls" class="header"/>
+                <ui:Button text="Button"/>
+                <ui:Label text="Graphics" class="header"/>
+                <ui:ToggleButtonGroup label="Toggle Button Group" value="000100">
+                    <ui:Button text="Button"/>
+                    <ui:Button text="Button"/>
+                    <ui:Button text="Button"/>
+                    <ui:Button text="Button"/>
+                    <ui:Button text="Button"/>
+                    <ui:Button text="Button"/>
+                </ui:ToggleButtonGroup>
+                <ui:Label text="Audio" class="header"/>
+                <ui:Slider label="Slider" value="42" high-value="100"/>
+                <ui:Label text="Game Editor" class="header"/>
+                <ui:EnumField label="Enum" value="Center" type="UnityEngine.TextAlignment, UnityEngine.TextRenderingModule"/>
+                <ui:RectIntField label="RectInt"/>
+                <ui:RectIntField label="RectInt"/>
+                <ui:RectIntField label="RectInt"/>
+                <ui:RectIntField label="RectInt"/>
+                <ui:RectIntField label="RectInt"/>
+                <ui:RectIntField label="RectInt"/>
+                <ui:RectIntField label="RectInt"/>
+                <ui:RectIntField label="RectInt"/>
+            </ui:ScrollView>
+            <ui:VisualElement style="width: 10%;"/>
+        </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>

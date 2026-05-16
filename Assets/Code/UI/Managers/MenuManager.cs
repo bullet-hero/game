@@ -14,7 +14,8 @@ namespace UI.Managers
         protected override void RegisterViews()
         {
             var root = _document.rootVisualElement;
-            Register(new StartMenuView(root.Q("start-menu-screen"), this));
+            Register(new StartMenuView(root.Q("start-menu-screen"), this), true);
+            Register(new ExitGameView(root.Q("exit-game-screen"), this));
             Register(new SettingsView(root.Q("settings-screen"), this));
         }
     }
