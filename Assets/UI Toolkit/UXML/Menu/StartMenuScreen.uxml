@@ -3,7 +3,7 @@
     <Style src="project://database/Assets/UI%20Toolkit/USS/DarkStyle.uss?fileID=7433441132597879392&amp;guid=8a86548ab369e4145962fbcdf0e22340&amp;type=3#DarkStyle"/>
     <ui:VisualElement name="buttons" style="flex-grow: 1; justify-content: center; align-self: center; align-content: center;">
         <ui:Button focusable="true" text="Story" name="story" enabled="false"/>
-        <ui:Button focusable="true" text="Levels" name="levels"/>
+        <ui:Button focusable="true" text="Playlists" name="playlists"/>
         <ui:Button focusable="true" text="Multiplayer" name="multiplayer" enabled="false"/>
         <ui:Button focusable="true" text="Editor" name="editor" enabled="false"/>
         <ui:Button focusable="true" text="Settings" name="settings"/>
