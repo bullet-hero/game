@@ -30,74 +30,23 @@ namespace Core.Services.Loaders
             {
                 case ResourceType.Bytes:
                 {
-                    using var request = UnityWebRequest.Get(uri);
-                    request.timeout = _defaultTimeout;
-                    try
-                    {
-                        await request.SendWebRequest().ToUniTask();
-                    }
-                    catch (Exception e)
-                    {
-                        BHLogger.LogWarning<FileResourceLoader>($"Couldn't load data as bytes: {e}");
-                        return null;
-                    }
-
-                    if (request.result != UnityWebRequest.Result.Success)
-                    {
-                        BHLogger.LogWarning<FileResourceLoader>($"Can't load resource by url {uri} ({request.result})");
-                        return null;
-                    }
-
-                    return request.downloadHandler.data;
+                    return WebRequestUtils.LoadBytes(uri, _defaultTimeout);
                 }
                 case ResourceType.Text:
                 {
-                    using var request = UnityWebRequest.Get(uri);
-                    request.timeout = _defaultTimeout;
-                    try
-                    {
-                        await request.SendWebRequest().ToUniTask();
-                    }
-                    catch (Exception e)
-                    {
-                        BHLogger.LogWarning<FileResourceLoader>($"Couldn't load data as text: {e}");
-                        return null;
-                    }
-                    
-                    if (request.result != UnityWebRequest.Result.Success)
-                    {
-                        BHLogger.LogWarning<FileResourceLoader>($"Can't load resource by url {uri} ({request.result})");
-                        return null;
-                    }
-                    return request.downloadHandler.text;
+                    return WebRequestUtils.LoadText(uri, _defaultTimeout);
                 }
                 case ResourceType.Texture:
                 {
-                    using var request = UnityWebRequest.Get(uri);
-                    request.timeout = _defaultTimeout;
-                    try
-                    {
-                        await request.SendWebRequest().ToUniTask();
-                    }
-                    catch (Exception e)
-                    {
-                        BHLogger.LogWarning<FileResourceLoader>($"Couldn't load data as texture: {e}");
-                        return null;
-                    }
-
-                    if (request.result != UnityWebRequest.Result.Success)
-                    {
-                        BHLogger.LogWarning<FileResourceLoader>($"Can't load resource by url {uri} ({request.result})");
-                        return null;
-                    }
-                    var textureData = request.downloadHandler.data;
+                    var textureBytes = await WebRequestUtils.LoadBytes(uri, _defaultTimeout);
+                    if (textureBytes == null) return null;
                     
                     var texture = new Texture2D(2, 2, TextureFormat.RGBA32, false)
                     {
                         filterMode = FilterMode.Bilinear,
                         wrapMode = TextureWrapMode.Clamp,
                     };
-                    if (!texture.LoadImage(textureData))
+                    if (!texture.LoadImage(textureBytes))
                     {
                         BHLogger.LogWarning<FileResourceLoader>($"Can't parse file to texture {uri}");
                         return null;
@@ -144,29 +93,13 @@ namespace Core.Services.Loaders
                         return null;
                     }
                     
-                    using var request = UnityWebRequest.Get(uri);
-                    request.timeout = _defaultTimeout;
-                    try
-                    {
-                        await request.SendWebRequest().ToUniTask();
-                    }
-                    catch (Exception e)
-                    {
-                        BHLogger.LogWarning<FileResourceLoader>($"Couldn't load data as font: {e}");
-                        return null;
-                    }
-
-                    if (request.result != UnityWebRequest.Result.Success)
-                    {
-                        BHLogger.LogWarning<FileResourceLoader>($"Can't load resource by url {uri} ({request.result})");
-                        return null;
-                    }
-                    var fontBytes = request.downloadHandler.data;
+                    var fontBytes = await WebRequestUtils.LoadBytes(uri, _defaultTimeout);
+                    if (fontBytes == null) return null;
 
                     var fontAsset = UniTextFont.CreateFontAsset(fontBytes);
                     if (!fontAsset)
                     {
-                        BHLogger.LogWarning<FileResourceLoader>($"Failed to create font asset from url {uri} ({request.result})");
+                        BHLogger.LogWarning<FileResourceLoader>($"Failed to create font asset from url {uri}");
                         return null;
                     }
 

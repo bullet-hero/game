@@ -7,7 +7,6 @@ using Cysharp.Threading.Tasks;
 using LightSide;
 using UnityEngine;
 using UnityEngine.Networking;
-using Object = UnityEngine.Object;
 
 namespace Core.Services.Loaders
 {
@@ -30,45 +29,11 @@ namespace Core.Services.Loaders
             {
                 case ResourceType.Bytes:
                 {
-                    using var request = UnityWebRequest.Get(uri);
-                    request.timeout = _defaultTimeout;
-                    try
-                    {
-                        await request.SendWebRequest().ToUniTask();
-                    }
-                    catch (Exception e)
-                    {
-                        BHLogger.LogWarning<WebResourceLoader>($"Couldn't load data as bytes: {e}");
-                        return null;
-                    }
-                    
-                    if (request.result != UnityWebRequest.Result.Success)
-                    {
-                        BHLogger.LogWarning<WebResourceLoader>($"Can't load resource by url {uri} ({request.result})");
-                        return null;
-                    }
-                    return request.downloadHandler.data;
+                    return WebRequestUtils.LoadBytes(uri, _defaultTimeout);
                 }
                 case ResourceType.Text:
                 {
-                    using var request = UnityWebRequest.Get(uri);
-                    request.timeout = _defaultTimeout;
-                    try
-                    {
-                        await request.SendWebRequest().ToUniTask();
-                    }
-                    catch (Exception e)
-                    {
-                        BHLogger.LogWarning<WebResourceLoader>($"Couldn't load data as text: {e}");
-                        return null;
-                    }
-                    
-                    if (request.result != UnityWebRequest.Result.Success)
-                    {
-                        BHLogger.LogWarning<WebResourceLoader>($"Can't load resource by url {uri} ({request.result})");
-                        return null;
-                    }
-                    return request.downloadHandler.text;
+                    return WebRequestUtils.LoadText(uri, _defaultTimeout);
                 }
                 case ResourceType.Texture:
                 {
@@ -128,25 +93,10 @@ namespace Core.Services.Loaders
                         return null;
                     }
                     
-                    using var request = UnityWebRequest.Get(uri);
-                    request.timeout = _defaultTimeout;
-                    try
-                    {
-                        await request.SendWebRequest().ToUniTask();
-                    }
-                    catch (Exception e)
-                    {
-                        BHLogger.LogWarning<WebResourceLoader>($"Couldn't load data as font: {e}");
-                        return null;
-                    }
+                    var fontBytes = await WebRequestUtils.LoadBytes(uri, _defaultTimeout);
+                    if (fontBytes == null) return null;
                     
-                    if (request.result != UnityWebRequest.Result.Success)
-                    {
-                        BHLogger.LogWarning<WebResourceLoader>($"Can't load resource by url {uri} ({request.result})");
-                        return null;
-                    }
-                    
-                    var fontAsset = UniTextFont.CreateFontAsset(request.downloadHandler.data);
+                    var fontAsset = UniTextFont.CreateFontAsset(fontBytes);
                     if (!fontAsset)
                     {
                         BHLogger.LogWarning<WebResourceLoader>($"Failed to create font asset from url {uri}");

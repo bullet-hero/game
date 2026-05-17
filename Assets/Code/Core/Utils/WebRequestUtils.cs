@@ -1,0 +1,58 @@
+﻿using System;
+using BH.Shared.Logging;
+using Core.Services.Loaders;
+using Cysharp.Threading.Tasks;
+using UnityEngine.Networking;
+
+namespace Core.Utils
+{
+    public static class WebRequestUtils
+    {
+        public static async UniTask<byte[]> LoadBytes(string uri, int timeout = 3)
+        {
+            using var request = UnityWebRequest.Get(uri);
+            request.timeout = timeout;
+            
+            try
+            {
+                await request.SendWebRequest().ToUniTask();
+            }
+            catch (Exception e)
+            {
+                BHLogger.LogWarning($"Exception while loading bytes by uri {uri} ({e})", null, nameof(WebRequestUtils));
+                return null;
+            }
+
+            if (request.result != UnityWebRequest.Result.Success)
+            {
+                BHLogger.LogWarning($"Can't load resource by url {uri} ({request.result})", null, nameof(WebRequestUtils));
+                return null;
+            }
+
+            return request.downloadHandler.data;
+        }
+        public static async UniTask<string> LoadText(string uri, int timeout = 3)
+        {
+            using var request = UnityWebRequest.Get(uri);
+            request.timeout = timeout;
+            
+            try
+            {
+                await request.SendWebRequest().ToUniTask();
+            }
+            catch (Exception e)
+            {
+                BHLogger.LogWarning($"Exception while loading text by uri {uri} ({e})", null, nameof(WebRequestUtils));
+                return null;
+            }
+
+            if (request.result != UnityWebRequest.Result.Success)
+            {
+                BHLogger.LogWarning($"Can't load resource by url {uri} ({request.result})", null, nameof(WebRequestUtils));
+                return null;
+            }
+
+            return request.downloadHandler.text;
+        }
+    }
+}

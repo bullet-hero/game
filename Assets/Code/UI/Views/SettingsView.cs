@@ -8,6 +8,7 @@ namespace UI.Views
 {
     public class SettingsView : UIView
     {
+        private readonly Game _game;
         private readonly Button _back;
         private readonly Button _reset;
         private readonly ToggleButtonGroup _navigation;
@@ -15,13 +16,14 @@ namespace UI.Views
         
         private readonly SettingsValues _values;
         
-        public SettingsView(VisualElement root, UIManager manager) : base(root, manager)
+        public SettingsView(VisualElement root, UIManager manager, Game game) : base(root, manager)
         {
+            _game = game;
             _back = Root.Q<Button>("back");
             _reset = Root.Q<Button>("reset");
             _navigation = Root.Q<ToggleButtonGroup>("navigation");
             _content = Root.Q<ScrollView>("content");
-            _values = new SettingsValues(Root);
+            _values = new SettingsValues(game, Root);
         }
 
         public override void Initialize()
@@ -62,8 +64,8 @@ namespace UI.Views
         }
         private void Reset(ClickEvent e)
         {
-            Game.Settings = new UserSettings();
-            _values.Push(Game.Settings);
+            _game.Settings = new UserSettings();
+            _values.Push();
         }
     }
 }

@@ -2,8 +2,8 @@
 
 namespace Core
 {
-    public static class Game
+    public class Game
     {
-        public static UserSettings Settings = new();
+        public UserSettings Settings { get; set; }
     }
 }

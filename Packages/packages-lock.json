@@ -509,6 +509,13 @@
         "com.unity.render-pipelines.core": "17.4.0"
       }
     },
+    "jp.hadashikick.vcontainer": {
+      "version": "https://github.com/hadashiA/VContainer.git?path=VContainer/Assets/VContainer",
+      "depth": 0,
+      "source": "git",
+      "dependencies": {},
+      "hash": "6e6972730ce316fab2408f20e7a160aec070e48b"
+    },
     "media.lightside.unitext": {
       "version": "2.1.10",
       "depth": 0,

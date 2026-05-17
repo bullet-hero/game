@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace UI.Base
 {
-    public class UIManager : MonoBehaviour
+    public class UIManager
     {
         private readonly Dictionary<Type, UIView> _views = new();
 
@@ -24,11 +24,11 @@ namespace UI.Base
             _views.Clear();
         }
 
-        private void Awake()
+        public void Initialize()
         {
             RegisterViews();
         }
-        private void OnDestroy()
+        public void Dispose()
         {
             UnregisterViews();
             foreach (var view in _views.Values)
