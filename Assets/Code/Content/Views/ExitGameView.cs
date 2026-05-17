@@ -10,20 +10,20 @@ namespace Content.Views
         private readonly Button _quit;
         private readonly Button _cancel;
         
-        public ExitGameView(VisualElement root) : base(root, ViewManagedMode.InStack)
+        public ExitGameView(VisualElement root) : base(root, ManagedMode.View)
         {
             _close = Root.Q<Button>("close");
             _quit = Root.Q<Button>("quit");
             _cancel = Root.Q<Button>("cancel");
         }
 
-        public override void InitializeImpl()
+        protected override void InitializeImpl()
         {
             _close.RegisterCallback<ClickEvent>(Close);
             _quit.RegisterCallback<ClickEvent>(Quit);
             _cancel.RegisterCallback<ClickEvent>(Close);
         }
-        public override void DisposeImpl()
+        protected override void DisposeImpl()
         {
             _close.UnregisterCallback<ClickEvent>(Close);
             _quit.UnregisterCallback<ClickEvent>(Quit);
@@ -32,14 +32,14 @@ namespace Content.Views
 
         private static readonly InputAction CancelAction = InputSystem.actions.FindAction("Cancel");
         
-        public override void ShowForce()
+        protected override void ShowImpl()
         {
-            base.ShowForce();
+            base.ShowImpl();
             CancelAction.performed += Close;
         }
-        public override void HideForce()
+        protected override void HideImpl()
         {
-            base.HideForce();
+            base.HideImpl();
             CancelAction.performed -= Close;
         }
 

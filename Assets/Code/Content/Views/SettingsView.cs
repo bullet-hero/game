@@ -33,13 +33,13 @@ namespace Content.Views
             _values = new SettingsValues(game, Root);
         }
 
-        public override void InitializeImpl()
+        protected override void InitializeImpl()
         {
             _back.RegisterCallback<ClickEvent>(Close);
             _reset.RegisterCallback<ClickEvent>(Reset);
             _values.Register();
         }
-        public override void DisposeImpl()
+        protected override void DisposeImpl()
         {
             _values.Unregister();
             _back.UnregisterCallback<ClickEvent>(Close);
@@ -48,24 +48,24 @@ namespace Content.Views
 
         private static readonly InputAction CancelAction = InputSystem.actions.FindAction("Cancel");
         
-        public override void ShowForce()
+        protected override void ShowImpl()
         {
-            base.ShowForce();
+            base.ShowImpl();
             CancelAction.performed += Close;
         }
-        public override void HideForce()
+        protected override void HideImpl()
         {
-            base.HideForce();
+            base.HideImpl();
             CancelAction.performed -= Close;
         }
 
         private void Close(InputAction.CallbackContext ctx)
         {
-            Manager.Show<StartMenuView>();
+            Manager.Back();
         }
         private void Close(ClickEvent e)
         {
-            Manager.Show<StartMenuView>();
+            Manager.Back();
         }
         private void Reset(ClickEvent e)
         {

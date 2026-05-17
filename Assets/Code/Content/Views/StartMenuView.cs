@@ -22,7 +22,7 @@ namespace Content.Views
             _settings = Root.Q<Button>("settings");
         }
 
-        public override void InitializeImpl()
+        protected override void InitializeImpl()
         {
             _story.RegisterCallback<ClickEvent>(OpenStory);
             _playlists.RegisterCallback<ClickEvent>(OpenPlaylists);
@@ -30,7 +30,7 @@ namespace Content.Views
             _editor.RegisterCallback<ClickEvent>(OpenEditor);
             _settings.RegisterCallback<ClickEvent>(OpenSettings);
         }
-        public override void DisposeImpl()
+        protected override void DisposeImpl()
         {
             _story.UnregisterCallback<ClickEvent>(OpenStory);
             _playlists.UnregisterCallback<ClickEvent>(OpenPlaylists);
@@ -41,14 +41,14 @@ namespace Content.Views
 
         private static readonly InputAction CancelAction = InputSystem.actions.FindAction("Cancel");
         
-        public override void ShowForce()
+        protected override void ShowImpl()
         {
-            base.ShowForce();
+            base.ShowImpl();
             CancelAction.performed += OpenCancelWindow;
         }
-        public override void HideForce()
+        protected override void HideImpl()
         {
-            base.HideForce();
+            base.HideImpl();
             CancelAction.performed -= OpenCancelWindow;
         }
 
@@ -74,7 +74,6 @@ namespace Content.Views
         }
         private void OpenSettings(ClickEvent e)
         {
-            Hide();
             Manager.Show<SettingsView>();
         }
     }

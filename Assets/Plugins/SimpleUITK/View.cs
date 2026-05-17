@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Runtime.CompilerServices;
 using SimpleUITK.Interfaces;
 using UnityEngine.UIElements;
 
@@ -8,51 +9,58 @@ namespace SimpleUITK
     {
         public VisualElement Root { get; }
         public IViewManager Manager { get; internal set; }
-        public ViewManagedMode ManagedMode { get; internal set; }
+        public ManagedMode ManagedMode { get; internal set; }
         
         public bool IsOwned => Manager != null;
-        public bool IsVisible => Root.style.display == DisplayStyle.Flex;
+        public bool IsVisible => Root.style.display.value == DisplayStyle.Flex;
         public Type ViewType => GetType().UnderlyingSystemType;
 
         public View(VisualElement root)
         {
             Root = root ?? throw new ArgumentNullException(nameof(root));
             Manager = null;
-            ManagedMode = ViewManagedMode.InStackFront;
+            ManagedMode = ManagedMode.Window;
         }
-        public View(VisualElement root, ViewManagedMode managedMode)
+        public View(VisualElement root, ManagedMode managedMode)
         {
             Root = root ?? throw new ArgumentNullException(nameof(root));
             Manager = null;
             ManagedMode = managedMode;
         }
 
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void Initialize()
         {
             InitializeImpl();
         }
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void Dispose()
         {
             if (IsVisible) Hide();
             DisposeImpl();
         }
 
-        public virtual void InitializeImpl()
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        internal void InitializeInternal() => InitializeImpl();
+        
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        internal void DisposeInternal() => DisposeImpl();
+        
+        protected virtual void InitializeImpl()
         {
             
         }
-        public virtual void DisposeImpl()
+        protected virtual void DisposeImpl()
         {
             
         }
         
-        public void SetManagedMode(ViewManagedMode mode)
+        public void SetManagedMode(ManagedMode mode)
         {
             if (IsOwned)
                 Manager.UpdateMode(ViewType, mode);
             else ManagedMode = mode;
         }
-        
         public void SetVisible(bool visible)
         {
             if (visible) Show();
@@ -62,27 +70,28 @@ namespace SimpleUITK
         {
             if (IsOwned)
                 Manager.Show(ViewType);
-            else ShowForce();
+            else ShowImpl();
         }
         public void Hide()
         {
             if (IsOwned)
                 Manager.Hide(ViewType);
-            else HideForce();
+            else HideImpl();
         }
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        internal void ShowInternal() => ShowImpl();
         
-        public void SetVisibleForce(bool visible)
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        internal void HideInternal() => HideImpl();
+        
+        protected virtual void ShowImpl()
         {
-            if (visible) ShowForce();
-            else HideForce();
+            Root.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.Flex);
         }
-        public virtual void ShowForce()
+        protected virtual void HideImpl()
         {
-            Root.style.display = DisplayStyle.Flex;
-        }
-        public virtual void HideForce()
-        {
-            Root.style.display = DisplayStyle.None;
+            Root.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
         }
     }
 }

@@ -16,7 +16,7 @@ namespace Content.Views
             _settings = settings;
         }
 
-        public override void InitializeImpl()
+        protected override void InitializeImpl()
         {
             Root.RegisterCallback<PointerDownEvent>(OnPointerDown);
             Root.RegisterCallback<PointerMoveEvent>(OnPointerMove);
@@ -26,7 +26,7 @@ namespace Content.Views
             _camera.transform.position = _settings.DefaultPosition;
             _camera.orthographicSize = _settings.DefaultSize;
         }
-        public override void DisposeImpl()
+        protected override void DisposeImpl()
         {
             Root.UnregisterCallback<PointerDownEvent>(OnPointerDown);
             Root.UnregisterCallback<PointerMoveEvent>(OnPointerMove);

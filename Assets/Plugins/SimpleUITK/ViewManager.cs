@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Runtime.CompilerServices;
 using SimpleUITK.Interfaces;
 using UnityEngine;
 
@@ -8,12 +9,15 @@ namespace SimpleUITK
 {
 	public class ViewManager : IViewManager, IDisposable
 	{
-		/// <summary> Список всех зарегистрированных видов </summary>
+		/// <summary> List of ALL types </summary>
 		private readonly Dictionary<Type, View> _registry = new();
 		
-		/// <summary> Список всех активных видов, состоит из списка существующих </summary>
-		// ВАЖНО: по своему поведению это Stack, но из-за необычных модификаций он является List
+		/// <summary> List of all active types, contains only from registry </summary>
+		// IMPORTANT: by behaviour - it's Stack, but for modification optimizations - it's List
 		private readonly List<View> _stack = new();
+
+		private int _lastWindowIndex = NoWindowIndex;
+		private const int NoWindowIndex = -1;
 
 		public ViewManagerConfig Config { get; }
 
@@ -36,7 +40,7 @@ namespace SimpleUITK
 		public void Dispose()
 		{
 			foreach (var view in Registry.Values)
-				view.Dispose();
+				view.DisposeInternal();
 			_stack.Clear();
 			_registry.Clear();
 		}
@@ -47,29 +51,25 @@ namespace SimpleUITK
 			
 			_registry.Add(view.GetType(), view);
 			view.Manager = this;
+			view.InitializeInternal();
 			
-			if (view.ManagedMode == ViewManagedMode.Always) // Всегда показывать вид если стоит Always
-				view.ShowForce();
-			else if (Config.HideViewOnRegistry) // Иначе закрыть вид при добавлении
-				view.HideForce();
+			if (Config.HideViewOnRegistry)
+				HideForce(view);
 		}
 		public void UnregisterView(View view)
 		{
-			if (view == null) return; // Деинициализация не должна выдавать ошибку
+			if (view == null) return; // Deinitialization must not execute any exception
 			UnregisterView(view.GetType());
 		}
 		public void UnregisterView(Type viewType)
 		{
-			// Удаляет из Registry
+			// Try remove from registry
 			if (_registry.Remove(viewType, out var view))
 			{
-				// Закрывает вид (не всегда) и удаляет вид из Stack
+				// Hide view (not always) and remove from stack
 				InternalHide(view);
 				
-				// И только при этом случае закрывается вид с Always
-				if (view.ManagedMode == ViewManagedMode.Always)
-					view.HideForce();
-				
+				view.DisposeInternal();
 				view.Manager = null;
 			}
 		}
@@ -103,14 +103,12 @@ namespace SimpleUITK
 		{
 			var view = FindInRegistry(viewType);
 			if (AssertEmptyView(view, viewType)) return false;
-
-			return view.ManagedMode switch
-			{
-				ViewManagedMode.InStackFront => InStackFront(viewType),
-				ViewManagedMode.InStack => InStack(viewType),
-				ViewManagedMode.Always => true,
-				_ => throw new ArgumentOutOfRangeException()
-			};
+			
+			var viewIndex = _stack.IndexOf(view);
+			if (viewIndex == -1) return false;
+			
+			// means view is last "Window" or any next "View" after it
+			return viewIndex >= _lastWindowIndex;
 		}
 		
 		public TView Show<TView>() where TView : View => (TView)Show(typeof(TView));
@@ -133,50 +131,39 @@ namespace SimpleUITK
 			return view;
 		}
 
-		public void UpdateMode<TView>(ViewManagedMode mode) where TView : View => UpdateMode(typeof(TView), mode);
-		public void UpdateMode(Type viewType, ViewManagedMode mode)
+		public void UpdateMode<TView>(ManagedMode mode) where TView : View => UpdateMode(typeof(TView), mode);
+		public void UpdateMode(Type viewType, ManagedMode mode)
 		{
 			var view = FindInRegistry(viewType);
 			if (AssertEmptyView(view, viewType)) return;
 
 			// if (view.ManagedMode == mode) return;
-			if (view.ManagedMode == ViewManagedMode.InStackFront)
+			if (view.ManagedMode == ManagedMode.Window && mode == ManagedMode.View) // lower
 			{
-				if (mode == ViewManagedMode.InStack)
+				var viewIndex = _stack.IndexOf(view);
+				if (viewIndex == -1) return;
+				if (viewIndex == _lastWindowIndex)
 				{
-					if (!view.IsVisible && InStack(viewType)) // upcast to stack
-						view.ShowForce();
-				}
-				else if (mode == ViewManagedMode.Always)
-				{
-					if (!view.IsVisible) // upcast to always
-						view.ShowForce();
+					var counter = viewIndex - 1;
+					while (counter >= 0)
+					{
+						var prevView = _stack[counter];
+						ShowForce(prevView);
+						if (prevView.ManagedMode == ManagedMode.Window) break;
+						counter--;
+					}
+					_lastWindowIndex = counter;
 				}
 			}
-			else if (view.ManagedMode == ViewManagedMode.InStack)
+			else if (view.ManagedMode == ManagedMode.View && mode == ManagedMode.Window) // upper
 			{
-				if (mode == ViewManagedMode.InStackFront)
+				var viewIndex = _stack.IndexOf(view);
+				if (viewIndex > _lastWindowIndex)
 				{
-					if (view.IsVisible && !InStackFront(viewType)) // downcast to stack front
-						view.HideForce();
-				}
-				else if (mode == ViewManagedMode.Always)
-				{
-					if (!view.IsVisible) // upcast to always
-						view.ShowForce();
-				}
-			}
-			else if (view.ManagedMode == ViewManagedMode.Always)
-			{
-				if (mode == ViewManagedMode.InStack)
-				{
-					if (view.IsVisible && !InStack(viewType)) // downcast to stack
-						view.HideForce();
-				}
-				else if (mode == ViewManagedMode.InStackFront)
-				{
-					if (view.IsVisible && !InStackFront(viewType)) // downcast to stack front
-						view.HideForce();
+					var startIndex = _lastWindowIndex >= 0 ? _lastWindowIndex : 0;
+					for (var i = startIndex; i < viewIndex; i++)
+						HideForce(_stack[i]);
+					_lastWindowIndex = viewIndex;
 				}
 			}
 			view.ManagedMode = mode;
@@ -236,73 +223,88 @@ namespace SimpleUITK
 			return false;
 		}
 		
-		private void InternalShow(View toOpenView)
+		// Internals
+		
+		private void InternalShow(View view)
 		{
 			// Put in front of everyone, no other sorting needed
-			toOpenView.Root.BringToFront();
+			view.Root.BringToFront();
 			
-			if (!StackIsEmpty)
+			if (view.ManagedMode == ManagedMode.Window)
 			{
-				var toCloseView = _stack.Last();
-				
-				// Закрываем front вид (только если он StackFront, так как он больше не front)
-				if (toCloseView.ManagedMode == ViewManagedMode.InStackFront)
-					toCloseView.HideForce();
+				if (!StackIsEmpty)
+				{
+					var startIndex = _lastWindowIndex >= 0 ? _lastWindowIndex : 0;
+					for (var i = startIndex; i < StackCount; i++)
+						HideForce(_stack[i]);
+				}
+				_lastWindowIndex = StackCount;
 			}
 			
-			// Открываем новый текущий вид (если он не активен)
-			// А активен он только если Always
-			if (toOpenView.ManagedMode != ViewManagedMode.Always)
-				toOpenView.ShowForce();
-			
-			_stack.Add(toOpenView);
+			// Show and add to stack
+			ShowForce(view);
+			_stack.Add(view);
 		}
 		
-		private void InternalHide(View toCloseView)
+		private void InternalHide(View view)
 		{
 			if (StackIsEmpty) return;
 			
-			var viewIndex = _stack.IndexOf(toCloseView);
+			var viewIndex = _stack.IndexOf(view);
 			if (viewIndex == -1) return;
 
-			// Удаляем из стэка (по индексу)
+			// Remove from stack and hide
 			_stack.RemoveAt(viewIndex);
-			// И закрываем (только если он не Always)
-			if (toCloseView.ManagedMode != ViewManagedMode.Always)
-				toCloseView.HideForce();
-			
-			// Если вид стоял самым первым, то его надо открыть
-			if (viewIndex == StackCount)
-				InternalTryOpenLast();
+			HideForce(view);
+
+			if (view.ManagedMode == ManagedMode.Window) 
+				InternalShowUntilWindow();
 		}
 
 		private void InternalBack()
 		{
 			if (StackIsEmpty) return;
 
-			// Удаляем из стэка (front)
-			var lastIndex = _stack.Count - 1;
-			var toCloseView = _stack[lastIndex];
+			var lastIndex = StackCount - 1;
+			var view = _stack[lastIndex];
+			
+			// Delete from stack and hide
 			_stack.RemoveAt(lastIndex);
+			HideForce(view);
 			
-			// И закрываем (только если он не Always)
-			if (toCloseView.ManagedMode != ViewManagedMode.Always)
-				toCloseView.HideForce();
-			
-			InternalTryOpenLast();
+			if (view.ManagedMode == ManagedMode.Window)
+				InternalShowUntilWindow();
 		}
-		
-		/// <summary>
-		/// Открываем новый текущий вид (возможно)
-		/// </summary>
-		private void InternalTryOpenLast()
+
+		private void InternalShowUntilWindow()
 		{
-			if (StackIsEmpty) return;
-			
-			var toOpenView = _stack.Last();
-			// Открывает последний вид (только при StackFront, так как он становиться последним)
-			if (toOpenView.ManagedMode == ViewManagedMode.InStackFront)
-				toOpenView.ShowForce();
+			var counter = StackCount - 1;
+			while (counter >= 0)
+			{
+				var prevView = _stack[counter];
+				ShowForce(prevView);
+				
+				if (prevView.ManagedMode == ManagedMode.Window)
+				{
+					_lastWindowIndex = counter;
+					return;
+				}
+				counter--;
+			}
+			_lastWindowIndex = NoWindowIndex;
+		}
+
+		[MethodImpl(MethodImplOptions.AggressiveInlining)]
+		private static void ShowForce(View view)
+		{
+			if (!view.IsVisible)
+				view.ShowInternal();
+		}
+		[MethodImpl(MethodImplOptions.AggressiveInlining)]
+		private static void HideForce(View view)
+		{
+			if (view.IsVisible)
+				view.HideInternal();
 		}
 	}
 }
