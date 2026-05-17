@@ -1,11 +1,11 @@
-﻿using UI.Base;
+﻿using SimpleUITK;
 using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 using UnityEngine.UIElements;
 
-namespace UI.Views
+namespace Content.Views
 {
-    public class StartMenuView : UIView
+    public class StartMenuView : View
     {
         private readonly Button _story;
         private readonly Button _playlists;
@@ -13,7 +13,7 @@ namespace UI.Views
         private readonly Button _editor;
         private readonly Button _settings;
         
-        public StartMenuView(VisualElement root, UIManager manager) : base(root, manager)
+        public StartMenuView(VisualElement root) : base(root)
         {
             _story = Root.Q<Button>("story");
             _playlists = Root.Q<Button>("playlists");
@@ -22,7 +22,7 @@ namespace UI.Views
             _settings = Root.Q<Button>("settings");
         }
 
-        public override void Initialize()
+        public override void InitializeImpl()
         {
             _story.RegisterCallback<ClickEvent>(OpenStory);
             _playlists.RegisterCallback<ClickEvent>(OpenPlaylists);
@@ -30,7 +30,7 @@ namespace UI.Views
             _editor.RegisterCallback<ClickEvent>(OpenEditor);
             _settings.RegisterCallback<ClickEvent>(OpenSettings);
         }
-        public override void Dispose()
+        public override void DisposeImpl()
         {
             _story.UnregisterCallback<ClickEvent>(OpenStory);
             _playlists.UnregisterCallback<ClickEvent>(OpenPlaylists);
@@ -41,14 +41,14 @@ namespace UI.Views
 
         private static readonly InputAction CancelAction = InputSystem.actions.FindAction("Cancel");
         
-        public override void Show()
+        public override void ShowForce()
         {
-            base.Show();
+            base.ShowForce();
             CancelAction.performed += OpenCancelWindow;
         }
-        public override void Hide()
+        public override void HideForce()
         {
-            base.Hide();
+            base.HideForce();
             CancelAction.performed -= OpenCancelWindow;
         }
 

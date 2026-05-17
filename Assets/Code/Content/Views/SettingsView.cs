@@ -1,14 +1,17 @@
 ﻿using BHSDK.Models;
 using Core;
-using UI.Base;
+using Core.Services;
+using SimpleUITK;
 using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
 
-namespace UI.Views
+namespace Content.Views
 {
-    public class SettingsView : UIView
+    public class SettingsView : View
     {
         private readonly Game _game;
+        private readonly FileLoaderService _fileLoader;
+        
         private readonly Button _back;
         private readonly Button _reset;
         private readonly ToggleButtonGroup _navigation;
@@ -17,23 +20,26 @@ namespace UI.Views
         private readonly SettingsValues _values;
         
         // TODO add savings management
-        public SettingsView(VisualElement root, UIManager manager, Game game) : base(root, manager)
+        public SettingsView(VisualElement root, Game game, FileLoaderService fileLoader) : base(root)
         {
             _game = game;
+            _fileLoader = fileLoader;
+            
             _back = Root.Q<Button>("back");
             _reset = Root.Q<Button>("reset");
             _navigation = Root.Q<ToggleButtonGroup>("navigation");
             _content = Root.Q<ScrollView>("content");
+            
             _values = new SettingsValues(game, Root);
         }
 
-        public override void Initialize()
+        public override void InitializeImpl()
         {
             _back.RegisterCallback<ClickEvent>(Close);
             _reset.RegisterCallback<ClickEvent>(Reset);
             _values.Register();
         }
-        public override void Dispose()
+        public override void DisposeImpl()
         {
             _values.Unregister();
             _back.UnregisterCallback<ClickEvent>(Close);
@@ -42,25 +48,23 @@ namespace UI.Views
 
         private static readonly InputAction CancelAction = InputSystem.actions.FindAction("Cancel");
         
-        public override void Show()
+        public override void ShowForce()
         {
-            base.Show();
+            base.ShowForce();
             CancelAction.performed += Close;
         }
-        public override void Hide()
+        public override void HideForce()
         {
-            base.Hide();
+            base.HideForce();
             CancelAction.performed -= Close;
         }
 
         private void Close(InputAction.CallbackContext ctx)
         {
-            Hide();
             Manager.Show<StartMenuView>();
         }
         private void Close(ClickEvent e)
         {
-            Hide();
             Manager.Show<StartMenuView>();
         }
         private void Reset(ClickEvent e)

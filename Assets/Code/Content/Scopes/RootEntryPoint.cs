@@ -1,12 +1,11 @@
 ﻿using System;
-using System.Threading.Tasks;
 using BHSDK.Models;
 using Core;
 using Core.Services;
 using Cysharp.Threading.Tasks;
 using VContainer.Unity;
 
-namespace Scopes
+namespace Content.Scopes
 {
     public class RootEntryPoint : IStartable, IDisposable
     {

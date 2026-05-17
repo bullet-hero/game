@@ -6,7 +6,7 @@ using UnityEngine.UIElements;
 using VContainer;
 using VContainer.Unity;
 
-namespace Scopes
+namespace Content.Scopes
 {
     public class GameScope : LifetimeScope
     {

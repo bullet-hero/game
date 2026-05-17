@@ -7,7 +7,7 @@ using Core.Services;
 using UnityEngine;
 using VContainer.Unity;
 
-namespace Scopes
+namespace Content.Scopes
 {
     public class GameEntryPoint : IStartable, ITickable, IDisposable
     {

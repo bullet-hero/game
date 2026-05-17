@@ -1,23 +1,22 @@
-﻿using UI.Base;
+﻿using SimpleUITK;
 using UI.Settings;
 using UnityEngine;
 using UnityEngine.UIElements;
 
-namespace UI.Views
+namespace Content.Views
 {
-    public class FreeDragCameraView : UIView
+    public class FreeDragCameraView : View
     {
         private readonly Camera _camera;
         private readonly CameraDragViewportSettings _settings;
 
-        public FreeDragCameraView(Camera camera, CameraDragViewportSettings settings,
-            VisualElement root, UIManager manager) : base(root, manager)
+        public FreeDragCameraView(Camera camera, CameraDragViewportSettings settings, VisualElement root) : base(root)
         {
             _camera = camera;
             _settings = settings;
         }
 
-        public override void Initialize()
+        public override void InitializeImpl()
         {
             Root.RegisterCallback<PointerDownEvent>(OnPointerDown);
             Root.RegisterCallback<PointerMoveEvent>(OnPointerMove);
@@ -27,7 +26,7 @@ namespace UI.Views
             _camera.transform.position = _settings.DefaultPosition;
             _camera.orthographicSize = _settings.DefaultSize;
         }
-        public override void Dispose()
+        public override void DisposeImpl()
         {
             Root.UnregisterCallback<PointerDownEvent>(OnPointerDown);
             Root.UnregisterCallback<PointerMoveEvent>(OnPointerMove);

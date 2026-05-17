@@ -3,7 +3,7 @@ using Core.Services;
 using VContainer;
 using VContainer.Unity;
 
-namespace Scopes
+namespace Content.Scopes
 {
     public class RootScope : LifetimeScope
     {

@@ -140,7 +140,7 @@ namespace LightSide
             EditorGUILayout.Space(8);
 
             GUI.enabled = TokenPattern.IsMatch(trimmed) && !settingUp;
-            if (GUILayout.Button(settingUp ? "Setting up…" : IsSetupNeeded() ? "Set Up" : "Update Token", GUILayout.Height(28)))
+            if (GUILayout.Button(settingUp ? "Setting up…" : IsSetupNeeded() ? "Set Up" : "UpdateMode Token", GUILayout.Height(28)))
                 RunSetup(trimmed);
             GUI.enabled = true;
 

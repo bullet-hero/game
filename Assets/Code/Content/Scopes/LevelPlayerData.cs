@@ -1,7 +1,7 @@
 ﻿using System;
 using NaughtyAttributes;
 
-namespace Scopes
+namespace Content.Scopes
 {
     [Serializable]
     public class LevelPlayerData

@@ -1,29 +1,29 @@
-﻿using UI.Base;
+﻿using SimpleUITK;
 using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
 
-namespace UI.Views
+namespace Content.Views
 {
-    public class ExitGameView : UIView
+    public class ExitGameView : View
     {
         private readonly Button _close;
         private readonly Button _quit;
         private readonly Button _cancel;
         
-        public ExitGameView(VisualElement root, UIManager manager) : base(root, manager)
+        public ExitGameView(VisualElement root) : base(root, ViewManagedMode.InStack)
         {
             _close = Root.Q<Button>("close");
             _quit = Root.Q<Button>("quit");
             _cancel = Root.Q<Button>("cancel");
         }
 
-        public override void Initialize()
+        public override void InitializeImpl()
         {
             _close.RegisterCallback<ClickEvent>(Close);
             _quit.RegisterCallback<ClickEvent>(Quit);
             _cancel.RegisterCallback<ClickEvent>(Close);
         }
-        public override void Dispose()
+        public override void DisposeImpl()
         {
             _close.UnregisterCallback<ClickEvent>(Close);
             _quit.UnregisterCallback<ClickEvent>(Quit);
@@ -32,14 +32,14 @@ namespace UI.Views
 
         private static readonly InputAction CancelAction = InputSystem.actions.FindAction("Cancel");
         
-        public override void Show()
+        public override void ShowForce()
         {
-            base.Show();
+            base.ShowForce();
             CancelAction.performed += Close;
         }
-        public override void Hide()
+        public override void HideForce()
         {
-            base.Hide();
+            base.HideForce();
             CancelAction.performed -= Close;
         }
 

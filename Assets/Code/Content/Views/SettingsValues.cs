@@ -1,10 +1,9 @@
 ﻿using System;
-using BHSDK.Models;
 using BHSDK.Models.Enum.Settings;
 using Core;
 using UnityEngine.UIElements;
 
-namespace UI.Views
+namespace Content.Views
 {
     public class SettingsValues
     {

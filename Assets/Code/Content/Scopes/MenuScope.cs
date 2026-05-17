@@ -1,12 +1,9 @@
-﻿using Core;
-using Core.Services;
-using UI.Managers;
-using UnityEngine;
+﻿using UnityEngine;
 using UnityEngine.UIElements;
 using VContainer;
 using VContainer.Unity;
 
-namespace Scopes
+namespace Content.Scopes
 {
     public class MenuScope : LifetimeScope
     {
