@@ -1,6 +1,9 @@
-﻿using BHSDK.Models;
+﻿using System.Threading;
+using BHSDK.Models;
 using Core;
 using Core.Services;
+using Core.Utils;
+using Cysharp.Threading.Tasks;
 using SimpleUITK;
 using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
@@ -11,7 +14,7 @@ namespace Content.Views
     {
         private readonly Game _game;
         private readonly FileLoaderService _fileLoader;
-        
+
         private readonly Button _back;
         private readonly Button _reset;
         private readonly ToggleButtonGroup _navigation;
@@ -19,12 +22,11 @@ namespace Content.Views
         
         private readonly SettingsValues _values;
         
-        // TODO add savings management
         public SettingsView(VisualElement root, Game game, FileLoaderService fileLoader) : base(root)
         {
             _game = game;
             _fileLoader = fileLoader;
-            
+
             _back = Root.Q<Button>("back");
             _reset = Root.Q<Button>("reset");
             _navigation = Root.Q<ToggleButtonGroup>("navigation");
@@ -37,11 +39,13 @@ namespace Content.Views
         {
             _back.RegisterCallback<ClickEvent>(Close);
             _reset.RegisterCallback<ClickEvent>(Reset);
+            _values.OnAnyChanged += OnAnyChanged;
             _values.Register();
         }
         protected override void DisposeImpl()
         {
             _values.Unregister();
+            _values.OnAnyChanged -= OnAnyChanged;
             _back.UnregisterCallback<ClickEvent>(Close);
             _reset.UnregisterCallback<ClickEvent>(Reset);
         }
@@ -71,6 +75,16 @@ namespace Content.Views
         {
             _game.Settings = new UserSettings();
             _values.Push();
+        }
+
+        private CancellationTokenSource _saveTokenSource;
+        private void OnAnyChanged()
+        {
+            _saveTokenSource?.Cancel();
+            _saveTokenSource = new CancellationTokenSource();
+            
+            _fileLoader.DebounceSaveSettings(Directories.SettingsPath,
+                _game.Settings, token: _saveTokenSource.Token).Forget();
         }
     }
 }

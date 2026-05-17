@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Threading;
 using BH.Shared.Logging;
 using Core.Services.Loaders;
 using Cysharp.Threading.Tasks;
@@ -8,14 +9,14 @@ namespace Core.Utils
 {
     public static class WebRequestUtils
     {
-        public static async UniTask<byte[]> LoadBytes(string uri, int timeout = 3)
+        public static async UniTask<byte[]> LoadBytes(string uri, int timeout = 3, CancellationToken token = default)
         {
             using var request = UnityWebRequest.Get(uri);
             request.timeout = timeout;
             
             try
             {
-                await request.SendWebRequest().ToUniTask();
+                await request.SendWebRequest().ToUniTask(cancellationToken: token);
             }
             catch (Exception e)
             {
@@ -31,14 +32,14 @@ namespace Core.Utils
 
             return request.downloadHandler.data;
         }
-        public static async UniTask<string> LoadText(string uri, int timeout = 3)
+        public static async UniTask<string> LoadText(string uri, int timeout = 3, CancellationToken token = default)
         {
             using var request = UnityWebRequest.Get(uri);
             request.timeout = timeout;
             
             try
             {
-                await request.SendWebRequest().ToUniTask();
+                await request.SendWebRequest().ToUniTask(cancellationToken: token);
             }
             catch (Exception e)
             {

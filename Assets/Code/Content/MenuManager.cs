@@ -14,7 +14,8 @@ namespace Content
         private readonly UIDocument _document;
         private readonly Game _game;
 
-        public MenuManager(FileLoaderService fileLoader, UIDocument document, Game game)
+        public MenuManager(FileLoaderService fileLoader,
+            UIDocument document, Game game)
         {
             _fileLoader = fileLoader;
             _viewManager = new ViewManager();
