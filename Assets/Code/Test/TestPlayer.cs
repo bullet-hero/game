@@ -21,14 +21,15 @@ namespace Test
 
         private void Update()
         {
-            if (!_levelPlayer.initialized) return;
+            // TODO make player
+            /*if (!_levelPlayer.initialized) return;
             var isCollided = _levelPlayer.LevelPlayer.OverlapDetectionProvider.IsCollided;
             
             _spriteRenderer.color = isCollided ? _enabledColor : _disabledColor;
             transform.localScale = new Vector3(_radius * 2f, _radius * 2f, 1f);
             
             _levelPlayer.LevelPlayer.OverlapDetectionProvider.UpdateOverlap(GetPosition(), _radius);
-            _levelPlayer.LevelPlayer.UpdateData(ref _levelPlayer.LevelState);
+            _levelPlayer.LevelPlayer.UpdateData(ref _levelPlayer.LevelState);*/
         }
     }
 }

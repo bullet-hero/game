@@ -1,13 +1,14 @@
-﻿using System;
-using BHSDK.Models;
-using Core;
+﻿using Core;
+using System;
+using System.Threading;
 using Core.Services;
+using Cysharp.Threading.Tasks;
 using UI.Managers;
 using VContainer.Unity;
 
 namespace Scopes
 {
-    public class MenuEntryPoint : IStartable, IDisposable
+    public class MenuEntryPoint : IAsyncStartable, IDisposable
     {
         private readonly Game _game;
         private readonly MenuManager _manager;
@@ -20,12 +21,10 @@ namespace Scopes
             _manager = manager;
             _fileLoaderService = fileLoaderService;
         }
-
-        public async void Start()
+        
+        public async UniTask StartAsync(CancellationToken cancellation = new())
         {
-            var settings = await _fileLoaderService.LoadSettings("settings.json") ?? new UserSettings();
-            _game.Settings = settings;
-            
+            await UniTask.WaitUntil(() => _game.RootEnabled, cancellationToken: cancellation);
             _manager.Initialize();
         }
         public void Dispose()

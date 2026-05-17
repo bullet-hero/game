@@ -1,6 +1,7 @@
 ﻿using System;
 using BH.Player.Utils;
 using BH.Shared;
+using Core;
 using Unity.Collections;
 using Unity.Entities;
 using Unity.Mathematics;
@@ -21,14 +22,15 @@ namespace BH.Player.Providers
         private readonly Mesh[] _renderMeshes;
         private SystemHandle _systemHandle;
 
-        public TexturesProvider(LevelPlayerSettings settings)
+        public TexturesProvider(LevelPlayerSettings playerSettings,
+            LevelStateSettings stateSettings, LevelFrameStateSettings frameStateSettings)
         {
-            var maxCount = settings.FrameStateSettings.MaxFrameInstances;
+            var maxCount = frameStateSettings.MaxFrameInstances;
             _world = World.DefaultGameObjectInjectionWorld;
             _entityManager = _world.EntityManager;
             
-            _renderMaterials = new[] { settings.StateSettings.TextureMaterial };
-            _renderMeshes = new[] { settings.TextureMesh };
+            _renderMaterials = new[] { stateSettings.TextureMaterial };
+            _renderMeshes = new[] { playerSettings.TextureMesh };
             _systemHandle = _world.GetOrCreateSystem<RenderInstancesSystem>();
             
             var prototypeEntity = CreatePrototypeEntity();

@@ -16,6 +16,7 @@ namespace UI.Views
         
         private readonly SettingsValues _values;
         
+        // TODO add savings management
         public SettingsView(VisualElement root, UIManager manager, Game game) : base(root, manager)
         {
             _game = game;

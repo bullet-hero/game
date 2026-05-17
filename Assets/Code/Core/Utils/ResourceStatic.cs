@@ -1,6 +1,7 @@
 ﻿using System;
 using BHSDK.Models.Enum.Resources;
 using Core.Services;
+using Core.Services.Registries;
 using LightSide;
 using UnityEngine;
 using Object = UnityEngine.Object;

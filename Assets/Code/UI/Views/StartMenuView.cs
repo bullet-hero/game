@@ -62,7 +62,7 @@ namespace UI.Views
         }
         private void OpenPlaylists(ClickEvent e)
         {
-            
+            SceneManager.LoadScene("Game");
         }
         private void OpenMultiplayer(ClickEvent e)
         {

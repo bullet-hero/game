@@ -23,13 +23,14 @@ namespace Core.Services
         private readonly ObjectPool<Dictionary<int, Modification>> _resolveModifications;
         private readonly ObjectPool<Dictionary<Guid, Prefab>> _resolvePrefabs;
 
-        public PrefabsResolver(int defaultCapacity = 1000)
+        public PrefabsResolver(LevelStateSettings stateSettings)
         {
-            _objectPool = ObjectPoolFactory.CreateDefault<Object>(defaultCapacity);
-            _texturePool = ObjectPoolFactory.CreateDefault<TextureObject>(defaultCapacity);
-            _effectPool = ObjectPoolFactory.CreateDefault<EffectObject>(defaultCapacity);
-            _textPool = ObjectPoolFactory.CreateDefault<TextObject>(defaultCapacity);
+            _objectPool = ObjectPoolFactory.CreateDefault<Object>(stateSettings.PrefabPoolCapacity);
+            _texturePool = ObjectPoolFactory.CreateDefault<TextureObject>(stateSettings.PrefabPoolCapacity);
+            _effectPool = ObjectPoolFactory.CreateDefault<EffectObject>(stateSettings.PrefabPoolCapacity);
+            _textPool = ObjectPoolFactory.CreateDefault<TextObject>(stateSettings.PrefabPoolCapacity);
             
+            // TODO move values to configs
             _results = ObjectPoolFactory.CreateDefault(() => new Dictionary<int, Object>(1024),
                 null, dict => dict.Clear(), 1);
             _resolveIds = ObjectPoolFactory.CreateDefault(() => new Dictionary<int, int>(1024),

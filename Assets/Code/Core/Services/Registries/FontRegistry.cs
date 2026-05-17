@@ -1,8 +1,7 @@
-﻿using System;
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using LightSide;
 
-namespace Core.Services
+namespace Core.Services.Registries
 {
     public class FontRegistry
     {

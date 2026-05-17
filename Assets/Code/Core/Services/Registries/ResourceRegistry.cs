@@ -1,11 +1,8 @@
 ﻿using System;
 using System.Collections.Generic;
-using BHSDK.Models.Enum;
 using BHSDK.Models.Enum.Resources;
-using BHSDK.Models.Resources;
-using UnityEngine;
 
-namespace Core.Services
+namespace Core.Services.Registries
 {
     public class ResourceRegistry : IDisposable
     {

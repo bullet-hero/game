@@ -4,15 +4,17 @@ using System.Threading;
 using BH.Shared.Logging;
 using BHSDK.Models;
 using BHSDK.Models.Resources;
+using Core.Services.Registries;
 using Core.Utils;
 using Cysharp.Threading.Tasks;
 using UnityEngine;
 
 namespace Core.Services
 {
-    public class RegistryManager
+    public class RegistryManager : IDisposable
     {
         private readonly ResourceManager _resourceManager;
+        private readonly LevelStateSettings _stateSettings;
         private readonly ResourceContext _resourceContext;
 
         public readonly TextureRegistry Textures;
@@ -22,29 +24,30 @@ namespace Core.Services
         
         private readonly SemaphoreSlim _loadSemaphore;
         
-        public RegistryManager(ResourceManager resourceManager, LevelStateSettings settings)
+        public RegistryManager(ResourceManager resourceManager, LevelStateSettings stateSettings)
         {
             _resourceManager = resourceManager;
-            _resourceContext = new ResourceContext(Application.streamingAssetsPath);
+            _stateSettings = stateSettings;
+            _resourceContext = new ResourceContext(BasePathType.StreamingAssets);
 
-            Textures = new TextureRegistry(settings.TextureMaterial, settings.TexturePresets.Count);
-            Fonts = new FontRegistry(settings.FontPresets.Count);
-            Audios = new AudioRegistry(settings.AudioPresets.Count);
-            _id2TypedId = new Dictionary<int, int>(settings.DefaultUserResourcesCapacity);
+            Textures = new TextureRegistry(stateSettings.TextureMaterial, stateSettings.TexturePresets.Count);
+            Fonts = new FontRegistry(stateSettings.FontPresets.Count);
+            Audios = new AudioRegistry(stateSettings.AudioPresets.Count);
+            _id2TypedId = new Dictionary<int, int>(stateSettings.DefaultUserResourcesCapacity);
             
-            _loadSemaphore = new SemaphoreSlim(settings.ResourceLoadingLimitCount, settings.ResourceLoadingLimitCount);
+            _loadSemaphore = new SemaphoreSlim(stateSettings.ResourceLoadingLimitCount, stateSettings.ResourceLoadingLimitCount);
         }
 
         public int GetTypedResourceId(int resourceId) => _id2TypedId[resourceId];
 
-        public void BuildGameDefined(LevelStateSettings settings)
+        public void BuildGameDefined()
         {
-            for (var textureResourceId = 0; textureResourceId < settings.TexturePresets.Count; textureResourceId++)
-                Textures.Register(textureResourceId, settings.TexturePresets[textureResourceId]);
-            for (var fontResourceId = 0; fontResourceId < settings.FontPresets.Count; fontResourceId++)
-                Fonts.Register(fontResourceId, settings.FontPresets[fontResourceId]);
-            for (var audioResourceId = 0; audioResourceId < settings.AudioPresets.Count; audioResourceId++)
-                Audios.Register(audioResourceId, settings.AudioPresets[audioResourceId]);
+            for (var textureResourceId = 0; textureResourceId < _stateSettings.TexturePresets.Count; textureResourceId++)
+                Textures.Register(textureResourceId, _stateSettings.TexturePresets[textureResourceId]);
+            for (var fontResourceId = 0; fontResourceId < _stateSettings.FontPresets.Count; fontResourceId++)
+                Fonts.Register(fontResourceId, _stateSettings.FontPresets[fontResourceId]);
+            for (var audioResourceId = 0; audioResourceId < _stateSettings.AudioPresets.Count; audioResourceId++)
+                Audios.Register(audioResourceId, _stateSettings.AudioPresets[audioResourceId]);
         }
 
         public async UniTask LoadBuildUserDefined(Level level)
@@ -137,6 +140,12 @@ namespace Core.Services
                     return result.Result; // resourceId
             }
             return ResourceStatic.UndefinedResourceId;
+        }
+
+        public void Dispose()
+        {
+            Clear();
+            _loadSemaphore.Dispose();
         }
     }
 }

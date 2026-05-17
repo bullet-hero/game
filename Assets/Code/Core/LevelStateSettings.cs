@@ -37,12 +37,15 @@ namespace Core
         [field: SerializeField] public int DefaultUserResourcesCapacity { get; private set; } = 32;
         [field: SerializeField] public int MaxFontTextLength { get; private set; } = 512;
         [field: SerializeField] public int MaxTextAlloc { get; private set; } = 512;
+        [field: SerializeField] public int PrefabPoolCapacity { get; private set; } = 1024;
+        [field: SerializeField] public int ResourcePoolCapacity { get; private set; } = 16;
         
         [field: SerializeField] public int MaxUserDefinedTextures { get; private set; } = 64;
         [field: SerializeField] public int MaxUserDefinedFonts { get; private set; } = 64;
         [field: SerializeField] public int MaxUserDefinedAudios { get; private set; } = 64;
         
         [field: SerializeField] public int ResourceLoadingLimitCount { get; private set; } = 2;
+        [field: SerializeField] public int ResourceDefaultWebTimeout { get; private set; } = 5;
         
         public int GameDefinedTexturesCount => _texturePresets.Length;
         public int GameDefinedFontsCount => _fontPresets.Length;

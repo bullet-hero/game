@@ -1,10 +1,11 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
 using BH.Shared.Logging;
 using UnityEngine;
 
 namespace Core.Services
 {
-    public class FontCharacterCache
+    public class FontCharacterCache : IDisposable
     {
         private readonly Dictionary<int, int> _id2Index;
         private readonly HashSet<char>[] _hashSets;
@@ -15,11 +16,11 @@ namespace Core.Services
         private readonly int _textAlloc;
         public int Length { get; private set; }
 
-        public FontCharacterCache(LevelStateSettings settings)
+        public FontCharacterCache(LevelStateSettings stateSettings)
         {
-            _maxFontLength = settings.MaxFontResources;
-            _textLength = settings.MaxFontTextLength;
-            _textAlloc = settings.MaxTextAlloc;
+            _maxFontLength = stateSettings.MaxFontResources;
+            _textLength = stateSettings.MaxFontTextLength;
+            _textAlloc = stateSettings.MaxTextAlloc;
             
             _id2Index = new Dictionary<int, int>(_maxFontLength);
             _hashSets = new HashSet<char>[_maxFontLength];
@@ -105,6 +106,11 @@ namespace Core.Services
             public int CurrentIndex => _currentIndex;
             public int CurrentOffset => _cache.GetOffsetImpl(_currentIndex);
             public int CurrentLength => _cache.GetLengthImpl(_currentIndex);
+        }
+
+        public void Dispose()
+        {
+            Clear();
         }
     }
 }

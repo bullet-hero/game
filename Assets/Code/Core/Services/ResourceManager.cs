@@ -3,6 +3,7 @@ using System.IO;
 using BH.Shared.Logging;
 using BHSDK.Models.Enum.Resources;
 using Core.Services.Loaders;
+using Core.Services.Registries;
 using Core.Utils;
 using Cysharp.Threading.Tasks;
 using LightSide;
@@ -17,12 +18,12 @@ namespace Core.Services
         private readonly WebResourceLoader _webLoader;
         private readonly AddressableResourceLoader _addressableLoader;
         
-        public ResourceManager(int defaultTimeout, int initialCapacity = 16)
+        public ResourceManager(LevelStateSettings stateSettings)
         {
-            _registry = new ResourceRegistry(initialCapacity);
-            _fileLoader = new FileResourceLoader(defaultTimeout);
-            _webLoader = new WebResourceLoader(defaultTimeout);
-            _addressableLoader = new AddressableResourceLoader(initialCapacity);
+            _registry = new ResourceRegistry(stateSettings.ResourcePoolCapacity);
+            _fileLoader = new FileResourceLoader(stateSettings.ResourceDefaultWebTimeout);
+            _webLoader = new WebResourceLoader(stateSettings.ResourceDefaultWebTimeout);
+            _addressableLoader = new AddressableResourceLoader(stateSettings.ResourcePoolCapacity);
         }
         public void Dispose()
         {
@@ -46,7 +47,7 @@ namespace Core.Services
                 }
                 case ResourceUriType.RelativePath:
                 {
-                    var absolutePath = Path.Combine(context.BasePath, uri);
+                    var absolutePath = FileUtils.GetPath(context.BasePath, uri);
                     var obj = await _fileLoader.Load(absolutePath, type);
                     if (obj == null) return ResourceStatic.UndefinedResourceId;
                     

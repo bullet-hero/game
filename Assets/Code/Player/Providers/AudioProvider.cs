@@ -3,7 +3,9 @@ using System.Linq;
 using BH.Player.Models.Audio;
 using BH.Player.Utils;
 using BH.Shared.Collections;
+using Core;
 using Core.Services;
+using Core.Services.Registries;
 using Core.Utils;
 using Cysharp.Threading.Tasks;
 using Unity.Collections;
@@ -31,18 +33,19 @@ namespace BH.Player.Providers
         private readonly float _maxDiffTime;
         private int _currentCount;
         
-        public AudioProvider(LevelPlayerSettings settings, AudioRegistry audioRegistry)
+        public AudioProvider(LevelPlayerSettings playerSettings, LevelStateSettings stateSettings,
+            LevelFrameStateSettings frameStateSettings, AudioRegistry audioRegistry)
         {
             _audioRegistry = audioRegistry;
-            var maxCount = settings.FrameStateSettings.MaxFrameTracks;
-            var prefab = settings.TrackPrefab;
-            _useScrubTime = settings.UseScrubTime;
-            _scrubTime = settings.ScrubTime;
-            _maxDiffTime = settings.MaxDiffTime;
+            var maxCount = frameStateSettings.MaxFrameTracks;
+            var prefab = playerSettings.TrackPrefab;
+            _useScrubTime = playerSettings.UseScrubTime;
+            _scrubTime = playerSettings.ScrubTime;
+            _maxDiffTime = playerSettings.MaxDiffTime;
             
             _sources = new AudioSource[maxCount];
-            _mixers = settings.StateSettings.AudioMixers.ToArray();
-            _mixerGroups = settings.StateSettings.AudioMixerGroups.ToArray();
+            _mixers = stateSettings.AudioMixers.ToArray();
+            _mixerGroups = stateSettings.AudioMixerGroups.ToArray();
             _resourceIds = new NativeArray<int>(maxCount, Allocator.Persistent);
             _played = new NativeArray<bool>(maxCount, Allocator.Persistent);
             _timeControls = new NativeArray<TrackTimeControl>(maxCount, Allocator.Persistent);

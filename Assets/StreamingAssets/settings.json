@@ -1,0 +1,56 @@
+{
+  "version": "1.0",
+  "settings": {
+    "general": {
+      "resource_parallel_load_count": 2,
+      "resource_web_timeout": 5.0
+    },
+    "controls": {
+      "classic_controls_type": 0
+    },
+    "audio": {
+      "volume": 1.0,
+      "game": 1.0,
+      "ui": 1.0
+    },
+    "graphics": {
+      "framerate_target": 1,
+      "fixed_framerate": 60,
+      "audio": {
+        "render_effects": true,
+        "max_diff_time": 0.2,
+        "scrub": true,
+        "scrub_time": 0.1,
+        "render": true
+      },
+      "effects": {
+        "framerate_target": 2,
+        "fixed_framerate": 50,
+        "max_scrub_time": 0.5,
+        "render": true
+      },
+      "text": {
+        "render_blm": true,
+        "render_chr": true,
+        "render_vgn": true,
+        "render_lns": true,
+        "render_grn": true,
+        "render_mbr": true,
+        "render_ccv": true,
+        "render_lgg": true,
+        "render_smh": true,
+        "render_wbl": true,
+        "render_agl": true,
+        "render_dgl": true,
+        "render": true
+      }
+    },
+    "game_editor": {
+      "autosave": true,
+      "autosave_rate": 60.0,
+      "max_autosave_files": 25,
+      "camera_min_size": 0.1,
+      "camera_max_size": 100.0
+    }
+  }
+}

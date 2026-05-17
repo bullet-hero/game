@@ -1,94 +1,33 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Diagnostics;
-using BH.Player;
-using BH.Shared.Logging;
-using BH.Shared.Utils;
+using System.IO;
 using BHSDK.Models;
 using BHSDK.Models.Audio;
 using BHSDK.Models.AudioEffects;
 using BHSDK.Models.Effects;
-using BHSDK.Models.Enum;
 using BHSDK.Models.Enum.Resources;
 using BHSDK.Models.Keyframes;
 using BHSDK.Models.Objects;
 using BHSDK.Models.Resources;
 using BHSDK.Models.Values;
 using BHSDK.Rules;
-using BHSDK.Utils;
-using Core;
-using Core.Services;
+using BHSDK.Serialization;
 using NaughtyAttributes;
 using Unity.Mathematics;
 using UnityEngine;
-using FrameUtils = BH.Shared.Utils.FrameUtils;
 using Object = BHSDK.Models.Objects.Object;
 
 namespace Test
 {
     public class TestLevelPlayer : MonoBehaviour
     {
-        public bool play = true;
-        public float timeCounter;
-        public float speedModifier = 1f;
-        [ReadOnly] public int frameCounter;
-        [ReadOnly] public bool initialized;
-        [Header("Properties")]
-        public LevelPlayerSettings settings;
-        
-        public ResourceManager ResourceManager;
-        public RegistryManager RegistryManager;
-        public FontCharacterCache FontCharacterCache;
-        public LevelStateBuilder LevelInstanceBuilder;
-        public LevelPlayer LevelPlayer;
-        public LevelState LevelState;
-
-        private async void OnEnable()
+        [Button]
+        public void Generate()
         {
-            // Set target fps
-            QualitySettings.vSyncCount = 0;
-            var targetHz = (int)math.round(Screen.currentResolution.refreshRateRatio.value);
-            Application.targetFrameRate = targetHz;
-            BHLogger.Log<TestLevelPlayer>($"Target FPS: {targetHz}");
-            
-            var stopwatch = Stopwatch.StartNew();
-            
-            var prefabsResolver = new PrefabsResolver();
-            ResourceManager = new ResourceManager(settings.ResourceDefaultWebTimeout);
-            RegistryManager = new RegistryManager(ResourceManager, settings.StateSettings);
-            FontCharacterCache = new FontCharacterCache(settings.StateSettings);
-            LevelInstanceBuilder = new LevelStateBuilder(settings.StateSettings, RegistryManager, FontCharacterCache, prefabsResolver);
-            LevelPlayer = new LevelPlayer(settings, RegistryManager, FontCharacterCache);
-
+            var serialization = new SerializationService();
             var level = CreateLevelInstance();
-            RegistryManager.BuildGameDefined(settings.StateSettings);
-            await RegistryManager.LoadBuildUserDefined(level);
-            LevelInstanceBuilder.Build(level, ref LevelState);
-            LevelPlayer.Start();
-            
-            stopwatch.Stop();
-            BHLogger.Log<TestLevelPlayer>($"OnEnable time: {stopwatch.ElapsedMilliseconds}ms");
-            initialized = true;
-        }
-        private void OnDisable()
-        {
-            initialized = false;
-            LevelPlayer.Dispose();
-            FontCharacterCache.Clear();
-            RegistryManager.Clear();
-            ResourceManager.Dispose();
-            LevelState.Dispose();
-        }
-        private void Update()
-        {
-            if (!initialized) return;
-            if (timeCounter >= 0f)
-            {
-                var data = new LevelPlayer.FrameData(timeCounter, play, speedModifier, ref LevelState.Settings);
-                LevelPlayer.Simulate(ref LevelState, data);
-            }
-            if (play) timeCounter += Time.deltaTime * speedModifier;
-            frameCounter = timeCounter < 0f ? 0 : FrameUtils.ToFrame(timeCounter, LevelState.Settings.Framerate);
+            var data = serialization.SerializeLevel(level);
+            File.WriteAllText(Path.Combine(Application.persistentDataPath, "level.json"), data);
         }
 
         private Level CreateLevelInstance()

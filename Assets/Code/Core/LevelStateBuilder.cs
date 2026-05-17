@@ -26,15 +26,15 @@ namespace Core
 {
     public class LevelStateBuilder
     {
-        private readonly LevelStateSettings _settings;
+        private readonly LevelStateSettings _stateSettings;
         private readonly RegistryManager _registryManager;
         private readonly FontCharacterCache _fontCharacterCache;
         private readonly PrefabsResolver _prefabsResolver;
 
-        public LevelStateBuilder(LevelStateSettings settings, RegistryManager registryManager,
+        public LevelStateBuilder(LevelStateSettings stateSettings, RegistryManager registryManager,
             FontCharacterCache fontCharacterCache, PrefabsResolver prefabsResolver)
         {
-            _settings = settings;
+            _stateSettings = stateSettings;
             _registryManager = registryManager;
             _fontCharacterCache = fontCharacterCache;
             _prefabsResolver = prefabsResolver;
@@ -87,7 +87,7 @@ namespace Core
             
             textureInstances.TextureInstances = new NativeHashMap<int, TextureInstance>(instanceCount, Allocator.Persistent);
             textureInstances.ClrStates = new NativeListedHashMap<int, ClrState>(instanceCount, keyframesCapacity, Allocator.Persistent);
-            textureInstances.ResourceId2MaterialId = new NativeHashMap<int, int>(_settings.TexturePresets.Count, Allocator.Persistent);
+            textureInstances.ResourceId2MaterialId = new NativeHashMap<int, int>(_stateSettings.TexturePresets.Count, Allocator.Persistent);
             
             foreach (var (batchMaterialID, textureResourceId) in _registryManager.Textures.BatchId2Indexes)
             {
@@ -287,11 +287,11 @@ namespace Core
         private void InitBuildColliders(Level srcLevel, ref ColliderGroup colliderGroup)
         {
             const int shapesCapacity = 16;
-            var compositeShapesCapacity = _settings.CompositeShapes.Count + srcLevel.Resources.CompositeShapes.Count;
+            var compositeShapesCapacity = _stateSettings.CompositeShapes.Count + srcLevel.Resources.CompositeShapes.Count;
             
             colliderGroup.CompositeShapes = new NativeListedHashMap<ColliderId, TriangleColliderState>(compositeShapesCapacity, shapesCapacity, Allocator.Persistent);
 
-            foreach (var compositeShape in _settings.CompositeShapes)
+            foreach (var compositeShape in _stateSettings.CompositeShapes)
             {
                 colliderGroup.CompositeShapes.AddRange(new ColliderId(compositeShape.ColliderId),
                     compositeShape.Triangles, compositeShape.Triangles.Count);

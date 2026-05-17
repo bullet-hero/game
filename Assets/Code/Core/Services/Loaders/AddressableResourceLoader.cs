@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using BH.Shared.Logging;
 using BHSDK.Models.Enum.Resources;
+using Core.Services.Registries;
 using Cysharp.Threading.Tasks;
 using LightSide;
 using UnityEngine;

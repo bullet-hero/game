@@ -1,4 +1,5 @@
 ﻿using BHSDK.Models.Enum.Resources;
+using Core.Services.Registries;
 using Cysharp.Threading.Tasks;
 
 namespace Core.Services.Loaders

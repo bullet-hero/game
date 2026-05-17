@@ -20,10 +20,10 @@ namespace BH.Player
         [ReadOnly] public NativeReference<CameraContext> FrameCamera;
         [ReadOnly] public NativeReference<ThemeMatrix> FrameTheme;
         
-        public LevelFrameState(LevelFrameStateSettings settings)
+        public LevelFrameState(LevelFrameStateSettings frameStateSettings)
         {
-            var maxInstances = settings.MaxFrameInstances;
-            var maxTracks = settings.MaxFrameTracks;
+            var maxInstances = frameStateSettings.MaxFrameInstances;
+            var maxTracks = frameStateSettings.MaxFrameTracks;
             
             FrameIds = new IdsFrameGroup(maxInstances, maxTracks);
             FrameInstances = new InstancesFrameGroup(maxInstances);

@@ -1,7 +1,9 @@
 ﻿using System;
 using BHSDK.Models.Enum.Resources;
 using BHSDK.Models.Resources;
+using Core;
 using Core.Services;
+using Core.Utils;
 using LightSide;
 using UnityEngine;
 
@@ -13,6 +15,7 @@ namespace Test
         public ResourceUriType uriType = ResourceUriType.RelativePath;
         public ResourceType type = ResourceType.Audio;
         
+        public LevelStateSettings stateSettings;
         public AudioSource source;
         public SpriteRenderer spriteRenderer;
         public UniTextWorld text;
@@ -21,9 +24,9 @@ namespace Test
 
         private async void OnEnable()
         {
-            _resourceManager = new ResourceManager(5);
+            _resourceManager = new ResourceManager(stateSettings);
             
-            var context = new ResourceContext(Application.streamingAssetsPath);
+            var context = new ResourceContext(BasePathType.StreamingAssets);
             var resourceId = await _resourceManager.Load(uri, uriType, type, context);
             Debug.Log($"Resource ID: {resourceId}");
 

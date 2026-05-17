@@ -2,6 +2,7 @@
 using BH.Player.Jobs;
 using BH.Shared.Extensions;
 using Core.Services;
+using Core.Services.Registries;
 using LightSide;
 using Unity.Collections;
 using UnityEngine;
@@ -24,11 +25,12 @@ namespace BH.Player.Providers
         private int _currentCount;
         private const int MaxSizePerText = 254; // 509 utf-8 => 254 utf-16
         
-        public TextsProvider(LevelPlayerSettings settings, FontRegistry fontRegistry)
+        public TextsProvider(LevelPlayerSettings playerSettings,
+            LevelFrameStateSettings frameStateSettings, FontRegistry fontRegistry)
         {
             _fontRegistry = fontRegistry;
-            var maxCount = settings.FrameStateSettings.MaxFrameInstances;
-            var prefab = settings.TextPrefab;
+            var maxCount = frameStateSettings.MaxFrameInstances;
+            var prefab = playerSettings.TextPrefab;
             
             _texts = new UniTextWorld[maxCount];
             _fontStacks = new UniTextFontStack[maxCount];

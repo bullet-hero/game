@@ -1,6 +1,7 @@
 ﻿using System;
 using Core;
 using Core.Services;
+using Core.Services.Registries;
 using LightSide;
 using Unity.Collections;
 using UnityEngine;
@@ -19,12 +20,13 @@ namespace BH.Player.Providers
         private readonly Transform _root;
         private int _currentCount;
         
-        public TextCharacterCache(LevelPlayerSettings settings, FontRegistry fontRegistry, FontCharacterCache fontCharacterCache)
+        public TextCharacterCache(LevelPlayerSettings playerSettings, LevelStateSettings stateSettings,
+            FontRegistry fontRegistry, FontCharacterCache fontCharacterCache)
         {
             _fontRegistry = fontRegistry;
             _fontCharacterCache = fontCharacterCache;
-            var maxCount = settings.StateSettings.MaxFontResources;
-            var prefab = settings.TextCachePrefab;
+            var maxCount = stateSettings.MaxFontResources;
+            var prefab = playerSettings.TextCachePrefab;
             
             _texts = new UniTextWorld[maxCount];
             _fontStacks = new UniTextFontStack[maxCount];

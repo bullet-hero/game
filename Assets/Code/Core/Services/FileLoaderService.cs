@@ -1,12 +1,11 @@
 ﻿using System;
 using System.IO;
-using System.Text;
 using BH.Shared.Logging;
 using BHSDK.Models;
 using BHSDK.Serialization;
 using Core.Utils;
 using Cysharp.Threading.Tasks;
-using UnityEngine;
+using Newtonsoft.Json;
 
 namespace Core.Services
 {
@@ -16,14 +15,14 @@ namespace Core.Services
         
         public FileLoaderService()
         {
-            var settings = new SerializationSettings();
+            var settings = new SerializationSettings(Formatting.Indented);
             var compatibilityService = new CompatibilityService();
             _serializationService = new SerializationService(settings, compatibilityService);
         }
 
         public async UniTask<UserSettings> LoadSettings(string path)
         {
-            var uri = Path.Combine(Application.streamingAssetsPath, path);
+            var uri = FileUtils.GetPath(BasePathType.StreamingAssets, path);
             
             var text = await WebRequestUtils.LoadText(uri, 5);
             if (text == null) return null;
@@ -41,7 +40,7 @@ namespace Core.Services
         }
         public async UniTask<Level> LoadLevel(string path)
         {
-            var uri = Path.Combine(Application.streamingAssetsPath, path);
+            var uri = FileUtils.GetPath(BasePathType.StreamingAssets, path);
             
             var text = await WebRequestUtils.LoadText(uri, 5);
             if (text == null) return null;
@@ -60,15 +59,17 @@ namespace Core.Services
 
         public async UniTask SaveSettings(string path, UserSettings settings)
         {
-            var uri = Path.Combine(Application.streamingAssetsPath, path);
+            var uri = FileUtils.GetPath(BasePathType.StreamingAssets, path);
             var text = _serializationService.SerializeUserSettings(settings);
             await File.WriteAllTextAsync(uri, text);
+            BHLogger.Log($"Saved settings at {uri}", null, nameof(FileLoaderService));
         }
         public async UniTask SaveLevel(string path, Level level)
         {
-            var uri = Path.Combine(Application.streamingAssetsPath, path);
+            var uri = FileUtils.GetPath(BasePathType.StreamingAssets, path);
             var text = _serializationService.SerializeLevel(level);
             await File.WriteAllTextAsync(uri, text);
+            BHLogger.Log($"Saved level at {uri}", null, nameof(FileLoaderService));
         }
     }
 }

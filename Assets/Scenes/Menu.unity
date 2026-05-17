@@ -290,7 +290,7 @@ MonoBehaviour:
   autoRun: 1
   autoInjectGameObjects: []
   _camera: {fileID: 49322883}
-  _menuDocument: {fileID: 1503125250}
+  _document: {fileID: 1503125250}
 --- !u!4 &94662024
 Transform:
   m_ObjectHideFlags: 0

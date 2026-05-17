@@ -1,11 +1,10 @@
-﻿using System;
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using Unity.Entities;
 using Unity.Rendering;
 using UnityEngine;
 using UnityEngine.Rendering;
 
-namespace Core.Services
+namespace Core.Services.Registries
 {
     public class TextureRegistry
     {

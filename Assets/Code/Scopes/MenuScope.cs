@@ -11,17 +11,14 @@ namespace Scopes
     public class MenuScope : LifetimeScope
     {
         [SerializeField] private Camera _camera;
-        [SerializeField] private UIDocument _menuDocument;
+        [SerializeField] private UIDocument _document;
         
         protected override void Configure(IContainerBuilder builder)
         {
             builder.RegisterInstance(_camera).AsSelf();
-            builder.RegisterInstance(_menuDocument).AsSelf();
+            builder.RegisterInstance(_document).AsSelf();
             
-            builder.Register<Game>(Lifetime.Singleton).AsSelf();
-            builder.Register<FileLoaderService>(Lifetime.Singleton).AsSelf();
             builder.Register<MenuManager>(Lifetime.Singleton).AsSelf();
-            
             builder.Register<MenuEntryPoint>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
         }
     }

@@ -1,8 +1,7 @@
-﻿using System;
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using UnityEngine;
 
-namespace Core.Services
+namespace Core.Services.Registries
 {
     public class AudioRegistry
     {

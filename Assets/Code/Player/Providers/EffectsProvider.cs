@@ -7,6 +7,7 @@ using BHSDK.Rules;
 using BHSDK.Utils;
 using Core.Extensions;
 using Core.Services;
+using Core.Services.Registries;
 using Unity.Collections;
 using Unity.Jobs;
 using UnityEngine;
@@ -34,11 +35,12 @@ namespace BH.Player.Providers
         private readonly Transform _root;
         private int _currentCount;
         
-        public EffectsProvider(LevelPlayerSettings settings, TextureRegistry textureRegistry)
+        public EffectsProvider(LevelPlayerSettings playerSettings,
+            LevelFrameStateSettings frameStateSettings, TextureRegistry textureRegistry)
         {
             _textureRegistry = textureRegistry;
-            var maxCount = settings.FrameStateSettings.MaxFrameInstances;
-            var prefab = settings.UniversalVFX;
+            var maxCount = frameStateSettings.MaxFrameInstances;
+            var prefab = playerSettings.UniversalVFX;
             
             _effects = new VisualEffect[maxCount];
             _effectIds = new NativeArray<int>(maxCount, Allocator.Persistent);
@@ -58,7 +60,7 @@ namespace BH.Player.Providers
                 
                 Construct(effect);
                 _effects[effectIndex] = effect;
-                _timeData[effectIndex] = new EffectTimeData(settings.TargetDeltaTime, settings.MaxScrubTime);
+                _timeData[effectIndex] = new EffectTimeData(playerSettings.TargetDeltaTime, playerSettings.MaxScrubTime);
                 _transforms[effectIndex] = effect.transformHandle;
             }
         }

@@ -1,10 +1,12 @@
-﻿namespace Core.Services
+﻿using Core.Utils;
+
+namespace Core.Services
 {
     public struct ResourceContext
     {
-        public string BasePath;
+        public BasePathType BasePath;
         
-        public ResourceContext(string basePath)
+        public ResourceContext(BasePathType basePath)
         {
             BasePath = basePath;
         }
