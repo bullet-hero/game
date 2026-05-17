@@ -26,7 +26,7 @@ namespace Test
         {
             var serialization = new SerializationService();
             var level = CreateLevelInstance();
-            var data = serialization.SerializeLevel(level);
+            var data = serialization.SerializeData(level);
             File.WriteAllText(Path.Combine(Application.persistentDataPath, "level.json"), data);
         }
 

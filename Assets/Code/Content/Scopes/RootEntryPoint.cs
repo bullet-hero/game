@@ -30,11 +30,11 @@ namespace Content.Scopes
         
         private async UniTask LoadSettings()
         {
-            var settings = await _fileLoader.LoadSettings("settings.json");
+            var settings = await _fileLoader.Load<UserSettings>("settings.json");
             if (settings == null)
             {
                 settings = new UserSettings();
-                await _fileLoader.SaveSettings("settings.json", settings);
+                await _fileLoader.Save("settings.json", settings);
             }
             _game.Settings = settings;
         }

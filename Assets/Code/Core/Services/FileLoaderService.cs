@@ -3,6 +3,7 @@ using System.IO;
 using System.Threading;
 using BH.Shared.Logging;
 using BHSDK.Models;
+using BHSDK.Models.Interfaces.SaveData;
 using BHSDK.Serialization;
 using Core.Utils;
 using Cysharp.Threading.Tasks;
@@ -21,65 +22,40 @@ namespace Core.Services
             _serializationService = new SerializationService(settings, compatibilityService);
         }
 
-        public async UniTask<UserSettings> LoadSettings(string path, CancellationToken token = default)
+        public async UniTask<TValue> Load<TValue>(string path, CancellationToken token = default) where TValue : IData
         {
             var uri = FileUtils.GetPath(BasePathType.PersistentData, path);
             
-            var text = await WebRequestUtils.LoadText(uri, 5, token);
-            if (text == null) return null;
+            var json = await WebRequestUtils.LoadText(uri, 5, token);
+            if (json == null) return default;
 
             try
             {
-                var settings = _serializationService.DeserializeUserSettings(text);
-                BHLogger.Log($"Load settings at {uri}", null, nameof(FileLoaderService));
-                return settings;
-            }
-            catch (Exception e)
-            {
-                BHLogger.LogWarning($"Exception while loading text by uri {uri} ({e})", null, nameof(FileLoaderService));
-                return null;
-            }
-        }
-        public async UniTask<Level> LoadLevel(string path, CancellationToken token = default)
-        {
-            var uri = FileUtils.GetPath(BasePathType.PersistentData, path);
-            
-            var text = await WebRequestUtils.LoadText(uri, 5, token);
-            if (text == null) return null;
-
-            try
-            {
-                var level = _serializationService.DeserializeLevel(text);
+                var level = _serializationService.DeserializeData<TValue>(json);
                 BHLogger.Log($"Load level at {uri}", null, nameof(FileLoaderService));
                 return level;
             }
             catch (Exception e)
             {
-                BHLogger.LogWarning($"Exception while loading text by uri {uri} ({e})", null, nameof(FileLoaderService));
-                return null;
+                BHLogger.LogWarning($"Exception while loading json by uri {uri} ({e})", null, nameof(FileLoaderService));
+                return default;
             }
         }
-
-        public async UniTask SaveSettings(string path, UserSettings settings, CancellationToken token = default)
+        
+        public async UniTask Save<TValue>(string path, TValue value,
+            CancellationToken token = default) where TValue : IData
         {
             var uri = FileUtils.GetPath(BasePathType.PersistentData, path);
-            var text = _serializationService.SerializeUserSettings(settings);
+            var text = _serializationService.SerializeData(value);
             await File.WriteAllTextAsync(uri, text, token);
-            BHLogger.Log($"Saved settings at {uri}", null, nameof(FileLoaderService));
-        }
-        public async UniTask SaveLevel(string path, Level level, CancellationToken token = default)
-        {
-            var uri = FileUtils.GetPath(BasePathType.PersistentData, path);
-            var text = _serializationService.SerializeLevel(level);
-            await File.WriteAllTextAsync(uri, text, token);
-            BHLogger.Log($"Saved level at {uri}", null, nameof(FileLoaderService));
+            BHLogger.Log($"Saved {typeof(TValue).Name} at {uri}", null, nameof(FileLoaderService));
         }
         
         // Shared for ALL functions because disk write resource is limited
         private static CancellationTokenSource _debounceSharedTokenSource = new();
-
-        public async UniTask DebounceSaveSettings(string path, UserSettings settings,
-            float delay = 0.5f, CancellationToken token = default)
+        
+        public async UniTask DebounceSave<TValue>(string path, TValue value,
+            float delay = 0.5f, CancellationToken token = default) where TValue : IData
         {
             try
             {
@@ -88,21 +64,7 @@ namespace Core.Services
                 _debounceSharedTokenSource.Cancel();
                 _debounceSharedTokenSource = new CancellationTokenSource();
                 
-                await SaveSettings(path, settings, _debounceSharedTokenSource.Token);
-            }
-            catch (OperationCanceledException) { }
-        }
-        public async UniTask DebounceSaveLevel(string path, Level level,
-            float delay = 0.5f, CancellationToken token = default)
-        {
-            try
-            {
-                await UniTask.WaitForSeconds(delay, cancellationToken: token);
-                
-                _debounceSharedTokenSource.Cancel();
-                _debounceSharedTokenSource = new CancellationTokenSource();
-                
-                await SaveLevel(path, level, _debounceSharedTokenSource.Token);
+                await Save(path, value, _debounceSharedTokenSource.Token);
             }
             catch (OperationCanceledException) { }
         }

@@ -83,7 +83,7 @@ namespace Content.Views
             _saveTokenSource?.Cancel();
             _saveTokenSource = new CancellationTokenSource();
             
-            _fileLoader.DebounceSaveSettings(Directories.SettingsPath,
+            _fileLoader.DebounceSave(Directories.SettingsPath,
                 _game.Settings, token: _saveTokenSource.Token).Forget();
         }
     }
