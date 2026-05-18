@@ -29,6 +29,7 @@ namespace Content
             _viewManager.RegisterView(new StartMenuView(root.Q("start-menu-screen")));
             _viewManager.RegisterView(new ExitGameView(root.Q("exit-game-screen")));
             _viewManager.RegisterView(new SettingsView(root.Q("settings-screen"), _game, _fileLoader));
+            _viewManager.RegisterView(new PlaylistsView(root.Q("playlists-screen")));
             _viewManager.Show<StartMenuView>();
         }
         public void Dispose()

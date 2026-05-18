@@ -24,6 +24,7 @@ namespace Content.Views
 
         protected override void InitializeImpl()
         {
+            base.InitializeImpl();
             _story.RegisterCallback<ClickEvent>(OpenStory);
             _playlists.RegisterCallback<ClickEvent>(OpenPlaylists);
             _multiplayer.RegisterCallback<ClickEvent>(OpenMultiplayer);
@@ -32,6 +33,7 @@ namespace Content.Views
         }
         protected override void DisposeImpl()
         {
+            base.DisposeImpl();
             _story.UnregisterCallback<ClickEvent>(OpenStory);
             _playlists.UnregisterCallback<ClickEvent>(OpenPlaylists);
             _multiplayer.UnregisterCallback<ClickEvent>(OpenMultiplayer);

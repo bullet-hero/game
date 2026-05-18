@@ -18,6 +18,7 @@ namespace Content.Views
 
         protected override void InitializeImpl()
         {
+            base.InitializeImpl();
             Root.RegisterCallback<PointerDownEvent>(OnPointerDown);
             Root.RegisterCallback<PointerMoveEvent>(OnPointerMove);
             Root.RegisterCallback<PointerUpEvent>(OnPointerUp);
@@ -28,6 +29,7 @@ namespace Content.Views
         }
         protected override void DisposeImpl()
         {
+            base.DisposeImpl();
             Root.UnregisterCallback<PointerDownEvent>(OnPointerDown);
             Root.UnregisterCallback<PointerMoveEvent>(OnPointerMove);
             Root.UnregisterCallback<PointerUpEvent>(OnPointerUp);

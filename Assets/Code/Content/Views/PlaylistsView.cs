@@ -1,13 +1,21 @@
 ﻿using SimpleUITK;
 using UnityEngine.UIElements;
+using VContainer.Unity;
 
 namespace Content.Views
 {
-    public class PlaylistsView : View
+    public class PlaylistsView : View, ITickable
     {
+        private readonly LoadingImageView _loadingImageView;
+        
         public PlaylistsView(VisualElement root) : base(root)
         {
-            // TODO make this window
+            _loadingImageView = new LoadingImageView(root.Q("loading-image"));
+        }
+
+        public void Tick()
+        {
+            _loadingImageView.Tick();
         }
     }
 }

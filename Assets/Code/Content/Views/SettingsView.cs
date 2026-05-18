@@ -37,6 +37,7 @@ namespace Content.Views
 
         protected override void InitializeImpl()
         {
+            base.InitializeImpl();
             _back.RegisterCallback<ClickEvent>(Close);
             _reset.RegisterCallback<ClickEvent>(Reset);
             _values.OnAnyChanged += OnAnyChanged;
@@ -45,6 +46,7 @@ namespace Content.Views
         }
         protected override void DisposeImpl()
         {
+            base.DisposeImpl();
             _values.Unregister();
             _values.OnAnyChanged -= OnAnyChanged;
             _back.UnregisterCallback<ClickEvent>(Close);

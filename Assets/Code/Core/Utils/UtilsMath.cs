@@ -46,6 +46,26 @@ namespace Core.Utils
                 x * sin + y * cos
             );
         }
+        
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static float Repeat(float t, float length)
+        {
+            return math.clamp(t - math.floor(t / length) * length, 0.0f, length);
+        }
+        
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static float PingPong(float t, float length)
+        {
+            t = Repeat(t, length * 2f);
+            return length - math.abs(t - length);
+        }
+        
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static float PingPong01(float t)
+        {
+            t = Repeat(t, 2f);
+            return 1f - math.abs(t - 1f);
+        }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static bool Approximately(float a, float b)

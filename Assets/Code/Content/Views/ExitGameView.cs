@@ -19,12 +19,14 @@ namespace Content.Views
 
         protected override void InitializeImpl()
         {
+            base.InitializeImpl();
             _close.RegisterCallback<ClickEvent>(Close);
             _quit.RegisterCallback<ClickEvent>(Quit);
             _cancel.RegisterCallback<ClickEvent>(Close);
         }
         protected override void DisposeImpl()
         {
+            base.DisposeImpl();
             _close.UnregisterCallback<ClickEvent>(Close);
             _quit.UnregisterCallback<ClickEvent>(Quit);
             _cancel.UnregisterCallback<ClickEvent>(Close);
