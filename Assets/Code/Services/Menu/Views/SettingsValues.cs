@@ -6,7 +6,7 @@ namespace Services.Menu.Views
 {
     public class SettingsValues
     {
-        private readonly Core.Game _game;
+        private readonly Core.GameData _gameData;
 
         public readonly IntegerField GeneralResourceParallelLoadCount;
         public readonly FloatField GeneralResourceWebTimeout;
@@ -53,9 +53,9 @@ namespace Services.Menu.Views
         
         public event Action OnAnyChanged;
         
-        public SettingsValues(Core.Game game, VisualElement root)
+        public SettingsValues(Core.GameData gameData, VisualElement root)
         {
-            _game = game;
+            _gameData = gameData;
             
             GeneralResourceParallelLoadCount = root.Q<IntegerField>("general-resource-parallel-load-count");
             GeneralResourceWebTimeout = root.Q<FloatField>("general-resource-web-timeout");
@@ -193,172 +193,172 @@ namespace Services.Menu.Views
         }
         
         private void GeneralResourceParallelLoadCountChanged(ChangeEvent<int> e)
-            { _game.Settings.General.ResourceParallelLoadCount = e.newValue; OnAnyChanged?.Invoke(); }
+            { _gameData.Settings.General.ResourceParallelLoadCount = e.newValue; OnAnyChanged?.Invoke(); }
         private void GeneralResourceWebTimeoutChanged(ChangeEvent<float> e)
-            { _game.Settings.General.ResourceWebTimeout = e.newValue; OnAnyChanged?.Invoke(); }
+            { _gameData.Settings.General.ResourceWebTimeout = e.newValue; OnAnyChanged?.Invoke(); }
         private void ControlsClassicControlsTypeChanged(ChangeEvent<Enum> e)
-            { _game.Settings.Controls.ClassicControlsType = (ClassicControlsType)e.newValue; OnAnyChanged?.Invoke(); }
+            { _gameData.Settings.Controls.ClassicControlsType = (ClassicControlsType)e.newValue; OnAnyChanged?.Invoke(); }
         
         private void AudioVolumeChanged(ChangeEvent<float> e)
-            { _game.Settings.Audio.Volume = e.newValue; OnAnyChanged?.Invoke(); }
+            { _gameData.Settings.Audio.Volume = e.newValue; OnAnyChanged?.Invoke(); }
         private void AudioGameChanged(ChangeEvent<float> e)
-            { _game.Settings.Audio.Game = e.newValue; OnAnyChanged?.Invoke(); }
+            { _gameData.Settings.Audio.Game = e.newValue; OnAnyChanged?.Invoke(); }
         private void AudioUIChanged(ChangeEvent<float> e)
-            { _game.Settings.Audio.UI = e.newValue; OnAnyChanged?.Invoke(); }
+            { _gameData.Settings.Audio.UI = e.newValue; OnAnyChanged?.Invoke(); }
         
         private void GraphicsFramerateTargetChanged(ChangeEvent<Enum> e)
-            { _game.Settings.Graphics.FramerateTarget = (FramerateTarget)e.newValue; OnAnyChanged?.Invoke(); }
+            { _gameData.Settings.Graphics.FramerateTarget = (FramerateTarget)e.newValue; OnAnyChanged?.Invoke(); }
         private void GraphicsFixedFramerateChanged(ChangeEvent<int> e)
-            { _game.Settings.Graphics.FixedFramerate = e.newValue; OnAnyChanged?.Invoke(); }
+            { _gameData.Settings.Graphics.FixedFramerate = e.newValue; OnAnyChanged?.Invoke(); }
         
         private void GraphicsAudioRenderChanged(ChangeEvent<bool> e)
-            { _game.Settings.Graphics.Audio.Render = e.newValue; OnAnyChanged?.Invoke(); }
+            { _gameData.Settings.Graphics.Audio.Render = e.newValue; OnAnyChanged?.Invoke(); }
         private void GraphicsAudioRenderEffectsChanged(ChangeEvent<bool> e)
-            { _game.Settings.Graphics.Audio.RenderEffects = e.newValue; OnAnyChanged?.Invoke(); }
+            { _gameData.Settings.Graphics.Audio.RenderEffects = e.newValue; OnAnyChanged?.Invoke(); }
         private void GraphicsAudioMaxDiffTimeChanged(ChangeEvent<float> e)
-            { _game.Settings.Graphics.Audio.MaxDiffTime = e.newValue; OnAnyChanged?.Invoke(); }
+            { _gameData.Settings.Graphics.Audio.MaxDiffTime = e.newValue; OnAnyChanged?.Invoke(); }
         private void GraphicsAudioUseScrubChanged(ChangeEvent<bool> e)
-            { _game.Settings.Graphics.Audio.UseScrub = e.newValue; OnAnyChanged?.Invoke(); }
+            { _gameData.Settings.Graphics.Audio.UseScrub = e.newValue; OnAnyChanged?.Invoke(); }
         private void GraphicsAudioScrubTimeChanged(ChangeEvent<float> e)
-            { _game.Settings.Graphics.Audio.ScrubTime = e.newValue; OnAnyChanged?.Invoke(); }
+            { _gameData.Settings.Graphics.Audio.ScrubTime = e.newValue; OnAnyChanged?.Invoke(); }
         
         private void GraphicsEffectsRenderChanged(ChangeEvent<bool> e)
-            { _game.Settings.Graphics.Effects.Render = e.newValue; OnAnyChanged?.Invoke(); }
+            { _gameData.Settings.Graphics.Effects.Render = e.newValue; OnAnyChanged?.Invoke(); }
         private void GraphicsEffectsFramerateTargetChanged(ChangeEvent<Enum> e)
-            { _game.Settings.Graphics.Effects.FramerateTarget = (FramerateTarget)e.newValue; OnAnyChanged?.Invoke(); }
+            { _gameData.Settings.Graphics.Effects.FramerateTarget = (FramerateTarget)e.newValue; OnAnyChanged?.Invoke(); }
         private void GraphicsEffectsFixedFramerateChanged(ChangeEvent<int> e)
-            { _game.Settings.Graphics.Effects.FixedFramerate = e.newValue; OnAnyChanged?.Invoke(); }
+            { _gameData.Settings.Graphics.Effects.FixedFramerate = e.newValue; OnAnyChanged?.Invoke(); }
         private void GraphicsEffectsMaxScrubTimeChanged(ChangeEvent<float> e)
-            { _game.Settings.Graphics.Effects.MaxScrubTime = e.newValue; OnAnyChanged?.Invoke(); }
+            { _gameData.Settings.Graphics.Effects.MaxScrubTime = e.newValue; OnAnyChanged?.Invoke(); }
         
         private void GraphicsPostProcessingRenderChanged(ChangeEvent<bool> e)
-            { _game.Settings.Graphics.PostProcessing.Render = e.newValue; OnAnyChanged?.Invoke(); }
+            { _gameData.Settings.Graphics.PostProcessing.Render = e.newValue; OnAnyChanged?.Invoke(); }
         private void GraphicsPostProcessingRenderBloomChanged(ChangeEvent<bool> e)
-            { _game.Settings.Graphics.PostProcessing.RenderBloom = e.newValue; OnAnyChanged?.Invoke(); }
+            { _gameData.Settings.Graphics.PostProcessing.RenderBloom = e.newValue; OnAnyChanged?.Invoke(); }
         private void GraphicsPostProcessingRenderChromaChanged(ChangeEvent<bool> e)
-            { _game.Settings.Graphics.PostProcessing.RenderChroma = e.newValue; OnAnyChanged?.Invoke(); }
+            { _gameData.Settings.Graphics.PostProcessing.RenderChroma = e.newValue; OnAnyChanged?.Invoke(); }
         private void GraphicsPostProcessingRenderVignetteChanged(ChangeEvent<bool> e)
-            { _game.Settings.Graphics.PostProcessing.RenderVignette = e.newValue; OnAnyChanged?.Invoke(); }
+            { _gameData.Settings.Graphics.PostProcessing.RenderVignette = e.newValue; OnAnyChanged?.Invoke(); }
         private void GraphicsPostProcessingRenderLensChanged(ChangeEvent<bool> e)
-            { _game.Settings.Graphics.PostProcessing.RenderLens = e.newValue; OnAnyChanged?.Invoke(); }
+            { _gameData.Settings.Graphics.PostProcessing.RenderLens = e.newValue; OnAnyChanged?.Invoke(); }
         private void GraphicsPostProcessingRenderGrainChanged(ChangeEvent<bool> e)
-            { _game.Settings.Graphics.PostProcessing.RenderGrain = e.newValue; OnAnyChanged?.Invoke(); }
+            { _gameData.Settings.Graphics.PostProcessing.RenderGrain = e.newValue; OnAnyChanged?.Invoke(); }
         private void GraphicsPostProcessingRenderMotionBlurChanged(ChangeEvent<bool> e)
-            { _game.Settings.Graphics.PostProcessing.RenderMotionBlur = e.newValue; OnAnyChanged?.Invoke(); }
+            { _gameData.Settings.Graphics.PostProcessing.RenderMotionBlur = e.newValue; OnAnyChanged?.Invoke(); }
         private void GraphicsPostProcessingRenderColorCurvesChanged(ChangeEvent<bool> e)
-            { _game.Settings.Graphics.PostProcessing.RenderColorCurves = e.newValue; OnAnyChanged?.Invoke(); }
+            { _gameData.Settings.Graphics.PostProcessing.RenderColorCurves = e.newValue; OnAnyChanged?.Invoke(); }
         private void GraphicsPostProcessingRenderLiftGammaGainChanged(ChangeEvent<bool> e)
-            { _game.Settings.Graphics.PostProcessing.RenderLiftGammaGain = e.newValue; OnAnyChanged?.Invoke(); }
+            { _gameData.Settings.Graphics.PostProcessing.RenderLiftGammaGain = e.newValue; OnAnyChanged?.Invoke(); }
         private void GraphicsPostProcessingRenderShadowsMidtonesHighlightsChanged(ChangeEvent<bool> e)
-            { _game.Settings.Graphics.PostProcessing.RenderShadowsMidtonesHighlights = e.newValue; OnAnyChanged?.Invoke(); }
+            { _gameData.Settings.Graphics.PostProcessing.RenderShadowsMidtonesHighlights = e.newValue; OnAnyChanged?.Invoke(); }
         private void GraphicsPostProcessingRenderWhiteBalanceChanged(ChangeEvent<bool> e)
-            { _game.Settings.Graphics.PostProcessing.RenderWhiteBalance = e.newValue; OnAnyChanged?.Invoke(); }
+            { _gameData.Settings.Graphics.PostProcessing.RenderWhiteBalance = e.newValue; OnAnyChanged?.Invoke(); }
         private void GraphicsPostProcessingRenderAnalogGlitchChanged(ChangeEvent<bool> e)
-            { _game.Settings.Graphics.PostProcessing.RenderAnalogGlitch = e.newValue; OnAnyChanged?.Invoke(); }
+            { _gameData.Settings.Graphics.PostProcessing.RenderAnalogGlitch = e.newValue; OnAnyChanged?.Invoke(); }
         private void GraphicsPostProcessingRenderDigitalGlitchChanged(ChangeEvent<bool> e)
-            { _game.Settings.Graphics.PostProcessing.RenderDigitalGlitch = e.newValue; OnAnyChanged?.Invoke(); }
+            { _gameData.Settings.Graphics.PostProcessing.RenderDigitalGlitch = e.newValue; OnAnyChanged?.Invoke(); }
         
         private void GameEditorAutosaveChanged(ChangeEvent<bool> e)
-            { _game.Settings.GameEditor.Autosave = e.newValue; OnAnyChanged?.Invoke(); }
+            { _gameData.Settings.GameEditor.Autosave = e.newValue; OnAnyChanged?.Invoke(); }
         private void GameEditorAutosaveRateChanged(ChangeEvent<float> e)
-            { _game.Settings.GameEditor.AutosaveRate = e.newValue; OnAnyChanged?.Invoke(); }
+            { _gameData.Settings.GameEditor.AutosaveRate = e.newValue; OnAnyChanged?.Invoke(); }
         private void GameEditorMaxAutosaveFilesChanged(ChangeEvent<int> e)
-            { _game.Settings.GameEditor.MaxAutosaveFiles = e.newValue; OnAnyChanged?.Invoke(); }
+            { _gameData.Settings.GameEditor.MaxAutosaveFiles = e.newValue; OnAnyChanged?.Invoke(); }
         private void GameEditorCameraMinSizeChanged(ChangeEvent<float> e)
-            { _game.Settings.GameEditor.CameraMinSize = e.newValue; OnAnyChanged?.Invoke(); }
+            { _gameData.Settings.GameEditor.CameraMinSize = e.newValue; OnAnyChanged?.Invoke(); }
         private void GameEditorCameraMaxSizeChanged(ChangeEvent<float> e)
-            { _game.Settings.GameEditor.CameraMaxSize = e.newValue; OnAnyChanged?.Invoke(); }
+            { _gameData.Settings.GameEditor.CameraMaxSize = e.newValue; OnAnyChanged?.Invoke(); }
 
         
         public void Push()
         {
-            GeneralResourceParallelLoadCount.value = _game.Settings.General.ResourceParallelLoadCount;
-            GeneralResourceWebTimeout.value = _game.Settings.General.ResourceWebTimeout;
+            GeneralResourceParallelLoadCount.value = _gameData.Settings.General.ResourceParallelLoadCount;
+            GeneralResourceWebTimeout.value = _gameData.Settings.General.ResourceWebTimeout;
 
-            ControlsClassicControlsType.value = _game.Settings.Controls.ClassicControlsType;
+            ControlsClassicControlsType.value = _gameData.Settings.Controls.ClassicControlsType;
             
-            AudioVolume.value = _game.Settings.Audio.Volume;
-            AudioGame.value = _game.Settings.Audio.Game;
-            AudioUI.value = _game.Settings.Audio.UI;
+            AudioVolume.value = _gameData.Settings.Audio.Volume;
+            AudioGame.value = _gameData.Settings.Audio.Game;
+            AudioUI.value = _gameData.Settings.Audio.UI;
             
-            GraphicsFramerateTarget.value = _game.Settings.Graphics.FramerateTarget;
-            GraphicsFixedFramerate.value = _game.Settings.Graphics.FixedFramerate;
+            GraphicsFramerateTarget.value = _gameData.Settings.Graphics.FramerateTarget;
+            GraphicsFixedFramerate.value = _gameData.Settings.Graphics.FixedFramerate;
             
-            GraphicsAudioRender.value = _game.Settings.Graphics.Audio.Render;
-            GraphicsAudioRenderEffects.value = _game.Settings.Graphics.Audio.RenderEffects;
-            GraphicsAudioMaxDiffTime.value = _game.Settings.Graphics.Audio.MaxDiffTime;
-            GraphicsAudioUseScrub.value = _game.Settings.Graphics.Audio.UseScrub;
-            GraphicsAudioScrubTime.value = _game.Settings.Graphics.Audio.ScrubTime;
+            GraphicsAudioRender.value = _gameData.Settings.Graphics.Audio.Render;
+            GraphicsAudioRenderEffects.value = _gameData.Settings.Graphics.Audio.RenderEffects;
+            GraphicsAudioMaxDiffTime.value = _gameData.Settings.Graphics.Audio.MaxDiffTime;
+            GraphicsAudioUseScrub.value = _gameData.Settings.Graphics.Audio.UseScrub;
+            GraphicsAudioScrubTime.value = _gameData.Settings.Graphics.Audio.ScrubTime;
             
-            GraphicsEffectsRender.value = _game.Settings.Graphics.Effects.Render;
-            GraphicsEffectsFramerateTarget.value = _game.Settings.Graphics.Effects.FramerateTarget;
-            GraphicsEffectsFixedFramerate.value = _game.Settings.Graphics.Effects.FixedFramerate;
-            GraphicsEffectsMaxScrubTime.value = _game.Settings.Graphics.Effects.MaxScrubTime;
+            GraphicsEffectsRender.value = _gameData.Settings.Graphics.Effects.Render;
+            GraphicsEffectsFramerateTarget.value = _gameData.Settings.Graphics.Effects.FramerateTarget;
+            GraphicsEffectsFixedFramerate.value = _gameData.Settings.Graphics.Effects.FixedFramerate;
+            GraphicsEffectsMaxScrubTime.value = _gameData.Settings.Graphics.Effects.MaxScrubTime;
             
-            GraphicsPostProcessingRender.value = _game.Settings.Graphics.PostProcessing.Render;
-            GraphicsPostProcessingRenderBloom.value = _game.Settings.Graphics.PostProcessing.RenderBloom;
-            GraphicsPostProcessingRenderChroma.value = _game.Settings.Graphics.PostProcessing.RenderChroma;
-            GraphicsPostProcessingRenderVignette.value = _game.Settings.Graphics.PostProcessing.RenderVignette;
-            GraphicsPostProcessingRenderLens.value = _game.Settings.Graphics.PostProcessing.RenderLens;
-            GraphicsPostProcessingRenderGrain.value = _game.Settings.Graphics.PostProcessing.RenderGrain;
-            GraphicsPostProcessingRenderMotionBlur.value = _game.Settings.Graphics.PostProcessing.RenderMotionBlur;
-            GraphicsPostProcessingRenderColorCurves.value = _game.Settings.Graphics.PostProcessing.RenderColorCurves;
-            GraphicsPostProcessingRenderLiftGammaGain.value = _game.Settings.Graphics.PostProcessing.RenderLiftGammaGain;
-            GraphicsPostProcessingRenderShadowsMidtonesHighlights.value = _game.Settings.Graphics.PostProcessing.RenderShadowsMidtonesHighlights;
-            GraphicsPostProcessingRenderWhiteBalance.value = _game.Settings.Graphics.PostProcessing.RenderWhiteBalance;
-            GraphicsPostProcessingRenderAnalogGlitch.value = _game.Settings.Graphics.PostProcessing.RenderAnalogGlitch;
-            GraphicsPostProcessingRenderDigitalGlitch.value = _game.Settings.Graphics.PostProcessing.RenderDigitalGlitch;
+            GraphicsPostProcessingRender.value = _gameData.Settings.Graphics.PostProcessing.Render;
+            GraphicsPostProcessingRenderBloom.value = _gameData.Settings.Graphics.PostProcessing.RenderBloom;
+            GraphicsPostProcessingRenderChroma.value = _gameData.Settings.Graphics.PostProcessing.RenderChroma;
+            GraphicsPostProcessingRenderVignette.value = _gameData.Settings.Graphics.PostProcessing.RenderVignette;
+            GraphicsPostProcessingRenderLens.value = _gameData.Settings.Graphics.PostProcessing.RenderLens;
+            GraphicsPostProcessingRenderGrain.value = _gameData.Settings.Graphics.PostProcessing.RenderGrain;
+            GraphicsPostProcessingRenderMotionBlur.value = _gameData.Settings.Graphics.PostProcessing.RenderMotionBlur;
+            GraphicsPostProcessingRenderColorCurves.value = _gameData.Settings.Graphics.PostProcessing.RenderColorCurves;
+            GraphicsPostProcessingRenderLiftGammaGain.value = _gameData.Settings.Graphics.PostProcessing.RenderLiftGammaGain;
+            GraphicsPostProcessingRenderShadowsMidtonesHighlights.value = _gameData.Settings.Graphics.PostProcessing.RenderShadowsMidtonesHighlights;
+            GraphicsPostProcessingRenderWhiteBalance.value = _gameData.Settings.Graphics.PostProcessing.RenderWhiteBalance;
+            GraphicsPostProcessingRenderAnalogGlitch.value = _gameData.Settings.Graphics.PostProcessing.RenderAnalogGlitch;
+            GraphicsPostProcessingRenderDigitalGlitch.value = _gameData.Settings.Graphics.PostProcessing.RenderDigitalGlitch;
             
-            GameEditorAutosave.value = _game.Settings.GameEditor.Autosave;
-            GameEditorAutosaveRate.value = _game.Settings.GameEditor.AutosaveRate;
-            GameEditorMaxAutosaveFiles.value = _game.Settings.GameEditor.MaxAutosaveFiles;
-            GameEditorCameraMinSize.value = _game.Settings.GameEditor.CameraMinSize;
-            GameEditorCameraMaxSize.value = _game.Settings.GameEditor.CameraMaxSize;
+            GameEditorAutosave.value = _gameData.Settings.GameEditor.Autosave;
+            GameEditorAutosaveRate.value = _gameData.Settings.GameEditor.AutosaveRate;
+            GameEditorMaxAutosaveFiles.value = _gameData.Settings.GameEditor.MaxAutosaveFiles;
+            GameEditorCameraMinSize.value = _gameData.Settings.GameEditor.CameraMinSize;
+            GameEditorCameraMaxSize.value = _gameData.Settings.GameEditor.CameraMaxSize;
         }
         public void Pull()
         {
-            _game.Settings.General.ResourceParallelLoadCount = GeneralResourceParallelLoadCount.value;
-            _game.Settings.General.ResourceWebTimeout = GeneralResourceWebTimeout.value;
+            _gameData.Settings.General.ResourceParallelLoadCount = GeneralResourceParallelLoadCount.value;
+            _gameData.Settings.General.ResourceWebTimeout = GeneralResourceWebTimeout.value;
 
-            _game.Settings.Controls.ClassicControlsType = (ClassicControlsType)ControlsClassicControlsType.value;
+            _gameData.Settings.Controls.ClassicControlsType = (ClassicControlsType)ControlsClassicControlsType.value;
 
-            _game.Settings.Audio.Volume = AudioVolume.value;
-            _game.Settings.Audio.Game = AudioGame.value;
-            _game.Settings.Audio.UI = AudioUI.value;
+            _gameData.Settings.Audio.Volume = AudioVolume.value;
+            _gameData.Settings.Audio.Game = AudioGame.value;
+            _gameData.Settings.Audio.UI = AudioUI.value;
 
-            _game.Settings.Graphics.FramerateTarget = (FramerateTarget)GraphicsFramerateTarget.value;
-            _game.Settings.Graphics.FixedFramerate = GraphicsFixedFramerate.value;
+            _gameData.Settings.Graphics.FramerateTarget = (FramerateTarget)GraphicsFramerateTarget.value;
+            _gameData.Settings.Graphics.FixedFramerate = GraphicsFixedFramerate.value;
 
-            _game.Settings.Graphics.Audio.Render = GraphicsAudioRender.value;
-            _game.Settings.Graphics.Audio.RenderEffects = GraphicsAudioRenderEffects.value;
-            _game.Settings.Graphics.Audio.MaxDiffTime = GraphicsAudioMaxDiffTime.value;
-            _game.Settings.Graphics.Audio.UseScrub = GraphicsAudioUseScrub.value;
-            _game.Settings.Graphics.Audio.ScrubTime = GraphicsAudioScrubTime.value;
+            _gameData.Settings.Graphics.Audio.Render = GraphicsAudioRender.value;
+            _gameData.Settings.Graphics.Audio.RenderEffects = GraphicsAudioRenderEffects.value;
+            _gameData.Settings.Graphics.Audio.MaxDiffTime = GraphicsAudioMaxDiffTime.value;
+            _gameData.Settings.Graphics.Audio.UseScrub = GraphicsAudioUseScrub.value;
+            _gameData.Settings.Graphics.Audio.ScrubTime = GraphicsAudioScrubTime.value;
 
-            _game.Settings.Graphics.Effects.Render = GraphicsEffectsRender.value;
-            _game.Settings.Graphics.Effects.FramerateTarget = (FramerateTarget)GraphicsEffectsFramerateTarget.value;
-            _game.Settings.Graphics.Effects.FixedFramerate = GraphicsEffectsFixedFramerate.value;
-            _game.Settings.Graphics.Effects.MaxScrubTime = GraphicsEffectsMaxScrubTime.value;
+            _gameData.Settings.Graphics.Effects.Render = GraphicsEffectsRender.value;
+            _gameData.Settings.Graphics.Effects.FramerateTarget = (FramerateTarget)GraphicsEffectsFramerateTarget.value;
+            _gameData.Settings.Graphics.Effects.FixedFramerate = GraphicsEffectsFixedFramerate.value;
+            _gameData.Settings.Graphics.Effects.MaxScrubTime = GraphicsEffectsMaxScrubTime.value;
 
-            _game.Settings.Graphics.PostProcessing.Render = GraphicsPostProcessingRender.value;
-            _game.Settings.Graphics.PostProcessing.RenderBloom = GraphicsPostProcessingRenderBloom.value;
-            _game.Settings.Graphics.PostProcessing.RenderChroma = GraphicsPostProcessingRenderChroma.value;
-            _game.Settings.Graphics.PostProcessing.RenderVignette = GraphicsPostProcessingRenderVignette.value;
-            _game.Settings.Graphics.PostProcessing.RenderLens = GraphicsPostProcessingRenderLens.value;
-            _game.Settings.Graphics.PostProcessing.RenderGrain = GraphicsPostProcessingRenderGrain.value;
-            _game.Settings.Graphics.PostProcessing.RenderMotionBlur = GraphicsPostProcessingRenderMotionBlur.value;
-            _game.Settings.Graphics.PostProcessing.RenderColorCurves = GraphicsPostProcessingRenderColorCurves.value;
-            _game.Settings.Graphics.PostProcessing.RenderLiftGammaGain = GraphicsPostProcessingRenderLiftGammaGain.value;
-            _game.Settings.Graphics.PostProcessing.RenderShadowsMidtonesHighlights = GraphicsPostProcessingRenderShadowsMidtonesHighlights.value;
-            _game.Settings.Graphics.PostProcessing.RenderWhiteBalance = GraphicsPostProcessingRenderWhiteBalance.value;
-            _game.Settings.Graphics.PostProcessing.RenderAnalogGlitch = GraphicsPostProcessingRenderAnalogGlitch.value;
-            _game.Settings.Graphics.PostProcessing.RenderDigitalGlitch = GraphicsPostProcessingRenderDigitalGlitch.value;
+            _gameData.Settings.Graphics.PostProcessing.Render = GraphicsPostProcessingRender.value;
+            _gameData.Settings.Graphics.PostProcessing.RenderBloom = GraphicsPostProcessingRenderBloom.value;
+            _gameData.Settings.Graphics.PostProcessing.RenderChroma = GraphicsPostProcessingRenderChroma.value;
+            _gameData.Settings.Graphics.PostProcessing.RenderVignette = GraphicsPostProcessingRenderVignette.value;
+            _gameData.Settings.Graphics.PostProcessing.RenderLens = GraphicsPostProcessingRenderLens.value;
+            _gameData.Settings.Graphics.PostProcessing.RenderGrain = GraphicsPostProcessingRenderGrain.value;
+            _gameData.Settings.Graphics.PostProcessing.RenderMotionBlur = GraphicsPostProcessingRenderMotionBlur.value;
+            _gameData.Settings.Graphics.PostProcessing.RenderColorCurves = GraphicsPostProcessingRenderColorCurves.value;
+            _gameData.Settings.Graphics.PostProcessing.RenderLiftGammaGain = GraphicsPostProcessingRenderLiftGammaGain.value;
+            _gameData.Settings.Graphics.PostProcessing.RenderShadowsMidtonesHighlights = GraphicsPostProcessingRenderShadowsMidtonesHighlights.value;
+            _gameData.Settings.Graphics.PostProcessing.RenderWhiteBalance = GraphicsPostProcessingRenderWhiteBalance.value;
+            _gameData.Settings.Graphics.PostProcessing.RenderAnalogGlitch = GraphicsPostProcessingRenderAnalogGlitch.value;
+            _gameData.Settings.Graphics.PostProcessing.RenderDigitalGlitch = GraphicsPostProcessingRenderDigitalGlitch.value;
 
-            _game.Settings.GameEditor.Autosave = GameEditorAutosave.value;
-            _game.Settings.GameEditor.AutosaveRate = GameEditorAutosaveRate.value;
-            _game.Settings.GameEditor.MaxAutosaveFiles = GameEditorMaxAutosaveFiles.value;
-            _game.Settings.GameEditor.CameraMinSize = GameEditorCameraMinSize.value;
-            _game.Settings.GameEditor.CameraMaxSize = GameEditorCameraMaxSize.value;
+            _gameData.Settings.GameEditor.Autosave = GameEditorAutosave.value;
+            _gameData.Settings.GameEditor.AutosaveRate = GameEditorAutosaveRate.value;
+            _gameData.Settings.GameEditor.MaxAutosaveFiles = GameEditorMaxAutosaveFiles.value;
+            _gameData.Settings.GameEditor.CameraMinSize = GameEditorCameraMinSize.value;
+            _gameData.Settings.GameEditor.CameraMaxSize = GameEditorCameraMaxSize.value;
         }
     }
 }

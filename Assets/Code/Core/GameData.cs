@@ -1,9 +1,8 @@
 ﻿using BHSDK.Models;
-using UnityEngine;
 
 namespace Core
 {
-    public class Game
+    public class GameData
     {
         public UserSettings Settings { get; set; }
         public Level Level { get; set; }

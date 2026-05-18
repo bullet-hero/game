@@ -2,14 +2,14 @@
 using Core;
 using Core.Services;
 using Services.Game;
+using Services.Utils;
 using UnityEngine;
 using UnityEngine.UIElements;
 using VContainer;
-using VContainer.Unity;
 
 namespace Services
 {
-    public class GameScope : LifetimeScope
+    public class GameScope : LifetimeStartScope
     {
         [SerializeField] private LevelPlayerData _playerData;
         [SerializeField] private Camera _camera;

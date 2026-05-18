@@ -11,7 +11,7 @@ namespace Services.Game
 {
     public class GameEntryPoint : IStartable, ITickable, IDisposable
     {
-        private readonly Core.Game _game;
+        private readonly Core.GameData _gameData;
         private readonly LevelPlayerData _data;
         private readonly Camera _camera;
 
@@ -21,10 +21,10 @@ namespace Services.Game
         
         private LevelState _levelState;
 
-        public GameEntryPoint(Core.Game game, LevelPlayerData data, Camera camera,
+        public GameEntryPoint(Core.GameData gameData, LevelPlayerData data, Camera camera,
             LevelPlayer player, LevelStateBuilder levelStateBuilder, RegistryManager registryManager)
         {
-            _game = game;
+            _gameData = gameData;
             _data = data;
             _camera = camera;
             _player = player;
@@ -34,12 +34,12 @@ namespace Services.Game
 
         public async void Start()
         {
-            if (_game.Level == null)
+            if (_gameData.Level == null)
                 throw new NullReferenceException($"Level is not selected");
             
             _registryManager.BuildGameDefined();
-            await _registryManager.LoadBuildUserDefined(_game.Level);
-            _levelStateBuilder.Build(_game.Level, ref _levelState);
+            await _registryManager.LoadBuildUserDefined(_gameData.Level);
+            _levelStateBuilder.Build(_gameData.Level, ref _levelState);
             _player.Start();
             _data.initialized = true;
         }

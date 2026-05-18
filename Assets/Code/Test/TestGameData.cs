@@ -7,7 +7,7 @@ using UnityEngine.Rendering;
 
 namespace Test
 {
-    public class TestGame : MonoBehaviour
+    public class TestGameData : MonoBehaviour
     {
         public int EntityCount = 50;
         public Mesh Mesh;

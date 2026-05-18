@@ -8,23 +8,23 @@ namespace Services.Root
 {
     public class RootEntryPoint : IStartable, IDisposable
     {
-        private readonly Core.Game _game;
+        private readonly Core.GameData _gameData;
         private readonly FileLoaderService _fileLoader;
 
-        public RootEntryPoint(Core.Game game, FileLoaderService fileLoader)
+        public RootEntryPoint(Core.GameData gameData, FileLoaderService fileLoader)
         {
-            _game = game;
+            _gameData = gameData;
             _fileLoader = fileLoader;
         }
 
         public async void Start()
         {
             await LoadSettings();
-            _game.RootEnabled = true;
+            _gameData.RootEnabled = true;
         }
         public void Dispose()
         {
-            _game.RootEnabled = false;
+            _gameData.RootEnabled = false;
         }
         
         private async UniTask LoadSettings()
@@ -35,7 +35,7 @@ namespace Services.Root
                 settings = new UserSettings();
                 await _fileLoader.Save("settings.json", settings);
             }
-            _game.Settings = settings;
+            _gameData.Settings = settings;
         }
     }
 }

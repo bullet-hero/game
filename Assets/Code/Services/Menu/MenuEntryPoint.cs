@@ -1,29 +1,35 @@
-﻿using System.Threading;
+﻿using System;
+using System.Collections.Generic;
+using System.Threading;
+using Core;
 using Cysharp.Threading.Tasks;
+using Services.Menu.Views;
+using SimpleUITK;
 using VContainer.Unity;
 
 namespace Services.Menu
 {
     public class MenuEntryPoint : IAsyncStartable
     {
-        private readonly Core.Game _game;
-        private readonly MenuManager _manager;
+        private readonly ViewManager _viewManager;
+        private readonly GameData _gameData;
 
-        public MenuEntryPoint(Core.Game game, MenuManager manager)
+        public MenuEntryPoint(ViewManager viewManager, GameData gameData, IReadOnlyList<View> views)
         {
-            _game = game;
-            _manager = manager;
+            _gameData = gameData;
+            _viewManager = viewManager;
+            
+            foreach (var view in views)
+                _viewManager.RegisterView(view);
         }
         
         public async UniTask StartAsync(CancellationToken cancellation = new())
         {
             await UniTask.WaitUntil(IsRootEnabled);
-            _manager.RegisterViews();
+
+            _viewManager.Show<StartMenuView>();
         }
 
-        private bool IsRootEnabled()
-        {
-            return _game.RootEnabled;
-        }
+        private bool IsRootEnabled() => _gameData.RootEnabled;
     }
 }

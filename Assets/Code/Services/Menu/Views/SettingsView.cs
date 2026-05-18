@@ -1,5 +1,6 @@
 ﻿using System.Threading;
 using BHSDK.Models;
+using Core;
 using Core.Services;
 using Core.Utils;
 using Cysharp.Threading.Tasks;
@@ -11,7 +12,7 @@ namespace Services.Menu.Views
 {
     public class SettingsView : View
     {
-        private readonly Core.Game _game;
+        private readonly GameData _gameData;
         private readonly FileLoaderService _fileLoader;
 
         private readonly Button _back;
@@ -21,9 +22,9 @@ namespace Services.Menu.Views
         
         private readonly SettingsValues _values;
         
-        public SettingsView(VisualElement root, Core.Game game, FileLoaderService fileLoader) : base(root)
+        public SettingsView(VisualElement root, GameData gameData, FileLoaderService fileLoader) : base(root)
         {
-            _game = game;
+            _gameData = gameData;
             _fileLoader = fileLoader;
 
             _back = Root.Q<Button>("back");
@@ -31,7 +32,7 @@ namespace Services.Menu.Views
             _navigation = Root.Q<ToggleButtonGroup>("navigation");
             _content = Root.Q<ScrollView>("content");
             
-            _values = new SettingsValues(game, Root);
+            _values = new SettingsValues(gameData, Root);
         }
 
         protected override void InitializeImpl()
@@ -75,7 +76,7 @@ namespace Services.Menu.Views
         }
         private void Reset(ClickEvent e)
         {
-            _game.Settings = new UserSettings();
+            _gameData.Settings = new UserSettings();
             _values.Push();
         }
 
@@ -86,7 +87,7 @@ namespace Services.Menu.Views
             _saveTokenSource = new CancellationTokenSource();
             
             _fileLoader.DebounceSave(Directories.SettingsPath,
-                _game.Settings, token: _saveTokenSource.Token).Forget();
+                _gameData.Settings, token: _saveTokenSource.Token).Forget();
         }
     }
 }

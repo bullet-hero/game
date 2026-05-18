@@ -10,7 +10,7 @@ namespace Services
         protected override void Configure(IContainerBuilder builder)
         {
             builder.Register<FileLoaderService>(Lifetime.Singleton).AsSelf();
-            builder.Register<Core.Game>(Lifetime.Singleton).AsSelf();
+            builder.Register<Core.GameData>(Lifetime.Singleton).AsSelf();
             
             builder.Register<RootEntryPoint>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
         }
