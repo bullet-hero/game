@@ -38,11 +38,11 @@ namespace Services.Menu.Views
         }
         private void Step(float time)
         {
-            const float offsetTime = 0.5f;
+            const float offsetTime = 0.25f;
             const float multiplierTime = 2f;
-            _circle1.style.opacity = UtilsMath.PingPong01((time + 0f * offsetTime) * multiplierTime);
+            _circle1.style.opacity = UtilsMath.PingPong01((time + 2f * offsetTime) * multiplierTime);
             _circle2.style.opacity = UtilsMath.PingPong01((time + 1f * offsetTime) * multiplierTime);
-            _circle3.style.opacity = UtilsMath.PingPong01((time + 2f * offsetTime) * multiplierTime);
+            _circle3.style.opacity = UtilsMath.PingPong01((time + 0f * offsetTime) * multiplierTime);
         }
     }
 }

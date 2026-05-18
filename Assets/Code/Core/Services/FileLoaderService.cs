@@ -24,7 +24,7 @@ namespace Core.Services
 
         public async UniTask<TValue> Load<TValue>(string path, CancellationToken token = default) where TValue : IData
         {
-            var uri = FileUtils.GetPath(BasePathType.PersistentData, path);
+            var uri = PathUtils.GetPath(BasePathType.PersistentData, path);
             
             var json = await WebRequestUtils.LoadText(uri, 5, token);
             if (json == null) return default;
@@ -45,7 +45,7 @@ namespace Core.Services
         public async UniTask Save<TValue>(string path, TValue value,
             CancellationToken token = default) where TValue : IData
         {
-            var uri = FileUtils.GetPath(BasePathType.PersistentData, path);
+            var uri = PathUtils.GetPath(BasePathType.PersistentData, path);
             var text = _serializationService.SerializeData(value);
             await File.WriteAllTextAsync(uri, text, token);
             BHLogger.Log($"Saved {typeof(TValue).Name} at {uri}", null, nameof(FileLoaderService));

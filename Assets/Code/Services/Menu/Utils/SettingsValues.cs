@@ -2,7 +2,7 @@
 using BHSDK.Models.Enum.Settings;
 using UnityEngine.UIElements;
 
-namespace Services.Menu.Views
+namespace Services.Menu.Utils
 {
     public class SettingsValues
     {

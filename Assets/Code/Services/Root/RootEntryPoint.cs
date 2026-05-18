@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Threading;
 using BHSDK.Models;
 using Core.Services;
 using Cysharp.Threading.Tasks;
@@ -6,7 +7,7 @@ using VContainer.Unity;
 
 namespace Services.Root
 {
-    public class RootEntryPoint : IStartable, IDisposable
+    public class RootEntryPoint : IAsyncStartable, IDisposable
     {
         private readonly Core.GameData _gameData;
         private readonly FileLoaderService _fileLoader;
@@ -17,7 +18,7 @@ namespace Services.Root
             _fileLoader = fileLoader;
         }
 
-        public async void Start()
+        public async UniTask StartAsync(CancellationToken cancellation = new())
         {
             await LoadSettings();
             _gameData.RootEnabled = true;

@@ -7,6 +7,6 @@
         <ui:Instance template="MenuScreen" name="start-menu-screen" enabled="true" style="overflow: hidden; width: 100%; height: 100%; position: absolute; display: flex;"/>
         <ui:Instance template="ExitGameScreen" name="exit-game-screen" style="position: absolute; width: 100%; height: 100%;"/>
         <ui:Instance template="SettingsScreen" name="settings-screen" style="position: absolute; width: 100%; height: 100%;"/>
-        <ui:Instance template="PlaylistsScreen" name="playlists-screen"/>
+        <ui:Instance template="PlaylistsScreen" name="playlists-screen" style="position: absolute; width: 100%; height: 100%;"/>
     </ui:VisualElement>
 </ui:UXML>

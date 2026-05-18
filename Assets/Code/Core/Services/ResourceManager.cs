@@ -47,7 +47,7 @@ namespace Core.Services
                 }
                 case ResourceUriType.RelativePath:
                 {
-                    var absolutePath = FileUtils.GetPath(context.BasePath, uri);
+                    var absolutePath = PathUtils.GetPath(context.BasePath, uri);
                     var obj = await _fileLoader.Load(absolutePath, type);
                     if (obj == null) return ResourceStatic.UndefinedResourceId;
                     

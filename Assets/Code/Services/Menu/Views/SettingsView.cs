@@ -4,6 +4,7 @@ using Core;
 using Core.Services;
 using Core.Utils;
 using Cysharp.Threading.Tasks;
+using Services.Menu.Utils;
 using SimpleUITK;
 using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
@@ -86,7 +87,7 @@ namespace Services.Menu.Views
             _saveTokenSource?.Cancel();
             _saveTokenSource = new CancellationTokenSource();
             
-            _fileLoader.DebounceSave(Directories.SettingsPath,
+            _fileLoader.DebounceSave(FileNames.SettingsFileName,
                 _gameData.Settings, token: _saveTokenSource.Token).Forget();
         }
     }

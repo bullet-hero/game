@@ -36,7 +36,6 @@ namespace SimpleUITK
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void Dispose()
         {
-            if (IsVisible) Hide();
             DisposeImpl();
         }
 
