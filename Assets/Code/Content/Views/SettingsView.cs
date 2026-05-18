@@ -40,6 +40,7 @@ namespace Content.Views
             _back.RegisterCallback<ClickEvent>(Close);
             _reset.RegisterCallback<ClickEvent>(Reset);
             _values.OnAnyChanged += OnAnyChanged;
+            _values.Push();
             _values.Register();
         }
         protected override void DisposeImpl()

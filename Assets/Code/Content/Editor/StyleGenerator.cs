@@ -9,7 +9,7 @@ using UnityEditor;
 using UnityEngine;
 using UnityEngine.UIElements;
 
-namespace UI.Generators
+namespace Content.Editor
 {
     [CreateAssetMenu(menuName = "UI/Generators/" + nameof(StyleGenerator),
         fileName = nameof(StyleGenerator))]

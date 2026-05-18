@@ -1,5 +1,5 @@
-﻿using SimpleUITK;
-using UI.Settings;
+﻿using Content.Settings;
+using SimpleUITK;
 using UnityEngine;
 using UnityEngine.UIElements;
 
