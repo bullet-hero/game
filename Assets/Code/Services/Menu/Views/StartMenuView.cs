@@ -3,7 +3,7 @@ using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 using UnityEngine.UIElements;
 
-namespace Content.Views
+namespace Services.Menu.Views
 {
     public class StartMenuView : View
     {

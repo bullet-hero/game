@@ -4,7 +4,7 @@ using BH.Shared.Collections;
 using NUnit.Framework;
 using Unity.Collections;
 
-namespace BH.Code.Shared.Tests
+namespace BH.Shared.Tests
 {
     public class NativeListedHashMapTests
     {

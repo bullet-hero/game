@@ -1,14 +1,12 @@
 ﻿using System;
 using BHSDK.Models.Enum.Settings;
-using Core;
-using Core.Services;
 using UnityEngine.UIElements;
 
-namespace Content.Views
+namespace Services.Menu.Views
 {
     public class SettingsValues
     {
-        private readonly Game _game;
+        private readonly Core.Game _game;
 
         public readonly IntegerField GeneralResourceParallelLoadCount;
         public readonly FloatField GeneralResourceWebTimeout;
@@ -55,7 +53,7 @@ namespace Content.Views
         
         public event Action OnAnyChanged;
         
-        public SettingsValues(Game game, VisualElement root)
+        public SettingsValues(Core.Game game, VisualElement root)
         {
             _game = game;
             

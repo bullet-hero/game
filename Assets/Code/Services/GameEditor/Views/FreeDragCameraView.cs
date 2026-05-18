@@ -1,9 +1,9 @@
-﻿using Content.Settings;
+﻿using Services.GameEditor.Settings;
 using SimpleUITK;
 using UnityEngine;
 using UnityEngine.UIElements;
 
-namespace Content.Views
+namespace Services.GameEditor.Views
 {
     public class FreeDragCameraView : View
     {

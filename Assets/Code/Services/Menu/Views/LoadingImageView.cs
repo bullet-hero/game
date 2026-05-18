@@ -4,7 +4,7 @@ using UnityEngine;
 using UnityEngine.UIElements;
 using VContainer.Unity;
 
-namespace Content.Views
+namespace Services.Menu.Views
 {
     public class LoadingImageView : View, ITickable
     {

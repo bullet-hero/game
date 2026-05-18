@@ -1,18 +1,17 @@
 ﻿using System;
 using BHSDK.Models;
-using Core;
 using Core.Services;
 using Cysharp.Threading.Tasks;
 using VContainer.Unity;
 
-namespace Content.Scopes
+namespace Services.Root
 {
     public class RootEntryPoint : IStartable, IDisposable
     {
-        private readonly Game _game;
+        private readonly Core.Game _game;
         private readonly FileLoaderService _fileLoader;
 
-        public RootEntryPoint(Game game, FileLoaderService fileLoader)
+        public RootEntryPoint(Core.Game game, FileLoaderService fileLoader)
         {
             _game = game;
             _fileLoader = fileLoader;

@@ -1,12 +1,13 @@
 ﻿using BH.Player;
 using Core;
 using Core.Services;
+using Services.Game;
 using UnityEngine;
 using UnityEngine.UIElements;
 using VContainer;
 using VContainer.Unity;
 
-namespace Content.Scopes
+namespace Services
 {
     public class GameScope : LifetimeScope
     {

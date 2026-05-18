@@ -2,7 +2,7 @@
 using UnityEngine.UIElements;
 using VContainer.Unity;
 
-namespace Content.Views
+namespace Services.Menu.Views
 {
     public class PlaylistsView : View, ITickable
     {

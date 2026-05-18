@@ -1,21 +1,20 @@
 ﻿using System;
-using Content.Views;
-using Core;
 using Core.Services;
+using Services.Menu.Views;
 using SimpleUITK;
 using UnityEngine.UIElements;
 
-namespace Content
+namespace Services.Menu
 {
     public class MenuManager : IDisposable
     {
         private readonly ViewManager _viewManager;
         private readonly FileLoaderService _fileLoader;
         private readonly UIDocument _document;
-        private readonly Game _game;
+        private readonly Core.Game _game;
 
         public MenuManager(FileLoaderService fileLoader,
-            UIDocument document, Game game)
+            UIDocument document, Core.Game game)
         {
             _fileLoader = fileLoader;
             _viewManager = new ViewManager();

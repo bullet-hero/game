@@ -1,9 +1,10 @@
-﻿using UnityEngine;
+﻿using Services.Menu;
+using UnityEngine;
 using UnityEngine.UIElements;
 using VContainer;
 using VContainer.Unity;
 
-namespace Content.Scopes
+namespace Services
 {
     public class MenuScope : LifetimeScope
     {

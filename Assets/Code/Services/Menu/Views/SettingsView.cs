@@ -1,6 +1,5 @@
 ﻿using System.Threading;
 using BHSDK.Models;
-using Core;
 using Core.Services;
 using Core.Utils;
 using Cysharp.Threading.Tasks;
@@ -8,11 +7,11 @@ using SimpleUITK;
 using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
 
-namespace Content.Views
+namespace Services.Menu.Views
 {
     public class SettingsView : View
     {
-        private readonly Game _game;
+        private readonly Core.Game _game;
         private readonly FileLoaderService _fileLoader;
 
         private readonly Button _back;
@@ -22,7 +21,7 @@ namespace Content.Views
         
         private readonly SettingsValues _values;
         
-        public SettingsView(VisualElement root, Game game, FileLoaderService fileLoader) : base(root)
+        public SettingsView(VisualElement root, Core.Game game, FileLoaderService fileLoader) : base(root)
         {
             _game = game;
             _fileLoader = fileLoader;

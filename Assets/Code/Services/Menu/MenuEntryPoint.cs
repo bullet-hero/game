@@ -1,17 +1,15 @@
 ﻿using System.Threading;
-using Core;
 using Cysharp.Threading.Tasks;
-using UnityEngine;
 using VContainer.Unity;
 
-namespace Content.Scopes
+namespace Services.Menu
 {
     public class MenuEntryPoint : IAsyncStartable
     {
-        private readonly Game _game;
+        private readonly Core.Game _game;
         private readonly MenuManager _manager;
 
-        public MenuEntryPoint(Game game, MenuManager manager)
+        public MenuEntryPoint(Core.Game game, MenuManager manager)
         {
             _game = game;
             _manager = manager;

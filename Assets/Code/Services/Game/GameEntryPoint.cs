@@ -7,11 +7,11 @@ using Core.Services;
 using UnityEngine;
 using VContainer.Unity;
 
-namespace Content.Scopes
+namespace Services.Game
 {
     public class GameEntryPoint : IStartable, ITickable, IDisposable
     {
-        private readonly Game _game;
+        private readonly Core.Game _game;
         private readonly LevelPlayerData _data;
         private readonly Camera _camera;
 
@@ -21,7 +21,7 @@ namespace Content.Scopes
         
         private LevelState _levelState;
 
-        public GameEntryPoint(Game game, LevelPlayerData data, Camera camera,
+        public GameEntryPoint(Core.Game game, LevelPlayerData data, Camera camera,
             LevelPlayer player, LevelStateBuilder levelStateBuilder, RegistryManager registryManager)
         {
             _game = game;
