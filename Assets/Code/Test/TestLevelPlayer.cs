@@ -116,7 +116,7 @@ namespace Test
             
             var track1 = new LevelTrack
             {
-                AudioId = 1, Author = "Toby Fox", Title = "Spider Dance", AudioResourceId = -2,
+                AudioId = 1, AudioResourceId = -2,
                 StartFrame = 0, EndFrame = 10000, OffsetLocalTime = 0f,
                 Effects = new LevelTrackEffects
                 {
@@ -133,7 +133,7 @@ namespace Test
             };
             var track2 = new LevelTrack
             {
-                AudioId = 2, Author = "amogus", Title = "amogus", AudioResourceId = -3,
+                AudioId = 2, AudioResourceId = -3,
                 StartFrame = 500, EndFrame = 1000, OffsetLocalTime = 0f,
                 Effects = new LevelTrackEffects
                 {
@@ -146,7 +146,7 @@ namespace Test
             };
             var track3 = new LevelTrack
             {
-                AudioId = 3, Author = "sugoma", Title = "sugoma", AudioResourceId = -4,
+                AudioId = 3, AudioResourceId = -4,
                 StartFrame = 580, EndFrame = 800, OffsetLocalTime = 0f,
                 Effects = new LevelTrackEffects
                 {
@@ -159,7 +159,7 @@ namespace Test
             };
             var track4 = new LevelTrack
             {
-                AudioId = 5, Author = "wikipedia", Title = "67", AudioResourceId = -1,
+                AudioId = 5, AudioResourceId = -1,
                 StartFrame = 200, EndFrame = 700, OffsetLocalTime = 0f,
                 Effects = new LevelTrackEffects
                 {

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Threading;
 using BH.Shared.Logging;
+using BHSDK.Models;
 using Core.Utils;
 using Cysharp.Threading.Tasks;
 
