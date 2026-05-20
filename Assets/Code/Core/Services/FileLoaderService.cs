@@ -2,12 +2,10 @@
 using System.IO;
 using System.Threading;
 using BH.Shared.Logging;
-using BHSDK.Models;
 using BHSDK.Models.Interfaces.SaveData;
 using BHSDK.Serialization;
 using Core.Utils;
 using Cysharp.Threading.Tasks;
-using Newtonsoft.Json;
 
 namespace Core.Services
 {
@@ -15,11 +13,9 @@ namespace Core.Services
     {
         private readonly SerializationService _serializationService;
         
-        public FileLoaderService()
+        public FileLoaderService(SerializationService serializationService)
         {
-            var settings = new SerializationSettings(Formatting.Indented);
-            var compatibilityService = new CompatibilityService();
-            _serializationService = new SerializationService(settings, compatibilityService);
+            _serializationService = serializationService;
         }
 
         public async UniTask<TValue> Load<TValue>(BasePathType pathType, string path, CancellationToken token = default) where TValue : IData

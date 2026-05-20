@@ -48,3 +48,9 @@ MonoBehaviour:
     TypeName: 
   autoRun: 1
   autoInjectGameObjects: []
+  _resourceSettings: {fileID: 11400000, guid: 792cb68e21d12cb48a8214fc00524d12, type: 2}
+  _gameResources: {fileID: 11400000, guid: da66b22c740589147ab2bb49a5db19aa, type: 2}
+  _serializationSettings:
+    formatting: 1
+    typeNameHandling: 0
+    memberSerialization: 1

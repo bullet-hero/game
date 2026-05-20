@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 using System.Threading;
@@ -33,24 +34,27 @@ namespace Services.Menu.Utils
             }
         }
         
-        private readonly Dictionary<string, Entry> _entries = new();
+        private readonly HashSet<string> _keys = new();
+        private readonly List<Entry> _entries = new();
         private readonly SerializationService _serializationService;
         private readonly ResourceManager _resourceManager;
 
+        public List<Entry> Entries => _entries;
+        
         public PlaylistsCache(SerializationService serializationService, ResourceManager resourceManager)
         {
             _serializationService = serializationService;
             _resourceManager = resourceManager;
         }
 
-        public async UniTask<Entry> GetOrLoad(DirectoryInfo levelDirectory, CancellationToken token)
+        public async UniTask<Entry> RegisterLoad(DirectoryInfo levelDirectory, CancellationToken token)
         {
             var key = levelDirectory.FullName;
-            if (_entries.TryGetValue(key, out var entry))
-                return entry;
+            if (!_keys.Add(key)) return default;
             
-            entry = await Load(levelDirectory, token);
-            if (entry.IsValid()) _entries[key] = entry;
+            var entry = await Load(levelDirectory, token);
+            if (entry.IsValid()) _entries.Add(entry);
+            else _keys.Remove(key);
             return entry;
         }
 
@@ -61,16 +65,17 @@ namespace Services.Menu.Utils
 
         public async UniTask<Entry> Load(DirectoryInfo levelDirectory, CancellationToken token)
         {
-            await UniTask.Yield(token);
-            
             foreach (var levelFiles in levelDirectory.EnumerateFiles())
             {
+                await UniTask.Yield(token);
+                
                 if (levelFiles.Name == FileNames.MetadataFileName)
                 {
                     var json = await File.ReadAllTextAsync(levelFiles.FullName, token);
                     var meta = _serializationService.DeserializeData<LevelMeta>(json);
-
-                    var resourceId = await _resourceManager.Load(meta.LevelLogo.Uri, meta.LevelLogo.UriType, ResourceType.Texture, token);
+                    
+                    var resourceId = await _resourceManager.Load(meta.LevelLogo.Uri,
+                        meta.LevelLogo.UriType, ResourceType.Texture, new ResourceContext(levelDirectory.Name), token);
                     var logo = resourceId == Resource.UninitializedId ? null : _resourceManager.GetTexture(resourceId);
                     var entry = new Entry(levelDirectory, meta, logo);
                     return entry;

@@ -11,12 +11,14 @@ namespace Services
 {
     public class MenuScope : LifetimeStartScope
     {
+        [SerializeField] private MenuSettings _menuSettings;
         [SerializeField] private Camera _camera;
         [SerializeField] private UIDocument _document;
         [SerializeField] private ViewManagerConfig _viewManagerConfig;
         
         protected override void Configure(IContainerBuilder builder)
         {
+            builder.RegisterInstance(_menuSettings).AsSelf();
             builder.RegisterInstance(_camera).AsSelf();
             builder.RegisterInstance(_document).AsSelf();
             builder.RegisterInstance(_viewManagerConfig).AsSelf();

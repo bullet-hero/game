@@ -34,10 +34,11 @@ namespace Services.Game
 
         public async void Start()
         {
-            if (_gameData.Level == null)
-                throw new NullReferenceException($"Level is not selected");
+            if (_gameData.Level == null) throw new NullReferenceException($"Level is not selected");
+            if (_gameData.LevelMeta == null) throw new NullReferenceException($"LevelMeta is not selected");
+            if (_gameData.ResourceContext.Equals(default)) throw new NullReferenceException($"ResourceContext is not valid");
             
-            await _registryManager.LoadBuildUserDefined(_gameData.Level);
+            await _registryManager.LoadBuildUserDefined(_gameData.Level, _gameData.ResourceContext);
             _levelStateBuilder.Build(_gameData.Level, ref _levelState);
             _player.Start();
             _data.initialized = true;

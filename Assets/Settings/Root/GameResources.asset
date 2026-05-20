@@ -10,7 +10,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: ead36dd3ab48498282434dc214d0c704, type: 3}
-  m_Name: LevelStateSettings
+  m_Name: GameResources
   m_EditorClassIdentifier: Core::Core.LevelStateSettings
   <TextureMaterial>k__BackingField: {fileID: 2100000, guid: 0120c4891778cf04fb3e15587650516a, type: 2}
   _audioMixers:
@@ -130,7 +130,8 @@ MonoBehaviour:
   - {fileID: 2800000, guid: d41b65e1b0c8fb84a8c7ac896321b2ca, type: 3}
   _fontPresets:
   - {fileID: 11400000, guid: 293ca0ae4d029894cbb18f45f94554a0, type: 2}
-  _audioPresets: []
+  _audioPresets:
+  - {fileID: 8300000, guid: 5a3eb407d3969da45a7496b1ac9bc76a, type: 3}
   _compositeShapes:
   - {fileID: 11400000, guid: 05aa1b9d71c15744b817da081d94b089, type: 2}
   - {fileID: 11400000, guid: e4fe4a505da466d4498682bfed22faca, type: 2}
@@ -212,10 +213,3 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 34c4b7091532bc841beb09e9cc9422bb, type: 2}
   - {fileID: 11400000, guid: 425c1871e6f71504eaa95c5ef87e1294, type: 2}
   - {fileID: 11400000, guid: 7391efb9b37c180478d8342b5ba57226, type: 2}
-  <DefaultUserResourcesCapacity>k__BackingField: 32
-  <MaxFontTextLength>k__BackingField: 512
-  <MaxTextAlloc>k__BackingField: 256
-  <MaxUserDefinedTextures>k__BackingField: 32
-  <MaxUserDefinedFonts>k__BackingField: 16
-  <MaxUserDefinedAudios>k__BackingField: 32
-  <ResourceLoadingLimitCount>k__BackingField: 2

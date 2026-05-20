@@ -237,7 +237,7 @@ namespace Core
             var textInstance = new TextInstance(textObject);
             textInstances.TextInstances.Add(textObject.ObjectId, textInstance);
             
-            var text = textObject.Text.ToStringValue();
+            var text = textObject.Text.ToStringItem();
             _fontCharacterCache.Add(textObject.FontResourceId, text);
             textInstances.Texts.Add(textObject.ObjectId, text.TruncateToFixedString<FixedString512Bytes>());
             

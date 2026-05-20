@@ -42,7 +42,7 @@ namespace Services.Menu.Utils
                 
                 foreach (var levelDirectory in levelsDirectory.EnumerateDirectories())
                 {
-                    await _playlistsCache.GetOrLoad(levelDirectory, token);
+                    await _playlistsCache.RegisterLoad(levelDirectory, token);
                 }
             }
         }

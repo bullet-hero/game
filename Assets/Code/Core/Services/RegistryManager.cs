@@ -41,19 +41,19 @@ namespace Core.Services
 
         public void BuildGameDefined()
         {
-            for (var textureResourceId = 0; textureResourceId < _resourceSettings.MaxGameDefinedTextures; textureResourceId++)
+            for (var textureResourceId = 0; textureResourceId < _gameResources.TexturePresets.Count; textureResourceId++)
                 Textures.Register(textureResourceId, _gameResources.TexturePresets[textureResourceId]);
-            for (var fontResourceId = 0; fontResourceId < _resourceSettings.MaxGameDefinedFonts; fontResourceId++)
+            for (var fontResourceId = 0; fontResourceId < _gameResources.FontPresets.Count; fontResourceId++)
                 Fonts.Register(fontResourceId, _gameResources.FontPresets[fontResourceId]);
-            for (var audioResourceId = 0; audioResourceId < _resourceSettings.MaxGameDefinedAudios; audioResourceId++)
+            for (var audioResourceId = 0; audioResourceId < _gameResources.AudioPresets.Count; audioResourceId++)
                 Audios.Register(audioResourceId, _gameResources.AudioPresets[audioResourceId]);
         }
 
-        public async UniTask LoadBuildUserDefined(Level level)
+        public async UniTask LoadBuildUserDefined(Level level, ResourceContext context)
         {
-            var textureTask = LoadTexturesAsync(level.Resources.Textures);
-            var fontTask = LoadFontsAsync(level.Resources.Fonts);
-            var audioTask = LoadAudiosAsync(level.Resources.Audios);
+            var textureTask = LoadTexturesAsync(level.Resources.Textures, context);
+            var fontTask = LoadFontsAsync(level.Resources.Fonts, context);
+            var audioTask = LoadAudiosAsync(level.Resources.Audios, context);
             await UniTask.WhenAll(textureTask, fontTask, audioTask);
         }
 
@@ -65,9 +65,9 @@ namespace Core.Services
             _id2TypedId.Clear();
         }
 
-        private async UniTask LoadTexturesAsync(List<TextureResource> textureResources)
+        private async UniTask LoadTexturesAsync(List<TextureResource> textureResources, ResourceContext context)
         {
-            var tasks = textureResources.Select(LoadResourceAsync);
+            var tasks = textureResources.Select(resource => LoadResourceAsync(resource, context));
             var resourceIds = await UniTask.WhenAll(tasks);
 
             for (var i = 0; i < textureResources.Count; i++)
@@ -81,9 +81,9 @@ namespace Core.Services
             }
         }
 
-        private async UniTask LoadFontsAsync(List<FontResource> fontResources)
+        private async UniTask LoadFontsAsync(List<FontResource> fontResources, ResourceContext context)
         {
-            var tasks = fontResources.Select(LoadResourceAsync);
+            var tasks = fontResources.Select(resource => LoadResourceAsync(resource, context));
             var resourceIds = await UniTask.WhenAll(tasks);
 
             for (var i = 0; i < fontResources.Count; i++)
@@ -97,9 +97,9 @@ namespace Core.Services
             }
         }
 
-        private async UniTask LoadAudiosAsync(List<AudioResource> audioResources)
+        private async UniTask LoadAudiosAsync(List<AudioResource> audioResources, ResourceContext context)
         {
-            var tasks = audioResources.Select(LoadResourceAsync);
+            var tasks = audioResources.Select(resource => LoadResourceAsync(resource, context));
             var resourceIds = await UniTask.WhenAll(tasks);
 
             for (var i = 0; i < audioResources.Count; i++)
@@ -113,14 +113,14 @@ namespace Core.Services
             }
         }
         
-        private async UniTask<int> LoadResourceAsync(Resource resource)
+        private async UniTask<int> LoadResourceAsync(Resource resource, ResourceContext context)
         {
             var tasks = resource.Sources.Select(async key =>
             {
                 await _loadSemaphore.WaitAsync().AsUniTask();
                 try
                 {
-                    return await _resourceManager.Load(key.Uri, key.UriType, resource.Type);
+                    return await _resourceManager.Load(key.Uri, key.UriType, resource.Type, context);
                 }
                 catch (Exception e)
                 {

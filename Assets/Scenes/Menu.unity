@@ -289,8 +289,12 @@ MonoBehaviour:
     TypeName: 
   autoRun: 0
   autoInjectGameObjects: []
+  _menuSettings: {fileID: 11400000, guid: db78c752f1ad64c4984794b142f72ba4, type: 2}
   _camera: {fileID: 49322883}
   _document: {fileID: 1503125250}
+  _viewManagerConfig:
+    _hideViewOnRegistry: 1
+    _throwException: 1
 --- !u!4 &94662024
 Transform:
   m_ObjectHideFlags: 0

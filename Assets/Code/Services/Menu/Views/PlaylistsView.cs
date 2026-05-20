@@ -1,4 +1,9 @@
-﻿using Services.Menu.Utils;
+﻿using System;
+using System.Collections.Generic;
+using System.Threading;
+using Core.Extensions;
+using Cysharp.Threading.Tasks;
+using Services.Menu.Utils;
 using SimpleUITK;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -9,21 +14,53 @@ namespace Services.Menu.Views
 {
     public class PlaylistsView : View, ITickable
     {
+        private readonly MenuSettings _menuSettings;
         private readonly PlaylistsExplorer _playlistsExplorer;
-        
+        private readonly PlaylistsCache _playlistsCache;
+        private CancellationTokenSource _playlistsTokenSource;
+
         private readonly Button _back;
         private readonly TextField _search;
         private readonly LoadingImageView _loadingImageView;
+        private readonly ListView _listView;
         
-        public PlaylistsView(PlaylistsExplorer playlistsExplorer, VisualElement root) : base(root)
+        public PlaylistsView(MenuSettings menuSettings, PlaylistsExplorer playlistsExplorer, 
+            PlaylistsCache playlistsCache, VisualElement root) : base(root)
         {
+            _menuSettings = menuSettings;
             _playlistsExplorer = playlistsExplorer;
-            
+            _playlistsCache = playlistsCache;
+            _playlistsTokenSource = new CancellationTokenSource();
+
             _back = Root.Q<Button>("back");
             _search = Root.Q<TextField>("search");
             _loadingImageView = new LoadingImageView(root.Q("loading-image"));
+            _listView = Root.Q<ListView>("content");
+            _listView.makeItem = MakeItem;
+            _listView.bindItem = BindItem;
+            _listView.itemsSource = _playlistsCache.Entries;
+            _listView.selectionType = SelectionType.Single;
+            _listView.itemsChosen += ListViewOnItemsChosen;
         }
 
+        private VisualElement MakeItem() => _menuSettings.LevelPreviewTemplate.Instantiate();
+        private void BindItem(VisualElement element, int index)
+        {
+            var logo = element.Q<Image>("logo");
+            var label = element.Q<Label>("label");
+            var description = element.Q<Label>("description");
+
+            var entry = _playlistsCache.Entries[index];
+            logo.image = entry.Logo;
+            label.text = entry.Meta.LevelName.ToStringItem();
+            description.text = entry.Meta.LevelDescription.ToStringItem();
+        }
+
+        private void ListViewOnItemsChosen(IEnumerable<object> selectedItems)
+        {
+            Debug.Log("Items chosen: " + string.Join(", ", selectedItems));
+        }
+        
         protected override void InitializeImpl()
         {
             base.InitializeImpl();
@@ -47,12 +84,18 @@ namespace Services.Menu.Views
         {
             base.ShowImpl();
             CancelAction.performed += Close;
+            
+            _playlistsTokenSource = new CancellationTokenSource();
+            try { _playlistsExplorer.Fetch(_playlistsTokenSource.Token).Forget(); }
+            catch (OperationCanceledException) { }
         }
         protected override void HideImpl()
         {
             base.HideImpl();
             _loadingImageView.Hide();
             CancelAction.performed -= Close;
+            
+            _playlistsTokenSource.Cancel();
         }
         
         private void Close(InputAction.CallbackContext ctx)
@@ -66,7 +109,6 @@ namespace Services.Menu.Views
         private void SearchTextChanged(ChangeEvent<string> e)
         {
             Debug.Log($"Search text: {e.newValue}");
-            
         }
     }
 }

@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Threading;
 using BH.Shared.Logging;
+using BHSDK.Models;
 using BHSDK.Models.Enum.Resources;
 using BHSDK.Models.Resources;
 using Core.Services.Loaders;
@@ -12,6 +13,20 @@ using UnityEngine;
 
 namespace Core.Services
 {
+    public readonly struct ResourceContext : IEquatable<ResourceContext>
+    {
+        public readonly string IdentifierDirectory;
+
+        public ResourceContext(string identifierDirectory)
+        {
+            IdentifierDirectory = identifierDirectory;
+        }
+
+        public bool Equals(ResourceContext other) => IdentifierDirectory == other.IdentifierDirectory;
+        public override bool Equals(object obj) => obj is ResourceContext other && Equals(other);
+        public override int GetHashCode() => IdentifierDirectory != null ? IdentifierDirectory.GetHashCode() : 0;
+    }
+    
     public class ResourceManager : IDisposable
     {
         private readonly ResourceRegistry _registry;
@@ -43,9 +58,11 @@ namespace Core.Services
         /// <param name="uri">Path to the resource (depended on types)</param>
         /// <param name="uriType">Type of loading, define how uri will be used</param>
         /// <param name="type">Type of resource, define how loaded data will be interpretended</param>
+        /// <param name="context">Some additional info for some options</param>
         /// <param name="token">Cancel loading when you want</param>
         /// <returns>Return resourceId (> 0), otherwise return 0 as not loaded resource</returns>
-        public async UniTask<int> Load(string uri, ResourceUriType uriType, ResourceType type, CancellationToken token = new())
+        public async UniTask<int> Load(string uri, ResourceUriType uriType, ResourceType type, 
+            ResourceContext context = default, CancellationToken token = new())
         {
             switch (uriType)
             {
@@ -56,7 +73,14 @@ namespace Core.Services
                 }
                 case ResourceUriType.LevelPath: // TODO may not work because no context for level folder
                 {
-                    var absolutePath = PathUtils.GetPath(BasePathType.PersistentData, uri);
+                    if (string.IsNullOrWhiteSpace(context.IdentifierDirectory))
+                    {
+                        BHLogger.LogWarning<ResourceManager>($"Can't load LevelPath with not initialized IdentifierDirectory, uri={uri}");
+                        return Resource.UninitializedId;
+                    }
+                    var absolutePath = PathUtils.GetPath(BasePathType.PersistentData,
+                        FileNames.LevelDirectory, context.IdentifierDirectory, uri);
+                    
                     var obj = await _fileLoader.Load(absolutePath, type, token);
                     if (obj == null) return Resource.UninitializedId;
                     

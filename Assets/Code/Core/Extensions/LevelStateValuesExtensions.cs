@@ -88,7 +88,7 @@ namespace Core.Extensions
 
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static string ToStringValue(this IString value)
+        public static string ToStringItem(this IString value)
         {
             switch (value.GetModelType())
             {
