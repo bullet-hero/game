@@ -1,7 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
 using BH.Shared.Logging;
-using UnityEngine;
 
 namespace Core.Services
 {
@@ -16,11 +15,11 @@ namespace Core.Services
         private readonly int _textAlloc;
         public int Length { get; private set; }
 
-        public FontCharacterCache(LevelStateSettings stateSettings)
+        public FontCharacterCache(ResourceSettings resourceSettings)
         {
-            _maxFontLength = stateSettings.MaxFontResources;
-            _textLength = stateSettings.MaxFontTextLength;
-            _textAlloc = stateSettings.MaxTextAlloc;
+            _maxFontLength = resourceSettings.MaxDefinedFont;
+            _textLength = resourceSettings.MaxFontTextLength;
+            _textAlloc = resourceSettings.MaxTextAlloc;
             
             _id2Index = new Dictionary<int, int>(_maxFontLength);
             _hashSets = new HashSet<char>[_maxFontLength];

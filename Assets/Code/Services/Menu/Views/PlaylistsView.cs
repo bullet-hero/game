@@ -1,4 +1,5 @@
-﻿using SimpleUITK;
+﻿using Services.Menu.Utils;
+using SimpleUITK;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
@@ -8,12 +9,16 @@ namespace Services.Menu.Views
 {
     public class PlaylistsView : View, ITickable
     {
+        private readonly PlaylistsExplorer _playlistsExplorer;
+        
         private readonly Button _back;
         private readonly TextField _search;
         private readonly LoadingImageView _loadingImageView;
         
-        public PlaylistsView(VisualElement root) : base(root)
+        public PlaylistsView(PlaylistsExplorer playlistsExplorer, VisualElement root) : base(root)
         {
+            _playlistsExplorer = playlistsExplorer;
+            
             _back = Root.Q<Button>("back");
             _search = Root.Q<TextField>("search");
             _loadingImageView = new LoadingImageView(root.Q("loading-image"));
@@ -61,6 +66,7 @@ namespace Services.Menu.Views
         private void SearchTextChanged(ChangeEvent<string> e)
         {
             Debug.Log($"Search text: {e.newValue}");
+            
         }
     }
 }

@@ -5,17 +5,15 @@ using BH.Shared.Logging;
 using BHSDK.Models;
 using BHSDK.Models.Resources;
 using Core.Services.Registries;
-using Core.Utils;
 using Cysharp.Threading.Tasks;
-using UnityEngine;
 
 namespace Core.Services
 {
     public class RegistryManager : IDisposable
     {
         private readonly ResourceManager _resourceManager;
-        private readonly LevelStateSettings _stateSettings;
-        private readonly ResourceContext _resourceContext;
+        private readonly GameResources _gameResources;
+        private readonly ResourceSettings _resourceSettings;
 
         public readonly TextureRegistry Textures;
         public readonly FontRegistry Fonts;
@@ -24,30 +22,31 @@ namespace Core.Services
         
         private readonly SemaphoreSlim _loadSemaphore;
         
-        public RegistryManager(ResourceManager resourceManager, LevelStateSettings stateSettings)
+        public RegistryManager(ResourceManager resourceManager,
+            GameResources gameResources, ResourceSettings resourceSettings)
         {
             _resourceManager = resourceManager;
-            _stateSettings = stateSettings;
-            _resourceContext = new ResourceContext(BasePathType.StreamingAssets);
+            _gameResources = gameResources;
+            _resourceSettings = resourceSettings;
 
-            Textures = new TextureRegistry(stateSettings.TextureMaterial, stateSettings.TexturePresets.Count);
-            Fonts = new FontRegistry(stateSettings.FontPresets.Count);
-            Audios = new AudioRegistry(stateSettings.AudioPresets.Count);
-            _id2TypedId = new Dictionary<int, int>(stateSettings.DefaultUserResourcesCapacity);
+            Textures = new TextureRegistry(gameResources.TextureMaterial, resourceSettings.MaxDefinedTexture);
+            Fonts = new FontRegistry(resourceSettings.MaxDefinedFont);
+            Audios = new AudioRegistry(resourceSettings.MaxDefinedAudio);
+            _id2TypedId = new Dictionary<int, int>(resourceSettings.DefaultUserResourcesCapacity);
             
-            _loadSemaphore = new SemaphoreSlim(stateSettings.ResourceLoadingLimitCount, stateSettings.ResourceLoadingLimitCount);
+            _loadSemaphore = new SemaphoreSlim(resourceSettings.ResourceLoadingLimitCount, resourceSettings.ResourceLoadingLimitCount);
         }
 
         public int GetTypedResourceId(int resourceId) => _id2TypedId[resourceId];
 
         public void BuildGameDefined()
         {
-            for (var textureResourceId = 0; textureResourceId < _stateSettings.TexturePresets.Count; textureResourceId++)
-                Textures.Register(textureResourceId, _stateSettings.TexturePresets[textureResourceId]);
-            for (var fontResourceId = 0; fontResourceId < _stateSettings.FontPresets.Count; fontResourceId++)
-                Fonts.Register(fontResourceId, _stateSettings.FontPresets[fontResourceId]);
-            for (var audioResourceId = 0; audioResourceId < _stateSettings.AudioPresets.Count; audioResourceId++)
-                Audios.Register(audioResourceId, _stateSettings.AudioPresets[audioResourceId]);
+            for (var textureResourceId = 0; textureResourceId < _resourceSettings.MaxGameDefinedTextures; textureResourceId++)
+                Textures.Register(textureResourceId, _gameResources.TexturePresets[textureResourceId]);
+            for (var fontResourceId = 0; fontResourceId < _resourceSettings.MaxGameDefinedFonts; fontResourceId++)
+                Fonts.Register(fontResourceId, _gameResources.FontPresets[fontResourceId]);
+            for (var audioResourceId = 0; audioResourceId < _resourceSettings.MaxGameDefinedAudios; audioResourceId++)
+                Audios.Register(audioResourceId, _gameResources.AudioPresets[audioResourceId]);
         }
 
         public async UniTask LoadBuildUserDefined(Level level)
@@ -74,7 +73,7 @@ namespace Core.Services
             for (var i = 0; i < textureResources.Count; i++)
             {
                 var resourceId = resourceIds[i];
-                if (resourceId == ResourceStatic.UndefinedResourceId) continue;
+                if (resourceId == Resource.UninitializedId) continue;
 
                 var textureResource = textureResources[i];
                 _id2TypedId.Add(resourceId, textureResource.TextureResourceId);
@@ -90,7 +89,7 @@ namespace Core.Services
             for (var i = 0; i < fontResources.Count; i++)
             {
                 var resourceId = resourceIds[i];
-                if (resourceId == ResourceStatic.UndefinedResourceId) continue;
+                if (resourceId == Resource.UninitializedId) continue;
 
                 var fontResource = fontResources[i];
                 _id2TypedId.Add(resourceId, fontResource.FontResourceId);
@@ -106,7 +105,7 @@ namespace Core.Services
             for (var i = 0; i < audioResources.Count; i++)
             {
                 var resourceId = resourceIds[i];
-                if (resourceId == ResourceStatic.UndefinedResourceId) continue;
+                if (resourceId == Resource.UninitializedId) continue;
 
                 var audioResource = audioResources[i];
                 _id2TypedId.Add(resourceId, audioResource.AudioResourceId);
@@ -121,12 +120,12 @@ namespace Core.Services
                 await _loadSemaphore.WaitAsync().AsUniTask();
                 try
                 {
-                    return await _resourceManager.Load(key.Uri, key.UriType, resource.Type, _resourceContext);
+                    return await _resourceManager.Load(key.Uri, key.UriType, resource.Type);
                 }
                 catch (Exception e)
                 {
                     BHLogger.LogException<RegistryManager>(e);
-                    return ResourceStatic.UndefinedResourceId;
+                    return Resource.UninitializedId;
                 }
                 finally
                 {
@@ -136,10 +135,10 @@ namespace Core.Services
             await foreach (var result in UniTask.WhenEach(tasks))
             {
                 if (result.IsFaulted) continue;
-                if (result.Result != ResourceStatic.UndefinedResourceId)
+                if (result.Result != Resource.UninitializedId)
                     return result.Result; // resourceId
             }
-            return ResourceStatic.UndefinedResourceId;
+            return Resource.UninitializedId;
         }
 
         public void Dispose()

@@ -12,10 +12,10 @@ namespace Test
     public class TestResourceLoading : MonoBehaviour
     {
         public string uri = "TestResources/Spear of Justice.mp3";
-        public ResourceUriType uriType = ResourceUriType.RelativePath;
+        public ResourceUriType uriType = ResourceUriType.LevelPath;
         public ResourceType type = ResourceType.Audio;
         
-        public LevelStateSettings stateSettings;
+        public ResourceSettings resourceSettings;
         public AudioSource source;
         public SpriteRenderer spriteRenderer;
         public UniTextWorld text;
@@ -24,10 +24,9 @@ namespace Test
 
         private async void OnEnable()
         {
-            _resourceManager = new ResourceManager(stateSettings);
+            _resourceManager = new ResourceManager(resourceSettings);
             
-            var context = new ResourceContext(BasePathType.StreamingAssets);
-            var resourceId = await _resourceManager.Load(uri, uriType, type, context);
+            var resourceId = await _resourceManager.Load(uri, uriType, type);
             Debug.Log($"Resource ID: {resourceId}");
 
             switch (type)

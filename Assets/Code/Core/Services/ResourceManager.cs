@@ -1,7 +1,8 @@
 ﻿using System;
-using System.IO;
+using System.Threading;
 using BH.Shared.Logging;
 using BHSDK.Models.Enum.Resources;
+using BHSDK.Models.Resources;
 using Core.Services.Loaders;
 using Core.Services.Registries;
 using Core.Utils;
@@ -18,12 +19,12 @@ namespace Core.Services
         private readonly WebResourceLoader _webLoader;
         private readonly AddressableResourceLoader _addressableLoader;
         
-        public ResourceManager(LevelStateSettings stateSettings)
+        public ResourceManager(ResourceSettings resourceSettings)
         {
-            _registry = new ResourceRegistry(stateSettings.ResourcePoolCapacity);
-            _fileLoader = new FileResourceLoader(stateSettings.ResourceDefaultWebTimeout);
-            _webLoader = new WebResourceLoader(stateSettings.ResourceDefaultWebTimeout);
-            _addressableLoader = new AddressableResourceLoader(stateSettings.ResourcePoolCapacity);
+            _registry = new ResourceRegistry(resourceSettings.ResourcePoolCapacity);
+            _fileLoader = new FileResourceLoader(resourceSettings.ResourceDefaultWebTimeout);
+            _webLoader = new WebResourceLoader(resourceSettings.ResourceDefaultWebTimeout);
+            _addressableLoader = new AddressableResourceLoader(resourceSettings.ResourcePoolCapacity);
         }
         public void Dispose()
         {
@@ -36,20 +37,28 @@ namespace Core.Services
             _addressableLoader.Dispose();
         }
 
-        public async UniTask<int> Load(string uri, ResourceUriType uriType, ResourceType type, ResourceContext context)
+        /// <summary>
+        /// Load resource, works with everything
+        /// </summary>
+        /// <param name="uri">Path to the resource (depended on types)</param>
+        /// <param name="uriType">Type of loading, define how uri will be used</param>
+        /// <param name="type">Type of resource, define how loaded data will be interpretended</param>
+        /// <param name="token">Cancel loading when you want</param>
+        /// <returns>Return resourceId (> 0), otherwise return 0 as not loaded resource</returns>
+        public async UniTask<int> Load(string uri, ResourceUriType uriType, ResourceType type, CancellationToken token = new())
         {
             switch (uriType)
             {
                 case ResourceUriType.Undefined:
                 {
                     BHLogger.LogWarning<ResourceManager>($"Can't load resource with undefined type, uri={uri}");
-                    return ResourceStatic.UndefinedResourceId;
+                    return Resource.UninitializedId;
                 }
-                case ResourceUriType.RelativePath:
+                case ResourceUriType.LevelPath: // TODO may not work because no context for level folder
                 {
-                    var absolutePath = PathUtils.GetPath(context.BasePath, uri);
-                    var obj = await _fileLoader.Load(absolutePath, type);
-                    if (obj == null) return ResourceStatic.UndefinedResourceId;
+                    var absolutePath = PathUtils.GetPath(BasePathType.PersistentData, uri);
+                    var obj = await _fileLoader.Load(absolutePath, type, token);
+                    if (obj == null) return Resource.UninitializedId;
                     
                     var resourceId = _registry.Add(uri, uriType, type, obj);
                     BHLogger.Log<ResourceManager>($"Load resourceId: {resourceId}, type: {type}, uriType: {uriType}, uri: {uri}");
@@ -57,8 +66,8 @@ namespace Core.Services
                 }
                 case ResourceUriType.AbsolutePath:
                 {
-                    var obj = await _fileLoader.Load(uri, type);
-                    if (obj == null) return ResourceStatic.UndefinedResourceId;
+                    var obj = await _fileLoader.Load(uri, type, token);
+                    if (obj == null) return Resource.UninitializedId;
                     
                     var resourceId = _registry.Add(uri, uriType, type, obj);
                     BHLogger.Log<ResourceManager>($"Load resourceId: {resourceId}, type: {type}, uriType: {uriType}, uri: {uri}");
@@ -66,8 +75,8 @@ namespace Core.Services
                 }
                 case ResourceUriType.DirectUrl:
                 {
-                    var obj = await _webLoader.Load(uri, type);
-                    if (obj == null) return ResourceStatic.UndefinedResourceId;
+                    var obj = await _webLoader.Load(uri, type, token);
+                    if (obj == null) return Resource.UninitializedId;
                     
                     var resourceId = _registry.Add(uri, uriType, type, obj);
                     BHLogger.Log<ResourceManager>($"Load resourceId: {resourceId}, type: {type}, uriType: {uriType}, uri: {uri}");
@@ -75,8 +84,8 @@ namespace Core.Services
                 }
                 case ResourceUriType.AddressableKey:
                 {
-                    var obj = await _addressableLoader.Load(uri, type);
-                    if (obj == null) return ResourceStatic.UndefinedResourceId;
+                    var obj = await _addressableLoader.Load(uri, type, token);
+                    if (obj == null) return Resource.UninitializedId;
                     
                     var resourceId = _registry.Add(uri, uriType, type, obj);
                     BHLogger.Log<ResourceManager>($"Load resourceId: {resourceId}, type: {type}, uriType: {uriType}, uri: {uri}");
@@ -105,7 +114,7 @@ namespace Core.Services
                     // Nothing to unload
                     break;
                 }
-                case ResourceUriType.RelativePath:
+                case ResourceUriType.LevelPath:
                 case ResourceUriType.AbsolutePath:
                 {
                     _fileLoader.Unload(descriptor);

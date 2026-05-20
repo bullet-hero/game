@@ -87,7 +87,7 @@ namespace Services.Menu.Views
             _saveTokenSource?.Cancel();
             _saveTokenSource = new CancellationTokenSource();
             
-            _fileLoader.DebounceSave(FileNames.SettingsFileName,
+            _fileLoader.DebounceSave(BasePathType.PersistentData, FileNames.SettingsFileName,
                 _gameData.Settings, token: _saveTokenSource.Token).Forget();
         }
     }

@@ -3,6 +3,7 @@ using System.Linq;
 using BH.Player.Models.Audio;
 using BH.Player.Utils;
 using BH.Shared.Collections;
+using BHSDK.Models.Resources;
 using Core;
 using Core.Services;
 using Core.Services.Registries;
@@ -33,7 +34,7 @@ namespace BH.Player.Providers
         private readonly float _maxDiffTime;
         private int _currentCount;
         
-        public AudioProvider(LevelPlayerSettings playerSettings, LevelStateSettings stateSettings,
+        public AudioProvider(LevelPlayerSettings playerSettings, GameResources gameResources,
             LevelFrameStateSettings frameStateSettings, AudioRegistry audioRegistry)
         {
             _audioRegistry = audioRegistry;
@@ -44,8 +45,8 @@ namespace BH.Player.Providers
             _maxDiffTime = playerSettings.MaxDiffTime;
             
             _sources = new AudioSource[maxCount];
-            _mixers = stateSettings.AudioMixers.ToArray();
-            _mixerGroups = stateSettings.AudioMixerGroups.ToArray();
+            _mixers = gameResources.AudioMixers.ToArray();
+            _mixerGroups = gameResources.AudioMixerGroups.ToArray();
             _resourceIds = new NativeArray<int>(maxCount, Allocator.Persistent);
             _played = new NativeArray<bool>(maxCount, Allocator.Persistent);
             _timeControls = new NativeArray<TrackTimeControl>(maxCount, Allocator.Persistent);
@@ -56,7 +57,7 @@ namespace BH.Player.Providers
             {
                 var source = Object.Instantiate(prefab, Vector3.zero, Quaternion.identity, _root);
                 
-                _resourceIds[trackIndex] = ResourceStatic.UndefinedResourceId;
+                _resourceIds[trackIndex] = Resource.UninitializedId;
                 _sources[trackIndex] = source;
                 source.enabled = false;
             }
@@ -274,7 +275,7 @@ namespace BH.Player.Providers
         }
         private void RemoveClip(AudioSource source, int trackIndex)
         {
-            _resourceIds[trackIndex] = ResourceStatic.UndefinedResourceId;
+            _resourceIds[trackIndex] = Resource.UninitializedId;
             
             source.Stop();
             source.clip = null;
@@ -290,7 +291,7 @@ namespace BH.Player.Providers
         }
         private void Disable(int trackIndex)
         {
-            _resourceIds[trackIndex] = ResourceStatic.UndefinedResourceId;
+            _resourceIds[trackIndex] = Resource.UninitializedId;
             var source = _sources[trackIndex];
             
             source.Stop();

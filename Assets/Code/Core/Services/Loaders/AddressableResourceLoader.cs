@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Threading;
 using BH.Shared.Logging;
 using BHSDK.Models.Enum.Resources;
 using Core.Services.Registries;
@@ -26,7 +27,7 @@ namespace Core.Services.Loaders
             _handles.Clear();
         }
         
-        public async UniTask<object> Load(string uri, ResourceType type)
+        public async UniTask<object> Load(string uri, ResourceType type, CancellationToken token)
         {
             switch (type)
             {

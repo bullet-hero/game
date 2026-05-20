@@ -15,7 +15,6 @@ namespace Services
         [SerializeField] private Camera _camera;
         [SerializeField] private UIDocument _document;
         
-        [SerializeField] private LevelStateSettings _stateSettings;
         [SerializeField] private LevelFrameStateSettings _frameStateSettings;
         [SerializeField] private LevelPlayerSettings _playerSettings;
         
@@ -23,15 +22,11 @@ namespace Services
         {
             builder.RegisterInstance(_playerData).AsSelf();
             builder.RegisterInstance(_camera).AsSelf();
+            builder.RegisterInstance(_document).AsSelf();
             
-            builder.RegisterInstance(_stateSettings).AsSelf();
             builder.RegisterInstance(_frameStateSettings).AsSelf();
             builder.RegisterInstance(_playerSettings).AsSelf();
             
-            builder.Register<PrefabsResolver>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
-            builder.Register<ResourceManager>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
-            builder.Register<RegistryManager>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
-            builder.Register<FontCharacterCache>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
             builder.Register<LevelStateBuilder>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
             builder.Register<LevelPlayer>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
             

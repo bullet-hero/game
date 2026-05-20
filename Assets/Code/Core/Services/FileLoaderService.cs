@@ -22,9 +22,9 @@ namespace Core.Services
             _serializationService = new SerializationService(settings, compatibilityService);
         }
 
-        public async UniTask<TValue> Load<TValue>(string path, CancellationToken token = default) where TValue : IData
+        public async UniTask<TValue> Load<TValue>(BasePathType pathType, string path, CancellationToken token = default) where TValue : IData
         {
-            var uri = PathUtils.GetPath(BasePathType.PersistentData, path);
+            var uri = PathUtils.GetPath(pathType, path);
             
             var json = await WebRequestUtils.LoadText(uri, 5, token);
             if (json == null) return default;
@@ -42,10 +42,10 @@ namespace Core.Services
             }
         }
         
-        public async UniTask Save<TValue>(string path, TValue value,
+        public async UniTask Save<TValue>(BasePathType pathType, string path, TValue value,
             CancellationToken token = default) where TValue : IData
         {
-            var uri = PathUtils.GetPath(BasePathType.PersistentData, path);
+            var uri = PathUtils.GetPath(pathType, path);
             var text = _serializationService.SerializeData(value);
             await File.WriteAllTextAsync(uri, text, token);
             BHLogger.Log($"Saved {typeof(TValue).Name} at {uri}", null, nameof(FileLoaderService));
@@ -54,7 +54,7 @@ namespace Core.Services
         // Shared for ALL functions because disk write resource is limited
         private static CancellationTokenSource _debounceSharedTokenSource = new();
         
-        public async UniTask DebounceSave<TValue>(string path, TValue value,
+        public async UniTask DebounceSave<TValue>(BasePathType pathType, string path, TValue value,
             float delay = 0.5f, CancellationToken token = default) where TValue : IData
         {
             try
@@ -64,7 +64,7 @@ namespace Core.Services
                 _debounceSharedTokenSource.Cancel();
                 _debounceSharedTokenSource = new CancellationTokenSource();
                 
-                await Save(path, value, _debounceSharedTokenSource.Token);
+                await Save(pathType, path, value, _debounceSharedTokenSource.Token);
             }
             catch (OperationCanceledException) { }
         }

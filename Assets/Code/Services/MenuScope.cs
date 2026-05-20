@@ -1,4 +1,5 @@
 ﻿using Services.Menu;
+using Services.Menu.Utils;
 using Services.Menu.Views;
 using Services.Utils;
 using SimpleUITK;
@@ -20,6 +21,9 @@ namespace Services
             builder.RegisterInstance(_document).AsSelf();
             builder.RegisterInstance(_viewManagerConfig).AsSelf();
 
+            builder.Register<PlaylistsCache>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
+            builder.Register<PlaylistsExplorer>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
+            
             ConfigureViews(builder);
 
             builder.Register<ViewManager>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();

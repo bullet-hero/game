@@ -1,9 +1,9 @@
-﻿using System;
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using System.IO;
 using System.Threading;
 using BH.Shared.Logging;
 using BHSDK.Models;
+using BHSDK.Serialization;
 using Core.Utils;
 using Cysharp.Threading.Tasks;
 
@@ -11,37 +11,38 @@ namespace Services.Menu.Utils
 {
     public class PlaylistsExplorer
     {
-        private readonly List<string> _localDirectories = new();
+        private readonly PlaylistsCache _playlistsCache;
         
-        public PlaylistsExplorer()
+        private readonly List<DirectoryInfo> _levelsDirectories;
+        private readonly List<LevelMeta> _levelsMeta;
+        private readonly SerializationService _serializationService;
+        
+        public PlaylistsExplorer(PlaylistsCache playlistsCache)
         {
+            _playlistsCache = playlistsCache;
             
+            _levelsDirectories = new List<DirectoryInfo>
+            {
+                new(PathUtils.GetPath(BasePathType.PersistentData, FileNames.LevelDirectory)),
+            };
+            _levelsMeta = new List<LevelMeta>();
+            _serializationService = new SerializationService();
         }
 
         public async UniTask Fetch(CancellationToken token)
         {
-            foreach (var localDirectory in _localDirectories)
+            foreach (var levelsDirectory in _levelsDirectories)
             {
-                var directory = PathUtils.GetPath(BasePathType.PersistentData, localDirectory);
-                var info = new DirectoryInfo(directory);
-                
-                if (!info.Exists)
+                if (!levelsDirectory.Exists)
                 {
-                    BHLogger.Log<PlaylistsExplorer>($"Create level directory: {directory}");
-                    info.Create();
+                    BHLogger.Log<PlaylistsExplorer>($"Create levels directory: {levelsDirectory.FullName}");
+                    levelsDirectory.Create();
                     return;
                 }
                 
-                foreach (var levelDirectory in info.EnumerateDirectories())
+                foreach (var levelDirectory in levelsDirectory.EnumerateDirectories())
                 {
-                    await UniTask.Yield(token);
-                    foreach (var levelFiles in levelDirectory.EnumerateFiles())
-                    {
-                        if (levelFiles.Name == FileNames.MetadataFileName)
-                        {
-                            // TODO cache metadata.json
-                        }
-                    }
+                    await _playlistsCache.GetOrLoad(levelDirectory, token);
                 }
             }
         }

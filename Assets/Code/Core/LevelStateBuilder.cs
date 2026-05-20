@@ -26,12 +26,12 @@ namespace Core
 {
     public class LevelStateBuilder
     {
-        private readonly LevelStateSettings _stateSettings;
+        private readonly GameResources _stateSettings;
         private readonly RegistryManager _registryManager;
         private readonly FontCharacterCache _fontCharacterCache;
         private readonly PrefabsResolver _prefabsResolver;
 
-        public LevelStateBuilder(LevelStateSettings stateSettings, RegistryManager registryManager,
+        public LevelStateBuilder(GameResources stateSettings, RegistryManager registryManager,
             FontCharacterCache fontCharacterCache, PrefabsResolver prefabsResolver)
         {
             _stateSettings = stateSettings;

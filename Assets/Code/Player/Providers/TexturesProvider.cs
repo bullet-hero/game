@@ -23,13 +23,13 @@ namespace BH.Player.Providers
         private SystemHandle _systemHandle;
 
         public TexturesProvider(LevelPlayerSettings playerSettings,
-            LevelStateSettings stateSettings, LevelFrameStateSettings frameStateSettings)
+            GameResources gameResources, LevelFrameStateSettings frameStateSettings)
         {
             var maxCount = frameStateSettings.MaxFrameInstances;
             _world = World.DefaultGameObjectInjectionWorld;
             _entityManager = _world.EntityManager;
             
-            _renderMaterials = new[] { stateSettings.TextureMaterial };
+            _renderMaterials = new[] { gameResources.TextureMaterial };
             _renderMeshes = new[] { playerSettings.TextureMesh };
             _systemHandle = _world.GetOrCreateSystem<RenderInstancesSystem>();
             

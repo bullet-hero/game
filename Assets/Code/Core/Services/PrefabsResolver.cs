@@ -23,22 +23,29 @@ namespace Core.Services
         private readonly ObjectPool<Dictionary<int, Modification>> _resolveModifications;
         private readonly ObjectPool<Dictionary<Guid, Prefab>> _resolvePrefabs;
 
-        public PrefabsResolver(LevelStateSettings stateSettings)
+        public PrefabsResolver(ResourceSettings resourceSettings)
         {
-            _objectPool = ObjectPoolFactory.CreateDefault<Object>(stateSettings.PrefabPoolCapacity);
-            _texturePool = ObjectPoolFactory.CreateDefault<TextureObject>(stateSettings.PrefabPoolCapacity);
-            _effectPool = ObjectPoolFactory.CreateDefault<EffectObject>(stateSettings.PrefabPoolCapacity);
-            _textPool = ObjectPoolFactory.CreateDefault<TextObject>(stateSettings.PrefabPoolCapacity);
+            _objectPool = ObjectPoolFactory.CreateDefault<Object>(resourceSettings.Prefabs_PoolCapacity);
+            _texturePool = ObjectPoolFactory.CreateDefault<TextureObject>(resourceSettings.Prefabs_PoolCapacity);
+            _effectPool = ObjectPoolFactory.CreateDefault<EffectObject>(resourceSettings.Prefabs_PoolCapacity);
+            _textPool = ObjectPoolFactory.CreateDefault<TextObject>(resourceSettings.Prefabs_PoolCapacity);
             
-            // TODO move values to configs
-            _results = ObjectPoolFactory.CreateDefault(() => new Dictionary<int, Object>(1024),
-                null, dict => dict.Clear(), 1);
-            _resolveIds = ObjectPoolFactory.CreateDefault(() => new Dictionary<int, int>(1024),
-                null, dict => dict.Clear(), 8);
-            _resolveModifications = ObjectPoolFactory.CreateDefault(() => new Dictionary<int, Modification>(1024),
-                null, dict => dict.Clear(), 8);
-            _resolvePrefabs = ObjectPoolFactory.CreateDefault(() => new Dictionary<Guid, Prefab>(32),
-                null, dict => dict.Clear(), 1);
+            const int one = 1;
+            _results = ObjectPoolFactory.CreateDefault(
+                () => new Dictionary<int, Object>(resourceSettings.Prefabs_ResultsPoolCapacity),
+                null, dict => dict.Clear(), one);
+            
+            _resolveIds = ObjectPoolFactory.CreateDefault(
+                () => new Dictionary<int, int>(resourceSettings.Prefabs_ResolveIdsPoolCapacity),
+                null, dict => dict.Clear(), resourceSettings.Prefabs_MaxInheritanceLevel);
+            
+            _resolveModifications = ObjectPoolFactory.CreateDefault(
+                () => new Dictionary<int, Modification>(resourceSettings.Prefabs_ResolveModificationsPoolCapacity),
+                null, dict => dict.Clear(), resourceSettings.Prefabs_MaxInheritanceLevel);
+            
+            _resolvePrefabs = ObjectPoolFactory.CreateDefault(
+                () => new Dictionary<Guid, Prefab>(resourceSettings.Prefabs_ResolvePrefabsPoolCapacity),
+                null, dict => dict.Clear(), one);
         }
 
         public Dictionary<int, Object> ResolvePrefabs(Level srcLevel)

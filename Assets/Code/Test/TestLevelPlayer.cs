@@ -12,6 +12,7 @@ using BHSDK.Models.Keyframes;
 using BHSDK.Models.Meta;
 using BHSDK.Models.Objects;
 using BHSDK.Models.Resources;
+using BHSDK.Models.SettingGroups;
 using BHSDK.Models.Values;
 using BHSDK.Rules;
 using BHSDK.Serialization;
@@ -123,6 +124,7 @@ namespace Test
                 LevelName = new StringValue("this is first level ever made"),
                 LevelDescription = new StringValue("cool description"),
                 LevelVersion = new Version(1, 0),
+                LevelLicense = new TypicalLicense(TypicalLicenseType.CC_BY_NC_4_0),
                 LevelAuthors = new List<Author> { author },
                 ResourcesMeta = new List<ResourceMeta>
                 {
@@ -140,6 +142,8 @@ namespace Test
 
         private Level CreateLevelInstance()
         {
+            var settings = new LevelSettings(45, 4500, new ScreenLimitNone(), 0);
+            
             var textureObject1 = new TextureObject
             {
                 ObjectId = 1, ParentObjectId = ObjectRules.CameraId, StartFrame = 30, EndFrame = 120,
@@ -286,7 +290,7 @@ namespace Test
             });
             var fontResource = new FontResource(-1, new List<ResourceKey>
             {
-                new(ResourceUriType.RelativePath, "RubikStorm-Regular.ttf"),
+                new(ResourceUriType.LevelPath, "RubikStorm-Regular.ttf"),
             });
             var audioResource = new AudioResource(-1, new List<ResourceKey>
             {
@@ -295,15 +299,15 @@ namespace Test
             });
             var audioResource2 = new AudioResource(-2, new List<ResourceKey>
             {
-                new(ResourceUriType.RelativePath, "Spider Dance.mp3"),
+                new(ResourceUriType.LevelPath, "Spider Dance.mp3"),
             });
             var audioResource3 = new AudioResource(-3, new List<ResourceKey>
             {
-                new(ResourceUriType.RelativePath, "amogus.wav"),
+                new(ResourceUriType.LevelPath, "amogus.wav"),
             });
             var audioResource4 = new AudioResource(-4, new List<ResourceKey>
             {
-                new(ResourceUriType.RelativePath, "sugoma.wav"),
+                new(ResourceUriType.LevelPath, "sugoma.wav"),
             });
 
             var prefabGuid1 = new Guid("aaaa0001-0000-0000-0000-000000000000");
@@ -369,7 +373,11 @@ namespace Test
                 Modifications = new List<Modification>(),
             };
             
-            var level = new Level();
+            var level = new Level
+            {
+                Settings = settings
+            };
+
             level.Game.Objects.Add(textureObject2);
             level.Game.Objects.Add(textureObject3);
             level.Game.Objects.Add(effectObject1);
