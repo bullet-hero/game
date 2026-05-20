@@ -5,14 +5,18 @@ using BHSDK.Models;
 using BHSDK.Models.Audio;
 using BHSDK.Models.AudioEffects;
 using BHSDK.Models.Effects;
+using BHSDK.Models.Enum.Meta;
 using BHSDK.Models.Enum.Resources;
+using BHSDK.Models.Interfaces.Values;
 using BHSDK.Models.Keyframes;
+using BHSDK.Models.Meta;
 using BHSDK.Models.Objects;
 using BHSDK.Models.Resources;
 using BHSDK.Models.Values;
 using BHSDK.Rules;
 using BHSDK.Serialization;
 using NaughtyAttributes;
+using Newtonsoft.Json;
 using Unity.Mathematics;
 using UnityEngine;
 using Object = BHSDK.Models.Objects.Object;
@@ -22,12 +26,116 @@ namespace Test
     public class TestLevelPlayer : MonoBehaviour
     {
         [Button]
-        public void Generate()
+        public void GenerateLevel()
         {
-            var serialization = new SerializationService();
+            var serialization = new SerializationService(new SerializationSettings(Formatting.Indented));
             var level = CreateLevelInstance();
             var data = serialization.SerializeData(level);
-            File.WriteAllText(Path.Combine(Application.persistentDataPath, "level.json"), data);
+            Debug.Log(data);
+            File.WriteAllText(Path.Combine(Application.persistentDataPath, 
+                FileNames.LevelDirectory, "test", FileNames.LevelFileName), data);
+        }
+        [Button]
+        public void GenerateMetadata()
+        {
+            var serialization = new SerializationService(new SerializationSettings(Formatting.Indented));
+            var level = CreateLevelMetaInstance();
+            var data = serialization.SerializeData(level);
+            Debug.Log(data);
+            File.WriteAllText(Path.Combine(Application.persistentDataPath, 
+                FileNames.LevelDirectory, "test", FileNames.MetadataFileName), data);
+        }
+
+        private LevelMeta CreateLevelMetaInstance()
+        {
+            var author = new Author(new StringLocalized(new StringLanguage("en", "vertoker"),
+                new StringLanguage("ru", "вертокер")), "vertoker.com");
+            
+            var textureResourceMeta = new ResourceMeta(ResourceType.Texture, -1, 
+                new StringValue("some texture"), new StringValue(), 
+                "https://commons.wikimedia.org/wiki/File:PNG_transparency_demonstration_1.png", 
+                new TypicalLicense(TypicalLicenseType.CC_BY_SA_3_0),
+                new List<IString>(),
+                new List<Author>
+                {
+                    new(new StringValue("Daniel G."), "https://commons.wikimedia.org/wiki/User:Daniel_G."),
+                    new(new StringValue("Ed g2s"), "https://commons.wikimedia.org/wiki/User:Ed_g2s"),
+                    new(new StringValue("CyberShadow"), "https://commons.wikimedia.org/wiki/User:CyberShadow"),
+                });
+            var fontResourceMeta = new ResourceMeta(ResourceType.Font, -1, 
+                new StringValue("Rubik Storm"), new StringValue(), 
+                "https://fonts.google.com/specimen/Rubik+Storm",
+                new TypicalLicense(TypicalLicenseType.SIL_OFL_1_1),
+                new List<IString>(),
+                new List<Author>
+                {
+                    new(new StringValue("NaN"), string.Empty),
+                    new(new StringValue("Luke Prowse"), string.Empty),
+                });
+            var audioResourceMeta = new ResourceMeta(ResourceType.Audio, -1,
+                new StringValue("six-seven"), new StringValue(),
+                "https://commons.wikimedia.org/wiki/File:%22six-seven%22.ogg",
+                new TypicalLicense(TypicalLicenseType.CC_BY_SA_4_0),
+                new List<IString>(),
+                new List<Author>
+                {
+                    new(new StringValue("WhatADrag07"), "https://commons.wikimedia.org/wiki/User:WhatADrag07"),
+                });
+            var audioResource2Meta = new ResourceMeta(ResourceType.Audio, -2,
+                new StringValue("Spider Dance"), new StringValue(),
+                "https://www.youtube.com/watch?v=NH-GAwLAO30",
+                new TypicalLicense(TypicalLicenseType.Proprietary),
+                new List<IString>(),
+                new List<Author>
+                {
+                    new(new StringValue("Toby Fox"), "https://x.com/tobyfox"),
+                });
+            var audioResource3Meta = new ResourceMeta(ResourceType.Audio, -3, 
+                new StringValue("amogus"), 
+                new StringValue("Popular meme for "),
+                "https://www.youtube.com/watch?v=_dCvuaJEn5A",
+                new TypicalLicense(TypicalLicenseType.CC_BY_NC_SA_4_0),
+                new List<IString>
+                {
+                    new StringValue("https://archive.org/details/amogus-audio-original"),
+                },
+                new List<Author>
+                {
+                    new(new StringValue("MenesSlavos"), string.Empty),
+                });
+            var audioResource4Meta = new ResourceMeta(ResourceType.Audio, -4, 
+                new StringValue("sugoma"), 
+                new StringValue(),
+                "https://www.youtube.com/watch?v=nFLjYnEba9E",
+                new TypicalLicense(TypicalLicenseType.YT),
+                new List<IString>
+                {
+                    new StringValue("https://archive.org/details/amogus-audio-original"),
+                },
+                new List<Author>
+                {
+                    new(new StringValue("MenesSlavos"), string.Empty),
+                });
+
+            var meta = new LevelMeta
+            {
+                LevelGuid = Guid.NewGuid(),
+                LevelName = new StringValue("this is first level ever made"),
+                LevelDescription = new StringValue("cool description"),
+                LevelVersion = new Version(1, 0),
+                LevelAuthors = new List<Author> { author },
+                ResourcesMeta = new List<ResourceMeta>
+                {
+                    textureResourceMeta,
+                    fontResourceMeta,
+                    audioResourceMeta,
+                    audioResource2Meta,
+                    audioResource3Meta,
+                    audioResource4Meta,
+                }
+            };
+            
+            return meta;
         }
 
         private Level CreateLevelInstance()
@@ -178,9 +286,7 @@ namespace Test
             });
             var fontResource = new FontResource(-1, new List<ResourceKey>
             {
-                new(ResourceUriType.DirectUrl,
-                    "https://github.com/google/fonts/raw/refs/heads/main/ofl/dekko/Dekko-Regular.ttf"),
-                new(ResourceUriType.RelativePath, "TestResources/RubikStorm-Regular.ttf"),
+                new(ResourceUriType.RelativePath, "RubikStorm-Regular.ttf"),
             });
             var audioResource = new AudioResource(-1, new List<ResourceKey>
             {
@@ -189,15 +295,15 @@ namespace Test
             });
             var audioResource2 = new AudioResource(-2, new List<ResourceKey>
             {
-                new(ResourceUriType.RelativePath, "TestResources/Spider Dance.mp3"),
+                new(ResourceUriType.RelativePath, "Spider Dance.mp3"),
             });
             var audioResource3 = new AudioResource(-3, new List<ResourceKey>
             {
-                new(ResourceUriType.RelativePath, "TestResources/amogus.wav"),
+                new(ResourceUriType.RelativePath, "amogus.wav"),
             });
             var audioResource4 = new AudioResource(-4, new List<ResourceKey>
             {
-                new(ResourceUriType.RelativePath, "TestResources/sugoma.wav"),
+                new(ResourceUriType.RelativePath, "sugoma.wav"),
             });
 
             var prefabGuid1 = new Guid("aaaa0001-0000-0000-0000-000000000000");
