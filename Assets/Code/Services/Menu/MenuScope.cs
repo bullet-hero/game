@@ -2,6 +2,7 @@
 using BH.Services.Menu.Views;
 using BH.Services.Root;
 using BH.Services.Shared;
+using BH.Services.Shared.Views;
 using UnityEngine;
 using UnityEngine.UIElements;
 using VContainer;

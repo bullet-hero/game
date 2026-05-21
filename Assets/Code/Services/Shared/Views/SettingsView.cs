@@ -1,7 +1,6 @@
 ﻿using System.Threading;
 using BH.SDK.Models;
-using BH.Services.Menu.Utils;
-using BH.Services.Root;
+using BH.Services.Shared.Utils;
 using Core.Services;
 using Core.Utils;
 using Cysharp.Threading.Tasks;
@@ -9,7 +8,7 @@ using SimpleUITK;
 using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
 
-namespace BH.Services.Menu.Views
+namespace BH.Services.Shared.Views
 {
     public class SettingsView : View
     {

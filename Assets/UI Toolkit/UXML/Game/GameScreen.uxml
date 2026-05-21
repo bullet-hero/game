@@ -1,0 +1,7 @@
+<ui:UXML xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" noNamespaceSchemaLocation="../../UIElementsSchema/UIElements.xsd" editor-extension-mode="False">
+    <ui:VisualElement name="progress-container" style="flex-grow: 0; position: absolute; height: 5px; background-color: rgb(94, 94, 94); flex-shrink: 0; left: 25%; right: 25%; top: auto; bottom: 0;">
+        <ui:VisualElement name="progress" style="flex-grow: 1; position: absolute; height: 100%; width: 67%; background-color: rgb(128, 128, 128);"/>
+        <ui:VisualElement name="checkpoint_marker" style="flex-grow: 1; position: absolute; width: 3px; height: 100%; background-color: rgb(33, 33, 33); left: 0%; right: auto; display: none;"/>
+    </ui:VisualElement>
+    <ui:Button icon-image="project://database/Assets/Art/Sprites/EditorUI/Pause.psd?fileID=2800000&amp;guid=4663b37d62b56de48a7fc6bc8946c202&amp;type=3#Pause" name="pause" style="background-color: rgba(0, 0, 0, 0); aspect-ratio: 1; position: absolute; margin-top: 0; margin-right: 0; margin-bottom: 0; margin-left: 0; padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; top: 5px; right: 5px; opacity: 0.25;"/>
+</ui:UXML>

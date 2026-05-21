@@ -1,5 +1,8 @@
 ﻿using BH.Player;
+using BH.Services.Game.Views;
 using BH.Services.Root;
+using BH.Services.Shared;
+using BH.Services.Shared.Views;
 using Core;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -21,10 +24,20 @@ namespace BH.Services.Game
             builder.RegisterInstance(_frameStateSettings).AsSelf();
             builder.RegisterInstance(_playerSettings).AsSelf();
             
+            ConfigureUI(builder, document);
+            
             builder.Register<LevelStateBuilder>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
             builder.Register<LevelPlayer>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
             
             builder.Register<GameEntryPoint>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
+        }
+
+        private static void ConfigureUI(IContainerBuilder builder, UIDocument document)
+        {
+            var root = document.rootVisualElement;
+            builder.RegisterView<GameView>(root, "game-screen");
+            builder.RegisterView<GamePauseView>(root, "game-pause-view");
+            builder.RegisterView<SettingsView>(root, "settings-screen");
         }
     }
 }
