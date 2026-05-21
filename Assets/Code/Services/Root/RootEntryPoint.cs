@@ -10,11 +10,11 @@ namespace Services.Root
 {
     public class RootEntryPoint : IAsyncStartable, IDisposable
     {
-        private readonly Core.GameData _gameData;
+        private readonly GameData _gameData;
         private readonly FileLoaderService _fileLoader;
         private readonly RegistryManager _registryManager;
 
-        public RootEntryPoint(Core.GameData gameData, FileLoaderService fileLoader,
+        public RootEntryPoint(GameData gameData, FileLoaderService fileLoader,
             RegistryManager registryManager)
         {
             _gameData = gameData;
@@ -41,7 +41,7 @@ namespace Services.Root
                 settings = new UserSettings();
                 await _fileLoader.Save(BasePathType.PersistentData, FileNames.SettingsFileName, settings);
             }
-            _gameData.Settings = settings;
+            _gameData.SetSettings(settings);
         }
     }
 }

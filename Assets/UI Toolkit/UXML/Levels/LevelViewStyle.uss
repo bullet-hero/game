@@ -1,0 +1,15 @@
+:root {
+
+}
+
+.unity-base-field__label {
+    min-width: 40px;
+    -unity-text-align: middle-center;
+    margin: 4px;
+    padding: 4px;
+}
+
+.unity-toggle__text {
+    margin: 4px;
+    padding: 4px;
+}

@@ -4,6 +4,7 @@ using BH.Shared.Logging;
 using BHSDK.Models;
 using BHSDK.Models.Enum.Resources;
 using BHSDK.Models.Resources;
+using Core.Models;
 using Core.Services.Loaders;
 using Core.Services.Registries;
 using Core.Utils;
@@ -13,20 +14,6 @@ using UnityEngine;
 
 namespace Core.Services
 {
-    public readonly struct ResourceContext : IEquatable<ResourceContext>
-    {
-        public readonly string IdentifierDirectory;
-
-        public ResourceContext(string identifierDirectory)
-        {
-            IdentifierDirectory = identifierDirectory;
-        }
-
-        public bool Equals(ResourceContext other) => IdentifierDirectory == other.IdentifierDirectory;
-        public override bool Equals(object obj) => obj is ResourceContext other && Equals(other);
-        public override int GetHashCode() => IdentifierDirectory != null ? IdentifierDirectory.GetHashCode() : 0;
-    }
-    
     public class ResourceManager : IDisposable
     {
         private readonly ResourceRegistry _registry;
@@ -158,7 +145,7 @@ namespace Core.Services
                     throw new ArgumentOutOfRangeException();
             }
 
-            ResourceStatic.DestroyResource(descriptor);
+            ResourceUtils.DestroyResource(descriptor);
             BHLogger.Log<ResourceManager>($"Unload resourceId: {resourceId}, type: {descriptor.Type}, " +
                                           $"uriType: {descriptor.UriType}, uri: {descriptor.Uri}");
         }

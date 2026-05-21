@@ -1,9 +1,16 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading;
+using Core;
 using Core.Extensions;
+using Core.Models;
+using Core.Utils;
 using Cysharp.Threading.Tasks;
 using Services.Menu.Utils;
+using Services.Menu.ViewsUnmanaged;
+using Services.Root;
+using Services.Utils;
 using SimpleUITK;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -14,6 +21,7 @@ namespace Services.Menu.Views
 {
     public class PlaylistsView : View, ITickable
     {
+        private readonly GameData _gameData;
         private readonly MenuSettings _menuSettings;
         private readonly PlaylistsExplorer _playlistsExplorer;
         private readonly PlaylistsCache _playlistsCache;
@@ -24,9 +32,10 @@ namespace Services.Menu.Views
         private readonly LoadingImageView _loadingImageView;
         private readonly ListView _listView;
         
-        public PlaylistsView(MenuSettings menuSettings, PlaylistsExplorer playlistsExplorer, 
-            PlaylistsCache playlistsCache, VisualElement root) : base(root)
+        public PlaylistsView(GameData gameData, MenuSettings menuSettings, 
+            PlaylistsExplorer playlistsExplorer, PlaylistsCache playlistsCache, VisualElement root) : base(root)
         {
+            _gameData = gameData;
             _menuSettings = menuSettings;
             _playlistsExplorer = playlistsExplorer;
             _playlistsCache = playlistsCache;
@@ -38,7 +47,7 @@ namespace Services.Menu.Views
             _listView = Root.Q<ListView>("content");
             _listView.makeItem = MakeItem;
             _listView.bindItem = BindItem;
-            _listView.itemsSource = _playlistsCache.Entries;
+            _listView.itemsSource = _playlistsCache.Infos;
             _listView.selectionType = SelectionType.Single;
             _listView.itemsChosen += ListViewOnItemsChosen;
         }
@@ -50,14 +59,16 @@ namespace Services.Menu.Views
             var label = element.Q<Label>("label");
             var description = element.Q<Label>("description");
 
-            var entry = _playlistsCache.Entries[index];
+            var entry = _playlistsCache.Infos[index];
             logo.image = entry.Logo;
             label.text = entry.Meta.LevelName.ToStringItem();
             description.text = entry.Meta.LevelDescription.ToStringItem();
         }
         private void ListViewOnItemsChosen(IEnumerable<object> selectedItems)
         {
-            Debug.Log("Items chosen: " + string.Join(", ", selectedItems));
+            var info = (LevelInfo)selectedItems.First(obj => obj is LevelInfo info && info.IsValid());
+            _gameData.SetMeta(info);
+            Manager.Show<LevelView>();
         }
         private void PlaylistsCacheOnEntriesUpdated()
         {

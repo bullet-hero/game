@@ -4,6 +4,7 @@ using BH.Shared.Utils;
 using BHSDK.Rules;
 using Core;
 using Core.Services;
+using Services.Root;
 using UnityEngine;
 using VContainer.Unity;
 
@@ -34,9 +35,7 @@ namespace Services.Game
 
         public async void Start()
         {
-            if (_gameData.Level == null) throw new NullReferenceException($"Level is not selected");
-            if (_gameData.LevelMeta == null) throw new NullReferenceException($"LevelMeta is not selected");
-            if (_gameData.ResourceContext.Equals(default)) throw new NullReferenceException($"ResourceContext is not valid");
+            _gameData.AssertAll();
             
             await _registryManager.LoadBuildUserDefined(_gameData.Level, _gameData.ResourceContext);
             _levelStateBuilder.Build(_gameData.Level, ref _levelState);

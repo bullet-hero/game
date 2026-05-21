@@ -7,40 +7,23 @@ using BHSDK.Models;
 using BHSDK.Models.Enum.Resources;
 using BHSDK.Models.Resources;
 using BHSDK.Serialization;
+using Core.Models;
 using Core.Services;
+using Core.Utils;
 using Cysharp.Threading.Tasks;
-using UnityEngine;
+using Services.Utils;
 
 namespace Services.Menu.Utils
 {
     public class PlaylistsCache
     {
-        public struct Entry
-        {
-            public DirectoryInfo LevelDirectory;
-            public LevelMeta Meta;
-            public Texture Logo;
-            
-            // TODO add Steam folder support
-            // TODO add readonly resources support (Addressables, Resources)
-
-            public bool IsValid() => LevelDirectory != null;
-            
-            public Entry(DirectoryInfo levelDirectory, LevelMeta meta, Texture logo = null)
-            {
-                LevelDirectory = levelDirectory;
-                Meta = meta;
-                Logo = logo;
-            }
-        }
-        
         private readonly HashSet<string> _keys = new();
-        private readonly List<Entry> _entries = new();
+        private readonly List<LevelInfo> _infos = new();
         private readonly SerializationService _serializationService;
         private readonly ResourceManager _resourceManager;
 
         public event Action EntriesUpdated;
-        public List<Entry> Entries => _entries;
+        public List<LevelInfo> Infos => _infos;
         
         public PlaylistsCache(SerializationService serializationService, ResourceManager resourceManager)
         {
@@ -48,7 +31,7 @@ namespace Services.Menu.Utils
             _resourceManager = resourceManager;
         }
 
-        public async UniTask<Entry> RegisterLoad(DirectoryInfo levelDirectory, CancellationToken token)
+        public async UniTask<LevelInfo> RegisterLoad(DirectoryInfo levelDirectory, CancellationToken token)
         {
             var key = levelDirectory.FullName;
             if (!_keys.Add(key)) return default;
@@ -56,7 +39,7 @@ namespace Services.Menu.Utils
             var entry = await Load(levelDirectory, token);
             if (entry.IsValid())
             {
-                _entries.Add(entry);
+                _infos.Add(entry);
                 EntriesUpdated?.Invoke();
             }
             else _keys.Remove(key);
@@ -66,11 +49,11 @@ namespace Services.Menu.Utils
         public void Clear()
         {
             _keys.Clear();
-            _entries.Clear();
+            _infos.Clear();
             EntriesUpdated?.Invoke();
         }
 
-        public async UniTask<Entry> Load(DirectoryInfo levelDirectory, CancellationToken token)
+        public async UniTask<LevelInfo> Load(DirectoryInfo levelDirectory, CancellationToken token)
         {
             foreach (var levelFiles in levelDirectory.EnumerateFiles())
             {
@@ -82,13 +65,13 @@ namespace Services.Menu.Utils
                     var meta = _serializationService.DeserializeData<LevelMeta>(json);
                     
                     var resourceId = await _resourceManager.Load(meta.LevelLogo.Uri,
-                        meta.LevelLogo.UriType, ResourceType.Texture, new ResourceContext(levelDirectory.Name), token);
+                        meta.LevelLogo.UriType, ResourceType.Texture, ResourceUtils.CreateContext(levelDirectory), token);
                     var logo = resourceId == Resource.UninitializedId ? null : _resourceManager.GetTexture(resourceId);
-                    var entry = new Entry(levelDirectory, meta, logo);
-                    return entry;
+                    var info = new LevelInfo(levelDirectory, meta, logo);
+                    return info;
                 }
             }
-            return new Entry();
+            return new LevelInfo();
         }
     }
 }

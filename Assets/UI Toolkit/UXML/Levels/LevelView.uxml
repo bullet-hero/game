@@ -1,0 +1,46 @@
+<ui:UXML xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" noNamespaceSchemaLocation="../../../../UIElementsSchema/UIElements.xsd" editor-extension-mode="False">
+    <Style src="project://database/Assets/UI%20Toolkit/UXML/Levels/LevelViewStyle.uss?fileID=7433441132597879392&amp;guid=7a3826b17642a154ab3f14efdbaadfd0&amp;type=3#LevelViewStyle"/>
+    <ui:VisualElement name="container" style="flex-grow: 1; top: 10%; right: 10%; bottom: 10%; left: 10%; flex-direction: row; position: absolute;">
+        <ui:VisualElement name="player" style="flex-grow: 1; width: 30%;">
+            <ui:VisualElement name="buttons" style="flex-direction: row;">
+                <ui:Button text="Back" name="back" style="width: 100%; flex-shrink: 1;"/>
+                <ui:Button text="Play" name="play" style="flex-shrink: 1; width: 100%;"/>
+            </ui:VisualElement>
+            <ui:Label text="Level Player Options" name="player-options-text" style="font-size: 24px;"/>
+            <ui:VisualElement name="life-options" style="flex-grow: 0;">
+                <ui:Label text="Lifes" name="life-text"/>
+                <ui:ToggleButtonGroup label="" name="life-options" value="0010">
+                    <ui:Button name="zen-option" text="Zen" style="width: 25%;"/>
+                    <ui:Button name="one-option" text="One Life" style="width: 25%;"/>
+                    <ui:Button name="three-option" text="Three Lifes" style="width: 25%;"/>
+                    <ui:Button name="custom-option" text="Custom" style="width: 25%;"/>
+                </ui:ToggleButtonGroup>
+                <ui:SliderInt label="1" value="1" high-value="16" name="life-slider" style="flex-direction: row-reverse;"/>
+            </ui:VisualElement>
+            <ui:VisualElement name="speed-options" style="flex-grow: 0;">
+                <ui:Label text="Speed" name="speed-text"/>
+                <ui:ToggleButtonGroup label="" name="speed-options" value="0010">
+                    <ui:Button name="half-option" text="0.5" style="width: 25%;"/>
+                    <ui:Button name="one-option" text="1.0" style="width: 25%;"/>
+                    <ui:Button name="two-option" text="2.0" style="width: 25%;"/>
+                    <ui:Button name="custom-option" text="Custom" style="width: 25%;"/>
+                </ui:ToggleButtonGroup>
+                <ui:Slider label="1.00" value="1" high-value="3" name="speed-slider" style="flex-direction: row-reverse;"/>
+            </ui:VisualElement>
+            <ui:VisualElement name="bool-options" style="flex-grow: 0;">
+                <ui:Toggle text="Checkpoints" name="checkpoints-toggle"/>
+                <ui:Toggle text="Auto Level (Bot)" name="autolevel-toggle"/>
+            </ui:VisualElement>
+        </ui:VisualElement>
+        <ui:VisualElement name="info" style="flex-grow: 1; width: 70%;">
+            <ui:VisualElement name="core-container" style="flex-grow: 1; height: 100%; flex-direction: row; width: 100%;">
+                <ui:Image name="logo" style="aspect-ratio: 1; flex-grow: 0;"/>
+                <ui:VisualElement name="text-container" style="flex-grow: 1; flex-shrink: 1;">
+                    <ui:Label text="Label" name="name" style="font-size: 60px; white-space: normal;"/>
+                    <ui:Label text="Description" name="description" style="flex-grow: 1; font-size: 24px; white-space: normal;"/>
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:VisualElement name="additional-container" style="flex-grow: 1; height: 100%;"/>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

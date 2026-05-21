@@ -36,9 +36,10 @@ namespace Services
         {
             var root = _document.rootVisualElement;
             builder.RegisterView<StartMenuView>(root, "start-menu-screen");
-            builder.RegisterView<ExitGameView>(root, "exit-game-screen");
+            builder.RegisterView<ExitGameView>(root, "exit-game-view");
             builder.RegisterView<SettingsView>(root, "settings-screen");
             builder.RegisterView<PlaylistsView>(root, "playlists-screen");
+            builder.RegisterView<LevelView>(root, "level-view");
         }
     }
 }

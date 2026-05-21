@@ -1,12 +1,13 @@
 ﻿using System;
 using BHSDK.Models.Enum.Settings;
+using Services.Root;
 using UnityEngine.UIElements;
 
 namespace Services.Menu.Utils
 {
     public class SettingsValues
     {
-        private readonly Core.GameData _gameData;
+        private readonly GameData _gameData;
 
         public readonly IntegerField GeneralResourceParallelLoadCount;
         public readonly FloatField GeneralResourceWebTimeout;
@@ -53,7 +54,7 @@ namespace Services.Menu.Utils
         
         public event Action OnAnyChanged;
         
-        public SettingsValues(Core.GameData gameData, VisualElement root)
+        public SettingsValues(GameData gameData, VisualElement root)
         {
             _gameData = gameData;
             

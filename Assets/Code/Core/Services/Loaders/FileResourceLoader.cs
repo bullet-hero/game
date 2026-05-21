@@ -59,7 +59,7 @@ namespace Core.Services.Loaders
                 case ResourceType.Audio:
                 {
                     var extension = Path.GetExtension(uri);
-                    var audioType = ResourceStatic.GetAudioTypeFromFileExtension(extension);
+                    var audioType = ResourceUtils.GetAudioTypeFromFileExtension(extension);
                     if (audioType == AudioType.UNKNOWN)
                     {
                         BHLogger.LogWarning<FileResourceLoader>($"Cannot load audio with extension {extension}");
@@ -88,7 +88,7 @@ namespace Core.Services.Loaders
                 case ResourceType.Font:
                 {
                     var extension = Path.GetExtension(uri);
-                    var fontType = ResourceStatic.GetFontTypeFromFileExtension(extension);
+                    var fontType = ResourceUtils.GetFontTypeFromFileExtension(extension);
                     if (fontType == FontResourceType.Undefined)
                     {
                         BHLogger.LogWarning<FileResourceLoader>($"Can't load font with extension {extension}");

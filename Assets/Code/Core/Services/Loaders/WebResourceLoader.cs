@@ -121,7 +121,7 @@ namespace Core.Services.Loaders
             if (headRequest.result == UnityWebRequest.Result.Success)
             {
                 var contentType = headRequest.GetResponseHeader("Content-Type"); 
-                var audioType = ResourceStatic.GetAudioTypeFromMimeType(contentType);
+                var audioType = ResourceUtils.GetAudioTypeFromMimeType(contentType);
                 if (audioType != AudioType.UNKNOWN) return audioType;
             }
             
@@ -129,7 +129,7 @@ namespace Core.Services.Loaders
             var extension = Path.GetExtension(uri);
             if (!string.IsNullOrEmpty(extension))
             {
-                var audioType = ResourceStatic.GetAudioTypeFromFileExtension(extension);
+                var audioType = ResourceUtils.GetAudioTypeFromFileExtension(extension);
                 if (audioType != AudioType.UNKNOWN) return audioType;
             }
             return AudioType.UNKNOWN;
@@ -140,7 +140,7 @@ namespace Core.Services.Loaders
             var extension = Path.GetExtension(uri);
             if (!string.IsNullOrEmpty(extension))
             {
-                var fontType = ResourceStatic.GetFontTypeFromFileExtension(extension);
+                var fontType = ResourceUtils.GetFontTypeFromFileExtension(extension);
                 if (fontType != FontResourceType.Undefined) return fontType;
             }
             return FontResourceType.Undefined;

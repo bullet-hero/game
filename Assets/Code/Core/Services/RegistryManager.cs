@@ -4,6 +4,7 @@ using System.Threading;
 using BH.Shared.Logging;
 using BHSDK.Models;
 using BHSDK.Models.Resources;
+using Core.Models;
 using Core.Services.Registries;
 using Cysharp.Threading.Tasks;
 

@@ -1,5 +1,7 @@
 ﻿using System;
+using System.IO;
 using BHSDK.Models.Enum.Resources;
+using Core.Models;
 using Core.Services;
 using Core.Services.Registries;
 using LightSide;
@@ -8,10 +10,19 @@ using Object = UnityEngine.Object;
 
 namespace Core.Utils
 {
-    public static class ResourceStatic
+    public static class ResourceUtils
     {
         public static string FilePathToUri(string path) => $"file://{path}";
 
+        public static ResourceContext CreateContext(LevelInfo levelInfo)
+        {
+            return new ResourceContext(levelInfo.LevelDirectory.Name);
+        }
+        public static ResourceContext CreateContext(DirectoryInfo levelDirectory)
+        {
+            return new ResourceContext(levelDirectory.Name);
+        }
+        
         public static AudioType GetAudioTypeFromFileExtension(string extension)
         {
             return extension?.ToLower() switch

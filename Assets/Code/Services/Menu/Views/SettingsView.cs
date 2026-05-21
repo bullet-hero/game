@@ -5,6 +5,7 @@ using Core.Services;
 using Core.Utils;
 using Cysharp.Threading.Tasks;
 using Services.Menu.Utils;
+using Services.Root;
 using SimpleUITK;
 using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
@@ -77,7 +78,7 @@ namespace Services.Menu.Views
         }
         private void Reset(ClickEvent e)
         {
-            _gameData.Settings = new UserSettings();
+            _gameData.SetSettings(new UserSettings());
             _values.Push();
         }
 
