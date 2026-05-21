@@ -1,8 +1,7 @@
 ﻿using System;
 using BH.Player.Models.Groups;
-using BHSDK.Models.Enum;
-using BHSDK.Rules;
-using BHSDK.Utils;
+using BH.SDK.Models.Enum;
+using BH.SDK.Rules;
 using Core.Models.Groups;
 using Unity.Jobs;
 using vertoker.UnityIntervalTree.Native;

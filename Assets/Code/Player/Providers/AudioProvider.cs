@@ -2,8 +2,8 @@
 using System.Linq;
 using BH.Player.Models.Audio;
 using BH.Player.Utils;
+using BH.SDK.Models.Resources;
 using BH.Shared.Collections;
-using BHSDK.Models.Resources;
 using Core;
 using Core.Services;
 using Core.Services.Registries;

@@ -1,5 +1,5 @@
 ﻿using System.IO;
-using BHSDK.Models;
+using BH.SDK.Models;
 using UnityEngine;
 
 namespace Core.Models

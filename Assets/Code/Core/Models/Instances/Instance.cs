@@ -1,10 +1,10 @@
 ﻿using System.Runtime.CompilerServices;
+using BH.SDK.Models.Enum;
 using BH.Shared.Utils;
-using BHSDK.Models.Enum;
 using Core.Models.Interfaces;
 using Core.Models.Values;
 using Unity.Collections;
-using Object = BHSDK.Models.Objects.Object;
+using Object = BH.SDK.Models.Objects.Object;
 
 namespace Core.Models.Instances
 {

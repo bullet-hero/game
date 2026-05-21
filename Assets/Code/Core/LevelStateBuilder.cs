@@ -1,12 +1,11 @@
 ﻿using System.Collections.Generic;
 using System.Linq;
+using BH.SDK.Models;
+using BH.SDK.Models.Enum;
+using BH.SDK.Models.Objects;
 using BH.Shared;
 using BH.Shared.Collections;
 using BH.Shared.Extensions;
-using BHSDK.Models;
-using BHSDK.Models.Enum;
-using BHSDK.Models.Interfaces;
-using BHSDK.Models.Objects;
 using Core.Extensions;
 using Core.Models;
 using Core.Models.Groups;
@@ -19,7 +18,7 @@ using Core.Utils;
 using Unity.Collections;
 using Unity.Mathematics;
 using vertoker.UnityIntervalTree.Native;
-using Object = BHSDK.Models.Objects.Object;
+using Object = BH.SDK.Models.Objects.Object;
 using Random = UnityEngine.Random;
 
 namespace Core

@@ -1,6 +1,6 @@
 ﻿using System;
 using System.IO;
-using BHSDK.Models.Enum.Resources;
+using BH.SDK.Models.Enum.Resources;
 using Core.Models;
 using Core.Services;
 using Core.Services.Registries;

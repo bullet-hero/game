@@ -1,4 +1,4 @@
-﻿using BHSDK.Models.Enum.Values;
+﻿using BH.SDK.Models.Enum.Values;
 
 namespace Core.Models.Interfaces
 {

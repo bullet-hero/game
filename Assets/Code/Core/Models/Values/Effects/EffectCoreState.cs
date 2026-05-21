@@ -1,6 +1,6 @@
 ﻿using System.Runtime.InteropServices;
+using BH.SDK.Models.Effects;
 using BH.Shared.Utils;
-using BHSDK.Models.Effects;
 
 namespace Core.Models.Values.Effects
 {

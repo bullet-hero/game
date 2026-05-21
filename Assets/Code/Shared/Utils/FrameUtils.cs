@@ -1,6 +1,6 @@
 ﻿using System;
 using System.Runtime.CompilerServices;
-using BHSDK.Rules;
+using BH.SDK.Rules;
 using Unity.Mathematics;
 using UnityEngine;
 

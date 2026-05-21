@@ -1,5 +1,5 @@
 ﻿using System.Runtime.InteropServices;
-using BHSDK.Models.Effects;
+using BH.SDK.Models.Effects;
 
 namespace Core.Models.Values.Effects
 {

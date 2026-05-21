@@ -2,9 +2,8 @@
 using BH.Player.Jobs;
 using BH.Player.Models.Effects;
 using BH.Player.Utils;
+using BH.SDK.Rules;
 using BH.Shared.Collections;
-using BHSDK.Rules;
-using BHSDK.Utils;
 using Core.Extensions;
 using Core.Services;
 using Core.Services.Registries;
@@ -14,7 +13,7 @@ using UnityEngine;
 using UnityEngine.Jobs;
 using UnityEngine.VFX;
 using Object = UnityEngine.Object;
-using BHObject = BHSDK.Models.Objects.Object;
+using BHObject = BH.SDK.Models.Objects.Object;
 
 namespace BH.Player.Providers
 {

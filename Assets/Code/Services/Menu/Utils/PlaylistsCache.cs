@@ -2,10 +2,10 @@
 using System.Collections.Generic;
 using System.IO;
 using System.Threading;
-using BHSDK.Models;
-using BHSDK.Models.Enum.Resources;
-using BHSDK.Models.Resources;
-using BHSDK.Serialization;
+using BH.SDK.Models;
+using BH.SDK.Models.Enum.Resources;
+using BH.SDK.Models.Resources;
+using BH.SDK.Serialization;
 using Core.Models;
 using Core.Services;
 using Core.Utils;

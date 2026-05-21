@@ -1,5 +1,5 @@
 ﻿using System.Threading;
-using BHSDK.Models.Enum.Resources;
+using BH.SDK.Models.Enum.Resources;
 using Core.Services.Registries;
 using Cysharp.Threading.Tasks;
 

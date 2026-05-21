@@ -1,9 +1,9 @@
 ﻿using System;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
-using BHSDK.Models.Enum.Values;
-using BHSDK.Models.Interfaces.Values;
-using BHSDK.Models.Values;
+using BH.SDK.Models.Enum.Values;
+using BH.SDK.Models.Interfaces.Values;
+using BH.SDK.Models.Values;
 using Core.Extensions;
 using Core.Models.Interfaces;
 

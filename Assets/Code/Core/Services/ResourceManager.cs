@@ -1,9 +1,9 @@
 ﻿using System;
 using System.Threading;
+using BH.SDK.Models;
+using BH.SDK.Models.Enum.Resources;
+using BH.SDK.Models.Resources;
 using BH.Shared.Logging;
-using BHSDK.Models;
-using BHSDK.Models.Enum.Resources;
-using BHSDK.Models.Resources;
 using Core.Models;
 using Core.Services.Loaders;
 using Core.Services.Registries;

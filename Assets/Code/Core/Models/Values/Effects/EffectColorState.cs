@@ -1,7 +1,7 @@
 ﻿using System;
-using BHSDK.Models.Effects;
-using BHSDK.Models.Enum.Effects;
-using BHSDK.Models.Interfaces.Effects;
+using BH.SDK.Models.Effects;
+using BH.SDK.Models.Enum.Effects;
+using BH.SDK.Models.Interfaces.Effects;
 
 namespace Core.Models.Values.Effects
 {

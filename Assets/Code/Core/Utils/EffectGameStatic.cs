@@ -1,6 +1,5 @@
 ﻿using System;
-using BHSDK.Rules;
-using BHSDK.Utils;
+using BH.SDK.Rules;
 using Core.Models;
 using UnityEngine;
 

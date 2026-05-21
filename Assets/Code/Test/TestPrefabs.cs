@@ -1,13 +1,12 @@
-﻿using BHSDK.Models.Enum;
-using BHSDK.Models.Keyframes;
-using BHSDK.Models.Objects;
-using BHSDK.Models.Values;
-using BHSDK.Utils;
+﻿using BH.SDK.Models.Keyframes;
+using BH.SDK.Models.Objects;
+using BH.SDK.Models.Values;
+using BH.SDK.Utils;
 using Core.Extensions;
 using NaughtyAttributes;
 using Unity.Mathematics;
 using UnityEngine;
-using Object = BHSDK.Models.Objects.Object;
+using Object = BH.SDK.Models.Objects.Object;
 
 namespace Test
 {

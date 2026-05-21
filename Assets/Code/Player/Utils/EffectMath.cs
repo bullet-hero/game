@@ -1,11 +1,10 @@
 ﻿using System;
 using BH.Player.Models.Effects;
 using BH.Player.Providers;
+using BH.SDK.Models.Enum.Effects;
+using BH.SDK.Rules;
 using BH.Shared;
 using BH.Shared.Extensions;
-using BHSDK.Models.Enum.Effects;
-using BHSDK.Rules;
-using BHSDK.Utils;
 using Core.Extensions;
 using Core.Models;
 using Core.Models.Instances;

@@ -1,4 +1,4 @@
-﻿using BHSDK.Models;
+﻿using BH.SDK.Models;
 using Core.Models;
 
 namespace Core.Interfaces

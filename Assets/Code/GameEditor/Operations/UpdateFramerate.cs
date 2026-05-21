@@ -1,7 +1,7 @@
 ﻿using BH.GameEditor.Operations.Values;
+using BH.SDK.Models;
+using BH.SDK.Rules;
 using BH.Shared.Utils;
-using BHSDK.Models;
-using BHSDK.Rules;
 using Core;
 using Core.Interfaces;
 using Core.Models;

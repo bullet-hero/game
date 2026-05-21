@@ -1,4 +1,4 @@
-﻿using BHSDK.Models.Enum.Values;
+﻿using BH.SDK.Models.Enum.Values;
 using Unity.Mathematics;
 
 namespace Core.Models.Interfaces

@@ -1,9 +1,9 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Threading;
+using BH.SDK.Models;
+using BH.SDK.Models.Resources;
 using BH.Shared.Logging;
-using BHSDK.Models;
-using BHSDK.Models.Resources;
 using Core.Models;
 using Core.Services.Registries;
 using Cysharp.Threading.Tasks;

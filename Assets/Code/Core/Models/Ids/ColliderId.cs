@@ -1,6 +1,6 @@
 ﻿using System;
 using System.Runtime.CompilerServices;
-using BHSDK.Models.Objects;
+using BH.SDK.Models.Objects;
 
 namespace Core.Models.Ids
 {

@@ -1,5 +1,5 @@
-﻿using BHSDK.Models.Enum.Text;
-using BHSDK.Models.Objects;
+﻿using BH.SDK.Models.Enum.Text;
+using BH.SDK.Models.Objects;
 
 namespace Core.Models.Instances
 {

@@ -1,7 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
-using BHSDK.Models.Enum.Values;
-using BHSDK.Models.Values;
+using BH.SDK.Models.Enum.Values;
+using BH.SDK.Models.Values;
 using UnityEngine;
 
 namespace Core.Extensions

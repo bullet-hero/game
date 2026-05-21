@@ -1,6 +1,6 @@
 ﻿using System;
 using System.Runtime.CompilerServices;
-using BHSDK.Models.Enum.Values;
+using BH.SDK.Models.Enum.Values;
 using Core.Models.Interfaces;
 
 namespace Core.Extensions

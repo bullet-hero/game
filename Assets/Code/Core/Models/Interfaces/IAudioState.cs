@@ -1,6 +1,4 @@
-﻿using BHSDK.Models;
-
-namespace Core.Models.Interfaces
+﻿namespace Core.Models.Interfaces
 {
     public interface IAudioState
     {

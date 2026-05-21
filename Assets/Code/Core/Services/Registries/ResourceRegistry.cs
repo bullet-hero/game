@@ -1,6 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
-using BHSDK.Models.Enum.Resources;
+using BH.SDK.Models.Enum.Resources;
 
 namespace Core.Services.Registries
 {

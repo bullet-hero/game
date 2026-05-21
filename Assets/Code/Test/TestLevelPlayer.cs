@@ -1,26 +1,26 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.IO;
-using BHSDK.Models;
-using BHSDK.Models.Audio;
-using BHSDK.Models.AudioEffects;
-using BHSDK.Models.Effects;
-using BHSDK.Models.Enum.Meta;
-using BHSDK.Models.Enum.Resources;
-using BHSDK.Models.Interfaces.Values;
-using BHSDK.Models.Keyframes;
-using BHSDK.Models.Meta;
-using BHSDK.Models.Objects;
-using BHSDK.Models.Resources;
-using BHSDK.Models.SettingGroups;
-using BHSDK.Models.Values;
-using BHSDK.Rules;
-using BHSDK.Serialization;
+using BH.SDK.Models;
+using BH.SDK.Models.Audio;
+using BH.SDK.Models.AudioEffects;
+using BH.SDK.Models.Effects;
+using BH.SDK.Models.Enum.Meta;
+using BH.SDK.Models.Enum.Resources;
+using BH.SDK.Models.Interfaces.Values;
+using BH.SDK.Models.Keyframes;
+using BH.SDK.Models.Meta;
+using BH.SDK.Models.Objects;
+using BH.SDK.Models.Resources;
+using BH.SDK.Models.SettingGroups;
+using BH.SDK.Models.Values;
+using BH.SDK.Rules;
+using BH.SDK.Serialization;
 using NaughtyAttributes;
 using Newtonsoft.Json;
 using Unity.Mathematics;
 using UnityEngine;
-using Object = BHSDK.Models.Objects.Object;
+using Object = BH.SDK.Models.Objects.Object;
 
 namespace Test
 {

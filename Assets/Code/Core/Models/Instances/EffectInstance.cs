@@ -1,4 +1,4 @@
-﻿using BHSDK.Models.Objects;
+﻿using BH.SDK.Models.Objects;
 using Core.Models.Interfaces;
 using Core.Models.Values.Effects;
 

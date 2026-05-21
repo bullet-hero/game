@@ -1,6 +1,6 @@
 ﻿using System;
 using System.Threading;
-using BHSDK.Models;
+using BH.SDK.Models;
 using Core.Services;
 using Core.Utils;
 using Cysharp.Threading.Tasks;

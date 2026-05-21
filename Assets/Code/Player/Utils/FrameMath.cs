@@ -1,6 +1,6 @@
-﻿using BH.Shared;
+﻿using BH.SDK.Models.Enum;
+using BH.Shared;
 using BH.Shared.Utils;
-using BHSDK.Models.Enum;
 using Core.Extensions;
 using Core.Models;
 using Core.Models.Groups;

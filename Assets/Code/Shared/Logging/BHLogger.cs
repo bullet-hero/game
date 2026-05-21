@@ -10,13 +10,6 @@ namespace BH.Shared.Logging
 {
     public static class BHLogger
     {
-	    // Change variable (or preprocessor) if logging doesn't need
-#if UNITY_EDITOR
-	    private const bool Enabled = true;
-#else
-	    private const bool Enabled = true;
-#endif
-
 	    private static readonly ILogger DefaultLogger = Debug.unityLogger;
 	    private static readonly StringBuilder Builder = new(1024);
 
@@ -102,14 +95,11 @@ namespace BH.Shared.Logging
 	    }
 	    
 		private static void LogInternal(object objMessage, LogType logType, 
-			Object context, string memberNameManual, string memberName, int skipFrames = SkipFramesLogInternal)
+			Object context, string memberNameManual, string memberName)
 		{
-			if (!Enabled) return;
-
 			Builder.Clear();
 			
 			var typeName = string.IsNullOrEmpty(memberNameManual) ? memberName : memberNameManual;
-				// ? GetTypeByMember(memberName, skipFrames) : memberNameManual;
 			
 #if UNITY_EDITOR
 			// objMessage = $"[<b><color=#{hexColor}>{typeName}</color></b>]: {message}";
@@ -149,11 +139,10 @@ namespace BH.Shared.Logging
 		private static void LogInternal(StringBuilder builderMessage, LogType logType, 
 			Object context, string memberNameManual, string memberName)
 		{
-			if (!Enabled) return;
 			if (builderMessage == null) return;
 			
 			var objMessage = builderMessage.ToString();
-			LogInternal(objMessage, logType, context, memberNameManual, memberName, SkipFramesLogInternalBuilder);
+			LogInternal(objMessage, logType, context, memberNameManual, memberName);
 		}
 		
 		// object (string)

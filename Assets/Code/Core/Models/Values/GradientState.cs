@@ -1,8 +1,8 @@
 ﻿using System;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
-using BHSDK.Models.Enum.Values;
-using BHSDK.Models.Values;
+using BH.SDK.Models.Enum.Values;
+using BH.SDK.Models.Values;
 using Unity.Collections.LowLevel.Unsafe;
 using Unity.Mathematics;
 using UnityEngine;

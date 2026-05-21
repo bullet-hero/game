@@ -1,6 +1,6 @@
 ﻿using System;
 using BH.Player.Models;
-using BHSDK.Models;
+using BH.SDK.Models;
 using Core.Models;
 using Core.Utils;
 

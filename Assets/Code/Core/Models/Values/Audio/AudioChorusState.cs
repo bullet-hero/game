@@ -1,4 +1,4 @@
-﻿using BHSDK.Models.AudioEffects;
+﻿using BH.SDK.Models.AudioEffects;
 using Core.Models.Interfaces;
 
 namespace Core.Models.Values.Audio
