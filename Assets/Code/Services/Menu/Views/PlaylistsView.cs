@@ -2,22 +2,19 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
-using Core;
+using BH.Services.Menu.Utils;
+using BH.Services.Menu.ViewsUnmanaged;
+using BH.Services.Root;
 using Core.Extensions;
 using Core.Models;
-using Core.Utils;
 using Cysharp.Threading.Tasks;
-using Services.Menu.Utils;
-using Services.Menu.ViewsUnmanaged;
-using Services.Root;
-using Services.Utils;
 using SimpleUITK;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
 using VContainer.Unity;
 
-namespace Services.Menu.Views
+namespace BH.Services.Menu.Views
 {
     public class PlaylistsView : View, ITickable
     {

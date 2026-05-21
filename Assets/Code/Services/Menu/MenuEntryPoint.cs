@@ -1,36 +1,21 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Threading;
-using Core;
-using Cysharp.Threading.Tasks;
-using Services.Menu.Views;
-using Services.Root;
+﻿using BH.Services.Menu.Views;
 using SimpleUITK;
 using VContainer.Unity;
 
-namespace Services.Menu
+namespace BH.Services.Menu
 {
-    public class MenuEntryPoint : IAsyncStartable
+    public class MenuEntryPoint : IStartable
     {
         private readonly ViewManager _viewManager;
-        private readonly GameData _gameData;
 
-        public MenuEntryPoint(ViewManager viewManager, IReadOnlyList<View> views, GameData gameData)
+        public MenuEntryPoint(ViewManager viewManager)
         {
-            _gameData = gameData;
-            
             _viewManager = viewManager;
-            foreach (var view in views)
-                _viewManager.RegisterView(view);
         }
         
-        public async UniTask StartAsync(CancellationToken cancellation = new())
+        public void Start()
         {
-            await UniTask.WaitUntil(IsRootEnabled);
-
             _viewManager.Show<StartMenuView>();
         }
-
-        private bool IsRootEnabled() => _gameData.RootEnabled;
     }
 }

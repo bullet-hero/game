@@ -7,7 +7,7 @@ using UnityEngine;
 
 namespace SimpleUITK
 {
-	public class ViewManager : IViewManager, IDisposable
+	public class ViewManager : IViewManager
 	{
 		/// <summary> List of ALL types </summary>
 		private readonly Dictionary<Type, View> _registry = new();
@@ -37,7 +37,7 @@ namespace SimpleUITK
 		{
 			Config = config;
 		}
-		public void Dispose()
+		public void Clear()
 		{
 			foreach (var view in Registry.Values)
 				view.DisposeInternal();

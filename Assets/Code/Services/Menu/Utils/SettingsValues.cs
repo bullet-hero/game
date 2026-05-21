@@ -1,9 +1,9 @@
 ﻿using System;
+using BH.Services.Root;
 using BHSDK.Models.Enum.Settings;
-using Services.Root;
 using UnityEngine.UIElements;
 
-namespace Services.Menu.Utils
+namespace BH.Services.Menu.Utils
 {
     public class SettingsValues
     {

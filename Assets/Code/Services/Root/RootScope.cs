@@ -1,24 +1,30 @@
 ﻿using BHSDK.Serialization;
 using Core;
 using Core.Services;
-using Services.Root;
+using SimpleUITK;
 using UnityEngine;
 using VContainer;
 using VContainer.Unity;
 
-namespace Services
+namespace BH.Services.Root
 {
     public class RootScope : LifetimeScope
     {
+        [SerializeField] private Camera _camera;
+        [SerializeField] private ScopeManagerSettings _scopeManagerSettings;
         [SerializeField] private ResourceSettings _resourceSettings;
         [SerializeField] private GameResources _gameResources;
         [SerializeField] private SerializationSettings _serializationSettings;
+        [SerializeField] private ViewManagerConfig _viewManagerConfig;
         
         protected override void Configure(IContainerBuilder builder)
         {
+            builder.RegisterInstance(_camera);
+            builder.RegisterInstance(_scopeManagerSettings);
             builder.RegisterInstance(_resourceSettings);
             builder.RegisterInstance(_gameResources);
             builder.RegisterInstance(_serializationSettings);
+            builder.RegisterInstance(_viewManagerConfig);
             
             builder.Register<CompatibilityService>(Lifetime.Singleton).AsSelf();
             builder.Register<SerializationService>(Lifetime.Singleton).AsSelf();
@@ -29,7 +35,10 @@ namespace Services
             builder.Register<RegistryManager>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
             builder.Register<FontCharacterCache>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
             
+            builder.Register<ViewManager>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
+            
             builder.Register<GameData>(Lifetime.Singleton).AsSelf();
+            builder.Register<ScopeManager>(Lifetime.Singleton).AsSelf();
             builder.Register<RootEntryPoint>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
         }
     }

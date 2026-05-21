@@ -2,7 +2,7 @@
 using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
 
-namespace Services.Menu.Views
+namespace BH.Services.Menu.Views
 {
     public class ExitGameView : View
     {

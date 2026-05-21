@@ -1,26 +1,32 @@
 ﻿namespace BH.Player.Models
 {
-    public struct LevelPlayerInfo
+    public readonly struct LevelPlayerInfo
     {
-        public bool Initialized { get; private set; }
+        public readonly bool Initialized;
         
-        public bool UseCheckpoints;
-        public bool BotControl;
+        public readonly bool UseCheckpoints;
+        public readonly bool AutoLevel;
         
-        public int LifeCount;
-        public float Speed;
+        public readonly int LifeCount;
+        public readonly float Speed;
 
         public bool Immortality => LifeCount == 0;
 
-        public LevelPlayerInfo(bool useCheckpoints, bool botControl, int lifeCount, float speed)
+        public LevelPlayerInfo(bool useCheckpoints, bool autoLevel, int lifeCount, float speed)
         {
             Initialized = true;
             UseCheckpoints = useCheckpoints;
-            BotControl = botControl;
+            AutoLevel = autoLevel;
             LifeCount = lifeCount;
             Speed = speed;
         }
         
         public static LevelPlayerInfo CreateDefault() => new(true, false, 3, 1f);
+
+        public override string ToString()
+        {
+            return !Initialized ? "Not initialized"
+                : $"UseCheckpoints:{UseCheckpoints}, AutoLevel:{AutoLevel}, LifeCount:{LifeCount}, Speed:{Speed}";
+        }
     }
 }

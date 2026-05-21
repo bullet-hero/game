@@ -1,9 +1,8 @@
-﻿using System;
-using SimpleUITK;
+﻿using SimpleUITK;
 using SimpleUITK.Extensions;
 using UnityEngine.UIElements;
 
-namespace Services.Menu.ViewsUnmanaged
+namespace BH.Services.Menu.ViewsUnmanaged
 {
     public class PlayerLifeOptionsView : View
     {
@@ -27,14 +26,14 @@ namespace Services.Menu.ViewsUnmanaged
         protected override void InitializeImpl()
         {
             base.InitializeImpl();
-            _lifesOptions.RegisterValueChangedCallback(LifesOptionsChanged);
-            _lifesSlider.RegisterValueChangedCallback(LifesSliderChanged);
+            _lifesOptions.RegisterValueChangedCallback(OptionsChanged);
+            _lifesSlider.RegisterValueChangedCallback(SliderChanged);
         }
         protected override void DisposeImpl()
         {
             base.DisposeImpl();
-            _lifesOptions.UnregisterValueChangedCallback(LifesOptionsChanged);
-            _lifesSlider.UnregisterValueChangedCallback(LifesSliderChanged);
+            _lifesOptions.UnregisterValueChangedCallback(OptionsChanged);
+            _lifesSlider.UnregisterValueChangedCallback(SliderChanged);
         }
         
         public void SetValueWithoutNotify(int value)
@@ -44,7 +43,7 @@ namespace Services.Menu.ViewsUnmanaged
             UpdateOptionsNoCallback();
             UpdateSliderNoCallback();
         }
-        private void LifesOptionsChanged(ChangeEvent<ToggleButtonGroupState> e)
+        private void OptionsChanged(ChangeEvent<ToggleButtonGroupState> e)
         {
             if (e.newValue[0]) LifeCount = 0;
             else if (e.newValue[1]) LifeCount = 1;
@@ -53,7 +52,7 @@ namespace Services.Menu.ViewsUnmanaged
             
             UpdateSliderNoCallback();
         }
-        private void LifesSliderChanged(ChangeEvent<int> e)
+        private void SliderChanged(ChangeEvent<int> e)
         {
             LifeCount = _lifesSlider.value;
             

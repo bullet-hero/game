@@ -4,7 +4,7 @@ using BHSDK.Models;
 using Core.Models;
 using Core.Utils;
 
-namespace Services.Root
+namespace BH.Services.Root
 {
     public class GameData
     {

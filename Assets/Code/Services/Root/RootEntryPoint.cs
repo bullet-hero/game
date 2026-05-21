@@ -6,18 +6,20 @@ using Core.Utils;
 using Cysharp.Threading.Tasks;
 using VContainer.Unity;
 
-namespace Services.Root
+namespace BH.Services.Root
 {
     public class RootEntryPoint : IAsyncStartable, IDisposable
     {
         private readonly GameData _gameData;
+        private readonly ScopeManager _scopeManager;
         private readonly FileLoaderService _fileLoader;
         private readonly RegistryManager _registryManager;
 
-        public RootEntryPoint(GameData gameData, FileLoaderService fileLoader,
-            RegistryManager registryManager)
+        public RootEntryPoint(GameData gameData, ScopeManager scopeManager,
+            FileLoaderService fileLoader, RegistryManager registryManager)
         {
             _gameData = gameData;
+            _scopeManager = scopeManager;
             _fileLoader = fileLoader;
             _registryManager = registryManager;
         }
@@ -27,6 +29,8 @@ namespace Services.Root
             await LoadSettings();
             _registryManager.BuildGameDefined();
             _gameData.RootEnabled = true;
+            
+            _scopeManager.Boot();
         }
         public void Dispose()
         {

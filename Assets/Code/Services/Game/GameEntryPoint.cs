@@ -1,14 +1,14 @@
 ﻿using System;
 using BH.Player;
+using BH.Services.Root;
 using BH.Shared.Utils;
 using BHSDK.Rules;
 using Core;
 using Core.Services;
-using Services.Root;
 using UnityEngine;
 using VContainer.Unity;
 
-namespace Services.Game
+namespace BH.Services.Game
 {
     public class GameEntryPoint : IStartable, ITickable, IDisposable
     {

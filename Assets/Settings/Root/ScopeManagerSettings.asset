@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3e21798bde66443da8c51820096be0a9, type: 3}
+  m_Name: ScopeManagerSettings
+  m_EditorClassIdentifier: Assembly-CSharp::Services.Root.ScopeManagerSettings
+  <BootKey>k__BackingField: Menu
+  <Bindings>k__BackingField:
+  - <Key>k__BackingField: Menu
+    <Scope>k__BackingField: {fileID: 6361252023387847003, guid: 6ae8a3abe6dc43f49989b5dca2563b36, type: 3}
+  - <Key>k__BackingField: Game
+    <Scope>k__BackingField: {fileID: 2236871520101310961, guid: 2648e22a5ce78b540bdb6859a8bb443e, type: 3}
+  - <Key>k__BackingField: GameEditor
+    <Scope>k__BackingField: {fileID: 8870744324987731067, guid: 1b1cdb93c0ef5f441b8da9f35f1fbc0f, type: 3}

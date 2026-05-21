@@ -1,16 +1,15 @@
 ﻿using System.Threading;
+using BH.Services.Menu.Utils;
+using BH.Services.Root;
 using BHSDK.Models;
-using Core;
 using Core.Services;
 using Core.Utils;
 using Cysharp.Threading.Tasks;
-using Services.Menu.Utils;
-using Services.Root;
 using SimpleUITK;
 using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
 
-namespace Services.Menu.Views
+namespace BH.Services.Menu.Views
 {
     public class SettingsView : View
     {

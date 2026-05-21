@@ -7,7 +7,7 @@ using BHSDK.Serialization;
 using Core.Utils;
 using Cysharp.Threading.Tasks;
 
-namespace Services.Menu.Utils
+namespace BH.Services.Menu.Utils
 {
     public class PlaylistsExplorer
     {

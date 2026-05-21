@@ -1,6 +1,6 @@
 ﻿using UnityEngine;
 
-namespace Services.GameEditor.Settings
+namespace BH.Services.GameEditor.Settings
 {
     [CreateAssetMenu(menuName = "UI/" + nameof(CameraDragViewportSettings),
         fileName = nameof(CameraDragViewportSettings))]

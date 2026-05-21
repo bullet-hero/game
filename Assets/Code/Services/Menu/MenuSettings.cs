@@ -1,7 +1,7 @@
 ﻿using UnityEngine;
 using UnityEngine.UIElements;
 
-namespace Services.Menu
+namespace BH.Services.Menu
 {
     [CreateAssetMenu(menuName = "Game/Menu/" + nameof(MenuSettings),
         fileName = nameof(MenuSettings))]

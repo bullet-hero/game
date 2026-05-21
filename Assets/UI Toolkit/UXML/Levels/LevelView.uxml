@@ -29,7 +29,7 @@
             </ui:VisualElement>
             <ui:VisualElement name="bool-options" style="flex-grow: 0;">
                 <ui:Toggle text="Checkpoints" name="checkpoints-toggle"/>
-                <ui:Toggle text="Auto Level (Bot)" name="autolevel-toggle"/>
+                <ui:Toggle text="Auto Level (Bot)" name="auto-level-toggle"/>
             </ui:VisualElement>
         </ui:VisualElement>
         <ui:VisualElement name="info" style="flex-grow: 1; width: 70%;">

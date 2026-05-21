@@ -1,28 +1,22 @@
 ﻿using BH.Player;
+using BH.Services.Root;
 using Core;
-using Core.Services;
-using Services.Game;
-using Services.Utils;
 using UnityEngine;
 using UnityEngine.UIElements;
 using VContainer;
 
-namespace Services
+namespace BH.Services.Game
 {
-    public class GameScope : LifetimeStartScope
+    public class GameScope : RootChildLifetimeScope
     {
         [SerializeField] private LevelPlayerData _playerData;
-        [SerializeField] private Camera _camera;
-        [SerializeField] private UIDocument _document;
         
         [SerializeField] private LevelFrameStateSettings _frameStateSettings;
         [SerializeField] private LevelPlayerSettings _playerSettings;
         
-        protected override void Configure(IContainerBuilder builder)
+        protected override void ConfigureChild(IContainerBuilder builder, UIDocument document)
         {
-            builder.RegisterInstance(_playerData).AsSelf();
-            builder.RegisterInstance(_camera).AsSelf();
-            builder.RegisterInstance(_document).AsSelf();
+            builder.RegisterInstance(_playerData);
             
             builder.RegisterInstance(_frameStateSettings).AsSelf();
             builder.RegisterInstance(_playerSettings).AsSelf();

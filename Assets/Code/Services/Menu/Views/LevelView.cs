@@ -1,17 +1,17 @@
 ﻿using BH.Player.Models;
-using Core;
+using BH.Services.Menu.ViewsUnmanaged;
+using BH.Services.Root;
 using Core.Extensions;
-using Services.Menu.ViewsUnmanaged;
-using Services.Root;
 using SimpleUITK;
-using UnityEngine;
 using UnityEngine.UIElements;
 
-namespace Services.Menu.Views
+namespace BH.Services.Menu.Views
 {
     public class LevelView : View
     {
         private readonly GameData _gameData;
+        private readonly ScopeManager _scopeManager;
+        
         private readonly Button _back;
         private readonly Button _play;
         private readonly Image _logo;
@@ -20,10 +20,14 @@ namespace Services.Menu.Views
 
         private LevelPlayerInfo _playerInfo;
         private readonly PlayerLifeOptionsView _lifeOptionsView;
+        private readonly PlayerSpeedOptionsView _speedOptionsView;
+        private readonly Toggle _checkpointsToggle;
+        private readonly Toggle _autoLevelToggle;
 
-        public LevelView(GameData gameData, VisualElement root) : base(root)
+        public LevelView(GameData gameData, ScopeManager scopeManager, VisualElement root) : base(root)
         {
             _gameData = gameData;
+            _scopeManager = scopeManager;
             _back = Root.Q<Button>("back");
             _play = Root.Q<Button>("play");
             _logo = Root.Q<Image>("logo");
@@ -32,6 +36,9 @@ namespace Services.Menu.Views
             
             _playerInfo = LevelPlayerInfo.CreateDefault();
             _lifeOptionsView = new PlayerLifeOptionsView(_playerInfo.LifeCount, root.Q("life-options"));
+            _speedOptionsView = new PlayerSpeedOptionsView(_playerInfo.Speed, root.Q("speed-options"));
+            _checkpointsToggle = root.Q<Toggle>("checkpoints-toggle");
+            _autoLevelToggle = root.Q<Toggle>("auto-level-toggle");
         }
 
         protected override void InitializeImpl()
@@ -59,6 +66,10 @@ namespace Services.Menu.Views
             _playerInfo = LevelPlayerInfo.CreateDefault();
             _lifeOptionsView.Initialize();
             _lifeOptionsView.SetValueWithoutNotify(_playerInfo.LifeCount);
+            _speedOptionsView.Initialize();
+            _speedOptionsView.SetValueWithoutNotify(_playerInfo.Speed);
+            _checkpointsToggle.value = _playerInfo.UseCheckpoints;
+            _autoLevelToggle.value = _playerInfo.AutoLevel;
         }
         protected override void HideImpl()
         {
@@ -70,6 +81,7 @@ namespace Services.Menu.Views
             _description.text = null;
             
             _lifeOptionsView.Dispose();
+            _speedOptionsView.Dispose();
         }
 
         private void Close(ClickEvent e)
@@ -78,11 +90,9 @@ namespace Services.Menu.Views
         }
         private void Play(ClickEvent e)
         {
-            _playerInfo = new LevelPlayerInfo(true, false, _lifeOptionsView.LifeCount, 1f);
-            
-            // TODO add play info
-            // TODO load play scene (or maybe not?)
-            Debug.Log("Play");
+            _gameData.SetPlayerInfo(new LevelPlayerInfo(_checkpointsToggle.value,
+                _autoLevelToggle.value, _lifeOptionsView.LifeCount, _speedOptionsView.Speed));
+            _scopeManager.Load("Game");
         }
     }
 }
