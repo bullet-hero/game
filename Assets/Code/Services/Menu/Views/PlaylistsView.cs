@@ -42,7 +42,7 @@ namespace Services.Menu.Views
             _listView.selectionType = SelectionType.Single;
             _listView.itemsChosen += ListViewOnItemsChosen;
         }
-
+        
         private VisualElement MakeItem() => _menuSettings.LevelPreviewTemplate.Instantiate();
         private void BindItem(VisualElement element, int index)
         {
@@ -55,10 +55,13 @@ namespace Services.Menu.Views
             label.text = entry.Meta.LevelName.ToStringItem();
             description.text = entry.Meta.LevelDescription.ToStringItem();
         }
-
         private void ListViewOnItemsChosen(IEnumerable<object> selectedItems)
         {
             Debug.Log("Items chosen: " + string.Join(", ", selectedItems));
+        }
+        private void PlaylistsCacheOnEntriesUpdated()
+        {
+            _listView.RefreshItems();
         }
         
         protected override void InitializeImpl()
@@ -66,12 +69,14 @@ namespace Services.Menu.Views
             base.InitializeImpl();
             _back.RegisterCallback<ClickEvent>(Close);
             _search.RegisterValueChangedCallback(SearchTextChanged);
+            _playlistsCache.EntriesUpdated += PlaylistsCacheOnEntriesUpdated;
         }
         protected override void DisposeImpl()
         {
             base.DisposeImpl();
             _back.UnregisterCallback<ClickEvent>(Close);
             _search.UnregisterValueChangedCallback(SearchTextChanged);
+            _playlistsCache.EntriesUpdated -= PlaylistsCacheOnEntriesUpdated;
         }
 
         public void Tick()
@@ -96,6 +101,7 @@ namespace Services.Menu.Views
             CancelAction.performed -= Close;
             
             _playlistsTokenSource.Cancel();
+            _playlistsCache.Clear();
         }
         
         private void Close(InputAction.CallbackContext ctx)

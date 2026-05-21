@@ -2,8 +2,8 @@
     <ui:VisualElement name="container" style="flex-grow: 1; flex-direction: row;">
         <ui:Image name="logo" style="aspect-ratio: 1;"/>
         <ui:VisualElement name="text-container" style="flex-grow: 1;">
-            <ui:Label text="Label" name="label" style="flex-grow: 1;"/>
-            <ui:Label text="Description" name="description" style="flex-grow: 1;"/>
+            <ui:Label text="Label" name="label" style="flex-grow: 1; font-size: 89px; -unity-text-align: middle-left;"/>
+            <ui:Label name="description" text="Description" style="flex-grow: 1; font-size: 32px; white-space: normal; text-overflow: ellipsis;"/>
         </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>

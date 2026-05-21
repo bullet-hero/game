@@ -39,6 +39,7 @@ namespace Services.Menu.Utils
         private readonly SerializationService _serializationService;
         private readonly ResourceManager _resourceManager;
 
+        public event Action EntriesUpdated;
         public List<Entry> Entries => _entries;
         
         public PlaylistsCache(SerializationService serializationService, ResourceManager resourceManager)
@@ -53,14 +54,20 @@ namespace Services.Menu.Utils
             if (!_keys.Add(key)) return default;
             
             var entry = await Load(levelDirectory, token);
-            if (entry.IsValid()) _entries.Add(entry);
+            if (entry.IsValid())
+            {
+                _entries.Add(entry);
+                EntriesUpdated?.Invoke();
+            }
             else _keys.Remove(key);
             return entry;
         }
 
         public void Clear()
         {
+            _keys.Clear();
             _entries.Clear();
+            EntriesUpdated?.Invoke();
         }
 
         public async UniTask<Entry> Load(DirectoryInfo levelDirectory, CancellationToken token)

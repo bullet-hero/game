@@ -116,6 +116,8 @@ namespace SimpleUITK
 		{
 			var view = FindInRegistry(viewType);
 			if (AssertEmptyView(view, viewType)) return null;
+			if (view.Manager != this)
+				throw new ArgumentException($"View is not owned by this manager");
 			
 			InternalShow(view);
 			return view;
@@ -126,6 +128,8 @@ namespace SimpleUITK
 		{
 			var view = FindInRegistry(viewType);
 			if (AssertEmptyView(view, viewType)) return null;
+			if (view.Manager != this)
+				throw new ArgumentException($"View is not owned by this manager");
 			
 			InternalHide(view);
 			return view;
@@ -136,6 +140,8 @@ namespace SimpleUITK
 		{
 			var view = FindInRegistry(viewType);
 			if (AssertEmptyView(view, viewType)) return;
+			if (view.Manager != this)
+				throw new ArgumentException($"View is not owned by this manager");
 
 			// if (view.ManagedMode == mode) return;
 			if (view.ManagedMode == ManagedMode.Window && mode == ManagedMode.View) // lower
@@ -227,6 +233,8 @@ namespace SimpleUITK
 		
 		private void InternalShow(View view)
 		{
+			if (view.IsVisible) return;
+			
 			// Put in front of everyone, no other sorting needed
 			view.Root.BringToFront();
 			

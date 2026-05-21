@@ -9,7 +9,7 @@
         <ui:VisualElement name="container" style="flex-grow: 1; flex-direction: row;">
             <ui:VisualElement name="left" style="width: 10%;"/>
             <ui:VisualElement name="container" style="flex-grow: 1;">
-                <ui:ListView name="content" style="flex-grow: 1;"/>
+                <ui:ListView name="content" fixed-item-height="250" style="flex-grow: 1;"/>
                 <ui:Instance template="LoadingImage" name="loading-image" style="position: absolute; align-self: center; align-content: center; justify-content: flex-end; align-items: center; flex-direction: column; flex-wrap: nowrap; top: 0; left: 0; right: 0; bottom: 0;"/>
             </ui:VisualElement>
             <ui:VisualElement name="right" style="width: 10%;"/>
