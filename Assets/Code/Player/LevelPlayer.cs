@@ -50,7 +50,7 @@ namespace BH.Player
             OverlapDetectionProvider.Dispose();
         }
 
-        public void Start()
+        public void Init()
         {
             _textCharacterCache.UpdateCache();
         }

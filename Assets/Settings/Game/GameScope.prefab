@@ -48,7 +48,7 @@ MonoBehaviour:
     TypeName: 
   autoRun: 1
   autoInjectGameObjects: []
-  _rootAsset: {fileID: 9197481963319205126, guid: 6d1e724a02bce374fa00b3f0497c3fc0, type: 3}
+  _rootAsset: {fileID: 9197481963319205126, guid: b43164506bf6311498ec2af7991de791, type: 3}
   _panelSettings: {fileID: 11400000, guid: 3be19a23238770e4aa403dc581adb9fd, type: 2}
   _playerData:
     play: 1

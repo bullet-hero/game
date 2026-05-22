@@ -38,7 +38,7 @@ namespace BH.Services.Root
         {
             if (!_activeScope) return;
             
-            Object.Destroy(_activeScope.gameObject);
+            _activeScope.Dispose();
             _activeScope = null;
         }
     }

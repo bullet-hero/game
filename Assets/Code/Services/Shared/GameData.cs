@@ -45,20 +45,20 @@ namespace BH.Services.Shared
             LevelInfo = default;
         }
         
-        public LevelPlayerInfo LevelPlayerInfo { get; private set; }
+        public LevelPlayerInfo PlayerInfo { get; private set; }
         
         public void AssertPlayerInfo()
         {
-            if (!LevelPlayerInfo.Initialized)
+            if (!PlayerInfo.Initialized)
                 throw new NullReferenceException($"Player Info is not initialized");
         }
         public void SetPlayerInfo(LevelPlayerInfo playerInfo)
         {
-            LevelPlayerInfo = playerInfo;
+            PlayerInfo = playerInfo;
         }
         public void ClearPlayerInfo()
         {
-            LevelPlayerInfo = default;
+            PlayerInfo = default;
         }
         
         public Level Level { get; private set; }

@@ -1,13 +1,92 @@
-﻿using SimpleUITK;
+﻿using BH.Services.Root;
+using BH.Services.Shared;
+using BH.Services.Shared.Views;
+using SimpleUITK;
+using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
 
 namespace BH.Services.Game.Views
 {
     public class GamePauseView : View
     {
-        public GamePauseView(VisualElement root) : base(root)
+        private readonly GameData _gameData;
+        private readonly LevelPlayerData _playerData;
+        private readonly ScopeManager _scopeManager;
+        
+        private readonly Label _pauseTitle;
+        private readonly Button _close;
+        private readonly Button _continue;
+        private readonly Button _restart;
+        private readonly Button _settings;
+        private readonly Button _exit;
+        
+        public GamePauseView(GameData gameData, LevelPlayerData playerData,
+            ScopeManager scopeManager, VisualElement root) : base(root)
         {
-            // TODO
+            _gameData = gameData;
+            _playerData = playerData;
+            _scopeManager = scopeManager;
+            
+            _pauseTitle = root.Q<Label>("pause-title");
+            _close = root.Q<Button>("close");
+            _continue = root.Q<Button>("continue");
+            _restart = root.Q<Button>("restart");
+            _settings = root.Q<Button>("settings");
+            _exit = root.Q<Button>("exit");
+        }
+
+        protected override void InitializeImpl()
+        {
+            base.InitializeImpl();
+            _close.RegisterCallback<ClickEvent>(Continue);
+            _continue.RegisterCallback<ClickEvent>(Continue);
+            _restart.RegisterCallback<ClickEvent>(Restart);
+            _settings.RegisterCallback<ClickEvent>(Settings);
+            _exit.RegisterCallback<ClickEvent>(Exit);
+        }
+        protected override void DisposeImpl()
+        {
+            base.DisposeImpl();
+            _close.UnregisterCallback<ClickEvent>(Continue);
+            _continue.UnregisterCallback<ClickEvent>(Continue);
+            _restart.UnregisterCallback<ClickEvent>(Restart);
+            _settings.UnregisterCallback<ClickEvent>(Settings);
+            _exit.UnregisterCallback<ClickEvent>(Exit);
+        }
+
+        private static readonly InputAction CancelAction = InputSystem.actions.FindAction("Cancel");
+        
+        protected override void ShowImpl()
+        {
+            base.ShowImpl();
+            CancelAction.performed += Close;
+        }
+        protected override void HideImpl()
+        {
+            base.HideImpl();
+            CancelAction.performed -= Close;
+        }
+
+        private void Close(InputAction.CallbackContext ctx)
+        {
+            Hide();
+        }
+        private void Continue(ClickEvent e)
+        {
+            Hide();
+        }
+        private void Restart(ClickEvent e)
+        {
+            
+        }
+        private void Settings(ClickEvent e)
+        {
+            Manager.Show<SettingsView>();
+        }
+        private void Exit(ClickEvent e)
+        {
+            _gameData.ClearLevel();
+            _scopeManager.Load("Menu");
         }
     }
 }

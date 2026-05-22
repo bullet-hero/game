@@ -13,21 +13,20 @@ namespace BH.Services.Game
     public class GameScope : RootChildLifetimeScope
     {
         [SerializeField] private LevelPlayerData _playerData;
-        
         [SerializeField] private LevelFrameStateSettings _frameStateSettings;
         [SerializeField] private LevelPlayerSettings _playerSettings;
         
         protected override void ConfigureChild(IContainerBuilder builder, UIDocument document)
         {
             builder.RegisterInstance(_playerData);
-            
             builder.RegisterInstance(_frameStateSettings).AsSelf();
             builder.RegisterInstance(_playerSettings).AsSelf();
             
-            ConfigureUI(builder, document);
-            
             builder.Register<LevelStateBuilder>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
             builder.Register<LevelPlayer>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
+            builder.Register<PlayerController>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
+            
+            ConfigureUI(builder, document);
             
             builder.Register<GameEntryPoint>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
         }

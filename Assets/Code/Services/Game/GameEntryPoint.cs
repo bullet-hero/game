@@ -1,67 +1,45 @@
 ﻿using System;
+using System.Threading;
 using BH.Player;
-using BH.SDK.Rules;
-using BH.Services.Root;
+using BH.Services.Game.Views;
 using BH.Services.Shared;
-using BH.Shared.Utils;
-using Core;
 using Core.Services;
-using UnityEngine;
+using Cysharp.Threading.Tasks;
+using SimpleUITK;
 using VContainer.Unity;
 
 namespace BH.Services.Game
 {
-    public class GameEntryPoint : IStartable, ITickable, IDisposable
+    public class GameEntryPoint : IAsyncStartable, IDisposable
     {
         private readonly GameData _gameData;
-        private readonly LevelPlayerData _data;
-        private readonly Camera _camera;
-
-        private readonly LevelPlayer _player;
-        private readonly LevelStateBuilder _levelStateBuilder;
-        private readonly RegistryManager _registryManager;
         
-        private LevelState _levelState;
-
-        public GameEntryPoint(GameData gameData, LevelPlayerData data, Camera camera,
-            LevelPlayer player, LevelStateBuilder levelStateBuilder, RegistryManager registryManager)
+        private readonly PlayerController _playerController;
+        private readonly ViewManager _viewManager;
+        
+        private readonly LevelLoaderService _levelLoader;
+        
+        public GameEntryPoint(GameData gameData, PlayerController playerController,
+            ViewManager viewManager, LevelLoaderService levelLoader)
         {
             _gameData = gameData;
-            _data = data;
-            _camera = camera;
-            _player = player;
-            _levelStateBuilder = levelStateBuilder;
-            _registryManager = registryManager;
+            _playerController = playerController;
+            _viewManager = viewManager;
+            
+            _levelLoader = levelLoader;
         }
 
-        public async void Start()
+        public async UniTask StartAsync(CancellationToken token = new())
         {
-            _gameData.AssertAll();
-            
-            await _registryManager.LoadBuildUserDefined(_gameData.Level, _gameData.ResourceContext);
-            _levelStateBuilder.Build(_gameData.Level, ref _levelState);
-            _player.Start();
-            _data.initialized = true;
-        }
-        public void Tick()
-        {
-            if (!_data.initialized) return;
-            if (_data.timeCounter >= 0f)
-            {
-                var data = new LevelPlayer.FrameData(_data.timeCounter, _data.play, _data.speedModifier, ref _levelState.Settings);
-                _player.Simulate(ref _levelState, data);
-            }
-            if (_data.play) _data.timeCounter += Time.deltaTime * _data.speedModifier;
-            _data.frameCounter = _data.timeCounter < 0f ? FrameRules.MinFrame
-                : FrameUtils.ToFrame(_data.timeCounter, _levelState.Settings.Framerate);
-            
-            var cameraContext = _player.FrameState.FrameCamera.Value;
-            cameraContext.ApplyTo(_camera);
+            var level = await _levelLoader.LoadLevel(_gameData.LevelInfo.LevelDirectory, token);
+            _gameData.SetLevel(level);
+
+            await _playerController.LoadLevel(token);
+            _viewManager.Show<GameView>();
         }
         public void Dispose()
         {
-            _data.initialized = false;
-            _levelState.Dispose();
+            _playerController.UnloadLevel();
         }
     }
 }

@@ -50,11 +50,11 @@ namespace Core.Services
                 Audios.Register(audioResourceId, _gameResources.AudioPresets[audioResourceId]);
         }
 
-        public async UniTask LoadBuildUserDefined(Level level, ResourceContext context)
+        public async UniTask LoadBuildUserDefined(Level level, ResourceContext context, CancellationToken token = new())
         {
-            var textureTask = LoadTexturesAsync(level.Resources.Textures, context);
-            var fontTask = LoadFontsAsync(level.Resources.Fonts, context);
-            var audioTask = LoadAudiosAsync(level.Resources.Audios, context);
+            var textureTask = LoadTexturesAsync(level.Resources.Textures, context, token);
+            var fontTask = LoadFontsAsync(level.Resources.Fonts, context, token);
+            var audioTask = LoadAudiosAsync(level.Resources.Audios, context, token);
             await UniTask.WhenAll(textureTask, fontTask, audioTask);
         }
 
@@ -66,9 +66,11 @@ namespace Core.Services
             _id2TypedId.Clear();
         }
 
-        private async UniTask LoadTexturesAsync(List<TextureResource> textureResources, ResourceContext context)
+        private async UniTask LoadTexturesAsync(List<TextureResource> textureResources,
+            ResourceContext context, CancellationToken token = new())
         {
-            var tasks = textureResources.Select(resource => LoadResourceAsync(resource, context));
+            var tasks = textureResources
+                .Select(resource => LoadResourceAsync(resource, context, token));
             var resourceIds = await UniTask.WhenAll(tasks);
 
             for (var i = 0; i < textureResources.Count; i++)
@@ -82,9 +84,11 @@ namespace Core.Services
             }
         }
 
-        private async UniTask LoadFontsAsync(List<FontResource> fontResources, ResourceContext context)
+        private async UniTask LoadFontsAsync(List<FontResource> fontResources,
+            ResourceContext context, CancellationToken token = new())
         {
-            var tasks = fontResources.Select(resource => LoadResourceAsync(resource, context));
+            var tasks = fontResources
+                .Select(resource => LoadResourceAsync(resource, context, token));
             var resourceIds = await UniTask.WhenAll(tasks);
 
             for (var i = 0; i < fontResources.Count; i++)
@@ -98,9 +102,11 @@ namespace Core.Services
             }
         }
 
-        private async UniTask LoadAudiosAsync(List<AudioResource> audioResources, ResourceContext context)
+        private async UniTask LoadAudiosAsync(List<AudioResource> audioResources,
+            ResourceContext context, CancellationToken token = new())
         {
-            var tasks = audioResources.Select(resource => LoadResourceAsync(resource, context));
+            var tasks = audioResources
+                .Select(resource => LoadResourceAsync(resource, context, token));
             var resourceIds = await UniTask.WhenAll(tasks);
 
             for (var i = 0; i < audioResources.Count; i++)
@@ -114,14 +120,14 @@ namespace Core.Services
             }
         }
         
-        private async UniTask<int> LoadResourceAsync(Resource resource, ResourceContext context)
+        private async UniTask<int> LoadResourceAsync(Resource resource, ResourceContext context, CancellationToken token = new())
         {
             var tasks = resource.Sources.Select(async key =>
             {
                 await _loadSemaphore.WaitAsync().AsUniTask();
                 try
                 {
-                    return await _resourceManager.Load(key.Uri, key.UriType, resource.Type, context);
+                    return await _resourceManager.Load(key.Uri, key.UriType, resource.Type, context, token);
                 }
                 catch (Exception e)
                 {
