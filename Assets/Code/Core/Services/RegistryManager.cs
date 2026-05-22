@@ -60,6 +60,9 @@ namespace Core.Services
 
         public void Clear()
         {
+            foreach (var resourceId in _id2TypedId.Keys)
+                _resourceManager.Unload(resourceId);
+            
             Textures.Clear();
             Fonts.Clear();
             Audios.Clear();

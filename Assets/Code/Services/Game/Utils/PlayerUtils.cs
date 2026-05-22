@@ -1,13 +1,14 @@
 ﻿using BH.Player;
+using BH.Services.Game.Models;
 using Core;
 
 namespace BH.Services.Game.Utils
 {
     public static class PlayerUtils
     {
-        public static LevelPlayer.FrameData CreateData(LevelPlayerData data, ref LevelState levelState)
+        public static LevelPlayer.FrameData CreateData(PlayData playData, ref LevelState levelState)
         {
-            return new LevelPlayer.FrameData(data.timeCounter, data.play, data.speedModifier, ref levelState.Settings);
+            return new LevelPlayer.FrameData(playData.timeCounter, playData.play, playData.speedModifier, ref levelState.Settings);
         }
     }
 }

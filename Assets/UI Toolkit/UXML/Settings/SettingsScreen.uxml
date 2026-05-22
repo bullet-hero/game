@@ -21,13 +21,13 @@
                 <ui:IntegerField label="Resource Parallel Load Count" value="2" name="general-resource-parallel-load-count"/>
                 <ui:FloatField label="Resource Web Timeout" value="5" name="general-resource-web-timeout"/>
                 <ui:Label text="Controls" class="header"/>
-                <ui:EnumField label="Classic Controls Type" value="Keyboard" type="BHSDK.Models.Enum.Settings.ClassicControlsType, BulletHeroSDK" name="controls-classic-controls-type"/>
+                <ui:EnumField label="Classic Controls Type" value="Keyboard" type="BH.SDK.Models.Enum.Settings.ClassicControlsType, BulletHeroSDK" name="controls-classic-controls-type"/>
                 <ui:Label text="Audio" class="header"/>
                 <ui:Slider label="Volume" value="42" high-value="1" name="audio-volume"/>
                 <ui:Slider label="Game" value="42" high-value="1" name="audio-game"/>
                 <ui:Slider label="UI" value="42" high-value="1" name="audio-ui"/>
                 <ui:Label text="Graphics" class="header"/>
-                <ui:EnumField label="Framerate Target" value="ScreenHz" type="BHSDK.Models.Enum.Settings.FramerateTarget, BulletHeroSDK" name="graphics-framerate-target"/>
+                <ui:EnumField label="Framerate Target" value="ScreenHz" type="BH.SDK.Models.Enum.Settings.FramerateTarget, BulletHeroSDK" name="graphics-framerate-target"/>
                 <ui:IntegerField label="Fixed Framerate" value="60" name="graphics-fixed-framerate"/>
                 <ui:Label text="Graphics Audio" name="" class="header"/>
                 <ui:Toggle label="Render" name="graphics-audio-render" value="true"/>
@@ -37,7 +37,7 @@
                 <ui:FloatField label="Max Diff Time" value="0.2" name="graphics-audio-max-diff-time"/>
                 <ui:Label text="Graphics Effects" name="" class="header"/>
                 <ui:Toggle label="Render" name="graphics-effects-render" value="true"/>
-                <ui:EnumField label="Framerate Target" value="Fixed" type="BHSDK.Models.Enum.Settings.FramerateTarget, BulletHeroSDK" name="graphics-effects-framerate-target"/>
+                <ui:EnumField label="Framerate Target" value="ScreenHz" type="BH.SDK.Models.Enum.Settings.FramerateTarget, BulletHeroSDK" name="graphics-effects-framerate-target"/>
                 <ui:IntegerField label="Fixed Framerate" value="50" name="graphics-effects-fixed-framerate"/>
                 <ui:FloatField label="Max Scrub Time" value="0.5" name="graphics-effects-max-scrub-time"/>
                 <ui:Label text="Graphics Post Processing" name="" class="header"/>

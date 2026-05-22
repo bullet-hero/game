@@ -21,7 +21,7 @@ namespace Core.Services
             _resourceManager = resourceManager;
         }
         
-        public async UniTask<LevelInfo> LoadMetaInfo(DirectoryInfo levelDirectory, CancellationToken token)
+        public async UniTask<LevelMetaInfo> LoadMetaInfo(DirectoryInfo levelDirectory, CancellationToken token)
         {
             var fileName = Path.Combine(levelDirectory.FullName, FileNames.MetadataFileName);
             var fileInfo = new FileInfo(fileName);
@@ -32,9 +32,15 @@ namespace Core.Services
             
             var resourceId = await _resourceManager.Load(meta.LevelLogo.Uri,
                 meta.LevelLogo.UriType, ResourceType.Texture, ResourceUtils.CreateContext(levelDirectory), token);
-            var logo = resourceId == Resource.UninitializedId ? null : _resourceManager.GetTexture(resourceId);
-            var info = new LevelInfo(levelDirectory, meta, logo);
-            return info;
+            
+            if (resourceId == Resource.UninitializedId)
+                return new LevelMetaInfo(levelDirectory, meta);
+            var logo = _resourceManager.GetTexture(resourceId);
+            return new LevelMetaInfo(levelDirectory, meta, logo, resourceId);
+        }
+        public void UnloadMetaInfo(LevelMetaInfo metaInfo)
+        {
+            _resourceManager.Unload(metaInfo.LogoResourceId);
         }
         
         public async UniTask<Level> LoadLevel(DirectoryInfo levelDirectory, CancellationToken token)

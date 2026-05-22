@@ -1,4 +1,5 @@
 ﻿using BH.Player;
+using BH.Services.Game.Models;
 using BH.Services.Game.Views;
 using BH.Services.Root;
 using BH.Services.Shared;
@@ -12,19 +13,19 @@ namespace BH.Services.Game
 {
     public class GameScope : RootChildLifetimeScope
     {
-        [SerializeField] private LevelPlayerData _playerData;
+        [SerializeField] private PlayData _playData;
         [SerializeField] private LevelFrameStateSettings _frameStateSettings;
         [SerializeField] private LevelPlayerSettings _playerSettings;
         
         protected override void ConfigureChild(IContainerBuilder builder, UIDocument document)
         {
-            builder.RegisterInstance(_playerData);
             builder.RegisterInstance(_frameStateSettings).AsSelf();
             builder.RegisterInstance(_playerSettings).AsSelf();
             
             builder.Register<LevelStateBuilder>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
             builder.Register<LevelPlayer>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
-            builder.Register<PlayerController>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
+            builder.Register<PlayerController>(Lifetime.Singleton)
+                .WithParameter(_playData).AsSelf().AsImplementedInterfaces();
             
             ConfigureUI(builder, document);
             
@@ -36,6 +37,7 @@ namespace BH.Services.Game
             var root = document.rootVisualElement;
             builder.RegisterView<GameView>(root, "game-screen");
             builder.RegisterView<GamePauseView>(root, "game-pause-view");
+            builder.RegisterView<GameResultView>(root, "game-result-screen");
             builder.RegisterView<SettingsView>(root, "settings-screen");
         }
     }

@@ -14,9 +14,9 @@ namespace Core.Utils
     {
         public static string FilePathToUri(string path) => $"file://{path}";
 
-        public static ResourceContext CreateContext(LevelInfo levelInfo)
+        public static ResourceContext CreateContext(LevelMetaInfo metaInfo)
         {
-            return new ResourceContext(levelInfo.LevelDirectory.Name);
+            return new ResourceContext(metaInfo.LevelDirectory.Name);
         }
         public static ResourceContext CreateContext(DirectoryInfo levelDirectory)
         {

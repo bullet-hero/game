@@ -60,9 +60,9 @@ namespace BH.Services.Menu.Views
             base.ShowImpl();
             
             _gameData.AssertMeta();
-            _logo.image = _gameData.LevelInfo.Logo;
-            _name.text = _gameData.LevelInfo.Meta.LevelName.ToStringItem();
-            _description.text = _gameData.LevelInfo.Meta.LevelDescription.ToStringItem();
+            _logo.image = _gameData.MetaInfo.Logo;
+            _name.text = _gameData.MetaInfo.Meta.LevelName.ToStringItem();
+            _description.text = _gameData.MetaInfo.Meta.LevelDescription.ToStringItem();
             
             _playerInfo = LevelPlayerInfo.CreateDefault();
             _lifeOptionsView.Initialize();

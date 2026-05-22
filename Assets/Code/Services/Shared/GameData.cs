@@ -24,25 +24,25 @@ namespace BH.Services.Shared
             Settings = null;
         }
         
-        public LevelInfo LevelInfo { get; private set; }
+        public LevelMetaInfo MetaInfo { get; private set; }
         public ResourceContext ResourceContext { get; private set; }
 
         public void AssertMeta()
         {
-            if (LevelInfo.IsNotValid())
-                throw new NullReferenceException($"LevelInfo is not valid");
+            if (MetaInfo.IsNotValid())
+                throw new NullReferenceException($"MetaInfo is not valid");
             if (ResourceContext.IsNotValid())
                 throw new NullReferenceException($"ResourceContext is not valid");
         }
-        public void SetMeta(LevelInfo levelInfo)
+        public void SetMeta(LevelMetaInfo metaInfo)
         {
-            LevelInfo = levelInfo;
-            ResourceContext = ResourceUtils.CreateContext(levelInfo);
+            MetaInfo = metaInfo;
+            ResourceContext = ResourceUtils.CreateContext(metaInfo);
         }
         public void ClearMeta()
         {
             ResourceContext = default;
-            LevelInfo = default;
+            MetaInfo = default;
         }
         
         public LevelPlayerInfo PlayerInfo { get; private set; }

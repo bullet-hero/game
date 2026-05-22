@@ -43,9 +43,10 @@ namespace BH.Services.Menu.Views
             _search = Root.Q<TextField>("search");
             _loadingImageView = new LoadingImageView(root.Q("loading-image"));
             _listView = Root.Q<ListView>("content");
+            
             _listView.makeItem = MakeItem;
             _listView.bindItem = BindItem;
-            _listView.itemsSource = _playlistsCache.Infos;
+            _listView.itemsSource = _playlistsCache.List;
             _listView.selectionType = SelectionType.Single;
             _listView.itemsChosen += ListViewOnItemsChosen;
         }
@@ -57,19 +58,23 @@ namespace BH.Services.Menu.Views
             var label = element.Q<Label>("label");
             var description = element.Q<Label>("description");
 
-            var entry = _playlistsCache.Infos[index];
-            logo.image = entry.Logo;
-            label.text = entry.Meta.LevelName.ToStringItem();
-            description.text = entry.Meta.LevelDescription.ToStringItem();
+            var info = _playlistsCache.List[index];
+            logo.image = info.Logo;
+            label.text = info.Meta.LevelName.ToStringItem();
+            description.text = info.Meta.LevelDescription.ToStringItem();
         }
         private void ListViewOnItemsChosen(IEnumerable<object> selectedItems)
         {
-            var info = (LevelInfo)selectedItems.First(obj => obj is LevelInfo info && info.IsValid());
+            var info = (LevelMetaInfo)selectedItems.First(obj => obj is LevelMetaInfo info && info.IsValid());
             _gameData.SetMeta(info);
             Manager.Show<LevelView>();
         }
         private void PlaylistsCacheOnEntriesUpdated()
         {
+            if (_playlistsCache.List.Count == 0)
+                _loadingImageView.Show();
+            else _loadingImageView.Hide();
+            
             _listView.RefreshItems();
         }
         
@@ -106,11 +111,11 @@ namespace BH.Services.Menu.Views
         protected override void HideImpl()
         {
             base.HideImpl();
-            _loadingImageView.Hide();
             CancelAction.performed -= Close;
+            _loadingImageView.Hide();
             
             _playlistsTokenSource.Cancel();
-            _playlistsCache.Clear();
+            _playlistsCache.Clear(_gameData.MetaInfo);
         }
         
         private void Close(InputAction.CallbackContext ctx)

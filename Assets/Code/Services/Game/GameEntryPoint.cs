@@ -31,7 +31,7 @@ namespace BH.Services.Game
 
         public async UniTask StartAsync(CancellationToken token = new())
         {
-            var level = await _levelLoader.LoadLevel(_gameData.LevelInfo.LevelDirectory, token);
+            var level = await _levelLoader.LoadLevel(_gameData.MetaInfo.LevelDirectory, token);
             _gameData.SetLevel(level);
 
             await _playerController.LoadLevel(token);
@@ -40,6 +40,7 @@ namespace BH.Services.Game
         public void Dispose()
         {
             _playerController.UnloadLevel();
+            _gameData.ClearLevel();
         }
     }
 }

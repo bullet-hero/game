@@ -23,7 +23,7 @@ namespace BH.Shared.Utils
                 null, collectionCheck, defaultCapacity, maxSize);
             return pool;
         }
-        public static ObjectPool<T> CreateDefault<T>(Func<T> onCreate, Action<T> onGet, Action<T> onRelease,
+        public static ObjectPool<T> CreateDefault<T>(Func<T> onCreate, Action<T> onGet = null, Action<T> onRelease = null,
             int defaultCapacity = 10, int maxSize = 10000, bool collectionCheck = true) where T : class
         {
             var pool = new ObjectPool<T>(onCreate, onGet, onRelease, null,

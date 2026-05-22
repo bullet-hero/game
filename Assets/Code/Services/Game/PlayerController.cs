@@ -1,8 +1,12 @@
-﻿using System.Threading;
+﻿using System;
+using System.Threading;
 using BH.Player;
+using BH.Player.Models;
 using BH.SDK.Rules;
+using BH.Services.Game.Models;
 using BH.Services.Game.Utils;
 using BH.Services.Shared;
+using BH.Shared.Logging;
 using BH.Shared.Utils;
 using Core;
 using Core.Services;
@@ -16,20 +20,26 @@ namespace BH.Services.Game
     {
         private readonly Camera _camera;
         private readonly GameData _gameData;
-        private readonly LevelPlayerData _data;
         private readonly LevelPlayer _player;
         
         private readonly RegistryManager _registryManager;
         private readonly LevelStateBuilder _levelStateBuilder;
 
+        public PlayData Data { get; }
         public LevelState LevelState;
-
-        public PlayerController(Camera camera, GameData gameData, LevelPlayerData data, LevelPlayer player,
-            RegistryManager registryManager, LevelStateBuilder levelStateBuilder)
+        
+        private bool _levelStarted;
+        public event Action OnLevelLoaded;
+        public event Action OnLevelUnloaded;
+        public event Action OnLevelStarted;
+        public event Action OnLevelStopped;
+        
+        public PlayerController(Camera camera, GameData gameData, PlayData data,
+            LevelPlayer player, RegistryManager registryManager, LevelStateBuilder levelStateBuilder)
         {
             _camera = camera;
             _gameData = gameData;
-            _data = data;
+            Data = data;
             _player = player;
             
             _registryManager = registryManager;
@@ -44,21 +54,25 @@ namespace BH.Services.Game
             _levelStateBuilder.Build(_gameData.Level, ref LevelState);
             _player.Init();
             
-            _data.Apply(_gameData.PlayerInfo);
-            _data.Restart();
-            _data.initialized = true;
+            Apply(_gameData.PlayerInfo);
+            LevelLoaded();
+            Restart();
+            Data.initialized = true;
         }
         public void UnloadLevel()
         {
-            _data.initialized = false;
+            Data.initialized = false;
+            LevelUnloaded();
+            
             LevelState.Dispose();
+            _registryManager.Clear();
         }
         public void Tick()
         {
-            if (!_data.initialized) return;
+            if (!Data.initialized) return;
             
-            if (_data.timeCounter >= 0f)
-                _player.Simulate(ref LevelState, PlayerUtils.CreateData(_data, ref LevelState));
+            if (Data.timeCounter >= 0f)
+                _player.Simulate(ref LevelState, PlayerUtils.CreateData(Data, ref LevelState));
             
             ProcessTime();
             SetNextFrame();
@@ -66,29 +80,84 @@ namespace BH.Services.Game
             _player.FrameState.FrameCamera.Value.ApplyTo(_camera);
         }
         
+        public void Apply(LevelPlayerInfo playerInfo)
+        {
+            Data.speedModifier = playerInfo.Speed;
+        }
+        public void Restart()
+        {
+            Data.timeCounter = 0f;
+            Resume();
+        }
+        public void Resume()
+        {
+            if (!_levelStarted)
+                LevelStarted();
+            Data.play = true;
+        }
+        public void Pause()
+        {
+            Data.play = false;
+        }
+        
         private void Stop()
         {
-            Debug.Log($"Stop");
-            _data.Pause();
+            if (!Data.play) return;
+            Data.play = false;
+            
+            Pause();
+            LevelStopped();
         }
+
+        private void LevelLoaded()
+        {
+            BHLogger.Log<PlayerController>("OnLevelLoaded");
+            OnLevelLoaded?.Invoke();
+        }
+        private void LevelUnloaded()
+        {
+            BHLogger.Log<PlayerController>("OnLevelUnloaded");
+            OnLevelUnloaded?.Invoke();
+        }
+        private void LevelStarted()
+        {
+            BHLogger.Log<PlayerController>("OnLevelStarted");
+            _levelStarted = true;
+            OnLevelStarted?.Invoke();
+        }
+        private void LevelStopped()
+        {
+            BHLogger.Log<PlayerController>("OnLevelStopped");
+            _levelStarted = false;
+            OnLevelStopped?.Invoke();
+        }
+        
+        public int FrameLength => _gameData.Level.Settings.FrameLength;
+        public float GetLevelProgress(int frame) => frame / (float)FrameLength;
+        public float GetLevelProgress() => Data.frameCounter / (float)FrameLength;
+        public float GetLevelPercent(int frame) => GetLevelProgress(frame) * 100f;
+        public float GetLevelPercent() => GetLevelProgress() * 100f;
 
         private void ProcessTime()
         {
-            if (_data.play)
-                _data.timeCounter += Time.deltaTime * _data.speedModifier;
+            if (Data.play)
+                Data.timeCounter += Time.deltaTime * Data.speedModifier;
         }
         private void SetNextFrame()
         {
-            var frame = _data.timeCounter < 0f ? FrameRules.MinFrame
-                : FrameUtils.ToFrame(_data.timeCounter, LevelState.Settings.Framerate);
-            if (frame > _gameData.Level.Settings.FrameLength)
+            var frame = FrameRules.MinFrame;
+            
+            if (Data.timeCounter >= 0f)
+                frame = FrameUtils.ToFrame(Data.timeCounter, LevelState.Settings.Framerate);
+            
+            if (frame >= FrameLength)
             {
-                _data.frameCounter = _gameData.Level.Settings.FrameLength;
+                Data.frameCounter = FrameLength;
                 Stop();
             }
             else
             {
-                _data.frameCounter = frame;
+                Data.frameCounter = frame;
             }
         }
     }

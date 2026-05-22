@@ -17,35 +17,67 @@ namespace BH.Services.Menu.Utils
     {
         private readonly LevelLoaderService _levelLoader;
         
-        private readonly HashSet<string> _keys = new();
-        private readonly List<LevelInfo> _infos = new();
+        private readonly Dictionary<string, LevelMetaInfo> _cached = new();
+        private readonly List<LevelMetaInfo> _list = new();
 
         public event Action EntriesUpdated;
-        public List<LevelInfo> Infos => _infos;
+        public List<LevelMetaInfo> List => _list;
         
         public PlaylistsCache(LevelLoaderService levelLoader)
         {
             _levelLoader = levelLoader;
         }
 
-        public async UniTask<LevelInfo> RegisterLoad(DirectoryInfo levelDirectory, CancellationToken token)
+        public async UniTask<LevelMetaInfo> RegisterLoad(DirectoryInfo levelDirectory, CancellationToken token)
         {
             var key = levelDirectory.FullName;
-            if (!_keys.Add(key)) return default;
-            
-            var info = await _levelLoader.LoadMetaInfo(levelDirectory, token);
-            if (info.IsValid())
+            if (_cached.TryGetValue(key, out var info))
             {
-                _infos.Add(info);
-                EntriesUpdated?.Invoke();
+                if (!info.IsValid())
+                {
+                    _cached.Remove(key);
+                    return info;
+                }
             }
-            else _keys.Remove(key);
+            else
+            {
+                info = await _levelLoader.LoadMetaInfo(levelDirectory, token);
+
+                if (!info.IsValid()) return info;
+                _cached.Add(key, info);
+            }
+            _list.Add(info);
+            EntriesUpdated?.Invoke();
+            
             return info;
+        }
+
+        public void Clear(LevelMetaInfo metaInfo)
+        {
+            if (metaInfo.IsNotValid())
+            {
+                Clear();
+                return;
+            }
+            
+            var key = metaInfo.LevelDirectory.FullName;
+            foreach (var listInfo in _list)
+            {
+                if (!listInfo.Equals(metaInfo)) 
+                    _levelLoader.UnloadMetaInfo(listInfo);
+            }
+            
+            _cached.Clear();
+            _cached.Add(key, metaInfo);
+            _list.Clear();
+            EntriesUpdated?.Invoke();
         }
         public void Clear()
         {
-            _keys.Clear();
-            _infos.Clear();
+            foreach (var listInfo in _list)
+                _levelLoader.UnloadMetaInfo(listInfo);
+            _cached.Clear();
+            _list.Clear();
             EntriesUpdated?.Invoke();
         }
     }

@@ -10,7 +10,7 @@ namespace BH.Services.Game.Views
     public class GamePauseView : View
     {
         private readonly GameData _gameData;
-        private readonly LevelPlayerData _playerData;
+        private readonly PlayerController _controller;
         private readonly ScopeManager _scopeManager;
         
         private readonly Label _pauseTitle;
@@ -20,11 +20,11 @@ namespace BH.Services.Game.Views
         private readonly Button _settings;
         private readonly Button _exit;
         
-        public GamePauseView(GameData gameData, LevelPlayerData playerData,
-            ScopeManager scopeManager, VisualElement root) : base(root)
+        public GamePauseView(GameData gameData, PlayerController controller,
+            ScopeManager scopeManager, VisualElement root) : base(root, ManagedMode.View)
         {
             _gameData = gameData;
-            _playerData = playerData;
+            _controller = controller;
             _scopeManager = scopeManager;
             
             _pauseTitle = root.Q<Label>("pause-title");
@@ -70,14 +70,17 @@ namespace BH.Services.Game.Views
         private void Close(InputAction.CallbackContext ctx)
         {
             Hide();
+            _controller.Resume();
         }
         private void Continue(ClickEvent e)
         {
             Hide();
+            _controller.Resume();
         }
         private void Restart(ClickEvent e)
         {
-            
+            Hide();
+            _controller.Restart();
         }
         private void Settings(ClickEvent e)
         {
@@ -85,7 +88,6 @@ namespace BH.Services.Game.Views
         }
         private void Exit(ClickEvent e)
         {
-            _gameData.ClearLevel();
             _scopeManager.Load("Menu");
         }
     }
