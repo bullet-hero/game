@@ -38,7 +38,7 @@ namespace BH.Shared.Logging
             var color = GetRandomColor(typeName);
             
             // var hexColor = ColorUtility.ToHtmlStringRGB(color);
-            var hexColor = string.Format(CultureInfo.InvariantCulture.NumberFormat, "{0:X2}{1:X2}{2:X2}", color.r, color.g, color.b);
+            var hexColor = string.Format(CultureInfo.InvariantCulture.NumberFormat, "#{0:X2}{1:X2}{2:X2}", color.r, color.g, color.b);
             return hexColor;
         }
     }

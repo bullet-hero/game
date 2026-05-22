@@ -28,7 +28,8 @@ namespace BH.Services.Root
         public void Dispose()
         {
             _viewManager.Clear();
-            Object.Destroy(_document.gameObject);
+            if (_document)
+                Object.Destroy(_document.gameObject);
         }
     }
 }

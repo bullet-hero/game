@@ -106,7 +106,7 @@ namespace BH.Shared.Logging
 			
 			// Support for RichText exists only in UnityEditor, therefore for Android.LogCat and Server it doesn't make sense
 			var hexColor = ColorNameCache.GetRandomHexColor(typeName);
-			Builder.Append("[<b><color=#");
+			Builder.Append("[<b><color=");
 			Builder.Append(hexColor);
 			Builder.Append('>');
 			Builder.Append(typeName);

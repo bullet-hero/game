@@ -40,7 +40,7 @@ namespace SimpleUITK
 		public void Clear()
 		{
 			foreach (var view in Registry.Values)
-				view.DisposeInternal();
+				Dispose(view);
 			_stack.Clear();
 			_registry.Clear();
 		}
@@ -51,10 +51,10 @@ namespace SimpleUITK
 			
 			_registry.Add(view.GetType(), view);
 			view.Manager = this;
-			view.InitializeInternal();
+			Initialize(view);
 			
 			if (Config.HideViewOnRegistry)
-				HideForce(view);
+				HideForceOnRegistry(view);
 		}
 		public void UnregisterView(View view)
 		{
@@ -69,7 +69,7 @@ namespace SimpleUITK
 				// Hide view (not always) and remove from stack
 				InternalHide(view);
 				
-				view.DisposeInternal();
+				Dispose(view);
 				view.Manager = null;
 			}
 		}
@@ -302,17 +302,50 @@ namespace SimpleUITK
 			_lastWindowIndex = NoWindowIndex;
 		}
 
+#if UNITY_EDITOR
+		private const string LogPrefix = "[<b><color=#8CB6C1>ViewManager</color></b>]: ";
+#else
+		private const string LogPrefix = "[ViewManager]: ";
+#endif
+		
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
-		private static void ShowForce(View view)
+		private void ShowForce(View view)
 		{
-			if (!view.IsVisible)
-				view.ShowInternal();
+			if (view.IsVisible) return;
+			if (Config.LogShowHide)
+				Debug.Log(LogPrefix + $"Show {view.ViewName}");
+			view.ShowInternal();
 		}
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
-		private static void HideForce(View view)
+		private void HideForce(View view)
 		{
-			if (view.IsVisible)
-				view.HideInternal();
+			if (!view.IsVisible) return;
+			if (Config.LogShowHide)
+				Debug.Log(LogPrefix + $"Hide {view.ViewName}");
+			view.HideInternal();
+		}
+		[MethodImpl(MethodImplOptions.AggressiveInlining)]
+		private void HideForceOnRegistry(View view)
+		{
+			if (!view.IsVisible) return;
+			if (Config.LogHideOnRegistry)
+				Debug.Log(LogPrefix + $"Hide {view.ViewName}");
+			view.HideInternal();
+		}
+		
+		[MethodImpl(MethodImplOptions.AggressiveInlining)]
+		private void Initialize(View view)
+		{
+			if (Config.LogInitializeDispose)
+				Debug.Log(LogPrefix + $"Initialize {view.ViewName}");
+			view.InitializeInternal();
+		}
+		[MethodImpl(MethodImplOptions.AggressiveInlining)]
+		private void Dispose(View view)
+		{
+			if (Config.LogInitializeDispose)
+				Debug.Log(LogPrefix + $"Dispose {view.ViewName}");
+			view.DisposeInternal();
 		}
 	}
 }

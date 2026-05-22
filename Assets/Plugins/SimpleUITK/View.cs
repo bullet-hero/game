@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Runtime.CompilerServices;
 using SimpleUITK.Interfaces;
+using UnityEngine;
 using UnityEngine.UIElements;
 
 namespace SimpleUITK
@@ -14,6 +15,7 @@ namespace SimpleUITK
         public bool IsOwned => Manager != null;
         public bool IsVisible => Root.style.display.value == DisplayStyle.Flex;
         public Type ViewType => GetType().UnderlyingSystemType;
+        public string ViewName => GetType().Name;
 
         public View(VisualElement root)
         {

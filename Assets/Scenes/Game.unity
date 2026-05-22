@@ -315,6 +315,9 @@ MonoBehaviour:
   _viewManagerConfig:
     _hideViewOnRegistry: 1
     _throwException: 1
+    _logInitializeDispose: 0
+    _logShowHide: 1
+    _logHideOnRegistry: 0
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
