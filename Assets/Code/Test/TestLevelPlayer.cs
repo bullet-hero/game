@@ -159,7 +159,7 @@ namespace Test
                 ObjectId = 2, ParentObjectId = 1, StartFrame = 60, EndFrame = 90,
                 TextureResourceId = 0, ColliderId = 0, Pivot = Alignment.BottomLeft, Name = "TexObj2",
             };
-            textureObject2.Positions.Add(new Pos(new Vector2Value(1, 0), Alignment.MiddleCenter, 0));
+            textureObject2.Positions.Add(new Pos(new Vector2Value(-1, 0), Alignment.MiddleCenter, 0));
             textureObject2.Positions.Add(new Pos(new Vector2Value(1, 0), Alignment.MiddleCenter, 30));
             textureObject2.Scales.Add(new Sca(new Vector2Value(0.5f, 0.5f), 15));
             

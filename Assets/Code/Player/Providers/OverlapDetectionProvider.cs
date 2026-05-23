@@ -43,6 +43,8 @@ namespace BH.Player.Providers
         
         private bool CalculateTextures(ref LevelState state, ref LevelFrameState levelState)
         {
+            if (!PlayerData.IsValid()) return false;
+            
             var shouldStop = new NativeReference<int>(0, Allocator.TempJob);
             var job = new CollisionTextureJob
             {

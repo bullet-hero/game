@@ -46,9 +46,7 @@ namespace Test
                     break;
                 case ResourceType.Font:
                     var font = _resourceManager.GetFont(resourceId);
-                    var fontStack = ScriptableObject.CreateInstance<UniTextFontStack>();
-                    fontStack.families = new FontFamily[] { new() { primary = font } };
-                    text.FontStack = fontStack;
+                    text.Font = font;
                     break;
                 default:
                     throw new ArgumentOutOfRangeException();

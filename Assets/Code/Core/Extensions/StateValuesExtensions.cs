@@ -90,7 +90,7 @@ namespace Core.Extensions
                     
                     // https://www.youtube.com/watch?v=4y_nmpv-9lI
                     // Use distribution through Sqrt, because it uses one number. Not optimal, but random predicted
-                    var distanceDistribution = noise.GetWhiteNoise_XMinus(frame, value.x, value.y);
+                    var distanceDistribution = UtilsMath.Redistribute01(noise.GetWhiteNoise_XMinus(frame, value.x, value.y));
                     var distance = math.sqrt(distanceDistribution) * radius;
                     
                     var angleRadians = noise.GetWhiteNoise_XPlus(frame, value.x, value.y) * math.PI; // -PI - PI

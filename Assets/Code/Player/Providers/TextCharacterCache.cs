@@ -1,4 +1,5 @@
 ﻿using System;
+using BH.SDK.Models.Resources;
 using Core;
 using Core.Services;
 using Core.Services.Registries;
@@ -14,7 +15,6 @@ namespace BH.Player.Providers
         private readonly FontRegistry _fontRegistry;
         private readonly FontCharacterCache _fontCharacterCache;
         private readonly UniTextWorld[] _texts;
-        private readonly UniTextFontStack[] _fontStacks;
         private NativeArray<int> _resourceIds;
         
         private readonly Transform _root;
@@ -29,7 +29,6 @@ namespace BH.Player.Providers
             var prefab = playerSettings.TextCachePrefab;
             
             _texts = new UniTextWorld[maxCount];
-            _fontStacks = new UniTextFontStack[maxCount];
             _resourceIds = new NativeArray<int>(maxCount, Allocator.Persistent);
 
             _root = new GameObject("TextCaches").transform;
@@ -38,12 +37,8 @@ namespace BH.Player.Providers
                 var text = Object.Instantiate(prefab, Vector3.zero, Quaternion.identity, _root);
                 
                 _texts[textIndex] = text;
-                var fontStack = CreateFontStack();
-                _fontStacks[textIndex] = fontStack;
 
-                text.enabled = true;
-                text.FontStack = fontStack;
-                ResetFont(fontStack, textIndex);
+                ResetFont(textIndex);
                 Disable(textIndex);
             }
         }
@@ -89,8 +84,7 @@ namespace BH.Player.Providers
                 var prevResourceId = _resourceIds[textIndex];
                 if (prevResourceId == nextResourceId) continue;
                 
-                var fontStack = _fontStacks[textIndex];
-                SetFont(fontStack, textIndex, nextResourceId);
+                SetFont(textIndex, nextResourceId);
             }
         }
         private void UpdateText()
@@ -105,17 +99,18 @@ namespace BH.Player.Providers
 
         // Text
         
-        private void SetFont(UniTextFontStack fontStack, int textIndex, int fontResourceId)
+        private void SetFont(int textIndex, int fontResourceId)
         {
             _resourceIds[textIndex] = fontResourceId;
+            var text = _texts[textIndex];
             var font = _fontRegistry.GetFont(fontResourceId);
-
-            fontStack.families[0] = new FontFamily { primary = font };
+            text.Font = font;
         }
-        private void ResetFont(UniTextFontStack fontStack, int textIndex)
+        private void ResetFont(int textIndex)
         {
             _resourceIds[textIndex] = int.MinValue;
-            fontStack.families[0] = new FontFamily();
+            var text = _texts[textIndex];
+            text.Font = null;
         }
         
         private void Enable(int textIndex)
@@ -127,13 +122,6 @@ namespace BH.Player.Providers
         {
             var text = _texts[textIndex];
             text.enabled = false;
-        }
-
-        private static UniTextFontStack CreateFontStack()
-        {
-            var fontStack = ScriptableObject.CreateInstance<UniTextFontStack>();
-            fontStack.families = new FontFamily[] { new() };
-            return fontStack;
         }
     }
 }

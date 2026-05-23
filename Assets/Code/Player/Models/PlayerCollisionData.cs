@@ -18,6 +18,8 @@ namespace BH.Player.Models
             AABB = CollisionUtils.GetAABB(position, radius);
         }
 
+        public bool IsValid() => AABB.IsValid && Radius > 0f;
+
         public bool Equals(PlayerCollisionData other)
             => Position.Equals(other.Position) && Radius.Equals(other.Radius);
         public override bool Equals(object obj)
