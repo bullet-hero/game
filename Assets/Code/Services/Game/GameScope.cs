@@ -14,6 +14,7 @@ namespace BH.Services.Game
     public class GameScope : RootChildLifetimeScope
     {
         [SerializeField] private PlayData _playData;
+        // [SerializeField] private AvatarData _avatarData;
         [SerializeField] private LevelFrameStateSettings _frameStateSettings;
         [SerializeField] private LevelPlayerSettings _playerSettings;
         
@@ -24,6 +25,9 @@ namespace BH.Services.Game
             
             builder.Register<LevelStateBuilder>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
             builder.Register<LevelPlayer>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
+
+            // builder.Register<AvatarController>(Lifetime.Singleton)
+                // .WithParameter(_avatarData).AsSelf().AsImplementedInterfaces();
             builder.Register<PlayerController>(Lifetime.Singleton)
                 .WithParameter(_playData).AsSelf().AsImplementedInterfaces();
             

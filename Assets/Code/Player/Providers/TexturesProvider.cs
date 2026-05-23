@@ -90,6 +90,7 @@ namespace BH.Player.Providers
             _entityManager.AddComponentData(prototype, new URPMaterialPropertyBaseColor { Value = color.white });
             RenderMeshUtility.AddComponents(prototype, _entityManager, desc, renderMeshArray, materialMeshInfo);
             
+            
             // disable rendering, mesh is not visible
             _entityManager.SetComponentEnabled<MaterialMeshInfo>(prototype, false);
             
