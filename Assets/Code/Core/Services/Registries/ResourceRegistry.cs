@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using BH.SDK.Models.Enum.Resources;
+using BH.SDK.Rules;
 
 namespace Core.Services.Registries
 {
@@ -15,6 +16,7 @@ namespace Core.Services.Registries
         public ResourceRegistry(int initialCapacity = 16)
         {
             _descriptors = new Dictionary<int, ResourceDescriptor>(initialCapacity);
+            _resourceIdCounter = IdRules.MinResourceIdCounter;
         }
         public void Dispose()
         {
@@ -23,7 +25,7 @@ namespace Core.Services.Registries
 
         public int Add(string uri, ResourceUriType uriType, ResourceType type, object obj)
         {
-            var newResourceId = ++_resourceIdCounter;
+            var newResourceId = _resourceIdCounter++;
             var descriptor = new ResourceDescriptor(uri, uriType, type, obj);
             _descriptors.Add(newResourceId, descriptor);
             return newResourceId;

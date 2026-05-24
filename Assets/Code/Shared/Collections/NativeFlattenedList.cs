@@ -304,11 +304,11 @@ namespace BH.Shared.Collections
             return true;
         }
 
-        public void AddSubList(NativeArrayOptions options = NativeArrayOptions.UninitializedMemory)
+        public void AddSubList(NativeArrayOptions options = NativeArrayOptions.ClearMemory)
         {
             AddSubList(0, ElementCapacity, options);
         }
-        public void AddSubList(int length, int capacity, NativeArrayOptions options = NativeArrayOptions.UninitializedMemory) // as last
+        public void AddSubList(int length, int capacity, NativeArrayOptions options = NativeArrayOptions.ClearMemory) // as last
         {
             Version++;
 

@@ -30,6 +30,29 @@ namespace Core.Models.Instances
             Pivot = new AlignmentState(obj.Pivot);
             Type = objType;
         }
+        public Instance(bool visible, int startFrame, int endFrame, float startTime, float endTime,
+            int layer, AlignmentState pivot, ObjectType type)
+        {
+            Visible = visible;
+            StartFrame = startFrame;
+            EndFrame = endFrame;
+            StartTime = startTime;
+            EndTime = endTime;
+            Layer = layer;
+            Pivot = pivot;
+            Type = type;
+        }
+        public Instance(bool visible, int layer, AlignmentState pivot, ObjectType type)
+        {
+            Visible = visible;
+            StartFrame = 0;
+            EndFrame = 0;
+            StartTime = 0f;
+            EndTime = 0f;
+            Layer = layer;
+            Pivot = pivot;
+            Type = type;
+        }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         int IInstanceState.GetStartFrame() => StartFrame;

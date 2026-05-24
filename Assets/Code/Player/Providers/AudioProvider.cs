@@ -5,6 +5,7 @@ using BH.Player.Utils;
 using BH.SDK.Models.Resources;
 using BH.SDK.Models.SettingGroups;
 using BH.SDK.Models.SettingGroups.Graphics;
+using BH.SDK.Rules;
 using BH.Shared.Collections;
 using Core;
 using Core.Services;
@@ -59,7 +60,7 @@ namespace BH.Player.Providers
             {
                 var source = Object.Instantiate(prefab, Vector3.zero, Quaternion.identity, _root);
                 
-                _resourceIds[trackIndex] = Resource.UninitializedId;
+                _resourceIds[trackIndex] = IdRules.InvalidResourceId;
                 _sources[trackIndex] = source;
                 source.enabled = false;
             }
@@ -277,7 +278,7 @@ namespace BH.Player.Providers
         }
         private void RemoveClip(AudioSource source, int trackIndex)
         {
-            _resourceIds[trackIndex] = Resource.UninitializedId;
+            _resourceIds[trackIndex] = IdRules.InvalidResourceId;
             
             source.Stop();
             source.clip = null;
@@ -293,7 +294,7 @@ namespace BH.Player.Providers
         }
         private void Disable(int trackIndex)
         {
-            _resourceIds[trackIndex] = Resource.UninitializedId;
+            _resourceIds[trackIndex] = IdRules.InvalidResourceId;
             var source = _sources[trackIndex];
             
             source.Stop();

@@ -4,6 +4,7 @@ using System.Runtime.InteropServices;
 using BH.SDK.Models.Enum;
 using BH.SDK.Models.Enum.Values;
 using BH.SDK.Models.Keyframes;
+using BH.SDK.Rules;
 using BH.Shared.Utils;
 using Core.Models.Interfaces;
 using Core.Models.Values;
@@ -31,7 +32,21 @@ namespace Core.Models.Keyframes
             
             Value = new FloatState(rot.Angle);
         }
-        
+        public RotState(FloatState value, int frame, float time, EaseType ease)
+        {
+            Value = value;
+            Frame = frame;
+            Time = time;
+            Ease = ease;
+        }
+        public RotState(FloatState value)
+        {
+            Value = value;
+            Frame = FrameRules.MinFrame;
+            Time = FrameRules.MinTime;
+            Ease = FrameRules.DefaultEase;
+        }
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         int IKeyframeState.GetFrame() => Frame;
         

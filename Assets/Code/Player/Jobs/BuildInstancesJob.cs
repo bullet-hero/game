@@ -55,7 +55,7 @@ namespace BH.Player.Jobs
             FrameMath.GetGlobalPos(Data.Frame, Data.Time, ref instance, instance.Pivot, transform.Sca,
                 ref posSlice, ref Noise, out transform.Pos, out transform.Anchor);
             
-            if (pid == ObjectRules.CameraId) // camera applied to transform here, it's faster
+            if (pid == IdRules.CameraObjectId) // camera applied to transform here, it's faster
                 transform.Pos += State.FrameCamera.Value.GetCameraOffset(transform.Anchor);
             
             State.FrameInstances.LocalTransforms[index] = transform;

@@ -3,6 +3,7 @@ using System.Runtime.InteropServices;
 using BH.SDK.Models.Enum;
 using BH.SDK.Models.Enum.Values;
 using BH.SDK.Models.Keyframes;
+using BH.SDK.Rules;
 using BH.Shared.Utils;
 using Core.Models.Interfaces;
 using Core.Models.Values;
@@ -33,7 +34,23 @@ namespace Core.Models.Keyframes
             Value = new Vector2State(pos.Vector2);
             Anchor = new AlignmentState(pos.Anchor);
         }
-        
+        public PosState(Vector2State value, AlignmentState anchor, int frame, float time, EaseType ease)
+        {
+            Value = value;
+            Anchor = anchor;
+            Frame = frame;
+            Time = time;
+            Ease = ease;
+        }
+        public PosState(Vector2State value, AlignmentState anchor)
+        {
+            Value = value;
+            Anchor = anchor;
+            Frame = FrameRules.MinFrame;
+            Time = FrameRules.MinTime;
+            Ease = FrameRules.DefaultEase;
+        }
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         int IKeyframeState.GetFrame() => Frame;
         

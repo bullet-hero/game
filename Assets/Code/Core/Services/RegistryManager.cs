@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Threading;
 using BH.SDK.Models;
 using BH.SDK.Models.Resources;
+using BH.SDK.Rules;
 using BH.Shared.Logging;
 using Core.Models;
 using Core.Services.Registries;
@@ -79,7 +80,7 @@ namespace Core.Services
             for (var i = 0; i < textureResources.Count; i++)
             {
                 var resourceId = resourceIds[i];
-                if (resourceId == Resource.UninitializedId) continue;
+                if (resourceId == IdRules.NullResourceId) continue;
 
                 var textureResource = textureResources[i];
                 _id2TypedId.Add(resourceId, textureResource.TextureResourceId);
@@ -97,7 +98,7 @@ namespace Core.Services
             for (var i = 0; i < fontResources.Count; i++)
             {
                 var resourceId = resourceIds[i];
-                if (resourceId == Resource.UninitializedId) continue;
+                if (resourceId == IdRules.NullResourceId) continue;
 
                 var fontResource = fontResources[i];
                 _id2TypedId.Add(resourceId, fontResource.FontResourceId);
@@ -115,7 +116,7 @@ namespace Core.Services
             for (var i = 0; i < audioResources.Count; i++)
             {
                 var resourceId = resourceIds[i];
-                if (resourceId == Resource.UninitializedId) continue;
+                if (resourceId == IdRules.NullResourceId) continue;
 
                 var audioResource = audioResources[i];
                 _id2TypedId.Add(resourceId, audioResource.AudioResourceId);
@@ -135,7 +136,7 @@ namespace Core.Services
                 catch (Exception e)
                 {
                     BHLogger.LogException<RegistryManager>(e);
-                    return Resource.UninitializedId;
+                    return IdRules.NullResourceId;
                 }
                 finally
                 {
@@ -145,10 +146,10 @@ namespace Core.Services
             await foreach (var result in UniTask.WhenEach(tasks))
             {
                 if (result.IsFaulted) continue;
-                if (result.Result != Resource.UninitializedId)
+                if (result.Result != IdRules.NullResourceId)
                     return result.Result; // resourceId
             }
-            return Resource.UninitializedId;
+            return IdRules.NullResourceId;
         }
 
         public void Dispose()

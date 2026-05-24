@@ -28,6 +28,8 @@ namespace Core
         [field: SerializeField] public int ResourceLoadingLimitCount { get; private set; } = 2;
         [field: SerializeField] public int ResourceDefaultWebTimeout { get; private set; } = 5;
         
+        [field: SerializeField] public int InframeCapacity { get; private set; } = 32;
+        
         [field: Header("Prefab Values")]
         [field: SerializeField] public int Prefabs_PoolCapacity { get; private set; } = 1024;
         [field: SerializeField] public int Prefabs_MaxInheritanceLevel { get; private set; } = 8;

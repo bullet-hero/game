@@ -33,13 +33,13 @@ namespace Core.Models.Values
                 case ColorType.Value:
                     var colorValue = (ColorValue)value;
                     Value = colorValue.ToFloat4();
-                    Value2 = math.float4(0f);
+                    Value2 = new float4();
                     Additional = 0;
                     break;
                 case ColorType.ThemeRef:
                     var themeRef = (ColorThemeRef)value;
-                    Value = math.float4(0f);
-                    Value2 = math.float4(0f);
+                    Value = new float4();
+                    Value2 = new float4();
                     Additional = themeRef.ThemeColorIndex;
                     break;
                 case ColorType.RandomMinMax:
@@ -52,7 +52,28 @@ namespace Core.Models.Values
                     throw new ArgumentOutOfRangeException();
             }
         }
-        
+        public Color4State(float4 value)
+        {
+            Type = ColorType.Value;
+            Value = value;
+            Value2 = new float4();
+            Additional = 0;
+        }
+        public Color4State(int themeRef)
+        {
+            Type = ColorType.ThemeRef;
+            Value = new float4();
+            Value2 = new float4();
+            Additional = themeRef;
+        }
+        public Color4State(float4 min, float4 max)
+        {
+            Type = ColorType.RandomMinMax;
+            Value = min;
+            Value2 = max;
+            Additional = 0;
+        }
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         ColorType IColor4State.GetType() => Type;
 

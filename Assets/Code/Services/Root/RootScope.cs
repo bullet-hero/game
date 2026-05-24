@@ -33,6 +33,7 @@ namespace BH.Services.Root
             
             builder.Register<FileLoaderService>(Lifetime.Singleton).AsSelf();
             builder.Register<LevelLoaderService>(Lifetime.Singleton).AsSelf();
+            builder.Register<LevelStateInframePool>(Lifetime.Singleton).AsSelf();
             builder.Register<PrefabsResolver>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
             builder.Register<ResourceManager>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
             builder.Register<RegistryManager>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();

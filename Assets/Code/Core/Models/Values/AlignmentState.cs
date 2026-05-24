@@ -73,6 +73,34 @@ namespace Core.Models.Values
                     throw new ArgumentOutOfRangeException();
             }
         }
+        public AlignmentState(float2 value)
+        {
+            Type = VectorType.Value;
+            Value = value;
+            Value2 = new float2();
+            Additional = 0f;
+        }
+        public AlignmentState(float2 min, float2 max)
+        {
+            Type = VectorType.RandomRect;
+            Value = min;
+            Value2 = max;
+            Additional = 0f;
+        }
+        public AlignmentState(float2 min, float2 max, float step)
+        {
+            Type = VectorType.RandomRectStep;
+            Value = min;
+            Value2 = max;
+            Additional = step;
+        }
+        public AlignmentState(float2 center, float radius)
+        {
+            Type = VectorType.RandomCircle;
+            Value = center;
+            Value2 = new float2();
+            Additional = radius;
+        }
         
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         VectorType IVector2State.GetType() => Type;

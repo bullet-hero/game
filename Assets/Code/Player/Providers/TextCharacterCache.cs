@@ -1,5 +1,6 @@
 ﻿using System;
 using BH.SDK.Models.Resources;
+using BH.SDK.Rules;
 using Core;
 using Core.Services;
 using Core.Services.Registries;
@@ -108,7 +109,7 @@ namespace BH.Player.Providers
         }
         private void ResetFont(int textIndex)
         {
-            _resourceIds[textIndex] = int.MinValue;
+            _resourceIds[textIndex] = IdRules.InvalidResourceId;
             var text = _texts[textIndex];
             text.Font = null;
         }

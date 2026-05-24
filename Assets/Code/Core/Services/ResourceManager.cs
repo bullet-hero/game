@@ -3,6 +3,7 @@ using System.Threading;
 using BH.SDK.Models;
 using BH.SDK.Models.Enum.Resources;
 using BH.SDK.Models.Resources;
+using BH.SDK.Rules;
 using BH.Shared.Logging;
 using Core.Models;
 using Core.Services.Loaders;
@@ -56,20 +57,20 @@ namespace Core.Services
                 case ResourceUriType.Undefined:
                 {
                     BHLogger.LogWarning<ResourceManager>($"Can't load resource with undefined type, uri={uri}");
-                    return Resource.UninitializedId;
+                    return IdRules.NullResourceId;
                 }
                 case ResourceUriType.LevelPath: // TODO may not work because no context for level folder
                 {
                     if (string.IsNullOrWhiteSpace(context.IdentifierDirectory))
                     {
                         BHLogger.LogWarning<ResourceManager>($"Can't load LevelPath with not initialized IdentifierDirectory, uri={uri}");
-                        return Resource.UninitializedId;
+                        return IdRules.NullResourceId;
                     }
                     var absolutePath = PathUtils.GetPath(BasePathType.PersistentData,
                         FileNames.LevelDirectory, context.IdentifierDirectory, uri);
                     
                     var obj = await _fileLoader.Load(absolutePath, type, token);
-                    if (obj == null) return Resource.UninitializedId;
+                    if (obj == null) return IdRules.NullResourceId;
                     
                     var resourceId = _registry.Add(uri, uriType, type, obj);
                     BHLogger.Log<ResourceManager>($"Load resourceId: {resourceId}, type: {type}, uriType: {uriType}, uri: {uri}");
@@ -78,7 +79,7 @@ namespace Core.Services
                 case ResourceUriType.AbsolutePath:
                 {
                     var obj = await _fileLoader.Load(uri, type, token);
-                    if (obj == null) return Resource.UninitializedId;
+                    if (obj == null) return IdRules.NullResourceId;
                     
                     var resourceId = _registry.Add(uri, uriType, type, obj);
                     BHLogger.Log<ResourceManager>($"Load resourceId: {resourceId}, type: {type}, uriType: {uriType}, uri: {uri}");
@@ -87,7 +88,7 @@ namespace Core.Services
                 case ResourceUriType.DirectUrl:
                 {
                     var obj = await _webLoader.Load(uri, type, token);
-                    if (obj == null) return Resource.UninitializedId;
+                    if (obj == null) return IdRules.NullResourceId;
                     
                     var resourceId = _registry.Add(uri, uriType, type, obj);
                     BHLogger.Log<ResourceManager>($"Load resourceId: {resourceId}, type: {type}, uriType: {uriType}, uri: {uri}");
@@ -96,7 +97,7 @@ namespace Core.Services
                 case ResourceUriType.AddressableKey:
                 {
                     var obj = await _addressableLoader.Load(uri, type, token);
-                    if (obj == null) return Resource.UninitializedId;
+                    if (obj == null) return IdRules.NullResourceId;
                     
                     var resourceId = _registry.Add(uri, uriType, type, obj);
                     BHLogger.Log<ResourceManager>($"Load resourceId: {resourceId}, type: {type}, uriType: {uriType}, uri: {uri}");

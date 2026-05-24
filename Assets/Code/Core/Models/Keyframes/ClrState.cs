@@ -5,10 +5,12 @@ using BH.SDK.Models.Enum;
 using BH.SDK.Models.Enum.Values;
 using BH.SDK.Models.Keyframes;
 using BH.SDK.Models.Values;
+using BH.SDK.Rules;
 using BH.Shared;
 using BH.Shared.Utils;
 using Core.Extensions;
 using Core.Models.Interfaces;
+using Core.Models.Values;
 using Unity.Mathematics;
 
 namespace Core.Models.Keyframes
@@ -60,7 +62,27 @@ namespace Core.Models.Keyframes
                     throw new ArgumentOutOfRangeException();
             }
         }
-        
+        public ClrState(Color4State value, int frame, float time, EaseType ease)
+        {
+            Value = value.Value;
+            Value2 = value.Value;
+            Additional = value.Additional;
+            Frame = frame;
+            Time = time;
+            Ease = ease;
+            Type = value.Type;
+        }
+        public ClrState(Color4State value)
+        {
+            Value = value.Value;
+            Value2 = value.Value;
+            Additional = value.Additional;
+            Frame = FrameRules.MinFrame;
+            Time = FrameRules.MinTime;
+            Ease = FrameRules.DefaultEase;
+            Type = value.Type;
+        }
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         int IKeyframeState.GetFrame() => Frame;
         

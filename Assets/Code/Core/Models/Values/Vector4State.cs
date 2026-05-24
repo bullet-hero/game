@@ -33,7 +33,7 @@ namespace Core.Models.Values
                 case VectorType.Value:
                     var vectorValue = (Vector4Value)value;
                     Value = vectorValue.ToFloat4();
-                    Value2 = math.float4(0f);
+                    Value2 = new float4();
                     Additional = 0f;
                     break;
                 case VectorType.RandomRect:
@@ -51,12 +51,40 @@ namespace Core.Models.Values
                 case VectorType.RandomCircle:
                     var randomCircle = (Vector4Circle)value;
                     Value = randomCircle.CenterToFloat4();
-                    Value2 = math.float4(0f);
+                    Value2 = new float4();
                     Additional = randomCircle.Radius;
                     break;
                 default:
                     throw new ArgumentOutOfRangeException();
             }
+        }
+        public Vector4State(float4 value)
+        {
+            Type = VectorType.Value;
+            Value = value;
+            Value2 = new float4();
+            Additional = 0f;
+        }
+        public Vector4State(float4 min, float4 max)
+        {
+            Type = VectorType.RandomRect;
+            Value = min;
+            Value2 = max;
+            Additional = 0f;
+        }
+        public Vector4State(float4 min, float4 max, float step)
+        {
+            Type = VectorType.RandomRectStep;
+            Value = min;
+            Value2 = max;
+            Additional = step;
+        }
+        public Vector4State(float4 center, float radius)
+        {
+            Type = VectorType.RandomCircle;
+            Value = center;
+            Value2 = new float4();
+            Additional = radius;
         }
         
         [MethodImpl(MethodImplOptions.AggressiveInlining)]

@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using BH.SDK.Models;
 using BH.SDK.Models.Enum;
+using BH.SDK.Models.Game;
 using BH.SDK.Models.Interfaces;
 using BH.SDK.Models.Objects;
 using BH.SDK.Utils;
@@ -48,15 +49,15 @@ namespace Core.Services
                 null, dict => dict.Clear(), one);
         }
 
-        public Dictionary<int, Object> ResolvePrefabs(Level srcLevel)
+        public Dictionary<int, Object> ResolvePrefabs(GameLevel srcGame)
         {
             var objects = _results.Get();
             var prefabs = _resolvePrefabs.Get();
-            foreach (var prefab in srcLevel.Game.Prefabs)
+            foreach (var prefab in srcGame.Prefabs)
                 prefabs.Add(prefab.PrefabGuid, prefab);
 
-            // No process for srcLevel.Game.Objects because it works by default without prefab system
-            ResolveRecursivePrefabs(objects, srcLevel.Game, prefabs);
+            // No process for srcGame.Objects because it works by default without prefab system
+            ResolveRecursivePrefabs(objects, srcGame, prefabs);
             
             _resolvePrefabs.Release(prefabs);
             return objects;

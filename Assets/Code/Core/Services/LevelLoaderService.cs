@@ -2,8 +2,7 @@
 using System.Threading;
 using BH.SDK.Models;
 using BH.SDK.Models.Enum.Resources;
-using BH.SDK.Models.Resources;
-using BH.SDK.Serialization;
+using BH.SDK.Rules;
 using Core.Models;
 using Core.Utils;
 using Cysharp.Threading.Tasks;
@@ -33,7 +32,7 @@ namespace Core.Services
             var resourceId = await _resourceManager.Load(meta.LevelLogo.Uri,
                 meta.LevelLogo.UriType, ResourceType.Texture, ResourceUtils.CreateContext(levelDirectory), token);
             
-            if (resourceId == Resource.UninitializedId)
+            if (resourceId == IdRules.NullResourceId)
                 return new LevelMetaInfo(levelDirectory, meta);
             var logo = _resourceManager.GetTexture(resourceId);
             return new LevelMetaInfo(levelDirectory, meta, logo, resourceId);

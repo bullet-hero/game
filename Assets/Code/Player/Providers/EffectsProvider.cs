@@ -128,7 +128,7 @@ namespace BH.Player.Providers
                 
                 // Process effect only if id is changed.
                 // Effect properties doesn't need to update every frame, only once.
-                // Case 1: effectId = UndefinedResourceId, in previous frame it was disabled
+                // Case 1: effectId = NullResourceId, in previous frame it was disabled
                 // Case 2: effectId = some another id, in previous frame it was active different properties 
                 if (effectId == id) return;
                 _effectIds[effectIndex] = id;
@@ -219,7 +219,7 @@ namespace BH.Player.Providers
             var timeData = _timeData[effectIndex];
             timeData.Reset();
             _timeData[effectIndex] = timeData;
-            _effectIds[effectIndex] = ObjectRules.UndefinedId;
+            _effectIds[effectIndex] = IdRules.NullResourceId;
             
             var effect = _effects[effectIndex];
             effect.enabled = false;

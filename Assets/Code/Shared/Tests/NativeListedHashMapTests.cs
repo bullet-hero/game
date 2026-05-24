@@ -210,6 +210,28 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        public void Remove_RemoveList()
+        {
+            var hashMap = new NativeListedHashMap<int, int>(Allocator.Temp);
+            
+            hashMap.Add(1, 100);
+            hashMap.Add(1, 100);
+            hashMap.Add(1, 100);
+            hashMap.Add(2, 200);
+            hashMap.Add(2, 200);
+            hashMap.Add(3, 300);
+            
+            hashMap.Remove(2);
+            
+            Assert.AreEqual(2, hashMap.Count);
+            Assert.AreEqual(100, hashMap.GetElement(1, 0));
+            Assert.AreEqual(200, hashMap.GetElement(3, 0));
+            Assert.IsFalse(hashMap.ContainsKey(2));
+            
+            hashMap.Dispose();
+        }
+
+        [Test]
         public void RemoveRange_RemovesMultipleElements()
         {
             var hashMap = new NativeListedHashMap<int, int>(Allocator.Temp);

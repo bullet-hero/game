@@ -50,6 +50,27 @@ namespace Core.Models.Values
                     throw new ArgumentOutOfRangeException();
             }
         }
+        public IntState(int value)
+        {
+            Type = IntType.Value;
+            Value = value;
+            Value2 = 0;
+            Additional = 0;
+        }
+        public IntState(int min, int max)
+        {
+            Type = IntType.RandomMinMax;
+            Value = min;
+            Value2 = max;
+            Additional = 0;
+        }
+        public IntState(int min, int max, int step)
+        {
+            Type = IntType.RandomMinMaxStep;
+            Value = min;
+            Value2 = max;
+            Additional = step;
+        }
         
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         IntType IIntState.GetType() => Type;

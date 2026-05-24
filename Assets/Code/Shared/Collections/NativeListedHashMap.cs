@@ -153,7 +153,7 @@ namespace BH.Shared.Collections
             {
                 index = Map.Count;
                 Map.Add(key, index);
-                Values.AddSubList();
+                Values.AddSubList(0, 1, NativeArrayOptions.UninitializedMemory);
             }
             
             Values.Add(index, value);
@@ -204,6 +204,11 @@ namespace BH.Shared.Collections
             Values.AddNoResize(Map[key], value);
         }
         
+        public void Remove(TKey key)
+        {
+            AssertKey(key);
+            Values.RemoveListAt(Map[key]);
+        }
         public void RemoveLast(TKey key)
         {
             AssertKey(key);

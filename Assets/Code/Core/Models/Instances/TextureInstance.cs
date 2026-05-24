@@ -14,6 +14,11 @@ namespace Core.Models.Instances
         
         public int TextureResourceId; // 4 bytes
         public ColliderId ColliderId; // 4 byte
+
+        public static readonly TextureInstance Square = new(0, ColliderId.Invalid);
+        public static readonly TextureInstance Circle = new(1, ColliderId.Invalid);
+        public static readonly TextureInstance SquareAll = new(0, new ColliderId(0));
+        public static readonly TextureInstance CircleAll = new(1, new ColliderId(1));
         
         public TextureInstance(TextureObject texObj)
         {
@@ -24,6 +29,11 @@ namespace Core.Models.Instances
             // TextureResourceIndex = texObj.TextureResourceId >= 0 ? texObj.TextureResourceId
                 // : settings.TexturePresets.Count - texObj.TextureResourceId - 1;
             TextureResourceId = texObj.TextureResourceId;
+        }
+        public TextureInstance(int textureResourceId, ColliderId colliderId)
+        {
+            TextureResourceId = textureResourceId;
+            ColliderId = colliderId;
         }
     }
 }

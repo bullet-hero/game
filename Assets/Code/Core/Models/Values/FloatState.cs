@@ -50,7 +50,28 @@ namespace Core.Models.Values
                     throw new ArgumentOutOfRangeException();
             }
         }
-        
+        public FloatState(float value)
+        {
+            Type = FloatType.Value;
+            Value = value;
+            Value2 = 0f;
+            Additional = 0f;
+        }
+        public FloatState(float min, float max)
+        {
+            Type = FloatType.RandomMinMax;
+            Value = min;
+            Value2 = max;
+            Additional = 0f;
+        }
+        public FloatState(float min, float max, float step)
+        {
+            Type = FloatType.RandomMinMaxStep;
+            Value = min;
+            Value2 = max;
+            Additional = step;
+        }
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         FloatType IFloatState.GetType() => Type;
 

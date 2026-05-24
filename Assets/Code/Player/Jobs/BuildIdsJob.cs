@@ -24,12 +24,19 @@ namespace BH.Player.Jobs
         {
             Ids.Frame2Id.Query(Data.Frame, ref FrameIds.Ids, out var instanceCount);
             Ids.Audio2Id.Query(Data.Frame, ref FrameIds.AudioIds, out var audioTrackCount);
+
+            // inframe block
+            foreach (var inframeId in Ids.InframeIds)
+            {
+                FrameIds.Ids[instanceCount] = inframeId;
+                instanceCount++;
+            }
             
             FrameIds.Id2InstanceIndex.Clear();
-            
             // reserved objects by game
-            FrameIds.Id2InstanceIndex.Add(ObjectRules.UndefinedId, ObjectRules.UndefinedFrameIndex);
-            FrameIds.Id2InstanceIndex.Add(ObjectRules.CameraId, ObjectRules.CameraId);
+            FrameIds.Id2InstanceIndex.Add(IdRules.NullObjectId, IdRules.InvalidInstanceIndex);
+            FrameIds.Id2InstanceIndex.Add(IdRules.CameraObjectId, IdRules.InvalidInstanceIndex);
+            FrameIds.Id2InstanceIndex.Add(IdRules.LocalPlayerObjectId, IdRules.InvalidInstanceIndex);
 
             int textureIndex = 0, effectIndex = 0, textIndex = 0;
             for (var instanceIndex = 0; instanceIndex < instanceCount; instanceIndex++)
