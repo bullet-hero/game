@@ -57,12 +57,16 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   text: 
+  font: {fileID: 0}
   fontStack: {fileID: 0}
   fontSize: 1
   baseDirection: 2
   wordWrap: 1
+  padding: {x: 0, y: 0, z: 0, w: 0}
   horizontalAlignment: 0
   verticalAlignment: 0
+  textJustify: 0
+  lastLineAlignment: 0
   overEdge: 0
   underEdge: 0
   leadingDistribution: 0
@@ -73,9 +77,15 @@ MonoBehaviour:
     items: []
   stylePresets:
     items: []
+  useGlobalStylePreset: 1
   renderMode: 0
+  highlighter:
+    rid: -2
   sortingOrder: 0
   sortingLayerID: 0
+  raycastTarget: 0
   references:
     version: 2
-    RefIds: []
+    RefIds:
+    - rid: -2
+      type: {class: , ns: , asm: }

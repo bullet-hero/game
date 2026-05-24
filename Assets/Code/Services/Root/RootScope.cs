@@ -1,4 +1,5 @@
 ﻿using BH.SDK.Serialization;
+using BH.Services.Root.Services;
 using BH.Services.Shared;
 using Core;
 using Core.Services;
@@ -41,6 +42,7 @@ namespace BH.Services.Root
             
             builder.Register<GameData>(Lifetime.Singleton).AsSelf();
             builder.Register<ScopeManager>(Lifetime.Singleton).AsSelf();
+            builder.Register<SettingsApplier>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
             builder.Register<RootEntryPoint>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
         }
     }

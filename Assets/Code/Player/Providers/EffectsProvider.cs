@@ -2,10 +2,12 @@
 using BH.Player.Jobs;
 using BH.Player.Models.Effects;
 using BH.Player.Utils;
+using BH.SDK;
+using BH.SDK.Models.SettingGroups;
 using BH.SDK.Rules;
 using BH.Shared.Collections;
+using Core;
 using Core.Extensions;
-using Core.Services;
 using Core.Services.Registries;
 using Unity.Collections;
 using Unity.Jobs;
@@ -13,7 +15,6 @@ using UnityEngine;
 using UnityEngine.Jobs;
 using UnityEngine.VFX;
 using Object = UnityEngine.Object;
-using BHObject = BH.SDK.Models.Objects.Object;
 
 namespace BH.Player.Providers
 {
@@ -34,12 +35,12 @@ namespace BH.Player.Providers
         private readonly Transform _root;
         private int _currentCount;
         
-        public EffectsProvider(LevelPlayerSettings playerSettings,
+        public EffectsProvider(GraphicsSettings graphicsSettings, GameResources gameResources,
             LevelFrameStateSettings frameStateSettings, TextureRegistry textureRegistry)
         {
             _textureRegistry = textureRegistry;
             var maxCount = frameStateSettings.MaxFrameInstances;
-            var prefab = playerSettings.UniversalVFX;
+            var prefab = gameResources.UniversalVFX;
             
             _effects = new VisualEffect[maxCount];
             _effectIds = new NativeArray<int>(maxCount, Allocator.Persistent);
@@ -51,15 +52,16 @@ namespace BH.Player.Providers
             
             _curvePool = new EffectPropertyPool<AnimationCurve>(StateValuesExtensions.CreateDefaultCurve);
             _gradientPool = new EffectPropertyPool<Gradient>(StateValuesExtensions.CreateDefaultGradient);
-            
+
             _root = new GameObject("Effects").transform;
+            var targetDeltaTime = graphicsSettings.Effects.GetDeltaTime(graphicsSettings);
             for (var effectIndex = 0; effectIndex < maxCount; effectIndex++)
             {
                 var effect = Object.Instantiate(prefab, Vector3.zero, Quaternion.identity, _root);
                 
                 Construct(effect);
                 _effects[effectIndex] = effect;
-                _timeData[effectIndex] = new EffectTimeData(playerSettings.TargetDeltaTime, playerSettings.MaxScrubTime);
+                _timeData[effectIndex] = new EffectTimeData(targetDeltaTime, graphicsSettings.Effects.MaxScrubTime);
                 _transforms[effectIndex] = effect.transformHandle;
             }
         }
@@ -74,13 +76,13 @@ namespace BH.Player.Providers
             if (_root) Object.Destroy(_root.gameObject);
         }
         
-        public void Apply(ref LevelFrameState state)
+        public void Apply(ref LevelFrameState state, LevelPlayer.FrameData data)
         {
             SetEffectsActive(state.FrameIds.EffectInstanceCount);
             RenderTransformsJob(ref state);
             UpdateProperties(ref state);
             
-            PreSimulateJob(ref state);
+            PreSimulateJob(ref state, data);
             Simulate();
             // SimulateDebug(ref state);
         }
@@ -144,10 +146,11 @@ namespace BH.Player.Providers
                 _masks[effectIndex] = nextMask;
             }
         }
-        private void PreSimulateJob(ref LevelFrameState state)
+        private void PreSimulateJob(ref LevelFrameState state, LevelPlayer.FrameData data)
         {
             var job = new RenderEffectSimulateJob
             {
+                FrameData = data,
                 TimeData = _timeData,
                 EffectData = state.FrameEffectInstances.EffectData,
                 CommandBuffers = _commandBuffers,
@@ -160,20 +163,6 @@ namespace BH.Player.Providers
             {
                 var effect = _effects[effectIndex];
                 var effectBuffer = _commandBuffers[effectIndex];
-                effectBuffer.Playback(effect);
-            }
-        }
-        private void SimulateDebug(ref LevelFrameState state)
-        {
-            for (var effectIndex = 0; effectIndex < _currentCount; effectIndex++)
-            {
-                var effect = _effects[effectIndex];
-                var timeData = _timeData[effectIndex];
-                var frameData = state.FrameEffectInstances.EffectData[effectIndex];
-
-                var effectBuffer = new EffectCommandBuffer();
-                timeData.WriteSimulate(ref frameData, ref effectBuffer);
-                _timeData[effectIndex] = timeData;
                 effectBuffer.Playback(effect);
             }
         }

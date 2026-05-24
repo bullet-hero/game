@@ -1,9 +1,7 @@
-﻿using System;
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using VContainer.Unity;
-using Object = UnityEngine.Object;
 
-namespace BH.Services.Root
+namespace BH.Services.Root.Services
 {
     public class ScopeManager
     {

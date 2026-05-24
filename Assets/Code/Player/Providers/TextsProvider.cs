@@ -1,7 +1,9 @@
 ﻿using System;
 using BH.Player.Jobs;
 using BH.SDK.Models.Resources;
+using BH.SDK.Models.SettingGroups;
 using BH.Shared.Extensions;
+using Core;
 using Core.Services;
 using Core.Services.Registries;
 using LightSide;
@@ -25,12 +27,12 @@ namespace BH.Player.Providers
         private int _currentCount;
         private const int MaxSizePerText = 254; // 509 utf-8 => 254 utf-16
         
-        public TextsProvider(LevelPlayerSettings playerSettings,
+        public TextsProvider(GameResources gameResources,
             LevelFrameStateSettings frameStateSettings, FontRegistry fontRegistry)
         {
             _fontRegistry = fontRegistry;
             var maxCount = frameStateSettings.MaxFrameInstances;
-            var prefab = playerSettings.TextPrefab;
+            var prefab = gameResources.TextPrefab;
             
             _texts = new UniTextWorld[maxCount];
             _resourceIds = new NativeArray<int>(maxCount, Allocator.Persistent);

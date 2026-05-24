@@ -24,6 +24,7 @@ namespace Core
         public ColliderGroup Colliders;
         public InframeInstancesGroup InframeInstances;
         
+        
         // TODO add inframe data, which can be updated anytime from scripts
         // purpose: camera borders, camera UI, editor selection, maybe triggers and visual logic
         

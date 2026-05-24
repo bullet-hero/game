@@ -76,18 +76,20 @@ namespace BH.Services.Shared.Views
         }
         private void Reset(ClickEvent e)
         {
-            _gameData.SetSettings(new UserSettings());
+            _gameData.Settings.Reset();
             _values.Push();
         }
 
         private CancellationTokenSource _saveTokenSource;
-        private void OnAnyChanged()
+        private async void OnAnyChanged()
         {
             _saveTokenSource?.Cancel();
             _saveTokenSource = new CancellationTokenSource();
             
-            _fileLoader.DebounceSave(BasePathType.PersistentData, FileNames.SettingsFileName,
-                _gameData.Settings, token: _saveTokenSource.Token).Forget();
+            await _fileLoader.DebounceSave(BasePathType.PersistentData, FileNames.SettingsFileName,
+                _gameData.Settings, token: _saveTokenSource.Token);
+            
+            _gameData.SettingsChanged();
         }
     }
 }

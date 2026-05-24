@@ -9,6 +9,7 @@ namespace BH.Services.Shared
     public class GameData
     {
         public UserSettings Settings { get; private set; }
+        public event Action<UserSettings> OnSettingsChanged;
 
         public void AssertSettings()
         {
@@ -18,6 +19,11 @@ namespace BH.Services.Shared
         public void SetSettings(UserSettings settings)
         {
             Settings = settings;
+            SettingsChanged();
+        }
+        public void SettingsChanged()
+        {
+            OnSettingsChanged?.Invoke(Settings);
         }
         public void ClearSettings()
         {

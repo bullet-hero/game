@@ -3,6 +3,8 @@ using System.Linq;
 using BH.Player.Models.Audio;
 using BH.Player.Utils;
 using BH.SDK.Models.Resources;
+using BH.SDK.Models.SettingGroups;
+using BH.SDK.Models.SettingGroups.Graphics;
 using BH.Shared.Collections;
 using Core;
 using Core.Services;
@@ -34,15 +36,15 @@ namespace BH.Player.Providers
         private readonly float _maxDiffTime;
         private int _currentCount;
         
-        public AudioProvider(LevelPlayerSettings playerSettings, GameResources gameResources,
+        public AudioProvider(AudioGraphicsSettings audioSettings, GameResources gameResources,
             LevelFrameStateSettings frameStateSettings, AudioRegistry audioRegistry)
         {
             _audioRegistry = audioRegistry;
             var maxCount = frameStateSettings.MaxFrameTracks;
-            var prefab = playerSettings.TrackPrefab;
-            _useScrubTime = playerSettings.UseScrubTime;
-            _scrubTime = playerSettings.ScrubTime;
-            _maxDiffTime = playerSettings.MaxDiffTime;
+            var prefab = gameResources.TrackPrefab;
+            _useScrubTime = audioSettings.UseScrub;
+            _scrubTime = audioSettings.ScrubTime;
+            _maxDiffTime = audioSettings.MaxDiffTime;
             
             _sources = new AudioSource[maxCount];
             _mixers = gameResources.AudioMixers.ToArray();

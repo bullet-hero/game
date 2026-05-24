@@ -9,6 +9,7 @@ namespace BH.Player.Jobs
 #endif
     public struct RenderEffectSimulateJob : IJobParallelFor
     {
+        public LevelPlayer.FrameData FrameData;
         public NativeArray<EffectTimeData> TimeData;
         public NativeArray<EffectFrameData> EffectData;
         public NativeArray<EffectCommandBuffer> CommandBuffers;
@@ -19,7 +20,7 @@ namespace BH.Player.Jobs
             var frameData = EffectData[effectIndex];
             var effectBuffer = new EffectCommandBuffer();
             
-            timeData.WriteSimulate(ref frameData, ref effectBuffer);
+            timeData.WriteSimulate(ref frameData, ref effectBuffer, ref FrameData);
             TimeData[effectIndex] = timeData;
             CommandBuffers[effectIndex] = effectBuffer;
         }

@@ -3,7 +3,7 @@ using SimpleUITK;
 using UnityEngine.UIElements;
 using VContainer;
 
-namespace BH.Services.Shared
+namespace BH.Services.Shared.Utils
 {
     public static class ScopeExtensions
     {

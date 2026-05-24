@@ -20,13 +20,13 @@ namespace BH.Player.Providers
         private readonly Transform _root;
         private int _currentCount;
         
-        public TextCharacterCache(LevelPlayerSettings playerSettings, ResourceSettings resourceSettings,
+        public TextCharacterCache(ResourceSettings resourceSettings, GameResources gameResources,
             FontRegistry fontRegistry, FontCharacterCache fontCharacterCache)
         {
             _fontRegistry = fontRegistry;
             _fontCharacterCache = fontCharacterCache;
             var maxCount = resourceSettings.MaxDefinedFont;
-            var prefab = playerSettings.TextCachePrefab;
+            var prefab = gameResources.TextCachePrefab;
             
             _texts = new UniTextWorld[maxCount];
             _resourceIds = new NativeArray<int>(maxCount, Allocator.Persistent);

@@ -22,15 +22,14 @@ namespace BH.Player.Providers
         private readonly Mesh[] _renderMeshes;
         private SystemHandle _systemHandle;
 
-        public TexturesProvider(LevelPlayerSettings playerSettings,
-            GameResources gameResources, LevelFrameStateSettings frameStateSettings)
+        public TexturesProvider(GameResources gameResources, LevelFrameStateSettings frameStateSettings)
         {
             var maxCount = frameStateSettings.MaxFrameInstances;
             _world = World.DefaultGameObjectInjectionWorld;
             _entityManager = _world.EntityManager;
             
             _renderMaterials = new[] { gameResources.TextureMaterial };
-            _renderMeshes = new[] { playerSettings.TextureMesh };
+            _renderMeshes = new[] { gameResources.TextureMesh };
             _systemHandle = _world.GetOrCreateSystem<RenderInstancesSystem>();
             
             var prototypeEntity = CreatePrototypeEntity();

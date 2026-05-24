@@ -6,8 +6,8 @@ namespace BH.Player.Models.Effects
 {
     public struct EffectTimeData
     {
-        public readonly float TargetDeltaTime; // 0.05f
-        public readonly float MaxScrubTime; // 10f
+        public float TargetDeltaTime; // 0.05f
+        public float MaxScrubTime; // 10f
         
         public float CurrentTime;
         public bool IsPlaying;
@@ -19,41 +19,50 @@ namespace BH.Player.Models.Effects
             TargetDeltaTime = targetDeltaTime;
             MaxScrubTime = maxScrubTime;
         }
-
-        public void WriteSimulate(ref EffectFrameData frameData, ref EffectCommandBuffer buffer)
+        public void SetSettings(float targetDeltaTime, float maxScrubTime)
         {
-            Debug.Assert(frameData.LocalTime >= 0f, $"Can't simulate negative localTime: {frameData.LocalTime}");
+            TargetDeltaTime = targetDeltaTime;
+            MaxScrubTime = maxScrubTime;
+        }
+
+        public void WriteSimulate(ref EffectFrameData effectData, ref EffectCommandBuffer buffer, ref LevelPlayer.FrameData frameData)
+        {
+            Debug.Assert(effectData.LocalTime >= 0f, $"Can't simulate negative localTime: {effectData.LocalTime}");
+            
+            var speed = math.abs(frameData.Speed);
+            var targetDeltaTime = TargetDeltaTime * speed;
+            var maxScrubTime = MaxScrubTime * speed;
             
             // snapping to global timeline
-            frameData.LocalTime = math.round(frameData.LocalTime / TargetDeltaTime) * TargetDeltaTime;
-            if (UtilsMath.Approximately(CurrentTime, frameData.LocalTime)) return; // limit if not applied framerate
+            effectData.LocalTime = math.round(effectData.LocalTime / targetDeltaTime) * targetDeltaTime;
+            if (UtilsMath.Approximately(CurrentTime, effectData.LocalTime)) return; // limit if not applied framerate
             
             // TODO error with simulation timings, especially it doesn't lower quality after stop event (reproduce in reserve speed)
             
-            if (CurrentTime < frameData.LocalTime) // move forwards
+            if (CurrentTime < effectData.LocalTime) // move forwards
             {
                 // if stopTime not called yet and localTime bypass or equal to stopTime - need call Stop somewhere
                 // (switch conditions for optimization)
-                if (frameData.HasStopLocalTime && frameData.StopLocalTime <= frameData.LocalTime 
-                                               && CurrentTime < frameData.StopLocalTime) // check for call stop
+                if (effectData.HasStopLocalTime && effectData.StopLocalTime <= effectData.LocalTime 
+                                               && CurrentTime < effectData.StopLocalTime) // check for call stop
                 {
-                    ForwardSimulate(frameData.StopLocalTime, ref buffer);
+                    ForwardSimulate(effectData.StopLocalTime, targetDeltaTime, maxScrubTime, ref buffer);
                     SendStop(ref buffer);
                 }
                     
-                ForwardSimulate(frameData.LocalTime, ref buffer);
+                ForwardSimulate(effectData.LocalTime, targetDeltaTime, maxScrubTime, ref buffer);
             }
-            else if (frameData.LocalTime < CurrentTime) // move backwards
+            else if (effectData.LocalTime < CurrentTime) // move backwards
             {
                 ResetSimulate(ref buffer);
                 
                 // we always start from 0, therefore there only 1 condition for event
-                if (frameData.HasStopLocalTime && frameData.LocalTime > frameData.StopLocalTime) // check for call stop
+                if (effectData.HasStopLocalTime && effectData.LocalTime > effectData.StopLocalTime) // check for call stop
                 {
-                    ForwardSimulate(frameData.StopLocalTime, ref buffer);
+                    ForwardSimulate(effectData.StopLocalTime, targetDeltaTime, maxScrubTime, ref buffer);
                     SendStop(ref buffer);
                 }
-                ForwardSimulate(frameData.LocalTime, ref buffer);
+                ForwardSimulate(effectData.LocalTime, targetDeltaTime, maxScrubTime, ref buffer);
             }
         }
         public void Reset()
@@ -62,36 +71,36 @@ namespace BH.Player.Models.Effects
             IsPlaying = true;
         }
 
-        private void ResetSimulate(ref EffectCommandBuffer output)
+        private void ResetSimulate(ref EffectCommandBuffer buffer)
         {
-            output.WriteReinit();
+            buffer.WriteReinit();
             Reset();
         }
-        private void ForwardSimulate(float time, ref EffectCommandBuffer buffer)
+        private void ForwardSimulate(float time, float targetDeltaTime, float maxScrubTime, ref EffectCommandBuffer buffer)
         {
             var diffTime = time - CurrentTime;
-            if (diffTime > MaxScrubTime) // far jump
+            if (diffTime > maxScrubTime) // far jump
             {
-                FarSimulate(diffTime, ref buffer);
+                FarSimulate(diffTime, targetDeltaTime, maxScrubTime, ref buffer);
             }
             else // close jump
             {
-                CloseSimulate(diffTime, ref buffer);
+                CloseSimulate(diffTime, targetDeltaTime, ref buffer);
             }
             CurrentTime = time;
         }
             
-        private void FarSimulate(float time, ref EffectCommandBuffer buffer)
+        private void FarSimulate(float time, float targetDeltaTime, float maxScrubTime, ref EffectCommandBuffer buffer)
         {
-            var maxStepCount = (uint)math.round(MaxScrubTime / TargetDeltaTime);
-            var deltaTime = TargetDeltaTime * (time / MaxScrubTime);
+            var maxStepCount = (uint)math.round(maxScrubTime / targetDeltaTime);
+            var deltaTime = targetDeltaTime * (time / maxScrubTime);
             buffer.WriteSimulate(deltaTime, maxStepCount);
             // Debug.Log($"deltaTime: {deltaTime}, stepCount: {maxStepCount}");
         }
-        private void CloseSimulate(float time, ref EffectCommandBuffer buffer)
+        private void CloseSimulate(float time, float targetDeltaTime, ref EffectCommandBuffer buffer)
         {
-            var stepCount = (uint)math.round(time / TargetDeltaTime);
-            buffer.WriteSimulate(TargetDeltaTime, stepCount);
+            var stepCount = (uint)math.round(time / targetDeltaTime);
+            buffer.WriteSimulate(targetDeltaTime, stepCount);
             // Debug.Log($"deltaTime: {TargetDeltaTime}, stepCount: {stepCount}");
         }
         
