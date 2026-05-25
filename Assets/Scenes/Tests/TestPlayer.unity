@@ -1340,12 +1340,16 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   text: Stats
+  font: {fileID: 0}
   fontStack: {fileID: 11400000, guid: 72f6e3edfbc82804791ebe8e4814fa46, type: 2}
   fontSize: 36
   baseDirection: 2
   wordWrap: 1
+  padding: {x: 0, y: 0, z: 0, w: 0}
   horizontalAlignment: 0
   verticalAlignment: 0
+  textJustify: 0
+  lastLineAlignment: 0
   overEdge: 0
   underEdge: 0
   leadingDistribution: 0

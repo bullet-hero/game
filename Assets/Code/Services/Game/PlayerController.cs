@@ -1,7 +1,9 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.Threading;
 using BH.Player;
 using BH.Player.Models;
+using BH.Player.Services.Inframes;
 using BH.SDK.Rules;
 using BH.Services.Game.Models;
 using BH.Services.Game.Utils;
@@ -22,6 +24,7 @@ namespace BH.Services.Game
         private readonly GameData _gameData;
         private readonly LevelPlayer _player;
         
+        private readonly IReadOnlyList<IInframeService> _inframeServices;
         private readonly RegistryManager _registryManager;
         private readonly LevelStateBuilder _levelStateBuilder;
 
@@ -34,14 +37,15 @@ namespace BH.Services.Game
         public event Action OnLevelStarted;
         public event Action OnLevelStopped;
         
-        public PlayerController(Camera camera, GameData gameData, PlayData data,
-            LevelPlayer player, RegistryManager registryManager, LevelStateBuilder levelStateBuilder)
+        public PlayerController(Camera camera, GameData gameData, PlayData data, LevelPlayer player, 
+            IReadOnlyList<IInframeService> inframeServices, RegistryManager registryManager, LevelStateBuilder levelStateBuilder)
         {
             _camera = camera;
             _gameData = gameData;
             Data = data;
             _player = player;
-            
+            _inframeServices = inframeServices;
+
             _registryManager = registryManager;
             _levelStateBuilder = levelStateBuilder;
         }
@@ -52,6 +56,8 @@ namespace BH.Services.Game
             
             await _registryManager.LoadBuildUserDefined(_gameData.Level, _gameData.ResourceContext, token);
             _levelStateBuilder.Build(_gameData.Level, ref LevelState);
+            foreach (var inframeService in _inframeServices)
+                inframeService.Create(ref LevelState);
             _player.Init();
             
             Apply(_gameData.PlayerInfo);
@@ -63,6 +69,9 @@ namespace BH.Services.Game
         {
             Data.initialized = false;
             LevelUnloaded();
+            
+            foreach (var inframeService in _inframeServices)
+                inframeService.Destroy(ref LevelState);
             
             LevelState.Dispose();
             _registryManager.Clear();
@@ -77,7 +86,10 @@ namespace BH.Services.Game
             ProcessTime();
             SetNextFrame();
             
-            _player.FrameState.FrameCamera.Value.ApplyTo(_camera);
+            _player.LevelFrameState.FrameCamera.Value.ApplyTo(_camera);
+            
+            foreach (var inframeService in _inframeServices)
+                inframeService.Update(ref LevelState, ref _player.LevelFrameState);
         }
         
         public void Apply(LevelPlayerInfo playerInfo)

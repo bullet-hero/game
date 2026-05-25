@@ -50,6 +50,30 @@ namespace Core.Models.Keyframes
             Time = FrameRules.MinTime;
             Ease = FrameRules.DefaultEase;
         }
+        public PosState(Vector2State value)
+        {
+            Value = value;
+            Anchor = AlignmentState.MiddleCenterState;
+            Frame = FrameRules.MinFrame;
+            Time = FrameRules.MinTime;
+            Ease = FrameRules.DefaultEase;
+        }
+        public PosState(float2 value, AlignmentState anchor)
+        {
+            Value = new Vector2State(value);
+            Anchor = anchor;
+            Frame = FrameRules.MinFrame;
+            Time = FrameRules.MinTime;
+            Ease = FrameRules.DefaultEase;
+        }
+        public PosState(float2 value)
+        {
+            Value = new Vector2State(value);
+            Anchor = AlignmentState.MiddleCenterState;
+            Frame = FrameRules.MinFrame;
+            Time = FrameRules.MinTime;
+            Ease = FrameRules.DefaultEase;
+        }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         int IKeyframeState.GetFrame() => Frame;

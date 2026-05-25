@@ -1,4 +1,6 @@
 ﻿using Core;
+using Core.Utils;
+using Unity.Mathematics;
 using UnityEngine;
 
 namespace BH.Player
@@ -10,6 +12,8 @@ namespace BH.Player
         [field: Header("Values")]
         [field: SerializeField] public float LayerCoefficient { get; private set; } = 0.1f;
         [field: SerializeField] public float CameraHeight { get; private set; } = 10f;
+        
+        public float2 CameraSize => new(CameraHeight * ComponentsMath.GetRealAspect(), CameraHeight);
         
         /// <summary> Max instances in frame </summary>
         [field: Header("Limits")]

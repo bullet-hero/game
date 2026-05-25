@@ -63,7 +63,7 @@ namespace Test
                     new(new StringValue("Ed g2s"), "https://commons.wikimedia.org/wiki/User:Ed_g2s"),
                     new(new StringValue("CyberShadow"), "https://commons.wikimedia.org/wiki/User:CyberShadow"),
                 });
-            var fontResourceMeta = new ResourceMeta(ResourceType.Font, -1, 
+            /*var fontResourceMeta = new ResourceMeta(ResourceType.Font, -1, 
                 new StringValue("Rubik Storm"), new StringValue(), 
                 "https://fonts.google.com/specimen/Rubik+Storm",
                 new TypicalLicense(TypicalLicenseType.SIL_OFL_1_1),
@@ -72,7 +72,7 @@ namespace Test
                 {
                     new(new StringValue("NaN"), string.Empty),
                     new(new StringValue("Luke Prowse"), string.Empty),
-                });
+                });*/
             var audioResourceMeta = new ResourceMeta(ResourceType.Audio, -1,
                 new StringValue("six-seven"), new StringValue(),
                 "https://commons.wikimedia.org/wiki/File:%22six-seven%22.ogg",
@@ -129,7 +129,7 @@ namespace Test
                 ResourcesMeta = new List<ResourceMeta>
                 {
                     textureResourceMeta,
-                    fontResourceMeta,
+                    // fontResourceMeta,
                     audioResourceMeta,
                     audioResource2Meta,
                     audioResource3Meta,
@@ -220,7 +220,8 @@ namespace Test
             var textObject1 = new TextObject
             {
                 ObjectId = 5, ParentObjectId = IdRules.NullObjectId, StartFrame = 90, EndFrame = 120,
-                FontResourceId = -1, Text = new StringValue(allText),
+                FontResourceId = 0, // -1
+                Text = new StringValue(allText),
             };
             textObject1.Sizes.Add(new Sca(new Vector2Value(10f, 2f), 0));
             textObject1.Colors.Add(new Clr(ColorValue.white, 0));
@@ -290,10 +291,10 @@ namespace Test
                 new(ResourceUriType.DirectUrl,
                     "https://upload.wikimedia.org/wikipedia/commons/4/47/PNG_transparency_demonstration_1.png"),
             });
-            var fontResource = new FontResource(-1, new List<ResourceKey>
+            /*var fontResource = new FontResource(-1, new List<ResourceKey>
             {
                 new(ResourceUriType.LevelPath, "RubikStorm-Regular.ttf"),
-            });
+            });*/
             var audioResource = new AudioResource(-1, new List<ResourceKey>
             {
                 new(ResourceUriType.DirectUrl,
@@ -403,7 +404,7 @@ namespace Test
             level.Audio.Tracks.Add(track4);
             
             level.Resources.Textures.Add(textureResource);
-            level.Resources.Fonts.Add(fontResource);
+            // level.Resources.Fonts.Add(fontResource);
             level.Resources.Audios.Add(audioResource);
             level.Resources.Audios.Add(audioResource2);
             level.Resources.Audios.Add(audioResource3);

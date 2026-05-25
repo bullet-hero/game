@@ -61,31 +61,31 @@ namespace Core
             InitBuildColliders(srcLevel, ref levelState.Colliders);
         }
 
-        public void AddInframeTexture(int objectId, Instance instance, TextureInstance textureInstance, 
+        public void AddInframeTexture(int objectId, int parentObjectId, Instance instance, TextureInstance textureInstance, 
             PosState pos, RotState rot, ScaState sca, ClrState clr, ref LevelState levelState)
         {
             levelState.Ids.InframeIds.Add(objectId);
-            AddInstance(objectId, instance, pos, rot, sca, ref levelState.Instances);
+            AddInstance(objectId, parentObjectId, instance, pos, rot, sca, ref levelState.Instances, ref levelState.Ids);
             AddTextureInstance(objectId, textureInstance, clr, ref levelState.TextureInstances);
         }
-        public void AddInframeText(int objectId, Instance instance, TextInstance textInstance, 
+        public void AddInframeText(int objectId, int parentObjectId, Instance instance, TextInstance textInstance, 
             PosState pos, RotState rot, ScaState sca, 
             string text, ScaState size, ClrState clr, FloatKeyState fontSize, ref LevelState levelState)
         {
             levelState.Ids.InframeIds.Add(objectId);
-            AddInstance(objectId, instance, pos, rot, sca, ref levelState.Instances);
+            AddInstance(objectId, parentObjectId, instance, pos, rot, sca, ref levelState.Instances, ref levelState.Ids);
             AddTextInstance(objectId, textInstance, text, size, clr, fontSize, ref levelState.TextInstances);
         }
         public void RemoveInframeTexture(int objectId, ref LevelState levelState)
         {
             levelState.Ids.InframeIds.Remove(objectId);
-            RemoveInstance(objectId, ref levelState.Instances);
+            RemoveInstance(objectId, ref levelState.Instances, ref levelState.Ids);
             RemoveTextureInstance(objectId, ref levelState.TextureInstances);
         }
         public void RemoveInframeText(int objectId, ref LevelState levelState)
         {
             levelState.Ids.InframeIds.Remove(objectId);
-            RemoveInstance(objectId, ref levelState.Instances);
+            RemoveInstance(objectId, ref levelState.Instances, ref levelState.Ids);
             RemoveTextInstance(objectId, ref levelState.TextInstances);
         }
         // No effects, no meaning to implement it
@@ -221,7 +221,6 @@ namespace Core
         private void BuildObject(Object obj, ref LevelState levelState, int framerate)
         {
             levelState.Ids.Frame2Id.Add(obj.StartFrame, obj.EndFrame, obj.ObjectId);
-            levelState.Ids.Id2ParentId[obj.ObjectId] = obj.ParentObjectId;
                 
             var objectType = ObjectType.Object;
             switch (obj)
@@ -242,6 +241,7 @@ namespace Core
                 
             var objectInstance = new Instance(obj, objectType, framerate);
             levelState.Instances.Instances.Add(obj.ObjectId, objectInstance);
+            levelState.Ids.Id2ParentId[obj.ObjectId] = obj.ParentObjectId;
 
             var pos = obj.Positions.Select(pos => new PosState(pos, framerate));
             var rot = obj.Rotations.Select(rot => new RotState(rot, framerate));
@@ -288,17 +288,19 @@ namespace Core
 
         #region Add
 
-        private void AddInstance(int objectId, Instance objectInstance, 
-            PosState pos, RotState rot, ScaState sca, ref InstancesGroup instances)
+        private void AddInstance(int objectId, int parentObjectId, Instance objectInstance, 
+            PosState pos, RotState rot, ScaState sca, ref InstancesGroup instances, ref IdsGroup ids)
         {
             instances.Instances.Add(objectId, objectInstance);
+            ids.Id2ParentId[objectId] = parentObjectId;
             instances.PosStates.Add(objectId, pos);
             instances.RotStates.Add(objectId, rot);
             instances.ScaStates.Add(objectId, sca);
         }
-        private void RemoveInstance(int objectId, ref InstancesGroup instances)
+        private void RemoveInstance(int objectId, ref InstancesGroup instances, ref IdsGroup ids)
         {
             instances.Instances.Remove(objectId);
+            ids.Id2ParentId.Remove(objectId);
             instances.PosStates.Remove(objectId);
             instances.RotStates.Remove(objectId);
             instances.ScaStates.Remove(objectId);

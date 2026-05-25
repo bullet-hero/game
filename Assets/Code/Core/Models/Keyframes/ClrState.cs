@@ -82,6 +82,16 @@ namespace Core.Models.Keyframes
             Ease = FrameRules.DefaultEase;
             Type = value.Type;
         }
+        public ClrState(float4 value)
+        {
+            Value = value;
+            Value2 = new float4();
+            Additional = 0;
+            Frame = FrameRules.MinFrame;
+            Time = FrameRules.MinTime;
+            Ease = FrameRules.DefaultEase;
+            Type = ColorType.Value;
+        }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         int IKeyframeState.GetFrame() => Frame;

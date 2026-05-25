@@ -11,11 +11,11 @@ namespace BH.Player
 {
     public class LevelFrameStateBuilder : IDisposable
     {
-        private readonly LevelFrameStateSettings _frameStateSettings;
+        private readonly LevelFrameStateSettings _stateSettings;
 
-        public LevelFrameStateBuilder(LevelFrameStateSettings frameStateSettings)
+        public LevelFrameStateBuilder(LevelFrameStateSettings stateSettings)
         {
-            _frameStateSettings = frameStateSettings;
+            _stateSettings = stateSettings;
         }
         public void Dispose()
         {
@@ -73,7 +73,7 @@ namespace BH.Player
                 Data = data,
                 Camera = camera,
                 Settings = settings,
-                CameraHeight = _frameStateSettings.CameraHeight,
+                CameraHeight = _stateSettings.CameraHeight,
                 OutputCameraContext = cameraContext,
             };
             
@@ -103,7 +103,7 @@ namespace BH.Player
             var job = new BuildInstancesJob
             {
                 Data = data,
-                LayerCoefficient = _frameStateSettings.LayerCoefficient,
+                LayerCoefficient = _stateSettings.LayerCoefficient,
                 
                 State = frameState,
                 

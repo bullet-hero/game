@@ -89,6 +89,16 @@ namespace Core.Models.Keyframes
             Ease = FrameRules.DefaultEase;
             Type = value.Type;
         }
+        public ScaState(float2 value)
+        {
+            Value = value;
+            Value2 = new float2();
+            Additional = 0f;
+            Frame = FrameRules.MinFrame;
+            Time = FrameRules.MinTime;
+            Ease = FrameRules.DefaultEase;
+            Type = VectorType.Value;
+        }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         int IKeyframeState.GetFrame() => Frame;

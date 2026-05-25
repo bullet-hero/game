@@ -2,18 +2,13 @@
 using System.Linq;
 using BH.Player.Models.Audio;
 using BH.Player.Utils;
-using BH.SDK.Models.Resources;
-using BH.SDK.Models.SettingGroups;
 using BH.SDK.Models.SettingGroups.Graphics;
 using BH.SDK.Rules;
 using BH.Shared.Collections;
 using Core;
-using Core.Services;
 using Core.Services.Registries;
-using Core.Utils;
 using Cysharp.Threading.Tasks;
 using Unity.Collections;
-using Unity.Mathematics;
 using UnityEngine;
 using UnityEngine.Audio;
 using Object = UnityEngine.Object;
@@ -38,10 +33,10 @@ namespace BH.Player.Providers
         private int _currentCount;
         
         public AudioProvider(AudioGraphicsSettings audioSettings, GameResources gameResources,
-            LevelFrameStateSettings frameStateSettings, AudioRegistry audioRegistry)
+            LevelFrameStateSettings stateSettings, AudioRegistry audioRegistry)
         {
             _audioRegistry = audioRegistry;
-            var maxCount = frameStateSettings.MaxFrameTracks;
+            var maxCount = stateSettings.MaxFrameTracks;
             var prefab = gameResources.TrackPrefab;
             _useScrubTime = audioSettings.UseScrub;
             _scrubTime = audioSettings.ScrubTime;

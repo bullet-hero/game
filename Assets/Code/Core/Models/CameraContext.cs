@@ -24,6 +24,7 @@ namespace Core.Models
         public CameraContext(Transform transform)
         {
             var position = transform.position;
+            
             var rotation = transform.rotation;
             var scale = transform.lossyScale;
 

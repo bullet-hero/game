@@ -50,11 +50,10 @@ MonoBehaviour:
   autoInjectGameObjects: []
   _rootAsset: {fileID: 9197481963319205126, guid: b43164506bf6311498ec2af7991de791, type: 3}
   _panelSettings: {fileID: 11400000, guid: 3be19a23238770e4aa403dc581adb9fd, type: 2}
-  _playerData:
+  _playData:
     play: 1
     timeCounter: 0
     speedModifier: 1
     frameCounter: 0
     initialized: 0
-  _frameStateSettings: {fileID: 11400000, guid: 35ca46ac39500084c8c0816a30ce36ef, type: 2}
-  _playerSettings: {fileID: 11400000, guid: 84c9d99613705a94ca49a65a9aa09565, type: 2}
+  _stateSettings: {fileID: 11400000, guid: 35ca46ac39500084c8c0816a30ce36ef, type: 2}

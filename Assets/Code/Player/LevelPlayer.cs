@@ -5,12 +5,14 @@ using BH.Shared.Utils;
 using Core;
 using Core.Models.Groups;
 using Core.Services;
+using Core.Utils;
+using UnityEngine;
 
 namespace BH.Player
 {
     public class LevelPlayer : IDisposable
     {
-        public LevelFrameState FrameState;
+        public LevelFrameState LevelFrameState;
         public readonly OverlapDetectionProvider OverlapDetectionProvider;
 
         private readonly LevelFrameStateBuilder _frameStateBuilder;
@@ -21,23 +23,25 @@ namespace BH.Player
         private readonly TextsProvider _textsProvider;
         private readonly AudioProvider _audioProvider;
         
+        private FrameData _current = new(0f, -1, false, 1f);
+        
         public LevelPlayer(UserSettings userSettings, ResourceSettings resourceSettings,
-            GameResources gameResources, LevelFrameStateSettings frameStateSettings,
+            GameResources gameResources, LevelFrameStateSettings stateSettings,
             RegistryManager registryManager, FontCharacterCache fontCharacterCache)
         {
-            FrameState = new LevelFrameState(frameStateSettings);
+            LevelFrameState = new LevelFrameState(stateSettings);
             _textCharacterCache = new TextCharacterCache(resourceSettings, gameResources, registryManager.Fonts, fontCharacterCache);
             
-            _frameStateBuilder = new LevelFrameStateBuilder(frameStateSettings);
-            _texturesProvider = new TexturesProvider(gameResources, frameStateSettings);
-            _effectsProvider = new EffectsProvider(userSettings.Graphics, gameResources, frameStateSettings, registryManager.Textures);
-            _textsProvider = new TextsProvider(gameResources, frameStateSettings, registryManager.Fonts);
-            _audioProvider = new AudioProvider(userSettings.Graphics.Audio, gameResources, frameStateSettings, registryManager.Audios);
+            _frameStateBuilder = new LevelFrameStateBuilder(stateSettings);
+            _texturesProvider = new TexturesProvider(gameResources, stateSettings);
+            _effectsProvider = new EffectsProvider(userSettings.Graphics, gameResources, stateSettings, registryManager.Textures);
+            _textsProvider = new TextsProvider(gameResources, stateSettings, registryManager.Fonts);
+            _audioProvider = new AudioProvider(userSettings.Graphics.Audio, gameResources, stateSettings, registryManager.Audios);
             OverlapDetectionProvider = new OverlapDetectionProvider();
         }
         public void Dispose()
         {
-            FrameState.Dispose();
+            LevelFrameState.Dispose();
             _textCharacterCache.Dispose();
             
             _frameStateBuilder.Dispose();
@@ -54,20 +58,63 @@ namespace BH.Player
         }
         public void Simulate(ref LevelState state, FrameData data)
         {
-            // Step 1 - build frame
-            _frameStateBuilder.Build(ref FrameState, ref state, data);
+            if (!UtilsMath.Approximately(data.Time, _current.Time))
+            {
+                _current = data;
 
-            // Step 2 - apply frame
-            _texturesProvider.Apply(ref FrameState);
-            _effectsProvider.Apply(ref FrameState, data);
-            _textsProvider.Apply(ref FrameState);
-            _audioProvider.Apply(ref FrameState, data);
+                // Step 1 - build frame
+                _frameStateBuilder.Build(ref LevelFrameState, ref state, data);
+
+                // Step 2 - apply frame
+                _texturesProvider.Apply(ref LevelFrameState);
+                _effectsProvider.Apply(ref LevelFrameState, data);
+                _textsProvider.Apply(ref LevelFrameState);
+                _audioProvider.Apply(ref LevelFrameState, data);
                 
-            OverlapDetectionProvider.ForceUpdateData(ref state, ref FrameState);
+                OverlapDetectionProvider.ForceUpdateData(ref state, ref LevelFrameState);
+            }
+            else if (data.Play != _current.Play || !UtilsMath.Approximately(data.Speed, _current.Speed))
+            {
+                // special case only for audio because "play" and "speed" is important for sources, especially in pause
+                // also don't need to rebuild frame, because frame isn't changed if execution is here
+                
+                _current = data;
+                
+                // Step 1 - apply frame, only audio
+                _audioProvider.Apply(ref LevelFrameState, data);
+            }
+        }
+        public void Simulate2(ref LevelState state, FrameData data)
+        {
+            if (data.Frame != _current.Frame)
+            {
+                _current = data;
+
+                // Step 1 - build frame
+                _frameStateBuilder.Build(ref LevelFrameState, ref state, data);
+
+                // Step 2 - apply frame
+                _texturesProvider.Apply(ref LevelFrameState);
+                _effectsProvider.Apply(ref LevelFrameState, data);
+                _textsProvider.Apply(ref LevelFrameState);
+                _audioProvider.Apply(ref LevelFrameState, data);
+                
+                OverlapDetectionProvider.ForceUpdateData(ref state, ref LevelFrameState);
+            }
+            else if (data.Play != _current.Play || !UtilsMath.Approximately(data.Speed, _current.Speed))
+            {
+                // special case only for audio because "play" and "speed" is important for sources, especially in pause
+                // also don't need to rebuild frame, because frame isn't changed if execution is here
+                
+                _current = data;
+                
+                // Step 1 - apply frame, only audio
+                _audioProvider.Apply(ref LevelFrameState, data);
+            }
         }
         public void UpdateData(ref LevelState state)
         {
-            OverlapDetectionProvider.UpdateData(ref state, ref FrameState);
+            OverlapDetectionProvider.UpdateData(ref state, ref LevelFrameState);
         }
         
         public struct FrameData : IEquatable<FrameData>

@@ -5,6 +5,7 @@ using BH.SDK.Models.Enum;
 using BH.SDK.Models.Enum.Values;
 using BH.SDK.Models.Keyframes;
 using BH.SDK.Models.Values;
+using BH.SDK.Rules;
 using BH.Shared.Utils;
 using Core.Models.Interfaces;
 using Core.Models.Values;
@@ -57,6 +58,86 @@ namespace Core.Models.Keyframes
                     break;
                 default: throw new ArgumentOutOfRangeException();
             }
+        }
+        public FloatKeyState(FloatState state, int frame, float time, EaseType ease)
+        {
+            Value = state.Value;
+            Value2 = state.Value2;
+            Additional = state.Additional;
+            Frame = frame;
+            Time = time;
+            Ease = ease;
+            Type = state.Type;
+        }
+        public FloatKeyState(FloatState state)
+        {
+            Value = state.Value;
+            Value2 = state.Value2;
+            Additional = state.Additional;
+            Frame = FrameRules.MinFrame;
+            Time = FrameRules.MinTime;
+            Ease = FrameRules.DefaultEase;
+            Type = state.Type;
+        }
+        public FloatKeyState(float value, int frame, float time, EaseType ease)
+        {
+            Value = value;
+            Value2 = 0f;
+            Additional = 0f;
+            Frame = frame;
+            Time = time;
+            Ease = ease;
+            Type = FloatType.Value;
+        }
+        public FloatKeyState(float value)
+        {
+            Value = value;
+            Value2 = 0f;
+            Additional = 0f;
+            Frame = FrameRules.MinFrame;
+            Time = FrameRules.MinTime;
+            Ease = FrameRules.DefaultEase;
+            Type = FloatType.Value;
+        }
+        public FloatKeyState(float min, float max, int frame, float time, EaseType ease)
+        {
+            Value = min;
+            Value2 = max;
+            Additional = 0f;
+            Frame = frame;
+            Time = time;
+            Ease = ease;
+            Type = FloatType.RandomMinMax;
+        }
+        public FloatKeyState(float min, float max)
+        {
+            Value = min;
+            Value2 = max;
+            Additional = 0f;
+            Frame = FrameRules.MinFrame;
+            Time = FrameRules.MinTime;
+            Ease = FrameRules.DefaultEase;
+            Type = FloatType.RandomMinMax;
+        }
+        public FloatKeyState(float min, float max, float step, int frame, float time, EaseType ease)
+        {
+            Value = min;
+            Value2 = max;
+            Additional = step;
+            Frame = frame;
+            Time = time;
+            Ease = ease;
+            Type = FloatType.RandomMinMaxStep;
+        }
+        public FloatKeyState(float min, float max, float step)
+        {
+            Value = min;
+            Value2 = max;
+            Additional = step;
+            Frame = FrameRules.MinFrame;
+            Time = FrameRules.MinTime;
+            Ease = FrameRules.DefaultEase;
+            Type = FloatType.RandomMinMaxStep;
         }
         
         [MethodImpl(MethodImplOptions.AggressiveInlining)]

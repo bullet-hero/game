@@ -1,5 +1,6 @@
 ﻿using System;
 using BH.Player.Models.Groups;
+using Core;
 using Core.Models;
 using Unity.Collections;
 
@@ -20,10 +21,10 @@ namespace BH.Player
         [ReadOnly] public NativeReference<CameraContext> FrameCamera;
         [ReadOnly] public NativeReference<ThemeMatrix> FrameTheme;
         
-        public LevelFrameState(LevelFrameStateSettings frameStateSettings)
+        public LevelFrameState(LevelFrameStateSettings stateSettings)
         {
-            var maxInstances = frameStateSettings.MaxFrameInstances;
-            var maxTracks = frameStateSettings.MaxFrameTracks;
+            var maxInstances = stateSettings.MaxFrameInstances;
+            var maxTracks = stateSettings.MaxFrameTracks;
             
             FrameIds = new IdsFrameGroup(maxInstances, maxTracks);
             FrameInstances = new InstancesFrameGroup(maxInstances);

@@ -46,6 +46,13 @@ namespace Core.Models.Keyframes
             Time = FrameRules.MinTime;
             Ease = FrameRules.DefaultEase;
         }
+        public RotState(float value)
+        {
+            Value = new FloatState(value);
+            Frame = FrameRules.MinFrame;
+            Time = FrameRules.MinTime;
+            Ease = FrameRules.DefaultEase;
+        }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         int IKeyframeState.GetFrame() => Frame;

@@ -1,4 +1,5 @@
 ﻿using BH.Player;
+using BH.Player.Services.Inframes;
 using BH.Services.Game.Models;
 using BH.Services.Game.Views;
 using BH.Services.Root;
@@ -6,6 +7,7 @@ using BH.Services.Shared;
 using BH.Services.Shared.Utils;
 using BH.Services.Shared.Views;
 using Core;
+using Core.Services;
 using UnityEngine;
 using UnityEngine.UIElements;
 using VContainer;
@@ -16,16 +18,18 @@ namespace BH.Services.Game
     {
         [SerializeField] private PlayData _playData;
         // [SerializeField] private AvatarData _avatarData;
-        [SerializeField] private LevelFrameStateSettings _frameStateSettings;
+        [SerializeField] private LevelFrameStateSettings _stateSettings;
         
         protected override void ConfigureChild(IContainerBuilder builder, UIDocument document)
         {
-            builder.RegisterInstance(_frameStateSettings).AsSelf();
+            builder.RegisterInstance(_stateSettings).AsSelf();
 
             var gameData = Parent.Container.Resolve<GameData>();
             builder.Register<LevelStateBuilder>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
             builder.Register<LevelPlayer>(Lifetime.Singleton)
                 .WithParameter(gameData.Settings).AsSelf().AsImplementedInterfaces();
+            
+            builder.Register<IInframeService, InframeCameraBordersBorders>(Lifetime.Singleton).AsSelf();
 
             // builder.Register<AvatarController>(Lifetime.Singleton)
                 // .WithParameter(_avatarData).AsSelf().AsImplementedInterfaces();

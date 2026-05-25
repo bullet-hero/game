@@ -207,12 +207,14 @@ namespace BH.Shared.Collections
         public void Remove(TKey key)
         {
             AssertKey(key);
-            Values.RemoveListAt(Map[key]);
+            var index = Map[key];
+            Values.RemoveListAt(index);
         }
         public void RemoveLast(TKey key)
         {
             AssertKey(key);
-            Values.RemoveLast(Map[key]);
+            var index = Map[key];
+            Values.RemoveLast(index);
         }
         public void RemoveAt(TKey key, int elementIndex)
         {

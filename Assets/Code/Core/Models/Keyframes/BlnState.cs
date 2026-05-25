@@ -2,6 +2,7 @@
 using System.Runtime.InteropServices;
 using BH.SDK.Models.Enum;
 using BH.SDK.Models.Keyframes;
+using BH.SDK.Rules;
 using BH.Shared.Utils;
 using Core.Models.Interfaces;
 
@@ -25,7 +26,19 @@ namespace Core.Models.Keyframes
             Time = FrameUtils.ToTime(Frame, framerate);
             Value = value.Value;
         }
-        
+        public BlnState(bool value, int frame, float time)
+        {
+            Value = value;
+            Frame = frame;
+            Time = time;
+        }
+        public BlnState(bool value)
+        {
+            Value = value;
+            Frame = FrameRules.MinFrame;
+            Time = FrameRules.MinTime;
+        }
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         int IKeyframeState.GetFrame() => Frame;
         

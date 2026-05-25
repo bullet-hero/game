@@ -5,8 +5,10 @@ using BH.SDK.Models.Enum;
 using BH.SDK.Models.Enum.Values;
 using BH.SDK.Models.Keyframes;
 using BH.SDK.Models.Values;
+using BH.SDK.Rules;
 using BH.Shared.Utils;
 using Core.Models.Interfaces;
+using Core.Models.Values;
 
 namespace Core.Models.Keyframes
 {
@@ -56,6 +58,86 @@ namespace Core.Models.Keyframes
                     break;
                 default: throw new ArgumentOutOfRangeException();
             }
+        }
+        public IntKeyState(IntState state, int frame, float time, EaseType ease)
+        {
+            Value = state.Value;
+            Value2 = state.Value2;
+            Additional = state.Additional;
+            Frame = frame;
+            Time = time;
+            Ease = ease;
+            Type = state.Type;
+        }
+        public IntKeyState(IntState state)
+        {
+            Value = state.Value;
+            Value2 = state.Value2;
+            Additional = state.Additional;
+            Frame = FrameRules.MinFrame;
+            Time = FrameRules.MinTime;
+            Ease = FrameRules.DefaultEase;
+            Type = state.Type;
+        }
+        public IntKeyState(int value, int frame, float time, EaseType ease)
+        {
+            Value = value;
+            Value2 = 0;
+            Additional = 0;
+            Frame = frame;
+            Time = time;
+            Ease = ease;
+            Type = IntType.Value;
+        }
+        public IntKeyState(int value)
+        {
+            Value = value;
+            Value2 = 0;
+            Additional = 0;
+            Frame = FrameRules.MinFrame;
+            Time = FrameRules.MinTime;
+            Ease = FrameRules.DefaultEase;
+            Type = IntType.Value;
+        }
+        public IntKeyState(int min, int max, int frame, float time, EaseType ease)
+        {
+            Value = min;
+            Value2 = max;
+            Additional = 0;
+            Frame = frame;
+            Time = time;
+            Ease = ease;
+            Type = IntType.RandomMinMax;
+        }
+        public IntKeyState(int min, int max)
+        {
+            Value = min;
+            Value2 = max;
+            Additional = 0;
+            Frame = FrameRules.MinFrame;
+            Time = FrameRules.MinTime;
+            Ease = FrameRules.DefaultEase;
+            Type = IntType.RandomMinMax;
+        }
+        public IntKeyState(int min, int max, int step, int frame, float time, EaseType ease)
+        {
+            Value = min;
+            Value2 = max;
+            Additional = step;
+            Frame = frame;
+            Time = time;
+            Ease = ease;
+            Type = IntType.RandomMinMaxStep;
+        }
+        public IntKeyState(int min, int max, int step)
+        {
+            Value = min;
+            Value2 = max;
+            Additional = step;
+            Frame = FrameRules.MinFrame;
+            Time = FrameRules.MinTime;
+            Ease = FrameRules.DefaultEase;
+            Type = IntType.RandomMinMaxStep;
         }
         
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
