@@ -3,7 +3,7 @@ using BH.SDK.Models.Effects;
 using BH.SDK.Models.Enum.Effects;
 using BH.SDK.Models.Interfaces.Effects;
 
-namespace Core.Models.Values.Effects
+namespace BH.Core.Models.Values.Effects
 {
     public struct EffectColorState
     {

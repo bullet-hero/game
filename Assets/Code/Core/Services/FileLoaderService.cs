@@ -1,13 +1,13 @@
 ﻿using System;
 using System.IO;
 using System.Threading;
+using BH.Core.Utils;
 using BH.SDK.Models.Interfaces.SaveData;
 using BH.SDK.Serialization;
 using BH.Shared.Logging;
-using Core.Utils;
 using Cysharp.Threading.Tasks;
 
-namespace Core.Services
+namespace BH.Core.Services
 {
     public class FileLoaderService
     {

@@ -1,6 +1,6 @@
 ﻿using BH.SDK.Models.Enum.Values;
 
-namespace Core.Models.Interfaces
+namespace BH.Core.Models.Interfaces
 {
     // use without boxing (T : unmanaged, IFloatState)
     public interface IFloatState

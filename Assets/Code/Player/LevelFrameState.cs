@@ -1,7 +1,6 @@
 ﻿using System;
+using BH.Core.Models;
 using BH.Player.Models.Groups;
-using Core;
-using Core.Models;
 using Unity.Collections;
 
 namespace BH.Player

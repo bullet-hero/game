@@ -1,6 +1,6 @@
 ﻿using UnityEngine;
 
-namespace Core
+namespace BH.Core
 {
     [CreateAssetMenu(menuName = "Game/Settings/" + nameof(ResourceSettings),
         fileName = nameof(ResourceSettings))]

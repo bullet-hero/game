@@ -1,10 +1,10 @@
 ﻿using System;
+using BH.Core.Models.Instances;
+using BH.Core.Models.Keyframes;
 using BH.Shared.Collections;
-using Core.Models.Instances;
-using Core.Models.Keyframes;
 using Unity.Collections;
 
-namespace Core.Models.Groups
+namespace BH.Core.Models.Groups
 {
     public struct TextInstancesGroup : IDisposable
     {

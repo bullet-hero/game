@@ -1,27 +1,26 @@
-﻿using System.Collections.Generic;
-using System.Linq;
+﻿using System.Linq;
+using BH.Core.Extensions;
+using BH.Core.Models;
+using BH.Core.Models.Groups;
+using BH.Core.Models.Ids;
+using BH.Core.Models.Instances;
+using BH.Core.Models.Keyframes;
+using BH.Core.Models.Values;
+using BH.Core.Services;
+using BH.Core.Utils;
 using BH.SDK.Models;
 using BH.SDK.Models.Enum;
 using BH.SDK.Models.Objects;
 using BH.Shared;
 using BH.Shared.Collections;
 using BH.Shared.Extensions;
-using Core.Extensions;
-using Core.Models;
-using Core.Models.Groups;
-using Core.Models.Ids;
-using Core.Models.Instances;
-using Core.Models.Keyframes;
-using Core.Models.Values;
-using Core.Services;
-using Core.Utils;
 using Unity.Collections;
 using Unity.Mathematics;
 using vertoker.UnityIntervalTree.Native;
 using Object = BH.SDK.Models.Objects.Object;
 using Random = UnityEngine.Random;
 
-namespace Core
+namespace BH.Core
 {
     public class LevelStateBuilder
     {

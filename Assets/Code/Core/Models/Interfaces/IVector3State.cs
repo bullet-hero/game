@@ -1,7 +1,7 @@
 ﻿using BH.SDK.Models.Enum.Values;
 using Unity.Mathematics;
 
-namespace Core.Models.Interfaces
+namespace BH.Core.Models.Interfaces
 {
     // use without boxing (T : unmanaged, IVector3State)
     public interface IVector3State

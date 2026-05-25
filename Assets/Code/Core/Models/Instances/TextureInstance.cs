@@ -1,10 +1,8 @@
 ﻿using System.Runtime.InteropServices;
+using BH.Core.Models.Ids;
 using BH.SDK.Models.Objects;
-using Core.Models.Ids;
-using Core.Models.Interfaces;
-using Core.Utils;
 
-namespace Core.Models.Instances
+namespace BH.Core.Models.Instances
 {
     [StructLayout(LayoutKind.Sequential, Size = ByteSize)]
     public struct TextureInstance

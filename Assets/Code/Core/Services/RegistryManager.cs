@@ -1,15 +1,15 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Threading;
+using BH.Core.Models;
+using BH.Core.Services.Registries;
 using BH.SDK.Models;
 using BH.SDK.Models.Resources;
 using BH.SDK.Rules;
 using BH.Shared.Logging;
-using Core.Models;
-using Core.Services.Registries;
 using Cysharp.Threading.Tasks;
 
-namespace Core.Services
+namespace BH.Core.Services
 {
     public class RegistryManager : IDisposable
     {

@@ -1,4 +1,4 @@
-﻿namespace Core.Services.Registries
+﻿namespace BH.Core.Services.Registries
 {
     public class ColliderRegistry
     {

@@ -1,18 +1,17 @@
 ﻿using System;
+using BH.Core.Extensions;
+using BH.Core.Models;
+using BH.Core.Models.Instances;
+using BH.Core.Models.Values;
+using BH.Core.Models.Values.Effects;
+using BH.Core.Services.Registries;
+using BH.Core.Utils;
 using BH.Player.Models.Effects;
 using BH.Player.Providers;
 using BH.SDK.Models.Enum.Effects;
 using BH.SDK.Rules;
 using BH.Shared;
 using BH.Shared.Extensions;
-using Core.Extensions;
-using Core.Models;
-using Core.Models.Instances;
-using Core.Models.Values;
-using Core.Models.Values.Effects;
-using Core.Services;
-using Core.Services.Registries;
-using Core.Utils;
 using UnityEngine;
 using UnityEngine.VFX;
 

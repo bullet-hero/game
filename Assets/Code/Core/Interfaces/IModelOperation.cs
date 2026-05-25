@@ -1,4 +1,4 @@
-﻿namespace Core.Interfaces
+﻿namespace BH.Core.Interfaces
 {
     public interface IModelOperation<in TModel>
     {

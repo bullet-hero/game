@@ -1,12 +1,12 @@
 ﻿using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
+using BH.Core.Models.Interfaces;
 using BH.SDK.Models.Enum;
 using BH.SDK.Models.Keyframes;
 using BH.SDK.Rules;
 using BH.Shared.Utils;
-using Core.Models.Interfaces;
 
-namespace Core.Models.Keyframes
+namespace BH.Core.Models.Keyframes
 {
     [StructLayout(LayoutKind.Sequential, Size = ByteSize)]
     public struct BlnState : IKeyframeState

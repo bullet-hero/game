@@ -1,7 +1,7 @@
 ﻿using System;
+using BH.Core.Models.Values;
+using BH.Core.Utils;
 using BH.Player.Models;
-using Core.Models.Values;
-using Core.Utils;
 using Unity.Mathematics;
 
 namespace BH.Player.Utils

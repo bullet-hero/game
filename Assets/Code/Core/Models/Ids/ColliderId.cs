@@ -2,7 +2,7 @@
 using System.Runtime.CompilerServices;
 using BH.SDK.Models.Objects;
 
-namespace Core.Models.Ids
+namespace BH.Core.Models.Ids
 {
     public struct ColliderId : IEquatable<ColliderId>
     {

@@ -1,19 +1,18 @@
 ﻿using System;
 using System.Threading;
+using BH.Core.Models;
+using BH.Core.Services.Loaders;
+using BH.Core.Services.Registries;
+using BH.Core.Utils;
 using BH.SDK.Models;
 using BH.SDK.Models.Enum.Resources;
-using BH.SDK.Models.Resources;
 using BH.SDK.Rules;
 using BH.Shared.Logging;
-using Core.Models;
-using Core.Services.Loaders;
-using Core.Services.Registries;
-using Core.Utils;
 using Cysharp.Threading.Tasks;
 using LightSide;
 using UnityEngine;
 
-namespace Core.Services
+namespace BH.Core.Services
 {
     public class ResourceManager : IDisposable
     {

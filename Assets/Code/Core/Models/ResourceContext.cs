@@ -1,4 +1,4 @@
-﻿namespace Core.Models
+﻿namespace BH.Core.Models
 {
     public readonly struct ResourceContext
     {

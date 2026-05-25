@@ -1,9 +1,9 @@
 ﻿using System;
-using Core.Models.Keyframes;
-using Core.Models.Values;
+using BH.Core.Models.Keyframes;
+using BH.Core.Models.Values;
 using Unity.Collections;
 
-namespace Core.Models.Groups
+namespace BH.Core.Models.Groups
 {
     public struct CameraGroup : IDisposable
     {

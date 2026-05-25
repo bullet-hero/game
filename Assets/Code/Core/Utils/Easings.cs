@@ -2,7 +2,7 @@
 using Unity.Mathematics;
 using UnityEngine;
 
-namespace Core.Utils
+namespace BH.Core.Utils
 {
     public static class Easings
     {

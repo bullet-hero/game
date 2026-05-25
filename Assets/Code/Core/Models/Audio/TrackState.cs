@@ -1,4 +1,4 @@
-﻿namespace Core.Models.Audio
+﻿namespace BH.Core.Models.Audio
 {
     public struct TrackState
     {

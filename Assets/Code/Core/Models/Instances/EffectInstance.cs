@@ -1,8 +1,7 @@
-﻿using BH.SDK.Models.Objects;
-using Core.Models.Interfaces;
-using Core.Models.Values.Effects;
+﻿using BH.Core.Models.Values.Effects;
+using BH.SDK.Models.Objects;
 
-namespace Core.Models.Instances
+namespace BH.Core.Models.Instances
 {
     public struct EffectInstance
     {

@@ -1,7 +1,7 @@
 ﻿using BH.SDK.Models.Enum.Text;
 using BH.SDK.Models.Objects;
 
-namespace Core.Models.Instances
+namespace BH.Core.Models.Instances
 {
     public struct TextInstance
     {

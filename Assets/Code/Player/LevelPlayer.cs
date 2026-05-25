@@ -1,11 +1,11 @@
 ﻿using System;
+using BH.Core;
+using BH.Core.Models.Groups;
+using BH.Core.Services;
+using BH.Core.Utils;
 using BH.Player.Providers;
 using BH.SDK.Models;
 using BH.Shared.Utils;
-using Core;
-using Core.Models.Groups;
-using Core.Services;
-using Core.Utils;
 using UnityEngine;
 
 namespace BH.Player

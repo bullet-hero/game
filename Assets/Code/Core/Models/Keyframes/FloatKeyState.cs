@@ -1,16 +1,16 @@
 ﻿using System;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
+using BH.Core.Models.Interfaces;
+using BH.Core.Models.Values;
 using BH.SDK.Models.Enum;
 using BH.SDK.Models.Enum.Values;
 using BH.SDK.Models.Keyframes;
 using BH.SDK.Models.Values;
 using BH.SDK.Rules;
 using BH.Shared.Utils;
-using Core.Models.Interfaces;
-using Core.Models.Values;
 
-namespace Core.Models.Keyframes
+namespace BH.Core.Models.Keyframes
 {
     [StructLayout(LayoutKind.Sequential, Size = ByteSize)]
     public struct FloatKeyState : IFloatState, IKeyframeState

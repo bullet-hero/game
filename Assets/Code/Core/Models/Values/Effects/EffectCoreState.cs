@@ -2,7 +2,7 @@
 using BH.SDK.Models.Effects;
 using BH.Shared.Utils;
 
-namespace Core.Models.Values.Effects
+namespace BH.Core.Models.Values.Effects
 {
     [StructLayout(LayoutKind.Sequential, Size = ByteSize)]
     public struct EffectCoreState

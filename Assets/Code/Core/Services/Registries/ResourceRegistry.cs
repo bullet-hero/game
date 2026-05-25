@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using BH.SDK.Models.Enum.Resources;
 using BH.SDK.Rules;
 
-namespace Core.Services.Registries
+namespace BH.Core.Services.Registries
 {
     public class ResourceRegistry : IDisposable
     {

@@ -1,13 +1,13 @@
 ﻿using System;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
+using BH.Core.Extensions;
+using BH.Core.Models.Interfaces;
 using BH.SDK.Models.Enum.Values;
 using BH.SDK.Models.Interfaces.Values;
 using BH.SDK.Models.Values;
-using Core.Extensions;
-using Core.Models.Interfaces;
 
-namespace Core.Models.Values
+namespace BH.Core.Models.Values
 {
     [StructLayout(LayoutKind.Sequential, Size = ByteSize)]
     public struct FloatState : IFloatState, IEquatable<FloatState>

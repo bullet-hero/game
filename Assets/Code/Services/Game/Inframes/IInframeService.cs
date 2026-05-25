@@ -1,6 +1,7 @@
-﻿using Core;
+﻿using BH.Core;
+using BH.Player;
 
-namespace BH.Player.Services.Inframes
+namespace BH.Services.Game.Inframes
 {
     public interface IInframeService
     {

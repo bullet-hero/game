@@ -4,7 +4,7 @@ using System.Runtime.InteropServices;
 using BH.SDK.Models.Enum.Values;
 using BH.SDK.Models.Values;
 
-namespace Core.Models.Values
+namespace BH.Core.Models.Values
 {
     [StructLayout(LayoutKind.Explicit, Size = ByteSize, Pack = BytePack)]
     public struct CurveKeyState : IEquatable<CurveKeyState>

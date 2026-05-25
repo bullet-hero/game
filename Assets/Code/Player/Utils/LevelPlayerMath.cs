@@ -1,4 +1,4 @@
-﻿using Core.Models.Interfaces;
+﻿using BH.Core.Models.Interfaces;
 using Unity.Collections;
 using Unity.Collections.LowLevel.Unsafe;
 using UnityEngine;

@@ -1,8 +1,7 @@
 ﻿using System;
-using BH.Shared;
-using Core.Models.Groups;
+using BH.Core.Models.Groups;
 
-namespace Core
+namespace BH.Core
 {
     public struct LevelState : IDisposable
     {

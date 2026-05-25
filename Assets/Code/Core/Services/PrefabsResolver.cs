@@ -1,6 +1,5 @@
 ﻿using System;
 using System.Collections.Generic;
-using BH.SDK.Models;
 using BH.SDK.Models.Enum;
 using BH.SDK.Models.Game;
 using BH.SDK.Models.Interfaces;
@@ -10,7 +9,7 @@ using BH.Shared.Utils;
 using UnityEngine.Pool;
 using Object = BH.SDK.Models.Objects.Object;
 
-namespace Core.Services
+namespace BH.Core.Services
 {
     public class PrefabsResolver
     {

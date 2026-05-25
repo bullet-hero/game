@@ -1,6 +1,9 @@
 ﻿using System;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
+using BH.Core.Extensions;
+using BH.Core.Models.Interfaces;
+using BH.Core.Models.Values;
 using BH.SDK.Models.Enum;
 using BH.SDK.Models.Enum.Values;
 using BH.SDK.Models.Keyframes;
@@ -8,12 +11,9 @@ using BH.SDK.Models.Values;
 using BH.SDK.Rules;
 using BH.Shared;
 using BH.Shared.Utils;
-using Core.Extensions;
-using Core.Models.Interfaces;
-using Core.Models.Values;
 using Unity.Mathematics;
 
-namespace Core.Models.Keyframes
+namespace BH.Core.Models.Keyframes
 {
     [StructLayout(LayoutKind.Sequential, Size = ByteSize)]
     public struct ClrState : IKeyframeState, IColor4State

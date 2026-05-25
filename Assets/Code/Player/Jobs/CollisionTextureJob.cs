@@ -1,9 +1,9 @@
 ﻿using System.Threading;
+using BH.Core.Models.Groups;
 using BH.Player.Models;
 using BH.Player.Models.Groups;
 using BH.Player.Utils;
 using BH.Shared.Extensions;
-using Core.Models.Groups;
 using Unity.Collections;
 using Unity.Jobs;
 using Unity.Mathematics;

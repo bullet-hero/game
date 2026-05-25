@@ -1,7 +1,7 @@
 ﻿using System.Runtime.InteropServices;
 using BH.SDK.Models.Effects;
 
-namespace Core.Models.Values.Effects
+namespace BH.Core.Models.Values.Effects
 {
     [StructLayout(LayoutKind.Sequential, Size = ByteSize)]
     public struct EffectForcesState

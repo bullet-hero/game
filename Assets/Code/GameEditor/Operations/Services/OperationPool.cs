@@ -1,11 +1,11 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
+using BH.Core.Interfaces;
 using BH.Shared.Utils;
-using Core.Interfaces;
 using UnityEngine;
 
-using Pool = UnityEngine.Pool.ObjectPool<Core.Interfaces.ILevelOperation>;
+using Pool = UnityEngine.Pool.ObjectPool<BH.Core.Interfaces.ILevelOperation>;
 
 namespace BH.GameEditor.Operations.Services
 {

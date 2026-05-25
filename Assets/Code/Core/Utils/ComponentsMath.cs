@@ -1,14 +1,13 @@
 ﻿using System;
+using BH.Core.Extensions;
+using BH.Core.Models.Keyframes;
+using BH.Core.Models.Values;
 using BH.SDK.Models.Enum.Values;
 using BH.Shared;
-using Core.Extensions;
-using Core.Models;
-using Core.Models.Keyframes;
-using Core.Models.Values;
 using Unity.Mathematics;
 using UnityEngine;
 
-namespace Core.Utils
+namespace BH.Core.Utils
 {
     public static class ComponentsMath
     {

@@ -2,7 +2,7 @@
 using BH.SDK.Rules;
 using UnityEngine;
 
-namespace Core.Services
+namespace BH.Core.Services
 {
     public class LevelStateInframePool
     {

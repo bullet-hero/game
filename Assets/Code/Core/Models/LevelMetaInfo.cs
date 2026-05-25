@@ -3,7 +3,7 @@ using System.IO;
 using BH.SDK.Models;
 using UnityEngine;
 
-namespace Core.Models
+namespace BH.Core.Models
 {
     public readonly struct LevelMetaInfo : IEquatable<LevelMetaInfo>
     {

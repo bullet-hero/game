@@ -1,4 +1,4 @@
-﻿namespace Core.Services.Loaders
+﻿namespace BH.Core.Services.Loaders
 {
     public interface ITextDataProvider
     {

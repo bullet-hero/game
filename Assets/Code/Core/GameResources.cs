@@ -1,12 +1,12 @@
 ﻿using System;
 using System.Collections.Generic;
-using Core.Models.Scriptables;
+using BH.Core.Models.Scriptables;
 using LightSide;
 using UnityEngine;
 using UnityEngine.Audio;
 using UnityEngine.VFX;
 
-namespace Core
+namespace BH.Core
 {
     [CreateAssetMenu(menuName = "Game/Settings/" + nameof(GameResources),
         fileName = nameof(GameResources))]

@@ -1,13 +1,13 @@
 ﻿using System.IO;
 using System.Threading;
+using BH.Core.Models;
+using BH.Core.Utils;
 using BH.SDK.Models;
 using BH.SDK.Models.Enum.Resources;
 using BH.SDK.Rules;
-using Core.Models;
-using Core.Utils;
 using Cysharp.Threading.Tasks;
 
-namespace Core.Services
+namespace BH.Core.Services
 {
     public class LevelLoaderService
     {

@@ -1,10 +1,9 @@
-﻿using BH.GameEditor.Operations.Values;
+﻿using BH.Core;
+using BH.Core.Interfaces;
+using BH.GameEditor.Operations.Values;
 using BH.SDK.Models;
 using BH.SDK.Rules;
 using BH.Shared.Utils;
-using Core;
-using Core.Interfaces;
-using Core.Models;
 
 namespace BH.GameEditor.Operations
 {

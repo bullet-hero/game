@@ -1,8 +1,7 @@
-﻿using BH.SDK.Models.Audio;
-using Core.Models.Interfaces;
-using Core.Models.Values.Audio;
+﻿using BH.Core.Models.Values.Audio;
+using BH.SDK.Models.Audio;
 
-namespace Core.Models.Instances
+namespace BH.Core.Models.Instances
 {
     public struct AudioEffectsInstance
     {

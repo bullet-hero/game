@@ -1,9 +1,9 @@
 ﻿using System.Runtime.CompilerServices;
+using BH.Core.Models.Interfaces;
 using BH.SDK.Models.Audio;
 using BH.Shared.Utils;
-using Core.Models.Interfaces;
 
-namespace Core.Models.Instances
+namespace BH.Core.Models.Instances
 {
     public struct AudioInstance : IInstanceState
     {

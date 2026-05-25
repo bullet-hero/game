@@ -1,7 +1,7 @@
 ﻿using System.Collections.Generic;
-using Core.Models.Values;
+using BH.Core.Models.Values;
 
-namespace Core.Models.Interfaces
+namespace BH.Core.Models.Interfaces
 {
     public interface ICompositeColliderShape
     {

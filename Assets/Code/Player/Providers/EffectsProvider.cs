@@ -1,4 +1,7 @@
 ﻿using System;
+using BH.Core;
+using BH.Core.Extensions;
+using BH.Core.Services.Registries;
 using BH.Player.Jobs;
 using BH.Player.Models.Effects;
 using BH.Player.Utils;
@@ -6,9 +9,6 @@ using BH.SDK;
 using BH.SDK.Models.SettingGroups;
 using BH.SDK.Rules;
 using BH.Shared.Collections;
-using Core;
-using Core.Extensions;
-using Core.Services.Registries;
 using Unity.Collections;
 using Unity.Jobs;
 using UnityEngine;

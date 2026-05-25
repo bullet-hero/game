@@ -1,15 +1,15 @@
 ﻿using System;
 using System.Runtime.CompilerServices;
+using BH.Core.Utils;
 using BH.SDK.Models.Enum.Values;
 using BH.SDK.Models.Interfaces.Values;
 using BH.SDK.Models.Keyframes;
 using BH.SDK.Models.Values;
-using Core.Utils;
 using Unity.Mathematics;
 using UnityEngine;
 using Random = UnityEngine.Random;
 
-namespace Core.Extensions
+namespace BH.Core.Extensions
 {
     public static class LevelStateValuesExtensions
     {

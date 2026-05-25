@@ -1,5 +1,5 @@
 ﻿// ReSharper disable InconsistentNaming
-namespace Core.Utils
+namespace BH.Core.Utils
 {
     public static class AudioGameStatic
     {

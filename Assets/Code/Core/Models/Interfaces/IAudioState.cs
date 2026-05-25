@@ -1,4 +1,4 @@
-﻿namespace Core.Models.Interfaces
+﻿namespace BH.Core.Models.Interfaces
 {
     public interface IAudioState
     {

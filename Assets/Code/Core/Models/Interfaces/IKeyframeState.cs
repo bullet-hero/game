@@ -1,6 +1,6 @@
 ﻿using BH.SDK.Models.Enum;
 
-namespace Core.Models.Interfaces
+namespace BH.Core.Models.Interfaces
 {
     // use without boxing (T : unmanaged, IKeyframeState)
     public interface IKeyframeState

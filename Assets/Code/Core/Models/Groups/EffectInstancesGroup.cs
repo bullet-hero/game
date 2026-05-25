@@ -1,8 +1,8 @@
 ﻿using System;
-using Core.Models.Instances;
+using BH.Core.Models.Instances;
 using Unity.Collections;
 
-namespace Core.Models.Groups
+namespace BH.Core.Models.Groups
 {
     public struct EffectInstancesGroup : IDisposable
     {

@@ -3,7 +3,7 @@ using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using BH.SDK.Models.Values;
 
-namespace Core.Models.Values
+namespace BH.Core.Models.Values
 {
     [StructLayout(LayoutKind.Sequential, Size = ByteSize, Pack = BytePack)]
     public struct GradientAlphaKeyState : IEquatable<GradientAlphaKeyState>

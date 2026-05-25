@@ -10,7 +10,7 @@ using UnityEngine;
 
 // ReSharper disable InconsistentNaming
 
-namespace Core.Models
+namespace BH.Core.Models
 {
     [StructLayout(LayoutKind.Explicit, Size = ByteSize)]
     public unsafe struct ThemeMatrix

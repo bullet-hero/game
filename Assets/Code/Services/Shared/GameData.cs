@@ -1,8 +1,8 @@
 ﻿using System;
+using BH.Core.Models;
+using BH.Core.Utils;
 using BH.Player.Models;
 using BH.SDK.Models;
-using Core.Models;
-using Core.Utils;
 
 namespace BH.Services.Shared
 {

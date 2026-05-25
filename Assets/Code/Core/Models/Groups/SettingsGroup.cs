@@ -1,6 +1,6 @@
 ﻿using BH.Shared;
 
-namespace Core.Models.Groups
+namespace BH.Core.Models.Groups
 {
     public struct SettingsGroup
     {

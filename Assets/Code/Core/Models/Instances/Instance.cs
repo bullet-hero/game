@@ -1,12 +1,11 @@
 ﻿using System.Runtime.CompilerServices;
+using BH.Core.Models.Interfaces;
+using BH.Core.Models.Values;
 using BH.SDK.Models.Enum;
 using BH.Shared.Utils;
-using Core.Models.Interfaces;
-using Core.Models.Values;
-using Unity.Collections;
 using Object = BH.SDK.Models.Objects.Object;
 
-namespace Core.Models.Instances
+namespace BH.Core.Models.Instances
 {
     public readonly struct Instance : IInstanceState
     {

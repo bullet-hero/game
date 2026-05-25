@@ -1,9 +1,8 @@
 ﻿using System;
+using BH.Core;
+using BH.Core.Interfaces;
 using BH.GameEditor.Operations.Services;
 using BH.SDK.Models;
-using Core;
-using Core.Interfaces;
-using Core.Models;
 
 namespace BH.GameEditor
 {

@@ -2,7 +2,7 @@
 using Unity.Collections;
 using vertoker.UnityIntervalTree.Native;
 
-namespace Core.Models.Groups
+namespace BH.Core.Models.Groups
 {
     public struct IdsGroup : IDisposable
     {

@@ -1,12 +1,12 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Text;
-using Core.Models.Values;
+using BH.Core.Models.Values;
 using Unity.Collections;
 using UnityEngine;
 using UnityEngine.LowLevelPhysics2D;
 
-namespace Core.Utils
+namespace BH.Core.Utils
 {
     public static class CompositeShapeUtils
     {

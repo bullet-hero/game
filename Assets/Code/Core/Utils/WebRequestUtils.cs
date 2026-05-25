@@ -1,11 +1,10 @@
 ﻿using System;
 using System.Threading;
 using BH.Shared.Logging;
-using Core.Services.Loaders;
 using Cysharp.Threading.Tasks;
 using UnityEngine.Networking;
 
-namespace Core.Utils
+namespace BH.Core.Utils
 {
     public static class WebRequestUtils
     {

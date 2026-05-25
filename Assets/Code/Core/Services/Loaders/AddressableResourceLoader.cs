@@ -1,16 +1,16 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Threading;
+using BH.Core.Services.Registries;
 using BH.SDK.Models.Enum.Resources;
 using BH.Shared.Logging;
-using Core.Services.Registries;
 using Cysharp.Threading.Tasks;
 using LightSide;
 using UnityEngine;
 using UnityEngine.AddressableAssets;
 using UnityEngine.ResourceManagement.AsyncOperations;
 
-namespace Core.Services.Loaders
+namespace BH.Core.Services.Loaders
 {
     public class AddressableResourceLoader : IResourceLoader, IDisposable
     {

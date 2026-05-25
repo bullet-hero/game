@@ -4,7 +4,7 @@ using BH.SDK.Models.Enum.Values;
 using BH.SDK.Models.Interfaces.Values;
 using BH.SDK.Models.Values;
 
-namespace Core.Models.Values
+namespace BH.Core.Models.Values
 {
     [StructLayout(LayoutKind.Sequential, Size = ByteSize)]
     public struct ScreenLimitState

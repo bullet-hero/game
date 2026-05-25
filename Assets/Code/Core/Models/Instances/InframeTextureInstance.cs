@@ -1,4 +1,4 @@
-﻿namespace Core.Models.Instances
+﻿namespace BH.Core.Models.Instances
 {
     public class InframeTextureInstance
     {

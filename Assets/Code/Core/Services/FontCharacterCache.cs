@@ -2,7 +2,7 @@
 using System.Collections.Generic;
 using BH.Shared.Logging;
 
-namespace Core.Services
+namespace BH.Core.Services
 {
     public class FontCharacterCache : IDisposable
     {

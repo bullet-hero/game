@@ -1,9 +1,9 @@
 ﻿using System;
+using BH.Core.Models.Ids;
+using BH.Core.Models.Values;
 using BH.Shared.Collections;
-using Core.Models.Ids;
-using Core.Models.Values;
 
-namespace Core.Models.Groups
+namespace BH.Core.Models.Groups
 {
     public struct ColliderGroup : IDisposable
     {

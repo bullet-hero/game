@@ -1,11 +1,11 @@
 ﻿using System;
+using BH.Core.Models;
 using BH.SDK.Rules;
-using Core.Models;
 using UnityEngine;
 
 // ReSharper disable InconsistentNaming
 
-namespace Core.Utils
+namespace BH.Core.Utils
 {
     public static class EffectGameStatic
     {

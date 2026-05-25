@@ -1,8 +1,7 @@
-﻿using System;
-using System.Text;
+﻿using System.Text;
 using Unity.Mathematics;
 
-namespace Core.Utils
+namespace BH.Core.Utils
 {
     public static class StringMath
     {

@@ -1,4 +1,5 @@
 ﻿using System;
+using BH.Core.Models.Groups;
 using BH.Player.Models;
 using BH.Player.Models.Effects;
 using BH.Player.Utils;
@@ -7,7 +8,6 @@ using BH.SDK.Rules;
 using BH.Shared;
 using BH.Shared.Extensions;
 using BH.Shared.Utils;
-using Core.Models.Groups;
 using Unity.Collections;
 using Unity.Jobs;
 using FrameUtils = BH.Shared.Utils.FrameUtils;

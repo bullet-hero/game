@@ -1,14 +1,13 @@
 ﻿using System;
 using System.IO;
+using BH.Core.Models;
+using BH.Core.Services.Registries;
 using BH.SDK.Models.Enum.Resources;
-using Core.Models;
-using Core.Services;
-using Core.Services.Registries;
 using LightSide;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
-namespace Core.Utils
+namespace BH.Core.Utils
 {
     public static class ResourceUtils
     {

@@ -1,9 +1,9 @@
 ﻿using System;
+using BH.Core;
+using BH.Core.Models;
+using BH.Core.Models.Groups;
 using BH.Player.Jobs;
 using BH.Player.Models.Groups;
-using Core;
-using Core.Models;
-using Core.Models.Groups;
 using Unity.Collections;
 using Unity.Jobs;
 

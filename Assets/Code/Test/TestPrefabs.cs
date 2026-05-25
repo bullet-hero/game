@@ -1,8 +1,8 @@
-﻿using BH.SDK.Models.Keyframes;
+﻿using BH.Core.Extensions;
+using BH.SDK.Models.Keyframes;
 using BH.SDK.Models.Objects;
 using BH.SDK.Models.Values;
 using BH.SDK.Utils;
-using Core.Extensions;
 using NaughtyAttributes;
 using Unity.Mathematics;
 using UnityEngine;

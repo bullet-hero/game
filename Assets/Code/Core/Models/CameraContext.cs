@@ -1,8 +1,8 @@
-﻿using Core.Utils;
+﻿using BH.Core.Utils;
 using Unity.Mathematics;
 using UnityEngine;
 
-namespace Core.Models
+namespace BH.Core.Models
 {
     public struct CameraContext
     {

@@ -1,9 +1,9 @@
 ﻿using System.Threading;
+using BH.Core.Services.Registries;
 using BH.SDK.Models.Enum.Resources;
-using Core.Services.Registries;
 using Cysharp.Threading.Tasks;
 
-namespace Core.Services.Loaders
+namespace BH.Core.Services.Loaders
 {
     public interface IResourceLoader
     {

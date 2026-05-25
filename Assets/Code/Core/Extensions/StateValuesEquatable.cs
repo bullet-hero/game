@@ -1,9 +1,8 @@
 ﻿using System;
-using System.Runtime.CompilerServices;
+using BH.Core.Models.Interfaces;
 using BH.SDK.Models.Enum.Values;
-using Core.Models.Interfaces;
 
-namespace Core.Extensions
+namespace BH.Core.Extensions
 {
     public static class StateValuesEquatable
     {

@@ -1,8 +1,7 @@
 ﻿using System;
+using BH.Core;
+using BH.Core.Services;
 using BH.SDK.Models.Enum.Resources;
-using Core;
-using Core.Services;
-using Core.Utils;
 using LightSide;
 using UnityEngine;
 

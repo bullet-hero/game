@@ -1,11 +1,9 @@
-﻿using System;
-using System.Collections.Generic;
-using Core.Models.Interfaces;
-using Core.Models.Values;
-using Unity.Mathematics;
+﻿using System.Collections.Generic;
+using BH.Core.Models.Interfaces;
+using BH.Core.Models.Values;
 using UnityEngine;
 
-namespace Core.Models.Scriptables
+namespace BH.Core.Models.Scriptables
 {
     [CreateAssetMenu(menuName = "Game/Presets/" + nameof(CompositeColliderShapeScriptable),
         fileName = nameof(CompositeColliderShapeScriptable))]

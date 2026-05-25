@@ -1,16 +1,16 @@
 ﻿using System;
+using BH.Core.Models;
+using BH.Core.Models.Interfaces;
+using BH.Core.Models.Values;
+using BH.Core.Utils;
 using BH.SDK.Models.Enum.Values;
 using BH.SDK.Rules;
 using BH.Shared;
 using BH.Shared.Extensions;
-using Core.Models;
-using Core.Models.Interfaces;
-using Core.Models.Values;
-using Core.Utils;
 using Unity.Mathematics;
 using UnityEngine;
 
-namespace Core.Extensions
+namespace BH.Core.Extensions
 {
     public static class StateValuesExtensions
     {

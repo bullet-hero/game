@@ -2,7 +2,7 @@
 using System.IO;
 using UnityEngine;
 
-namespace Core.Utils
+namespace BH.Core.Utils
 {
     public enum BasePathType
     {

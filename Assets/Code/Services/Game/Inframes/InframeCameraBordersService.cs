@@ -1,18 +1,18 @@
-﻿using BH.SDK.Models.Enum;
+﻿using BH.Core;
+using BH.Core.Models.Instances;
+using BH.Core.Models.Keyframes;
+using BH.Core.Models.Values;
+using BH.Core.Services;
+using BH.Core.Utils;
+using BH.Player;
+using BH.SDK.Models.Enum;
 using BH.SDK.Rules;
 using BH.Shared;
-using Core;
-using Core.Models.Instances;
-using Core.Models.Keyframes;
-using Core.Models.Values;
-using Core.Services;
-using Core.Utils;
-using Unity.Entities;
 using Unity.Mathematics;
 
-namespace BH.Player.Services.Inframes
+namespace BH.Services.Game.Inframes
 {
-    public class InframeCameraBordersBorders : IInframeService
+    public class InframeCameraBordersService : IInframeService
     {
         private readonly LevelStateBuilder _builder;
         private readonly LevelStateInframePool _inframePool;
@@ -20,7 +20,7 @@ namespace BH.Player.Services.Inframes
         private int _leftObjectId, _rightObjectId;
         public bool Active => _leftObjectId != IdRules.NullObjectId;
 
-        public InframeCameraBordersBorders(LevelStateBuilder builder, LevelStateInframePool inframePool)
+        public InframeCameraBordersService(LevelStateBuilder builder, LevelStateInframePool inframePool)
         {
             _builder = builder;
             _inframePool = inframePool;
@@ -52,6 +52,7 @@ namespace BH.Player.Services.Inframes
         {
             if (!Active) return;
             
+            // TODO fix borders
             _builder.RemoveInframeTexture(_leftObjectId, ref levelState);
             _builder.RemoveInframeTexture(_rightObjectId, ref levelState);
 

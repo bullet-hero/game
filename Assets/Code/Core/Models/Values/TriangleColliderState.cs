@@ -5,7 +5,7 @@ using Unity.Mathematics;
 using UnityEngine;
 using UnityEngine.LowLevelPhysics2D;
 
-namespace Core.Models.Values
+namespace BH.Core.Models.Values
 {
     [Serializable]
     [StructLayout(LayoutKind.Sequential, Size = ByteSize, Pack = BytePack)]

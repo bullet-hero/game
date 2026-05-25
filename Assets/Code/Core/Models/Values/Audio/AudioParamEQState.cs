@@ -1,7 +1,7 @@
-﻿using BH.SDK.Models.AudioEffects;
-using Core.Models.Interfaces;
+﻿using BH.Core.Models.Interfaces;
+using BH.SDK.Models.AudioEffects;
 
-namespace Core.Models.Values.Audio
+namespace BH.Core.Models.Values.Audio
 {
     public struct AudioParamEQState : IAudioState
     {

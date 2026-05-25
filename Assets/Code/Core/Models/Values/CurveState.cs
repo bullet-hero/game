@@ -5,11 +5,10 @@ using BH.SDK.Models.Enum.Values;
 using BH.SDK.Models.Values;
 using Unity.Mathematics;
 using UnityEngine;
-using UnityEngine.UIElements;
 
 // ReSharper disable InconsistentNaming
 
-namespace Core.Models.Values
+namespace BH.Core.Models.Values
 {
     [StructLayout(LayoutKind.Explicit, Size = ByteSize, Pack = BytePack)]
     public unsafe struct CurveState : IEquatable<CurveState>

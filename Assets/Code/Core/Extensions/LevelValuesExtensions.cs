@@ -4,7 +4,7 @@ using BH.SDK.Models.Enum.Values;
 using BH.SDK.Models.Values;
 using UnityEngine;
 
-namespace Core.Extensions
+namespace BH.Core.Extensions
 {
     public static class LevelValuesExtensions
     {

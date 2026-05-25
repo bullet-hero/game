@@ -1,12 +1,11 @@
 ﻿using System;
+using BH.Core;
+using BH.Core.Services.Registries;
 using BH.Player.Jobs;
 using BH.SDK.Models.Resources;
 using BH.SDK.Models.SettingGroups;
 using BH.SDK.Rules;
 using BH.Shared.Extensions;
-using Core;
-using Core.Services;
-using Core.Services.Registries;
 using LightSide;
 using Unity.Collections;
 using UnityEngine;

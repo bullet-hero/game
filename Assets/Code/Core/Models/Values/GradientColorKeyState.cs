@@ -1,11 +1,11 @@
 ﻿using System;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
+using BH.Core.Extensions;
 using BH.SDK.Models.Values;
-using Core.Extensions;
 using Unity.Mathematics;
 
-namespace Core.Models.Values
+namespace BH.Core.Models.Values
 {
     [StructLayout(LayoutKind.Sequential, Size = ByteSize, Pack = BytePack)]
     public struct GradientColorKeyState : IEquatable<GradientColorKeyState>

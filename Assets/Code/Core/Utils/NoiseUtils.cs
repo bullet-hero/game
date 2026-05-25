@@ -1,7 +1,7 @@
 ﻿using System.Runtime.CompilerServices;
 using BH.Shared;
 
-namespace Core.Utils
+namespace BH.Core.Utils
 {
     public static class NoiseUtils
     {

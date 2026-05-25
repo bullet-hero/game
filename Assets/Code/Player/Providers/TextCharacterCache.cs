@@ -1,9 +1,9 @@
 ﻿using System;
+using BH.Core;
+using BH.Core.Services;
+using BH.Core.Services.Registries;
 using BH.SDK.Models.Resources;
 using BH.SDK.Rules;
-using Core;
-using Core.Services;
-using Core.Services.Registries;
 using LightSide;
 using Unity.Collections;
 using UnityEngine;

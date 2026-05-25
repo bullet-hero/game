@@ -4,7 +4,7 @@ using Unity.Rendering;
 using UnityEngine;
 using UnityEngine.Rendering;
 
-namespace Core.Services.Registries
+namespace BH.Core.Services.Registries
 {
     public class TextureRegistry
     {

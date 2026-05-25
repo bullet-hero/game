@@ -1,14 +1,15 @@
 ﻿using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
+using BH.Core.Extensions;
+using BH.Core.Models.Interfaces;
 using BH.SDK.Models.Enum;
 using BH.SDK.Models.Keyframes;
 using BH.Shared.Utils;
-using Core.Extensions;
-using Core.Models.Interfaces;
 using Unity.Mathematics;
+
 // ReSharper disable InconsistentNaming
 
-namespace Core.Models.Keyframes
+namespace BH.Core.Models.Keyframes
 {
     [StructLayout(LayoutKind.Sequential, Size = ByteSize)]
     public struct ShakeState : IKeyframeState

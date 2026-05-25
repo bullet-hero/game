@@ -1,16 +1,16 @@
 ﻿using System;
 using System.IO;
 using System.Threading;
+using BH.Core.Services.Registries;
+using BH.Core.Utils;
 using BH.SDK.Models.Enum.Resources;
 using BH.Shared.Logging;
-using Core.Services.Registries;
-using Core.Utils;
 using Cysharp.Threading.Tasks;
 using LightSide;
 using UnityEngine;
 using UnityEngine.Networking;
 
-namespace Core.Services.Loaders
+namespace BH.Core.Services.Loaders
 {
     public class WebResourceLoader : IResourceLoader, IDisposable
     {

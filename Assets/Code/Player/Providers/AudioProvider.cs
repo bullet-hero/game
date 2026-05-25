@@ -1,12 +1,12 @@
 ﻿using System;
 using System.Linq;
+using BH.Core;
+using BH.Core.Services.Registries;
 using BH.Player.Models.Audio;
 using BH.Player.Utils;
 using BH.SDK.Models.SettingGroups.Graphics;
 using BH.SDK.Rules;
 using BH.Shared.Collections;
-using Core;
-using Core.Services.Registries;
 using Cysharp.Threading.Tasks;
 using Unity.Collections;
 using UnityEngine;
