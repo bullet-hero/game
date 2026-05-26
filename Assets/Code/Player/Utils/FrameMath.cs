@@ -213,14 +213,14 @@ namespace BH.Player.Utils
         // Global (with local time, for instances)
         // --------------------------------------------------------------------------------------------------
         
-        public static void GetGlobalPos<TInstance>(int frame, float time, ref TInstance instance, AlignmentState pivot,
-            float2 sca, ref NativeSlice<PosState> slice, ref FastNoise noise, out float2 pos, out float2 anchor)
+        public static void GetGlobalPos<TInstance>(int frame, float time, ref TInstance instance,
+            ref NativeSlice<PosState> slice, ref FastNoise noise, out float2 pos, out float2 anchor)
             where TInstance : unmanaged, IInstanceState
         {
             if (slice.Length == 0)
             {
                 pos = PosState.Default;
-                anchor = float2.zero;
+                anchor = AlignmentState.Default;
                 return;
             }
             
@@ -231,7 +231,7 @@ namespace BH.Player.Utils
             {
                 var state = slice[lowestIndex];
                 var stateFrame = FrameUtils.ToGlobalFrame(state.Frame, instance.GetStartFrame());
-                pos = state.GetPos(ref noise, pivot, sca, stateFrame);
+                pos = state.GetFloat2(ref noise, stateFrame);
                 anchor = state.Anchor.GetFloat2(ref noise, stateFrame);
                 return;
             }
@@ -241,7 +241,7 @@ namespace BH.Player.Utils
             var endState = slice[highestIndex];
             
             var startStateFrame = FrameUtils.ToGlobalFrame(startState.Frame, instance.GetStartFrame());
-            var startValue = startState.GetPos(ref noise, pivot, sca, startStateFrame);
+            var startValue = startState.GetFloat2(ref noise, startStateFrame);
             var startAnchor = startState.Anchor.GetFloat2(ref noise, startStateFrame);
             
             // case if elements stay at same frame, lerp for them doesn't work, use start value
@@ -253,12 +253,78 @@ namespace BH.Player.Utils
             }
             
             var endStateFrame = FrameUtils.ToGlobalFrame(endState.Frame, instance.GetStartFrame());
-            var endValue = endState.GetPos(ref noise, pivot, sca, endStateFrame);
+            var endValue = endState.GetFloat2(ref noise, endStateFrame);
             var endAnchor = endState.Anchor.GetFloat2(ref noise, endStateFrame);
             
             var t = GetLerpT(time, instance.GetStartTime(), startState.Time, endState.Time, endState.Ease);
             pos = math.lerp(startValue, endValue, t);
             anchor = math.lerp(startAnchor, endAnchor, t);
+        }
+        
+        public static float2 GetGlobalPos<TInstance>(int frame, float time, ref TInstance instance,
+            ref NativeSlice<PosState> slice, ref FastNoise noise)
+            where TInstance : unmanaged, IInstanceState
+        {
+            if (slice.Length == 0) return PosState.Default;
+            
+            var localFrame = FrameUtils.ToLocalFrame(frame, instance.GetStartFrame());
+            LevelPlayerMath.FindMatchIndexes(ref slice, localFrame, out var lowestIndex, out var highestIndex);
+
+            if (lowestIndex == highestIndex) // 1 element case
+            {
+                var state = slice[lowestIndex];
+                var stateFrame = FrameUtils.ToGlobalFrame(state.Frame, instance.GetStartFrame());
+                return state.GetFloat2(ref noise, stateFrame);
+            }
+            
+            // 2 elements case
+            var startState = slice[lowestIndex];
+            var endState = slice[highestIndex];
+            
+            var startStateFrame = FrameUtils.ToGlobalFrame(startState.Frame, instance.GetStartFrame());
+            var startValue = startState.GetFloat2(ref noise, startStateFrame);
+            
+            // case if elements stay at same frame, lerp for them doesn't work, use start value
+            if (startState.Frame == endState.Frame) return startValue;
+            
+            var endStateFrame = FrameUtils.ToGlobalFrame(endState.Frame, instance.GetStartFrame());
+            var endValue = endState.GetFloat2(ref noise, endStateFrame);
+            
+            var t = GetLerpT(time, instance.GetStartTime(), startState.Time, endState.Time, endState.Ease);
+            return math.lerp(startValue, endValue, t);
+        }
+        
+        public static float2 GetGlobalAnchor<TInstance>(int frame, float time, ref TInstance instance,
+            ref NativeSlice<PosState> slice, ref FastNoise noise)
+            where TInstance : unmanaged, IInstanceState
+        {
+            if (slice.Length == 0) return AlignmentState.CenterMiddle;
+            
+            var localFrame = FrameUtils.ToLocalFrame(frame, instance.GetStartFrame());
+            LevelPlayerMath.FindMatchIndexes(ref slice, localFrame, out var lowestIndex, out var highestIndex);
+
+            if (lowestIndex == highestIndex) // 1 element case
+            {
+                var state = slice[lowestIndex];
+                var stateFrame = FrameUtils.ToGlobalFrame(state.Frame, instance.GetStartFrame());
+                return state.Anchor.GetFloat2(ref noise, stateFrame);
+            }
+            
+            // 2 elements case
+            var startState = slice[lowestIndex];
+            var endState = slice[highestIndex];
+            
+            var startStateFrame = FrameUtils.ToGlobalFrame(startState.Frame, instance.GetStartFrame());
+            var startValue = startState.Anchor.GetFloat2(ref noise, startStateFrame);
+            
+            // case if elements stay at same frame, lerp for them doesn't work, use start value
+            if (startState.Frame == endState.Frame) return startValue;
+            
+            var endStateFrame = FrameUtils.ToGlobalFrame(endState.Frame, instance.GetStartFrame());
+            var endValue = endState.Anchor.GetFloat2(ref noise, endStateFrame);
+            
+            var t = GetLerpT(time, instance.GetStartTime(), startState.Time, endState.Time, endState.Ease);
+            return math.lerp(startValue, endValue, t);
         }
         
         public static float GetGlobalRot<TInstance>(int frame, float time, ref TInstance instance,

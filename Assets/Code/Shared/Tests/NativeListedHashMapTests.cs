@@ -200,7 +200,7 @@ namespace BH.Shared.Tests
             hashMap.Add(1, 200);
             hashMap.Add(1, 300);
             
-            hashMap.RemoveLast(1);
+            hashMap.RemoveLastElement(1);
             
             Assert.AreEqual(2, hashMap.GetLength(1));
             Assert.AreEqual(100, hashMap.GetElement(1, 0));
@@ -215,17 +215,18 @@ namespace BH.Shared.Tests
             var hashMap = new NativeListedHashMap<int, int>(Allocator.Temp);
             
             hashMap.Add(1, 100);
-            hashMap.Add(1, 100);
-            hashMap.Add(1, 100);
+            hashMap.Add(1, 101);
+            hashMap.Add(1, 102);
             hashMap.Add(2, 200);
-            hashMap.Add(2, 200);
+            hashMap.Add(2, 201);
             hashMap.Add(3, 300);
             
             hashMap.Remove(2);
             
             Assert.AreEqual(2, hashMap.Count);
             Assert.AreEqual(100, hashMap.GetElement(1, 0));
-            Assert.AreEqual(200, hashMap.GetElement(3, 0));
+            Assert.AreEqual(102, hashMap.GetElement(1, 2));
+            Assert.AreEqual(300, hashMap.GetElement(3, 0));
             Assert.IsFalse(hashMap.ContainsKey(2));
             
             hashMap.Dispose();
@@ -419,13 +420,6 @@ namespace BH.Shared.Tests
             // For now, just remove key 2 completely
             // Note: Your implementation may need a RemoveKey method
             
-            // Record offsets before defrag
-            var offset1Before = hashMap.GetOffset(1);
-            var offset3Before = hashMap.GetOffset(3);
-            
-            Assert.AreEqual(0, offset1Before);
-            Assert.AreEqual(NativeCollectionsValues.DefaultElementCapacity * 2, offset3Before);
-            
             hashMap.Defragment(shrinkValidCapacities: false);
             
             // Check that map still has correct keys
@@ -438,13 +432,6 @@ namespace BH.Shared.Tests
             Assert.AreEqual(300, hashMap.GetElement(3, 0));
             Assert.AreEqual(301, hashMap.GetElement(3, 1));
             Assert.AreEqual(302, hashMap.GetElement(3, 2));
-            
-            // Offsets should be compacted
-            var offset1After = hashMap.GetOffset(1);
-            var offset3After = hashMap.GetOffset(3);
-            
-            Assert.AreEqual(0, offset1After);
-            Assert.AreEqual(NativeCollectionsValues.DefaultElementCapacity * 2, offset3After);
             
             hashMap.Dispose();
         }

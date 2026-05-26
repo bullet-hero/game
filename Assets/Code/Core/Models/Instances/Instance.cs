@@ -7,16 +7,16 @@ using Object = BH.SDK.Models.Objects.Object;
 
 namespace BH.Core.Models.Instances
 {
-    public readonly struct Instance : IInstanceState
+    public struct Instance : IInstanceState
     {
-        public readonly AlignmentState Pivot; // 24 bytes
-        public readonly int StartFrame; // 4 bytes
-        public readonly int EndFrame; // 4 bytes
-        public readonly float StartTime; // 4 bytes
-        public readonly float EndTime; // 4 bytes
-        public readonly int Layer; // 4 bytes
-        public readonly bool Visible; // 1 byte
-        public readonly ObjectType Type; // 1 byte
+        public AlignmentState Pivot; // 24 bytes
+        public int StartFrame; // 4 bytes
+        public int EndFrame; // 4 bytes
+        public float StartTime; // 4 bytes
+        public float EndTime; // 4 bytes
+        public int Layer; // 4 bytes
+        public bool Visible; // 1 byte
+        public ObjectType Type; // 1 byte
         
         public Instance(Object obj, ObjectType objType, int framerate)
         {

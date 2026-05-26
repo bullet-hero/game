@@ -1,4 +1,5 @@
-﻿using BH.Core.Utils;
+﻿using System.Runtime.CompilerServices;
+using BH.Core.Utils;
 using Unity.Mathematics;
 using UnityEngine;
 
@@ -6,70 +7,53 @@ namespace BH.Core.Models
 {
     public struct CameraContext
     {
-        public float2 Position;
-        public float2 ScreenSize;
-        public float Angle;
+        public float2 Pos; // global pos 
+        public float2 Size; // full size
+        public float Rot; // in radians
+        
+        // no parents, anchor is not applied
+        // pivot always MiddleCenter (0.5, 0.5)
 
-        public bool IsValid => !ScreenSize.Equals(float2.zero);
-        public float Aspect => ScreenSize.x / ScreenSize.y;
+        public bool IsValid => !Size.Equals(float2.zero);
+        public float Aspect => Size.x / Size.y;
+        public float2 HalfSize => new(Size.x / 2f, Size.y / 2f);
 
-        public static readonly CameraContext Default = new(float2.zero, new float2(16, 9), 0f);
+        public static readonly CameraContext Default = new(float2.zero, 0f, new float2(16, 9));
 
-        public CameraContext(float2 position, float2 screenSize, float angle)
+        public CameraContext(float2 pos, float rot, float2 size)
         {
-            Position = position;
-            ScreenSize = screenSize;
-            Angle = angle;
+            Pos = pos;
+            Size = size;
+            Rot = rot;
         }
         public CameraContext(Transform transform)
         {
             var position = transform.position;
-            
             var rotation = transform.rotation;
             var scale = transform.lossyScale;
 
-            Position = new float2(position.x, position.y);
-            ScreenSize = new float2(scale.x, scale.y);
-            
-            Angle = UtilsMath.GetAngleZ(rotation);
+            Pos = new float2(position.x, position.y);
+            Size = new float2(scale.x, scale.y);
+            Rot = UtilsMath.GetAngleZ(rotation);
         }
 
-        public void SetAngle(Quaternion rotation)
+        /// <summary> Get global point for alignment </summary>
+        /// <param name="alignment">from (0, 0) to (1, 1), center is (0.5, 0.5)</param>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public float2 GetAlignmentPoint(float2 alignment)
         {
-            Angle = UtilsMath.GetAngleZ(rotation);
+            var point = math.lerp(-HalfSize, HalfSize, alignment); // apply size
+            point = point.RotateVector(Rot); // apply rot
+            point += Pos; // apply pos
+            return point;
         }
-        
-        /*public float2 GetCenter(Alignment anchor)
-        {
-            return anchor switch
-            {
-                Alignment.Undefined => float2.zero,
-                Alignment.Middle_Center => Position,
-                Alignment.Top_Left =>      Position + new float2(-ScreenSize.x,  ScreenSize.y).RotateVectorFast(AngleSin, AngleCos),
-                Alignment.Top_Center =>    Position + new float2(            0,  ScreenSize.y).RotateVectorFast(AngleSin, AngleCos),
-                Alignment.Top_Right =>     Position + new float2( ScreenSize.x,  ScreenSize.y).RotateVectorFast(AngleSin, AngleCos),
-                Alignment.Middle_Left =>   Position + new float2(-ScreenSize.x,             0).RotateVectorFast(AngleSin, AngleCos),
-                Alignment.Middle_Right =>  Position + new float2( ScreenSize.x,             0).RotateVectorFast(AngleSin, AngleCos),
-                Alignment.Bottom_Left =>   Position + new float2(-ScreenSize.x, -ScreenSize.y).RotateVectorFast(AngleSin, AngleCos),
-                Alignment.Bottom_Center => Position + new float2(            0, -ScreenSize.y).RotateVectorFast(AngleSin, AngleCos),
-                Alignment.Bottom_Right =>  Position + new float2( ScreenSize.x, -ScreenSize.y).RotateVectorFast(AngleSin, AngleCos),
-                _ => float2.zero
-            };
-        }*/
-        public float2 GetCameraOffset(float2 anchor)
-        {
-            var lerpScreenOffset = math.lerp(-ScreenSize, ScreenSize, anchor);
-            var rotatedScreenSize = lerpScreenOffset.RotateVector(Angle);
-            return Position + rotatedScreenSize;
-        }
-
         public void ApplyTo(Camera camera)
         {
             if (!IsValid) return;
-            camera.orthographicSize = ScreenSize.y;
-            camera.aspect = Aspect;
-            camera.transform.localPosition = new Vector3(Position.x, Position.y, 0f);
-            camera.transform.localRotation = Quaternion.Euler(0, 0, Angle);
+            camera.orthographicSize = Size.y;
+            // camera.aspect = Aspect; // don't need set aspect
+            camera.transform.localPosition = new Vector3(Pos.x, Pos.y, 0f);
+            camera.transform.localRotation = Quaternion.Euler(0, 0, Rot);
         }
     }
 }

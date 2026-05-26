@@ -26,6 +26,7 @@ namespace BH.Services.Game
         
         private readonly IReadOnlyList<IInframeService> _inframeServices;
         private readonly RegistryManager _registryManager;
+        private readonly FontCharacterCache _fontCharacterCache;
         private readonly LevelStateBuilder _levelStateBuilder;
 
         public PlayData Data { get; }
@@ -38,7 +39,8 @@ namespace BH.Services.Game
         public event Action OnLevelStopped;
         
         public PlayerController(Camera camera, GameData gameData, PlayData data, LevelPlayer player, 
-            IReadOnlyList<IInframeService> inframeServices, RegistryManager registryManager, LevelStateBuilder levelStateBuilder)
+            IReadOnlyList<IInframeService> inframeServices, RegistryManager registryManager,
+            FontCharacterCache fontCharacterCache, LevelStateBuilder levelStateBuilder)
         {
             _camera = camera;
             _gameData = gameData;
@@ -47,6 +49,7 @@ namespace BH.Services.Game
             _inframeServices = inframeServices;
 
             _registryManager = registryManager;
+            _fontCharacterCache = fontCharacterCache;
             _levelStateBuilder = levelStateBuilder;
         }
         
@@ -75,10 +78,14 @@ namespace BH.Services.Game
             
             LevelState.Dispose();
             _registryManager.Clear();
+            _fontCharacterCache.Clear();
         }
         public void Tick()
         {
             if (!Data.initialized) return;
+            
+            foreach (var inframeService in _inframeServices)
+                inframeService.Update(ref LevelState, ref _player.LevelFrameState);
             
             if (Data.timeCounter >= 0f)
                 _player.Simulate(ref LevelState, PlayerUtils.CreateData(Data, ref LevelState));
@@ -87,9 +94,6 @@ namespace BH.Services.Game
             SetNextFrame();
             
             _player.LevelFrameState.FrameCamera.Value.ApplyTo(_camera);
-            
-            foreach (var inframeService in _inframeServices)
-                inframeService.Update(ref LevelState, ref _player.LevelFrameState);
         }
         
         public void Apply(LevelPlayerInfo playerInfo)

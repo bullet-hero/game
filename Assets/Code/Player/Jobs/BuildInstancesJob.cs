@@ -1,4 +1,5 @@
 ﻿using System;
+using BH.Core.Extensions;
 using BH.Core.Models.Groups;
 using BH.Player.Models;
 using BH.Player.Models.Effects;
@@ -48,15 +49,18 @@ namespace BH.Player.Jobs
             
             var transform = new InstanceTransform
             {
+                // Pos = FrameMath.GetGlobalPos(Data.Frame, Data.Time, ref instance, ref posSlice, ref Noise),
                 Rot = FrameMath.GetGlobalRot(Data.Frame, Data.Time, ref instance, ref rotSlice, ref Noise),
                 Sca = FrameMath.GetGlobalSca(Data.Frame, Data.Time, ref instance, ref scaSlice, ref Noise),
                 LayerZ = instance.Layer * LayerCoefficient,
+                // Anchor = FrameMath.GetGlobalPos(Data.Frame, Data.Time, ref instance, ref posSlice, ref Noise),
+                Pivot = instance.Pivot.GetFloat2(ref Noise, instance.StartFrame),
             };
-            FrameMath.GetGlobalPos(Data.Frame, Data.Time, ref instance, instance.Pivot, transform.Sca,
+            FrameMath.GetGlobalPos(Data.Frame, Data.Time, ref instance, 
                 ref posSlice, ref Noise, out transform.Pos, out transform.Anchor);
             
             if (pid == IdRules.CameraObjectId) // camera applied to transform here, it's faster
-                transform.Pos += State.FrameCamera.Value.GetCameraOffset(transform.Anchor);
+                transform.Apply(State.FrameCamera.Value);
             
             State.FrameInstances.LocalTransforms[index] = transform;
             State.FrameInstances.VisibleMask[index] = instance.Visible;

@@ -66,11 +66,26 @@ namespace BH.Core.Utils
             t = Repeat(t, 2f);
             return 1f - math.abs(t - 1f);
         }
-
+        
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static bool Approximately(float a, float b)
         {
             return math.abs(b - a) < math.max(1E-06f * math.max(math.abs(a), math.abs(b)), math.EPSILON * 8f);
+        }
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static bool Approximately(float2 a, float2 b)
+        {
+            return Approximately(a.x, b.x) && Approximately(a.y, b.y);
+        }
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static bool Approximately(float3 a, float3 b)
+        {
+            return Approximately(a.x, b.x) && Approximately(a.y, b.y) && Approximately(a.z, b.z);
+        }
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static bool Approximately(float4 a, float4 b)
+        {
+            return Approximately(a.x, b.x) && Approximately(a.y, b.y) && Approximately(a.z, b.z) && Approximately(a.w, b.w);
         }
         
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -107,18 +122,18 @@ namespace BH.Core.Utils
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static float GetAngleZ(quaternion q)
         {
-            return math.atan2(2 * (q.value.w * q.value.z + q.value.x * q.value.y), 
-                1 - 2 * (q.value.y * q.value.y + q.value.z * q.value.z));
+            return math.atan2(2f * (q.value.w * q.value.z + q.value.x * q.value.y), 
+                1f - 2f * (q.value.y * q.value.y + q.value.z * q.value.z));
         }
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static float GetAngleZ(Quaternion q)
         {
-            return math.atan2(2 * (q.w * q.z + q.x * q.y), 1 - 2 * (q.y * q.y + q.z * q.z));
+            return math.atan2(2f * (q.w * q.z + q.x * q.y), 1f - 2f * (q.y * q.y + q.z * q.z));
         }
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static float GetAngleZ(float x, float y, float z, float w)
         {
-            return math.atan2(2 * (w * z + x * y), 1 - 2 * (y * y + z * z));
+            return math.atan2(2f * (w * z + x * y), 1f - 2f * (y * y + z * z));
         }
         
         [MethodImpl(MethodImplOptions.AggressiveInlining)]

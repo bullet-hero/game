@@ -209,8 +209,22 @@ namespace BH.Shared.Collections
             AssertKey(key);
             var index = Map[key];
             Values.RemoveListAt(index);
+            Map.Remove(key);
+            RecalculateIndexes(index);
         }
-        public void RemoveLast(TKey key)
+        private void RecalculateIndexes(int index)
+        {
+            var keys = Map.GetKeyArray(Allocator.Temp);
+            foreach (var key in keys)
+            {
+                var value = Map[key];
+                if (value > index)
+                    Map[key] = value - 1;
+            }
+            keys.Dispose();
+        }
+        
+        public void RemoveLastElement(TKey key)
         {
             AssertKey(key);
             var index = Map[key];

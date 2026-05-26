@@ -20,25 +20,27 @@ namespace BH.Core.Models.Values
         public float Additional; // 4 bytes
         public readonly VectorType Type; // 1 byte
 
-        public static readonly float2 TopLeft =      new(0.0f, 1.0f);
-        public static readonly float2 TopCenter =    new(0.5f, 1.0f);
-        public static readonly float2 TopRight =     new(1.0f, 1.0f);
-        public static readonly float2 MiddleLeft =   new(0.0f, 0.5f);
-        public static readonly float2 MiddleCenter = new(0.5f, 0.5f);
-        public static readonly float2 MiddleRight =  new(1.0f, 0.5f);
-        public static readonly float2 BottomLeft =   new(0.0f, 0.0f);
-        public static readonly float2 BottomCenter = new(0.5f, 0.0f);
-        public static readonly float2 BottomRight =  new(1.0f, 0.0f);
+        public static readonly float2 LeftBottom =   new(0.0f, 0.0f);
+        public static readonly float2 LeftMiddle =   new(0.0f, 0.5f);
+        public static readonly float2 LeftTop =      new(0.0f, 1.0f);
+        public static readonly float2 CenterBottom = new(0.5f, 0.0f);
+        public static readonly float2 CenterMiddle = new(0.5f, 0.5f);
+        public static readonly float2 CenterTop =    new(0.5f, 1.0f);
+        public static readonly float2 RightBottom =  new(1.0f, 0.0f);
+        public static readonly float2 RightMiddle =  new(1.0f, 0.5f);
+        public static readonly float2 RightTop =     new(1.0f, 1.0f);
+        public static readonly float2 Default =      CenterMiddle;
         
-        public static readonly AlignmentState TopLeftState =      new() { Value = TopLeft };
-        public static readonly AlignmentState TopCenterState =    new() { Value = TopCenter };
-        public static readonly AlignmentState TopRightState =     new() { Value = TopRight };
-        public static readonly AlignmentState MiddleLeftState =   new() { Value = MiddleLeft };
-        public static readonly AlignmentState MiddleCenterState = new() { Value = MiddleCenter };
-        public static readonly AlignmentState MiddleRightState =  new() { Value = MiddleRight };
-        public static readonly AlignmentState BottomLeftState =   new() { Value = BottomLeft };
-        public static readonly AlignmentState BottomCenterState = new() { Value = BottomCenter };
-        public static readonly AlignmentState BottomRightState =  new() { Value = BottomRight };
+        public static readonly AlignmentState LeftBottomState =   new() { Value = LeftBottom };
+        public static readonly AlignmentState LeftMiddleState =   new() { Value = LeftMiddle };
+        public static readonly AlignmentState LeftTopState =      new() { Value = LeftTop };
+        public static readonly AlignmentState CenterBottomState = new() { Value = CenterBottom };
+        public static readonly AlignmentState CenterMiddleState = new() { Value = CenterMiddle };
+        public static readonly AlignmentState CenterTopState =    new() { Value = CenterTop };
+        public static readonly AlignmentState RightBottomState =  new() { Value = RightBottom };
+        public static readonly AlignmentState RightMiddleState =  new() { Value = RightMiddle };
+        public static readonly AlignmentState RightTopState =     new() { Value = RightTop };
+        public static readonly AlignmentState DefaultState =      CenterMiddleState;
         
         public AlignmentState(Alignment alignment)
         {

@@ -15,12 +15,14 @@ namespace BH.Services.Game
 {
     public class GameScope : RootChildLifetimeScope
     {
+        [SerializeField] private InframeCameraBordersService.Settings _settings = new();
         [SerializeField] private PlayData _playData;
         // [SerializeField] private AvatarData _avatarData;
         [SerializeField] private LevelFrameStateSettings _stateSettings;
         
         protected override void ConfigureChild(IContainerBuilder builder, UIDocument document)
         {
+            builder.RegisterInstance(_settings).AsSelf();
             builder.RegisterInstance(_stateSettings).AsSelf();
 
             var gameData = Parent.Container.Resolve<GameData>();

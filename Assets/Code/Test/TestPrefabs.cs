@@ -18,7 +18,7 @@ namespace Test
         private void Test()
         {
             var obj = new Object();
-            obj.Positions.Add(new Pos(new Vector2Value(1f, 2f), Alignment.MiddleCenter, 123));
+            obj.Positions.Add(new Pos(new Vector2Value(1f, 2f), Alignment.CenterMiddle, 123));
             Debug.Log(obj.Positions[0].Vector2.GetVector2());
             
             obj.Apply(new Modification(123, path, 321));

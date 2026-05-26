@@ -53,7 +53,7 @@ namespace BH.Core.Models.Keyframes
         public PosState(Vector2State value)
         {
             Value = value;
-            Anchor = AlignmentState.MiddleCenterState;
+            Anchor = AlignmentState.CenterMiddleState;
             Frame = FrameRules.MinFrame;
             Time = FrameRules.MinTime;
             Ease = FrameRules.DefaultEase;
@@ -69,7 +69,7 @@ namespace BH.Core.Models.Keyframes
         public PosState(float2 value)
         {
             Value = new Vector2State(value);
-            Anchor = AlignmentState.MiddleCenterState;
+            Anchor = AlignmentState.CenterMiddleState;
             Frame = FrameRules.MinFrame;
             Time = FrameRules.MinTime;
             Ease = FrameRules.DefaultEase;

@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ae16f2026ede4555a70143c34d91d597, type: 3}
   m_Name: LevelFrameStateSettings
   m_EditorClassIdentifier: Player::BH.Player.LevelFrameStateSettings
-  <StateSettings>k__BackingField: {fileID: 11400000, guid: da66b22c740589147ab2bb49a5db19aa, type: 2}
-  <LayerCoefficient>k__BackingField: 0.1
+  <LayerCoefficient>k__BackingField: -0.1
   <CameraHeight>k__BackingField: 10
   <MaxFrameInstances>k__BackingField: 10
+  <MaxFrameTracks>k__BackingField: 16

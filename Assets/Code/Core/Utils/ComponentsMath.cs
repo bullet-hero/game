@@ -1,5 +1,4 @@
 ﻿using System;
-using BH.Core.Extensions;
 using BH.Core.Models.Keyframes;
 using BH.Core.Models.Values;
 using BH.SDK.Models.Enum.Values;
@@ -11,12 +10,6 @@ namespace BH.Core.Utils
 {
     public static class ComponentsMath
     {
-        public static float2 GetPos(this PosState state, ref FastNoise noise, AlignmentState pivot, float2 sca, int frame)
-        {
-            var pivotOffset = pivot.GetFloat2(ref noise, frame) * sca;
-            return pivotOffset + state.GetFloat2(ref noise, frame);
-        }
-
         public static float2 GetShake(this ShakeState state, ref FastNoise noise, int frame)
         {
             var xt = noise.GetWhiteNoise_XMinus(frame * state.Speed);

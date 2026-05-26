@@ -46,6 +46,26 @@ namespace Test
             File.WriteAllText(Path.Combine(Application.persistentDataPath, 
                 FileNames.LevelDirectory, "test", FileNames.MetadataFileName), data);
         }
+        [Button]
+        public void GenerateEmptyLevel()
+        {
+            var serialization = new SerializationService(new SerializationSettings(Formatting.Indented));
+            var level = CreateEmptyLevelInstance();
+            var data = serialization.SerializeData(level);
+            Debug.Log(data);
+            File.WriteAllText(Path.Combine(Application.persistentDataPath, 
+                FileNames.LevelDirectory, "test", FileNames.LevelFileName), data);
+        }
+        [Button]
+        public void GenerateEmptyMetadata()
+        {
+            var serialization = new SerializationService(new SerializationSettings(Formatting.Indented));
+            var level = CreateEmptyLevelMetaInstance();
+            var data = serialization.SerializeData(level);
+            Debug.Log(data);
+            File.WriteAllText(Path.Combine(Application.persistentDataPath, 
+                FileNames.LevelDirectory, "test", FileNames.MetadataFileName), data);
+        }
 
         private LevelMeta CreateLevelMetaInstance()
         {
@@ -142,36 +162,36 @@ namespace Test
 
         private Level CreateLevelInstance()
         {
-            var settings = new LevelSettings(45, 4500, new ScreenLimitNone(), 0);
+            var settings = new LevelSettings(45, 4500, new ScreenLimitFixed(new ScreenAspect(1, 1)), 0);
             
             // TODO add object for IdRules.LocalPlayerObjectId
             
             var textureObject1 = new TextureObject
             {
                 ObjectId = 1, ParentObjectId = IdRules.CameraObjectId, StartFrame = 30, EndFrame = 120,
-                TextureResourceId = 27, ColliderId = 27, Pivot = Alignment.BottomLeft, Name = "TexObj1",
+                TextureResourceId = 27, ColliderId = 27, Pivot = Alignment.LeftBottom, Name = "TexObj1",
             };
-            textureObject1.Positions.Add(new Pos(new Vector2Value(0, 0), Alignment.MiddleLeft, 0));
-            textureObject1.Positions.Add(new Pos(new Vector2Value(1, 1), Alignment.MiddleCenter, 90));
+            textureObject1.Positions.Add(new Pos(new Vector2Value(0, 0), Alignment.LeftMiddle, 0));
+            textureObject1.Positions.Add(new Pos(new Vector2Value(1, 1), Alignment.CenterMiddle, 90));
             textureObject1.Colors.Add(new Clr(new ColorValue(1f, 1f, 0f, 1f), 0));
             textureObject1.Colors.Add(new Clr(new ColorValue(1f, 0f, 0f, 1f), 90));
             
             var textureObject2 = new TextureObject
             {
                 ObjectId = 2, ParentObjectId = 1, StartFrame = 60, EndFrame = 90,
-                TextureResourceId = 0, ColliderId = 0, Pivot = Alignment.BottomLeft, Name = "TexObj2",
+                TextureResourceId = 0, ColliderId = 0, Pivot = Alignment.LeftBottom, Name = "TexObj2",
             };
-            textureObject2.Positions.Add(new Pos(new Vector2Value(-1, 0), Alignment.MiddleCenter, 0));
-            textureObject2.Positions.Add(new Pos(new Vector2Value(1, 0), Alignment.MiddleCenter, 30));
+            textureObject2.Positions.Add(new Pos(new Vector2Value(-1, 0), Alignment.CenterMiddle, 0));
+            textureObject2.Positions.Add(new Pos(new Vector2Value(1, 0), Alignment.CenterMiddle, 30));
             textureObject2.Scales.Add(new Sca(new Vector2Value(0.5f, 0.5f), 15));
             
             var textureObject3 = new TextureObject
             {
                 ObjectId = 3, ParentObjectId = IdRules.NullObjectId, StartFrame = 60, EndFrame = 90,
-                TextureResourceId = 0, ColliderId = 0, Pivot = Alignment.BottomLeft,
+                TextureResourceId = 0, ColliderId = 0, Pivot = Alignment.LeftBottom,
             };
-            textureObject2.Positions.Add(new Pos(new Vector2Value(1, 0), Alignment.MiddleCenter, 0));
-            textureObject2.Positions.Add(new Pos(new Vector2Value(1, 0), Alignment.MiddleCenter, 30));
+            textureObject2.Positions.Add(new Pos(new Vector2Value(1, 0), Alignment.CenterMiddle, 0));
+            textureObject2.Positions.Add(new Pos(new Vector2Value(1, 0), Alignment.CenterMiddle, 30));
             textureObject2.Scales.Add(new Sca(new Vector2Value(0.5f, 0.5f), 15));
 
             var effectObject1 = new EffectObject
@@ -202,8 +222,8 @@ namespace Test
                     new EffectShapeSpreadLoop(0f, 1f)),
                 EffectScale = new EffectScaleValue(new Vector2Value(5f, 5f)),
             };
-            effectObject1.Positions.Add(new Pos(new Vector2Value(2f, 0f), Alignment.MiddleCenter, 0));
-            effectObject1.Positions.Add(new Pos(new Vector2Value(3f, 2f), Alignment.MiddleCenter, 600));
+            effectObject1.Positions.Add(new Pos(new Vector2Value(2f, 0f), Alignment.CenterMiddle, 0));
+            effectObject1.Positions.Add(new Pos(new Vector2Value(3f, 2f), Alignment.CenterMiddle, 600));
             ((EffectColorGradientOverLife)effectObject1.EffectColor).Gradient.ColorKeys[0].ColorHDR = ColorValue.red;
             ((EffectColorGradientOverLife)effectObject1.EffectColor).Gradient.ColorKeys[1].ColorHDR = ColorValue.blue;
 
@@ -332,7 +352,7 @@ namespace Test
                         StartFrame = 150, EndFrame = 210, Name = "Prefab 2",
                         Positions = new List<Pos>
                         {
-                            new(new Vector2Value(2f, 2f), Alignment.MiddleCenter, 150)
+                            new(new Vector2Value(2f, 2f), Alignment.CenterMiddle, 150)
                         }
                     }
                 }
@@ -409,6 +429,43 @@ namespace Test
             level.Resources.Audios.Add(audioResource2);
             level.Resources.Audios.Add(audioResource3);
             level.Resources.Audios.Add(audioResource4);
+            
+            return level;
+        }
+
+        private LevelMeta CreateEmptyLevelMetaInstance()
+        {
+            var author = new Author(new StringLocalized(new StringLanguage("en", "vertoker"),
+                new StringLanguage("ru", "вертокер")), "vertoker.com");
+            
+            var meta = new LevelMeta
+            {
+                LevelGuid = Guid.NewGuid(),
+                LevelName = new StringValue("this is first level ever made"),
+                LevelDescription = new StringValue("cool description"),
+                LevelVersion = new Version(1, 0),
+                LevelLicense = new TypicalLicense(TypicalLicenseType.CC_BY_NC_4_0),
+                LevelAuthors = new List<Author> { author },
+            };
+            
+            return meta;
+        }
+
+        private Level CreateEmptyLevelInstance()
+        {
+            var settings = new LevelSettings(45, 4500,
+                new ScreenLimitFixed(new ScreenAspect(1, 1)), 0);
+            
+            var level = new Level
+            {
+                Settings = settings
+            };
+            
+            level.Game.CameraEvents.Zooms.Add(new Zoom(new FloatValue(1f), 0));
+            level.Game.CameraEvents.Zooms.Add(new Zoom(new FloatValue(0.5f), 90));
+            level.Game.CameraEvents.Shakes.Add(new Shake(0f, 1f, 0));
+            level.Game.CameraEvents.Shakes.Add(new Shake(1f, 100f, 120));
+            level.Game.CameraEvents.Shakes.Add(new Shake(0f, 1f, 180));
             
             return level;
         }

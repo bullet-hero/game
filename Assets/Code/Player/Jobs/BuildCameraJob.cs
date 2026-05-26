@@ -32,7 +32,7 @@ namespace BH.Player.Jobs
             var zoom = FrameMath.GetZoom(Data.Frame, Data.Time, ref Camera.Zoom, ref Settings.Noise);
             var screenSize = math.float2(CameraHeight * aspect, CameraHeight) * zoom;
             
-            OutputCameraContext.Value = new CameraContext(pos + shake, screenSize, rot);
+            OutputCameraContext.Value = new CameraContext(pos + shake, rot, screenSize);
         }
     }
 }

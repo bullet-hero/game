@@ -42,8 +42,8 @@ namespace BH.Services.Game.Inframes
             _lineObjectId3 = _inframePool.Get();
             _lineObjectId4 = _inframePool.Get();
             
-            var instance = new Instance(true, ObjectRules.MaxLayer, AlignmentState.MiddleCenterState, ObjectType.Texture);
-            var pos = new PosState(new Vector2State(new float2(3f, 3f)), AlignmentState.MiddleCenterState);
+            var instance = new Instance(true, ObjectRules.MaxLayer, AlignmentState.CenterMiddleState, ObjectType.Texture);
+            var pos = new PosState(new Vector2State(new float2(3f, 3f)), AlignmentState.CenterMiddleState);
             var rot = new RotState(new FloatState(RotState.Default));
             var sca = new ScaState(new Vector2State(ScaState.Default));
             var clr = new ClrState(new Color4State(color.white));
