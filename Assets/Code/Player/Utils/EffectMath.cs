@@ -12,6 +12,7 @@ using BH.SDK.Models.Enum.Effects;
 using BH.SDK.Rules;
 using BH.Shared;
 using BH.Shared.Extensions;
+using BH.Shared.Utils;
 using UnityEngine;
 using UnityEngine.VFX;
 

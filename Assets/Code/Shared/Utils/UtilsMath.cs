@@ -2,15 +2,14 @@
 using Unity.Mathematics;
 using UnityEngine;
 
-namespace BH.Core.Utils
+namespace BH.Shared.Utils
 {
     public static class UtilsMath
     {
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static float2 RotateVector(this float2 vector, float radians)
         {
-            var sin = math.sin(radians);
-            var cos = math.cos(radians);
+            math.sincos(radians, out var sin, out var cos);
             
             return new float2(
                 vector.x * cos - vector.y * sin,
@@ -29,8 +28,7 @@ namespace BH.Core.Utils
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static void RotateVector(ref float x, ref float y, float radians)
         {
-            var sin = math.sin(radians);
-            var cos = math.cos(radians);
+            math.sincos(radians, out var sin, out var cos);
 
             var resX = x * cos - y * sin;
             var resY = x * sin + y * cos;
@@ -39,8 +37,7 @@ namespace BH.Core.Utils
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static Vector2 RotateVector(float x, float y, float radians)
         {
-            var sin = math.sin(radians);
-            var cos = math.cos(radians);
+            math.sincos(radians, out var sin, out var cos);
             return new Vector2(
                 x * cos - y * sin,
                 x * sin + y * cos

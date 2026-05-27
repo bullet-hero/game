@@ -3,6 +3,7 @@ using BH.Core.Models;
 using BH.Core.Models.Keyframes;
 using BH.Core.Models.Values;
 using BH.Core.Utils;
+using BH.Shared.Utils;
 using Unity.Entities;
 using Unity.Mathematics;
 using UnityEngine;
@@ -193,5 +194,6 @@ namespace BH.Player.Models
             access.localScale = sca;
             access.SetLocalPositionAndRotation(pos, rot);
         }
+        
     }
 }

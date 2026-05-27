@@ -64,7 +64,6 @@ namespace Test
                 SpeedRotate = SpeedRotate,
             };
             
-            // Debug.Log("OnInit");
             var configEntity = entityManager.CreateEntity();
             entityManager.AddComponentData(configEntity, settings);
             
