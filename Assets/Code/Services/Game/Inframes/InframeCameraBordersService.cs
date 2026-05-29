@@ -1,10 +1,9 @@
 ﻿using BH.Core;
 using BH.Core.Models.Instances;
 using BH.Core.Models.KeyStates;
-using BH.Core.Models.States;
 using BH.Core.Services;
 using BH.Core.Utils;
-using BH.Player;
+using BH.GamePlayer;
 using BH.SDK.Models.Enum;
 using BH.SDK.Rules;
 using BH.Shared;
@@ -40,9 +39,9 @@ namespace BH.Services.Game.Inframes
             
             var instance = new Instance(true, ObjectType.Texture);
             _leftTransform = new RectTransform2D(defaults.position, ValueRules.MaxLayer, defaults.rotation,
-                defaults.size, defaults.scale, defaults.anchor_min, defaults.anchor_max, defaults.pivot);
+                float2.zero, defaults.scale, defaults.anchor_min, defaults.anchor_max, defaults.pivot);
             _rightTransform = new RectTransform2D(defaults.position, ValueRules.MaxLayer, defaults.rotation,
-                defaults.size, defaults.scale, defaults.anchor_min, defaults.anchor_max, defaults.pivot);
+                float2.zero, defaults.scale, defaults.anchor_min, defaults.anchor_max, defaults.pivot);
             
             var black = new ColorKeyState(color.black);
             
@@ -109,6 +108,14 @@ namespace BH.Services.Game.Inframes
                 levelState.Instances.SetInframe(_rightObjectId, _rightTransform);
                 // levelState.Instances.SetInframe(_leftObjectId, _settings.leftTransform);
                 // levelState.Instances.SetInframe(_rightObjectId, _settings.rightTransform);
+            }
+            else
+            {
+                _leftTransform.size = float2.zero;
+                _rightTransform.size = float2.zero;
+                
+                levelState.Instances.SetInframe(_leftObjectId, _leftTransform);
+                levelState.Instances.SetInframe(_rightObjectId, _rightTransform);
             }
         }
     }

@@ -1,9 +1,6 @@
 ﻿using System;
-using BH.Core.Models.KeyStates;
 using BH.Core.Models.States;
 using BH.SDK.Models.Enum.Values;
-using BH.Shared;
-using BH.Shared.Utils;
 using Unity.Mathematics;
 using UnityEngine;
 

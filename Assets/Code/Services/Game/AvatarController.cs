@@ -1,5 +1,5 @@
 ﻿using System;
-using BH.Player;
+using BH.GamePlayer;
 using BH.Services.Game.Models;
 using VContainer.Unity;
 

@@ -1,0 +1,301 @@
+﻿using System;
+using System.Linq;
+using BH.Core;
+using BH.Core.Services.Registries;
+using BH.GamePlayer.Models.Audio;
+using BH.GamePlayer.Utils;
+using BH.SDK.Models.SettingGroups.Graphics;
+using BH.SDK.Rules;
+using BH.Shared.Collections;
+using Cysharp.Threading.Tasks;
+using Unity.Collections;
+using UnityEngine;
+using UnityEngine.Audio;
+using Object = UnityEngine.Object;
+
+namespace BH.GamePlayer.Providers
+{
+    public class AudioProvider : IDisposable
+    {
+        private readonly AudioRegistry _audioRegistry;
+        private readonly AudioSource[] _sources;
+        private readonly AudioMixer[] _mixers;
+        private readonly AudioMixerGroup[] _mixerGroups;
+        private NativeArray<int> _resourceIds;
+        private NativeArray<bool> _played;
+        private NativeArray<TrackTimeControl> _timeControls;
+        private NativeArray<FixedBitArray64> _masks;
+
+        private readonly Transform _root;
+        private readonly bool _useScrubTime;
+        private readonly float _scrubTime;
+        private readonly float _maxDiffTime;
+        private int _currentCount;
+        
+        public AudioProvider(AudioGraphicsSettings audioSettings, GameResources gameResources,
+            LevelFrameStateSettings stateSettings, AudioRegistry audioRegistry)
+        {
+            _audioRegistry = audioRegistry;
+            var maxCount = stateSettings.MaxFrameTracks;
+            var prefab = gameResources.TrackPrefab;
+            _useScrubTime = audioSettings.UseScrub;
+            _scrubTime = audioSettings.ScrubTime;
+            _maxDiffTime = audioSettings.MaxDiffTime;
+            
+            _sources = new AudioSource[maxCount];
+            _mixers = gameResources.AudioMixers.ToArray();
+            _mixerGroups = gameResources.AudioMixerGroups.ToArray();
+            _resourceIds = new NativeArray<int>(maxCount, Allocator.Persistent);
+            _played = new NativeArray<bool>(maxCount, Allocator.Persistent);
+            _timeControls = new NativeArray<TrackTimeControl>(maxCount, Allocator.Persistent);
+            _masks = new NativeArray<FixedBitArray64>(maxCount, Allocator.Persistent);
+            
+            _root = new GameObject("Tracks").transform;
+            for (var trackIndex = 0; trackIndex < maxCount; trackIndex++)
+            {
+                var source = Object.Instantiate(prefab, Vector3.zero, Quaternion.identity, _root);
+                
+                _resourceIds[trackIndex] = IdRules.InvalidResourceId;
+                _sources[trackIndex] = source;
+                source.enabled = false;
+            }
+        }
+        public void Dispose()
+        {
+            _resourceIds.Dispose();
+            _played.Dispose();
+            _timeControls.Dispose();
+            _masks.Dispose();
+            if (_root) Object.Destroy(_root.gameObject);
+        }
+
+        public void Apply(ref LevelFrameState state, LevelPlayer.FrameData data)
+        {
+            SetSourcesActive(state.FrameIds.AudioTrackCount);
+            UpdateContent(ref state);
+            UpdateProperties(ref state, data);
+            UpdateSources(ref state, data);
+        }
+        
+        // Steps
+        
+        private void SetSourcesActive(int count)
+        {
+            if (_currentCount < count) // to enable
+            {
+                for (var trackIndex = _currentCount; trackIndex < count; trackIndex++)
+                {
+                    Enable(trackIndex);
+                }
+            }
+            else if (_currentCount > count) // to disable
+            {
+                for (var trackIndex = _currentCount - 1; trackIndex >= count; trackIndex--)
+                {
+                    Disable(trackIndex);
+                }
+            }
+            _currentCount = count;
+        }
+        private void UpdateContent(ref LevelFrameState state)
+        {
+            for (var trackIndex = 0; trackIndex < _currentCount; trackIndex++)
+            {
+                var prevResourceId = _resourceIds[trackIndex];
+                var nextResourceId = state.FrameAudio.AudioResourceIds[trackIndex];
+                if (prevResourceId == nextResourceId) continue;
+                
+                var source = _sources[trackIndex];
+                ResetTimeControl(trackIndex);
+                RemoveClip(source, trackIndex);
+                AddClip(source, trackIndex, nextResourceId);
+                // Debug.Log($"set clip to index {trackIndex}, prev: {prevResourceId}, next: {nextResourceId}");
+            }
+        }
+        private void UpdateProperties(ref LevelFrameState state, LevelPlayer.FrameData data)
+        {
+            for (var trackIndex = 0; trackIndex < _currentCount; trackIndex++)
+            {
+                var source = _sources[trackIndex];
+                source.pitch = data.Speed;
+                source.volume = state.FrameAudio.Volumes[trackIndex];
+                source.panStereo = state.FrameAudio.StereoPans[trackIndex];
+                
+                var mixer = _mixers[trackIndex];
+                var properties = state.FrameAudio.AudioProperties[trackIndex];
+                
+                var prevMask = _masks[trackIndex];
+                var nextMask = state.FrameAudio.AudioMasks[trackIndex];
+                // enableMask is nextMask, because active PrevValue and active NextValue may be different
+                var disableMask = prevMask & ~nextMask;
+                
+                ResetOverrides(mixer, disableMask);
+                SetOverrides(mixer, ref properties, nextMask);
+                _masks[trackIndex] = nextMask;
+            }
+        }
+        private void UpdateSources(ref LevelFrameState state, LevelPlayer.FrameData data)
+        {
+            for (var trackIndex = 0; trackIndex < _currentCount; trackIndex++)
+            {
+                var source = _sources[trackIndex];
+                if (!IsValidLocalTime(ref state, source, trackIndex))
+                {
+                    Pause(source, trackIndex);
+                    continue;
+                }
+                UpdateTimeControl(data, trackIndex);
+                
+                // Debug.Log($"index: {trackIndex}, prev: {IsPlaying(trackIndex)}, next: {data.Play}");
+                
+                // special case if AudioSource want to Stop() by itself
+                if (!source.isPlaying)
+                {
+                    UpdateLocalTime(ref state, source, trackIndex);
+                    source.Play();
+                    Pause(source, trackIndex);
+                }
+                
+                if (IsPlaying(trackIndex))
+                {
+                    if (!data.Play)
+                    {
+                        Pause(source, trackIndex);
+                    }
+                }
+                else
+                {
+                    if (data.Play)
+                    {
+                        UnPause(source, trackIndex);
+                    }
+                }
+                
+                if (_timeControls[trackIndex].HasTimeDiff)
+                {
+                    UpdateLocalTime(ref state, source, trackIndex);
+                    if (_useScrubTime && IsPaused(trackIndex))
+                    {
+                        UnPause(source, trackIndex);
+                        ScrubPauseAsync(source, trackIndex).Forget();
+                    }
+                }
+            }
+        }
+
+        // Utils
+
+        private void SetOverrides(AudioMixer mixer, ref AudioProperties properties, FixedBitArray64 enableMask)
+        {
+            if (enableMask.None()) return;
+            var enumerator = enableMask.GetEnumerator();
+            
+            while (enumerator.MoveNext())
+            {
+                if (!enumerator.CurrentBit) continue;
+                mixer.SetMixer(ref properties, enumerator.CurrentIndex);
+            }
+        }
+        private void ResetOverrides(AudioMixer mixer, FixedBitArray64 disableMask)
+        {
+            if (disableMask.None()) return;
+            var enumerator = disableMask.GetEnumerator();
+            
+            while (enumerator.MoveNext())
+            {
+                if (!enumerator.CurrentBit) continue;
+                mixer.ResetMixer(enumerator.CurrentIndex);
+            }
+        }
+        
+        private void UpdateLocalTime(ref LevelFrameState state, AudioSource source, int trackIndex)
+        {
+            // var length = source.clip.length;
+            var localTime = state.FrameAudio.AudioLocalTimes[trackIndex];
+            // if (localTime >= length || localTime < 0) return;
+            // localTime = math.clamp(localTime, 0, length);
+            
+            // Debug.Log($"index: {trackIndex}, source: {source.time:F4}, predicted: {localTime:F4}");
+            source.time = localTime;
+        }
+
+        private bool IsValidLocalTime(ref LevelFrameState state, AudioSource source, int trackIndex)
+        {
+            var length = source.clip.length;
+            var localTime = state.FrameAudio.AudioLocalTimes[trackIndex];
+            return localTime >= 0 && localTime < length;
+        }
+        
+        private bool IsPlaying(int trackIndex) => _played[trackIndex];
+        private bool IsPaused(int trackIndex) => !_played[trackIndex];
+        
+        private void UpdateTimeControl(LevelPlayer.FrameData data, int trackIndex)
+        {
+            var timeControl = _timeControls[trackIndex];
+            timeControl.UpdateTime(data, _maxDiffTime);
+            _timeControls[trackIndex] = timeControl;
+        }
+        private void ResetTimeControl(int trackIndex)
+        {
+            var timeControl = _timeControls[trackIndex];
+            timeControl.ResetTime();
+            _timeControls[trackIndex] = timeControl;
+        }
+        
+        // Audio
+
+        private async UniTaskVoid ScrubPauseAsync(AudioSource source, int trackIndex)
+        {
+            await UniTask.WaitForSeconds(_scrubTime);
+            Pause(source, trackIndex);
+        }
+        private void Pause(AudioSource source, int trackIndex)
+        {
+            _played[trackIndex] = false;
+            source.Pause();
+        }
+        private void UnPause(AudioSource source, int trackIndex)
+        {
+            _played[trackIndex] = true;
+            source.UnPause();
+        }
+
+        private void AddClip(AudioSource source, int trackIndex, int audioResourceId)
+        {
+            _resourceIds[trackIndex] = audioResourceId;
+            _played[trackIndex] = false;
+            var clip = _audioRegistry.GetClip(audioResourceId);
+            
+            source.clip = clip;
+            source.time = 0f;
+            source.Play();
+            source.Pause();
+        }
+        private void RemoveClip(AudioSource source, int trackIndex)
+        {
+            _resourceIds[trackIndex] = IdRules.InvalidResourceId;
+            
+            source.Stop();
+            source.clip = null;
+        }
+        
+        private void Enable(int trackIndex)
+        {
+            var mixerGroup = _mixerGroups[trackIndex];
+            var source = _sources[trackIndex];
+            
+            source.outputAudioMixerGroup = mixerGroup;
+            source.enabled = true;
+        }
+        private void Disable(int trackIndex)
+        {
+            _resourceIds[trackIndex] = IdRules.InvalidResourceId;
+            var source = _sources[trackIndex];
+            
+            source.Stop();
+            source.clip = null;
+            source.outputAudioMixerGroup = null;
+            source.enabled = false;
+        }
+    }
+}

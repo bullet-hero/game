@@ -1,5 +1,5 @@
 ﻿using BH.Core.Extensions;
-using BH.Player.Models;
+using BH.GamePlayer.Models;
 using BH.Services.Menu.ViewsUnmanaged;
 using BH.Services.Root;
 using BH.Services.Root.Services;

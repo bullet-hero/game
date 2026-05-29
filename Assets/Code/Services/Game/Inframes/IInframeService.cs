@@ -1,5 +1,5 @@
 ﻿using BH.Core;
-using BH.Player;
+using BH.GamePlayer;
 
 namespace BH.Services.Game.Inframes
 {

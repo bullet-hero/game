@@ -1,5 +1,5 @@
 ﻿using BH.Core;
-using BH.Player;
+using BH.GamePlayer;
 using BH.Services.Game.Models;
 using Unity.Mathematics;
 

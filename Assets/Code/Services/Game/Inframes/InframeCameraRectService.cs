@@ -3,12 +3,11 @@ using BH.Core.Models.Instances;
 using BH.Core.Models.KeyStates;
 using BH.Core.Models.States;
 using BH.Core.Services;
-using BH.Player;
+using BH.GamePlayer;
 using BH.SDK.Models.Enum;
 using BH.SDK.Rules;
 using BH.Shared;
 using BH.Shared.Transforms;
-using Unity.Mathematics;
 
 namespace BH.Services.Game.Inframes
 {

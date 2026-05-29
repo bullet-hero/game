@@ -1,7 +1,7 @@
 ﻿using System;
 using BH.Core.Models;
 using BH.Core.Utils;
-using BH.Player.Models;
+using BH.GamePlayer.Models;
 using BH.SDK.Models;
 
 namespace BH.Services.Shared
