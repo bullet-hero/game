@@ -1,6 +1,6 @@
 ﻿using System;
-using BH.Core.Models.Keyframes;
-using BH.Core.Models.Values;
+using BH.Core.Models.KeyStates;
+using BH.Core.Models.States;
 using BH.SDK.Models.Enum.Values;
 using BH.Shared;
 using BH.Shared.Utils;
@@ -11,40 +11,6 @@ namespace BH.Core.Utils
 {
     public static class ComponentsMath
     {
-        public static float2 GetShake(this ShakeState state, ref FastNoise noise, int frame)
-        {
-            var xt = noise.GetWhiteNoise_XMinus(frame * state.Speed);
-            var yt = noise.GetWhiteNoise_YMinus(frame * state.Speed);
-            var result = state.Intensity * new float2(xt, yt);
-            // Debug.Log($"result: {result}, frame: {frame}");
-            return result;
-        }
-        
-        public static float GetZoom(this ZoomState state, ref FastNoise noise)
-        {
-            switch (state.Value.Type)
-            {
-                case FloatType.Value:
-                {
-                    return state.Value.Value;
-                }
-                case FloatType.RandomMinMax:
-                {
-                    var zt = noise.GetWhiteNoise_ZPlus(state.Frame, state.Value.Value, state.Value.Value2) / 2f + 0.5f;
-                    var zRect = math.lerp(state.Value.Value, state.Value.Value2, zt);
-                    return zRect;
-                }
-                case FloatType.RandomMinMaxStep:
-                {
-                    var zt = noise.GetWhiteNoise_ZPlus(state.Frame, state.Value.Value, state.Value.Value2) / 2f + 0.5f;
-                    var zRect = math.lerp(state.Value.Value, state.Value.Value2, zt);
-                    zRect = UtilsMath.ClampStep(zRect, state.Value.Value, state.Value.Value2, state.Value.Additional); // step
-                    return zRect;
-                }
-                default: throw new ArgumentOutOfRangeException();
-            }
-        }
-
         public static float GetRealAspect() => Screen.width / (float)Screen.height;
         
         public static float GetGameAspect(this ScreenLimitState state)

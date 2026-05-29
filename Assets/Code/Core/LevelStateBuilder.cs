@@ -4,8 +4,8 @@ using BH.Core.Models;
 using BH.Core.Models.Groups;
 using BH.Core.Models.Ids;
 using BH.Core.Models.Instances;
-using BH.Core.Models.Keyframes;
-using BH.Core.Models.Values;
+using BH.Core.Models.KeyStates;
+using BH.Core.Models.States;
 using BH.Core.Services;
 using BH.Core.Utils;
 using BH.SDK.Models;
@@ -14,6 +14,7 @@ using BH.SDK.Models.Objects;
 using BH.Shared;
 using BH.Shared.Collections;
 using BH.Shared.Extensions;
+using BH.Shared.Transforms;
 using Unity.Collections;
 using Unity.Mathematics;
 using vertoker.UnityIntervalTree.Native;
@@ -49,7 +50,6 @@ namespace BH.Core
             InitTextureObjects(srcLevel, ref levelState.TextureInstances);
             InitEffectObjects(srcLevel, ref levelState.EffectInstances);
             InitTextObjects(srcLevel, ref levelState.TextInstances);
-            InitInframe(srcLevel, ref levelState.InframeInstances);
             
             BuildSettings(srcLevel, ref levelState.Settings);
             BuildThemes(srcLevel, ref levelState.Themes, framerate);
@@ -61,30 +61,29 @@ namespace BH.Core
         }
 
         public void AddInframeTexture(int objectId, int parentObjectId, Instance instance, TextureInstance textureInstance, 
-            PosState pos, RotState rot, ScaState sca, ClrState clr, ref LevelState levelState)
+            RectTransform2D transform, ColorKeyState colorKey, ref LevelState levelState)
         {
             levelState.Ids.InframeIds.Add(objectId);
-            AddInstance(objectId, parentObjectId, instance, pos, rot, sca, ref levelState.Instances, ref levelState.Ids);
-            AddTextureInstance(objectId, textureInstance, clr, ref levelState.TextureInstances);
+            AddRectInstance(objectId, parentObjectId, instance, transform, ref levelState.Instances, ref levelState.Ids);
+            AddTextureInstance(objectId, textureInstance, colorKey, ref levelState.TextureInstances);
         }
         public void AddInframeText(int objectId, int parentObjectId, Instance instance, TextInstance textInstance, 
-            PosState pos, RotState rot, ScaState sca, 
-            string text, ScaState size, ClrState clr, FloatKeyState fontSize, ref LevelState levelState)
+            RectTransform2D transform, string text, ColorKeyState colorKey, FloatKeyState fontSize, ref LevelState levelState)
         {
             levelState.Ids.InframeIds.Add(objectId);
-            AddInstance(objectId, parentObjectId, instance, pos, rot, sca, ref levelState.Instances, ref levelState.Ids);
-            AddTextInstance(objectId, textInstance, text, size, clr, fontSize, ref levelState.TextInstances);
+            AddRectInstance(objectId, parentObjectId, instance, transform, ref levelState.Instances, ref levelState.Ids);
+            AddTextInstance(objectId, textInstance, text, colorKey, fontSize, ref levelState.TextInstances);
         }
         public void RemoveInframeTexture(int objectId, ref LevelState levelState)
         {
             levelState.Ids.InframeIds.Remove(objectId);
-            RemoveInstance(objectId, ref levelState.Instances, ref levelState.Ids);
+            RemoveRectInstance(objectId, ref levelState.Instances, ref levelState.Ids);
             RemoveTextureInstance(objectId, ref levelState.TextureInstances);
         }
         public void RemoveInframeText(int objectId, ref LevelState levelState)
         {
             levelState.Ids.InframeIds.Remove(objectId);
-            RemoveInstance(objectId, ref levelState.Instances, ref levelState.Ids);
+            RemoveRectInstance(objectId, ref levelState.Instances, ref levelState.Ids);
             RemoveTextInstance(objectId, ref levelState.TextInstances);
         }
         // No effects, no meaning to implement it
@@ -106,9 +105,14 @@ namespace BH.Core
             var instanceCount = srcLevel.Game.Objects.Count;
             
             instances.Instances = new NativeHashMap<int, Instance>(instanceCount, Allocator.Persistent);
-            instances.PosStates = new NativeListedHashMap<int, PosState>(instanceCount, keyframesCapacity, Allocator.Persistent);
-            instances.RotStates = new NativeListedHashMap<int, RotState>(instanceCount, keyframesCapacity, Allocator.Persistent);
-            instances.ScaStates = new NativeListedHashMap<int, ScaState>(instanceCount, keyframesCapacity, Allocator.Persistent);
+            instances.Positions = new NativeListedHashMap<int, Float2KeyState>(instanceCount, keyframesCapacity, Allocator.Persistent);
+            instances.Layers = new NativeListedHashMap<int, IntKeyState>(instanceCount, keyframesCapacity, Allocator.Persistent);
+            instances.Rotations = new NativeListedHashMap<int, FloatKeyState>(instanceCount, keyframesCapacity, Allocator.Persistent);
+            instances.Scales = new NativeListedHashMap<int, Float2KeyState>(instanceCount, keyframesCapacity, Allocator.Persistent);
+            instances.Sizes = new NativeListedHashMap<int, Float2KeyState>(instanceCount, keyframesCapacity, Allocator.Persistent);
+            instances.AnchorsMin = new NativeListedHashMap<int, Float2KeyState>(instanceCount, keyframesCapacity, Allocator.Persistent);
+            instances.AnchorsMax = new NativeListedHashMap<int, Float2KeyState>(instanceCount, keyframesCapacity, Allocator.Persistent);
+            instances.Pivots = new NativeListedHashMap<int, Float2KeyState>(instanceCount, keyframesCapacity, Allocator.Persistent);
         }
         private void InitTextureObjects(Level srcLevel, ref TextureInstancesGroup textureInstances)
         {
@@ -116,7 +120,7 @@ namespace BH.Core
             var instanceCount = srcLevel.Game.Objects.Count;
             
             textureInstances.TextureInstances = new NativeHashMap<int, TextureInstance>(instanceCount, Allocator.Persistent);
-            textureInstances.ClrStates = new NativeListedHashMap<int, ClrState>(instanceCount, keyframesCapacity, Allocator.Persistent);
+            textureInstances.ClrStates = new NativeListedHashMap<int, ColorKeyState>(instanceCount, keyframesCapacity, Allocator.Persistent);
             textureInstances.ResourceId2MaterialId = new NativeHashMap<int, int>(_gameResources.TexturePresets.Count, Allocator.Persistent);
             
             foreach (var (batchMaterialID, textureResourceId) in _registryManager.Textures.BatchId2Indexes)
@@ -143,13 +147,8 @@ namespace BH.Core
             
             textInstances.TextInstances = new NativeHashMap<int, TextInstance>(instanceCount, Allocator.Persistent);
             textInstances.Texts = new NativeHashMap<int, FixedString512Bytes>(instanceCount, Allocator.Persistent);
-            textInstances.SizeStates = new NativeListedHashMap<int, ScaState>(instanceCount, keyframesCapacity, Allocator.Persistent);
-            textInstances.ClrStates = new NativeListedHashMap<int, ClrState>(instanceCount, keyframesCapacity, Allocator.Persistent);
+            textInstances.ClrStates = new NativeListedHashMap<int, ColorKeyState>(instanceCount, keyframesCapacity, Allocator.Persistent);
             textInstances.FontSizeStates = new NativeListedHashMap<int, FloatKeyState>(instanceCount, keyframesCapacity, Allocator.Persistent);
-        }
-        private void InitInframe(Level srcLevel, ref InframeInstancesGroup inframeInstancesGroup)
-        {
-            inframeInstancesGroup.TextureInstances = new NativeHashMap<int, TextureInstance>(64, Allocator.Persistent);
         }
         
         #endregion
@@ -188,19 +187,22 @@ namespace BH.Core
             var zoomCapacity = math.max(srcLevel.Game.CameraEvents.Zooms.Count, cameraKeyframeCapacity);
 
             cameraGroup.ScreenLimit = new ScreenLimitState(srcLevel.Settings.ScreenLimit);
-            cameraGroup.Pos = new NativeList<PosState>(posCapacity, Allocator.Persistent);
-            cameraGroup.Rot = new NativeList<RotState>(rotCapacity, Allocator.Persistent);
-            cameraGroup.Shake = new NativeList<ShakeState>(shakeCapacity, Allocator.Persistent);
-            cameraGroup.Zoom = new NativeList<ZoomState>(zoomCapacity, Allocator.Persistent);
+            cameraGroup.Positions = new NativeList<Float2KeyState>(posCapacity, Allocator.Persistent);
+            cameraGroup.Rotations = new NativeList<FloatKeyState>(rotCapacity, Allocator.Persistent);
+            cameraGroup.Zooms = new NativeList<FloatKeyState>(zoomCapacity, Allocator.Persistent);
+            cameraGroup.Pivots = new NativeList<Float2KeyState>(zoomCapacity, Allocator.Persistent);
+            cameraGroup.Shakes = new NativeList<ShakeState>(shakeCapacity, Allocator.Persistent);
             
-            foreach (var pos in srcLevel.Game.CameraEvents.Positions)
-                cameraGroup.Pos.Add(new PosState(pos, framerate));
-            foreach (var rot in srcLevel.Game.CameraEvents.Rotations)
-                cameraGroup.Rot.Add(new RotState(rot, framerate));
-            foreach (var shake in srcLevel.Game.CameraEvents.Shakes)
-                cameraGroup.Shake.Add(new ShakeState(shake, framerate));
-            foreach (var zoom in srcLevel.Game.CameraEvents.Zooms)
-                cameraGroup.Zoom.Add(new ZoomState(zoom, framerate));
+            foreach (var posKey in srcLevel.Game.CameraEvents.Positions)
+                cameraGroup.Positions.Add(new Float2KeyState(posKey, framerate));
+            foreach (var rotKey in srcLevel.Game.CameraEvents.Rotations)
+                cameraGroup.Rotations.Add(new FloatKeyState(rotKey, framerate));
+            foreach (var zoomKey in srcLevel.Game.CameraEvents.Zooms)
+                cameraGroup.Zooms.Add(new FloatKeyState(zoomKey, framerate));
+            foreach (var pivotKey in srcLevel.Game.CameraEvents.Pivots)
+                cameraGroup.Pivots.Add(new Float2KeyState(pivotKey, framerate));
+            foreach (var shakeKey in srcLevel.Game.CameraEvents.Shakes)
+                cameraGroup.Shakes.Add(new ShakeState(shakeKey, framerate));
         }
         
         private void BuildObjects(Level srcLevel, ref LevelState levelState, int framerate)
@@ -225,38 +227,57 @@ namespace BH.Core
             switch (obj)
             {
                 case TextureObject textureObject:
+                    AddRectObject(textureObject, ref levelState.Instances, framerate);
                     AddTextureObject(textureObject, ref levelState.TextureInstances, framerate);
                     objectType = ObjectType.Texture;
                     break;
                 case EffectObject effectObject:
+                    AddRectObject(effectObject, ref levelState.Instances, framerate);
                     AddEffectObject(effectObject, ref levelState.EffectInstances, framerate);
                     objectType = ObjectType.Effect;
                     break;
                 case TextObject textObject:
+                    AddRectObject(textObject, ref levelState.Instances, framerate);
                     AddTextObject(textObject, ref levelState.TextInstances, framerate);
                     objectType = ObjectType.Text;
                     break;
+                case RectObject rectObject:
+                    AddRectObject(rectObject, ref levelState.Instances, framerate);
+                    objectType = ObjectType.RectObject;
+                    break;
             }
-                
+            
             var objectInstance = new Instance(obj, objectType, framerate);
             levelState.Instances.Instances.Add(obj.ObjectId, objectInstance);
             levelState.Ids.Id2ParentId[obj.ObjectId] = obj.ParentObjectId;
-
-            var pos = obj.Positions.Select(pos => new PosState(pos, framerate));
-            var rot = obj.Rotations.Select(rot => new RotState(rot, framerate));
-            var sca = obj.Scales.Select(sca => new ScaState(sca, framerate));
-                
-            levelState.Instances.PosStates.AddRange(obj.ObjectId, pos, obj.Positions.Count);
-            levelState.Instances.RotStates.AddRange(obj.ObjectId, rot, obj.Rotations.Count);
-            levelState.Instances.ScaStates.AddRange(obj.ObjectId, sca, obj.Scales.Count);
         }
-
+        
+        private void AddRectObject(RectObject rectObject, ref InstancesGroup instances, int framerate)
+        {
+            var positions = rectObject.Positions.Select(key => new Float2KeyState(key, framerate));
+            var layers = rectObject.Layers.Select(key => new IntKeyState(key, framerate));
+            var rotations = rectObject.Rotations.Select(key => new FloatKeyState(key, framerate));
+            var scales = rectObject.Scales.Select(key => new Float2KeyState(key, framerate));
+            var sizes = rectObject.Sizes.Select(key => new Float2KeyState(key, framerate));
+            var anchorsMin = rectObject.AnchorsMin.Select(key => new Float2KeyState(key, framerate));
+            var anchorsMax = rectObject.AnchorsMax.Select(key => new Float2KeyState(key, framerate));
+            var pivots = rectObject.Pivots.Select(key => new Float2KeyState(key, framerate));
+            
+            instances.Positions.AddRange(rectObject.ObjectId, positions, rectObject.Positions.Count);
+            instances.Layers.AddRange(rectObject.ObjectId, layers, rectObject.Layers.Count);
+            instances.Rotations.AddRange(rectObject.ObjectId, rotations, rectObject.Rotations.Count);
+            instances.Scales.AddRange(rectObject.ObjectId, scales, rectObject.Scales.Count);
+            instances.Sizes.AddRange(rectObject.ObjectId, sizes, rectObject.Sizes.Count);
+            instances.AnchorsMin.AddRange(rectObject.ObjectId, anchorsMin, rectObject.AnchorsMin.Count);
+            instances.AnchorsMax.AddRange(rectObject.ObjectId, anchorsMax, rectObject.AnchorsMax.Count);
+            instances.Pivots.AddRange(rectObject.ObjectId, pivots, rectObject.Pivots.Count);
+        }
         private void AddTextureObject(TextureObject textureObject, ref TextureInstancesGroup textureInstances, int framerate)
         {
             var textureInstance = new TextureInstance(textureObject);
             textureInstances.TextureInstances.Add(textureObject.ObjectId, textureInstance);
 
-            var clr = textureObject.Colors.Select(clr => new ClrState(clr, framerate));
+            var clr = textureObject.Colors.Select(clr => new ColorKeyState(clr, framerate));
             textureInstances.ClrStates.AddRange(textureObject.ObjectId, clr, textureObject.Colors.Count);
         }
         private void AddEffectObject(EffectObject effectObject, ref EffectInstancesGroup effectInstances, int framerate)
@@ -273,10 +294,7 @@ namespace BH.Core
             _fontCharacterCache.Add(textObject.FontResourceId, text);
             textInstances.Texts.Add(textObject.ObjectId, text.TruncateToFixedString<FixedString512Bytes>());
             
-            var sizes = textObject.Sizes.Select(size => new ScaState(size, framerate));
-            textInstances.SizeStates.AddRange(textObject.ObjectId, sizes, textObject.Sizes.Count);
-            
-            var clr = textObject.Colors.Select(clr => new ClrState(clr, framerate));
+            var clr = textObject.Colors.Select(clr => new ColorKeyState(clr, framerate));
             textInstances.ClrStates.AddRange(textObject.ObjectId, clr, textObject.Colors.Count);
 
             var fontSizes = textObject.FontSizes.Select(floatKey => new FloatKeyState(floatKey, framerate));
@@ -287,29 +305,41 @@ namespace BH.Core
 
         #region Add
 
-        private void AddInstance(int objectId, int parentObjectId, Instance objectInstance, 
-            PosState pos, RotState rot, ScaState sca, ref InstancesGroup instances, ref IdsGroup ids)
+        private void AddRectInstance(int objectId, int parentObjectId, Instance objectInstance, 
+            RectTransform2D transform, ref InstancesGroup instances, ref IdsGroup ids)
         {
             instances.Instances.Add(objectId, objectInstance);
             ids.Id2ParentId[objectId] = parentObjectId;
-            instances.PosStates.Add(objectId, pos);
-            instances.RotStates.Add(objectId, rot);
-            instances.ScaStates.Add(objectId, sca);
+            
+            instances.Positions.Add(objectId, new Float2KeyState(transform.position));
+            instances.Layers.Add(objectId, new IntKeyState((int)transform.layer));
+            instances.Rotations.Add(objectId, new FloatKeyState(transform.rotation));
+            instances.Scales.Add(objectId, new Float2KeyState(transform.scale));
+            instances.Sizes.Add(objectId, new Float2KeyState(transform.size));
+            instances.AnchorsMin.Add(objectId, new Float2KeyState(transform.anchorMin));
+            instances.AnchorsMax.Add(objectId, new Float2KeyState(transform.anchorMax));
+            instances.Pivots.Add(objectId, new Float2KeyState(transform.pivot));
         }
-        private void RemoveInstance(int objectId, ref InstancesGroup instances, ref IdsGroup ids)
+        private void RemoveRectInstance(int objectId, ref InstancesGroup instances, ref IdsGroup ids)
         {
             instances.Instances.Remove(objectId);
             ids.Id2ParentId.Remove(objectId);
-            instances.PosStates.Remove(objectId);
-            instances.RotStates.Remove(objectId);
-            instances.ScaStates.Remove(objectId);
+            
+            instances.Positions.Remove(objectId);
+            instances.Layers.Remove(objectId);
+            instances.Rotations.Remove(objectId);
+            instances.Scales.Remove(objectId);
+            instances.Sizes.Remove(objectId);
+            instances.AnchorsMin.Remove(objectId);
+            instances.AnchorsMax.Remove(objectId);
+            instances.Pivots.Remove(objectId);
         }
         
         private void AddTextureInstance(int objectId, TextureInstance textureInstance,
-            ClrState clr, ref TextureInstancesGroup textureInstances)
+            ColorKeyState colorKey, ref TextureInstancesGroup textureInstances)
         {
             textureInstances.TextureInstances.Add(objectId, textureInstance);
-            textureInstances.ClrStates.Add(objectId, clr);
+            textureInstances.ClrStates.Add(objectId, colorKey);
         }
         private void RemoveTextureInstance(int objectId, ref TextureInstancesGroup textureInstances)
         {
@@ -327,15 +357,14 @@ namespace BH.Core
             effectInstances.EffectInstances.Remove(objectId);
         }
         
-        private void AddTextInstance(int objectId, TextInstance textInstance,
-            string text, ScaState size, ClrState clr, FloatKeyState fontSize, ref TextInstancesGroup textInstances)
+        private void AddTextInstance(int objectId, TextInstance textInstance, string text,
+            ColorKeyState colorKey, FloatKeyState fontSize, ref TextInstancesGroup textInstances)
         {
             textInstances.TextInstances.Add(objectId, textInstance);
             // skip _fontCharacterCache
             textInstances.Texts.Add(objectId, text.TruncateToFixedString<FixedString512Bytes>());
             
-            textInstances.SizeStates.Add(objectId, size);
-            textInstances.ClrStates.Add(objectId, clr);
+            textInstances.ClrStates.Add(objectId, colorKey);
             textInstances.FontSizeStates.Add(objectId, fontSize);
         }
         private void RemoveTextInstance(int objectId, ref TextInstancesGroup textInstances)
@@ -343,7 +372,6 @@ namespace BH.Core
             textInstances.TextInstances.Remove(objectId);
             textInstances.Texts.Remove(objectId);
             
-            textInstances.SizeStates.Remove(objectId);
             textInstances.ClrStates.Remove(objectId);
             textInstances.FontSizeStates.Remove(objectId);
         }

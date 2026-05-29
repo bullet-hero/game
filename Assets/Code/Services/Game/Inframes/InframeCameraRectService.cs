@@ -1,12 +1,13 @@
 ﻿using BH.Core;
 using BH.Core.Models.Instances;
-using BH.Core.Models.Keyframes;
-using BH.Core.Models.Values;
+using BH.Core.Models.KeyStates;
+using BH.Core.Models.States;
 using BH.Core.Services;
 using BH.Player;
 using BH.SDK.Models.Enum;
 using BH.SDK.Rules;
 using BH.Shared;
+using BH.Shared.Transforms;
 using Unity.Mathematics;
 
 namespace BH.Services.Game.Inframes
@@ -42,20 +43,17 @@ namespace BH.Services.Game.Inframes
             _lineObjectId3 = _inframePool.Get();
             _lineObjectId4 = _inframePool.Get();
             
-            var instance = new Instance(true, ObjectRules.MaxLayer, AlignmentState.CenterMiddleState, ObjectType.Texture);
-            var pos = new PosState(new Vector2State(new float2(3f, 3f)), AlignmentState.CenterMiddleState);
-            var rot = new RotState(new FloatState(RotState.Default));
-            var sca = new ScaState(new Vector2State(ScaState.Default));
-            var clr = new ClrState(new Color4State(color.white));
+            var instance = new Instance(true, ObjectType.Texture);
+            var white = new ColorKeyState(new Color4State(color.white));
             
             _builder.AddInframeTexture(_lineObjectId1, IdRules.CameraObjectId,
-                instance, TextureInstance.Square, pos, rot, sca, clr, ref levelState);
+                instance, TextureInstance.Square, RectTransform2D.Zero, white, ref levelState);
             _builder.AddInframeTexture(_lineObjectId2, IdRules.CameraObjectId,
-                instance, TextureInstance.Square, pos, rot, sca, clr, ref levelState);
+                instance, TextureInstance.Square, RectTransform2D.Zero, white, ref levelState);
             _builder.AddInframeTexture(_lineObjectId3, IdRules.CameraObjectId,
-                instance, TextureInstance.Square, pos, rot, sca, clr, ref levelState);
+                instance, TextureInstance.Square, RectTransform2D.Zero, white, ref levelState);
             _builder.AddInframeTexture(_lineObjectId4, IdRules.CameraObjectId,
-                instance, TextureInstance.Square, pos, rot, sca, clr, ref levelState);
+                instance, TextureInstance.Square, RectTransform2D.Zero, white, ref levelState);
         }
         public void Destroy(ref LevelState levelState)
         {

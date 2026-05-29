@@ -1,4 +1,4 @@
-﻿using BH.Core.Models.Values.Effects;
+﻿using BH.Core.Models.States;
 
 namespace BH.Player.Models.Effects
 {

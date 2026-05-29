@@ -1,4 +1,5 @@
 ﻿using System;
+using BH.Shared.Transforms;
 using Unity.Collections;
 
 namespace BH.Player.Models.Groups
@@ -11,15 +12,15 @@ namespace BH.Player.Models.Groups
         public NativeArray<bool> VisibleMask;
         
         // 2 array, 2 jobs, parenting requires precalculation in 1 job
-        public NativeArray<InstanceTransform> LocalTransforms;
-        public NativeArray<InstanceTransform> GlobalTransforms;
+        public NativeArray<RectTransform2D> LocalTransforms;
+        public NativeArray<RectTransform2D> GlobalTransforms;
 
         public InstancesFrameGroup(int maxInstances)
         {
             ParentFrameIndexes = new NativeArray<int>(maxInstances, Allocator.Persistent);
             VisibleMask = new NativeArray<bool>(maxInstances, Allocator.Persistent);
-            LocalTransforms = new NativeArray<InstanceTransform>(maxInstances, Allocator.Persistent);
-            GlobalTransforms = new NativeArray<InstanceTransform>(maxInstances, Allocator.Persistent);
+            LocalTransforms = new NativeArray<RectTransform2D>(maxInstances, Allocator.Persistent);
+            GlobalTransforms = new NativeArray<RectTransform2D>(maxInstances, Allocator.Persistent);
         }
         public void Dispose()
         {

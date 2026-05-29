@@ -1,6 +1,5 @@
 ﻿using System.Runtime.CompilerServices;
 using BH.Core.Models.Interfaces;
-using BH.Core.Models.Values;
 using BH.SDK.Models.Enum;
 using BH.Shared.Utils;
 using Object = BH.SDK.Models.Objects.Object;
@@ -9,47 +8,38 @@ namespace BH.Core.Models.Instances
 {
     public struct Instance : IInstanceState
     {
-        public AlignmentState Pivot; // 24 bytes
         public int StartFrame; // 4 bytes
         public int EndFrame; // 4 bytes
         public float StartTime; // 4 bytes
         public float EndTime; // 4 bytes
-        public int Layer; // 4 bytes
         public bool Visible; // 1 byte
         public ObjectType Type; // 1 byte
         
-        public Instance(Object obj, ObjectType objType, int framerate)
+        public Instance(Object obj, ObjectType type, int framerate)
         {
             Visible = obj.Visible;
             StartFrame = obj.StartFrame;
             EndFrame = obj.EndFrame;
             StartTime = FrameUtils.ToTime(obj.StartFrame, framerate);
             EndTime = FrameUtils.ToTime(obj.EndFrame, framerate);
-            Layer = obj.Layer;
-            Pivot = new AlignmentState(obj.Pivot);
-            Type = objType;
+            Type = type;
         }
-        public Instance(bool visible, int startFrame, int endFrame, float startTime, float endTime,
-            int layer, AlignmentState pivot, ObjectType type)
+        public Instance(bool visible, int startFrame, int endFrame, float startTime, float endTime, ObjectType type)
         {
             Visible = visible;
             StartFrame = startFrame;
             EndFrame = endFrame;
             StartTime = startTime;
             EndTime = endTime;
-            Layer = layer;
-            Pivot = pivot;
             Type = type;
         }
-        public Instance(bool visible, int layer, AlignmentState pivot, ObjectType type)
+        public Instance(bool visible, ObjectType type)
         {
             Visible = visible;
             StartFrame = 0;
             EndFrame = 0;
             StartTime = 0f;
             EndTime = 0f;
-            Layer = layer;
-            Pivot = pivot;
             Type = type;
         }
 

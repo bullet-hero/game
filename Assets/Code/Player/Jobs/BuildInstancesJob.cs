@@ -8,7 +8,7 @@ using BH.SDK.Models.Enum;
 using BH.SDK.Rules;
 using BH.Shared;
 using BH.Shared.Extensions;
-using BH.Shared.Utils;
+using BH.Shared.Transforms;
 using Unity.Collections;
 using Unity.Jobs;
 using FrameUtils = BH.Shared.Utils.FrameUtils;
@@ -41,29 +41,39 @@ namespace BH.Player.Jobs
             State.FrameInstances.ParentFrameIndexes[index] = pIndex;
             
             var instance = InstancesGroup.Instances[id];
-            var posSlice = InstancesGroup.PosStates.GetSlice(id);
-            var rotSlice = InstancesGroup.RotStates.GetSlice(id);
-            var scaSlice = InstancesGroup.ScaStates.GetSlice(id);
-            
-            ref var themeThemeRef = ref State.FrameTheme.GetUnsafeReadOnlyRef();
-            
-            var transform = new InstanceTransform
-            {
-                // Pos = FrameMath.GetGlobalPos(Data.Frame, Data.Time, ref instance, ref posSlice, ref Noise),
-                Rot = FrameMath.GetGlobalRot(Data.Frame, Data.Time, ref instance, ref rotSlice, ref Noise),
-                Sca = FrameMath.GetGlobalSca(Data.Frame, Data.Time, ref instance, ref scaSlice, ref Noise),
-                LayerZ = instance.Layer * LayerCoefficient,
-                // Anchor = FrameMath.GetGlobalPos(Data.Frame, Data.Time, ref instance, ref posSlice, ref Noise),
-                Pivot = instance.Pivot.GetFloat2(ref Noise, instance.StartFrame),
-            };
-            FrameMath.GetGlobalPos(Data.Frame, Data.Time, ref instance, 
-                ref posSlice, ref Noise, out transform.Pos, out transform.Anchor);
-            
-            if (pid == IdRules.CameraObjectId) // camera applied to transform here, it's faster
-                transform.Apply(State.FrameCamera.Value);
+            var positionSlice = InstancesGroup.Positions.GetSlice(id);
+            var layerSlice = InstancesGroup.Layers.GetSlice(id);
+            var rotationSlice = InstancesGroup.Rotations.GetSlice(id);
+            var scaleSlice = InstancesGroup.Scales.GetSlice(id);
+            var sizeSlice = InstancesGroup.Sizes.GetSlice(id);
+            var anchorMinSlice = InstancesGroup.AnchorsMin.GetSlice(id);
+            var anchorMaxSlice = InstancesGroup.AnchorsMax.GetSlice(id);
+            var pivotSlice = InstancesGroup.Pivots.GetSlice(id);
+
+            var position = FrameMath.GetGlobalFloat2(Data.Frame, Data.Time,
+                ref instance, ref positionSlice, ref Noise, defaults.position);
+            var layer = FrameMath.GetGlobalInt(Data.Frame, Data.Time,
+                ref instance, ref layerSlice, ref Noise, defaults.layer_int) * LayerCoefficient;
+            var rotation = FrameMath.GetGlobalFloat(Data.Frame, Data.Time,
+                ref instance, ref rotationSlice, ref Noise, defaults.rotation);
+            var scale = FrameMath.GetGlobalFloat2(Data.Frame, Data.Time,
+                ref instance, ref scaleSlice, ref Noise, defaults.scale);
+            var size = FrameMath.GetGlobalFloat2(Data.Frame, Data.Time,
+                ref instance, ref sizeSlice, ref Noise, defaults.size);
+            var anchorMin = FrameMath.GetGlobalFloat2(Data.Frame, Data.Time,
+                ref instance, ref anchorMinSlice, ref Noise, defaults.anchor_min);
+            var anchorMax = FrameMath.GetGlobalFloat2(Data.Frame, Data.Time,
+                ref instance, ref anchorMaxSlice, ref Noise, defaults.anchor_max);
+            var pivot = FrameMath.GetGlobalFloat2(Data.Frame, Data.Time,
+                ref instance, ref pivotSlice, ref Noise, defaults.pivot);
+
+            var transform = new RectTransform2D(position, layer, rotation, scale, scale, anchorMin, anchorMax, pivot);
             
             State.FrameInstances.LocalTransforms[index] = transform;
             State.FrameInstances.VisibleMask[index] = instance.Visible;
+            
+            // Yes, very bad code, but if use it only in readonly, it's kinda safe
+            ref var themeThemeRef = ref State.FrameTheme.GetUnsafeReadOnlyRef();
             
             switch (instance.Type)
             {
@@ -73,9 +83,8 @@ namespace BH.Player.Jobs
                     var textureObjectInstance = TextureInstances.TextureInstances[id];
                     var clrSlice = TextureInstances.ClrStates.GetSlice(id);
                     
-                    // Yes, very bad code, but if use it only in readonly, it's kinda safe
-                    State.FrameTextureInstances.TexturesClr[textureIndex] = FrameMath.GetGlobalClr(Data.Frame,
-                        Data.Time, ref instance, ref clrSlice, ref Noise, ref themeThemeRef);
+                    State.FrameTextureInstances.TexturesClr[textureIndex] = FrameMath.GetGlobalColor(Data.Frame,
+                        Data.Time, ref instance, ref clrSlice, ref Noise, ref themeThemeRef, defaults.color);
                     
                     State.FrameTextureInstances.MaterialIds[textureIndex] = 
                         TextureInstances.ResourceId2MaterialId[textureObjectInstance.TextureResourceId];
@@ -104,14 +113,11 @@ namespace BH.Player.Jobs
                     var textIndex = State.FrameIds.Index2TextIndex[index];
                     var textInstance = TextInstances.TextInstances[id];
 
-                    var sizeSlice = TextInstances.SizeStates.GetSlice(id);
                     var clrSlice = TextInstances.ClrStates.GetSlice(id);
                     var fontSizeSlice = TextInstances.FontSizeStates.GetSlice(id);
                     
-                    var size = FrameMath.GetGlobalSca(Data.Frame, Data.Time, ref instance,
-                        ref sizeSlice, ref Noise);
-                    var color = FrameMath.GetGlobalClr(Data.Frame, Data.Time, ref instance,
-                        ref clrSlice, ref Noise, ref themeThemeRef);
+                    var color = FrameMath.GetGlobalColor(Data.Frame, Data.Time, ref instance,
+                        ref clrSlice, ref Noise, ref themeThemeRef, defaults.color);
                     var fontSize = FrameMath.GetGlobalFloat(Data.Frame, Data.Time, ref instance,
                         ref fontSizeSlice, ref Noise, TextRules.FontSize_Fallback);
                     
@@ -135,15 +141,13 @@ namespace BH.Player.Jobs
                     State.FrameTextInstances.TextData[textIndex] = TextInstances.Texts[id];
                     break;
                 }
+                case ObjectType.RectObject:
                 case ObjectType.Object:
                 {
                     // Do nothing
                     break;
                 }
-                default:
-                {
-                    throw new ArgumentOutOfRangeException();
-                }
+                default: throw new ArgumentOutOfRangeException();
             }
         }
     }

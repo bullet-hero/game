@@ -1,6 +1,7 @@
 ﻿using System;
 using BH.Core.Models;
 using BH.Player.Models.Groups;
+using BH.Shared.Transforms;
 using Unity.Collections;
 
 namespace BH.Player
@@ -17,7 +18,7 @@ namespace BH.Player
         public TextInstancesFrameGroup FrameTextInstances;
         public AudioFrameGroup FrameAudio;
         
-        [ReadOnly] public NativeReference<CameraContext> FrameCamera;
+        [ReadOnly] public NativeReference<RectTransform2D> FrameCamera;
         [ReadOnly] public NativeReference<ThemeMatrix> FrameTheme;
         
         public LevelFrameState(LevelFrameStateSettings stateSettings)
@@ -32,7 +33,7 @@ namespace BH.Player
             FrameTextInstances = new TextInstancesFrameGroup(maxInstances);
             FrameAudio = new AudioFrameGroup(maxTracks);
             
-            FrameCamera = new NativeReference<CameraContext>(CameraContext.Default, Allocator.Persistent);
+            FrameCamera = new NativeReference<RectTransform2D>(RectTransform2D.Default, Allocator.Persistent);
             FrameTheme = new NativeReference<ThemeMatrix>(ThemeMatrix.Default, Allocator.Persistent);
         }
         public void Dispose()

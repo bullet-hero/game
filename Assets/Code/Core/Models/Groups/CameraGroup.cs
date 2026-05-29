@@ -1,6 +1,6 @@
 ﻿using System;
-using BH.Core.Models.Keyframes;
-using BH.Core.Models.Values;
+using BH.Core.Models.KeyStates;
+using BH.Core.Models.States;
 using Unity.Collections;
 
 namespace BH.Core.Models.Groups
@@ -8,17 +8,19 @@ namespace BH.Core.Models.Groups
     public struct CameraGroup : IDisposable
     {
         public ScreenLimitState ScreenLimit;
-        public NativeList<PosState> Pos;
-        public NativeList<RotState> Rot;
-        public NativeList<ShakeState> Shake;
-        public NativeList<ZoomState> Zoom;
+        public NativeList<Float2KeyState> Positions;
+        public NativeList<FloatKeyState> Rotations;
+        public NativeList<FloatKeyState> Zooms;
+        public NativeList<Float2KeyState> Pivots;
+        public NativeList<ShakeState> Shakes;
 
         public void Dispose()
         {
-            Pos.Dispose();
-            Rot.Dispose();
-            Shake.Dispose();
-            Zoom.Dispose();
+            Positions.Dispose();
+            Rotations.Dispose();
+            Zooms.Dispose();
+            Pivots.Dispose();
+            Shakes.Dispose();
         }
     }
 }

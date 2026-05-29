@@ -33,18 +33,18 @@ namespace BH.Player.Jobs
             if (!colliderId.IsValid()) return;
             
             var index = IdsFrame.TextureIndex2Index[textureIndex];
-            var instanceTransform = InstancesFrame.GlobalTransforms[index];
+            var transform = InstancesFrame.GlobalTransforms[index];
             
-            var aabb = instanceTransform.GetAABB();
+            var aabb = transform.GetAABB();
             if (!aabb.Overlaps(PlayerData.AABB)) return;
 
             var compositeShape = Colliders.CompositeShapes.GetSlice(colliderId);
 
+            math.sincos(transform.rotation, out var sin, out var cos);
             var collided = false;
-            float sin = math.sin(instanceTransform.Rot), cos = math.cos(instanceTransform.Rot);
             foreach (var triangle in compositeShape)
             {
-                var globalTriangle = instanceTransform.LocalToGlobalFast(triangle, sin, cos);
+                var globalTriangle = transform.LocalToGlobalFast(triangle, sin, cos);
                 
                 collided = CollisionDetection.CircleTriangle(
                     PlayerData.Position.x, PlayerData.Position.y, PlayerData.Radius,

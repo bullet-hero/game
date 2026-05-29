@@ -307,7 +307,7 @@ namespace BH.Shared.Tests
             float4 world = math.mul(t.TRS(), centerLocal);
             Assert.AreEqual(t.position.x, world.x, Tolerance);
             Assert.AreEqual(t.position.y, world.y, Tolerance);
-            Assert.AreEqual(t.depth, world.z, Tolerance);
+            Assert.AreEqual(t.layer, world.z, Tolerance);
         }
 
         [Test]

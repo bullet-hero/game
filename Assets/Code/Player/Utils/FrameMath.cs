@@ -2,8 +2,8 @@
 using BH.Core.Models;
 using BH.Core.Models.Groups;
 using BH.Core.Models.Interfaces;
-using BH.Core.Models.Keyframes;
-using BH.Core.Models.Values;
+using BH.Core.Models.KeyStates;
+using BH.Core.Models.States;
 using BH.Core.Utils;
 using BH.SDK.Models.Enum;
 using BH.Shared;
@@ -15,9 +15,161 @@ namespace BH.Player.Utils
 {
     public static class FrameMath
     {
+        // TODO solve random problem, create byte mask as a unique random pattern for each type
+        
         // --------------------------------------------------------------------------------------------------
         // Local (with global time, for general purpose)
         // --------------------------------------------------------------------------------------------------
+        
+        public static int GetInt(int frame, float time, ref NativeList<IntKeyState> states,
+            ref FastNoise noise, int fallbackValue)
+        {
+            if (states.Length == 0) return fallbackValue;
+            
+            var slice = new NativeSlice<IntKeyState>(states.AsArray());
+            LevelPlayerMath.FindMatchIndexes(ref slice, frame, out var lowestIndex, out var highestIndex);
+
+            if (lowestIndex == highestIndex) // 1 element case
+            {
+                var instance = slice[lowestIndex];
+                return instance.GetInt(ref noise, instance.Frame);
+            }
+            
+            // 2 elements case
+            var startInstance = slice[lowestIndex];
+            var endInstance = slice[highestIndex];
+            
+            var startValue = startInstance.GetInt(ref noise, startInstance.Frame);
+            var endValue = endInstance.GetInt(ref noise, endInstance.Frame);
+            
+            var t = GetLerpT(time, startInstance.Time, endInstance.Time, endInstance.Ease);
+            return (int)math.lerp(startValue, endValue, t);
+        }
+        
+        public static float GetFloat(int frame, float time, ref NativeList<FloatKeyState> states,
+            ref FastNoise noise, float fallbackValue)
+        {
+            if (states.Length == 0) return fallbackValue;
+            
+            var slice = new NativeSlice<FloatKeyState>(states.AsArray());
+            LevelPlayerMath.FindMatchIndexes(ref slice, frame, out var lowestIndex, out var highestIndex);
+
+            if (lowestIndex == highestIndex) // 1 element case
+            {
+                var instance = slice[lowestIndex];
+                return instance.GetFloat(ref noise, instance.Frame);
+            }
+            
+            // 2 elements case
+            var startInstance = slice[lowestIndex];
+            var endInstance = slice[highestIndex];
+            
+            var startValue = startInstance.GetFloat(ref noise, startInstance.Frame);
+            var endValue = endInstance.GetFloat(ref noise, endInstance.Frame);
+            
+            var t = GetLerpT(time, startInstance.Time, endInstance.Time, endInstance.Ease);
+            return math.lerp(startValue, endValue, t);
+        }
+        
+        public static float2 GetFloat2(int frame, float time, ref NativeList<Float2KeyState> states,
+            ref FastNoise noise, float2 fallbackValue)
+        {
+            if (states.Length == 0) return fallbackValue;
+            
+            var slice = new NativeSlice<Float2KeyState>(states.AsArray());
+            LevelPlayerMath.FindMatchIndexes(ref slice, frame, out var lowestIndex, out var highestIndex);
+
+            if (lowestIndex == highestIndex) // 1 element case
+            {
+                var instance = slice[lowestIndex];
+                return instance.GetFloat2(ref noise, instance.Frame);
+            }
+            
+            // 2 elements case
+            var startInstance = slice[lowestIndex];
+            var endInstance = slice[highestIndex];
+            
+            var startValue = startInstance.GetFloat2(ref noise, startInstance.Frame);
+            var endValue = endInstance.GetFloat2(ref noise, endInstance.Frame);
+            
+            var t = GetLerpT(time, startInstance.Time, endInstance.Time, endInstance.Ease);
+            return math.lerp(startValue, endValue, t);
+        }
+        
+        public static float3 GetFloat3(int frame, float time, ref NativeList<Float3KeyState> states,
+            ref FastNoise noise, float3 fallbackValue)
+        {
+            if (states.Length == 0) return fallbackValue;
+            
+            var slice = new NativeSlice<Float3KeyState>(states.AsArray());
+            LevelPlayerMath.FindMatchIndexes(ref slice, frame, out var lowestIndex, out var highestIndex);
+
+            if (lowestIndex == highestIndex) // 1 element case
+            {
+                var instance = slice[lowestIndex];
+                return instance.GetFloat3(ref noise, instance.Frame);
+            }
+            
+            // 2 elements case
+            var startInstance = slice[lowestIndex];
+            var endInstance = slice[highestIndex];
+            
+            var startValue = startInstance.GetFloat3(ref noise, startInstance.Frame);
+            var endValue = endInstance.GetFloat3(ref noise, endInstance.Frame);
+            
+            var t = GetLerpT(time, startInstance.Time, endInstance.Time, endInstance.Ease);
+            return math.lerp(startValue, endValue, t);
+        }
+        
+        public static float4 GetFloat4(int frame, float time, ref NativeList<Float4KeyState> states,
+            ref FastNoise noise, float4 fallbackValue)
+        {
+            if (states.Length == 0) return fallbackValue;
+            
+            var slice = new NativeSlice<Float4KeyState>(states.AsArray());
+            LevelPlayerMath.FindMatchIndexes(ref slice, frame, out var lowestIndex, out var highestIndex);
+
+            if (lowestIndex == highestIndex) // 1 element case
+            {
+                var instance = slice[lowestIndex];
+                return instance.GetFloat4(ref noise, instance.Frame);
+            }
+            
+            // 2 elements case
+            var startInstance = slice[lowestIndex];
+            var endInstance = slice[highestIndex];
+            
+            var startValue = startInstance.GetFloat4(ref noise, startInstance.Frame);
+            var endValue = endInstance.GetFloat4(ref noise, endInstance.Frame);
+            
+            var t = GetLerpT(time, startInstance.Time, endInstance.Time, endInstance.Ease);
+            return math.lerp(startValue, endValue, t);
+        }
+        
+        public static float4 GetColor(int frame, float time, ref NativeList<ColorKeyState> states,
+            ref FastNoise noise, ref ThemeMatrix themeMatrix, float4 fallbackValue)
+        {
+            if (states.Length == 0) return fallbackValue;
+            
+            var slice = new NativeSlice<ColorKeyState>(states.AsArray());
+            LevelPlayerMath.FindMatchIndexes(ref slice, frame, out var lowestIndex, out var highestIndex);
+
+            if (lowestIndex == highestIndex) // 1 element case
+            {
+                var instance = slice[lowestIndex];
+                return instance.GetColor(ref noise, ref themeMatrix, frame);
+            }
+            
+            // 2 elements case
+            var startInstance = slice[lowestIndex];
+            var endInstance = slice[highestIndex];
+            
+            var startValue = startInstance.GetColor(ref noise, ref themeMatrix, frame);
+            var endValue = endInstance.GetColor(ref noise, ref themeMatrix, frame);
+            
+            var t = GetLerpT(time, startInstance.Time, endInstance.Time, endInstance.Ease);
+            return math.lerp(startValue, endValue, t);
+        }
         
         public static ThemeMatrix GetTheme(int frame, float time, ref ThemesGroup themesGroup)
         {
@@ -42,108 +194,12 @@ namespace BH.Player.Utils
             return ThemeMatrix.lerp(startValue, endValue, t);
         }
         
-        public static float2 GetPos(int frame, float time, ref NativeList<PosState> instances, ref FastNoise noise)
+        public static float2 GetShake(int frame, float time, ref NativeList<ShakeState> states,
+            ref FastNoise noise, float2 fallbackValue)
         {
-            if (instances.Length == 0) return PosState.Default;
+            if (states.Length == 0) return fallbackValue;
             
-            var slice = new NativeSlice<PosState>(instances.AsArray());
-            LevelPlayerMath.FindMatchIndexes(ref slice, frame, out var lowestIndex, out var highestIndex);
-
-            if (lowestIndex == highestIndex) // 1 element case
-            {
-                var instance = slice[lowestIndex];
-                return instance.GetFloat2(ref noise, instance.Frame);
-            }
-            
-            // 2 elements case
-            var startInstance = slice[lowestIndex];
-            var endInstance = slice[highestIndex];
-            
-            var startValue = startInstance.GetFloat2(ref noise, startInstance.Frame);
-            var endValue = endInstance.GetFloat2(ref noise, endInstance.Frame);
-            
-            var t = GetLerpT(time, startInstance.Time, endInstance.Time, endInstance.Ease);
-            return math.lerp(startValue, endValue, t);
-        }
-        
-        public static float GetRot(int frame, float time, ref NativeList<RotState> instances, ref FastNoise noise)
-        {
-            if (instances.Length == 0) return RotState.Default;
-            
-            var slice = new NativeSlice<RotState>(instances.AsArray());
-            LevelPlayerMath.FindMatchIndexes(ref slice, frame, out var lowestIndex, out var highestIndex);
-
-            if (lowestIndex == highestIndex) // 1 element case
-            {
-                var instance = slice[lowestIndex];
-                return instance.GetFloat(ref noise, instance.Frame);
-            }
-            
-            // 2 elements case
-            var startInstance = slice[lowestIndex];
-            var endInstance = slice[highestIndex];
-            
-            var startValue = startInstance.GetFloat(ref noise, startInstance.Frame);
-            var endValue = endInstance.GetFloat(ref noise, endInstance.Frame);
-            
-            var t = GetLerpT(time, startInstance.Time, endInstance.Time, endInstance.Ease);
-            return math.lerp(startValue, endValue, t);
-        }
-
-        public static float2 GetSca(int frame, float time, ref NativeList<ScaState> instances, ref FastNoise noise)
-        {
-            if (instances.Length == 0) return ScaState.Default;
-            
-            var slice = new NativeSlice<ScaState>(instances.AsArray());
-            LevelPlayerMath.FindMatchIndexes(ref slice, frame, out var lowestIndex, out var highestIndex);
-
-            if (lowestIndex == highestIndex) // 1 element case
-            {
-                var instance = slice[lowestIndex];
-                return instance.GetFloat2(ref noise, instance.Frame);
-            }
-            
-            // 2 elements case
-            var startInstance = slice[lowestIndex];
-            var endInstance = slice[highestIndex];
-            
-            var startValue = startInstance.GetFloat2(ref noise, startInstance.Frame);
-            var endValue = endInstance.GetFloat2(ref noise, endInstance.Frame);
-            
-            var t = GetLerpT(time, startInstance.Time, endInstance.Time, endInstance.Ease);
-            return math.lerp(startValue, endValue, t);
-        }
-
-        public static float4 GetClr(int frame, float time, ref NativeList<ClrState> instances, 
-            ref FastNoise noise, ref ThemeMatrix themeMatrix)
-        {
-            if (instances.Length == 0) return ClrState.Default;
-            
-            var slice = new NativeSlice<ClrState>(instances.AsArray());
-            LevelPlayerMath.FindMatchIndexes(ref slice, frame, out var lowestIndex, out var highestIndex);
-
-            if (lowestIndex == highestIndex) // 1 element case
-            {
-                var instance = slice[lowestIndex];
-                return instance.GetColor(ref noise, ref themeMatrix, frame);
-            }
-            
-            // 2 elements case
-            var startInstance = slice[lowestIndex];
-            var endInstance = slice[highestIndex];
-            
-            var startValue = startInstance.GetColor(ref noise, ref themeMatrix, frame);
-            var endValue = endInstance.GetColor(ref noise, ref themeMatrix, frame);
-            
-            var t = GetLerpT(time, startInstance.Time, endInstance.Time, endInstance.Ease);
-            return math.lerp(startValue, endValue, t);
-        }
-        
-        public static float2 GetShake(int frame, float time, ref NativeList<ShakeState> instances, ref FastNoise noise)
-        {
-            if (instances.Length == 0) return ShakeState.Default;
-            
-            var slice = new NativeSlice<ShakeState>(instances.AsArray());
+            var slice = new NativeSlice<ShakeState>(states.AsArray());
             LevelPlayerMath.FindMatchIndexes(ref slice, frame, out var lowestIndex, out var highestIndex);
 
             if (lowestIndex == highestIndex) // 1 element case
@@ -161,68 +217,15 @@ namespace BH.Player.Utils
             return instance2.GetShake(ref noise, frame);
         }
         
-        public static float GetZoom(int frame, float time, ref NativeList<ZoomState> instances, ref FastNoise noise)
-        {
-            if (instances.Length == 0) return ZoomState.Default;
-            
-            var slice = new NativeSlice<ZoomState>(instances.AsArray());
-            LevelPlayerMath.FindMatchIndexes(ref slice, frame, out var lowestIndex, out var highestIndex);
-
-            if (lowestIndex == highestIndex) // 1 element case
-            {
-                var instance = slice[lowestIndex];
-                return instance.GetZoom(ref noise);
-            }
-            
-            // 2 elements case
-            var startInstance = slice[lowestIndex];
-            var endInstance = slice[highestIndex];
-            
-            var startValue = startInstance.GetZoom(ref noise);
-            var endValue = endInstance.GetZoom(ref noise);
-            
-            var t = GetLerpT(time, startInstance.Time, endInstance.Time, endInstance.Ease);
-            return math.lerp(startValue, endValue, t);
-        }
-        
-        public static float GetFloat(int frame, float time,
-            ref NativeSlice<FloatKeyState> slice, ref FastNoise noise, float fallbackValue)
-        {
-            if (slice.Length == 0) return fallbackValue;
-            
-            LevelPlayerMath.FindMatchIndexes(ref slice, frame, out var lowestIndex, out var highestIndex);
-
-            if (lowestIndex == highestIndex) // 1 element case
-            {
-                var instance = slice[lowestIndex];
-                return instance.GetFloat(ref noise, frame);
-            }
-            
-            // 2 elements case
-            var startInstance = slice[lowestIndex];
-            var endInstance = slice[highestIndex];
-            
-            var startValue = startInstance.GetFloat(ref noise, frame);
-            var endValue = endInstance.GetFloat(ref noise, frame);
-            
-            var t = GetLerpT(time, startInstance.Time, endInstance.Time, endInstance.Ease);
-            return math.lerp(startValue, endValue, t);
-        }
-        
         // --------------------------------------------------------------------------------------------------
         // Global (with local time, for instances)
         // --------------------------------------------------------------------------------------------------
         
-        public static void GetGlobalPos<TInstance>(int frame, float time, ref TInstance instance,
-            ref NativeSlice<PosState> slice, ref FastNoise noise, out float2 pos, out float2 anchor)
+        public static int GetGlobalInt<TInstance>(int frame, float time, ref TInstance instance,
+            ref NativeSlice<IntKeyState> slice, ref FastNoise noise, int fallbackValue)
             where TInstance : unmanaged, IInstanceState
         {
-            if (slice.Length == 0)
-            {
-                pos = PosState.Default;
-                anchor = AlignmentState.Default;
-                return;
-            }
+            if (slice.Length == 0) return fallbackValue;
             
             var localFrame = FrameUtils.ToLocalFrame(frame, instance.GetStartFrame());
             LevelPlayerMath.FindMatchIndexes(ref slice, localFrame, out var lowestIndex, out var highestIndex);
@@ -231,9 +234,7 @@ namespace BH.Player.Utils
             {
                 var state = slice[lowestIndex];
                 var stateFrame = FrameUtils.ToGlobalFrame(state.Frame, instance.GetStartFrame());
-                pos = state.GetFloat2(ref noise, stateFrame);
-                anchor = state.Anchor.GetFloat2(ref noise, stateFrame);
-                return;
+                return state.GetInt(ref noise, stateFrame);
             }
             
             // 2 elements case
@@ -241,189 +242,16 @@ namespace BH.Player.Utils
             var endState = slice[highestIndex];
             
             var startStateFrame = FrameUtils.ToGlobalFrame(startState.Frame, instance.GetStartFrame());
-            var startValue = startState.GetFloat2(ref noise, startStateFrame);
-            var startAnchor = startState.Anchor.GetFloat2(ref noise, startStateFrame);
-            
-            // case if elements stay at same frame, lerp for them doesn't work, use start value
-            if (startState.Frame == endState.Frame)
-            {
-                pos = startValue;
-                anchor = startAnchor;
-                return;
-            }
-            
-            var endStateFrame = FrameUtils.ToGlobalFrame(endState.Frame, instance.GetStartFrame());
-            var endValue = endState.GetFloat2(ref noise, endStateFrame);
-            var endAnchor = endState.Anchor.GetFloat2(ref noise, endStateFrame);
-            
-            var t = GetLerpT(time, instance.GetStartTime(), startState.Time, endState.Time, endState.Ease);
-            pos = math.lerp(startValue, endValue, t);
-            anchor = math.lerp(startAnchor, endAnchor, t);
-        }
-        
-        public static float2 GetGlobalPos<TInstance>(int frame, float time, ref TInstance instance,
-            ref NativeSlice<PosState> slice, ref FastNoise noise)
-            where TInstance : unmanaged, IInstanceState
-        {
-            if (slice.Length == 0) return PosState.Default;
-            
-            var localFrame = FrameUtils.ToLocalFrame(frame, instance.GetStartFrame());
-            LevelPlayerMath.FindMatchIndexes(ref slice, localFrame, out var lowestIndex, out var highestIndex);
-
-            if (lowestIndex == highestIndex) // 1 element case
-            {
-                var state = slice[lowestIndex];
-                var stateFrame = FrameUtils.ToGlobalFrame(state.Frame, instance.GetStartFrame());
-                return state.GetFloat2(ref noise, stateFrame);
-            }
-            
-            // 2 elements case
-            var startState = slice[lowestIndex];
-            var endState = slice[highestIndex];
-            
-            var startStateFrame = FrameUtils.ToGlobalFrame(startState.Frame, instance.GetStartFrame());
-            var startValue = startState.GetFloat2(ref noise, startStateFrame);
+            var startValue = startState.GetInt(ref noise, startStateFrame);
             
             // case if elements stay at same frame, lerp for them doesn't work, use start value
             if (startState.Frame == endState.Frame) return startValue;
             
             var endStateFrame = FrameUtils.ToGlobalFrame(endState.Frame, instance.GetStartFrame());
-            var endValue = endState.GetFloat2(ref noise, endStateFrame);
+            var endValue = endState.GetInt(ref noise, endStateFrame);
             
             var t = GetLerpT(time, instance.GetStartTime(), startState.Time, endState.Time, endState.Ease);
-            return math.lerp(startValue, endValue, t);
-        }
-        
-        public static float2 GetGlobalAnchor<TInstance>(int frame, float time, ref TInstance instance,
-            ref NativeSlice<PosState> slice, ref FastNoise noise)
-            where TInstance : unmanaged, IInstanceState
-        {
-            if (slice.Length == 0) return AlignmentState.CenterMiddle;
-            
-            var localFrame = FrameUtils.ToLocalFrame(frame, instance.GetStartFrame());
-            LevelPlayerMath.FindMatchIndexes(ref slice, localFrame, out var lowestIndex, out var highestIndex);
-
-            if (lowestIndex == highestIndex) // 1 element case
-            {
-                var state = slice[lowestIndex];
-                var stateFrame = FrameUtils.ToGlobalFrame(state.Frame, instance.GetStartFrame());
-                return state.Anchor.GetFloat2(ref noise, stateFrame);
-            }
-            
-            // 2 elements case
-            var startState = slice[lowestIndex];
-            var endState = slice[highestIndex];
-            
-            var startStateFrame = FrameUtils.ToGlobalFrame(startState.Frame, instance.GetStartFrame());
-            var startValue = startState.Anchor.GetFloat2(ref noise, startStateFrame);
-            
-            // case if elements stay at same frame, lerp for them doesn't work, use start value
-            if (startState.Frame == endState.Frame) return startValue;
-            
-            var endStateFrame = FrameUtils.ToGlobalFrame(endState.Frame, instance.GetStartFrame());
-            var endValue = endState.Anchor.GetFloat2(ref noise, endStateFrame);
-            
-            var t = GetLerpT(time, instance.GetStartTime(), startState.Time, endState.Time, endState.Ease);
-            return math.lerp(startValue, endValue, t);
-        }
-        
-        public static float GetGlobalRot<TInstance>(int frame, float time, ref TInstance instance,
-            ref NativeSlice<RotState> slice, ref FastNoise noise)
-            where TInstance : unmanaged, IInstanceState
-        {
-            if (slice.Length == 0) return RotState.Default;
-            
-            var localFrame = FrameUtils.ToLocalFrame(frame, instance.GetStartFrame());
-            LevelPlayerMath.FindMatchIndexes(ref slice, localFrame, out var lowestIndex, out var highestIndex);
-
-            if (lowestIndex == highestIndex) // 1 element case
-            {
-                var state = slice[lowestIndex];
-                var stateFrame = FrameUtils.ToGlobalFrame(state.Frame, instance.GetStartFrame());
-                return state.GetFloat(ref noise, stateFrame);
-            }
-            
-            // 2 elements case
-            var startState = slice[lowestIndex];
-            var endState = slice[highestIndex];
-            
-            var startStateFrame = FrameUtils.ToGlobalFrame(startState.Frame, instance.GetStartFrame());
-            var startValue = startState.GetFloat(ref noise, startStateFrame);
-            
-            // case if elements stay at same frame, lerp for them doesn't work, use start value
-            if (startState.Frame == endState.Frame) return startValue;
-            
-            var endStateFrame = FrameUtils.ToGlobalFrame(endState.Frame, instance.GetStartFrame());
-            var endValue = endState.GetFloat(ref noise, endStateFrame);
-            
-            var t = GetLerpT(time, instance.GetStartTime(), startState.Time, endState.Time, endState.Ease);
-            return math.lerp(startValue, endValue, t);
-        }
-
-        public static float2 GetGlobalSca<TInstance>(int frame, float time, ref TInstance instance,
-            ref NativeSlice<ScaState> slice, ref FastNoise noise)
-            where TInstance : unmanaged, IInstanceState
-        {
-            if (slice.Length == 0) return ScaState.Default;
-            
-            var localFrame = FrameUtils.ToLocalFrame(frame, instance.GetStartFrame());
-            LevelPlayerMath.FindMatchIndexes(ref slice, localFrame, out var lowestIndex, out var highestIndex);
-
-            if (lowestIndex == highestIndex) // 1 element case
-            {
-                var state = slice[lowestIndex];
-                var stateFrame = FrameUtils.ToGlobalFrame(state.Frame, instance.GetStartFrame());
-                return state.GetFloat2(ref noise, stateFrame);
-            }
-            
-            // 2 elements case
-            var startState = slice[lowestIndex];
-            var endState = slice[highestIndex];
-            
-            var startStateFrame = FrameUtils.ToGlobalFrame(startState.Frame, instance.GetStartFrame());
-            var startValue = startState.GetFloat2(ref noise, startStateFrame);
-            
-            // case if elements stay at same frame, lerp for them doesn't work, use start value
-            if (startState.Frame == endState.Frame) return startValue;
-            
-            var endStateFrame = FrameUtils.ToGlobalFrame(endState.Frame, instance.GetStartFrame());
-            var endValue = endState.GetFloat2(ref noise, endStateFrame);
-            
-            var t = GetLerpT(time, instance.GetStartTime(), startState.Time, endState.Time, endState.Ease);
-            return math.lerp(startValue, endValue, t);
-        }
-
-        public static float4 GetGlobalClr<TInstance>(int frame, float time, ref TInstance instance,
-            ref NativeSlice<ClrState> slice, ref FastNoise noise, ref ThemeMatrix themeMatrix)
-            where TInstance : unmanaged, IInstanceState
-        {
-            if (slice.Length == 0) return ClrState.Default;
-            
-            var localFrame = FrameUtils.ToLocalFrame(frame, instance.GetStartFrame());
-            LevelPlayerMath.FindMatchIndexes(ref slice, localFrame, out var lowestIndex, out var highestIndex);
-
-            if (lowestIndex == highestIndex) // 1 element case
-            {
-                var state = slice[lowestIndex];
-                var stateFrame = FrameUtils.ToGlobalFrame(state.Frame, instance.GetStartFrame());
-                return state.GetColor(ref noise, ref themeMatrix, stateFrame);
-            }
-            
-            // 2 elements case
-            var startState = slice[lowestIndex];
-            var endState = slice[highestIndex];
-            
-            var startStateFrame = FrameUtils.ToGlobalFrame(startState.Frame, instance.GetStartFrame());
-            var startValue = startState.GetColor(ref noise, ref themeMatrix, startStateFrame);
-            
-            // case if elements stay at same frame, lerp for them doesn't work, use start value
-            if (startState.Frame == endState.Frame) return startValue;
-
-            var endStateFrame = FrameUtils.ToGlobalFrame(endState.Frame, instance.GetStartFrame());
-            var endValue = endState.GetColor(ref noise, ref themeMatrix, endStateFrame);
-            
-            var t = GetLerpT(time, instance.GetStartTime(), startState.Time, endState.Time, endState.Ease);
-            return math.lerp(startValue, endValue, t);
+            return (int)math.lerp(startValue, endValue, t);
         }
         
         public static float GetGlobalFloat<TInstance>(int frame, float time, ref TInstance instance,
@@ -459,6 +287,137 @@ namespace BH.Player.Utils
             return math.lerp(startValue, endValue, t);
         }
         
+        public static float2 GetGlobalFloat2<TInstance>(int frame, float time, ref TInstance instance,
+            ref NativeSlice<Float2KeyState> slice, ref FastNoise noise, float2 fallbackValue)
+            where TInstance : unmanaged, IInstanceState
+        {
+            if (slice.Length == 0) return fallbackValue;
+            
+            var localFrame = FrameUtils.ToLocalFrame(frame, instance.GetStartFrame());
+            LevelPlayerMath.FindMatchIndexes(ref slice, localFrame, out var lowestIndex, out var highestIndex);
+
+            if (lowestIndex == highestIndex) // 1 element case
+            {
+                var state = slice[lowestIndex];
+                var stateFrame = FrameUtils.ToGlobalFrame(state.Frame, instance.GetStartFrame());
+                return state.GetFloat2(ref noise, stateFrame);
+            }
+            
+            // 2 elements case
+            var startState = slice[lowestIndex];
+            var endState = slice[highestIndex];
+            
+            var startStateFrame = FrameUtils.ToGlobalFrame(startState.Frame, instance.GetStartFrame());
+            var startValue = startState.GetFloat2(ref noise, startStateFrame);
+            
+            // case if elements stay at same frame, lerp for them doesn't work, use start value
+            if (startState.Frame == endState.Frame) return startValue;
+            
+            var endStateFrame = FrameUtils.ToGlobalFrame(endState.Frame, instance.GetStartFrame());
+            var endValue = endState.GetFloat2(ref noise, endStateFrame);
+            
+            var t = GetLerpT(time, instance.GetStartTime(), startState.Time, endState.Time, endState.Ease);
+            return math.lerp(startValue, endValue, t);
+        }
+        
+        public static float3 GetGlobalFloat3<TInstance>(int frame, float time, ref TInstance instance,
+            ref NativeSlice<Float3KeyState> slice, ref FastNoise noise, float3 fallbackValue)
+            where TInstance : unmanaged, IInstanceState
+        {
+            if (slice.Length == 0) return fallbackValue;
+            
+            var localFrame = FrameUtils.ToLocalFrame(frame, instance.GetStartFrame());
+            LevelPlayerMath.FindMatchIndexes(ref slice, localFrame, out var lowestIndex, out var highestIndex);
+
+            if (lowestIndex == highestIndex) // 1 element case
+            {
+                var state = slice[lowestIndex];
+                var stateFrame = FrameUtils.ToGlobalFrame(state.Frame, instance.GetStartFrame());
+                return state.GetFloat3(ref noise, stateFrame);
+            }
+            
+            // 2 elements case
+            var startState = slice[lowestIndex];
+            var endState = slice[highestIndex];
+            
+            var startStateFrame = FrameUtils.ToGlobalFrame(startState.Frame, instance.GetStartFrame());
+            var startValue = startState.GetFloat3(ref noise, startStateFrame);
+            
+            // case if elements stay at same frame, lerp for them doesn't work, use start value
+            if (startState.Frame == endState.Frame) return startValue;
+            
+            var endStateFrame = FrameUtils.ToGlobalFrame(endState.Frame, instance.GetStartFrame());
+            var endValue = endState.GetFloat3(ref noise, endStateFrame);
+            
+            var t = GetLerpT(time, instance.GetStartTime(), startState.Time, endState.Time, endState.Ease);
+            return math.lerp(startValue, endValue, t);
+        }
+        
+        public static float4 GetGlobalFloat4<TInstance>(int frame, float time, ref TInstance instance,
+            ref NativeSlice<Float4KeyState> slice, ref FastNoise noise, float4 fallbackValue)
+            where TInstance : unmanaged, IInstanceState
+        {
+            if (slice.Length == 0) return fallbackValue;
+            
+            var localFrame = FrameUtils.ToLocalFrame(frame, instance.GetStartFrame());
+            LevelPlayerMath.FindMatchIndexes(ref slice, localFrame, out var lowestIndex, out var highestIndex);
+
+            if (lowestIndex == highestIndex) // 1 element case
+            {
+                var state = slice[lowestIndex];
+                var stateFrame = FrameUtils.ToGlobalFrame(state.Frame, instance.GetStartFrame());
+                return state.GetFloat4(ref noise, stateFrame);
+            }
+            
+            // 2 elements case
+            var startState = slice[lowestIndex];
+            var endState = slice[highestIndex];
+            
+            var startStateFrame = FrameUtils.ToGlobalFrame(startState.Frame, instance.GetStartFrame());
+            var startValue = startState.GetFloat4(ref noise, startStateFrame);
+            
+            // case if elements stay at same frame, lerp for them doesn't work, use start value
+            if (startState.Frame == endState.Frame) return startValue;
+            
+            var endStateFrame = FrameUtils.ToGlobalFrame(endState.Frame, instance.GetStartFrame());
+            var endValue = endState.GetFloat4(ref noise, endStateFrame);
+            
+            var t = GetLerpT(time, instance.GetStartTime(), startState.Time, endState.Time, endState.Ease);
+            return math.lerp(startValue, endValue, t);
+        }
+        
+        public static float4 GetGlobalColor<TInstance>(int frame, float time, ref TInstance instance,
+            ref NativeSlice<ColorKeyState> slice, ref FastNoise noise, ref ThemeMatrix themeMatrix, float4 fallbackValue)
+            where TInstance : unmanaged, IInstanceState
+        {
+            if (slice.Length == 0) return fallbackValue;
+            
+            var localFrame = FrameUtils.ToLocalFrame(frame, instance.GetStartFrame());
+            LevelPlayerMath.FindMatchIndexes(ref slice, localFrame, out var lowestIndex, out var highestIndex);
+
+            if (lowestIndex == highestIndex) // 1 element case
+            {
+                var state = slice[lowestIndex];
+                var stateFrame = FrameUtils.ToGlobalFrame(state.Frame, instance.GetStartFrame());
+                return state.GetColor(ref noise, ref themeMatrix, stateFrame);
+            }
+            
+            // 2 elements case
+            var startState = slice[lowestIndex];
+            var endState = slice[highestIndex];
+            
+            var startStateFrame = FrameUtils.ToGlobalFrame(startState.Frame, instance.GetStartFrame());
+            var startValue = startState.GetColor(ref noise, ref themeMatrix, startStateFrame);
+            
+            // case if elements stay at same frame, lerp for them doesn't work, use start value
+            if (startState.Frame == endState.Frame) return startValue;
+
+            var endStateFrame = FrameUtils.ToGlobalFrame(endState.Frame, instance.GetStartFrame());
+            var endValue = endState.GetColor(ref noise, ref themeMatrix, endStateFrame);
+            
+            var t = GetLerpT(time, instance.GetStartTime(), startState.Time, endState.Time, endState.Ease);
+            return math.lerp(startValue, endValue, t);
+        }
         
         private static float GetLerpT(float time, float startTime,
             float startStateTime, float endStateTime, EaseType endEase)

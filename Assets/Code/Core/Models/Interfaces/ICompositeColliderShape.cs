@@ -1,5 +1,5 @@
 ﻿using System.Collections.Generic;
-using BH.Core.Models.Values;
+using BH.Core.Models.States;
 
 namespace BH.Core.Models.Interfaces
 {

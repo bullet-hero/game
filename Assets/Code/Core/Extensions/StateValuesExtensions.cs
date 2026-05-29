@@ -1,7 +1,8 @@
 ﻿using System;
 using BH.Core.Models;
 using BH.Core.Models.Interfaces;
-using BH.Core.Models.Values;
+using BH.Core.Models.KeyStates;
+using BH.Core.Models.States;
 using BH.Core.Utils;
 using BH.SDK.Models.Enum.Values;
 using BH.SDK.Rules;
@@ -15,6 +16,39 @@ namespace BH.Core.Extensions
 {
     public static class StateValuesExtensions
     {
+        public static int GetInt<T>(this T state, ref FastNoise noise, int frame)
+            where T : unmanaged, IIntState
+        {
+            switch (state.GetType())
+            {
+                case IntType.Value:
+                {
+                    return state.GetValue();
+                }
+                case IntType.RandomMinMax:
+                {
+                    var value = state.GetValue();
+                    var value2 = state.GetValue2();
+                    
+                    var t = UtilsMath.Redistribute01(noise.GetWhiteNoise_XPlus(frame, value, value2));
+                    var rect = math.lerp(value, value2, t);
+                    return (int)rect;
+                }
+                case IntType.RandomMinMaxStep:
+                {
+                    var value = state.GetValue();
+                    var value2 = state.GetValue2();
+                    var step = state.GetAdditional();
+                    
+                    var t = UtilsMath.Redistribute01(noise.GetWhiteNoise_XPlus(frame, value, value2));
+                    var rect = math.lerp(value, value2, t);
+                    rect = UtilsMath.ClampStep(rect, value, value2, step);
+                    return (int)rect;
+                }
+                default: throw new ArgumentOutOfRangeException();
+            }
+        }
+        
         public static float GetFloat<T>(this T state, ref FastNoise noise, int frame)
             where T : unmanaged, IFloatState
         {
@@ -259,6 +293,15 @@ namespace BH.Core.Extensions
                 default:
                     throw new ArgumentOutOfRangeException();
             }
+        }
+        
+        public static float2 GetShake(this ShakeState state, ref FastNoise noise, int frame)
+        {
+            var xt = noise.GetWhiteNoise_XMinus(frame * state.Speed);
+            var yt = noise.GetWhiteNoise_YMinus(frame * state.Speed);
+            var result = state.Intensity * new float2(xt, yt);
+            // Debug.Log($"result: {result}, frame: {frame}");
+            return result;
         }
         
         public static bool IsActive<T>(this T state)

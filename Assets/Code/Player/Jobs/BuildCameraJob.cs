@@ -2,6 +2,8 @@
 using BH.Core.Models.Groups;
 using BH.Core.Utils;
 using BH.Player.Utils;
+using BH.Shared;
+using BH.Shared.Transforms;
 using Unity.Collections;
 using Unity.Collections.LowLevel.Unsafe;
 using Unity.Jobs;
@@ -20,19 +22,21 @@ namespace BH.Player.Jobs
         public float CameraHeight; 
         
         [NativeDisableContainerSafetyRestriction]
-        public NativeReference<CameraContext> OutputCameraContext;
+        public NativeReference<RectTransform2D> OutputCameraContext;
         
         public void Execute()
         {
-            var pos = FrameMath.GetPos(Data.Frame, Data.Time, ref Camera.Pos, ref Settings.Noise);
-            var rot = FrameMath.GetRot(Data.Frame, Data.Time, ref Camera.Rot, ref Settings.Noise);
-            var shake = FrameMath.GetShake(Data.Frame, Data.Time, ref Camera.Shake, ref Settings.Noise);
+            var position = FrameMath.GetFloat2(Data.Frame, Data.Time, ref Camera.Positions, ref Settings.Noise, defaults.position);
+            var rotation = FrameMath.GetFloat(Data.Frame, Data.Time, ref Camera.Rotations, ref Settings.Noise, defaults.rotation);
+            var zoom = FrameMath.GetFloat(Data.Frame, Data.Time, ref Camera.Zooms, ref Settings.Noise, defaults.zoom);
+            var pivot = FrameMath.GetFloat2(Data.Frame, Data.Time, ref Camera.Pivots, ref Settings.Noise, defaults.pivot);
+            var shake = FrameMath.GetShake(Data.Frame, Data.Time, ref Camera.Shakes, ref Settings.Noise, defaults.shake);
             
             var aspect = Camera.ScreenLimit.GetGameAspect();
-            var zoom = FrameMath.GetZoom(Data.Frame, Data.Time, ref Camera.Zoom, ref Settings.Noise);
             var screenSize = math.float2(CameraHeight * aspect, CameraHeight) * zoom;
             
-            OutputCameraContext.Value = new CameraContext(pos + shake, rot, screenSize);
+            OutputCameraContext.Value = new RectTransform2D(position, defaults.layer, rotation,
+                screenSize, defaults.scale, defaults.anchor_min, defaults.anchor_max, pivot);
         }
     }
 }

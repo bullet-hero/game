@@ -1,4 +1,4 @@
-﻿using BH.Core.Models.Values.Effects;
+﻿using BH.Core.Models.States;
 using BH.SDK.Models.Objects;
 
 namespace BH.Core.Models.Instances

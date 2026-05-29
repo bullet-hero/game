@@ -18,7 +18,6 @@ namespace BH.Player.Jobs
         
         public IdsGroup Ids;
         public InstancesGroup Instances;
-        public InframeInstancesGroup InframeInstances;
         
         public void Execute()
         {
@@ -68,20 +67,12 @@ namespace BH.Player.Jobs
                         throw new ArgumentOutOfRangeException();
                 }
             }
-
-            var inframeCount = InframeInstances.TextureInstances.Count;
-            for (var inframeIndex = instanceCount; inframeIndex < inframeCount; inframeIndex++)
-            {
-                var instanceIndex = instanceCount + inframeIndex;
-                // TODO finish design for inframe objects, too hard to implement
-            }
-
+            
             FrameIds.InstanceCount = instanceCount;
             FrameIds.TextureInstanceCount = textureIndex;
             FrameIds.EffectInstanceCount = effectIndex;
             FrameIds.TextInstanceCount = textIndex;
             FrameIds.AudioTrackCount = audioTrackCount;
-            FrameIds.InframeTextureCount = InframeInstances.TextureInstances.Count;
         }
     }
 }

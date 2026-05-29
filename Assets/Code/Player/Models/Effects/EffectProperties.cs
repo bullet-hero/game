@@ -1,5 +1,5 @@
 ﻿using System.Runtime.InteropServices;
-using BH.Core.Models.Values;
+using BH.Core.Models.States;
 using BH.Core.Utils;
 using BH.Shared.Collections;
 using UnityEngine;

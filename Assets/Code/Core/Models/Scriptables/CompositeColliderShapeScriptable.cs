@@ -1,6 +1,6 @@
 ﻿using System.Collections.Generic;
 using BH.Core.Models.Interfaces;
-using BH.Core.Models.Values;
+using BH.Core.Models.States;
 using UnityEngine;
 
 namespace BH.Core.Models.Scriptables

@@ -2,8 +2,7 @@
 using BH.Core.Extensions;
 using BH.Core.Models;
 using BH.Core.Models.Instances;
-using BH.Core.Models.Values;
-using BH.Core.Models.Values.Effects;
+using BH.Core.Models.States;
 using BH.Core.Services.Registries;
 using BH.Core.Utils;
 using BH.Player.Models.Effects;

@@ -85,7 +85,7 @@ namespace BH.Core.Extensions
         
         
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static float2 IntensityToFloat2(this Shake value) => new(value.IntensityX * value.Intensity, value.IntensityY * value.Intensity);
+        public static float2 IntensityToFloat2(this ShakeKey value) => new(value.IntensityX * value.Intensity, value.IntensityY * value.Intensity);
 
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]

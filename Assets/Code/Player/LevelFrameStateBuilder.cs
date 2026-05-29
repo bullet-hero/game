@@ -4,6 +4,7 @@ using BH.Core.Models;
 using BH.Core.Models.Groups;
 using BH.Player.Jobs;
 using BH.Player.Models.Groups;
+using BH.Shared.Transforms;
 using Unity.Collections;
 using Unity.Jobs;
 
@@ -46,7 +47,6 @@ namespace BH.Player
                 
                 Ids = state.Ids,
                 Instances = state.Instances,
-                InframeInstances = state.InframeInstances,
             };
             
             // necessary sync point, can't parallel this between jobs
@@ -65,7 +65,7 @@ namespace BH.Player
             var handle = job.Schedule();
             handle.Complete();
         }
-        private void BuildCamera(ref NativeReference<CameraContext> cameraContext, ref CameraGroup camera, 
+        private void BuildCamera(ref NativeReference<RectTransform2D> cameraContext, ref CameraGroup camera, 
             ref SettingsGroup settings, LevelPlayer.FrameData data)
         {
             var job = new BuildCameraJob

@@ -1,7 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using BH.Core.Models.Interfaces;
-using BH.Core.Models.Values;
+using BH.Core.Models.States;
 using BH.Core.Utils;
 using NaughtyAttributes;
 using UnityEngine;

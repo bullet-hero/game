@@ -17,7 +17,7 @@ namespace BH.Shared.Transforms
         public const int ByteSize = 32;
         
         [FieldOffset(00)] public float2 position; // local position
-        [FieldOffset(08)] public float  depth; // absolute position z
+        [FieldOffset(08)] public float  layer; // absolute position z
         [FieldOffset(12)] public float  rotation; // local radians
         [FieldOffset(16)] public float2 scale; // local scale
 
@@ -26,16 +26,16 @@ namespace BH.Shared.Transforms
         public Transform2D(float2 position, float rotation, float2 scale)
         {
             this.position = position;
-            depth = 0f;
+            layer = 0f;
             this.rotation = rotation;
             this.scale = scale;
         }
-        public Transform2D(float2 position, float depth, float rotation, float2 scale)
+        public Transform2D(float2 position, float layer, float rotation, float2 scale)
         {
             this.position = position;
             this.rotation = rotation;
             this.scale = scale;
-            this.depth = depth;
+            this.layer = layer;
         }
 
         public float4x4 TRS()
@@ -43,7 +43,7 @@ namespace BH.Shared.Transforms
             math.sincos(rotation, out var sin, out var cos);
             float cosX =  cos * scale.x, sinX = sin * scale.x;
             float sinY = -sin * scale.y, cosY = cos * scale.y;
-            float x = position.x, y = position.y, z = depth;
+            float x = position.x, y = position.y, z = layer;
             
             var trs = new float4x4(
                 new float4(cosX, sinX, 0f, 0f),
@@ -64,7 +64,7 @@ namespace BH.Shared.Transforms
             pos += parent.position; // apply p.pos
             position = pos;
             
-            // depth is absolute, no changes
+            // layer is absolute, no changes
         }
 
         /// <summary> Get global point for alignment </summary>
@@ -86,7 +86,7 @@ namespace BH.Shared.Transforms
         
         public void ApplyTo(TransformHandle handle)
         {
-            var pos = new Vector3(position.x, position.y, depth);
+            var pos = new Vector3(position.x, position.y, layer);
             var rot = UtilsMath.RotateZ(rotation);
             var sca = new Vector3(scale.x, scale.y, 1f);
 
@@ -95,7 +95,7 @@ namespace BH.Shared.Transforms
         }
         public void ApplyTo(TransformAccess access)
         {
-            var pos = new Vector3(position.x, position.y, depth);
+            var pos = new Vector3(position.x, position.y, layer);
             var rot = UtilsMath.RotateZ(rotation);
             var sca = new Vector3(scale.x, scale.y, 1f);
 

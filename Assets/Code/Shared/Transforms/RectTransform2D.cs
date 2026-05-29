@@ -17,7 +17,7 @@ namespace BH.Shared.Transforms
         public const int ByteSize = 64;
 
         [FieldOffset(00)] public float2 position; // anchored position (offset from anchor point)
-        [FieldOffset(08)] public float depth; // position z
+        [FieldOffset(08)] public float layer; // position z
         [FieldOffset(12)] public float rotation; // radians
         [FieldOffset(16)] public float2 scale; // additional local scale
         [FieldOffset(24)] public float2 size; // logical size of the rect
@@ -27,37 +27,43 @@ namespace BH.Shared.Transforms
         [FieldOffset(48)] public float2 pivot; // normalized pivot (0..1), center is (0.5, 0.5)
 
         public float2 FullSize => size * scale;
+        public float Aspect => FullSize.x / FullSize.y;
         public float2 HalfSize => size * 0.5f;
         public float2 HalfScale => scale * 0.5f;
         public float2 HalfFullSize => FullSize * 0.5f;
-
+        
+        public static RectTransform2D Default => new(defaults.position, defaults.layer, defaults.rotation,
+            defaults.size, defaults.scale, defaults.anchor_min, defaults.anchor_max, defaults.pivot);
+        public static RectTransform2D Zero => new(defaults.position, defaults.layer, defaults.rotation,
+            float2.zero, defaults.scale, defaults.anchor_min, defaults.anchor_max, defaults.pivot);
+        
         public RectTransform2D(float2 position, float rotation, float2 size, float2 scale)
         {
             this.position = position;
-            depth = 0f;
+            layer = defaults.layer;
             this.rotation = rotation;
             this.size = size;
             this.scale = scale;
-            anchorMin = alignment.center_middle;
-            anchorMax = alignment.center_middle;
-            pivot = alignment.center_middle;
+            anchorMin = defaults.anchor_min;
+            anchorMax = defaults.anchor_max;
+            pivot = defaults.pivot;
         }
-        public RectTransform2D(float2 position, float depth, float rotation, float2 size, float2 scale)
+        public RectTransform2D(float2 position, float layer, float rotation, float2 size, float2 scale)
         {
             this.position = position;
-            this.depth = depth;
+            this.layer = layer;
             this.rotation = rotation;
             this.size = size;
             this.scale = scale;
-            anchorMin = alignment.center_middle;
-            anchorMax = alignment.center_middle;
-            pivot = alignment.center_middle;
+            anchorMin = defaults.anchor_min;
+            anchorMax = defaults.anchor_max;
+            pivot = defaults.pivot;
         }
-        public RectTransform2D(float2 position, float depth, float rotation, float2 size, float2 scale,
+        public RectTransform2D(float2 position, float layer, float rotation, float2 size, float2 scale,
             float2 anchorMin, float2 anchorMax, float2 pivot)
         {
             this.position = position;
-            this.depth = depth;
+            this.layer = layer;
             this.rotation = rotation;
             this.size = size;
             this.scale = scale;
@@ -75,7 +81,7 @@ namespace BH.Shared.Transforms
             float sinY = -sin * sy, cosY = cos * sy;
             var x = position.x - cosX * px - sinY * py;
             var y = position.y - sinX * px - cosY * py;
-            var z = depth;
+            var z = layer;
 
             var trs = new float4x4(
                 new float4(cosX, sinX, 0f, 0f),
@@ -113,7 +119,7 @@ namespace BH.Shared.Transforms
             position = selfOffset + anchorLocal + parentCenterPoint;
             // anchorMin/anchorMax is no changed, stays the same
             // pivot is no changed, stays the same
-            // depth is absolute, no changes
+            // layer is absolute, no changes
         }
 
         /// <summary> Return center position for transform (local) </summary>
@@ -141,10 +147,46 @@ namespace BH.Shared.Transforms
             
             return position - pivotPoint + alignmentPoint; // apply both pos
         }
+
+        public Rect GetRect()
+        {
+            var offset = -pivot * size;
+            return new Rect(offset.x, offset.y, size.x, size.y);
+        }
+
+        public void GetCorners(Span<float2> corners)
+        {
+            if (corners == null || corners.Length < 4)
+                throw new ArgumentOutOfRangeException(nameof(corners),
+                    "Calling GetLocalCorners with an array that is null or has less than 4 elements");
+            
+            var rect = GetRect();
+            float x = rect.x, y = rect.y;
+            float xMax = rect.xMax, yMax = rect.yMax;
+            
+            corners[0] = new float2(x, y);
+            corners[1] = new float2(x, yMax);
+            corners[2] = new float2(xMax, yMax);
+            corners[3] = new float2(xMax, y);
+        }
         
         // Regular transforms is not InstanceTransform, ApplyTo functions like TRS - applied with pivot
         // because for them pivot is always in center (0.5, 0.5)
 
+        public void ApplyTo(Transform transform)
+        {
+            var fullSize = FullSize;
+            var halfFullSize = fullSize * 0.5f;
+            var pivotPoint = math.lerp(-halfFullSize, halfFullSize, pivot); // apply sca
+            pivotPoint = pivotPoint.RotateVector(rotation); // apply rot
+            
+            var pos = new Vector3(position.x - pivotPoint.x, position.y - pivotPoint.y, layer);
+            var rot = UtilsMath.RotateZ(rotation);
+            var sca = new Vector3(fullSize.x, fullSize.y, 1f);
+
+            transform.localScale = sca;
+            transform.SetLocalPositionAndRotation(pos, rot);
+        }
         public void ApplyTo(TransformHandle handle)
         {
             var fullSize = FullSize;
@@ -152,7 +194,7 @@ namespace BH.Shared.Transforms
             var pivotPoint = math.lerp(-halfFullSize, halfFullSize, pivot); // apply sca
             pivotPoint = pivotPoint.RotateVector(rotation); // apply rot
             
-            var pos = new Vector3(position.x - pivotPoint.x, position.y - pivotPoint.y, depth);
+            var pos = new Vector3(position.x - pivotPoint.x, position.y - pivotPoint.y, layer);
             var rot = UtilsMath.RotateZ(rotation);
             var sca = new Vector3(fullSize.x, fullSize.y, 1f);
 
@@ -166,7 +208,7 @@ namespace BH.Shared.Transforms
             var pivotPoint = math.lerp(-halfFullSize, halfFullSize, pivot); // apply sca
             pivotPoint = pivotPoint.RotateVector(rotation); // apply rot
             
-            var pos = new Vector3(position.x - pivotPoint.x, position.y - pivotPoint.y, depth);
+            var pos = new Vector3(position.x - pivotPoint.x, position.y - pivotPoint.y, layer);
             var rot = UtilsMath.RotateZ(rotation);
             var sca = new Vector3(fullSize.x, fullSize.y, 1f);
 
@@ -175,7 +217,7 @@ namespace BH.Shared.Transforms
         }
         public void ApplyTo(RectTransform rectTransform)
         {
-            rectTransform.anchoredPosition = new Vector3(position.x, position.y, depth);
+            rectTransform.anchoredPosition = new Vector3(position.x, position.y, layer);
             rectTransform.localRotation = UtilsMath.RotateZ(rotation);
             rectTransform.sizeDelta = new Vector2(size.x, size.y);
             rectTransform.localScale = new Vector3(scale.x, scale.y, 1f);
@@ -183,6 +225,23 @@ namespace BH.Shared.Transforms
             rectTransform.anchorMin = new Vector2(anchorMin.x, anchorMin.y);
             rectTransform.anchorMax = new Vector2(anchorMax.x, anchorMax.y);
             rectTransform.pivot = new Vector2(pivot.x, pivot.y);
+        }
+        public void ApplyTo(Camera camera, bool setAspect = false)
+        {
+            var fullSize = FullSize;
+            var halfFullSize = fullSize * 0.5f;
+            var pivotPoint = math.lerp(-halfFullSize, halfFullSize, pivot); // apply sca
+            pivotPoint = pivotPoint.RotateVector(rotation); // apply rot
+            
+            var pos = new Vector3(position.x - pivotPoint.x, position.y - pivotPoint.y, layer);
+            var rot = UtilsMath.RotateZ(rotation);
+            var sca = new Vector3(fullSize.x, fullSize.y, 1f);
+
+            camera.transform.localScale = sca;
+            camera.transform.SetLocalPositionAndRotation(pos, rot);
+            
+            camera.orthographicSize = size.y;
+            if (setAspect) camera.aspect = fullSize.x / fullSize.y;
         }
     }
 }

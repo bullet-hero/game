@@ -1,6 +1,6 @@
 ﻿using System;
 using BH.Core.Models.Ids;
-using BH.Core.Models.Values;
+using BH.Core.Models.States;
 using BH.Shared.Collections;
 
 namespace BH.Core.Models.Groups

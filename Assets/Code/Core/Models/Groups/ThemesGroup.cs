@@ -1,5 +1,5 @@
 ﻿using System;
-using BH.Core.Models.Keyframes;
+using BH.Core.Models.KeyStates;
 using Unity.Collections;
 
 namespace BH.Core.Models.Groups

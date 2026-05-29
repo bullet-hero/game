@@ -43,7 +43,7 @@ namespace BH.Player.Jobs
             
             // it's only rendering, other calculations (collisions) take data from build arrays
             TransformLookup.GetRefRW(entity).ValueRW = new LocalToWorld
-                { Value = InstancesFrame.GlobalTransforms[index].TRS() };
+                { Value = InstancesFrame.GlobalTransforms[index].GetRootMatrix() };
             
             MaterialMeshLookup.GetRefRW(entity).ValueRW = new MaterialMeshInfo 
                 { Material = TextureInstancesFrame.MaterialIds[textureIndex], Mesh = -1, SubMesh = 0, };
