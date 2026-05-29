@@ -1,11 +1,9 @@
-﻿using BH.Core.Models;
-using BH.Core.Models.Groups;
+﻿using BH.Core.Models.Groups;
 using BH.Core.Utils;
+using BH.Player.Models.Groups;
 using BH.Player.Utils;
 using BH.Shared;
 using BH.Shared.Transforms;
-using Unity.Collections;
-using Unity.Collections.LowLevel.Unsafe;
 using Unity.Jobs;
 using Unity.Mathematics;
 
@@ -18,11 +16,11 @@ namespace BH.Player.Jobs
     {
         public LevelPlayer.FrameData Data;
         public CameraGroup Camera;
-        public SettingsGroup Settings; 
-        public float CameraHeight; 
+        public SettingsGroup Settings;
+        public float CameraHeight;
+        public float RealAspect;
         
-        [NativeDisableContainerSafetyRestriction]
-        public NativeReference<RectTransform2D> OutputCameraContext;
+        public InstancesFrameGroup FrameInstances;
         
         public void Execute()
         {
@@ -32,10 +30,18 @@ namespace BH.Player.Jobs
             var pivot = FrameMath.GetFloat2(Data.Frame, Data.Time, ref Camera.Pivots, ref Settings.Noise, defaults.pivot);
             var shake = FrameMath.GetShake(Data.Frame, Data.Time, ref Camera.Shakes, ref Settings.Noise, defaults.shake);
             
-            var aspect = Camera.ScreenLimit.GetGameAspect();
-            var screenSize = math.float2(CameraHeight * aspect, CameraHeight) * zoom;
+            var targetAspect = Camera.ScreenLimit.GetGameAspect();
             
-            OutputCameraContext.Value = new RectTransform2D(position, defaults.layer, rotation,
+            float2 screenSize;
+            if (targetAspect > RealAspect)
+            {
+                var cameraWidth = CameraHeight * RealAspect;
+                // x * aspect / aspect * realAspect => x * realAspect, y => y * realAspect / aspect
+                screenSize = math.float2(cameraWidth, cameraWidth / targetAspect) * zoom;
+            }
+            else screenSize = math.float2(CameraHeight * targetAspect, CameraHeight) * zoom;
+            
+            FrameInstances.CameraTransform = new RectTransform2D(position + shake, defaults.layer, rotation,
                 screenSize, defaults.scale, defaults.anchor_min, defaults.anchor_max, pivot);
         }
     }

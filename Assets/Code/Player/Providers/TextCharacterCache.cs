@@ -83,9 +83,8 @@ namespace BH.Player.Providers
             {
                 var textIndex = counter++;
                 var prevResourceId = _resourceIds[textIndex];
-                if (prevResourceId == nextResourceId) continue;
-                
-                SetFont(textIndex, nextResourceId);
+                if (prevResourceId != nextResourceId)
+                    SetFont(textIndex, nextResourceId);
             }
         }
         private void UpdateText()

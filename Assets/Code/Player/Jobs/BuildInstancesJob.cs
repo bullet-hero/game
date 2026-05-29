@@ -1,8 +1,10 @@
 ﻿using System;
 using BH.Core.Extensions;
+using BH.Core.Models;
 using BH.Core.Models.Groups;
 using BH.Player.Models;
 using BH.Player.Models.Effects;
+using BH.Player.Models.Groups;
 using BH.Player.Utils;
 using BH.SDK.Models.Enum;
 using BH.SDK.Rules;
@@ -23,8 +25,7 @@ namespace BH.Player.Jobs
     {
         [ReadOnly] public LevelPlayer.FrameData Data;
         [ReadOnly] public float LayerCoefficient;
-        
-        public LevelFrameState State;
+        [ReadOnly] public NativeReference<ThemeMatrix> FrameTheme;
         
         [ReadOnly] public FastNoise Noise;
         [ReadOnly] public NativeHashMap<int, int> Id2ParentId;
@@ -33,14 +34,30 @@ namespace BH.Player.Jobs
         [ReadOnly] public EffectInstancesGroup EffectInstances;
         [ReadOnly] public TextInstancesGroup TextInstances;
         
+        [NativeDisableParallelForRestriction]
+        public InstancesFrameGroup FrameInstances;
+        public TextureInstancesFrameGroup FrameTextureInstances;
+        public EffectInstancesFrameGroup FrameEffectInstances;
+        public TextInstancesFrameGroup FrameTextInstances;
+        
+        [ReadOnly] public NativeArray<int> Ids;
+        [ReadOnly] public NativeHashMap<int, int> Id2InstanceIndex;
+        [NativeDisableParallelForRestriction]
+        public NativeArray<int> ParentFrameIndexes;
+        [ReadOnly] public NativeArray<int> Index2TextureIndex;
+        [ReadOnly] public NativeArray<int> Index2EffectIndex;
+        [ReadOnly] public NativeArray<int> Index2TextIndex;
+        
         public void Execute(int index)
         {
-            var id = State.FrameIds.Ids[index];
+            var id = Ids[index];
             var pid = Id2ParentId[id];
-            var pIndex = State.FrameIds.Id2InstanceIndex[pid];
-            State.FrameInstances.ParentFrameIndexes[index] = pIndex;
+            var instanceIndex = Id2InstanceIndex[id];
+            var parentInstanceIndex = Id2InstanceIndex[pid];
+            ParentFrameIndexes[instanceIndex] = parentInstanceIndex;
             
             var instance = InstancesGroup.Instances[id];
+            
             var positionSlice = InstancesGroup.Positions.GetSlice(id);
             var layerSlice = InstancesGroup.Layers.GetSlice(id);
             var rotationSlice = InstancesGroup.Rotations.GetSlice(id);
@@ -67,35 +84,35 @@ namespace BH.Player.Jobs
             var pivot = FrameMath.GetGlobalFloat2(Data.Frame, Data.Time,
                 ref instance, ref pivotSlice, ref Noise, defaults.pivot);
 
-            var transform = new RectTransform2D(position, layer, rotation, scale, scale, anchorMin, anchorMax, pivot);
+            var transform = new RectTransform2D(position, layer, rotation, size, scale, anchorMin, anchorMax, pivot);
             
-            State.FrameInstances.LocalTransforms[index] = transform;
-            State.FrameInstances.VisibleMask[index] = instance.Visible;
+            FrameInstances.LocalTransforms[instanceIndex] = transform;
+            FrameInstances.VisibleMask[instanceIndex] = instance.Visible;
             
             // Yes, very bad code, but if use it only in readonly, it's kinda safe
-            ref var themeThemeRef = ref State.FrameTheme.GetUnsafeReadOnlyRef();
+            ref var themeThemeRef = ref FrameTheme.GetUnsafeReadOnlyRef();
             
             switch (instance.Type)
             {
                 case ObjectType.Texture:
                 {
-                    var textureIndex = State.FrameIds.Index2TextureIndex[index];
+                    var textureIndex = Index2TextureIndex[instanceIndex];
                     var textureObjectInstance = TextureInstances.TextureInstances[id];
                     var clrSlice = TextureInstances.ClrStates.GetSlice(id);
                     
-                    State.FrameTextureInstances.TexturesClr[textureIndex] = FrameMath.GetGlobalColor(Data.Frame,
+                    FrameTextureInstances.TexturesClr[textureIndex] = FrameMath.GetGlobalColor(Data.Frame,
                         Data.Time, ref instance, ref clrSlice, ref Noise, ref themeThemeRef, defaults.color);
                     
-                    State.FrameTextureInstances.MaterialIds[textureIndex] = 
+                    FrameTextureInstances.MaterialIds[textureIndex] = 
                         TextureInstances.ResourceId2MaterialId[textureObjectInstance.TextureResourceId];
 
-                    State.FrameTextureInstances.ColliderIds[textureIndex] = textureObjectInstance.ColliderId;
+                    FrameTextureInstances.ColliderIds[textureIndex] = textureObjectInstance.ColliderId;
                     
                     break;
                 }
                 case ObjectType.Effect:
                 {
-                    var effectIndex = State.FrameIds.Index2EffectIndex[index];
+                    var effectIndex = Index2EffectIndex[instanceIndex];
                     var effectObjectInstance = EffectInstances.EffectInstances[id];
 
                     var localTime = FrameUtils.ToLocalTime(Data.Time, instance.StartTime);
@@ -103,14 +120,14 @@ namespace BH.Player.Jobs
                     EffectMath.GetEffect(Data.Frame, ref effectObjectInstance, 
                         ref Noise, ref themeThemeRef, out var properties);
                     
-                    State.FrameEffectInstances.EffectData[effectIndex] = data;
-                    State.FrameEffectInstances.EffectProperties[effectIndex] = properties;
+                    FrameEffectInstances.EffectData[effectIndex] = data;
+                    FrameEffectInstances.EffectProperties[effectIndex] = properties;
                     
                     break;
                 }
                 case ObjectType.Text:
                 {
-                    var textIndex = State.FrameIds.Index2TextIndex[index];
+                    var textIndex = Index2TextIndex[instanceIndex];
                     var textInstance = TextInstances.TextInstances[id];
 
                     var clrSlice = TextInstances.ClrStates.GetSlice(id);
@@ -124,7 +141,6 @@ namespace BH.Player.Jobs
                     var frameData = new TextFrameData
                     {
                         Color = color,
-                        Size = size,
                         FontSize = fontSize,
                         FontResourceId = textInstance.FontResourceId,
                         
@@ -136,9 +152,9 @@ namespace BH.Player.Jobs
                         UnderEdge = textInstance.UnderEdge,
                         LeadingDistribution = textInstance.LeadingDistribution,
                     };
-                    State.FrameTextInstances.FrameData[textIndex] = frameData;
+                    FrameTextInstances.FrameData[textIndex] = frameData;
 
-                    State.FrameTextInstances.TextData[textIndex] = TextInstances.Texts[id];
+                    FrameTextInstances.TextData[textIndex] = TextInstances.Texts[id];
                     break;
                 }
                 case ObjectType.RectObject:

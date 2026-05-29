@@ -235,13 +235,26 @@ namespace BH.Shared.Transforms
             
             var pos = new Vector3(position.x - pivotPoint.x, position.y - pivotPoint.y, layer);
             var rot = UtilsMath.RotateZ(rotation);
-            var sca = new Vector3(fullSize.x, fullSize.y, 1f);
+            var sca = new Vector3(scale.x, scale.y, 1f);
 
             camera.transform.localScale = sca;
             camera.transform.SetLocalPositionAndRotation(pos, rot);
             
-            camera.orthographicSize = size.y;
-            if (setAspect) camera.aspect = fullSize.x / fullSize.y;
+            if (setAspect)
+            {
+                camera.aspect = size.x / size.y;
+                camera.orthographicSize = size.y * 0.5f;
+            }
+            else
+            {
+                // with this behaviour size can fully fit in camera
+                var realAspect = camera.aspect;
+                var targetAspect = size.x / size.y;
+
+                if (targetAspect > realAspect)
+                    camera.orthographicSize = size.x / realAspect * 0.5f; // width is bigger, take real height
+                else camera.orthographicSize = size.y * 0.5f; // height is bigger, take target height
+            }
         }
     }
 }

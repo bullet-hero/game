@@ -1,4 +1,7 @@
-﻿using BH.Player.Models.Groups;
+﻿using System;
+using BH.Player.Models.Groups;
+using BH.SDK.Rules;
+using Unity.Collections;
 using Unity.Jobs;
 
 namespace BH.Player.Jobs
@@ -8,30 +11,43 @@ namespace BH.Player.Jobs
 #endif
     public struct BuildInstancesParentingJob : IJobParallelFor
     {
-        public InstancesFrameGroup FrameInstances;
+        [ReadOnly] public IdsFrameGroup FrameIds;
+        [ReadOnly] public int MaxChildInherit;
+        
+        [NativeDisableParallelForRestriction] public InstancesFrameGroup FrameInstances;
         
         public void Execute(int index)
         {
-            var currentIndex = index;
-            var transform = FrameInstances.LocalTransforms[currentIndex];
+            var id = FrameIds.Ids[index];
+            var instanceIndex = FrameIds.Id2InstanceIndex[id];
             
-            while (TryGetParentIndex(currentIndex, out var parentIndex))
+            Span<int> childIndexStack = stackalloc int[MaxChildInherit];
+            var stackCounter = 0;
+
+            var currentIndex = instanceIndex;
+            while (true)
             {
+                var parentIndex = FrameIds.ParentFrameIndexes[currentIndex];
+                if (parentIndex < IdRules.MinInstanceIndex) break;
+                
+                childIndexStack[stackCounter++] = currentIndex;
                 currentIndex = parentIndex;
-                var parentTransform = FrameInstances.LocalTransforms[currentIndex];
+                
+                if (stackCounter > MaxChildInherit)
+                    throw new IndexOutOfRangeException(
+                        $"Too deep inheritance for child, frameIndex:{index}, max is {MaxChildInherit}");
+            }
+
+            var transform = FrameInstances.LocalTransforms[currentIndex];
+            while (stackCounter > 0)
+            {
+                var childIndex = childIndexStack[--stackCounter];
+                var parentTransform = transform;
+                transform = FrameInstances.LocalTransforms[childIndex];
                 transform.Apply(parentTransform);
             }
             
-            FrameInstances.GlobalTransforms[index] = transform;
-        }
-
-        private bool TryGetParentIndex(int index, out int parentIndex)
-        {
-            parentIndex = FrameInstances.ParentFrameIndexes[index];
-            
-            // at this moment instances can have parent only instance, therefore it's only user-defined.
-            // user-defined is 0, 1, 2, 3, 4... , game-defined is ...-4, -3, -2, -1
-            return parentIndex >= 0;
+            FrameInstances.GlobalTransforms[instanceIndex] = transform;
         }
     }
 }

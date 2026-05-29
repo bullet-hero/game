@@ -84,16 +84,14 @@ namespace BH.Services.Game
         {
             if (!Data.initialized) return;
             
+            _player.Simulate(ref LevelState, PlayerUtils.CreateData(Data, ref LevelState));
+            
             foreach (var inframeService in _inframeServices)
                 inframeService.Update(ref LevelState, ref _player.LevelFrameState);
-            
-            if (Data.timeCounter >= 0f)
-                _player.Simulate(ref LevelState, PlayerUtils.CreateData(Data, ref LevelState));
+            _player.LevelFrameState.FrameInstances.CameraTransform.ApplyTo(_camera);
             
             ProcessTime();
             SetNextFrame();
-            
-            _player.LevelFrameState.FrameCamera.Value.ApplyTo(_camera);
         }
         
         public void Apply(LevelPlayerInfo playerInfo)

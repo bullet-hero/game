@@ -18,7 +18,6 @@ namespace BH.Player
         public TextInstancesFrameGroup FrameTextInstances;
         public AudioFrameGroup FrameAudio;
         
-        [ReadOnly] public NativeReference<RectTransform2D> FrameCamera;
         [ReadOnly] public NativeReference<ThemeMatrix> FrameTheme;
         
         public LevelFrameState(LevelFrameStateSettings stateSettings)
@@ -33,7 +32,6 @@ namespace BH.Player
             FrameTextInstances = new TextInstancesFrameGroup(maxInstances);
             FrameAudio = new AudioFrameGroup(maxTracks);
             
-            FrameCamera = new NativeReference<RectTransform2D>(RectTransform2D.Default, Allocator.Persistent);
             FrameTheme = new NativeReference<ThemeMatrix>(ThemeMatrix.Default, Allocator.Persistent);
         }
         public void Dispose()
@@ -45,7 +43,6 @@ namespace BH.Player
             FrameTextInstances.Dispose();
             FrameAudio.Dispose();
             
-            FrameCamera.Dispose();
             FrameTheme.Dispose();
         }
     }

@@ -7,7 +7,6 @@ namespace BH.Player.Models
     public struct TextFrameData
     {
         public float4 Color;
-        public float2 Size;
         public float FontSize;
         public int FontResourceId;
         

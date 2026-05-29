@@ -3,6 +3,7 @@ using BH.Core.Models.Groups;
 using BH.Player.Models.Groups;
 using BH.SDK.Models.Enum;
 using BH.SDK.Rules;
+using Unity.Collections;
 using Unity.Jobs;
 using vertoker.UnityIntervalTree.Native;
 
@@ -14,10 +15,12 @@ namespace BH.Player.Jobs
     public struct BuildIdsJob : IJob
     {
         public LevelPlayer.FrameData Data;
-        public IdsFrameGroup FrameIds;
         
         public IdsGroup Ids;
-        public InstancesGroup Instances;
+        
+        [ReadOnly] public InstancesGroup Instances;
+        
+        public IdsFrameGroup FrameIds;
         
         public void Execute()
         {
@@ -34,13 +37,15 @@ namespace BH.Player.Jobs
             FrameIds.Id2InstanceIndex.Clear();
             // reserved objects by game
             FrameIds.Id2InstanceIndex.Add(IdRules.NullObjectId, IdRules.InvalidInstanceIndex);
-            FrameIds.Id2InstanceIndex.Add(IdRules.CameraObjectId, IdRules.InvalidInstanceIndex);
-            FrameIds.Id2InstanceIndex.Add(IdRules.LocalPlayerObjectId, IdRules.InvalidInstanceIndex);
-
+            FrameIds.Id2InstanceIndex.Add(IdRules.CameraObjectId, IdRules.CameraInstanceIndex);
+            FrameIds.ParentFrameIndexes[IdRules.CameraInstanceIndex] = IdRules.InvalidInstanceIndex;
+            const int reservedInstances = 1;
+            
             int textureIndex = 0, effectIndex = 0, textIndex = 0;
-            for (var instanceIndex = 0; instanceIndex < instanceCount; instanceIndex++)
+            for (var index = 0; index < instanceCount; index++)
             {
-                var instanceId = FrameIds.Ids[instanceIndex];
+                var instanceId = FrameIds.Ids[index];
+                var instanceIndex = index + reservedInstances;
                 FrameIds.Id2InstanceIndex.Add(instanceId, instanceIndex);
                 
                 switch (Instances.Instances[instanceId].Type)
@@ -60,6 +65,7 @@ namespace BH.Player.Jobs
                         FrameIds.TextIndex2Index[textIndex] = instanceIndex;
                         textIndex++;
                         break;
+                    case ObjectType.RectObject:
                     case ObjectType.Object:
                         // Do nothing
                         break;

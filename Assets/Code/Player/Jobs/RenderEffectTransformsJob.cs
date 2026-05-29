@@ -14,8 +14,8 @@ namespace BH.Player.Jobs
         
         public void Execute(int effectIndex, TransformAccess access)
         {
-            var index = IdsFrame.EffectIndex2Index[effectIndex];
-            var instanceTransform = InstancesFrame.GlobalTransforms[index];
+            var instanceIndex = IdsFrame.EffectIndex2Index[effectIndex];
+            var instanceTransform = InstancesFrame.GlobalTransforms[instanceIndex];
             instanceTransform.ApplyTo(access);
         }
     }

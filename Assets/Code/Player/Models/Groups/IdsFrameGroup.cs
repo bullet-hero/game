@@ -22,6 +22,9 @@ namespace BH.Player.Models.Groups
         /// <summary>Converter from objectId to instanceIndex for frame</summary>
         public NativeHashMap<int, int> Id2InstanceIndex;
         
+        /// <summary>Converter from frameIndex to parentFrameIndex, build in job</summary>
+        public NativeArray<int> ParentFrameIndexes;
+        
         /// <summary>Converter from instanceIndex to textureInstanceIndex for frame</summary>
         public NativeArray<int> Index2TextureIndex;
         /// <summary>Converter from textureInstanceIndex to instanceIndex for frame</summary>
@@ -52,6 +55,7 @@ namespace BH.Player.Models.Groups
             Ids = new NativeArray<int>(maxInstances, Allocator.Persistent);
             AudioIds = new NativeArray<int>(maxTracks, Allocator.Persistent);
             Id2InstanceIndex = new NativeHashMap<int, int>(maxInstances, Allocator.Persistent);
+            ParentFrameIndexes = new NativeArray<int>(maxInstances, Allocator.Persistent);
             
             Index2TextureIndex = new NativeArray<int>(maxInstances, Allocator.Persistent);
             TextureIndex2Index = new NativeArray<int>(maxInstances, Allocator.Persistent);
@@ -66,6 +70,7 @@ namespace BH.Player.Models.Groups
             Ids.Dispose();
             AudioIds.Dispose();
             Id2InstanceIndex.Dispose();
+            ParentFrameIndexes.Dispose();
             
             Index2TextureIndex.Dispose();
             TextureIndex2Index.Dispose();

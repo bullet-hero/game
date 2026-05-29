@@ -32,8 +32,8 @@ namespace BH.Player.Jobs
                 return;
             }
             
-            var index = IdsFrame.TextureIndex2Index[textureIndex];
-            var visible = InstancesFrame.VisibleMask[index];
+            var instanceIndex = IdsFrame.TextureIndex2Index[textureIndex];
+            var visible = InstancesFrame.VisibleMask[instanceIndex];
             
             if (!visible) // set for no visible
             {
@@ -43,7 +43,7 @@ namespace BH.Player.Jobs
             
             // it's only rendering, other calculations (collisions) take data from build arrays
             TransformLookup.GetRefRW(entity).ValueRW = new LocalToWorld
-                { Value = InstancesFrame.GlobalTransforms[index].GetRootMatrix() };
+                { Value = InstancesFrame.GlobalTransforms[instanceIndex].GetRootMatrix() };
             
             MaterialMeshLookup.GetRefRW(entity).ValueRW = new MaterialMeshInfo 
                 { Material = TextureInstancesFrame.MaterialIds[textureIndex], Mesh = -1, SubMesh = 0, };

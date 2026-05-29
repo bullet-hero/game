@@ -32,8 +32,8 @@ namespace BH.Player.Jobs
             var colliderId = TextureInstancesFrame.ColliderIds[textureIndex];
             if (!colliderId.IsValid()) return;
             
-            var index = IdsFrame.TextureIndex2Index[textureIndex];
-            var transform = InstancesFrame.GlobalTransforms[index];
+            var instanceIndex = IdsFrame.TextureIndex2Index[textureIndex];
+            var transform = InstancesFrame.GlobalTransforms[instanceIndex];
             
             var aabb = transform.GetAABB();
             if (!aabb.Overlaps(PlayerData.AABB)) return;

@@ -2,6 +2,7 @@
 using BH.Core;
 using BH.Core.Models;
 using BH.Core.Models.Groups;
+using BH.Core.Utils;
 using BH.Player.Jobs;
 using BH.Player.Models.Groups;
 using BH.Shared.Transforms;
@@ -27,26 +28,24 @@ namespace BH.Player
         
         public void Build(ref LevelFrameState frameState, ref LevelState state, LevelPlayer.FrameData data)
         {
-            BuildIds(ref frameState.FrameIds, ref state, data);
+            BuildIds(ref frameState, ref state, data);
             
             BuildTheme(ref frameState.FrameTheme, ref state.Themes, data);
-            BuildCamera(ref frameState.FrameCamera, ref state.Camera, ref state.Settings, data);
+            BuildCamera(ref frameState.FrameInstances, ref state.Camera, ref state.Settings, data);
             
             BuildAudio(ref frameState, ref state, data);
             BuildInstances(ref frameState, ref state, data);
-            
             BuildInstancesParenting(ref frameState);
         }
 
-        private void BuildIds(ref IdsFrameGroup frameIds, ref LevelState state, LevelPlayer.FrameData data)
+        private void BuildIds(ref LevelFrameState frameState, ref LevelState state, LevelPlayer.FrameData data)
         {
             var job = new BuildIdsJob
             {
                 Data = data,
-                FrameIds = frameIds,
-                
                 Ids = state.Ids,
                 Instances = state.Instances,
+                FrameIds = frameState.FrameIds,
             };
             
             // necessary sync point, can't parallel this between jobs
@@ -65,7 +64,7 @@ namespace BH.Player
             var handle = job.Schedule();
             handle.Complete();
         }
-        private void BuildCamera(ref NativeReference<RectTransform2D> cameraContext, ref CameraGroup camera, 
+        private void BuildCamera(ref InstancesFrameGroup frameInstances, ref CameraGroup camera, 
             ref SettingsGroup settings, LevelPlayer.FrameData data)
         {
             var job = new BuildCameraJob
@@ -74,7 +73,8 @@ namespace BH.Player
                 Camera = camera,
                 Settings = settings,
                 CameraHeight = _stateSettings.CameraHeight,
-                OutputCameraContext = cameraContext,
+                FrameInstances = frameInstances,
+                RealAspect = ComponentsMath.GetRealAspect(),
             };
             
             var handle = job.Schedule();
@@ -104,8 +104,7 @@ namespace BH.Player
             {
                 Data = data,
                 LayerCoefficient = _stateSettings.LayerCoefficient,
-                
-                State = frameState,
+                FrameTheme = frameState.FrameTheme,
                 
                 Noise = state.Settings.Noise,
                 Id2ParentId = state.Ids.Id2ParentId,
@@ -113,6 +112,18 @@ namespace BH.Player
                 TextureInstances = state.TextureInstances,
                 EffectInstances = state.EffectInstances,
                 TextInstances = state.TextInstances,
+                
+                FrameInstances = frameState.FrameInstances,
+                FrameTextureInstances = frameState.FrameTextureInstances,
+                FrameEffectInstances = frameState.FrameEffectInstances,
+                FrameTextInstances = frameState.FrameTextInstances,
+                
+                Ids = frameState.FrameIds.Ids,
+                Id2InstanceIndex = frameState.FrameIds.Id2InstanceIndex,
+                ParentFrameIndexes = frameState.FrameIds.ParentFrameIndexes,
+                Index2TextureIndex = frameState.FrameIds.Index2TextureIndex,
+                Index2EffectIndex = frameState.FrameIds.Index2EffectIndex,
+                Index2TextIndex = frameState.FrameIds.Index2TextIndex,
             };
             
             var handle = job.Schedule(frameState.FrameIds.InstanceCount, 32);
@@ -121,12 +132,14 @@ namespace BH.Player
 
         private void BuildInstancesParenting(ref LevelFrameState frameState)
         {
-            // build only if has anything to build, no ids - no build
+            // build only if state has anything to build, no ids - no build
             if (!frameState.FrameIds.HasIds) return;
             
             var job = new BuildInstancesParentingJob
             {
+                FrameIds = frameState.FrameIds,
                 FrameInstances = frameState.FrameInstances,
+                MaxChildInherit = _stateSettings.MaxChildInherit,
             };
             
             var handle = job.Schedule(frameState.FrameIds.InstanceCount, 32);
