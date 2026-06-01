@@ -48,7 +48,7 @@ namespace BH.GamePlayer.Jobs
                 var instanceIndex = index + reservedInstances;
                 FrameIds.Id2InstanceIndex.Add(instanceId, instanceIndex);
                 
-                switch (Instances.Instances[instanceId].Type)
+                switch (Instances.Instances[instanceId].type)
                 {
                     case ObjectType.Texture:
                         FrameIds.Index2TextureIndex[instanceIndex] = textureIndex;

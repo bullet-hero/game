@@ -1,33 +1,43 @@
 ﻿using System;
-using BH.GamePlayer;
-using BH.Services.Game.Models;
+using BH.Services.Game.Inframes;
 using VContainer.Unity;
 
 namespace BH.Services.Game
 {
     public class AvatarController : IInitializable, ITickable, IDisposable
     {
-        private readonly LevelPlayer _player;
-
-        public readonly AvatarData Data;
-
-        public AvatarController(LevelPlayer player, AvatarData data)
+        private readonly PlayerController _playerController;
+        private readonly InframeAvatarService _inframeAvatar;
+        private int _avatarId;
+        
+        public AvatarController(PlayerController playerController, InframeAvatarService inframeAvatar)
         {
-            _player = player;
-            Data = data;
+            _playerController = playerController;
+            _inframeAvatar = inframeAvatar;
         }
         
         public void Initialize()
         {
-            
+            _playerController.OnLevelStarted += OnLevelStarted;
+            _playerController.OnLevelStopped += OnLevelStopped;
+        }
+        public void Dispose()
+        {
+            _playerController.OnLevelStarted -= OnLevelStarted;
+            _playerController.OnLevelStopped -= OnLevelStopped;
         }
         public void Tick()
         {
             
         }
-        public void Dispose()
+
+        private void OnLevelStarted()
         {
-            
+            _avatarId = _inframeAvatar.CreateAvatar(ref _playerController.LevelState);
+        }
+        private void OnLevelStopped()
+        {
+            _inframeAvatar.DestroyAvatar(_avatarId, ref _playerController.LevelState);
         }
     }
 }

@@ -42,17 +42,16 @@ namespace BH.Services.Game.Inframes
             _lineObjectId3 = _inframePool.Get();
             _lineObjectId4 = _inframePool.Get();
             
-            var instance = new Instance(true, ObjectType.Texture);
             var white = new ColorKeyState(new Color4State(color.white));
             
             _builder.AddInframeTexture(_lineObjectId1, IdRules.CameraObjectId,
-                instance, TextureInstance.Square, RectTransform2D.Zero, white, ref levelState);
+                true, TextureInstance.Square, RectTransform2D.Zero, white, ref levelState);
             _builder.AddInframeTexture(_lineObjectId2, IdRules.CameraObjectId,
-                instance, TextureInstance.Square, RectTransform2D.Zero, white, ref levelState);
+                true, TextureInstance.Square, RectTransform2D.Zero, white, ref levelState);
             _builder.AddInframeTexture(_lineObjectId3, IdRules.CameraObjectId,
-                instance, TextureInstance.Square, RectTransform2D.Zero, white, ref levelState);
+                true, TextureInstance.Square, RectTransform2D.Zero, white, ref levelState);
             _builder.AddInframeTexture(_lineObjectId4, IdRules.CameraObjectId,
-                instance, TextureInstance.Square, RectTransform2D.Zero, white, ref levelState);
+                true, TextureInstance.Square, RectTransform2D.Zero, white, ref levelState);
         }
         public void Destroy(ref LevelState levelState)
         {

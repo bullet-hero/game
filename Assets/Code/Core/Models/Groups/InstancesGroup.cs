@@ -11,7 +11,7 @@ namespace BH.Core.Models.Groups
     {
         public NativeHashMap<int, Instance> Instances;
         public NativeListedHashMap<int, Float2KeyState> Positions;
-        public NativeListedHashMap<int, IntKeyState> Layers;
+        public NativeListedHashMap<int, FloatKeyState> Layers;
         public NativeListedHashMap<int, FloatKeyState> Rotations;
         public NativeListedHashMap<int, Float2KeyState> Scales;
         public NativeListedHashMap<int, Float2KeyState> Sizes;
@@ -22,13 +22,35 @@ namespace BH.Core.Models.Groups
         public void SetInframe(int objectId, RectTransform2D transform)
         {
             Positions.SetElement(objectId, 0, new Float2KeyState(transform.position));
-            Layers.SetElement(objectId, 0, new IntKeyState((int)transform.layer));
+            Layers.SetElement(objectId, 0, new FloatKeyState(transform.layer));
             Rotations.SetElement(objectId, 0, new FloatKeyState(transform.rotation));
             Scales.SetElement(objectId, 0, new Float2KeyState(transform.scale));
             Sizes.SetElement(objectId, 0, new Float2KeyState(transform.size));
             AnchorsMin.SetElement(objectId, 0, new Float2KeyState(transform.anchorMin));
             AnchorsMax.SetElement(objectId, 0, new Float2KeyState(transform.anchorMax));
             Pivots.SetElement(objectId, 0, new Float2KeyState(transform.pivot));
+        }
+        public void AddInframe(int objectId, RectTransform2D transform)
+        {
+            Positions.Add(objectId, new Float2KeyState(transform.position));
+            Layers.Add(objectId, new FloatKeyState(transform.layer));
+            Rotations.Add(objectId, new FloatKeyState(transform.rotation));
+            Scales.Add(objectId, new Float2KeyState(transform.scale));
+            Sizes.Add(objectId, new Float2KeyState(transform.size));
+            AnchorsMin.Add(objectId, new Float2KeyState(transform.anchorMin));
+            AnchorsMax.Add(objectId, new Float2KeyState(transform.anchorMax));
+            Pivots.Add(objectId, new Float2KeyState(transform.pivot));
+        }
+        public void RemoveInframe(int objectId)
+        {
+            Positions.Remove(objectId);
+            Layers.Remove(objectId);
+            Rotations.Remove(objectId);
+            Scales.Remove(objectId);
+            Sizes.Remove(objectId);
+            AnchorsMin.Remove(objectId);
+            AnchorsMax.Remove(objectId);
+            Pivots.Remove(objectId);
         }
         
         public void Dispose()

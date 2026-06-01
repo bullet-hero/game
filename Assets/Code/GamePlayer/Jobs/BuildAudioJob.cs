@@ -32,7 +32,7 @@ namespace BH.GamePlayer.Jobs
             localTime = math.clamp(localTime, 0, localEndTime);
             localTime = audioInstance.OffsetLocalTime + localTime;
             // Debug.Log($"Local time: {localTime}, id: {audioId}, index: {audioIndex}," +
-                      // $"time: {Data.Time}, start: {audioInstance.StartTime}, end: {audioInstance.EndTime}");
+                      // $"time: {Data.Time}, start: {audioInstance.startTime}, end: {audioInstance.endTime}");
             
             var volumeSlice = Audio.VolumeStates.GetSlice(audioId);
             var stereoPanSlice = Audio.StereoPanStates.GetSlice(audioId);

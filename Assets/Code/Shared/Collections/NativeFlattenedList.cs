@@ -225,6 +225,14 @@ namespace BH.Shared.Collections
             InvalidListsCount++;
         }
         
+        public T this[int index, int elementIndex]
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get => GetElement(index, elementIndex);
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            set => SetElement(index, elementIndex, value);
+        }
+        
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public bool HasElements(int index)
         {

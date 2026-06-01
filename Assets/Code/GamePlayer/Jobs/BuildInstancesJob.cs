@@ -68,7 +68,7 @@ namespace BH.GamePlayer.Jobs
 
             var position = FrameMath.GetGlobalFloat2(Data.Frame, Data.Time,
                 ref instance, ref positionSlice, ref Noise, defaults.position);
-            var layer = FrameMath.GetGlobalInt(Data.Frame, Data.Time,
+            var layer = FrameMath.GetGlobalFloat(Data.Frame, Data.Time,
                 ref instance, ref layerSlice, ref Noise, defaults.layer_int) * LayerCoefficient;
             var rotation = FrameMath.GetGlobalFloat(Data.Frame, Data.Time,
                 ref instance, ref rotationSlice, ref Noise, defaults.rotation);
@@ -86,12 +86,12 @@ namespace BH.GamePlayer.Jobs
             var transform = new RectTransform2D(position, layer, rotation, size, scale, anchorMin, anchorMax, pivot);
             
             FrameInstances.LocalTransforms[instanceIndex] = transform;
-            FrameInstances.VisibleMask[instanceIndex] = instance.Visible;
+            FrameInstances.VisibleMask[instanceIndex] = instance.visible;
             
             // Yes, very bad code, but if use it only in readonly, it's kinda safe
             ref var themeThemeRef = ref FrameTheme.GetUnsafeReadOnlyRef();
             
-            switch (instance.Type)
+            switch (instance.type)
             {
                 case ObjectType.Texture:
                 {
@@ -114,7 +114,7 @@ namespace BH.GamePlayer.Jobs
                     var effectIndex = Index2EffectIndex[instanceIndex];
                     var effectObjectInstance = EffectInstances.EffectInstances[id];
 
-                    var localTime = FrameUtils.ToLocalTime(Data.Time, instance.StartTime);
+                    var localTime = FrameUtils.ToLocalTime(Data.Time, instance.startTime);
                     var data = new EffectFrameData(localTime, ref effectObjectInstance.Core);
                     EffectMath.GetEffect(Data.Frame, ref effectObjectInstance, 
                         ref Noise, ref themeThemeRef, out var properties);

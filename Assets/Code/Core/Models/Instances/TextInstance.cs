@@ -1,5 +1,6 @@
 ﻿using BH.SDK.Models.Enum.Text;
 using BH.SDK.Models.Objects;
+using BH.SDK.Rules;
 
 namespace BH.Core.Models.Instances
 {
@@ -30,6 +31,30 @@ namespace BH.Core.Models.Instances
             OverEdge = textObj.OverEdge;
             UnderEdge = textObj.UnderEdge;
             LeadingDistribution = textObj.LeadingDistribution;
+        }
+        public TextInstance(int fontResourceId, TextObjectDirection direction, bool wordWrap,
+            TextObjectHorizontalAlignment horizontalAlignment, TextObjectVerticalAlignment verticalAlignment,
+            TextObjectOverEdge overEdge, TextObjectUnderEdge underEdge, TextObjectLeadingDistribution leadingDistribution)
+        {
+            FontResourceId = fontResourceId;
+            Direction = direction;
+            WordWrap = wordWrap;
+            HorizontalAlignment = horizontalAlignment;
+            VerticalAlignment = verticalAlignment;
+            OverEdge = overEdge;
+            UnderEdge = underEdge;
+            LeadingDistribution = leadingDistribution;
+        }
+        public TextInstance(int fontResourceId)
+        {
+            FontResourceId = fontResourceId;
+            Direction = TextRules.Direction_Default;
+            WordWrap = TextRules.WordWrap_Default;
+            HorizontalAlignment = TextRules.HorizontalAlignment_Default;
+            VerticalAlignment = TextRules.VerticalAlignment_Default;
+            OverEdge = TextRules.OverEdge_Default;
+            UnderEdge = TextRules.UnderEdge_Default;
+            LeadingDistribution = TextRules.LeadingDistribution_Default;
         }
     }
 }

@@ -37,7 +37,6 @@ namespace BH.Services.Game.Inframes
             _leftObjectId = _inframePool.Get();
             _rightObjectId = _inframePool.Get();
             
-            var instance = new Instance(true, ObjectType.Texture);
             _leftTransform = new RectTransform2D(defaults.position, ValueRules.MaxLayer, defaults.rotation,
                 float2.zero, defaults.scale, defaults.anchor_min, defaults.anchor_max, defaults.pivot);
             _rightTransform = new RectTransform2D(defaults.position, ValueRules.MaxLayer, defaults.rotation,
@@ -46,9 +45,9 @@ namespace BH.Services.Game.Inframes
             var black = new ColorKeyState(color.black);
             
             _builder.AddInframeTexture(_leftObjectId, IdRules.CameraObjectId, 
-                instance, TextureInstance.Square, _leftTransform, black, ref levelState);
+                true, TextureInstance.Square, _leftTransform, black, ref levelState);
             _builder.AddInframeTexture(_rightObjectId, IdRules.CameraObjectId, 
-                instance, TextureInstance.Square, _rightTransform, black, ref levelState);
+                true, TextureInstance.Square, _rightTransform, black, ref levelState);
         }
         public void Destroy(ref LevelState levelState)
         {
@@ -65,6 +64,8 @@ namespace BH.Services.Game.Inframes
         // TODO maybe it updates, but data is wrong and somehow camera and Update receive different CameraTransform
         public void Update(ref LevelState levelState, ref LevelFrameState levelFrameState)
         {
+            if (!Active) return;
+            
             var targetAspect = levelState.Camera.ScreenLimit.GetGameAspect();
             var realAspect = ComponentsMath.GetRealAspect();
             var cameraTransform = levelFrameState.FrameInstances.CameraTransform;

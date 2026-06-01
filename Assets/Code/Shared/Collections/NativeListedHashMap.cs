@@ -122,7 +122,10 @@ namespace BH.Shared.Collections
             return false;
         }
         
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public TValue GetElement(TKey key, int elementIndex) => Values.GetElement(Map[key], elementIndex);
+        
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void SetElement(TKey key, int elementIndex, TValue value) => Values.SetElement(Map[key], elementIndex, value);
         
         public bool TryGetElement(TKey key, int elementIndex, out TValue value)
@@ -145,6 +148,14 @@ namespace BH.Shared.Collections
         {
             Map.Clear();
             Values.Clear();
+        }
+        
+        public TValue this[TKey key, int elementIndex]
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get => GetElement(key, elementIndex);
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            set => SetElement(key, elementIndex, value);
         }
         
         public void Add(TKey key, TValue value)

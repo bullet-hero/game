@@ -1,5 +1,5 @@
 {
-    "name": "LevelPlayer",
+    "name": "GamePlayer",
     "rootNamespace": "BH",
     "references": [
         "GUID:803bc461fe52405087fcfd354dbab330",

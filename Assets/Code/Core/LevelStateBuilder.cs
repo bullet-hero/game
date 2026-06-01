@@ -60,19 +60,33 @@ namespace BH.Core
             InitBuildColliders(srcLevel, ref levelState.Colliders);
         }
 
-        public void AddInframeTexture(int objectId, int parentObjectId, Instance instance, TextureInstance textureInstance, 
+        public void AddInframeRect(int objectId, int parentObjectId, bool visible, 
+            RectTransform2D transform, ref LevelState levelState)
+        {
+            var instance = new Instance(visible, ObjectType.RectObject);
+            levelState.Ids.InframeIds.Add(objectId);
+            AddRectInstance(objectId, parentObjectId, instance, transform, ref levelState.Instances, ref levelState.Ids);
+        }
+        public void AddInframeTexture(int objectId, int parentObjectId, bool visible, TextureInstance textureInstance, 
             RectTransform2D transform, ColorKeyState colorKey, ref LevelState levelState)
         {
+            var instance = new Instance(visible, ObjectType.Texture);
             levelState.Ids.InframeIds.Add(objectId);
             AddRectInstance(objectId, parentObjectId, instance, transform, ref levelState.Instances, ref levelState.Ids);
             AddTextureInstance(objectId, textureInstance, colorKey, ref levelState.TextureInstances);
         }
-        public void AddInframeText(int objectId, int parentObjectId, Instance instance, TextInstance textInstance, 
+        public void AddInframeText(int objectId, int parentObjectId, bool visible, TextInstance textInstance, 
             RectTransform2D transform, string text, ColorKeyState colorKey, FloatKeyState fontSize, ref LevelState levelState)
         {
+            var instance = new Instance(visible, ObjectType.Text);
             levelState.Ids.InframeIds.Add(objectId);
             AddRectInstance(objectId, parentObjectId, instance, transform, ref levelState.Instances, ref levelState.Ids);
             AddTextInstance(objectId, textInstance, text, colorKey, fontSize, ref levelState.TextInstances);
+        }
+        public void RemoveInframeRect(int objectId, ref LevelState levelState)
+        {
+            levelState.Ids.InframeIds.Remove(objectId);
+            RemoveRectInstance(objectId, ref levelState.Instances, ref levelState.Ids);
         }
         public void RemoveInframeTexture(int objectId, ref LevelState levelState)
         {
@@ -106,7 +120,7 @@ namespace BH.Core
             
             instances.Instances = new NativeHashMap<int, Instance>(instanceCount, Allocator.Persistent);
             instances.Positions = new NativeListedHashMap<int, Float2KeyState>(instanceCount, keyframesCapacity, Allocator.Persistent);
-            instances.Layers = new NativeListedHashMap<int, IntKeyState>(instanceCount, keyframesCapacity, Allocator.Persistent);
+            instances.Layers = new NativeListedHashMap<int, FloatKeyState>(instanceCount, keyframesCapacity, Allocator.Persistent);
             instances.Rotations = new NativeListedHashMap<int, FloatKeyState>(instanceCount, keyframesCapacity, Allocator.Persistent);
             instances.Scales = new NativeListedHashMap<int, Float2KeyState>(instanceCount, keyframesCapacity, Allocator.Persistent);
             instances.Sizes = new NativeListedHashMap<int, Float2KeyState>(instanceCount, keyframesCapacity, Allocator.Persistent);
@@ -255,7 +269,7 @@ namespace BH.Core
         private void AddRectObject(RectObject rectObject, ref InstancesGroup instances, int framerate)
         {
             var positions = rectObject.Positions.Select(key => new Float2KeyState(key, framerate));
-            var layers = rectObject.Layers.Select(key => new IntKeyState(key, framerate));
+            var layers = rectObject.Layers.Select(key => new FloatKeyState(key, framerate));
             var rotations = rectObject.Rotations.Select(key => new FloatKeyState(key, framerate));
             var scales = rectObject.Scales.Select(key => new Float2KeyState(key, framerate));
             var sizes = rectObject.Sizes.Select(key => new Float2KeyState(key, framerate));
@@ -310,29 +324,13 @@ namespace BH.Core
         {
             instances.Instances.Add(objectId, objectInstance);
             ids.Id2ParentId[objectId] = parentObjectId;
-            
-            instances.Positions.Add(objectId, new Float2KeyState(transform.position));
-            instances.Layers.Add(objectId, new IntKeyState((int)transform.layer));
-            instances.Rotations.Add(objectId, new FloatKeyState(transform.rotation));
-            instances.Scales.Add(objectId, new Float2KeyState(transform.scale));
-            instances.Sizes.Add(objectId, new Float2KeyState(transform.size));
-            instances.AnchorsMin.Add(objectId, new Float2KeyState(transform.anchorMin));
-            instances.AnchorsMax.Add(objectId, new Float2KeyState(transform.anchorMax));
-            instances.Pivots.Add(objectId, new Float2KeyState(transform.pivot));
+            instances.AddInframe(objectId, transform);
         }
         private void RemoveRectInstance(int objectId, ref InstancesGroup instances, ref IdsGroup ids)
         {
             instances.Instances.Remove(objectId);
             ids.Id2ParentId.Remove(objectId);
-            
-            instances.Positions.Remove(objectId);
-            instances.Layers.Remove(objectId);
-            instances.Rotations.Remove(objectId);
-            instances.Scales.Remove(objectId);
-            instances.Sizes.Remove(objectId);
-            instances.AnchorsMin.Remove(objectId);
-            instances.AnchorsMax.Remove(objectId);
-            instances.Pivots.Remove(objectId);
+            instances.RemoveInframe(objectId);
         }
         
         private void AddTextureInstance(int objectId, TextureInstance textureInstance,

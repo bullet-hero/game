@@ -27,6 +27,8 @@ namespace BH.Core.Models.KeyStates
         public FloatType Type; // 1 byte
         public EaseType Ease; // 1 byte
         
+        public FloatKeyState(LayerKey value, int framerate)
+            : this(value.Layer, value.Frame, FrameUtils.ToTime(value.Frame, framerate), value.Ease) { }
         public FloatKeyState(ZoomKey value, int framerate)
             : this(value.Zoom, value.Frame, FrameUtils.ToTime(value.Frame, framerate), value.Ease) { }
         public FloatKeyState(AngleKey value, int framerate)
@@ -34,6 +36,36 @@ namespace BH.Core.Models.KeyStates
         public FloatKeyState(FloatKey value, int framerate)
             : this(value.Value, value.Frame, FrameUtils.ToTime(value.Frame, framerate), value.Ease) { }
         
+        public FloatKeyState(IInt value, int frame, float time, EaseType ease)
+        {
+            Frame = frame;
+            Time = time;
+            Ease = ease;
+            Type = (FloatType)value.GetModelType();
+
+            switch (value.GetModelType())
+            {
+                case IntType.Value:
+                    var intValue = (IntValue)value;
+                    Value = intValue.Value;
+                    Value2 = 0;
+                    Additional = 0;
+                    break;
+                case IntType.RandomMinMax:
+                    var intRandomMinMax = (IntMinMax)value;
+                    Value = intRandomMinMax.Min;
+                    Value2 = intRandomMinMax.Max;
+                    Additional = 0;
+                    break;
+                case IntType.RandomMinMaxStep:
+                    var intRandomMinMaxStep = (IntMinMaxStep)value;
+                    Value = intRandomMinMaxStep.Min;
+                    Value2 = intRandomMinMaxStep.Max;
+                    Additional = intRandomMinMaxStep.Step;
+                    break;
+                default: throw new ArgumentOutOfRangeException();
+            }
+        }
         public FloatKeyState(IFloat value, int frame, float time, EaseType ease)
         {
             Frame = frame;
@@ -63,6 +95,27 @@ namespace BH.Core.Models.KeyStates
                     break;
                 default: throw new ArgumentOutOfRangeException();
             }
+        }
+        
+        public FloatKeyState(IntState state, int frame, float time, EaseType ease)
+        {
+            Value = state.Value;
+            Value2 = state.Value2;
+            Additional = state.Additional;
+            Frame = frame;
+            Time = time;
+            Ease = ease;
+            Type = (FloatType)state.Type;
+        }
+        public FloatKeyState(IntState state)
+        {
+            Value = state.Value;
+            Value2 = state.Value2;
+            Additional = state.Additional;
+            Frame = FrameRules.MinFrame;
+            Time = FrameRules.MinTime;
+            Ease = FrameRules.DefaultEase;
+            Type = (FloatType)state.Type;
         }
         
         public FloatKeyState(FloatState state, int frame, float time, EaseType ease)

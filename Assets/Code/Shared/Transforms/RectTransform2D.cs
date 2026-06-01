@@ -20,8 +20,8 @@ namespace BH.Shared.Transforms
         [FieldOffset(08)] public float layer; // position z
         [FieldOffset(12)] public float rotation; // radians
         [FieldOffset(16)] public float2 scale; // additional local scale
+        [Space]
         [FieldOffset(24)] public float2 size; // logical size of the rect
-
         [FieldOffset(32)] public float2 anchorMin; // normalized anchor point (0..1), center is (0.5, 0.5)
         [FieldOffset(40)] public float2 anchorMax; // normalized anchor point (0..1), center is (0.5, 0.5)
         [FieldOffset(48)] public float2 pivot; // normalized pivot (0..1), center is (0.5, 0.5)
@@ -70,6 +70,34 @@ namespace BH.Shared.Transforms
             this.anchorMin = anchorMin;
             this.anchorMax = anchorMax;
             this.pivot = pivot;
+        }
+        public RectTransform2D(Transform transform, bool invertLayer = true)
+        {
+            var pos = transform.localPosition;
+            var sca = transform.localScale;
+            
+            position = new float2(pos.x, pos.y);
+            layer = invertLayer ? -pos.z : pos.z;
+            rotation = math.radians(transform.localEulerAngles.z);
+            size = defaults.size;
+            scale = new float2(sca.x, sca.y);
+            anchorMin = defaults.anchor_min;
+            anchorMax = defaults.anchor_max;
+            pivot = defaults.pivot;
+        }
+        public RectTransform2D(RectTransform rectTransform, bool invertLayer = true)
+        {
+            var pos = rectTransform.anchoredPosition3D;
+            var sca = rectTransform.localScale;
+            
+            position = new float2(pos.x, pos.y);
+            layer = invertLayer ? -pos.z : pos.z;
+            rotation = math.radians(rectTransform.localEulerAngles.z);
+            size = rectTransform.sizeDelta;
+            scale = new float2(sca.x, sca.y);
+            anchorMin = rectTransform.anchorMin;
+            anchorMax = rectTransform.anchorMax;
+            pivot = rectTransform.pivot;
         }
 
         public float4x4 GetRootMatrix()

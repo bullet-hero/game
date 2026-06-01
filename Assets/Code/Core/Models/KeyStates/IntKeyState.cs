@@ -32,6 +32,36 @@ namespace BH.Core.Models.KeyStates
         public IntKeyState(IntKey value, int framerate)
             : this(value.Value, value.Frame, FrameUtils.ToTime(value.Frame, framerate), value.Ease) { }
         
+        public IntKeyState(IFloat value, int frame, float time, EaseType ease)
+        {
+            Frame = frame;
+            Time = time;
+            Ease = ease;
+            Type = (IntType)value.GetModelType();
+
+            switch (Type)
+            {
+                case IntType.Value:
+                    var floatValue = (FloatValue)value;
+                    Value = (int)floatValue.Value;
+                    Value2 = 0;
+                    Additional = 0;
+                    break;
+                case IntType.RandomMinMax:
+                    var floatRandomMinMax = (FloatMinMax)value;
+                    Value = (int)floatRandomMinMax.Min;
+                    Value2 = (int)floatRandomMinMax.Max;
+                    Additional = 0;
+                    break;
+                case IntType.RandomMinMaxStep:
+                    var floatRandomMinMaxStep = (FloatMinMaxStep)value;
+                    Value = (int)floatRandomMinMaxStep.Min;
+                    Value2 = (int)floatRandomMinMaxStep.Max;
+                    Additional = (int)floatRandomMinMaxStep.Step;
+                    break;
+                default: throw new ArgumentOutOfRangeException();
+            }
+        }
         public IntKeyState(IInt value, int frame, float time, EaseType ease)
         {
             Frame = frame;
@@ -61,6 +91,27 @@ namespace BH.Core.Models.KeyStates
                     break;
                 default: throw new ArgumentOutOfRangeException();
             }
+        }
+        
+        public IntKeyState(FloatState state, int frame, float time, EaseType ease)
+        {
+            Value = (int)state.Value;
+            Value2 = (int)state.Value2;
+            Additional = (int)state.Additional;
+            Frame = frame;
+            Time = time;
+            Ease = ease;
+            Type = (IntType)state.Type;
+        }
+        public IntKeyState(FloatState state)
+        {
+            Value = (int)state.Value;
+            Value2 = (int)state.Value2;
+            Additional = (int)state.Additional;
+            Frame = FrameRules.MinFrame;
+            Time = FrameRules.MinTime;
+            Ease = FrameRules.DefaultEase;
+            Type = (IntType)state.Type;
         }
         
         public IntKeyState(IntState state, int frame, float time, EaseType ease)
