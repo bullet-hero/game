@@ -526,7 +526,7 @@
       "hash": "6e6972730ce316fab2408f20e7a160aec070e48b"
     },
     "media.lightside.unitext": {
-      "version": "2.3.0",
+      "version": "2.4.2",
       "depth": 0,
       "source": "registry",
       "dependencies": {

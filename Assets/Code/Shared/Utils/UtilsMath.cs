@@ -6,6 +6,10 @@ namespace BH.Shared.Utils
 {
     public static class UtilsMath
     {
+        public const float MaxDegrees = 360f;
+        public const float HalfDegrees = 180f;
+        public const float HalfPI = math.PI / 2f;
+        
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static float2 RotateVector(this float2 vector, float radians)
         {
@@ -45,10 +49,34 @@ namespace BH.Shared.Utils
         }
         
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static float2 GetVector(float radians)
+        {
+            math.sincos(radians, out var sin, out var cos);
+            return new float2(cos, sin);
+        }
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static float2 GetVectorFast(float sin, float cos)
+        {
+            return new float2(cos, sin);
+        }
+        
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static float Repeat(float t, float length)
         {
             return math.clamp(t - math.floor(t / length) * length, 0.0f, length);
         }
+        
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static float Clamp01(float value) => math.clamp(value, 0f, 1f);
+        
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static float2 Clamp01(float2 value) => math.clamp(value, 0f, 1f);
+        
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static float3 Clamp01(float3 value) => math.clamp(value, 0f, 1f);
+        
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static float4 Clamp01(float4 value) => math.clamp(value, 0f, 1f);
         
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static float PingPong(float t, float length)
@@ -150,6 +178,86 @@ namespace BH.Shared.Utils
         {
             math.sincos(0.5f * angle, out var sinA, out var cosA);
             return new Quaternion(0.0f, 0.0f, sinA, cosA);
+        }
+        
+        public static float MoveTowards(float current, float target, float maxDistanceDelta)
+        {
+            var delta = target - current;
+            var lengthSq = math.lengthsq(delta);
+            var maxDistSq = maxDistanceDelta * maxDistanceDelta;
+            
+            var t = math.select(maxDistanceDelta / math.sqrt(lengthSq), 1f,
+                lengthSq <= maxDistSq || maxDistanceDelta <= 0);
+            return current + delta * math.min(t, 1f);
+        }
+        public static float2 MoveTowards(float2 current, float2 target, float maxDistanceDelta)
+        {
+            var delta = target - current;
+            var lengthSq = math.lengthsq(delta);
+            var maxDistSq = maxDistanceDelta * maxDistanceDelta;
+            
+            var t = math.select(maxDistanceDelta / math.sqrt(lengthSq), 1f,
+                lengthSq <= maxDistSq || maxDistanceDelta <= 0);
+            return current + delta * math.min(t, 1f);
+        }
+        public static float3 MoveTowards(float3 current, float3 target, float maxDistanceDelta)
+        {
+            var delta = target - current;
+            var lengthSq = math.lengthsq(delta);
+            var maxDistSq = maxDistanceDelta * maxDistanceDelta;
+            
+            var t = math.select(maxDistanceDelta / math.sqrt(lengthSq), 1f,
+                lengthSq <= maxDistSq || maxDistanceDelta <= 0);
+            return current + delta * math.min(t, 1f);
+        }
+        public static float4 MoveTowards(float4 current, float4 target, float maxDistanceDelta)
+        {
+            var delta = target - current;
+            var lengthSq = math.lengthsq(delta);
+            var maxDistSq = maxDistanceDelta * maxDistanceDelta;
+            
+            var t = math.select(maxDistanceDelta / math.sqrt(lengthSq), 1f,
+                lengthSq <= maxDistSq || maxDistanceDelta <= 0);
+            return current + delta * math.min(t, 1f);
+        }
+        
+        public static float LerpRadians(float a, float b, float t)
+        {
+            var num = Repeat(b - a, math.PI2);
+            if (num > math.PI) num -= math.PI2;
+            return a + num * Clamp01(t);
+        }
+        public static float LerpDegrees(float a, float b, float t)
+        {
+            var num = Repeat(b - a, MaxDegrees);
+            if (num > HalfDegrees) num -= MaxDegrees;
+            return a + num * Clamp01(t);
+        }
+        
+        public static float MoveTowardsRadians(float current, float target, float maxDelta)
+        {
+            var num = DeltaAngleRadians(current, target);
+            if (-maxDelta < num && num < maxDelta) return target;
+            target = current + num;
+            return MoveTowards(current, target, maxDelta);
+        }
+        public static float MoveTowardsDegrees(float current, float target, float maxDelta)
+        {
+            var num = DeltaAngleDegrees(current, target);
+            if (-maxDelta < num && num < maxDelta) return target;
+            target = current + num;
+            return MoveTowards(current, target, maxDelta);
+        }
+        
+        public static float DeltaAngleRadians(float current, float target)
+        {
+            var num = Repeat(target - current, math.PI2);
+            return num > math.PI ? num - math.PI2 : num;
+        }
+        public static float DeltaAngleDegrees(float current, float target)
+        {
+            var num = Repeat(target - current, MaxDegrees);
+            return num > HalfDegrees ? num - MaxDegrees : num;
         }
     }
 }

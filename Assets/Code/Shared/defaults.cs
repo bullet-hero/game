@@ -11,6 +11,7 @@ namespace BH.Shared
         public static readonly int layer_int = 0;
         public static readonly float rotation = 0f;
         public static readonly float2 scale = new(1f, 1f);
+        public static readonly float scaleUniform = 1f;
         public static readonly float2 size = new(1f, 1f);
         
         public static readonly float2 anchor_min = alignment.center_middle;

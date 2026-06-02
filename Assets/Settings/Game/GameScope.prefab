@@ -509,15 +509,62 @@ MonoBehaviour:
         y: 0.9254903
         z: 0.9529412
         w: 1
-    runData:
+  _avatarSettings:
+    moveSpeed: 8
+    dashSpeed: 20
+    dashTime: 0.5
+    dashCooldown: 0.5
+    rotateLerpSpeed: 0.1
+    moveSquish: 0.1
+    squishLerpSpeed: 0.2
+    timeSquish: 0.5
+    squishDecay: 1.5
+    squishFreq: 11
+    eyesMagnitude:
+      x: 0.15
+      y: 0.2
+    eyesSquish:
+      x: 0.2
+      y: 0.2
+    eyesMoveLerpSpeed: 0.1
+    eyesScaleLerpSpeed: 0.1
+    randomTimeBlink:
+      x: 3
+      y: 5
+    blinkTime: 0.2
+    defaultData:
+      avatarPosition:
+        x: 0
+        y: 0
       avatarAngle: 0
+      avatarScale: 1
       backgroundSquish: 0
+      eyesPosition:
+        x: 0
+        y: 0
+      eyesAngle: 0
+      eyesScale:
+        x: 1
+        y: 1
       leftUpperEyelid: 0
       leftLowerEyelid: 0
       rightUpperEyelid: 0
       rightLowerEyelid: 0
-      leftEyeText: "\U0001F525"
-      rightEyeText: "\U0001F525"
+      handsAngle: 0
+      leftHandPosition:
+        x: -0.57
+        y: -0.256
+      leftHandAngle: 0.5235988
+      leftHandScale: 0.25
+      leftHandSquish: 0
+      rightHandPosition:
+        x: 0.57
+        y: -0.256
+      rightHandAngle: -0.5235988
+      rightHandScale: 0.25
+      rightHandSquish: 0
+      leftEyeText: 
+      rightEyeText: 
       textLeftTop: 
       textRightTop: 
       textLeftBottom: 

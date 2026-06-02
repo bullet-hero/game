@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Runtime.CompilerServices;
 using BH.Core.Models.States;
 using BH.SDK.Models.Enum.Values;
 using Unity.Mathematics;
@@ -8,6 +9,7 @@ namespace BH.Core.Utils
 {
     public static class ComponentsMath
     {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static float GetRealAspect() => Screen.width / (float)Screen.height;
         
         public static float GetGameAspect(this ScreenLimitState state)

@@ -11,7 +11,7 @@ using BH.Shared.Transforms;
 
 namespace BH.Services.Game.Inframes
 {
-    public class InframeCameraRectService : IInframeService
+    public class InframeCameraRectService
     {
         private readonly LevelFrameStateSettings _stateSettings;
         private readonly LevelStateBuilder _builder;

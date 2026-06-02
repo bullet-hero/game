@@ -24,7 +24,6 @@ namespace BH.Services.Game
         private readonly GameData _gameData;
         private readonly LevelPlayer _player;
         
-        private readonly IReadOnlyList<IInframeService> _inframeServices;
         private readonly RegistryManager _registryManager;
         private readonly FontCharacterCache _fontCharacterCache;
         private readonly LevelStateBuilder _levelStateBuilder;
@@ -37,16 +36,15 @@ namespace BH.Services.Game
         public event Action OnLevelUnloaded;
         public event Action OnLevelStarted;
         public event Action OnLevelStopped;
+        public event Action OnLevelSimulated;
         
         public PlayerController(Camera camera, GameData gameData, PlayData data, LevelPlayer player, 
-            IReadOnlyList<IInframeService> inframeServices, RegistryManager registryManager,
-            FontCharacterCache fontCharacterCache, LevelStateBuilder levelStateBuilder)
+            RegistryManager registryManager, FontCharacterCache fontCharacterCache, LevelStateBuilder levelStateBuilder)
         {
             _camera = camera;
             _gameData = gameData;
             Data = data;
             _player = player;
-            _inframeServices = inframeServices;
 
             _registryManager = registryManager;
             _fontCharacterCache = fontCharacterCache;
@@ -59,8 +57,6 @@ namespace BH.Services.Game
             
             await _registryManager.LoadBuildUserDefined(_gameData.Level, _gameData.ResourceContext, token);
             _levelStateBuilder.Build(_gameData.Level, ref LevelState);
-            foreach (var inframeService in _inframeServices)
-                inframeService.Create(ref LevelState);
             _player.Init();
             
             Apply(_gameData.PlayerInfo);
@@ -73,9 +69,6 @@ namespace BH.Services.Game
             Data.initialized = false;
             LevelUnloaded();
             
-            foreach (var inframeService in _inframeServices)
-                inframeService.Destroy(ref LevelState);
-            
             LevelState.Dispose();
             _registryManager.Clear();
             _fontCharacterCache.Clear();
@@ -85,10 +78,8 @@ namespace BH.Services.Game
             if (!Data.initialized) return;
             
             _player.Simulate(ref LevelState, PlayerUtils.CreateData(Data, ref LevelState));
-            
-            foreach (var inframeService in _inframeServices)
-                inframeService.Update(ref LevelState, ref _player.LevelFrameState);
             _player.LevelFrameState.FrameInstances.CameraTransform.ApplyTo(_camera);
+            LevelSimulated();
             
             ProcessTime();
             SetNextFrame();
@@ -144,6 +135,11 @@ namespace BH.Services.Game
             BHLogger.Log<PlayerController>("OnLevelStopped");
             _levelStarted = false;
             OnLevelStopped?.Invoke();
+        }
+        private void LevelSimulated()
+        {
+            // BHLogger.Log<PlayerController>("OnLevelSimulated");
+            OnLevelSimulated?.Invoke();
         }
         
         public int FrameLength => _gameData.Level.Settings.FrameLength;

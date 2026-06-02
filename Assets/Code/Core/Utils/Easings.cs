@@ -1,74 +1,186 @@
-﻿using BH.SDK.Models.Enum;
+﻿using System.Runtime.CompilerServices;
+using BH.SDK.Models.Enum;
 using BH.Shared.Utils;
 using Unity.Mathematics;
-using UnityEngine;
 
 namespace BH.Core.Utils
 {
     public static class Easings
     {
+        private const float HalfPI = math.PI * 0.5f;
+        
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static float GetLinear(float x) => x;
+        
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static float GetConstant(float x) => math.floor(x);
+        
+        
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static float GetInSine(float x) => 1f - math.cos(x * HalfPI);
+        
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static float GetOutSine(float x) => math.sin(x * HalfPI);
+        
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static float GetInOutSine(float x) => (math.cos(math.PI * x) - 1f) * -0.5f;
+        
+        
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static float GetInQuad(float x) => Pow2(x);
+        
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static float GetOutQuad(float x) => 1f - Pow2(1f - x);
+        
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static float GetInOutQuad(float x) => x < 0.5f ? 2f * Pow2(x) : 1f - Pow2(2f - 2f * x) * 0.5f;
+        
+        
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static float GetInCubic(float x) => Pow3(x);
+        
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static float GetOutCubic(float x) => 1f - Pow3(1f - x);
+        
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static float GetInOutCubic(float x) => x < 0.5f ? 4f * Pow3(x) : 1f - Pow3(2f - 2f * x) * 0.5f;
+        
+        
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static float GetInQuart(float x) => Pow4(x);
+        
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static float GetOutQuart(float x) => 1f - Pow4(1f - x);
+        
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static float GetInOutQuart(float x) => x < 0.5f ? 8f * Pow4(x) : 1f - Pow4(2f - 2f * x) * 0.5f;
+        
+        
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static float GetInQuint(float x) => Pow5(x);
+        
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static float GetOutQuint(float x) => 1f - Pow5(1f - x);
+        
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static float GetInOutQuint(float x) => x < 0.5f ? 16f * Pow5(x) : 1f - Pow5(2f - 2f * x) * 0.5f;
+        
+        
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static float GetInExpo(float x) => x == 0f ? 0f : math.pow(2f, 10f * x - 10f);
+        
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static float GetOutExpo(float x) => UtilsMath.Approximately(x, 1f) ? 1f : 1f - math.pow(2f, -10f * x);
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static float GetInOutExpo(float x) => x == 0f ? 0f :
+            UtilsMath.Approximately(x, 1f) ? 1f :
+            x < 0.5f ? math.pow(2f, 20f * x - 10f) * 0.5f : (2f - math.pow(2f, 10f - 20f * x)) * 0.5f;
+        
+        
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static float GetInCirc(float x) => 1f - math.sqrt(1f - Pow2(x));
+        
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static float GetOutCirc(float x) => math.sqrt(1f - Pow2(x - 1f));
+        
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static float GetInOutCirc(float x) => x < 0.5f
+            ? (1f - math.sqrt(1f - Pow2(2f * x))) * 0.5f
+            : (math.sqrt(1f - Pow2(2f - 2f * x)) + 1) * 0.5f;
+        
+        
         private const float C1 = 1.70158f;
         private const float C2 = C1 * 1.525f;
         private const float C3 = C1 + 1f;
-        private const float C4 = 2 * math.PI / 3f;
-        private const float C5 = 2 * math.PI / 4.5f;
+        
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static float GetInBack(float x) => C3 * Pow3(x) - C1 * Pow2(x);
+        
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static float GetOutBack(float x) => 1f + C3 * Pow3(x - 1f) + C1 * Pow2(x - 1f);
+        
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static float GetInOutBack(float x) => x < 0.5f
+            ? Pow2(2f * x) * ((C2 + 1f) * 2f * x - C2) * 0.5f
+            : (Pow2(2f * x - 2f) * ((C2 + 1f) * (x * 2f - 2f) + C2) + 2f) * 0.5f;
+        
+        
+        private const float C4 = math.PI2 / 3f;
+        private const float C5 = math.PI2 / 4.5f;
 
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static float GetInElastic(float x) => x == 0f ? 0f :
+            UtilsMath.Approximately(x, 1f) ? 1f : -math.pow(2f, 10f * x - 10f) * math.sin((x * 10f - 10.75f) * C4);
+        
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static float GetOutElastic(float x) => x == 0f ? 0f :
+            UtilsMath.Approximately(x, 1f) ? 1f : math.pow(2f, -10f * x) * math.sin((x * 10f - 0.75f) * C4) + 1f;
+        
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static float GetInOutElastic(float x) => x == 0f ? 0f :
+            UtilsMath.Approximately(x, 1f) ? 1f :
+            x < 0.5f ? -(math.pow(2f, 20f * x - 10f) * math.sin((20f * x - 11.125f) * C5)) * 0.5f :
+            math.pow(2f, -20f * x + 10f) * math.sin((20f * x - 11.125f) * C5) * 0.5f + 1f;
+        
+        
         public static float Get(float x, EaseType easing)
         {
             return easing switch
             {
-                EaseType.Linear => x,
-                EaseType.Constant => math.floor(x),
+                EaseType.Linear => GetLinear(x),
+                EaseType.Constant => GetConstant(x),
                 
-                EaseType.InSine => 1 - math.cos(x * math.PI / 2),
-                EaseType.OutSine => math.sin(x * math.PI / 2),
-                EaseType.InOutSine => -(math.cos(math.PI * x) - 1) / 2,
+                EaseType.InSine => GetInSine(x),
+                EaseType.OutSine => GetOutSine(x),
+                EaseType.InOutSine => GetInOutSine(x),
                 
-                EaseType.InQuad => x * x,
-                EaseType.OutQuad => 1 - math.pow(1 - x, 2),
-                EaseType.InOutQuad => x < 0.5f ? 2 * x * x : 1 - math.pow(-2 * x + 2, 2) / 2,
+                EaseType.InQuad => GetInQuad(x),
+                EaseType.OutQuad => GetOutQuad(x),
+                EaseType.InOutQuad => GetInOutQuad(x),
                 
-                EaseType.InCubic => x * x * x,
-                EaseType.OutCubic => 1 - math.pow(1 - x, 3),
-                EaseType.InOutCubic => x < 0.5f ? 4 * x * x * x : 1 - math.pow(-2 * x + 2, 3) / 2,
+                EaseType.InCubic => GetInCubic(x),
+                EaseType.OutCubic => GetOutCubic(x),
+                EaseType.InOutCubic => GetInOutCubic(x),
                 
-                EaseType.InQuart => x * x * x * x,
-                EaseType.OutQuart => 1 - math.pow(1 - x, 4),
-                EaseType.InOutQuart => x < 0.5f ? 8 * x * x * x * x : 1 - math.pow(-2 * x + 2, 4) / 2,
+                EaseType.InQuart => GetInQuart(x),
+                EaseType.OutQuart => GetOutQuart(x),
+                EaseType.InOutQuart => GetInOutQuart(x),
                 
-                EaseType.InQuint => x * x * x * x * x,
-                EaseType.OutQuint => 1 - math.pow(1 - x, 5),
-                EaseType.InOutQuint => x < 0.5f ? 16 * x * x * x * x * x : 1 - math.pow(-2 * x + 2, 5) / 2,
+                EaseType.InQuint => GetInQuint(x),
+                EaseType.OutQuint => GetOutQuint(x),
+                EaseType.InOutQuint => GetInOutQuint(x),
                 
-                EaseType.InExpo => x == 0 ? 0 : math.pow(2, 10 * x - 10),
-                EaseType.OutExpo => Mathf.Approximately(x, 1) ? 1 : 1 - math.pow(2, -10 * x),
-                EaseType.InOutExpo => x == 0 ? 0 :
-                    UtilsMath.Approximately(x, 1) ? 1 :
-                    x < 0.5f ? math.pow(2, 20 * x - 10) / 2 : (2 - math.pow(2, -20 * x + 10)) / 2,
+                EaseType.InExpo => GetInExpo(x),
+                EaseType.OutExpo => GetOutExpo(x),
+                EaseType.InOutExpo => GetInOutExpo(x),
                 
-                EaseType.InCirc => 1 - math.sqrt(1 - math.pow(x, 2)),
-                EaseType.OutCirc => math.sqrt(1 - math.pow(x - 1, 2)),
-                EaseType.InOutCirc => x < 0.5f
-                    ? (1 - math.sqrt(1 - math.pow(2 * x, 2))) / 2
-                    : (math.sqrt(1 - math.pow(-2 * x + 2, 2)) + 1) / 2,
+                EaseType.InCirc => GetInCirc(x),
+                EaseType.OutCirc => GetOutCirc(x),
+                EaseType.InOutCirc => GetInOutCirc(x),
                 
-                EaseType.InBack => C3 * x * x * x - C1 * x * x,
-                EaseType.OutBack => 1 + C3 * math.pow(x - 1, 3) + C1 * math.pow(x - 1, 2),
-                EaseType.InOutBack => x < 0.5f
-                    ? (math.pow(2 * x, 2) * ((C2 + 1) * 2 * x - C2)) / 2
-                    : (math.pow(2 * x - 2, 2) * ((C2 + 1) * (x * 2 - 2) + C2) + 2) / 2,
+                EaseType.InBack => GetInBack(x),
+                EaseType.OutBack => GetOutBack(x),
+                EaseType.InOutBack => GetInOutBack(x),
                 
-                EaseType.InElastic => x == 0 ? 0 :
-                    UtilsMath.Approximately(x, 1) ? 1 : -math.pow(2, 10 * x - 10) * math.sin((x * 10 - 10.75f) * C4),
-                EaseType.OutElastic => x == 0 ? 0 :
-                    UtilsMath.Approximately(x, 1) ? 1 : math.pow(2, -10 * x) * math.sin((x * 10 - 0.75f) * C4) + 1,
-                EaseType.InOutElastic => x == 0 ? 0 :
-                    UtilsMath.Approximately(x, 1) ? 1 :
-                    x < 0.5f ? -(math.pow(2, 20 * x - 10) * math.sin((20 * x - 11.125f) * C5)) / 2 :
-                    math.pow(2, -20 * x + 10) * math.sin((20 * x - 11.125f) * C5) / 2 + 1,
+                EaseType.InElastic => GetInElastic(x),
+                EaseType.OutElastic => GetOutElastic(x),
+                EaseType.InOutElastic => GetInOutElastic(x),
                 
-                _ => 0
+                _ => 0f
             };
         }
+        
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        private static float Pow2(float x) => x * x;
+        
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        private static float Pow3(float x) => x * x * x;
+        
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        private static float Pow4(float x) => x * x * x * x;
+        
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        private static float Pow5(float x) => x * x * x * x * x;
     }
 }
