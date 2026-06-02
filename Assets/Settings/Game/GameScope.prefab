@@ -456,7 +456,7 @@ MonoBehaviour:
           x: -0.558
           y: -0.256
         layer: 0.0007
-        rotation: 0.5235989
+        rotation: 0
         scale:
           x: 0.25
           y: 0.25
@@ -477,7 +477,7 @@ MonoBehaviour:
           x: 0.57
           y: -0.289
         layer: 0.0007
-        rotation: 5.7595863
+        rotation: 0
         scale:
           x: 0.25
           y: 0.25
@@ -510,9 +510,10 @@ MonoBehaviour:
         z: 0.9529412
         w: 1
   _avatarSettings:
+    showMask: 47
     moveSpeed: 8
     dashSpeed: 20
-    dashTime: 0.5
+    dashTime: 0.2
     dashCooldown: 0.5
     rotateLerpSpeed: 0.1
     moveSquish: 0.1
@@ -532,7 +533,15 @@ MonoBehaviour:
       x: 3
       y: 5
     blinkTime: 0.2
+    leftHandPosition:
+      x: -0.256
+      y: 0.558
+    rightHandPosition:
+      x: -0.256
+      y: -0.558
+    handsLerpSpeed: 0.1
     defaultData:
+      showMask: 255
       avatarPosition:
         x: 0
         y: 0

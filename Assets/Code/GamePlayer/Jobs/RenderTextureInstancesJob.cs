@@ -33,7 +33,7 @@ namespace BH.GamePlayer.Jobs
             }
             
             var instanceIndex = IdsFrame.TextureIndex2Index[textureIndex];
-            var visible = InstancesFrame.VisibleMask[instanceIndex];
+            var visible = InstancesFrame.GlobalVisibleMasks[instanceIndex];
             
             if (!visible) // set for no visible
             {

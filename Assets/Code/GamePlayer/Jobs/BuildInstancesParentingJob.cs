@@ -39,15 +39,21 @@ namespace BH.GamePlayer.Jobs
             }
 
             var transform = FrameInstances.LocalTransforms[currentIndex];
+            var visible = FrameInstances.LocalVisibleMasks[currentIndex];
             while (stackCounter > 0)
             {
                 var childIndex = childIndexStack[--stackCounter];
+                
                 var parentTransform = transform;
                 transform = FrameInstances.LocalTransforms[childIndex];
                 transform.Apply(parentTransform);
+                
+                var childVisible = FrameInstances.LocalVisibleMasks[childIndex];
+                visible = visible && childVisible;
             }
             
             FrameInstances.GlobalTransforms[instanceIndex] = transform;
+            FrameInstances.GlobalVisibleMasks[instanceIndex] = visible;
         }
     }
 }

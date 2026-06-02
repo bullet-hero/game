@@ -8,6 +8,7 @@ namespace BH.Services.Game.Models
     [Serializable]
     public struct AvatarRunData
     {
+        public AvatarShowMask showMask;
         public float2 avatarPosition;
         public float avatarAngle;
         public float avatarScale;
@@ -43,6 +44,8 @@ namespace BH.Services.Game.Models
 
         public static AvatarRunData Default => new()
         {
+            showMask = (AvatarShowMask)byte.MaxValue,
+            
             avatarPosition = defaults.position,
             avatarAngle = defaults.rotation,
             avatarScale = defaults.scaleUniform,

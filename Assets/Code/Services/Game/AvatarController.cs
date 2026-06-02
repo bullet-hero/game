@@ -6,6 +6,7 @@ using BH.Services.Game.Models;
 using BH.Shared;
 using BH.Shared.Logging;
 using BH.Shared.Utils;
+using NaughtyAttributes;
 using Unity.Mathematics;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -43,6 +44,8 @@ namespace BH.Services.Game
         [Serializable]
         public class Settings
         {
+            [AllowNesting, EnumFlags]
+            public AvatarShowMask showMask = (AvatarShowMask)byte.MaxValue;
             [Header("Body")]
             public float moveSpeed = 1f;
             public float dashSpeed = 5f;
@@ -63,6 +66,10 @@ namespace BH.Services.Game
             [Header("Eyelids")]
             public float2 randomTimeBlink = new(3f, 5f);
             public float blinkTime = 0.2f;
+            [Header("Hands")]
+            public float2 leftHandPosition = new(0f, 0f);
+            public float2 rightHandPosition = new(0f, 0f);
+            public float handsLerpSpeed = 0.1f;
             [Space]
             public AvatarRunData defaultData = AvatarRunData.Default;
         }
@@ -144,6 +151,7 @@ namespace BH.Services.Game
             var deltaBlinkTime = Time.time - _blinkTime;
             
             // Data
+            _runData.showMask = _settings.showMask;
             
             var targetMoveAngle = math.atan2(direction.y, direction.x);
             var targetIdleAngle = math.round(_runData.avatarAngle / UtilsMath.HalfPI) * UtilsMath.HalfPI;
@@ -187,7 +195,12 @@ namespace BH.Services.Game
                 _runData.eyesPosition = math.lerp(_runData.eyesPosition, defaults.position, _settings.eyesMoveLerpSpeed);
                 _runData.eyesScale = math.lerp(_runData.eyesScale, defaults.scale, _settings.eyesScaleLerpSpeed);
             }
-
+            
+            var leftHandTarget = _settings.leftHandPosition.RotateVector(_runData.avatarAngle);
+            var rightHandTarget = _settings.rightHandPosition.RotateVector(_runData.avatarAngle);
+            _runData.leftHandPosition = math.lerp(_runData.leftHandPosition, leftHandTarget, _settings.handsLerpSpeed);
+            _runData.rightHandPosition = math.lerp(_runData.rightHandPosition, rightHandTarget, _settings.handsLerpSpeed);
+            
             if (deltaBlinkTime > _settings.blinkTime)
             {
                 _runData.leftUpperEyelid = _runData.rightUpperEyelid = 0f;
@@ -200,6 +213,9 @@ namespace BH.Services.Game
                 t = UtilsMath.PingPong(t, 0.5f) * 2f;
                 _runData.leftUpperEyelid = _runData.rightUpperEyelid = t;
             }
+            
+            // TODO hands
+            // TODO emotes
         }
 
         public void Blink()

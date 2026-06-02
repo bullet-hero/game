@@ -165,27 +165,27 @@ namespace BH.Services.Game.Models
         {
             stateBuilder.RemoveInframeTexture(rightHandId, ref levelState);
             stateBuilder.RemoveInframeTexture(leftHandId, ref levelState);
-            stateBuilder.RemoveInframeTexture(handsContainerId, ref levelState);
+            stateBuilder.RemoveInframeRect(handsContainerId, ref levelState);
             
-            stateBuilder.RemoveInframeTexture(textRightBottomId, ref levelState);
-            stateBuilder.RemoveInframeTexture(textLeftBottomId, ref levelState);
-            stateBuilder.RemoveInframeTexture(textRightTopId, ref levelState);
-            stateBuilder.RemoveInframeTexture(textLeftTopId, ref levelState);
-            stateBuilder.RemoveInframeTexture(textsContainerId, ref levelState);
+            stateBuilder.RemoveInframeText(textRightBottomId, ref levelState);
+            stateBuilder.RemoveInframeText(textLeftBottomId, ref levelState);
+            stateBuilder.RemoveInframeText(textRightTopId, ref levelState);
+            stateBuilder.RemoveInframeText(textLeftTopId, ref levelState);
+            stateBuilder.RemoveInframeRect(textsContainerId, ref levelState);
             
-            stateBuilder.RemoveInframeTexture(rightEyeTextId, ref levelState);
+            stateBuilder.RemoveInframeText(rightEyeTextId, ref levelState);
             stateBuilder.RemoveInframeTexture(rightLowerEyelidId, ref levelState);
             stateBuilder.RemoveInframeTexture(rightUpperEyelidId, ref levelState);
             stateBuilder.RemoveInframeTexture(rightEyeId, ref levelState);
-            stateBuilder.RemoveInframeTexture(rightEyeContainerId, ref levelState);
+            stateBuilder.RemoveInframeRect(rightEyeContainerId, ref levelState);
             
-            stateBuilder.RemoveInframeTexture(leftEyeTextId, ref levelState);
+            stateBuilder.RemoveInframeText(leftEyeTextId, ref levelState);
             stateBuilder.RemoveInframeTexture(leftLowerEyelidId, ref levelState);
             stateBuilder.RemoveInframeTexture(leftUpperEyelidId, ref levelState);
             stateBuilder.RemoveInframeTexture(leftEyeId, ref levelState);
-            stateBuilder.RemoveInframeTexture(leftEyeContainerId, ref levelState);
+            stateBuilder.RemoveInframeRect(leftEyeContainerId, ref levelState);
             
-            stateBuilder.RemoveInframeTexture(eyesContainerId, ref levelState);
+            stateBuilder.RemoveInframeRect(eyesContainerId, ref levelState);
             
             stateBuilder.RemoveInframeTexture(backgroundId, ref levelState);
             stateBuilder.RemoveInframeRect(objectId, ref levelState);
@@ -240,6 +240,28 @@ namespace BH.Services.Game.Models
         }
         public void SetRun(AvatarRunData runData, ref LevelState levelState)
         {
+            // Show mask (a & b) == b
+            var showBackground = (runData.showMask & AvatarShowMask.Background) == AvatarShowMask.Background;
+            var showEyes = (runData.showMask & AvatarShowMask.Eyes) == AvatarShowMask.Eyes;
+            var showEyelids = (runData.showMask & AvatarShowMask.Eyelids) == AvatarShowMask.Eyelids;
+            var showEyeTexts = (runData.showMask & AvatarShowMask.EyeTexts) == AvatarShowMask.EyeTexts;
+            var showHands = (runData.showMask & AvatarShowMask.Hands) == AvatarShowMask.Hands;
+            var showCornerTexts = (runData.showMask & AvatarShowMask.CornerTexts) == AvatarShowMask.CornerTexts;
+            
+            levelState.Instances.Instances[backgroundId] = Instance.GetTexture(showBackground);
+            levelState.Instances.Instances[eyesContainerId] = Instance.GetRect(showEyes);
+            
+            levelState.Instances.Instances[leftUpperEyelidId] = Instance.GetTexture(showEyelids);
+            levelState.Instances.Instances[leftLowerEyelidId] = Instance.GetTexture(showEyelids);
+            levelState.Instances.Instances[rightUpperEyelidId] = Instance.GetTexture(showEyelids);
+            levelState.Instances.Instances[rightLowerEyelidId] = Instance.GetTexture(showEyelids);
+            
+            levelState.Instances.Instances[leftEyeTextId] = Instance.GetText(showEyeTexts);
+            levelState.Instances.Instances[rightEyeTextId] = Instance.GetText(showEyeTexts);
+            
+            levelState.Instances.Instances[handsContainerId] = Instance.GetRect(showHands);
+            levelState.Instances.Instances[textsContainerId] = Instance.GetRect(showCornerTexts);
+            
             // Core
             levelState.Instances.Positions[objectId, 0] = new Float2KeyState(runData.avatarPosition);
             levelState.Instances.Scales[objectId, 0] = new Float2KeyState(runData.avatarScale);

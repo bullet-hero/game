@@ -86,7 +86,7 @@ namespace BH.GamePlayer.Jobs
             var transform = new RectTransform2D(position, layer, rotation, size, scale, anchorMin, anchorMax, pivot);
             
             FrameInstances.LocalTransforms[instanceIndex] = transform;
-            FrameInstances.VisibleMask[instanceIndex] = instance.visible;
+            FrameInstances.LocalVisibleMasks[instanceIndex] = instance.visible;
             
             // Yes, very bad code, but if use it only in readonly, it's kinda safe
             ref var themeThemeRef = ref FrameTheme.GetUnsafeReadOnlyRef();

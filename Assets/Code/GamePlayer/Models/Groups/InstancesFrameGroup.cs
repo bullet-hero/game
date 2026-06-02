@@ -7,7 +7,8 @@ namespace BH.GamePlayer.Models.Groups
 {
     public struct InstancesFrameGroup : IDisposable
     {
-        public NativeArray<bool> VisibleMask;
+        public NativeArray<bool> LocalVisibleMasks;
+        public NativeArray<bool> GlobalVisibleMasks;
         
         // 2 array, 2 jobs, parenting requires precalculation in 1 job
         public NativeArray<RectTransform2D> LocalTransforms;
@@ -21,13 +22,15 @@ namespace BH.GamePlayer.Models.Groups
 
         public InstancesFrameGroup(int maxInstances)
         {
-            VisibleMask = new NativeArray<bool>(maxInstances, Allocator.Persistent);
+            LocalVisibleMasks = new NativeArray<bool>(maxInstances, Allocator.Persistent);
+            GlobalVisibleMasks = new NativeArray<bool>(maxInstances, Allocator.Persistent);
             LocalTransforms = new NativeArray<RectTransform2D>(maxInstances, Allocator.Persistent);
             GlobalTransforms = new NativeArray<RectTransform2D>(maxInstances, Allocator.Persistent);
         }
         public void Dispose()
         {
-            VisibleMask.Dispose();
+            LocalVisibleMasks.Dispose();
+            GlobalVisibleMasks.Dispose();
             LocalTransforms.Dispose();
             GlobalTransforms.Dispose();
         }
