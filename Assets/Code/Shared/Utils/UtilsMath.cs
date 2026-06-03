@@ -142,7 +142,14 @@ namespace BH.Shared.Utils
         /// <param name="value">Distribution (-1, 1)</param>
         /// <returns>Distribution (0, 1)</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static float Redistribute01(float value) => value / 2f + 0.5f;
+        public static float Redistribute_m11_01(float value) => value / 2f + 0.5f;
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static float Redistribute(float value, float2 src, float2 dst)
+        {
+            var mult = (dst.y - dst.x) / (src.y - src.x);
+            return (value - src.x) * mult + dst.x;
+        }
         
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static float GetAngleZ(quaternion q)

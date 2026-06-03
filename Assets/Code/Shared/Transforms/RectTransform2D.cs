@@ -20,12 +20,12 @@ namespace BH.Shared.Transforms
         [FieldOffset(08)] public float layer; // position z
         [FieldOffset(12)] public float rotation; // radians
         [FieldOffset(16)] public float2 scale; // additional local scale
-        [Space]
-        [FieldOffset(24)] public float2 size; // logical size of the rect
-        [FieldOffset(32)] public float2 anchorMin; // normalized anchor point (0..1), center is (0.5, 0.5)
-        [FieldOffset(40)] public float2 anchorMax; // normalized anchor point (0..1), center is (0.5, 0.5)
-        [FieldOffset(48)] public float2 pivot; // normalized pivot (0..1), center is (0.5, 0.5)
-
+        [Space] // 8 bytes space, specific RectTransform data - on other 32 bytes part
+        [FieldOffset(32)] public float2 size; // logical size of the rect
+        [FieldOffset(40)] public float2 anchorMin; // normalized anchor point (0..1), center is (0.5, 0.5)
+        [FieldOffset(48)] public float2 anchorMax; // normalized anchor point (0..1), center is (0.5, 0.5)
+        [FieldOffset(56)] public float2 pivot; // normalized pivot (0..1), center is (0.5, 0.5)
+        
         public float2 FullSize => size * scale;
         public float Aspect => FullSize.x / FullSize.y;
         public float2 HalfSize => size * 0.5f;
@@ -147,7 +147,7 @@ namespace BH.Shared.Transforms
             position = selfOffset + anchorLocal + parentCenterPoint;
             // anchorMin/anchorMax is no changed, stays the same
             // pivot is no changed, stays the same
-            // layer is absolute, no changes
+            layer += parent.layer;
         }
 
         /// <summary> Return center position for transform (local) </summary>
@@ -245,7 +245,7 @@ namespace BH.Shared.Transforms
         }
         public void ApplyTo(RectTransform rectTransform)
         {
-            rectTransform.anchoredPosition = new Vector3(position.x, position.y, layer);
+            rectTransform.localPosition = new Vector3(position.x, position.y, layer);
             rectTransform.localRotation = UtilsMath.RotateZ(rotation);
             rectTransform.sizeDelta = new Vector2(size.x, size.y);
             rectTransform.localScale = new Vector3(scale.x, scale.y, 1f);

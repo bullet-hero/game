@@ -1,5 +1,4 @@
 ﻿using System;
-using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using System.Text;
 using UnityEngine;
@@ -12,42 +11,6 @@ namespace BH.Shared.Logging
     {
 	    private static readonly ILogger DefaultLogger = Debug.unityLogger;
 	    private static readonly StringBuilder Builder = new(1024);
-
-	    // LogInternal, public void Log... and source itself
-	    private const int SkipFramesLogInternal = 3;
-	    // LogInternal, LogInternalBuilder, public void Log... and source itself
-	    private const int SkipFramesLogInternalBuilder = 4;
-	    
-	    private static string GetTypeByMember(string memberName, int skipFrames)
-	    {
-		    const string missFn = "MissFunction";
-		    const string noAnyName = "NoAnyName";
-		    
-		    var stackFrame = new StackFrame(skipFrames, false);
-		    var method = stackFrame.GetMethod();
-		    
-		    if (method == null)
-			    return string.IsNullOrEmpty(memberName) ? memberName : missFn;
-
-		    if (method.DeclaringType == null) return "NoType";
-
-		    // In normal situation it must stop at that moment
-		    var typeName = method.DeclaringType.Name;
-		    
-		    if (!string.IsNullOrEmpty(typeName))
-			    return typeName;
-
-		    if (string.IsNullOrEmpty(memberName))
-			    return missFn;
-
-		    // second alternative variant
-		    typeName = method.DeclaringType.FullName;
-
-		    if (string.IsNullOrEmpty(typeName))
-			    return noAnyName;
-
-		    return typeName;
-	    }
 	    
 	    // add message, nice reading in Editor
 	    private static void AppendMessageEditor(object objMessage)

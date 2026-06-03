@@ -30,7 +30,7 @@ namespace BH.Core.Extensions
                     var value = state.GetValue();
                     var value2 = state.GetValue2();
                     
-                    var t = UtilsMath.Redistribute01(noise.GetWhiteNoise_XPlus(frame, value, value2));
+                    var t = UtilsMath.Redistribute_m11_01(noise.GetWhiteNoise_XPlus(frame, value, value2));
                     var rect = math.lerp(value, value2, t);
                     return (int)rect;
                 }
@@ -40,7 +40,7 @@ namespace BH.Core.Extensions
                     var value2 = state.GetValue2();
                     var step = state.GetAdditional();
                     
-                    var t = UtilsMath.Redistribute01(noise.GetWhiteNoise_XPlus(frame, value, value2));
+                    var t = UtilsMath.Redistribute_m11_01(noise.GetWhiteNoise_XPlus(frame, value, value2));
                     var rect = math.lerp(value, value2, t);
                     rect = UtilsMath.ClampStep(rect, value, value2, step);
                     return (int)rect;
@@ -63,7 +63,7 @@ namespace BH.Core.Extensions
                     var value = state.GetValue();
                     var value2 = state.GetValue2();
                     
-                    var t = UtilsMath.Redistribute01(noise.GetWhiteNoise_XPlus(frame, value, value2));
+                    var t = UtilsMath.Redistribute_m11_01(noise.GetWhiteNoise_XPlus(frame, value, value2));
                     var rect = math.lerp(value, value2, t);
                     return rect;
                 }
@@ -73,7 +73,7 @@ namespace BH.Core.Extensions
                     var value2 = state.GetValue2();
                     var step = state.GetAdditional();
                     
-                    var t = UtilsMath.Redistribute01(noise.GetWhiteNoise_XPlus(frame, value, value2));
+                    var t = UtilsMath.Redistribute_m11_01(noise.GetWhiteNoise_XPlus(frame, value, value2));
                     var rect = math.lerp(value, value2, t);
                     rect = UtilsMath.ClampStep(rect, value, value2, step);
                     return rect;
@@ -96,8 +96,8 @@ namespace BH.Core.Extensions
                     var value = state.GetValue();
                     var value2 = state.GetValue2();
                     
-                    var xt = UtilsMath.Redistribute01(noise.GetWhiteNoise_XPlus(frame, value.x, value2.x));
-                    var yt = UtilsMath.Redistribute01(noise.GetWhiteNoise_YPlus(frame, value.y, value2.y));
+                    var xt = UtilsMath.Redistribute_m11_01(noise.GetWhiteNoise_XPlus(frame, value.x, value2.x));
+                    var yt = UtilsMath.Redistribute_m11_01(noise.GetWhiteNoise_YPlus(frame, value.y, value2.y));
                     var xRect = math.lerp(value.x, value2.x, xt);
                     var yRect = math.lerp(value.y, value2.y, yt);
                     
@@ -109,8 +109,8 @@ namespace BH.Core.Extensions
                     var value2 = state.GetValue2();
                     var step = state.GetAdditional();
                     
-                    var xt = UtilsMath.Redistribute01(noise.GetWhiteNoise_XPlus(frame, value.x, value2.x));
-                    var yt = UtilsMath.Redistribute01(noise.GetWhiteNoise_YPlus(frame, value.y, value2.y));
+                    var xt = UtilsMath.Redistribute_m11_01(noise.GetWhiteNoise_XPlus(frame, value.x, value2.x));
+                    var yt = UtilsMath.Redistribute_m11_01(noise.GetWhiteNoise_YPlus(frame, value.y, value2.y));
                     var xRect = math.lerp(value.x, value2.x, xt);
                     var yRect = math.lerp(value.y, value2.y, yt);
                     xRect = UtilsMath.ClampStep(xRect, value.x, value2.x, step);
@@ -125,7 +125,7 @@ namespace BH.Core.Extensions
                     
                     // https://www.youtube.com/watch?v=4y_nmpv-9lI
                     // Use distribution through Sqrt, because it uses one number. Not optimal, but random predicted
-                    var distanceDistribution = UtilsMath.Redistribute01(noise.GetWhiteNoise_XMinus(frame, value.x, value.y));
+                    var distanceDistribution = UtilsMath.Redistribute_m11_01(noise.GetWhiteNoise_XMinus(frame, value.x, value.y));
                     var distance = math.sqrt(distanceDistribution) * radius;
                     
                     var angleRadians = noise.GetWhiteNoise_XPlus(frame, value.x, value.y) * math.PI; // -PI - PI
@@ -151,9 +151,9 @@ namespace BH.Core.Extensions
                     var value = state.GetValue();
                     var value2 = state.GetValue2();
                     
-                    var xt = UtilsMath.Redistribute01(noise.GetWhiteNoise_XPlus(frame, value.x, value2.x));
-                    var yt = UtilsMath.Redistribute01(noise.GetWhiteNoise_YPlus(frame, value.y, value2.y));
-                    var zt = UtilsMath.Redistribute01(noise.GetWhiteNoise_ZPlus(frame, value.z, value2.z));
+                    var xt = UtilsMath.Redistribute_m11_01(noise.GetWhiteNoise_XPlus(frame, value.x, value2.x));
+                    var yt = UtilsMath.Redistribute_m11_01(noise.GetWhiteNoise_YPlus(frame, value.y, value2.y));
+                    var zt = UtilsMath.Redistribute_m11_01(noise.GetWhiteNoise_ZPlus(frame, value.z, value2.z));
                     var xRect = math.lerp(value.x, value2.x, xt);
                     var yRect = math.lerp(value.y, value2.y, yt);
                     var zRect = math.lerp(value.z, value2.z, zt);
@@ -166,9 +166,9 @@ namespace BH.Core.Extensions
                     var value2 = state.GetValue2();
                     var step = state.GetAdditional();
                     
-                    var xt = UtilsMath.Redistribute01(noise.GetWhiteNoise_XPlus(frame, value.x, value2.x));
-                    var yt = UtilsMath.Redistribute01(noise.GetWhiteNoise_YPlus(frame, value.y, value2.y));
-                    var zt = UtilsMath.Redistribute01(noise.GetWhiteNoise_ZPlus(frame, value.z, value2.z));
+                    var xt = UtilsMath.Redistribute_m11_01(noise.GetWhiteNoise_XPlus(frame, value.x, value2.x));
+                    var yt = UtilsMath.Redistribute_m11_01(noise.GetWhiteNoise_YPlus(frame, value.y, value2.y));
+                    var zt = UtilsMath.Redistribute_m11_01(noise.GetWhiteNoise_ZPlus(frame, value.z, value2.z));
                     var xRect = math.lerp(value.x, value2.x, xt);
                     var yRect = math.lerp(value.y, value2.y, yt);
                     var zRect = math.lerp(value.z, value2.z, zt);
@@ -184,7 +184,7 @@ namespace BH.Core.Extensions
                     var value = state.GetValue();
                     var radius = state.GetAdditional();
                     
-                    var distanceDistribution = UtilsMath.Redistribute01(noise.GetWhiteNoise_XMinus(frame, value.y, value.z));
+                    var distanceDistribution = UtilsMath.Redistribute_m11_01(noise.GetWhiteNoise_XMinus(frame, value.y, value.z));
                     var distance = math.pow(distanceDistribution, sqrt3) * radius;
                     
                     var pointX = noise.GetWhiteNoise_XPlus(frame, value.x);
@@ -212,10 +212,10 @@ namespace BH.Core.Extensions
                     var value = state.GetValue();
                     var value2 = state.GetValue2();
                     
-                    var xt = UtilsMath.Redistribute01(noise.GetWhiteNoise_XPlus(frame, value.x, value2.x));
-                    var yt = UtilsMath.Redistribute01(noise.GetWhiteNoise_YPlus(frame, value.y, value2.y));
-                    var zt = UtilsMath.Redistribute01(noise.GetWhiteNoise_ZPlus(frame, value.z, value2.z));
-                    var wt = UtilsMath.Redistribute01(noise.GetWhiteNoise_ZMinus(frame, value.w, value2.w));
+                    var xt = UtilsMath.Redistribute_m11_01(noise.GetWhiteNoise_XPlus(frame, value.x, value2.x));
+                    var yt = UtilsMath.Redistribute_m11_01(noise.GetWhiteNoise_YPlus(frame, value.y, value2.y));
+                    var zt = UtilsMath.Redistribute_m11_01(noise.GetWhiteNoise_ZPlus(frame, value.z, value2.z));
+                    var wt = UtilsMath.Redistribute_m11_01(noise.GetWhiteNoise_ZMinus(frame, value.w, value2.w));
                     var xRect = math.lerp(value.x, value2.x, xt);
                     var yRect = math.lerp(value.y, value2.y, yt);
                     var zRect = math.lerp(value.z, value2.z, zt);
@@ -229,10 +229,10 @@ namespace BH.Core.Extensions
                     var value2 = state.GetValue2();
                     var step = state.GetAdditional();
                     
-                    var xt = UtilsMath.Redistribute01(noise.GetWhiteNoise_XPlus(frame, value.x, value2.x));
-                    var yt = UtilsMath.Redistribute01(noise.GetWhiteNoise_YPlus(frame, value.y, value2.y));
-                    var zt = UtilsMath.Redistribute01(noise.GetWhiteNoise_ZPlus(frame, value.z, value2.z));
-                    var wt = UtilsMath.Redistribute01(noise.GetWhiteNoise_ZMinus(frame, value.w, value2.w));
+                    var xt = UtilsMath.Redistribute_m11_01(noise.GetWhiteNoise_XPlus(frame, value.x, value2.x));
+                    var yt = UtilsMath.Redistribute_m11_01(noise.GetWhiteNoise_YPlus(frame, value.y, value2.y));
+                    var zt = UtilsMath.Redistribute_m11_01(noise.GetWhiteNoise_ZPlus(frame, value.z, value2.z));
+                    var wt = UtilsMath.Redistribute_m11_01(noise.GetWhiteNoise_ZMinus(frame, value.w, value2.w));
                     var xRect = math.lerp(value.x, value2.x, xt);
                     var yRect = math.lerp(value.y, value2.y, yt);
                     var zRect = math.lerp(value.z, value2.z, zt);
@@ -250,7 +250,7 @@ namespace BH.Core.Extensions
                     var value = state.GetValue();
                     var radius = state.GetAdditional();
                     
-                    var distanceDistribution = UtilsMath.Redistribute01(noise.GetWhiteNoise_XMinus(frame, value.z, value.w));
+                    var distanceDistribution = UtilsMath.Redistribute_m11_01(noise.GetWhiteNoise_XMinus(frame, value.z, value.w));
                     var distance = math.pow(distanceDistribution, sqrt4) * radius;
                     
                     var pointX = noise.GetWhiteNoise_XPlus(frame, value.x);
@@ -284,10 +284,10 @@ namespace BH.Core.Extensions
                     var value = state.GetValue();
                     var value2 = state.GetValue2();
                     
-                    var rt = UtilsMath.Redistribute01(noise.GetWhiteNoise_XPlus(frame, value.x, value2.x));
-                    var gt = UtilsMath.Redistribute01(noise.GetWhiteNoise_YPlus(frame, value.y, value2.y));
-                    var bt = UtilsMath.Redistribute01(noise.GetWhiteNoise_XMinus(frame, value.z, value2.z));
-                    var at = UtilsMath.Redistribute01(noise.GetWhiteNoise_YMinus(frame, value.w, value2.w));
+                    var rt = UtilsMath.Redistribute_m11_01(noise.GetWhiteNoise_XPlus(frame, value.x, value2.x));
+                    var gt = UtilsMath.Redistribute_m11_01(noise.GetWhiteNoise_YPlus(frame, value.y, value2.y));
+                    var bt = UtilsMath.Redistribute_m11_01(noise.GetWhiteNoise_XMinus(frame, value.z, value2.z));
+                    var at = UtilsMath.Redistribute_m11_01(noise.GetWhiteNoise_YMinus(frame, value.w, value2.w));
                     return new float4(rt, gt, bt, at);
                 }
                 default:

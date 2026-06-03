@@ -19,5 +19,11 @@ namespace BH.Shared.Extensions
             var y = math.lerp(rect.yMin, rect.yMax, yt);
             return new Vector2(x, y);
         }
+        public static Vector2 Unlerp(this Rect rect, Vector2 position)
+        {
+            var x = math.unlerp(rect.xMin, rect.xMax, position.x);
+            var y = math.unlerp(rect.yMin, rect.yMax, position.y);
+            return new Vector2(x, y);
+        }
     }
 }

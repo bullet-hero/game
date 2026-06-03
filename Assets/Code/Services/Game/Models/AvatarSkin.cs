@@ -6,15 +6,19 @@ namespace BH.Services.Game.Models
     [Serializable]
     public struct AvatarSkin
     {
+        public int backgroundTextureId;
         public float4 colorBackground;
         public float4 colorEyes;
         public float4 colorHands;
+        public float4 colorShadow;
 
         public static AvatarSkin Default = new()
         {
+            backgroundTextureId = 0,
             colorBackground = new float4(0.5137255f, 0.7607844f, 0.9568628f, 1f),
             colorEyes = new float4(1f, 1f, 1f, 1f),
             colorHands = new float4(0.8039216f, 0.9254903f, 0.9529412f, 1f),
+            colorShadow = new float4(0f, 0f, 0f, 0.5f),
         };
     }
 }

@@ -9,32 +9,40 @@ namespace BH.Services.Game.Models
     public struct AvatarRunData
     {
         public AvatarShowMask showMask;
+        [Header("Core")]
         public float2 avatarPosition;
         public float avatarAngle;
         public float avatarScale;
         public float backgroundSquish;
-        [Space]
+        [Header("Eyes")]
         public float2 eyesPosition;
         public float eyesAngle;
         public float2 eyesScale;
-        [Space]
+        public string leftEyeText;
+        public string rightEyeText;
+        [Header("Eyelids")]
         public float leftUpperEyelid;
         public float leftLowerEyelid;
         public float rightUpperEyelid;
         public float rightLowerEyelid;
-        [Space]
+        [Header("Hands")]
         public float handsAngle;
+        [Space]
         public float2 leftHandPosition;
         public float leftHandAngle;
         public float leftHandScale;
         public float leftHandSquish;
+        [Space]
         public float2 rightHandPosition;
         public float rightHandAngle;
         public float rightHandScale;
         public float rightHandSquish;
-        [Space]
-        public string leftEyeText;
-        public string rightEyeText;
+        [Header("Shadows")]
+        public float2 backgroundShadowOffset;
+        [Header("Texts")]
+        public float2 textsPosition;
+        public float textsAngle;
+        public float2 textsScale;
         public string textLeftTop;
         public string textRightTop;
         public string textLeftBottom;
@@ -44,7 +52,7 @@ namespace BH.Services.Game.Models
 
         public static AvatarRunData Default => new()
         {
-            showMask = (AvatarShowMask)byte.MaxValue,
+            showMask = (AvatarShowMask)int.MaxValue,
             
             avatarPosition = defaults.position,
             avatarAngle = defaults.rotation,
@@ -54,6 +62,8 @@ namespace BH.Services.Game.Models
             eyesPosition = defaults.position,
             eyesAngle = defaults.rotation,
             eyesScale = defaults.scale,
+            leftEyeText = string.Empty,
+            rightEyeText = string.Empty,
 
             leftUpperEyelid = 0f,
             leftLowerEyelid = 0f,
@@ -69,9 +79,12 @@ namespace BH.Services.Game.Models
             rightHandAngle = math.radians(-30f),
             rightHandScale = 0.25f,
             rightHandSquish = 0f,
+            
+            backgroundShadowOffset = float2.zero,
 
-            leftEyeText = string.Empty,
-            rightEyeText = string.Empty,
+            textsPosition = defaults.position,
+            textsAngle = defaults.rotation,
+            textsScale = defaults.scale,
             textLeftTop = string.Empty,
             textRightTop = string.Empty,
             textLeftBottom = string.Empty,

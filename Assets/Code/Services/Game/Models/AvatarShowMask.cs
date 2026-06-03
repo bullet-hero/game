@@ -11,5 +11,6 @@ namespace BH.Services.Game.Models
         EyeTexts = 1 << 3,
         Hands = 1 << 4,
         CornerTexts = 1 << 5,
+        Shadows = 1 << 6,
     }
 }

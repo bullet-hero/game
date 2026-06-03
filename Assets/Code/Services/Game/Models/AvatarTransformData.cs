@@ -10,6 +10,7 @@ namespace BH.Services.Game.Models
         [Header("Core")]
         public RectTransform2D objectTransform;
         public RectTransform2D backgroundTransform;
+        public RectTransform2D backgroundShadowTransform;
         
         [Header("Eyes")]
         public RectTransform2D eyesContainerTransform;
@@ -42,6 +43,7 @@ namespace BH.Services.Game.Models
         {
             objectTransform = RectTransform2D.Default,
             backgroundTransform = RectTransform2D.Default,
+            backgroundShadowTransform = RectTransform2D.Default,
             
             eyesContainerTransform = RectTransform2D.Default,
             

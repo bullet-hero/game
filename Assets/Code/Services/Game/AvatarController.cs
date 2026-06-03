@@ -45,31 +45,38 @@ namespace BH.Services.Game
         public class Settings
         {
             [AllowNesting, EnumFlags]
-            public AvatarShowMask showMask = (AvatarShowMask)byte.MaxValue;
+            public AvatarShowMask showMask = (AvatarShowMask)int.MaxValue;
             [Header("Body")]
-            public float moveSpeed = 1f;
-            public float dashSpeed = 5f;
-            public float dashTime = 0.5f;
+            public float moveSpeed = 10f;
+            public float dashSpeed = 50f;
+            public float rotateLerpSpeed = 0.3f;
+            public float dashTime = 0.2f;
             public float dashCooldown = 0.5f;
             [Header("Squish")]
-            public float rotateLerpSpeed = 0.1f;
-            public float moveSquish = 0.1f;
-            public float squishLerpSpeed = 0.2f;
-            public float timeSquish = 0.5f;
-            public float squishDecay = 1.5f;
+            public float moveSquish = 0.15f;
+            public float dashSquish = 0.35f;
+            public float squishLerpSpeed = 0.15f;
+            public float timeSquish = 0.3f;
+            public float squishDecay = 0.01f;
             public float squishFreq = 11f;
             [Header("Eyes")]
-            public float2 eyesMagnitude = new(0.15f, 0.2f);
-            public float2 eyesSquish = new(0.2f, 0.2f);
-            public float eyesMoveLerpSpeed = 0.1f;
-            public float eyesScaleLerpSpeed = 0.1f;
+            public float2 eyesMagnitude = new(0.175f, 0.2f);
+            public float2 eyesSquishX = new(0.2f, 0.1f);
+            public float2 eyesSquishY = new(0.1f, 0.2f);
+            public float eyesMoveLerpSpeed = 0.25f;
+            public float eyesScaleLerpSpeed = 0.25f;
             [Header("Eyelids")]
             public float2 randomTimeBlink = new(3f, 5f);
             public float blinkTime = 0.2f;
             [Header("Hands")]
-            public float2 leftHandPosition = new(0f, 0f);
-            public float2 rightHandPosition = new(0f, 0f);
+            public float2 leftHandPosition = new(-0.25f, 0.55f);
+            public float2 rightHandPosition = new(-0.25f, -0.55f);
             public float handsLerpSpeed = 0.1f;
+            [Header("Shadows")]
+            public float2 backgroundShadowOffset = new(0.1f, -0.1f);
+            [Header("Emotes")]
+            public AvatarEmote emote = AvatarEmote.Default;
+            public float emoteEyelidsLerpSpeed = 0.1f;
             [Space]
             public AvatarRunData defaultData = AvatarRunData.Default;
         }
@@ -125,10 +132,14 @@ namespace BH.Services.Game
         {
             Dash();
         }
-        
+
+        private AvatarEmote _targetEmote;
         private bool _prevMove;
         
         private float _dashTime;
+        private bool _initialDashHasMove;
+        private float2 _initialDashDirection;
+        
         private float _startTime;
         private float _stopTime;
         private float _blinkTime;
@@ -150,31 +161,55 @@ namespace BH.Services.Game
             var deltaStopTime = Time.time - _stopTime;
             var deltaBlinkTime = Time.time - _blinkTime;
             
-            // Data
             _runData.showMask = _settings.showMask;
+            _targetEmote.Update(_settings.emote, _settings.emoteEyelidsLerpSpeed);
             
-            var targetMoveAngle = math.atan2(direction.y, direction.x);
+            var inDash = _settings.dashTime >= deltaDashTime && deltaDashTime >= 0;
+            var squish = inDash ? _settings.dashSquish : _settings.moveSquish;
             var targetIdleAngle = math.round(_runData.avatarAngle / UtilsMath.HalfPI) * UtilsMath.HalfPI;
 
-            if (_settings.dashTime >= deltaDashTime && deltaDashTime >= 0) // in dash
+            float2 targetDirection;
+            float targetSpeed;
+            if (inDash)
             {
-                var dashDirection = nextMove ? direction : UtilsMath.GetVector(_runData.avatarAngle);
-                _runData.avatarPosition += dashDirection * _settings.dashSpeed * Time.deltaTime;
+                if (nextMove)
+                {
+                    targetDirection = direction;
+                    targetSpeed = _settings.dashSpeed;
+                }
+                else if (_initialDashHasMove)
+                {
+                    targetDirection = UtilsMath.GetVector(targetIdleAngle);
+                    targetSpeed = _settings.dashSpeed * length;
+                }
+                else
+                {
+                    targetDirection = UtilsMath.GetVector(targetIdleAngle);
+                    targetSpeed = _settings.dashSpeed;
+                }
             }
             else
             {
-                _runData.avatarPosition += direction * _settings.moveSpeed * Time.deltaTime;
+                targetDirection = direction;
+                targetSpeed = _settings.moveSpeed;
             }
+            var targetMoveAngle = math.atan2(targetDirection.y, targetDirection.x);
             
-            if (nextMove)
+            // Data
+            _runData.avatarPosition += targetDirection * targetSpeed * Time.deltaTime;
+            _runData.backgroundShadowOffset = _settings.backgroundShadowOffset;
+            
+            if (nextMove || inDash)
             {
                 // if (startMove && UtilsMath.Approximately(_runData.avatarAngle, targetIdleAngle)) _runData.avatarAngle = targetMoveAngle;
                 _runData.avatarAngle = UtilsMath.LerpRadians(_runData.avatarAngle, targetMoveAngle, _settings.rotateLerpSpeed);
-                _runData.backgroundSquish = math.lerp(_runData.backgroundSquish, _settings.moveSquish, _settings.squishLerpSpeed);
+                _runData.backgroundSquish = math.lerp(_runData.backgroundSquish, squish, _settings.squishLerpSpeed);
                 
                 var currentDirection = UtilsMath.GetVector(_runData.avatarAngle);
                 var targetEyesPosition = currentDirection * _settings.eyesMagnitude;
-                var targetEyesScale = defaults.scale - math.abs(currentDirection) * _settings.eyesSquish;
+                var targetEyesScale = defaults.scale;
+                targetEyesScale -= _settings.eyesSquishX * math.abs(currentDirection.x);
+                targetEyesScale -= _settings.eyesSquishY * math.abs(currentDirection.y);
                 _runData.eyesPosition = math.lerp(_runData.eyesPosition, targetEyesPosition, _settings.eyesMoveLerpSpeed);
                 _runData.eyesScale = math.lerp(_runData.eyesScale, targetEyesScale, _settings.eyesScaleLerpSpeed);
             }
@@ -183,18 +218,21 @@ namespace BH.Services.Game
                 _runData.avatarAngle = UtilsMath.LerpRadians(_runData.avatarAngle, targetIdleAngle, _settings.rotateLerpSpeed);
                 if (deltaStopTime > _settings.timeSquish)
                 {
-                    _runData.backgroundSquish = 0f;
+                    _runData.backgroundSquish = math.lerp(_runData.backgroundSquish, 0f, _settings.squishLerpSpeed);
                 }
                 else
                 {
                     var squishTime = math.unlerp(0f, _settings.timeSquish, deltaStopTime);
                     var squishSpring = GetSquishSpring(squishTime, _settings.squishDecay, _settings.squishFreq);
-                    _runData.backgroundSquish = _settings.moveSquish * squishSpring;
+                    _runData.backgroundSquish = squish * squishSpring;
                 }
                 
                 _runData.eyesPosition = math.lerp(_runData.eyesPosition, defaults.position, _settings.eyesMoveLerpSpeed);
                 _runData.eyesScale = math.lerp(_runData.eyesScale, defaults.scale, _settings.eyesScaleLerpSpeed);
             }
+            _runData.textsPosition = _runData.eyesPosition;
+            _runData.textsAngle = _runData.eyesAngle;
+            _runData.textsScale = _runData.eyesScale;
             
             var leftHandTarget = _settings.leftHandPosition.RotateVector(_runData.avatarAngle);
             var rightHandTarget = _settings.rightHandPosition.RotateVector(_runData.avatarAngle);
@@ -203,7 +241,9 @@ namespace BH.Services.Game
             
             if (deltaBlinkTime > _settings.blinkTime)
             {
-                _runData.leftUpperEyelid = _runData.rightUpperEyelid = 0f;
+                _runData.leftUpperEyelid = _targetEmote.leftUpperEyelid;
+                _runData.rightUpperEyelid = _targetEmote.rightUpperEyelid;
+                
                 _blinkTime = Time.time + Random.Range(_settings.randomTimeBlink.x, _settings.randomTimeBlink.y);
                 BHLogger.Log<AvatarController>($"Auto blink, currentTime: {Time.time}, nextTime: {_blinkTime}");
             }
@@ -211,11 +251,23 @@ namespace BH.Services.Game
             {
                 var t = math.unlerp(0f, _settings.blinkTime, deltaBlinkTime);
                 t = UtilsMath.PingPong(t, 0.5f) * 2f;
-                _runData.leftUpperEyelid = _runData.rightUpperEyelid = t;
+                _runData.leftUpperEyelid = math.max(t, _targetEmote.leftUpperEyelid);
+                _runData.rightUpperEyelid = math.max(t, _targetEmote.rightUpperEyelid);
             }
+            else
+            {
+                _runData.leftUpperEyelid = _targetEmote.leftUpperEyelid;
+                _runData.rightUpperEyelid = _targetEmote.rightUpperEyelid;
+            }
+            _runData.leftLowerEyelid = _targetEmote.leftLowerEyelid;
+            _runData.rightLowerEyelid = _targetEmote.rightLowerEyelid;
             
-            // TODO hands
-            // TODO emotes
+            _runData.leftEyeText = _targetEmote.leftEyeText;
+            _runData.rightEyeText = _targetEmote.rightEyeText;
+            _runData.textLeftTop = _targetEmote.textLeftTop;
+            _runData.textLeftBottom = _targetEmote.textLeftBottom;
+            _runData.textRightTop = _targetEmote.textRightTop;
+            _runData.textRightBottom = _targetEmote.textRightBottom;
         }
 
         public void Blink()
@@ -228,6 +280,11 @@ namespace BH.Services.Game
             if (Time.time >= _dashTime + _settings.dashCooldown)
             {
                 _dashTime = Time.time;
+                
+                var direction = (float2)_move.ReadValue<Vector2>().normalized;
+                _initialDashHasMove = math.length(direction) > 0;
+                _initialDashDirection = _initialDashHasMove ? float2.zero : UtilsMath.GetVector(_runData.avatarAngle);
+                
                 BHLogger.Log<AvatarController>($"Dash, time: {_dashTime}");
             }
         }

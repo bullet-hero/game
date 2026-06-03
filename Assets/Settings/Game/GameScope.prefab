@@ -94,6 +94,27 @@ MonoBehaviour:
         pivot:
           x: 0.5
           y: 0.5
+      backgroundShadowTransform:
+        position:
+          x: 0
+          y: 0
+        layer: 0
+        rotation: 0
+        scale:
+          x: 1
+          y: 1
+        size:
+          x: 0
+          y: 0
+        anchorMin:
+          x: 0
+          y: 0
+        anchorMax:
+          x: 1
+          y: 1
+        pivot:
+          x: 0.5
+          y: 0.5
       eyesContainerTransform:
         position:
           x: 0
@@ -209,8 +230,8 @@ MonoBehaviour:
           x: 0.01
           y: 0.01
         size:
-          x: 1
-          y: 1
+          x: 50
+          y: 50
         anchorMin:
           x: 0.5
           y: 0.5
@@ -314,8 +335,8 @@ MonoBehaviour:
           x: 0.01
           y: 0.01
         size:
-          x: 1
-          y: 1
+          x: 50
+          y: 50
         anchorMin:
           x: 0.5
           y: 0.5
@@ -419,8 +440,8 @@ MonoBehaviour:
           x: 0.01
           y: 0.01
         size:
-          x: 1
-          y: 1
+          x: 50
+          y: 50
         anchorMin:
           x: 1
           y: 0
@@ -494,6 +515,7 @@ MonoBehaviour:
           x: 0.5
           y: 0.5
     skin:
+      backgroundTextureId: 0
       colorBackground:
         x: 0.5137255
         y: 0.7607844
@@ -509,26 +531,35 @@ MonoBehaviour:
         y: 0.9254903
         z: 0.9529412
         w: 1
+      colorShadow:
+        x: 0
+        y: 0
+        z: 0
+        w: 0.5
   _avatarSettings:
-    showMask: 47
-    moveSpeed: 8
-    dashSpeed: 20
-    dashTime: 0.2
-    dashCooldown: 0.5
-    rotateLerpSpeed: 0.1
-    moveSquish: 0.1
-    squishLerpSpeed: 0.2
-    timeSquish: 0.5
-    squishDecay: 1.5
+    showMask: 111
+    moveSpeed: 10
+    dashSpeed: 50
+    rotateLerpSpeed: 0.3
+    dashTime: 0.15
+    dashCooldown: 0.25
+    moveSquish: 0.15
+    dashSquish: 0.5
+    squishLerpSpeed: 0.15
+    timeSquish: 0.3
+    squishDecay: 0.01
     squishFreq: 11
     eyesMagnitude:
-      x: 0.15
+      x: 0.175
       y: 0.2
-    eyesSquish:
+    eyesSquishX:
       x: 0.2
+      y: 0.1
+    eyesSquishY:
+      x: 0.1
       y: 0.2
-    eyesMoveLerpSpeed: 0.1
-    eyesScaleLerpSpeed: 0.1
+    eyesMoveLerpSpeed: 0.25
+    eyesScaleLerpSpeed: 0.25
     randomTimeBlink:
       x: 3
       y: 5
@@ -540,6 +571,21 @@ MonoBehaviour:
       x: -0.256
       y: -0.558
     handsLerpSpeed: 0.1
+    backgroundShadowOffset:
+      x: 0.1
+      y: -0.1
+    emote:
+      leftUpperEyelid: 0
+      leftLowerEyelid: 0
+      rightUpperEyelid: 0
+      rightLowerEyelid: 0
+      leftEyeText: 
+      rightEyeText: 
+      textLeftTop: 
+      textRightTop: 
+      textLeftBottom: 
+      textRightBottom: 
+    emoteEyelidsLerpSpeed: 0.1
     defaultData:
       showMask: 255
       avatarPosition:
@@ -555,6 +601,8 @@ MonoBehaviour:
       eyesScale:
         x: 1
         y: 1
+      leftEyeText: 
+      rightEyeText: 
       leftUpperEyelid: 0
       leftLowerEyelid: 0
       rightUpperEyelid: 0
@@ -572,8 +620,16 @@ MonoBehaviour:
       rightHandAngle: -0.5235988
       rightHandScale: 0.25
       rightHandSquish: 0
-      leftEyeText: 
-      rightEyeText: 
+      backgroundShadowOffset:
+        x: 0
+        y: 0
+      textsPosition:
+        x: 0
+        y: 0
+      textsAngle: 0
+      textsScale:
+        x: 1
+        y: 1
       textLeftTop: 
       textRightTop: 
       textLeftBottom: 

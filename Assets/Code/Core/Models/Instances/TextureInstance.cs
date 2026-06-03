@@ -33,5 +33,10 @@ namespace BH.Core.Models.Instances
             TextureResourceId = textureResourceId;
             ColliderId = colliderId;
         }
+        public TextureInstance(int textureResourceId)
+        {
+            TextureResourceId = textureResourceId;
+            ColliderId = ColliderId.Invalid;
+        }
     }
 }
