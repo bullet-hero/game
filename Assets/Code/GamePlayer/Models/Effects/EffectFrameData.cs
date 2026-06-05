@@ -8,11 +8,11 @@ namespace BH.GamePlayer.Models.Effects
         public float StopLocalTime;
         public bool HasStopLocalTime;
 
-        public EffectFrameData(float localTime, ref EffectCoreState state)
+        public EffectFrameData(float localTime, EffectConfigState configState)
         {
             LocalTime = localTime;
-            HasStopLocalTime = state.HasStopLocalTime;
-            StopLocalTime = state.StopLocalTime;
+            HasStopLocalTime = configState.hasStopLocalTime;
+            StopLocalTime = configState.stopLocalTime;
         }
     }
 }

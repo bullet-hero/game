@@ -204,14 +204,13 @@ namespace Test
             var effectObject1 = new EffectObject
             {
                 ObjectId = 4, ParentObjectId = IdRules.NullObjectId, StartFrame = 60, EndFrame = 660,
+                HasStopLocalFrame = true, StopLocalFrame = 300,
                 Core = new EffectObjectCore
                 {
                     Loop = true,
                     ParticleCount = 25,
                     LifetimeBounds = new Vector2Value(3f, 15f),
                     ParticlePivot = Alignment.Equilateral3,
-                    HasStopLocalFrame = true,
-                    StopLocalFrame = 300,
                     TextureResourceId = 1,
                 },
                 Forces = new EffectObjectForces

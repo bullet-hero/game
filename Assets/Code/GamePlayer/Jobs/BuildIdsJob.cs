@@ -1,4 +1,5 @@
 ﻿using System;
+using BH.Core.Models;
 using BH.Core.Models.Groups;
 using BH.GamePlayer.Models.Groups;
 using BH.SDK.Models.Enum;
@@ -14,7 +15,7 @@ namespace BH.GamePlayer.Jobs
 #endif
     public struct BuildIdsJob : IJob
     {
-        public LevelPlayer.FrameData Data;
+        public FrameData Data;
         
         public IdsGroup Ids;
         

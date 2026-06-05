@@ -5,6 +5,7 @@ using BH.SDK.Models.Values;
 
 namespace BH.Core.Models.States
 {
+    [Serializable]
     [StructLayout(LayoutKind.Sequential, Size = ByteSize, Pack = BytePack)]
     public struct GradientAlphaKeyState : IEquatable<GradientAlphaKeyState>
     {
@@ -12,25 +13,31 @@ namespace BH.Core.Models.States
         public const int ByteSize = 8;
         public const int BytePack = 4;
         
-        public float Time; // 4 bytes
-        public float Alpha; // 4 bytes
+        public float time; // 4 bytes
+        public float alpha; // 4 bytes
+
+        public static GradientAlphaKeyState Default = new()
+        {
+            time = 0f,
+            alpha = 1f,
+        };
         
         public GradientAlphaKeyState(GradientAlphaKeyValue value)
         {
-            Time = value.Time;
-            Alpha = value.Alpha;
+            time = value.Time;
+            alpha = value.Alpha;
         }
         
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public bool Equals(GradientAlphaKeyState other)
         {
-            return Time.Equals(other.Time) && Alpha.Equals(other.Alpha);
+            return time.Equals(other.time) && alpha.Equals(other.alpha);
         }
         
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public override bool Equals(object obj) => obj is GradientAlphaKeyState other && Equals(other);
         
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public override int GetHashCode() => HashCode.Combine(Time, Alpha);
+        public override int GetHashCode() => HashCode.Combine(time, alpha);
     }
 }

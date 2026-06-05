@@ -1,4 +1,5 @@
-﻿using BH.Core.Models.Groups;
+﻿using BH.Core.Models;
+using BH.Core.Models.Groups;
 using BH.GamePlayer.Models.Groups;
 using BH.GamePlayer.Utils;
 using BH.SDK.Rules;
@@ -16,7 +17,7 @@ namespace BH.GamePlayer.Jobs
 #endif
     public struct BuildAudioJob : IJobParallelFor
     {
-        [ReadOnly] public LevelPlayer.FrameData Data;
+        [ReadOnly] public FrameData Data;
         [ReadOnly] public IdsFrameGroup FrameIds;
         [ReadOnly] public AudioGroup Audio;
         [ReadOnly] public FastNoise Noise;

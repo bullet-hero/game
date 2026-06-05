@@ -312,24 +312,24 @@ namespace BH.Core.Extensions
 
         public static Keyframe GetKey(this CurveKeyState state)
         {
-            var keyframe = new Keyframe(state.Time, state.Value,
-                state.InTangent, state.OutTangent, state.InWeight, state.OutWeight)
+            var keyframe = new Keyframe(state.time, state.value,
+                state.inTangent, state.outTangent, state.inWeight, state.outWeight)
             {
-                weightedMode = (WeightedMode)state.WeightedMode,
+                weightedMode = (WeightedMode)state.weightedMode,
                 
 #pragma warning disable CS0618 // Type or member is obsolete
-                tangentMode = (int)state.TangentMode,
+                tangentMode = (int)state.tangentMode,
 #pragma warning restore CS0618 // Type or member is obsolete
             };
             return keyframe;
         }
         public static GradientColorKey GetColorKey(this GradientColorKeyState state)
         {
-            return new GradientColorKey(state.ColorHDR.ToColor(), state.Time);
+            return new GradientColorKey(state.colorHDR.ToColor(), state.time);
         }
         public static GradientAlphaKey GetAlphaKey(this GradientAlphaKeyState state)
         {
-            return new GradientAlphaKey(state.Alpha, state.Time);
+            return new GradientAlphaKey(state.alpha, state.time);
         }
 
         public static void Initialize(this AnimationCurve curve, ref CurveState curveState)

@@ -63,6 +63,7 @@ namespace BH.GamePlayer.Models.Effects
         [FieldOffset(Offset_Scale_Type)]       public byte Scale_Type; // 1 byte
         [FieldOffset(Offset_Angle_Type)]       public byte Angle_Type; // 1 byte
         [FieldOffset(Offset_Core_Loop)]        public bool Core_Loop; // 1 byte
+        [FieldOffset(Offset_Core_IsLocal)]     public bool Core_IsLocal; // 1 byte
         
         // ----------------------------------------------------------------------------------------
         // Offsets
@@ -124,9 +125,10 @@ namespace BH.GamePlayer.Models.Effects
         private const int Offset_Scale_Type =       OffsetEnd4 + 1 * 3;
         private const int Offset_Angle_Type =       OffsetEnd4 + 1 * 4;
         private const int Offset_Core_Loop =        OffsetEnd4 + 1 * 5;
-        private const int OffsetEnd1 =              OffsetEnd4 + 1 * 6;
+        private const int Offset_Core_IsLocal =     OffsetEnd4 + 1 * 6;
+        private const int OffsetEnd1 =              OffsetEnd4 + 1 * 7;
         
-        public const int ByteSize = OffsetEnd1 + 6; // 6 padding
+        public const int ByteSize = OffsetEnd1 + 5; // 5 padding
         
         public static readonly int[] Offsets;
         public static readonly int[] Data2Property;
@@ -209,6 +211,7 @@ namespace BH.GamePlayer.Models.Effects
             Add(44, Offset_Scale_Type, EffectGameStatic.Index_ScaleType);
             Add(45, Offset_Angle_Type, EffectGameStatic.Index_AngleType);
             Add(46, Offset_Core_Loop, EffectGameStatic.Index_Loop);
+            Add(47, Offset_Core_IsLocal, EffectGameStatic.Index_IsLocal);
         }
         private static void Add(int dataIndex, int offset, int propertyIndex)
         {

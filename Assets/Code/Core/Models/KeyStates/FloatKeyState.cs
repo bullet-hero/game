@@ -99,44 +99,44 @@ namespace BH.Core.Models.KeyStates
         
         public FloatKeyState(IntState state, int frame, float time, EaseType ease)
         {
-            Value = state.Value;
-            Value2 = state.Value2;
-            Additional = state.Additional;
+            Value = state.value;
+            Value2 = state.value2;
+            Additional = state.additional;
             Frame = frame;
             Time = time;
             Ease = ease;
-            Type = (FloatType)state.Type;
+            Type = (FloatType)state.type;
         }
         public FloatKeyState(IntState state)
         {
-            Value = state.Value;
-            Value2 = state.Value2;
-            Additional = state.Additional;
+            Value = state.value;
+            Value2 = state.value2;
+            Additional = state.additional;
             Frame = FrameRules.MinFrame;
             Time = FrameRules.MinTime;
             Ease = FrameRules.DefaultEase;
-            Type = (FloatType)state.Type;
+            Type = (FloatType)state.type;
         }
         
         public FloatKeyState(FloatState state, int frame, float time, EaseType ease)
         {
-            Value = state.Value;
-            Value2 = state.Value2;
-            Additional = state.Additional;
+            Value = state.value;
+            Value2 = state.value2;
+            Additional = state.additional;
             Frame = frame;
             Time = time;
             Ease = ease;
-            Type = state.Type;
+            Type = state.type;
         }
         public FloatKeyState(FloatState state)
         {
-            Value = state.Value;
-            Value2 = state.Value2;
-            Additional = state.Additional;
+            Value = state.value;
+            Value2 = state.value2;
+            Additional = state.additional;
             Frame = FrameRules.MinFrame;
             Time = FrameRules.MinTime;
             Ease = FrameRules.DefaultEase;
-            Type = state.Type;
+            Type = state.type;
         }
         
         public FloatKeyState(float value, int frame, float time, EaseType ease)

@@ -4,10 +4,11 @@ using BH.Core;
 using BH.Core.Services;
 using BH.Services.Game.Models;
 using BH.Shared.Logging;
+using VContainer.Unity;
 
 namespace BH.Services.Game.Inframes
 {
-    public class InframeAvatarService
+    public class InframeAvatarService : ITickable
     {
         private readonly Dictionary<int, AvatarData> _avatars;
         private int _avatarCounter;
@@ -30,7 +31,7 @@ namespace BH.Services.Game.Inframes
         [Serializable]
         public class Settings
         {
-            public AvatarTransformData transforms = AvatarTransformData.Default;
+            public AvatarInitData transforms = AvatarInitData.Default;
             public AvatarSkin skin = AvatarSkin.Default;
         }
 
@@ -41,6 +42,7 @@ namespace BH.Services.Game.Inframes
             var avatarData = new AvatarData();
             avatarData.TakeIds(_inframePool);
             avatarData.Add(_settings.transforms, _stateBuilder, ref _playerController.LevelState);
+            avatarData.SetInitData(_settings.transforms, ref _playerController.LevelState);
             avatarData.SetSkin(_settings.skin, ref _playerController.LevelState);
             
             _avatars.Add(avatarId, avatarData);
@@ -56,5 +58,11 @@ namespace BH.Services.Game.Inframes
             BHLogger.Log<InframeAvatarService>($"Destroy avatar {avatarId}");
         }
         public AvatarData GetAvatar(int avatarId) => _avatars[avatarId];
+        
+        public void Tick()
+        {
+            foreach (var avatarData in _avatars.Values)
+                avatarData.SetSkin(_settings.skin, ref _playerController.LevelState);
+        }
     }
 }

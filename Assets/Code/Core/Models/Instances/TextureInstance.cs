@@ -24,8 +24,8 @@ namespace BH.Core.Models.Instances
             
             // textureId => (user-defined) -3, -2, -1 | 0, 1, 2, 3 (game-defined)
             // textureIndex = textureId >= 0 ? textureId : <count of game-defined textures> - textureId - 1
-            // TextureResourceIndex = texObj.TextureResourceId >= 0 ? texObj.TextureResourceId
-                // : settings.TexturePresets.Count - texObj.TextureResourceId - 1;
+            // TextureResourceIndex = texObj.textureResourceId >= 0 ? texObj.textureResourceId
+                // : settings.TexturePresets.Count - texObj.textureResourceId - 1;
             TextureResourceId = texObj.TextureResourceId;
         }
         public TextureInstance(int textureResourceId, ColliderId colliderId)

@@ -10,7 +10,14 @@ namespace BH.Core.Models.Groups
         public NativeHashSet<int> InframeIds;
         public NativeQuickIntervalTree<int, int> Audio2Id;
         public NativeHashMap<int, int> Id2ParentId;
-        
+
+        public IdsGroup(int instanceCount, int inframeCapacity)
+        {
+            Frame2Id = new NativeQuickIntervalTree<int, int>(instanceCount, Allocator.Persistent);
+            Audio2Id = new NativeQuickIntervalTree<int, int>(instanceCount, Allocator.Persistent);
+            Id2ParentId = new NativeHashMap<int, int>(instanceCount, Allocator.Persistent);
+            InframeIds = new NativeHashSet<int>(inframeCapacity, Allocator.Persistent);
+        }
         public void Dispose()
         {
             Frame2Id.Dispose();

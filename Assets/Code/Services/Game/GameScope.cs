@@ -31,8 +31,8 @@ namespace BH.Services.Game
             builder.Register<LevelPlayer>(Lifetime.Singleton)
                 .WithParameter(gameData.Settings).AsSelf().AsImplementedInterfaces();
             
-            builder.Register<BaseInframeService, InframeCameraBordersService>(Lifetime.Singleton).AsSelf();
-            builder.Register<InframeAvatarService>(Lifetime.Singleton).AsSelf();
+            builder.Register<InframeCameraBordersService>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
+            builder.Register<InframeAvatarService>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
 
             builder.Register<AvatarController>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
             builder.Register<PlayerController>(Lifetime.Singleton)

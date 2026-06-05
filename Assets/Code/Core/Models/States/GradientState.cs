@@ -9,25 +9,26 @@ using UnityEngine;
 
 namespace BH.Core.Models.States
 {
+    [Serializable]
     [StructLayout(LayoutKind.Explicit, Size = ByteSize, Pack = BytePack)]
     public unsafe struct GradientState : IEquatable<GradientState>
     {
-        [FieldOffset(0)] private byte _alphaLength; // 1 byte
-        [FieldOffset(1)] private byte _colorLength; // 1 byte
-        [FieldOffset(2)] private GradientInterpolationMode _mode; // 1 byte
-        [FieldOffset(3)] private GradientColorSpace _colorSpace; // 1 byte
+        [FieldOffset(0)] [SerializeField] private byte alphaLength; // 1 byte
+        [FieldOffset(1)] [SerializeField] private byte colorLength; // 1 byte
+        [FieldOffset(2)] [SerializeField] private GradientInterpolationMode mode; // 1 byte
+        [FieldOffset(3)] [SerializeField] private GradientColorSpace colorSpace; // 1 byte
 
-        [FieldOffset(4)]  private GradientAlphaKeyState _alpha0;
-        [FieldOffset(12)] private GradientColorKeyState _color0;
+        [FieldOffset(4)]  [SerializeField] private GradientAlphaKeyState alpha0;
+        [FieldOffset(12)] [SerializeField] private GradientColorKeyState color0;
         
-        [FieldOffset(36)] private GradientAlphaKeyState _alpha1;
-        [FieldOffset(44)] private GradientColorKeyState _color1;
+        [FieldOffset(36)] [SerializeField] private GradientAlphaKeyState alpha1;
+        [FieldOffset(44)] [SerializeField] private GradientColorKeyState color1;
         
-        [FieldOffset(68)] private GradientAlphaKeyState _alpha2;
-        [FieldOffset(76)] private GradientColorKeyState _color2;
+        [FieldOffset(68)] [SerializeField] private GradientAlphaKeyState alpha2;
+        [FieldOffset(76)] [SerializeField] private GradientColorKeyState color2;
         
-        [FieldOffset(100)] private GradientAlphaKeyState _alpha3;
-        [FieldOffset(108)] private GradientColorKeyState _color3;
+        [FieldOffset(100)] [SerializeField] private GradientAlphaKeyState alpha3;
+        [FieldOffset(108)] [SerializeField] private GradientColorKeyState color3;
         
         public const int ByteSize = 128;
         public const int BytePack = 64;
@@ -41,38 +42,38 @@ namespace BH.Core.Models.States
         public byte AlphaLength
         {
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
-            get => _alphaLength;
+            get => alphaLength;
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
             set
             {
                 Debug.Assert(value < MaxAlphaLength, "Alpha Length out of range");
-                _alphaLength = value;
+                alphaLength = value;
             }
         }
         public byte ColorLength
         {
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
-            get => _colorLength;
+            get => colorLength;
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
             set
             {
                 Debug.Assert(value < MaxColorLength, "Color Length out of range");
-                _colorLength = value;
+                colorLength = value;
             }
         }
         public GradientInterpolationMode Mode
         {
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
-            get => _mode;
+            get => mode;
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
-            set => _mode = value;
+            set => mode = value;
         }
         public GradientColorSpace ColorSpace
         {
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
-            get => _colorSpace;
+            get => colorSpace;
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
-            set => _colorSpace = value;
+            set => colorSpace = value;
         }
         
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -166,76 +167,76 @@ namespace BH.Core.Models.States
         
         public GradientState(GradientValue value)
         {
-            _alphaLength = (byte)math.min(MaxAlphaLength, value.AlphaKeys.Count);
-            _colorLength = (byte)math.min(MaxColorLength, value.ColorKeys.Count);
-            _mode = value.Mode;
-            _colorSpace = value.ColorSpace;
+            alphaLength = (byte)math.min(MaxAlphaLength, value.AlphaKeys.Count);
+            colorLength = (byte)math.min(MaxColorLength, value.ColorKeys.Count);
+            mode = value.Mode;
+            colorSpace = value.ColorSpace;
             
-            switch (_alphaLength)
+            switch (alphaLength)
             {
                 case 4:
-                    _alpha0 = new GradientAlphaKeyState(value.AlphaKeys[0]);
-                    _alpha1 = new GradientAlphaKeyState(value.AlphaKeys[1]);
-                    _alpha2 = new GradientAlphaKeyState(value.AlphaKeys[2]);
-                    _alpha3 = new GradientAlphaKeyState(value.AlphaKeys[3]);
+                    alpha0 = new GradientAlphaKeyState(value.AlphaKeys[0]);
+                    alpha1 = new GradientAlphaKeyState(value.AlphaKeys[1]);
+                    alpha2 = new GradientAlphaKeyState(value.AlphaKeys[2]);
+                    alpha3 = new GradientAlphaKeyState(value.AlphaKeys[3]);
                     break;
                 case 3:
-                    _alpha0 = new GradientAlphaKeyState(value.AlphaKeys[0]);
-                    _alpha1 = new GradientAlphaKeyState(value.AlphaKeys[1]);
-                    _alpha2 = new GradientAlphaKeyState(value.AlphaKeys[2]);
-                    _alpha3 = default;
+                    alpha0 = new GradientAlphaKeyState(value.AlphaKeys[0]);
+                    alpha1 = new GradientAlphaKeyState(value.AlphaKeys[1]);
+                    alpha2 = new GradientAlphaKeyState(value.AlphaKeys[2]);
+                    alpha3 = default;
                     break;
                 case 2:
-                    _alpha0 = new GradientAlphaKeyState(value.AlphaKeys[0]);
-                    _alpha1 = new GradientAlphaKeyState(value.AlphaKeys[1]);
-                    _alpha2 = default;
-                    _alpha3 = default;
+                    alpha0 = new GradientAlphaKeyState(value.AlphaKeys[0]);
+                    alpha1 = new GradientAlphaKeyState(value.AlphaKeys[1]);
+                    alpha2 = default;
+                    alpha3 = default;
                     break;
                 case 1:
-                    _alpha0 = new GradientAlphaKeyState(value.AlphaKeys[0]);
-                    _alpha1 = default;
-                    _alpha2 = default;
-                    _alpha3 = default;
+                    alpha0 = new GradientAlphaKeyState(value.AlphaKeys[0]);
+                    alpha1 = default;
+                    alpha2 = default;
+                    alpha3 = default;
                     break;
                 default:
-                    _alpha0 = default;
-                    _alpha1 = default;
-                    _alpha2 = default;
-                    _alpha3 = default;
+                    alpha0 = default;
+                    alpha1 = default;
+                    alpha2 = default;
+                    alpha3 = default;
                     break;
             }
             
-            switch (_colorLength)
+            switch (colorLength)
             {
                 case 4:
-                    _color0 = new GradientColorKeyState(value.ColorKeys[0]);
-                    _color1 = new GradientColorKeyState(value.ColorKeys[1]);
-                    _color2 = new GradientColorKeyState(value.ColorKeys[2]);
-                    _color3 = new GradientColorKeyState(value.ColorKeys[3]);
+                    color0 = new GradientColorKeyState(value.ColorKeys[0]);
+                    color1 = new GradientColorKeyState(value.ColorKeys[1]);
+                    color2 = new GradientColorKeyState(value.ColorKeys[2]);
+                    color3 = new GradientColorKeyState(value.ColorKeys[3]);
                     break;
                 case 3:
-                    _color0 = new GradientColorKeyState(value.ColorKeys[0]);
-                    _color1 = new GradientColorKeyState(value.ColorKeys[1]);
-                    _color2 = new GradientColorKeyState(value.ColorKeys[2]);
-                    _color3 = default;
+                    color0 = new GradientColorKeyState(value.ColorKeys[0]);
+                    color1 = new GradientColorKeyState(value.ColorKeys[1]);
+                    color2 = new GradientColorKeyState(value.ColorKeys[2]);
+                    color3 = default;
                     break;
                 case 2:
-                    _color0 = new GradientColorKeyState(value.ColorKeys[0]);
-                    _color1 = new GradientColorKeyState(value.ColorKeys[1]);
-                    _color2 = default;
-                    _color3 = default;
+                    color0 = new GradientColorKeyState(value.ColorKeys[0]);
+                    color1 = new GradientColorKeyState(value.ColorKeys[1]);
+                    color2 = default;
+                    color3 = default;
                     break;
                 case 1:
-                    _color0 = new GradientColorKeyState(value.ColorKeys[0]);
-                    _color1 = default;
-                    _color2 = default;
-                    _color3 = default;
+                    color0 = new GradientColorKeyState(value.ColorKeys[0]);
+                    color1 = default;
+                    color2 = default;
+                    color3 = default;
                     break;
                 default:
-                    _color0 = default;
-                    _color1 = default;
-                    _color2 = default;
-                    _color3 = default;
+                    color0 = default;
+                    color1 = default;
+                    color2 = default;
+                    color3 = default;
                     break;
             }
         }

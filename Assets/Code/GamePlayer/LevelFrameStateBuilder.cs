@@ -25,7 +25,7 @@ namespace BH.GamePlayer
 
         // TODO found a way to parallelize jobs (after fix frame issue)
         
-        public void Build(ref LevelFrameState frameState, ref LevelState state, LevelPlayer.FrameData data)
+        public void Build(ref LevelFrameState frameState, ref LevelState state, FrameData data)
         {
             BuildIds(ref frameState, ref state, data);
             
@@ -43,7 +43,7 @@ namespace BH.GamePlayer
             }
         }
 
-        private void BuildIds(ref LevelFrameState frameState, ref LevelState state, LevelPlayer.FrameData data)
+        private void BuildIds(ref LevelFrameState frameState, ref LevelState state, FrameData data)
         {
             var job = new BuildIdsJob
             {
@@ -57,7 +57,7 @@ namespace BH.GamePlayer
             var handle = job.Schedule();
             handle.Complete();
         }
-        private JobHandle BuildTheme(ref NativeReference<ThemeMatrix> frameTheme, ref ThemesGroup themes, LevelPlayer.FrameData data)
+        private JobHandle BuildTheme(ref NativeReference<ThemeMatrix> frameTheme, ref ThemesGroup themes, FrameData data)
         {
             var job = new BuildThemeJob
             {
@@ -70,7 +70,7 @@ namespace BH.GamePlayer
             return handle;
         }
         private JobHandle BuildCamera(ref InstancesFrameGroup frameInstances, ref CameraGroup camera, 
-            ref SettingsGroup settings, LevelPlayer.FrameData data)
+            ref SettingsGroup settings, FrameData data)
         {
             var job = new BuildCameraJob
             {
@@ -85,7 +85,7 @@ namespace BH.GamePlayer
             var handle = job.Schedule();
             return handle;
         }
-        private JobHandle BuildAudio(ref LevelFrameState frameState, ref LevelState state, LevelPlayer.FrameData data)
+        private JobHandle BuildAudio(ref LevelFrameState frameState, ref LevelState state, FrameData data)
         {
             var job = new BuildAudioJob
             {
@@ -100,11 +100,12 @@ namespace BH.GamePlayer
             return handle;
         }
 
-        private void BuildInstances(ref LevelFrameState frameState, ref LevelState state, LevelPlayer.FrameData data)
+        private void BuildInstances(ref LevelFrameState frameState, ref LevelState state, FrameData data)
         {
             var job = new BuildInstancesJob
             {
-                Data = data,
+                TimeData = TimeUtils.Data,
+                FrameData = data,
                 LayerCoefficient = _stateSettings.LayerCoefficient,
                 FrameTheme = frameState.FrameTheme,
                 

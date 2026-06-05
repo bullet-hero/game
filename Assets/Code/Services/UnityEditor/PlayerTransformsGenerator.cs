@@ -8,7 +8,7 @@ namespace Services.UnityEditor
 {
     public class PlayerTransformsGenerator : MonoBehaviour
     {
-        public AvatarTransformData transformData;
+        public AvatarInitData transformData;
         
         [Header("Core")]
         public Transform objectTransform;

@@ -9,42 +9,43 @@ using BH.SDK.Models.Values;
 
 namespace BH.Core.Models.States
 {
+    [Serializable]
     [StructLayout(LayoutKind.Sequential, Size = ByteSize)]
     public struct IntState : IIntState, IEquatable<IntState>
     {
         // size = 16 bytes, elements size = 13 bytes, padding = 3 bytes
         public const int ByteSize = 16;
         
-        public int Value; // 4 bytes
-        public int Value2; // 4 bytes
-        public int Additional; // 4 bytes
-        public IntType Type; // 1 byte
+        public int value; // 4 bytes
+        public int value2; // 4 bytes
+        public int additional; // 4 bytes
+        public IntType type; // 1 byte
         
         public static readonly IntState Default = new();
         
         public IntState(IInt value)
         {
-            Type = value.GetModelType();
+            type = value.GetModelType();
 
-            switch (Type)
+            switch (type)
             {
                 case IntType.Value:
                     var intValue = (IntValue)value;
-                    Value = intValue.Value;
-                    Value2 = 0;
-                    Additional = 0;
+                    this.value = intValue.Value;
+                    value2 = 0;
+                    additional = 0;
                     break;
                 case IntType.RandomMinMax:
                     var intRandomMinMax = (IntMinMax)value;
-                    Value = intRandomMinMax.Min;
-                    Value2 = intRandomMinMax.Max;
-                    Additional = 0;
+                    this.value = intRandomMinMax.Min;
+                    value2 = intRandomMinMax.Max;
+                    additional = 0;
                     break;
                 case IntType.RandomMinMaxStep:
                     var intRandomMinMaxStep = (IntMinMaxStep)value;
-                    Value = intRandomMinMaxStep.Min;
-                    Value2 = intRandomMinMaxStep.Max;
-                    Additional = intRandomMinMaxStep.Step;
+                    this.value = intRandomMinMaxStep.Min;
+                    value2 = intRandomMinMaxStep.Max;
+                    additional = intRandomMinMaxStep.Step;
                     break;
                 default:
                     throw new ArgumentOutOfRangeException();
@@ -52,37 +53,37 @@ namespace BH.Core.Models.States
         }
         public IntState(int value)
         {
-            Type = IntType.Value;
-            Value = value;
-            Value2 = 0;
-            Additional = 0;
+            type = IntType.Value;
+            this.value = value;
+            value2 = 0;
+            additional = 0;
         }
         public IntState(int min, int max)
         {
-            Type = IntType.RandomMinMax;
-            Value = min;
-            Value2 = max;
-            Additional = 0;
+            type = IntType.RandomMinMax;
+            value = min;
+            value2 = max;
+            additional = 0;
         }
         public IntState(int min, int max, int step)
         {
-            Type = IntType.RandomMinMaxStep;
-            Value = min;
-            Value2 = max;
-            Additional = step;
+            type = IntType.RandomMinMaxStep;
+            value = min;
+            value2 = max;
+            additional = step;
         }
         
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        IntType IIntState.GetType() => Type;
+        IntType IIntState.GetType() => type;
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        int IIntState.GetValue() => Value;
+        int IIntState.GetValue() => value;
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        int IIntState.GetValue2() => Value2;
+        int IIntState.GetValue2() => value2;
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        int IIntState.GetAdditional() => Additional;
+        int IIntState.GetAdditional() => additional;
 
         
         [MethodImpl(MethodImplOptions.AggressiveInlining)]

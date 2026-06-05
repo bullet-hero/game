@@ -9,42 +9,43 @@ using BH.SDK.Models.Values;
 
 namespace BH.Core.Models.States
 {
+    [Serializable]
     [StructLayout(LayoutKind.Sequential, Size = ByteSize)]
     public struct FloatState : IFloatState, IEquatable<FloatState>
     {
         // size = 16 bytes, elements size = 13 bytes, padding = 3 bytes
         public const int ByteSize = 16;
         
-        public float Value; // 4 bytes
-        public float Value2; // 4 bytes
-        public float Additional; // 4 bytes
-        public FloatType Type; // 1 byte
+        public float value; // 4 bytes
+        public float value2; // 4 bytes
+        public float additional; // 4 bytes
+        public FloatType type; // 1 byte
         
         public static readonly FloatState Default = new();
         
         public FloatState(IFloat value)
         {
-            Type = value.GetModelType();
+            type = value.GetModelType();
 
-            switch (Type)
+            switch (type)
             {
                 case FloatType.Value:
                     var floatValue = (FloatValue)value;
-                    Value = floatValue.Value;
-                    Value2 = 0f;
-                    Additional = 0f;
+                    this.value = floatValue.Value;
+                    value2 = 0f;
+                    additional = 0f;
                     break;
                 case FloatType.RandomMinMax:
                     var floatRandomMinMax = (FloatMinMax)value;
-                    Value = floatRandomMinMax.Min;
-                    Value2 = floatRandomMinMax.Max;
-                    Additional = 0f;
+                    this.value = floatRandomMinMax.Min;
+                    value2 = floatRandomMinMax.Max;
+                    additional = 0f;
                     break;
                 case FloatType.RandomMinMaxStep:
                     var floatRandomMinMaxStep = (FloatMinMaxStep)value;
-                    Value = floatRandomMinMaxStep.Min;
-                    Value2 = floatRandomMinMaxStep.Max;
-                    Additional = floatRandomMinMaxStep.Step;
+                    this.value = floatRandomMinMaxStep.Min;
+                    value2 = floatRandomMinMaxStep.Max;
+                    additional = floatRandomMinMaxStep.Step;
                     break;
                 default:
                     throw new ArgumentOutOfRangeException();
@@ -52,37 +53,37 @@ namespace BH.Core.Models.States
         }
         public FloatState(float value)
         {
-            Type = FloatType.Value;
-            Value = value;
-            Value2 = 0f;
-            Additional = 0f;
+            type = FloatType.Value;
+            this.value = value;
+            value2 = 0f;
+            additional = 0f;
         }
         public FloatState(float min, float max)
         {
-            Type = FloatType.RandomMinMax;
-            Value = min;
-            Value2 = max;
-            Additional = 0f;
+            type = FloatType.RandomMinMax;
+            value = min;
+            value2 = max;
+            additional = 0f;
         }
         public FloatState(float min, float max, float step)
         {
-            Type = FloatType.RandomMinMaxStep;
-            Value = min;
-            Value2 = max;
-            Additional = step;
+            type = FloatType.RandomMinMaxStep;
+            value = min;
+            value2 = max;
+            additional = step;
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        FloatType IFloatState.GetType() => Type;
+        FloatType IFloatState.GetType() => type;
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        float IFloatState.GetValue() => Value;
+        float IFloatState.GetValue() => value;
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        float IFloatState.GetValue2() => Value2;
+        float IFloatState.GetValue2() => value2;
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        float IFloatState.GetAdditional() => Additional;
+        float IFloatState.GetAdditional() => additional;
 
         
         [MethodImpl(MethodImplOptions.AggressiveInlining)]

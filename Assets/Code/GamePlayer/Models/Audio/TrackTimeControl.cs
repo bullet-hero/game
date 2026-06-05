@@ -1,4 +1,5 @@
-﻿using BH.Shared.Utils;
+﻿using BH.Core.Models;
+using BH.Shared.Utils;
 using Unity.Mathematics;
 using UnityEngine;
 
@@ -12,7 +13,7 @@ namespace BH.GamePlayer.Models.Audio
 
         public bool HasTimeDiff { get; private set; }
         
-        public void UpdateTime(LevelPlayer.FrameData data, float maxDiffTime)
+        public void UpdateTime(FrameData data, float maxDiffTime)
         {
             var hasTimeDiff = _initialTimeDiff;
             if (data.Play && data.Speed != 0f)

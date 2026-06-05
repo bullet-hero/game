@@ -1,6 +1,7 @@
 ﻿using System;
 using BH.Core;
 using BH.Core.Extensions;
+using BH.Core.Models;
 using BH.Core.Services.Registries;
 using BH.GamePlayer.Jobs;
 using BH.GamePlayer.Models.Effects;
@@ -20,8 +21,10 @@ namespace BH.GamePlayer.Providers
 {
     public class EffectsProvider : IDisposable
     {
+        private readonly VisualEffectAsset[] _effectAssets;
         private readonly TextureRegistry _textureRegistry;
         private readonly VisualEffect[] _effects;
+        private NativeArray<int> _effectIndexes;
         private NativeArray<int> _effectIds;
         private NativeArray<EffectTimeData> _timeData;
         private NativeArray<FixedBitArray64> _masks;
@@ -40,9 +43,11 @@ namespace BH.GamePlayer.Providers
         {
             _textureRegistry = textureRegistry;
             var maxCount = stateSettings.MaxFrameInstances;
+            _effectAssets = gameResources.Effects;
             var prefab = gameResources.UniversalVFX;
             
             _effects = new VisualEffect[maxCount];
+            _effectIndexes = new NativeArray<int>(maxCount, Allocator.Persistent);
             _effectIds = new NativeArray<int>(maxCount, Allocator.Persistent);
             _timeData = new NativeArray<EffectTimeData>(maxCount, Allocator.Persistent);
             _masks = new NativeArray<FixedBitArray64>(maxCount, Allocator.Persistent);
@@ -67,6 +72,7 @@ namespace BH.GamePlayer.Providers
         }
         public void Dispose()
         {
+            _effectIndexes.Dispose();
             _effectIds.Dispose();
             _timeData.Dispose();
             _masks.Dispose();
@@ -76,8 +82,9 @@ namespace BH.GamePlayer.Providers
             if (_root) Object.Destroy(_root.gameObject);
         }
         
-        public void Apply(ref LevelFrameState state, LevelPlayer.FrameData data)
+        public void Apply(ref LevelFrameState state, FrameData data)
         {
+            // TODO implement instant effects, they time pass started with creation time and independent from FrameData at all
             SetEffectsActive(state.FrameIds.EffectInstanceCount);
             RenderTransformsJob(ref state);
             UpdateProperties(ref state);
@@ -140,13 +147,18 @@ namespace BH.GamePlayer.Providers
                 var nextMask = properties.Mask;
                 // enableMask is nextMask, because active PrevValue and active NextValue may be different
                 var disableMask = prevMask & ~nextMask;
+
+                var prevAssetIndex = _effectIndexes[effectIndex];
+                var newAssetIndex = GetAssetIndex(ref properties);
+                if (prevAssetIndex != newAssetIndex)
+                    effect.visualEffectAsset = _effectAssets[newAssetIndex];
                 
                 ResetOverrides(effect, effectIndex, disableMask);
                 SetOverrides(effect, effectIndex, ref properties, nextMask);
                 _masks[effectIndex] = nextMask;
             }
         }
-        private void PreSimulateJob(ref LevelFrameState state, LevelPlayer.FrameData data)
+        private void PreSimulateJob(ref LevelFrameState state, FrameData data)
         {
             var job = new RenderEffectSimulateJob
             {
@@ -228,6 +240,11 @@ namespace BH.GamePlayer.Providers
         {
             effect.pause = true;
             effect.enabled = false;
+        }
+
+        private int GetAssetIndex(ref EffectProperties properties)
+        {
+            return properties.Core_IsLocal ? 0 : 1;
         }
     }
 }

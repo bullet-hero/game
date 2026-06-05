@@ -67,23 +67,23 @@ namespace BH.Core.Models.KeyStates
         
         public ColorKeyState(Color4State value, int frame, float time, EaseType ease)
         {
-            Value = value.Value;
-            Value2 = value.Value;
-            Additional = value.Additional;
+            Value = value.value;
+            Value2 = value.value;
+            Additional = value.additional;
             Frame = frame;
             Time = time;
             Ease = ease;
-            Type = value.Type;
+            Type = value.type;
         }
         public ColorKeyState(Color4State value)
         {
-            Value = value.Value;
-            Value2 = value.Value;
-            Additional = value.Additional;
+            Value = value.value;
+            Value2 = value.value;
+            Additional = value.additional;
             Frame = FrameRules.MinFrame;
             Time = FrameRules.MinTime;
             Ease = FrameRules.DefaultEase;
-            Type = value.Type;
+            Type = value.type;
         }
         
         public ColorKeyState(float4 value, int frame, float time, EaseType ease)

@@ -1,16 +1,19 @@
 ﻿using System;
+using BH.Core.Models.States;
 using BH.Shared.Transforms;
 using UnityEngine;
 
 namespace BH.Services.Game.Models
 {
     [Serializable]
-    public struct AvatarTransformData
+    public struct AvatarInitData
     {
         [Header("Core")]
         public RectTransform2D objectTransform;
-        public RectTransform2D backgroundTransform;
+        public RectTransform2D backgroundEffectTransform;
+        public EffectState backgroundEffectState;
         public RectTransform2D backgroundShadowTransform;
+        public RectTransform2D backgroundTransform;
         
         [Header("Eyes")]
         public RectTransform2D eyesContainerTransform;
@@ -39,11 +42,13 @@ namespace BH.Services.Game.Models
         public RectTransform2D leftHandTransform;
         public RectTransform2D rightHandTransform;
 
-        public static AvatarTransformData Default => new()
+        public static AvatarInitData Default => new()
         {
             objectTransform = RectTransform2D.Default,
-            backgroundTransform = RectTransform2D.Default,
+            backgroundEffectTransform = RectTransform2D.Default,
+            backgroundEffectState = EffectState.Default,
             backgroundShadowTransform = RectTransform2D.Default,
+            backgroundTransform = RectTransform2D.Default,
             
             eyesContainerTransform = RectTransform2D.Default,
             

@@ -72,23 +72,23 @@ namespace BH.Core.Models.KeyStates
         
         public Float4KeyState(Vector4State value, int frame, float time, EaseType ease)
         {
-            Value = value.Value;
-            Value2 = value.Value2;
-            Additional = value.Additional;
+            Value = value.value;
+            Value2 = value.value2;
+            Additional = value.additional;
             Frame = frame;
             Time = time;
             Ease = ease;
-            Type = value.Type;
+            Type = value.type;
         }
         public Float4KeyState(Vector4State value)
         {
-            Value = value.Value;
-            Value2 = value.Value2;
-            Additional = value.Additional;
+            Value = value.value;
+            Value2 = value.value2;
+            Additional = value.additional;
             Frame = FrameRules.MinFrame;
             Time = FrameRules.MinTime;
             Ease = FrameRules.DefaultEase;
-            Type = value.Type;
+            Type = value.type;
         }
         
         public Float4KeyState(float4 value, int frame, float time, EaseType ease)

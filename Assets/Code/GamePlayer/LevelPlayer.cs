@@ -1,7 +1,8 @@
 ﻿using System;
 using BH.Core;
-using BH.Core.Models.Groups;
+using BH.Core.Models;
 using BH.Core.Services;
+using BH.GamePlayer.Models;
 using BH.GamePlayer.Providers;
 using BH.SDK.Models;
 using BH.Shared.Utils;
@@ -107,39 +108,6 @@ namespace BH.GamePlayer
         public void UpdateData(ref LevelState state)
         {
             OverlapDetectionProvider.UpdateData(ref state, ref LevelFrameState);
-        }
-        
-        public struct FrameData : IEquatable<FrameData>
-        {
-            public float Time;
-            public int Frame;
-            public float Speed;
-            public bool Play;
-
-            public FrameData(float time, bool play, float speed, ref SettingsGroup settings)
-            {
-                Time = time;
-                Frame = FrameUtils.ToFrame(time, settings.Framerate);
-                Speed = speed;
-                Play = play && speed != 0;
-            }
-            public FrameData(float time, int frame, bool play, float speed)
-            {
-                Time = time;
-                Frame = frame;
-                Speed = speed;
-                Play = play && speed != 0;
-            }
-
-            public bool Equals(FrameData other)
-            {
-                return Time.Equals(other.Time)
-                       && Frame == other.Frame
-                       && Speed.Equals(other.Speed)
-                       && Play == other.Play;
-            }
-            public override bool Equals(object obj) => obj is FrameData other && Equals(other);
-            public override int GetHashCode() => HashCode.Combine(Time, Frame, Speed, Play);
         }
     }
 }

@@ -2,61 +2,83 @@
 using BH.SDK.Models.Effects;
 using BH.SDK.Models.Enum.Effects;
 using BH.SDK.Models.Interfaces.Effects;
+using BH.SDK.Rules;
+using Unity.Mathematics;
 
 namespace BH.Core.Models.States
 {
+    [Serializable]
     public struct EffectAngleState
     {
-        public CurveState Curve;
-        public Vector2State SpeedRange;
-        public FloatState AngleA;
-        public FloatState AngleB;
-        public EffectAngleType Type;
+        public CurveState curve;
+        public Vector2State speedRange;
+        public FloatState angleA;
+        public FloatState angleB;
+        public EffectAngleType type;
+        
+        public static readonly EffectAngleState Default = new()
+        {
+            curve = CurveState.Default,
+            speedRange = new Vector2State(new float2(
+                EffectRules.Angle.BySpeedRange_X_Default,
+                EffectRules.Angle.BySpeedRange_Y_Default)),
+            angleA = new FloatState(EffectRules.Angle.A_Default),
+            angleB = new FloatState(EffectRules.Angle.B_Default),
+            type = EffectRules.Angle.Type_Default,
+        };
         
         public EffectAngleState(IEffectAngle value)
         {
-            Type = value.GetModelType();
+            type = value.GetModelType();
 
-            switch (Type)
+            switch (type)
             {
                 case EffectAngleType.Value:
                     var valueValue = (EffectAngleValue)value;
-                    Curve = CurveState.Default;
-                    SpeedRange = Vector2State.Default;
-                    AngleA = new FloatState(valueValue.Angle);
-                    AngleB = FloatState.Default;
+                    curve = CurveState.Default;
+                    speedRange = Vector2State.Default;
+                    angleA = new FloatState(valueValue.Angle);
+                    angleB = FloatState.Default;
                     break;
                 case EffectAngleType.CurvesOverLife:
                     var lifeValue = (EffectAngleCurvesOverLife)value;
-                    Curve = new CurveState(lifeValue.Curve);
-                    SpeedRange = Vector2State.Default;
-                    AngleA = FloatState.Default;
-                    AngleB = FloatState.Default;
+                    curve = new CurveState(lifeValue.Curve);
+                    speedRange = Vector2State.Default;
+                    angleA = FloatState.Default;
+                    angleB = FloatState.Default;
                     break;
                 case EffectAngleType.CurvesBySpeed:
                     var speedValue = (EffectAngleCurvesBySpeed)value;
-                    Curve = new CurveState(speedValue.Curve);
-                    SpeedRange = new Vector2State(speedValue.SpeedRange);
-                    AngleA = FloatState.Default;
-                    AngleB = FloatState.Default;
+                    curve = new CurveState(speedValue.Curve);
+                    speedRange = new Vector2State(speedValue.SpeedRange);
+                    angleA = FloatState.Default;
+                    angleB = FloatState.Default;
                     break;
                 case EffectAngleType.RandomUniform:
                     var randomUniformValue = (EffectAngleRandomUniform)value;
-                    Curve = CurveState.Default;
-                    SpeedRange = Vector2State.Default;
-                    AngleA = new FloatState(randomUniformValue.AngleA);
-                    AngleB = new FloatState(randomUniformValue.AngleB);
+                    curve = CurveState.Default;
+                    speedRange = Vector2State.Default;
+                    angleA = new FloatState(randomUniformValue.AngleA);
+                    angleB = new FloatState(randomUniformValue.AngleB);
                     break;
                 case EffectAngleType.RandomPerComponent:
                     var randomPerComponentValue = (EffectAngleRandomPerComponent)value;
-                    Curve = CurveState.Default;
-                    SpeedRange = Vector2State.Default;
-                    AngleA = new FloatState(randomPerComponentValue.AngleA);
-                    AngleB = new FloatState(randomPerComponentValue.AngleB);
+                    curve = CurveState.Default;
+                    speedRange = Vector2State.Default;
+                    angleA = new FloatState(randomPerComponentValue.AngleA);
+                    angleB = new FloatState(randomPerComponentValue.AngleB);
                     break;
                 default:
                     throw new ArgumentOutOfRangeException();
             }
+        }
+        public EffectAngleState(FloatState value)
+        {
+            curve = CurveState.Default;
+            speedRange = Vector2State.Default;
+            angleA = value;
+            angleB = FloatState.Default;
+            type = EffectAngleType.Value;
         }
     }
 }

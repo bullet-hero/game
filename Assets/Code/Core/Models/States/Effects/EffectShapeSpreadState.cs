@@ -2,46 +2,61 @@
 using BH.SDK.Models.Effects;
 using BH.SDK.Models.Enum.Effects;
 using BH.SDK.Models.Interfaces.Effects;
+using BH.SDK.Rules;
 
 namespace BH.Core.Models.States
 {
+    [Serializable]
     public struct EffectShapeSpreadState
     {
-        public FloatState Spread;
-        public FloatState Speed;
-        public EffectShapeSpreadType Type;
+        public FloatState spread;
+        public FloatState speed;
+        public EffectShapeSpreadType type;
+
+        public static readonly EffectShapeSpreadState Default = new()
+        {
+            spread = new FloatState(EffectRules.ShapeSpread.Spread_Default),
+            speed = new FloatState(EffectRules.ShapeSpread.Speed_Default),
+            type = EffectRules.ShapeSpread.Type_Default
+        };
         
         public static readonly EffectShapeSpreadState Invalid = new();
         
         public EffectShapeSpreadState(IEffectShapeSpread value)
         {
-            Type = value.GetModelType();
+            type = value.GetModelType();
 
-            switch (Type)
+            switch (type)
             {
                 case EffectShapeSpreadType.Random:
                     var randomValue = (EffectShapeSpreadRandom)value;
-                    Spread = new FloatState(randomValue.Spread);
-                    Speed = FloatState.Default;
+                    spread = new FloatState(randomValue.Spread);
+                    speed = FloatState.Default;
                     break;
                 case EffectShapeSpreadType.Loop:
                     var loopValue = (EffectShapeSpreadLoop)value;
-                    Spread = new FloatState(loopValue.Spread);
-                    Speed = new FloatState(loopValue.Speed);
+                    spread = new FloatState(loopValue.Spread);
+                    speed = new FloatState(loopValue.Speed);
                     break;
                 case EffectShapeSpreadType.PingPong:
                     var pingPongValue = (EffectShapeSpreadPingPong)value;
-                    Spread = new FloatState(pingPongValue.Spread);
-                    Speed = new FloatState(pingPongValue.Speed);
+                    spread = new FloatState(pingPongValue.Spread);
+                    speed = new FloatState(pingPongValue.Speed);
                     break;
                 case EffectShapeSpreadType.Sine:
                     // var sineValue = (EffectShapeSpreadSine)value;
-                    Spread = FloatState.Default;
-                    Speed = FloatState.Default;
+                    spread = FloatState.Default;
+                    speed = FloatState.Default;
                     break;
                 default:
                     throw new ArgumentOutOfRangeException();
             }
+        }
+        public EffectShapeSpreadState(FloatState spread)
+        {
+            this.spread = spread;
+            speed = FloatState.Default;
+            type = EffectShapeSpreadType.Random;
         }
     }
 }

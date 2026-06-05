@@ -11,42 +11,43 @@ using Unity.Mathematics;
 
 namespace BH.Core.Models.States
 {
+    [Serializable]
     [StructLayout(LayoutKind.Sequential, Size = ByteSize)]
     public struct Color4State : IColor4State, IEquatable<Color4State>
     {
         // size = 48 bytes, elements size = 37 bytes, padding = 11 bytes
         public const int ByteSize = 48;
         
-        public float4 Value; // 16 bytes
-        public float4 Value2; // 16 bytes
-        public int Additional; // 4 bytes
-        public readonly ColorType Type; // 1 byte
+        public float4 value; // 16 bytes
+        public float4 value2; // 16 bytes
+        public int additional; // 4 bytes
+        public readonly ColorType type; // 1 byte
 
-        public static readonly Color4State Default = new() { Value = color.white };
+        public static readonly Color4State Default = new() { value = color.white };
         
         public Color4State(IColor value)
         {
-            Type = value.GetModelType();
+            type = value.GetModelType();
             
-            switch (Type)
+            switch (type)
             {
                 case ColorType.Value:
                     var colorValue = (ColorValue)value;
-                    Value = colorValue.ToFloat4();
-                    Value2 = new float4();
-                    Additional = 0;
+                    this.value = colorValue.ToFloat4();
+                    value2 = new float4();
+                    additional = 0;
                     break;
                 case ColorType.ThemeRef:
                     var themeRef = (ColorThemeRef)value;
-                    Value = new float4();
-                    Value2 = new float4();
-                    Additional = themeRef.ThemeColorIndex;
+                    this.value = new float4();
+                    value2 = new float4();
+                    additional = themeRef.ThemeColorIndex;
                     break;
                 case ColorType.RandomMinMax:
                     var randomMinMax = (ColorMinMax)value;
-                    Value = randomMinMax.MinToFloat4();
-                    Value2 = randomMinMax.MaxToFloat4();
-                    Additional = 0;
+                    this.value = randomMinMax.MinToFloat4();
+                    value2 = randomMinMax.MaxToFloat4();
+                    additional = 0;
                     break;
                 default:
                     throw new ArgumentOutOfRangeException();
@@ -55,37 +56,37 @@ namespace BH.Core.Models.States
         
         public Color4State(float4 value)
         {
-            Type = ColorType.Value;
-            Value = value;
-            Value2 = new float4();
-            Additional = 0;
+            type = ColorType.Value;
+            this.value = value;
+            value2 = new float4();
+            additional = 0;
         }
         public Color4State(int themeRef)
         {
-            Type = ColorType.ThemeRef;
-            Value = new float4();
-            Value2 = new float4();
-            Additional = themeRef;
+            type = ColorType.ThemeRef;
+            value = new float4();
+            value2 = new float4();
+            additional = themeRef;
         }
         public Color4State(float4 min, float4 max)
         {
-            Type = ColorType.RandomMinMax;
-            Value = min;
-            Value2 = max;
-            Additional = 0;
+            type = ColorType.RandomMinMax;
+            value = min;
+            value2 = max;
+            additional = 0;
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        ColorType IColor4State.GetType() => Type;
+        ColorType IColor4State.GetType() => type;
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        float4 IColor4State.GetValue() => Value;
+        float4 IColor4State.GetValue() => value;
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        float4 IColor4State.GetValue2() => Value2;
+        float4 IColor4State.GetValue2() => value2;
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        int IColor4State.GetAdditional() => Additional;
+        int IColor4State.GetAdditional() => additional;
 
         
         [MethodImpl(MethodImplOptions.AggressiveInlining)]

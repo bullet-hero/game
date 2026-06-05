@@ -2,6 +2,7 @@
 using BH.Core;
 using BH.Core.Models.Instances;
 using BH.Core.Models.KeyStates;
+using BH.Core.Models.States;
 using BH.Core.Services;
 using BH.SDK.Rules;
 using BH.Shared;
@@ -18,6 +19,7 @@ namespace BH.Services.Game.Models
     {
         [Header("Core")]
         public int objectId;
+        public int backgroundEffectId;
         public int backgroundShadowId;
         public int backgroundId;
         
@@ -51,6 +53,7 @@ namespace BH.Services.Game.Models
         public void TakeIds(LevelStateInframePool inframePool)
         {
             objectId = inframePool.Get();
+            backgroundEffectId = inframePool.Get();
             backgroundShadowId = inframePool.Get();
             backgroundId = inframePool.Get();
             
@@ -81,36 +84,37 @@ namespace BH.Services.Game.Models
         
         public void ReturnIds(LevelStateInframePool inframePool)
         {
-            inframePool.Return(objectId);
-            inframePool.Return(backgroundShadowId);
-            inframePool.Return(backgroundId);
+            inframePool.Return(rightHandId);
+            inframePool.Return(leftHandId);
+            inframePool.Return(handsContainerId);
+            
+            inframePool.Return(textRightBottomId);
+            inframePool.Return(textLeftBottomId);
+            inframePool.Return(textRightTopId);
+            inframePool.Return(textLeftTopId);
+            inframePool.Return(textsContainerId);
+            
+            inframePool.Return(rightEyeTextId);
+            inframePool.Return(rightLowerEyelidId);
+            inframePool.Return(rightUpperEyelidId);
+            inframePool.Return(rightEyeId);
+            inframePool.Return(rightEyeContainerId);
+            
+            inframePool.Return(leftEyeTextId);
+            inframePool.Return(leftLowerEyelidId);
+            inframePool.Return(leftUpperEyelidId);
+            inframePool.Return(leftEyeId);
+            inframePool.Return(leftEyeContainerId);
             
             inframePool.Return(eyesContainerId);
             
-            inframePool.Return(leftEyeContainerId);
-            inframePool.Return(leftEyeId);
-            inframePool.Return(leftUpperEyelidId);
-            inframePool.Return(leftLowerEyelidId);
-            inframePool.Return(leftEyeTextId);
-            
-            inframePool.Return(rightEyeContainerId);
-            inframePool.Return(rightEyeId);
-            inframePool.Return(rightUpperEyelidId);
-            inframePool.Return(rightLowerEyelidId);
-            inframePool.Return(rightEyeTextId);
-            
-            inframePool.Return(textsContainerId);
-            inframePool.Return(textLeftTopId);
-            inframePool.Return(textRightTopId);
-            inframePool.Return(textLeftBottomId);
-            inframePool.Return(textRightBottomId);
-            
-            inframePool.Return(handsContainerId);
-            inframePool.Return(leftHandId);
-            inframePool.Return(rightHandId);
+            inframePool.Return(backgroundId);
+            inframePool.Return(backgroundShadowId);
+            inframePool.Return(backgroundEffectId);
+            inframePool.Return(objectId);
         }
 
-        public void Add(AvatarTransformData data, LevelStateBuilder stateBuilder, ref LevelState levelState)
+        public void Add(AvatarInitData initData, LevelStateBuilder stateBuilder, ref LevelState levelState)
         {
             var white = new ColorKeyState(color.white);
             var textInstance = new TextInstance(0);
@@ -118,54 +122,56 @@ namespace BH.Services.Game.Models
             var eyesTextFontSize = new FloatKeyState(20f);
             
             stateBuilder.AddInframeRect(objectId, IdRules.NullObjectId, true,
-                data.objectTransform, ref levelState);
+                initData.objectTransform, ref levelState);
+            stateBuilder.AddInframeEffect(backgroundEffectId, objectId, true,
+                initData.backgroundEffectState, initData.backgroundEffectTransform, ref levelState);
             stateBuilder.AddInframeTexture(backgroundShadowId, objectId, true,
-                TextureInstance.Square, data.backgroundShadowTransform, white, ref levelState);
+                TextureInstance.Square, initData.backgroundShadowTransform, white, ref levelState);
             stateBuilder.AddInframeTexture(backgroundId, objectId, true,
-                TextureInstance.Square, data.backgroundTransform, white, ref levelState);
+                TextureInstance.Square, initData.backgroundTransform, white, ref levelState);
             
             stateBuilder.AddInframeRect(eyesContainerId, objectId, true,
-                data.eyesContainerTransform, ref levelState);
+                initData.eyesContainerTransform, ref levelState);
             
             stateBuilder.AddInframeRect(leftEyeContainerId, eyesContainerId, true,
-                data.leftEyeContainerTransform, ref levelState);
+                initData.leftEyeContainerTransform, ref levelState);
             stateBuilder.AddInframeTexture(leftEyeId, leftEyeContainerId, true,
-                TextureInstance.Circle, data.leftEyeTransform, white, ref levelState);
+                TextureInstance.Circle, initData.leftEyeTransform, white, ref levelState);
             stateBuilder.AddInframeTexture(leftUpperEyelidId, leftEyeId, true,
-                TextureInstance.Square, data.leftUpperEyelidTransform, white, ref levelState);
+                TextureInstance.Square, initData.leftUpperEyelidTransform, white, ref levelState);
             stateBuilder.AddInframeTexture(leftLowerEyelidId, leftEyeId, true,
-                TextureInstance.Square, data.leftLowerEyelidTransform, white, ref levelState);
+                TextureInstance.Square, initData.leftLowerEyelidTransform, white, ref levelState);
             stateBuilder.AddInframeText(leftEyeTextId, leftEyeContainerId, true,
-                textInstance, data.leftEyeTextTransform, string.Empty, white, eyesTextFontSize, ref levelState);
+                textInstance, initData.leftEyeTextTransform, string.Empty, white, eyesTextFontSize, ref levelState);
             
             stateBuilder.AddInframeRect(rightEyeContainerId, eyesContainerId, true,
-                data.rightEyeContainerTransform, ref levelState);
+                initData.rightEyeContainerTransform, ref levelState);
             stateBuilder.AddInframeTexture(rightEyeId, rightEyeContainerId, true,
-                TextureInstance.Circle, data.rightEyeTransform, white, ref levelState);
+                TextureInstance.Circle, initData.rightEyeTransform, white, ref levelState);
             stateBuilder.AddInframeTexture(rightUpperEyelidId, rightEyeId, true,
-                TextureInstance.Square, data.rightUpperEyelidTransform, white, ref levelState);
+                TextureInstance.Square, initData.rightUpperEyelidTransform, white, ref levelState);
             stateBuilder.AddInframeTexture(rightLowerEyelidId, rightEyeId, true,
-                TextureInstance.Square, data.rightLowerEyelidTransform, white, ref levelState);
+                TextureInstance.Square, initData.rightLowerEyelidTransform, white, ref levelState);
             stateBuilder.AddInframeText(rightEyeTextId, rightEyeContainerId, true,
-                textInstance, data.rightEyeTextTransform, string.Empty, white, eyesTextFontSize, ref levelState);
+                textInstance, initData.rightEyeTextTransform, string.Empty, white, eyesTextFontSize, ref levelState);
             
             stateBuilder.AddInframeRect(textsContainerId, objectId, true,
-                data.textsContainerTransform, ref levelState);
+                initData.textsContainerTransform, ref levelState);
             stateBuilder.AddInframeText(textLeftTopId, textsContainerId, true,
-                textInstance, data.textLeftTopTransform, string.Empty, white, textFontSize, ref levelState);
+                textInstance, initData.textLeftTopTransform, string.Empty, white, textFontSize, ref levelState);
             stateBuilder.AddInframeText(textRightTopId, textsContainerId, true,
-                textInstance, data.textRightTopTransform, string.Empty, white, textFontSize, ref levelState);
+                textInstance, initData.textRightTopTransform, string.Empty, white, textFontSize, ref levelState);
             stateBuilder.AddInframeText(textLeftBottomId, textsContainerId, true,
-                textInstance, data.textLeftBottomTransform, string.Empty, white, textFontSize, ref levelState);
+                textInstance, initData.textLeftBottomTransform, string.Empty, white, textFontSize, ref levelState);
             stateBuilder.AddInframeText(textRightBottomId, textsContainerId, true,
-                textInstance, data.textRightBottomTransform, string.Empty, white, textFontSize, ref levelState);
+                textInstance, initData.textRightBottomTransform, string.Empty, white, textFontSize, ref levelState);
             
             stateBuilder.AddInframeRect(handsContainerId, objectId, true,
-                data.handsContainerTransform, ref levelState);
+                initData.handsContainerTransform, ref levelState);
             stateBuilder.AddInframeTexture(leftHandId, handsContainerId, true,
-                TextureInstance.Square, data.leftHandTransform, white, ref levelState);
+                TextureInstance.Square, initData.leftHandTransform, white, ref levelState);
             stateBuilder.AddInframeTexture(rightHandId, handsContainerId, true,
-                TextureInstance.Square, data.rightHandTransform, white, ref levelState);
+                TextureInstance.Square, initData.rightHandTransform, white, ref levelState);
         }
         public void Remove(LevelStateBuilder stateBuilder, ref LevelState levelState)
         {
@@ -195,12 +201,15 @@ namespace BH.Services.Game.Models
             
             stateBuilder.RemoveInframeTexture(backgroundId, ref levelState);
             stateBuilder.RemoveInframeTexture(backgroundShadowId, ref levelState);
+            stateBuilder.RemoveInframeEffect(backgroundEffectId, ref levelState);
             stateBuilder.RemoveInframeRect(objectId, ref levelState);
         }
 
-        public void SetTransforms(AvatarTransformData data, ref LevelState levelState)
+        public void SetInitData(AvatarInitData data, ref LevelState levelState)
         {
             levelState.Instances.SetInframe(objectId, data.objectTransform);
+            levelState.Instances.SetInframe(backgroundEffectId, data.backgroundEffectTransform);
+            levelState.EffectInstances.SetInframe(backgroundEffectId, data.backgroundEffectState);
             levelState.Instances.SetInframe(backgroundShadowId, data.backgroundShadowTransform);
             levelState.Instances.SetInframe(backgroundId, data.backgroundTransform);
             
@@ -234,6 +243,7 @@ namespace BH.Services.Game.Models
             var colorEyes = new ColorKeyState(skin.colorEyes);
             var colorHands = new ColorKeyState(skin.colorHands);
             var colorShadow = new ColorKeyState(skin.colorShadow);
+            var colorEffect = new Color4State(skin.colorEffect);
             
             levelState.TextureInstances.ClrStates.SetElement(backgroundId, 0, colorBackground);
             levelState.TextureInstances.TextureInstances[backgroundId] = new TextureInstance(skin.backgroundTextureId);
@@ -249,6 +259,11 @@ namespace BH.Services.Game.Models
             levelState.TextureInstances.ClrStates.SetElement(rightHandId, 0, colorHands);
             
             levelState.TextureInstances.ClrStates.SetElement(backgroundShadowId, 0, colorShadow);
+
+            var coreState = levelState.EffectInstances.EffectCoreStates[backgroundEffectId];
+            coreState.textureResourceId = skin.backgroundTextureId;
+            levelState.EffectInstances.EffectCoreStates[backgroundEffectId] = coreState;
+            levelState.EffectInstances.EffectColorStates[backgroundEffectId] = new EffectColorState(colorEffect);
         }
         public void SetRun(AvatarRunData runData, ref LevelState levelState)
         {

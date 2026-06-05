@@ -1,25 +1,23 @@
-﻿using BH.Core.Models.States;
-using BH.SDK.Models.Objects;
+﻿using System;
+using UnityEngine;
 
 namespace BH.Core.Models.Instances
 {
+    [Serializable]
     public struct EffectInstance
     {
-        public EffectCoreState Core;
-        public EffectForcesState Forces;
-        public EffectShapeState Shape;
-        public EffectAngleState Angle;
-        public EffectScaleState Scale;
-        public EffectColorState Color;
-        
-        public EffectInstance(EffectObject effectObject, int framerate)
+        public float spawnRealTime;
+        public bool useSpawnRealTime;
+
+        public static EffectInstance Default = new()
         {
-            Core = new EffectCoreState(effectObject.Core, framerate);
-            Forces = new EffectForcesState(effectObject.Forces);
-            Shape = new EffectShapeState(effectObject.EffectShape);
-            Angle = new EffectAngleState(effectObject.EffectAngle);
-            Scale = new EffectScaleState(effectObject.EffectScale);
-            Color = new EffectColorState(effectObject.EffectColor);
-        }
+            spawnRealTime = 0f,
+            useSpawnRealTime = false,
+        };
+        public static EffectInstance Inframe = new()
+        {
+            spawnRealTime = Time.time,
+            useSpawnRealTime = true,
+        };
     }
 }

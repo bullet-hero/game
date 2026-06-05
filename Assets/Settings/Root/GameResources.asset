@@ -13,11 +13,14 @@ MonoBehaviour:
   m_Name: GameResources
   m_EditorClassIdentifier: Core::Core.LevelStateSettings
   <TextureMesh>k__BackingField: {fileID: 10210, guid: 0000000000000000e000000000000000, type: 0}
+  <TextureMaterial>k__BackingField: {fileID: 2100000, guid: 0120c4891778cf04fb3e15587650516a, type: 2}
   <UniversalVFX>k__BackingField: {fileID: 8647336407222653435, guid: a2d11ac4f4b72bb4883a13fce1ae24f3, type: 3}
+  <Effects>k__BackingField:
+  - {fileID: 8926484042661614526, guid: 0e1f7a88c365c1341a627d7a91b56792, type: 3}
+  - {fileID: 8926484042661614526, guid: 916c8809458d3d84eb6b1b7e04b6d4cb, type: 3}
   <TrackPrefab>k__BackingField: {fileID: 5538059159220819465, guid: 2817f01ef8a0d754992d15bb36502bd2, type: 3}
   <TextPrefab>k__BackingField: {fileID: 7847451546321311941, guid: b92b6f62f561eb64da2c2a2f111291a0, type: 3}
   <TextCachePrefab>k__BackingField: {fileID: 7561210351241695812, guid: e8476f43423494b4b8964f49b65f7af6, type: 3}
-  <TextureMaterial>k__BackingField: {fileID: 2100000, guid: 0120c4891778cf04fb3e15587650516a, type: 2}
   _audioMixers:
   - {fileID: 24100000, guid: 795d63df05423b3438d1c851a0bf44c5, type: 2}
   - {fileID: 24100000, guid: 8c87788901d2b5c46bf8b8785567afce, type: 2}

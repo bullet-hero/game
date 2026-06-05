@@ -10,48 +10,49 @@ using Unity.Mathematics;
 
 namespace BH.Core.Models.States
 {
+    [Serializable]
     [StructLayout(LayoutKind.Sequential, Size = ByteSize)]
     public struct Vector4State : IVector4State, IEquatable<Vector4State>
     {
         // size = 40 bytes, elements size = 37 bytes, padding = 3 bytes
         public const int ByteSize = 40;
         
-        public float4 Value; // 16 bytes
-        public float4 Value2; // 16 bytes
-        public float Additional; // 4 bytes
-        public VectorType Type; // 1 byte
+        public float4 value; // 16 bytes
+        public float4 value2; // 16 bytes
+        public float additional; // 4 bytes
+        public VectorType type; // 1 byte
         
         public static readonly Vector4State Default = new();
         
         public Vector4State(IVector4 value)
         {
-            Type = value.GetModelType();
+            type = value.GetModelType();
             
-            switch (Type)
+            switch (type)
             {
                 case VectorType.Value:
                     var vectorValue = (Vector4Value)value;
-                    Value = vectorValue.ToFloat4();
-                    Value2 = new float4();
-                    Additional = 0f;
+                    this.value = vectorValue.ToFloat4();
+                    value2 = new float4();
+                    additional = 0f;
                     break;
                 case VectorType.RandomRect:
                     var randomRect = (Vector4Rect)value;
-                    Value = randomRect.MinToFloat4();
-                    Value2 = randomRect.MaxToFloat4();
-                    Additional = 0f;
+                    this.value = randomRect.MinToFloat4();
+                    value2 = randomRect.MaxToFloat4();
+                    additional = 0f;
                     break;
                 case VectorType.RandomRectStep:
                     var randomRectStep = (Vector4RectStep)value;
-                    Value = randomRectStep.MinToFloat4();
-                    Value2 = randomRectStep.MaxToFloat4();
-                    Additional = randomRectStep.Step;
+                    this.value = randomRectStep.MinToFloat4();
+                    value2 = randomRectStep.MaxToFloat4();
+                    additional = randomRectStep.Step;
                     break;
                 case VectorType.RandomCircle:
                     var randomCircle = (Vector4Circle)value;
-                    Value = randomCircle.CenterToFloat4();
-                    Value2 = new float4();
-                    Additional = randomCircle.Radius;
+                    this.value = randomCircle.CenterToFloat4();
+                    value2 = new float4();
+                    additional = randomCircle.Radius;
                     break;
                 default:
                     throw new ArgumentOutOfRangeException();
@@ -60,44 +61,44 @@ namespace BH.Core.Models.States
         
         public Vector4State(float4 value)
         {
-            Type = VectorType.Value;
-            Value = value;
-            Value2 = new float4();
-            Additional = 0f;
+            type = VectorType.Value;
+            this.value = value;
+            value2 = new float4();
+            additional = 0f;
         }
         public Vector4State(float4 min, float4 max)
         {
-            Type = VectorType.RandomRect;
-            Value = min;
-            Value2 = max;
-            Additional = 0f;
+            type = VectorType.RandomRect;
+            value = min;
+            value2 = max;
+            additional = 0f;
         }
         public Vector4State(float4 min, float4 max, float step)
         {
-            Type = VectorType.RandomRectStep;
-            Value = min;
-            Value2 = max;
-            Additional = step;
+            type = VectorType.RandomRectStep;
+            value = min;
+            value2 = max;
+            additional = step;
         }
         public Vector4State(float4 center, float radius)
         {
-            Type = VectorType.RandomCircle;
-            Value = center;
-            Value2 = new float4();
-            Additional = radius;
+            type = VectorType.RandomCircle;
+            value = center;
+            value2 = new float4();
+            additional = radius;
         }
         
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        VectorType IVector4State.GetType() => Type;
+        VectorType IVector4State.GetType() => type;
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        float4 IVector4State.GetValue() => Value;
+        float4 IVector4State.GetValue() => value;
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        float4 IVector4State.GetValue2() => Value2;
+        float4 IVector4State.GetValue2() => value2;
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        float IVector4State.GetAdditional() => Additional;
+        float IVector4State.GetAdditional() => additional;
 
         
         [MethodImpl(MethodImplOptions.AggressiveInlining)]

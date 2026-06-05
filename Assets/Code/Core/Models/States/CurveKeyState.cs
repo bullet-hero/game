@@ -6,6 +6,7 @@ using BH.SDK.Models.Values;
 
 namespace BH.Core.Models.States
 {
+    [Serializable]
     [StructLayout(LayoutKind.Explicit, Size = ByteSize, Pack = BytePack)]
     public struct CurveKeyState : IEquatable<CurveKeyState>
     {
@@ -13,40 +14,53 @@ namespace BH.Core.Models.States
         public const int ByteSize = 28;
         public const int BytePack = 4;
         
-        [FieldOffset(0)] public float Value; // 4 bytes
-        [FieldOffset(4)] public float Time; // 4 bytes
-        [FieldOffset(8)] public CurveWeightedMode WeightedMode; // 1 byte
-        [FieldOffset(9)] public CurveTangentMode TangentMode; // 1 byte
+        [FieldOffset(0)] public float value; // 4 bytes
+        [FieldOffset(4)] public float time; // 4 bytes
+        [FieldOffset(8)] public CurveWeightedMode weightedMode; // 1 byte
+        [FieldOffset(9)] public CurveTangentMode tangentMode; // 1 byte
         
-        [FieldOffset(12)] public float InTangent; // 4 bytes
-        [FieldOffset(16)] public float OutTangent; // 4 bytes
-        [FieldOffset(20)] public float InWeight; // 4 bytes
-        [FieldOffset(24)] public float OutWeight; // 4 bytes
+        [FieldOffset(12)] public float inTangent; // 4 bytes
+        [FieldOffset(16)] public float outTangent; // 4 bytes
+        [FieldOffset(20)] public float inWeight; // 4 bytes
+        [FieldOffset(24)] public float outWeight; // 4 bytes
+
+        public static CurveKeyState Default = new()
+        {
+            value = 0f,
+            time = 0f,
+            weightedMode = CurveWeightedMode.None,
+            tangentMode = CurveTangentMode.Free,
+            
+            inTangent = 0f,
+            outTangent = 0f,
+            inWeight = 0f,
+            outWeight = 0f,
+        };
         
         public CurveKeyState(CurveKeyframeValue value)
         {
-            Value = value.Value;
-            Time = value.Time;
-            InTangent = value.InTangent;
-            OutTangent = value.OutTangent;
-            InWeight = value.InWeight;
-            OutWeight = value.OutWeight;
+            this.value = value.Value;
+            time = value.Time;
+            inTangent = value.InTangent;
+            outTangent = value.OutTangent;
+            inWeight = value.InWeight;
+            outWeight = value.OutWeight;
             
-            WeightedMode = value.WeightedMode;
-            TangentMode = value.TangentMode;
+            weightedMode = value.WeightedMode;
+            tangentMode = value.TangentMode;
         }
         
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public bool Equals(CurveKeyState other)
         {
-            return Value.Equals(other.Value) 
-                   && Time.Equals(other.Time) 
-                   && WeightedMode.Equals(other.WeightedMode) 
-                   && TangentMode.Equals(other.TangentMode) 
-                   && InTangent.Equals(other.InTangent) 
-                   && OutTangent.Equals(other.OutTangent) 
-                   && InWeight.Equals(other.InWeight) 
-                   && OutWeight.Equals(other.OutWeight);
+            return value.Equals(other.value) 
+                   && time.Equals(other.time) 
+                   && weightedMode.Equals(other.weightedMode) 
+                   && tangentMode.Equals(other.tangentMode) 
+                   && inTangent.Equals(other.inTangent) 
+                   && outTangent.Equals(other.outTangent) 
+                   && inWeight.Equals(other.inWeight) 
+                   && outWeight.Equals(other.outWeight);
         }
         
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -55,7 +69,7 @@ namespace BH.Core.Models.States
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public override int GetHashCode()
         {
-            return HashCode.Combine(Value, Time, WeightedMode, TangentMode, InTangent, OutTangent, InWeight, OutWeight);
+            return HashCode.Combine(value, time, weightedMode, tangentMode, inTangent, outTangent, inWeight, outWeight);
         }
     }
 }

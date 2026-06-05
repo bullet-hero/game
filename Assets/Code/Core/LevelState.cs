@@ -22,9 +22,6 @@ namespace BH.Core
         public AudioGroup Audio;
         public ColliderGroup Colliders;
         
-        // TODO add inframe data, which can be updated anytime from scripts
-        // purpose: camera borders, camera UI, editor selection, maybe triggers and visual logic
-        
         public void Dispose()
         {
             Ids.Dispose();

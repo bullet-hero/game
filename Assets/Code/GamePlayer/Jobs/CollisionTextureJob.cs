@@ -27,7 +27,7 @@ namespace BH.GamePlayer.Jobs
         public void Execute(int textureIndex)
         {
             if (Interlocked.CompareExchange(ref ShouldStop.GetUnsafeRef(), 0, 0) == 1) return;
-            // if (ShouldStop.Value == 1) return;
+            // if (ShouldStop.value == 1) return;
             
             var colliderId = TextureInstancesFrame.ColliderIds[textureIndex];
             if (!colliderId.IsValid()) return;
@@ -57,7 +57,7 @@ namespace BH.GamePlayer.Jobs
             if (collided)
             {
                 Interlocked.CompareExchange(ref ShouldStop.GetUnsafeRef(), 1, 0);
-                // ShouldStop.Value = 1;
+                // ShouldStop.value = 1;
             }
         }
     }

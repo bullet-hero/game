@@ -2,85 +2,104 @@
 using BH.SDK.Models.Effects;
 using BH.SDK.Models.Enum.Effects;
 using BH.SDK.Models.Interfaces.Effects;
+using BH.SDK.Rules;
+using Unity.Mathematics;
 
 namespace BH.Core.Models.States
 {
+    [Serializable]
     public struct EffectShapeState
     {
-        public EffectShapeSpreadState Spread;
-        public FloatState Value1;
-        public FloatState Value2;
-        public FloatState Arc;
-        public FloatState Height;
-        public Vector2State Vector1;
-        public Vector2State Vector2;
-        public EffectShapeType Type;
+        public EffectShapeSpreadState spread;
+        public FloatState value1;
+        public FloatState value2;
+        public FloatState arc;
+        public FloatState height;
+        public Vector2State vector1;
+        public Vector2State vector2;
+        public EffectShapeType type;
+
+        public static readonly EffectShapeState Default = new()
+        {
+            spread = EffectShapeSpreadState.Default,
+            value1 = new FloatState(EffectRules.Shape.CircleRadius_Default),
+            value2 = new FloatState(EffectRules.Shape.CircleThickness_Default),
+            arc = new FloatState(EffectRules.Shape.Arc_Default),
+            height = new FloatState(EffectRules.Shape.ConeHeight_Default),
+            vector1 = new Vector2State(new float2(
+                EffectRules.Shape.LineStart_X_Default,
+                EffectRules.Shape.LineStart_Y_Default)),
+            vector2 = new Vector2State(new float2(
+                EffectRules.Shape.LineEnd_X_Default,
+                EffectRules.Shape.LineEnd_Y_Default)),
+            type = EffectRules.Shape.Type_Default,
+        };
 
         public EffectShapeState(IEffectShape value)
         {
-            Type = value.GetModelType();
+            type = value.GetModelType();
 
-            switch (Type)
+            switch (type)
             {
                 case EffectShapeType.Point:
                     // var pointValue = (EffectShapePoint)value;
-                    Spread = EffectShapeSpreadState.Invalid;
-                    Value1 = FloatState.Default;
-                    Value2 = FloatState.Default;
-                    Arc = FloatState.Default;
-                    Height = FloatState.Default;
-                    Vector1 = Vector2State.Default;
-                    Vector2 = Vector2State.Default;
+                    spread = EffectShapeSpreadState.Invalid;
+                    value1 = FloatState.Default;
+                    value2 = FloatState.Default;
+                    arc = FloatState.Default;
+                    height = FloatState.Default;
+                    vector1 = Vector2State.Default;
+                    vector2 = Vector2State.Default;
                     break;
                 case EffectShapeType.Circle:
                     var circleValue = (EffectShapeCircle)value;
-                    Spread = new EffectShapeSpreadState(circleValue.Spread);
-                    Value1 = new FloatState(circleValue.Radius);
-                    Value2 = new FloatState(circleValue.Thickness);
-                    Arc = new FloatState(circleValue.Arc);
-                    Height = FloatState.Default;
-                    Vector1 = Vector2State.Default;
-                    Vector2 = Vector2State.Default;
+                    spread = new EffectShapeSpreadState(circleValue.Spread);
+                    value1 = new FloatState(circleValue.Radius);
+                    value2 = new FloatState(circleValue.Thickness);
+                    arc = new FloatState(circleValue.Arc);
+                    height = FloatState.Default;
+                    vector1 = Vector2State.Default;
+                    vector2 = Vector2State.Default;
                     break;
                 case EffectShapeType.Rectangle:
                     var rectangleValue = (EffectShapeRectangle)value;
-                    Spread = EffectShapeSpreadState.Invalid;
-                    Value1 = FloatState.Default;
-                    Value2 = FloatState.Default;
-                    Arc = FloatState.Default;
-                    Height = FloatState.Default;
-                    Vector1 = new Vector2State(rectangleValue.Size);
-                    Vector2 = Vector2State.Default;
+                    spread = EffectShapeSpreadState.Invalid;
+                    value1 = FloatState.Default;
+                    value2 = FloatState.Default;
+                    arc = FloatState.Default;
+                    height = FloatState.Default;
+                    vector1 = new Vector2State(rectangleValue.Size);
+                    vector2 = Vector2State.Default;
                     break;
                 case EffectShapeType.Line:
                     var lineValue = (EffectShapeLine)value;
-                    Spread = new EffectShapeSpreadState(lineValue.Spread);
-                    Value1 = FloatState.Default;
-                    Value2 = FloatState.Default;
-                    Arc = FloatState.Default;
-                    Height = FloatState.Default;
-                    Vector1 = new Vector2State(lineValue.Start);
-                    Vector2 = new Vector2State(lineValue.End);
+                    spread = new EffectShapeSpreadState(lineValue.Spread);
+                    value1 = FloatState.Default;
+                    value2 = FloatState.Default;
+                    arc = FloatState.Default;
+                    height = FloatState.Default;
+                    vector1 = new Vector2State(lineValue.Start);
+                    vector2 = new Vector2State(lineValue.End);
                     break;
                 case EffectShapeType.Cone:
                     var coneValue = (EffectShapeCone)value;
-                    Spread = new EffectShapeSpreadState(coneValue.Spread);
-                    Value1 = new FloatState(coneValue.TopRadius);
-                    Value2 = new FloatState(coneValue.BaseRadius);
-                    Arc = new FloatState(coneValue.Arc);
-                    Height = new FloatState(coneValue.Height);
-                    Vector1 = Vector2State.Default;
-                    Vector2 = Vector2State.Default;
+                    spread = new EffectShapeSpreadState(coneValue.Spread);
+                    value1 = new FloatState(coneValue.TopRadius);
+                    value2 = new FloatState(coneValue.BaseRadius);
+                    arc = new FloatState(coneValue.Arc);
+                    height = new FloatState(coneValue.Height);
+                    vector1 = Vector2State.Default;
+                    vector2 = Vector2State.Default;
                     break;
                 case EffectShapeType.Torus:
                     var torusValue = (EffectShapeTorus)value;
-                    Spread = new EffectShapeSpreadState(torusValue.Spread);
-                    Value1 = new FloatState(torusValue.RadiusMinor);
-                    Value2 = new FloatState(torusValue.RadiusMajor);
-                    Arc = new FloatState(torusValue.Arc);
-                    Height = FloatState.Default;
-                    Vector1 = Vector2State.Default;
-                    Vector2 = Vector2State.Default;
+                    spread = new EffectShapeSpreadState(torusValue.Spread);
+                    value1 = new FloatState(torusValue.RadiusMinor);
+                    value2 = new FloatState(torusValue.RadiusMajor);
+                    arc = new FloatState(torusValue.Arc);
+                    height = FloatState.Default;
+                    vector1 = Vector2State.Default;
+                    vector2 = Vector2State.Default;
                     break;
                 default:
                     throw new ArgumentOutOfRangeException();

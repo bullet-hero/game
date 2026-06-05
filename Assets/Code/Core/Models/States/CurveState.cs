@@ -11,16 +11,17 @@ using UnityEngine;
 
 namespace BH.Core.Models.States
 {
+    [Serializable]
     [StructLayout(LayoutKind.Explicit, Size = ByteSize, Pack = BytePack)]
     public unsafe struct CurveState : IEquatable<CurveState>
     {
-        [FieldOffset(0)] private byte _length; // 1 byte
-        [FieldOffset(1)] private CurveWrapMode _preWrapMode; // 1 byte
-        [FieldOffset(2)] private CurveWrapMode _postWrapMode; // 1 byte
-        [FieldOffset(4)] private CurveKeyState _key0;
-        [FieldOffset(36)] private CurveKeyState _key1;
-        [FieldOffset(68)] private CurveKeyState _key2;
-        [FieldOffset(100)] private CurveKeyState _key3;
+        [FieldOffset(0)] [SerializeField] private byte length; // 1 byte
+        [FieldOffset(1)] [SerializeField] private CurveWrapMode preWrapMode; // 1 byte
+        [FieldOffset(2)] [SerializeField] private CurveWrapMode postWrapMode; // 1 byte
+        [FieldOffset(4)] [SerializeField] private CurveKeyState key0;
+        [FieldOffset(36)] [SerializeField] private CurveKeyState key1;
+        [FieldOffset(68)] [SerializeField] private CurveKeyState key2;
+        [FieldOffset(100)] [SerializeField] private CurveKeyState key3;
         
         public const int ByteSize = 128;
         public const int BytePack = 64;
@@ -32,27 +33,27 @@ namespace BH.Core.Models.States
         public byte Length
         {
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
-            get => _length;
+            get => length;
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
             set
             {
                 Debug.Assert(value < MaxLength, "Length out of range");
-                _length = value;
+                length = value;
             }
         }
         public CurveWrapMode PreWrapMode
         {
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
-            get => _preWrapMode;
+            get => preWrapMode;
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
-            set => _preWrapMode = value;
+            set => preWrapMode = value;
         }
         public CurveWrapMode PostWrapMode
         {
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
-            get => _postWrapMode;
+            get => postWrapMode;
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
-            set => _postWrapMode = value;
+            set => postWrapMode = value;
         }
         public CurveKeyState this[int index]
         {
@@ -117,41 +118,41 @@ namespace BH.Core.Models.States
         
         public CurveState(CurveValue value)
         {
-            _preWrapMode = value.PreWrapMode;
-            _postWrapMode = value.PostWrapMode;
-            _length = (byte)math.min(MaxLength, value.KeyFrames.Count);
+            preWrapMode = value.PreWrapMode;
+            postWrapMode = value.PostWrapMode;
+            length = (byte)math.min(MaxLength, value.KeyFrames.Count);
 
-            switch (_length)
+            switch (length)
             {
                 case 4:
-                    _key0 = new CurveKeyState(value.KeyFrames[0]);
-                    _key1 = new CurveKeyState(value.KeyFrames[1]);
-                    _key2 = new CurveKeyState(value.KeyFrames[2]);
-                    _key3 = new CurveKeyState(value.KeyFrames[3]);
+                    key0 = new CurveKeyState(value.KeyFrames[0]);
+                    key1 = new CurveKeyState(value.KeyFrames[1]);
+                    key2 = new CurveKeyState(value.KeyFrames[2]);
+                    key3 = new CurveKeyState(value.KeyFrames[3]);
                     break;
                 case 3:
-                    _key0 = new CurveKeyState(value.KeyFrames[0]);
-                    _key1 = new CurveKeyState(value.KeyFrames[1]);
-                    _key2 = new CurveKeyState(value.KeyFrames[2]);
-                    _key3 = default;
+                    key0 = new CurveKeyState(value.KeyFrames[0]);
+                    key1 = new CurveKeyState(value.KeyFrames[1]);
+                    key2 = new CurveKeyState(value.KeyFrames[2]);
+                    key3 = default;
                     break;
                 case 2:
-                    _key0 = new CurveKeyState(value.KeyFrames[0]);
-                    _key1 = new CurveKeyState(value.KeyFrames[1]);
-                    _key2 = default;
-                    _key3 = default;
+                    key0 = new CurveKeyState(value.KeyFrames[0]);
+                    key1 = new CurveKeyState(value.KeyFrames[1]);
+                    key2 = default;
+                    key3 = default;
                     break;
                 case 1:
-                    _key0 = new CurveKeyState(value.KeyFrames[0]);
-                    _key1 = default;
-                    _key2 = default;
-                    _key3 = default;
+                    key0 = new CurveKeyState(value.KeyFrames[0]);
+                    key1 = default;
+                    key2 = default;
+                    key3 = default;
                     break;
                 default:
-                    _key0 = default;
-                    _key1 = default;
-                    _key2 = default;
-                    _key3 = default;
+                    key0 = default;
+                    key1 = default;
+                    key2 = default;
+                    key3 = default;
                     break;
             }
         }
@@ -160,7 +161,7 @@ namespace BH.Core.Models.States
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public bool Equals(CurveState other)
         {
-            for (var i = 0; i < _length; i++)
+            for (var i = 0; i < length; i++)
                 if (!Get(i).Equals(other.Get(i))) return false;
             return true;
         }

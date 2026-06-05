@@ -1,4 +1,5 @@
-﻿using BH.GamePlayer.Models.Effects;
+﻿using BH.Core.Models;
+using BH.GamePlayer.Models.Effects;
 using Unity.Collections;
 using Unity.Jobs;
 
@@ -9,7 +10,7 @@ namespace BH.GamePlayer.Jobs
 #endif
     public struct RenderEffectSimulateJob : IJobParallelFor
     {
-        public LevelPlayer.FrameData FrameData;
+        public FrameData FrameData;
         public NativeArray<EffectTimeData> TimeData;
         public NativeArray<EffectFrameData> EffectData;
         public NativeArray<EffectCommandBuffer> CommandBuffers;

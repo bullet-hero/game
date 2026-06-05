@@ -22,7 +22,8 @@ namespace BH.GamePlayer.Jobs
 #endif
     public struct BuildInstancesJob : IJobParallelFor
     {
-        [ReadOnly] public LevelPlayer.FrameData Data;
+        [ReadOnly] public TimeData TimeData;
+        [ReadOnly] public FrameData FrameData;
         [ReadOnly] public float LayerCoefficient;
         [ReadOnly] public NativeReference<ThemeMatrix> FrameTheme;
         
@@ -66,21 +67,21 @@ namespace BH.GamePlayer.Jobs
             var anchorMaxSlice = InstancesGroup.AnchorsMax.GetSlice(id);
             var pivotSlice = InstancesGroup.Pivots.GetSlice(id);
 
-            var position = FrameMath.GetGlobalFloat2(Data.Frame, Data.Time,
+            var position = FrameMath.GetGlobalFloat2(FrameData.Frame, FrameData.Time,
                 ref instance, ref positionSlice, ref Noise, defaults.position);
-            var layer = FrameMath.GetGlobalFloat(Data.Frame, Data.Time,
+            var layer = FrameMath.GetGlobalFloat(FrameData.Frame, FrameData.Time,
                 ref instance, ref layerSlice, ref Noise, defaults.layer_int) * LayerCoefficient;
-            var rotation = FrameMath.GetGlobalFloat(Data.Frame, Data.Time,
+            var rotation = FrameMath.GetGlobalFloat(FrameData.Frame, FrameData.Time,
                 ref instance, ref rotationSlice, ref Noise, defaults.rotation);
-            var scale = FrameMath.GetGlobalFloat2(Data.Frame, Data.Time,
+            var scale = FrameMath.GetGlobalFloat2(FrameData.Frame, FrameData.Time,
                 ref instance, ref scaleSlice, ref Noise, defaults.scale);
-            var size = FrameMath.GetGlobalFloat2(Data.Frame, Data.Time,
+            var size = FrameMath.GetGlobalFloat2(FrameData.Frame, FrameData.Time,
                 ref instance, ref sizeSlice, ref Noise, defaults.size);
-            var anchorMin = FrameMath.GetGlobalFloat2(Data.Frame, Data.Time,
+            var anchorMin = FrameMath.GetGlobalFloat2(FrameData.Frame, FrameData.Time,
                 ref instance, ref anchorMinSlice, ref Noise, defaults.anchor_min);
-            var anchorMax = FrameMath.GetGlobalFloat2(Data.Frame, Data.Time,
+            var anchorMax = FrameMath.GetGlobalFloat2(FrameData.Frame, FrameData.Time,
                 ref instance, ref anchorMaxSlice, ref Noise, defaults.anchor_max);
-            var pivot = FrameMath.GetGlobalFloat2(Data.Frame, Data.Time,
+            var pivot = FrameMath.GetGlobalFloat2(FrameData.Frame, FrameData.Time,
                 ref instance, ref pivotSlice, ref Noise, defaults.pivot);
 
             var transform = new RectTransform2D(position, layer, rotation, size, scale, anchorMin, anchorMax, pivot);
@@ -96,27 +97,39 @@ namespace BH.GamePlayer.Jobs
                 case ObjectType.Texture:
                 {
                     var textureIndex = Index2TextureIndex[instanceIndex];
-                    var textureObjectInstance = TextureInstances.TextureInstances[id];
+                    var textureInstance = TextureInstances.TextureInstances[id];
                     var clrSlice = TextureInstances.ClrStates.GetSlice(id);
                     
-                    FrameTextureInstances.TexturesClr[textureIndex] = FrameMath.GetGlobalColor(Data.Frame,
-                        Data.Time, ref instance, ref clrSlice, ref Noise, ref themeThemeRef, defaults.color);
+                    FrameTextureInstances.TexturesClr[textureIndex] = FrameMath.GetGlobalColor(FrameData.Frame,
+                        FrameData.Time, ref instance, ref clrSlice, ref Noise, ref themeThemeRef, defaults.color);
                     
                     FrameTextureInstances.MaterialIds[textureIndex] = 
-                        TextureInstances.ResourceId2MaterialId[textureObjectInstance.TextureResourceId];
+                        TextureInstances.ResourceId2MaterialId[textureInstance.TextureResourceId];
 
-                    FrameTextureInstances.ColliderIds[textureIndex] = textureObjectInstance.ColliderId;
+                    FrameTextureInstances.ColliderIds[textureIndex] = textureInstance.ColliderId;
                     
                     break;
                 }
                 case ObjectType.Effect:
                 {
                     var effectIndex = Index2EffectIndex[instanceIndex];
-                    var effectObjectInstance = EffectInstances.EffectInstances[id];
+                    var effectInstance = EffectInstances.EffectInstances[id];
+                    var effectConfig = EffectInstances.EffectConfigStates[id];
+                    
+                    var effectCore = EffectInstances.EffectCoreStates[id];
+                    var effectForces = EffectInstances.EffectForcesStates[id];
+                    var effectShape = EffectInstances.EffectShapeStates[id];
+                    var effectColor = EffectInstances.EffectColorStates[id];
+                    var effectScale = EffectInstances.EffectScaleStates[id];
+                    var effectAngle = EffectInstances.EffectAngleStates[id];
 
-                    var localTime = FrameUtils.ToLocalTime(Data.Time, instance.startTime);
-                    var data = new EffectFrameData(localTime, ref effectObjectInstance.Core);
-                    EffectMath.GetEffect(Data.Frame, ref effectObjectInstance, 
+                    var time = effectInstance.useSpawnRealTime
+                        ? FrameUtils.ToLocalTime(TimeData.Time, effectInstance.spawnRealTime) // for inframe
+                        : FrameUtils.ToLocalTime(FrameData.Time, instance.startTime); // for default
+                    var data = new EffectFrameData(time, effectConfig);
+                    
+                    EffectMath.GetEffect(FrameData.Frame, ref effectCore, ref effectForces,
+                        ref effectShape, ref effectColor, ref effectScale, ref effectAngle, 
                         ref Noise, ref themeThemeRef, out var properties);
                     
                     FrameEffectInstances.EffectData[effectIndex] = data;
@@ -132,9 +145,9 @@ namespace BH.GamePlayer.Jobs
                     var clrSlice = TextInstances.ClrStates.GetSlice(id);
                     var fontSizeSlice = TextInstances.FontSizeStates.GetSlice(id);
                     
-                    var color = FrameMath.GetGlobalColor(Data.Frame, Data.Time, ref instance,
+                    var color = FrameMath.GetGlobalColor(FrameData.Frame, FrameData.Time, ref instance,
                         ref clrSlice, ref Noise, ref themeThemeRef, defaults.color);
-                    var fontSize = FrameMath.GetGlobalFloat(Data.Frame, Data.Time, ref instance,
+                    var fontSize = FrameMath.GetGlobalFloat(FrameData.Frame, FrameData.Time, ref instance,
                         ref fontSizeSlice, ref Noise, TextRules.FontSize_Fallback);
                     
                     var frameData = new TextFrameData

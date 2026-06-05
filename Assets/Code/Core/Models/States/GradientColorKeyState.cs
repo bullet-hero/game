@@ -3,10 +3,12 @@ using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using BH.Core.Extensions;
 using BH.SDK.Models.Values;
+using BH.Shared;
 using Unity.Mathematics;
 
 namespace BH.Core.Models.States
 {
+    [Serializable]
     [StructLayout(LayoutKind.Sequential, Size = ByteSize, Pack = BytePack)]
     public struct GradientColorKeyState : IEquatable<GradientColorKeyState>
     {
@@ -14,25 +16,31 @@ namespace BH.Core.Models.States
         public const int ByteSize = 20;
         public const int BytePack = 4;
 
-        public float Time; // 4 bytes
-        public float4 ColorHDR; // 16 bytes
+        public float time; // 4 bytes
+        public float4 colorHDR; // 16 bytes
 
+        public static GradientColorKeyState Default = new()
+        {
+            time = 0f,
+            colorHDR = color.white,
+        };
+        
         public GradientColorKeyState(GradientColorKeyValue value)
         {
-            Time = value.Time;
-            ColorHDR = value.ColorHDR.ToFloat4();
+            time = value.Time;
+            colorHDR = value.ColorHDR.ToFloat4();
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public bool Equals(GradientColorKeyState other)
         {
-            return Time.Equals(other.Time) && ColorHDR.Equals(other.ColorHDR);
+            return time.Equals(other.time) && colorHDR.Equals(other.colorHDR);
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public override bool Equals(object obj) => obj is GradientColorKeyState other && Equals(other);
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public override int GetHashCode() => HashCode.Combine(Time, ColorHDR);
+        public override int GetHashCode() => HashCode.Combine(time, colorHDR);
     }
 }

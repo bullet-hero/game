@@ -1,4 +1,5 @@
-﻿using BH.Core.Models.Groups;
+﻿using BH.Core.Models;
+using BH.Core.Models.Groups;
 using BH.Core.Utils;
 using BH.GamePlayer.Models.Groups;
 using BH.GamePlayer.Utils;
@@ -14,7 +15,7 @@ namespace BH.GamePlayer.Jobs
 #endif
     public struct BuildCameraJob : IJob
     {
-        public LevelPlayer.FrameData Data;
+        public FrameData Data;
         public CameraGroup Camera;
         public SettingsGroup Settings;
         public float CameraHeight;

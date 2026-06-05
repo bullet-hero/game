@@ -12,7 +12,7 @@ namespace BH.GamePlayer.Jobs
 #endif
     public struct BuildThemeJob : IJob
     {
-        [ReadOnly] public LevelPlayer.FrameData Data;
+        [ReadOnly] public FrameData Data;
         [ReadOnly] public ThemesGroup Themes;
         
         [NativeDisableContainerSafetyRestriction]

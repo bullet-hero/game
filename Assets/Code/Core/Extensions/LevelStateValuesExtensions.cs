@@ -106,7 +106,7 @@ namespace BH.Core.Extensions
                     foreach (var stringLanguage in localizedValue.Strings)
                     {
                         if (stringLanguage.Language == language)
-                            return stringLanguage.Value;
+                            return stringLanguage.value;
                     }
                     return string.Empty;*/
                 }

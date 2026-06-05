@@ -10,6 +10,7 @@ namespace BH.Core.Models.Groups
     public struct InstancesGroup : IDisposable
     {
         public NativeHashMap<int, Instance> Instances;
+        
         public NativeListedHashMap<int, Float2KeyState> Positions;
         public NativeListedHashMap<int, FloatKeyState> Layers;
         public NativeListedHashMap<int, FloatKeyState> Rotations;
@@ -52,7 +53,20 @@ namespace BH.Core.Models.Groups
             AnchorsMax.Remove(objectId);
             Pivots.Remove(objectId);
         }
-        
+
+        public InstancesGroup(int instanceCount, int keyframesCapacity)
+        {
+            Instances = new NativeHashMap<int, Instance>(instanceCount, Allocator.Persistent);
+            
+            Positions = new NativeListedHashMap<int, Float2KeyState>(instanceCount, keyframesCapacity, Allocator.Persistent);
+            Layers = new NativeListedHashMap<int, FloatKeyState>(instanceCount, keyframesCapacity, Allocator.Persistent);
+            Rotations = new NativeListedHashMap<int, FloatKeyState>(instanceCount, keyframesCapacity, Allocator.Persistent);
+            Scales = new NativeListedHashMap<int, Float2KeyState>(instanceCount, keyframesCapacity, Allocator.Persistent);
+            Sizes = new NativeListedHashMap<int, Float2KeyState>(instanceCount, keyframesCapacity, Allocator.Persistent);
+            AnchorsMin = new NativeListedHashMap<int, Float2KeyState>(instanceCount, keyframesCapacity, Allocator.Persistent);
+            AnchorsMax = new NativeListedHashMap<int, Float2KeyState>(instanceCount, keyframesCapacity, Allocator.Persistent);
+            Pivots = new NativeListedHashMap<int, Float2KeyState>(instanceCount, keyframesCapacity, Allocator.Persistent);
+        }
         public void Dispose()
         {
             Instances.Dispose();

@@ -42,6 +42,7 @@ namespace BH.Services.Root
             builder.Register<ViewManager>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             
             builder.Register<GameData>(Lifetime.Singleton).AsSelf();
+            builder.Register<StaticGameUpdater>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
             builder.Register<ScopeManager>(Lifetime.Singleton).AsSelf();
             builder.Register<SettingsApplier>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
             builder.Register<RootEntryPoint>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();

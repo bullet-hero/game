@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Linq;
 using BH.Core;
+using BH.Core.Models;
 using BH.Core.Services.Registries;
 using BH.GamePlayer.Models.Audio;
 using BH.GamePlayer.Utils;
@@ -69,7 +70,7 @@ namespace BH.GamePlayer.Providers
             if (_root) Object.Destroy(_root.gameObject);
         }
 
-        public void Apply(ref LevelFrameState state, LevelPlayer.FrameData data)
+        public void Apply(ref LevelFrameState state, FrameData data)
         {
             SetSourcesActive(state.FrameIds.AudioTrackCount);
             UpdateContent(ref state);
@@ -112,7 +113,7 @@ namespace BH.GamePlayer.Providers
                 // Debug.Log($"set clip to index {trackIndex}, prev: {prevResourceId}, next: {nextResourceId}");
             }
         }
-        private void UpdateProperties(ref LevelFrameState state, LevelPlayer.FrameData data)
+        private void UpdateProperties(ref LevelFrameState state, FrameData data)
         {
             for (var trackIndex = 0; trackIndex < _currentCount; trackIndex++)
             {
@@ -134,7 +135,7 @@ namespace BH.GamePlayer.Providers
                 _masks[trackIndex] = nextMask;
             }
         }
-        private void UpdateSources(ref LevelFrameState state, LevelPlayer.FrameData data)
+        private void UpdateSources(ref LevelFrameState state, FrameData data)
         {
             for (var trackIndex = 0; trackIndex < _currentCount; trackIndex++)
             {
@@ -229,7 +230,7 @@ namespace BH.GamePlayer.Providers
         private bool IsPlaying(int trackIndex) => _played[trackIndex];
         private bool IsPaused(int trackIndex) => !_played[trackIndex];
         
-        private void UpdateTimeControl(LevelPlayer.FrameData data, int trackIndex)
+        private void UpdateTimeControl(FrameData data, int trackIndex)
         {
             var timeControl = _timeControls[trackIndex];
             timeControl.UpdateTime(data, _maxDiffTime);

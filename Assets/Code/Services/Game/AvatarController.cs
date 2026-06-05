@@ -268,6 +268,8 @@ namespace BH.Services.Game
             _runData.textLeftBottom = _targetEmote.textLeftBottom;
             _runData.textRightTop = _targetEmote.textRightTop;
             _runData.textRightBottom = _targetEmote.textRightBottom;
+            
+            // TODO effects
         }
 
         public void Blink()

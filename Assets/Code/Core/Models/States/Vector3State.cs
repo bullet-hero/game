@@ -10,48 +10,49 @@ using Unity.Mathematics;
 
 namespace BH.Core.Models.States
 {
+    [Serializable]
     [StructLayout(LayoutKind.Sequential, Size = ByteSize)]
     public struct Vector3State : IVector3State, IEquatable<Vector3State>
     {
         // size = 32 bytes, elements size = 29 bytes, padding = 3 bytes
         public const int ByteSize = 32;
         
-        public float3 Value; // 12 bytes
-        public float Additional; // 4 bytes
-        public float3 Value2; // 12 bytes
-        public VectorType Type; // 1 byte
+        public float3 value; // 12 bytes
+        public float additional; // 4 bytes
+        public float3 value2; // 12 bytes
+        public VectorType type; // 1 byte
         
         public static readonly Vector3State Default = new();
         
         public Vector3State(IVector3 value)
         {
-            Type = value.GetModelType();
+            type = value.GetModelType();
             
-            switch (Type)
+            switch (type)
             {
                 case VectorType.Value:
                     var vectorValue = (Vector3Value)value;
-                    Value = vectorValue.ToFloat3();
-                    Value2 = new float3();
-                    Additional = 0f;
+                    this.value = vectorValue.ToFloat3();
+                    value2 = new float3();
+                    additional = 0f;
                     break;
                 case VectorType.RandomRect:
                     var randomRect = (Vector3Rect)value;
-                    Value = randomRect.MinToFloat3();
-                    Value2 = randomRect.MaxToFloat3();
-                    Additional = 0f;
+                    this.value = randomRect.MinToFloat3();
+                    value2 = randomRect.MaxToFloat3();
+                    additional = 0f;
                     break;
                 case VectorType.RandomRectStep:
                     var randomRectStep = (Vector3RectStep)value;
-                    Value = randomRectStep.MinToFloat3();
-                    Value2 = randomRectStep.MaxToFloat3();
-                    Additional = randomRectStep.Step;
+                    this.value = randomRectStep.MinToFloat3();
+                    value2 = randomRectStep.MaxToFloat3();
+                    additional = randomRectStep.Step;
                     break;
                 case VectorType.RandomCircle:
                     var randomCircle = (Vector3Circle)value;
-                    Value = randomCircle.CenterToFloat3();
-                    Value2 = new float3();
-                    Additional = randomCircle.Radius;
+                    this.value = randomCircle.CenterToFloat3();
+                    value2 = new float3();
+                    additional = randomCircle.Radius;
                     break;
                 default:
                     throw new ArgumentOutOfRangeException();
@@ -60,44 +61,44 @@ namespace BH.Core.Models.States
         
         public Vector3State(float3 value)
         {
-            Type = VectorType.Value;
-            Value = value;
-            Value2 = new float3();
-            Additional = 0f;
+            type = VectorType.Value;
+            this.value = value;
+            value2 = new float3();
+            additional = 0f;
         }
         public Vector3State(float3 min, float3 max)
         {
-            Type = VectorType.RandomRect;
-            Value = min;
-            Value2 = max;
-            Additional = 0f;
+            type = VectorType.RandomRect;
+            value = min;
+            value2 = max;
+            additional = 0f;
         }
         public Vector3State(float3 min, float3 max, float step)
         {
-            Type = VectorType.RandomRectStep;
-            Value = min;
-            Value2 = max;
-            Additional = step;
+            type = VectorType.RandomRectStep;
+            value = min;
+            value2 = max;
+            additional = step;
         }
         public Vector3State(float3 center, float radius)
         {
-            Type = VectorType.RandomCircle;
-            Value = center;
-            Value2 = new float3();
-            Additional = radius;
+            type = VectorType.RandomCircle;
+            value = center;
+            value2 = new float3();
+            additional = radius;
         }
         
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        VectorType IVector3State.GetType() => Type;
+        VectorType IVector3State.GetType() => type;
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        float3 IVector3State.GetValue() => Value;
+        float3 IVector3State.GetValue() => value;
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        float3 IVector3State.GetValue2() => Value2;
+        float3 IVector3State.GetValue2() => value2;
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        float IVector3State.GetAdditional() => Additional;
+        float IVector3State.GetAdditional() => additional;
 
         
         [MethodImpl(MethodImplOptions.AggressiveInlining)]

@@ -16,6 +16,7 @@ namespace BH.Core
         [field: SerializeField] public Mesh TextureMesh { get; private set; }
         [field: SerializeField] public Material TextureMaterial { get; private set; }
         [field: SerializeField] public VisualEffect UniversalVFX { get; private set; }
+        [field: SerializeField] public VisualEffectAsset[] Effects { get; private set; }
         [field: SerializeField] public AudioSource TrackPrefab { get; private set; }
         [field: SerializeField] public UniTextWorld TextPrefab { get; private set; }
         [field: SerializeField] public UniTextWorld TextCachePrefab { get; private set; }
