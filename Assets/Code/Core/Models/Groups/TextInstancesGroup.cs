@@ -1,7 +1,12 @@
 ﻿using System;
+using System.Linq;
+using BH.Core.Extensions;
 using BH.Core.Models.Instances;
 using BH.Core.Models.KeyStates;
+using BH.Core.Services;
+using BH.SDK.Models.Objects;
 using BH.Shared.Collections;
+using BH.Shared.Extensions;
 using Unity.Collections;
 
 namespace BH.Core.Models.Groups
@@ -13,6 +18,36 @@ namespace BH.Core.Models.Groups
         public NativeListedHashMap<int, ColorKeyState> ClrStates;
         public NativeListedHashMap<int, FloatKeyState> FontSizeStates;
 
+        public void Add(TextObject textObject, int framerate, FontCharacterCache fontCharacterCache)
+        {
+            var textInstance = new TextInstance(textObject);
+            var text = textObject.Text.ToStringItem();
+            var clr = textObject.Colors.Select(clr => new ColorKeyState(clr, framerate));
+            var fontSizes = textObject.FontSizes.Select(floatKey => new FloatKeyState(floatKey, framerate));
+            
+            TextInstances.Add(textObject.ObjectId, textInstance);
+            fontCharacterCache.Add(textObject.FontResourceId, text);
+            Texts.Add(textObject.ObjectId, text.TruncateToFixedString<FixedString512Bytes>());
+            ClrStates.AddRange(textObject.ObjectId, clr, textObject.Colors.Count);
+            FontSizeStates.AddRange(textObject.ObjectId, fontSizes, textObject.FontSizes.Count);
+        }
+        public void AddInframe(int objectId, TextInstance textInstance,
+            string text, ColorKeyState colorKey, FloatKeyState fontSize)
+        {
+            TextInstances.Add(objectId, textInstance);
+            // skip _fontCharacterCache
+            Texts.Add(objectId, text.TruncateToFixedString<FixedString512Bytes>());
+            ClrStates.Add(objectId, colorKey);
+            FontSizeStates.Add(objectId, fontSize);
+        }
+        public void Remove(int objectId)
+        {
+            TextInstances.Remove(objectId);
+            Texts.Remove(objectId);
+            ClrStates.Remove(objectId);
+            FontSizeStates.Remove(objectId);
+        }
+        
         public TextInstancesGroup(int instanceCount, int keyframesCapacity)
         {
             TextInstances = new NativeHashMap<int, TextInstance>(instanceCount, Allocator.Persistent);

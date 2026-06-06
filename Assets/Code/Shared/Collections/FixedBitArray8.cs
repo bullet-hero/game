@@ -6,22 +6,22 @@ using System.Runtime.InteropServices;
 namespace BH.Shared.Collections
 {
     [StructLayout(LayoutKind.Sequential, Size = ByteSize)]
-    public struct FixedBitArray8
+    public struct FixedBitArray8 : IEquatable<FixedBitArray8>
     {
-        private byte _data;
+        private sbyte _data;
         
         public const int ByteSize = 1;
         public const int Length = ByteSize * 8;
 
-        private const byte ConstAllValue = byte.MaxValue;
-        private const byte ConstOneValue = 1;
-        private const byte ConstNoneValue = byte.MinValue;
+        private const sbyte ConstAllValue = sbyte.MaxValue;
+        private const sbyte ConstOneValue = 1;
+        private const sbyte ConstNoneValue = sbyte.MinValue;
         
         public static readonly FixedBitArray8 ConstAll = new(ConstAllValue);
         public static readonly FixedBitArray8 ConstOne = new(ConstOneValue);
         public static readonly FixedBitArray8 ConstNone = new(ConstNoneValue);
         
-        public byte Value
+        public sbyte Value
         {
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
             get => _data;
@@ -29,13 +29,13 @@ namespace BH.Shared.Collections
             set => _data = value;
         }
 
-        public FixedBitArray8(byte data)
+        public FixedBitArray8(sbyte data)
         {
             _data = data;
         }
         
-        public static implicit operator byte(FixedBitArray8 mask) => mask.Value;
-        public static implicit operator FixedBitArray8(byte value) => new(value);
+        public static implicit operator sbyte(FixedBitArray8 mask) => mask.Value;
+        public static implicit operator FixedBitArray8(sbyte value) => new(value);
         
         public bool this[int index]
         {
@@ -61,9 +61,9 @@ namespace BH.Shared.Collections
             CheckIndex(index);
 #endif
             if (value)
-                _data |= (byte)(ConstOneValue << index);
+                _data |= (sbyte)(ConstOneValue << index);
             else
-                _data &= (byte)~(ConstOneValue << index);
+                _data &= (sbyte)~(ConstOneValue << index);
         }
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void SetTrue(int index)
@@ -71,7 +71,7 @@ namespace BH.Shared.Collections
 #if ENABLE_UNITY_COLLECTIONS_CHECKS
             CheckIndex(index);
 #endif
-            _data |= (byte)(ConstOneValue << index);
+            _data |= (sbyte)(ConstOneValue << index);
         }
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void SetFalse(int index)
@@ -79,7 +79,7 @@ namespace BH.Shared.Collections
 #if ENABLE_UNITY_COLLECTIONS_CHECKS
             CheckIndex(index);
 #endif
-            _data &= (byte)~(ConstOneValue << index);
+            _data &= (sbyte)~(ConstOneValue << index);
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -112,7 +112,7 @@ namespace BH.Shared.Collections
         public void Xor(FixedBitArray8 other) => _data ^= other._data;
         
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public void Not() => _data = (byte)~_data;
+        public void Not() => _data = (sbyte)~_data;
         
         
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -132,16 +132,16 @@ namespace BH.Shared.Collections
         
         
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static FixedBitArray8 operator & (FixedBitArray8 a, FixedBitArray8 b) => new((byte)(a.Value & b.Value));
+        public static FixedBitArray8 operator & (FixedBitArray8 a, FixedBitArray8 b) => new((sbyte)(a.Value & b.Value));
         
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static FixedBitArray8 operator | (FixedBitArray8 a, FixedBitArray8 b) => new((byte)(a.Value | b.Value));
+        public static FixedBitArray8 operator | (FixedBitArray8 a, FixedBitArray8 b) => new((sbyte)(a.Value | b.Value));
         
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static FixedBitArray8 operator ^ (FixedBitArray8 a, FixedBitArray8 b) => new((byte)(a.Value ^ b.Value));
+        public static FixedBitArray8 operator ^ (FixedBitArray8 a, FixedBitArray8 b) => new((sbyte)(a.Value ^ b.Value));
         
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static FixedBitArray8 operator ~ (FixedBitArray8 a) => new((byte)~a.Value);
+        public static FixedBitArray8 operator ~ (FixedBitArray8 a) => new((sbyte)~a.Value);
 
         
         public IEnumerable<int> EnumerateTrue()

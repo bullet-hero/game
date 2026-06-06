@@ -1,6 +1,9 @@
 ﻿using System;
+using System.Linq;
 using BH.Core.Models.Instances;
 using BH.Core.Models.KeyStates;
+using BH.SDK.Models.Enum;
+using BH.SDK.Models.Objects;
 using BH.Shared.Collections;
 using BH.Shared.Transforms;
 using Unity.Collections;
@@ -20,6 +23,43 @@ namespace BH.Core.Models.Groups
         public NativeListedHashMap<int, Float2KeyState> AnchorsMax;
         public NativeListedHashMap<int, Float2KeyState> Pivots;
 
+        public void AddDefault(RectObject rectObject, ObjectType objectType, int framerate)
+        {
+            var instance = new Instance(rectObject, objectType, framerate);
+            
+            var positions = rectObject.Positions.Select(key => new Float2KeyState(key, framerate));
+            var layers = rectObject.Layers.Select(key => new FloatKeyState(key, framerate));
+            var rotations = rectObject.Rotations.Select(key => new FloatKeyState(key, framerate));
+            var scales = rectObject.Scales.Select(key => new Float2KeyState(key, framerate));
+            var sizes = rectObject.Sizes.Select(key => new Float2KeyState(key, framerate));
+            var anchorsMin = rectObject.AnchorsMin.Select(key => new Float2KeyState(key, framerate));
+            var anchorsMax = rectObject.AnchorsMax.Select(key => new Float2KeyState(key, framerate));
+            var pivots = rectObject.Pivots.Select(key => new Float2KeyState(key, framerate));
+            
+            Instances.Add(rectObject.ObjectId, instance);
+            
+            Positions.AddRange(rectObject.ObjectId, positions, rectObject.Positions.Count);
+            Layers.AddRange(rectObject.ObjectId, layers, rectObject.Layers.Count);
+            Rotations.AddRange(rectObject.ObjectId, rotations, rectObject.Rotations.Count);
+            Scales.AddRange(rectObject.ObjectId, scales, rectObject.Scales.Count);
+            Sizes.AddRange(rectObject.ObjectId, sizes, rectObject.Sizes.Count);
+            AnchorsMin.AddRange(rectObject.ObjectId, anchorsMin, rectObject.AnchorsMin.Count);
+            AnchorsMax.AddRange(rectObject.ObjectId, anchorsMax, rectObject.AnchorsMax.Count);
+            Pivots.AddRange(rectObject.ObjectId, pivots, rectObject.Pivots.Count);
+        }
+        public void AddInframe(int objectId, Instance instance, RectTransform2D transform)
+        {
+            Instances.Add(objectId, instance);
+            
+            Positions.Add(objectId, new Float2KeyState(transform.position));
+            Layers.Add(objectId, new FloatKeyState(transform.layer));
+            Rotations.Add(objectId, new FloatKeyState(transform.rotation));
+            Scales.Add(objectId, new Float2KeyState(transform.scale));
+            Sizes.Add(objectId, new Float2KeyState(transform.size));
+            AnchorsMin.Add(objectId, new Float2KeyState(transform.anchorMin));
+            AnchorsMax.Add(objectId, new Float2KeyState(transform.anchorMax));
+            Pivots.Add(objectId, new Float2KeyState(transform.pivot));
+        }
         public void SetInframe(int objectId, RectTransform2D transform)
         {
             Positions.SetElement(objectId, 0, new Float2KeyState(transform.position));
@@ -31,19 +71,10 @@ namespace BH.Core.Models.Groups
             AnchorsMax.SetElement(objectId, 0, new Float2KeyState(transform.anchorMax));
             Pivots.SetElement(objectId, 0, new Float2KeyState(transform.pivot));
         }
-        public void AddInframe(int objectId, RectTransform2D transform)
+        public void Remove(int objectId)
         {
-            Positions.Add(objectId, new Float2KeyState(transform.position));
-            Layers.Add(objectId, new FloatKeyState(transform.layer));
-            Rotations.Add(objectId, new FloatKeyState(transform.rotation));
-            Scales.Add(objectId, new Float2KeyState(transform.scale));
-            Sizes.Add(objectId, new Float2KeyState(transform.size));
-            AnchorsMin.Add(objectId, new Float2KeyState(transform.anchorMin));
-            AnchorsMax.Add(objectId, new Float2KeyState(transform.anchorMax));
-            Pivots.Add(objectId, new Float2KeyState(transform.pivot));
-        }
-        public void RemoveInframe(int objectId)
-        {
+            Instances.Remove(objectId);
+            
             Positions.Remove(objectId);
             Layers.Remove(objectId);
             Rotations.Remove(objectId);
@@ -53,7 +84,7 @@ namespace BH.Core.Models.Groups
             AnchorsMax.Remove(objectId);
             Pivots.Remove(objectId);
         }
-
+        
         public InstancesGroup(int instanceCount, int keyframesCapacity)
         {
             Instances = new NativeHashMap<int, Instance>(instanceCount, Allocator.Persistent);

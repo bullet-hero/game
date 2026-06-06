@@ -167,78 +167,31 @@ namespace BH.Core.Models.States
         
         public GradientState(GradientValue value)
         {
+            this = default;
             alphaLength = (byte)math.min(MaxAlphaLength, value.AlphaKeys.Count);
             colorLength = (byte)math.min(MaxColorLength, value.ColorKeys.Count);
             mode = value.Mode;
             colorSpace = value.ColorSpace;
             
-            switch (alphaLength)
-            {
-                case 4:
-                    alpha0 = new GradientAlphaKeyState(value.AlphaKeys[0]);
-                    alpha1 = new GradientAlphaKeyState(value.AlphaKeys[1]);
-                    alpha2 = new GradientAlphaKeyState(value.AlphaKeys[2]);
-                    alpha3 = new GradientAlphaKeyState(value.AlphaKeys[3]);
-                    break;
-                case 3:
-                    alpha0 = new GradientAlphaKeyState(value.AlphaKeys[0]);
-                    alpha1 = new GradientAlphaKeyState(value.AlphaKeys[1]);
-                    alpha2 = new GradientAlphaKeyState(value.AlphaKeys[2]);
-                    alpha3 = default;
-                    break;
-                case 2:
-                    alpha0 = new GradientAlphaKeyState(value.AlphaKeys[0]);
-                    alpha1 = new GradientAlphaKeyState(value.AlphaKeys[1]);
-                    alpha2 = default;
-                    alpha3 = default;
-                    break;
-                case 1:
-                    alpha0 = new GradientAlphaKeyState(value.AlphaKeys[0]);
-                    alpha1 = default;
-                    alpha2 = default;
-                    alpha3 = default;
-                    break;
-                default:
-                    alpha0 = default;
-                    alpha1 = default;
-                    alpha2 = default;
-                    alpha3 = default;
-                    break;
-            }
-            
-            switch (colorLength)
-            {
-                case 4:
-                    color0 = new GradientColorKeyState(value.ColorKeys[0]);
-                    color1 = new GradientColorKeyState(value.ColorKeys[1]);
-                    color2 = new GradientColorKeyState(value.ColorKeys[2]);
-                    color3 = new GradientColorKeyState(value.ColorKeys[3]);
-                    break;
-                case 3:
-                    color0 = new GradientColorKeyState(value.ColorKeys[0]);
-                    color1 = new GradientColorKeyState(value.ColorKeys[1]);
-                    color2 = new GradientColorKeyState(value.ColorKeys[2]);
-                    color3 = default;
-                    break;
-                case 2:
-                    color0 = new GradientColorKeyState(value.ColorKeys[0]);
-                    color1 = new GradientColorKeyState(value.ColorKeys[1]);
-                    color2 = default;
-                    color3 = default;
-                    break;
-                case 1:
-                    color0 = new GradientColorKeyState(value.ColorKeys[0]);
-                    color1 = default;
-                    color2 = default;
-                    color3 = default;
-                    break;
-                default:
-                    color0 = default;
-                    color1 = default;
-                    color2 = default;
-                    color3 = default;
-                    break;
-            }
+            for (var i = 0; i < alphaLength; i++)
+                SetAlpha(i, new GradientAlphaKeyState(value.AlphaKeys[i]));
+            for (var i = 0; i < colorLength; i++)
+                SetColor(i, new GradientColorKeyState(value.ColorKeys[i]));
+        }
+        public GradientState(Span<GradientAlphaKeyState> alphaKeys, Span<GradientColorKeyState> colorKeys,
+            GradientInterpolationMode mode = GradientInterpolationMode.PerceptualBlend,
+            GradientColorSpace colorSpace = GradientColorSpace.Linear)
+        {
+            this = default;
+            alphaLength = (byte)math.min(MaxAlphaLength, alphaKeys.Length);
+            colorLength = (byte)math.min(MaxColorLength, colorKeys.Length);
+            this.mode = mode;
+            this.colorSpace = colorSpace;
+
+            for (var i = 0; i < alphaLength; i++)
+                SetAlpha(i, alphaKeys[i]);
+            for (var i = 0; i < colorLength; i++)
+                SetColor(i, colorKeys[i]);
         }
 
         

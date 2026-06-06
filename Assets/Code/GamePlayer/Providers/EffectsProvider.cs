@@ -137,25 +137,36 @@ namespace BH.GamePlayer.Providers
                 // Effect properties doesn't need to update every frame, only once.
                 // Case 1: effectId = NullResourceId, in previous frame it was disabled
                 // Case 2: effectId = some another id, in previous frame it was active different properties 
-                if (effectId == id) return;
-                _effectIds[effectIndex] = id;
-                
-                var effect = _effects[effectIndex];
-                var properties = state.FrameEffectInstances.EffectProperties[effectIndex];
-                
-                var prevMask = _masks[effectIndex];
-                var nextMask = properties.Mask;
-                // enableMask is nextMask, because active PrevValue and active NextValue may be different
-                var disableMask = prevMask & ~nextMask;
+                if (effectId != id)
+                {
+                    _effectIds[effectIndex] = id;
 
-                var prevAssetIndex = _effectIndexes[effectIndex];
-                var newAssetIndex = GetAssetIndex(ref properties);
-                if (prevAssetIndex != newAssetIndex)
-                    effect.visualEffectAsset = _effectAssets[newAssetIndex];
+                    var effect = _effects[effectIndex];
+                    var properties = state.FrameEffectInstances.EffectProperties[effectIndex];
+
+                    var prevMask = _masks[effectIndex];
+                    var nextMask = properties.Mask;
+                    // enableMask is nextMask, because active PrevValue and active NextValue may be different
+                    var disableMask = prevMask & ~nextMask;
+
+                    var prevAssetIndex = _effectIndexes[effectIndex];
+                    var newAssetIndex = GetAssetIndex(ref properties);
+                    if (prevAssetIndex != newAssetIndex)
+                        effect.visualEffectAsset = _effectAssets[newAssetIndex];
+
+                    ResetOverrides(effect, effectIndex, disableMask);
+                    SetOverrides(effect, effectIndex, ref properties, nextMask);
+                    _masks[effectIndex] = nextMask;
+                }
                 
-                ResetOverrides(effect, effectIndex, disableMask);
-                SetOverrides(effect, effectIndex, ref properties, nextMask);
-                _masks[effectIndex] = nextMask;
+                var dirtyMask = state.FrameEffectInstances.EffectUpdateMasks[effectIndex];
+                if (dirtyMask.Any())
+                {
+                    var effect = _effects[effectIndex];
+                    var properties = state.FrameEffectInstances.EffectProperties[effectIndex];
+                    
+                    SetOverrides(effect, effectIndex, ref properties, dirtyMask);
+                }
             }
         }
         private void PreSimulateJob(ref LevelFrameState state, FrameData data)

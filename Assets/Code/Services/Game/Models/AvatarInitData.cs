@@ -10,10 +10,14 @@ namespace BH.Services.Game.Models
     {
         [Header("Core")]
         public RectTransform2D objectTransform;
-        public RectTransform2D backgroundEffectTransform;
-        public EffectState backgroundEffectState;
         public RectTransform2D backgroundShadowTransform;
         public RectTransform2D backgroundTransform;
+        
+        [Header("Effects")]
+        public RectTransform2D moveEffectTransform;
+        public EffectState moveEffectState;
+        public RectTransform2D dashEffectTransform;
+        public EffectState dashEffectState;
         
         [Header("Eyes")]
         public RectTransform2D eyesContainerTransform;
@@ -45,10 +49,13 @@ namespace BH.Services.Game.Models
         public static AvatarInitData Default => new()
         {
             objectTransform = RectTransform2D.Default,
-            backgroundEffectTransform = RectTransform2D.Default,
-            backgroundEffectState = EffectState.Default,
             backgroundShadowTransform = RectTransform2D.Default,
             backgroundTransform = RectTransform2D.Default,
+            
+            moveEffectTransform = RectTransform2D.Default,
+            moveEffectState = EffectState.Default,
+            dashEffectTransform = RectTransform2D.Default,
+            dashEffectState = EffectState.Default,
             
             eyesContainerTransform = RectTransform2D.Default,
             

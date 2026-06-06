@@ -1,4 +1,5 @@
 ﻿using System;
+using BH.Core.Models.Instances;
 using Unity.Collections;
 using vertoker.UnityIntervalTree.Native;
 
@@ -10,6 +11,17 @@ namespace BH.Core.Models.Groups
         public NativeHashSet<int> InframeIds;
         public NativeQuickIntervalTree<int, int> Audio2Id;
         public NativeHashMap<int, int> Id2ParentId;
+
+        public void AddInframe(int objectId, int parentObjectId)
+        {
+            InframeIds.Add(objectId);
+            Id2ParentId[objectId] = parentObjectId;
+        }
+        public void RemoveInframe(int objectId)
+        {
+            InframeIds.Remove(objectId);
+            Id2ParentId.Remove(objectId);
+        }
 
         public IdsGroup(int instanceCount, int inframeCapacity)
         {

@@ -26,7 +26,7 @@ namespace BH.GamePlayer.Models.Effects
             MaxScrubTime = maxScrubTime;
         }
 
-        public void WriteSimulate(ref EffectFrameData effectData, ref EffectCommandBuffer buffer, ref FrameData frameData)
+        public void WriteSimulate(ref EffectControlData effectData, ref EffectCommandBuffer buffer, ref FrameData frameData)
         {
             Debug.Assert(effectData.LocalTime >= 0f, $"Can't simulate negative localTime: {effectData.LocalTime}");
             

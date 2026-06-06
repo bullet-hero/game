@@ -11,6 +11,7 @@ using BH.SDK.Models;
 using BH.SDK.Models.Enum;
 using BH.SDK.Models.Objects;
 using BH.Shared;
+using BH.Shared.Collections;
 using BH.Shared.Extensions;
 using BH.Shared.Transforms;
 using Unity.Collections;
@@ -71,56 +72,56 @@ namespace BH.Core
             RectTransform2D transform, ref LevelState levelState)
         {
             var instance = new Instance(visible, ObjectType.RectObject);
-            levelState.Ids.InframeIds.Add(objectId);
-            AddRectInstance(objectId, parentObjectId, instance, transform, ref levelState.Instances, ref levelState.Ids);
+            levelState.Ids.AddInframe(objectId, parentObjectId);
+            levelState.Instances.AddInframe(objectId, instance, transform);
         }
         public void AddInframeTexture(int objectId, int parentObjectId, bool visible, TextureInstance textureInstance, 
             RectTransform2D transform, ColorKeyState colorKey, ref LevelState levelState)
         {
             var instance = new Instance(visible, ObjectType.Texture);
-            levelState.Ids.InframeIds.Add(objectId);
-            AddRectInstance(objectId, parentObjectId, instance, transform, ref levelState.Instances, ref levelState.Ids);
-            AddTextureInstance(objectId, textureInstance, colorKey, ref levelState.TextureInstances);
+            levelState.Ids.AddInframe(objectId, parentObjectId);
+            levelState.Instances.AddInframe(objectId, instance, transform);
+            levelState.TextureInstances.AddInframe(objectId, textureInstance, colorKey);
         }
-        public void AddInframeEffect(int objectId, int parentObjectId, bool visible,
+        public void AddInframeEffect(int objectId, int parentObjectId, bool visible, FixedBitArray64 dirtyMask,
             EffectState effectState, RectTransform2D transform, ref LevelState levelState)
         {
             var instance = new Instance(visible, ObjectType.Effect);
-            levelState.Ids.InframeIds.Add(objectId);
-            AddRectInstance(objectId, parentObjectId, instance, transform, ref levelState.Instances, ref levelState.Ids);
-            AddEffectInstance(objectId, EffectInstance.Inframe, effectState, ref levelState.EffectInstances);
+            levelState.Ids.AddInframe(objectId, parentObjectId);
+            levelState.Instances.AddInframe(objectId, instance, transform);
+            levelState.EffectInstances.AddInframe(objectId, EffectInstance.Inframe, dirtyMask, effectState);
         }
         public void AddInframeText(int objectId, int parentObjectId, bool visible, TextInstance textInstance, 
             RectTransform2D transform, string text, ColorKeyState colorKey, FloatKeyState fontSize, ref LevelState levelState)
         {
             var instance = new Instance(visible, ObjectType.Text);
-            levelState.Ids.InframeIds.Add(objectId);
-            AddRectInstance(objectId, parentObjectId, instance, transform, ref levelState.Instances, ref levelState.Ids);
-            AddTextInstance(objectId, textInstance, text, colorKey, fontSize, ref levelState.TextInstances);
+            levelState.Ids.AddInframe(objectId, parentObjectId);
+            levelState.Instances.AddInframe(objectId, instance, transform);
+            levelState.TextInstances.AddInframe(objectId, textInstance, text, colorKey, fontSize);
         }
         
         public void RemoveInframeRect(int objectId, ref LevelState levelState)
         {
-            levelState.Ids.InframeIds.Remove(objectId);
-            RemoveRectInstance(objectId, ref levelState.Instances, ref levelState.Ids);
-        }
-        public void RemoveInframeEffect(int objectId, ref LevelState levelState)
-        {
-            levelState.Ids.InframeIds.Remove(objectId);
-            RemoveEffectInstance(objectId, ref levelState.EffectInstances);
-            RemoveRectInstance(objectId, ref levelState.Instances, ref levelState.Ids);
+            levelState.Ids.RemoveInframe(objectId);
+            levelState.Instances.Remove(objectId);
         }
         public void RemoveInframeTexture(int objectId, ref LevelState levelState)
         {
-            levelState.Ids.InframeIds.Remove(objectId);
-            RemoveTextureInstance(objectId, ref levelState.TextureInstances);
-            RemoveRectInstance(objectId, ref levelState.Instances, ref levelState.Ids);
+            levelState.Ids.RemoveInframe(objectId);
+            levelState.Instances.Remove(objectId);
+            levelState.TextureInstances.Remove(objectId);
+        }
+        public void RemoveInframeEffect(int objectId, ref LevelState levelState)
+        {
+            levelState.Ids.RemoveInframe(objectId);
+            levelState.Instances.Remove(objectId);
+            levelState.EffectInstances.Remove(objectId);
         }
         public void RemoveInframeText(int objectId, ref LevelState levelState)
         {
-            levelState.Ids.InframeIds.Remove(objectId);
-            RemoveTextInstance(objectId, ref levelState.TextInstances);
-            RemoveRectInstance(objectId, ref levelState.Instances, ref levelState.Ids);
+            levelState.Ids.RemoveInframe(objectId);
+            levelState.Instances.Remove(objectId);
+            levelState.TextInstances.Remove(objectId);
         }
         
         #region Build
@@ -192,150 +193,28 @@ namespace BH.Core
         private void BuildObject(Object obj, ref LevelState levelState, int framerate)
         {
             levelState.Ids.Frame2Id.Add(obj.StartFrame, obj.EndFrame, obj.ObjectId);
+            levelState.Ids.Id2ParentId[obj.ObjectId] = obj.ParentObjectId;
                 
-            var objectType = ObjectType.Object;
             switch (obj)
             {
                 case TextureObject textureObject:
-                    AddRectObject(textureObject, ref levelState.Instances, framerate);
-                    AddTextureObject(textureObject, ref levelState.TextureInstances, framerate);
-                    objectType = ObjectType.Texture;
+                    levelState.Instances.AddDefault(textureObject, ObjectType.Texture, framerate);
+                    levelState.TextureInstances.AddDefault(textureObject, framerate);
                     break;
                 case EffectObject effectObject:
-                    AddRectObject(effectObject, ref levelState.Instances, framerate);
-                    AddEffectObject(effectObject, ref levelState.EffectInstances, framerate);
-                    objectType = ObjectType.Effect;
+                    levelState.Instances.AddDefault(effectObject, ObjectType.Effect, framerate);
+                    levelState.EffectInstances.Add(effectObject, framerate);
                     break;
                 case TextObject textObject:
-                    AddRectObject(textObject, ref levelState.Instances, framerate);
-                    AddTextObject(textObject, ref levelState.TextInstances, framerate);
-                    objectType = ObjectType.Text;
+                    levelState.Instances.AddDefault(textObject, ObjectType.Text, framerate);
+                    levelState.TextInstances.Add(textObject, framerate, _fontCharacterCache);
                     break;
                 case RectObject rectObject:
-                    AddRectObject(rectObject, ref levelState.Instances, framerate);
-                    objectType = ObjectType.RectObject;
+                    levelState.Instances.AddDefault(rectObject, ObjectType.RectObject, framerate);
                     break;
             }
-            
-            var objectInstance = new Instance(obj, objectType, framerate);
-            levelState.Instances.Instances.Add(obj.ObjectId, objectInstance);
-            levelState.Ids.Id2ParentId[obj.ObjectId] = obj.ParentObjectId;
         }
         
-        private void AddRectObject(RectObject rectObject, ref InstancesGroup instances, int framerate)
-        {
-            var positions = rectObject.Positions.Select(key => new Float2KeyState(key, framerate));
-            var layers = rectObject.Layers.Select(key => new FloatKeyState(key, framerate));
-            var rotations = rectObject.Rotations.Select(key => new FloatKeyState(key, framerate));
-            var scales = rectObject.Scales.Select(key => new Float2KeyState(key, framerate));
-            var sizes = rectObject.Sizes.Select(key => new Float2KeyState(key, framerate));
-            var anchorsMin = rectObject.AnchorsMin.Select(key => new Float2KeyState(key, framerate));
-            var anchorsMax = rectObject.AnchorsMax.Select(key => new Float2KeyState(key, framerate));
-            var pivots = rectObject.Pivots.Select(key => new Float2KeyState(key, framerate));
-            
-            instances.Positions.AddRange(rectObject.ObjectId, positions, rectObject.Positions.Count);
-            instances.Layers.AddRange(rectObject.ObjectId, layers, rectObject.Layers.Count);
-            instances.Rotations.AddRange(rectObject.ObjectId, rotations, rectObject.Rotations.Count);
-            instances.Scales.AddRange(rectObject.ObjectId, scales, rectObject.Scales.Count);
-            instances.Sizes.AddRange(rectObject.ObjectId, sizes, rectObject.Sizes.Count);
-            instances.AnchorsMin.AddRange(rectObject.ObjectId, anchorsMin, rectObject.AnchorsMin.Count);
-            instances.AnchorsMax.AddRange(rectObject.ObjectId, anchorsMax, rectObject.AnchorsMax.Count);
-            instances.Pivots.AddRange(rectObject.ObjectId, pivots, rectObject.Pivots.Count);
-        }
-        private void AddTextureObject(TextureObject textureObject, ref TextureInstancesGroup textureInstances, int framerate)
-        {
-            var textureInstance = new TextureInstance(textureObject);
-            textureInstances.TextureInstances.Add(textureObject.ObjectId, textureInstance);
-
-            var clr = textureObject.Colors.Select(clr => new ColorKeyState(clr, framerate));
-            textureInstances.ClrStates.AddRange(textureObject.ObjectId, clr, textureObject.Colors.Count);
-        }
-        private void AddEffectObject(EffectObject effectObject, ref EffectInstancesGroup effectInstances, int framerate)
-        {
-            effectInstances.EffectInstances.Add(effectObject.ObjectId, EffectInstance.Default);
-            effectInstances.EffectConfigStates.Add(effectObject.ObjectId, new EffectConfigState(effectObject, framerate));
-            effectInstances.EffectCoreStates.Add(effectObject.ObjectId, new EffectCoreState(effectObject.Core, framerate));
-            effectInstances.EffectForcesStates.Add(effectObject.ObjectId, new EffectForcesState(effectObject.Forces));
-            effectInstances.EffectShapeStates.Add(effectObject.ObjectId, new EffectShapeState(effectObject.EffectShape));
-            effectInstances.EffectAngleStates.Add(effectObject.ObjectId, new EffectAngleState(effectObject.EffectAngle));
-            effectInstances.EffectScaleStates.Add(effectObject.ObjectId, new EffectScaleState(effectObject.EffectScale));
-            effectInstances.EffectColorStates.Add(effectObject.ObjectId, new EffectColorState(effectObject.EffectColor));
-        }
-        private void AddTextObject(TextObject textObject, ref TextInstancesGroup textInstances, int framerate)
-        {
-            var textInstance = new TextInstance(textObject);
-            textInstances.TextInstances.Add(textObject.ObjectId, textInstance);
-            
-            var text = textObject.Text.ToStringItem();
-            _fontCharacterCache.Add(textObject.FontResourceId, text);
-            textInstances.Texts.Add(textObject.ObjectId, text.TruncateToFixedString<FixedString512Bytes>());
-            
-            var clr = textObject.Colors.Select(clr => new ColorKeyState(clr, framerate));
-            textInstances.ClrStates.AddRange(textObject.ObjectId, clr, textObject.Colors.Count);
-
-            var fontSizes = textObject.FontSizes.Select(floatKey => new FloatKeyState(floatKey, framerate));
-            textInstances.FontSizeStates.AddRange(textObject.ObjectId, fontSizes, textObject.FontSizes.Count);
-        }
-        
-        #endregion
-
-        #region Add
-
-        private void AddRectInstance(int objectId, int parentObjectId, Instance objectInstance, 
-            RectTransform2D transform, ref InstancesGroup instances, ref IdsGroup ids)
-        {
-            instances.Instances.Add(objectId, objectInstance);
-            ids.Id2ParentId[objectId] = parentObjectId;
-            instances.AddInframe(objectId, transform);
-        }
-        private void RemoveRectInstance(int objectId, ref InstancesGroup instances, ref IdsGroup ids)
-        {
-            instances.Instances.Remove(objectId);
-            ids.Id2ParentId.Remove(objectId);
-            instances.RemoveInframe(objectId);
-        }
-        
-        private void AddTextureInstance(int objectId, TextureInstance textureInstance,
-            ColorKeyState colorKey, ref TextureInstancesGroup textureInstances)
-        {
-            textureInstances.TextureInstances.Add(objectId, textureInstance);
-            textureInstances.ClrStates.Add(objectId, colorKey);
-        }
-        private void RemoveTextureInstance(int objectId, ref TextureInstancesGroup textureInstances)
-        {
-            textureInstances.TextureInstances.Remove(objectId);
-            textureInstances.ClrStates.Remove(objectId);
-        }
-        
-        private void AddEffectInstance(int objectId, EffectInstance effectInstance, EffectState effectState,
-            ref EffectInstancesGroup effectInstances)
-        {
-            effectInstances.EffectInstances.Add(objectId, effectInstance);
-            effectInstances.AddInframe(objectId, effectState);
-        }
-        private void RemoveEffectInstance(int objectId, ref EffectInstancesGroup effectInstances)
-        {
-            effectInstances.EffectInstances.Remove(objectId);
-            effectInstances.RemoveInframe(objectId);
-        }
-        
-        private void AddTextInstance(int objectId, TextInstance textInstance, string text,
-            ColorKeyState colorKey, FloatKeyState fontSize, ref TextInstancesGroup textInstances)
-        {
-            textInstances.TextInstances.Add(objectId, textInstance);
-            // skip _fontCharacterCache
-            textInstances.Texts.Add(objectId, text.TruncateToFixedString<FixedString512Bytes>());
-            textInstances.ClrStates.Add(objectId, colorKey);
-            textInstances.FontSizeStates.Add(objectId, fontSize);
-        }
-        private void RemoveTextInstance(int objectId, ref TextInstancesGroup textInstances)
-        {
-            textInstances.TextInstances.Remove(objectId);
-            textInstances.Texts.Remove(objectId);
-            textInstances.ClrStates.Remove(objectId);
-            textInstances.FontSizeStates.Remove(objectId);
-        }
-
         #endregion
         
         #region Not sorted

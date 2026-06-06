@@ -39,6 +39,13 @@ namespace BH.Services.Game.Models
         public float rightHandSquish;
         [Header("Shadows")]
         public float2 backgroundShadowOffset;
+        [Header("Effects")]
+        public bool renderMoveEffect;
+        public bool renderDashEffect;
+        public float2 moveEffectStartVelocityMin;
+        public float2 moveEffectStartVelocityMax;
+        public float2 dashEffectStartVelocityMin;
+        public float2 dashEffectStartVelocityMax;
         [Header("Texts")]
         public float2 textsPosition;
         public float textsAngle;
@@ -81,6 +88,13 @@ namespace BH.Services.Game.Models
             rightHandSquish = 0f,
             
             backgroundShadowOffset = float2.zero,
+            
+            renderMoveEffect = false,
+            renderDashEffect = false,
+            moveEffectStartVelocityMin = float2.zero,
+            moveEffectStartVelocityMax = float2.zero,
+            dashEffectStartVelocityMin = float2.zero,
+            dashEffectStartVelocityMax = float2.zero,
 
             textsPosition = defaults.position,
             textsAngle = defaults.rotation,

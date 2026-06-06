@@ -74,6 +74,12 @@ namespace BH.Services.Game
             public float handsLerpSpeed = 0.1f;
             [Header("Shadows")]
             public float2 backgroundShadowOffset = new(0.1f, -0.1f);
+            [Header("Effects")]
+            public float2 moveEffectStartVelocityMin = new(-2f, 2f);
+            public float2 moveEffectStartVelocityMax = new(-4f, -2f);
+            public float dashEffectTime = 0.4f;
+            public float2 dashEffectStartVelocityMin = new(-2f, 2f);
+            public float2 dashEffectStartVelocityMax = new(-4f, -2f);
             [Header("Emotes")]
             public AvatarEmote emote = AvatarEmote.Default;
             public float emoteEyelidsLerpSpeed = 0.1f;
@@ -165,6 +171,7 @@ namespace BH.Services.Game
             _targetEmote.Update(_settings.emote, _settings.emoteEyelidsLerpSpeed);
             
             var inDash = _settings.dashTime >= deltaDashTime && deltaDashTime >= 0;
+            var inDashEffect = _settings.dashEffectTime >= deltaDashTime && deltaDashTime >= 0;
             var squish = inDash ? _settings.dashSquish : _settings.moveSquish;
             var targetIdleAngle = math.round(_runData.avatarAngle / UtilsMath.HalfPI) * UtilsMath.HalfPI;
 
@@ -212,6 +219,10 @@ namespace BH.Services.Game
                 targetEyesScale -= _settings.eyesSquishY * math.abs(currentDirection.y);
                 _runData.eyesPosition = math.lerp(_runData.eyesPosition, targetEyesPosition, _settings.eyesMoveLerpSpeed);
                 _runData.eyesScale = math.lerp(_runData.eyesScale, targetEyesScale, _settings.eyesScaleLerpSpeed);
+
+                _runData.renderMoveEffect = true;
+                _runData.moveEffectStartVelocityMin = _settings.moveEffectStartVelocityMin.RotateVector(_runData.avatarAngle);
+                _runData.moveEffectStartVelocityMax = _settings.moveEffectStartVelocityMax.RotateVector(_runData.avatarAngle);
             }
             else
             {
@@ -229,10 +240,27 @@ namespace BH.Services.Game
                 
                 _runData.eyesPosition = math.lerp(_runData.eyesPosition, defaults.position, _settings.eyesMoveLerpSpeed);
                 _runData.eyesScale = math.lerp(_runData.eyesScale, defaults.scale, _settings.eyesScaleLerpSpeed);
+                
+                _runData.renderMoveEffect = false;
+                _runData.moveEffectStartVelocityMin = float2.zero;
+                _runData.moveEffectStartVelocityMax = float2.zero;
             }
             _runData.textsPosition = _runData.eyesPosition;
             _runData.textsAngle = _runData.eyesAngle;
             _runData.textsScale = _runData.eyesScale;
+
+            if (inDashEffect)
+            {
+                _runData.renderDashEffect = true;
+                _runData.dashEffectStartVelocityMin = _settings.dashEffectStartVelocityMin.RotateVector(_runData.avatarAngle);
+                _runData.dashEffectStartVelocityMax = _settings.dashEffectStartVelocityMax.RotateVector(_runData.avatarAngle);
+            }
+            else
+            {
+                _runData.renderDashEffect = false;
+                _runData.dashEffectStartVelocityMin = float2.zero;
+                _runData.dashEffectStartVelocityMax = float2.zero;
+            }
             
             var leftHandTarget = _settings.leftHandPosition.RotateVector(_runData.avatarAngle);
             var rightHandTarget = _settings.rightHandPosition.RotateVector(_runData.avatarAngle);
@@ -245,7 +273,7 @@ namespace BH.Services.Game
                 _runData.rightUpperEyelid = _targetEmote.rightUpperEyelid;
                 
                 _blinkTime = Time.time + Random.Range(_settings.randomTimeBlink.x, _settings.randomTimeBlink.y);
-                BHLogger.Log<AvatarController>($"Auto blink, currentTime: {Time.time}, nextTime: {_blinkTime}");
+                // BHLogger.Log<AvatarController>($"Auto blink, currentTime: {Time.time}, nextTime: {_blinkTime}");
             }
             else if (deltaBlinkTime >= 0f)
             {
@@ -268,14 +296,12 @@ namespace BH.Services.Game
             _runData.textLeftBottom = _targetEmote.textLeftBottom;
             _runData.textRightTop = _targetEmote.textRightTop;
             _runData.textRightBottom = _targetEmote.textRightBottom;
-            
-            // TODO effects
         }
 
         public void Blink()
         {
             _blinkTime = Time.time;
-            BHLogger.Log<AvatarController>($"Manual blink, time: {_blinkTime}");
+            // BHLogger.Log<AvatarController>($"Manual blink, time: {_blinkTime}");
         }
         public void Dash()
         {
@@ -287,7 +313,7 @@ namespace BH.Services.Game
                 _initialDashHasMove = math.length(direction) > 0;
                 _initialDashDirection = _initialDashHasMove ? float2.zero : UtilsMath.GetVector(_runData.avatarAngle);
                 
-                BHLogger.Log<AvatarController>($"Dash, time: {_dashTime}");
+                // BHLogger.Log<AvatarController>($"Dash, time: {_dashTime}");
             }
         }
         

@@ -12,7 +12,7 @@ namespace BH.Core.Models.States
     [StructLayout(LayoutKind.Sequential, Size = ByteSize)]
     public struct EffectCoreState
     {
-        // size = 64 bytes, elements size = 63 bytes, padding = 1 bytes
+        // size = 64 bytes, elements size = 59 bytes, padding = 5 bytes
         public const int ByteSize = 64;
         
         public Vector2State lifetimeBounds; // 24 bytes
@@ -21,6 +21,7 @@ namespace BH.Core.Models.States
         public Vector2State particlePivot; // 24 bytes
         public bool loop; // 1 byte
         public bool isLocal; // 1 byte
+        public bool render; // 1 byte
 
         public static EffectCoreState Default = new()
         {
@@ -34,10 +35,12 @@ namespace BH.Core.Models.States
                 EffectRules.Core.Pivot_Y_Default)),
             loop = EffectRules.Core.Loop_Default,
             isLocal = EffectRules.Core.IsLocal_Default,
+            render = EffectRules.Core.Render_Default,
         };
         
         public EffectCoreState(EffectObjectCore value, int framerate)
         {
+            render = value.Render;
             loop = value.Loop;
             isLocal = EffectRules.Core.IsLocal_Default;
             particleCount = value.ParticleCount;

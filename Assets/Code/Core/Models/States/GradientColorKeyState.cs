@@ -30,6 +30,11 @@ namespace BH.Core.Models.States
             time = value.Time;
             colorHDR = value.ColorHDR.ToFloat4();
         }
+        public GradientColorKeyState(float time, float4 colorHDR)
+        {
+            this.time = time;
+            this.colorHDR = colorHDR;
+        }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public bool Equals(GradientColorKeyState other)

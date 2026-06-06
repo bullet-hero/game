@@ -12,7 +12,7 @@ namespace BH.GamePlayer.Jobs
     {
         public FrameData FrameData;
         public NativeArray<EffectTimeData> TimeData;
-        public NativeArray<EffectFrameData> EffectData;
+        public NativeArray<EffectControlData> EffectData;
         public NativeArray<EffectCommandBuffer> CommandBuffers;
         
         public void Execute(int effectIndex)

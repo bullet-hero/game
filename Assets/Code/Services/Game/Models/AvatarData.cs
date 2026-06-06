@@ -4,10 +4,11 @@ using BH.Core.Models.Instances;
 using BH.Core.Models.KeyStates;
 using BH.Core.Models.States;
 using BH.Core.Services;
+using BH.Core.Utils;
 using BH.SDK.Rules;
 using BH.Shared;
+using BH.Shared.Collections;
 using BH.Shared.Extensions;
-using BH.Shared.Transforms;
 using Unity.Collections;
 using Unity.Mathematics;
 using UnityEngine;
@@ -19,7 +20,8 @@ namespace BH.Services.Game.Models
     {
         [Header("Core")]
         public int objectId;
-        public int backgroundEffectId;
+        public int moveEffectId;
+        public int dashEffectId;
         public int backgroundShadowId;
         public int backgroundId;
         
@@ -53,7 +55,8 @@ namespace BH.Services.Game.Models
         public void TakeIds(LevelStateInframePool inframePool)
         {
             objectId = inframePool.Get();
-            backgroundEffectId = inframePool.Get();
+            moveEffectId = inframePool.Get();
+            dashEffectId = inframePool.Get();
             backgroundShadowId = inframePool.Get();
             backgroundId = inframePool.Get();
             
@@ -110,7 +113,8 @@ namespace BH.Services.Game.Models
             
             inframePool.Return(backgroundId);
             inframePool.Return(backgroundShadowId);
-            inframePool.Return(backgroundEffectId);
+            inframePool.Return(dashEffectId);
+            inframePool.Return(moveEffectId);
             inframePool.Return(objectId);
         }
 
@@ -121,10 +125,17 @@ namespace BH.Services.Game.Models
             var textFontSize = new FloatKeyState(50f);
             var eyesTextFontSize = new FloatKeyState(20f);
             
+            var effectDirtyMask = new FixedBitArray64();
+            effectDirtyMask.Set(EffectGameStatic.Index_Render, true);
+            effectDirtyMask.Set(EffectGameStatic.Index_StartVelocityMin, true);
+            effectDirtyMask.Set(EffectGameStatic.Index_StartVelocityMax, true);
+            
             stateBuilder.AddInframeRect(objectId, IdRules.NullObjectId, true,
                 initData.objectTransform, ref levelState);
-            stateBuilder.AddInframeEffect(backgroundEffectId, objectId, true,
-                initData.backgroundEffectState, initData.backgroundEffectTransform, ref levelState);
+            stateBuilder.AddInframeEffect(moveEffectId, objectId, true, effectDirtyMask,
+                initData.moveEffectState, initData.moveEffectTransform, ref levelState);
+            stateBuilder.AddInframeEffect(dashEffectId, objectId, true, effectDirtyMask,
+                initData.dashEffectState, initData.dashEffectTransform, ref levelState);
             stateBuilder.AddInframeTexture(backgroundShadowId, objectId, true,
                 TextureInstance.Square, initData.backgroundShadowTransform, white, ref levelState);
             stateBuilder.AddInframeTexture(backgroundId, objectId, true,
@@ -201,17 +212,21 @@ namespace BH.Services.Game.Models
             
             stateBuilder.RemoveInframeTexture(backgroundId, ref levelState);
             stateBuilder.RemoveInframeTexture(backgroundShadowId, ref levelState);
-            stateBuilder.RemoveInframeEffect(backgroundEffectId, ref levelState);
+            stateBuilder.RemoveInframeEffect(moveEffectId, ref levelState);
+            stateBuilder.RemoveInframeEffect(dashEffectId, ref levelState);
             stateBuilder.RemoveInframeRect(objectId, ref levelState);
         }
 
         public void SetInitData(AvatarInitData data, ref LevelState levelState)
         {
             levelState.Instances.SetInframe(objectId, data.objectTransform);
-            levelState.Instances.SetInframe(backgroundEffectId, data.backgroundEffectTransform);
-            levelState.EffectInstances.SetInframe(backgroundEffectId, data.backgroundEffectState);
             levelState.Instances.SetInframe(backgroundShadowId, data.backgroundShadowTransform);
             levelState.Instances.SetInframe(backgroundId, data.backgroundTransform);
+            
+            levelState.Instances.SetInframe(moveEffectId, data.moveEffectTransform);
+            levelState.EffectInstances.SetInframe(moveEffectId, data.moveEffectState);
+            levelState.Instances.SetInframe(dashEffectId, data.dashEffectTransform);
+            levelState.EffectInstances.SetInframe(dashEffectId, data.dashEffectState);
             
             levelState.Instances.SetInframe(eyesContainerId, data.eyesContainerTransform);
             
@@ -243,7 +258,6 @@ namespace BH.Services.Game.Models
             var colorEyes = new ColorKeyState(skin.colorEyes);
             var colorHands = new ColorKeyState(skin.colorHands);
             var colorShadow = new ColorKeyState(skin.colorShadow);
-            var colorEffect = new Color4State(skin.colorEffect);
             
             levelState.TextureInstances.ClrStates.SetElement(backgroundId, 0, colorBackground);
             levelState.TextureInstances.TextureInstances[backgroundId] = new TextureInstance(skin.backgroundTextureId);
@@ -259,11 +273,21 @@ namespace BH.Services.Game.Models
             levelState.TextureInstances.ClrStates.SetElement(rightHandId, 0, colorHands);
             
             levelState.TextureInstances.ClrStates.SetElement(backgroundShadowId, 0, colorShadow);
-
-            var coreState = levelState.EffectInstances.EffectCoreStates[backgroundEffectId];
-            coreState.textureResourceId = skin.backgroundTextureId;
-            levelState.EffectInstances.EffectCoreStates[backgroundEffectId] = coreState;
-            levelState.EffectInstances.EffectColorStates[backgroundEffectId] = new EffectColorState(colorEffect);
+            
+            var moveCoreState = levelState.EffectInstances.EffectCoreStates[moveEffectId];
+            var moveColorState = levelState.EffectInstances.EffectColorStates[moveEffectId];
+            var dashCoreState = levelState.EffectInstances.EffectCoreStates[dashEffectId];
+            var dashColorState = levelState.EffectInstances.EffectColorStates[dashEffectId];
+            
+            moveCoreState.textureResourceId = skin.backgroundTextureId;
+            dashCoreState.textureResourceId = skin.backgroundTextureId;
+            moveColorState.gradient.SetColor(0, new GradientColorKeyState(0f, skin.colorMoveEffect));
+            dashColorState.gradient.SetColor(0, new GradientColorKeyState(0f, skin.colorDashEffect));
+            
+            levelState.EffectInstances.EffectCoreStates[moveEffectId] = moveCoreState;
+            levelState.EffectInstances.EffectColorStates[moveEffectId] = moveColorState;
+            levelState.EffectInstances.EffectCoreStates[dashEffectId] = dashCoreState;
+            levelState.EffectInstances.EffectColorStates[dashEffectId] = dashColorState;
         }
         public void SetRun(AvatarRunData runData, ref LevelState levelState)
         {
@@ -302,6 +326,24 @@ namespace BH.Services.Game.Models
             levelState.Instances.Positions[backgroundShadowId, 0] = new Float2KeyState(runData.backgroundShadowOffset);
             levelState.Instances.Rotations[backgroundShadowId, 0] = new FloatKeyState(runData.avatarAngle);
             levelState.Instances.Scales[backgroundShadowId, 0] = new Float2KeyState(scale);
+
+            // Effects
+            var moveCore = levelState.EffectInstances.EffectCoreStates[moveEffectId];
+            var moveForces = levelState.EffectInstances.EffectForcesStates[moveEffectId];
+            var dashCore = levelState.EffectInstances.EffectCoreStates[dashEffectId];
+            var dashForces = levelState.EffectInstances.EffectForcesStates[dashEffectId];
+            
+            moveCore.render = runData.renderMoveEffect;
+            dashCore.render = runData.renderDashEffect;
+            moveForces.startVelocityMin = new Vector2State(runData.moveEffectStartVelocityMin);
+            moveForces.startVelocityMax = new Vector2State(runData.moveEffectStartVelocityMax);
+            dashForces.startVelocityMin = new Vector2State(runData.dashEffectStartVelocityMin);
+            dashForces.startVelocityMax = new Vector2State(runData.dashEffectStartVelocityMax);
+            
+            levelState.EffectInstances.EffectCoreStates[moveEffectId] = moveCore;
+            levelState.EffectInstances.EffectForcesStates[moveEffectId] = moveForces;
+            levelState.EffectInstances.EffectCoreStates[dashEffectId] = dashCore;
+            levelState.EffectInstances.EffectForcesStates[dashEffectId] = dashForces;
             
             // Eyes
             levelState.Instances.Positions[eyesContainerId, 0] = new Float2KeyState(runData.eyesPosition);

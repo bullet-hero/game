@@ -4,6 +4,7 @@ using BH.SDK.Models.Enum.Effects;
 using BH.SDK.Models.Interfaces.Effects;
 using BH.SDK.Rules;
 using Unity.Mathematics;
+using UnityEngine.TestTools;
 
 namespace BH.Core.Models.States
 {
@@ -94,6 +95,22 @@ namespace BH.Core.Models.States
             colorB = Color4State.Default;
             speedRange = Vector2State.Default;
             type = EffectColorType.Value;
+        }
+        public EffectColorState(GradientState gradient)
+        {
+            this.gradient = gradient;
+            colorA = Color4State.Default;
+            colorB = Color4State.Default;
+            speedRange = Vector2State.Default;
+            type = EffectColorType.GradientOverLife;
+        }
+        public EffectColorState(GradientState gradient, Vector2State speedRange)
+        {
+            this.gradient = gradient;
+            colorA = Color4State.Default;
+            colorB = Color4State.Default;
+            this.speedRange = speedRange;
+            type = EffectColorType.GradientBySpeed;
         }
     }
 }

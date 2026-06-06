@@ -114,6 +114,7 @@ namespace BH.GamePlayer.Jobs
                 {
                     var effectIndex = Index2EffectIndex[instanceIndex];
                     var effectInstance = EffectInstances.EffectInstances[id];
+                    var updateMask = EffectInstances.EffectUpdateMasks[id];
                     var effectConfig = EffectInstances.EffectConfigStates[id];
                     
                     var effectCore = EffectInstances.EffectCoreStates[id];
@@ -123,10 +124,10 @@ namespace BH.GamePlayer.Jobs
                     var effectScale = EffectInstances.EffectScaleStates[id];
                     var effectAngle = EffectInstances.EffectAngleStates[id];
 
-                    var time = effectInstance.useSpawnRealTime
+                    var localTime = effectInstance.useSpawnRealTime
                         ? FrameUtils.ToLocalTime(TimeData.Time, effectInstance.spawnRealTime) // for inframe
                         : FrameUtils.ToLocalTime(FrameData.Time, instance.startTime); // for default
-                    var data = new EffectFrameData(time, effectConfig);
+                    var data = new EffectControlData(localTime, effectConfig);
                     
                     EffectMath.GetEffect(FrameData.Frame, ref effectCore, ref effectForces,
                         ref effectShape, ref effectColor, ref effectScale, ref effectAngle, 
@@ -134,6 +135,7 @@ namespace BH.GamePlayer.Jobs
                     
                     FrameEffectInstances.EffectData[effectIndex] = data;
                     FrameEffectInstances.EffectProperties[effectIndex] = properties;
+                    FrameEffectInstances.EffectUpdateMasks[effectIndex] = updateMask;
                     
                     break;
                 }

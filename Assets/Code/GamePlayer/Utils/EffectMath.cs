@@ -1,7 +1,6 @@
 ﻿using System;
 using BH.Core.Extensions;
 using BH.Core.Models;
-using BH.Core.Models.Instances;
 using BH.Core.Models.States;
 using BH.Core.Services.Registries;
 using BH.Core.Utils;
@@ -165,6 +164,7 @@ namespace BH.GamePlayer.Utils
         private static void GetEffectCore(int frame, ref EffectProperties properties,
             ref EffectCoreState state, ref FastNoise noise)
         {
+            properties.Core_Render = state.render;
             properties.Core_Loop = state.loop;
             properties.Core_IsLocal = state.isLocal;
             properties.Core_ParticleCount = state.particleCount;
@@ -172,6 +172,8 @@ namespace BH.GamePlayer.Utils
             properties.Core_ParticlePivot = state.particlePivot.GetFloat2(ref noise, frame);
             properties.Core_TextureResourceId = state.textureResourceId;
             
+            properties.Mask.Set(EffectGameStatic.Index_Render,
+                properties.Core_Render != EffectRules.Core.Render_Default);
             properties.Mask.Set(EffectGameStatic.Index_Loop,
                 properties.Core_Loop != EffectRules.Core.Loop_Default);
             properties.Mask.Set(EffectGameStatic.Index_IsLocal,

@@ -27,7 +27,12 @@ namespace BH.Core.Models.States
             time = value.Time;
             alpha = value.Alpha;
         }
-        
+        public GradientAlphaKeyState(float time, float alpha)
+        {
+            this.time = time;
+            this.alpha = alpha;
+        }
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public bool Equals(GradientAlphaKeyState other)
         {

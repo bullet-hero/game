@@ -1,5 +1,6 @@
 ﻿using System;
 using BH.GamePlayer.Models.Effects;
+using BH.Shared.Collections;
 using Unity.Collections;
 
 namespace BH.GamePlayer.Models.Groups
@@ -8,17 +9,20 @@ namespace BH.GamePlayer.Models.Groups
     {
         // access by effectIndex (objectId => instanceIndex => effectInstanceIndex)
 
-        public NativeArray<EffectFrameData> EffectData;
+        public NativeArray<EffectControlData> EffectData;
+        public NativeArray<FixedBitArray64> EffectUpdateMasks;
         public NativeArray<EffectProperties> EffectProperties;
         
         public EffectInstancesFrameGroup(int maxInstances)
         {
-            EffectData = new NativeArray<EffectFrameData>(maxInstances, Allocator.Persistent);
+            EffectData = new NativeArray<EffectControlData>(maxInstances, Allocator.Persistent);
+            EffectUpdateMasks = new NativeArray<FixedBitArray64>(maxInstances, Allocator.Persistent);
             EffectProperties = new NativeArray<EffectProperties>(maxInstances, Allocator.Persistent);
         }
         public void Dispose()
         {
             EffectData.Dispose();
+            EffectUpdateMasks.Dispose();
             EffectProperties.Dispose();
         }
     }
