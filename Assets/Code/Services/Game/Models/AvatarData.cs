@@ -252,7 +252,7 @@ namespace BH.Services.Game.Models
             levelState.Instances.SetInframe(leftHandId, data.leftHandTransform);
             levelState.Instances.SetInframe(rightHandId, data.rightHandTransform);
         }
-        public void SetSkin(AvatarSkin skin, ref LevelState levelState)
+        public void SetSkin(AvatarSkinState skin, ref LevelState levelState)
         {
             var colorBackground = new ColorKeyState(skin.colorBackground);
             var colorEyes = new ColorKeyState(skin.colorEyes);

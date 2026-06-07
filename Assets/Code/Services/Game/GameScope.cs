@@ -15,14 +15,14 @@ namespace BH.Services.Game
 {
     public class GameScope : RootChildLifetimeScope
     {
-        [SerializeField] private InframeAvatarService.Settings _settings = new();
-        [SerializeField] private AvatarController.Settings _avatarSettings = new();
         [SerializeField] private PlayData _playData;
+        [SerializeField] private GameSettings _gameSettings;
+        [SerializeField] private AvatarSettings _avatarSettings;
         [SerializeField] private LevelFrameStateSettings _stateSettings;
         
         protected override void ConfigureChild(IContainerBuilder builder, UIDocument document)
         {
-            builder.RegisterInstance(_settings).AsSelf();
+            builder.RegisterInstance(_gameSettings).AsSelf();
             builder.RegisterInstance(_avatarSettings).AsSelf();
             builder.RegisterInstance(_stateSettings).AsSelf();
 
@@ -34,12 +34,13 @@ namespace BH.Services.Game
             builder.Register<InframeCameraBordersService>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
             builder.Register<InframeAvatarService>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
 
-            builder.Register<AvatarController>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
-            builder.Register<PlayerController>(Lifetime.Singleton)
+            builder.Register<AvatarService>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
+            builder.Register<PlayerService>(Lifetime.Singleton)
                 .WithParameter(_playData).AsSelf().AsImplementedInterfaces();
             
             ConfigureUI(builder, document);
             
+            builder.Register<GameService>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
             builder.Register<GameEntryPoint>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
         }
 

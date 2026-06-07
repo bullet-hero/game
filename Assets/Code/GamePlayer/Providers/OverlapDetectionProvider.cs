@@ -2,6 +2,7 @@
 using BH.Core;
 using BH.GamePlayer.Jobs;
 using BH.GamePlayer.Models;
+using UniRx;
 using Unity.Collections;
 using Unity.Jobs;
 using Unity.Mathematics;
@@ -10,7 +11,9 @@ namespace BH.GamePlayer.Providers
 {
     public class OverlapDetectionProvider : IDisposable
     {
-        public bool IsCollided { get; private set; }
+        private readonly Subject<PlayerCollisionResult> _isCollided = new();
+        
+        public IObservable<PlayerCollisionResult> IsCollided => _isCollided;
         public bool IsPlayerDirty { get; private set; }
         public PlayerCollisionData PlayerData { get; private set; }
         
@@ -20,7 +23,7 @@ namespace BH.GamePlayer.Providers
         }
         public void Dispose()
         {
-            
+            _isCollided.Dispose();
         }
         
         public void UpdateOverlap(float2 position, float radius)
@@ -29,23 +32,25 @@ namespace BH.GamePlayer.Providers
             IsPlayerDirty = !PlayerData.Equals(newPlayerData);
             PlayerData = newPlayerData;
         }
-
         public void UpdateData(ref LevelState state, ref LevelFrameState levelState)
         {
             if (!IsPlayerDirty) return;
-            IsCollided = CalculateTextures(ref state, ref levelState);
+            var collisionResult = CalculateTextures(ref state, ref levelState);
+            if (collisionResult.IsCollided) _isCollided.OnNext(collisionResult);
         }
         public void ForceUpdateData(ref LevelState state, ref LevelFrameState levelState)
         {
-            IsCollided = CalculateTextures(ref state, ref levelState);
             IsPlayerDirty = false;
+            var collisionResult = CalculateTextures(ref state, ref levelState);
+            if (collisionResult.IsCollided) _isCollided.OnNext(collisionResult);
         }
         
-        private bool CalculateTextures(ref LevelState state, ref LevelFrameState levelState)
+        private PlayerCollisionResult CalculateTextures(ref LevelState state, ref LevelFrameState levelState)
         {
-            if (!PlayerData.IsValid()) return false;
+            if (!PlayerData.IsValid()) return default;
             
             var shouldStop = new NativeReference<int>(0, Allocator.TempJob);
+            var collisionPoint = new NativeReference<float2>(float2.zero, Allocator.TempJob);
             var job = new CollisionTextureJob
             {
                 PlayerData = PlayerData,
@@ -54,12 +59,15 @@ namespace BH.GamePlayer.Providers
                 InstancesFrame = levelState.FrameInstances,
                 TextureInstancesFrame = levelState.FrameTextureInstances,
                 ShouldStop = shouldStop,
+                CollisionPoint = collisionPoint,
             };
             var handle = job.Schedule(levelState.FrameIds.TextureInstanceCount, 32);
             handle.Complete();
-
-            var result = shouldStop.Value == 1;
+            
+            var isCollided = shouldStop.Value == 1;
+            var result = new PlayerCollisionResult(isCollided, collisionPoint.Value);
             shouldStop.Dispose();
+            collisionPoint.Dispose();
             return result;
         }
     }

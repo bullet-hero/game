@@ -1,50 +1,37 @@
 ﻿using System;
 using BH.Core;
 using BH.GamePlayer;
+using UniRx;
 using VContainer.Unity;
 
 namespace BH.Services.Game.Inframes
 {
     public abstract class BaseInframeService : IInitializable, IDisposable, ITickable
     {
-        public readonly PlayerController PlayerController;
+        public readonly PlayerService PlayerService;
         public readonly LevelPlayer Player;
 
-        public bool Active { get; private set; }
+        protected readonly CompositeDisposable Disposables = new();
 
-        protected BaseInframeService(PlayerController playerController, LevelPlayer player)
+        protected BaseInframeService(PlayerService playerService, LevelPlayer player)
         {
-            PlayerController = playerController;
+            PlayerService = playerService;
             Player = player;
         }
 
         public virtual void Initialize()
         {
-            PlayerController.OnLevelStarted += OnLevelStarted;
-            PlayerController.OnLevelStopped += OnLevelStopped;
+            PlayerService.LevelStarted.Subscribe(_ => Create(ref PlayerService.LevelState)).AddTo(Disposables);
+            PlayerService.LevelStopped.Subscribe(_ => Destroy(ref PlayerService.LevelState)).AddTo(Disposables);
         }
         public virtual void Dispose()
         {
-            PlayerController.OnLevelStarted -= OnLevelStarted;
-            PlayerController.OnLevelStopped -= OnLevelStopped;
+            Disposables.Dispose();
         }
         public virtual void Tick()
         {
-            if (!Active) return;
-            Update(ref PlayerController.LevelState, ref Player.LevelFrameState);
-        }
-
-        protected virtual void OnLevelStarted()
-        {
-            if (Active) return;
-            Active = true;
-            Create(ref PlayerController.LevelState);
-        }
-        protected virtual void OnLevelStopped()
-        {
-            if (!Active) return;
-            Active = false;
-            Destroy(ref PlayerController.LevelState);
+            if (PlayerService.IsStarted)
+                Update(ref PlayerService.LevelState, ref Player.LevelFrameState);
         }
 
         protected abstract void Create(ref LevelState levelState);

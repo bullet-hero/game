@@ -20,7 +20,7 @@ namespace BH.Services.Game.Inframes
         private RectTransform2D _leftTransform, _rightTransform;
 
         public InframeCameraBordersService(LevelStateBuilder builder, LevelStateInframePool inframePool,
-            PlayerController playerController, LevelPlayer player) : base(playerController, player)
+            PlayerService playerService, LevelPlayer player) : base(playerService, player)
         {
             _builder = builder;
             _inframePool = inframePool;

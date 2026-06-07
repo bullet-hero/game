@@ -1,5 +1,6 @@
 ﻿using BH.Services.Root;
 using BH.Services.Root.Services;
+using BH.Services.Shared;
 using BH.Services.Shared.Views;
 using SimpleUITK;
 using UnityEngine.UIElements;
@@ -8,7 +9,8 @@ namespace BH.Services.Game.Views
 {
     public class GameResultView : View
     {
-        private readonly PlayerController _controller;
+        private readonly PlayerService _service;
+        private readonly GameService _levelService;
         private readonly ScopeManager _scopeManager;
 
         private readonly Label _statusText;
@@ -16,10 +18,11 @@ namespace BH.Services.Game.Views
         private readonly Button _settings;
         private readonly Button _exit;
         
-        public GameResultView(PlayerController controller, ScopeManager scopeManager,
-            VisualElement root) : base(root)
+        public GameResultView(PlayerService service, GameService levelService,
+            ScopeManager scopeManager, VisualElement root) : base(root)
         {
-            _controller = controller;
+            _service = service;
+            _levelService = levelService;
             _scopeManager = scopeManager;
 
             _statusText = root.Q<Label>("status-text");
@@ -44,11 +47,18 @@ namespace BH.Services.Game.Views
             _settings.UnregisterCallback<ClickEvent>(Settings);
             _exit.UnregisterCallback<ClickEvent>(Exit);
         }
-        
+
+        protected override void ShowImpl()
+        {
+            base.ShowImpl();
+
+            _statusText.text = _levelService.IsAlive ? "Win" : "Lose";
+        }
+
         private void Restart(ClickEvent e)
         {
             Manager.Show<GameView>();
-            _controller.Restart();
+            _service.Restart();
         }
         private void Settings(ClickEvent e)
         {

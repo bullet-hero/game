@@ -241,6 +241,18 @@ namespace BH.Shared.Utils
             return a + num * Clamp01(t);
         }
         
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static float Lerp01(float start, float end, float t) => math.lerp(start, end, Clamp01(t));
+        
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static float2 Lerp01(float2 start, float2 end, float t) => math.lerp(start, end, Clamp01(t));
+        
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static float3 Lerp01(float3 start, float3 end, float t) => math.lerp(start, end, Clamp01(t));
+        
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static float4 Lerp01(float4 start, float4 end, float t) => math.lerp(start, end, Clamp01(t));
+        
         public static float MoveTowardsRadians(float current, float target, float maxDelta)
         {
             var num = DeltaAngleRadians(current, target);

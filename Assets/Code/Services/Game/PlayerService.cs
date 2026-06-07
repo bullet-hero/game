@@ -1,24 +1,23 @@
 ﻿using System;
-using System.Collections.Generic;
 using System.Threading;
 using BH.Core;
 using BH.Core.Services;
 using BH.GamePlayer;
 using BH.GamePlayer.Models;
 using BH.SDK.Rules;
-using BH.Services.Game.Inframes;
 using BH.Services.Game.Models;
 using BH.Services.Game.Utils;
 using BH.Services.Shared;
 using BH.Shared.Logging;
 using BH.Shared.Utils;
 using Cysharp.Threading.Tasks;
+using UniRx;
 using UnityEngine;
 using VContainer.Unity;
 
 namespace BH.Services.Game
 {
-    public class PlayerController : ITickable
+    public class PlayerService : ITickable, IDisposable
     {
         private readonly Camera _camera;
         private readonly GameData _gameData;
@@ -31,14 +30,22 @@ namespace BH.Services.Game
         public PlayData Data { get; }
         public LevelState LevelState;
         
-        private bool _levelStarted;
-        public event Action OnLevelLoaded;
-        public event Action OnLevelUnloaded;
-        public event Action OnLevelStarted;
-        public event Action OnLevelStopped;
-        public event Action OnLevelSimulated;
+        public bool IsInitialized { get; private set; }
+        public bool IsStarted { get; private set; }
         
-        public PlayerController(Camera camera, GameData gameData, PlayData data, LevelPlayer player, 
+        private readonly Subject<Unit> _levelInitialized = new();
+        private readonly Subject<Unit> _levelDisposed = new();
+        private readonly Subject<Unit> _levelStarted = new();
+        private readonly Subject<Unit> _levelStopped = new();
+        private readonly Subject<Unit> _levelSimulated = new();
+        
+        public IObservable<Unit> LevelInitialized => _levelInitialized;
+        public IObservable<Unit> LevelDisposed => _levelDisposed;
+        public IObservable<Unit> LevelStarted => _levelStarted;
+        public IObservable<Unit> LevelStopped => _levelStopped;
+        public IObservable<Unit> LevelSimulated => _levelSimulated;
+        
+        public PlayerService(Camera camera, GameData gameData, PlayData data, LevelPlayer player, 
             RegistryManager registryManager, FontCharacterCache fontCharacterCache, LevelStateBuilder levelStateBuilder)
         {
             _camera = camera;
@@ -50,8 +57,16 @@ namespace BH.Services.Game
             _fontCharacterCache = fontCharacterCache;
             _levelStateBuilder = levelStateBuilder;
         }
+        public void Dispose()
+        {
+            _levelInitialized.Dispose();
+            _levelDisposed.Dispose();
+            _levelStarted.Dispose();
+            _levelStopped.Dispose();
+            _levelSimulated.Dispose();
+        }
         
-        public async UniTask LoadLevel(CancellationToken token = new())
+        public async UniTask InitLevel(CancellationToken token = new())
         {
             _gameData.AssertAll();
             
@@ -60,14 +75,14 @@ namespace BH.Services.Game
             _player.Init();
             
             Apply(_gameData.PlayerInfo);
-            LevelLoaded();
+            ObserveInitialize();
             Restart();
             Data.initialized = true;
         }
-        public void UnloadLevel()
+        public void DisposeLevel()
         {
             Data.initialized = false;
-            LevelUnloaded();
+            ObserveDispose();
             
             LevelState.Dispose();
             _registryManager.Clear();
@@ -79,7 +94,7 @@ namespace BH.Services.Game
             
             _player.Simulate(ref LevelState, PlayerUtils.CreateData(Data, ref LevelState));
             _player.LevelFrameState.FrameInstances.CameraTransform.ApplyTo(_camera);
-            LevelSimulated();
+            _levelSimulated.OnNext(Unit.Default);
             
             ProcessTime();
             SetNextFrame();
@@ -91,55 +106,57 @@ namespace BH.Services.Game
         }
         public void Restart()
         {
+            Stop();
             Data.timeCounter = 0f;
             Resume();
         }
         public void Resume()
         {
-            if (!_levelStarted)
-                LevelStarted();
+            ObserveStart();
             Data.play = true;
         }
         public void Pause()
         {
             Data.play = false;
         }
-        
-        private void Stop()
+        public void Stop()
         {
-            if (!Data.play) return;
-            Data.play = false;
-            
             Pause();
-            LevelStopped();
+            ObserveStop();
         }
-
-        private void LevelLoaded()
+        
+        private void ObserveInitialize()
         {
-            BHLogger.Log<PlayerController>("OnLevelLoaded");
-            OnLevelLoaded?.Invoke();
+            if (IsInitialized) return;
+            BHLogger.Log<PlayerService>("LevelInitialized");
+            IsInitialized = true;
+            _levelInitialized.OnNext(Unit.Default);
         }
-        private void LevelUnloaded()
+        private void ObserveDispose()
         {
-            BHLogger.Log<PlayerController>("OnLevelUnloaded");
-            OnLevelUnloaded?.Invoke();
+            if (!IsInitialized) return;
+            BHLogger.Log<PlayerService>("LevelDisposed");
+            IsInitialized = false;
+            _levelDisposed.OnNext(Unit.Default);
         }
-        private void LevelStarted()
+        private void ObserveStart()
         {
-            BHLogger.Log<PlayerController>("OnLevelStarted");
-            _levelStarted = true;
-            OnLevelStarted?.Invoke();
+            if (IsStarted) return;
+            BHLogger.Log<PlayerService>("LevelStarted");
+            IsStarted = true;
+            _levelStarted.OnNext(Unit.Default);
         }
-        private void LevelStopped()
+        private void ObserveStop()
         {
-            BHLogger.Log<PlayerController>("OnLevelStopped");
-            _levelStarted = false;
-            OnLevelStopped?.Invoke();
+            if (!IsStarted) return;
+            BHLogger.Log<PlayerService>("LevelStopped");
+            IsStarted = false;
+            _levelStopped.OnNext(Unit.Default);
         }
-        private void LevelSimulated()
+        private void ObserveSimulate()
         {
-            // BHLogger.Log<PlayerController>("OnLevelSimulated");
-            OnLevelSimulated?.Invoke();
+            // BHLogger.Log<PlayerService>("LevelSimulated");
+            _levelSimulated.OnNext(Unit.Default);
         }
         
         public int FrameLength => _gameData.Level.Settings.FrameLength;

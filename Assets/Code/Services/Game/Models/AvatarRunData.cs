@@ -55,8 +55,6 @@ namespace BH.Services.Game.Models
         public string textLeftBottom;
         public string textRightBottom;
         
-        // TODO make some kind of animation engine for player
-
         public static AvatarRunData Default => new()
         {
             showMask = (AvatarShowMask)int.MaxValue,

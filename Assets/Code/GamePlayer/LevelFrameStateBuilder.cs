@@ -23,7 +23,7 @@ namespace BH.GamePlayer
             
         }
 
-        // TODO found a way to parallelize jobs (after fix frame issue)
+        // TODO found a way to parallelize jobs
         
         public void Build(ref LevelFrameState frameState, ref LevelState state, FrameData data)
         {

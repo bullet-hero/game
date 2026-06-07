@@ -1,7 +1,10 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
 using BH.Services.Shared;
+using BH.Shared.Extensions;
 using BH.Shared.Utils;
 using SimpleUITK;
+using UniRx;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.Pool;
@@ -13,7 +16,7 @@ namespace BH.Services.Game.Views
     public class GameView : View, ITickable
     {
         private readonly GameData _gameData;
-        private readonly PlayerController _controller;
+        private readonly PlayerService _service;
 
         private readonly VisualElement _progressContainer;
         private readonly VisualElement _progress;
@@ -22,10 +25,12 @@ namespace BH.Services.Game.Views
         private readonly ObjectPool<VisualElement> _checkpointPool;
         private readonly List<VisualElement> _checkpointElements;
         
-        public GameView(GameData gameData, PlayerController controller, VisualElement root) : base(root)
+        private readonly CompositeDisposable _disposables = new();
+        
+        public GameView(GameData gameData, PlayerService service, VisualElement root) : base(root)
         {
             _gameData = gameData;
-            _controller = controller;
+            _service = service;
 
             _progressContainer = root.Q<VisualElement>("progress-container");
             _progress = root.Q<VisualElement>("progress");
@@ -49,30 +54,28 @@ namespace BH.Services.Game.Views
         {
             base.InitializeImpl();
             
-            _pause.RegisterCallback<ClickEvent>(Pause);
-            _controller.OnLevelLoaded += OnLevelLoaded;
-            _controller.OnLevelUnloaded += OnLevelUnloaded;
-            _controller.OnLevelStopped += OnLevelStopped;
+            _pause.SubscribeCallback<ClickEvent>(Pause).AddTo(_disposables);
+            _service.LevelInitialized.Subscribe(_ => OnLevelInitialized()).AddTo(_disposables);
+            _service.LevelDisposed.Subscribe(_ => OnLevelDisposed()).AddTo(_disposables);
+            _service.LevelStarted.Subscribe(_ => OnLevelStarted()).AddTo(_disposables);
+            _service.LevelStopped.Subscribe(_ => OnLevelStopped()).AddTo(_disposables);
         }
         protected override void DisposeImpl()
         {
             base.DisposeImpl();
             
-            _pause.UnregisterCallback<ClickEvent>(Pause);
-            _controller.OnLevelLoaded -= OnLevelLoaded;
-            _controller.OnLevelUnloaded -= OnLevelUnloaded;
-            _controller.OnLevelStopped -= OnLevelStopped;
+            _disposables.Dispose();
         }
         public void Tick()
         {
-            if (_controller.Data.initialized)
+            if (_service.Data.initialized)
             {
-                var length = new Length(_controller.GetLevelPercent(), LengthUnit.Percent);
+                var length = new Length(_service.GetLevelPercent(), LengthUnit.Percent);
                 _progress.style.width = new StyleLength(length);
             }
         }
         
-        private void OnLevelLoaded()
+        private void OnLevelInitialized()
         {
             _progress.style.width = new StyleLength(new Length(0f, LengthUnit.Percent));
             
@@ -81,17 +84,21 @@ namespace BH.Services.Game.Views
             {
                 if (!checkpoint.Active) continue;
                 var element = _checkpointPool.Get();
-                var percent = _controller.GetLevelPercent(checkpoint.Frame);
+                var percent = _service.GetLevelPercent(checkpoint.Frame);
                 element.style.left = new StyleLength(new Length(percent, LengthUnit.Percent));
                 _checkpointElements.Add(element);
                 _progressContainer.Add(element);
             }
         }
-        private void OnLevelUnloaded()
+        private void OnLevelDisposed()
         {
             foreach (var checkpointElement in _checkpointElements)
                 _checkpointPool.Release(checkpointElement);
             _checkpointElements.Clear();
+        }
+        private void OnLevelStarted()
+        {
+            Manager.Hide<GameResultView>();
         }
         private void OnLevelStopped()
         {
@@ -113,12 +120,12 @@ namespace BH.Services.Game.Views
 
         private void OpenPauseView(InputAction.CallbackContext ctx)
         {
-            _controller.Pause();
+            _service.Pause();
             Manager.Show<GamePauseView>();
         }
         private void Pause(ClickEvent evt)
         {
-            _controller.Pause();
+            _service.Pause();
             Manager.Show<GamePauseView>();
         }
     }

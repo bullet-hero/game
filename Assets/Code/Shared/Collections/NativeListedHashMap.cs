@@ -215,13 +215,16 @@ namespace BH.Shared.Collections
             Values.AddNoResize(Map[key], value);
         }
         
-        public void Remove(TKey key)
+        public bool Remove(TKey key)
         {
-            AssertKey(key);
+            if (!Map.ContainsKey(key))
+                return false;
+            
             var index = Map[key];
             Values.RemoveListAt(index);
             Map.Remove(key);
             RecalculateIndexes(index);
+            return true;
         }
         private void RecalculateIndexes(int index)
         {

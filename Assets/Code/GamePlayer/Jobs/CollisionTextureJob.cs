@@ -4,6 +4,7 @@ using BH.GamePlayer.Models;
 using BH.GamePlayer.Models.Groups;
 using BH.GamePlayer.Utils;
 using BH.Shared.Extensions;
+using BH.Shared.Utils;
 using Unity.Collections;
 using Unity.Jobs;
 using Unity.Mathematics;
@@ -23,6 +24,7 @@ namespace BH.GamePlayer.Jobs
         [ReadOnly] public TextureInstancesFrameGroup TextureInstancesFrame;
         
         [NativeDisableParallelForRestriction] public NativeReference<int> ShouldStop;
+        [NativeDisableParallelForRestriction] public NativeReference<float2> CollisionPoint;
         
         public void Execute(int textureIndex)
         {
@@ -51,7 +53,13 @@ namespace BH.GamePlayer.Jobs
                     globalTriangle.Point1.x, globalTriangle.Point1.y,
                     globalTriangle.Point2.x, globalTriangle.Point2.y,
                     globalTriangle.Point3.x, globalTriangle.Point3.y);
-                if (collided) break;
+                
+                if (collided)
+                {
+                    CollisionPoint.Value = TriangleUtils.GetClosestPointOnTriangle(PlayerData.Position,
+                        globalTriangle.Point1, globalTriangle.Point2, globalTriangle.Point3);
+                    break;
+                }
             }
 
             if (collided)

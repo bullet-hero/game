@@ -1,4 +1,5 @@
-﻿using BH.Core;
+﻿using System.Runtime.CompilerServices;
+using BH.Core;
 using BH.Core.Models;
 using BH.GamePlayer;
 using BH.GamePlayer.Models;
@@ -9,6 +10,7 @@ namespace BH.Services.Game.Utils
 {
     public static class PlayerUtils
     {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static FrameData CreateData(PlayData playData, ref LevelState levelState)
         {
             var time = math.max(playData.timeCounter, 0f);

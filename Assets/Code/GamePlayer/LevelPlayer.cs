@@ -6,6 +6,7 @@ using BH.GamePlayer.Models;
 using BH.GamePlayer.Providers;
 using BH.SDK.Models;
 using BH.Shared.Utils;
+using Unity.Mathematics;
 
 namespace BH.GamePlayer
 {
@@ -76,38 +77,6 @@ namespace BH.GamePlayer
             OverlapDetectionProvider.ForceUpdateData(ref state, ref LevelFrameState);
             
             _current = data;
-        }
-        public void Simulate2(ref LevelState state, FrameData data)
-        {
-            if (data.Frame != _current.Frame)
-            {
-                _current = data;
-
-                // Step 1 - build frame
-                _frameStateBuilder.Build(ref LevelFrameState, ref state, data);
-
-                // Step 2 - apply frame
-                _texturesProvider.Apply(ref LevelFrameState);
-                _effectsProvider.Apply(ref LevelFrameState, data);
-                _textsProvider.Apply(ref LevelFrameState);
-                _audioProvider.Apply(ref LevelFrameState, data);
-                
-                OverlapDetectionProvider.ForceUpdateData(ref state, ref LevelFrameState);
-            }
-            else if (data.Play != _current.Play || !UtilsMath.Approximately(data.Speed, _current.Speed))
-            {
-                // special case only for audio because "play" and "speed" is important for sources, especially in pause
-                // also don't need to rebuild frame, because frame isn't changed if execution is here
-                
-                _current = data;
-                
-                // Step 1 - apply frame, only audio
-                _audioProvider.Apply(ref LevelFrameState, data);
-            }
-        }
-        public void UpdateData(ref LevelState state)
-        {
-            OverlapDetectionProvider.UpdateData(ref state, ref LevelFrameState);
         }
     }
 }

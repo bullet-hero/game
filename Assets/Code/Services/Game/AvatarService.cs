@@ -1,0 +1,151 @@
+﻿using System;
+using BH.GamePlayer;
+using BH.Services.Game.Inframes;
+using BH.Services.Game.Models;
+using BH.Services.Game.Utils;
+using BH.Services.Shared;
+using BH.Shared.Extensions;
+using NaughtyAttributes;
+using UniRx;
+using Unity.Mathematics;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using VContainer.Unity;
+
+namespace BH.Services.Game
+{
+    public class AvatarService : IInitializable, IDisposable
+    {
+        private readonly AvatarController _controller;
+        private readonly AvatarSettings _avatarSettings;
+        private readonly PlayerService _playerService;
+        private readonly GameService _gameService;
+        private readonly LevelPlayer _player;
+        private readonly InframeAvatarService _inframeAvatar;
+        
+        private readonly InputAction _move;
+        private readonly InputAction _interact;
+        private readonly InputAction _jump;
+        private readonly InputAction _sprint;
+        
+        private readonly CompositeDisposable _disposables = new();
+        
+        private int _avatarId;
+        
+        public AvatarService(AvatarSettings settings, PlayerService playerService,
+            GameService gameService, LevelPlayer player, InframeAvatarService inframeAvatar)
+        {
+            _avatarSettings = settings;
+            _controller = new AvatarController(settings);
+            _playerService = playerService;
+            _gameService = gameService;
+            _player = player;
+            _inframeAvatar = inframeAvatar;
+            
+            _move = InputSystem.actions.FindAction("Move");
+            _interact = InputSystem.actions.FindAction("Interact");
+            _jump = InputSystem.actions.FindAction("Jump");
+            _sprint = InputSystem.actions.FindAction("Sprint");
+        }
+        
+        public void Initialize()
+        {
+            _playerService.LevelInitialized.Subscribe(_ => OnLevelInitialized()).AddTo(_disposables);
+            _playerService.LevelDisposed.Subscribe(_ => OnLevelDisposed()).AddTo(_disposables);
+            _playerService.LevelStarted.Subscribe(_ => OnLevelStarted()).AddTo(_disposables);
+            _playerService.LevelStopped.Subscribe(_ => OnLevelStopped()).AddTo(_disposables);
+            _playerService.LevelSimulated.Subscribe(_ => OnLevelSimulated()).AddTo(_disposables);
+            
+            _interact.SubscribePerformed(InteractOnPerformed).AddTo(_disposables);
+            _jump.SubscribePerformed(JumpOnPerformed).AddTo(_disposables);
+            _sprint.SubscribePerformed(SprintOnPerformed).AddTo(_disposables);
+            
+            _gameService.GameDamage.Subscribe(_controller.Damage).AddTo(_disposables);
+        }
+        public void Dispose()
+        {
+            _disposables.Dispose();
+        }
+
+        private void OnLevelInitialized()
+        {
+            
+        }
+        private void OnLevelDisposed()
+        {
+            
+        }
+        private void OnLevelStarted()
+        {
+            _controller.Reset(_avatarSettings);
+            _avatarId = _inframeAvatar.CreateAvatar();
+        }
+        private void OnLevelStopped()
+        {
+            _player.OverlapDetectionProvider.UpdateOverlap(float2.zero, 0f);
+            _inframeAvatar.DestroyAvatar(_avatarId);
+        }
+        private void OnLevelSimulated()
+        {
+            if (!_playerService.IsStarted) return;
+            var direction = _move.ReadValue<Vector2>().normalized;
+            _controller.UpdateAvatar(direction);
+            
+            _player.OverlapDetectionProvider.UpdateOverlap(_controller.RunData.avatarPosition, _controller.RunData.avatarScale);
+            var avatarData = _inframeAvatar.GetAvatar(_avatarId);
+            avatarData.SetRun(_controller.RunData, ref _playerService.LevelState);
+        }
+        
+        private void InteractOnPerformed(InputAction.CallbackContext ctx) => _controller.Blink();
+        private void JumpOnPerformed(InputAction.CallbackContext ctx)
+            => _controller.Dash(_move.ReadValue<Vector2>().normalized);
+        private void SprintOnPerformed(InputAction.CallbackContext ctx)
+            => _controller.Dash(_move.ReadValue<Vector2>().normalized);
+        
+        [Serializable]
+        public class Settings
+        {
+            [AllowNesting, EnumFlags]
+            public AvatarShowMask showMask = (AvatarShowMask)int.MaxValue;
+            [Header("Body")]
+            public float moveSpeed = 10f;
+            public float dashSpeed = 50f;
+            public float rotateLerpSpeed = 0.3f;
+            public float dashTime = 0.2f;
+            public float dashCooldown = 0.5f;
+            [Header("Squish")]
+            public float moveSquish = 0.15f;
+            public float dashSquish = 0.35f;
+            public float squishLerpSpeed = 0.15f;
+            public float timeSquish = 0.3f;
+            public float squishDecay = 0.01f;
+            public float squishFreq = 11f;
+            [Header("Eyes")]
+            public float2 eyesMagnitude = new(0.175f, 0.2f);
+            public float2 eyesSquishX = new(0.2f, 0.1f);
+            public float2 eyesSquishY = new(0.1f, 0.2f);
+            public float eyesMoveLerpSpeed = 0.25f;
+            public float eyesScaleLerpSpeed = 0.25f;
+            [Header("Eyelids")]
+            public float2 randomTimeBlink = new(3f, 5f);
+            public float blinkTime = 0.2f;
+            [Header("Hands")]
+            public float2 leftHandPosition = new(-0.25f, 0.55f);
+            public float2 rightHandPosition = new(-0.25f, -0.55f);
+            public float handsLerpSpeed = 0.1f;
+            [Header("Shadows")]
+            public float2 backgroundShadowOffset = new(0.1f, -0.1f);
+            [Header("Effects")]
+            public float2 moveEffectStartVelocityMin = new(-2f, 2f);
+            public float2 moveEffectStartVelocityMax = new(-4f, -2f);
+            public float dashEffectTime = 0.4f;
+            public float2 dashEffectStartVelocityMin = new(-2f, 2f);
+            public float2 dashEffectStartVelocityMax = new(-4f, -2f);
+            [Header("Emotes")]
+            public float emoteEyelidsLerpSpeed = 0.1f;
+            [Header("Collision")]
+            public float knockoutSpeed = 2f;
+            public float damageTime = 0.3f;
+        }
+    }
+}

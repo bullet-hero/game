@@ -5,6 +5,7 @@ using BH.Services.Game.Views;
 using BH.Services.Shared;
 using Cysharp.Threading.Tasks;
 using SimpleUITK;
+using UniRx;
 using VContainer.Unity;
 
 namespace BH.Services.Game
@@ -12,34 +13,40 @@ namespace BH.Services.Game
     public class GameEntryPoint : IAsyncStartable, IDisposable
     {
         private readonly GameData _gameData;
-        
-        private readonly PlayerController _playerController;
+        private readonly PlayerService _playerService;
+        private readonly GameService _levelService;
         private readonly ViewManager _viewManager;
-        
         private readonly LevelLoaderService _levelLoader;
         
-        public GameEntryPoint(GameData gameData, PlayerController playerController,
-            ViewManager viewManager, LevelLoaderService levelLoader)
+        private readonly CompositeDisposable _disposables = new();
+        
+        public GameEntryPoint(GameData gameData, PlayerService playerService,
+            GameService levelService, ViewManager viewManager, LevelLoaderService levelLoader)
         {
             _gameData = gameData;
-            _playerController = playerController;
+            _playerService = playerService;
+            _levelService = levelService;
             _viewManager = viewManager;
-            
             _levelLoader = levelLoader;
         }
 
         public async UniTask StartAsync(CancellationToken token = new())
         {
+            _playerService.LevelStarted.Subscribe(_ => _levelService.Start()).AddTo(_disposables);
+            _levelService.GameDeath.Subscribe(_ => _playerService.Stop()).AddTo(_disposables);
+            
             var level = await _levelLoader.LoadLevel(_gameData.MetaInfo.LevelDirectory, token);
             _gameData.SetLevel(level);
 
-            await _playerController.LoadLevel(token);
+            await _playerService.InitLevel(token);
             _viewManager.Show<GameView>();
         }
         public void Dispose()
         {
-            _playerController.UnloadLevel();
+            _playerService.DisposeLevel();
             _gameData.ClearLevel();
+            
+            _disposables.Dispose();
         }
     }
 }
