@@ -48,8 +48,13 @@ namespace BH.Core
             var compositeShapeCount = _gameResources.CompositeShapes.Count
                                       + srcLevel.Resources.CompositeShapes.Count;
             const int keyframesCapacity = 4, shapesCapacity = 16;
-            
+
+            levelState.Settings = new SettingsGroup(srcLevel.Settings);
             levelState.Ids = new IdsGroup(instanceCount, _resourceSettings.InframeCapacity);
+            levelState.Themes = new ThemesGroup(srcLevel.Game.Themes, srcLevel.Game.Events.Themes, framerate);
+            levelState.Camera = new CameraGroup(srcLevel.Game.CameraEvents, srcLevel.Settings.ScreenLimit, framerate);
+            levelState.Player = new PlayerGroup(srcLevel.Game.PlayerEvents, framerate);
+            
             levelState.Instances = new InstancesGroup(instanceCount, keyframesCapacity);
             levelState.TextureInstances = new TextureInstancesGroup(instanceCount, keyframesCapacity,
                 _gameResources.TexturePresets.Count, _registryManager.Textures);
@@ -59,11 +64,7 @@ namespace BH.Core
             levelState.Audio = new AudioGroup(audioCount, keyframesCapacity);
             levelState.Colliders = new ColliderGroup(compositeShapeCount, shapesCapacity);
             
-            BuildSettings(srcLevel, ref levelState.Settings);
-            BuildThemes(srcLevel, ref levelState.Themes, framerate);
-            BuildCamera(srcLevel, ref levelState.Camera, framerate);
             BuildObjects(srcLevel, ref levelState, framerate);
-            
             BuildAudio(srcLevel, ref levelState.Audio, ref levelState.Ids, framerate);
             BuildColliders(srcLevel, ref levelState.Colliders);
         }
@@ -84,12 +85,12 @@ namespace BH.Core
             levelState.TextureInstances.AddInframe(objectId, textureInstance, colorKey);
         }
         public void AddInframeEffect(int objectId, int parentObjectId, bool visible, FixedBitArray64 dirtyMask,
-            EffectState effectState, RectTransform2D transform, ref LevelState levelState)
+            EffectState effectState, RectTransform2D transform, TimeData timeData, ref LevelState levelState)
         {
             var instance = new Instance(visible, ObjectType.Effect);
             levelState.Ids.AddInframe(objectId, parentObjectId);
             levelState.Instances.AddInframe(objectId, instance, transform);
-            levelState.EffectInstances.AddInframe(objectId, EffectInstance.Inframe, dirtyMask, effectState);
+            levelState.EffectInstances.AddInframe(objectId, EffectInstance.GetInframe(timeData), dirtyMask, effectState);
         }
         public void AddInframeText(int objectId, int parentObjectId, bool visible, TextInstance textInstance, 
             RectTransform2D transform, string text, ColorKeyState colorKey, FloatKeyState fontSize, ref LevelState levelState)
@@ -126,56 +127,6 @@ namespace BH.Core
         
         #region Build
         
-        private void BuildSettings(Level srcLevel, ref SettingsGroup settingsGroup)
-        {
-            var framerate = srcLevel.Settings.Framerate;
-            var seed = Random.Range(int.MinValue, int.MaxValue);
-
-            settingsGroup.Framerate = framerate;
-            settingsGroup.Noise = new FastNoise(seed);
-        }
-        
-        private void BuildThemes(Level srcLevel, ref ThemesGroup themesGroup, int framerate)
-        {
-            var themesCapacity = math.max(srcLevel.Game.Themes.Count, 2);
-            var themeKeysCapacity = math.max(srcLevel.Game.Events.Themes.Count, 4);
-            
-            themesGroup.Matrices = new NativeList<ThemeMatrix>(themesCapacity, Allocator.Persistent);
-            themesGroup.Keyframes = new NativeList<ThemeState>(themeKeysCapacity, Allocator.Persistent);
-            
-            foreach (var theme in srcLevel.Game.Themes)
-                themesGroup.Matrices.Add(new ThemeMatrix(theme));
-            foreach (var themeKeyframe in srcLevel.Game.Events.Themes)
-                themesGroup.Keyframes.Add(new ThemeState(themeKeyframe, framerate));
-        }
-
-        private void BuildCamera(Level srcLevel, ref CameraGroup cameraGroup, int framerate)
-        {
-            const int cameraKeyframeCapacity = 16;
-            var posCapacity = math.max(srcLevel.Game.CameraEvents.Positions.Count, cameraKeyframeCapacity);
-            var rotCapacity = math.max(srcLevel.Game.CameraEvents.Rotations.Count, cameraKeyframeCapacity);
-            var shakeCapacity = math.max(srcLevel.Game.CameraEvents.Shakes.Count, cameraKeyframeCapacity);
-            var zoomCapacity = math.max(srcLevel.Game.CameraEvents.Zooms.Count, cameraKeyframeCapacity);
-
-            cameraGroup.ScreenLimit = new ScreenLimitState(srcLevel.Settings.ScreenLimit);
-            cameraGroup.Positions = new NativeList<Float2KeyState>(posCapacity, Allocator.Persistent);
-            cameraGroup.Rotations = new NativeList<FloatKeyState>(rotCapacity, Allocator.Persistent);
-            cameraGroup.Zooms = new NativeList<FloatKeyState>(zoomCapacity, Allocator.Persistent);
-            cameraGroup.Pivots = new NativeList<Float2KeyState>(zoomCapacity, Allocator.Persistent);
-            cameraGroup.Shakes = new NativeList<ShakeState>(shakeCapacity, Allocator.Persistent);
-            
-            foreach (var posKey in srcLevel.Game.CameraEvents.Positions)
-                cameraGroup.Positions.Add(new Float2KeyState(posKey, framerate));
-            foreach (var rotKey in srcLevel.Game.CameraEvents.Rotations)
-                cameraGroup.Rotations.Add(new FloatKeyState(rotKey, framerate));
-            foreach (var zoomKey in srcLevel.Game.CameraEvents.Zooms)
-                cameraGroup.Zooms.Add(new FloatKeyState(zoomKey, framerate));
-            foreach (var pivotKey in srcLevel.Game.CameraEvents.Pivots)
-                cameraGroup.Pivots.Add(new Float2KeyState(pivotKey, framerate));
-            foreach (var shakeKey in srcLevel.Game.CameraEvents.Shakes)
-                cameraGroup.Shakes.Add(new ShakeState(shakeKey, framerate));
-        }
-        
         private void BuildObjects(Level srcLevel, ref LevelState levelState, int framerate)
         {
             // Objects
@@ -188,12 +139,11 @@ namespace BH.Core
                 BuildObject(prefabObject, ref levelState, framerate);
             _prefabsResolver.Release(prefabObjects);
             
-            levelState.Ids.Frame2Id.Build(); // must call everytime when change ids tree
+            levelState.Ids.RebuildObjects();
         }
         private void BuildObject(Object obj, ref LevelState levelState, int framerate)
         {
-            levelState.Ids.Frame2Id.Add(obj.StartFrame, obj.EndFrame, obj.ObjectId);
-            levelState.Ids.Id2ParentId[obj.ObjectId] = obj.ParentObjectId;
+            levelState.Ids.AddDefault(obj.ObjectId, obj.ParentObjectId, obj.StartFrame, obj.EndFrame);
                 
             switch (obj)
             {
@@ -219,37 +169,20 @@ namespace BH.Core
         
         #region Not sorted
         
-        private void BuildAudio(Level srcLevel, ref AudioGroup audio, ref IdsGroup idsGroup, int framerate)
+        private void BuildAudio(Level srcLevel, ref AudioGroup audioGroup, ref IdsGroup idsGroup, int framerate)
         {
-            var audioCount = srcLevel.Audio.Tracks.Count;
-            
-            for (var i = 0; i < audioCount; i++)
+            foreach (var track in srcLevel.Audio.Tracks)
             {
-                var track = srcLevel.Audio.Tracks[i];
-                var trackInstance = new AudioInstance(track, framerate);
-
-                idsGroup.Audio2Id.Add(track.StartFrame, track.EndFrame, track.AudioId);
-                audio.Instances.Add(track.AudioId, trackInstance);
-                
-                var volume = track.Effects.Volumes.Select(flt => new FloatKeyState(flt, framerate));
-                var stereoPan = track.Effects.StereoPans.Select(flt => new FloatKeyState(flt, framerate));
-                
-                audio.VolumeStates.AddRange(track.AudioId, volume, track.Effects.Volumes.Count);
-                audio.StereoPanStates.AddRange(track.AudioId, stereoPan, track.Effects.StereoPans.Count);
-
-                if (track.Effects.Active)
-                {
-                    audio.EffectInstances.Add(track.AudioId, new AudioEffectsInstance(track.Effects));
-                }
+                idsGroup.AddAudio(track.AudioId, track.StartFrame, track.EndFrame);
+                audioGroup.Add(track, framerate);
             }
-            idsGroup.Audio2Id.Build();
+            idsGroup.RebuildAudios();
         }
         private void BuildColliders(Level srcLevel, ref ColliderGroup colliderGroup)
         {
             foreach (var compositeShape in _gameResources.CompositeShapes)
             {
-                colliderGroup.CompositeShapes.AddRange(new ColliderId(compositeShape.ColliderId),
-                    compositeShape.Triangles, compositeShape.Triangles.Count);
+                colliderGroup.Add(compositeShape.ColliderId, compositeShape.Triangles, compositeShape.Triangles.Count);
             }
 
             foreach (var compositeShape in srcLevel.Resources.CompositeShapes)
@@ -257,8 +190,7 @@ namespace BH.Core
                 var compositeShapeState = 
                     compositeShape.Triangles.Select(shape => new TriangleColliderState(shape));
                 
-                colliderGroup.CompositeShapes.AddRange(new ColliderId(compositeShape.ColliderId),
-                    compositeShapeState, compositeShape.Triangles.Count);
+                colliderGroup.Add(compositeShape.ColliderId, compositeShapeState, compositeShape.Triangles.Count);
             }
         }
         

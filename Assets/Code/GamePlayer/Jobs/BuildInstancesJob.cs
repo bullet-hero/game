@@ -10,8 +10,10 @@ using BH.SDK.Rules;
 using BH.Shared;
 using BH.Shared.Extensions;
 using BH.Shared.Transforms;
+using NUnit.Framework;
 using Unity.Collections;
 using Unity.Jobs;
+using UnityEngine;
 using FrameUtils = BH.Shared.Utils.FrameUtils;
 
 namespace BH.GamePlayer.Jobs
@@ -22,7 +24,6 @@ namespace BH.GamePlayer.Jobs
 #endif
     public struct BuildInstancesJob : IJobParallelFor
     {
-        [ReadOnly] public TimeData TimeData;
         [ReadOnly] public FrameData FrameData;
         [ReadOnly] public float LayerCoefficient;
         [ReadOnly] public NativeReference<ThemeMatrix> FrameTheme;
@@ -125,9 +126,10 @@ namespace BH.GamePlayer.Jobs
                     var effectAngle = EffectInstances.EffectAngleStates[id];
 
                     var localTime = effectInstance.useSpawnRealTime
-                        ? FrameUtils.ToLocalTime(TimeData.Time, effectInstance.spawnRealTime) // for inframe
+                        ? FrameUtils.ToLocalTime(FrameData.TimeData.Time, effectInstance.spawnRealTime) // for inframe
                         : FrameUtils.ToLocalTime(FrameData.Time, instance.startTime); // for default
                     var data = new EffectControlData(localTime, effectConfig);
+                    FrameRules.AssertTime(localTime);
                     
                     EffectMath.GetEffect(FrameData.Frame, ref effectCore, ref effectForces,
                         ref effectShape, ref effectColor, ref effectScale, ref effectAngle, 

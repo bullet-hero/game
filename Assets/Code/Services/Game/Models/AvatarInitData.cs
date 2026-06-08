@@ -18,6 +18,8 @@ namespace BH.Services.Game.Models
         public EffectState moveEffectState;
         public RectTransform2D dashEffectTransform;
         public EffectState dashEffectState;
+        public RectTransform2D damageEffectTransform;
+        public EffectState damageEffectState;
         
         [Header("Eyes")]
         public RectTransform2D eyesContainerTransform;
@@ -56,6 +58,8 @@ namespace BH.Services.Game.Models
             moveEffectState = EffectState.Default,
             dashEffectTransform = RectTransform2D.Default,
             dashEffectState = EffectState.Default,
+            damageEffectTransform = RectTransform2D.Default,
+            damageEffectState = EffectState.Default,
             
             eyesContainerTransform = RectTransform2D.Default,
             

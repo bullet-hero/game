@@ -178,7 +178,7 @@ namespace BH.Core.Models.States
             for (var i = 0; i < colorLength; i++)
                 SetColor(i, new GradientColorKeyState(value.ColorKeys[i]));
         }
-        public GradientState(Span<GradientAlphaKeyState> alphaKeys, Span<GradientColorKeyState> colorKeys,
+        public GradientState(ReadOnlySpan<GradientAlphaKeyState> alphaKeys, ReadOnlySpan<GradientColorKeyState> colorKeys,
             GradientInterpolationMode mode = GradientInterpolationMode.PerceptualBlend,
             GradientColorSpace colorSpace = GradientColorSpace.Linear)
         {

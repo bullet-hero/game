@@ -114,6 +114,8 @@ namespace BH.Core.Models.Groups
         public void Dispose()
         {
             EffectInstances.Dispose();
+            EffectUpdateMasks.Dispose();
+            
             EffectConfigStates.Dispose();
             EffectCoreStates.Dispose();
             EffectForcesStates.Dispose();

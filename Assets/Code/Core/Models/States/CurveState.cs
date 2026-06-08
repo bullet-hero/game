@@ -118,46 +118,28 @@ namespace BH.Core.Models.States
         
         public CurveState(CurveValue value)
         {
+            this = default;
             preWrapMode = value.PreWrapMode;
             postWrapMode = value.PostWrapMode;
             length = (byte)math.min(MaxLength, value.KeyFrames.Count);
 
-            switch (length)
-            {
-                case 4:
-                    key0 = new CurveKeyState(value.KeyFrames[0]);
-                    key1 = new CurveKeyState(value.KeyFrames[1]);
-                    key2 = new CurveKeyState(value.KeyFrames[2]);
-                    key3 = new CurveKeyState(value.KeyFrames[3]);
-                    break;
-                case 3:
-                    key0 = new CurveKeyState(value.KeyFrames[0]);
-                    key1 = new CurveKeyState(value.KeyFrames[1]);
-                    key2 = new CurveKeyState(value.KeyFrames[2]);
-                    key3 = default;
-                    break;
-                case 2:
-                    key0 = new CurveKeyState(value.KeyFrames[0]);
-                    key1 = new CurveKeyState(value.KeyFrames[1]);
-                    key2 = default;
-                    key3 = default;
-                    break;
-                case 1:
-                    key0 = new CurveKeyState(value.KeyFrames[0]);
-                    key1 = default;
-                    key2 = default;
-                    key3 = default;
-                    break;
-                default:
-                    key0 = default;
-                    key1 = default;
-                    key2 = default;
-                    key3 = default;
-                    break;
-            }
+            for (var i = 0; i < length; i++)
+                Set(i, new CurveKeyState(value.KeyFrames[i]));
+        }
+        public CurveState(ReadOnlySpan<CurveKeyState> keys,
+            CurveWrapMode preWrapMode = CurveWrapMode.Default,
+            CurveWrapMode postWrapMode = CurveWrapMode.Default)
+        {
+            this = default;
+            this.preWrapMode = preWrapMode;
+            this.postWrapMode = postWrapMode;
+            length = (byte)math.min(MaxLength, keys.Length);
+            
+            for (var i = 0; i < length; i++)
+                Set(i, keys[i]);
         }
 
-        
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public bool Equals(CurveState other)
         {

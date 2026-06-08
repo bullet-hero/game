@@ -1,6 +1,9 @@
 ﻿using System;
+using System.Collections.Generic;
+using System.Linq;
 using BH.Core.Models.Ids;
 using BH.Core.Models.States;
+using BH.SDK.Models.Values;
 using BH.Shared.Collections;
 using Unity.Collections;
 
@@ -10,6 +13,15 @@ namespace BH.Core.Models.Groups
     {
         public NativeListedHashMap<ColliderId, TriangleColliderState> CompositeShapes;
 
+        public void Add(ColliderId colliderId, IEnumerable<TriangleColliderState> triangles, int triangleCount)
+        {
+            CompositeShapes.AddRange(colliderId, triangles, triangleCount);
+        }
+        public void Remove(ColliderId colliderId)
+        {
+            CompositeShapes.Remove(colliderId);
+        }
+        
         public ColliderGroup(int compositeShapeCount, int shapesCapacity)
         {
             CompositeShapes = new NativeListedHashMap<ColliderId,

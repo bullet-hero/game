@@ -18,14 +18,15 @@ namespace BH.GamePlayer.Jobs
     public struct BuildAudioJob : IJobParallelFor
     {
         [ReadOnly] public FrameData Data;
-        [ReadOnly] public IdsFrameGroup FrameIds;
+        [ReadOnly] public NativeArray<int> AudioIds;
         [ReadOnly] public AudioGroup Audio;
         [ReadOnly] public FastNoise Noise;
+        
         public AudioFrameGroup FrameAudio;
         
         public void Execute(int audioIndex)
         {
-            var audioId = FrameIds.AudioIds[audioIndex];
+            var audioId = AudioIds[audioIndex];
             var audioInstance = Audio.Instances[audioId];
 
             var localTime = FrameUtils.ToLocalTime(Data.Time, audioInstance.StartTime);

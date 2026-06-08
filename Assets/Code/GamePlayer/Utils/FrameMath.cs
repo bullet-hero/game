@@ -20,6 +20,18 @@ namespace BH.GamePlayer.Utils
         // Local (with global time, for general purpose)
         // --------------------------------------------------------------------------------------------------
         
+        public static bool GetBool(int frame, ref NativeList<BoolKeyState> states, bool fallbackValue)
+        {
+            if (states.Length == 0) return fallbackValue;
+            
+            var slice = new NativeSlice<BoolKeyState>(states.AsArray());
+            LevelPlayerMath.FindMatchIndexes(ref slice, frame, out var lowestIndex, out _);
+            
+            // if 1 element case - use lowest anyway
+            // if 2 element case - use Floor for bool, which means - always lowest
+            return slice[lowestIndex].Value;
+        }
+        
         public static int GetInt(int frame, float time, ref NativeList<IntKeyState> states,
             ref FastNoise noise, int fallbackValue)
         {

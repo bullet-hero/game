@@ -34,7 +34,7 @@ namespace BH.Services.Game.Inframes
             
             var avatarData = new AvatarData();
             avatarData.TakeIds(_inframePool);
-            avatarData.Add(_settings.InitData, _stateBuilder, ref _playerService.LevelState);
+            avatarData.Add(_settings.InitData, _stateBuilder, _playerService.PlayerTime, ref _playerService.LevelState);
             avatarData.SetSkin(_settings.FallbackSkin, ref _playerService.LevelState);
             
             _avatars.Add(avatarId, avatarData);

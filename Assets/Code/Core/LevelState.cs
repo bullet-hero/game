@@ -11,6 +11,7 @@ namespace BH.Core
         public IdsGroup Ids;
         public ThemesGroup Themes;
         public CameraGroup Camera;
+        public PlayerGroup Player;
         
         // Game
         public InstancesGroup Instances;
@@ -27,6 +28,7 @@ namespace BH.Core
             Ids.Dispose();
             Themes.Dispose();
             Camera.Dispose();
+            Player.Dispose();
             
             Instances.Dispose();
             TextureInstances.Dispose();

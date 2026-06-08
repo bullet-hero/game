@@ -41,6 +41,7 @@ namespace BH.GamePlayer.Models.Groups
         public NativeArray<int> TextIndex2Index;
         
         public bool HasIds => InstanceCount > 0;
+        public bool HasAudioIds => AudioTrackCount > 0;
 
         public const int InstanceIndex = 0;
         public const int TextureInstanceIndex = 1;

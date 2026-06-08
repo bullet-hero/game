@@ -17,6 +17,9 @@ namespace BH.Services.Shared
         public bool DamageTimeout { get; private set; }
         public int LifeCount { get; private set; }
         public bool IsAlive { get; private set; }
+
+        public float GetAliveProgress() => _gameData.PlayerInfo.Immortality ? 1f
+            : LifeCount / (float)_gameData.PlayerInfo.LifeCount;
         
         private readonly Subject<Unit> _gameAlive = new();
         private readonly Subject<PlayerCollisionResult> _gameDamage = new();

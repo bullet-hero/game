@@ -23,7 +23,7 @@ namespace BH.GamePlayer
         private readonly TextsProvider _textsProvider;
         private readonly AudioProvider _audioProvider;
         
-        private FrameData _current = new(0f, -1, false, 1f);
+        private FrameData _current = new(0f, -1, false, 1f, TimeData.Default);
         
         public LevelPlayer(UserSettings userSettings, ResourceSettings resourceSettings,
             GameResources gameResources, LevelFrameStateSettings stateSettings,
@@ -74,7 +74,8 @@ namespace BH.GamePlayer
                 _audioProvider.Apply(ref LevelFrameState, data);
             }
             
-            OverlapDetectionProvider.ForceUpdateData(ref state, ref LevelFrameState);
+            if (LevelFrameState.FramePlayerData.Value.Collision)
+                OverlapDetectionProvider.ForceUpdateData(ref state, ref LevelFrameState);
             
             _current = data;
         }

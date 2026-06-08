@@ -101,6 +101,7 @@ namespace BH.Core.Models.Groups
         public void Dispose()
         {
             Instances.Dispose();
+            
             Positions.Dispose();
             Layers.Dispose();
             Rotations.Dispose();

@@ -6,11 +6,13 @@ namespace BH.Services.Game.Models
     [Serializable]
     public class PlayData
     {
-        public bool play = true;
-        public float timeCounter;
+        public bool playLevel = true;
+        public float timeLevel;
+        public bool playInframe = true;
+        public float timeInframe;
         public float speedModifier = 1f;
         
-        [ReadOnly] public int frameCounter;
+        [ReadOnly] public int frameLevel;
         [ReadOnly] public bool initialized;
     }
 }

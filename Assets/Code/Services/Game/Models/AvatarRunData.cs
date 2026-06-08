@@ -41,11 +41,17 @@ namespace BH.Services.Game.Models
         public float2 backgroundShadowOffset;
         [Header("Effects")]
         public bool renderMoveEffect;
-        public bool renderDashEffect;
         public float2 moveEffectStartVelocityMin;
         public float2 moveEffectStartVelocityMax;
+        public float2 moveEffectScales;
+        [Space]
+        public bool renderDashEffect;
         public float2 dashEffectStartVelocityMin;
         public float2 dashEffectStartVelocityMax;
+        public float2 dashEffectScales;
+        [Space]
+        public bool renderDamageEffect;
+        public float2 damageEffectPosition;
         [Header("Texts")]
         public float2 textsPosition;
         public float textsAngle;
@@ -88,11 +94,17 @@ namespace BH.Services.Game.Models
             backgroundShadowOffset = float2.zero,
             
             renderMoveEffect = false,
-            renderDashEffect = false,
             moveEffectStartVelocityMin = float2.zero,
             moveEffectStartVelocityMax = float2.zero,
+            moveEffectScales = new float2(3f, 1f),
+            
+            renderDashEffect = false,
             dashEffectStartVelocityMin = float2.zero,
             dashEffectStartVelocityMax = float2.zero,
+            dashEffectScales = new float2(3f, 1f),
+            
+            renderDamageEffect = false,
+            damageEffectPosition = float2.zero,
 
             textsPosition = defaults.position,
             textsAngle = defaults.rotation,

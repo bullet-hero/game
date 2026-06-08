@@ -18,14 +18,14 @@ namespace BH.GamePlayer.Models.Audio
             var hasTimeDiff = _initialTimeDiff;
             if (data.Play && data.Speed != 0f)
             {
-                var gameDeltaTime = Time.time - _lastGameTime;
+                var gameDeltaTime = data.TimeData.Time - _lastGameTime;
                 var predictedDeltaTime = math.abs((data.Time - _lastTime) / data.Speed);
                 hasTimeDiff = !UtilsMath.EqualsEpsilon(gameDeltaTime, predictedDeltaTime, maxDiffTime);
                 // change only if any difference
                 // Debug.Log($"Game: {gameDeltaTime:F4}, Predicted: {predictedDeltaTime:F4}, diff: {hasTimeDiff}");
             }
             
-            _lastGameTime = Time.time;
+            _lastGameTime = data.TimeData.Time;
             _lastTime = data.Time;
             HasTimeDiff = hasTimeDiff;
             _initialTimeDiff = true;

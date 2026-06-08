@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Threading;
 using BH.Core;
+using BH.Core.Models;
 using BH.Core.Services;
 using BH.GamePlayer;
 using BH.GamePlayer.Models;
@@ -29,9 +30,11 @@ namespace BH.Services.Game
 
         public PlayData Data { get; }
         public LevelState LevelState;
+        public TimeData PlayerTime;
         
         public bool IsInitialized { get; private set; }
         public bool IsStarted { get; private set; }
+        public bool AllowInput => IsInitialized && IsStarted && Data.playInframe;
         
         private readonly Subject<Unit> _levelInitialized = new();
         private readonly Subject<Unit> _levelDisposed = new();
@@ -92,7 +95,7 @@ namespace BH.Services.Game
         {
             if (!Data.initialized) return;
             
-            _player.Simulate(ref LevelState, PlayerUtils.CreateData(Data, ref LevelState));
+            _player.Simulate(ref LevelState, PlayerUtils.CreateData(Data, PlayerTime, ref LevelState));
             _player.LevelFrameState.FrameInstances.CameraTransform.ApplyTo(_camera);
             _levelSimulated.OnNext(Unit.Default);
             
@@ -107,17 +110,19 @@ namespace BH.Services.Game
         public void Restart()
         {
             Stop();
-            Data.timeCounter = 0f;
+            Data.timeLevel = 0f;
             Resume();
         }
         public void Resume()
         {
             ObserveStart();
-            Data.play = true;
+            Data.playLevel = true;
+            Data.playInframe = true;
         }
         public void Pause()
         {
-            Data.play = false;
+            Data.playLevel = false;
+            Data.playInframe = false;
         }
         public void Stop()
         {
@@ -161,30 +166,38 @@ namespace BH.Services.Game
         
         public int FrameLength => _gameData.Level.Settings.FrameLength;
         public float GetLevelProgress(int frame) => frame / (float)FrameLength;
-        public float GetLevelProgress() => Data.frameCounter / (float)FrameLength;
+        public float GetLevelProgress() => Data.frameLevel / (float)FrameLength;
         public float GetLevelPercent(int frame) => GetLevelProgress(frame) * 100f;
         public float GetLevelPercent() => GetLevelProgress() * 100f;
 
         private void ProcessTime()
         {
-            if (Data.play)
-                Data.timeCounter += Time.deltaTime * Data.speedModifier;
+            var deltaTime = Time.deltaTime;
+            if (Data.playLevel)
+            {
+                Data.timeLevel += deltaTime * Data.speedModifier;
+            }
+            if (Data.playInframe)
+            {
+                Data.timeInframe += deltaTime;
+                PlayerTime = new TimeData(Data.timeInframe, deltaTime);
+            }
         }
         private void SetNextFrame()
         {
             var frame = FrameRules.MinFrame;
             
-            if (Data.timeCounter >= 0f)
-                frame = FrameUtils.ToFrame(Data.timeCounter, LevelState.Settings.Framerate);
+            if (Data.timeLevel >= 0f)
+                frame = FrameUtils.ToFrame(Data.timeLevel, LevelState.Settings.Framerate);
             
             if (frame >= FrameLength)
             {
-                Data.frameCounter = FrameLength;
+                Data.frameLevel = FrameLength;
                 Stop();
             }
             else
             {
-                Data.frameCounter = frame;
+                Data.frameLevel = frame;
             }
         }
     }

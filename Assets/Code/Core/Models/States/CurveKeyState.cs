@@ -49,7 +49,43 @@ namespace BH.Core.Models.States
             weightedMode = value.WeightedMode;
             tangentMode = value.TangentMode;
         }
-        
+        public CurveKeyState(float value, float time,
+            CurveWeightedMode weightedMode, CurveTangentMode tangentMode,
+            float inTangent, float outTangent, float inWeight, float outWeight)
+        {
+            this.value = value;
+            this.time = time;
+            this.weightedMode = weightedMode;
+            this.tangentMode = tangentMode;
+            this.inTangent = inTangent;
+            this.outTangent = outTangent;
+            this.inWeight = inWeight;
+            this.outWeight = outWeight;
+        }
+        public CurveKeyState(float value, float time,
+            CurveWeightedMode weightedMode, CurveTangentMode tangentMode)
+        {
+            this.value = value;
+            this.time = time;
+            this.weightedMode = weightedMode;
+            this.tangentMode = tangentMode;
+            inTangent = 0f;
+            outTangent = 0f;
+            inWeight = 0f;
+            outWeight = 0f;
+        }
+        public CurveKeyState(float value, float time)
+        {
+            this.value = value;
+            this.time = time;
+            weightedMode = CurveWeightedMode.None;
+            tangentMode = CurveTangentMode.Free;
+            inTangent = 0f;
+            outTangent = 0f;
+            inWeight = 0f;
+            outWeight = 0f;
+        }
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public bool Equals(CurveKeyState other)
         {

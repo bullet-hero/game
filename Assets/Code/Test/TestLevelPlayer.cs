@@ -169,7 +169,7 @@ namespace Test
             var textureObject1 = new TextureObject
             {
                 ObjectId = 1, ParentObjectId = IdRules.CameraObjectId, StartFrame = 30, EndFrame = 120,
-                TextureResourceId = 27, ColliderId = 27, Name = "TexObj1",
+                TextureResourceId = 27, Collider = false, ColliderId = 27, Name = "TexObj1",
             };
             textureObject1.Positions.Add(new PosKey(new Vector2Value(0, 0), 0));
             textureObject1.Positions.Add(new PosKey(new Vector2Value(1, 1), 90));

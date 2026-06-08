@@ -1,5 +1,6 @@
 ﻿using System;
 using BH.Core.Models;
+using BH.GamePlayer.Models;
 using BH.GamePlayer.Models.Groups;
 using Unity.Collections;
 
@@ -17,6 +18,7 @@ namespace BH.GamePlayer
         public TextInstancesFrameGroup FrameTextInstances;
         public AudioFrameGroup FrameAudio;
         
+        [ReadOnly] public NativeReference<PlayerFrameData> FramePlayerData;
         [ReadOnly] public NativeReference<ThemeMatrix> FrameTheme;
         
         public LevelFrameState(LevelFrameStateSettings stateSettings)
@@ -31,6 +33,7 @@ namespace BH.GamePlayer
             FrameTextInstances = new TextInstancesFrameGroup(maxInstances);
             FrameAudio = new AudioFrameGroup(maxTracks);
             
+            FramePlayerData = new NativeReference<PlayerFrameData>(PlayerFrameData.Default, Allocator.Persistent);
             FrameTheme = new NativeReference<ThemeMatrix>(ThemeMatrix.Default, Allocator.Persistent);
         }
         public void Dispose()
@@ -42,6 +45,7 @@ namespace BH.GamePlayer
             FrameTextInstances.Dispose();
             FrameAudio.Dispose();
             
+            FramePlayerData.Dispose();
             FrameTheme.Dispose();
         }
     }

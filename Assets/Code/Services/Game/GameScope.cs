@@ -34,13 +34,14 @@ namespace BH.Services.Game
             builder.Register<InframeCameraBordersService>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
             builder.Register<InframeAvatarService>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
 
+            builder.Register<GameService>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
+            
             builder.Register<AvatarService>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
             builder.Register<PlayerService>(Lifetime.Singleton)
                 .WithParameter(_playData).AsSelf().AsImplementedInterfaces();
             
             ConfigureUI(builder, document);
             
-            builder.Register<GameService>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
             builder.Register<GameEntryPoint>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
         }
 

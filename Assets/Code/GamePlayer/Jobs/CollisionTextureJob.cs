@@ -46,6 +46,7 @@ namespace BH.GamePlayer.Jobs
             var collided = false;
             foreach (var triangle in compositeShape)
             {
+                // TODO maybe incorrect collider processing, need to test it after add GameEditor, not important bug
                 var globalTriangle = transform.LocalToGlobalFast(triangle, sin, cos);
                 
                 collided = CollisionDetection.CircleTriangle(

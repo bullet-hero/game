@@ -14,9 +14,9 @@ namespace BH.Core.Models.Instances
             spawnRealTime = 0f,
             useSpawnRealTime = false,
         };
-        public static EffectInstance Inframe = new()
+        public static EffectInstance GetInframe(TimeData timeData) => new()
         {
-            spawnRealTime = Time.time,
+            spawnRealTime = timeData.Time,
             useSpawnRealTime = true,
         };
     }

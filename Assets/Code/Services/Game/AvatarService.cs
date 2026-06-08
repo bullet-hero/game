@@ -31,12 +31,14 @@ namespace BH.Services.Game
         private readonly CompositeDisposable _disposables = new();
         
         private int _avatarId;
+
+        private float2 Direction => _move.ReadValue<Vector2>().normalized;
         
         public AvatarService(AvatarSettings settings, PlayerService playerService,
             GameService gameService, LevelPlayer player, InframeAvatarService inframeAvatar)
         {
+            _controller = new AvatarController(settings, player, playerService, gameService);
             _avatarSettings = settings;
-            _controller = new AvatarController(settings);
             _playerService = playerService;
             _gameService = gameService;
             _player = player;
@@ -77,7 +79,7 @@ namespace BH.Services.Game
         }
         private void OnLevelStarted()
         {
-            _controller.Reset(_avatarSettings);
+            _controller.Reset();
             _avatarId = _inframeAvatar.CreateAvatar();
         }
         private void OnLevelStopped()
@@ -87,32 +89,50 @@ namespace BH.Services.Game
         }
         private void OnLevelSimulated()
         {
-            if (!_playerService.IsStarted) return;
-            var direction = _move.ReadValue<Vector2>().normalized;
-            _controller.UpdateAvatar(direction);
+            if (!_playerService.AllowInput) return;
             
-            _player.OverlapDetectionProvider.UpdateOverlap(_controller.RunData.avatarPosition, _controller.RunData.avatarScale);
+            _controller.UpdateAvatar(Direction);
+
+            var radius = _controller.RunData.avatarScale * _avatarSettings.ControllerSettings.collisionScale;
+            _player.OverlapDetectionProvider.UpdateOverlap(_controller.RunData.avatarPosition, radius);
+            
             var avatarData = _inframeAvatar.GetAvatar(_avatarId);
             avatarData.SetRun(_controller.RunData, ref _playerService.LevelState);
         }
-        
-        private void InteractOnPerformed(InputAction.CallbackContext ctx) => _controller.Blink();
+
+        private void InteractOnPerformed(InputAction.CallbackContext ctx)
+        {
+            if (!_playerService.AllowInput) return;
+            _controller.Blink();
+        }
         private void JumpOnPerformed(InputAction.CallbackContext ctx)
-            => _controller.Dash(_move.ReadValue<Vector2>().normalized);
+        {
+            if (!_playerService.AllowInput) return;
+            _controller.Dash(Direction);
+        }
+
         private void SprintOnPerformed(InputAction.CallbackContext ctx)
-            => _controller.Dash(_move.ReadValue<Vector2>().normalized);
+        {
+            if (!_playerService.AllowInput) return;
+            _controller.Dash(Direction);
+        }
         
         [Serializable]
         public class Settings
         {
             [AllowNesting, EnumFlags]
             public AvatarShowMask showMask = (AvatarShowMask)int.MaxValue;
+            public float avatarScale = 0.5f;
+            public float collisionScale = 0.5f;
             [Header("Body")]
             public float moveSpeed = 10f;
             public float dashSpeed = 50f;
             public float rotateLerpSpeed = 0.3f;
             public float dashTime = 0.2f;
             public float dashCooldown = 0.5f;
+            [Header("Health")]
+            public float deadUpperEyelid = 0.4f;
+            public float deadLowerEyelid = 0.3f;
             [Header("Squish")]
             public float moveSquish = 0.15f;
             public float dashSquish = 0.35f;
@@ -141,6 +161,7 @@ namespace BH.Services.Game
             public float dashEffectTime = 0.4f;
             public float2 dashEffectStartVelocityMin = new(-2f, 2f);
             public float2 dashEffectStartVelocityMax = new(-4f, -2f);
+            public float damageEffectTime = 0.1f;
             [Header("Emotes")]
             public float emoteEyelidsLerpSpeed = 0.1f;
             [Header("Collision")]

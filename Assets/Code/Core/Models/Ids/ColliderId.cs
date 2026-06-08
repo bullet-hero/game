@@ -17,6 +17,9 @@ namespace BH.Core.Models.Ids
             Value = texObj.Collider ? texObj.ColliderId : InvalidValue;
         }
 
+        public static implicit operator int(ColliderId colliderId) => colliderId.Value;
+        public static implicit operator ColliderId(int value) => new(value);
+        
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public bool IsValid() => Value != InvalidValue;
         
