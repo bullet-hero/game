@@ -1,0 +1,89 @@
+:root {
+    --color-transparency: rgba(0, 0, 0, 0);
+    --color-core-background: rgb(26, 26, 26);
+    --color-core-background-hovered: rgb(58, 58, 58);
+    --color-core-foreground-regular: rgb(152, 160, 174);
+    --color-core-foreground-bold: rgb(196, 211, 218);
+    --color-second-background: rgb(30, 30, 30);
+    --color-second-background-hovered: rgb(42, 42, 42);
+    --color-second-background-selected: rgb(55, 93, 138);
+    --color-second-foreground: rgb(152, 160, 174);
+    --color-third-background: rgb(37, 37, 38);
+    --color-third-background-hovered: rgb(42, 45, 46);
+    --color-field-background: rgb(42, 42, 42);
+    --color-field-foreground: rgb(180, 183, 189);
+    --color-field-textscroll-foreground: rgb(105, 113, 129);
+    --color-field-textscroll-foreground-hovered: rgb(249, 44, 54);
+    --color-toggle-off-background: rgb(59, 59, 59);
+    --color-toggle-off-outline-background: rgb(132, 132, 132);
+    --color-toggle-off-outline-background-hovered: rgb(171, 171, 171);
+    --color-toggle-on-background: rgb(34, 99, 245);
+    --color-toggle-on-background-hovered: rgb(3, 68, 212);
+    --color-toggle-on-foreground: rgb(253, 253, 253);
+    --size-text-min: 44px;
+    --size-image-width: 44px;
+    --size-container-min-height: 90px;
+    --size-border-width: 1px;
+    --size-border-width-bg: 25px;
+    --size-border-height: 50px;
+}
+
+.bg-core {
+    background-color: var(--color-core-background);
+    min-height: var(--size-container-min-height);
+}
+
+.img-core {
+    -unity-background-image-tint-color: var(--color-core-foreground-regular);
+    -unity-background-scale-mode: scale-to-fit;
+    width: var(--size-image-width);
+    margin: 8px;
+}
+
+.text-core {
+    color: var(--color-core-foreground-bold);
+    font-size: var(--size-text-min);
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+    margin: 2px;
+    padding: 10px;
+}
+
+.btn-core-text {
+    color: var(--color-core-foreground-regular);
+    background-color: var(--color-transparency);
+    font-size: var(--size-text-min);
+    border-width: 0;
+    margin: 2px;
+    padding: 10px;
+}
+
+.btn-core-text:hover {
+    color: var(--color-core-foreground-bold);
+}
+
+.btn-core-icon {
+    -unity-background-image-tint-color: var(--color-core-foreground-regular);
+    background-color: var(--color-transparency);
+    -unity-background-scale-mode: scale-to-fit;
+    width: var(--size-image-width);
+    border-width: 0;
+    margin: 8px;
+    padding: 0;
+}
+
+.btn-core-icon:hover {
+    background-color: var(--color-core-background-hovered);
+}
+
+.border-bg {
+    width: var(--size-border-width-bg);
+    justify-content: center;
+}
+
+.border-core {
+    background-color: var(--color-core-foreground-regular);
+    width: var(--size-border-width);
+    height: var(--size-border-height);
+    align-self: center;
+}
