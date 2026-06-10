@@ -1,19 +1,26 @@
 <ui:UXML xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" noNamespaceSchemaLocation="../../../UIElementsSchema/UIElements.xsd" editor-extension-mode="False">
     <Style src="project://database/Assets/UI%20Toolkit/USS/Style.uss?fileID=7433441132597879392&amp;guid=43478bdec2f4eda43b9297ea2b8160d2&amp;type=3#Style"/>
+    <ui:VisualElement name="bg-core" class="bg-core" style="flex-direction: row;">
+        <ui:Button text="Back" name="back" class="btn-core-text"/>
+        <ui:Image name="img-core" class="img-core" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Question.psd?fileID=2800000&amp;guid=7ff9dd044c347334d8a15be890e5f62b&amp;type=3#Question&quot;);"/>
+        <ui:Label text="Bullet Hero" name="text-core" class="text-core"/>
+        <ui:Button text="File" name="btn-core-text" class="btn-core-text"/>
+        <ui:Button text="Edit" name="btn-core-text" class="btn-core-text"/>
+        <ui:Button name="btn-core-icon" class="btn-core-icon" style="background-image: url(&quot;project://database/Assets/Art/Sprites/UI/Bot.psd?fileID=2800000&amp;guid=1defd8578a4cf3c4d8f98f8739ef0361&amp;type=3#Bot&quot;); aspect-ratio: 1;"/>
+        <ui:VisualElement name="border-core" class="border-bg">
+            <ui:VisualElement name="border-line" class="border-core"/>
+        </ui:VisualElement>
+        <ui:Button name="btn-core-icon" class="btn-core-icon" style="background-image: url(&quot;project://database/Assets/Art/Sprites/UI/Bot.psd?fileID=2800000&amp;guid=1defd8578a4cf3c4d8f98f8739ef0361&amp;type=3#Bot&quot;); aspect-ratio: 1;"/>
+        <ui:ToggleButtonGroup label="" name="btngroup-core-outline" value="011" is-multiple-selection="true" enabled="false" class="bg-core-outline btngroup-core-outline">
+            <ui:Button text="" name="btngroup-core-outline-element" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Find.psd?fileID=2800000&amp;guid=fc8ad9a5a0b5389498f5d1172d3e42a0&amp;type=3#Find&quot;);"/>
+            <ui:Button text="" name="btngroup-core-outline-element" style="background-image: url(&quot;project://database/Assets/Art/Sprites/UI/Restart.psd?fileID=2800000&amp;guid=68c8365577bc3104db7d0d21d634e811&amp;type=3#Restart&quot;);"/>
+            <ui:Button text="" name="btngroup-core-outline-element" style="background-image: url(&quot;project://database/Assets/Art/Sprites/UI/Lock.png?fileID=2800000&amp;guid=96c6cd55e3bae614981b2363e70a8546&amp;type=3#Lock&quot;);"/>
+        </ui:ToggleButtonGroup>
+        <ui:DropdownField label="" choices="12312322,321,Cool,Cool2,Cool3,Cool4,5Cool,Cool5,Cool7,Cool9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40" index="-2" name="dropdown-core-outline" class="dropdown-core-outline"/>
+    </ui:VisualElement>
     <ui:VisualElement style="flex-grow: 1; width: 100%; height: 100%; flex-direction: row;">
         <ui:VisualElement name="" style="flex-grow: 1; height: 100%; width: auto; align-self: center; justify-content: space-evenly; flex-direction: column; flex-wrap: nowrap; align-content: center; align-items: stretch;">
-            <ui:VisualElement name="bg-core" class="bg-core" style="flex-direction: row;">
-                <ui:Button text="Back" name="back" class="btn-core-text"/>
-                <ui:Image name="img-core" class="img-core" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Question.psd?fileID=2800000&amp;guid=7ff9dd044c347334d8a15be890e5f62b&amp;type=3#Question&quot;);"/>
-                <ui:Label text="Bullet Hero" name="text-core" class="text-core"/>
-                <ui:Button text="File" name="btn-core-text" class="btn-core-text"/>
-                <ui:Button text="Edit" name="btn-core-text" class="btn-core-text"/>
-                <ui:Button name="btn-core-icon" class="btn-core-icon" style="background-image: url(&quot;project://database/Assets/Art/Sprites/UI/Bot.psd?fileID=2800000&amp;guid=1defd8578a4cf3c4d8f98f8739ef0361&amp;type=3#Bot&quot;);"/>
-                <ui:VisualElement name="border-core" class="border-bg">
-                    <ui:VisualElement name="border-line" class="border-core"/>
-                </ui:VisualElement>
-                <ui:Button name="btn-core-icon" class="btn-core-icon" style="background-image: url(&quot;project://database/Assets/Art/Sprites/UI/Bot.psd?fileID=2800000&amp;guid=1defd8578a4cf3c4d8f98f8739ef0361&amp;type=3#Bot&quot;);"/>
-            </ui:VisualElement>
+            <ui:VisualElement name="bg-core" class="bg-core" style="flex-direction: row;"/>
             <ui:VisualElement style="flex-grow: 1;"/>
         </ui:VisualElement>
         <ui:VisualElement name="" style="flex-grow: 1; height: 100%; align-self: center; justify-content: flex-start; flex-direction: column; flex-wrap: nowrap; align-content: flex-start; align-items: stretch;"/>

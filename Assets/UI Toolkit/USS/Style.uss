@@ -1,32 +1,61 @@
 :root {
     --color-transparency: rgba(0, 0, 0, 0);
+    
     --color-core-background: rgb(26, 26, 26);
     --color-core-background-hovered: rgb(58, 58, 58);
     --color-core-foreground-regular: rgb(152, 160, 174);
     --color-core-foreground-bold: rgb(196, 211, 218);
+    
     --color-second-background: rgb(30, 30, 30);
     --color-second-background-hovered: rgb(42, 42, 42);
     --color-second-background-selected: rgb(55, 93, 138);
     --color-second-foreground: rgb(152, 160, 174);
+    
     --color-third-background: rgb(37, 37, 38);
     --color-third-background-hovered: rgb(42, 45, 46);
+    
     --color-field-background: rgb(42, 42, 42);
     --color-field-foreground: rgb(180, 183, 189);
     --color-field-textscroll-foreground: rgb(105, 113, 129);
     --color-field-textscroll-foreground-hovered: rgb(249, 44, 54);
+    
     --color-toggle-off-background: rgb(59, 59, 59);
     --color-toggle-off-outline-background: rgb(132, 132, 132);
     --color-toggle-off-outline-background-hovered: rgb(171, 171, 171);
     --color-toggle-on-background: rgb(34, 99, 245);
     --color-toggle-on-background-hovered: rgb(3, 68, 212);
     --color-toggle-on-foreground: rgb(253, 253, 253);
-    --size-text-min: 44px;
-    --size-image-width: 44px;
-    --size-container-min-height: 90px;
+    
+    --size-text-min: 30px;
+    --size-image-width: 40px;
+    --size-btngroup-min-height: 36px;
+    --size-dropdown-min-height: 40px;
+    --size-container-min-height: 70px;
+    
     --size-border-width: 1px;
     --size-border-width-bg: 25px;
-    --size-border-height: 50px;
+    --size-border-height: 40px;
 }
+
+/* ============================================================
+   borders
+   ============================================================ */
+
+.border-bg {
+    width: var(--size-border-width-bg);
+    justify-content: center;
+}
+
+.border-core {
+    background-color: var(--color-core-foreground-regular);
+    width: var(--size-border-width);
+    height: var(--size-border-height);
+    align-self: center;
+}
+
+/* ============================================================
+   core
+   ============================================================ */
 
 .bg-core {
     background-color: var(--color-core-background);
@@ -57,9 +86,9 @@
     margin: 2px;
     padding: 10px;
 }
-
-.btn-core-text:hover {
+.btn-core-text:enabled:hover {
     color: var(--color-core-foreground-bold);
+    background-color: var(--color-transparency);
 }
 
 .btn-core-icon {
@@ -67,23 +96,117 @@
     background-color: var(--color-transparency);
     -unity-background-scale-mode: scale-to-fit;
     width: var(--size-image-width);
-    border-width: 0;
-    margin: 8px;
+    margin: 4px;
     padding: 0;
-}
-
-.btn-core-icon:hover {
-    background-color: var(--color-core-background-hovered);
-}
-
-.border-bg {
-    width: var(--size-border-width-bg);
-    justify-content: center;
-}
-
-.border-core {
-    background-color: var(--color-core-foreground-regular);
-    width: var(--size-border-width);
-    height: var(--size-border-height);
+    border-radius: 4px;
+    border-width: 0;
+    background-size: 70%;
     align-self: center;
 }
+.btn-core-icon:enabled:hover {
+    background-color: var(--color-core-background-hovered);
+    -unity-background-image-tint-color: var(--color-core-foreground-bold);
+}
+
+/* ============================================================
+   btngroup-core-outline
+   ============================================================ */
+
+.btngroup-core-outline {
+    margin: 8px;
+}
+.btngroup-core-outline .unity-button-group {
+    border-width: 1px;
+    border-radius: 4px;
+    border-color: var(--color-core-foreground-regular);
+    margin: 0;
+}
+.btngroup-core-outline .unity-button-group__button {
+    background-color: var(--color-third-background);
+    -unity-background-image-tint-color: var(--color-core-foreground-regular);
+    min-height: var(--size-btngroup-min-height);
+    min-width: var(--size-btngroup-min-height);
+    margin: 1px;
+    padding: 0;
+    border-radius: 4px;
+    border-width: 0;
+    background-size: 70%;
+}
+.btngroup-core-outline .unity-button-group__button:hover {
+    background-color: var(--color-core-background-hovered);
+    -unity-background-image-tint-color: var(--color-core-foreground-bold);
+}
+.btngroup-core-outline .unity-button-group__button:checked {
+    background-color: var(--color-second-background-selected);
+    -unity-background-image-tint-color: var(--color-core-foreground-bold);
+}
+
+/* ============================================================
+   dropdown-core-outline
+   ============================================================ */
+
+.dropdown-core-outline {
+    margin: 8px;
+    padding: 0;
+    align-self: center;
+    min-height: var(--size-dropdown-min-height);
+}
+
+.dropdown-core-outline .unity-popup-field__input {
+    background-color: var(--color-third-background);
+    -unity-background-image-tint-color: var(--color-core-foreground-regular);
+    border-color: var(--color-core-foreground-regular);
+    margin: 0;
+    padding: 0;
+    border-radius: 4px;
+}
+.dropdown-core-outline:enabled:hover .unity-popup-field__input {
+    background-color: var(--color-core-background-hovered);
+}
+.dropdown-core-outline:enabled:active .unity-popup-field__input {
+    background-color: var(--color-core-foreground-regular);
+}
+.dropdown-core-outline:enabled:focus .unity-popup-field__input {
+    border-color: var(--color-core-foreground-regular);
+}
+
+.dropdown-core-outline .unity-text-element {
+    color: var(--color-core-foreground-regular);
+    -unity-text-align: middle-center;
+    margin: 4px;
+}
+.dropdown-core-outline:enabled:hover .unity-text-element {
+    color: var(--color-core-foreground-bold);
+}
+.dropdown-core-outline:active .unity-text-element {
+    color: var(--color-core-background);
+}
+
+.dropdown-core-outline .unity-base-popup-field__arrow {
+    -unity-background-image-tint-color: var(--color-core-foreground-regular);
+    margin: 8px;
+}
+.dropdown-core-outline:enabled:hover .unity-base-popup-field__arrow {
+    -unity-background-image-tint-color: var(--color-core-foreground-bold);
+}
+.dropdown-core-outline:active .unity-base-popup-field__arrow {
+    -unity-background-image-tint-color: var(--color-core-background);
+}
+
+.unity-base-dropdown .unity-base-dropdown__container-inner {
+    background-color: var(--color-third-background);
+}
+.unity-base-dropdown .unity-base-dropdown__item {
+    background-color: var(--color-transparency);
+    color: var(--color-core-foreground-regular);
+}
+.unity-base-dropdown:hover .unity-base-dropdown__item:hover {
+    background-color: var(--color-second-foreground);
+}
+.unity-base-dropdown .unity-base-dropdown__checkmark {
+    -unity-background-image-tint-color: var(--color-core-foreground-regular);
+}
+
+/* ============================================================
+   inspector
+   ============================================================ */
