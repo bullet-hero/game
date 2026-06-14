@@ -1,36 +1,47 @@
 :root {
     --color-transparency: rgba(0, 0, 0, 0);
     
-    --color-core-background: rgb(26, 26, 26);
-    --color-core-background-hovered: rgb(58, 58, 58);
-    --color-core-foreground-regular: rgb(152, 160, 174);
-    --color-core-foreground-bold: rgb(196, 211, 218);
+    --color-background1: rgb(26, 26, 26);
+    --color-background2: rgb(30, 30, 30);
+    --color-background3: rgb(37, 37, 38);
+    --color-background3-hovered: rgb(42, 45, 46);
+
+    --color-foreground1: rgb(154, 160, 174);
+    --color-foreground2: rgb(188, 195, 200);
+    --color-foreground3: rgb(220, 228, 229);
     
-    --color-second-background: rgb(30, 30, 30);
-    --color-second-background-hovered: rgb(42, 42, 42);
-    --color-second-background-selected: rgb(55, 93, 138);
-    --color-second-foreground: rgb(152, 160, 174);
-    
-    --color-third-background: rgb(37, 37, 38);
-    --color-third-background-hovered: rgb(42, 45, 46);
+    --color-btn-background: rgb(58, 58, 58);
+    --color-btn-background-hovered: rgb(58, 58, 58);
+    --color-btn-background-selected: rgb(55, 93, 138);
+    --color-btn-foreground: rgb(154, 160, 174);
+    --color-btn-foreground-highlighted: rgb(204, 211, 218);
     
     --color-field-background: rgb(42, 42, 42);
-    --color-field-foreground: rgb(180, 183, 189);
-    --color-field-textscroll-foreground: rgb(105, 113, 129);
-    --color-field-textscroll-foreground-hovered: rgb(249, 44, 54);
+    --color-field-border: rgb(62, 62, 65);
+    --color-field-foreground: rgb(0, 126, 210);
+    --color-field-scroll-foreground: rgb(105, 113, 129);
+    --color-field-scroll-foreground-hovered: rgb(249, 44, 54);
     
     --color-toggle-off-background: rgb(59, 59, 59);
-    --color-toggle-off-outline-background: rgb(132, 132, 132);
-    --color-toggle-off-outline-background-hovered: rgb(171, 171, 171);
+    --color-toggle-off-border-background: rgb(132, 132, 132);
+    --color-toggle-off-border-background-hovered: rgb(171, 171, 171);
+    --color-toggle-off-border-background-actived: rgb(109, 109, 109);
     --color-toggle-on-background: rgb(34, 99, 245);
     --color-toggle-on-background-hovered: rgb(3, 68, 212);
+    --color-toggle-on-background-activated: rgb(75, 130, 251);
     --color-toggle-on-foreground: rgb(253, 253, 253);
+    
+    --color-slider-background: rgb(44, 44, 44);
+    --color-slider-dragger: rgb(158, 158, 158);
+    --color-slider-dragger-hovered: rgb(207, 207, 207);
     
     --size-text-min: 30px;
     --size-image-width: 40px;
     --size-btngroup-min-height: 36px;
+    --size-checkbox-min-height: 36px;
     --size-dropdown-min-height: 40px;
     --size-container-min-height: 70px;
+    --transition-duration: 0.15s;
     
     --size-border-width: 1px;
     --size-border-width-bg: 25px;
@@ -41,58 +52,121 @@
    borders
    ============================================================ */
 
-.border-bg {
+.border {
     width: var(--size-border-width-bg);
     justify-content: center;
 }
-
-.border-core {
-    background-color: var(--color-core-foreground-regular);
+.border-line1 {
+    background-color: var(--color-foreground1);
+    width: var(--size-border-width);
+    height: var(--size-border-height);
+    align-self: center;
+}
+.border-line2 {
+    background-color: var(--color-foreground2);
+    width: var(--size-border-width);
+    height: var(--size-border-height);
+    align-self: center;
+}
+.border-line3 {
+    background-color: var(--color-foreground3);
     width: var(--size-border-width);
     height: var(--size-border-height);
     align-self: center;
 }
 
 /* ============================================================
-   core
+   bg
    ============================================================ */
 
-.bg-core {
-    background-color: var(--color-core-background);
+.bg1 {
+    background-color: var(--color-background1);
+    min-height: var(--size-container-min-height);
+}
+.bg2 {
+    background-color: var(--color-background2);
+    min-height: var(--size-container-min-height);
+}
+.bg3 {
+    background-color: var(--color-background3);
     min-height: var(--size-container-min-height);
 }
 
-.img-core {
-    -unity-background-image-tint-color: var(--color-core-foreground-regular);
+/* ============================================================
+   text
+   ============================================================ */
+
+.text1 {
+    color: var(--color-foreground1);
+    font-size: var(--size-text-min);
+    -unity-font-style: bold;
+    margin: 2px;
+    padding: 10px;
+}
+.text2 {
+    color: var(--color-foreground2);
+    font-size: var(--size-text-min);
+    -unity-font-style: bold;
+    margin: 2px;
+    padding: 10px;
+}
+.text3 {
+    color: var(--color-foreground3);
+    font-size: var(--size-text-min);
+    -unity-font-style: bold;
+    margin: 2px;
+    padding: 10px;
+}
+
+/* ============================================================
+   img
+   ============================================================ */
+
+.img1 {
+    -unity-background-image-tint-color: var(--color-foreground1);
+    -unity-background-scale-mode: scale-to-fit;
+    width: var(--size-image-width);
+    margin: 8px;
+}
+.img2 {
+    -unity-background-image-tint-color: var(--color-foreground2);
+    -unity-background-scale-mode: scale-to-fit;
+    width: var(--size-image-width);
+    margin: 8px;
+}
+.img3 {
+    -unity-background-image-tint-color: var(--color-foreground3);
     -unity-background-scale-mode: scale-to-fit;
     width: var(--size-image-width);
     margin: 8px;
 }
 
-.text-core {
-    color: var(--color-core-foreground-bold);
-    font-size: var(--size-text-min);
-    -unity-font-style: bold;
-    -unity-text-align: middle-center;
-    margin: 2px;
-    padding: 10px;
-}
+/* ============================================================
+   btn-text
+   ============================================================ */
 
-.btn-core-text {
-    color: var(--color-core-foreground-regular);
+.btn-text1 {
+    transition-duration: var(--transition-duration);
+    color: var(--color-foreground1);
     background-color: var(--color-transparency);
     font-size: var(--size-text-min);
     border-width: 0;
     margin: 2px;
     padding: 10px;
 }
-.btn-core-text:enabled:hover {
-    color: var(--color-core-foreground-bold);
+.btn-text1:enabled:hover {
+    transition-duration: var(--transition-duration);
+    color: var(--color-foreground2);
     background-color: var(--color-transparency);
 }
 
-.btn-core-icon {
-    -unity-background-image-tint-color: var(--color-core-foreground-regular);
+/* ============================================================
+   btn-icon
+   ============================================================ */
+
+.btn-icon1 {
+    transition-duration: var(--transition-duration);
+    -unity-background-image-tint-color: var(--color-foreground1);
     background-color: var(--color-transparency);
     -unity-background-scale-mode: scale-to-fit;
     width: var(--size-image-width);
@@ -103,27 +177,29 @@
     background-size: 70%;
     align-self: center;
 }
-.btn-core-icon:enabled:hover {
-    background-color: var(--color-core-background-hovered);
-    -unity-background-image-tint-color: var(--color-core-foreground-bold);
+.btn-icon1:enabled:hover {
+    transition-duration: var(--transition-duration);
+    background-color: var(--color-btn-background-hovered);
+    -unity-background-image-tint-color: var(--color-foreground2);
 }
 
 /* ============================================================
-   btngroup-core-outline
+   btngroup
    ============================================================ */
 
-.btngroup-core-outline {
+.btngroup1 {
     margin: 8px;
 }
-.btngroup-core-outline .unity-button-group {
+.btngroup1 .unity-button-group {
     border-width: 1px;
     border-radius: 4px;
-    border-color: var(--color-core-foreground-regular);
+    border-color: var(--color-foreground1);
     margin: 0;
 }
-.btngroup-core-outline .unity-button-group__button {
-    background-color: var(--color-third-background);
-    -unity-background-image-tint-color: var(--color-core-foreground-regular);
+.btngroup1 .unity-button-group__button {
+    transition-duration: var(--transition-duration);
+    background-color: var(--color-background3);
+    -unity-background-image-tint-color: var(--color-foreground1);
     min-height: var(--size-btngroup-min-height);
     min-width: var(--size-btngroup-min-height);
     margin: 1px;
@@ -132,81 +208,459 @@
     border-width: 0;
     background-size: 70%;
 }
-.btngroup-core-outline .unity-button-group__button:hover {
-    background-color: var(--color-core-background-hovered);
-    -unity-background-image-tint-color: var(--color-core-foreground-bold);
+.btngroup1 .unity-button-group__button:hover {
+    transition-duration: var(--transition-duration);
+    background-color: var(--color-btn-background-hovered);
+    -unity-background-image-tint-color: var(--color-foreground2);
 }
-.btngroup-core-outline .unity-button-group__button:checked {
-    background-color: var(--color-second-background-selected);
-    -unity-background-image-tint-color: var(--color-core-foreground-bold);
+.btngroup1 .unity-button-group__button:checked {
+    transition-duration: var(--transition-duration);
+    background-color: var(--color-btn-background-selected);
+    -unity-background-image-tint-color: var(--color-foreground2);
 }
 
 /* ============================================================
-   dropdown-core-outline
+   dropdown
    ============================================================ */
 
-.dropdown-core-outline {
+.dropdown1 {
     margin: 8px;
     padding: 0;
     align-self: center;
     min-height: var(--size-dropdown-min-height);
 }
 
-.dropdown-core-outline .unity-popup-field__input {
-    background-color: var(--color-third-background);
-    -unity-background-image-tint-color: var(--color-core-foreground-regular);
-    border-color: var(--color-core-foreground-regular);
+.dropdown1 .unity-popup-field__input {
+    transition-duration: var(--transition-duration);
+    background-color: var(--color-background3);
+    -unity-background-image-tint-color: var(--color-foreground1);
+    border-color: var(--color-foreground1);
+    border-radius: 4px;
     margin: 0;
     padding: 0;
-    border-radius: 4px;
 }
-.dropdown-core-outline:enabled:hover .unity-popup-field__input {
-    background-color: var(--color-core-background-hovered);
+.dropdown1:enabled:hover .unity-popup-field__input {
+    transition-duration: var(--transition-duration);
+    background-color: var(--color-btn-background-hovered);
 }
-.dropdown-core-outline:enabled:active .unity-popup-field__input {
-    background-color: var(--color-core-foreground-regular);
+.dropdown1:enabled:active .unity-popup-field__input {
+    transition-duration: var(--transition-duration);
+    background-color: var(--color-foreground1);
 }
-.dropdown-core-outline:enabled:focus .unity-popup-field__input {
-    border-color: var(--color-core-foreground-regular);
+.dropdown1:enabled:focus .unity-popup-field__input {
+    transition-duration: var(--transition-duration);
+    border-color: var(--color-foreground1);
 }
 
-.dropdown-core-outline .unity-text-element {
-    color: var(--color-core-foreground-regular);
+.dropdown1 .unity-text-element {
+    transition-duration: var(--transition-duration);
+    color: var(--color-foreground1);
     -unity-text-align: middle-center;
     margin: 4px;
 }
-.dropdown-core-outline:enabled:hover .unity-text-element {
-    color: var(--color-core-foreground-bold);
+.dropdown1:enabled:hover .unity-text-element {
+    transition-duration: var(--transition-duration);
+    color: var(--color-foreground2);
 }
-.dropdown-core-outline:active .unity-text-element {
-    color: var(--color-core-background);
+.dropdown1:active .unity-text-element {
+    transition-duration: var(--transition-duration);
+    color: var(--color-background1);
 }
 
-.dropdown-core-outline .unity-base-popup-field__arrow {
-    -unity-background-image-tint-color: var(--color-core-foreground-regular);
+.dropdown1 .unity-base-popup-field__arrow {
+    transition-duration: var(--transition-duration);
+    -unity-background-image-tint-color: var(--color-foreground1);
     margin: 8px;
 }
-.dropdown-core-outline:enabled:hover .unity-base-popup-field__arrow {
-    -unity-background-image-tint-color: var(--color-core-foreground-bold);
+.dropdown1:enabled:hover .unity-base-popup-field__arrow {
+    transition-duration: var(--transition-duration);
+    -unity-background-image-tint-color: var(--color-foreground2);
 }
-.dropdown-core-outline:active .unity-base-popup-field__arrow {
-    -unity-background-image-tint-color: var(--color-core-background);
+.dropdown1:active .unity-base-popup-field__arrow {
+    transition-duration: var(--transition-duration);
+    -unity-background-image-tint-color: var(--color-background1);
 }
 
-.unity-base-dropdown .unity-base-dropdown__container-inner {
-    background-color: var(--color-third-background);
+
+.dropdown2 {
+    align-self: center;
+    margin: 2px 0 2px 0;
+    padding: 0 4px 0 2px;
+    width: 100%;
 }
-.unity-base-dropdown .unity-base-dropdown__item {
-    background-color: var(--color-transparency);
-    color: var(--color-core-foreground-regular);
+
+.dropdown2 .unity-popup-field__input {
+    transition-duration: var(--transition-duration);
+    background-color: var(--color-field-background);
+    -unity-background-image-tint-color: var(--color-foreground2);
+    border-color: var(--color-field-background);
+    border-radius: 4px;
+    margin: 0 0 0 2px;
 }
-.unity-base-dropdown:hover .unity-base-dropdown__item:hover {
-    background-color: var(--color-second-foreground);
+.dropdown2:enabled:hover .unity-popup-field__input {
+    transition-duration: var(--transition-duration);
+    background-color: var(--color-field-background);
+    border-color: var(--color-field-border);
 }
-.unity-base-dropdown .unity-base-dropdown__checkmark {
-    -unity-background-image-tint-color: var(--color-core-foreground-regular);
+.dropdown2:enabled:active .unity-popup-field__input {
+    transition-duration: var(--transition-duration);
+    background-color: var(--color-field-background);
+    border-color: var(--color-field-foreground);
+}
+.dropdown2:enabled:focus .unity-popup-field__input {
+    transition-duration: var(--transition-duration);
+    background-color: var(--color-field-background);
+    border-color: var(--color-field-foreground);
+}
+
+.dropdown2 .unity-text-element {
+    transition-duration: var(--transition-duration);
+    color: var(--color-foreground1);
+    -unity-text-align: middle-left;
+    padding: 0 2px 0 2px;
+}
+.dropdown2:enabled:hover .unity-text-element {
+    transition-duration: var(--transition-duration);
+    color: var(--color-foreground2);
+}
+.dropdown2:enabled:focus .unity-text-element {
+    transition-duration: var(--transition-duration);
+    color: var(--color-foreground2);
+}
+.dropdown2:enabled:focus:hover .unity-text-element {
+    transition-duration: var(--transition-duration);
+    color: var(--color-foreground2);
+}
+.dropdown2:active .unity-text-element {
+    transition-duration: var(--transition-duration);
+    color: var(--color-foreground2);
+}
+
+.dropdown2 .unity-base-popup-field__arrow {
+    transition-duration: var(--transition-duration);
+    -unity-background-image-tint-color: var(--color-foreground1);
+}
+.dropdown2:enabled:hover .unity-base-popup-field__arrow {
+    transition-duration: var(--transition-duration);
+    -unity-background-image-tint-color: var(--color-foreground2);
+}
+.dropdown2:active .unity-base-popup-field__arrow {
+    transition-duration: var(--transition-duration);
+    -unity-background-image-tint-color: var(--color-foreground2);
 }
 
 /* ============================================================
-   inspector
+   unity-base-dropdown
    ============================================================ */
+
+.unity-base-dropdown .unity-base-dropdown__container-inner {
+    background-color: var(--color-background3);
+}
+.unity-base-dropdown .unity-base-dropdown__item {
+    transition-duration: var(--transition-duration);
+    background-color: var(--color-transparency);
+    color: var(--color-foreground1);
+}
+.unity-base-dropdown:hover .unity-base-dropdown__item:hover {
+    transition-duration: var(--transition-duration);
+    background-color: var(--color-foreground1);
+}
+.unity-base-dropdown .unity-base-dropdown__checkmark {
+    -unity-background-image-tint-color: var(--color-foreground1);
+}
+
+.unity-base-dropdown .unity-base-slider__tracker {
+    transition-duration: var(--transition-duration);
+    background-color: var(--color-slider-background);
+}
+.unity-base-dropdown .unity-base-slider__tracker:enabled:hover {
+    transition-duration: var(--transition-duration);
+    background-color: var(--color-slider-background);
+}
+
+.unity-base-dropdown .unity-base-slider__dragger {
+    transition-duration: var(--transition-duration);
+    background-color: var(--color-slider-dragger);
+}
+.unity-base-dropdown .unity-base-slider__dragger:enabled:hover {
+    transition-duration: var(--transition-duration);
+    background-color: var(--color-slider-dragger-hovered);
+}
+.unity-base-dropdown .unity-base-slider__tracker:enabled:active {
+    transition-duration: var(--transition-duration);
+    background-color: var(--color-slider-dragger-hovered);
+}
+
+.unity-base-dropdown .unity-scroller__low-button {
+    transition-duration: var(--transition-duration);
+    background-color: var(--color-slider-background);
+    -unity-background-image-tint-color: var(--color-slider-dragger);
+}
+.unity-base-dropdown .unity-scroller__low-button:enabled:hover {
+    transition-duration: var(--transition-duration);
+    background-color: var(--color-slider-background);
+    -unity-background-image-tint-color: var(--color-slider-dragger);
+}
+.unity-base-dropdown .unity-scroller__low-button:enabled:active {
+    transition-duration: var(--transition-duration);
+    background-color: var(--color-slider-background);
+    -unity-background-image-tint-color: var(--color-slider-dragger-hovered);
+}
+
+.unity-base-dropdown .unity-scroller__high-button {
+    transition-duration: var(--transition-duration);
+    background-color: var(--color-slider-background);
+    -unity-background-image-tint-color: var(--color-slider-dragger);
+}
+.unity-base-dropdown .unity-scroller__high-button:enabled:hover {
+    transition-duration: var(--transition-duration);
+    background-color: var(--color-slider-background);
+    -unity-background-image-tint-color: var(--color-slider-dragger);
+}
+.unity-base-dropdown .unity-scroller__high-button:enabled:active {
+    transition-duration: var(--transition-duration);
+    background-color: var(--color-slider-background);
+    -unity-background-image-tint-color: var(--color-slider-dragger-hovered);
+}
+
+/* ============================================================
+   toggle
+   ============================================================ */
+
+.toggle1 {
+    transition-duration: var(--transition-duration);
+    min-height: var(--size-checkbox-min-height);
+}
+
+.toggle1 > .unity-toggle__label {
+    transition-duration: var(--transition-duration);
+    color: var(--color-foreground1);
+}
+.toggle1:enabled:focus > .unity-toggle__label {
+    color: var(--color-foreground1);
+}
+
+.toggle1 > .unity-toggle__input > .unity-toggle__text {
+    transition-duration: var(--transition-duration);
+    color: var(--color-foreground1);
+}
+.toggle1:enabled:focus > .unity-toggle__input > .unity-toggle__text {
+    color: var(--color-foreground1);
+}
+
+.toggle1 > .unity-toggle__input {
+    transition-duration: var(--transition-duration);
+}
+.toggle1:enabled:focus > .unity-toggle__input {
+    border-color: var(--color-toggle-off-border-background);
+}
+
+.toggle1 > .unity-toggle__input > .unity-toggle__checkmark {
+    transition-duration: var(--transition-duration);
+    background-color: var(--color-toggle-off-background);
+    border-color: var(--color-toggle-off-border-background);
+    border-radius: 4px;
+}
+.toggle1:enabled:hover > .unity-toggle__input > .unity-toggle__checkmark {
+    transition-duration: var(--transition-duration);
+    border-color: var(--color-toggle-off-border-background-hovered);
+}
+.toggle1:enabled:focus > .unity-toggle__input > .unity-toggle__checkmark {
+    border-color: var(--color-toggle-off-border-background);
+}
+.toggle1:enabled:active > .unity-toggle__input > .unity-toggle__checkmark {
+    transition-duration: var(--transition-duration);
+    border-color: var(--color-toggle-off-border-background-actived);
+}
+
+.toggle1:enabled:checked > .unity-toggle__input > .unity-toggle__checkmark {
+    transition-duration: var(--transition-duration);
+    background-color: var(--color-toggle-on-background);
+    border-color: var(--color-toggle-on-background);
+    -unity-background-image-tint-color: var(--color-toggle-on-foreground);
+}
+.toggle1:enabled:checked:hover > .unity-toggle__input > .unity-toggle__checkmark {
+    transition-duration: var(--transition-duration);
+    background-color: var(--color-toggle-on-background-hovered);
+    border-color: var(--color-toggle-on-background-hovered);
+}
+.toggle1:enabled:checked:active > .unity-toggle__input > .unity-toggle__checkmark {
+    transition-duration: var(--transition-duration);
+    background-color: var(--color-toggle-on-background-activated);
+    border-color: var(--color-toggle-on-background-activated);
+}
+
+/* ============================================================
+   foldout
+   ============================================================ */
+
+.foldout1 {
+    transition-duration: var(--transition-duration);
+    background-color: var(--color-background2);
+}
+
+.foldout1 > .unity-foldout__toggle {
+    background-color: var(--color-background3);
+}
+.foldout1 > .unity-foldout__toggle:enabled:hover {
+    background-color: var(--color-background3-hovered);
+}
+.foldout1 > .unity-foldout__toggle:enabled:focus {
+    background-color: var(--color-background3-hovered);
+}
+.foldout1 > .unity-foldout__toggle:enabled:focus:hover {
+    background-color: var(--color-background3-hovered);
+}
+
+.foldout1 > .unity-foldout__toggle > .unity-foldout__input {
+    
+}
+
+.foldout1 > .unity-foldout__toggle > .unity-foldout__input > .unity-foldout__checkmark {
+    -unity-background-image-tint-color: var(--color-foreground2);
+}
+
+.foldout1 > .unity-foldout__toggle > .unity-foldout__input > .unity-foldout__text {
+    color: var(--color-foreground2);
+}
+.foldout1 > .unity-foldout__toggle:enabled:focus > .unity-foldout__input > .unity-foldout__text {
+    color: var(--color-foreground2);
+}
+
+.foldout1 > .unity-foldout__content {
+    transition-duration: var(--transition-duration);
+}
+
+/* ============================================================
+   searchfield
+   ============================================================ */
+
+.searchfield1 {
+    margin: 4px;
+    padding: 0;
+}
+.searchfield1 .unity-text-field__input {
+    transition-duration: var(--transition-duration);
+    background-color: var(--color-background2);
+    color: var(--color-foreground2);
+    border-color: var(--color-field-border);
+    border-radius: 4px;
+    margin: 0;
+    padding: 10px;
+}
+.searchfield1:enabled:hover .unity-text-field__input {
+    border-color: var(--color-foreground1);
+    border-radius: 4px;
+}
+.searchfield1:enabled:focus .unity-text-field__input {
+    border-color: var(--color-field-foreground);
+    border-radius: 4px;
+}
+.searchfield1 .unity-base-text-field__input--placeholder {
+    color: var(--color-foreground1);
+}
+
+/* ============================================================
+   field
+   ============================================================ */
+
+.field1 {
+    
+}
+
+.field1 .unity-base-text-field__label {
+    color: var(--color-foreground1);
+    -unity-text-align: middle-left;
+}
+.field1:enabled:hover .unity-base-text-field__label {
+    color: var(--color-foreground2);
+}
+.field1:enabled:focus .unity-base-text-field__label {
+    color: var(--color-foreground2);
+}
+.field1:enabled:focus:hover .unity-base-text-field__label {
+    color: var(--color-foreground2);
+}
+
+.field1 .unity-base-text-field__input {
+    transition-duration: var(--transition-duration);
+    background-color: var(--color-field-background);
+    border-color: var(--color-field-background);
+    border-radius: 4px;
+}
+.field1:enabled:hover .unity-base-text-field__input {
+    transition-duration: var(--transition-duration);
+    border-color: var(--color-field-border);
+}
+.field1:enabled:focus .unity-base-text-field__input {
+    transition-duration: var(--transition-duration);
+    border-color: var(--color-field-foreground);
+}
+.field1:enabled:focus:hover .unity-base-text-field__input {
+    transition-duration: var(--transition-duration);
+    border-color: var(--color-field-foreground);
+}
+.field1 .unity-text-element--inner-input-field-component {
+    color: var(--color-foreground2);
+}
+.field1 .unity-base-text-field__input--placeholder .unity-text-element--inner-input-field-component {
+    color: var(--color-foreground1);
+}
+
+/* ============================================================
+   field-composite
+   ============================================================ */
+
+/* source min-width = 135px (also many margins/paddings) */
+.field-composite1 {
+    
+}
+.field-composite1 .unity-composite-field__label {
+    color: var(--color-foreground1);
+    -unity-text-align: middle-left;
+    white-space: normal;
+    width: 135px;
+}
+.field-composite1:enabled:focus .unity-composite-field__label {
+    color: var(--color-foreground1);
+}
+.field-composite1 .unity-composite-field__input {
+    
+}
+.field-composite1 .unity-composite-field__field {
+    margin: 2px 0 2px 0;
+}
+.field-composite1 .unity-base-text-field {
+    
+}
+.field-composite1 .unity-base-text-field__label {
+    color: var(--color-field-scroll-foreground);
+    background-color: var(--color-field-background);
+    -unity-text-align: middle-center;
+    min-width: 48px;
+    border-radius: 4px;
+    margin: 0 2px 0 0;
+    padding: 0;
+}
+.field-composite1 .unity-base-text-field__label:enabled:hover {
+    color: var(--color-field-scroll-foreground-hovered);
+}
+.field-composite1 .unity-base-text-field__label:enabled:focus {
+    color: var(--color-field-scroll-foreground-hovered);
+}
+.field-composite1 .unity-base-text-field__label:enabled:focus:hover {
+    color: var(--color-field-scroll-foreground-hovered);
+}
+.field-composite1 .unity-base-text-field__input {
+    transition-duration: var(--transition-duration);
+    background-color: var(--color-field-background);
+    border-color: var(--color-field-background);
+    border-radius: 4px;
+}
+.field-composite1 .unity-base-text-field:focus .unity-base-text-field__input {
+    transition-duration: var(--transition-duration);
+    border-color: var(--color-field-foreground);
+}
+.field-composite1 .unity-text-element--inner-input-field-component {
+    color: var(--color-foreground2);
+}
