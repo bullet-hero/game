@@ -51,14 +51,16 @@
                 <ui:ProgressBar value="52" title="my-progress" name="progress-bar1" class="progress-bar1" style="bottom: 15px; position: absolute; left: 15px; right: 15px;"/>
             </ui:VisualElement>
             <ui:VisualElement name="bg1" class="bg1" style="flex-grow: 1; height: 30%;">
-                <ui:TabView name="tabview1" class="tabview1" style="font-size: 18px;">
+                <ui:TabView name="tabview1" tabindex="2" class="tabview1" style="font-size: 18px;">
                     <ui:Tab label="Tab 1" name="">
-                        <ui:Label text="Content 1" name="text1" class="text1" style="-unity-text-align: middle-left;"/>
+                        <ui:Button text="Test BUttON" name="btn1" class="btn1"/>
                     </ui:Tab>
                     <ui:Tab label="Tab 11" name="">
                         <ui:Label text="Content 2" name="text1" class="text1" style="-unity-text-align: middle-left;"/>
                     </ui:Tab>
-                    <ui:Tab label="Tab 111" name=""/>
+                    <ui:Tab label="Tab 111" name="">
+                        <ui:Label text="Content 1" name="text1" class="text1" style="-unity-text-align: middle-left;"/>
+                    </ui:Tab>
                     <ui:Tab label="Tab 1111" name=""/>
                     <ui:Tab label="Tab 11111" name=""/>
                 </ui:TabView>

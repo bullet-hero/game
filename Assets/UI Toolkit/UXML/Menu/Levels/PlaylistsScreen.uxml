@@ -1,15 +1,16 @@
 <ui:UXML xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" noNamespaceSchemaLocation="../../../../UIElementsSchema/UIElements.xsd" editor-extension-mode="False">
     <ui:Template name="LoadingImage" src="project://database/Assets/UI%20Toolkit/UXML/Other/LoadingImage.uxml?fileID=9197481963319205126&amp;guid=0b4c13b7831923749aad516dbfbbe012&amp;type=3#LoadingImage"/>
-    <Style src="project://database/Assets/UI%20Toolkit/UXML/Levels/PlaylistsStyle.uss?fileID=7433441132597879392&amp;guid=bd7f36390cec4c042bca0dfdc45bae1f&amp;type=3#PlaylistsStyle"/>
+    <Style src="project://database/Assets/UI%20Toolkit/USS/Style.uss?fileID=7433441132597879392&amp;guid=43478bdec2f4eda43b9297ea2b8160d2&amp;type=3#Style"/>
+    <Style src="project://database/Assets/UI%20Toolkit/UXML/Menu/Levels/PlaylistsStyle.uss?fileID=7433441132597879392&amp;guid=bd7f36390cec4c042bca0dfdc45bae1f&amp;type=3#PlaylistsStyle"/>
     <ui:VisualElement name="container" style="flex-grow: 1;">
         <ui:VisualElement name="header" style="height: 10%; flex-direction: row; justify-content: space-around; align-content: flex-start;">
-            <ui:TextField label="" placeholder-text="type to search" name="search" style="flex-shrink: 1; width: 100%; font-size: 36px;"/>
-            <ui:Button text="Back" name="back" style="width: 10%;"/>
+            <ui:TextField label="" placeholder-text="Search..." name="search" class="searchfield1" style="flex-shrink: 1; width: 100%; font-size: 36px;"/>
+            <ui:Button text="Back" name="back" class="btn1" style="width: 10%;"/>
         </ui:VisualElement>
         <ui:VisualElement name="container" style="flex-grow: 1; flex-direction: row;">
             <ui:VisualElement name="left" style="width: 10%;"/>
             <ui:VisualElement name="container" style="flex-grow: 1;">
-                <ui:ListView name="content" fixed-item-height="250" style="flex-grow: 1;"/>
+                <ui:ListView name="content" fixed-item-height="250" class="scrollview1" style="flex-grow: 1;"/>
                 <ui:Instance template="LoadingImage" name="loading-image" style="position: absolute; align-self: center; align-content: center; justify-content: flex-end; align-items: center; flex-direction: column; flex-wrap: nowrap; top: 0; left: 0; right: 0; bottom: 0;"/>
             </ui:VisualElement>
             <ui:VisualElement name="right" style="width: 10%;"/>

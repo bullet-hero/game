@@ -12,9 +12,9 @@
     --color-foreground2: rgb(188, 195, 200);
     --color-foreground3: rgb(220, 228, 229);
     
-    --color-btn-background: rgb(58, 58, 58);
+    --color-btn-background: rgb(37, 37, 38);
     --color-btn-background-hovered: rgb(58, 58, 58);
-    --color-btn-background-selected: rgb(55, 93, 138);
+    --color-btn-background-focused: rgb(55, 93, 138);
     --color-btn-foreground: rgb(154, 160, 174);
     --color-btn-foreground-highlighted: rgb(204, 211, 218);
     
@@ -204,11 +204,46 @@
 }
 
 /* ============================================================
+   btn
+   ============================================================ */
+
+.btn1 {
+    transition-duration: var(--transition-duration);
+    color: var(--color-foreground1);
+    background-color: var(--color-btn-background);
+    border-color: var(--color-btn-background);
+    border-width: 4px;
+    border-radius: 8px;
+    font-size: var(--size-text-min);
+    margin: 2px;
+    padding: 10px;
+}
+.btn1:enabled:hover {
+    transition-duration: var(--transition-duration);
+    color: var(--color-foreground2);
+    background-color: var(--color-btn-background-hovered);
+    border-color: var(--color-btn-background-hovered);
+}
+.btn1:enabled:focus {
+    transition-duration: var(--transition-duration);
+    color: var(--color-foreground2);
+    background-color: var(--color-btn-background);
+    border-color: var(--color-btn-background-focused);
+}
+.btn1:enabled:focus:hover {
+    transition-duration: var(--transition-duration);
+    color: var(--color-foreground2);
+    background-color: var(--color-btn-background-hovered);
+    border-color: var(--color-btn-background-focused);
+}
+
+/* ============================================================
    btn-icon
    ============================================================ */
 
 .btn-icon1 {
     transition-duration: var(--transition-duration);
+    color: var(--color-foreground1);
     -unity-background-image-tint-color: var(--color-foreground1);
     background-color: var(--color-transparent);
     -unity-background-scale-mode: scale-to-fit;
@@ -222,6 +257,7 @@
 }
 .btn-icon1:enabled:hover {
     transition-duration: var(--transition-duration);
+    color: var(--color-foreground1);
     background-color: var(--color-btn-background-hovered);
     -unity-background-image-tint-color: var(--color-foreground2);
 }
@@ -242,6 +278,7 @@
 .btngroup1 .unity-button-group__button {
     transition-duration: var(--transition-duration);
     background-color: var(--color-background3);
+    color: var(--color-foreground1);
     -unity-background-image-tint-color: var(--color-foreground1);
     min-height: var(--size-btngroup-min-height);
     min-width: var(--size-btngroup-min-height);
@@ -254,11 +291,13 @@
 .btngroup1 .unity-button-group__button:hover {
     transition-duration: var(--transition-duration);
     background-color: var(--color-btn-background-hovered);
+    color: var(--color-foreground2);
     -unity-background-image-tint-color: var(--color-foreground2);
 }
 .btngroup1 .unity-button-group__button:checked {
     transition-duration: var(--transition-duration);
-    background-color: var(--color-btn-background-selected);
+    background-color: var(--color-btn-background-focused);
+    color: var(--color-foreground2);
     -unity-background-image-tint-color: var(--color-foreground2);
 }
 
@@ -298,7 +337,7 @@
 .dropdown1 .unity-text-element {
     transition-duration: var(--transition-duration);
     color: var(--color-foreground1);
-    -unity-text-align: middle-center;
+    -unity-text-align: middle-left;
     margin: 4px;
 }
 .dropdown1:enabled:hover .unity-text-element {

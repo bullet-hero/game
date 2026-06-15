@@ -1,11 +1,15 @@
-#navigation #unity-toggle-button-group__container {
-    flex-direction: column;
+.field1 .unity-base-text-field__label {
+    width: 50%;
 }
 
-.header {
-    font-size: 30px;
+.dropdown2 .unity-base-popup-field__label {
+    width: 50%;
 }
 
-.unity-button {
-    font-size: 24px;
+.slider1 .unity-base-slider__label {
+    width: 50%;
+}
+
+.toggle1 .unity-toggle__label {
+    width: 50%;
 }

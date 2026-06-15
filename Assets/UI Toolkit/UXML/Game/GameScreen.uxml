@@ -1,5 +1,7 @@
 <ui:UXML xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" noNamespaceSchemaLocation="../../UIElementsSchema/UIElements.xsd" editor-extension-mode="False">
-    <ui:VisualElement name="progress-container" style="flex-grow: 0; position: absolute; height: 5px; background-color: rgb(94, 94, 94); flex-shrink: 0; left: 25%; right: 25%; top: auto; bottom: 0;">
+    <Style src="project://database/Assets/UI%20Toolkit/USS/Style.uss?fileID=7433441132597879392&amp;guid=43478bdec2f4eda43b9297ea2b8160d2&amp;type=3#Style"/>
+    <Style src="project://database/Assets/UI%20Toolkit/UXML/Game/GameStyle.uss?fileID=7433441132597879392&amp;guid=cdcb618c32557a1468ce001eb2c3ec9b&amp;type=3#GameStyle"/>
+    <ui:VisualElement name="progress-container" style="flex-grow: 0; position: absolute; height: 12px; background-color: rgb(94, 94, 94); flex-shrink: 0; left: 25%; right: 25%; top: auto; bottom: 0;">
         <ui:VisualElement name="progress" style="flex-grow: 1; position: absolute; height: 100%; width: 67%; background-color: rgb(128, 128, 128);"/>
         <ui:VisualElement name="checkpoint_marker" style="flex-grow: 1; position: absolute; width: 3px; height: 100%; background-color: rgb(33, 33, 33); left: 0%; right: auto; display: none;"/>
     </ui:VisualElement>
