@@ -1,5 +1,7 @@
 :root {
-    --color-transparency: rgba(0, 0, 0, 0);
+    --color-transparent: rgba(0, 0, 0, 0);
+    --color-white: rgb(255, 255, 255);
+    --color-black: rgb(0, 0, 0);
     
     --color-background1: rgb(26, 26, 26);
     --color-background2: rgb(30, 30, 30);
@@ -40,38 +42,70 @@
     --size-btngroup-min-height: 36px;
     --size-checkbox-min-height: 36px;
     --size-dropdown-min-height: 40px;
-    --size-container-min-height: 70px;
+    --size-slider-min-height: 40px;
+    --size-container-min-height: 60px;
+    --size-bg-min-height: 70px;
     --transition-duration: 0.15s;
     
-    --size-border-width: 1px;
-    --size-border-width-bg: 25px;
-    --size-border-height: 40px;
+    --size-border-space: 25px;
+    --size-border-thickness: 1px;
+    --size-border-height-vertical: 40px;
+    --size-border-width-horizontal: 90%;
 }
 
 /* ============================================================
    borders
    ============================================================ */
 
-.border {
-    width: var(--size-border-width-bg);
+.border1 {
+    width: var(--size-border-space);
     justify-content: center;
 }
 .border-line1 {
     background-color: var(--color-foreground1);
-    width: var(--size-border-width);
-    height: var(--size-border-height);
+    width: var(--size-border-thickness);
+    height: var(--size-border-height-vertical);
     align-self: center;
 }
 .border-line2 {
     background-color: var(--color-foreground2);
-    width: var(--size-border-width);
-    height: var(--size-border-height);
+    width: var(--size-border-thickness);
+    height: var(--size-border-height-vertical);
     align-self: center;
 }
 .border-line3 {
     background-color: var(--color-foreground3);
-    width: var(--size-border-width);
-    height: var(--size-border-height);
+    width: var(--size-border-thickness);
+    height: var(--size-border-height-vertical);
+    align-self: center;
+}
+
+.border-horizontal1 {
+    height: var(--size-border-space);
+    justify-content: center;
+}
+.border-line-horizontal1 {
+    background-color: var(--color-foreground1);
+    width: var(--size-border-width-horizontal);
+    height: var(--size-border-thickness);
+    align-self: center;
+}
+.border-line-horizontal2 {
+    background-color: var(--color-foreground2);
+    width: var(--size-border-width-horizontal);
+    height: var(--size-border-thickness);
+    align-self: center;
+}
+.border-line-horizontal3 {
+    background-color: var(--color-foreground3);
+    width: var(--size-border-width-horizontal);
+    height: var(--size-border-thickness);
+    align-self: center;
+}
+.border-line-horizontal4 {
+    background-color: var(--color-field-background);
+    width: var(--size-border-width-horizontal);
+    height: var(--size-border-thickness);
     align-self: center;
 }
 
@@ -81,14 +115,26 @@
 
 .bg1 {
     background-color: var(--color-background1);
-    min-height: var(--size-container-min-height);
+    min-height: var(--size-bg-min-height);
 }
 .bg2 {
     background-color: var(--color-background2);
-    min-height: var(--size-container-min-height);
+    min-height: var(--size-bg-min-height);
 }
 .bg3 {
     background-color: var(--color-background3);
+    min-height: var(--size-bg-min-height);
+}
+
+/* ============================================================
+   container
+   ============================================================ */
+
+.container1 {
+    background-color: var(--color-background1);
+    border-color: var(--color-foreground1);
+    border-width: 2px;
+    border-radius: 16px;
     min-height: var(--size-container-min-height);
 }
 
@@ -99,23 +145,20 @@
 .text1 {
     color: var(--color-foreground1);
     font-size: var(--size-text-min);
-    -unity-font-style: bold;
     margin: 2px;
-    padding: 10px;
+    padding: 4px;
 }
 .text2 {
     color: var(--color-foreground2);
     font-size: var(--size-text-min);
-    -unity-font-style: bold;
     margin: 2px;
-    padding: 10px;
+    padding: 4px;
 }
 .text3 {
     color: var(--color-foreground3);
     font-size: var(--size-text-min);
-    -unity-font-style: bold;
     margin: 2px;
-    padding: 10px;
+    padding: 4px;
 }
 
 /* ============================================================
@@ -148,7 +191,7 @@
 .btn-text1 {
     transition-duration: var(--transition-duration);
     color: var(--color-foreground1);
-    background-color: var(--color-transparency);
+    background-color: var(--color-transparent);
     font-size: var(--size-text-min);
     border-width: 0;
     margin: 2px;
@@ -157,7 +200,7 @@
 .btn-text1:enabled:hover {
     transition-duration: var(--transition-duration);
     color: var(--color-foreground2);
-    background-color: var(--color-transparency);
+    background-color: var(--color-transparent);
 }
 
 /* ============================================================
@@ -167,7 +210,7 @@
 .btn-icon1 {
     transition-duration: var(--transition-duration);
     -unity-background-image-tint-color: var(--color-foreground1);
-    background-color: var(--color-transparency);
+    background-color: var(--color-transparent);
     -unity-background-scale-mode: scale-to-fit;
     width: var(--size-image-width);
     margin: 4px;
@@ -358,7 +401,7 @@
 }
 .unity-base-dropdown .unity-base-dropdown__item {
     transition-duration: var(--transition-duration);
-    background-color: var(--color-transparency);
+    background-color: var(--color-transparent);
     color: var(--color-foreground1);
 }
 .unity-base-dropdown:hover .unity-base-dropdown__item:hover {
@@ -424,6 +467,68 @@
 }
 
 /* ============================================================
+   scrollview
+   ============================================================ */
+
+.scrollview1 {
+    
+}
+
+.scrollview1 .unity-base-slider__tracker {
+    transition-duration: var(--transition-duration);
+    background-color: var(--color-slider-background);
+}
+.scrollview1 .unity-base-slider__tracker:enabled:hover {
+    transition-duration: var(--transition-duration);
+    background-color: var(--color-slider-background);
+}
+
+.scrollview1 .unity-base-slider__dragger {
+    transition-duration: var(--transition-duration);
+    background-color: var(--color-slider-dragger);
+}
+.scrollview1 .unity-base-slider__dragger:enabled:hover {
+    transition-duration: var(--transition-duration);
+    background-color: var(--color-slider-dragger-hovered);
+}
+.scrollview1 .unity-base-slider__tracker:enabled:active {
+    transition-duration: var(--transition-duration);
+    background-color: var(--color-slider-dragger-hovered);
+}
+
+.scrollview1 .unity-scroller__low-button {
+    transition-duration: var(--transition-duration);
+    background-color: var(--color-slider-background);
+    -unity-background-image-tint-color: var(--color-slider-dragger);
+}
+.scrollview1 .unity-scroller__low-button:enabled:hover {
+    transition-duration: var(--transition-duration);
+    background-color: var(--color-slider-background);
+    -unity-background-image-tint-color: var(--color-slider-dragger);
+}
+.scrollview1 .unity-scroller__low-button:enabled:active {
+    transition-duration: var(--transition-duration);
+    background-color: var(--color-slider-background);
+    -unity-background-image-tint-color: var(--color-slider-dragger-hovered);
+}
+
+.scrollview1 .unity-scroller__high-button {
+    transition-duration: var(--transition-duration);
+    background-color: var(--color-slider-background);
+    -unity-background-image-tint-color: var(--color-slider-dragger);
+}
+.scrollview1 .unity-scroller__high-button:enabled:hover {
+    transition-duration: var(--transition-duration);
+    background-color: var(--color-slider-background);
+    -unity-background-image-tint-color: var(--color-slider-dragger);
+}
+.scrollview1 .unity-scroller__high-button:enabled:active {
+    transition-duration: var(--transition-duration);
+    background-color: var(--color-slider-background);
+    -unity-background-image-tint-color: var(--color-slider-dragger-hovered);
+}
+
+/* ============================================================
    toggle
    ============================================================ */
 
@@ -436,16 +541,34 @@
     transition-duration: var(--transition-duration);
     color: var(--color-foreground1);
 }
+.toggle1:enabled:hover > .unity-toggle__label {
+    transition-duration: var(--transition-duration);
+    color: var(--color-foreground2);
+}
 .toggle1:enabled:focus > .unity-toggle__label {
-    color: var(--color-foreground1);
+    transition-duration: var(--transition-duration);
+    color: var(--color-foreground2);
+}
+.toggle1:enabled:focus:hover > .unity-toggle__label {
+    transition-duration: var(--transition-duration);
+    color: var(--color-foreground2);
 }
 
 .toggle1 > .unity-toggle__input > .unity-toggle__text {
     transition-duration: var(--transition-duration);
     color: var(--color-foreground1);
 }
+.toggle1:enabled:hover > .unity-toggle__input > .unity-toggle__text {
+    transition-duration: var(--transition-duration);
+    color: var(--color-foreground2);
+}
 .toggle1:enabled:focus > .unity-toggle__input > .unity-toggle__text {
-    color: var(--color-foreground1);
+    transition-duration: var(--transition-duration);
+    color: var(--color-foreground2);
+}
+.toggle1:enabled:focus:hover > .unity-toggle__input > .unity-toggle__text {
+    transition-duration: var(--transition-duration);
+    color: var(--color-foreground2);
 }
 
 .toggle1 > .unity-toggle__input {
@@ -491,6 +614,177 @@
 }
 
 /* ============================================================
+   slider
+   ============================================================ */
+
+.slider1 {
+    min-height: var(--size-slider-min-height);
+}
+
+.slider1 .unity-base-slider__label {
+    transition-duration: var(--transition-duration);
+    color: var(--color-foreground1);
+}
+.slider1:enabled:hover .unity-base-slider__label {
+    transition-duration: var(--transition-duration);
+    color: var(--color-foreground2);
+}
+.slider1:enabled:focus .unity-base-slider__label {
+    transition-duration: var(--transition-duration);
+    color: var(--color-foreground2);
+}
+.slider1:enabled:hover .unity-base-slider__label {
+    transition-duration: var(--transition-duration);
+    color: var(--color-foreground2);
+}
+
+.slider1 .unity-base-slider__input {
+
+}
+
+.slider1 .unity-base-slider__drag-container {
+
+}
+
+.slider1 .unity-base-slider__tracker {
+    transition-duration: var(--transition-duration);
+    background-color: var(--color-field-background);
+    border-color: var(--color-field-border);
+}
+.slider1:enabled:hover .unity-base-slider__tracker {
+    transition-duration: var(--transition-duration);
+    background-color: var(--color-field-border);
+}
+
+.slider1 .unity-base-slider__dragger-border {
+
+}
+
+.slider1 .unity-base-slider__dragger {
+    transition-duration: var(--transition-duration);
+    background-color: var(--color-foreground3);
+    border-color: var(--color-field-border);
+    width: 24px;
+    height: 24px;
+    border-width: 2px;
+    border-radius: 12px;
+}
+.slider1:enabled:hover .unity-base-slider__dragger {
+    transition-duration: var(--transition-duration);
+    background-color: var(--color-white);
+    border-color: var(--color-field-border);
+}
+.slider1:enabled:focus .unity-base-slider__dragger {
+    transition-duration: var(--transition-duration);
+    background-color: var(--color-white);
+    border-color: var(--color-field-foreground);
+}
+.slider1:enabled:focus:hover .unity-base-slider__dragger {
+    transition-duration: var(--transition-duration);
+    background-color: var(--color-white);
+    border-color: var(--color-field-foreground);
+}
+
+/* ============================================================
+   slider-minmax
+   ============================================================ */
+
+.slider-minmax1 {
+    min-height: var(--size-slider-min-height);
+}
+
+.slider-minmax1 .unity-min-max-slider__label {
+    transition-duration: var(--transition-duration);
+    color: var(--color-foreground1);
+}
+.slider-minmax1:enabled:hover .unity-min-max-slider__label {
+    transition-duration: var(--transition-duration);
+    color: var(--color-foreground2);
+}
+.slider-minmax1:enabled:focus .unity-min-max-slider__label {
+    transition-duration: var(--transition-duration);
+    color: var(--color-foreground2);
+}
+.slider-minmax1:enabled:hover .unity-min-max-slider__label {
+    transition-duration: var(--transition-duration);
+    color: var(--color-foreground2);
+}
+
+.slider-minmax1 .unity-min-max-slider__input {
+    
+}
+
+.slider-minmax1 .unity-min-max-slider__tracker {
+    transition-duration: var(--transition-duration);
+    background-color: var(--color-field-background);
+    border-color: var(--color-field-border);
+}
+.slider-minmax1:enabled:hover .unity-min-max-slider__tracker {
+    transition-duration: var(--transition-duration);
+    background-color: var(--color-field-border);
+}
+
+.slider-minmax1 .unity-min-max-slider__dragger {
+    transition-duration: var(--transition-duration);
+    background-color: var(--color-field-background);
+    border-color: var(--color-field-border);
+}
+.slider-minmax1:enabled:hover .unity-min-max-slider__dragger {
+    transition-duration: var(--transition-duration);
+    background-color: var(--color-field-border);
+}
+
+.slider-minmax1 .unity-min-max-slider__min-thumb {
+    transition-duration: var(--transition-duration);
+    background-color: var(--color-foreground3);
+    border-color: var(--color-field-border);
+    width: 24px;
+    height: 24px;
+    border-width: 2px;
+    border-radius: 12px;
+}
+.slider-minmax1:enabled:hover .unity-min-max-slider__min-thumb {
+    transition-duration: var(--transition-duration);
+    background-color: var(--color-white);
+    border-color: var(--color-field-border);
+}
+.slider-minmax1:enabled:focus .unity-min-max-slider__min-thumb {
+    transition-duration: var(--transition-duration);
+    background-color: var(--color-white);
+    border-color: var(--color-field-foreground);
+}
+.slider-minmax1:enabled:focus:hover .unity-min-max-slider__min-thumb {
+    transition-duration: var(--transition-duration);
+    background-color: var(--color-white);
+    border-color: var(--color-field-foreground);
+}
+
+.slider-minmax1 .unity-min-max-slider__max-thumb {
+    transition-duration: var(--transition-duration);
+    background-color: var(--color-foreground3);
+    border-color: var(--color-field-border);
+    width: 24px;
+    height: 24px;
+    border-width: 2px;
+    border-radius: 12px;
+}
+.slider-minmax1:enabled:hover .unity-min-max-slider__max-thumb {
+    transition-duration: var(--transition-duration);
+    background-color: var(--color-white);
+    border-color: var(--color-field-border);
+}
+.slider-minmax1:enabled:focus .unity-min-max-slider__max-thumb {
+    transition-duration: var(--transition-duration);
+    background-color: var(--color-white);
+    border-color: var(--color-field-foreground);
+}
+.slider-minmax1:enabled:focus:hover .unity-min-max-slider__max-thumb {
+    transition-duration: var(--transition-duration);
+    background-color: var(--color-white);
+    border-color: var(--color-field-foreground);
+}
+
+/* ============================================================
    foldout
    ============================================================ */
 
@@ -500,15 +794,19 @@
 }
 
 .foldout1 > .unity-foldout__toggle {
+    transition-duration: var(--transition-duration);
     background-color: var(--color-background3);
 }
 .foldout1 > .unity-foldout__toggle:enabled:hover {
+    transition-duration: var(--transition-duration);
     background-color: var(--color-background3-hovered);
 }
 .foldout1 > .unity-foldout__toggle:enabled:focus {
+    transition-duration: var(--transition-duration);
     background-color: var(--color-background3-hovered);
 }
 .foldout1 > .unity-foldout__toggle:enabled:focus:hover {
+    transition-duration: var(--transition-duration);
     background-color: var(--color-background3-hovered);
 }
 
@@ -569,16 +867,20 @@
 }
 
 .field1 .unity-base-text-field__label {
+    transition-duration: var(--transition-duration);
     color: var(--color-foreground1);
     -unity-text-align: middle-left;
 }
 .field1:enabled:hover .unity-base-text-field__label {
+    transition-duration: var(--transition-duration);
     color: var(--color-foreground2);
 }
 .field1:enabled:focus .unity-base-text-field__label {
+    transition-duration: var(--transition-duration);
     color: var(--color-foreground2);
 }
 .field1:enabled:focus:hover .unity-base-text-field__label {
+    transition-duration: var(--transition-duration);
     color: var(--color-foreground2);
 }
 
@@ -615,24 +917,39 @@
 .field-composite1 {
     
 }
+
 .field-composite1 .unity-composite-field__label {
+    transition-duration: var(--transition-duration);
     color: var(--color-foreground1);
     -unity-text-align: middle-left;
     white-space: normal;
     width: 135px;
 }
-.field-composite1:enabled:focus .unity-composite-field__label {
-    color: var(--color-foreground1);
+.field-composite1:enabled:hover .unity-composite-field__label {
+    transition-duration: var(--transition-duration);
+    color: var(--color-foreground2);
 }
+.field-composite1:enabled:focus .unity-composite-field__label {
+    transition-duration: var(--transition-duration);
+    color: var(--color-foreground2);
+}
+.field-composite1:enabled:focus:hover .unity-composite-field__label {
+    transition-duration: var(--transition-duration);
+    color: var(--color-foreground2);
+}
+
 .field-composite1 .unity-composite-field__input {
     
 }
+
 .field-composite1 .unity-composite-field__field {
     margin: 2px 0 2px 0;
 }
+
 .field-composite1 .unity-base-text-field {
     
 }
+
 .field-composite1 .unity-base-text-field__label {
     color: var(--color-field-scroll-foreground);
     background-color: var(--color-field-background);
@@ -651,6 +968,7 @@
 .field-composite1 .unity-base-text-field__label:enabled:focus:hover {
     color: var(--color-field-scroll-foreground-hovered);
 }
+
 .field-composite1 .unity-base-text-field__input {
     transition-duration: var(--transition-duration);
     background-color: var(--color-field-background);
@@ -661,6 +979,69 @@
     transition-duration: var(--transition-duration);
     border-color: var(--color-field-foreground);
 }
+
 .field-composite1 .unity-text-element--inner-input-field-component {
     color: var(--color-foreground2);
+}
+
+/* ============================================================
+   progress-bar
+   ============================================================ */
+
+.progress-bar1 {
+    
+}
+
+.progress-bar1 .unity-progress-bar__container {
+    
+}
+
+.progress-bar1 .unity-progress-bar__background {
+    background-color: var(--color-field-background);
+    border-color: var(--color-background1);
+}
+
+.progress-bar1 .unity-progress-bar__progress {
+    background-color: var(--color-foreground1);
+}
+
+.progress-bar1 .unity-progress-bar__title-container {
+    
+}
+
+.progress-bar1 .unity-progress-bar__title {
+    color: var(--color-field-foreground);
+    -unity-font-style: bold;
+}
+
+/* ============================================================
+   tabview
+   ============================================================ */
+
+.tabview1 .unity-tab__header {
+    transition-duration: var(--transition-duration);
+    color: var(--color-foreground1);
+    background-color: var(--color-background3);
+}
+.tabview1 .unity-tab__header:enabled:hover {
+    transition-duration: var(--transition-duration);
+    color: var(--color-foreground2);
+    background-color: var(--color-background3-hovered);
+}
+
+.tabview1 .unity-tab__header .unity-tab__header-image {
+    
+}
+
+.tabview1 .unity-tab__header .unity-tab__header-label {
+    
+}
+
+.tabview1 .unity-tab__header .unity-tab__header-underline {
+    transition-duration: var(--transition-duration);
+    background-color: var(--color-transparent);
+}
+.tabview1 .unity-tab__header:enabled:checked .unity-tab__header-underline {
+    transition-duration: var(--transition-duration);
+    background-color: var(--color-toggle-on-background);
 }
