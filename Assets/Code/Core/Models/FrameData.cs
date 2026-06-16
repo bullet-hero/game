@@ -1,5 +1,6 @@
 ﻿using System;
 using BH.Core.Models.Groups;
+using BH.SDK.Rules;
 using BH.Shared.Utils;
 
 namespace BH.Core.Models
@@ -16,6 +17,14 @@ namespace BH.Core.Models
         {
             Time = time;
             Frame = FrameUtils.ToFrame(time, settings.Framerate);
+            Speed = speed;
+            Play = play && speed != 0;
+            TimeData = timeData;
+        }
+        public FrameData(float time, bool play, float speed, TimeData timeData)
+        {
+            Time = time;
+            Frame = FrameRules.MinFrame;
             Speed = speed;
             Play = play && speed != 0;
             TimeData = timeData;

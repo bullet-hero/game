@@ -1,8 +1,6 @@
 ﻿using System.Linq;
-using BH.Core.Extensions;
 using BH.Core.Models;
 using BH.Core.Models.Groups;
-using BH.Core.Models.Ids;
 using BH.Core.Models.Instances;
 using BH.Core.Models.KeyStates;
 using BH.Core.Models.States;
@@ -10,14 +8,9 @@ using BH.Core.Services;
 using BH.SDK.Models;
 using BH.SDK.Models.Enum;
 using BH.SDK.Models.Objects;
-using BH.Shared;
 using BH.Shared.Collections;
-using BH.Shared.Extensions;
 using BH.Shared.Transforms;
-using Unity.Collections;
-using Unity.Mathematics;
 using Object = BH.SDK.Models.Objects.Object;
-using Random = UnityEngine.Random;
 
 namespace BH.Core
 {
@@ -38,35 +31,50 @@ namespace BH.Core
             _fontCharacterCache = fontCharacterCache;
             _prefabsResolver = prefabsResolver;
         }
-        
-        public void Build(Level srcLevel, ref LevelState levelState)
+
+        public void Create(ref LevelState levelState)
+        {
+            levelState.Settings.SetDefault();
+            levelState.Ids = new IdsGroup(_resourceSettings.InstancesCapacity, _resourceSettings.InframeCapacity, _resourceSettings.AudioCapacity);
+            levelState.Themes = new ThemesGroup(_resourceSettings.ThemesCapacity, _resourceSettings.ThemeKeysCapacity);
+            levelState.Camera = new CameraGroup(_resourceSettings.CameraKeysCapacity);
+            levelState.Player = new PlayerGroup(_resourceSettings.PlayerKeysCapacity);
+            
+            levelState.Instances = new InstancesGroup(_resourceSettings.InstancesCapacity, _resourceSettings.InstanceKeysCapacity);
+            levelState.TextureInstances = new TextureInstancesGroup(_resourceSettings.TextureInstancesCapacity,
+                _resourceSettings.InstanceKeysCapacity, _gameResources.TexturePresets.Count);
+            levelState.TextureInstances.AddTextures(_gameResources, _registryManager.Textures);
+            levelState.EffectInstances = new EffectInstancesGroup(_resourceSettings.EffectInstancesCapacity);
+            levelState.TextInstances = new TextInstancesGroup(_resourceSettings.TextInstancesCapacity, _resourceSettings.InstanceKeysCapacity);
+            
+            levelState.Audio = new AudioGroup(_resourceSettings.AudioCapacity, _resourceSettings.InstanceKeysCapacity);
+            levelState.Colliders = new ColliderGroup(_resourceSettings.CompositeShapeCapacity, _resourceSettings.ShapeKeysCapacity);
+        }
+        public void AddLevel(Level srcLevel, ref LevelState levelState)
         {
             var framerate = srcLevel.Settings.Framerate;
             
-            var instanceCount = srcLevel.Game.Objects.Count;
-            var audioCount = srcLevel.Audio.Tracks.Count;
-            var compositeShapeCount = _gameResources.CompositeShapes.Count
-                                      + srcLevel.Resources.CompositeShapes.Count;
-            const int keyframesCapacity = 4, shapesCapacity = 16;
-
-            levelState.Settings = new SettingsGroup(srcLevel.Settings);
-            levelState.Ids = new IdsGroup(instanceCount, _resourceSettings.InframeCapacity);
-            levelState.Themes = new ThemesGroup(srcLevel.Game.Themes, srcLevel.Game.Events.Themes, framerate);
-            levelState.Camera = new CameraGroup(srcLevel.Game.CameraEvents, srcLevel.Settings.ScreenLimit, framerate);
-            levelState.Player = new PlayerGroup(srcLevel.Game.PlayerEvents, framerate);
+            levelState.Settings.Set(srcLevel.Settings);
+            levelState.Themes.Add(srcLevel.Game.Themes, srcLevel.Game.Events.Themes, framerate);
+            levelState.Camera.Add(srcLevel.Game.CameraEvents, srcLevel.Settings.ScreenLimit, framerate);
+            levelState.Player.Add(srcLevel.Game.PlayerEvents, framerate);
             
-            levelState.Instances = new InstancesGroup(instanceCount, keyframesCapacity);
-            levelState.TextureInstances = new TextureInstancesGroup(instanceCount, keyframesCapacity,
-                _gameResources.TexturePresets.Count, _registryManager.Textures);
-            levelState.EffectInstances = new EffectInstancesGroup(instanceCount);
-            levelState.TextInstances = new TextInstancesGroup(instanceCount, keyframesCapacity);
-            
-            levelState.Audio = new AudioGroup(audioCount, keyframesCapacity);
-            levelState.Colliders = new ColliderGroup(compositeShapeCount, shapesCapacity);
-            
+            levelState.TextureInstances.AddTextures(srcLevel.Resources, _registryManager.Textures);
             BuildObjects(srcLevel, ref levelState, framerate);
             BuildAudio(srcLevel, ref levelState.Audio, ref levelState.Ids, framerate);
             BuildColliders(srcLevel, ref levelState.Colliders);
+        }
+        public void RemoveLevel(Level srcLevel, ref LevelState levelState)
+        {
+            RemoveColliders(ref levelState.Colliders);
+            RemoveAudio(ref levelState.Audio, ref levelState.Ids);
+            RemoveObjects(ref levelState);
+            levelState.TextureInstances.RemoveTextures(srcLevel.Resources);
+            
+            levelState.Player.Clear();
+            levelState.Camera.Clear();
+            levelState.Themes.Clear();
+            levelState.Settings.SetDefault();
         }
 
         public void AddInframeRect(int objectId, int parentObjectId, bool visible, 
@@ -125,7 +133,7 @@ namespace BH.Core
             levelState.TextInstances.Remove(objectId);
         }
         
-        #region Build
+        // Private
         
         private void BuildObjects(Level srcLevel, ref LevelState levelState, int framerate)
         {
@@ -144,7 +152,6 @@ namespace BH.Core
         private void BuildObject(Object obj, ref LevelState levelState, int framerate)
         {
             levelState.Ids.AddDefault(obj.ObjectId, obj.ParentObjectId, obj.StartFrame, obj.EndFrame);
-                
             switch (obj)
             {
                 case TextureObject textureObject:
@@ -157,17 +164,40 @@ namespace BH.Core
                     break;
                 case TextObject textObject:
                     levelState.Instances.AddDefault(textObject, ObjectType.Text, framerate);
-                    levelState.TextInstances.Add(textObject, framerate, _fontCharacterCache);
+                    levelState.TextInstances.AddDefault(textObject, framerate, _fontCharacterCache);
                     break;
                 case RectObject rectObject:
                     levelState.Instances.AddDefault(rectObject, ObjectType.RectObject, framerate);
                     break;
             }
         }
-        
-        #endregion
-        
-        #region Not sorted
+        private void RemoveObjects(ref LevelState levelState)
+        {
+            foreach (var objectId in levelState.Ids.Frame2Id.Values)
+            {
+                var instance = levelState.Instances.Instances[objectId];
+                
+                switch (instance.type)
+                {
+                    case ObjectType.Texture:
+                        levelState.Instances.Remove(objectId);
+                        levelState.TextureInstances.Remove(objectId);
+                        break;
+                    case ObjectType.Effect:
+                        levelState.Instances.Remove(objectId);
+                        levelState.EffectInstances.Remove(objectId);
+                        break;
+                    case ObjectType.Text:
+                        levelState.Instances.Remove(objectId);
+                        levelState.TextInstances.Remove(objectId);
+                        break;
+                    case ObjectType.RectObject:
+                        levelState.Instances.Remove(objectId);
+                        break;
+                }
+            }
+            levelState.Ids.ClearDefault();
+        }
         
         private void BuildAudio(Level srcLevel, ref AudioGroup audioGroup, ref IdsGroup idsGroup, int framerate)
         {
@@ -178,6 +208,12 @@ namespace BH.Core
             }
             idsGroup.RebuildAudios();
         }
+        private void RemoveAudio(ref AudioGroup audioGroup, ref IdsGroup idsGroup)
+        {
+            idsGroup.ClearAudio();
+            audioGroup.Clear();
+        }
+        
         private void BuildColliders(Level srcLevel, ref ColliderGroup colliderGroup)
         {
             foreach (var compositeShape in _gameResources.CompositeShapes)
@@ -193,7 +229,9 @@ namespace BH.Core
                 colliderGroup.Add(compositeShape.ColliderId, compositeShapeState, compositeShape.Triangles.Count);
             }
         }
-        
-        #endregion
+        private void RemoveColliders(ref ColliderGroup colliderGroup)
+        {
+            colliderGroup.Clear();
+        }
     }
 }

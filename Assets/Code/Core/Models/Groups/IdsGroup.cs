@@ -7,8 +7,8 @@ namespace BH.Core.Models.Groups
     public struct IdsGroup : IDisposable
     {
         public NativeQuickIntervalTree<int, int> Frame2Id;
-        public NativeHashSet<int> InframeIds;
         public NativeHashMap<int, int> Id2ParentId;
+        public NativeHashSet<int> InframeIds;
         
         public NativeQuickIntervalTree<int, int> Audio2Id;
 
@@ -22,6 +22,12 @@ namespace BH.Core.Models.Groups
             Frame2Id.Remove(objectId);
             Id2ParentId.Remove(objectId);
         }
+        public void ClearDefault()
+        {
+            Frame2Id.Clear();
+            Id2ParentId.Clear();
+        }
+        
         public void AddInframe(int objectId, int parentObjectId)
         {
             InframeIds.Add(objectId);
@@ -32,6 +38,7 @@ namespace BH.Core.Models.Groups
             InframeIds.Remove(objectId);
             Id2ParentId.Remove(objectId);
         }
+        
         public void AddAudio(int audioId, int startFrame, int endFrame)
         {
             Audio2Id.Add(startFrame, endFrame, audioId);
@@ -39,6 +46,10 @@ namespace BH.Core.Models.Groups
         public void RemoveAudio(int audioId)
         {
             Audio2Id.Remove(audioId);
+        }
+        public void ClearAudio()
+        {
+            Audio2Id.Clear();
         }
 
         // TODO optimize 2 both calls for each Add call, need some kind of "partially build"
@@ -51,18 +62,19 @@ namespace BH.Core.Models.Groups
             Audio2Id.Build();
         }
 
-        public IdsGroup(int instanceCount, int inframeCapacity)
+        public IdsGroup(int instancesCapacity, int inframeCapacity, int audioCapacity)
         {
-            Frame2Id = new NativeQuickIntervalTree<int, int>(instanceCount, Allocator.Persistent);
+            var allCapacity = instancesCapacity + inframeCapacity;
+            Frame2Id = new NativeQuickIntervalTree<int, int>(instancesCapacity, Allocator.Persistent);
+            Id2ParentId = new NativeHashMap<int, int>(allCapacity, Allocator.Persistent);
             InframeIds = new NativeHashSet<int>(inframeCapacity, Allocator.Persistent);
-            Id2ParentId = new NativeHashMap<int, int>(instanceCount, Allocator.Persistent);
-            Audio2Id = new NativeQuickIntervalTree<int, int>(instanceCount, Allocator.Persistent);
+            Audio2Id = new NativeQuickIntervalTree<int, int>(audioCapacity, Allocator.Persistent);
         }
         public void Dispose()
         {
             Frame2Id.Dispose();
-            InframeIds.Dispose();
             Id2ParentId.Dispose();
+            InframeIds.Dispose();
             Audio2Id.Dispose();
         }
     }

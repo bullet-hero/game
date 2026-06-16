@@ -23,19 +23,19 @@ namespace BH.Core.Services.Registries
         
         public void Register(int fontResourceId, UniTextFont font)
         {
-            if (!_font2Id.TryAdd(font, fontResourceId)) return;
-            _id2Font[fontResourceId] = font;
+            if (_font2Id.TryAdd(font, fontResourceId))
+                _id2Font[fontResourceId] = font;
             // Debug.Log($"hashCode: {texture.GetHashCode()}, batchMaterialId: {batchMaterialId.value}");
         }
         public void Unregister(int fontResourceId)
         {
-            if (!_id2Font.Remove(fontResourceId, out var texture)) return;
-            _font2Id.Remove(texture);
+            if (_id2Font.Remove(fontResourceId, out var font))
+                _font2Id.Remove(font);
         }
         public void Unregister(UniTextFont font)
         {
-            if (!_font2Id.Remove(font, out var index)) return;
-            _id2Font.Remove(index);
+            if (_font2Id.Remove(font, out var index))
+                _id2Font.Remove(index);
         }
         public void Clear()
         {

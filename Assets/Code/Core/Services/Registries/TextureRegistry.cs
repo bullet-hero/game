@@ -50,20 +50,25 @@ namespace BH.Core.Services.Registries
         {
             if (!_indexes.Remove(textureResourceId, out var content)) return;
             
-            _entitiesGraphicsSystem.UnregisterMaterial(content.Item1);
+            if (_entitiesGraphicsSystem.World != null)
+                _entitiesGraphicsSystem.UnregisterMaterial(content.Item1);
             _batchId2Id.Remove(content.Item1);
         }
         public void Unregister(BatchMaterialID batchMaterialId)
         {
             if (!_batchId2Id.Remove(batchMaterialId, out var textureResourceId)) return;
-            
-            _entitiesGraphicsSystem.UnregisterMaterial(batchMaterialId);
+
+            if (_entitiesGraphicsSystem.World != null)
+                _entitiesGraphicsSystem.UnregisterMaterial(batchMaterialId);
             _indexes.Remove(textureResourceId);
         }
         public void Clear()
         {
-            // foreach (var batchMaterialId in _texture2MaterialId.Values)
-                // _entitiesGraphicsSystem.UnregisterMaterial(batchMaterialId);
+            if (_entitiesGraphicsSystem.World != null)
+            {
+                foreach (var (batchMaterialId, _) in _indexes.Values)
+                    _entitiesGraphicsSystem.UnregisterMaterial(batchMaterialId);
+            }
             
             _indexes.Clear();
             _batchId2Id.Clear();

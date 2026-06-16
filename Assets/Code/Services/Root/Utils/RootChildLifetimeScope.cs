@@ -4,7 +4,7 @@ using UnityEngine.UIElements;
 using VContainer;
 using VContainer.Unity;
 
-namespace BH.Services.Root
+namespace BH.Services.Root.Utils
 {
     public abstract class RootChildLifetimeScope : LifetimeScope
     {

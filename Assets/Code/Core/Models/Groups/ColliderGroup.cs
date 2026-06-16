@@ -21,11 +21,15 @@ namespace BH.Core.Models.Groups
         {
             CompositeShapes.Remove(colliderId);
         }
+        public void Clear()
+        {
+            CompositeShapes.Clear();
+        }
         
-        public ColliderGroup(int compositeShapeCount, int shapesCapacity)
+        public ColliderGroup(int compositeShapeCapacity, int shapesCapacity)
         {
             CompositeShapes = new NativeListedHashMap<ColliderId,
-                TriangleColliderState>(compositeShapeCount, shapesCapacity, Allocator.Persistent);
+                TriangleColliderState>(compositeShapeCapacity, shapesCapacity, Allocator.Persistent);
         }
         public void Dispose()
         {

@@ -1,6 +1,8 @@
 ﻿using BH.Core;
 using BH.Core.Services;
+using BH.GamePlayer;
 using BH.SDK.Serialization;
+using BH.Services.Root.Models;
 using BH.Services.Root.Services;
 using BH.Services.Shared;
 using SimpleUITK;
@@ -12,21 +14,26 @@ namespace BH.Services.Root
 {
     public class RootScope : LifetimeScope
     {
+        [SerializeField] private PlayData _playData;
+        [SerializeField] private SerializationSettings _serializationSettings;
+        [SerializeField] private ViewManagerConfig _viewManagerConfig;
+        [Space]
         [SerializeField] private Camera _camera;
+        [SerializeField] private LevelFrameStateSettings _stateSettings;
         [SerializeField] private ScopeManagerSettings _scopeManagerSettings;
         [SerializeField] private ResourceSettings _resourceSettings;
         [SerializeField] private GameResources _gameResources;
-        [SerializeField] private SerializationSettings _serializationSettings;
-        [SerializeField] private ViewManagerConfig _viewManagerConfig;
         
         protected override void Configure(IContainerBuilder builder)
         {
+            builder.RegisterInstance(_serializationSettings);
+            builder.RegisterInstance(_viewManagerConfig);
+            
             builder.RegisterInstance(_camera);
+            builder.RegisterInstance(_stateSettings);
             builder.RegisterInstance(_scopeManagerSettings);
             builder.RegisterInstance(_resourceSettings);
             builder.RegisterInstance(_gameResources);
-            builder.RegisterInstance(_serializationSettings);
-            builder.RegisterInstance(_viewManagerConfig);
             
             builder.Register<CompatibilityService>(Lifetime.Singleton).AsSelf();
             builder.Register<SerializationService>(Lifetime.Singleton).AsSelf();
@@ -38,10 +45,15 @@ namespace BH.Services.Root
             builder.Register<ResourceManager>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
             builder.Register<RegistryManager>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
             builder.Register<FontCharacterCache>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
+
+            var gameData = new GameData();
+            builder.Register<LevelStateBuilder>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
+            builder.Register<LevelPlayer>(Lifetime.Singleton).WithParameter(gameData.Settings).AsSelf().AsImplementedInterfaces();
+            builder.Register<PlayerService>(Lifetime.Singleton).WithParameter(_playData).AsSelf().AsImplementedInterfaces();
             
             builder.Register<ViewManager>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             
-            builder.Register<GameData>(Lifetime.Singleton).AsSelf();
+            builder.RegisterInstance(gameData).AsSelf();
             builder.Register<ScopeManager>(Lifetime.Singleton).AsSelf();
             builder.Register<SettingsApplier>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
             builder.Register<RootEntryPoint>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();

@@ -1,5 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
+using BH.Services.Root;
+using BH.Services.Root.Services;
 using BH.Services.Shared;
 using BH.Shared.Extensions;
 using BH.Shared.Utils;
@@ -68,7 +70,7 @@ namespace BH.Services.Game.Views
         }
         public void Tick()
         {
-            if (_service.Data.initialized)
+            if (_service.Data.levelInitialized)
             {
                 var length = new Length(_service.GetLevelPercent(), LengthUnit.Percent);
                 _progress.style.width = new StyleLength(length);

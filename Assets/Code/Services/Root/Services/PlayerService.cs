@@ -5,9 +5,10 @@ using BH.Core.Models;
 using BH.Core.Services;
 using BH.GamePlayer;
 using BH.GamePlayer.Models;
+using BH.GamePlayer.Providers;
 using BH.SDK.Rules;
-using BH.Services.Game.Models;
-using BH.Services.Game.Utils;
+using BH.Services.Root.Models;
+using BH.Services.Root.Utils;
 using BH.Services.Shared;
 using BH.Shared.Logging;
 using BH.Shared.Utils;
@@ -16,9 +17,9 @@ using UniRx;
 using UnityEngine;
 using VContainer.Unity;
 
-namespace BH.Services.Game
+namespace BH.Services.Root.Services
 {
-    public class PlayerService : ITickable, IDisposable
+    public class PlayerService : ITickable
     {
         private readonly Camera _camera;
         private readonly GameData _gameData;
@@ -60,47 +61,69 @@ namespace BH.Services.Game
             _fontCharacterCache = fontCharacterCache;
             _levelStateBuilder = levelStateBuilder;
         }
-        public void Dispose()
+
+        public async UniTask InitGame(CancellationToken token = new())
         {
+            await _registryManager.LoadGameDefined(token);
+            _levelStateBuilder.Create(ref LevelState);
+            
+            Data.initialized = true;
+        }
+        public void DisposeGame()
+        {
+            Data.initialized = false;
+            
             _levelInitialized.Dispose();
             _levelDisposed.Dispose();
             _levelStarted.Dispose();
             _levelStopped.Dispose();
             _levelSimulated.Dispose();
+            
+            LevelState.Dispose();
+            _registryManager.UnloadGameDefined();
         }
         
         public async UniTask InitLevel(CancellationToken token = new())
         {
             _gameData.AssertAll();
             
-            await _registryManager.LoadBuildUserDefined(_gameData.Level, _gameData.ResourceContext, token);
-            _levelStateBuilder.Build(_gameData.Level, ref LevelState);
-            _player.Init();
+            await _registryManager.LoadUserDefined(_gameData.Level.Resources, _gameData.ResourceContext, token);
+            _levelStateBuilder.AddLevel(_gameData.Level, ref LevelState);
+            _player.TextCharacterCache.UpdateCache();
             
             Apply(_gameData.PlayerInfo);
             ObserveInitialize();
             Restart();
-            Data.initialized = true;
+            Data.levelInitialized = true;
         }
         public void DisposeLevel()
         {
-            Data.initialized = false;
+            Data.levelInitialized = false;
+            ObserveStop();
             ObserveDispose();
             
-            LevelState.Dispose();
-            _registryManager.Clear();
+            _player.TextCharacterCache.ClearCache();
+            _levelStateBuilder.RemoveLevel(_gameData.Level, ref LevelState);
+            _registryManager.UnloadUserDefined(_gameData.Level.Resources);
             _fontCharacterCache.Clear();
         }
         public void Tick()
         {
-            if (!Data.initialized) return;
-            
-            _player.Simulate(ref LevelState, PlayerUtils.CreateData(Data, PlayerTime, ref LevelState));
-            _player.LevelFrameState.FrameInstances.CameraTransform.ApplyTo(_camera);
-            _levelSimulated.OnNext(Unit.Default);
-            
-            ProcessTime();
-            SetNextFrame();
+            if (Data.levelInitialized)
+            {
+                _player.Simulate(ref LevelState, PlayerUtils.CreateData(Data, PlayerTime, ref LevelState));
+                _player.LevelFrameState.FrameInstances.CameraTransform.ApplyTo(_camera);
+                _levelSimulated.OnNext(Unit.Default);
+
+                ProcessTime();
+                SetNextFrame();
+            }
+            else
+            {
+                _player.Simulate(ref LevelState, PlayerUtils.CreateData(Data, PlayerTime));
+                
+                ProcessTime();
+            }
         }
         
         public void Apply(LevelPlayerInfo playerInfo)

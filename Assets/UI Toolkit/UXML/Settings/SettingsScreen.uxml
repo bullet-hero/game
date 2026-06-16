@@ -1,76 +1,77 @@
 <ui:UXML xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" noNamespaceSchemaLocation="../../../../UIElementsSchema/UIElements.xsd" editor-extension-mode="False">
     <Style src="project://database/Assets/UI%20Toolkit/USS/Style.uss?fileID=7433441132597879392&amp;guid=43478bdec2f4eda43b9297ea2b8160d2&amp;type=3#Style"/>
     <Style src="project://database/Assets/UI%20Toolkit/UXML/Settings/SettingsStyle.uss?fileID=7433441132597879392&amp;guid=c30d792a11b944d42893ecf252ef750e&amp;type=3#SettingsStyle"/>
-    <ui:VisualElement name="container" class="bg1" style="flex-grow: 1; top: 0; left: 0; right: 0; bottom: 0;">
-        <ui:VisualElement name="top" style="flex-direction: row; position: absolute; left: 0; right: 0;">
-            <ui:Label text="Settings" name="" class="container1 text1" style="-unity-text-align: middle-left; padding-top: 12px; padding-right: 12px; padding-bottom: 12px; padding-left: 12px;"/>
-            <ui:VisualElement style="flex-grow: 1;"/>
-            <ui:Button text="Reset" name="reset" class="btn1"/>
-            <ui:Button text="Back" name="back" class="btn1"/>
+    <ui:VisualElement name="container" class="bg1" style="flex-grow: 1; flex-direction: row;">
+        <ui:VisualElement style="flex-grow: 1; width: 15%;">
+            <ui:Label text="Settings" name="Label" class="container1 text1" style="-unity-text-align: middle-center; padding-top: 12px; padding-right: 12px; padding-bottom: 12px; padding-left: 12px; margin-top: 8px; margin-right: 8px; margin-bottom: 8px; margin-left: 8px;"/>
         </ui:VisualElement>
-        <ui:VisualElement name="container" style="flex-grow: 1; flex-direction: row;">
-            <ui:VisualElement style="flex-grow: 1; width: 15%;"/>
-            <ui:TabView name="" class="tabview1" style="width: 70%; font-size: 32px;">
-                <ui:Tab label="General">
-                    <ui:ScrollView name="" class="scrollview1">
-                        <ui:IntegerField label="Resource Parallel Load Count" value="2" name="general-resource-parallel-load-count" class="field1"/>
-                        <ui:FloatField label="Resource Web Timeout" value="5" name="general-resource-web-timeout" class="field1"/>
-                    </ui:ScrollView>
-                </ui:Tab>
-                <ui:Tab label="Controls">
-                    <ui:ScrollView class="scrollview1">
-                        <ui:DropdownField label="Classic Controls Type" name="controls-classic-controls-type" choices="Keyboard,Mouse" index="0" class="dropdown2" style="width: 100%;"/>
-                    </ui:ScrollView>
-                </ui:Tab>
-                <ui:Tab label="Audio">
-                    <ui:ScrollView class="scrollview1">
-                        <ui:Slider label="Volume" value="42" high-value="1" name="audio-volume" class="slider1"/>
-                        <ui:Slider label="Game" value="42" high-value="1" name="audio-game" class="slider1"/>
-                        <ui:Slider label="UI" value="42" high-value="1" name="audio-ui" class="slider1"/>
-                    </ui:ScrollView>
-                </ui:Tab>
-                <ui:Tab label="Graphics">
-                    <ui:ScrollView class="scrollview1">
-                        <ui:DropdownField label="Framerate Target" name="graphics-framerate-target" choices="Default,Screen Hz,Fixed" index="1" class="dropdown2"/>
-                        <ui:IntegerField label="Fixed Framerate" value="60" name="graphics-fixed-framerate" class="field1"/>
-                        <ui:Label text="Graphics Audio" name="" class="header text1"/>
-                        <ui:Toggle label="Render" name="graphics-audio-render" value="true" class="toggle1"/>
-                        <ui:FloatField label="Scrub Time" value="0.1" name="graphics-audio-scrub-time" class="field1"/>
-                        <ui:Toggle label="Use Scrub" name="graphics-audio-use-scrub" value="true" class="toggle1"/>
-                        <ui:Toggle label="Render Effects" name="graphics-audio-render-effects" value="true" class="toggle1"/>
-                        <ui:FloatField label="Max Diff Time" value="0.2" name="graphics-audio-max-diff-time" class="field1"/>
-                        <ui:Label text="Graphics Effects" name="" class="header text1"/>
-                        <ui:Toggle label="Render" name="graphics-effects-render" value="true" class="toggle1"/>
-                        <ui:DropdownField label="Framerate Target" name="graphics-effects-framerate-target" choices="Default,Screen Hz,Fixed" index="1" class="dropdown2"/>
-                        <ui:IntegerField label="Fixed Framerate" value="50" name="graphics-effects-fixed-framerate" class="field1"/>
-                        <ui:FloatField label="Max Scrub Time" value="0.5" name="graphics-effects-max-scrub-time" class="field1"/>
-                        <ui:Label text="Graphics Post Processing" name="" class="header text1"/>
-                        <ui:Toggle label="Render" name="graphics-postprocessing-render" value="true" class="toggle1"/>
-                        <ui:Toggle label="Render Bloom" name="graphics-postprocessing-render-bloom" value="true" class="toggle1"/>
-                        <ui:Toggle label="Render Chroma" name="graphics-postprocessing-render-chroma" value="true" class="toggle1"/>
-                        <ui:Toggle label="Render Vignette" name="graphics-postprocessing-render-vignette" value="true" class="toggle1"/>
-                        <ui:Toggle label="Render Lens" name="graphics-postprocessing-render-lens" value="true" class="toggle1"/>
-                        <ui:Toggle label="Render Grain" name="graphics-postprocessing-render-grain" value="true" class="toggle1"/>
-                        <ui:Toggle label="Render Motion Blur" name="graphics-postprocessing-render-motion-blur" value="true" class="toggle1"/>
-                        <ui:Toggle label="Render Color Curves" name="graphics-postprocessing-render-color-curves" value="true" class="toggle1"/>
-                        <ui:Toggle label="Render Lift Gamma Gain" name="graphics-postprocessing-render-lift-gamma-gain" value="true" class="toggle1"/>
-                        <ui:Toggle label="Render Shadows Midtones Highlights" name="graphics-postprocessing-render-shadows-midtones-highlights" value="true" class="toggle1"/>
-                        <ui:Toggle label="Render White Balance" name="graphics-postprocessing-render-white-balance" value="true" class="toggle1"/>
-                        <ui:Toggle label="Render Analog Glitch" name="graphics-postprocessing-render-analog-glitch" value="true" class="toggle1"/>
-                        <ui:Toggle label="Render Digital Glitch" name="graphics-postprocessing-render-digital-glitch" value="true" class="toggle1"/>
-                    </ui:ScrollView>
-                </ui:Tab>
-                <ui:Tab label="Game Editor">
-                    <ui:ScrollView class="scrollview1">
-                        <ui:Toggle label="Auto Save" name="game-editor-autosave" value="true" class="toggle1"/>
-                        <ui:FloatField label="Autosave Rate" value="60" name="game-editor-autosave-rate" class="field1"/>
-                        <ui:IntegerField label="Max Autosave Files" value="25" name="game-editor-max-autosave-files" class="field1"/>
-                        <ui:FloatField label="Camera Min Size" value="0.1" name="game-editor-camera-min-size" class="field1"/>
-                        <ui:FloatField label="Camera Max Size" value="100" name="game-editor-camera-max-size" class="field1"/>
-                    </ui:ScrollView>
-                </ui:Tab>
-            </ui:TabView>
-            <ui:VisualElement style="flex-grow: 1; width: 15%;"/>
+        <ui:TabView name="" class="tabview1" style="width: 70%; font-size: 32px;">
+            <ui:Tab label="General">
+                <ui:ScrollView name="" class="scrollview1">
+                    <ui:IntegerField label="Resource Parallel Load Count" value="2" name="general-resource-parallel-load-count" class="field1"/>
+                    <ui:FloatField label="Resource Web Timeout" value="5" name="general-resource-web-timeout" class="field1"/>
+                </ui:ScrollView>
+            </ui:Tab>
+            <ui:Tab label="Controls">
+                <ui:ScrollView class="scrollview1">
+                    <ui:DropdownField label="Classic Controls Type" name="controls-classic-controls-type" choices="Keyboard,Mouse" index="0" class="dropdown2" style="width: 100%;"/>
+                </ui:ScrollView>
+            </ui:Tab>
+            <ui:Tab label="Audio">
+                <ui:ScrollView class="scrollview1">
+                    <ui:Slider label="Volume" value="42" high-value="1" name="audio-volume" class="slider1"/>
+                    <ui:Slider label="Game" value="42" high-value="1" name="audio-game" class="slider1"/>
+                    <ui:Slider label="UI" value="42" high-value="1" name="audio-ui" class="slider1"/>
+                </ui:ScrollView>
+            </ui:Tab>
+            <ui:Tab label="Graphics">
+                <ui:ScrollView class="scrollview1">
+                    <ui:DropdownField label="Framerate Target" name="graphics-framerate-target" choices="Default,Screen Hz,Fixed" index="1" class="dropdown2"/>
+                    <ui:IntegerField label="Fixed Framerate" value="60" name="graphics-fixed-framerate" class="field1"/>
+                    <ui:Label text="Graphics Audio" name="" class="header text1"/>
+                    <ui:Toggle label="Render" name="graphics-audio-render" value="true" class="toggle1"/>
+                    <ui:FloatField label="Scrub Time" value="0.1" name="graphics-audio-scrub-time" class="field1"/>
+                    <ui:Toggle label="Use Scrub" name="graphics-audio-use-scrub" value="true" class="toggle1"/>
+                    <ui:Toggle label="Render Effects" name="graphics-audio-render-effects" value="true" class="toggle1"/>
+                    <ui:FloatField label="Max Diff Time" value="0.2" name="graphics-audio-max-diff-time" class="field1"/>
+                    <ui:Label text="Graphics Effects" name="" class="header text1"/>
+                    <ui:Toggle label="Render" name="graphics-effects-render" value="true" class="toggle1"/>
+                    <ui:DropdownField label="Framerate Target" name="graphics-effects-framerate-target" choices="Default,Screen Hz,Fixed" index="1" class="dropdown2"/>
+                    <ui:IntegerField label="Fixed Framerate" value="50" name="graphics-effects-fixed-framerate" class="field1"/>
+                    <ui:FloatField label="Max Scrub Time" value="0.5" name="graphics-effects-max-scrub-time" class="field1"/>
+                    <ui:Label text="Graphics Post Processing" name="" class="header text1"/>
+                    <ui:Toggle label="Render" name="graphics-postprocessing-render" value="true" class="toggle1"/>
+                    <ui:Toggle label="Render Bloom" name="graphics-postprocessing-render-bloom" value="true" class="toggle1"/>
+                    <ui:Toggle label="Render Chroma" name="graphics-postprocessing-render-chroma" value="true" class="toggle1"/>
+                    <ui:Toggle label="Render Vignette" name="graphics-postprocessing-render-vignette" value="true" class="toggle1"/>
+                    <ui:Toggle label="Render Lens" name="graphics-postprocessing-render-lens" value="true" class="toggle1"/>
+                    <ui:Toggle label="Render Grain" name="graphics-postprocessing-render-grain" value="true" class="toggle1"/>
+                    <ui:Toggle label="Render Motion Blur" name="graphics-postprocessing-render-motion-blur" value="true" class="toggle1"/>
+                    <ui:Toggle label="Render Color Curves" name="graphics-postprocessing-render-color-curves" value="true" class="toggle1"/>
+                    <ui:Toggle label="Render Lift Gamma Gain" name="graphics-postprocessing-render-lift-gamma-gain" value="true" class="toggle1"/>
+                    <ui:Toggle label="Render Shadows Midtones Highlights" name="graphics-postprocessing-render-shadows-midtones-highlights" value="true" class="toggle1"/>
+                    <ui:Toggle label="Render White Balance" name="graphics-postprocessing-render-white-balance" value="true" class="toggle1"/>
+                    <ui:Toggle label="Render Analog Glitch" name="graphics-postprocessing-render-analog-glitch" value="true" class="toggle1"/>
+                    <ui:Toggle label="Render Digital Glitch" name="graphics-postprocessing-render-digital-glitch" value="true" class="toggle1"/>
+                </ui:ScrollView>
+            </ui:Tab>
+            <ui:Tab label="Game Editor">
+                <ui:ScrollView class="scrollview1">
+                    <ui:Toggle label="Auto Save" name="game-editor-autosave" value="true" class="toggle1"/>
+                    <ui:FloatField label="Autosave Rate" value="60" name="game-editor-autosave-rate" class="field1"/>
+                    <ui:IntegerField label="Max Autosave Files" value="25" name="game-editor-max-autosave-files" class="field1"/>
+                    <ui:FloatField label="Camera Min Size" value="0.1" name="game-editor-camera-min-size" class="field1"/>
+                    <ui:FloatField label="Camera Max Size" value="100" name="game-editor-camera-max-size" class="field1"/>
+                </ui:ScrollView>
+            </ui:Tab>
+            <ui:Tab label="Other">
+                <ui:ScrollView class="scrollview1">
+                    <ui:Button text="Reset Settings To Default" name="reset" class="btn1" style="margin-top: 6px; margin-right: 6px; margin-bottom: 6px; margin-left: 6px;"/>
+                </ui:ScrollView>
+            </ui:Tab>
+        </ui:TabView>
+        <ui:VisualElement style="flex-grow: 1; width: 15%;">
+            <ui:Button text="Back" name="back" class="btn1" style="margin-top: 6px; margin-right: 6px; margin-bottom: 6px; margin-left: 6px;"/>
         </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>

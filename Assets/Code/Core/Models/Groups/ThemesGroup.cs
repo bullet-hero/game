@@ -2,10 +2,8 @@
 using System.Collections.Generic;
 using BH.Core.Models.KeyStates;
 using BH.SDK.Models.Events;
-using BH.SDK.Models.Game;
 using BH.SDK.Models.Values;
 using Unity.Collections;
-using Unity.Mathematics;
 
 namespace BH.Core.Models.Groups
 {
@@ -27,15 +25,10 @@ namespace BH.Core.Models.Groups
             Keyframes.Clear();
         }
         
-        public ThemesGroup(List<Theme> themes, List<ThemeKeyframe> themeKeyframes, int framerate)
+        public ThemesGroup(int themesCapacity, int themeKeysCapacity)
         {
-            var themesCapacity = math.max(themes.Count, 2);
-            var themeKeysCapacity = math.max(themeKeyframes.Count, 4);
-            
             Matrices = new NativeList<ThemeMatrix>(themesCapacity, Allocator.Persistent);
             Keyframes = new NativeList<ThemeState>(themeKeysCapacity, Allocator.Persistent);
-            
-            Add(themes, themeKeyframes, framerate);
         }
         public void Dispose()
         {

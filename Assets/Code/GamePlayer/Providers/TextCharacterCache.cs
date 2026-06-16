@@ -52,7 +52,13 @@ namespace BH.GamePlayer.Providers
         {
             SetTextsActive(_fontCharacterCache.Length);
             UpdateFonts();
-            UpdateText();
+            UpdateTexts();
+        }
+        public void ClearCache()
+        {
+            SetTextsActive(0);
+            ClearIds();
+            ClearTexts();
         }
         
         // Steps
@@ -86,13 +92,30 @@ namespace BH.GamePlayer.Providers
                     SetFont(textIndex, nextResourceId);
             }
         }
-        private void UpdateText()
+        private void UpdateTexts()
         {
             var enumerator = _fontCharacterCache.GetEnumerator();
             while (enumerator.MoveNext())
             {
                 var text = _texts[enumerator.CurrentIndex];
                 text.SetText(_fontCharacterCache.Buffer, enumerator.CurrentOffset, enumerator.CurrentLength);
+            }
+        }
+        private void ClearIds()
+        {
+            for (var index = 0; index < _resourceIds.Length; index++)
+            {
+                _resourceIds[index] = IdRules.InvalidResourceId;
+            }
+        }
+        private void ClearTexts()
+        {
+            var enumerator = _fontCharacterCache.GetEnumerator();
+            while (enumerator.MoveNext())
+            {
+                var text = _texts[enumerator.CurrentIndex];
+                text.Font = null;
+                text.SetText(string.Empty);
             }
         }
 

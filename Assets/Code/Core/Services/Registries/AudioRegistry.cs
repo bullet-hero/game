@@ -23,19 +23,19 @@ namespace BH.Core.Services.Registries
         
         public void Register(int audioResourceId, AudioClip clip)
         {
-            if (!_clip2Id.TryAdd(clip, audioResourceId)) return;
-            _id2Clip[audioResourceId] = clip;
+            if (_clip2Id.TryAdd(clip, audioResourceId))
+                _id2Clip[audioResourceId] = clip;
             // Debug.Log($"hashCode: {texture.GetHashCode()}, batchMaterialId: {batchMaterialId.value}");
         }
         public void Unregister(int audioResourceId)
         {
-            if (!_id2Clip.Remove(audioResourceId, out var texture)) return;
-            _clip2Id.Remove(texture);
+            if (_id2Clip.Remove(audioResourceId, out var audioClip))
+                _clip2Id.Remove(audioClip);
         }
         public void Unregister(AudioClip clip)
         {
-            if (!_clip2Id.Remove(clip, out var index)) return;
-            _id2Clip.Remove(index);
+            if (_clip2Id.Remove(clip, out var index))
+                _id2Clip.Remove(index);
         }
         public void Clear()
         {

@@ -14,10 +14,9 @@ namespace BH.GamePlayer
     {
         public LevelFrameState LevelFrameState;
         public readonly OverlapDetectionProvider OverlapDetectionProvider;
+        public readonly TextCharacterCache TextCharacterCache;
 
         private readonly LevelFrameStateBuilder _frameStateBuilder;
-        private readonly TextCharacterCache _textCharacterCache;
-        
         private readonly TexturesProvider _texturesProvider;
         private readonly EffectsProvider _effectsProvider;
         private readonly TextsProvider _textsProvider;
@@ -30,7 +29,7 @@ namespace BH.GamePlayer
             RegistryManager registryManager, FontCharacterCache fontCharacterCache)
         {
             LevelFrameState = new LevelFrameState(stateSettings);
-            _textCharacterCache = new TextCharacterCache(resourceSettings, gameResources, registryManager.Fonts, fontCharacterCache);
+            TextCharacterCache = new TextCharacterCache(resourceSettings, gameResources, registryManager.Fonts, fontCharacterCache);
             
             _frameStateBuilder = new LevelFrameStateBuilder(stateSettings);
             _texturesProvider = new TexturesProvider(gameResources, stateSettings);
@@ -42,7 +41,7 @@ namespace BH.GamePlayer
         public void Dispose()
         {
             LevelFrameState.Dispose();
-            _textCharacterCache.Dispose();
+            TextCharacterCache.Dispose();
             
             _frameStateBuilder.Dispose();
             _texturesProvider.Dispose();
@@ -52,10 +51,6 @@ namespace BH.GamePlayer
             OverlapDetectionProvider.Dispose();
         }
 
-        public void Init()
-        {
-            _textCharacterCache.UpdateCache();
-        }
         public void Simulate(ref LevelState state, FrameData data)
         {
             // Step 1 - build frame

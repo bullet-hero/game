@@ -438,6 +438,7 @@
 .unity-base-dropdown .unity-base-dropdown__container-inner {
     background-color: var(--color-background3);
 }
+
 .unity-base-dropdown .unity-base-dropdown__item {
     transition-duration: var(--transition-duration);
     background-color: var(--color-transparent);
@@ -447,7 +448,9 @@
     transition-duration: var(--transition-duration);
     background-color: var(--color-foreground1);
 }
+
 .unity-base-dropdown .unity-base-dropdown__checkmark {
+    align-self: center;
     -unity-background-image-tint-color: var(--color-foreground1);
 }
 

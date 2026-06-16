@@ -13,3 +13,8 @@
 .toggle1 .unity-toggle__label {
     width: 50%;
 }
+
+.unity-base-dropdown .unity-base-dropdown__checkmark {
+    width: 32px;
+    height: 32px;
+}

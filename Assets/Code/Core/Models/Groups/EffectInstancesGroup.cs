@@ -98,18 +98,18 @@ namespace BH.Core.Models.Groups
             EffectColorStates[objectId] = effectState.color;
         }
 
-        public EffectInstancesGroup(int instanceCount)
+        public EffectInstancesGroup(int instancesCapacity)
         {
-            EffectInstances = new NativeHashMap<int, EffectInstance>(instanceCount, Allocator.Persistent);
-            EffectUpdateMasks = new NativeHashMap<int, FixedBitArray64>(instanceCount, Allocator.Persistent);
+            EffectInstances = new NativeHashMap<int, EffectInstance>(instancesCapacity, Allocator.Persistent);
+            EffectUpdateMasks = new NativeHashMap<int, FixedBitArray64>(instancesCapacity, Allocator.Persistent);
             
-            EffectConfigStates = new NativeHashMap<int, EffectConfigState>(instanceCount, Allocator.Persistent);
-            EffectCoreStates = new NativeHashMap<int, EffectCoreState>(instanceCount, Allocator.Persistent);
-            EffectForcesStates = new NativeHashMap<int, EffectForcesState>(instanceCount, Allocator.Persistent);
-            EffectShapeStates = new NativeHashMap<int, EffectShapeState>(instanceCount, Allocator.Persistent);
-            EffectAngleStates = new NativeHashMap<int, EffectAngleState>(instanceCount, Allocator.Persistent);
-            EffectScaleStates = new NativeHashMap<int, EffectScaleState>(instanceCount, Allocator.Persistent);
-            EffectColorStates = new NativeHashMap<int, EffectColorState>(instanceCount, Allocator.Persistent);
+            EffectConfigStates = new NativeHashMap<int, EffectConfigState>(instancesCapacity, Allocator.Persistent);
+            EffectCoreStates = new NativeHashMap<int, EffectCoreState>(instancesCapacity, Allocator.Persistent);
+            EffectForcesStates = new NativeHashMap<int, EffectForcesState>(instancesCapacity, Allocator.Persistent);
+            EffectShapeStates = new NativeHashMap<int, EffectShapeState>(instancesCapacity, Allocator.Persistent);
+            EffectAngleStates = new NativeHashMap<int, EffectAngleState>(instancesCapacity, Allocator.Persistent);
+            EffectScaleStates = new NativeHashMap<int, EffectScaleState>(instancesCapacity, Allocator.Persistent);
+            EffectColorStates = new NativeHashMap<int, EffectColorState>(instancesCapacity, Allocator.Persistent);
         }
         public void Dispose()
         {

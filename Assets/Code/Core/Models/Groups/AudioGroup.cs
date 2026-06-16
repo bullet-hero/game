@@ -34,13 +34,20 @@ namespace BH.Core.Models.Groups
             StereoPanStates.Remove(audioId);
             EffectInstances.Remove(audioId);
         }
-        
-        public AudioGroup(int audioCount, int keyframesCapacity)
+        public void Clear()
         {
-            Instances = new NativeHashMap<int, AudioInstance>(audioCount, Allocator.Persistent);
-            EffectInstances = new NativeHashMap<int, AudioEffectsInstance>(audioCount, Allocator.Persistent);
-            VolumeStates = new NativeListedHashMap<int, FloatKeyState>(audioCount, keyframesCapacity, Allocator.Persistent);
-            StereoPanStates = new NativeListedHashMap<int, FloatKeyState>(audioCount, keyframesCapacity, Allocator.Persistent);
+            Instances.Clear();
+            VolumeStates.Clear();
+            StereoPanStates.Clear();
+            EffectInstances.Clear();
+        }
+        
+        public AudioGroup(int audioCapacity, int keyframesCapacity)
+        {
+            Instances = new NativeHashMap<int, AudioInstance>(audioCapacity, Allocator.Persistent);
+            EffectInstances = new NativeHashMap<int, AudioEffectsInstance>(audioCapacity, Allocator.Persistent);
+            VolumeStates = new NativeListedHashMap<int, FloatKeyState>(audioCapacity, keyframesCapacity, Allocator.Persistent);
+            StereoPanStates = new NativeListedHashMap<int, FloatKeyState>(audioCapacity, keyframesCapacity, Allocator.Persistent);
         }
         public void Dispose()
         {

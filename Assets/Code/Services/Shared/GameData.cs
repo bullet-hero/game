@@ -8,26 +8,17 @@ namespace BH.Services.Shared
 {
     public class GameData
     {
-        public UserSettings Settings { get; private set; }
+        public UserSettings Settings { get; } = new();
         public event Action<UserSettings> OnSettingsChanged;
-
-        public void AssertSettings()
+        
+        public void PullSettings(UserSettings settings)
         {
-            if (Settings == null)
-                throw new NullReferenceException($"Settings is null");
-        }
-        public void SetSettings(UserSettings settings)
-        {
-            Settings = settings;
+            Settings.Pull(settings);
             SettingsChanged();
         }
         public void SettingsChanged()
         {
             OnSettingsChanged?.Invoke(Settings);
-        }
-        public void ClearSettings()
-        {
-            Settings = null;
         }
         
         public LevelMetaInfo MetaInfo { get; private set; }
@@ -85,14 +76,12 @@ namespace BH.Services.Shared
 
         public void AssertAll()
         {
-            AssertSettings();
             AssertMeta();
             AssertPlayerInfo();
             AssertLevel();
         }
         public void ClearAll()
         {
-            ClearSettings();
             ClearLevel();
             ClearPlayerInfo();
             ClearMeta();

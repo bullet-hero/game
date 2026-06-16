@@ -18,7 +18,7 @@ namespace BH.Core.Models.Groups
         public NativeListedHashMap<int, ColorKeyState> ClrStates;
         public NativeListedHashMap<int, FloatKeyState> FontSizeStates;
 
-        public void Add(TextObject textObject, int framerate, FontCharacterCache fontCharacterCache)
+        public void AddDefault(TextObject textObject, int framerate, FontCharacterCache fontCharacterCache)
         {
             var textInstance = new TextInstance(textObject);
             var text = textObject.Text.ToStringItem();
@@ -48,12 +48,12 @@ namespace BH.Core.Models.Groups
             FontSizeStates.Remove(objectId);
         }
         
-        public TextInstancesGroup(int instanceCount, int keyframesCapacity)
+        public TextInstancesGroup(int instancesCapacity, int keyframesCapacity)
         {
-            TextInstances = new NativeHashMap<int, TextInstance>(instanceCount, Allocator.Persistent);
-            Texts = new NativeHashMap<int, FixedString512Bytes>(instanceCount, Allocator.Persistent);
-            ClrStates = new NativeListedHashMap<int, ColorKeyState>(instanceCount, keyframesCapacity, Allocator.Persistent);
-            FontSizeStates = new NativeListedHashMap<int, FloatKeyState>(instanceCount, keyframesCapacity, Allocator.Persistent);
+            TextInstances = new NativeHashMap<int, TextInstance>(instancesCapacity, Allocator.Persistent);
+            Texts = new NativeHashMap<int, FixedString512Bytes>(instancesCapacity, Allocator.Persistent);
+            ClrStates = new NativeListedHashMap<int, ColorKeyState>(instancesCapacity, keyframesCapacity, Allocator.Persistent);
+            FontSizeStates = new NativeListedHashMap<int, FloatKeyState>(instancesCapacity, keyframesCapacity, Allocator.Persistent);
         }
         public void Dispose()
         {

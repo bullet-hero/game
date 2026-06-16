@@ -14,29 +14,29 @@ namespace BH.Services.Root
     {
         private readonly GameData _gameData;
         private readonly ScopeManager _scopeManager;
+        private readonly PlayerService _playerService;
         private readonly FileLoaderService _fileLoader;
-        private readonly RegistryManager _registryManager;
 
         public RootEntryPoint(GameData gameData, ScopeManager scopeManager,
-            FileLoaderService fileLoader, RegistryManager registryManager)
+            PlayerService playerService, FileLoaderService fileLoader)
         {
             _gameData = gameData;
             _scopeManager = scopeManager;
+            _playerService = playerService;
             _fileLoader = fileLoader;
-            _registryManager = registryManager;
         }
 
         public async UniTask StartAsync(CancellationToken cancellation = new())
         {
             await LoadSettings();
-            _registryManager.BuildGameDefined();
+            await _playerService.InitGame(cancellation);
             _gameData.RootEnabled = true;
-            
             _scopeManager.Boot();
         }
         public void Dispose()
         {
             _gameData.RootEnabled = false;
+            _playerService.DisposeGame();
         }
         
         private async UniTask LoadSettings()
@@ -47,7 +47,7 @@ namespace BH.Services.Root
                 settings = new UserSettings();
                 await _fileLoader.Save(BasePathType.PersistentData, FileNames.SettingsFileName, settings);
             }
-            _gameData.SetSettings(settings);
+            _gameData.PullSettings(settings);
         }
     }
 }

@@ -28,18 +28,11 @@ namespace BH.Core.Models.Groups
             Collisions.Clear();
         }
 
-        public PlayerGroup(PlayerEvents playerEvents, int framerate)
+        public PlayerGroup(int keyframesCapacity)
         {
-            const int keyframeCapacity = 16;
-            var visiblesCapacity = math.max(playerEvents.Visibles.Count, keyframeCapacity);
-            var controlsCapacity = math.max(playerEvents.Controls.Count, keyframeCapacity);
-            var collisionsCapacity = math.max(playerEvents.Collisions.Count, keyframeCapacity);
-            
-            Visibles = new NativeList<BoolKeyState>(visiblesCapacity, Allocator.Persistent);
-            Controls = new NativeList<BoolKeyState>(controlsCapacity, Allocator.Persistent);
-            Collisions = new NativeList<BoolKeyState>(collisionsCapacity, Allocator.Persistent);
-            
-            Add(playerEvents, framerate);
+            Visibles = new NativeList<BoolKeyState>(keyframesCapacity, Allocator.Persistent);
+            Controls = new NativeList<BoolKeyState>(keyframesCapacity, Allocator.Persistent);
+            Collisions = new NativeList<BoolKeyState>(keyframesCapacity, Allocator.Persistent);
         }
         public void Dispose()
         {

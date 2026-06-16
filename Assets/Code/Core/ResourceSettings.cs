@@ -28,7 +28,23 @@ namespace BH.Core
         [field: SerializeField] public int ResourceLoadingLimitCount { get; private set; } = 2;
         [field: SerializeField] public int ResourceDefaultWebTimeout { get; private set; } = 5;
         
+        [field: Header("LevelBuilder Values")]
+        [field: SerializeField] public int InstancesCapacity { get; private set; } = 256;
+        [field: SerializeField] public int AudioCapacity { get; private set; } = 8;
         [field: SerializeField] public int InframeCapacity { get; private set; } = 32;
+        
+        [field: SerializeField] public int ThemesCapacity { get; private set; } = 2;
+        [field: SerializeField] public int ThemeKeysCapacity { get; private set; } = 4;
+        [field: SerializeField] public int CameraKeysCapacity { get; private set; } = 32;
+        [field: SerializeField] public int PlayerKeysCapacity { get; private set; } = 16;
+        
+        [field: SerializeField] public int TextureInstancesCapacity { get; private set; } = 192;
+        [field: SerializeField] public int EffectInstancesCapacity { get; private set; } = 32;
+        [field: SerializeField] public int TextInstancesCapacity { get; private set; } = 32;
+        [field: SerializeField] public int InstanceKeysCapacity { get; private set; } = 4;
+        
+        [field: SerializeField] public int CompositeShapeCapacity { get; private set; } = 16;
+        [field: SerializeField] public int ShapeKeysCapacity { get; private set; } = 16;
         
         [field: Header("Prefab Values")]
         [field: SerializeField] public int Prefabs_PoolCapacity { get; private set; } = 1024;

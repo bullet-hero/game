@@ -41,7 +41,7 @@ namespace BH.Core.Services
 
         public int GetTypedResourceId(int resourceId) => _id2TypedId[resourceId];
 
-        public void BuildGameDefined()
+        public UniTask LoadGameDefined(CancellationToken token = new()) // TODO make async (via Addressables)
         {
             for (var textureResourceId = 0; textureResourceId < _gameResources.TexturePresets.Count; textureResourceId++)
                 Textures.Register(textureResourceId, _gameResources.TexturePresets[textureResourceId]);
@@ -49,14 +49,33 @@ namespace BH.Core.Services
                 Fonts.Register(fontResourceId, _gameResources.FontPresets[fontResourceId]);
             for (var audioResourceId = 0; audioResourceId < _gameResources.AudioPresets.Count; audioResourceId++)
                 Audios.Register(audioResourceId, _gameResources.AudioPresets[audioResourceId]);
+            return UniTask.CompletedTask;
+        }
+        public void UnloadGameDefined()
+        {
+            for (var textureResourceId = 0; textureResourceId < _gameResources.TexturePresets.Count; textureResourceId++)
+                Textures.Unregister(textureResourceId);
+            for (var fontResourceId = 0; fontResourceId < _gameResources.FontPresets.Count; fontResourceId++)
+                Fonts.Unregister(fontResourceId);
+            for (var audioResourceId = 0; audioResourceId < _gameResources.AudioPresets.Count; audioResourceId++)
+                Audios.Unregister(audioResourceId);
         }
 
-        public async UniTask LoadBuildUserDefined(Level level, ResourceContext context, CancellationToken token = new())
+        public async UniTask LoadUserDefined(LevelResources resources, ResourceContext context, CancellationToken token = new())
         {
-            var textureTask = LoadTexturesAsync(level.Resources.Textures, context, token);
-            var fontTask = LoadFontsAsync(level.Resources.Fonts, context, token);
-            var audioTask = LoadAudiosAsync(level.Resources.Audios, context, token);
+            var textureTask = LoadTexturesAsync(resources.Textures, context, token);
+            var fontTask = LoadFontsAsync(resources.Fonts, context, token);
+            var audioTask = LoadAudiosAsync(resources.Audios, context, token);
             await UniTask.WhenAll(textureTask, fontTask, audioTask);
+        }
+        public void UnloadUserDefined(LevelResources resources)
+        {
+            foreach (var textureResource in resources.Textures)
+                Textures.Unregister(textureResource.TextureResourceId);
+            foreach (var fontResource in resources.Fonts)
+                Fonts.Unregister(fontResource.FontResourceId);
+            foreach (var audioResource in resources.Audios)
+                Audios.Unregister(audioResource.AudioResourceId);
         }
 
         public void Clear()
