@@ -2,11 +2,9 @@
 using BH.Core;
 using BH.Core.Models;
 using BH.Core.Services;
-using BH.GamePlayer.Models;
 using BH.GamePlayer.Providers;
 using BH.SDK.Models;
 using BH.Shared.Utils;
-using Unity.Mathematics;
 
 namespace BH.GamePlayer
 {
@@ -65,7 +63,6 @@ namespace BH.GamePlayer
                 || !UtilsMath.Approximately(data.Speed, _current.Speed) || data.Play != _current.Play)
             {
                 // special case only for audio because "time", "play" and "speed" is important for sources, especially in pause
-                
                 _audioProvider.Apply(ref LevelFrameState, data);
             }
             

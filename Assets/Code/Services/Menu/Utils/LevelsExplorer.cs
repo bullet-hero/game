@@ -9,17 +9,17 @@ using Cysharp.Threading.Tasks;
 
 namespace BH.Services.Menu.Utils
 {
-    public class PlaylistsExplorer
+    public class LevelsExplorer
     {
-        private readonly PlaylistsCache _playlistsCache;
+        private readonly LevelsCache _levelsCache;
         
         private readonly List<DirectoryInfo> _levelsDirectories;
         private readonly List<LevelMeta> _levelsMeta;
         private readonly SerializationService _serializationService;
         
-        public PlaylistsExplorer(PlaylistsCache playlistsCache)
+        public LevelsExplorer(LevelsCache levelsCache)
         {
-            _playlistsCache = playlistsCache;
+            _levelsCache = levelsCache;
             
             _levelsDirectories = new List<DirectoryInfo>
             {
@@ -35,14 +35,14 @@ namespace BH.Services.Menu.Utils
             {
                 if (!levelsDirectory.Exists)
                 {
-                    BHLogger.Log<PlaylistsExplorer>($"Create levels directory: {levelsDirectory.FullName}");
+                    BHLogger.Log<LevelsExplorer>($"Create levels directory: {levelsDirectory.FullName}");
                     levelsDirectory.Create();
                     return;
                 }
                 
                 foreach (var levelDirectory in levelsDirectory.EnumerateDirectories())
                 {
-                    await _playlistsCache.RegisterLoad(levelDirectory, token);
+                    await _levelsCache.RegisterLoad(levelDirectory, token);
                 }
             }
         }

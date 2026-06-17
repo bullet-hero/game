@@ -12,7 +12,7 @@ using Cysharp.Threading.Tasks;
 
 namespace BH.Services.Menu.Utils
 {
-    public class PlaylistsCache
+    public class LevelsCache
     {
         private readonly LevelLoaderService _levelLoader;
         
@@ -22,7 +22,7 @@ namespace BH.Services.Menu.Utils
         public event Action EntriesUpdated;
         public List<LevelMetaInfo> List => _list;
         
-        public PlaylistsCache(LevelLoaderService levelLoader)
+        public LevelsCache(LevelLoaderService levelLoader)
         {
             _levelLoader = levelLoader;
         }

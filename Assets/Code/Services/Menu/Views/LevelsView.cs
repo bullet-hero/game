@@ -17,12 +17,12 @@ using VContainer.Unity;
 
 namespace BH.Services.Menu.Views
 {
-    public class PlaylistsView : View, ITickable
+    public class LevelsView : View, ITickable
     {
         private readonly GameData _gameData;
         private readonly MenuSettings _menuSettings;
-        private readonly PlaylistsExplorer _playlistsExplorer;
-        private readonly PlaylistsCache _playlistsCache;
+        private readonly LevelsExplorer _levelsExplorer;
+        private readonly LevelsCache _levelsCache;
         private CancellationTokenSource _playlistsTokenSource;
 
         private readonly Button _back;
@@ -30,13 +30,13 @@ namespace BH.Services.Menu.Views
         private readonly LoadingImageView _loadingImageView;
         private readonly ListView _listView;
         
-        public PlaylistsView(GameData gameData, MenuSettings menuSettings, 
-            PlaylistsExplorer playlistsExplorer, PlaylistsCache playlistsCache, VisualElement root) : base(root)
+        public LevelsView(GameData gameData, MenuSettings menuSettings, 
+            LevelsExplorer levelsExplorer, LevelsCache levelsCache, VisualElement root) : base(root)
         {
             _gameData = gameData;
             _menuSettings = menuSettings;
-            _playlistsExplorer = playlistsExplorer;
-            _playlistsCache = playlistsCache;
+            _levelsExplorer = levelsExplorer;
+            _levelsCache = levelsCache;
             _playlistsTokenSource = new CancellationTokenSource();
 
             _back = Root.Q<Button>("back");
@@ -46,7 +46,7 @@ namespace BH.Services.Menu.Views
             
             _listView.makeItem = MakeItem;
             _listView.bindItem = BindItem;
-            _listView.itemsSource = _playlistsCache.List;
+            _listView.itemsSource = _levelsCache.List;
             _listView.selectionType = SelectionType.Single;
             _listView.itemsChosen += ListViewOnItemsChosen;
         }
@@ -58,7 +58,7 @@ namespace BH.Services.Menu.Views
             var label = element.Q<Label>("label");
             var description = element.Q<Label>("description");
 
-            var info = _playlistsCache.List[index];
+            var info = _levelsCache.List[index];
             logo.image = info.Logo;
             label.text = info.Meta.LevelName.ToStringItem();
             description.text = info.Meta.LevelDescription.ToStringItem();
@@ -69,9 +69,9 @@ namespace BH.Services.Menu.Views
             _gameData.SetMeta(info);
             Manager.Show<LevelView>();
         }
-        private void PlaylistsCacheOnEntriesUpdated()
+        private void LevelsCacheOnEntriesUpdated()
         {
-            if (_playlistsCache.List.Count == 0)
+            if (_levelsCache.List.Count == 0)
                 _loadingImageView.Show();
             else _loadingImageView.Hide();
             
@@ -83,14 +83,14 @@ namespace BH.Services.Menu.Views
             base.InitializeImpl();
             _back.RegisterCallback<ClickEvent>(Close);
             _search.RegisterValueChangedCallback(SearchTextChanged);
-            _playlistsCache.EntriesUpdated += PlaylistsCacheOnEntriesUpdated;
+            _levelsCache.EntriesUpdated += LevelsCacheOnEntriesUpdated;
         }
         protected override void DisposeImpl()
         {
             base.DisposeImpl();
             _back.UnregisterCallback<ClickEvent>(Close);
             _search.UnregisterValueChangedCallback(SearchTextChanged);
-            _playlistsCache.EntriesUpdated -= PlaylistsCacheOnEntriesUpdated;
+            _levelsCache.EntriesUpdated -= LevelsCacheOnEntriesUpdated;
         }
 
         public void Tick()
@@ -105,7 +105,7 @@ namespace BH.Services.Menu.Views
             CancelAction.performed += Close;
             
             _playlistsTokenSource = new CancellationTokenSource();
-            try { _playlistsExplorer.Fetch(_playlistsTokenSource.Token).Forget(); }
+            try { _levelsExplorer.Fetch(_playlistsTokenSource.Token).Forget(); }
             catch (OperationCanceledException) { }
         }
         protected override void HideImpl()
@@ -115,7 +115,7 @@ namespace BH.Services.Menu.Views
             _loadingImageView.Hide();
             
             _playlistsTokenSource.Cancel();
-            _playlistsCache.Clear(_gameData.MetaInfo);
+            _levelsCache.Clear(_gameData.MetaInfo);
         }
         
         private void Close(InputAction.CallbackContext ctx)

@@ -9,7 +9,7 @@ namespace BH.Services.Menu.Views
     public class StartMenuView : View
     {
         private readonly Button _story;
-        private readonly Button _playlists;
+        private readonly Button _levels;
         private readonly Button _multiplayer;
         private readonly Button _editor;
         private readonly Button _settings;
@@ -17,7 +17,7 @@ namespace BH.Services.Menu.Views
         public StartMenuView(VisualElement root) : base(root)
         {
             _story = Root.Q<Button>("story");
-            _playlists = Root.Q<Button>("playlists");
+            _levels = Root.Q<Button>("levels");
             _multiplayer = Root.Q<Button>("multiplayer");
             _editor = Root.Q<Button>("editor");
             _settings = Root.Q<Button>("settings");
@@ -27,7 +27,7 @@ namespace BH.Services.Menu.Views
         {
             base.InitializeImpl();
             _story.RegisterCallback<ClickEvent>(OpenStory);
-            _playlists.RegisterCallback<ClickEvent>(OpenPlaylists);
+            _levels.RegisterCallback<ClickEvent>(OpenLevels);
             _multiplayer.RegisterCallback<ClickEvent>(OpenMultiplayer);
             _editor.RegisterCallback<ClickEvent>(OpenEditor);
             _settings.RegisterCallback<ClickEvent>(OpenSettings);
@@ -36,7 +36,7 @@ namespace BH.Services.Menu.Views
         {
             base.DisposeImpl();
             _story.UnregisterCallback<ClickEvent>(OpenStory);
-            _playlists.UnregisterCallback<ClickEvent>(OpenPlaylists);
+            _levels.UnregisterCallback<ClickEvent>(OpenLevels);
             _multiplayer.UnregisterCallback<ClickEvent>(OpenMultiplayer);
             _editor.UnregisterCallback<ClickEvent>(OpenEditor);
             _settings.UnregisterCallback<ClickEvent>(OpenSettings);
@@ -63,9 +63,9 @@ namespace BH.Services.Menu.Views
         {
             
         }
-        private void OpenPlaylists(ClickEvent e)
+        private void OpenLevels(ClickEvent e)
         {
-            Manager.Show<PlaylistsView>();
+            Manager.Show<LevelsView>();
         }
         private void OpenMultiplayer(ClickEvent e)
         {

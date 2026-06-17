@@ -24,8 +24,8 @@ namespace BH.Services.Menu
 
             builder.Register<InframeBackgroundShapesService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             
-            builder.Register<PlaylistsCache>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
-            builder.Register<PlaylistsExplorer>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
+            builder.Register<LevelsCache>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
+            builder.Register<LevelsExplorer>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             
             ConfigureUI(builder, document);
 
@@ -38,7 +38,7 @@ namespace BH.Services.Menu
             builder.RegisterView<StartMenuView>(root, "start-menu-screen");
             builder.RegisterView<ExitGameView>(root, "exit-game-view");
             builder.RegisterView<SettingsView>(root, "settings-screen");
-            builder.RegisterView<PlaylistsView>(root, "playlists-screen");
+            builder.RegisterView<LevelsView>(root, "levels-screen");
             builder.RegisterView<LevelView>(root, "level-view");
         }
     }

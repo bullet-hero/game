@@ -69,18 +69,6 @@ namespace BH.GamePlayer.Providers
             system.UpdateData(ref state);
             _systemHandle.Update(_world.Unmanaged);
         }
-
-        private Entity CreateCameraEntity()
-        {
-            var rootEntity = _entityManager.CreateEntity();
-            _entityManager.AddComponentData(rootEntity, new LocalToWorld { Value = float4x4.identity });
-            
-            #if DEBUG
-            _entityManager.SetName(rootEntity, NameUtils.CameraName);
-            #endif
-            
-            return rootEntity;
-        }
         private Entity CreatePrototypeEntity()
         {
             var desc = new RenderMeshDescription(ShadowCastingMode.Off);

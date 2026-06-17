@@ -53,6 +53,8 @@ namespace BH.Core
         }
         public void RemoveLevel(Level srcLevel, ref LevelState levelState)
         {
+            if (!levelState.Initialized) return;
+            
             RemoveColliders(ref levelState.Colliders);
             RemoveAudio(ref levelState.Audio, ref levelState.Ids);
             RemoveObjects(ref levelState);

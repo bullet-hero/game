@@ -84,14 +84,12 @@ namespace BH.GamePlayer.Providers
         
         public void Apply(ref LevelFrameState state, FrameData data)
         {
-            // TODO implement instant effects, they time pass started with creation time and independent from FrameData at all
             SetEffectsActive(state.FrameIds.EffectInstanceCount);
             RenderTransformsJob(ref state);
             UpdateProperties(ref state);
             
             PreSimulateJob(ref state, data);
             Simulate();
-            // SimulateDebug(ref state);
         }
         
         // Steps

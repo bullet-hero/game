@@ -42,7 +42,6 @@ namespace BH.GamePlayer.Providers
                 .WithOptions(EntityQueryOptions.IgnoreComponentEnabledState)
                 .Build(ref state);
         }
-
         public void OnDestroy(ref SystemState state) { }
 
         public void UpdateData(ref LevelFrameState state)
@@ -51,16 +50,16 @@ namespace BH.GamePlayer.Providers
             _instancesFrame = state.FrameInstances;
             _textureInstancesFrame = state.FrameTextureInstances;
         }
-
         public void OnUpdate(ref SystemState state)
         {
             _lastCount = _currentCount;
             _currentCount = _idsFrame.TextureInstanceCount;
+            if (_lastCount == 0 && _currentCount == 0) return;
+            
             var entityManager = state.EntityManager;
-
             var ecb = new EntityCommandBuffer(Allocator.TempJob);
             WriteSyncTags(ecb);
-            ecb.Playback(state.EntityManager);
+            ecb.Playback(entityManager);
             ecb.Dispose();
             
             var job = new RenderTextureInstancesEntityJob
@@ -88,7 +87,7 @@ namespace BH.GamePlayer.Providers
                 var entities = _entities.GetSubArray(_lastCount, length);
                 
                 ecb.AddComponent<TextureInstanceActiveTag>(entities);
-                Debug.Log($"enable {_lastCount} => {_currentCount}");
+                // Debug.Log($"enable {_lastCount} => {_currentCount}");
             }
             else if (_lastCount > _currentCount)
             {
@@ -98,7 +97,7 @@ namespace BH.GamePlayer.Providers
                 for (var i = 0; i < entities.Length; i++)
                     ecb.SetComponentEnabled<MaterialMeshInfo>(entities[i], false);
                 ecb.RemoveComponent<TextureInstanceActiveTag>(entities);
-                Debug.Log($"disable {_lastCount} => {_currentCount}");
+                // Debug.Log($"disable {_lastCount} => {_currentCount}");
             }
         }
     }
