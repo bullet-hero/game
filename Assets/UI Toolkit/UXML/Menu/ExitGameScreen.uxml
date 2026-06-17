@@ -4,16 +4,32 @@
     <ui:VisualElement name="background" style="background-color: rgba(0, 0, 0, 0.16); position: absolute; flex-grow: 1;"/>
     <ui:VisualElement name="window" class="background bg1" style="position: absolute; top: 25%; right: 25%; bottom: 25%; left: 25%;">
         <ui:VisualElement name="top" style="height: 15%; flex-direction: row;">
-            <ui:Label text="Quit window" class="text1" style="flex-shrink: 1; flex-grow: 1; font-size: 48px; -unity-text-align: middle-center;"/>
+            <ui:Label text="Quit window" class="text1" style="flex-shrink: 1; flex-grow: 1; font-size: 48px; -unity-text-align: middle-center;">
+                <Bindings>
+                    <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(2062250668032)"/>
+                </Bindings>
+            </ui:Label>
         </ui:VisualElement>
         <ui:VisualElement name="content" style="flex-grow: 1;">
-            <ui:Label text="Are you want to quit game?" class="text1" style="flex-grow: 1; flex-shrink: 1; font-size: 28px; -unity-text-align: middle-center;"/>
+            <ui:Label text="Are you want to quit game?" class="text1" style="flex-grow: 1; flex-shrink: 1; font-size: 28px; -unity-text-align: middle-center;">
+                <Bindings>
+                    <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(2234493956096)"/>
+                </Bindings>
+            </ui:Label>
         </ui:VisualElement>
         <ui:VisualElement name="buttons" style="height: 25%; flex-direction: row; justify-content: center; align-self: auto; align-content: center; align-items: center;">
             <ui:VisualElement style="flex-grow: 1;"/>
-            <ui:Button text="Quit" name="quit" class="btn1" style="font-size: 36px;"/>
+            <ui:Button text="Quit" name="quit" class="btn1" style="font-size: 36px;">
+                <Bindings>
+                    <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(2384343855104)"/>
+                </Bindings>
+            </ui:Button>
             <ui:VisualElement style="flex-grow: 1;"/>
-            <ui:Button text="Cancel" name="cancel" class="btn1" style="font-size: 36px;"/>
+            <ui:Button text="Cancel" name="cancel" class="btn1" style="font-size: 36px;">
+                <Bindings>
+                    <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(2453537288192)"/>
+                </Bindings>
+            </ui:Button>
             <ui:VisualElement style="flex-grow: 1;"/>
         </ui:VisualElement>
         <ui:Button text="" name="close" class="btn-icon1" style="font-size: 24px; position: absolute; -unity-text-align: middle-center; top: 5px; left: auto; right: 5px; width: 50px; aspect-ratio: 1; background-image: url(&quot;project://database/Assets/Art/Sprites/UI/Clear.psd?fileID=2800000&amp;guid=486f41415993c214fb4679ddbb568b1d&amp;type=3#Clear&quot;);"/>

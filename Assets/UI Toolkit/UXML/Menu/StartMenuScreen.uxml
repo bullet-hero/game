@@ -2,10 +2,30 @@
     <Style src="project://database/Assets/UI%20Toolkit/USS/Style.uss?fileID=7433441132597879392&amp;guid=43478bdec2f4eda43b9297ea2b8160d2&amp;type=3#Style"/>
     <Style src="project://database/Assets/UI%20Toolkit/UXML/Menu/StartMenuStyle.uss?fileID=7433441132597879392&amp;guid=6fa22f4f200d935418816b1b96e130a6&amp;type=3#StartMenuStyle"/>
     <ui:VisualElement name="buttons" style="flex-grow: 1; justify-content: center; align-self: center; align-content: center;">
-        <ui:Button focusable="true" text="Story" name="story" enabled="false" class="btn1"/>
-        <ui:Button focusable="true" text="Playlists" name="playlists" class="btn1"/>
-        <ui:Button focusable="true" text="Multiplayer" name="multiplayer" enabled="false" class="btn1"/>
-        <ui:Button focusable="true" text="Editor" name="editor" enabled="false" class="btn1"/>
-        <ui:Button focusable="true" text="Settings" name="settings" class="btn1"/>
+        <ui:Button focusable="true" text="Story" name="story" enabled="false" class="btn1">
+            <Bindings>
+                <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(1121040461824)"/>
+            </Bindings>
+        </ui:Button>
+        <ui:Button focusable="true" text="Levels" name="levels" class="btn1">
+            <Bindings>
+                <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(1492752265216)"/>
+            </Bindings>
+        </ui:Button>
+        <ui:Button focusable="true" text="Multiplayer" name="multiplayer" enabled="false" class="btn1">
+            <Bindings>
+                <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(1633685073920)"/>
+            </Bindings>
+        </ui:Button>
+        <ui:Button focusable="true" text="Editor" name="editor" enabled="false" class="btn1">
+            <Bindings>
+                <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(1691163815936)"/>
+            </Bindings>
+        </ui:Button>
+        <ui:Button focusable="true" text="Settings" name="settings" class="btn1">
+            <Bindings>
+                <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(1765172310016)"/>
+            </Bindings>
+        </ui:Button>
     </ui:VisualElement>
 </ui:UXML>

@@ -4,33 +4,89 @@
     <ui:VisualElement name="container" style="flex-grow: 1; top: 10%; right: 10%; bottom: 10%; left: 10%; flex-direction: row; position: absolute;">
         <ui:VisualElement name="player" class="bg1" style="width: 30%; padding-top: 10px; padding-right: 10px; padding-bottom: 10px; padding-left: 10px;">
             <ui:VisualElement name="buttons" style="flex-direction: row;">
-                <ui:Button text="Back" name="back" class="btn1" style="width: 100%; flex-shrink: 1;"/>
-                <ui:Button text="Play" name="play" class="btn1" style="flex-shrink: 1; width: 100%;"/>
+                <ui:Button text="Back" name="back" class="btn1" style="width: 100%; flex-shrink: 1;">
+                    <Bindings>
+                        <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(2974172049408)"/>
+                    </Bindings>
+                </ui:Button>
+                <ui:Button text="Play" name="play" class="btn1" style="flex-shrink: 1; width: 100%;">
+                    <Bindings>
+                        <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(3013351043072)"/>
+                    </Bindings>
+                </ui:Button>
             </ui:VisualElement>
-            <ui:Label text="Level Player Options" name="player-options-text" class="text1" style="font-size: 24px;"/>
+            <ui:Label text="Level Player Options" name="player-options-text" class="text1" style="font-size: 24px;">
+                <Bindings>
+                    <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(3077603586048)"/>
+                </Bindings>
+            </ui:Label>
             <ui:VisualElement name="life-options" style="flex-grow: 0;">
-                <ui:Label text="Lifes" name="life-text" class="text1" style="font-size: 14px;"/>
+                <ui:Label text="Lifes" name="life-text" class="text1" style="font-size: 14px;">
+                    <Bindings>
+                        <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(3461780860928)"/>
+                    </Bindings>
+                </ui:Label>
                 <ui:ToggleButtonGroup label="" name="life-options" value="0010" class="btngroup1">
-                    <ui:Button name="zen-option" text="Zen" style="width: 25%;"/>
-                    <ui:Button name="one-option" text="One Life" style="width: 25%;"/>
-                    <ui:Button name="three-option" text="Three Lifes" style="width: 25%;"/>
-                    <ui:Button name="custom-option" text="Custom" style="width: 25%;"/>
+                    <ui:Button name="zen-option" text="Zen" style="width: 25%;">
+                        <Bindings>
+                            <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(3526448640000)"/>
+                        </Bindings>
+                    </ui:Button>
+                    <ui:Button name="one-option" text="One Life" style="width: 25%;">
+                        <Bindings>
+                            <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(4455948349440)"/>
+                        </Bindings>
+                    </ui:Button>
+                    <ui:Button name="three-option" text="Three Lifes" style="width: 25%;">
+                        <Bindings>
+                            <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(4599473238016)"/>
+                        </Bindings>
+                    </ui:Button>
+                    <ui:Button name="custom-option" text="Custom" style="width: 25%;">
+                        <Bindings>
+                            <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(5052143497216)"/>
+                        </Bindings>
+                    </ui:Button>
                 </ui:ToggleButtonGroup>
                 <ui:SliderInt label="1" value="1" high-value="16" name="life-slider" class="slider1" style="flex-direction: row-reverse;"/>
             </ui:VisualElement>
             <ui:VisualElement name="speed-options" style="flex-grow: 0;">
                 <ui:Label text="Speed" name="speed-text" class="text1" style="font-size: 14px;"/>
                 <ui:ToggleButtonGroup label="" name="speed-options" value="0010" class="btngroup1">
-                    <ui:Button name="half-option" text="0.5" style="width: 25%;"/>
-                    <ui:Button name="one-option" text="1.0" style="width: 25%;"/>
-                    <ui:Button name="two-option" text="2.0" style="width: 25%;"/>
-                    <ui:Button name="custom-option" text="Custom" style="width: 25%;"/>
+                    <ui:Button name="half-option" text="0.5" style="width: 25%;">
+                        <Bindings>
+                            <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(4792373473280)"/>
+                        </Bindings>
+                    </ui:Button>
+                    <ui:Button name="one-option" text="1.0" style="width: 25%;">
+                        <Bindings>
+                            <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(4866558128128)"/>
+                        </Bindings>
+                    </ui:Button>
+                    <ui:Button name="two-option" text="2.0" style="width: 25%;">
+                        <Bindings>
+                            <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(4897004580864)"/>
+                        </Bindings>
+                    </ui:Button>
+                    <ui:Button name="custom-option" text="Custom" style="width: 25%;">
+                        <Bindings>
+                            <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(4943531995136)"/>
+                        </Bindings>
+                    </ui:Button>
                 </ui:ToggleButtonGroup>
                 <ui:Slider label="1.00" value="1" high-value="3" name="speed-slider" class="slider1" style="flex-direction: row-reverse;"/>
             </ui:VisualElement>
             <ui:VisualElement name="bool-options" style="flex-grow: 0;">
-                <ui:Toggle text="Checkpoints" name="checkpoints-toggle" class="toggle1"/>
-                <ui:Toggle text="Auto Level (Bot)" name="auto-level-toggle" class="toggle1"/>
+                <ui:Toggle text="Checkpoints" name="checkpoints-toggle" class="toggle1">
+                    <Bindings>
+                        <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(5695797194752)"/>
+                    </Bindings>
+                </ui:Toggle>
+                <ui:Toggle text="Auto Level (Bot)" name="auto-level-toggle" class="toggle1">
+                    <Bindings>
+                        <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(5813158014976)"/>
+                    </Bindings>
+                </ui:Toggle>
             </ui:VisualElement>
         </ui:VisualElement>
         <ui:VisualElement name="info" style="flex-grow: 1; width: 70%;">

@@ -1,0 +1,356 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5b11a58205ec3474ca216360e9fa74a8, type: 3}
+  m_Name: Strings Shared Data
+  m_EditorClassIdentifier: Unity.Localization::UnityEngine.Localization.Tables.SharedTableData
+  m_TableCollectionName: Strings
+  m_TableCollectionNameGuidString: e8e08775e57045841a1ff26de2b75100
+  m_Entries:
+  - m_Id: 669745934336
+    m_Key: game-name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1121040461824
+    m_Key: menu__story-btn
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1492752265216
+    m_Key: menu__levels-btn
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1633685073920
+    m_Key: menu__multiplayer-btn
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1691163815936
+    m_Key: menu__editor-btn
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1765172310016
+    m_Key: menu__settings-btn
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2062250668032
+    m_Key: menu__quit-window__title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2234493956096
+    m_Key: menu__quit-window__description
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2384343855104
+    m_Key: menu__quit-window__quit-btn
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2453537288192
+    m_Key: menu__quit-window__cancel-btn
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2577801932800
+    m_Key: menu__levels_searchfield__placeholder-text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2838146576384
+    m_Key: menu__levels__back-btn
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2974172049408
+    m_Key: menu__levelview__back-btn
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3013351043072
+    m_Key: menu__levelview__play-btn
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3077603586048
+    m_Key: menu__levelview__options__title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3461780860928
+    m_Key: menu__levelview__options-lifes__title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3526448640000
+    m_Key: menu__levelview__options-lifes__option-zen
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4455948349440
+    m_Key: 
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4599473238016
+    m_Key: menu__levelview__options-lifes__option-three
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5052143497216
+    m_Key: menu__levelview__options-lifes__option-custom
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4669207736320
+    m_Key: menu__levelview__options-speed__title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4792373473280
+    m_Key: menu__levelview__options-speed__option-half
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4866558128128
+    m_Key: menu__levelview__options-speed__option-one
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4897004580864
+    m_Key: menu__levelview__options-speed__option-two
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4943531995136
+    m_Key: menu__levelview__options-speed__option-custom
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5695797194752
+    m_Key: menu__levelview__options-checkpoints__title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5813158014976
+    m_Key: menu__levelview__options-autolevel__title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6761431429120
+    m_Key: game__pause-window__title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6921142136832
+    m_Key: game__pause-window__continue-btn
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7155356266496
+    m_Key: game__pause-window__restart-btn
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7232837644288
+    m_Key: game__pause-window__settings-btn
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7289259421696
+    m_Key: game__pause-window__exit-btn
+    m_Metadata:
+      m_Items: []
+  - m_Id: 65557449142272
+    m_Key: game__result-window__exit-btn
+    m_Metadata:
+      m_Items: []
+  - m_Id: 65675522994176
+    m_Key: game__result-window__settings-btn
+    m_Metadata:
+      m_Items: []
+  - m_Id: 65740979302400
+    m_Key: game__result-window__restart-btn
+    m_Metadata:
+      m_Items: []
+  - m_Id: 74730647842816
+    m_Key: settings__name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 74684187537408
+    m_Key: settings__back
+    m_Metadata:
+      m_Items: []
+  - m_Id: 82159204823040
+    m_Key: settings__general__title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 71510642913280
+    m_Key: settings__general__resource-parallel-load-count
+    m_Metadata:
+      m_Items: []
+  - m_Id: 71607652970496
+    m_Key: settings__general__resource-web-timeout
+    m_Metadata:
+      m_Items: []
+  - m_Id: 82217228824576
+    m_Key: settings__controls__title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 71718667808768
+    m_Key: settings__controls__classic-controls-type
+    m_Metadata:
+      m_Items: []
+  - m_Id: 82245401964544
+    m_Key: settings__audio__title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 71776582758400
+    m_Key: settings__audio__volume
+    m_Metadata:
+      m_Items: []
+  - m_Id: 71836657774592
+    m_Key: settings__audio__game
+    m_Metadata:
+      m_Items: []
+  - m_Id: 71861727129600
+    m_Key: settings__audio__ui
+    m_Metadata:
+      m_Items: []
+  - m_Id: 82306785603584
+    m_Key: settings__graphics__title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 72023375605760
+    m_Key: settings__graphics__framerate-target
+    m_Metadata:
+      m_Items: []
+  - m_Id: 72077217886208
+    m_Key: settings__graphics__fixed-framerate
+    m_Metadata:
+      m_Items: []
+  - m_Id: 85869465169920
+    m_Key: settings__graphics__audio__title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 72209137135616
+    m_Key: settings__graphics__audio__render
+    m_Metadata:
+      m_Items: []
+  - m_Id: 72274807353344
+    m_Key: settings__graphics__audio__scrub-time
+    m_Metadata:
+      m_Items: []
+  - m_Id: 72351210795008
+    m_Key: settings__graphics__audio__use-scrub
+    m_Metadata:
+      m_Items: []
+  - m_Id: 72473898381312
+    m_Key: settings__graphics__audio__render-effects
+    m_Metadata:
+      m_Items: []
+  - m_Id: 72589522759680
+    m_Key: settings__graphics__audio__max-diff-time
+    m_Metadata:
+      m_Items: []
+  - m_Id: 85935756144640
+    m_Key: settings__graphics__effects__title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 72891428761600
+    m_Key: settings__graphics__effects__render
+    m_Metadata:
+      m_Items: []
+  - m_Id: 72943635263488
+    m_Key: settings__graphics__effects__framerate-target
+    m_Metadata:
+      m_Items: []
+  - m_Id: 73012719644672
+    m_Key: settings__graphics__effects__fixed-framerate
+    m_Metadata:
+      m_Items: []
+  - m_Id: 73112971898880
+    m_Key: settings__graphics__postprocessing__title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 86089343168512
+    m_Key: settings__graphics__postprocessing__title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 73306690023424
+    m_Key: settings__graphics__postprocessing__render
+    m_Metadata:
+      m_Items: []
+  - m_Id: 73354559614976
+    m_Key: settings__graphics__postprocessing__render-bloom
+    m_Metadata:
+      m_Items: []
+  - m_Id: 73387291963392
+    m_Key: settings__graphics__postprocessing__render-chroma
+    m_Metadata:
+      m_Items: []
+  - m_Id: 73438542163968
+    m_Key: settings__graphics__postprocessing__render-vignette
+    m_Metadata:
+      m_Items: []
+  - m_Id: 73508016615424
+    m_Key: settings__graphics__postprocessing__render-lens
+    m_Metadata:
+      m_Items: []
+  - m_Id: 73576610263040
+    m_Key: settings__graphics__postprocessing__render-grain
+    m_Metadata:
+      m_Items: []
+  - m_Id: 73618263896064
+    m_Key: settings__graphics__postprocessing__render-motion-blur
+    m_Metadata:
+      m_Items: []
+  - m_Id: 73688199720960
+    m_Key: settings__graphics__postprocessing__render-color-curves
+    m_Metadata:
+      m_Items: []
+  - m_Id: 73747914027008
+    m_Key: settings__graphics__postprocessing__render-lift-gamma-gain
+    m_Metadata:
+      m_Items: []
+  - m_Id: 73819837952000
+    m_Key: settings__graphics__postprocessing__render-shadows-midtones-highlights
+    m_Metadata:
+      m_Items: []
+  - m_Id: 73941619568640
+    m_Key: settings__graphics__postprocessing__render-white-balance
+    m_Metadata:
+      m_Items: []
+  - m_Id: 73994664931328
+    m_Key: settings__graphics__postprocessing__render-analog-glitch
+    m_Metadata:
+      m_Items: []
+  - m_Id: 74043113336832
+    m_Key: settings__graphics__postprocessing__render-digital-glitch
+    m_Metadata:
+      m_Items: []
+  - m_Id: 81537822879744
+    m_Key: settings__game-editor__title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 74339881316352
+    m_Key: settings__game-editor__autosave
+    m_Metadata:
+      m_Items: []
+  - m_Id: 74396324065280
+    m_Key: settings__game-editor__autosave-rate
+    m_Metadata:
+      m_Items: []
+  - m_Id: 74492147134464
+    m_Key: settings__game-editor__max-autosave-files
+    m_Metadata:
+      m_Items: []
+  - m_Id: 74544710152192
+    m_Key: settings__game-editor__camera-min-size
+    m_Metadata:
+      m_Items: []
+  - m_Id: 74585495564288
+    m_Key: settings__game-editor__camera-max-size
+    m_Metadata:
+      m_Items: []
+  - m_Id: 81597491048448
+    m_Key: settings__other__title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 74651455188992
+    m_Key: settings__other__reset
+    m_Metadata:
+      m_Items: []
+  m_Metadata:
+    m_Items: []
+  m_KeyGenerator:
+    rid: 5527040841003303105
+  references:
+    version: 2
+    RefIds:
+    - rid: 5527040841003303105
+      type: {class: DistributedUIDGenerator, ns: UnityEngine.Localization.Tables, asm: Unity.Localization}
+      data:
+        m_CustomEpoch: 1781712144908

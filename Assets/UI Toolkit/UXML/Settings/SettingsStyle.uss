@@ -1,17 +1,21 @@
 .field1 .unity-base-text-field__label {
     width: 50%;
+    font-size: 28px;
 }
 
 .dropdown2 .unity-base-popup-field__label {
     width: 50%;
+    font-size: 28px;
 }
 
 .slider1 .unity-base-slider__label {
     width: 50%;
+    font-size: 28px;
 }
 
 .toggle1 .unity-toggle__label {
     width: 50%;
+    font-size: 28px;
 }
 
 .unity-base-dropdown .unity-base-dropdown__checkmark {

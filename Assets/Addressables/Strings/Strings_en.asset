@@ -1,0 +1,351 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e9620f8c34305754d8cc9a7e49e852d9, type: 3}
+  m_Name: Strings_en
+  m_EditorClassIdentifier: Unity.Localization::UnityEngine.Localization.Tables.StringTable
+  m_LocaleId:
+    m_Code: en
+  m_SharedData: {fileID: 11400000, guid: e8e08775e57045841a1ff26de2b75100, type: 2}
+  m_Metadata:
+    m_Items: []
+  m_TableData:
+  - m_Id: 669745934336
+    m_Localized: Bullet Hero
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1121040461824
+    m_Localized: Story
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1492752265216
+    m_Localized: Levels
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1633685073920
+    m_Localized: Multiplayer
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1691163815936
+    m_Localized: Editor
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1765172310016
+    m_Localized: Settings
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2062250668032
+    m_Localized: Quit window
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2234493956096
+    m_Localized: Are you want to quit game?
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2384343855104
+    m_Localized: Quit
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2453537288192
+    m_Localized: Cancel
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2577801932800
+    m_Localized: Search...
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2838146576384
+    m_Localized: Back
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2974172049408
+    m_Localized: Back
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3013351043072
+    m_Localized: Play
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3077603586048
+    m_Localized: Options
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3461780860928
+    m_Localized: Lifes
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3526448640000
+    m_Localized: Zen
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4455948349440
+    m_Localized: One life
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4599473238016
+    m_Localized: Three lifes
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4669207736320
+    m_Localized: Speed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4792373473280
+    m_Localized: 0.5
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4866558128128
+    m_Localized: 1.0
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4897004580864
+    m_Localized: 2.0
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4943531995136
+    m_Localized: Custom
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5052143497216
+    m_Localized: Custom
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5695797194752
+    m_Localized: Checkpoints
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5813158014976
+    m_Localized: Auto Level (Bot)
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6761431429120
+    m_Localized: Pause
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6921142136832
+    m_Localized: Continue
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7155356266496
+    m_Localized: Restart
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7232837644288
+    m_Localized: Settings
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7289259421696
+    m_Localized: Exit
+    m_Metadata:
+      m_Items: []
+  - m_Id: 65557449142272
+    m_Localized: Exit
+    m_Metadata:
+      m_Items: []
+  - m_Id: 65675522994176
+    m_Localized: Settings
+    m_Metadata:
+      m_Items: []
+  - m_Id: 65740979302400
+    m_Localized: Restart
+    m_Metadata:
+      m_Items: []
+  - m_Id: 71510642913280
+    m_Localized: Resource Parallel Load Count
+    m_Metadata:
+      m_Items: []
+  - m_Id: 71607652970496
+    m_Localized: Resource Web Timeout
+    m_Metadata:
+      m_Items: []
+  - m_Id: 71718667808768
+    m_Localized: Classic Controls Type
+    m_Metadata:
+      m_Items: []
+  - m_Id: 71776582758400
+    m_Localized: Volume
+    m_Metadata:
+      m_Items: []
+  - m_Id: 71836657774592
+    m_Localized: Game
+    m_Metadata:
+      m_Items: []
+  - m_Id: 71861727129600
+    m_Localized: User Interface
+    m_Metadata:
+      m_Items: []
+  - m_Id: 72023375605760
+    m_Localized: Framerate Target
+    m_Metadata:
+      m_Items: []
+  - m_Id: 72077217886208
+    m_Localized: Fixed Framerate
+    m_Metadata:
+      m_Items: []
+  - m_Id: 72209137135616
+    m_Localized: Processing Audio
+    m_Metadata:
+      m_Items: []
+  - m_Id: 72274807353344
+    m_Localized: Scrub Time
+    m_Metadata:
+      m_Items: []
+  - m_Id: 72351210795008
+    m_Localized: Use Scrub
+    m_Metadata:
+      m_Items: []
+  - m_Id: 72473898381312
+    m_Localized: Processing Effects
+    m_Metadata:
+      m_Items: []
+  - m_Id: 72589522759680
+    m_Localized: Max Diff Time
+    m_Metadata:
+      m_Items: []
+  - m_Id: 72891428761600
+    m_Localized: Render
+    m_Metadata:
+      m_Items: []
+  - m_Id: 72943635263488
+    m_Localized: Framerate Target
+    m_Metadata:
+      m_Items: []
+  - m_Id: 73012719644672
+    m_Localized: Fixed Framerate
+    m_Metadata:
+      m_Items: []
+  - m_Id: 73112971898880
+    m_Localized: Max Scrub Time
+    m_Metadata:
+      m_Items: []
+  - m_Id: 73306690023424
+    m_Localized: Render
+    m_Metadata:
+      m_Items: []
+  - m_Id: 73354559614976
+    m_Localized: Render "Bloom"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 73387291963392
+    m_Localized: Render "Chroma"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 73438542163968
+    m_Localized: Render "Vignette"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 73508016615424
+    m_Localized: Render "Lens"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 73576610263040
+    m_Localized: Render "Grain"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 73618263896064
+    m_Localized: Render "Motion Blur"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 73688199720960
+    m_Localized: Render "Color Curves"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 73747914027008
+    m_Localized: Render "Lift Gamma Gain"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 73819837952000
+    m_Localized: Render "Shadows Midtones Highlights"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 73941619568640
+    m_Localized: Render "White Balance"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 73994664931328
+    m_Localized: Render "Analog Glitch"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 74043113336832
+    m_Localized: Render "Digital Glitch"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 74339881316352
+    m_Localized: Autosave
+    m_Metadata:
+      m_Items: []
+  - m_Id: 74396324065280
+    m_Localized: Autosave Rate
+    m_Metadata:
+      m_Items: []
+  - m_Id: 74492147134464
+    m_Localized: Max Autosave Files
+    m_Metadata:
+      m_Items: []
+  - m_Id: 74544710152192
+    m_Localized: Camera Min Size
+    m_Metadata:
+      m_Items: []
+  - m_Id: 74585495564288
+    m_Localized: Camera Max Size
+    m_Metadata:
+      m_Items: []
+  - m_Id: 74651455188992
+    m_Localized: Reset Settings To Default
+    m_Metadata:
+      m_Items: []
+  - m_Id: 74730647842816
+    m_Localized: Settings
+    m_Metadata:
+      m_Items: []
+  - m_Id: 74684187537408
+    m_Localized: Back
+    m_Metadata:
+      m_Items: []
+  - m_Id: 81537822879744
+    m_Localized: Game Editor
+    m_Metadata:
+      m_Items: []
+  - m_Id: 81597491048448
+    m_Localized: Other
+    m_Metadata:
+      m_Items: []
+  - m_Id: 82159204823040
+    m_Localized: General
+    m_Metadata:
+      m_Items: []
+  - m_Id: 82217228824576
+    m_Localized: Controls
+    m_Metadata:
+      m_Items: []
+  - m_Id: 82245401964544
+    m_Localized: Audio
+    m_Metadata:
+      m_Items: []
+  - m_Id: 82306785603584
+    m_Localized: Graphics
+    m_Metadata:
+      m_Items: []
+  - m_Id: 85869465169920
+    m_Localized: Graphics Audio
+    m_Metadata:
+      m_Items: []
+  - m_Id: 85935756144640
+    m_Localized: Graphics Effects
+    m_Metadata:
+      m_Items: []
+  - m_Id: 86089343168512
+    m_Localized: Graphics PostProcessing
+    m_Metadata:
+      m_Items: []
+  references:
+    version: 2
+    RefIds: []
