@@ -74,5 +74,10 @@ namespace BH.GamePlayer
             
             _current = data;
         }
+        public void ClearLevel()
+        {
+            TextCharacterCache.ClearCache();
+            _audioProvider.Clear();
+        }
     }
 }

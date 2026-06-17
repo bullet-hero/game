@@ -5,7 +5,6 @@ using BH.Core.Models;
 using BH.Core.Services;
 using BH.GamePlayer;
 using BH.GamePlayer.Models;
-using BH.GamePlayer.Providers;
 using BH.SDK.Rules;
 using BH.Services.Root.Models;
 using BH.Services.Root.Utils;
@@ -62,9 +61,9 @@ namespace BH.Services.Root.Services
             _levelStateBuilder = levelStateBuilder;
         }
 
-        public async UniTask InitGame(CancellationToken token = new())
+        public void InitGame()
         {
-            await _registryManager.LoadGameDefined(token);
+            _registryManager.RegisterGameDefined();
             _levelStateBuilder.Create(ref LevelState);
             
             Data.initialized = true;
@@ -80,7 +79,7 @@ namespace BH.Services.Root.Services
             _levelSimulated.Dispose();
             
             LevelState.Dispose();
-            _registryManager.UnloadGameDefined();
+            _registryManager.UnregisterGameDefined();
         }
         
         public async UniTask InitLevel(CancellationToken token = new())
@@ -99,10 +98,11 @@ namespace BH.Services.Root.Services
         public void DisposeLevel()
         {
             Data.levelInitialized = false;
+            Exit();
             ObserveStop();
             ObserveDispose();
             
-            _player.TextCharacterCache.ClearCache();
+            _player.ClearLevel();
             _levelStateBuilder.RemoveLevel(_gameData.Level, ref LevelState);
             _registryManager.UnloadUserDefined(_gameData.Level.Resources);
             _fontCharacterCache.Clear();
@@ -146,6 +146,11 @@ namespace BH.Services.Root.Services
         {
             Data.playLevel = false;
             Data.playInframe = false;
+        }
+        public void Exit()
+        {
+            Data.playLevel = false;
+            Data.playInframe = true;
         }
         public void Stop()
         {

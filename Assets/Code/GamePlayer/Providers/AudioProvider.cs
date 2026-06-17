@@ -77,6 +77,10 @@ namespace BH.GamePlayer.Providers
             UpdateProperties(ref state, data);
             UpdateSources(ref state, data);
         }
+        public void Clear()
+        {
+            SetSourcesActive(0);
+        }
         
         // Steps
         

@@ -20,7 +20,12 @@ namespace BH.Core.Services
         public readonly TextureRegistry Textures;
         public readonly FontRegistry Fonts;
         public readonly AudioRegistry Audios;
+        
+        // dictionaries for user defined resources, game defined is preloaded and uses predefined ids
         private readonly Dictionary<int, int> _id2TypedId; // resourceId 2 typedResourceId
+        private readonly Dictionary<int, int> _textureId2Id; // textureResourceId 2 resourceId
+        private readonly Dictionary<int, int> _fontId2Id; // fontResourceId 2 resourceId
+        private readonly Dictionary<int, int> _audioId2Id; // audioResourceId 2 resourceId
         
         private readonly SemaphoreSlim _loadSemaphore;
         
@@ -35,13 +40,23 @@ namespace BH.Core.Services
             Fonts = new FontRegistry(resourceSettings.MaxDefinedFont);
             Audios = new AudioRegistry(resourceSettings.MaxDefinedAudio);
             _id2TypedId = new Dictionary<int, int>(resourceSettings.DefaultUserResourcesCapacity);
+            _textureId2Id = new Dictionary<int, int>(resourceSettings.DefaultUserResourcesCapacity);
+            _fontId2Id = new Dictionary<int, int>(resourceSettings.DefaultUserResourcesCapacity);
+            _audioId2Id = new Dictionary<int, int>(resourceSettings.DefaultUserResourcesCapacity);
             
             _loadSemaphore = new SemaphoreSlim(resourceSettings.ResourceLoadingLimitCount, resourceSettings.ResourceLoadingLimitCount);
         }
 
         public int GetTypedResourceId(int resourceId) => _id2TypedId[resourceId];
+        public int GetResourceId_Texture(int textureResourceId) => _textureId2Id[textureResourceId];
+        public int GetResourceId_Font(int fontResourceId) => _fontId2Id[fontResourceId];
+        public int GetResourceId_Audio(int audioResourceId) => _audioId2Id[audioResourceId];
 
-        public UniTask LoadGameDefined(CancellationToken token = new()) // TODO make async (via Addressables)
+        // Game defined resources loads with default Unity loader, there's no need Addressables
+        // Why? Because LevelPlayer exists and play all game time, for player required this game resources,
+        // therefore best way to load them - with default Unity method
+        
+        public void RegisterGameDefined()
         {
             for (var textureResourceId = 0; textureResourceId < _gameResources.TexturePresets.Count; textureResourceId++)
                 Textures.Register(textureResourceId, _gameResources.TexturePresets[textureResourceId]);
@@ -49,9 +64,8 @@ namespace BH.Core.Services
                 Fonts.Register(fontResourceId, _gameResources.FontPresets[fontResourceId]);
             for (var audioResourceId = 0; audioResourceId < _gameResources.AudioPresets.Count; audioResourceId++)
                 Audios.Register(audioResourceId, _gameResources.AudioPresets[audioResourceId]);
-            return UniTask.CompletedTask;
         }
-        public void UnloadGameDefined()
+        public void UnregisterGameDefined()
         {
             for (var textureResourceId = 0; textureResourceId < _gameResources.TexturePresets.Count; textureResourceId++)
                 Textures.Unregister(textureResourceId);
@@ -71,11 +85,29 @@ namespace BH.Core.Services
         public void UnloadUserDefined(LevelResources resources)
         {
             foreach (var textureResource in resources.Textures)
+            {
+                _textureId2Id.Remove(textureResource.TextureResourceId, out var resourceId);
                 Textures.Unregister(textureResource.TextureResourceId);
+                RemoveUnloadImpl(resourceId);
+            }
             foreach (var fontResource in resources.Fonts)
+            {
+                _fontId2Id.Remove(fontResource.FontResourceId, out var resourceId);
                 Fonts.Unregister(fontResource.FontResourceId);
+                RemoveUnloadImpl(resourceId);
+            }
             foreach (var audioResource in resources.Audios)
+            {
+                _audioId2Id.Remove(audioResource.AudioResourceId, out var resourceId);
                 Audios.Unregister(audioResource.AudioResourceId);
+                RemoveUnloadImpl(resourceId);
+            }
+        }
+
+        private void RemoveUnloadImpl(int resourceId)
+        {
+            _id2TypedId.Remove(resourceId);
+            _resourceManager.Unload(resourceId);
         }
 
         public void Clear()
@@ -103,6 +135,7 @@ namespace BH.Core.Services
 
                 var textureResource = textureResources[i];
                 _id2TypedId.Add(resourceId, textureResource.TextureResourceId);
+                _textureId2Id.Add(textureResource.TextureResourceId, resourceId);
                 Textures.Register(textureResource.TextureResourceId, _resourceManager.GetTexture(resourceId));
             }
         }
@@ -121,6 +154,7 @@ namespace BH.Core.Services
 
                 var fontResource = fontResources[i];
                 _id2TypedId.Add(resourceId, fontResource.FontResourceId);
+                _fontId2Id.Add(fontResource.FontResourceId, resourceId);
                 Fonts.Register(fontResource.FontResourceId, _resourceManager.GetFont(resourceId));
             }
         }
@@ -139,6 +173,7 @@ namespace BH.Core.Services
 
                 var audioResource = audioResources[i];
                 _id2TypedId.Add(resourceId, audioResource.AudioResourceId);
+                _audioId2Id.Add(audioResource.AudioResourceId, resourceId);
                 Audios.Register(audioResource.AudioResourceId, _resourceManager.GetAudio(resourceId));
             }
         }

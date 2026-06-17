@@ -29,7 +29,7 @@ namespace BH.Services.Root
         public async UniTask StartAsync(CancellationToken cancellation = new())
         {
             await LoadSettings();
-            await _playerService.InitGame(cancellation);
+            _playerService.InitGame();
             _gameData.RootEnabled = true;
             _scopeManager.Boot();
         }
