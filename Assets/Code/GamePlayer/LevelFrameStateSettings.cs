@@ -12,7 +12,7 @@ namespace BH.GamePlayer
         [field: SerializeField] public float LayerCoefficient { get; private set; } = 0.1f;
         [field: SerializeField] public float CameraHeight { get; private set; } = 10f;
         
-        public float2 CameraSize => new(CameraHeight * ComponentsMath.GetRealAspect(), CameraHeight);
+        public float2 DefaultCameraSize => new(CameraHeight * ComponentsMath.GetRealAspect(), CameraHeight);
         
         /// <summary> Max instances in frame </summary>
         [field: Header("Limits")]

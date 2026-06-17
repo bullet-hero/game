@@ -44,6 +44,7 @@ namespace BH.GamePlayer.Jobs
             
             FrameInstances.CameraTransform = new RectTransform2D(position + shake, defaults.layer, rotation,
                 screenSize, defaults.scale, defaults.anchor_min, defaults.anchor_max, pivot);
+            FrameInstances.CameraVisible = true;
         }
     }
 }

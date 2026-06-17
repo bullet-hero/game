@@ -1,21 +1,20 @@
 ﻿using System;
 using BH.Core;
 using BH.GamePlayer;
-using BH.Services.Root;
 using BH.Services.Root.Services;
 using UniRx;
 using VContainer.Unity;
 
-namespace BH.Services.Game.Inframes
+namespace BH.Services.Root.Utils
 {
-    public abstract class BaseInframeService : IInitializable, IDisposable, ITickable
+    public abstract class BaseLevelInframeService : IInitializable, IDisposable, ITickable
     {
         public readonly PlayerService PlayerService;
         public readonly LevelPlayer Player;
 
         protected readonly CompositeDisposable Disposables = new();
 
-        protected BaseInframeService(PlayerService playerService, LevelPlayer player)
+        protected BaseLevelInframeService(PlayerService playerService, LevelPlayer player)
         {
             PlayerService = playerService;
             Player = player;

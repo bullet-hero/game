@@ -24,5 +24,12 @@ namespace BH.Core.Models.Groups
             Framerate = FrameRules.MinFramerate;
             Noise = new FastNoise(seed);
         }
+
+        public static SettingsGroup CreateDefault()
+        {
+            var group = new SettingsGroup();
+            group.SetDefault();
+            return group;
+        }
     }
 }

@@ -8,6 +8,7 @@ using BH.SDK.Models.Objects;
 using BH.Shared.Collections;
 using BH.Shared.Extensions;
 using Unity.Collections;
+using Unity.Mathematics;
 
 namespace BH.Core.Models.Groups
 {
@@ -32,12 +33,13 @@ namespace BH.Core.Models.Groups
             FontSizeStates.AddRange(textObject.ObjectId, fontSizes, textObject.FontSizes.Count);
         }
         public void AddInframe(int objectId, TextInstance textInstance,
-            string text, ColorKeyState colorKey, FloatKeyState fontSize)
+            string text, float4 color, FloatKeyState fontSize)
         {
             TextInstances.Add(objectId, textInstance);
             // skip _fontCharacterCache
             Texts.Add(objectId, text.TruncateToFixedString<FixedString512Bytes>());
-            ClrStates.Add(objectId, colorKey);
+            var colorState = new ColorKeyState(color);
+            ClrStates.Add(objectId, colorState);
             FontSizeStates.Add(objectId, fontSize);
         }
         public void Remove(int objectId)

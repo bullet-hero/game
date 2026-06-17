@@ -60,8 +60,8 @@ namespace BH.GamePlayer
             else if (hasIds)
             {
                 var instancesJob = BuildInstances(ref frameState, ref state, data);
-                var instancesParentingJob = BuildInstancesParenting(ref frameState);
                 instancesJob.Complete();
+                var instancesParentingJob = BuildInstancesParenting(ref frameState);
                 instancesParentingJob.Complete();
             }
             else if (hasAudioIds)

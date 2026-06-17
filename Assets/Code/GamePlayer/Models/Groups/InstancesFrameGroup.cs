@@ -19,6 +19,11 @@ namespace BH.GamePlayer.Models.Groups
             get => LocalTransforms[IdRules.CameraInstanceIndex];
             set => LocalTransforms[IdRules.CameraInstanceIndex] = value;
         }
+        public bool CameraVisible
+        {
+            get => LocalVisibleMasks[IdRules.CameraInstanceIndex];
+            set => LocalVisibleMasks[IdRules.CameraInstanceIndex] = value;
+        }
 
         public InstancesFrameGroup(int maxInstances)
         {

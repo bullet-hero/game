@@ -1,4 +1,5 @@
-﻿using BH.Services.Menu.Utils;
+﻿using BH.Services.Menu.Inframes;
+using BH.Services.Menu.Utils;
 using BH.Services.Menu.Views;
 using BH.Services.Root;
 using BH.Services.Root.Utils;
@@ -13,12 +14,16 @@ namespace BH.Services.Menu
 {
     public class MenuScope : RootChildLifetimeScope
     {
+        [SerializeField] private InframeBackgroundShapesService.Settings _backgroundSettings;
         [SerializeField] private MenuSettings _menuSettings;
         
         protected override void ConfigureChild(IContainerBuilder builder, UIDocument document)
         {
+            builder.RegisterInstance(_backgroundSettings);
             builder.RegisterInstance(_menuSettings);
 
+            builder.Register<InframeBackgroundShapesService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
+            
             builder.Register<PlaylistsCache>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<PlaylistsExplorer>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             

@@ -7,6 +7,7 @@ using BH.SDK.Models.Objects;
 using BH.SDK.Models.Resources;
 using BH.Shared.Collections;
 using Unity.Collections;
+using Unity.Mathematics;
 using UnityEngine;
 
 namespace BH.Core.Models.Groups
@@ -26,10 +27,11 @@ namespace BH.Core.Models.Groups
             TextureInstances.Add(textureObject.ObjectId, textureInstance);
             ClrStates.AddRange(textureObject.ObjectId, clr, textureObject.Colors.Count);
         }
-        public void AddInframe(int objectId, TextureInstance instance, ColorKeyState color)
+        public void AddInframe(int objectId, TextureInstance instance, float4 color)
         {
             TextureInstances.Add(objectId, instance);
-            ClrStates.Add(objectId, color);
+            var colorState = new ColorKeyState(color);
+            ClrStates.Add(objectId, colorState);
         }
         public void Remove(int objectId)
         {

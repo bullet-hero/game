@@ -1,6 +1,8 @@
 ﻿using System;
 using BH.Core;
+using BH.GamePlayer.Jobs;
 using BH.GamePlayer.Utils;
+using BH.SDK.Rules;
 using BH.Shared;
 using Unity.Collections;
 using Unity.Entities;
@@ -36,10 +38,14 @@ namespace BH.GamePlayer.Providers
             
             _entities = _entityManager.Instantiate(prototypeEntity, maxCount, Allocator.Persistent);
             
-#if DEBUG
             for (var i = 0; i < maxCount; i++)
-                _entityManager.SetName(_entities[i], NameUtils.GetTextureName(i));
+            {
+                var entity = _entities[i];
+                _entityManager.SetComponentData(entity, new TextureInstanceIndexComponent { Value = i });
+#if DEBUG
+                _entityManager.SetName(entity, NameUtils.GetTextureName(i));
 #endif
+            }
             
             _entityManager.DestroyEntity(prototypeEntity);
             
@@ -85,10 +91,10 @@ namespace BH.GamePlayer.Providers
 
             var prototype = _entityManager.CreateEntity();
             
+            _entityManager.AddComponentData(prototype, new TextureInstanceIndexComponent { Value = IdRules.InvalidInstanceIndex });
             _entityManager.AddComponentData(prototype, new LocalToWorld { Value = float4x4.identity });
             _entityManager.AddComponentData(prototype, new URPMaterialPropertyBaseColor { Value = color.white });
             RenderMeshUtility.AddComponents(prototype, _entityManager, desc, renderMeshArray, materialMeshInfo);
-            
             
             // disable rendering, mesh is not visible
             _entityManager.SetComponentEnabled<MaterialMeshInfo>(prototype, false);

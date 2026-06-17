@@ -121,6 +121,7 @@ namespace BH.Services.Root.Services
             else
             {
                 _player.Simulate(ref LevelState, PlayerUtils.CreateData(Data, PlayerTime));
+                // TODO apply once default camera size to real camera (do when start GameEditor)
                 
                 ProcessTime();
             }
@@ -163,6 +164,7 @@ namespace BH.Services.Root.Services
             if (IsInitialized) return;
             BHLogger.Log<PlayerService>("LevelInitialized");
             IsInitialized = true;
+            if (!_levelInitialized.HasObservers) return;
             _levelInitialized.OnNext(Unit.Default);
         }
         private void ObserveDispose()
@@ -170,6 +172,7 @@ namespace BH.Services.Root.Services
             if (!IsInitialized) return;
             BHLogger.Log<PlayerService>("LevelDisposed");
             IsInitialized = false;
+            if (!_levelDisposed.HasObservers) return;
             _levelDisposed.OnNext(Unit.Default);
         }
         private void ObserveStart()
@@ -177,6 +180,7 @@ namespace BH.Services.Root.Services
             if (IsStarted) return;
             BHLogger.Log<PlayerService>("LevelStarted");
             IsStarted = true;
+            if (!_levelStarted.HasObservers) return;
             _levelStarted.OnNext(Unit.Default);
         }
         private void ObserveStop()
@@ -184,11 +188,13 @@ namespace BH.Services.Root.Services
             if (!IsStarted) return;
             BHLogger.Log<PlayerService>("LevelStopped");
             IsStarted = false;
+            if (!_levelStopped.HasObservers) return;
             _levelStopped.OnNext(Unit.Default);
         }
         private void ObserveSimulate()
         {
             // BHLogger.Log<PlayerService>("LevelSimulated");
+            if (!_levelSimulated.HasObservers) return;
             _levelSimulated.OnNext(Unit.Default);
         }
         

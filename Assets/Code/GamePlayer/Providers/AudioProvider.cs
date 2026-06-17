@@ -79,6 +79,7 @@ namespace BH.GamePlayer.Providers
         }
         public void Clear()
         {
+            if (!_resourceIds.IsCreated) return;
             SetSourcesActive(0);
         }
         

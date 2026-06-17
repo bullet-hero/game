@@ -4,12 +4,11 @@ using BH.Core.Models.KeyStates;
 using BH.Core.Models.States;
 using BH.Core.Services;
 using BH.GamePlayer;
-using BH.SDK.Models.Enum;
 using BH.SDK.Rules;
 using BH.Shared;
 using BH.Shared.Transforms;
 
-namespace BH.Services.Game.Inframes
+namespace BH.Services.GameEditor.Inframes
 {
     public class InframeCameraRectService
     {
@@ -42,16 +41,14 @@ namespace BH.Services.Game.Inframes
             _lineObjectId3 = _inframePool.Get();
             _lineObjectId4 = _inframePool.Get();
             
-            var white = new ColorKeyState(new Color4State(color.white));
-            
             _builder.AddInframeTexture(_lineObjectId1, IdRules.CameraObjectId,
-                true, TextureInstance.Square, RectTransform2D.Zero, white, ref levelState);
+                true, TextureInstance.Square, RectTransform2D.Zero, color.white, ref levelState);
             _builder.AddInframeTexture(_lineObjectId2, IdRules.CameraObjectId,
-                true, TextureInstance.Square, RectTransform2D.Zero, white, ref levelState);
+                true, TextureInstance.Square, RectTransform2D.Zero, color.white, ref levelState);
             _builder.AddInframeTexture(_lineObjectId3, IdRules.CameraObjectId,
-                true, TextureInstance.Square, RectTransform2D.Zero, white, ref levelState);
+                true, TextureInstance.Square, RectTransform2D.Zero, color.white, ref levelState);
             _builder.AddInframeTexture(_lineObjectId4, IdRules.CameraObjectId,
-                true, TextureInstance.Square, RectTransform2D.Zero, white, ref levelState);
+                true, TextureInstance.Square, RectTransform2D.Zero, color.white, ref levelState);
         }
         public void Destroy(ref LevelState levelState)
         {

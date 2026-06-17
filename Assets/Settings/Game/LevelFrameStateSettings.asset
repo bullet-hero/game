@@ -14,6 +14,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: Player::BH.Player.LevelFrameStateSettings
   <LayerCoefficient>k__BackingField: -0.1
   <CameraHeight>k__BackingField: 10
-  <MaxFrameInstances>k__BackingField: 100
+  <MaxFrameInstances>k__BackingField: 512
   <MaxFrameTracks>k__BackingField: 16
   <MaxChildInherit>k__BackingField: 16

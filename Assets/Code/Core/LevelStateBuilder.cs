@@ -10,6 +10,7 @@ using BH.SDK.Models.Enum;
 using BH.SDK.Models.Objects;
 using BH.Shared.Collections;
 using BH.Shared.Transforms;
+using Unity.Mathematics;
 using Object = BH.SDK.Models.Objects.Object;
 
 namespace BH.Core
@@ -34,21 +35,7 @@ namespace BH.Core
 
         public void Create(ref LevelState levelState)
         {
-            levelState.Settings.SetDefault();
-            levelState.Ids = new IdsGroup(_resourceSettings.InstancesCapacity, _resourceSettings.InframeCapacity, _resourceSettings.AudioCapacity);
-            levelState.Themes = new ThemesGroup(_resourceSettings.ThemesCapacity, _resourceSettings.ThemeKeysCapacity);
-            levelState.Camera = new CameraGroup(_resourceSettings.CameraKeysCapacity);
-            levelState.Player = new PlayerGroup(_resourceSettings.PlayerKeysCapacity);
-            
-            levelState.Instances = new InstancesGroup(_resourceSettings.InstancesCapacity, _resourceSettings.InstanceKeysCapacity);
-            levelState.TextureInstances = new TextureInstancesGroup(_resourceSettings.TextureInstancesCapacity,
-                _resourceSettings.InstanceKeysCapacity, _gameResources.TexturePresets.Count);
-            levelState.TextureInstances.AddTextures(_gameResources, _registryManager.Textures);
-            levelState.EffectInstances = new EffectInstancesGroup(_resourceSettings.EffectInstancesCapacity);
-            levelState.TextInstances = new TextInstancesGroup(_resourceSettings.TextInstancesCapacity, _resourceSettings.InstanceKeysCapacity);
-            
-            levelState.Audio = new AudioGroup(_resourceSettings.AudioCapacity, _resourceSettings.InstanceKeysCapacity);
-            levelState.Colliders = new ColliderGroup(_resourceSettings.CompositeShapeCapacity, _resourceSettings.ShapeKeysCapacity);
+            levelState = new LevelState(_resourceSettings, _gameResources, _registryManager.Textures);
         }
         public void AddLevel(Level srcLevel, ref LevelState levelState)
         {
@@ -85,12 +72,12 @@ namespace BH.Core
             levelState.Instances.AddInframe(objectId, instance, transform);
         }
         public void AddInframeTexture(int objectId, int parentObjectId, bool visible, TextureInstance textureInstance, 
-            RectTransform2D transform, ColorKeyState colorKey, ref LevelState levelState)
+            RectTransform2D transform, float4 color, ref LevelState levelState)
         {
             var instance = new Instance(visible, ObjectType.Texture);
             levelState.Ids.AddInframe(objectId, parentObjectId);
             levelState.Instances.AddInframe(objectId, instance, transform);
-            levelState.TextureInstances.AddInframe(objectId, textureInstance, colorKey);
+            levelState.TextureInstances.AddInframe(objectId, textureInstance, color);
         }
         public void AddInframeEffect(int objectId, int parentObjectId, bool visible, FixedBitArray64 dirtyMask,
             EffectState effectState, RectTransform2D transform, TimeData timeData, ref LevelState levelState)
@@ -101,12 +88,12 @@ namespace BH.Core
             levelState.EffectInstances.AddInframe(objectId, EffectInstance.GetInframe(timeData), dirtyMask, effectState);
         }
         public void AddInframeText(int objectId, int parentObjectId, bool visible, TextInstance textInstance, 
-            RectTransform2D transform, string text, ColorKeyState colorKey, FloatKeyState fontSize, ref LevelState levelState)
+            RectTransform2D transform, string text, float4 color, FloatKeyState fontSize, ref LevelState levelState)
         {
             var instance = new Instance(visible, ObjectType.Text);
             levelState.Ids.AddInframe(objectId, parentObjectId);
             levelState.Instances.AddInframe(objectId, instance, transform);
-            levelState.TextInstances.AddInframe(objectId, textInstance, text, colorKey, fontSize);
+            levelState.TextInstances.AddInframe(objectId, textInstance, text, color, fontSize);
         }
         
         public void RemoveInframeRect(int objectId, ref LevelState levelState)

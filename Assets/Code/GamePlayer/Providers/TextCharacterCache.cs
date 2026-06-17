@@ -103,10 +103,9 @@ namespace BH.GamePlayer.Providers
         }
         private void ClearIds()
         {
+            if (!_resourceIds.IsCreated) return;
             for (var index = 0; index < _resourceIds.Length; index++)
-            {
                 _resourceIds[index] = IdRules.InvalidResourceId;
-            }
         }
         private void ClearTexts()
         {

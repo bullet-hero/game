@@ -5,15 +5,15 @@ using BH.Core.Services;
 using BH.Core.Utils;
 using BH.GamePlayer;
 using BH.SDK.Rules;
-using BH.Services.Root;
 using BH.Services.Root.Services;
+using BH.Services.Root.Utils;
 using BH.Shared;
 using BH.Shared.Transforms;
 using Unity.Mathematics;
 
 namespace BH.Services.Game.Inframes
 {
-    public class InframeCameraBordersService : BaseInframeService
+    public class LevelInframeCameraBordersService : BaseLevelInframeService
     {
         private readonly LevelStateBuilder _builder;
         private readonly LevelStateInframePool _inframePool;
@@ -21,7 +21,7 @@ namespace BH.Services.Game.Inframes
         private int _leftObjectId, _rightObjectId;
         private RectTransform2D _leftTransform, _rightTransform;
 
-        public InframeCameraBordersService(LevelStateBuilder builder, LevelStateInframePool inframePool,
+        public LevelInframeCameraBordersService(LevelStateBuilder builder, LevelStateInframePool inframePool,
             PlayerService playerService, LevelPlayer player) : base(playerService, player)
         {
             _builder = builder;
@@ -41,11 +41,10 @@ namespace BH.Services.Game.Inframes
             _rightTransform = new RectTransform2D(defaults.position, ValueRules.MaxLayer, defaults.rotation,
                 float2.zero, defaults.scale, defaults.anchor_min, defaults.anchor_max, defaults.pivot);
             
-            var black = new ColorKeyState(color.black);
             _builder.AddInframeTexture(_leftObjectId, IdRules.CameraObjectId, 
-                true, TextureInstance.Square, _leftTransform, black, ref levelState);
+                true, TextureInstance.Square, _leftTransform, color.black, ref levelState);
             _builder.AddInframeTexture(_rightObjectId, IdRules.CameraObjectId, 
-                true, TextureInstance.Square, _rightTransform, black, ref levelState);
+                true, TextureInstance.Square, _rightTransform, color.black, ref levelState);
         }
         protected override void Destroy(ref LevelState levelState)
         {

@@ -1,0 +1,131 @@
+﻿using BH.Core;
+using BH.Core.Models.Instances;
+using BH.Core.Models.KeyStates;
+using BH.Core.Services;
+using BH.GamePlayer;
+using BH.SDK.Rules;
+using BH.Services.Root.Services;
+using BH.Services.Root.Utils;
+using BH.Shared;
+using BH.Shared.Transforms;
+using Unity.Collections;
+using Unity.Mathematics;
+using UnityEngine;
+
+namespace BH.Services.Menu.Inframes
+{
+    public class InframeBackgroundShapesService : BaseInframeService
+    {
+        private readonly Settings _settings;
+        private readonly GameResources _resources;
+        private readonly LevelStateBuilder _builder;
+        private readonly LevelStateInframePool _inframePool;
+        
+        private Unity.Mathematics.Random _random;
+        private NativeArray<int> _ids;
+        private NativeArray<RectTransform2D> _transforms;
+        private NativeArray<Entry> _entries;
+        
+        public InframeBackgroundShapesService(Settings settings, GameResources resources, PlayerService playerService,
+            LevelPlayer player, LevelStateBuilder builder, LevelStateInframePool inframePool) : base(playerService, player)
+        {
+            _settings = settings;
+            _resources = resources;
+            _builder = builder;
+            _inframePool = inframePool;
+
+            var seed = UnityEngine.Random.Range(int.MinValue, int.MaxValue);
+            _random = new Unity.Mathematics.Random(unchecked((uint)seed));
+            _ids = new NativeArray<int>(_settings.length, Allocator.Persistent);
+            _transforms = new NativeArray<RectTransform2D>(_settings.length, Allocator.Persistent);
+            _entries = new NativeArray<Entry>(_settings.length, Allocator.Persistent);
+        }
+        public override void Dispose()
+        {
+            base.Dispose();
+            
+            _ids.Dispose();
+            _transforms.Dispose();
+            _entries.Dispose();
+        }
+        
+        protected override void Create(ref LevelState levelState)
+        {
+            for (var i = 0; i < _settings.length; i++)
+            {
+                var id = _inframePool.Get();
+                
+                var entry = new Entry
+                {
+                    Speed = _random.NextFloat(_settings.boundsSpeed.x, _settings.boundsSpeed.y)
+                };
+
+                var textureId = _random.NextInt(0, _resources.TexturePresets.Count);
+                var instance = new TextureInstance(textureId);
+                
+                var colorR = _random.NextFloat(_settings.boundsRbg.x, _settings.boundsRbg.y);
+                var colorG = _random.NextFloat(_settings.boundsRbg.x, _settings.boundsRbg.y);
+                var colorB = _random.NextFloat(_settings.boundsRbg.x, _settings.boundsRbg.y);
+                var colorA = _random.NextFloat(_settings.boundsA.x, _settings.boundsA.y);
+                var color = new float4(colorR, colorG, colorB, colorA);
+
+                var layer = i * -1f;
+                var rotation = _random.NextFloat(-math.PI, math.PI);
+                var anchorX = _random.NextFloat(0f, 1f);
+                var anchorY = _random.NextFloat(0f, 1f);
+                var anchor = new float2(anchorX, anchorY);
+                // var pivotX = _random.NextFloat(0f, 1f);
+                // var pivotY = _random.NextFloat(0f, 1f);
+                // var pivot = new float2(pivotX, pivotY);
+                var size = _random.NextFloat(_settings.boundsSize.x, _settings.boundsSize.y);
+                var transform = new RectTransform2D(defaults.position,
+                    layer, rotation, size, defaults.scale, anchor, anchor, defaults.pivot);
+                
+                _builder.AddInframeTexture(id, IdRules.CameraObjectId, true, instance, transform, color, ref levelState);
+                
+                _ids[i] = id;
+                _transforms[i] = transform;
+                _entries[i] = entry;
+            }
+        }
+        protected override void Destroy(ref LevelState levelState)
+        {
+            for (var i = 0; i < _settings.length; i++)
+            {
+                var id = _ids[i];
+                _builder.RemoveInframeTexture(id, ref levelState);
+                _inframePool.Return(id);
+            }
+        }
+        protected override void Update(ref LevelState levelState, ref LevelFrameState levelFrameState)
+        {
+            // TODO move to Job (think about map optimization)
+            var deltaTime = Time.deltaTime;
+            for (var i = 0; i < _settings.length; i++)
+            {
+                var id = _ids[i];
+                var transform = _transforms[i];
+                var entry = _entries[i];
+
+                transform.rotation += entry.Speed * deltaTime;
+                levelState.Instances.SetInframe(id, transform);
+                _transforms[i] = transform;
+            }
+        }
+
+        [System.Serializable]
+        public class Settings
+        {
+            public int length = 32;
+            public float2 boundsRbg = new(0.5f, 1f);
+            public float2 boundsA = new(0.1f, 0.5f);
+            public float2 boundsSize = new(0.5f, 2f);
+            public float2 boundsSpeed = new(-1f, 1f);
+        }
+
+        private struct Entry
+        {
+            public float Speed;
+        }
+    }
+}

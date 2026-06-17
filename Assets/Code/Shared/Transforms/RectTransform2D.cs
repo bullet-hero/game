@@ -25,12 +25,40 @@ namespace BH.Shared.Transforms
         [FieldOffset(40)] public float2 anchorMin; // normalized anchor point (0..1), center is (0.5, 0.5)
         [FieldOffset(48)] public float2 anchorMax; // normalized anchor point (0..1), center is (0.5, 0.5)
         [FieldOffset(56)] public float2 pivot; // normalized pivot (0..1), center is (0.5, 0.5)
-        
-        public float2 FullSize => size * scale;
-        public float Aspect => FullSize.x / FullSize.y;
-        public float2 HalfSize => size * 0.5f;
-        public float2 HalfScale => scale * 0.5f;
-        public float2 HalfFullSize => FullSize * 0.5f;
+
+        public float2 Anchors
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get => (anchorMin + anchorMax) * 0.5f;
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            set => anchorMin = anchorMax = value;
+        }
+
+        public float Aspect
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get => FullSize.x / FullSize.y;
+        }
+        public float2 FullSize
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get => size * scale;
+        }
+        public float2 HalfSize
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get => size * 0.5f;
+        }
+        public float2 HalfScale
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get => scale * 0.5f;
+        }
+        public float2 HalfFullSize
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get => FullSize * 0.5f;
+        }
         
         public static RectTransform2D Default => new(defaults.position, defaults.layer, defaults.rotation,
             defaults.size, defaults.scale, defaults.anchor_min, defaults.anchor_max, defaults.pivot);
