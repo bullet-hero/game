@@ -4,10 +4,11 @@ using System.Linq;
 using System.Threading;
 using BH.Core.Extensions;
 using BH.Core.Models;
-using BH.Services.Menu.Utils;
-using BH.Services.Menu.ViewsUnmanaged;
 using BH.Services.Root;
+using BH.Services.Root.Services;
 using BH.Services.Shared;
+using BH.Services.Shared.UI;
+using BH.Services.Shared.ViewsUnmanaged;
 using Cysharp.Threading.Tasks;
 using SimpleUITK;
 using UnityEngine;
@@ -23,7 +24,7 @@ namespace BH.Services.Menu.Views
         private readonly MenuSettings _menuSettings;
         private readonly LevelsExplorer _levelsExplorer;
         private readonly LevelsCache _levelsCache;
-        private CancellationTokenSource _playlistsTokenSource;
+        private CancellationTokenSource _levelsTokenSource;
 
         private readonly Button _back;
         private readonly TextField _search;
@@ -37,7 +38,7 @@ namespace BH.Services.Menu.Views
             _menuSettings = menuSettings;
             _levelsExplorer = levelsExplorer;
             _levelsCache = levelsCache;
-            _playlistsTokenSource = new CancellationTokenSource();
+            _levelsTokenSource = new CancellationTokenSource();
 
             _back = Root.Q<Button>("back");
             _search = Root.Q<TextField>("search");
@@ -104,8 +105,8 @@ namespace BH.Services.Menu.Views
             base.ShowImpl();
             CancelAction.performed += Close;
             
-            _playlistsTokenSource = new CancellationTokenSource();
-            try { _levelsExplorer.Fetch(_playlistsTokenSource.Token).Forget(); }
+            _levelsTokenSource = new CancellationTokenSource();
+            try { _levelsExplorer.Fetch(_levelsTokenSource.Token).Forget(); }
             catch (OperationCanceledException) { }
         }
         protected override void HideImpl()
@@ -114,7 +115,7 @@ namespace BH.Services.Menu.Views
             CancelAction.performed -= Close;
             _loadingImageView.Hide();
             
-            _playlistsTokenSource.Cancel();
+            _levelsTokenSource.Cancel();
             _levelsCache.Clear(_gameData.MetaInfo);
         }
         

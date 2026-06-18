@@ -24,9 +24,9 @@ namespace BH.GamePlayer.Providers
         private readonly Mesh[] _renderMeshes;
         private SystemHandle _systemHandle;
 
-        public TexturesProvider(GameResources gameResources, LevelFrameStateSettings stateSettings)
+        public TexturesProvider(GameResources gameResources, LevelPlayerSettings playerSettings)
         {
-            var maxCount = stateSettings.MaxFrameInstances;
+            var maxCount = playerSettings.MaxFrameInstances;
             _world = World.DefaultGameObjectInjectionWorld;
             _entityManager = _world.EntityManager;
             

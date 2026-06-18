@@ -13,11 +13,11 @@ namespace BH.GamePlayer
 {
     public class LevelFrameStateBuilder : IDisposable
     {
-        private readonly LevelFrameStateSettings _stateSettings;
+        private readonly LevelPlayerSettings _playerSettings;
 
-        public LevelFrameStateBuilder(LevelFrameStateSettings stateSettings)
+        public LevelFrameStateBuilder(LevelPlayerSettings playerSettings)
         {
-            _stateSettings = stateSettings;
+            _playerSettings = playerSettings;
         }
         public void Dispose()
         {
@@ -104,7 +104,7 @@ namespace BH.GamePlayer
                 Data = data,
                 Camera = camera,
                 Settings = settings,
-                CameraHeight = _stateSettings.CameraHeight,
+                CameraHeight = _playerSettings.CameraHeight,
                 FrameInstances = frameInstances,
                 RealAspect = ComponentsMath.GetRealAspect(),
             };
@@ -143,7 +143,7 @@ namespace BH.GamePlayer
             var job = new BuildInstancesJob
             {
                 FrameData = data,
-                LayerCoefficient = _stateSettings.LayerCoefficient,
+                LayerCoefficient = _playerSettings.LayerCoefficient,
                 FrameTheme = frameState.FrameTheme,
                 
                 Noise = state.Settings.Noise,
@@ -177,7 +177,7 @@ namespace BH.GamePlayer
             {
                 FrameIds = frameState.FrameIds,
                 FrameInstances = frameState.FrameInstances,
-                MaxChildInherit = _stateSettings.MaxChildInherit,
+                MaxChildInherit = _playerSettings.MaxChildInherit,
             };
             var handle = job.Schedule(frameState.FrameIds.InstanceCount, 32);
             return handle;

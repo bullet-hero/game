@@ -2,7 +2,7 @@
 
 namespace BH.Core
 {
-    [CreateAssetMenu(menuName = "Game/Settings/" + nameof(ResourceSettings),
+    [CreateAssetMenu(menuName = "Game/Core/" + nameof(ResourceSettings),
         fileName = nameof(ResourceSettings))]
     public class ResourceSettings : ScriptableObject
     {

@@ -8,7 +8,7 @@ using UnityEngine.VFX;
 
 namespace BH.Core
 {
-    [CreateAssetMenu(menuName = "Game/Settings/" + nameof(GameResources),
+    [CreateAssetMenu(menuName = "Game/Core/" + nameof(GameResources),
         fileName = nameof(GameResources))]
     public class GameResources : ScriptableObject
     {

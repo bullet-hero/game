@@ -4,7 +4,7 @@ using VContainer.Unity;
 
 namespace BH.Services.Root
 {
-    [CreateAssetMenu(menuName = "Game/Root/" + nameof(ScopeManagerSettings),
+    [CreateAssetMenu(menuName = "Game/ServicesRoot/" + nameof(ScopeManagerSettings),
         fileName = nameof(ScopeManagerSettings))]
     public class ScopeManagerSettings : ScriptableObject
     {

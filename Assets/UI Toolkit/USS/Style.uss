@@ -238,6 +238,52 @@
 }
 
 /* ============================================================
+   btn-check
+   ============================================================ */
+
+.btn-check1 {
+    transition-duration: var(--transition-duration);
+    color: var(--color-foreground1);
+    background-color: var(--color-btn-background);
+    border-color: var(--color-btn-background);
+    border-width: 4px;
+    border-radius: 8px;
+    font-size: var(--size-text-min);
+    margin: 2px;
+    padding: 10px;
+}
+.btn-check1:enabled:hover {
+    transition-duration: var(--transition-duration);
+    color: var(--color-foreground2);
+    background-color: var(--color-btn-background-hovered);
+    border-color: var(--color-btn-background-hovered);
+}
+.btn-check1:enabled:focus {
+    transition-duration: var(--transition-duration);
+    color: var(--color-foreground2);
+    background-color: var(--color-btn-background);
+    border-color: var(--color-btn-background);
+}
+.btn-check1:enabled:focus:hover {
+    transition-duration: var(--transition-duration);
+    color: var(--color-foreground2);
+    background-color: var(--color-btn-background-hovered);
+    border-color: var(--color-btn-background-hovered);
+}
+.btn-check1:enabled:checked {
+    transition-duration: var(--transition-duration);
+    color: var(--color-foreground3);
+    background-color: var(--color-btn-background-focused);
+    border-color: var(--color-btn-background-focused);
+}
+.btn-check1:enabled:checked:hover {
+    transition-duration: var(--transition-duration);
+    color: var(--color-foreground3);
+    background-color: var(--color-btn-background-focused);
+    border-color: var(--color-btn-background-focused);
+}
+
+/* ============================================================
    btn-icon
    ============================================================ */
 

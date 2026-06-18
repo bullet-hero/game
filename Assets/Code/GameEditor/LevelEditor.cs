@@ -1,21 +1,17 @@
 ﻿using System;
 using BH.Core;
 using BH.Core.Interfaces;
-using BH.GameEditor.Operations.Services;
+using BH.GameEditor.Services;
 using BH.SDK.Models;
 
 namespace BH.GameEditor
 {
     public class LevelEditor : IDisposable
     {
-        private readonly Level _level;
-        private readonly LevelState _levelState;
         private readonly OperationBuffer _operationBuffer;
 
-        public LevelEditor(Level level, LevelState levelState, OperationBuffer operationBuffer)
+        public LevelEditor(OperationBuffer operationBuffer)
         {
-            _level = level;
-            _levelState = levelState;
             _operationBuffer = operationBuffer;
         }
         public void Dispose()
@@ -23,28 +19,28 @@ namespace BH.GameEditor
             // TODO release managed resources here
         }
 
-        public void Execute(ILevelOperation operation)
+        public void Execute(ILevelOperation operation, Level level, ref LevelState levelState)
         {
             _operationBuffer.Add(operation);
-            operation.Redo(_level);
-            operation.Redo(_levelState);
+            operation.Redo(level);
+            operation.Redo(ref levelState);
         }
-        public bool Redo()
+        public bool Redo(Level level, ref LevelState levelState)
         {
             if (!_operationBuffer.TryRedo(out var operation))
                 return false;
             
-            operation.Redo(_level);
-            operation.Redo(_levelState);
+            operation.Redo(level);
+            operation.Redo(ref levelState);
             return true;
         }
-        public bool Undo()
+        public bool Undo(Level level, ref LevelState levelState)
         {
             if (!_operationBuffer.TryUndo(out var operation))
                 return false;
             
-            operation.Undo(_level);
-            operation.Undo(_levelState);
+            operation.Undo(level);
+            operation.Undo(ref levelState);
             return true;
         }
     }

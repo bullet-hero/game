@@ -2,7 +2,7 @@
 
 namespace BH.Services.Shared
 {
-    [CreateAssetMenu(menuName = "Game/Settings/" + nameof(GameSettings),
+    [CreateAssetMenu(menuName = "Game/ServicesShared/" + nameof(GameSettings),
         fileName = nameof(GameSettings))]
     public class GameSettings : ScriptableObject
     {

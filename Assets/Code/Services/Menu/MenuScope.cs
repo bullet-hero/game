@@ -1,9 +1,9 @@
 ﻿using BH.Services.Menu.Inframes;
-using BH.Services.Menu.Utils;
 using BH.Services.Menu.Views;
 using BH.Services.Root;
 using BH.Services.Root.Utils;
 using BH.Services.Shared;
+using BH.Services.Shared.UI;
 using BH.Services.Shared.Utils;
 using BH.Services.Shared.Views;
 using UnityEngine;
@@ -23,9 +23,6 @@ namespace BH.Services.Menu
             builder.RegisterInstance(_menuSettings);
 
             builder.Register<InframeBackgroundShapesService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
-            
-            builder.Register<LevelsCache>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
-            builder.Register<LevelsExplorer>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             
             ConfigureUI(builder, document);
 

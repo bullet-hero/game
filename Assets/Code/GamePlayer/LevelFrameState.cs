@@ -21,10 +21,10 @@ namespace BH.GamePlayer
         [ReadOnly] public NativeReference<PlayerFrameData> FramePlayerData;
         [ReadOnly] public NativeReference<ThemeMatrix> FrameTheme;
         
-        public LevelFrameState(LevelFrameStateSettings stateSettings)
+        public LevelFrameState(LevelPlayerSettings playerSettings)
         {
-            var maxInstances = stateSettings.MaxFrameInstances;
-            var maxTracks = stateSettings.MaxFrameTracks;
+            var maxInstances = playerSettings.MaxFrameInstances;
+            var maxTracks = playerSettings.MaxFrameTracks;
             
             FrameIds = new IdsFrameGroup(maxInstances, maxTracks);
             FrameInstances = new InstancesFrameGroup(maxInstances);

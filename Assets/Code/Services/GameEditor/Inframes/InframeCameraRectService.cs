@@ -12,17 +12,17 @@ namespace BH.Services.GameEditor.Inframes
 {
     public class InframeCameraRectService
     {
-        private readonly LevelFrameStateSettings _stateSettings;
+        private readonly LevelPlayerSettings _playerSettings;
         private readonly LevelStateBuilder _builder;
         private readonly LevelStateInframePool _inframePool;
         
         private int _lineObjectId1, _lineObjectId2, _lineObjectId3, _lineObjectId4;
         public bool Active => _lineObjectId1 != IdRules.NullObjectId;
 
-        public InframeCameraRectService(LevelFrameStateSettings stateSettings,
+        public InframeCameraRectService(LevelPlayerSettings playerSettings,
             LevelStateBuilder builder, LevelStateInframePool inframePool)
         {
-            _stateSettings = stateSettings;
+            _playerSettings = playerSettings;
             _builder = builder;
             _inframePool = inframePool;
             

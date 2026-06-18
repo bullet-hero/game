@@ -5,6 +5,7 @@ using BH.SDK.Serialization;
 using BH.Services.Root.Models;
 using BH.Services.Root.Services;
 using BH.Services.Shared;
+using BH.Services.Shared.UI;
 using SimpleUITK;
 using UnityEngine;
 using VContainer;
@@ -19,7 +20,7 @@ namespace BH.Services.Root
         [SerializeField] private ViewManagerConfig _viewManagerConfig;
         [Space]
         [SerializeField] private Camera _camera;
-        [SerializeField] private LevelFrameStateSettings _stateSettings;
+        [SerializeField] private LevelPlayerSettings _playerSettings;
         [SerializeField] private ScopeManagerSettings _scopeManagerSettings;
         [SerializeField] private ResourceSettings _resourceSettings;
         [SerializeField] private GameResources _gameResources;
@@ -30,7 +31,7 @@ namespace BH.Services.Root
             builder.RegisterInstance(_viewManagerConfig);
             
             builder.RegisterInstance(_camera);
-            builder.RegisterInstance(_stateSettings);
+            builder.RegisterInstance(_playerSettings);
             builder.RegisterInstance(_scopeManagerSettings);
             builder.RegisterInstance(_resourceSettings);
             builder.RegisterInstance(_gameResources);
@@ -50,6 +51,9 @@ namespace BH.Services.Root
             builder.Register<LevelStateBuilder>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
             builder.Register<LevelPlayer>(Lifetime.Singleton).WithParameter(gameData.Settings).AsSelf().AsImplementedInterfaces();
             builder.Register<PlayerService>(Lifetime.Singleton).WithParameter(_playData).AsSelf().AsImplementedInterfaces();
+            
+            builder.Register<LevelsCache>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
+            builder.Register<LevelsExplorer>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             
             builder.Register<ViewManager>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             

@@ -1,0 +1,18 @@
+<ui:UXML xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" noNamespaceSchemaLocation="../../../UIElementsSchema/UIElements.xsd" editor-extension-mode="False">
+    <Style src="project://database/Assets/UI%20Toolkit/USS/Style.uss?fileID=7433441132597879392&amp;guid=43478bdec2f4eda43b9297ea2b8160d2&amp;type=3#Style"/>
+    <Style src="project://database/Assets/UI%20Toolkit/UXML/GameEditor/GameEditorStyle.uss?fileID=7433441132597879392&amp;guid=1dbca10fdebe9ed4bbaf035252518ad3&amp;type=3#GameEditorStyle"/>
+    <ui:VisualElement name="container" style="flex-grow: 1; flex-direction: row;">
+        <ui:VisualElement name="left-container" class="bg1" style="flex-grow: 1; width: 25%;"/>
+        <ui:VisualElement name="container" style="flex-grow: 1; width: 50%;">
+            <ui:VisualElement name="input" style="flex-grow: 1;">
+                <ui:VisualElement class="container1" style="flex-grow: 1; position: absolute; flex-direction: row; top: 0; left: 0;">
+                    <ui:Button name="settings" icon-image="project://database/Assets/Art/Sprites/UI/Circle%20Dotted.psd?fileID=2800000&amp;guid=ad2cb4b1f33294b498193908c8b7427a&amp;type=3#Circle Dotted" class="btn-icon1" style="height: 50px; width: 50px;"/>
+                    <ui:Button icon-image="project://database/Assets/Art/Sprites/EditorUI/Undo.psd?fileID=2800000&amp;guid=dff70e7439213dd4b9ef273877f5a6d0&amp;type=3#Undo" name="undo" class="btn-icon1" style="height: 50px; width: 50px;"/>
+                    <ui:Button icon-image="project://database/Assets/Art/Sprites/EditorUI/Redo.psd?fileID=2800000&amp;guid=7e6efa752cfdf2a4d9560ebc12344988&amp;type=3#Redo" name="redo" class="btn-icon1" style="height: 50px; width: 50px;"/>
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:VisualElement name="bottom-container" class="bg1" style="flex-grow: 1;"/>
+        </ui:VisualElement>
+        <ui:VisualElement name="right-container" class="bg1" style="flex-grow: 1; width: 25%;"/>
+    </ui:VisualElement>
+</ui:UXML>

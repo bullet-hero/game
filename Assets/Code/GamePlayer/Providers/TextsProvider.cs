@@ -22,10 +22,10 @@ namespace BH.GamePlayer.Providers
         private const int MaxSizePerText = 254; // 509 utf-8 => 254 utf-16
         
         public TextsProvider(GameResources gameResources,
-            LevelFrameStateSettings stateSettings, FontRegistry fontRegistry)
+            LevelPlayerSettings playerSettings, FontRegistry fontRegistry)
         {
             _fontRegistry = fontRegistry;
-            var maxCount = stateSettings.MaxFrameInstances;
+            var maxCount = playerSettings.MaxFrameInstances;
             var prefab = gameResources.TextPrefab;
             
             _texts = new UniTextWorld[maxCount];

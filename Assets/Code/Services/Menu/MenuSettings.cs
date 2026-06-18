@@ -3,7 +3,7 @@ using UnityEngine.UIElements;
 
 namespace BH.Services.Menu
 {
-    [CreateAssetMenu(menuName = "Game/Menu/" + nameof(MenuSettings),
+    [CreateAssetMenu(menuName = "Game/ServicesMenu/" + nameof(MenuSettings),
         fileName = nameof(MenuSettings))]
     public class MenuSettings : ScriptableObject
     {

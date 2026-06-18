@@ -1,21 +1,25 @@
-﻿using BH.Services.Shared.Views;
+﻿using BH.Services.Root.Services;
+using BH.Services.Shared.Views;
 using SimpleUITK;
 using UnityEngine.InputSystem;
-using UnityEngine.SceneManagement;
 using UnityEngine.UIElements;
 
 namespace BH.Services.Menu.Views
 {
     public class StartMenuView : View
     {
+        private readonly ScopeManager _scopeManager;
+        
         private readonly Button _story;
         private readonly Button _levels;
         private readonly Button _multiplayer;
         private readonly Button _editor;
         private readonly Button _settings;
         
-        public StartMenuView(VisualElement root) : base(root)
+        public StartMenuView(ScopeManager scopeManager, VisualElement root) : base(root)
         {
+            _scopeManager = scopeManager;
+            
             _story = Root.Q<Button>("story");
             _levels = Root.Q<Button>("levels");
             _multiplayer = Root.Q<Button>("multiplayer");
@@ -73,7 +77,7 @@ namespace BH.Services.Menu.Views
         }
         private void OpenEditor(ClickEvent e)
         {
-            SceneManager.LoadScene("GameEditor");
+            _scopeManager.Load("GameEditor");
         }
         private void OpenSettings(ClickEvent e)
         {

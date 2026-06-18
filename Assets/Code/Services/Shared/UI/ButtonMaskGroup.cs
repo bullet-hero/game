@@ -1,0 +1,109 @@
+﻿using System;
+using System.Collections.Generic;
+using BH.Shared.Collections;
+using BH.Shared.Extensions;
+using SimpleUITK;
+using UniRx;
+using UnityEngine.UIElements;
+
+namespace BH.Services.Shared.UI
+{
+    public class ButtonMaskGroup
+    {
+        private BitMask64 _mask;
+        private readonly List<Entry> _entries;
+        private readonly CompositeDisposable _disposables;
+        
+        public int Length => _entries.Count;
+
+        public ButtonMaskGroup(BitMask64 mask, int capacity = 8)
+        {
+            _mask = mask;
+            _entries = new List<Entry>(capacity);
+            _disposables = new CompositeDisposable(capacity);
+        }
+
+        public void Add<TView>(VisualElement root, string buttonName, TView view) where TView : View
+        {
+            var button = root.Q<Button>(buttonName);
+            Add(button, _ => view.Show(), _ => view.Hide());
+        }
+        public void Add(VisualElement root, string buttonName, string viewName)
+        {
+            var button = root.Q<Button>(buttonName);
+            var view = new View(root.Q<VisualElement>(viewName));
+            Add(button, _ => view.Show(), _ => view.Hide());
+        }
+        public void Add(Button button, Action<Entry> onEnable = null, Action<Entry> onDisable = null)
+        {
+            var entry = new Entry(_entries.Count, button, onEnable, onDisable);
+            var dispose = button.SubscribeCallback<ClickEvent>(OnButtonPressed);
+            
+            if (_mask.Get(entry.Index))
+                entry.Enable();
+            else entry.Disable();
+            
+            _entries.Add(entry);
+            _disposables.Add(dispose);
+            return;
+            
+            void OnButtonPressed(ClickEvent evt) => OnButtonPressedImpl(entry);
+        }
+        public void Clear()
+        {
+            _mask.Value = BitMask64.ConstNone;
+            _disposables.Clear();
+            _entries.Clear();
+        }
+
+        private void OnButtonPressedImpl(Entry entry)
+        {
+            var prev = _mask;
+            var value = _mask.Get(entry.Index);
+            _mask.Set(entry.Index, !value);
+            
+            var disableMask = BitMask64.GetDisableMask(prev, _mask);
+            var enableMask = BitMask64.GetEnableMask(prev, _mask);
+            
+            for (var index = 0; index < BitMask64.Length; ++index)
+            {
+                if (disableMask.Get(index))
+                {
+                    var indexEntry = _entries[index];
+                    indexEntry.Disable();
+                }
+                else if (enableMask.Get(index))
+                {
+                    var indexEntry = _entries[index];
+                    indexEntry.Enable();
+                }
+            }
+        }
+        
+        public readonly struct Entry
+        {
+            public readonly int Index;
+            public readonly Button Button;
+            public readonly Action<Entry> OnEnable;
+            public readonly Action<Entry> OnDisable;
+
+            public Entry(int index, Button button, Action<Entry> onEnable, Action<Entry> onDisable)
+            {
+                Index = index;
+                Button = button;
+                OnEnable = onEnable;
+                OnDisable = onDisable;
+            }
+            public void Enable()
+            {
+                Button.SetCheckedPseudoState(true);
+                OnEnable?.Invoke(this);
+            }
+            public void Disable()
+            {
+                Button.SetCheckedPseudoState(false);
+                OnDisable?.Invoke(this);
+            }
+        }
+    }
+}

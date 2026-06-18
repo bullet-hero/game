@@ -17,7 +17,7 @@
                 <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(1633685073920)"/>
             </Bindings>
         </ui:Button>
-        <ui:Button focusable="true" text="Editor" name="editor" enabled="false" class="btn1">
+        <ui:Button focusable="true" text="Editor" name="editor" enabled="true" class="btn1">
             <Bindings>
                 <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(1691163815936)"/>
             </Bindings>

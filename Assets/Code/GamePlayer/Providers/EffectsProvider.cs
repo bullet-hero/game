@@ -39,10 +39,10 @@ namespace BH.GamePlayer.Providers
         private int _currentCount;
         
         public EffectsProvider(GraphicsSettings graphicsSettings, GameResources gameResources,
-            LevelFrameStateSettings stateSettings, TextureRegistry textureRegistry)
+            LevelPlayerSettings playerSettings, TextureRegistry textureRegistry)
         {
             _textureRegistry = textureRegistry;
-            var maxCount = stateSettings.MaxFrameInstances;
+            var maxCount = playerSettings.MaxFrameInstances;
             _effectAssets = gameResources.Effects;
             var prefab = gameResources.UniversalVFX;
             

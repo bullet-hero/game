@@ -1,6 +1,6 @@
 ﻿using BH.Core;
 using BH.Core.Interfaces;
-using BH.GameEditor.Operations.Values;
+using BH.GameEditor.Values;
 using BH.SDK.Models;
 using BH.SDK.Rules;
 using BH.Shared.Utils;
@@ -26,25 +26,29 @@ namespace BH.GameEditor.Operations
             _levelFramerate.Reset();
             _levelInstanceFramerate.Reset();
         }
-        
-        public void Redo(Level model)
+        public void Dispose()
         {
-            _levelFramerate.Init(model.Settings.Framerate);
-            model.Settings.Framerate = _framerate;
+            
+        }
+        
+        public void Redo(Level level)
+        {
+            _levelFramerate.Init(level.Settings.Framerate);
+            level.Settings.Framerate = _framerate;
         }
         public void Undo(Level model)
         {
             model.Settings.Framerate = _levelFramerate.Get();
         }
         
-        public void Redo(LevelState model)
+        public void Redo(ref LevelState levelState)
         {
-            _levelInstanceFramerate.Init(model.Settings.Framerate);
-            model.Settings.Framerate = _framerate;
+            _levelInstanceFramerate.Init(levelState.Settings.Framerate);
+            levelState.Settings.Framerate = _framerate;
         }
-        public void Undo(LevelState model)
+        public void Undo(ref LevelState levelState)
         {
-            model.Settings.Framerate = _levelInstanceFramerate.Get();
+            levelState.Settings.Framerate = _levelInstanceFramerate.Get();
         }
     }
 }

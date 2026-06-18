@@ -23,17 +23,17 @@ namespace BH.GamePlayer
         private FrameData _current = new(0f, -1, false, 1f, TimeData.Default);
         
         public LevelPlayer(UserSettings userSettings, ResourceSettings resourceSettings,
-            GameResources gameResources, LevelFrameStateSettings stateSettings,
+            GameResources gameResources, LevelPlayerSettings playerSettings,
             RegistryManager registryManager, FontCharacterCache fontCharacterCache)
         {
-            LevelFrameState = new LevelFrameState(stateSettings);
+            LevelFrameState = new LevelFrameState(playerSettings);
             TextCharacterCache = new TextCharacterCache(resourceSettings, gameResources, registryManager.Fonts, fontCharacterCache);
             
-            _frameStateBuilder = new LevelFrameStateBuilder(stateSettings);
-            _texturesProvider = new TexturesProvider(gameResources, stateSettings);
-            _effectsProvider = new EffectsProvider(userSettings.Graphics, gameResources, stateSettings, registryManager.Textures);
-            _textsProvider = new TextsProvider(gameResources, stateSettings, registryManager.Fonts);
-            _audioProvider = new AudioProvider(userSettings.Graphics.Audio, gameResources, stateSettings, registryManager.Audios);
+            _frameStateBuilder = new LevelFrameStateBuilder(playerSettings);
+            _texturesProvider = new TexturesProvider(gameResources, playerSettings);
+            _effectsProvider = new EffectsProvider(userSettings.Graphics, gameResources, playerSettings, registryManager.Textures);
+            _textsProvider = new TextsProvider(gameResources, playerSettings, registryManager.Fonts);
+            _audioProvider = new AudioProvider(userSettings.Graphics.Audio, gameResources, playerSettings, registryManager.Audios);
             OverlapDetectionProvider = new OverlapDetectionProvider();
         }
         public void Dispose()

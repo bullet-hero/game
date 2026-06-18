@@ -56,23 +56,27 @@ namespace SimpleUITK
             
         }
         
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void SetManagedMode(ManagedMode mode)
         {
             if (IsOwned)
                 Manager.UpdateMode(ViewType, mode);
             else ManagedMode = mode;
         }
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void SetVisible(bool visible)
         {
-            if (visible) Show();
-            else Hide();
+            if (visible) Show(); else Hide();
         }
+        
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void Show()
         {
             if (IsOwned)
                 Manager.Show(ViewType);
             else ShowImpl();
         }
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void Hide()
         {
             if (IsOwned)

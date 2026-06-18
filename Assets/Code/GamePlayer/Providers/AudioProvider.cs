@@ -34,10 +34,10 @@ namespace BH.GamePlayer.Providers
         private int _currentCount;
         
         public AudioProvider(AudioGraphicsSettings audioSettings, GameResources gameResources,
-            LevelFrameStateSettings stateSettings, AudioRegistry audioRegistry)
+            LevelPlayerSettings playerSettings, AudioRegistry audioRegistry)
         {
             _audioRegistry = audioRegistry;
-            var maxCount = stateSettings.MaxFrameTracks;
+            var maxCount = playerSettings.MaxFrameTracks;
             var prefab = gameResources.TrackPrefab;
             _useScrubTime = audioSettings.UseScrub;
             _scrubTime = audioSettings.ScrubTime;
