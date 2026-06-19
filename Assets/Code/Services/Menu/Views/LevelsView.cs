@@ -24,7 +24,6 @@ namespace BH.Services.Menu.Views
         private readonly MenuSettings _menuSettings;
         private readonly LevelsExplorer _levelsExplorer;
         private readonly LevelsCache _levelsCache;
-        private CancellationTokenSource _levelsTokenSource;
 
         private readonly Button _back;
         private readonly TextField _search;
@@ -68,6 +67,7 @@ namespace BH.Services.Menu.Views
         {
             var info = (LevelMetaInfo)selectedItems.First(obj => obj is LevelMetaInfo info && info.IsValid());
             _gameData.SetMeta(info);
+            
             Manager.Show<LevelView>();
         }
         private void LevelsCacheOnEntriesUpdated()
@@ -99,6 +99,7 @@ namespace BH.Services.Menu.Views
             _loadingImageView.Tick();
         }
 
+        private CancellationTokenSource _levelsTokenSource;
         private static readonly InputAction CancelAction = InputSystem.actions.FindAction("Cancel");
         protected override void ShowImpl()
         {

@@ -4,6 +4,8 @@ using System.Linq;
 using System.Threading;
 using BH.Core.Extensions;
 using BH.Core.Models;
+using BH.Core.Services;
+using BH.Services.GameEditor.Views;
 using BH.Services.Root.Services;
 using BH.Services.Shared;
 using BH.Services.Shared.UI;
@@ -19,23 +21,25 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
     public class EditorLevelsView : View, ITickable
     {
         private readonly GameData _gameData;
-        private readonly GameEditorSettings _gameEditorSettings;
+        private readonly EditorSettings _editorSettings;
         private readonly LevelsExplorer _levelsExplorer;
         private readonly LevelsCache _levelsCache;
-        private CancellationTokenSource _playlistsTokenSource;
-        
+        private readonly EditorService _editorService;
+
         private readonly TextField _search;
         private readonly LoadingImageView _loadingImageView;
         private readonly ListView _listView;
         
-        public EditorLevelsView(GameData gameData, GameEditorSettings gameEditorSettings, 
-            LevelsExplorer levelsExplorer, LevelsCache levelsCache, VisualElement root) : base(root)
+        public EditorLevelsView(GameData gameData, EditorSettings editorSettings,
+            LevelsExplorer levelsExplorer, LevelsCache levelsCache,
+            EditorService editorService, VisualElement root) : base(root)
         {
             _gameData = gameData;
-            _gameEditorSettings = gameEditorSettings;
+            _editorSettings = editorSettings;
             _levelsExplorer = levelsExplorer;
             _levelsCache = levelsCache;
-            _playlistsTokenSource = new CancellationTokenSource();
+            _editorService = editorService;
+            _levelsTokenSource = new CancellationTokenSource();
 
             _search = Root.Q<TextField>("search");
             _loadingImageView = new LoadingImageView(root.Q("loading-image"));
@@ -48,7 +52,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _listView.itemsChosen += ListViewOnItemsChosen;
         }
         
-        private VisualElement MakeItem() => _gameEditorSettings.LevelPreviewTemplate.Instantiate();
+        private VisualElement MakeItem() => _editorSettings.LevelPreviewTemplate.Instantiate();
         private void BindItem(VisualElement element, int index)
         {
             var logo = element.Q<Image>("logo");
@@ -60,11 +64,17 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             label.text = info.Meta.LevelName.ToStringItem();
             description.text = info.Meta.LevelDescription.ToStringItem();
         }
+        private CancellationTokenSource _loadLevelTokenSource = new();
         private void ListViewOnItemsChosen(IEnumerable<object> selectedItems)
         {
-            var info = (LevelMetaInfo)selectedItems.First(obj => obj is LevelMetaInfo info && info.IsValid());
-            _gameData.SetMeta(info);
-            Debug.Log($"Open editor");
+            _loadLevelTokenSource.Cancel();
+            _loadLevelTokenSource = new CancellationTokenSource();
+            try
+            {
+                var info = (LevelMetaInfo)selectedItems.First(obj => obj is LevelMetaInfo info && info.IsValid());
+                _editorService.LoadLevelAsync(info, _loadLevelTokenSource.Token).Forget();
+            }
+            catch (OperationCanceledException) { }
         }
         private void LevelsCacheOnEntriesUpdated()
         {
@@ -94,12 +104,13 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
                 _loadingImageView.Tick();
         }
 
+        private CancellationTokenSource _levelsTokenSource;
         protected override void ShowImpl()
         {
             base.ShowImpl();
             
-            _playlistsTokenSource = new CancellationTokenSource();
-            try { _levelsExplorer.Fetch(_playlistsTokenSource.Token).Forget(); }
+            _levelsTokenSource = new CancellationTokenSource();
+            try { _levelsExplorer.Fetch(_levelsTokenSource.Token).Forget(); }
             catch (OperationCanceledException) { }
         }
         protected override void HideImpl()
@@ -107,7 +118,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             base.HideImpl();
             _loadingImageView.Hide();
             
-            _playlistsTokenSource.Cancel();
+            _levelsTokenSource.Cancel();
             _levelsCache.Clear(_gameData.MetaInfo);
         }
         

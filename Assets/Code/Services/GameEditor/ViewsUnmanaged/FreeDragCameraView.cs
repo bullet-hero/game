@@ -3,7 +3,7 @@ using SimpleUITK;
 using UnityEngine;
 using UnityEngine.UIElements;
 
-namespace BH.Services.GameEditor.Views
+namespace BH.Services.GameEditor.ViewsUnmanaged
 {
     public class FreeDragCameraView : View
     {

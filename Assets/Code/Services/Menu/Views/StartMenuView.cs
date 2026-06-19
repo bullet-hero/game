@@ -77,7 +77,7 @@ namespace BH.Services.Menu.Views
         }
         private void OpenEditor(ClickEvent e)
         {
-            _scopeManager.Load("GameEditor");
+            _scopeManager.Load("Editor");
         }
         private void OpenSettings(ClickEvent e)
         {

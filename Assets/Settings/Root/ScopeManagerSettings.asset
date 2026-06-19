@@ -18,5 +18,5 @@ MonoBehaviour:
     <Scope>k__BackingField: {fileID: 6361252023387847003, guid: 6ae8a3abe6dc43f49989b5dca2563b36, type: 3}
   - <Key>k__BackingField: Game
     <Scope>k__BackingField: {fileID: 2236871520101310961, guid: 2648e22a5ce78b540bdb6859a8bb443e, type: 3}
-  - <Key>k__BackingField: GameEditor
+  - <Key>k__BackingField: Editor
     <Scope>k__BackingField: {fileID: 8870744324987731067, guid: 1b1cdb93c0ef5f441b8da9f35f1fbc0f, type: 3}

@@ -43,7 +43,6 @@
     --size-checkbox-min-height: 36px;
     --size-dropdown-min-height: 40px;
     --size-slider-min-height: 40px;
-    --size-container-min-height: 60px;
     --size-bg-min-height: 70px;
     --transition-duration: 0.15s;
     
@@ -115,15 +114,25 @@
 
 .bg1 {
     background-color: var(--color-background1);
-    min-height: var(--size-bg-min-height);
 }
 .bg2 {
     background-color: var(--color-background2);
-    min-height: var(--size-bg-min-height);
 }
 .bg3 {
     background-color: var(--color-background3);
-    min-height: var(--size-bg-min-height);
+}
+
+.front1
+{
+    -unity-background-image-tint-color: var(--color-foreground1);
+}
+.front2
+{
+    -unity-background-image-tint-color: var(--color-foreground2);
+}
+.front3
+{
+    -unity-background-image-tint-color: var(--color-foreground3);
 }
 
 /* ============================================================
@@ -135,7 +144,6 @@
     border-color: var(--color-foreground1);
     border-width: 2px;
     border-radius: 16px;
-    min-height: var(--size-container-min-height);
 }
 
 /* ============================================================

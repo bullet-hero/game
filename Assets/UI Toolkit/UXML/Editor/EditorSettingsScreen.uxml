@@ -1,9 +1,10 @@
 <ui:UXML xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" noNamespaceSchemaLocation="../../../../UIElementsSchema/UIElements.xsd" editor-extension-mode="False">
     <ui:Template name="LoadingImage" src="project://database/Assets/UI%20Toolkit/UXML/Utils/LoadingImage.uxml?fileID=9197481963319205126&amp;guid=0b4c13b7831923749aad516dbfbbe012&amp;type=3#LoadingImage"/>
     <Style src="project://database/Assets/UI%20Toolkit/USS/Style.uss?fileID=7433441132597879392&amp;guid=43478bdec2f4eda43b9297ea2b8160d2&amp;type=3#Style"/>
-    <Style src="project://database/Assets/UI%20Toolkit/UXML/GameEditor/LevelSettingsStyle.uss?fileID=7433441132597879392&amp;guid=c354999133b6e704e811be1b6f9119e2&amp;type=3#LevelSettingsStyle"/>
+    <Style src="project://database/Assets/UI%20Toolkit/UXML/Editor/EditorSettingsStyle.uss?fileID=7433441132597879392&amp;guid=c354999133b6e704e811be1b6f9119e2&amp;type=3#EditorSettingsStyle"/>
     <ui:VisualElement name="container" class="bg1" style="flex-grow: 1; flex-direction: row;">
         <ui:VisualElement name="buttons" style="width: 20%;">
+            <ui:Label text="Editor Settings" class="text1" style="-unity-text-align: middle-center; -unity-text-auto-size: best-fit 10px 30px; -unity-text-generator: advanced;"/>
             <ui:Button text="Home" name="home" class="btn-check1"/>
             <ui:Button text="Open Level" name="open-level" class="btn-check1"/>
             <ui:Button text="Create Level" name="create-level" class="btn-check1"/>
@@ -12,7 +13,13 @@
             </ui:VisualElement>
             <ui:Button text="Community" name="community" class="btn-check1"/>
             <ui:Button text="Guidelines" name="guidelines" class="btn-check1"/>
-            <ui:Button text="Quit" name="quit" class="btn1" style="position: absolute; left: 0; right: 0; bottom: 0;"/>
+            <ui:VisualElement name="bottom-container" style="position: absolute; left: 0; right: 0; bottom: 0; flex-direction: column;">
+                <ui:Button text="Close" name="close" class="btn1"/>
+                <ui:VisualElement name="border-horizontal1" class="border-horizontal1">
+                    <ui:VisualElement name="border-line-horizontal4" class="border-line-horizontal1"/>
+                </ui:VisualElement>
+                <ui:Button text="Quit" name="quit" class="btn1"/>
+            </ui:VisualElement>
         </ui:VisualElement>
         <ui:VisualElement name="container" style="flex-grow: 1;">
             <ui:VisualElement name="home-view" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: none;">

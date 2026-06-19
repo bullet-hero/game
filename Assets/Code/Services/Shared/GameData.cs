@@ -59,10 +59,11 @@ namespace BH.Services.Shared
         }
         
         public Level Level { get; private set; }
+        public bool ValidLevel => Level != null;
         
         public void AssertLevel()
         {
-            if (Level == null)
+            if (!ValidLevel)
                 throw new NullReferenceException($"Level is not selected");
         }
         public void SetLevel(Level level)

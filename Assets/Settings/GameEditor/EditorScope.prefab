@@ -11,7 +11,7 @@ GameObject:
   - component: {fileID: 5482139789371807831}
   - component: {fileID: 8870744324987731067}
   m_Layer: 0
-  m_Name: GameEditorScope
+  m_Name: EditorScope
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -50,5 +50,6 @@ MonoBehaviour:
   autoInjectGameObjects: []
   _rootAsset: {fileID: 9197481963319205126, guid: 347b37a813e671547b53acbe0cd5491f, type: 3}
   _panelSettings: {fileID: 11400000, guid: 3be19a23238770e4aa403dc581adb9fd, type: 2}
-  _gameEditorSettings: {fileID: 11400000, guid: 532d7b12f4d105944a714f9dbbcaf606, type: 2}
+  _editorSettings: {fileID: 11400000, guid: 532d7b12f4d105944a714f9dbbcaf606, type: 2}
   _levelEditorSettings: {fileID: 11400000, guid: 2c9d6d8420821ae4497542be05be24da, type: 2}
+  _cameraDragViewportSettings: {fileID: 11400000, guid: fa97b644850829b4a93bf4f42144d8c5, type: 2}

@@ -7,19 +7,19 @@ using VContainer.Unity;
 
 namespace BH.Services.GameEditor
 {
-    public class GameEditorEntryPoint : IAsyncStartable, IDisposable
+    public class EditorEntryPoint : IAsyncStartable, IDisposable
     {
         private readonly ViewManager _viewManager;
 
-        public GameEditorEntryPoint(ViewManager viewManager)
+        public EditorEntryPoint(ViewManager viewManager)
         {
             _viewManager = viewManager;
         }
 
         public UniTask StartAsync(CancellationToken token = new())
         {
-            _viewManager.Show<GameEditorView>();
-            _viewManager.Show<LevelSettingsView>();
+            _viewManager.Show<EditorView>();
+            _viewManager.Show<EditorSettingsView>();
             return UniTask.CompletedTask;
         }
         public void Dispose()
