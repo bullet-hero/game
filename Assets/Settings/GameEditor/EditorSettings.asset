@@ -13,3 +13,12 @@ MonoBehaviour:
   m_Name: EditorSettings
   m_EditorClassIdentifier: Services.GameEditor::BH.Services.GameEditor.GameEditorSettings
   <LevelPreviewTemplate>k__BackingField: {fileID: 9197481963319205126, guid: 0f1424347d3342c42bcc882dfb589ea4, type: 3}
+  <LeftWidthPercent>k__BackingField: 25
+  <RightWidthPercent>k__BackingField: 25
+  <BottomHeightPercent>k__BackingField: 50
+  <InframeCameraThickness>k__BackingField: 0.1
+  <InframeCameraColor>k__BackingField:
+    x: 1
+    y: 1
+    z: 1
+    w: 1

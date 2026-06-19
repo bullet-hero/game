@@ -1,73 +1,82 @@
 ﻿using BH.Core;
 using BH.Core.Models.Instances;
-using BH.Core.Models.KeyStates;
-using BH.Core.Models.States;
 using BH.Core.Services;
 using BH.GamePlayer;
 using BH.SDK.Rules;
+using BH.Services.Root.Services;
+using BH.Services.Root.Utils;
 using BH.Shared;
 using BH.Shared.Transforms;
+using Unity.Mathematics;
 
 namespace BH.Services.GameEditor.Inframes
 {
-    public class InframeCameraRectService
+    public class InframeCameraRectService : BaseInframeServiceNoTick
     {
-        private readonly LevelPlayerSettings _playerSettings;
+        private readonly EditorSettings _editorSettings;
         private readonly LevelStateBuilder _builder;
         private readonly LevelStateInframePool _inframePool;
         
-        private int _lineObjectId1, _lineObjectId2, _lineObjectId3, _lineObjectId4;
-        public bool Active => _lineObjectId1 != IdRules.NullObjectId;
+        private int _lineId1, _lineId2, _lineId3, _lineId4;
 
-        public InframeCameraRectService(LevelPlayerSettings playerSettings,
-            LevelStateBuilder builder, LevelStateInframePool inframePool)
+        public InframeCameraRectService(EditorSettings editorSettings, LevelStateBuilder builder,
+            LevelStateInframePool inframePool, PlayerService playerService) : base(playerService)
         {
-            _playerSettings = playerSettings;
+            _editorSettings = editorSettings;
             _builder = builder;
             _inframePool = inframePool;
             
-            _lineObjectId1 = IdRules.NullObjectId;
-            _lineObjectId2 = IdRules.NullObjectId;
-            _lineObjectId3 = IdRules.NullObjectId;
-            _lineObjectId4 = IdRules.NullObjectId;
+            _lineId1 = IdRules.NullObjectId;
+            _lineId2 = IdRules.NullObjectId;
+            _lineId3 = IdRules.NullObjectId;
+            _lineId4 = IdRules.NullObjectId;
+            
         }
 
-        public void Create(ref LevelState levelState)
+        protected override void Create(ref LevelState levelState)
         {
-            if (Active) return;
-            
-            _lineObjectId1 = _inframePool.Get();
-            _lineObjectId2 = _inframePool.Get();
-            _lineObjectId3 = _inframePool.Get();
-            _lineObjectId4 = _inframePool.Get();
-            
-            _builder.AddInframeTexture(_lineObjectId1, IdRules.CameraObjectId,
-                true, TextureInstance.Square, RectTransform2D.Zero, color.white, ref levelState);
-            _builder.AddInframeTexture(_lineObjectId2, IdRules.CameraObjectId,
-                true, TextureInstance.Square, RectTransform2D.Zero, color.white, ref levelState);
-            _builder.AddInframeTexture(_lineObjectId3, IdRules.CameraObjectId,
-                true, TextureInstance.Square, RectTransform2D.Zero, color.white, ref levelState);
-            _builder.AddInframeTexture(_lineObjectId4, IdRules.CameraObjectId,
-                true, TextureInstance.Square, RectTransform2D.Zero, color.white, ref levelState);
-        }
-        public void Destroy(ref LevelState levelState)
-        {
-            if (!Active) return;
-            
-            _builder.RemoveInframeTexture(_lineObjectId1, ref levelState);
-            _builder.RemoveInframeTexture(_lineObjectId2, ref levelState);
-            _builder.RemoveInframeTexture(_lineObjectId3, ref levelState);
-            _builder.RemoveInframeTexture(_lineObjectId4, ref levelState);
-            
-            _lineObjectId1 = IdRules.NullObjectId;
-            _lineObjectId2 = IdRules.NullObjectId;
-            _lineObjectId3 = IdRules.NullObjectId;
-            _lineObjectId4 = IdRules.NullObjectId;
-        }
+            _lineId1 = _inframePool.Get();
+            _lineId2 = _inframePool.Get();
+            _lineId3 = _inframePool.Get();
+            _lineId4 = _inframePool.Get();
 
-        public void Update(ref LevelState levelState, ref LevelFrameState levelFrameState)
+            var thickness = _editorSettings.InframeCameraThickness;
+            var wSizeThickness = new float2(thickness * 2f, thickness);
+            var hSizeThickness = new float2(thickness, thickness * 2f);
+            
+            var transformUp = new RectTransform2D(defaults.position,
+                ValueRules.MaxLayer, defaults.rotation, wSizeThickness, defaults.scale,
+                new float2(0f, 1f), new float2(1f, 1f), new float2(0.5f, 0f));
+            var transformRight = new RectTransform2D(defaults.position,
+                ValueRules.MaxLayer, defaults.rotation, hSizeThickness, defaults.scale,
+                new float2(1f, 0f), new float2(1f, 1f), new float2(0f, 0.5f));
+            var transformDown = new RectTransform2D(defaults.position,
+                ValueRules.MaxLayer, defaults.rotation, wSizeThickness, defaults.scale,
+                new float2(0f, 0f), new float2(1f, 0f), new float2(0.5f, 1f));
+            var transformLeft = new RectTransform2D(defaults.position,
+                ValueRules.MaxLayer, defaults.rotation, hSizeThickness, defaults.scale, 
+                new float2(0f, 0f), new float2(0f, 1f), new float2(1f, 0.5f));
+            
+            _builder.AddInframeTexture(_lineId1, IdRules.CameraObjectId,
+                true, TextureInstance.Square, transformUp, _editorSettings.InframeCameraColor, ref levelState);
+            _builder.AddInframeTexture(_lineId2, IdRules.CameraObjectId,
+                true, TextureInstance.Square, transformRight, _editorSettings.InframeCameraColor, ref levelState);
+            _builder.AddInframeTexture(_lineId3, IdRules.CameraObjectId,
+                true, TextureInstance.Square, transformDown, _editorSettings.InframeCameraColor, ref levelState);
+            _builder.AddInframeTexture(_lineId4, IdRules.CameraObjectId,
+                true, TextureInstance.Square, transformLeft, _editorSettings.InframeCameraColor, ref levelState);
+        }
+        protected override void Destroy(ref LevelState levelState)
         {
-            throw new System.NotImplementedException();
+            _builder.RemoveInframeTexture(_lineId1, ref levelState);
+            _builder.RemoveInframeTexture(_lineId2, ref levelState);
+            _builder.RemoveInframeTexture(_lineId3, ref levelState);
+            _builder.RemoveInframeTexture(_lineId4, ref levelState);
+            
+            _inframePool.Return(_lineId4);
+            _inframePool.Return(_lineId3);
+            _inframePool.Return(_lineId2);
+            _inframePool.Return(_lineId1);
         }
     }
 }

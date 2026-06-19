@@ -112,7 +112,6 @@ namespace BH.Services.Root.Services
             if (Data.levelInitialized)
             {
                 _player.Simulate(ref LevelState, PlayerUtils.CreateData(Data, PlayerTime, ref LevelState));
-                _player.LevelFrameState.FrameInstances.CameraTransform.ApplyTo(_camera);
                 _levelSimulated.OnNext(Unit.Default);
 
                 ProcessTime();

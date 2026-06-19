@@ -1,4 +1,6 @@
-﻿using BH.Services.Shared.Views;
+﻿using BH.Services.GameEditor.Settings;
+using BH.Services.GameEditor.ViewsUnmanaged;
+using BH.Services.Shared.Views;
 using BH.Shared.Extensions;
 using SimpleUITK;
 using UniRx;
@@ -23,10 +25,11 @@ namespace BH.Services.GameEditor.Views
         private Panel _leftPanel;
         private Panel _rightPanel;
         private Panel _bottomPanel;
-        
+
+        private readonly FreeDragCameraView _cameraView;
         private readonly CompositeDisposable _disposables;
         
-        public EditorView(EditorSettings editorSettings, VisualElement root) : base(root)
+        public EditorView(Camera camera, CameraDragViewportSettings settings, EditorSettings editorSettings, VisualElement root) : base(root)
         {
             _editorSettings = editorSettings;
             
@@ -43,6 +46,7 @@ namespace BH.Services.GameEditor.Views
             _bottomPanel = new Panel(Root, "bottom-panel", "bottom-panel-open", "bottom-panel-close");
             
             _disposables = new CompositeDisposable(8);
+            _cameraView = new FreeDragCameraView(camera, settings, _inputPanel);
         }
 
         protected override void InitializeImpl()
@@ -66,6 +70,8 @@ namespace BH.Services.GameEditor.Views
             _rightPanel.SetClose();
             _bottomPanel.SetClose();
             UpdatePanels();
+            
+            _cameraView.Initialize();
             return;
 
             void LeftOpen(ClickEvent evt) { _leftPanel.SetOpen(); UpdatePanels(); }
@@ -78,7 +84,7 @@ namespace BH.Services.GameEditor.Views
         protected override void DisposeImpl()
         {
             base.DisposeImpl();
-            
+            _cameraView.Dispose();
             _disposables.Dispose();
         }
 
