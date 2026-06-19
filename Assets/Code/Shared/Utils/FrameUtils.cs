@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Runtime.CompilerServices;
+using System.Text;
 using BH.SDK.Rules;
 using Unity.Mathematics;
 using UnityEngine;
@@ -16,7 +17,6 @@ namespace BH.Shared.Utils
             
             return (float)frame / framerate;
         }
-        
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static int ToFrame(float time, int framerate)
         {
@@ -28,6 +28,33 @@ namespace BH.Shared.Utils
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static int ClampFrame(int frame)
+        {
+            return math.max(frame, FrameRules.MinFrame);
+        }
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static float ClampTime(float time)
+        {
+            return math.max(time, FrameRules.MinTime);
+        }
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static int ClampFramerate(int framerate)
+        {
+            return math.max(framerate, FrameRules.MinFramerate);
+        }
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static float ClampSpeed(float speed)
+        {
+            return math.clamp(speed, FrameRules.MinSpeed, FrameRules.MaxSpeed);
+        }
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static float FormatSpeed(float speed)
+        {
+            speed = (float)(Math.Round(speed / FrameRules.SpeedStep) * FrameRules.SpeedStep);
+            return math.clamp(speed, FrameRules.MinSpeed, FrameRules.MaxSpeed);
+        }
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static float ToLocalTime(float time, float startTime)
         {
             FrameRules.AssertTime(time);
@@ -35,7 +62,6 @@ namespace BH.Shared.Utils
             
             return time - startTime;
         }
-
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static int ToLocalFrame(int frame, int startFrame)
         {
@@ -68,7 +94,113 @@ namespace BH.Shared.Utils
             FrameRules.AssertTime(startTime);
             FrameRules.AssertTime(endTime);
             
-            return math.floor(math.lerp(startTime, endTime, t)); // optimized version of math.floor
+            return (float)Math.Floor(math.lerp(startTime, endTime, t)); // optimized version of math.floor
+        }
+        
+        private static readonly StringBuilder TextBuilder = new(16);
+        
+        /// <summary>
+        /// Return frame in format MM:SS.FF, MM and FF are flexible, FF depends on framerate
+        /// </summary>
+        public static string ToTimeText(int frame, int framerate)
+        {
+            FrameRules.AssertFramerate(framerate);
+            FrameRules.AssertFrame(frame);
+            
+            TextBuilder.Clear();
+            
+            var totalSeconds = frame / framerate;
+            var frames       = frame % framerate;
+            var minutes      = totalSeconds / 60;
+            var seconds      = totalSeconds % 60;
+            
+            AppendIntPadded(TextBuilder, minutes, 2);
+            TextBuilder.Append(':');
+            
+            AppendIntPadded(TextBuilder, seconds, 2);
+            TextBuilder.Append('.');
+            
+            var frameDigits = (framerate - 1) switch
+            {
+                < 10 => 1,
+                < 100 => 2,
+                < 1_000 => 3,
+                < 10_000 => 4,
+                < 100_000 => 5,
+                < 1_000_000 => 6,
+                < 10_000_000 => 7,
+                < 100_000_000 => 8,
+                < 1_000_000_000 => 9,
+                _ => 10
+            };
+            AppendIntPadded(TextBuilder, frames, frameDigits);
+            
+            return TextBuilder.ToString();
+        }
+
+        /// <summary>
+        /// Return speed in format " 0.00" or "-0.00" (always minus or space)
+        /// </summary>
+        public static string ToSpeedText(float speed)
+        {
+            TextBuilder.Clear();
+
+            // Sign: always ' ' or '-'
+            if (speed < 0f)
+            {
+                TextBuilder.Append('-');
+                speed = -speed;
+            }
+            else
+            {
+                TextBuilder.Append(' ');
+            }
+
+            var totalHundredths = (int)Math.Round(speed * 10f);
+
+            var intPart = totalHundredths / 10;
+            AppendIntPadded(TextBuilder, intPart, 1);
+
+            TextBuilder.Append('.');
+
+            var fracPart = totalHundredths % 10;
+            AppendIntPadded(TextBuilder, fracPart, 1);
+
+            return TextBuilder.ToString();
+        }
+        
+        private static readonly int[] Pow10 = { 1, 10, 100, 1000, 10000, 100000, 1000000, 10000000, 100000000, 1000000000 };
+        private static void AppendIntPadded(StringBuilder sb, int value, int minDigits)
+        {
+            var actualDigits = value switch
+            {
+                < 10 => 1,
+                < 100 => 2,
+                < 1_000 => 3,
+                < 10_000 => 4,
+                < 100_000 => 5,
+                < 1_000_000 => 6,
+                < 10_000_000 => 7,
+                < 100_000_000 => 8,
+                < 1_000_000_000 => 9,
+                _ => 10
+            };
+
+            var totalWidth = actualDigits > minDigits ? actualDigits : minDigits;
+            var leadingZeros = totalWidth - actualDigits;
+
+            for (var i = 0; i < leadingZeros; i++)
+                sb.Append('0');
+
+            var remaining = value;
+            var divisor = Pow10[actualDigits - 1];
+            for (var i = 0; i < actualDigits; i++)
+            {
+                var digit = remaining / divisor;
+                sb.Append((char)('0' + digit));
+                remaining -= digit * divisor;
+                divisor /= 10;
+            }
         }
     }
 }

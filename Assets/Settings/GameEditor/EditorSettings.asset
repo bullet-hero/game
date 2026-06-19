@@ -16,6 +16,8 @@ MonoBehaviour:
   <LeftWidthPercent>k__BackingField: 25
   <RightWidthPercent>k__BackingField: 25
   <BottomHeightPercent>k__BackingField: 50
+  <PlayEnable>k__BackingField: {fileID: 2800000, guid: 4663b37d62b56de48a7fc6bc8946c202, type: 3}
+  <PlayDisable>k__BackingField: {fileID: 2800000, guid: 8ff545ee24587674598fe20e69dbc25e, type: 3}
   <InframeCameraThickness>k__BackingField: 0.1
   <InframeCameraColor>k__BackingField:
     x: 1

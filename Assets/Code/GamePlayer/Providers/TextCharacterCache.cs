@@ -19,6 +19,7 @@ namespace BH.GamePlayer.Providers
         
         private readonly Transform _root;
         private int _currentCount;
+        private bool _disposed;
         
         public TextCharacterCache(ResourceSettings resourceSettings, GameResources gameResources,
             FontRegistry fontRegistry, FontCharacterCache fontCharacterCache)
@@ -44,6 +45,7 @@ namespace BH.GamePlayer.Providers
         }
         public void Dispose()
         {
+            _disposed = true;
             _resourceIds.Dispose();
             if (_root) Object.Destroy(_root.gameObject);
         }
@@ -56,6 +58,7 @@ namespace BH.GamePlayer.Providers
         }
         public void ClearCache()
         {
+            if (_disposed) return;
             SetTextsActive(0);
             ClearIds();
             ClearTexts();

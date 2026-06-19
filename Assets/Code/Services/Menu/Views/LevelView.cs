@@ -36,7 +36,6 @@ namespace BH.Services.Menu.Views
             _name = Root.Q<Label>("name");
             _description = Root.Q<Label>("description");
             
-            _playerInfo = LevelPlayerInfo.CreateDefault();
             _lifeOptionsView = new PlayerLifeOptionsView(_playerInfo.LifeCount, root.Q("life-options"));
             _speedOptionsView = new PlayerSpeedOptionsView(_playerInfo.Speed, root.Q("speed-options"));
             _checkpointsToggle = root.Q<Toggle>("checkpoints-toggle");
@@ -65,7 +64,7 @@ namespace BH.Services.Menu.Views
             _name.text = _gameData.MetaInfo.Meta.LevelName.ToStringItem();
             _description.text = _gameData.MetaInfo.Meta.LevelDescription.ToStringItem();
             
-            _playerInfo = LevelPlayerInfo.CreateDefault();
+            _playerInfo = LevelPlayerInfo.Default;
             _lifeOptionsView.Initialize();
             _lifeOptionsView.SetValueWithoutNotify(_playerInfo.LifeCount);
             _speedOptionsView.Initialize();

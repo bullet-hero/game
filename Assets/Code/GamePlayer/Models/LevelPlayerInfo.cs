@@ -21,7 +21,7 @@
             Speed = speed;
         }
         
-        public static LevelPlayerInfo CreateDefault() => new(true, false, 3, 1f);
+        public static LevelPlayerInfo Default => new(true, false, 3, 1f);
 
         public override string ToString()
         {

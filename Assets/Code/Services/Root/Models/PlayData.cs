@@ -1,4 +1,5 @@
 ﻿using System;
+using BH.Shared.Utils;
 using NaughtyAttributes;
 using UnityEngine;
 
@@ -16,5 +17,7 @@ namespace BH.Services.Root.Models
         [ReadOnly, AllowNesting] public int frameLevel;
         [ReadOnly, AllowNesting] public bool levelInitialized;
         [ReadOnly, AllowNesting] public bool initialized;
+        
+        public void SetFrame(int frame, int framerate) => timeLevel = FrameUtils.ToTime(frame, framerate);
     }
 }

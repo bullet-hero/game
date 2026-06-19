@@ -1,17 +1,26 @@
 ﻿using BH.Services.GameEditor.Settings;
+using BH.Services.GameEditor.UI;
 using BH.Services.GameEditor.ViewsUnmanaged;
+using BH.Services.Root.Services;
+using BH.Services.Shared;
+using BH.Services.Shared.UI;
 using BH.Services.Shared.Views;
 using BH.Shared.Extensions;
+using BH.Shared.Utils;
 using SimpleUITK;
 using UniRx;
 using Unity.Mathematics;
 using UnityEngine;
 using UnityEngine.UIElements;
+using VContainer.Unity;
 
 namespace BH.Services.GameEditor.Views
 {
-    public class EditorView : View
+    public class EditorView : View, ITickable
     {
+        private readonly GameData _gameData;
+        private readonly PlayerService _playerService;
+        private readonly EditorService _editorService;
         private readonly EditorSettings _editorSettings;
         
         private readonly Button _settingsLevel;
@@ -19,6 +28,11 @@ namespace BH.Services.GameEditor.Views
         private readonly Button _settings;
         private readonly Button _undo;
         private readonly Button _redo;
+        
+        private readonly FrameLabelField _frameLabelField;
+        private readonly SpeedLabelField _speedLabelField;
+        private readonly ToggleImageButton _playButton;
+        private readonly ProgressBar _timelineProgress;
 
         private readonly VisualElement _containerPanel;
         private readonly VisualElement _inputPanel;
@@ -29,8 +43,12 @@ namespace BH.Services.GameEditor.Views
         private readonly FreeDragCameraView _cameraView;
         private readonly CompositeDisposable _disposables;
         
-        public EditorView(Camera camera, CameraDragViewportSettings settings, EditorSettings editorSettings, VisualElement root) : base(root)
+        public EditorView(Camera camera, GameData gameData, PlayerService playerService, EditorService editorService,
+            CameraDragViewportSettings settings, EditorSettings editorSettings, VisualElement root) : base(root)
         {
+            _gameData = gameData;
+            _playerService = playerService;
+            _editorService = editorService;
             _editorSettings = editorSettings;
             
             _settingsLevel = root.Q<Button>("level-settings");
@@ -38,14 +56,22 @@ namespace BH.Services.GameEditor.Views
             _settings = root.Q<Button>("settings");
             _undo = root.Q<Button>("undo");
             _redo = root.Q<Button>("redo");
+            _playButton = new ToggleImageButton(root.Q<Button>("toggle-play"), _editorSettings.PlayEnable, _editorSettings.PlayDisable);
+            _timelineProgress = root.Q<ProgressBar>("timeline-progress");
+            _frameLabelField = new FrameLabelField(root.Q<Label>("time-label"), playerService);
+            _speedLabelField = new SpeedLabelField(root.Q<Label>("speed-label"),
+                root.Q<Button>("left-speed-move"), root.Q<Button>("right-speed-move"));
             
             _containerPanel = Root.Q<VisualElement>("container-panel");
             _inputPanel = Root.Q<VisualElement>("input-panel");
-            _leftPanel = new Panel(Root, "left-panel", "left-panel-open", "left-panel-close");
-            _rightPanel = new Panel(Root, "right-panel", "right-panel-open", "right-panel-close");
-            _bottomPanel = new Panel(Root, "bottom-panel", "bottom-panel-open", "bottom-panel-close");
+            _leftPanel = new Panel(Root, "left-panel", "left-panel-open",
+                "left-panel-open", "left-panel-close");
+            _rightPanel = new Panel(Root, "right-panel", "right-panel-open",
+                "right-panel-open", "right-panel-close");
+            _bottomPanel = new Panel(Root, "bottom-panel", "timeline-panel",
+                "bottom-panel-open", "bottom-panel-close");
             
-            _disposables = new CompositeDisposable(8);
+            _disposables = new CompositeDisposable(32);
             _cameraView = new FreeDragCameraView(camera, settings, _inputPanel);
         }
 
@@ -58,6 +84,17 @@ namespace BH.Services.GameEditor.Views
             _settings.SubscribeCallback<ClickEvent>(OnSettingsClicked).AddTo(_disposables);
             _undo.SubscribeCallback<ClickEvent>(OnUndoClicked).AddTo(_disposables);
             _redo.SubscribeCallback<ClickEvent>(OnRedoClicked).AddTo(_disposables);
+
+            _frameLabelField.Initialize();
+            _disposables.Add(_frameLabelField);
+            _frameLabelField.Frame.Subscribe(SetFrame).AddTo(_disposables);
+            
+            _speedLabelField.Initialize();
+            _disposables.Add(_speedLabelField);
+            _speedLabelField.Speed.Subscribe(SetSpeed).AddTo(_disposables);
+            
+            _playButton.Register().AddTo(_disposables);
+            _playButton.Value.Subscribe(SetPlay).AddTo(_disposables);
             
             _leftPanel.OpenButton.SubscribeCallback<ClickEvent>(LeftOpen).AddTo(_disposables);
             _leftPanel.CloseButton.SubscribeCallback<ClickEvent>(LeftClose).AddTo(_disposables);
@@ -72,7 +109,13 @@ namespace BH.Services.GameEditor.Views
             UpdatePanels();
             
             _cameraView.Initialize();
+            _cameraView.AddTo(_disposables);
             return;
+
+            void SetPlay(bool value) => _playerService.Data.playLevel = value;
+            void SetFrame(int frame) => _playerService.Data.timeLevel =
+                FrameUtils.ToTime(frame, _playerService.LevelState.Settings.Framerate);
+            void SetSpeed(float speed) => _playerService.Data.speedModifier = speed;
 
             void LeftOpen(ClickEvent evt) { _leftPanel.SetOpen(); UpdatePanels(); }
             void LeftClose(ClickEvent evt) { _leftPanel.SetClose(); UpdatePanels(); }
@@ -84,8 +127,15 @@ namespace BH.Services.GameEditor.Views
         protected override void DisposeImpl()
         {
             base.DisposeImpl();
-            _cameraView.Dispose();
             _disposables.Dispose();
+        }
+        public void Tick()
+        {
+            if (!_gameData.ValidLevel) return;
+            _playButton.Value.Value = _playerService.Data.playLevel;
+            _timelineProgress.value = _playerService.GetLevelPercent();
+            _frameLabelField.SetFrame(_playerService.Data.frameLevel);
+            _speedLabelField.SetSpeed(_playerService.Data.speedModifier);
         }
 
         private void OnSettingsLevelClicked(ClickEvent evt)
@@ -116,9 +166,9 @@ namespace BH.Services.GameEditor.Views
             if (_rightPanel.IsOpen) inputPercentSize.x -= _editorSettings.RightWidthPercent;
             if (_bottomPanel.IsOpen) inputPercentSize.y -= _editorSettings.BottomHeightPercent;
             
-            _leftPanel.Container.style.width = GetPercent(_leftPanel.IsOpen ? _editorSettings.LeftWidthPercent : 0f);
-            _rightPanel.Container.style.width = GetPercent(_rightPanel.IsOpen ? _editorSettings.RightWidthPercent : 0f);
-            _bottomPanel.Container.style.height = GetPercent(_bottomPanel.IsOpen ? _editorSettings.BottomHeightPercent : 0f);
+            _leftPanel.OnOpenPanel.style.width = GetPercent(_leftPanel.IsOpen ? _editorSettings.LeftWidthPercent : 0f);
+            _rightPanel.OnOpenPanel.style.width = GetPercent(_rightPanel.IsOpen ? _editorSettings.RightWidthPercent : 0f);
+            _bottomPanel.OnOpenPanel.style.height = GetPercent(_bottomPanel.IsOpen ? _editorSettings.BottomHeightPercent : 0f);
             _containerPanel.style.width = GetPercent(inputPercentSize.x);
             _inputPanel.style.height = GetPercent(inputPercentSize.y);
         }
@@ -127,16 +177,18 @@ namespace BH.Services.GameEditor.Views
 
         private struct Panel
         {
-            public VisualElement Container;
-            public Button OpenButton;
+            public VisualElement OnOpenPanel;
+            public VisualElement OnClosePanel;
             public Button CloseButton;
+            public Button OpenButton;
             public bool IsOpen;
 
-            public Panel(VisualElement root, string panelName, string panelNameOpen, string panelNameClose)
+            public Panel(VisualElement root, string onOpenPanelName, string onClosePanelName, string openButtonName, string closeButtonName)
             {
-                Container = root.Q<VisualElement>(panelName);
-                OpenButton = root.Q<Button>(panelNameOpen);
-                CloseButton = root.Q<Button>(panelNameClose);
+                OnOpenPanel = root.Q<VisualElement>(onOpenPanelName);
+                OnClosePanel = root.Q<VisualElement>(onClosePanelName);
+                OpenButton = root.Q<Button>(openButtonName);
+                CloseButton = root.Q<Button>(closeButtonName);
                 IsOpen = false;
             }
 
@@ -147,12 +199,16 @@ namespace BH.Services.GameEditor.Views
             }
             public void SetOpen()
             {
+                OnOpenPanel.style.display = DisplayStyle.Flex;
+                OnClosePanel.style.display = DisplayStyle.None;
                 OpenButton.style.display = DisplayStyle.None;
                 CloseButton.style.display = DisplayStyle.Flex;
                 IsOpen = true;
             }
             public void SetClose()
             {
+                OnOpenPanel.style.display = DisplayStyle.None;
+                OnClosePanel.style.display = DisplayStyle.Flex;
                 OpenButton.style.display = DisplayStyle.Flex;
                 CloseButton.style.display = DisplayStyle.None;
                 IsOpen = false;

@@ -9,13 +9,15 @@ namespace BH.Services.GameEditor
         fileName = nameof(EditorSettings))]
     public class EditorSettings : ScriptableObject
     {
-        [Header("UI")]
+        [field: Header("UI")]
         [field: SerializeField] public VisualTreeAsset LevelPreviewTemplate { get; private set; }
         [field: SerializeField] public float LeftWidthPercent { get; private set; } = 25f;
         [field: SerializeField] public float RightWidthPercent { get; private set; } = 25f;
         [field: SerializeField] public float BottomHeightPercent { get; private set; } = 50f;
+        [field: SerializeField] public Texture2D PlayEnable { get; private set; }
+        [field: SerializeField] public Texture2D PlayDisable { get; private set; }
         
-        [Header("World")]
+        [field: Header("World")]
         [field: SerializeField] public float InframeCameraThickness { get; private set; } = 0.25f;
         [field: SerializeField] public float4 InframeCameraColor { get; private set; } = color.white;
     }

@@ -84,6 +84,9 @@ namespace BH.Services.Root.Services
         
         public async UniTask InitLevel(CancellationToken token = new())
         {
+            if (Data.levelInitialized)
+                DisposeLevel();
+            
             _gameData.AssertAll();
             
             await _registryManager.LoadUserDefined(_gameData.Level.Resources, _gameData.ResourceContext, token);
@@ -104,7 +107,8 @@ namespace BH.Services.Root.Services
             
             _player.ClearLevel();
             _levelStateBuilder.RemoveLevel(_gameData.Level, ref LevelState);
-            _registryManager.UnloadUserDefined(_gameData.Level.Resources);
+            if (_gameData.Level != null)
+                _registryManager.UnloadUserDefined(_gameData.Level.Resources);
             _fontCharacterCache.Clear();
         }
         public void Tick()
@@ -223,7 +227,7 @@ namespace BH.Services.Root.Services
             if (Data.timeLevel >= 0f)
                 frame = FrameUtils.ToFrame(Data.timeLevel, LevelState.Settings.Framerate);
             
-            if (frame >= FrameLength)
+            if (frame >= FrameLength) // TODO remove from here
             {
                 Data.frameLevel = FrameLength;
                 Stop();
