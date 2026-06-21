@@ -10,10 +10,6 @@ namespace BH.Services.Root.Utils
     {
         public readonly PlayerService PlayerService;
         
-#if UNITY_EDITOR
-        private bool _disposed;
-#endif
-        
         protected BaseInframeServiceNoTick(PlayerService playerService)
         {
             PlayerService = playerService;
@@ -26,7 +22,6 @@ namespace BH.Services.Root.Utils
         public virtual void Dispose()
         {
 #if UNITY_EDITOR
-            _disposed = true;
             if (!PlayerService.LevelState.Initialized) return;
 #endif
             Destroy(ref PlayerService.LevelState);

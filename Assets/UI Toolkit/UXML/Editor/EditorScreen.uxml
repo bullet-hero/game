@@ -31,15 +31,15 @@
                 <ui:VisualElement name="timeline-panel" style="position: absolute; bottom: 0; align-self: center; flex-direction: row-reverse; left: 0; right: 0; top: auto; height: 60px;">
                     <ui:Button text="" name="bottom-panel-open" class="btn1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Up.psd?fileID=2800000&amp;guid=d8079c22f35f7204a97af219dc95610e&amp;type=3#Up&quot;); width: 50px; height: 50px; align-self: center;"/>
                     <ui:Button text="" name="toggle-play" class="btn-check1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/UI/Play.psd?fileID=2800000&amp;guid=8ff545ee24587674598fe20e69dbc25e&amp;type=3#Play&quot;); width: 50px; height: 50px; align-self: center; background-size: 70% auto;"/>
-                    <ui:VisualElement class="container1" style="width: 180px;">
+                    <ui:VisualElement name="time-panel" class="container1" style="width: 180px;">
                         <ui:Label text="00:00.00" name="time-label" class="text1" style="-unity-text-align: middle-center; font-size: 40px; -unity-text-generator: advanced; -unity-text-auto-size: best-fit 10px 40px; position: absolute; top: 0; left: 0; right: 0; bottom: 0; -unity-font-definition: url(&quot;project://database/Assets/Art/Fonts/Sources/RobotoMono-VariableFont_wght.ttf?fileID=12800000&amp;guid=ea156ba2358ef7a45a69c86febcdd61e&amp;type=3#RobotoMono-VariableFont_wght&quot;); padding-top: 1px;"/>
                     </ui:VisualElement>
-                    <ui:VisualElement class="container1" style="width: 200px; flex-direction: row;">
+                    <ui:VisualElement name="speed-panel" class="container1" style="width: 200px; flex-direction: row;">
                         <ui:Button text="" name="left-speed-move" class="btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Left.psd?fileID=2800000&amp;guid=eb1a60394d3bedb4a9c3781381983de4&amp;type=3#Left&quot;); height: 100%; background-size: 100% auto;"/>
                         <ui:Label text="+0.00" name="speed-label" class="text1" style="-unity-text-align: middle-center; font-size: 40px; -unity-text-generator: advanced; -unity-text-auto-size: best-fit 10px 40px; -unity-font-definition: url(&quot;project://database/Assets/Art/Fonts/Sources/RobotoMono-VariableFont_wght.ttf?fileID=12800000&amp;guid=ea156ba2358ef7a45a69c86febcdd61e&amp;type=3#RobotoMono-VariableFont_wght&quot;); padding-top: 1px; flex-shrink: 1; flex-grow: 1;"/>
                         <ui:Button text="" name="right-speed-move" class="btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Right.psd?fileID=2800000&amp;guid=589744d5a2a36f54497ffa4b5ad3908b&amp;type=3#Right&quot;); width: 40px; height: 100%; background-size: 100% auto;"/>
                     </ui:VisualElement>
-                    <ui:ProgressBar value="22" title="" name="timeline-progress" class="progress-bar1" style="flex-grow: 1; justify-content: center;"/>
+                    <ui:Slider value="0.15" high-value="1" name="timeline-progress" fill="true" class="slider-progressbar1" style="flex-grow: 1; margin-left: 12px; margin-right: 12px;"/>
                 </ui:VisualElement>
             </ui:VisualElement>
             <ui:VisualElement name="bottom-panel" class="bg1" style="height: 50%; flex-grow: 1;">

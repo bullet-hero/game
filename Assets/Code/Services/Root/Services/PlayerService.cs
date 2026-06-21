@@ -202,6 +202,9 @@ namespace BH.Services.Root.Services
         }
         
         public int FrameLength => _gameData.Level.Settings.FrameLength;
+        public int Framerate => _gameData.Level.Settings.Framerate;
+        public int SecondsLength => FrameLength / Framerate;
+        
         public float GetLevelProgress(int frame) => frame / (float)FrameLength;
         public float GetLevelProgress() => Data.frameLevel / (float)FrameLength;
         public float GetLevelPercent(int frame) => GetLevelProgress(frame) * 100f;
@@ -225,7 +228,7 @@ namespace BH.Services.Root.Services
             var frame = FrameRules.MinFrame;
             
             if (Data.timeLevel >= 0f)
-                frame = FrameUtils.ToFrame(Data.timeLevel, LevelState.Settings.Framerate);
+                frame = FrameUtils.ToFrame(Data.timeLevel, Framerate);
             
             if (frame >= FrameLength) // TODO remove from here
             {

@@ -5,7 +5,6 @@ using BH.SDK.Serialization;
 using BH.Services.Root.Models;
 using BH.Services.Root.Services;
 using BH.Services.Shared;
-using BH.Services.Shared.UI;
 using SimpleUITK;
 using UnityEngine;
 using VContainer;

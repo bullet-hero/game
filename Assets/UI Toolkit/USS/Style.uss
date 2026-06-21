@@ -36,6 +36,8 @@
     --color-slider-background: rgb(44, 44, 44);
     --color-slider-dragger: rgb(158, 158, 158);
     --color-slider-dragger-hovered: rgb(207, 207, 207);
+
+    --transition-duration: 0.15s;
     
     --size-text-min: 30px;
     --size-image-width: 40px;
@@ -43,8 +45,9 @@
     --size-checkbox-min-height: 36px;
     --size-dropdown-min-height: 40px;
     --size-slider-min-height: 40px;
+    --size-tracker-min-height: 24px;
+    --size-tracker-margin-top: -12px;
     --size-bg-min-height: 70px;
-    --transition-duration: 0.15s;
     
     --size-border-space: 25px;
     --size-border-thickness: 1px;
@@ -779,6 +782,66 @@
     transition-duration: var(--transition-duration);
     background-color: var(--color-white);
     border-color: var(--color-field-foreground);
+}
+
+/* ============================================================
+   slider-progressbar
+   ============================================================ */
+
+.slider-progressbar1 {
+    min-height: var(--size-slider-min-height);
+}
+
+.slider-progressbar1 .unity-base-slider__label {
+    transition-duration: var(--transition-duration);
+    color: var(--color-foreground1);
+}
+.slider-progressbar1:enabled:hover .unity-base-slider__label {
+    transition-duration: var(--transition-duration);
+    color: var(--color-foreground2);
+}
+.slider-progressbar1:enabled:focus .unity-base-slider__label {
+    transition-duration: var(--transition-duration);
+    color: var(--color-foreground2);
+}
+.slider-progressbar1:enabled:hover .unity-base-slider__label {
+    transition-duration: var(--transition-duration);
+    color: var(--color-foreground2);
+}
+
+.slider-progressbar1 .unity-base-slider__input {
+
+}
+
+.slider-progressbar1 .unity-base-slider__drag-container {
+
+}
+
+.slider-progressbar1 .unity-base-slider__tracker {
+    transition-duration: var(--transition-duration);
+    background-color: var(--color-field-background);
+    border-color: var(--color-background1);
+    height: var(--size-tracker-min-height);
+    margin-top: var(--size-tracker-margin-top);
+}
+.slider-progressbar1:enabled:hover .unity-base-slider__tracker {
+    transition-duration: var(--transition-duration);
+    background-color: var(--color-field-border);
+}
+
+.slider-progressbar1 .unity-base-slider__fill {
+    background-color: var(--color-foreground1);
+}
+
+.slider-progressbar1 .unity-base-slider__dragger-border {
+
+}
+
+.slider-progressbar1 .unity-base-slider__dragger {
+    width: 0;
+    height: 0;
+    border-width: 0;
+    border-radius: 0;
 }
 
 /* ============================================================

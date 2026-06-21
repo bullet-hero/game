@@ -64,13 +64,13 @@ namespace BH.Services.GameEditor.UI
         {
             if (_isDragging) return;
             value = frame;
-            _label.text = FrameUtils.ToTimeText(value, _playerService.LevelState.Settings.Framerate);
+            _label.text = FrameUtils.ToTimeText(value, _playerService.Framerate);
         }
         private void SetFrameDragging(int frame)
         {
             if (!_isDragging) return;
             value = frame;
-            _label.text = FrameUtils.ToTimeText(value, _playerService.LevelState.Settings.Framerate);
+            _label.text = FrameUtils.ToTimeText(value, _playerService.Framerate);
         }
     }
 }

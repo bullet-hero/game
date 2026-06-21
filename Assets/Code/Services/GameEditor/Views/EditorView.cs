@@ -32,7 +32,7 @@ namespace BH.Services.GameEditor.Views
         private readonly FrameLabelField _frameLabelField;
         private readonly SpeedLabelField _speedLabelField;
         private readonly ToggleImageButton _playButton;
-        private readonly ProgressBar _timelineProgress;
+        private readonly Slider _timelineProgress;
 
         private readonly VisualElement _containerPanel;
         private readonly VisualElement _inputPanel;
@@ -57,7 +57,7 @@ namespace BH.Services.GameEditor.Views
             _undo = root.Q<Button>("undo");
             _redo = root.Q<Button>("redo");
             _playButton = new ToggleImageButton(root.Q<Button>("toggle-play"), _editorSettings.PlayEnable, _editorSettings.PlayDisable);
-            _timelineProgress = root.Q<ProgressBar>("timeline-progress");
+            _timelineProgress = root.Q<Slider>("timeline-progress");
             _frameLabelField = new FrameLabelField(root.Q<Label>("time-label"), playerService);
             _speedLabelField = new SpeedLabelField(root.Q<Label>("speed-label"),
                 root.Q<Button>("left-speed-move"), root.Q<Button>("right-speed-move"));
@@ -95,6 +95,7 @@ namespace BH.Services.GameEditor.Views
             
             _playButton.Register().AddTo(_disposables);
             _playButton.Value.Subscribe(SetPlay).AddTo(_disposables);
+            _timelineProgress.SubscribeCallbackValue(SetTimelineProgress).AddTo(_disposables);
             
             _leftPanel.OpenButton.SubscribeCallback<ClickEvent>(LeftOpen).AddTo(_disposables);
             _leftPanel.CloseButton.SubscribeCallback<ClickEvent>(LeftClose).AddTo(_disposables);
@@ -111,10 +112,18 @@ namespace BH.Services.GameEditor.Views
             _cameraView.Initialize();
             _cameraView.AddTo(_disposables);
             return;
-
+            
+            void SetTimelineProgress(ChangeEvent<float> progress)
+            {
+                if (!_playerService.Data.levelInitialized) return;
+                _playerService.Data.timeLevel = progress.newValue * _playerService.SecondsLength;
+            }
+            void SetFrame(int frame)
+            {
+                if (!_playerService.Data.levelInitialized) return;
+                _playerService.Data.timeLevel = FrameUtils.ToTime(frame, _playerService.Framerate);
+            }
             void SetPlay(bool value) => _playerService.Data.playLevel = value;
-            void SetFrame(int frame) => _playerService.Data.timeLevel =
-                FrameUtils.ToTime(frame, _playerService.LevelState.Settings.Framerate);
             void SetSpeed(float speed) => _playerService.Data.speedModifier = speed;
 
             void LeftOpen(ClickEvent evt) { _leftPanel.SetOpen(); UpdatePanels(); }
@@ -133,7 +142,7 @@ namespace BH.Services.GameEditor.Views
         {
             if (!_gameData.ValidLevel) return;
             _playButton.Value.Value = _playerService.Data.playLevel;
-            _timelineProgress.value = _playerService.GetLevelPercent();
+            _timelineProgress.SetValueWithoutNotify(_playerService.GetLevelProgress());
             _frameLabelField.SetFrame(_playerService.Data.frameLevel);
             _speedLabelField.SetSpeed(_playerService.Data.speedModifier);
         }
