@@ -19,11 +19,13 @@ namespace BH.Services.GameEditor.Views
         private readonly Button _close;
         private readonly Button _quit;
         private readonly ButtonMaskGroup _buttonMaskGroup;
-        private readonly EditorLevelsView _editorLevelsView;
+        
+        private readonly EditorLevelsView _levelsView;
+        private readonly EditorCreateLevelView _createLevelView;
         
         private readonly CompositeDisposable _disposables;
         
-        public EditorSettingsView(GameData gameData, EditorSettings editorSettings,
+        public EditorSettingsView(GameData gameData, EditorSettings editorSettings, ViewManager manager,
             LevelsExplorer levelsExplorer, LevelsCache levelsCache, EditorService editorService,
             ScopeManager scopeManager, VisualElement root) : base(root)
         {
@@ -35,10 +37,11 @@ namespace BH.Services.GameEditor.Views
             var mask = new BitMask64(false, true);
             mask.Set(0, true);
             _buttonMaskGroup = new ButtonMaskGroup(mask);
-
-            var editorLevelsRoot = Root.Q<VisualElement>("open-level-view");
-            _editorLevelsView = new EditorLevelsView(gameData, editorSettings,
-                levelsExplorer, levelsCache, editorService, editorLevelsRoot);
+            
+            _levelsView = new EditorLevelsView(gameData, editorSettings, manager, levelsExplorer,
+                levelsCache, editorService, Root.Q<VisualElement>("open-level-view"));
+            _createLevelView = new EditorCreateLevelView(editorService, manager,
+                Root.Q<VisualElement>("create-level-view"));
 
             _disposables = new CompositeDisposable(8);
         }
@@ -50,23 +53,26 @@ namespace BH.Services.GameEditor.Views
             _quit.SubscribeCallback<ClickEvent>(Quit).AddTo(_disposables);
 
             _buttonMaskGroup.Add(Root, "home", "home-view");
-            _buttonMaskGroup.Add(Root, "open-level", _editorLevelsView);
-            _buttonMaskGroup.Add(Root, "create-level", "create-level-view");
+            _buttonMaskGroup.Add(Root, "open-level", _levelsView);
+            _buttonMaskGroup.Add(Root, "create-level", _createLevelView);
             _buttonMaskGroup.Add(Root, "community", "community-view");
             _buttonMaskGroup.Add(Root, "guidelines", "guidelines-view");
+            _buttonMaskGroup.AddTo(_disposables);
 
-            _editorLevelsView.Initialize();
+            _levelsView.Initialize();
+            _createLevelView.Initialize();
+            
+            _levelsView.AddTo(_disposables);
+            _createLevelView.AddTo(_disposables);
         }
         protected override void DisposeImpl()
         {
             base.DisposeImpl();
-            _editorLevelsView.Dispose();
-            _buttonMaskGroup.Clear();
             _disposables.Dispose();
         }
         public void Tick()
         {
-            _editorLevelsView.Tick();
+            _levelsView.Tick();
         }
 
         private void Close(ClickEvent evt)

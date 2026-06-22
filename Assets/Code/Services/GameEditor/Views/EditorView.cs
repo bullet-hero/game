@@ -1,4 +1,5 @@
-﻿using BH.Services.GameEditor.Settings;
+﻿using BH.Core.Services;
+using BH.Services.GameEditor.Settings;
 using BH.Services.GameEditor.UI;
 using BH.Services.GameEditor.ViewsUnmanaged;
 using BH.Services.Root.Services;
@@ -20,6 +21,7 @@ namespace BH.Services.GameEditor.Views
     {
         private readonly GameData _gameData;
         private readonly PlayerService _playerService;
+        private readonly LevelLoaderService _levelLoaderService;
         private readonly EditorService _editorService;
         private readonly EditorSettings _editorSettings;
         
@@ -28,6 +30,7 @@ namespace BH.Services.GameEditor.Views
         private readonly Button _settings;
         private readonly Button _undo;
         private readonly Button _redo;
+        private readonly Button _save;
         
         private readonly FrameLabelField _frameLabelField;
         private readonly SpeedLabelField _speedLabelField;
@@ -43,11 +46,13 @@ namespace BH.Services.GameEditor.Views
         private readonly FreeDragCameraView _cameraView;
         private readonly CompositeDisposable _disposables;
         
-        public EditorView(Camera camera, GameData gameData, PlayerService playerService, EditorService editorService,
+        public EditorView(Camera camera, GameData gameData, PlayerService playerService,
+            LevelLoaderService levelLoaderService, EditorService editorService,
             CameraDragViewportSettings settings, EditorSettings editorSettings, VisualElement root) : base(root)
         {
             _gameData = gameData;
             _playerService = playerService;
+            _levelLoaderService = levelLoaderService;
             _editorService = editorService;
             _editorSettings = editorSettings;
             
@@ -56,6 +61,7 @@ namespace BH.Services.GameEditor.Views
             _settings = root.Q<Button>("settings");
             _undo = root.Q<Button>("undo");
             _redo = root.Q<Button>("redo");
+            _save = root.Q<Button>("save");
             _playButton = new ToggleImageButton(root.Q<Button>("toggle-play"), _editorSettings.PlayEnable, _editorSettings.PlayDisable);
             _timelineProgress = root.Q<Slider>("timeline-progress");
             _frameLabelField = new FrameLabelField(root.Q<Label>("time-label"), playerService);
@@ -84,6 +90,7 @@ namespace BH.Services.GameEditor.Views
             _settings.SubscribeCallback<ClickEvent>(OnSettingsClicked).AddTo(_disposables);
             _undo.SubscribeCallback<ClickEvent>(OnUndoClicked).AddTo(_disposables);
             _redo.SubscribeCallback<ClickEvent>(OnRedoClicked).AddTo(_disposables);
+            _save.SubscribeCallback<ClickEvent>(OnSaveClicked).AddTo(_disposables);
 
             _frameLabelField.Initialize();
             _disposables.Add(_frameLabelField);
@@ -166,6 +173,18 @@ namespace BH.Services.GameEditor.Views
         private void OnRedoClicked(ClickEvent evt)
         {
             Debug.Log("Redo");
+        }
+        private async void OnSaveClicked(ClickEvent evt)
+        {
+            _gameData.AssertLevel();
+            _gameData.AssertMeta();
+
+            var levelDirectory = _gameData.MetaInfo.LevelDirectory;
+            _levelLoaderService.ValidateLevelDirectory(levelDirectory);
+            await _levelLoaderService.SaveMetaInfo(levelDirectory, _gameData.MetaInfo.Meta);
+            await _levelLoaderService.SaveLevel(levelDirectory, _gameData.Level);
+            
+            // TODO put here notification service
         }
 
         private void UpdatePanels()

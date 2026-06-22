@@ -7,19 +7,28 @@
         </ui:VisualElement>
         <ui:VisualElement name="container-panel" style="flex-grow: 1; width: 50%;">
             <ui:VisualElement name="input-panel" style="height: 50%; flex-grow: 1;">
-                <ui:VisualElement name="" class="container1" style="flex-grow: 1; position: absolute; flex-direction: row; top: 0; left: 0;">
-                    <ui:Button name="undo" class="btn-icon1" style="height: 50px; width: 50px; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Undo.psd?fileID=2800000&amp;guid=dff70e7439213dd4b9ef273877f5a6d0&amp;type=3#Undo&quot;);"/>
-                    <ui:Button name="redo" class="btn-icon1" style="height: 50px; width: 50px; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Redo.psd?fileID=2800000&amp;guid=7e6efa752cfdf2a4d9560ebc12344988&amp;type=3#Redo&quot;);"/>
+                <ui:VisualElement style="flex-grow: 1; position: absolute; left: 0;">
+                    <ui:VisualElement name="" style="flex-grow: 1; flex-direction: row;">
+                        <ui:VisualElement name="" class="container1" style="flex-grow: 1; flex-direction: row-reverse;">
+                            <ui:Button name="editor-settings" class="btn-icon1" style="height: 50px; width: 50px; background-image: url(&quot;project://database/Assets/Art/Sprites/UI/Settings.psd?fileID=2800000&amp;guid=f3972f63b86052b479f66ee3996c2a1f&amp;type=3#Settings&quot;);">
+                                <ui:VisualElement class="front3" style="flex-grow: 1; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Data.psd?fileID=2800000&amp;guid=be8a07b23db341b42bf8206456048048&amp;type=3#Data&quot;); background-position-x: left 0; background-position-y: bottom 0; background-size: 50% 50%;"/>
+                            </ui:Button>
+                        </ui:VisualElement>
+                        <ui:VisualElement name="" class="container1" style="flex-grow: 1; flex-direction: row;">
+                            <ui:Button name="undo" class="btn-icon1" style="height: 50px; width: 50px; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Undo.psd?fileID=2800000&amp;guid=dff70e7439213dd4b9ef273877f5a6d0&amp;type=3#Undo&quot;);"/>
+                            <ui:Button name="redo" class="btn-icon1" style="height: 50px; width: 50px; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Redo.psd?fileID=2800000&amp;guid=7e6efa752cfdf2a4d9560ebc12344988&amp;type=3#Redo&quot;);"/>
+                        </ui:VisualElement>
+                        <ui:VisualElement name="" class="container1" style="flex-grow: 1; flex-direction: row;">
+                            <ui:Button name="save" class="btn-icon1" style="height: 50px; width: 50px; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Save.psd?fileID=2800000&amp;guid=86115c59d5b3f674f845c3ae577efa24&amp;type=3#Save&quot;);"/>
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+                    <ui:VisualElement name="" style="flex-grow: 1; flex-direction: row;"/>
+                    <ui:VisualElement name="" style="flex-grow: 1; flex-direction: row;"/>
                 </ui:VisualElement>
                 <ui:VisualElement style="flex-grow: 1; position: absolute; top: 0; right: 0;">
                     <ui:VisualElement name="" class="container1" style="flex-grow: 1; flex-direction: row-reverse;">
                         <ui:Button name="level-settings" class="btn-icon1" style="height: 50px; width: 50px; background-image: url(&quot;project://database/Assets/Art/Sprites/UI/Settings.psd?fileID=2800000&amp;guid=f3972f63b86052b479f66ee3996c2a1f&amp;type=3#Settings&quot;);">
                             <ui:VisualElement class="front3" style="flex-grow: 1; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Folder.psd?fileID=2800000&amp;guid=11f34638a1b04e24d82de734dce0be80&amp;type=3#Folder&quot;); background-position-x: right 0; background-position-y: bottom 0; background-size: 50% 50%;"/>
-                        </ui:Button>
-                    </ui:VisualElement>
-                    <ui:VisualElement name="" class="container1" style="flex-grow: 1; flex-direction: row-reverse;">
-                        <ui:Button name="editor-settings" class="btn-icon1" style="height: 50px; width: 50px; background-image: url(&quot;project://database/Assets/Art/Sprites/UI/Settings.psd?fileID=2800000&amp;guid=f3972f63b86052b479f66ee3996c2a1f&amp;type=3#Settings&quot;);">
-                            <ui:VisualElement class="front3" style="flex-grow: 1; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Data.psd?fileID=2800000&amp;guid=be8a07b23db341b42bf8206456048048&amp;type=3#Data&quot;); background-position-x: left 0; background-position-y: bottom 0; background-size: 50% 50%;"/>
                         </ui:Button>
                     </ui:VisualElement>
                     <ui:VisualElement name="" class="container1" style="flex-grow: 1; flex-direction: row-reverse;">

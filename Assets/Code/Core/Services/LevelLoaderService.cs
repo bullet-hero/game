@@ -20,7 +20,7 @@ namespace BH.Core.Services
             _resourceManager = resourceManager;
         }
         
-        public async UniTask<LevelMetaInfo> LoadMetaInfo(DirectoryInfo levelDirectory, CancellationToken token)
+        public async UniTask<LevelMetaInfo> LoadMetaInfo(DirectoryInfo levelDirectory, CancellationToken token = new())
         {
             var fileName = Path.Combine(levelDirectory.FullName, FileNames.MetadataFileName);
             var fileInfo = new FileInfo(fileName);
@@ -50,6 +50,26 @@ namespace BH.Core.Services
             
             var level = await _fileLoader.Load<Level>(BasePathType.None, fileInfo.FullName, token);
             return level;
+        }
+
+        public void ValidateLevelDirectory(DirectoryInfo levelDirectory)
+        {
+            if (levelDirectory.Exists) return;
+            levelDirectory.Create();
+        }
+        public async UniTask SaveMetaInfo(DirectoryInfo levelDirectory, LevelMeta meta, CancellationToken token = new())
+        {
+            var fileName = Path.Combine(levelDirectory.FullName, FileNames.MetadataFileName);
+            var fileInfo = new FileInfo(fileName);
+            
+            await _fileLoader.Save(BasePathType.None, fileInfo.FullName, meta, token);
+        }
+        public async UniTask SaveLevel(DirectoryInfo levelDirectory, Level level, CancellationToken token = new())
+        {
+            var fileName = Path.Combine(levelDirectory.FullName, FileNames.LevelFileName);
+            var fileInfo = new FileInfo(fileName);
+            
+            await _fileLoader.Save(BasePathType.None, fileInfo.FullName, level, token);
         }
     }
 }

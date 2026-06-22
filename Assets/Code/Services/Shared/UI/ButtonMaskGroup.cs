@@ -4,16 +4,18 @@ using BH.Shared.Collections;
 using BH.Shared.Extensions;
 using SimpleUITK;
 using UniRx;
+using UnityEngine;
 using UnityEngine.UIElements;
 
 namespace BH.Services.Shared.UI
 {
-    public class ButtonMaskGroup
+    public class ButtonMaskGroup : IDisposable
     {
         private BitMask64 _mask;
         private readonly List<Entry> _entries;
         private readonly CompositeDisposable _disposables;
         
+        public BitMask64 Mask => _mask;
         public int Length => _entries.Count;
 
         public ButtonMaskGroup(BitMask64 mask, int capacity = 8)
@@ -23,7 +25,7 @@ namespace BH.Services.Shared.UI
             _disposables = new CompositeDisposable(capacity);
         }
 
-        public void Add<TView>(VisualElement root, string buttonName, TView view) where TView : View
+        public void Add(VisualElement root, string buttonName, View view)
         {
             var button = root.Q<Button>(buttonName);
             Add(button, _ => view.Show(), _ => view.Hide());
@@ -33,6 +35,11 @@ namespace BH.Services.Shared.UI
             var button = root.Q<Button>(buttonName);
             var view = new View(root.Q<VisualElement>(viewName));
             Add(button, _ => view.Show(), _ => view.Hide());
+        }
+        public void Add(VisualElement root, string buttonName)
+        {
+            var button = root.Q<Button>(buttonName);
+            Add(button);
         }
         public void Add(Button button, Action<Entry> onEnable = null, Action<Entry> onDisable = null)
         {
@@ -51,9 +58,13 @@ namespace BH.Services.Shared.UI
         }
         public void Clear()
         {
-            _mask.Value = BitMask64.ConstNone;
+            _mask = new BitMask64();
             _disposables.Clear();
             _entries.Clear();
+        }
+        public void Dispose()
+        {
+            Clear();
         }
 
         private void OnButtonPressedImpl(Entry entry)
@@ -64,18 +75,27 @@ namespace BH.Services.Shared.UI
             
             var disableMask = BitMask64.GetDisableMask(prev, _mask);
             var enableMask = BitMask64.GetEnableMask(prev, _mask);
+            using var disableEnumerator = disableMask.GetEnumerator();
+            using var enableEnumerator = enableMask.GetEnumerator();
             
-            for (var index = 0; index < BitMask64.Length; ++index)
+            for (var index = 0; index < BitMask64.Length; index++)
             {
-                if (disableMask.Get(index))
+                disableEnumerator.MoveNext();
+                enableEnumerator.MoveNext();
+                
+                if (disableEnumerator.Current)
                 {
                     var indexEntry = _entries[index];
                     indexEntry.Disable();
+                    _entries[index] = indexEntry;
+                    // Debug.Log($"Disable, index={index}");
                 }
-                else if (enableMask.Get(index))
+                if (enableEnumerator.Current)
                 {
                     var indexEntry = _entries[index];
                     indexEntry.Enable();
+                    _entries[index] = indexEntry;
+                    // Debug.Log($"Enable, index={index}");
                 }
             }
         }

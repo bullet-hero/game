@@ -2,8 +2,11 @@
 using System.Threading;
 using BH.Core.Models;
 using BH.Core.Services;
+using BH.Core.Utils;
 using BH.GamePlayer.Models;
+using BH.SDK.Models;
 using BH.Services.GameEditor.Views;
+using BH.Services.GameEditor.ViewsUnmanaged;
 using BH.Services.Root.Services;
 using BH.Services.Shared;
 using Cysharp.Threading.Tasks;
@@ -28,14 +31,26 @@ namespace BH.Services.GameEditor
             _playerService = playerService;
         }
         
-        public async UniTask LoadLevelAsync(LevelMetaInfo info, CancellationToken token)
+        public async UniTask LoadLevelAsync(LevelMetaInfo info, CancellationToken token = new())
         {
             var level = await _levelLoader.LoadLevel(info.LevelDirectory, token);
+            
             _gameData.SetMeta(info);
             _gameData.SetPlayerInfo(LevelPlayerInfo.Default);
             _gameData.SetLevel(level);
+            
             await _playerService.InitLevel(token);
-            _manager.Hide<EditorSettingsView>();
+        }
+        public async UniTask CreateLevelAsync(Level level, LevelMeta meta, CancellationToken token = new())
+        {
+            var newDirectory = PathUtils.GetLevelDirectoryInfo(meta.LevelGuid);
+            var metaInfo = new LevelMetaInfo(newDirectory, meta);
+            
+            _gameData.SetMeta(metaInfo);
+            _gameData.SetPlayerInfo(LevelPlayerInfo.Default);
+            _gameData.SetLevel(level);
+            
+            await _playerService.InitLevel(token);
         }
         public void Dispose()
         {

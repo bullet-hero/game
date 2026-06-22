@@ -1,4 +1,5 @@
-﻿using BH.Services.Root.Services;
+﻿using BH.Services.GameEditor.ViewsUnmanaged;
+using BH.Services.Root.Services;
 using BH.Services.Shared.UI;
 using BH.Shared.Collections;
 using BH.Shared.Extensions;
@@ -17,6 +18,8 @@ namespace BH.Services.GameEditor.Views
         private readonly Button _quit;
         private readonly ButtonMaskGroup _buttonMaskGroup;
         
+        private readonly LevelMetadataView _metadataView;
+        
         private readonly CompositeDisposable _disposables;
         
         public LevelSettingsView(EditorService editorService, ScopeManager scopeManager, VisualElement root) : base(root)
@@ -29,6 +32,8 @@ namespace BH.Services.GameEditor.Views
             var mask = new BitMask64(false, true);
             mask.Set(0, true);
             _buttonMaskGroup = new ButtonMaskGroup(mask);
+
+            _metadataView = new LevelMetadataView(root.Q<VisualElement>("metadata-view"));
             
             _disposables = new CompositeDisposable(8);
         }
@@ -40,13 +45,17 @@ namespace BH.Services.GameEditor.Views
             _quit.SubscribeCallback<ClickEvent>(Quit).AddTo(_disposables);
             
             _buttonMaskGroup.Add(Root, "play", "play-view");
-            _buttonMaskGroup.Add(Root, "metadata", "metadata-view");
+            _buttonMaskGroup.Add(Root, "metadata", _metadataView);
             _buttonMaskGroup.Add(Root, "resources", "resources-view");
+            _buttonMaskGroup.AddTo(_disposables);
+            
+            _metadataView.Initialize();
+
+            _metadataView.AddTo(_disposables);
         }
         protected override void DisposeImpl()
         {
             base.DisposeImpl();
-            _buttonMaskGroup.Clear();
             _disposables.Dispose();
         }
 

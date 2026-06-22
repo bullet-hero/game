@@ -3,16 +3,17 @@ using BH.Core.Interfaces;
 using BH.GameEditor.Values;
 using BH.SDK.Models;
 using BH.SDK.Rules;
-using BH.Shared.Utils;
 
 namespace BH.GameEditor.Operations
 {
     public class UpdateFramerate : ILevelOperation
     {
+        public string OperationNameKey => "op_level_settings_framerate";
+        
         private int _framerate;
 
-        private ObjectOperationValue<int> _levelFramerate;
-        private ObjectOperationValue<int> _levelInstanceFramerate;
+        private OperationValueCached<int> _levelFramerate;
+        private OperationValueCached<int> _levelInstanceFramerate;
         
         public void Init(int framerate)
         {
@@ -31,14 +32,14 @@ namespace BH.GameEditor.Operations
             
         }
         
-        public void Redo(Level level)
+        public void Redo(Level level, LevelMeta meta)
         {
             _levelFramerate.Init(level.Settings.Framerate);
             level.Settings.Framerate = _framerate;
         }
-        public void Undo(Level model)
+        public void Undo(Level level, LevelMeta meta)
         {
-            model.Settings.Framerate = _levelFramerate.Get();
+            level.Settings.Framerate = _levelFramerate.Get();
         }
         
         public void Redo(ref LevelState levelState)

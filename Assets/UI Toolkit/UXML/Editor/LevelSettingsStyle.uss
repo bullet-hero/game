@@ -1,1 +1,20 @@
-VisualElement {}
+.field1 .unity-base-text-field__label {
+    width: 30%;
+}
+
+.dropdown2 .unity-base-popup-field__label {
+    width: 30%;
+}
+
+.slider1 .unity-base-slider__label {
+    width: 30%;
+}
+
+.toggle1 .unity-toggle__label {
+    width: 30%;
+}
+
+.unity-base-dropdown .unity-base-dropdown__checkmark {
+    width: 30px;
+    height: 30px;
+}

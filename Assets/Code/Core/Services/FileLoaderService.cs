@@ -39,12 +39,12 @@ namespace BH.Core.Services
         }
         
         public async UniTask Save<TValue>(BasePathType pathType, string path, TValue value,
-            CancellationToken token = default) where TValue : IData
+            CancellationToken token = new()) where TValue : IData
         {
             var uri = PathUtils.GetPath(pathType, path);
             var text = _serializationService.SerializeData(value);
             await File.WriteAllTextAsync(uri, text, token);
-            BHLogger.Log($"Saved {typeof(TValue).Name} at {uri}", null, nameof(FileLoaderService));
+            BHLogger.Log($"Save {typeof(TValue).Name} at {uri}", null, nameof(FileLoaderService));
         }
         
         // Shared for ALL functions because disk write resource is limited

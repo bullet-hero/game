@@ -23,13 +23,13 @@ namespace BH.Services.Root.Services
             
             _levelsDirectories = new List<DirectoryInfo>
             {
-                new(PathUtils.GetPath(BasePathType.PersistentData, FileNames.LevelDirectory)),
+                PathUtils.GetLevelDirectoryInfo(),
             };
             _levelsMeta = new List<LevelMeta>();
             _serializationService = new SerializationService();
         }
 
-        public async UniTask Fetch(CancellationToken token)
+        public async UniTask Fetch(CancellationToken token = new())
         {
             foreach (var levelsDirectory in _levelsDirectories)
             {

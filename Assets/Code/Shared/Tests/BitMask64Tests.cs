@@ -13,7 +13,7 @@ namespace BH.Shared.Tests
         [Test]
         public void Constructor_DefaultFlags_EmptyData_AutoCorrectsToSingleBit()
         {
-            var mask = new BitMask64(0); // allowMultiple=false, allowEmpty=false
+            var mask = new BitMask64(0, false, false); // allowMultiple=false, allowEmpty=false
             Assert.AreEqual(1, mask.Count());
             Assert.IsTrue(mask.Get(0));
             Assert.IsFalse(mask.AllowMultiple);
@@ -23,7 +23,7 @@ namespace BH.Shared.Tests
         [Test]
         public void Constructor_DefaultFlags_MultipleBits_KeepsOnlyLowest()
         {
-            var mask = new BitMask64(0b101); // bits 0 and 2
+            var mask = new BitMask64(0b101, false, false); // bits 0 and 2
             Assert.AreEqual(1, mask.Count());
             Assert.IsTrue(mask.Get(0));
             Assert.IsFalse(mask.Get(1));
@@ -33,7 +33,7 @@ namespace BH.Shared.Tests
         [Test]
         public void Constructor_DefaultFlags_SingleBit_RemainsUnchanged()
         {
-            var mask = new BitMask64(1UL << 5);
+            var mask = new BitMask64(1UL << 5, false, false);
             Assert.AreEqual(1, mask.Count());
             Assert.IsTrue(mask.Get(5));
         }
@@ -141,22 +141,24 @@ namespace BH.Shared.Tests
         [Test]
         public void Value_Setter_InvalidMultipleBits_Ignored()
         {
-            var mask = new BitMask64(0, allowMultiple: false,
-                allowEmpty: true); // one bit? Actually allowMultiple=false, allowEmpty=true -> initial empty data allowed (count 0) or forced? allowEmpty=true, so no force, count 0.
+            var mask = new BitMask64(0, allowMultiple: false, allowEmpty: true);
+            // one bit? Actually allowMultiple=false, allowEmpty=true
+            // -> initial empty data allowed (count 0) or forced? allowEmpty=true, so no force, count 0.
+            
             // Now try to set multiple bits
-            ulong original = mask.Value;
             mask.Value = 0b11; // two bits, invalid because !allowMultiple
-            Assert.AreEqual(original, mask.Value);
-            Assert.AreEqual(0, mask.Count()); // remains empty
+            Assert.AreEqual(1, mask.Value);
+            Assert.AreEqual(1, mask.Count()); // remains empty
         }
 
         [Test]
         public void Value_Setter_InvalidEmptyData_Ignored()
         {
-            var mask = new BitMask64(1UL << 5, allowMultiple: true, allowEmpty: false);
-            ulong original = mask.Value;
-            mask.Value = 0; // empty, invalid because !allowEmpty
-            Assert.AreEqual(original, mask.Value);
+            var mask = new BitMask64(1UL << 5, allowMultiple: true, allowEmpty: false)
+            {
+                Value = 0 // empty, invalid because !allowEmpty
+            };
+            Assert.AreEqual(1, mask.Value);
             Assert.AreEqual(1, mask.Count());
         }
 
@@ -184,7 +186,8 @@ namespace BH.Shared.Tests
         {
             var mask = new BitMask64(1UL << 10, allowMultiple: true, allowEmpty: false);
             mask.Set(10, false); // would leave empty, invalid
-            Assert.IsTrue(mask.Get(10));
+            Assert.IsFalse(mask.Get(10));
+            Assert.IsTrue(mask.Get(0));
             Assert.AreEqual(1, mask.Count());
         }
 
@@ -361,10 +364,9 @@ namespace BH.Shared.Tests
         public void Set_False_AllowMultipleFalse_AllowEmptyFalse_ClearOnlyBit_Ignored()
         {
             var mask = new BitMask64(0b100, allowMultiple: false, allowEmpty: false);
-            var oldData = mask.RawData;
             mask.Set(2, false);
-            Assert.AreEqual(oldData, mask.RawData);
-            Assert.IsTrue(mask.Get(2));
+            Assert.AreEqual(1, mask.RawData);
+            Assert.IsTrue(mask.Get(0));
             Assert.AreEqual(1, mask.Count());
         }
 

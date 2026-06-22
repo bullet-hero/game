@@ -19,27 +19,27 @@ namespace BH.GameEditor
             // TODO release managed resources here
         }
 
-        public void Execute(ILevelOperation operation, Level level, ref LevelState levelState)
+        public void Execute(ILevelOperation operation, Level level, LevelMeta meta, ref LevelState levelState)
         {
             _operationBuffer.Add(operation);
-            operation.Redo(level);
+            operation.Redo(level, meta);
             operation.Redo(ref levelState);
         }
-        public bool Redo(Level level, ref LevelState levelState)
+        public bool Redo(Level level, LevelMeta meta, ref LevelState levelState)
         {
             if (!_operationBuffer.TryRedo(out var operation))
                 return false;
             
-            operation.Redo(level);
+            operation.Redo(level, meta);
             operation.Redo(ref levelState);
             return true;
         }
-        public bool Undo(Level level, ref LevelState levelState)
+        public bool Undo(Level level, LevelMeta meta, ref LevelState levelState)
         {
             if (!_operationBuffer.TryUndo(out var operation))
                 return false;
             
-            operation.Undo(level);
+            operation.Undo(level, meta);
             operation.Undo(ref levelState);
             return true;
         }

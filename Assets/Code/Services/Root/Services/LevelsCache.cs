@@ -23,7 +23,7 @@ namespace BH.Services.Root.Services
             _levelLoader = levelLoader;
         }
 
-        public async UniTask<LevelMetaInfo> RegisterLoad(DirectoryInfo levelDirectory, CancellationToken token)
+        public async UniTask<LevelMetaInfo> RegisterLoad(DirectoryInfo levelDirectory, CancellationToken token = new())
         {
             var key = levelDirectory.FullName;
             if (_cached.TryGetValue(key, out var info))

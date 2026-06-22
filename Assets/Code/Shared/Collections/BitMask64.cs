@@ -1,4 +1,6 @@
 ﻿using System;
+using System.Collections;
+using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using Unity.Mathematics;
@@ -6,7 +8,7 @@ using Unity.Mathematics;
 namespace BH.Shared.Collections
 {
     [StructLayout(LayoutKind.Sequential, Size = ByteSize)]
-    public struct BitMask64
+    public struct BitMask64 : IEnumerable<bool>
     {
         private ulong _data;
         
@@ -35,8 +37,9 @@ namespace BH.Shared.Collections
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
             set
             {
-                var candidate = GetValue(value) | GetFlags(_data);
-                if (IsValid(candidate)) _data = candidate;
+                var allowMultiple = GetBit(_data, AllowMultipleIndex);
+                var allowEmpty = GetBit(_data, AllowEmptyIndex);
+                _data = FixValueForConstruct(value, allowMultiple, allowEmpty);
             }
         }
         public ulong Flags
@@ -61,17 +64,21 @@ namespace BH.Shared.Collections
             get => GetBit(_data, AllowEmptyIndex);
         }
         
+        public BitMask64(ulong data)
+        {
+            _data = FixValueForConstruct(data);
+        }
         public BitMask64(ulong value, ulong flags)
         {
-            _data = Combine(value, flags);
+            _data = FixValueForConstruct(value, flags);
         }
-        public BitMask64(bool allowMultiple = false, bool allowEmpty = false)
+        public BitMask64(bool allowMultiple, bool allowEmpty)
         {
             _data = FixValueForConstruct(ConstNone, allowMultiple, allowEmpty);
         }
-        public BitMask64(ulong value, bool allowMultiple = false, bool allowEmpty = false)
+        public BitMask64(ulong data, bool allowMultiple, bool allowEmpty)
         {
-            _data = FixValueForConstruct(value, allowMultiple, allowEmpty);
+            _data = FixValueForConstruct(data, allowMultiple, allowEmpty);
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -88,9 +95,21 @@ namespace BH.Shared.Collections
 #if ENABLE_UNITY_COLLECTIONS_CHECKS
             CheckIndex(index);
 #endif
-            var candidate = SetBit(_data, index, value);
-            candidate = FixValueForSet(candidate, index, value);
-            if (IsValid(candidate)) _data = candidate;
+            var dataValue = GetValue(_data);
+            var allowMultiple = GetBit(_data, AllowMultipleIndex);
+            var allowEmpty = GetBit(_data, AllowEmptyIndex);
+            
+            dataValue = SetBit(dataValue, index, value);
+            
+            // fix multiple
+            if (!allowMultiple && value)
+                dataValue = ConstOne << index;
+            
+            // fix empty
+            if (!allowEmpty && dataValue == ConstNone)
+                dataValue = ConstOne;
+            
+            _data = dataValue | GetFlags(_data);
         }
         
         // ---------- static ----------
@@ -172,14 +191,43 @@ namespace BH.Shared.Collections
             }
             return value | flags;
         }
-        
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        private static ulong FixValueForSet(ulong data, int index, bool value)
+        private static ulong FixValueForConstruct(ulong value, ulong flags)
         {
+            value = GetValue(value);
+            flags = GetFlags(flags);
+            var allowEmpty = GetBit(flags, AllowEmptyIndex);
+            var allowMultiple = GetBit(flags, AllowMultipleIndex);
+
+            if (!allowEmpty && math.countbits(value) == 0)
+            {
+                // Force at least one bit set (bit 0 by default)
+                value = ConstOne;
+            }
+            if (!allowMultiple && math.countbits(value) > 1)
+            {
+                // Keep only the lowest set bit
+                value &= ~value + 1; // isolate the lowest set bit
+            }
+            return value | flags;
+        }
+        private static ulong FixValueForConstruct(ulong data)
+        {
+            var value = GetValue(data);
+            var flags = GetFlags(data);
+            var allowEmpty = GetBit(data, AllowEmptyIndex);
             var allowMultiple = GetBit(data, AllowMultipleIndex);
-            if (value && !allowMultiple)
-                data = GetFlags(data) | (ConstOne << index);
-            return data;
+
+            if (!allowEmpty && math.countbits(value) == 0)
+            {
+                // Force at least one bit set (bit 0 by default)
+                value = ConstOne;
+            }
+            if (!allowMultiple && math.countbits(value) > 1)
+            {
+                // Keep only the lowest set bit
+                value &= ~value + 1; // isolate the lowest set bit
+            }
+            return value | flags;
         }
 
 #if ENABLE_UNITY_COLLECTIONS_CHECKS
@@ -190,5 +238,39 @@ namespace BH.Shared.Collections
                 throw new IndexOutOfRangeException($"Index {index} out of range [0, {Length - 1}]");
         }
 #endif
+
+        public Enumerator GetEnumerator() => new(this);
+        IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
+        IEnumerator<bool> IEnumerable<bool>.GetEnumerator() => new Enumerator(this);
+
+        public struct Enumerator : IEnumerator<bool>
+        {
+            private readonly BitMask64 _mask;
+            private int _index;
+            
+            public Enumerator(BitMask64 mask)
+            {
+                _mask = mask;
+                _index = -1;
+            }
+
+            public bool MoveNext()
+            {
+                _index++;
+                return _index < Length;
+            }
+            public void Reset()
+            {
+                _index = -1;
+            }
+            public void Dispose()
+            {
+                Reset();
+            }
+
+            public bool Current => GetBit(_mask.RawData, _index);
+            public int CurrentIndex => _index;
+            object IEnumerator.Current => Current;
+        }
     }
 }

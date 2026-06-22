@@ -1,6 +1,6 @@
 ﻿namespace BH.GameEditor.Values
 {
-    public struct ObjectOperationValue<TObject>
+    public struct OperationValueCached<TObject>
     {
         private TObject _value;
         

@@ -1069,6 +1069,46 @@
 }
 
 /* ============================================================
+   field-description
+   ============================================================ */
+
+.field-description1 {
+    
+}
+
+.field-description1 .unity-base-text-field__input--multiline--scroll-view {
+    transition-duration: var(--transition-duration);
+    background-color: var(--color-field-background);
+    border-color: var(--color-field-background);
+    border-radius: 4px;
+}
+.field-description1:enabled:hover .unity-base-text-field__input--multiline--scroll-view {
+    transition-duration: var(--transition-duration);
+    border-color: var(--color-field-border);
+}
+.field-description1:enabled:focus .unity-base-text-field__input--multiline--scroll-view {
+    transition-duration: var(--transition-duration);
+    border-color: var(--color-field-foreground);
+}
+.field-description1:enabled:focus:hover .unity-base-text-field__input--multiline--scroll-view {
+    transition-duration: var(--transition-duration);
+    border-color: var(--color-field-foreground);
+}
+
+.field-description1 .unity-scroll-view__content-container--vertical-horizontal {
+    width: 100%;
+}
+
+.field-description1 .unity-text-element--inner-input-field-component--scroll-view {
+    color: var(--color-foreground2);
+    white-space: normal;
+}
+.field-description1 .unity-base-text-field__input--placeholder .unity-text-element--inner-input-field-component--scroll-view {
+    color: var(--color-foreground1);
+    white-space: normal;
+}
+
+/* ============================================================
    field-composite
    ============================================================ */
 

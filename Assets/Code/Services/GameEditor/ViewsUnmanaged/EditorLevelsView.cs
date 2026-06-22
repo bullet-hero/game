@@ -22,6 +22,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
     {
         private readonly GameData _gameData;
         private readonly EditorSettings _editorSettings;
+        private readonly ViewManager _manager;
         private readonly LevelsExplorer _levelsExplorer;
         private readonly LevelsCache _levelsCache;
         private readonly EditorService _editorService;
@@ -30,12 +31,13 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private readonly LoadingImageView _loadingImageView;
         private readonly ListView _listView;
         
-        public EditorLevelsView(GameData gameData, EditorSettings editorSettings,
-            LevelsExplorer levelsExplorer, LevelsCache levelsCache,
-            EditorService editorService, VisualElement root) : base(root)
+        public EditorLevelsView(GameData gameData, EditorSettings editorSettings, ViewManager manager,
+            LevelsExplorer levelsExplorer, LevelsCache levelsCache, EditorService editorService,
+            VisualElement root) : base(root)
         {
             _gameData = gameData;
             _editorSettings = editorSettings;
+            _manager = manager;
             _levelsExplorer = levelsExplorer;
             _levelsCache = levelsCache;
             _editorService = editorService;
@@ -65,14 +67,15 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             description.text = info.Meta.LevelDescription.ToStringItem();
         }
         private CancellationTokenSource _loadLevelTokenSource = new();
-        private void ListViewOnItemsChosen(IEnumerable<object> selectedItems)
+        private async void ListViewOnItemsChosen(IEnumerable<object> selectedItems)
         {
             _loadLevelTokenSource.Cancel();
             _loadLevelTokenSource = new CancellationTokenSource();
             try
             {
                 var info = (LevelMetaInfo)selectedItems.First(obj => obj is LevelMetaInfo info && info.IsValid());
-                _editorService.LoadLevelAsync(info, _loadLevelTokenSource.Token).Forget();
+                await _editorService.LoadLevelAsync(info, _loadLevelTokenSource.Token);
+                _manager.Hide<EditorSettingsView>();
             }
             catch (OperationCanceledException) { }
         }
