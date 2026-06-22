@@ -19,20 +19,20 @@ namespace BH.Services.GameEditor
     {
         private readonly GameData _gameData;
         private readonly LevelLoaderService _levelLoader;
-        private readonly ViewManager _manager;
         private readonly PlayerService _playerService;
 
-        public EditorService(GameData gameData, LevelLoaderService levelLoader,
-            ViewManager manager, PlayerService playerService)
+        public EditorService(GameData gameData, LevelLoaderService levelLoader, PlayerService playerService)
         {
             _gameData = gameData;
             _levelLoader = levelLoader;
-            _manager = manager;
             _playerService = playerService;
         }
         
         public async UniTask LoadLevelAsync(LevelMetaInfo info, CancellationToken token = new())
         {
+            if (_playerService.Data.levelInitialized)
+                _playerService.DisposeLevel();
+            
             var level = await _levelLoader.LoadLevel(info.LevelDirectory, token);
             
             _gameData.SetMeta(info);
@@ -43,6 +43,9 @@ namespace BH.Services.GameEditor
         }
         public async UniTask CreateLevelAsync(Level level, LevelMeta meta, CancellationToken token = new())
         {
+            if (_playerService.Data.levelInitialized)
+                _playerService.DisposeLevel();
+            
             var newDirectory = PathUtils.GetLevelDirectoryInfo(meta.LevelGuid);
             var metaInfo = new LevelMetaInfo(newDirectory, meta);
             
