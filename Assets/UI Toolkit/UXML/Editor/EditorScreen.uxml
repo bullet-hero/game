@@ -6,49 +6,59 @@
             <ui:Button text="" name="left-panel-close" class="btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/UI/Clear.psd?fileID=2800000&amp;guid=486f41415993c214fb4679ddbb568b1d&amp;type=3#Clear&quot;); position: absolute; top: 0; right: 0; width: 50px; height: 50px;"/>
         </ui:VisualElement>
         <ui:VisualElement name="container-panel" style="flex-grow: 1; width: 50%;">
-            <ui:VisualElement name="input-panel" style="height: 50%; flex-grow: 1;">
-                <ui:VisualElement style="flex-grow: 1; position: absolute; left: 0;">
-                    <ui:VisualElement name="" style="flex-grow: 1; flex-direction: row;">
+            <ui:VisualElement name="preview-panel" style="height: 50%; flex-grow: 1;">
+                <ui:VisualElement name="background-panel" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0;">
+                    <ui:VisualElement name="bottom-background-panel" style="position: absolute; bottom: 0; align-self: center; flex-direction: column-reverse; left: 0; right: 0; top: 0;">
+                        <ui:VisualElement name="timeline-panel-placeholder" style="align-self: center; flex-direction: row-reverse; height: 60px; background-color: rgb(26, 26, 26); width: 100%;"/>
+                    </ui:VisualElement>
+                </ui:VisualElement>
+                <ui:VisualElement name="input-panel" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0;">
+                    <ui:VisualElement name="bottom-input-panel" style="position: absolute; bottom: 0; align-self: center; flex-direction: column-reverse; left: 0; right: 0; top: auto;">
+                        <ui:VisualElement name="timeline-panel" style="align-self: center; flex-direction: row-reverse; height: 60px; background-color: rgb(26, 26, 26); width: 100%;">
+                            <ui:Button text="" name="bottom-panel-open" class="btn1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Up.psd?fileID=2800000&amp;guid=d8079c22f35f7204a97af219dc95610e&amp;type=3#Up&quot;); width: 50px; height: 50px; align-self: center;"/>
+                            <ui:Button text="" name="toggle-play" class="btn-check1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/UI/Play.psd?fileID=2800000&amp;guid=8ff545ee24587674598fe20e69dbc25e&amp;type=3#Play&quot;); width: 50px; height: 50px; align-self: center; background-size: 70% auto;"/>
+                            <ui:VisualElement name="time-panel" class="container1" style="width: 180px; margin-top: 4px; margin-right: 4px; margin-bottom: 4px; margin-left: 4px;">
+                                <ui:Label text="00:00.00" name="time-label" class="text1" style="-unity-text-align: middle-center; font-size: 40px; -unity-text-generator: advanced; -unity-text-auto-size: best-fit 10px 40px; position: absolute; top: 0; left: 0; right: 0; bottom: 0; -unity-font-definition: url(&quot;project://database/Assets/Art/Fonts/Sources/RobotoMono-VariableFont_wght.ttf?fileID=12800000&amp;guid=ea156ba2358ef7a45a69c86febcdd61e&amp;type=3#RobotoMono-VariableFont_wght&quot;); padding-top: 1px;"/>
+                            </ui:VisualElement>
+                            <ui:VisualElement name="speed-panel" class="container1" style="width: 200px; flex-direction: row; margin-top: 4px; margin-right: 4px; margin-bottom: 4px; margin-left: 4px;">
+                                <ui:Button text="" name="left-speed-move" class="btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Left.psd?fileID=2800000&amp;guid=eb1a60394d3bedb4a9c3781381983de4&amp;type=3#Left&quot;); background-size: 100% auto; height: 100%;"/>
+                                <ui:Label text="+0.00" name="speed-label" class="text1" style="-unity-text-align: middle-center; font-size: 40px; -unity-text-generator: advanced; -unity-text-auto-size: best-fit 10px 40px; -unity-font-definition: url(&quot;project://database/Assets/Art/Fonts/Sources/RobotoMono-VariableFont_wght.ttf?fileID=12800000&amp;guid=ea156ba2358ef7a45a69c86febcdd61e&amp;type=3#RobotoMono-VariableFont_wght&quot;); padding-top: 1px; flex-shrink: 1; flex-grow: 1;"/>
+                                <ui:Button text="" name="right-speed-move" class="btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Right.psd?fileID=2800000&amp;guid=589744d5a2a36f54497ffa4b5ad3908b&amp;type=3#Right&quot;); width: 40px; height: 100%; background-size: 100% auto;"/>
+                            </ui:VisualElement>
+                            <ui:Slider value="0.15" high-value="1" name="timeline-progress" fill="true" class="slider-progressbar1" style="flex-grow: 1; margin-left: 12px; margin-right: 12px;"/>
+                        </ui:VisualElement>
+                        <ui:VisualElement name="console-panel" style="flex-grow: 1; width: 40%; flex-direction: column;"/>
+                    </ui:VisualElement>
+                    <ui:VisualElement style="flex-grow: 1; position: absolute; left: 0;">
+                        <ui:VisualElement name="" style="flex-grow: 1; flex-direction: row;">
+                            <ui:VisualElement name="" class="container1" style="flex-grow: 1; flex-direction: row-reverse;">
+                                <ui:Button name="editor-settings" class="btn-icon1" style="height: 50px; width: 50px; background-image: url(&quot;project://database/Assets/Art/Sprites/UI/Settings.psd?fileID=2800000&amp;guid=f3972f63b86052b479f66ee3996c2a1f&amp;type=3#Settings&quot;);">
+                                    <ui:VisualElement class="front3" style="flex-grow: 1; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Data.psd?fileID=2800000&amp;guid=be8a07b23db341b42bf8206456048048&amp;type=3#Data&quot;); background-position-x: left 0; background-position-y: bottom 0; background-size: 50% 50%;"/>
+                                </ui:Button>
+                            </ui:VisualElement>
+                            <ui:VisualElement name="" class="container1" style="flex-grow: 1; flex-direction: row;">
+                                <ui:Button name="undo" class="btn-icon1" style="height: 50px; width: 50px; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Undo.psd?fileID=2800000&amp;guid=dff70e7439213dd4b9ef273877f5a6d0&amp;type=3#Undo&quot;);"/>
+                                <ui:Button name="redo" class="btn-icon1" style="height: 50px; width: 50px; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Redo.psd?fileID=2800000&amp;guid=7e6efa752cfdf2a4d9560ebc12344988&amp;type=3#Redo&quot;);"/>
+                            </ui:VisualElement>
+                            <ui:VisualElement name="" class="container1" style="flex-grow: 1; flex-direction: row;">
+                                <ui:Button name="save" class="btn-icon1" style="height: 50px; width: 50px; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Save.psd?fileID=2800000&amp;guid=86115c59d5b3f674f845c3ae577efa24&amp;type=3#Save&quot;);"/>
+                            </ui:VisualElement>
+                        </ui:VisualElement>
+                        <ui:VisualElement name="" style="flex-grow: 1; flex-direction: row;"/>
+                        <ui:VisualElement name="" style="flex-grow: 1; flex-direction: row;"/>
+                    </ui:VisualElement>
+                    <ui:VisualElement style="flex-grow: 1; position: absolute; top: 0; right: 0;">
                         <ui:VisualElement name="" class="container1" style="flex-grow: 1; flex-direction: row-reverse;">
-                            <ui:Button name="editor-settings" class="btn-icon1" style="height: 50px; width: 50px; background-image: url(&quot;project://database/Assets/Art/Sprites/UI/Settings.psd?fileID=2800000&amp;guid=f3972f63b86052b479f66ee3996c2a1f&amp;type=3#Settings&quot;);">
-                                <ui:VisualElement class="front3" style="flex-grow: 1; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Data.psd?fileID=2800000&amp;guid=be8a07b23db341b42bf8206456048048&amp;type=3#Data&quot;); background-position-x: left 0; background-position-y: bottom 0; background-size: 50% 50%;"/>
+                            <ui:Button name="level-settings" class="btn-icon1" style="height: 50px; width: 50px; background-image: url(&quot;project://database/Assets/Art/Sprites/UI/Settings.psd?fileID=2800000&amp;guid=f3972f63b86052b479f66ee3996c2a1f&amp;type=3#Settings&quot;);">
+                                <ui:VisualElement class="front3" style="flex-grow: 1; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Folder.psd?fileID=2800000&amp;guid=11f34638a1b04e24d82de734dce0be80&amp;type=3#Folder&quot;); background-position-x: right 0; background-position-y: bottom 0; background-size: 50% 50%;"/>
                             </ui:Button>
                         </ui:VisualElement>
-                        <ui:VisualElement name="" class="container1" style="flex-grow: 1; flex-direction: row;">
-                            <ui:Button name="undo" class="btn-icon1" style="height: 50px; width: 50px; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Undo.psd?fileID=2800000&amp;guid=dff70e7439213dd4b9ef273877f5a6d0&amp;type=3#Undo&quot;);"/>
-                            <ui:Button name="redo" class="btn-icon1" style="height: 50px; width: 50px; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Redo.psd?fileID=2800000&amp;guid=7e6efa752cfdf2a4d9560ebc12344988&amp;type=3#Redo&quot;);"/>
-                        </ui:VisualElement>
-                        <ui:VisualElement name="" class="container1" style="flex-grow: 1; flex-direction: row;">
-                            <ui:Button name="save" class="btn-icon1" style="height: 50px; width: 50px; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Save.psd?fileID=2800000&amp;guid=86115c59d5b3f674f845c3ae577efa24&amp;type=3#Save&quot;);"/>
+                        <ui:VisualElement name="" class="container1" style="flex-grow: 1; flex-direction: row-reverse;">
+                            <ui:Button name="settings" class="btn-icon1" style="height: 50px; width: 50px; background-image: url(&quot;project://database/Assets/Art/Sprites/UI/Settings.psd?fileID=2800000&amp;guid=f3972f63b86052b479f66ee3996c2a1f&amp;type=3#Settings&quot;);"/>
                         </ui:VisualElement>
                     </ui:VisualElement>
-                    <ui:VisualElement name="" style="flex-grow: 1; flex-direction: row;"/>
-                    <ui:VisualElement name="" style="flex-grow: 1; flex-direction: row;"/>
-                </ui:VisualElement>
-                <ui:VisualElement style="flex-grow: 1; position: absolute; top: 0; right: 0;">
-                    <ui:VisualElement name="" class="container1" style="flex-grow: 1; flex-direction: row-reverse;">
-                        <ui:Button name="level-settings" class="btn-icon1" style="height: 50px; width: 50px; background-image: url(&quot;project://database/Assets/Art/Sprites/UI/Settings.psd?fileID=2800000&amp;guid=f3972f63b86052b479f66ee3996c2a1f&amp;type=3#Settings&quot;);">
-                            <ui:VisualElement class="front3" style="flex-grow: 1; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Folder.psd?fileID=2800000&amp;guid=11f34638a1b04e24d82de734dce0be80&amp;type=3#Folder&quot;); background-position-x: right 0; background-position-y: bottom 0; background-size: 50% 50%;"/>
-                        </ui:Button>
-                    </ui:VisualElement>
-                    <ui:VisualElement name="" class="container1" style="flex-grow: 1; flex-direction: row-reverse;">
-                        <ui:Button name="settings" class="btn-icon1" style="height: 50px; width: 50px; background-image: url(&quot;project://database/Assets/Art/Sprites/UI/Settings.psd?fileID=2800000&amp;guid=f3972f63b86052b479f66ee3996c2a1f&amp;type=3#Settings&quot;);"/>
-                    </ui:VisualElement>
-                </ui:VisualElement>
-                <ui:Button text="" name="left-panel-open" class="btn1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Right.psd?fileID=2800000&amp;guid=589744d5a2a36f54497ffa4b5ad3908b&amp;type=3#Right&quot;); position: absolute; width: 50px; height: 50px; left: 0; top: 50%; bottom: 50%; translate: 0 -25px;"/>
-                <ui:Button text="" name="right-panel-open" class="btn1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Left.psd?fileID=2800000&amp;guid=eb1a60394d3bedb4a9c3781381983de4&amp;type=3#Left&quot;); position: absolute; width: 50px; height: 50px; translate: 0 -25px; right: 0; top: 50%; bottom: 50%;"/>
-                <ui:VisualElement name="timeline-panel" style="position: absolute; bottom: 0; align-self: center; flex-direction: row-reverse; left: 0; right: 0; top: auto; height: 60px;">
-                    <ui:Button text="" name="bottom-panel-open" class="btn1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Up.psd?fileID=2800000&amp;guid=d8079c22f35f7204a97af219dc95610e&amp;type=3#Up&quot;); width: 50px; height: 50px; align-self: center;"/>
-                    <ui:Button text="" name="toggle-play" class="btn-check1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/UI/Play.psd?fileID=2800000&amp;guid=8ff545ee24587674598fe20e69dbc25e&amp;type=3#Play&quot;); width: 50px; height: 50px; align-self: center; background-size: 70% auto;"/>
-                    <ui:VisualElement name="time-panel" class="container1" style="width: 180px;">
-                        <ui:Label text="00:00.00" name="time-label" class="text1" style="-unity-text-align: middle-center; font-size: 40px; -unity-text-generator: advanced; -unity-text-auto-size: best-fit 10px 40px; position: absolute; top: 0; left: 0; right: 0; bottom: 0; -unity-font-definition: url(&quot;project://database/Assets/Art/Fonts/Sources/RobotoMono-VariableFont_wght.ttf?fileID=12800000&amp;guid=ea156ba2358ef7a45a69c86febcdd61e&amp;type=3#RobotoMono-VariableFont_wght&quot;); padding-top: 1px;"/>
-                    </ui:VisualElement>
-                    <ui:VisualElement name="speed-panel" class="container1" style="width: 200px; flex-direction: row;">
-                        <ui:Button text="" name="left-speed-move" class="btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Left.psd?fileID=2800000&amp;guid=eb1a60394d3bedb4a9c3781381983de4&amp;type=3#Left&quot;); height: 100%; background-size: 100% auto;"/>
-                        <ui:Label text="+0.00" name="speed-label" class="text1" style="-unity-text-align: middle-center; font-size: 40px; -unity-text-generator: advanced; -unity-text-auto-size: best-fit 10px 40px; -unity-font-definition: url(&quot;project://database/Assets/Art/Fonts/Sources/RobotoMono-VariableFont_wght.ttf?fileID=12800000&amp;guid=ea156ba2358ef7a45a69c86febcdd61e&amp;type=3#RobotoMono-VariableFont_wght&quot;); padding-top: 1px; flex-shrink: 1; flex-grow: 1;"/>
-                        <ui:Button text="" name="right-speed-move" class="btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Right.psd?fileID=2800000&amp;guid=589744d5a2a36f54497ffa4b5ad3908b&amp;type=3#Right&quot;); width: 40px; height: 100%; background-size: 100% auto;"/>
-                    </ui:VisualElement>
-                    <ui:Slider value="0.15" high-value="1" name="timeline-progress" fill="true" class="slider-progressbar1" style="flex-grow: 1; margin-left: 12px; margin-right: 12px;"/>
+                    <ui:Button text="" name="left-panel-open" class="btn1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Right.psd?fileID=2800000&amp;guid=589744d5a2a36f54497ffa4b5ad3908b&amp;type=3#Right&quot;); position: absolute; width: 50px; height: 50px; left: 0; top: 50%; bottom: 50%; translate: 0 -25px;"/>
+                    <ui:Button text="" name="right-panel-open" class="btn1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Left.psd?fileID=2800000&amp;guid=eb1a60394d3bedb4a9c3781381983de4&amp;type=3#Left&quot;); position: absolute; width: 50px; height: 50px; translate: 0 -25px; right: 0; top: 50%; bottom: 50%;"/>
                 </ui:VisualElement>
             </ui:VisualElement>
             <ui:VisualElement name="bottom-panel" class="bg1" style="height: 50%; flex-grow: 1;">

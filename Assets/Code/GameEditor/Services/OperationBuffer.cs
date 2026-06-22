@@ -1,6 +1,7 @@
 ﻿using System.Collections.Generic;
 using BH.Core.Interfaces;
 using BH.Shared;
+using BH.Shared.Collections;
 
 namespace BH.GameEditor.Services
 {

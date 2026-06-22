@@ -1,11 +1,12 @@
 ﻿using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 using UnityEngine;
 
-namespace BH.Shared
+namespace BH.Shared.Collections
 {
-    public class CircularBuffer<T> : IEnumerable<T> where T : class
+    public class CircularBuffer<T> : IEnumerable<T>
     {
         private readonly T[] _buffer;
         private readonly int _capacity;
@@ -66,7 +67,7 @@ namespace BH.Shared
             Debug.Assert(!IsEmpty, "Buffer is empty");
         
             var item = _buffer[_tail];
-            _buffer[_tail] = null; // Освобождаем ссылку
+            _buffer[_tail] = default;
             _tail = (_tail + 1) % _capacity;
             _count--;
         
@@ -77,7 +78,7 @@ namespace BH.Shared
         {
             if (IsEmpty)
             {
-                item = null;
+                item = default;
                 return false;
             }
         
@@ -94,6 +95,7 @@ namespace BH.Shared
         
         public T this[int index]
         {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
             get
             {
                 Debug.Assert(index >= 0 && index < _count, $"Index {index} out of range (0..{_count - 1})");
@@ -101,6 +103,7 @@ namespace BH.Shared
                 var actualIndex = (_tail + index) % _capacity;
                 return _buffer[actualIndex];
             }
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
             set
             {
                 Debug.Assert(index >= 0 && index < _count, $"Index {index} out of range (0..{_count - 1})");
@@ -140,18 +143,39 @@ namespace BH.Shared
             }
             return array;
         }
-    
-        public IEnumerator<T> GetEnumerator()
+
+        public Enumerator GetEnumerator() => new(this);
+        IEnumerator<T> IEnumerable<T>.GetEnumerator() => new Enumerator(this);
+        IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
+
+        public struct Enumerator : IEnumerator<T>
         {
-            for (var i = 0; i < _count; i++)
+            private readonly CircularBuffer<T> _buffer;
+            private int _index;
+
+            public Enumerator(CircularBuffer<T> buffer)
             {
-                yield return _buffer[(_tail + i) % _capacity];
+                _buffer = buffer;
+                _index = _buffer._tail - 1;
             }
-        }
-    
-        IEnumerator IEnumerable.GetEnumerator()
-        {
-            return GetEnumerator();
+
+            public bool MoveNext()
+            {
+                ++_index;
+                return _index < _buffer._capacity;
+            }
+            public void Reset()
+            {
+                _index = -1;
+            }
+            public void Dispose()
+            {
+                Reset();
+            }
+
+            public T Current => _buffer[_index];
+            public int CurrentIndex => _index;
+            object IEnumerator.Current => Current;
         }
     }
 }

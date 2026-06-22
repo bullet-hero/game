@@ -15,6 +15,7 @@ namespace BH.Services.Root
     public class RootScope : LifetimeScope
     {
         [SerializeField] private PlayData _playData;
+        [SerializeField] private UserLogger.Settings _loggerSettings;
         [SerializeField] private SerializationSettings _serializationSettings;
         [SerializeField] private ViewManagerConfig _viewManagerConfig;
         [Space]
@@ -26,6 +27,7 @@ namespace BH.Services.Root
         
         protected override void Configure(IContainerBuilder builder)
         {
+            builder.RegisterInstance(_loggerSettings);
             builder.RegisterInstance(_serializationSettings);
             builder.RegisterInstance(_viewManagerConfig);
             
@@ -55,6 +57,7 @@ namespace BH.Services.Root
             builder.Register<LevelsExplorer>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             
             builder.Register<ViewManager>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
+            builder.Register<UserLogger>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             
             builder.RegisterInstance(gameData).AsSelf();
             builder.Register<ScopeManager>(Lifetime.Singleton).AsSelf();

@@ -16,6 +16,8 @@ namespace BH.Services.GameEditor
         [field: SerializeField] public float BottomHeightPercent { get; private set; } = 50f;
         [field: SerializeField] public Texture2D PlayEnable { get; private set; }
         [field: SerializeField] public Texture2D PlayDisable { get; private set; }
+        [field: SerializeField] public VisualTreeAsset ConsoleMessageTemplate { get; private set; }
+        [field: SerializeField] public float ConsoleMessageExistTime { get; private set; } = 3f;
         
         [field: Header("World")]
         [field: SerializeField] public float InframeCameraThickness { get; private set; } = 0.25f;

@@ -1,1 +1,29 @@
-VisualElement {}
+
+.console-message1 {
+    transition-duration: var(--transition-duration);
+    color: var(--color-foreground1);
+    background-color: var(--color-btn-background);
+    border-width: 0;
+    border-radius: 0;
+    font-size: var(--size-text-min);
+    margin: 2px;
+    padding: 10px;
+}
+.console-message1:enabled:hover {
+    transition-duration: var(--transition-duration);
+    color: var(--color-foreground2);
+    background-color: var(--color-btn-background-hovered);
+    border-color: var(--color-btn-background-hovered);
+}
+.console-message1:enabled:focus {
+    transition-duration: var(--transition-duration);
+    color: var(--color-foreground2);
+    background-color: var(--color-btn-background);
+    border-color: var(--color-btn-background-focused);
+}
+.console-message1:enabled:focus:hover {
+    transition-duration: var(--transition-duration);
+    color: var(--color-foreground2);
+    background-color: var(--color-btn-background-hovered);
+    border-color: var(--color-btn-background-focused);
+}

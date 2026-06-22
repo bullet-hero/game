@@ -23,6 +23,7 @@ namespace BH.Services.GameEditor.Views
         private readonly PlayerService _playerService;
         private readonly LevelLoaderService _levelLoaderService;
         private readonly EditorService _editorService;
+        private readonly UserLogger _logger;
         private readonly EditorSettings _editorSettings;
         
         private readonly Button _settingsLevel;
@@ -38,22 +39,26 @@ namespace BH.Services.GameEditor.Views
         private readonly Slider _timelineProgress;
 
         private readonly VisualElement _containerPanel;
+        private readonly VisualElement _previewPanel;
         private readonly VisualElement _inputPanel;
         private Panel _leftPanel;
         private Panel _rightPanel;
         private Panel _bottomPanel;
 
         private readonly FreeDragCameraView _cameraView;
+        private readonly NotificationView _notificationView;
+        
         private readonly CompositeDisposable _disposables;
         
         public EditorView(Camera camera, GameData gameData, PlayerService playerService,
-            LevelLoaderService levelLoaderService, EditorService editorService,
+            LevelLoaderService levelLoaderService, EditorService editorService, UserLogger logger,
             CameraDragViewportSettings settings, EditorSettings editorSettings, VisualElement root) : base(root)
         {
             _gameData = gameData;
             _playerService = playerService;
             _levelLoaderService = levelLoaderService;
             _editorService = editorService;
+            _logger = logger;
             _editorSettings = editorSettings;
             
             _settingsLevel = root.Q<Button>("level-settings");
@@ -69,6 +74,7 @@ namespace BH.Services.GameEditor.Views
                 root.Q<Button>("left-speed-move"), root.Q<Button>("right-speed-move"));
             
             _containerPanel = Root.Q<VisualElement>("container-panel");
+            _previewPanel = Root.Q<VisualElement>("preview-panel");
             _inputPanel = Root.Q<VisualElement>("input-panel");
             _leftPanel = new Panel(Root, "left-panel", "left-panel-open",
                 "left-panel-open", "left-panel-close");
@@ -77,8 +83,11 @@ namespace BH.Services.GameEditor.Views
             _bottomPanel = new Panel(Root, "bottom-panel", "timeline-panel",
                 "bottom-panel-open", "bottom-panel-close");
             
-            _disposables = new CompositeDisposable(32);
             _cameraView = new FreeDragCameraView(camera, settings, _inputPanel);
+            _notificationView = new NotificationView(logger, editorSettings,
+                root.Q<VisualElement>("console-panel"));
+            
+            _disposables = new CompositeDisposable(32);
         }
 
         protected override void InitializeImpl()
@@ -118,6 +127,9 @@ namespace BH.Services.GameEditor.Views
             
             _cameraView.Initialize();
             _cameraView.AddTo(_disposables);
+            
+            _notificationView.Initialize();
+            _notificationView.AddTo(_disposables);
             return;
             
             void SetTimelineProgress(ChangeEvent<float> progress)
@@ -184,7 +196,7 @@ namespace BH.Services.GameEditor.Views
             await _levelLoaderService.SaveMetaInfo(levelDirectory, _gameData.MetaInfo.Meta);
             await _levelLoaderService.SaveLevel(levelDirectory, _gameData.Level);
             
-            // TODO put here notification service
+            _logger.Info("Level saved");
         }
 
         private void UpdatePanels()
@@ -198,7 +210,7 @@ namespace BH.Services.GameEditor.Views
             _rightPanel.OnOpenPanel.style.width = GetPercent(_rightPanel.IsOpen ? _editorSettings.RightWidthPercent : 0f);
             _bottomPanel.OnOpenPanel.style.height = GetPercent(_bottomPanel.IsOpen ? _editorSettings.BottomHeightPercent : 0f);
             _containerPanel.style.width = GetPercent(inputPercentSize.x);
-            _inputPanel.style.height = GetPercent(inputPercentSize.y);
+            _previewPanel.style.height = GetPercent(inputPercentSize.y);
         }
 
         private static StyleLength GetPercent(float value) => new(new Length(value, LengthUnit.Percent));
