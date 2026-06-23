@@ -1,47 +1,65 @@
-﻿using System;
-using BH.Core;
-using BH.Core.Interfaces;
+﻿using BH.Core;
+using BH.GameEditor.Base;
 using BH.GameEditor.Services;
 using BH.SDK.Models;
+using UniRx;
 
 namespace BH.GameEditor
 {
-    public class LevelEditor : IDisposable
+    public class LevelEditor
     {
         private readonly OperationBuffer _operationBuffer;
-
-        public LevelEditor(OperationBuffer operationBuffer)
+        private readonly OperationPool _operationPool;
+        
+        public LevelEditor(OperationBuffer operationBuffer, OperationPool operationPool)
         {
             _operationBuffer = operationBuffer;
-        }
-        public void Dispose()
-        {
-            // TODO release managed resources here
+            _operationPool = operationPool;
         }
 
         public void Execute(ILevelOperation operation, Level level, LevelMeta meta, ref LevelState levelState)
         {
             _operationBuffer.Add(operation);
-            operation.Redo(level, meta);
-            operation.Redo(ref levelState);
-        }
-        public bool Redo(Level level, LevelMeta meta, ref LevelState levelState)
-        {
-            if (!_operationBuffer.TryRedo(out var operation))
-                return false;
             
-            operation.Redo(level, meta);
-            operation.Redo(ref levelState);
-            return true;
+            if (operation.ActiveLevel)
+                operation.Redo(level);
+            if (operation.ActiveMeta)
+                operation.Redo(meta);
+            if (operation.ActiveLevelState)
+                operation.Redo(ref levelState);
         }
-        public bool Undo(Level level, LevelMeta meta, ref LevelState levelState)
+        public ILevelOperation Redo(Level level, LevelMeta meta, ref LevelState levelState)
         {
-            if (!_operationBuffer.TryUndo(out var operation))
-                return false;
+            if (!_operationBuffer.TryRedo(out var operation)) return null;
             
-            operation.Undo(level, meta);
-            operation.Undo(ref levelState);
-            return true;
+            if (operation.ActiveLevel)
+                operation.Redo(level);
+            if (operation.ActiveMeta)
+                operation.Redo(meta);
+            if (operation.ActiveLevelState)
+                operation.Redo(ref levelState);
+            return operation;
+        }
+        public ILevelOperation Undo(Level level, LevelMeta meta, ref LevelState levelState)
+        {
+            if (!_operationBuffer.TryUndo(out var operation)) return null;
+            
+            if (operation.ActiveLevel)
+                operation.Undo(level);
+            if (operation.ActiveMeta)
+                operation.Undo(meta);
+            if (operation.ActiveLevelState)
+                operation.Undo(ref levelState);
+            return operation;
+        }
+        public void Clear()
+        {
+            foreach (var operation in _operationBuffer.UndoBuffer)
+                _operationPool.Release(operation);
+            foreach (var operation in _operationBuffer.RedoBuffer)
+                _operationPool.Release(operation);
+            
+            _operationBuffer.Clear();
         }
     }
 }

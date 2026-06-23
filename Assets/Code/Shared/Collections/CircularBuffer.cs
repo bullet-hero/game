@@ -162,7 +162,7 @@ namespace BH.Shared.Collections
             public bool MoveNext()
             {
                 ++_index;
-                return _index < _buffer._capacity;
+                return _index < _buffer._count;
             }
             public void Reset()
             {

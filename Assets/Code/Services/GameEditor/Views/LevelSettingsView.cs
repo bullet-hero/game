@@ -1,5 +1,8 @@
-﻿using BH.Services.GameEditor.ViewsUnmanaged;
+﻿using BH.GameEditor;
+using BH.GameEditor.Services;
+using BH.Services.GameEditor.ViewsUnmanaged;
 using BH.Services.Root.Services;
+using BH.Services.Shared;
 using BH.Services.Shared.UI;
 using BH.Shared.Collections;
 using BH.Shared.Extensions;
@@ -22,7 +25,9 @@ namespace BH.Services.GameEditor.Views
         
         private readonly CompositeDisposable _disposables;
         
-        public LevelSettingsView(EditorService editorService, ScopeManager scopeManager, VisualElement root) : base(root)
+        public LevelSettingsView(EditorService editorService, GameData gameData,
+            PlayerService playerService, EditorSettings editorSettings,
+            LevelEditor editor, OperationPool operationPool, ScopeManager scopeManager, VisualElement root) : base(root)
         {
             _editorService = editorService;
             _scopeManager = scopeManager;
@@ -33,7 +38,8 @@ namespace BH.Services.GameEditor.Views
             mask.Set(0, true);
             _buttonMaskGroup = new ButtonMaskGroup(mask);
 
-            _metadataView = new LevelMetadataView(root.Q<VisualElement>("metadata-view"));
+            _metadataView = new LevelMetadataView(gameData, playerService, editorSettings,
+                editor, operationPool, root.Q<VisualElement>("metadata-view"));
             
             _disposables = new CompositeDisposable(8);
         }

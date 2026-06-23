@@ -43,6 +43,20 @@
                             <ui:VisualElement name="" class="container1" style="flex-grow: 1; flex-direction: row;">
                                 <ui:Button name="save" class="btn-icon1" style="height: 50px; width: 50px; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Save.psd?fileID=2800000&amp;guid=86115c59d5b3f674f845c3ae577efa24&amp;type=3#Save&quot;);"/>
                             </ui:VisualElement>
+                            <ui:VisualElement name="" class="container1" style="flex-grow: 1; flex-direction: row;">
+                                <ui:Button name="add-texture" class="btn-icon1" style="height: 50px; width: 50px; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Plus.psd?fileID=2800000&amp;guid=c169cfbbbe557d54a8e4f66af273fb42&amp;type=3#Plus&quot;);">
+                                    <ui:VisualElement class="front3" style="flex-grow: 1; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/ObjectTexture.psd?fileID=2800000&amp;guid=66c57aa3683ab4a409dd45b0e380e7e5&amp;type=3#ObjectTexture&quot;); background-position-x: left 0; background-position-y: bottom 0; background-size: 50% 50%;"/>
+                                </ui:Button>
+                                <ui:Button name="add-effect" class="btn-icon1" style="height: 50px; width: 50px; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Plus.psd?fileID=2800000&amp;guid=c169cfbbbe557d54a8e4f66af273fb42&amp;type=3#Plus&quot;);">
+                                    <ui:VisualElement class="front3" style="flex-grow: 1; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/ObjectEffect.psd?fileID=2800000&amp;guid=160585a3d28daed418fedb2c1cd51dd4&amp;type=3#ObjectEffect&quot;); background-position-x: left 0; background-position-y: bottom 0; background-size: 50% 50%;"/>
+                                </ui:Button>
+                                <ui:Button name="add-text" class="btn-icon1" style="height: 50px; width: 50px; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Plus.psd?fileID=2800000&amp;guid=c169cfbbbe557d54a8e4f66af273fb42&amp;type=3#Plus&quot;);">
+                                    <ui:VisualElement class="front3" style="flex-grow: 1; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/ObjectText.psd?fileID=2800000&amp;guid=1baa8a1b4e4f1944a97d1024416eaca2&amp;type=3#ObjectText&quot;); background-position-x: left 0; background-position-y: bottom 0; background-size: 50% 40%;"/>
+                                </ui:Button>
+                                <ui:Button name="add-rect" class="btn-icon1" style="height: 50px; width: 50px; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Plus.psd?fileID=2800000&amp;guid=c169cfbbbe557d54a8e4f66af273fb42&amp;type=3#Plus&quot;);">
+                                    <ui:VisualElement class="front3" style="flex-grow: 1; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/ObjectRect.psd?fileID=2800000&amp;guid=6dcd89d28d2e8034bae0e9c6b33a6b03&amp;type=3#ObjectRect&quot;); background-position-x: left 0; background-position-y: bottom 0; background-size: 50% 50%;"/>
+                                </ui:Button>
+                            </ui:VisualElement>
                         </ui:VisualElement>
                         <ui:VisualElement name="" style="flex-grow: 1; flex-direction: row;"/>
                         <ui:VisualElement name="" style="flex-grow: 1; flex-direction: row;"/>

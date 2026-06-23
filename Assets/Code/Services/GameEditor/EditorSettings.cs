@@ -10,6 +10,7 @@ namespace BH.Services.GameEditor
     public class EditorSettings : ScriptableObject
     {
         [field: Header("UI")]
+        [field: SerializeField] public float DirtyFieldDelay { get; private set; } = 1f;
         [field: SerializeField] public VisualTreeAsset LevelPreviewTemplate { get; private set; }
         [field: SerializeField] public float LeftWidthPercent { get; private set; } = 25f;
         [field: SerializeField] public float RightWidthPercent { get; private set; } = 25f;

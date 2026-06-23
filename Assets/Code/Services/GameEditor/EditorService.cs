@@ -3,6 +3,7 @@ using System.Threading;
 using BH.Core.Models;
 using BH.Core.Services;
 using BH.Core.Utils;
+using BH.GameEditor.Services;
 using BH.GamePlayer.Models;
 using BH.SDK.Models;
 using BH.SDK.Rules;
@@ -19,16 +20,18 @@ namespace BH.Services.GameEditor
     {
         private readonly GameData _gameData;
         private readonly LevelLoaderService _levelLoader;
+        private readonly OperationBuffer _operationBuffer;
         private readonly PlayerService _playerService;
         private readonly UserLogger _logger;
 
         private readonly CompositeDisposable _disposables;
 
-        public EditorService(GameData gameData, LevelLoaderService levelLoader,
+        public EditorService(GameData gameData, LevelLoaderService levelLoader, OperationBuffer operationBuffer,
             PlayerService playerService, UserLogger logger)
         {
             _gameData = gameData;
             _levelLoader = levelLoader;
+            _operationBuffer = operationBuffer;
             _playerService = playerService;
             _logger = logger;
 
@@ -63,7 +66,7 @@ namespace BH.Services.GameEditor
         public async UniTask LoadLevelAsync(LevelMetaInfo info, CancellationToken token = new())
         {
             if (_playerService.Data.levelInitialized)
-                _playerService.DisposeLevel();
+                DisposeLevel();
             
             var level = await _levelLoader.LoadLevel(info.LevelDirectory, token);
             
@@ -76,7 +79,7 @@ namespace BH.Services.GameEditor
         public async UniTask CreateLevelAsync(Level level, LevelMeta meta, CancellationToken token = new())
         {
             if (_playerService.Data.levelInitialized)
-                _playerService.DisposeLevel();
+                DisposeLevel();
             
             var newDirectory = PathUtils.GetLevelDirectoryInfo(meta.LevelGuid);
             var metaInfo = new LevelMetaInfo(newDirectory, meta);
@@ -86,6 +89,12 @@ namespace BH.Services.GameEditor
             _gameData.SetLevel(level);
             
             await _playerService.InitLevel(token);
+        }
+
+        private void DisposeLevel()
+        {
+            _operationBuffer.Clear();
+            _playerService.DisposeLevel();
         }
 
         public async UniTask Save()

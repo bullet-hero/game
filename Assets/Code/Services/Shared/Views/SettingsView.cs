@@ -3,8 +3,12 @@ using BH.Core.Services;
 using BH.Core.Utils;
 using BH.SDK.Models;
 using BH.Services.Shared.Utils;
+using BH.Shared;
+using BH.Shared.Async;
+using BH.Shared.Extensions;
 using Cysharp.Threading.Tasks;
 using SimpleUITK;
+using UniRx;
 using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
 
@@ -21,6 +25,9 @@ namespace BH.Services.Shared.Views
         private readonly ScrollView _content;
         
         private readonly SettingsValues _values;
+        private readonly AsyncRunner _anyChangedRunner;
+
+        private readonly CompositeDisposable _disposables;
         
         public SettingsView(VisualElement root, GameData gameData, FileLoaderService fileLoader) : base(root)
         {
@@ -33,24 +40,28 @@ namespace BH.Services.Shared.Views
             _content = Root.Q<ScrollView>("content");
             
             _values = new SettingsValues(gameData, Root);
+            _anyChangedRunner = new AsyncRunner(OnAnyChanged);
+
+            _disposables = new CompositeDisposable(4);
         }
 
         protected override void InitializeImpl()
         {
             base.InitializeImpl();
-            _back.RegisterCallback<ClickEvent>(Close);
-            _reset.RegisterCallback<ClickEvent>(Reset);
-            _values.OnAnyChanged += OnAnyChanged;
+            
+            _back.SubscribeCallback<ClickEvent>(Close).AddTo(_disposables);
+            _reset.SubscribeCallback<ClickEvent>(Reset).AddTo(_disposables);
+            
             _values.Push();
             _values.Register();
+            _values.AddTo(_disposables);
+            _values.OnAnyChanged.Subscribe(_ => _anyChangedRunner.CallAsync()).AddTo(_disposables);
+            _anyChangedRunner.AddTo(_disposables);
         }
         protected override void DisposeImpl()
         {
             base.DisposeImpl();
-            _values.Unregister();
-            _values.OnAnyChanged -= OnAnyChanged;
-            _back.UnregisterCallback<ClickEvent>(Close);
-            _reset.UnregisterCallback<ClickEvent>(Reset);
+            _disposables.Dispose();
         }
 
         private static readonly InputAction CancelAction = InputSystem.actions.FindAction("Cancel");
@@ -80,14 +91,10 @@ namespace BH.Services.Shared.Views
             _values.Push();
         }
 
-        private CancellationTokenSource _saveTokenSource;
-        private async void OnAnyChanged()
+        private async UniTask OnAnyChanged(CancellationToken token)
         {
-            _saveTokenSource?.Cancel();
-            _saveTokenSource = new CancellationTokenSource();
-            
             await _fileLoader.DebounceSave(BasePathType.PersistentData, FileNames.SettingsFileName,
-                _gameData.Settings, token: _saveTokenSource.Token);
+                _gameData.Settings, token: token);
             
             _gameData.SettingsChanged();
         }

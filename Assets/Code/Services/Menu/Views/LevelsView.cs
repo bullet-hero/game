@@ -9,8 +9,11 @@ using BH.Services.Root.Services;
 using BH.Services.Shared;
 using BH.Services.Shared.UI;
 using BH.Services.Shared.ViewsUnmanaged;
+using BH.Shared.Async;
+using BH.Shared.Extensions;
 using Cysharp.Threading.Tasks;
 using SimpleUITK;
+using UniRx;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
@@ -22,22 +25,27 @@ namespace BH.Services.Menu.Views
     {
         private readonly GameData _gameData;
         private readonly MenuSettings _menuSettings;
-        private readonly LevelsExplorer _levelsExplorer;
         private readonly LevelsCache _levelsCache;
+        
+        private readonly AsyncRunner _levelsExplorerFetchRunner;
+        private readonly AsyncRunner<LevelMetaInfo> _loadLevelRunner;
 
         private readonly Button _back;
         private readonly TextField _search;
         private readonly LoadingImageView _loadingImageView;
         private readonly ListView _listView;
+
+        private readonly CompositeDisposable _disposables;
         
         public LevelsView(GameData gameData, MenuSettings menuSettings, 
             LevelsExplorer levelsExplorer, LevelsCache levelsCache, VisualElement root) : base(root)
         {
             _gameData = gameData;
             _menuSettings = menuSettings;
-            _levelsExplorer = levelsExplorer;
             _levelsCache = levelsCache;
-            _levelsTokenSource = new CancellationTokenSource();
+            
+            _levelsExplorerFetchRunner = new AsyncRunner(levelsExplorer.Fetch);
+            _loadLevelRunner = new AsyncRunner<LevelMetaInfo>(LoadLevel);
 
             _back = Root.Q<Button>("back");
             _search = Root.Q<TextField>("search");
@@ -49,6 +57,8 @@ namespace BH.Services.Menu.Views
             _listView.itemsSource = _levelsCache.List;
             _listView.selectionType = SelectionType.Single;
             _listView.itemsChosen += ListViewOnItemsChosen;
+
+            _disposables = new CompositeDisposable(4);
         }
         
         private VisualElement MakeItem() => _menuSettings.LevelPreviewTemplate.Instantiate();
@@ -65,10 +75,17 @@ namespace BH.Services.Menu.Views
         }
         private void ListViewOnItemsChosen(IEnumerable<object> selectedItems)
         {
-            var info = (LevelMetaInfo)selectedItems.First(obj => obj is LevelMetaInfo info && info.IsValid());
-            _gameData.SetMeta(info);
+            var item = selectedItems.FirstOrDefault(obj => obj is LevelMetaInfo info && info.IsValid());
+            if (item == null) return;
             
+            var info = (LevelMetaInfo)item;
+            _loadLevelRunner.CallAsync(info);
+        }
+        private UniTask LoadLevel(LevelMetaInfo info, CancellationToken token)
+        {
+            _gameData.SetMeta(info);
             Manager.Show<LevelView>();
+            return UniTask.CompletedTask;
         }
         private void LevelsCacheOnEntriesUpdated()
         {
@@ -82,41 +99,38 @@ namespace BH.Services.Menu.Views
         protected override void InitializeImpl()
         {
             base.InitializeImpl();
-            _back.RegisterCallback<ClickEvent>(Close);
-            _search.RegisterValueChangedCallback(SearchTextChanged);
-            _levelsCache.EntriesUpdated += LevelsCacheOnEntriesUpdated;
+            _back.SubscribeCallback<ClickEvent>(Close).AddTo(_disposables);
+            _search.SubscribeCallbackValue(SearchTextChanged).AddTo(_disposables);
+            _levelsCache.EntriesUpdated.Subscribe(_ => LevelsCacheOnEntriesUpdated()).AddTo(_disposables);
+            
+            _levelsExplorerFetchRunner.AddTo(_disposables);
+            _loadLevelRunner.AddTo(_disposables);
         }
         protected override void DisposeImpl()
         {
             base.DisposeImpl();
-            _back.UnregisterCallback<ClickEvent>(Close);
-            _search.UnregisterValueChangedCallback(SearchTextChanged);
-            _levelsCache.EntriesUpdated -= LevelsCacheOnEntriesUpdated;
+            _disposables.Dispose();
         }
-
         public void Tick()
         {
-            _loadingImageView.Tick();
+            if (IsVisible) 
+                _loadingImageView.Tick();
         }
-
-        private CancellationTokenSource _levelsTokenSource;
+        
         private static readonly InputAction CancelAction = InputSystem.actions.FindAction("Cancel");
         protected override void ShowImpl()
         {
             base.ShowImpl();
             CancelAction.performed += Close;
-            
-            _levelsTokenSource = new CancellationTokenSource();
-            try { _levelsExplorer.Fetch(_levelsTokenSource.Token).Forget(); }
-            catch (OperationCanceledException) { }
+            _levelsExplorerFetchRunner.CallAsync();
         }
         protected override void HideImpl()
         {
             base.HideImpl();
             CancelAction.performed -= Close;
-            _loadingImageView.Hide();
+            _levelsExplorerFetchRunner.Cancel();
             
-            _levelsTokenSource.Cancel();
+            _loadingImageView.Hide();
             _levelsCache.Clear(_gameData.MetaInfo);
         }
         

@@ -5,22 +5,28 @@ using System.Threading;
 using BH.Core.Models;
 using BH.Core.Services;
 using Cysharp.Threading.Tasks;
+using UniRx;
 
 namespace BH.Services.Root.Services
 {
-    public class LevelsCache
+    public class LevelsCache : IDisposable
     {
         private readonly LevelLoaderService _levelLoader;
         
         private readonly Dictionary<string, LevelMetaInfo> _cached = new();
         private readonly List<LevelMetaInfo> _list = new();
 
-        public event Action EntriesUpdated;
+        private readonly Subject<Unit> _entriesUpdated = new();
+        public IObservable<Unit> EntriesUpdated => _entriesUpdated;
         public List<LevelMetaInfo> List => _list;
         
         public LevelsCache(LevelLoaderService levelLoader)
         {
             _levelLoader = levelLoader;
+        }
+        public void Dispose()
+        {
+            
         }
 
         public async UniTask<LevelMetaInfo> RegisterLoad(DirectoryInfo levelDirectory, CancellationToken token = new())
@@ -42,7 +48,7 @@ namespace BH.Services.Root.Services
                 _cached.Add(key, info);
             }
             _list.Add(info);
-            EntriesUpdated?.Invoke();
+            _entriesUpdated.OnNext(Unit.Default);
             
             return info;
         }
@@ -65,7 +71,7 @@ namespace BH.Services.Root.Services
             _cached.Clear();
             _cached.Add(key, metaInfo);
             _list.Clear();
-            EntriesUpdated?.Invoke();
+            _entriesUpdated.OnNext(Unit.Default);
         }
         public void Clear()
         {
@@ -73,7 +79,7 @@ namespace BH.Services.Root.Services
                 _levelLoader.UnloadMetaInfo(listInfo);
             _cached.Clear();
             _list.Clear();
-            EntriesUpdated?.Invoke();
+            _entriesUpdated.OnNext(Unit.Default);
         }
     }
 }

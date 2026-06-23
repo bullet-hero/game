@@ -1,4 +1,6 @@
 ﻿using BH.Core.Services;
+using BH.GameEditor;
+using BH.GameEditor.Services;
 using BH.Services.GameEditor.Settings;
 using BH.Services.GameEditor.UI;
 using BH.Services.GameEditor.ViewsUnmanaged;
@@ -7,6 +9,7 @@ using BH.Services.Shared;
 using BH.Services.Shared.UI;
 using BH.Services.Shared.Views;
 using BH.Shared.Extensions;
+using BH.Shared.Logging;
 using BH.Shared.Utils;
 using SimpleUITK;
 using UniRx;
@@ -21,9 +24,10 @@ namespace BH.Services.GameEditor.Views
     {
         private readonly GameData _gameData;
         private readonly PlayerService _playerService;
-        private readonly LevelLoaderService _levelLoaderService;
         private readonly EditorService _editorService;
+        private readonly LevelEditor _editor;
         private readonly UserLogger _logger;
+        private readonly OperationBuffer _operationBuffer;
         private readonly EditorSettings _editorSettings;
         
         private readonly Button _settingsLevel;
@@ -51,14 +55,15 @@ namespace BH.Services.GameEditor.Views
         private readonly CompositeDisposable _disposables;
         
         public EditorView(Camera camera, GameData gameData, PlayerService playerService,
-            LevelLoaderService levelLoaderService, EditorService editorService, UserLogger logger,
+            EditorService editorService, LevelEditor editor, UserLogger logger, OperationBuffer operationBuffer,
             CameraDragViewportSettings settings, EditorSettings editorSettings, VisualElement root) : base(root)
         {
             _gameData = gameData;
             _playerService = playerService;
-            _levelLoaderService = levelLoaderService;
             _editorService = editorService;
+            _editor = editor;
             _logger = logger;
+            _operationBuffer = operationBuffer;
             _editorSettings = editorSettings;
             
             _settingsLevel = root.Q<Button>("level-settings");
@@ -125,6 +130,9 @@ namespace BH.Services.GameEditor.Views
             _bottomPanel.SetClose();
             UpdatePanels();
             
+            _operationBuffer.BufferUpdated.Subscribe(_ => UpdateUndoRedoDirty()).AddTo(_disposables);
+            UpdateUndoRedoDirty();
+            
             _cameraView.Initialize();
             _cameraView.AddTo(_disposables);
             
@@ -180,15 +188,18 @@ namespace BH.Services.GameEditor.Views
         }
         private void OnUndoClicked(ClickEvent evt)
         {
-            Debug.Log("Undo");
+            var operation = _editor.Undo(_gameData.Level, _gameData.MetaInfo.Meta, ref _playerService.LevelState);
+            _logger.Info($"Undo {operation.OperationNameKey}"); // TODO translate
         }
         private void OnRedoClicked(ClickEvent evt)
         {
-            Debug.Log("Redo");
+            var operation = _editor.Redo(_gameData.Level, _gameData.MetaInfo.Meta, ref _playerService.LevelState);
+            _logger.Info($"Redo {operation.OperationNameKey}"); // TODO translate
         }
         private async void OnSaveClicked(ClickEvent evt)
         {
             await _editorService.Save();
+            _operationBuffer.ResetDirty();
         }
 
         private void UpdatePanels()
@@ -203,6 +214,13 @@ namespace BH.Services.GameEditor.Views
             _bottomPanel.OnOpenPanel.style.height = GetPercent(_bottomPanel.IsOpen ? _editorSettings.BottomHeightPercent : 0f);
             _containerPanel.style.width = GetPercent(inputPercentSize.x);
             _previewPanel.style.height = GetPercent(inputPercentSize.y);
+        }
+        private void UpdateUndoRedoDirty()
+        {
+            _undo.SetEnabled(_operationBuffer.CanUndo);
+            _redo.SetEnabled(_operationBuffer.CanRedo);
+            _save.SetEnabled(_operationBuffer.IsDirty);
+            Debug.Log(nameof(UpdateUndoRedoDirty));
         }
 
         private static StyleLength GetPercent(float value) => new(new Length(value, LengthUnit.Percent));

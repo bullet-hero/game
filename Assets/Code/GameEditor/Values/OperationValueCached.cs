@@ -7,7 +7,7 @@
         public TObject Get() => _value;
         public bool Initialized { get; private set; }
         
-        public void Init(TObject value)
+        public void Set(TObject value)
         {
             _value = value;
             Initialized = true;

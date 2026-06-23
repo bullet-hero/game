@@ -5,6 +5,7 @@ using BH.SDK.Models;
 using BH.SDK.Models.Values;
 using BH.Services.GameEditor.Views;
 using BH.Services.Shared.UI;
+using BH.Shared.Async;
 using BH.Shared.Collections;
 using BH.Shared.Extensions;
 using Cysharp.Threading.Tasks;
@@ -24,6 +25,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private readonly TextField _levelNameField;
         private readonly TextField _levelDescriptionField;
         
+        private readonly AsyncRunner<ClickEvent> _createLevelRunner;
+        
         private readonly CompositeDisposable _disposables;
         
         public EditorCreateLevelView(EditorService editorService, ViewManager manager,
@@ -38,6 +41,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _createLevel = root.Q<Button>("create-level");
             _levelNameField = root.Q<TextField>("parameters-level-name");
             _levelDescriptionField = root.Q<TextField>("parameters-level-description");
+
+            _createLevelRunner = new AsyncRunner<ClickEvent>(OnCreateLevel);
             
             _disposables = new CompositeDisposable(8);
         }
@@ -50,27 +55,21 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _presetMaskGroup.Add(Root, "preset-btn-test");
             _presetMaskGroup.AddTo(_disposables);
 
-            _createLevel.SubscribeCallback<ClickEvent>(OnCreateLevel).AddTo(_disposables);
+            _createLevel.SubscribeCallback<ClickEvent>(_createLevelRunner.CallAsync).AddTo(_disposables);
+            _createLevelRunner.AddTo(_disposables);
         }
         protected override void DisposeImpl()
         {
             base.DisposeImpl();
             _disposables.Dispose();
         }
-
-        private CancellationTokenSource _createLevelTokenSource = new();
-        private async void OnCreateLevel(ClickEvent evt)
+        
+        private async UniTask OnCreateLevel(ClickEvent evt, CancellationToken token)
         {
-            _createLevelTokenSource.Cancel();
-            _createLevelTokenSource = new CancellationTokenSource();
-            try
-            {
-                var mask = _presetMaskGroup.Mask;
-                Create(mask, out var level, out var meta);
-                await _editorService.CreateLevelAsync(level, meta, _createLevelTokenSource.Token);
-                _manager.Hide<EditorSettingsView>();
-            }
-            catch (OperationCanceledException) { }
+            var mask = _presetMaskGroup.Mask;
+            Create(mask, out var level, out var meta);
+            await _editorService.CreateLevelAsync(level, meta, token);
+            _manager.Hide<EditorSettingsView>();
         }
         
         private readonly EmptyLevelGenerator _emptyLevelGenerator = new();

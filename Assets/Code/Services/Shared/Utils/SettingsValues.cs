@@ -8,7 +8,7 @@ using UnityEngine.UIElements;
 
 namespace BH.Services.Shared.Utils
 {
-    public class SettingsValues
+    public class SettingsValues : IDisposable
     {
         private readonly GameData _gameData;
 
@@ -56,8 +56,9 @@ namespace BH.Services.Shared.Utils
         public readonly FloatField GameEditor_CameraMaxSize;
         
         private readonly CompositeDisposable _disposables = new();
-        
-        public event Action OnAnyChanged;
+
+        private readonly Subject<Unit> _onAnyChanged;
+        public IObservable<Unit> OnAnyChanged => _onAnyChanged;
         
         public SettingsValues(GameData gameData, VisualElement root)
         {
@@ -156,83 +157,87 @@ namespace BH.Services.Shared.Utils
         {
             _disposables.Clear();
         }
+        public void Dispose()
+        {
+            Unregister();
+        }
         
         private void General_ResourceParallelLoadCount_Changed(ChangeEvent<int> e)
-            { _gameData.Settings.General.ResourceParallelLoadCount = e.newValue; OnAnyChanged?.Invoke(); }
+            { _gameData.Settings.General.ResourceParallelLoadCount = e.newValue; _onAnyChanged.OnNext(Unit.Default); }
         private void General_ResourceWebTimeout_Changed(ChangeEvent<float> e)
-            { _gameData.Settings.General.ResourceWebTimeout = e.newValue; OnAnyChanged?.Invoke(); }
+            { _gameData.Settings.General.ResourceWebTimeout = e.newValue; _onAnyChanged.OnNext(Unit.Default); }
         private void Controls_ClassicControlsType_Changed(ChangeEvent<string> e, DropdownField field)
-            { _gameData.Settings.Controls.ClassicControlsType = (ClassicControlsType)field.index; OnAnyChanged?.Invoke(); }
+            { _gameData.Settings.Controls.ClassicControlsType = (ClassicControlsType)field.index; _onAnyChanged.OnNext(Unit.Default); }
         
         private void Audio_Volume_Changed(ChangeEvent<float> e)
-            { _gameData.Settings.Audio.Volume = e.newValue; OnAnyChanged?.Invoke(); }
+            { _gameData.Settings.Audio.Volume = e.newValue; _onAnyChanged.OnNext(Unit.Default); }
         private void Audio_Game_Changed(ChangeEvent<float> e)
-            { _gameData.Settings.Audio.Game = e.newValue; OnAnyChanged?.Invoke(); }
+            { _gameData.Settings.Audio.Game = e.newValue; _onAnyChanged.OnNext(Unit.Default); }
         private void Audio_UI_Changed(ChangeEvent<float> e)
-            { _gameData.Settings.Audio.UI = e.newValue; OnAnyChanged?.Invoke(); }
+            { _gameData.Settings.Audio.UI = e.newValue; _onAnyChanged.OnNext(Unit.Default); }
         
         private void Graphics_FramerateTarget_Changed(ChangeEvent<string> e, DropdownField field)
-            { _gameData.Settings.Graphics.FramerateTarget = (FramerateTarget)field.index; OnAnyChanged?.Invoke(); }
+            { _gameData.Settings.Graphics.FramerateTarget = (FramerateTarget)field.index; _onAnyChanged.OnNext(Unit.Default); }
         private void Graphics_FixedFramerate_Changed(ChangeEvent<int> e)
-            { _gameData.Settings.Graphics.FixedFramerate = e.newValue; OnAnyChanged?.Invoke(); }
+            { _gameData.Settings.Graphics.FixedFramerate = e.newValue; _onAnyChanged.OnNext(Unit.Default); }
         
         private void Graphics_Audio_Render_Changed(ChangeEvent<bool> e)
-            { _gameData.Settings.Graphics.Audio.Render = e.newValue; OnAnyChanged?.Invoke(); }
+            { _gameData.Settings.Graphics.Audio.Render = e.newValue; _onAnyChanged.OnNext(Unit.Default); }
         private void Graphics_Audio_RenderEffects_Changed(ChangeEvent<bool> e)
-            { _gameData.Settings.Graphics.Audio.RenderEffects = e.newValue; OnAnyChanged?.Invoke(); }
+            { _gameData.Settings.Graphics.Audio.RenderEffects = e.newValue; _onAnyChanged.OnNext(Unit.Default); }
         private void Graphics_Audio_MaxDiffTime_Changed(ChangeEvent<float> e)
-            { _gameData.Settings.Graphics.Audio.MaxDiffTime = e.newValue; OnAnyChanged?.Invoke(); }
+            { _gameData.Settings.Graphics.Audio.MaxDiffTime = e.newValue; _onAnyChanged.OnNext(Unit.Default); }
         private void Graphics_Audio_UseScrub_Changed(ChangeEvent<bool> e)
-            { _gameData.Settings.Graphics.Audio.UseScrub = e.newValue; OnAnyChanged?.Invoke(); }
+            { _gameData.Settings.Graphics.Audio.UseScrub = e.newValue; _onAnyChanged.OnNext(Unit.Default); }
         private void Graphics_Audio_ScrubTime_Changed(ChangeEvent<float> e)
-            { _gameData.Settings.Graphics.Audio.ScrubTime = e.newValue; OnAnyChanged?.Invoke(); }
+            { _gameData.Settings.Graphics.Audio.ScrubTime = e.newValue; _onAnyChanged.OnNext(Unit.Default); }
         
         private void Graphics_Effects_Render_Changed(ChangeEvent<bool> e)
-            { _gameData.Settings.Graphics.Effects.Render = e.newValue; OnAnyChanged?.Invoke(); }
+            { _gameData.Settings.Graphics.Effects.Render = e.newValue; _onAnyChanged.OnNext(Unit.Default); }
         private void Graphics_Effects_FramerateTarget_Changed(ChangeEvent<string> e, DropdownField field)
-            { _gameData.Settings.Graphics.Effects.FramerateTarget = (FramerateTarget)field.index; OnAnyChanged?.Invoke(); }
+            { _gameData.Settings.Graphics.Effects.FramerateTarget = (FramerateTarget)field.index; _onAnyChanged.OnNext(Unit.Default); }
         private void Graphics_Effects_FixedFramerate_Changed(ChangeEvent<int> e)
-            { _gameData.Settings.Graphics.Effects.FixedFramerate = e.newValue; OnAnyChanged?.Invoke(); }
+            { _gameData.Settings.Graphics.Effects.FixedFramerate = e.newValue; _onAnyChanged.OnNext(Unit.Default); }
         private void Graphics_Effects_MaxScrubTime_Changed(ChangeEvent<float> e)
-            { _gameData.Settings.Graphics.Effects.MaxScrubTime = e.newValue; OnAnyChanged?.Invoke(); }
+            { _gameData.Settings.Graphics.Effects.MaxScrubTime = e.newValue; _onAnyChanged.OnNext(Unit.Default); }
         
         private void Graphics_PostProcessing_Render_Changed(ChangeEvent<bool> e)
-            { _gameData.Settings.Graphics.PostProcessing.Render = e.newValue; OnAnyChanged?.Invoke(); }
+            { _gameData.Settings.Graphics.PostProcessing.Render = e.newValue; _onAnyChanged.OnNext(Unit.Default); }
         private void Graphics_PostProcessing_RenderBloom_Changed(ChangeEvent<bool> e)
-            { _gameData.Settings.Graphics.PostProcessing.RenderBloom = e.newValue; OnAnyChanged?.Invoke(); }
+            { _gameData.Settings.Graphics.PostProcessing.RenderBloom = e.newValue; _onAnyChanged.OnNext(Unit.Default); }
         private void Graphics_PostProcessing_RenderChroma_Changed(ChangeEvent<bool> e)
-            { _gameData.Settings.Graphics.PostProcessing.RenderChroma = e.newValue; OnAnyChanged?.Invoke(); }
+            { _gameData.Settings.Graphics.PostProcessing.RenderChroma = e.newValue; _onAnyChanged.OnNext(Unit.Default); }
         private void Graphics_PostProcessing_RenderVignette_Changed(ChangeEvent<bool> e)
-            { _gameData.Settings.Graphics.PostProcessing.RenderVignette = e.newValue; OnAnyChanged?.Invoke(); }
+            { _gameData.Settings.Graphics.PostProcessing.RenderVignette = e.newValue; _onAnyChanged.OnNext(Unit.Default); }
         private void Graphics_PostProcessing_RenderLens_Changed(ChangeEvent<bool> e)
-            { _gameData.Settings.Graphics.PostProcessing.RenderLens = e.newValue; OnAnyChanged?.Invoke(); }
+            { _gameData.Settings.Graphics.PostProcessing.RenderLens = e.newValue; _onAnyChanged.OnNext(Unit.Default); }
         private void Graphics_PostProcessing_RenderGrain_Changed(ChangeEvent<bool> e)
-            { _gameData.Settings.Graphics.PostProcessing.RenderGrain = e.newValue; OnAnyChanged?.Invoke(); }
+            { _gameData.Settings.Graphics.PostProcessing.RenderGrain = e.newValue; _onAnyChanged.OnNext(Unit.Default); }
         private void Graphics_PostProcessing_RenderMotionBlur_Changed(ChangeEvent<bool> e)
-            { _gameData.Settings.Graphics.PostProcessing.RenderMotionBlur = e.newValue; OnAnyChanged?.Invoke(); }
+            { _gameData.Settings.Graphics.PostProcessing.RenderMotionBlur = e.newValue; _onAnyChanged.OnNext(Unit.Default); }
         private void Graphics_PostProcessing_RenderColorCurves_Changed(ChangeEvent<bool> e)
-            { _gameData.Settings.Graphics.PostProcessing.RenderColorCurves = e.newValue; OnAnyChanged?.Invoke(); }
+            { _gameData.Settings.Graphics.PostProcessing.RenderColorCurves = e.newValue; _onAnyChanged.OnNext(Unit.Default); }
         private void Graphics_PostProcessing_RenderLiftGammaGain_Changed(ChangeEvent<bool> e)
-            { _gameData.Settings.Graphics.PostProcessing.RenderLiftGammaGain = e.newValue; OnAnyChanged?.Invoke(); }
+            { _gameData.Settings.Graphics.PostProcessing.RenderLiftGammaGain = e.newValue; _onAnyChanged.OnNext(Unit.Default); }
         private void Graphics_PostProcessing_RenderShadowsMidtonesHighlights_Changed(ChangeEvent<bool> e)
-            { _gameData.Settings.Graphics.PostProcessing.RenderShadowsMidtonesHighlights = e.newValue; OnAnyChanged?.Invoke(); }
+            { _gameData.Settings.Graphics.PostProcessing.RenderShadowsMidtonesHighlights = e.newValue; _onAnyChanged.OnNext(Unit.Default); }
         private void Graphics_PostProcessing_RenderWhiteBalance_Changed(ChangeEvent<bool> e)
-            { _gameData.Settings.Graphics.PostProcessing.RenderWhiteBalance = e.newValue; OnAnyChanged?.Invoke(); }
+            { _gameData.Settings.Graphics.PostProcessing.RenderWhiteBalance = e.newValue; _onAnyChanged.OnNext(Unit.Default); }
         private void Graphics_PostProcessing_RenderAnalogGlitch_Changed(ChangeEvent<bool> e)
-            { _gameData.Settings.Graphics.PostProcessing.RenderAnalogGlitch = e.newValue; OnAnyChanged?.Invoke(); }
+            { _gameData.Settings.Graphics.PostProcessing.RenderAnalogGlitch = e.newValue; _onAnyChanged.OnNext(Unit.Default); }
         private void Graphics_PostProcessing_RenderDigitalGlitch_Changed(ChangeEvent<bool> e)
-            { _gameData.Settings.Graphics.PostProcessing.RenderDigitalGlitch = e.newValue; OnAnyChanged?.Invoke(); }
+            { _gameData.Settings.Graphics.PostProcessing.RenderDigitalGlitch = e.newValue; _onAnyChanged.OnNext(Unit.Default); }
         
         private void GameEditor_Autosave_Changed(ChangeEvent<bool> e)
-            { _gameData.Settings.GameEditor.Autosave = e.newValue; OnAnyChanged?.Invoke(); }
+            { _gameData.Settings.GameEditor.Autosave = e.newValue; _onAnyChanged.OnNext(Unit.Default); }
         private void GameEditor_AutosaveRate_Changed(ChangeEvent<float> e)
-            { _gameData.Settings.GameEditor.AutosaveRate = e.newValue; OnAnyChanged?.Invoke(); }
+            { _gameData.Settings.GameEditor.AutosaveRate = e.newValue; _onAnyChanged.OnNext(Unit.Default); }
         private void GameEditor_MaxAutosaveFiles_Changed(ChangeEvent<int> e)
-            { _gameData.Settings.GameEditor.MaxAutosaveFiles = e.newValue; OnAnyChanged?.Invoke(); }
+            { _gameData.Settings.GameEditor.MaxAutosaveFiles = e.newValue; _onAnyChanged.OnNext(Unit.Default); }
         private void GameEditor_CameraMinSize_Changed(ChangeEvent<float> e)
-            { _gameData.Settings.GameEditor.CameraMinSize = e.newValue; OnAnyChanged?.Invoke(); }
+            { _gameData.Settings.GameEditor.CameraMinSize = e.newValue; _onAnyChanged.OnNext(Unit.Default); }
         private void GameEditor_CameraMaxSize_Changed(ChangeEvent<float> e)
-            { _gameData.Settings.GameEditor.CameraMaxSize = e.newValue; OnAnyChanged?.Invoke(); }
+            { _gameData.Settings.GameEditor.CameraMaxSize = e.newValue; _onAnyChanged.OnNext(Unit.Default); }
 
         
         public void Push()

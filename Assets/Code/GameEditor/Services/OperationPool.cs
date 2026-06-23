@@ -1,11 +1,11 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
-using BH.Core.Interfaces;
+using BH.GameEditor.Base;
 using BH.Shared.Utils;
 using UnityEngine;
 
-using Pool = UnityEngine.Pool.ObjectPool<BH.Core.Interfaces.ILevelOperation>;
+using Pool = UnityEngine.Pool.ObjectPool<BH.GameEditor.Base.ILevelOperation>;
 
 namespace BH.GameEditor.Services
 {
@@ -29,19 +29,17 @@ namespace BH.GameEditor.Services
         public void Dispose()
         {
             foreach (var pool in _pools.Values)
-                pool.Clear();
+                pool.Dispose();
             _pools.Clear();
         }
 
+        public object Get(Type type) => _pools[type].Get();
         public TOperation Get<TOperation>() where TOperation : class, ILevelOperation
             => (TOperation)_pools[typeof(TOperation)].Get();
         
-        public void Release<TOperation>(TOperation operation) where TOperation : class, ILevelOperation
-            => _pools[typeof(TOperation)].Release(operation);
-        
-        public object Get(Type type) => _pools[type].Get();
         public void Release(Type type, ILevelOperation value) => _pools[type].Release(value);
-
+        public void Release(ILevelOperation operation) => _pools[operation.GetType()].Release(operation);
+        
         private static Pool CreatePool(Type type, int defaultCapacity = 10, int maxSize = 10000)
         {
             Debug.Assert(typeof(ILevelOperation).IsAssignableFrom(type));
