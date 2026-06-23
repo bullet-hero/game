@@ -20,7 +20,6 @@ namespace BH.Services.Root.Services
 {
     public class PlayerService : ITickable
     {
-        private readonly Camera _camera;
         private readonly GameData _gameData;
         private readonly LevelPlayer _player;
         
@@ -41,17 +40,18 @@ namespace BH.Services.Root.Services
         private readonly Subject<Unit> _levelStarted = new();
         private readonly Subject<Unit> _levelStopped = new();
         private readonly Subject<Unit> _levelSimulated = new();
+        private readonly Subject<PlayData> _levelTimeSimulated = new();
         
         public IObservable<Unit> LevelInitialized => _levelInitialized;
         public IObservable<Unit> LevelDisposed => _levelDisposed;
         public IObservable<Unit> LevelStarted => _levelStarted;
         public IObservable<Unit> LevelStopped => _levelStopped;
         public IObservable<Unit> LevelSimulated => _levelSimulated;
+        public IObservable<PlayData> LevelTimeSimulated => _levelTimeSimulated;
         
-        public PlayerService(Camera camera, GameData gameData, PlayData data, LevelPlayer player, 
-            RegistryManager registryManager, FontCharacterCache fontCharacterCache, LevelStateBuilder levelStateBuilder)
+        public PlayerService(GameData gameData, PlayData data, LevelPlayer player, RegistryManager registryManager,
+            FontCharacterCache fontCharacterCache, LevelStateBuilder levelStateBuilder)
         {
-            _camera = camera;
             _gameData = gameData;
             Data = data;
             _player = player;
@@ -76,6 +76,7 @@ namespace BH.Services.Root.Services
             _levelDisposed.Dispose();
             _levelStarted.Dispose();
             _levelStopped.Dispose();
+            _levelTimeSimulated.Dispose();
             _levelSimulated.Dispose();
             
             LevelState.Dispose();
@@ -113,20 +114,19 @@ namespace BH.Services.Root.Services
         }
         public void Tick()
         {
+            ProcessTime();
+            
             if (Data.levelInitialized)
             {
+                _levelTimeSimulated.OnNext(Data);
+                ProcessFrame();
+                
                 _player.Simulate(ref LevelState, PlayerUtils.CreateData(Data, PlayerTime, ref LevelState));
                 _levelSimulated.OnNext(Unit.Default);
-
-                ProcessTime();
-                SetNextFrame();
             }
             else
             {
                 _player.Simulate(ref LevelState, PlayerUtils.CreateData(Data, PlayerTime));
-                // TODO apply once default camera size to real camera (do when start GameEditor)
-                
-                ProcessTime();
             }
         }
         
@@ -194,12 +194,6 @@ namespace BH.Services.Root.Services
             if (!_levelStopped.HasObservers) return;
             _levelStopped.OnNext(Unit.Default);
         }
-        private void ObserveSimulate()
-        {
-            // BHLogger.Log<PlayerService>("LevelSimulated");
-            if (!_levelSimulated.HasObservers) return;
-            _levelSimulated.OnNext(Unit.Default);
-        }
         
         public int FrameLength => _gameData.Level.Settings.FrameLength;
         public int Framerate => _gameData.Level.Settings.Framerate;
@@ -223,22 +217,13 @@ namespace BH.Services.Root.Services
                 PlayerTime = new TimeData(Data.timeInframe, deltaTime);
             }
         }
-        private void SetNextFrame()
+        private void ProcessFrame()
         {
             var frame = FrameRules.MinFrame;
-            
-            if (Data.timeLevel >= 0f)
+            if (FrameRules.IsValidTime(Data.timeLevel))
                 frame = FrameUtils.ToFrame(Data.timeLevel, Framerate);
             
-            if (frame >= FrameLength) // TODO remove from here
-            {
-                Data.frameLevel = FrameLength;
-                Stop();
-            }
-            else
-            {
-                Data.frameLevel = frame;
-            }
+            Data.frameLevel = frame;
         }
     }
 }

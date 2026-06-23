@@ -5,27 +5,59 @@ using BH.Core.Services;
 using BH.Core.Utils;
 using BH.GamePlayer.Models;
 using BH.SDK.Models;
-using BH.Services.GameEditor.Views;
-using BH.Services.GameEditor.ViewsUnmanaged;
+using BH.SDK.Rules;
+using BH.Services.Root.Models;
 using BH.Services.Root.Services;
 using BH.Services.Shared;
 using Cysharp.Threading.Tasks;
-using SimpleUITK;
-using UnityEngine;
+using UniRx;
+using VContainer.Unity;
 
 namespace BH.Services.GameEditor
 {
-    public class EditorService : IDisposable
+    public class EditorService : IInitializable, IDisposable
     {
         private readonly GameData _gameData;
         private readonly LevelLoaderService _levelLoader;
         private readonly PlayerService _playerService;
+        private readonly UserLogger _logger;
 
-        public EditorService(GameData gameData, LevelLoaderService levelLoader, PlayerService playerService)
+        private readonly CompositeDisposable _disposables;
+
+        public EditorService(GameData gameData, LevelLoaderService levelLoader,
+            PlayerService playerService, UserLogger logger)
         {
             _gameData = gameData;
             _levelLoader = levelLoader;
             _playerService = playerService;
+            _logger = logger;
+
+            _disposables = new CompositeDisposable(4);
+        }
+        
+        public void Initialize()
+        {
+            _playerService.LevelTimeSimulated.Subscribe(OnTimeSimulated).AddTo(_disposables);
+            _disposables.Add(Disposable.Create(_playerService.DisposeLevel));
+        }
+        public void Dispose()
+        {
+            _disposables.Dispose();
+        }
+        
+        private void OnTimeSimulated(PlayData playData)
+        {
+            // TODO add realization for playmode in editor
+            
+            if (playData.timeLevel > _playerService.SecondsLength)
+            {
+                playData.timeLevel = FrameRules.MinTime;
+            }
+            else if (playData.timeLevel < FrameRules.MinTime)
+            {
+                playData.timeLevel = FrameRules.MinTime;
+                _playerService.Stop();
+            }
         }
         
         public async UniTask LoadLevelAsync(LevelMetaInfo info, CancellationToken token = new())
@@ -55,16 +87,18 @@ namespace BH.Services.GameEditor
             
             await _playerService.InitLevel(token);
         }
-        public void Dispose()
-        {
-            _playerService.DisposeLevel();
-        }
 
-        public void Save()
+        public async UniTask Save()
         {
-            if (_gameData.ValidLevel)
-                Debug.Log("Save level");
-        }
+            _gameData.AssertLevel();
+            _gameData.AssertMeta();
 
+            var levelDirectory = _gameData.MetaInfo.LevelDirectory;
+            _levelLoader.ValidateLevelDirectory(levelDirectory);
+            await _levelLoader.SaveMetaInfo(levelDirectory, _gameData.MetaInfo.Meta);
+            await _levelLoader.SaveLevel(levelDirectory, _gameData.Level);
+            
+            _logger.Info("Level saved");
+        }
     }
 }

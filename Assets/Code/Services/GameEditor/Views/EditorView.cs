@@ -188,15 +188,7 @@ namespace BH.Services.GameEditor.Views
         }
         private async void OnSaveClicked(ClickEvent evt)
         {
-            _gameData.AssertLevel();
-            _gameData.AssertMeta();
-
-            var levelDirectory = _gameData.MetaInfo.LevelDirectory;
-            _levelLoaderService.ValidateLevelDirectory(levelDirectory);
-            await _levelLoaderService.SaveMetaInfo(levelDirectory, _gameData.MetaInfo.Meta);
-            await _levelLoaderService.SaveLevel(levelDirectory, _gameData.Level);
-            
-            _logger.Info("Level saved");
+            await _editorService.Save();
         }
 
         private void UpdatePanels()

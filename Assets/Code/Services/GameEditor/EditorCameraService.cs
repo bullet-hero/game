@@ -5,19 +5,26 @@ using VContainer.Unity;
 
 namespace BH.Services.GameEditor
 {
-    public class EditorCameraService : ITickable
+    public class EditorCameraService : IStartable, ITickable
     {
         private readonly Camera _camera;
         private readonly PlayerService _playerService;
+        private readonly LevelPlayerSettings _playerSettings;
         private readonly LevelPlayer _player;
 
-        public EditorCameraService(Camera camera, PlayerService playerService, LevelPlayer player)
+        public EditorCameraService(Camera camera, PlayerService playerService,
+            LevelPlayerSettings playerSettings, LevelPlayer player)
         {
             _camera = camera;
             _playerService = playerService;
+            _playerSettings = playerSettings;
             _player = player;
         }
 
+        public void Start()
+        {
+            _playerSettings.DefaultCameraTransform.ApplyTo(_camera);
+        }
         public void Tick()
         {
             if (_playerService.Data.levelInitialized)

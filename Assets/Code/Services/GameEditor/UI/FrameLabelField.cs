@@ -14,8 +14,7 @@ namespace BH.Services.GameEditor.UI
     {
         private readonly Label _label;
         private readonly PlayerService _playerService;
-        private readonly FieldMouseDragger<int> _dragger;
-        private bool _isDragging, _isDragUpdated;
+        private bool _isDragging;
 
         public int value
         {
@@ -29,8 +28,8 @@ namespace BH.Services.GameEditor.UI
         {
             _label = label;
             _playerService = playerService;
-            _dragger = new FieldMouseDragger<int>(this);
-            _dragger.SetDragZone(_label);
+            var dragger = new FieldMouseDragger<int>(this);
+            dragger.SetDragZone(_label);
         }
         public void Initialize()
         {
@@ -47,7 +46,6 @@ namespace BH.Services.GameEditor.UI
             var acceleration = UIUtils.Acceleration(speed == DeltaSpeed.Fast, speed == DeltaSpeed.Slow);
             var num = value + (long)Math.Round(UIUtils.NiceDelta(delta, acceleration) * intDragSensitivity);
             SetFrameDragging(UIUtils.ClampToInt(num));
-            _isDragUpdated = true;
         }
         public void StartDragging()
         {
@@ -55,9 +53,7 @@ namespace BH.Services.GameEditor.UI
         }
         public void StopDragging()
         {
-            // if (_isDragging && !_isDragUpdated) Debug.Log(nameof(StopDragging));
             _isDragging = false;
-            _isDragUpdated = false;
         }
 
         public void SetFrame(int frame)

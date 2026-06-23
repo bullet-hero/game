@@ -45,6 +45,8 @@ namespace BH.Services.Root.Services
             BHLogger.Log<UserLogger>(result);
             _onLogged.OnNext(result);
         }
+        
+        // TODO may need some changes for full window with all session logs
 
         public ReverseEnumerator GetEnumerator() => new(_entries, _settings);
         public ReverseEnumerator GetEnumerator(DateTime startLimit) => new(_entries, _settings, startLimit);

@@ -10,7 +10,7 @@ namespace BH.Services.Game.Views
     public class GameResultView : View
     {
         private readonly PlayerService _service;
-        private readonly GameService _levelService;
+        private readonly GameCycleService _levelService;
         private readonly ScopeManager _scopeManager;
 
         private readonly Label _statusText;
@@ -18,7 +18,7 @@ namespace BH.Services.Game.Views
         private readonly Button _settings;
         private readonly Button _exit;
         
-        public GameResultView(PlayerService service, GameService levelService,
+        public GameResultView(PlayerService service, GameCycleService levelService,
             ScopeManager scopeManager, VisualElement root) : base(root)
         {
             _service = service;

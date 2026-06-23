@@ -19,7 +19,7 @@ namespace BH.Services.Game.Utils
         private readonly AvatarSettings _avatarSettings;
         private readonly LevelPlayer _player;
         private readonly PlayerService _playerService;
-        private readonly GameService _gameService;
+        private readonly GameCycleService _gameCycleService;
         private readonly AvatarService.Settings _settings;
         
         private bool _customEmote;
@@ -41,12 +41,12 @@ namespace BH.Services.Game.Utils
         private TimePoint _blinkTime;
         
         public AvatarController(AvatarSettings avatarSettings, LevelPlayer player,
-            PlayerService playerService, GameService gameService)
+            PlayerService playerService, GameCycleService gameCycleService)
         {
             _avatarSettings = avatarSettings;
             _player = player;
             _playerService = playerService;
-            _gameService = gameService;
+            _gameCycleService = gameCycleService;
             _settings = avatarSettings.ControllerSettings;
             
             Reset();
@@ -272,7 +272,7 @@ namespace BH.Services.Game.Utils
 
         private void UpdateDefaultEmote()
         {
-            var invProgress = 1f - _gameService.GetAliveProgress();
+            var invProgress = 1f - _gameCycleService.GetAliveProgress();
             var upperEyelid = math.lerp(0f, _settings.deadUpperEyelid, invProgress);
             var lowerEyelid = math.lerp(0f, _settings.deadLowerEyelid, invProgress);
             

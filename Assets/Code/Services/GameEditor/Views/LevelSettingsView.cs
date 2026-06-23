@@ -63,9 +63,9 @@ namespace BH.Services.GameEditor.Views
         {
             Hide();
         }
-        private void Quit(ClickEvent evt)
+        private async void Quit(ClickEvent evt)
         {
-            _editorService.Save();
+            await _editorService.Save();
             _scopeManager.Load("Menu");
         }
     }

@@ -8,7 +8,7 @@ using VContainer.Unity;
 
 namespace BH.Services.Shared
 {
-    public class GameService : IInitializable, IDisposable
+    public class GameCycleService : IInitializable, IDisposable
     {
         private readonly LevelPlayer _player;
         private readonly GameData _gameData;
@@ -31,7 +31,7 @@ namespace BH.Services.Shared
 
         private readonly CompositeDisposable _disposables = new();
         
-        public GameService(LevelPlayer player, GameData gameData, GameSettings settings)
+        public GameCycleService(LevelPlayer player, GameData gameData, GameSettings settings)
         {
             _player = player;
             _gameData = gameData;
@@ -58,7 +58,7 @@ namespace BH.Services.Shared
             if (LifeCount <= 0) return;
             
             LifeCount--;
-            BHLogger.Log<GameService>($"Process damage, health={LifeCount}");
+            BHLogger.Log<GameCycleService>($"Process damage, health={LifeCount}");
             _gameDamage.OnNext(collisionResult);
             DamageTimeoutAsync().Forget();
             
@@ -79,14 +79,14 @@ namespace BH.Services.Shared
         private void ObserveAlive()
         {
             if (IsAlive) return;
-            BHLogger.Log<GameService>("GameAlive");
+            BHLogger.Log<GameCycleService>("GameAlive");
             IsAlive = true;
             _gameAlive.OnNext(Unit.Default);
         }
         private void ObserveDeath()
         {
             if (!IsAlive) return;
-            BHLogger.Log<GameService>("GameDeath");
+            BHLogger.Log<GameCycleService>("GameDeath");
             IsAlive = false;
             _gameDeath.OnNext(Unit.Default);
         }

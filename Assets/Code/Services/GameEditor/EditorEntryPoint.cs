@@ -24,7 +24,7 @@ namespace BH.Services.GameEditor
         }
         public void Dispose()
         {
-            // TODO release managed resources here
+            
         }
     }
 }

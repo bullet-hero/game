@@ -1,4 +1,6 @@
 ﻿using BH.Core.Utils;
+using BH.Shared;
+using BH.Shared.Transforms;
 using Unity.Mathematics;
 using UnityEngine;
 
@@ -13,6 +15,8 @@ namespace BH.GamePlayer
         [field: SerializeField] public float CameraHeight { get; private set; } = 10f;
         
         public float2 DefaultCameraSize => new(CameraHeight * ComponentsMath.GetRealAspect(), CameraHeight);
+        public RectTransform2D DefaultCameraTransform => new(defaults.position, defaults.layer, defaults.rotation,
+            DefaultCameraSize, defaults.scale, defaults.anchor_min, defaults.anchor_max, defaults.pivot);
         
         /// <summary> Max instances in frame </summary>
         [field: Header("Limits")]

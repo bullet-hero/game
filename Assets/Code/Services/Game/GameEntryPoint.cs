@@ -16,14 +16,14 @@ namespace BH.Services.Game
     {
         private readonly GameData _gameData;
         private readonly PlayerService _playerService;
-        private readonly GameService _levelService;
+        private readonly GameCycleService _levelService;
         private readonly ViewManager _viewManager;
         private readonly LevelLoaderService _levelLoader;
         
         private readonly CompositeDisposable _disposables = new();
         
         public GameEntryPoint(GameData gameData, PlayerService playerService,
-            GameService levelService, ViewManager viewManager, LevelLoaderService levelLoader)
+            GameCycleService levelService, ViewManager viewManager, LevelLoaderService levelLoader)
         {
             _gameData = gameData;
             _playerService = playerService;

@@ -21,7 +21,7 @@ namespace BH.Services.Game
         private readonly AvatarController _controller;
         private readonly AvatarSettings _avatarSettings;
         private readonly PlayerService _playerService;
-        private readonly GameService _gameService;
+        private readonly GameCycleService _gameCycleService;
         private readonly LevelPlayer _player;
         private readonly InframeAvatarService _inframeAvatar;
         
@@ -37,12 +37,12 @@ namespace BH.Services.Game
         private float2 Direction => _move.ReadValue<Vector2>().normalized;
         
         public AvatarService(AvatarSettings settings, PlayerService playerService,
-            GameService gameService, LevelPlayer player, InframeAvatarService inframeAvatar)
+            GameCycleService gameCycleService, LevelPlayer player, InframeAvatarService inframeAvatar)
         {
-            _controller = new AvatarController(settings, player, playerService, gameService);
+            _controller = new AvatarController(settings, player, playerService, gameCycleService);
             _avatarSettings = settings;
             _playerService = playerService;
-            _gameService = gameService;
+            _gameCycleService = gameCycleService;
             _player = player;
             _inframeAvatar = inframeAvatar;
             
@@ -64,7 +64,7 @@ namespace BH.Services.Game
             _jump.SubscribePerformed(JumpOnPerformed).AddTo(_disposables);
             _sprint.SubscribePerformed(SprintOnPerformed).AddTo(_disposables);
             
-            _gameService.GameDamage.Subscribe(_controller.Damage).AddTo(_disposables);
+            _gameCycleService.GameDamage.Subscribe(_controller.Damage).AddTo(_disposables);
         }
         public void Dispose()
         {
