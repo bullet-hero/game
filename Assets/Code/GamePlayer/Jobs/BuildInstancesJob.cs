@@ -160,13 +160,9 @@ namespace BH.GamePlayer.Jobs
                         FontSize = fontSize,
                         FontResourceId = textInstance.FontResourceId,
                         
-                        Direction = textInstance.Direction,
                         WordWrap = textInstance.WordWrap,
                         HorizontalAlignment = textInstance.HorizontalAlignment,
                         VerticalAlignment = textInstance.VerticalAlignment,
-                        OverEdge = textInstance.OverEdge,
-                        UnderEdge = textInstance.UnderEdge,
-                        LeadingDistribution = textInstance.LeadingDistribution,
                     };
                     FrameTextInstances.FrameData[textIndex] = frameData;
 

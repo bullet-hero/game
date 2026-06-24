@@ -9,12 +9,8 @@ namespace BH.GamePlayer.Models
         public float FontSize;
         public int FontResourceId;
         
-        public TextObjectDirection Direction;
         public bool WordWrap;
         public TextObjectHorizontalAlignment HorizontalAlignment;
         public TextObjectVerticalAlignment VerticalAlignment;
-        public TextObjectOverEdge OverEdge;
-        public TextObjectUnderEdge UnderEdge;
-        public TextObjectLeadingDistribution LeadingDistribution;
     }
 }

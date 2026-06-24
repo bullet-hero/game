@@ -8,13 +8,9 @@ namespace BH.Core.Models.Instances
     {
         public int FontResourceId; // 4 bytes
         
-        public TextObjectDirection Direction;
         public bool WordWrap;
         public TextObjectHorizontalAlignment HorizontalAlignment;
         public TextObjectVerticalAlignment VerticalAlignment;
-        public TextObjectOverEdge OverEdge;
-        public TextObjectUnderEdge UnderEdge;
-        public TextObjectLeadingDistribution LeadingDistribution;
         
         public TextInstance(TextObject textObj)
         {
@@ -24,37 +20,24 @@ namespace BH.Core.Models.Instances
                 // : settings.FontPresets.Count - textObj.FontResourceId - 1;
             FontResourceId = textObj.FontResourceId;
             
-            Direction = textObj.Direction;
             WordWrap = textObj.WordWrap;
             HorizontalAlignment = textObj.HorizontalAlignment;
             VerticalAlignment = textObj.VerticalAlignment;
-            OverEdge = textObj.OverEdge;
-            UnderEdge = textObj.UnderEdge;
-            LeadingDistribution = textObj.LeadingDistribution;
         }
-        public TextInstance(int fontResourceId, TextObjectDirection direction, bool wordWrap,
-            TextObjectHorizontalAlignment horizontalAlignment, TextObjectVerticalAlignment verticalAlignment,
-            TextObjectOverEdge overEdge, TextObjectUnderEdge underEdge, TextObjectLeadingDistribution leadingDistribution)
+        public TextInstance(int fontResourceId, bool wordWrap,
+            TextObjectHorizontalAlignment horizontalAlignment, TextObjectVerticalAlignment verticalAlignment)
         {
             FontResourceId = fontResourceId;
-            Direction = direction;
             WordWrap = wordWrap;
             HorizontalAlignment = horizontalAlignment;
             VerticalAlignment = verticalAlignment;
-            OverEdge = overEdge;
-            UnderEdge = underEdge;
-            LeadingDistribution = leadingDistribution;
         }
         public TextInstance(int fontResourceId)
         {
             FontResourceId = fontResourceId;
-            Direction = TextRules.Direction_Default;
             WordWrap = TextRules.WordWrap_Default;
             HorizontalAlignment = TextRules.HorizontalAlignment_Default;
             VerticalAlignment = TextRules.VerticalAlignment_Default;
-            OverEdge = TextRules.OverEdge_Default;
-            UnderEdge = TextRules.UnderEdge_Default;
-            LeadingDistribution = TextRules.LeadingDistribution_Default;
         }
     }
 }

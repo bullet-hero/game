@@ -525,6 +525,13 @@
         "com.unity.render-pipelines.core": "17.4.0"
       }
     },
+    "com.vertoker.assemblybuilder": {
+      "version": "https://github.com/vertoker/assemblybuilder.git?path=/Assets/AssemblyBuilder",
+      "depth": 0,
+      "source": "git",
+      "dependencies": {},
+      "hash": "8677cf104b0d69e15b6bd0a67c3b02070f158147"
+    },
     "jp.hadashikick.vcontainer": {
       "version": "https://github.com/hadashiA/VContainer.git?path=VContainer/Assets/VContainer",
       "depth": 0,
@@ -533,7 +540,7 @@
       "hash": "6e6972730ce316fab2408f20e7a160aec070e48b"
     },
     "media.lightside.unitext": {
-      "version": "2.4.2",
+      "version": "2.12.8",
       "depth": 0,
       "source": "registry",
       "dependencies": {

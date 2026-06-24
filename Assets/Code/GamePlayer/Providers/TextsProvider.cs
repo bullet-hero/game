@@ -89,13 +89,9 @@ namespace BH.GamePlayer.Providers
                 text.FontSize = frameData.FontSize;
                 text.color = frameData.Color.ToColor();
                 
-                text.BaseDirection = (TextDirection)frameData.Direction;
                 text.WordWrap = frameData.WordWrap;
                 text.VerticalAlignment = (VerticalAlignment)frameData.VerticalAlignment;
                 text.HorizontalAlignment = (HorizontalAlignment)frameData.HorizontalAlignment;
-                text.OverEdge = (TextOverEdge)frameData.OverEdge;
-                text.UnderEdge = (TextUnderEdge)frameData.UnderEdge;
-                text.LeadingDistribution = (LeadingDistribution)frameData.LeadingDistribution;
                 
                 var prevResourceId = _resourceIds[textIndex];
                 var nextResourceId = state.FrameTextInstances.FrameData[textIndex].FontResourceId;

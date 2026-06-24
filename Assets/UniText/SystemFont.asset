@@ -13,40 +13,48 @@ MonoBehaviour:
   m_Name: SystemFont
   m_EditorClassIdentifier: LightSide.UniText::LightSide.UniTextSystemFont
   fontData: 
-  fontDataHash: 1695146025
+  fontDataHash: 968435570
   italicStyle: 30
   spacingOffset: 0
+  spaceAdvance: -100
   fakeBoldWeight: 0
   faceInfo:
     faceIndex: 0
-    familyName: Times New Roman
+    familyName: Segoe UI
     styleName: Regular
     weightClass: 400
     isItalic: 0
     unitsPerEm: 2048
-    lineHeight: 2355
-    ascentLine: 1825
-    capLine: 1356
-    meanLine: 916
-    descentLine: -443
-    superscriptOffset: 928
+    lineHeight: 2724
+    ascentLine: 2210
+    capLine: 1434
+    meanLine: 1024
+    descentLine: -514
+    typoAscent: 1491
+    typoDescent: -431
+    typoLineGap: 269
+    winAscent: 2210
+    winDescent: -514
+    useTypoMetrics: 0
+    superscriptOffset: 977
     superscriptSize: 1331
-    subscriptOffset: 293
+    subscriptOffset: 283
     subscriptSize: 1331
-    underlineOffset: -273
-    underlineThickness: 100
+    underlineOffset: -237
+    underlineThickness: 119
     strikethroughOffset: 530
     strikethroughThickness: 102
-    tabWidth: 512
+    tabWidth: 561
   unitsPerEm: 2048
   fontScale: 1
+  participatesInNormalization: 1
   sdfDetailMultiplier: 1
   tileSizeOffset: 0
   glyphOverrides: []
   axisDefaults: []
   sourceFont: {fileID: 0}
   common:
-    fontName: System Serif
+    fontName: System Sans-Serif
     faceInfo:
       familyName: 
       styleName: 
