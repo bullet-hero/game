@@ -67,10 +67,10 @@ namespace BH.Core
             levelState.Settings.SetDefault();
         }
 
-        public void AddInframeRect(int objectId, int parentObjectId, bool visible, 
+        public void AddInframe(int objectId, int parentObjectId, bool visible, 
             RectTransform2D transform, ref LevelState levelState)
         {
-            var instance = new Instance(visible, ObjectType.RectObject);
+            var instance = new Instance(visible, ObjectType.Object);
             levelState.Ids.AddInframe(objectId, parentObjectId);
             levelState.Instances.AddInframe(objectId, instance, transform);
         }
@@ -99,7 +99,7 @@ namespace BH.Core
             levelState.TextInstances.AddInframe(objectId, textInstance, text, color, fontSize);
         }
         
-        public void RemoveInframeRect(int objectId, ref LevelState levelState)
+        public void RemoveInframe(int objectId, ref LevelState levelState)
         {
             levelState.Ids.RemoveInframe(objectId);
             levelState.Instances.Remove(objectId);
@@ -123,23 +123,7 @@ namespace BH.Core
             levelState.TextInstances.Remove(objectId);
         }
         
-        // Private
-        
-        private void BuildObjects(Level srcLevel, ref LevelState levelState, int framerate)
-        {
-            // Objects
-            foreach (var obj in srcLevel.Game.Objects)
-                BuildObject(obj, ref levelState, framerate);
-            
-            // Prefab objects
-            var prefabObjects = _prefabsResolver.ResolvePrefabs(srcLevel.Game);
-            foreach (var prefabObject in prefabObjects.Values)
-                BuildObject(prefabObject, ref levelState, framerate);
-            _prefabsResolver.Release(prefabObjects);
-            
-            levelState.Ids.RebuildObjects();
-        }
-        private void BuildObject(Object obj, ref LevelState levelState, int framerate)
+        public void BuildObject(Object obj, ref LevelState levelState, int framerate)
         {
             levelState.Ids.AddDefault(obj.ObjectId, obj.ParentObjectId, obj.StartFrame, obj.EndFrame);
             switch (obj)
@@ -156,10 +140,51 @@ namespace BH.Core
                     levelState.Instances.AddDefault(textObject, ObjectType.Text, framerate);
                     levelState.TextInstances.AddDefault(textObject, framerate, _fontCharacterCache);
                     break;
-                case RectObject rectObject:
-                    levelState.Instances.AddDefault(rectObject, ObjectType.RectObject, framerate);
+                default:
+                    levelState.Instances.AddDefault(obj, ObjectType.Object, framerate);
                     break;
             }
+        }
+        public void RemoveObject(int objectId, ref LevelState levelState)
+        {
+            var instance = levelState.Instances.Instances[objectId];
+                
+            switch (instance.type)
+            {
+                case ObjectType.Texture:
+                    levelState.Instances.Remove(objectId);
+                    levelState.TextureInstances.Remove(objectId);
+                    break;
+                case ObjectType.Effect:
+                    levelState.Instances.Remove(objectId);
+                    levelState.EffectInstances.Remove(objectId);
+                    break;
+                case ObjectType.Text:
+                    levelState.Instances.Remove(objectId);
+                    levelState.TextInstances.Remove(objectId);
+                    break;
+                default:
+                    levelState.Instances.Remove(objectId);
+                    break;
+            }
+            levelState.Ids.RemoveDefault(objectId);
+        }
+        
+        // Private
+        
+        private void BuildObjects(Level srcLevel, ref LevelState levelState, int framerate)
+        {
+            // Objects
+            foreach (var obj in srcLevel.Game.Objects)
+                BuildObject(obj, ref levelState, framerate);
+            
+            // Prefab objects
+            var prefabObjects = _prefabsResolver.ResolvePrefabs(srcLevel.Game);
+            foreach (var prefabObject in prefabObjects.Values)
+                BuildObject(prefabObject, ref levelState, framerate);
+            _prefabsResolver.Release(prefabObjects);
+            
+            levelState.Ids.RebuildObjects();
         }
         private void RemoveObjects(ref LevelState levelState)
         {
@@ -181,7 +206,7 @@ namespace BH.Core
                         levelState.Instances.Remove(objectId);
                         levelState.TextInstances.Remove(objectId);
                         break;
-                    case ObjectType.RectObject:
+                    case ObjectType.Object:
                         levelState.Instances.Remove(objectId);
                         break;
                 }

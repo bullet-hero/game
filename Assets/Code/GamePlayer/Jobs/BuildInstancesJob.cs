@@ -173,7 +173,6 @@ namespace BH.GamePlayer.Jobs
                     FrameTextInstances.TextData[textIndex] = TextInstances.Texts[id];
                     break;
                 }
-                case ObjectType.RectObject:
                 case ObjectType.Object:
                 {
                     // Do nothing

@@ -1,44 +1,44 @@
 ﻿using System;
 using BH.Core;
 using BH.GamePlayer;
-using BH.Services.Root.Services;
+using BH.Services.Shared;
 using VContainer.Unity;
 
 namespace BH.Services.Root.Utils
 {
     public abstract class BaseInframeService : IInitializable, IDisposable, ITickable
     {
-        public readonly PlayerService PlayerService;
+        public readonly GameData GameData;
         public readonly LevelPlayer Player;
         
 #if UNITY_EDITOR
         private bool _disposed;
 #endif
         
-        protected BaseInframeService(PlayerService playerService, LevelPlayer player)
+        protected BaseInframeService(GameData gameData, LevelPlayer player)
         {
-            PlayerService = playerService;
+            GameData = gameData;
             Player = player;
         }
 
         public virtual void Initialize()
         {
-            Create(ref PlayerService.LevelState);
+            Create(ref GameData.LevelState);
         }
         public virtual void Dispose()
         {
 #if UNITY_EDITOR
             _disposed = true;
-            if (!PlayerService.LevelState.Initialized) return;
+            if (!GameData.LevelState.Initialized) return;
 #endif
-            Destroy(ref PlayerService.LevelState);
+            Destroy(ref GameData.LevelState);
         }
         public virtual void Tick()
         {
 #if UNITY_EDITOR
             if (_disposed) return;
 #endif
-            Update(ref PlayerService.LevelState, ref Player.LevelFrameState);
+            Update(ref GameData.LevelState, ref Player.LevelFrameState);
         }
 
         protected abstract void Create(ref LevelState levelState);

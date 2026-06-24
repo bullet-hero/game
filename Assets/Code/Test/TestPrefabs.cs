@@ -5,6 +5,7 @@ using BH.SDK.Models.Values;
 using BH.SDK.Utils;
 using NaughtyAttributes;
 using UnityEngine;
+using Object = BH.SDK.Models.Objects.Object;
 
 namespace Test
 {
@@ -15,7 +16,7 @@ namespace Test
         [Button]
         private void Test()
         {
-            var obj = new RectObject();
+            var obj = new Object();
             obj.Positions.Add(new PosKey(new Vector2Value(1f, 2f), 123));
             Debug.Log(obj.Positions[0].Pos.GetVector2());
             

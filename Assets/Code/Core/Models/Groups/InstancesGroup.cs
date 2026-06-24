@@ -7,6 +7,7 @@ using BH.SDK.Models.Objects;
 using BH.Shared.Collections;
 using BH.Shared.Transforms;
 using Unity.Collections;
+using Object = BH.SDK.Models.Objects.Object;
 
 namespace BH.Core.Models.Groups
 {
@@ -23,7 +24,7 @@ namespace BH.Core.Models.Groups
         public NativeListedHashMap<int, Float2KeyState> AnchorsMax;
         public NativeListedHashMap<int, Float2KeyState> Pivots;
 
-        public void AddDefault(RectObject rectObject, ObjectType objectType, int framerate)
+        public void AddDefault(Object rectObject, ObjectType objectType, int framerate)
         {
             var instance = new Instance(rectObject, objectType, framerate);
             

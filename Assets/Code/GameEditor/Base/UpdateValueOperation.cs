@@ -4,7 +4,7 @@ using BH.SDK.Models;
 
 namespace BH.GameEditor.Base
 {
-    public abstract class UpdateValueOperation<TValue> : ILevelOperation
+    public abstract class UpdateValueOperation<TValue> : LevelEditorOperation
     {
         public TValue CurrentValue;
 
@@ -12,22 +12,29 @@ namespace BH.GameEditor.Base
         private OperationValueCached<TValue> _cachedValueMeta;
         private OperationValueCached<TValue> _cachedValueLevelState;
         
-        public abstract string OperationNameKey { get; }
-        
         public virtual void Init(TValue value)
         {
             CurrentValue = value;
         }
-        public virtual void Reset()
+        public override void Reset()
         {
             CurrentValue = default;
             _cachedValueLevel.Reset();
             _cachedValueMeta.Reset();
             _cachedValueLevelState.Reset();
         }
-        public virtual void Dispose()
+
+        public override void Redo(Level level, LevelMeta meta, ref LevelState levelState)
         {
-            Reset();
+            if (ActiveLevel)      Redo(level);
+            if (ActiveMeta)       Redo(meta);
+            if (ActiveLevelState) Redo(ref levelState);
+        }
+        public override void Undo(Level level, LevelMeta meta, ref LevelState levelState)
+        {
+            if (ActiveLevel)      Undo(level);
+            if (ActiveMeta)       Undo(meta);
+            if (ActiveLevelState) Undo(ref levelState);
         }
         
         public void Redo(Level level)

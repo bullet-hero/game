@@ -6,6 +6,7 @@ using BH.SDK.Models.Values;
 using BH.SDK.Rules;
 using Unity.Mathematics;
 using UnityEngine;
+using UnityEngine.Assertions;
 
 // ReSharper disable InconsistentNaming
 
@@ -37,7 +38,7 @@ namespace BH.Core.Models.States
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
             set
             {
-                Debug.Assert(value < MaxLength, "Length out of range");
+                Assert.IsTrue(value < MaxLength, "Length out of range");
                 length = value;
             }
         }
@@ -66,7 +67,7 @@ namespace BH.Core.Models.States
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public CurveKeyState Get(int index)
         {
-            Debug.Assert(index >= 0 && index < Length, "Index out of range");
+            Assert.IsTrue(index >= 0 && index < Length, "Index out of range");
             
             fixed (CurveState* pThis = &this)
             {
@@ -79,7 +80,7 @@ namespace BH.Core.Models.States
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void Set(int index, CurveKeyState value)
         {
-            Debug.Assert(index >= 0 && index < Length, "Index out of range");
+            Assert.IsTrue(index >= 0 && index < Length, "Index out of range");
             
             fixed (CurveState* pThis = &this)
             {
@@ -92,7 +93,7 @@ namespace BH.Core.Models.States
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public ref CurveKeyState GetRef(int index)
         {
-            Debug.Assert(index >= 0 && index < Length, "Index out of range");
+            Assert.IsTrue(index >= 0 && index < Length, "Index out of range");
             
             fixed (CurveState* pThis = &this)
             {

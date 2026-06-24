@@ -1,12 +1,12 @@
 ﻿using BH.Core;
 using BH.Core.Models.Instances;
-using BH.Core.Models.KeyStates;
 using BH.Core.Services;
 using BH.Core.Utils;
 using BH.GamePlayer;
 using BH.SDK.Rules;
 using BH.Services.Root.Services;
 using BH.Services.Root.Utils;
+using BH.Services.Shared;
 using BH.Shared;
 using BH.Shared.Transforms;
 using Unity.Mathematics;
@@ -22,7 +22,7 @@ namespace BH.Services.Game.Inframes
         private RectTransform2D _leftTransform, _rightTransform;
 
         public LevelInframeCameraBordersService(LevelStateBuilder builder, LevelStateInframePool inframePool,
-            PlayerService playerService, LevelPlayer player) : base(playerService, player)
+            PlayerService playerService, GameData gameData, LevelPlayer player) : base(playerService, gameData, player)
         {
             _builder = builder;
             _inframePool = inframePool;

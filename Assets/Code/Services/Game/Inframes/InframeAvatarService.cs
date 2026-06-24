@@ -5,6 +5,7 @@ using BH.Core.Services;
 using BH.Services.Game.Models;
 using BH.Services.Root;
 using BH.Services.Root.Services;
+using BH.Services.Shared;
 using BH.Shared.Logging;
 using VContainer.Unity;
 
@@ -17,15 +18,17 @@ namespace BH.Services.Game.Inframes
 
         private readonly AvatarSettings _settings;
         private readonly PlayerService _playerService;
+        private readonly GameData _gameData;
         private readonly LevelStateInframePool _inframePool;
         private readonly LevelStateBuilder _stateBuilder;
         
         public InframeAvatarService(AvatarSettings settings, PlayerService playerService,
-            LevelStateInframePool inframePool, LevelStateBuilder stateBuilder)
+            GameData gameData, LevelStateInframePool inframePool, LevelStateBuilder stateBuilder)
         {
             _avatars = new Dictionary<int, AvatarData>();
             _settings = settings;
             _playerService = playerService;
+            _gameData = gameData;
             _inframePool = inframePool;
             _stateBuilder = stateBuilder;
         }
@@ -36,8 +39,8 @@ namespace BH.Services.Game.Inframes
             
             var avatarData = new AvatarData();
             avatarData.TakeIds(_inframePool);
-            avatarData.Add(_settings.InitData, _stateBuilder, _playerService.PlayerTime, ref _playerService.LevelState);
-            avatarData.SetSkin(_settings.FallbackSkin, ref _playerService.LevelState);
+            avatarData.Add(_settings.InitData, _stateBuilder, _playerService.PlayerTime, ref _gameData.LevelState);
+            avatarData.SetSkin(_settings.FallbackSkin, ref _gameData.LevelState);
             
             _avatars.Add(avatarId, avatarData);
             BHLogger.Log<InframeAvatarService>($"Create avatar {avatarId}");
@@ -47,7 +50,7 @@ namespace BH.Services.Game.Inframes
         {
             if (!_avatars.Remove(avatarId, out var avatarData)) return;
 
-            avatarData.Remove(_stateBuilder, ref _playerService.LevelState);
+            avatarData.Remove(_stateBuilder, ref _gameData.LevelState);
             avatarData.ReturnIds(_inframePool);
             BHLogger.Log<InframeAvatarService>($"Destroy avatar {avatarId}");
         }

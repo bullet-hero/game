@@ -1,7 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
 using BH.GameEditor.Base;
-using BH.Shared;
 using BH.Shared.Collections;
 using UniRx;
 
@@ -9,12 +8,12 @@ namespace BH.GameEditor.Services
 {
     public class OperationBuffer : IDisposable
     {
-        private readonly CircularBuffer<ILevelOperation> _bufferUndo;
-        private readonly CircularBuffer<ILevelOperation> _bufferRedo;
+        private readonly CircularBuffer<LevelEditorOperation> _bufferUndo;
+        private readonly CircularBuffer<LevelEditorOperation> _bufferRedo;
         
         public int Length { get; }
-        public IEnumerable<ILevelOperation> UndoBuffer => _bufferUndo;
-        public IEnumerable<ILevelOperation> RedoBuffer => _bufferRedo;
+        public IEnumerable<LevelEditorOperation> UndoBuffer => _bufferUndo;
+        public IEnumerable<LevelEditorOperation> RedoBuffer => _bufferRedo;
 
         public int UndoCount => _bufferUndo.Count;
         public int RedoCount => _bufferRedo.Count;
@@ -33,8 +32,8 @@ namespace BH.GameEditor.Services
         public OperationBuffer(LevelEditorSettings levelEditorSettings)
         {
             Length = levelEditorSettings.OperationBufferLength;
-            _bufferUndo = new CircularBuffer<ILevelOperation>(Length);
-            _bufferRedo = new CircularBuffer<ILevelOperation>(Length);
+            _bufferUndo = new CircularBuffer<LevelEditorOperation>(Length);
+            _bufferRedo = new CircularBuffer<LevelEditorOperation>(Length);
         }
 
         public void ResetDirty()
@@ -43,7 +42,7 @@ namespace BH.GameEditor.Services
             _dirtyBranchChanged = false;
         }
 
-        public void Add(ILevelOperation operation)
+        public void Add(LevelEditorOperation operation)
         {
             if (!_bufferRedo.IsEmpty)
             {
@@ -53,26 +52,38 @@ namespace BH.GameEditor.Services
                 // TODO save previous branch before clearing (create new buffer) (feature for editor)
                 _bufferRedo.Clear();
             }
-            _bufferUndo.Enqueue(operation);
+            
+            if (_bufferUndo.IsFull)
+                _bufferUndo.Dequeue(); // remove most oldest element
+            _bufferUndo.Push(operation);
+            
             _bufferUpdated.OnNext(Unit.Default);
         }
         
-        public ILevelOperation Undo()
+        public LevelEditorOperation Undo()
         {
-            var operation = _bufferUndo.Dequeue();
-            _bufferRedo.Enqueue(operation);
+            var operation = _bufferUndo.Pop();
+            
+            if (_bufferRedo.IsFull)
+                _bufferRedo.Dequeue(); // remove most oldest element
+            _bufferRedo.Push(operation);
+            
             _bufferUpdated.OnNext(Unit.Default);
             return operation;
         }
-        public ILevelOperation Redo()
+        public LevelEditorOperation Redo()
         {
-            var operation = _bufferRedo.Dequeue();
-            _bufferUndo.Enqueue(operation);
+            var operation = _bufferRedo.Pop();
+            
+            if (_bufferUndo.IsFull)
+                _bufferUndo.Dequeue(); // remove most oldest element
+            _bufferUndo.Push(operation);
+            
             _bufferUpdated.OnNext(Unit.Default);
             return operation;
         }
 
-        public bool TryUndo(out ILevelOperation operation)
+        public bool TryUndo(out LevelEditorOperation operation)
         {
             if (_bufferUndo.IsEmpty)
             {
@@ -83,7 +94,7 @@ namespace BH.GameEditor.Services
             operation = Undo();
             return true;
         }
-        public bool TryRedo(out ILevelOperation operation)
+        public bool TryRedo(out LevelEditorOperation operation)
         {
             if (_bufferRedo.IsEmpty)
             {

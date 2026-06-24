@@ -1,4 +1,5 @@
 ﻿using System.Collections.Generic;
+using BH.Shared.Logging;
 using VContainer.Unity;
 
 namespace BH.Services.Root.Services
@@ -28,6 +29,7 @@ namespace BH.Services.Root.Services
             if (_activeScope) Unload();
             
             var scopePrefab = _scopePrefabs[key];
+            BHLogger.Log<ScopeManager>($"Load scope {scopePrefab.GetType().Name}");
             var childScope = _rootScope.CreateChildFromPrefab(scopePrefab);
             _activeScope = childScope;
         }
@@ -36,6 +38,7 @@ namespace BH.Services.Root.Services
         {
             if (!_activeScope) return;
             
+            BHLogger.Log<ScopeManager>($"Unload scope {_activeScope.GetType().Name}");
             _activeScope.Dispose();
             _activeScope = null;
         }

@@ -2,7 +2,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
-using UnityEngine;
+using UnityEngine.Assertions;
 
 namespace BH.Shared.Collections
 {
@@ -17,7 +17,7 @@ namespace BH.Shared.Collections
     
         public CircularBuffer(int capacity)
         {
-            Debug.Assert(capacity > 0, "Capacity must be positive");
+            Assert.IsTrue(capacity > 0, "Capacity must be positive");
         
             _capacity = capacity;
             _buffer = new T[capacity];
@@ -33,9 +33,10 @@ namespace BH.Shared.Collections
         public bool IsFull => _count == _capacity;
         public int FreeSpace => _capacity - _count;
     
+        // ==================== Queue ====================
         public void Enqueue(T item)
         {
-            Debug.Assert(item != null, "item can't be null");
+            Assert.IsTrue(item != null, "item can't be null");
         
             _buffer[_head] = item;
             _head = (_head + 1) % _capacity;
@@ -53,7 +54,7 @@ namespace BH.Shared.Collections
     
         public bool TryEnqueue(T item, bool overwriteIfFull = false)
         {
-            Debug.Assert(item != null, "item can't be null");
+            Assert.IsTrue(item != null, "item can't be null");
         
             if (_count == _capacity && !overwriteIfFull)
                 return false;
@@ -64,7 +65,7 @@ namespace BH.Shared.Collections
     
         public T Dequeue()
         {
-            Debug.Assert(!IsEmpty, "Buffer is empty");
+            Assert.IsFalse(IsEmpty, "Buffer is empty");
         
             var item = _buffer[_tail];
             _buffer[_tail] = default;
@@ -85,20 +86,78 @@ namespace BH.Shared.Collections
             item = Dequeue();
             return true;
         }
-    
+        
+        // ==================== Stack ====================
+        
+        public void Push(T item)
+        {
+            Assert.IsTrue(item != null, "item can't be null");
+            Assert.IsFalse(IsFull, "Stack overflow – buffer is full");
+            
+            _buffer[_head] = item;
+            _head = (_head + 1) % _capacity;
+            _count++;
+        }
+        
+        public bool TryPush(T item)
+        {
+            if (item == null || IsFull)
+                return false;
+            
+            Push(item);
+            return true;
+        }
+        
+        public T Pop()
+        {
+            Assert.IsFalse(IsEmpty, "Stack is empty");
+            
+            var top = (_head - 1 + _capacity) % _capacity;
+            var item = _buffer[top];
+            
+            _buffer[top] = default;
+            _head = top;
+            _count--;
+            return item;
+        }
+        
+        public bool TryPop(out T item)
+        {
+            if (IsEmpty)
+            {
+                item = default;
+                return false;
+            }
+            item = Pop();
+            return true;
+        }
+        
         public T Peek()
         {
-            Debug.Assert(!IsEmpty, "Buffer is empty");
-        
-            return _buffer[_tail];
+            Assert.IsFalse(IsEmpty, "Stack is empty");
+            var top = (_head - 1 + _capacity) % _capacity;
+            return _buffer[top];
         }
+        
+        public bool TryPeek(out T item)
+        {
+            if (IsEmpty)
+            {
+                item = default;
+                return false;
+            }
+            item = Peek();
+            return true;
+        }
+        
+        // ==================== Other ====================
         
         public T this[int index]
         {
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
             get
             {
-                Debug.Assert(index >= 0 && index < _count, $"Index {index} out of range (0..{_count - 1})");
+                Assert.IsTrue(index >= 0 && index < _count, $"Index {index} out of range (0..{_count - 1})");
             
                 var actualIndex = (_tail + index) % _capacity;
                 return _buffer[actualIndex];
@@ -106,8 +165,8 @@ namespace BH.Shared.Collections
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
             set
             {
-                Debug.Assert(index >= 0 && index < _count, $"Index {index} out of range (0..{_count - 1})");
-                Debug.Assert(value != null, "Value can't be null");
+                Assert.IsTrue(index >= 0 && index < _count, $"Index {index} out of range (0..{_count - 1})");
+                Assert.IsTrue(value != null, "Value can't be null");
             
                 var actualIndex = (_tail + index) % _capacity;
                 _buffer[actualIndex] = value;

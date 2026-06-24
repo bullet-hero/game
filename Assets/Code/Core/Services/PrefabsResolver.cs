@@ -33,19 +33,21 @@ namespace BH.Core.Services
             const int one = 1;
             _results = ObjectPoolFactory.CreateDefault(
                 () => new Dictionary<int, Object>(resourceSettings.Prefabs_ResultsPoolCapacity),
-                null, dict => dict.Clear(), one);
+                null, dict => dict.Clear(), null, one);
             
             _resolveIds = ObjectPoolFactory.CreateDefault(
                 () => new Dictionary<int, int>(resourceSettings.Prefabs_ResolveIdsPoolCapacity),
-                null, dict => dict.Clear(), resourceSettings.Prefabs_MaxInheritanceLevel);
+                null, dict => dict.Clear(), null,
+                resourceSettings.Prefabs_MaxInheritanceLevel);
             
             _resolveModifications = ObjectPoolFactory.CreateDefault(
                 () => new Dictionary<int, Modification>(resourceSettings.Prefabs_ResolveModificationsPoolCapacity),
-                null, dict => dict.Clear(), resourceSettings.Prefabs_MaxInheritanceLevel);
+                null, dict => dict.Clear(), null,
+                resourceSettings.Prefabs_MaxInheritanceLevel);
             
             _resolvePrefabs = ObjectPoolFactory.CreateDefault(
                 () => new Dictionary<Guid, Prefab>(resourceSettings.Prefabs_ResolvePrefabsPoolCapacity),
-                null, dict => dict.Clear(), one);
+                null, dict => dict.Clear(), null, one);
         }
 
         public Dictionary<int, Object> ResolvePrefabs(GameLevel srcGame)

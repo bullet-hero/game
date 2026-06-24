@@ -66,12 +66,10 @@ namespace BH.GamePlayer.Jobs
                         FrameIds.TextIndex2Index[textIndex] = instanceIndex;
                         textIndex++;
                         break;
-                    case ObjectType.RectObject:
                     case ObjectType.Object:
                         // Do nothing
                         break;
-                    default:
-                        throw new ArgumentOutOfRangeException();
+                    default: throw new ArgumentOutOfRangeException();
                 }
             }
             

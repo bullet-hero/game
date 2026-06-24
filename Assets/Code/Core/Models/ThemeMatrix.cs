@@ -7,6 +7,7 @@ using BH.Shared;
 using Unity.Collections.LowLevel.Unsafe;
 using Unity.Mathematics;
 using UnityEngine;
+using UnityEngine.Assertions;
 
 // ReSharper disable InconsistentNaming
 
@@ -32,7 +33,7 @@ namespace BH.Core.Models
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public float4 Get(int index)
         {
-            Debug.Assert(index is >= 0 and < Length, "Index out of range");
+            Assert.IsTrue(index is >= 0 and < Length, "Index out of range");
             fixed (byte* ptr = _data)
                 return *(float4*)(ptr + index * ElementSize);
         }
@@ -40,7 +41,7 @@ namespace BH.Core.Models
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void Set(int index, float4 value)
         {
-            Debug.Assert(index is >= 0 and < Length, "Index out of range");
+            Assert.IsTrue(index is >= 0 and < Length, "Index out of range");
             fixed (byte* ptr = _data)
                 *(float4*)(ptr + index * ElementSize) = value;
         }
@@ -49,7 +50,7 @@ namespace BH.Core.Models
         // [UnscopedRef]
         public ref float4 GetRef(int index)
         {
-            Debug.Assert(index is >= 0 and < Length, "Index out of range");
+            Assert.IsTrue(index is >= 0 and < Length, "Index out of range");
             fixed (byte* ptr = _data)
                 return ref *(float4*)(ptr + index * ElementSize);
         }
@@ -97,7 +98,7 @@ namespace BH.Core.Models
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public ThemeMatrix(ReadOnlySpan<float4> data)
         {
-            Debug.Assert(data.Length == Length, "data length doesn't match with length of ThemeMatrix");
+            Assert.IsTrue(data.Length == Length, "data length doesn't match with length of ThemeMatrix");
             for (var index = 0; index < Length; index++)
                 Set(index, data[index]);
         }
@@ -105,7 +106,7 @@ namespace BH.Core.Models
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public ThemeMatrix(Span<float4> data)
         {
-            Debug.Assert(data.Length == Length, "data length doesn't match with length of ThemeMatrix");
+            Assert.IsTrue(data.Length == Length, "data length doesn't match with length of ThemeMatrix");
             for (var index = 0; index < Length; index++)
                 Set(index, data[index]);
         }

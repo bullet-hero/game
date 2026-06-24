@@ -1,6 +1,7 @@
 ﻿using System.Collections.Generic;
 using BH.SDK.Rules;
 using UnityEngine;
+using UnityEngine.Assertions;
 
 namespace BH.Core.Services
 {
@@ -33,7 +34,7 @@ namespace BH.Core.Services
         }
         public void Return(int objectId)
         {
-            Debug.Assert(objectId <= IdRules.MaxInframeObjectIdCounter);
+            Assert.IsTrue(objectId <= IdRules.MaxInframeObjectIdCounter);
             if (_used.Remove(objectId))
             {
                 _free.Enqueue(objectId);

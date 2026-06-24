@@ -1,4 +1,5 @@
 ﻿using UnityEngine;
+using UnityEngine.Assertions;
 using UnityEngine.VFX;
 
 namespace BH.GamePlayer.Models.Effects
@@ -28,7 +29,7 @@ namespace BH.GamePlayer.Models.Effects
         }
         public void WriteSimulate(float stepDeltaTime, uint stepCount)
         {
-            Debug.Assert(!SendSimulate2, "2 slots already filled");
+            Assert.IsTrue(!SendSimulate2, "2 slots already filled");
             
             if (SendSimulate)
             {

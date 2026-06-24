@@ -2,6 +2,7 @@
 using System.Diagnostics;
 using BH.Shared.Logging;
 using Unity.Collections;
+using UnityEngine.Assertions;
 using Debug = UnityEngine.Debug;
 
 namespace BH.Shared.Extensions
@@ -12,7 +13,7 @@ namespace BH.Shared.Extensions
             where T : unmanaged, INativeList<byte>, IUTF8Bytes
         {
             var capacity = fs.Length * 2;
-            Debug.Assert(buffer.Length >= offset + capacity,
+            Assert.IsTrue(buffer.Length >= offset + capacity,
                 $"Buffer is too small, with offset {offset} not enough bytes {buffer.Length - offset}/{capacity}");
             
             fixed (char* ptr = buffer)

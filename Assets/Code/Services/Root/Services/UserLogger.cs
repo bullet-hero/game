@@ -41,7 +41,7 @@ namespace BH.Services.Root.Services
                 _entries.Dequeue();
             _entries.Enqueue(entry);
 
-            var result = entry.GetRichText(_settings);
+            var result = entry.GetText(_settings);
             BHLogger.Log<UserLogger>(result);
             _onLogged.OnNext(result);
         }
@@ -80,16 +80,25 @@ namespace BH.Services.Root.Services
             }
 
             private static readonly StringBuilder Builder = new(512);
-            public string GetRichText(Settings settings)
+            public string GetText(Settings settings)
             {
                 Builder.Clear();
-
+                
                 var color = settings.colors[(int)Type];
-                Builder.Append("<color=");
+                var localTime = Time.ToLocalTime();
+                
+                Builder.Append("[");
+                Builder.Append(localTime.Hour.ToString("D2"));
+                Builder.Append(":");
+                Builder.Append(localTime.Minute.ToString("D2"));
+                Builder.Append(":");
+                Builder.Append(localTime.Second.ToString("D2"));
+                Builder.Append("] [<color=");
                 Builder.Append(color.ToHex());
                 Builder.Append("><b>");
                 Builder.Append(Type.ToString());
-                Builder.Append("</b></color>: ");
+                Builder.Append("</b></color>]: ");
+                
                 Builder.Append(Text);
 
                 return Builder.ToString();
@@ -152,7 +161,7 @@ namespace BH.Services.Root.Services
                 Reset();
             }
 
-            public string Current => _entries[^_index].GetRichText(_settings);
+            public string Current => _entries[^_index].GetText(_settings);
             object IEnumerator.Current => Current;
         }
     }

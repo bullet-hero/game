@@ -17,39 +17,21 @@ namespace BH.GameEditor
             _operationPool = operationPool;
         }
 
-        public void Execute(ILevelOperation operation, Level level, LevelMeta meta, ref LevelState levelState)
+        public void Execute(LevelEditorOperation operation, Level level, LevelMeta meta, ref LevelState levelState)
         {
             _operationBuffer.Add(operation);
-            
-            if (operation.ActiveLevel)
-                operation.Redo(level);
-            if (operation.ActiveMeta)
-                operation.Redo(meta);
-            if (operation.ActiveLevelState)
-                operation.Redo(ref levelState);
+            operation.Redo(level, meta, ref levelState);
         }
-        public ILevelOperation Redo(Level level, LevelMeta meta, ref LevelState levelState)
+        public LevelEditorOperation Redo(Level level, LevelMeta meta, ref LevelState levelState)
         {
             if (!_operationBuffer.TryRedo(out var operation)) return null;
-            
-            if (operation.ActiveLevel)
-                operation.Redo(level);
-            if (operation.ActiveMeta)
-                operation.Redo(meta);
-            if (operation.ActiveLevelState)
-                operation.Redo(ref levelState);
+            operation.Redo(level, meta, ref levelState);
             return operation;
         }
-        public ILevelOperation Undo(Level level, LevelMeta meta, ref LevelState levelState)
+        public LevelEditorOperation Undo(Level level, LevelMeta meta, ref LevelState levelState)
         {
             if (!_operationBuffer.TryUndo(out var operation)) return null;
-            
-            if (operation.ActiveLevel)
-                operation.Undo(level);
-            if (operation.ActiveMeta)
-                operation.Undo(meta);
-            if (operation.ActiveLevelState)
-                operation.Undo(ref levelState);
+            operation.Undo(level, meta, ref levelState);
             return operation;
         }
         public void Clear()

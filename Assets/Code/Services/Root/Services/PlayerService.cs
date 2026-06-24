@@ -28,7 +28,6 @@ namespace BH.Services.Root.Services
         private readonly LevelStateBuilder _levelStateBuilder;
 
         public PlayData Data { get; }
-        public LevelState LevelState;
         public TimeData PlayerTime;
         
         public bool IsInitialized { get; private set; }
@@ -64,7 +63,7 @@ namespace BH.Services.Root.Services
         public void InitGame()
         {
             _registryManager.RegisterGameDefined();
-            _levelStateBuilder.Create(ref LevelState);
+            _levelStateBuilder.Create(ref _gameData.LevelState);
             
             Data.initialized = true;
         }
@@ -79,7 +78,7 @@ namespace BH.Services.Root.Services
             _levelTimeSimulated.Dispose();
             _levelSimulated.Dispose();
             
-            LevelState.Dispose();
+            _gameData.LevelState.Dispose();
             _registryManager.UnregisterGameDefined();
         }
         
@@ -91,7 +90,7 @@ namespace BH.Services.Root.Services
             _gameData.AssertAll();
             
             await _registryManager.LoadUserDefined(_gameData.Level.Resources, _gameData.ResourceContext, token);
-            _levelStateBuilder.AddLevel(_gameData.Level, ref LevelState);
+            _levelStateBuilder.AddLevel(_gameData.Level, ref _gameData.LevelState);
             _player.TextCharacterCache.UpdateCache();
             
             Apply(_gameData.PlayerInfo);
@@ -107,7 +106,7 @@ namespace BH.Services.Root.Services
             ObserveDispose();
             
             _player.ClearLevel();
-            _levelStateBuilder.RemoveLevel(_gameData.Level, ref LevelState);
+            _levelStateBuilder.RemoveLevel(_gameData.Level, ref _gameData.LevelState);
             if (_gameData.Level != null)
                 _registryManager.UnloadUserDefined(_gameData.Level.Resources);
             _fontCharacterCache.Clear();
@@ -121,12 +120,12 @@ namespace BH.Services.Root.Services
                 _levelTimeSimulated.OnNext(Data);
                 ProcessFrame();
                 
-                _player.Simulate(ref LevelState, PlayerUtils.CreateData(Data, PlayerTime, ref LevelState));
+                _player.Simulate(ref _gameData.LevelState, PlayerUtils.CreateData(Data, PlayerTime, ref _gameData.LevelState));
                 _levelSimulated.OnNext(Unit.Default);
             }
             else
             {
-                _player.Simulate(ref LevelState, PlayerUtils.CreateData(Data, PlayerTime));
+                _player.Simulate(ref _gameData.LevelState, PlayerUtils.CreateData(Data, PlayerTime));
             }
         }
         

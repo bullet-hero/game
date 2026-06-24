@@ -21,6 +21,7 @@ namespace BH.Services.Game
         private readonly AvatarController _controller;
         private readonly AvatarSettings _avatarSettings;
         private readonly PlayerService _playerService;
+        private readonly GameData _gameData;
         private readonly GameCycleService _gameCycleService;
         private readonly LevelPlayer _player;
         private readonly InframeAvatarService _inframeAvatar;
@@ -36,12 +37,13 @@ namespace BH.Services.Game
 
         private float2 Direction => _move.ReadValue<Vector2>().normalized;
         
-        public AvatarService(AvatarSettings settings, PlayerService playerService,
+        public AvatarService(AvatarSettings settings, PlayerService playerService, GameData gameData,
             GameCycleService gameCycleService, LevelPlayer player, InframeAvatarService inframeAvatar)
         {
             _controller = new AvatarController(settings, player, playerService, gameCycleService);
             _avatarSettings = settings;
             _playerService = playerService;
+            _gameData = gameData;
             _gameCycleService = gameCycleService;
             _player = player;
             _inframeAvatar = inframeAvatar;
@@ -99,7 +101,7 @@ namespace BH.Services.Game
             _player.OverlapDetectionProvider.UpdateOverlap(_controller.RunData.avatarPosition, radius);
             
             var avatarData = _inframeAvatar.GetAvatar(_avatarId);
-            avatarData.SetRun(_controller.RunData, ref _playerService.LevelState);
+            avatarData.SetRun(_controller.RunData, ref _gameData.LevelState);
         }
 
         private void InteractOnPerformed(InputAction.CallbackContext ctx)

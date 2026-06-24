@@ -1,26 +1,31 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
+using BH.Core;
 using BH.GameEditor.Base;
 using BH.Shared.Utils;
-using UnityEngine;
-
-using Pool = UnityEngine.Pool.ObjectPool<BH.GameEditor.Base.ILevelOperation>;
+using UnityEngine.Assertions;
+using UnityEngine.Pool;
 
 namespace BH.GameEditor.Services
 {
     public class OperationPool : IDisposable
     {
-        public static readonly Type[] Types = ReflectionUtils.GetImplementations<ILevelOperation>().ToArray();
+        private readonly LevelStateBuilder _builder;
+        private readonly Dictionary<Type, ObjectPool<LevelEditorOperation>> _pools;
+        
+        private static readonly Type[] OperationTypes;
 
-        private readonly Dictionary<Type, Pool> _pools;
-
-        public OperationPool(LevelEditorSettings levelEditorSettings)
+        static OperationPool()
         {
-            var types = Types;
-            _pools = new Dictionary<Type, Pool>(types.Length);
-
-            foreach (var type in types)
+            OperationTypes = ReflectionUtils.GetImplementations<LevelEditorOperation>().ToArray();
+        }
+        public OperationPool(LevelEditorSettings levelEditorSettings, LevelStateBuilder builder)
+        {
+            _builder = builder ?? throw new ArgumentNullException(nameof(builder));
+            
+            _pools = new Dictionary<Type, ObjectPool<LevelEditorOperation>>(OperationTypes.Length);
+            foreach (var type in OperationTypes)
             {
                 var pool = CreatePool(type, levelEditorSettings.OperationPoolCapacity);
                 _pools.Add(type, pool);
@@ -33,25 +38,32 @@ namespace BH.GameEditor.Services
             _pools.Clear();
         }
 
-        public object Get(Type type) => _pools[type].Get();
-        public TOperation Get<TOperation>() where TOperation : class, ILevelOperation
+        public LevelEditorOperation Get(Type type) => _pools[type].Get();
+        public TOperation Get<TOperation>() where TOperation : LevelEditorOperation
             => (TOperation)_pools[typeof(TOperation)].Get();
-        
-        public void Release(Type type, ILevelOperation value) => _pools[type].Release(value);
-        public void Release(ILevelOperation operation) => _pools[operation.GetType()].Release(operation);
-        
-        private static Pool CreatePool(Type type, int defaultCapacity = 10, int maxSize = 10000)
+
+        public void Release(LevelEditorOperation operation)
         {
-            Debug.Assert(typeof(ILevelOperation).IsAssignableFrom(type));
-            
-            var pool = new Pool(PoolCreate, null, PoolRelease, PoolDestroy, 
+            var pool = _pools[operation.GetType()];
+            pool.Release(operation);
+        }
+        
+        private ObjectPool<LevelEditorOperation> CreatePool(Type type, int defaultCapacity = 10, int maxSize = 10000)
+        {
+            Assert.IsTrue(typeof(LevelEditorOperation).IsAssignableFrom(type));
+
+            return new ObjectPool<LevelEditorOperation>(OnCreate, null, OnRelease, OnDestroy,
                 DebugUtils.IsDebug(), defaultCapacity, maxSize);
             
-            return pool;
-            
-            ILevelOperation PoolCreate() => (ILevelOperation)Activator.CreateInstance(type);
-            void PoolRelease(ILevelOperation operation) => operation.Reset();
-            void PoolDestroy(ILevelOperation operation) => operation.Dispose();
+            LevelEditorOperation OnCreate()
+            {
+                var operation = (LevelEditorOperation)Activator.CreateInstance(type);
+                operation.Construct(_builder);
+                return operation;
+            }
+
+            void OnRelease(LevelEditorOperation operation) => operation.Reset();
+            void OnDestroy(LevelEditorOperation operation) => operation.Dispose();
         }
     }
 }

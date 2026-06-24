@@ -1,6 +1,7 @@
 ﻿using System;
 using Unity.Collections;
 using UnityEngine;
+using UnityEngine.Assertions;
 
 namespace BH.Shared
 {
@@ -14,7 +15,7 @@ namespace BH.Shared
 
         public InstanceIdManager(int maxInstances = 0)
         {
-            Debug.Assert(maxInstances >= 0, "maxInstances can't be negative");
+            Assert.IsTrue(maxInstances >= 0, "maxInstances can't be negative");
 
             MaxInstances = maxInstances;
             _validMask = new NativeBitArray(MaxInstances + 1, Allocator.Persistent);
@@ -52,15 +53,15 @@ namespace BH.Shared
                 throw new OutOfMemoryException($"Can't allocate instanceId larger than maxInstances {MaxInstances}");
             }
             
-            Debug.Assert(!_validMask.IsSet(instanceId), $"InstanceId {instanceId} must be inactive");
+            Assert.IsTrue(!_validMask.IsSet(instanceId), $"InstanceId {instanceId} must be inactive");
             
             _validMask.Set(instanceId, true);
             return instanceId;
         }
         public void ReleaseInstanceId(int instanceId)
         {
-            Debug.Assert(instanceId > 0, "instanceId must be positive and at least 1 (0 is invalid)");
-            Debug.Assert(_validMask.IsSet(instanceId), $"InstanceId {instanceId} must be active");
+            Assert.IsTrue(instanceId > 0, "instanceId must be positive and at least 1 (0 is invalid)");
+            Assert.IsTrue(_validMask.IsSet(instanceId), $"InstanceId {instanceId} must be active");
             
             _validMask.Set(instanceId, false);
             _freeIds.Enqueue(instanceId);
@@ -68,7 +69,7 @@ namespace BH.Shared
 
         public bool IsValid(int instanceId)
         {
-            Debug.Assert(instanceId > 0, "instanceId must be positive and at least 1 (0 is invalid)");
+            Assert.IsTrue(instanceId > 0, "instanceId must be positive and at least 1 (0 is invalid)");
             return _validMask.IsSet(instanceId);
         }
     }

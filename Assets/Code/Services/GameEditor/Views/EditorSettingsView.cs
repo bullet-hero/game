@@ -11,7 +11,7 @@ using VContainer.Unity;
 
 namespace BH.Services.GameEditor.Views
 {
-    public class EditorSettingsView : View, ITickable
+    public class EditorSettingsView : ViewParent, ITickable
     {
         private readonly EditorService _editorService;
         private readonly ScopeManager _scopeManager;
@@ -43,6 +43,9 @@ namespace BH.Services.GameEditor.Views
             _createLevelView = new EditorCreateLevelView(editorService, manager,
                 Root.Q<VisualElement>("create-level-view"));
 
+            AddChild(_levelsView);
+            AddChild(_createLevelView);
+
             _disposables = new CompositeDisposable(8);
         }
 
@@ -58,12 +61,6 @@ namespace BH.Services.GameEditor.Views
             _buttonMaskGroup.Add(Root, "community", "community-view");
             _buttonMaskGroup.Add(Root, "guidelines", "guidelines-view");
             _buttonMaskGroup.AddTo(_disposables);
-
-            _levelsView.Initialize();
-            _createLevelView.Initialize();
-            
-            _levelsView.AddTo(_disposables);
-            _createLevelView.AddTo(_disposables);
         }
         protected override void DisposeImpl()
         {

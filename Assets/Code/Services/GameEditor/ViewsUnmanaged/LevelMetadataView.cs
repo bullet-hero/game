@@ -5,6 +5,7 @@ using BH.GameEditor.Services;
 using BH.SDK.Models.Values;
 using BH.Services.Root.Services;
 using BH.Services.Shared;
+using BH.Services.Shared.Utils;
 using BH.Shared;
 using BH.Shared.Async;
 using BH.Shared.Extensions;
@@ -18,7 +19,6 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
     public class LevelMetadataView : View
     {
         private readonly GameData _gameData;
-        private readonly PlayerService _playerService;
         private readonly EditorSettings _editorSettings;
         private readonly LevelEditor _editor;
         private readonly OperationPool _operationPool;
@@ -31,17 +31,16 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         
         private readonly CompositeDisposable _disposables;
         
-        public LevelMetadataView(GameData gameData, PlayerService playerService, EditorSettings editorSettings,
+        public LevelMetadataView(GameData gameData, EditorSettings editorSettings,
             LevelEditor editor, OperationPool operationPool, VisualElement root) : base(root)
         {
             _gameData = gameData;
-            _playerService = playerService;
             _editorSettings = editorSettings;
             _editor = editor;
             _operationPool = operationPool;
 
-            _levelNameField = root.Q<TextField>("parameters-level-name");
-            _levelDescriptionField = root.Q<TextField>("parameters-level-description");
+            _levelNameField = root.Q<TextField>("metadata-level-name-field");
+            _levelDescriptionField = root.Q<TextField>("metadata-level-description-field");
 
             _levelNameChangedRunner = new AsyncRunner<ChangeEvent<string>>(LevelNameUpdated, _editorSettings.DirtyFieldDelay);
             _levelDescriptionChangedRunner = new AsyncRunner<ChangeEvent<string>>(LevelDescriptionUpdated, _editorSettings.DirtyFieldDelay);
@@ -71,14 +70,14 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         {
             var operation = _operationPool.Get<OpMetaLevelName>();
             operation.Init(new StringValue(evt.newValue));
-            _editor.Execute(operation, _gameData.Level, _gameData.MetaInfo.Meta, ref _playerService.LevelState);
+            _editor.Execute(operation, _gameData);
             return UniTask.CompletedTask;
         }
         private UniTask LevelDescriptionUpdated(ChangeEvent<string> evt, CancellationToken token)
         {
             var operation = _operationPool.Get<OpMetaLevelDescription>();
             operation.Init(new StringValue(evt.newValue));
-            _editor.Execute(operation, _gameData.Level, _gameData.MetaInfo.Meta, ref _playerService.LevelState);
+            _editor.Execute(operation, _gameData);
             return UniTask.CompletedTask;
         }
     }

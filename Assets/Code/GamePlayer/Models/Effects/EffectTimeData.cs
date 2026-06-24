@@ -2,6 +2,7 @@
 using BH.Shared.Utils;
 using Unity.Mathematics;
 using UnityEngine;
+using UnityEngine.Assertions;
 
 namespace BH.GamePlayer.Models.Effects
 {
@@ -28,7 +29,7 @@ namespace BH.GamePlayer.Models.Effects
 
         public void WriteSimulate(ref EffectControlData effectData, ref EffectCommandBuffer buffer, ref FrameData frameData)
         {
-            Debug.Assert(effectData.LocalTime >= 0f, $"Can't simulate negative localTime: {effectData.LocalTime}");
+            Assert.IsTrue(effectData.LocalTime >= 0f, $"Can't simulate negative localTime: {effectData.LocalTime}");
             
             var speed = math.abs(frameData.Speed);
             var targetDeltaTime = TargetDeltaTime * speed;

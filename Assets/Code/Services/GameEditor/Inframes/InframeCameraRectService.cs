@@ -5,6 +5,7 @@ using BH.GamePlayer;
 using BH.SDK.Rules;
 using BH.Services.Root.Services;
 using BH.Services.Root.Utils;
+using BH.Services.Shared;
 using BH.Shared;
 using BH.Shared.Transforms;
 using Unity.Mathematics;
@@ -20,7 +21,7 @@ namespace BH.Services.GameEditor.Inframes
         private int _lineId1, _lineId2, _lineId3, _lineId4;
 
         public InframeCameraRectService(EditorSettings editorSettings, LevelStateBuilder builder,
-            LevelStateInframePool inframePool, PlayerService playerService) : base(playerService)
+            LevelStateInframePool inframePool, GameData gameData) : base(gameData)
         {
             _editorSettings = editorSettings;
             _builder = builder;

@@ -6,6 +6,7 @@ using BH.GamePlayer;
 using BH.SDK.Rules;
 using BH.Services.Root.Services;
 using BH.Services.Root.Utils;
+using BH.Services.Shared;
 using BH.Shared;
 using BH.Shared.Transforms;
 using Unity.Collections;
@@ -26,8 +27,8 @@ namespace BH.Services.Menu.Inframes
         private NativeArray<RectTransform2D> _transforms;
         private NativeArray<Entry> _entries;
         
-        public InframeBackgroundShapesService(Settings settings, GameResources resources, PlayerService playerService,
-            LevelPlayer player, LevelStateBuilder builder, LevelStateInframePool inframePool) : base(playerService, player)
+        public InframeBackgroundShapesService(Settings settings, GameResources resources, GameData gameData,
+            LevelPlayer player, LevelStateBuilder builder, LevelStateInframePool inframePool) : base(gameData, player)
         {
             _settings = settings;
             _resources = resources;

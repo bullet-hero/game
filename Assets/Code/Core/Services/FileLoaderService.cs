@@ -28,7 +28,7 @@ namespace BH.Core.Services
             try
             {
                 var level = _serializationService.DeserializeData<TValue>(json);
-                BHLogger.Log($"Load level at {uri}", null, nameof(FileLoaderService));
+                BHLogger.Log($"Load {typeof(TValue).Name} at {uri}", null, nameof(FileLoaderService));
                 return level;
             }
             catch (Exception e)
@@ -48,7 +48,7 @@ namespace BH.Core.Services
         }
         
         // Shared for ALL functions because disk write resource is limited
-        private static CancellationTokenSource _debounceSharedTokenSource = new();
+        private static CancellationTokenSource debounceSharedTokenSource = new();
         
         public async UniTask DebounceSave<TValue>(BasePathType pathType, string path, TValue value,
             float delay = 0.5f, CancellationToken token = default) where TValue : IData
@@ -57,10 +57,10 @@ namespace BH.Core.Services
             {
                 await UniTask.WaitForSeconds(delay, cancellationToken: token);
                 
-                _debounceSharedTokenSource.Cancel();
-                _debounceSharedTokenSource = new CancellationTokenSource();
+                debounceSharedTokenSource.Cancel();
+                debounceSharedTokenSource = new CancellationTokenSource();
                 
-                await Save(pathType, path, value, _debounceSharedTokenSource.Token);
+                await Save(pathType, path, value, debounceSharedTokenSource.Token);
             }
             catch (OperationCanceledException) { }
         }

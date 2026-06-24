@@ -2,6 +2,7 @@
 using Unity.Collections;
 using Unity.Collections.LowLevel.Unsafe;
 using UnityEngine;
+using UnityEngine.Assertions;
 
 namespace BH.GamePlayer.Utils
 {
@@ -41,7 +42,7 @@ namespace BH.GamePlayer.Utils
             }
             
             // anything must match, if not - this case must catch upper
-            Debug.Assert(lowestIndex != -1 || highestIndex != -1, "No matches for item");
+            Assert.IsTrue(lowestIndex != -1 || highestIndex != -1, "No matches for item");
             
             if (highestIndex == -1) // therefore lowestIndex != -1
             {
@@ -57,7 +58,7 @@ namespace BH.GamePlayer.Utils
             }
             
             // Case for 2 points, do nothing in this case
-            Debug.Assert(lowestIndex != -1 && highestIndex != -1, "Both bounds indexes must be initialized");
+            Assert.IsTrue(lowestIndex != -1 && highestIndex != -1, "Both bounds indexes must be initialized");
         }
     }
 }

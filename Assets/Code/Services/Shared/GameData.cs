@@ -1,4 +1,5 @@
 ﻿using System;
+using BH.Core;
 using BH.Core.Models;
 using BH.Core.Utils;
 using BH.GamePlayer.Models;
@@ -74,6 +75,8 @@ namespace BH.Services.Shared
         {
             Level = null;
         }
+
+        public LevelState LevelState;
 
         public void AssertAll()
         {

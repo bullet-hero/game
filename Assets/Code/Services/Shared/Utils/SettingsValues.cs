@@ -57,7 +57,7 @@ namespace BH.Services.Shared.Utils
         
         private readonly CompositeDisposable _disposables = new();
 
-        private readonly Subject<Unit> _onAnyChanged;
+        private readonly Subject<Unit> _onAnyChanged = new();
         public IObservable<Unit> OnAnyChanged => _onAnyChanged;
         
         public SettingsValues(GameData gameData, VisualElement root)
@@ -166,6 +166,7 @@ namespace BH.Services.Shared.Utils
             { _gameData.Settings.General.ResourceParallelLoadCount = e.newValue; _onAnyChanged.OnNext(Unit.Default); }
         private void General_ResourceWebTimeout_Changed(ChangeEvent<float> e)
             { _gameData.Settings.General.ResourceWebTimeout = e.newValue; _onAnyChanged.OnNext(Unit.Default); }
+        // TODO bug on start, it changes on loading, also for all other enums (i guess)
         private void Controls_ClassicControlsType_Changed(ChangeEvent<string> e, DropdownField field)
             { _gameData.Settings.Controls.ClassicControlsType = (ClassicControlsType)field.index; _onAnyChanged.OnNext(Unit.Default); }
         

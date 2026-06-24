@@ -314,7 +314,7 @@ namespace SimpleUITK
 			if (view.IsVisible) return;
 			if (Config.LogShowHide)
 				Debug.Log(LogPrefix + $"Show {view.ViewName}");
-			view.ShowInternal();
+			view.ShowManaged();
 		}
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		private void HideForce(View view)
@@ -322,7 +322,7 @@ namespace SimpleUITK
 			if (!view.IsVisible) return;
 			if (Config.LogShowHide)
 				Debug.Log(LogPrefix + $"Hide {view.ViewName}");
-			view.HideInternal();
+			view.HideManaged();
 		}
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		private void HideForceOnRegistry(View view)
@@ -330,7 +330,7 @@ namespace SimpleUITK
 			if (!view.IsVisible) return;
 			if (Config.LogHideOnRegistry)
 				Debug.Log(LogPrefix + $"Hide {view.ViewName}");
-			view.HideInternal();
+			view.HideManaged();
 		}
 		
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -338,14 +338,14 @@ namespace SimpleUITK
 		{
 			if (Config.LogInitializeDispose)
 				Debug.Log(LogPrefix + $"Initialize {view.ViewName}");
-			view.InitializeInternal();
+			view.InitializeManaged();
 		}
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		private void Dispose(View view)
 		{
 			if (Config.LogInitializeDispose)
 				Debug.Log(LogPrefix + $"Dispose {view.ViewName}");
-			view.DisposeInternal();
+			view.DisposeManaged();
 		}
 	}
 }

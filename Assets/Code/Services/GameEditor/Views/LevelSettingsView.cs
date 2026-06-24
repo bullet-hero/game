@@ -12,7 +12,7 @@ using UnityEngine.UIElements;
 
 namespace BH.Services.GameEditor.Views
 {
-    public class LevelSettingsView : View
+    public class LevelSettingsView : ViewParent
     {
         private readonly EditorService _editorService;
         private readonly ScopeManager _scopeManager;
@@ -25,8 +25,7 @@ namespace BH.Services.GameEditor.Views
         
         private readonly CompositeDisposable _disposables;
         
-        public LevelSettingsView(EditorService editorService, GameData gameData,
-            PlayerService playerService, EditorSettings editorSettings,
+        public LevelSettingsView(EditorService editorService, GameData gameData, EditorSettings editorSettings,
             LevelEditor editor, OperationPool operationPool, ScopeManager scopeManager, VisualElement root) : base(root)
         {
             _editorService = editorService;
@@ -38,8 +37,10 @@ namespace BH.Services.GameEditor.Views
             mask.Set(0, true);
             _buttonMaskGroup = new ButtonMaskGroup(mask);
 
-            _metadataView = new LevelMetadataView(gameData, playerService, editorSettings,
+            _metadataView = new LevelMetadataView(gameData, editorSettings,
                 editor, operationPool, root.Q<VisualElement>("metadata-view"));
+            
+            AddChild(_metadataView);
             
             _disposables = new CompositeDisposable(8);
         }
@@ -54,10 +55,6 @@ namespace BH.Services.GameEditor.Views
             _buttonMaskGroup.Add(Root, "metadata", _metadataView);
             _buttonMaskGroup.Add(Root, "resources", "resources-view");
             _buttonMaskGroup.AddTo(_disposables);
-            
-            _metadataView.Initialize();
-
-            _metadataView.AddTo(_disposables);
         }
         protected override void DisposeImpl()
         {

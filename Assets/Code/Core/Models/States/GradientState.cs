@@ -6,6 +6,7 @@ using BH.SDK.Models.Values;
 using BH.SDK.Rules;
 using Unity.Mathematics;
 using UnityEngine;
+using UnityEngine.Assertions;
 
 namespace BH.Core.Models.States
 {
@@ -46,7 +47,7 @@ namespace BH.Core.Models.States
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
             set
             {
-                Debug.Assert(value < MaxAlphaLength, "Alpha Length out of range");
+                Assert.IsTrue(value < MaxAlphaLength, "Alpha Length out of range");
                 alphaLength = value;
             }
         }
@@ -57,7 +58,7 @@ namespace BH.Core.Models.States
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
             set
             {
-                Debug.Assert(value < MaxColorLength, "Color Length out of range");
+                Assert.IsTrue(value < MaxColorLength, "Color Length out of range");
                 colorLength = value;
             }
         }
@@ -79,7 +80,7 @@ namespace BH.Core.Models.States
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public GradientAlphaKeyState GetAlpha(int index)
         {
-            Debug.Assert(index >= 0 && index < AlphaLength, "Index out of range");
+            Assert.IsTrue(index >= 0 && index < AlphaLength, "Index out of range");
             
             fixed (GradientState* pThis = &this)
             {
@@ -91,7 +92,7 @@ namespace BH.Core.Models.States
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public GradientColorKeyState GetColor(int index)
         {
-            Debug.Assert(index >= 0 && index < ColorLength, "Index out of range");
+            Assert.IsTrue(index >= 0 && index < ColorLength, "Index out of range");
             
             fixed (GradientState* pThis = &this)
             {
@@ -104,7 +105,7 @@ namespace BH.Core.Models.States
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void SetAlpha(int index, GradientAlphaKeyState value)
         {
-            Debug.Assert(index >= 0 && index < AlphaLength, "Index out of range");
+            Assert.IsTrue(index >= 0 && index < AlphaLength, "Index out of range");
             
             fixed (GradientState* pThis = &this)
             {
@@ -116,7 +117,7 @@ namespace BH.Core.Models.States
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void SetColor(int index, GradientColorKeyState value)
         {
-            Debug.Assert(index >= 0 && index < ColorLength, "Index out of range");
+            Assert.IsTrue(index >= 0 && index < ColorLength, "Index out of range");
             
             fixed (GradientState* pThis = &this)
             {
@@ -129,7 +130,7 @@ namespace BH.Core.Models.States
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public ref GradientAlphaKeyState GetRefAlpha(int index)
         {
-            Debug.Assert(index >= 0 && index < AlphaLength, "Index out of range");
+            Assert.IsTrue(index >= 0 && index < AlphaLength, "Index out of range");
             
             fixed (GradientState* pThis = &this)
             {
@@ -141,7 +142,7 @@ namespace BH.Core.Models.States
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public ref GradientColorKeyState GetRefColor(int index)
         {
-            Debug.Assert(index >= 0 && index < ColorLength, "Index out of range");
+            Assert.IsTrue(index >= 0 && index < ColorLength, "Index out of range");
             
             fixed (GradientState* pThis = &this)
             {

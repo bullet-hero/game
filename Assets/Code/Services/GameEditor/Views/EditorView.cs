@@ -1,5 +1,6 @@
 ﻿using BH.Core.Services;
 using BH.GameEditor;
+using BH.GameEditor.Operations;
 using BH.GameEditor.Services;
 using BH.Services.GameEditor.Settings;
 using BH.Services.GameEditor.UI;
@@ -7,9 +8,9 @@ using BH.Services.GameEditor.ViewsUnmanaged;
 using BH.Services.Root.Services;
 using BH.Services.Shared;
 using BH.Services.Shared.UI;
+using BH.Services.Shared.Utils;
 using BH.Services.Shared.Views;
 using BH.Shared.Extensions;
-using BH.Shared.Logging;
 using BH.Shared.Utils;
 using SimpleUITK;
 using UniRx;
@@ -20,7 +21,7 @@ using VContainer.Unity;
 
 namespace BH.Services.GameEditor.Views
 {
-    public class EditorView : View, ITickable
+    public class EditorView : ViewParent, ITickable
     {
         private readonly GameData _gameData;
         private readonly PlayerService _playerService;
@@ -28,6 +29,7 @@ namespace BH.Services.GameEditor.Views
         private readonly LevelEditor _editor;
         private readonly UserLogger _logger;
         private readonly OperationBuffer _operationBuffer;
+        private readonly OperationPool _operationPool;
         private readonly EditorSettings _editorSettings;
         
         private readonly Button _settingsLevel;
@@ -37,6 +39,11 @@ namespace BH.Services.GameEditor.Views
         private readonly Button _redo;
         private readonly Button _save;
         
+        private readonly Button _addTexture;
+        private readonly Button _addEffect;
+        private readonly Button _addText;
+        private readonly Button _addRect;
+        
         private readonly FrameLabelField _frameLabelField;
         private readonly SpeedLabelField _speedLabelField;
         private readonly ToggleImageButton _playButton;
@@ -44,18 +51,15 @@ namespace BH.Services.GameEditor.Views
 
         private readonly VisualElement _containerPanel;
         private readonly VisualElement _previewPanel;
-        private readonly VisualElement _inputPanel;
         private Panel _leftPanel;
         private Panel _rightPanel;
         private Panel _bottomPanel;
-
-        private readonly FreeDragCameraView _cameraView;
-        private readonly NotificationView _notificationView;
         
         private readonly CompositeDisposable _disposables;
         
         public EditorView(Camera camera, GameData gameData, PlayerService playerService,
-            EditorService editorService, LevelEditor editor, UserLogger logger, OperationBuffer operationBuffer,
+            EditorService editorService, LevelEditor editor, UserLogger logger,
+            OperationBuffer operationBuffer, OperationPool operationPool,
             CameraDragViewportSettings settings, EditorSettings editorSettings, VisualElement root) : base(root)
         {
             _gameData = gameData;
@@ -64,6 +68,7 @@ namespace BH.Services.GameEditor.Views
             _editor = editor;
             _logger = logger;
             _operationBuffer = operationBuffer;
+            _operationPool = operationPool;
             _editorSettings = editorSettings;
             
             _settingsLevel = root.Q<Button>("level-settings");
@@ -72,6 +77,12 @@ namespace BH.Services.GameEditor.Views
             _undo = root.Q<Button>("undo");
             _redo = root.Q<Button>("redo");
             _save = root.Q<Button>("save");
+            
+            _addTexture = root.Q<Button>("add-texture");
+            _addEffect = root.Q<Button>("add-effect");
+            _addText = root.Q<Button>("add-text");
+            _addRect = root.Q<Button>("add-rect");
+            
             _playButton = new ToggleImageButton(root.Q<Button>("toggle-play"), _editorSettings.PlayEnable, _editorSettings.PlayDisable);
             _timelineProgress = root.Q<Slider>("timeline-progress");
             _frameLabelField = new FrameLabelField(root.Q<Label>("time-label"), playerService);
@@ -80,7 +91,6 @@ namespace BH.Services.GameEditor.Views
             
             _containerPanel = Root.Q<VisualElement>("container-panel");
             _previewPanel = Root.Q<VisualElement>("preview-panel");
-            _inputPanel = Root.Q<VisualElement>("input-panel");
             _leftPanel = new Panel(Root, "left-panel", "left-panel-open",
                 "left-panel-open", "left-panel-close");
             _rightPanel = new Panel(Root, "right-panel", "right-panel-open",
@@ -88,9 +98,11 @@ namespace BH.Services.GameEditor.Views
             _bottomPanel = new Panel(Root, "bottom-panel", "timeline-panel",
                 "bottom-panel-open", "bottom-panel-close");
             
-            _cameraView = new FreeDragCameraView(camera, settings, _inputPanel);
-            _notificationView = new NotificationView(logger, editorSettings,
-                root.Q<VisualElement>("console-panel"));
+            var cameraView = new FreeDragCameraView(camera, settings, Root.Q<VisualElement>("input-panel"));
+            var notificationView = new NotificationView(logger, editorSettings, Root.Q<VisualElement>("console-panel"));
+            
+            AddChild(cameraView);
+            AddChild(notificationView);
             
             _disposables = new CompositeDisposable(32);
         }
@@ -105,6 +117,11 @@ namespace BH.Services.GameEditor.Views
             _undo.SubscribeCallback<ClickEvent>(OnUndoClicked).AddTo(_disposables);
             _redo.SubscribeCallback<ClickEvent>(OnRedoClicked).AddTo(_disposables);
             _save.SubscribeCallback<ClickEvent>(OnSaveClicked).AddTo(_disposables);
+            
+            _addTexture.SubscribeCallback<ClickEvent>(OnAddTexture).AddTo(_disposables);
+            _addEffect.SubscribeCallback<ClickEvent>(OnAddEffect).AddTo(_disposables);
+            _addText.SubscribeCallback<ClickEvent>(OnAddText).AddTo(_disposables);
+            _addRect.SubscribeCallback<ClickEvent>(OnAddRect).AddTo(_disposables);
 
             _frameLabelField.Initialize();
             _disposables.Add(_frameLabelField);
@@ -132,12 +149,6 @@ namespace BH.Services.GameEditor.Views
             
             _operationBuffer.BufferUpdated.Subscribe(_ => UpdateUndoRedoDirty()).AddTo(_disposables);
             UpdateUndoRedoDirty();
-            
-            _cameraView.Initialize();
-            _cameraView.AddTo(_disposables);
-            
-            _notificationView.Initialize();
-            _notificationView.AddTo(_disposables);
             return;
             
             void SetTimelineProgress(ChangeEvent<float> progress)
@@ -188,18 +199,37 @@ namespace BH.Services.GameEditor.Views
         }
         private void OnUndoClicked(ClickEvent evt)
         {
-            var operation = _editor.Undo(_gameData.Level, _gameData.MetaInfo.Meta, ref _playerService.LevelState);
+            var operation = _editor.Undo(_gameData);
             _logger.Info($"Undo {operation.OperationNameKey}"); // TODO translate
         }
         private void OnRedoClicked(ClickEvent evt)
         {
-            var operation = _editor.Redo(_gameData.Level, _gameData.MetaInfo.Meta, ref _playerService.LevelState);
+            var operation = _editor.Redo(_gameData);
             _logger.Info($"Redo {operation.OperationNameKey}"); // TODO translate
         }
         private async void OnSaveClicked(ClickEvent evt)
         {
             await _editorService.Save();
             _operationBuffer.ResetDirty();
+        }
+        
+        private void OnAddTexture(ClickEvent evt)
+        {
+            var operation = _operationPool.Get<OpGameCreateTextureObject>();
+            operation.Init(_playerService.Data.frameLevel); // TODO add parentId when add selection system
+            _editor.Execute(operation, _gameData);
+        }
+        private void OnAddEffect(ClickEvent evt)
+        {
+            _logger.Debug($"TODO Add Effect");
+        }
+        private void OnAddText(ClickEvent evt)
+        {
+            _logger.Debug($"TODO Add Text");
+        }
+        private void OnAddRect(ClickEvent evt)
+        {
+            _logger.Debug($"TODO Add Rect");
         }
 
         private void UpdatePanels()
@@ -220,7 +250,6 @@ namespace BH.Services.GameEditor.Views
             _undo.SetEnabled(_operationBuffer.CanUndo);
             _redo.SetEnabled(_operationBuffer.CanRedo);
             _save.SetEnabled(_operationBuffer.IsDirty);
-            Debug.Log(nameof(UpdateUndoRedoDirty));
         }
 
         private static StyleLength GetPercent(float value) => new(new Length(value, LengthUnit.Percent));
