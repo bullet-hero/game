@@ -1,7 +1,8 @@
 ﻿using BH.GameEditor;
 using BH.GameEditor.Base;
+using BH.Services.Shared;
 
-namespace BH.Services.Shared.Utils
+namespace BH.Services.GameEditor.Utils
 {
     public static class EditorExtensions
     {

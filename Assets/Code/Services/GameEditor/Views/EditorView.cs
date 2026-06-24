@@ -1,14 +1,13 @@
-﻿using BH.Core.Services;
-using BH.GameEditor;
+﻿using BH.GameEditor;
 using BH.GameEditor.Operations;
 using BH.GameEditor.Services;
 using BH.Services.GameEditor.Settings;
 using BH.Services.GameEditor.UI;
+using BH.Services.GameEditor.Utils;
 using BH.Services.GameEditor.ViewsUnmanaged;
 using BH.Services.Root.Services;
 using BH.Services.Shared;
 using BH.Services.Shared.UI;
-using BH.Services.Shared.Utils;
 using BH.Services.Shared.Views;
 using BH.Shared.Extensions;
 using BH.Shared.Utils;

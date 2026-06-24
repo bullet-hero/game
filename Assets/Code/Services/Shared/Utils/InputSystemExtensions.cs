@@ -2,7 +2,7 @@
 using UniRx;
 using UnityEngine.InputSystem;
 
-namespace BH.Shared.Extensions
+namespace BH.Services.Shared.Utils
 {
     public static class InputSystemExtensions
     {

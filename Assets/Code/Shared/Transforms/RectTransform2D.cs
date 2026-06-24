@@ -2,7 +2,6 @@
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using BH.Shared.Utils;
-using Unity.Entities;
 using Unity.Mathematics;
 using UnityEngine;
 using UnityEngine.Jobs;
@@ -11,7 +10,7 @@ namespace BH.Shared.Transforms
 {
     [Serializable]
     [StructLayout(LayoutKind.Explicit, Size = ByteSize)]
-    public struct RectTransform2D : IComponentData
+    public struct RectTransform2D
     {
         // size = 64 bytes, elements size = 56 bytes, padding = 8 bytes
         public const int ByteSize = 64;
