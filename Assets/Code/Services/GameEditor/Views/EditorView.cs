@@ -34,9 +34,13 @@ namespace BH.Services.GameEditor.Views
         private readonly Button _settingsLevel;
         private readonly Button _settingsEditor;
         private readonly Button _settings;
+        
         private readonly Button _undo;
         private readonly Button _redo;
         private readonly Button _save;
+        private readonly Button _copy;
+        private readonly Button _paste;
+        private readonly Button _search;
         
         private readonly Button _addTexture;
         private readonly Button _addEffect;
@@ -73,9 +77,13 @@ namespace BH.Services.GameEditor.Views
             _settingsLevel = root.Q<Button>("level-settings");
             _settingsEditor = root.Q<Button>("editor-settings");
             _settings = root.Q<Button>("settings");
+            
             _undo = root.Q<Button>("undo");
             _redo = root.Q<Button>("redo");
             _save = root.Q<Button>("save");
+            _copy = root.Q<Button>("copy");
+            _paste = root.Q<Button>("paste");
+            _search = root.Q<Button>("search");
             
             _addTexture = root.Q<Button>("add-texture");
             _addEffect = root.Q<Button>("add-effect");
@@ -113,9 +121,13 @@ namespace BH.Services.GameEditor.Views
             _settingsLevel.SubscribeCallback<ClickEvent>(OnSettingsLevelClicked).AddTo(_disposables);
             _settingsEditor.SubscribeCallback<ClickEvent>(OnSettingsEditorClicked).AddTo(_disposables);
             _settings.SubscribeCallback<ClickEvent>(OnSettingsClicked).AddTo(_disposables);
+            
             _undo.SubscribeCallback<ClickEvent>(OnUndoClicked).AddTo(_disposables);
             _redo.SubscribeCallback<ClickEvent>(OnRedoClicked).AddTo(_disposables);
             _save.SubscribeCallback<ClickEvent>(OnSaveClicked).AddTo(_disposables);
+            _copy.SubscribeCallback<ClickEvent>(OnCopyClicked).AddTo(_disposables);
+            _paste.SubscribeCallback<ClickEvent>(OnPasteClicked).AddTo(_disposables);
+            _search.SubscribeCallback<ClickEvent>(OnSearchClicked).AddTo(_disposables);
             
             _addTexture.SubscribeCallback<ClickEvent>(OnAddTexture).AddTo(_disposables);
             _addEffect.SubscribeCallback<ClickEvent>(OnAddEffect).AddTo(_disposables);
@@ -210,6 +222,19 @@ namespace BH.Services.GameEditor.Views
         {
             await _editorService.Save();
             _operationBuffer.ResetDirty();
+        }
+        
+        private void OnCopyClicked(ClickEvent evt)
+        {
+            _logger.Debug($"TODO Copy");
+        }
+        private void OnPasteClicked(ClickEvent evt)
+        {
+            _logger.Debug($"TODO Paste");
+        }
+        private void OnSearchClicked(ClickEvent evt)
+        {
+            _logger.Debug($"TODO Search");
         }
         
         private void OnAddTexture(ClickEvent evt)

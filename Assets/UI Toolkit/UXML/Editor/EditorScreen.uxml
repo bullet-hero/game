@@ -57,18 +57,29 @@
                                     <ui:VisualElement class="front3" style="flex-grow: 1; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/ObjectRect.psd?fileID=2800000&amp;guid=6dcd89d28d2e8034bae0e9c6b33a6b03&amp;type=3#ObjectRect&quot;); background-position-x: left 0; background-position-y: bottom 0; background-size: 40% 40%;"/>
                                 </ui:Button>
                             </ui:VisualElement>
+                            <ui:VisualElement name="" class="container1" style="flex-grow: 1; flex-direction: row;">
+                                <ui:Button name="copy" class="btn-icon1" style="height: 50px; width: 50px; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Content%20Copy.psd?fileID=2800000&amp;guid=60ee49e7240d6e24bbfd21db73815fb6&amp;type=3#Content Copy&quot;);"/>
+                                <ui:Button name="paste" class="btn-icon1" style="height: 50px; width: 50px; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Content%20Paste.psd?fileID=2800000&amp;guid=19eb65a0a08495445b41f9acfa7d04f8&amp;type=3#Content Paste&quot;);"/>
+                            </ui:VisualElement>
                         </ui:VisualElement>
                         <ui:VisualElement name="" style="flex-grow: 1; flex-direction: row;"/>
                         <ui:VisualElement name="" style="flex-grow: 1; flex-direction: row;"/>
                     </ui:VisualElement>
                     <ui:VisualElement style="flex-grow: 1; position: absolute; top: 0; right: 0;">
-                        <ui:VisualElement name="" class="container1" style="flex-grow: 1; flex-direction: row-reverse;">
-                            <ui:Button name="editor-settings" class="btn-icon1" style="height: 50px; width: 50px; background-image: url(&quot;project://database/Assets/Art/Sprites/UI/Settings.psd?fileID=2800000&amp;guid=f3972f63b86052b479f66ee3996c2a1f&amp;type=3#Settings&quot;);">
-                                <ui:VisualElement class="front3" style="flex-grow: 1; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Data.psd?fileID=2800000&amp;guid=be8a07b23db341b42bf8206456048048&amp;type=3#Data&quot;); background-position-x: left 0; background-position-y: bottom 0; background-size: 50% 50%;"/>
-                            </ui:Button>
+                        <ui:VisualElement name="" style="flex-grow: 1; flex-direction: row-reverse;">
+                            <ui:VisualElement name="" class="container1" style="flex-direction: row;">
+                                <ui:Button name="editor-settings" class="btn-icon1" style="height: 50px; width: 50px; background-image: url(&quot;project://database/Assets/Art/Sprites/UI/Settings.psd?fileID=2800000&amp;guid=f3972f63b86052b479f66ee3996c2a1f&amp;type=3#Settings&quot;);">
+                                    <ui:VisualElement class="front3" style="flex-grow: 1; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Data.psd?fileID=2800000&amp;guid=be8a07b23db341b42bf8206456048048&amp;type=3#Data&quot;); background-position-x: left 0; background-position-y: bottom 0; background-size: 50% 50%;"/>
+                                </ui:Button>
+                            </ui:VisualElement>
+                            <ui:VisualElement name="" class="container1" style="flex-direction: row;">
+                                <ui:Button name="search" class="btn-icon1" style="height: 50px; width: 50px; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Find.psd?fileID=2800000&amp;guid=fc8ad9a5a0b5389498f5d1172d3e42a0&amp;type=3#Find&quot;);"/>
+                            </ui:VisualElement>
                         </ui:VisualElement>
-                        <ui:VisualElement name="" class="container1" style="flex-grow: 1; flex-direction: row-reverse;">
-                            <ui:Button name="settings" class="btn-icon1" style="height: 50px; width: 50px; background-image: url(&quot;project://database/Assets/Art/Sprites/UI/Settings.psd?fileID=2800000&amp;guid=f3972f63b86052b479f66ee3996c2a1f&amp;type=3#Settings&quot;);"/>
+                        <ui:VisualElement name="" style="flex-grow: 1; flex-direction: row-reverse;">
+                            <ui:VisualElement name="" class="container1" style="flex-direction: row;">
+                                <ui:Button name="settings" class="btn-icon1" style="height: 50px; width: 50px; background-image: url(&quot;project://database/Assets/Art/Sprites/UI/Settings.psd?fileID=2800000&amp;guid=f3972f63b86052b479f66ee3996c2a1f&amp;type=3#Settings&quot;);"/>
+                            </ui:VisualElement>
                         </ui:VisualElement>
                     </ui:VisualElement>
                     <ui:Button text="" name="left-panel-open" class="btn1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Right.psd?fileID=2800000&amp;guid=589744d5a2a36f54497ffa4b5ad3908b&amp;type=3#Right&quot;); position: absolute; width: 50px; height: 50px; left: 0; top: 50%; bottom: 50%; translate: 0 -25px;"/>
