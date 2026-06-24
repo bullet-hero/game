@@ -7,6 +7,7 @@
             <ui:Button text="Play" name="play" class="btn-check1"/>
             <ui:Button text="Metadata" name="metadata" class="btn-check1"/>
             <ui:Button text="Resources" name="resources" class="btn-check1"/>
+            <ui:Button text="Dangerous Zone" name="dangerous-zone" class="btn-check-dangerous1"/>
             <ui:VisualElement name="bottom-container" style="position: absolute; left: 0; right: 0; bottom: 0; flex-direction: column;">
                 <ui:Button text="Close" name="close" class="btn1"/>
                 <ui:VisualElement name="border-horizontal1" class="border-horizontal1">
@@ -19,7 +20,7 @@
             <ui:VisualElement name="play-view" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: none;">
                 <ui:Label text="Play" class="text1"/>
             </ui:VisualElement>
-            <ui:VisualElement name="metadata-view" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: flex;">
+            <ui:VisualElement name="metadata-view" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: none;">
                 <ui:Label text="Metadata" class="text1"/>
                 <ui:TextField label="Level Name" placeholder-text="Enter name..." name="metadata-level-name-field" class="field1" style="font-size: 30px;"/>
                 <ui:Label text="Level Description" name="" class="text1"/>
@@ -28,6 +29,32 @@
             <ui:VisualElement name="resources-view" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: none;">
                 <ui:Label text="Resources" class="text1"/>
             </ui:VisualElement>
+            <ui:VisualElement name="dangerous-view" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: flex;">
+                <ui:Label text="Dangerous Zone" class="text1" style="-unity-text-align: middle-center;"/>
+                <ui:Button text="Delete level" name="delete-level-open" class="btn-dangerous1"/>
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+    <ui:VisualElement name="delete-level-window" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background-color: rgba(0, 0, 0, 0.2); display: none;">
+        <ui:VisualElement name="window" class="background bg1" style="position: absolute; top: 25%; right: 25%; bottom: 25%; left: 25%;">
+            <ui:VisualElement name="top" style="height: 15%; flex-direction: row;">
+                <ui:Label text="Delete level window" class="text1" style="flex-shrink: 1; flex-grow: 1; font-size: 48px; -unity-text-align: middle-center;"/>
+            </ui:VisualElement>
+            <ui:VisualElement name="content" style="flex-grow: 1;">
+                <ui:Label text="Are you want to delete this opened level?" class="text1" style="flex-grow: 1; flex-shrink: 1; font-size: 28px; -unity-text-align: middle-center;"/>
+            </ui:VisualElement>
+            <ui:VisualElement name="buttons" style="height: 25%; flex-direction: row; justify-content: center; align-self: auto; align-content: center; align-items: center;">
+                <ui:VisualElement style="flex-grow: 1;"/>
+                <ui:Button name="delete-level-confirm" text="Confirm" class="btn1" style="font-size: 36px;"/>
+                <ui:VisualElement style="flex-grow: 1;"/>
+                <ui:Button text="Cancel" name="delete-level-cancel" class="btn1" style="font-size: 36px;">
+                    <Bindings>
+                        <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(2453537288192)"/>
+                    </Bindings>
+                </ui:Button>
+                <ui:VisualElement style="flex-grow: 1;"/>
+            </ui:VisualElement>
+            <ui:Button text="" name="close" class="btn-icon1" style="font-size: 24px; position: absolute; -unity-text-align: middle-center; top: 5px; left: auto; right: 5px; width: 50px; aspect-ratio: 1; background-image: url(&quot;project://database/Assets/Art/Sprites/UI/Clear.psd?fileID=2800000&amp;guid=486f41415993c214fb4679ddbb568b1d&amp;type=3#Clear&quot;);"/>
         </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>

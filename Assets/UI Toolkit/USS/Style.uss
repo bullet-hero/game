@@ -14,6 +14,8 @@
     
     --color-btn-background: rgb(37, 37, 38);
     --color-btn-background-hovered: rgb(58, 58, 58);
+    --color-btn-background-dangerous: rgb(60, 37, 38);
+    --color-btn-background-dangerous-hovered: rgb(80, 58, 58);
     --color-btn-background-focused: rgb(55, 93, 138);
     --color-btn-foreground: rgb(154, 160, 174);
     --color-btn-foreground-highlighted: rgb(204, 211, 218);
@@ -248,6 +250,36 @@
     border-color: var(--color-btn-background-focused);
 }
 
+.btn-dangerous1 {
+    transition-duration: var(--transition-duration);
+    color: var(--color-foreground1);
+    background-color: var(--color-btn-background-dangerous);
+    border-color: var(--color-btn-background-dangerous);
+    border-width: 4px;
+    border-radius: 8px;
+    font-size: var(--size-text-min);
+    margin: 2px;
+    padding: 10px;
+}
+.btn-dangerous1:enabled:hover {
+    transition-duration: var(--transition-duration);
+    color: var(--color-foreground2);
+    background-color: var(--color-btn-background-dangerous-hovered);
+    border-color: var(--color-btn-background-dangerous-hovered);
+}
+.btn-dangerous1:enabled:focus {
+    transition-duration: var(--transition-duration);
+    color: var(--color-foreground2);
+    background-color: var(--color-btn-background-dangerous);
+    border-color: var(--color-btn-background-focused);
+}
+.btn-dangerous1:enabled:focus:hover {
+    transition-duration: var(--transition-duration);
+    color: var(--color-foreground2);
+    background-color: var(--color-btn-background-dangerous-hovered);
+    border-color: var(--color-btn-background-focused);
+}
+
 /* ============================================================
    btn-check
    ============================================================ */
@@ -288,6 +320,48 @@
     border-color: var(--color-btn-background-focused);
 }
 .btn-check1:enabled:checked:hover {
+    transition-duration: var(--transition-duration);
+    color: var(--color-foreground3);
+    background-color: var(--color-btn-background-focused);
+    border-color: var(--color-btn-background-focused);
+}
+
+.btn-check-dangerous1 {
+    transition-duration: var(--transition-duration);
+    color: var(--color-foreground1);
+    background-color: var(--color-btn-background-dangerous);
+    border-color: var(--color-btn-background-dangerous);
+    border-width: 4px;
+    border-radius: 8px;
+    font-size: var(--size-text-min);
+    margin: 2px;
+    padding: 10px;
+}
+.btn-check-dangerous1:enabled:hover {
+    transition-duration: var(--transition-duration);
+    color: var(--color-foreground2);
+    background-color: var(--color-btn-background-dangerous-hovered);
+    border-color: var(--color-btn-background-dangerous-hovered);
+}
+.btn-check-dangerous1:enabled:focus {
+    transition-duration: var(--transition-duration);
+    color: var(--color-foreground2);
+    background-color: var(--color-btn-background-dangerous);
+    border-color: var(--color-btn-background-dangerous);
+}
+.btn-check-dangerous1:enabled:focus:hover {
+    transition-duration: var(--transition-duration);
+    color: var(--color-foreground2);
+    background-color: var(--color-btn-background-dangerous-hovered);
+    border-color: var(--color-btn-background-dangerous-hovered);
+}
+.btn-check-dangerous1:enabled:checked {
+    transition-duration: var(--transition-duration);
+    color: var(--color-foreground3);
+    background-color: var(--color-btn-background-focused);
+    border-color: var(--color-btn-background-focused);
+}
+.btn-check-dangerous1:enabled:checked:hover {
     transition-duration: var(--transition-duration);
     color: var(--color-foreground3);
     background-color: var(--color-btn-background-focused);

@@ -22,6 +22,7 @@ namespace BH.Services.GameEditor.Views
         private readonly ButtonMaskGroup _buttonMaskGroup;
         
         private readonly LevelMetadataView _metadataView;
+        private readonly LevelDangerousView _dangerousView;
         
         private readonly CompositeDisposable _disposables;
         
@@ -39,8 +40,10 @@ namespace BH.Services.GameEditor.Views
 
             _metadataView = new LevelMetadataView(gameData, editorSettings,
                 editor, operationPool, root.Q<VisualElement>("metadata-view"));
+            _dangerousView = new LevelDangerousView(root.Q<VisualElement>("delete-level-window"), root.Q<VisualElement>("dangerous-view"));
             
             AddChild(_metadataView);
+            AddChild(_dangerousView);
             
             _disposables = new CompositeDisposable(8);
         }
@@ -54,6 +57,7 @@ namespace BH.Services.GameEditor.Views
             _buttonMaskGroup.Add(Root, "play", "play-view");
             _buttonMaskGroup.Add(Root, "metadata", _metadataView);
             _buttonMaskGroup.Add(Root, "resources", "resources-view");
+            _buttonMaskGroup.Add(Root, "dangerous-zone", _dangerousView);
             _buttonMaskGroup.AddTo(_disposables);
         }
         protected override void DisposeImpl()
