@@ -9,7 +9,7 @@ using UnityEngine.UIElements;
 
 namespace BH.Services.Shared.UI
 {
-    public class ButtonMaskGroup : IDisposable
+    public class ButtonMaskGroupWrapper : IDisposable
     {
         private BitMask64 _mask;
         private readonly List<Entry> _entries;
@@ -18,7 +18,7 @@ namespace BH.Services.Shared.UI
         public BitMask64 Mask => _mask;
         public int Length => _entries.Count;
 
-        public ButtonMaskGroup(BitMask64 mask, int capacity = 8)
+        public ButtonMaskGroupWrapper(BitMask64 mask, int capacity = 8)
         {
             _mask = mask;
             _entries = new List<Entry>(capacity);

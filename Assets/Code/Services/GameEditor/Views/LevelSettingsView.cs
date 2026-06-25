@@ -23,7 +23,7 @@ namespace BH.Services.GameEditor.Views
         
         private readonly Button _close;
         private readonly Button _quit;
-        private readonly ButtonMaskGroup _buttonMaskGroup;
+        private readonly ButtonMaskGroupWrapper _buttonGroupWrapper;
         
         private readonly LevelMetadataView _metadataView;
         private readonly LevelDangerousView _dangerousView;
@@ -42,7 +42,7 @@ namespace BH.Services.GameEditor.Views
             
             var mask = new BitMask64(false, true);
             mask.Set(0, true);
-            _buttonMaskGroup = new ButtonMaskGroup(mask);
+            _buttonGroupWrapper = new ButtonMaskGroupWrapper(mask);
 
             _metadataView = new LevelMetadataView(gameData, editorSettings,
                 levelEditor, operationPool, root.Q<VisualElement>("metadata-view"));
@@ -61,11 +61,11 @@ namespace BH.Services.GameEditor.Views
             _close.SubscribeCallback<ClickEvent>(Close).AddTo(_disposables);
             _quit.SubscribeCallback<ClickEvent>(Quit).AddTo(_disposables);
             
-            _buttonMaskGroup.Add(Root, "play", "play-view");
-            _buttonMaskGroup.Add(Root, "metadata", _metadataView);
-            _buttonMaskGroup.Add(Root, "resources", "resources-view");
-            _buttonMaskGroup.Add(Root, "dangerous-zone", _dangerousView);
-            _buttonMaskGroup.AddTo(_disposables);
+            _buttonGroupWrapper.Add(Root, "play", "play-view");
+            _buttonGroupWrapper.Add(Root, "metadata", _metadataView);
+            _buttonGroupWrapper.Add(Root, "resources", "resources-view");
+            _buttonGroupWrapper.Add(Root, "dangerous-zone", _dangerousView);
+            _buttonGroupWrapper.AddTo(_disposables);
         }
         protected override void DisposeImpl()
         {

@@ -77,7 +77,7 @@ namespace BH.Core
         public void AddInframeTexture(int objectId, int parentObjectId, bool visible, TextureInstance textureInstance, 
             RectTransform2D transform, float4 color, ref LevelState levelState)
         {
-            var instance = new Instance(visible, ObjectType.Texture);
+            var instance = new Instance(visible, ObjectType.TextureObject);
             levelState.Ids.AddInframe(objectId, parentObjectId);
             levelState.Instances.AddInframe(objectId, instance, transform);
             levelState.TextureInstances.AddInframe(objectId, textureInstance, color);
@@ -85,7 +85,7 @@ namespace BH.Core
         public void AddInframeEffect(int objectId, int parentObjectId, bool visible, FixedBitArray64 dirtyMask,
             EffectState effectState, RectTransform2D transform, TimeData timeData, ref LevelState levelState)
         {
-            var instance = new Instance(visible, ObjectType.Effect);
+            var instance = new Instance(visible, ObjectType.EffectObject);
             levelState.Ids.AddInframe(objectId, parentObjectId);
             levelState.Instances.AddInframe(objectId, instance, transform);
             levelState.EffectInstances.AddInframe(objectId, EffectInstance.GetInframe(timeData), dirtyMask, effectState);
@@ -93,7 +93,7 @@ namespace BH.Core
         public void AddInframeText(int objectId, int parentObjectId, bool visible, TextInstance textInstance, 
             RectTransform2D transform, string text, float4 color, FloatKeyState fontSize, ref LevelState levelState)
         {
-            var instance = new Instance(visible, ObjectType.Text);
+            var instance = new Instance(visible, ObjectType.TextObject);
             levelState.Ids.AddInframe(objectId, parentObjectId);
             levelState.Instances.AddInframe(objectId, instance, transform);
             levelState.TextInstances.AddInframe(objectId, textInstance, text, color, fontSize);
@@ -129,15 +129,15 @@ namespace BH.Core
             switch (obj)
             {
                 case TextureObject textureObject:
-                    levelState.Instances.AddDefault(textureObject, ObjectType.Texture, framerate);
+                    levelState.Instances.AddDefault(textureObject, ObjectType.TextureObject, framerate);
                     levelState.TextureInstances.AddDefault(textureObject, framerate);
                     break;
                 case EffectObject effectObject:
-                    levelState.Instances.AddDefault(effectObject, ObjectType.Effect, framerate);
+                    levelState.Instances.AddDefault(effectObject, ObjectType.EffectObject, framerate);
                     levelState.EffectInstances.Add(effectObject, framerate);
                     break;
                 case TextObject textObject:
-                    levelState.Instances.AddDefault(textObject, ObjectType.Text, framerate);
+                    levelState.Instances.AddDefault(textObject, ObjectType.TextObject, framerate);
                     levelState.TextInstances.AddDefault(textObject, framerate, _fontCharacterCache);
                     break;
                 default:
@@ -150,15 +150,15 @@ namespace BH.Core
             var instance = levelState.Instances.Instances[objectId];
             switch (instance.type)
             {
-                case ObjectType.Texture:
+                case ObjectType.TextureObject:
                     levelState.Instances.Remove(objectId);
                     levelState.TextureInstances.Remove(objectId);
                     break;
-                case ObjectType.Effect:
+                case ObjectType.EffectObject:
                     levelState.Instances.Remove(objectId);
                     levelState.EffectInstances.Remove(objectId);
                     break;
-                case ObjectType.Text:
+                case ObjectType.TextObject:
                     levelState.Instances.Remove(objectId);
                     levelState.TextInstances.Remove(objectId);
                     break;

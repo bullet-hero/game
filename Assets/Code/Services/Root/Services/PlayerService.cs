@@ -37,14 +37,14 @@ namespace BH.Services.Root.Services
         private readonly Subject<Unit> _levelDisposed = new();
         private readonly Subject<Unit> _levelStarted = new();
         private readonly Subject<Unit> _levelStopped = new();
-        private readonly Subject<Unit> _levelSimulated = new();
+        private readonly Subject<bool> _levelSimulated = new();
         private readonly Subject<PlayData> _levelTimeSimulated = new();
         
         public IObservable<Unit> LevelInitialized => _levelInitialized;
         public IObservable<Unit> LevelDisposed => _levelDisposed;
         public IObservable<Unit> LevelStarted => _levelStarted;
         public IObservable<Unit> LevelStopped => _levelStopped;
-        public IObservable<Unit> LevelSimulated => _levelSimulated;
+        public IObservable<bool> LevelSimulated => _levelSimulated;
         public IObservable<PlayData> LevelTimeSimulated => _levelTimeSimulated;
         
         public PlayerService(GameData gameData, PlayData data, LevelPlayer player, RegistryManager registryManager,
@@ -117,10 +117,10 @@ namespace BH.Services.Root.Services
             if (_data.levelInitialized)
             {
                 _levelTimeSimulated.OnNext(_data);
-                ProcessFrame();
+                var frameChanged = ProcessFrame();
                 
                 _player.Simulate(ref _gameData.LevelState, PlayerUtils.CreateData(_data, PlayerTime, ref _gameData.LevelState));
-                _levelSimulated.OnNext(Unit.Default);
+                _levelSimulated.OnNext(frameChanged);
             }
             else
             {
@@ -215,13 +215,15 @@ namespace BH.Services.Root.Services
                 PlayerTime = new TimeData(_data.timeInframe, deltaTime);
             }
         }
-        private void ProcessFrame()
+        private bool ProcessFrame()
         {
             var frame = FrameRules.MinFrame;
             if (FrameRules.IsValidTime(_data.timeLevel))
                 frame = FrameUtils.ToFrame(_data.timeLevel, Framerate);
-            
+
+            var lastFrameLevel = _data.frameLevel;
             _data.frameLevel = frame;
+            return lastFrameLevel != _data.frameLevel;
         }
     }
 }

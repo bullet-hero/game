@@ -23,7 +23,7 @@ namespace BH.Services.GameEditor.Views
         
         private readonly Button _close;
         private readonly Button _quit;
-        private readonly ButtonMaskGroup _buttonMaskGroup;
+        private readonly ButtonMaskGroupWrapper _buttonGroupWrapper;
         
         private readonly EditorLevelsView _levelsView;
         private readonly EditorCreateLevelView _createLevelView;
@@ -43,7 +43,7 @@ namespace BH.Services.GameEditor.Views
 
             var mask = new BitMask64(false, true);
             mask.Set(0, true);
-            _buttonMaskGroup = new ButtonMaskGroup(mask);
+            _buttonGroupWrapper = new ButtonMaskGroupWrapper(mask);
             
             _levelsView = new EditorLevelsView(gameData, editorSettings, manager, levelsExplorer,
                 levelsCache, editorService, Root.Q<VisualElement>("open-level-view"));
@@ -62,12 +62,12 @@ namespace BH.Services.GameEditor.Views
             _close.SubscribeCallback<ClickEvent>(Close).AddTo(_disposables);
             _quit.SubscribeCallback<ClickEvent>(Quit).AddTo(_disposables);
 
-            _buttonMaskGroup.Add(Root, "home", "home-view");
-            _buttonMaskGroup.Add(Root, "open-level", _levelsView);
-            _buttonMaskGroup.Add(Root, "create-level", _createLevelView);
-            _buttonMaskGroup.Add(Root, "community", "community-view");
-            _buttonMaskGroup.Add(Root, "guidelines", "guidelines-view");
-            _buttonMaskGroup.AddTo(_disposables);
+            _buttonGroupWrapper.Add(Root, "home", "home-view");
+            _buttonGroupWrapper.Add(Root, "open-level", _levelsView);
+            _buttonGroupWrapper.Add(Root, "create-level", _createLevelView);
+            _buttonGroupWrapper.Add(Root, "community", "community-view");
+            _buttonGroupWrapper.Add(Root, "guidelines", "guidelines-view");
+            _buttonGroupWrapper.AddTo(_disposables);
         }
         protected override void DisposeImpl()
         {

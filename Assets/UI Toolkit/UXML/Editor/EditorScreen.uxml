@@ -5,8 +5,7 @@
         <ui:VisualElement name="left-panel" class="bg1" style="flex-grow: 1; width: 25%;">
             <ui:TabView class="tabview1" style="flex-grow: 1; font-size: 30px;">
                 <ui:Tab label="Tab" name="frame-hierarchy-tab" style="flex-grow: 1;">
-                    <ui:Label text="Frame Hierarchy" class="text1"/>
-                    <ui:TreeView name="frame-hierarchy-tree" item-template="project://database/Assets/UI%20Toolkit/UXML/Utils/FrameHierarchyButton.uxml?fileID=9197481963319205126&amp;guid=cf1d4a5d9d9103242b374f30e1048600&amp;type=3#FrameHierarchyButton" selection-type="Multiple" style="flex-shrink: 1;"/>
+                    <ui:TreeView name="frame-hierarchy-tree" item-template="project://database/Assets/UI%20Toolkit/UXML/Utils/FrameHierarchyButton.uxml?fileID=9197481963319205126&amp;guid=cf1d4a5d9d9103242b374f30e1048600&amp;type=3#FrameHierarchyButton" selection-type="Multiple" fixed-item-height="30" style="flex-shrink: 1;"/>
                 </ui:Tab>
                 <ui:Tab label="Tab" name="console-tab" style="flex-grow: 1;">
                     <ui:Label text="Console" class="text1"/>

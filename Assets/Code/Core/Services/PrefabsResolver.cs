@@ -128,21 +128,21 @@ namespace BH.Core.Services
             // TODO optimize Update(), internally they call new() for some elements
             switch (srcObj.GetModelType())
             {
-                case ObjectType.Texture:
+                case ObjectType.TextureObject:
                 {
                     var textureSrc = (TextureObject)srcObj;
                     var textureObject = _texturePool.Get();
                     textureObject.Update(textureSrc);
                     return textureObject;
                 }
-                case ObjectType.Effect:
+                case ObjectType.EffectObject:
                 {
                     var effectSrc = (EffectObject)srcObj;
                     var effectObject = _effectPool.Get();
                     effectObject.Update(effectSrc);
                     return effectObject;
                 }
-                case ObjectType.Text:
+                case ObjectType.TextObject:
                 {
                     var textSrc = (TextObject)srcObj;
                     var textObject = _textPool.Get();
@@ -166,17 +166,17 @@ namespace BH.Core.Services
             {
                 switch (obj.GetModelType())
                 {
-                    case ObjectType.Texture:
+                    case ObjectType.TextureObject:
                     {
                         _texturePool.Release((TextureObject)obj);
                         break;
                     }
-                    case ObjectType.Effect:
+                    case ObjectType.EffectObject:
                     {
                         _effectPool.Release((EffectObject)obj);
                         break;
                     }
-                    case ObjectType.Text:
+                    case ObjectType.TextObject:
                     {
                         _textPool.Release((TextObject)obj);
                         break;

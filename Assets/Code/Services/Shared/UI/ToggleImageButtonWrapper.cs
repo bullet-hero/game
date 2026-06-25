@@ -5,7 +5,7 @@ using UnityEngine.UIElements;
 
 namespace BH.Services.Shared.UI
 {
-    public class ToggleImageButton
+    public class ToggleImageButtonWrapper
     {
         private readonly Button _button;
         private readonly StyleBackground _enable;
@@ -14,7 +14,7 @@ namespace BH.Services.Shared.UI
         public readonly ReactiveProperty<bool> Value = new();
         private IDisposable _disposable;
 
-        public ToggleImageButton(Button button, Texture2D enable, Texture2D disable)
+        public ToggleImageButtonWrapper(Button button, Texture2D enable, Texture2D disable)
         {
             _button = button;
             _enable = new StyleBackground(enable);
@@ -24,8 +24,8 @@ namespace BH.Services.Shared.UI
         public IDisposable Register()
         {
             _button.RegisterCallback<ClickEvent>(OnButtonClicked);
+            
             _disposable = Value.Subscribe(SetValue);
-
             return Disposable.Create(Unregister);
         }
         public void Unregister()

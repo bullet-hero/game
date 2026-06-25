@@ -20,7 +20,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private readonly EditorService _editorService;
         private readonly ViewManager _manager;
 
-        private readonly ButtonMaskGroup _presetMaskGroup;
+        private readonly ButtonMaskGroupWrapper _presetGroupWrapper;
         private readonly Button _createLevel;
         private readonly TextField _levelNameField;
         private readonly TextField _levelDescriptionField;
@@ -36,7 +36,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _manager = manager;
             var mask = new BitMask64(false, false);
             mask.Set(0, true);
-            _presetMaskGroup = new ButtonMaskGroup(mask);
+            _presetGroupWrapper = new ButtonMaskGroupWrapper(mask);
 
             _createLevel = root.Q<Button>("create-level");
             _levelNameField = root.Q<TextField>("parameters-level-name");
@@ -51,9 +51,9 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         {
             base.InitializeImpl();
             
-            _presetMaskGroup.Add(Root, "preset-btn-empty");
-            _presetMaskGroup.Add(Root, "preset-btn-test");
-            _presetMaskGroup.AddTo(_disposables);
+            _presetGroupWrapper.Add(Root, "preset-btn-empty");
+            _presetGroupWrapper.Add(Root, "preset-btn-test");
+            _presetGroupWrapper.AddTo(_disposables);
 
             _createLevel.SubscribeCallback<ClickEvent>(_createLevelRunner.CallAsync).AddTo(_disposables);
             _createLevelRunner.AddTo(_disposables);
@@ -66,7 +66,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         
         private async UniTask OnCreateLevel(ClickEvent evt, CancellationToken token)
         {
-            var mask = _presetMaskGroup.Mask;
+            var mask = _presetGroupWrapper.Mask;
             Create(mask, out var level, out var meta);
             await _editorService.CreateLevelAsync(level, meta, token);
             _manager.Hide<EditorSettingsView>();

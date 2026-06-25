@@ -51,17 +51,17 @@ namespace BH.GamePlayer.Jobs
                 
                 switch (Instances.Instances[instanceId].type)
                 {
-                    case ObjectType.Texture:
+                    case ObjectType.TextureObject:
                         FrameIds.Index2TextureIndex[instanceIndex] = textureIndex;
                         FrameIds.TextureIndex2Index[textureIndex] = instanceIndex;
                         textureIndex++;
                         break;
-                    case ObjectType.Effect:
+                    case ObjectType.EffectObject:
                         FrameIds.Index2EffectIndex[instanceIndex] = effectIndex;
                         FrameIds.EffectIndex2Index[effectIndex] = instanceIndex;
                         effectIndex++;
                         break;
-                    case ObjectType.Text:
+                    case ObjectType.TextObject:
                         FrameIds.Index2TextIndex[instanceIndex] = textIndex;
                         FrameIds.TextIndex2Index[textIndex] = instanceIndex;
                         textIndex++;

@@ -46,9 +46,9 @@ namespace BH.Core.Models.Instances
         }
 
         public static Instance GetObject(bool visible) => new(visible, ObjectType.Object);
-        public static Instance GetTexture(bool visible) => new(visible, ObjectType.Texture);
-        public static Instance GetEffect(bool visible) => new(visible, ObjectType.Effect);
-        public static Instance GetText(bool visible) => new(visible, ObjectType.Text);
+        public static Instance GetTexture(bool visible) => new(visible, ObjectType.TextureObject);
+        public static Instance GetEffect(bool visible) => new(visible, ObjectType.EffectObject);
+        public static Instance GetText(bool visible) => new(visible, ObjectType.TextObject);
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         int IInstanceState.GetStartFrame() => startFrame;

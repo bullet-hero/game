@@ -52,7 +52,7 @@ namespace BH.Services.GameEditor.Views
         
         private readonly FrameLabelField _frameLabelField;
         private readonly SpeedLabelField _speedLabelField;
-        private readonly ToggleImageButton _playButton;
+        private readonly ToggleImageButtonWrapper _playButton;
         private readonly Slider _timelineProgress;
 
         private readonly VisualElement _containerPanel;
@@ -94,7 +94,7 @@ namespace BH.Services.GameEditor.Views
             _addText = root.Q<Button>("add-text");
             _addRect = root.Q<Button>("add-rect");
             
-            _playButton = new ToggleImageButton(root.Q<Button>("toggle-play"), _editorSettings.PlayEnable, _editorSettings.PlayDisable);
+            _playButton = new ToggleImageButtonWrapper(root.Q<Button>("toggle-play"), _editorSettings.PlayEnable, _editorSettings.PlayDisable);
             _timelineProgress = root.Q<Slider>("timeline-progress");
             _frameLabelField = new FrameLabelField(root.Q<Label>("time-label"), playerService);
             _speedLabelField = new SpeedLabelField(root.Q<Label>("speed-label"),

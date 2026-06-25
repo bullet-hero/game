@@ -61,7 +61,7 @@ namespace BH.Services.Game
             _playerService.LevelDisposed.Subscribe(_ => OnLevelDisposed()).AddTo(_disposables);
             _playerService.LevelStarted.Subscribe(_ => OnLevelStarted()).AddTo(_disposables);
             _playerService.LevelStopped.Subscribe(_ => OnLevelStopped()).AddTo(_disposables);
-            _playerService.LevelSimulated.Subscribe(_ => OnLevelSimulated()).AddTo(_disposables);
+            _playerService.LevelSimulated.Subscribe(OnLevelSimulated).AddTo(_disposables);
             
             _interact.SubscribePerformed(InteractOnPerformed).AddTo(_disposables);
             _jump.SubscribePerformed(JumpOnPerformed).AddTo(_disposables);
@@ -92,7 +92,7 @@ namespace BH.Services.Game
             _player.OverlapDetectionProvider.UpdateOverlap(float2.zero, 0f);
             _inframeAvatar.DestroyAvatar(_avatarId);
         }
-        private void OnLevelSimulated()
+        private void OnLevelSimulated(bool frameChanged)
         {
             if (!_playerService.AllowInput) return;
             

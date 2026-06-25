@@ -34,7 +34,7 @@ namespace BH.Core.Services
         }
         public void Return(int objectId)
         {
-            Assert.IsTrue(objectId <= IdRules.MaxInframeObjectIdCounter);
+            Assert.IsTrue(IdRules.IsInframe(objectId));
             if (_used.Remove(objectId))
             {
                 _free.Enqueue(objectId);

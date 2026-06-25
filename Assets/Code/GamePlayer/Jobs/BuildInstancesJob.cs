@@ -95,7 +95,7 @@ namespace BH.GamePlayer.Jobs
             
             switch (instance.type)
             {
-                case ObjectType.Texture:
+                case ObjectType.TextureObject:
                 {
                     var textureIndex = Index2TextureIndex[instanceIndex];
                     var textureInstance = TextureInstances.TextureInstances[id];
@@ -111,7 +111,7 @@ namespace BH.GamePlayer.Jobs
                     
                     break;
                 }
-                case ObjectType.Effect:
+                case ObjectType.EffectObject:
                 {
                     var effectIndex = Index2EffectIndex[instanceIndex];
                     var effectInstance = EffectInstances.EffectInstances[id];
@@ -141,7 +141,7 @@ namespace BH.GamePlayer.Jobs
                     
                     break;
                 }
-                case ObjectType.Text:
+                case ObjectType.TextObject:
                 {
                     var textIndex = Index2TextIndex[instanceIndex];
                     var textInstance = TextInstances.TextInstances[id];

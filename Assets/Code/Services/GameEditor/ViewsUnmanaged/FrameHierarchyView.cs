@@ -1,28 +1,25 @@
 ﻿using System;
 using System.Collections.Generic;
+using BH.Core.Models.Instances;
 using BH.GamePlayer;
 using BH.SDK.Models.Enum;
 using BH.SDK.Rules;
 using BH.Services.Root;
 using BH.Services.Root.Services;
 using BH.Services.Shared;
+using BH.Services.Shared.UI;
 using BH.Shared.Utils;
 using UnityEngine.UIElements;
 using SimpleUITK;
 using UniRx;
+using UnityEngine;
 using UnityEngine.Pool;
 
-using TreeData = UnityEngine.UIElements.TreeViewItemData<string>;
+using Entry = BH.Services.GameEditor.ViewsUnmanaged.FrameHierarchyEntry;
+using ItemData = UnityEngine.UIElements.TreeViewItemData<BH.Services.GameEditor.ViewsUnmanaged.FrameHierarchyEntry>;
 
 namespace BH.Services.GameEditor.ViewsUnmanaged
 {
-    public enum FrameHierarchyType : byte
-    {
-        Object = 0,
-        Inframe = 1,
-        Camera = 2,
-    }
-    
     public class FrameHierarchyView : View
     {
         private readonly PlayerService _playerService;
@@ -30,11 +27,12 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private readonly GameData _gameData;
         private readonly PlayData _playData;
         private readonly EditorSettings _editorSettings;
+        private const bool RenderInframes = false;
 
         private readonly TreeView _treeView;
-        private readonly List<TreeData> _treeSource;
-        private readonly Dictionary<int, (TreeData, List<TreeData>)> _childrenRegistry;
-        private readonly ObjectPool<List<TreeData>> _childrenPool;
+        private readonly List<ItemData> _treeSource;
+        private readonly Dictionary<int, Bind> _childrenRegistry;
+        private readonly ObjectPool<List<ItemData>> _childrenPool;
         private readonly CompositeDisposable _disposables;
         
         public FrameHierarchyView(PlayerService playerService, LevelPlayer player, GameData gameData, PlayData playData,
@@ -49,8 +47,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _disposables = new CompositeDisposable(4);
             
             _treeView = Root.Q<TreeView>("frame-hierarchy-tree");
-            _treeSource = new List<TreeData>(playerSettings.MaxFrameInstances);
-            _childrenRegistry = new Dictionary<int, (TreeData, List<TreeData>)>(playerSettings.MaxFrameInstances);
+            _treeSource = new List<ItemData>(playerSettings.MaxFrameInstances);
+            _childrenRegistry = new Dictionary<int, Bind>(playerSettings.MaxFrameInstances);
             _childrenPool = ObjectPoolFactory.CreateDefault(CreateList, GetList, null, null,
                 playerSettings.MaxFrameInstances, playerSettings.MaxFrameInstances);
             
@@ -60,105 +58,226 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _treeView.SetRootItems(_treeSource);
             return;
 
-            List<TreeViewItemData<string>> CreateList() => new();
-            void GetList(List<TreeViewItemData<string>> value) => value.Clear();
+            List<ItemData> CreateList() => new();
+            void GetList(List<ItemData> value) => value.Clear();
         }
 
         private void OnBindItem(VisualElement element, int index)
         {
-            var button = element.Q<Button>();
-            var item = _treeView.GetItemDataForIndex<string>(index);
-            button.text = item;
+            var name = element.Q<Label>("name");
+            var visible = element.Q<Button>("visible");
+            
+            // TODO add place for icons (depends from type)
+            // ToggleImageButtonWrapper visibleWrapper; // TODO visible not working
+            var item = _treeView.GetItemDataForIndex<Entry>(index);
+            name.text = item.Name;
         }
         private void OnUnbindItem(VisualElement element, int index)
         {
-            var button = element.Q<Button>();
-            button.text = string.Empty;
+            var name = element.Q<Label>("name");
+            name.text = string.Empty;
         }
         private void OnItemsChosen(IEnumerable<object> objects)
         {
-            
+            Debug.Log($"SelectedItems={string.Join(' ', objects)}");
         }
         
         protected override void InitializeImpl()
         {
             base.InitializeImpl();
-            _playerService.LevelSimulated.Subscribe(_ => UpdateFrame(true)).AddTo(_disposables);
+            _playerService.LevelSimulated.Subscribe(UpdateFrame).AddTo(_disposables);
         }
         protected override void DisposeImpl()
         {
             base.DisposeImpl();
             _disposables.Dispose();
         }
-
-        private void UpdateFrame(bool renderInframes) // render only frame hierarchy, inframe still debug objects
+        
+        private void UpdateFrame(bool frameChanged)
         {
-            // TODO use renderInframes
             if (!_playData.levelInitialized) return;
+            if (!frameChanged) return;
             
             // Clear
             foreach (var kvp in _childrenRegistry)
-                _childrenPool.Release(kvp.Value.Item2);
+                _childrenPool.Release(kvp.Value.children);
             _childrenRegistry.Clear();
             _treeSource.Clear();
-
-            var instanceCount = _player.LevelFrameState.FrameIds.InstanceCount;
-            var frameIds = _player.LevelFrameState.FrameIds.Ids;
-            var instances = _gameData.LevelState.Instances.Instances;
-            var parentMap = _gameData.LevelState.Ids.Id2ParentId;
-
-            // TODO add camera here
-            for (var i = 0; i < instanceCount; i++) // root pass
-            {
-                var objectId = frameIds[i];
-                var instance = instances[objectId];
-                var text = $"{instance.type.ToString()} - {objectId}";
-                
-                var children = _childrenPool.Get();
-                var data = new TreeData(objectId, text, children);
-                _childrenRegistry[objectId] = (data, children); // data for children pass
-            }
-            for (var i = 0; i < instanceCount; i++) // children pass
-            {
-                var objectId = frameIds[i];
-                var (data, _) = _childrenRegistry[objectId];
-                var parentId = parentMap[objectId];
-                
-                if (_childrenRegistry.TryGetValue(parentId, out var bind)) // parent is optional
-                    bind.Item2.Add(data); // update data for parent children
-                else _treeSource.Add(data); // otherwise it's a root element, core data for TreeView
-            }
+            
+            UpdateFramePrePass();
+            UpdateFramePass();
             _treeView.SetRootItems(_treeSource);
             _treeView.RefreshItems(); // TODO update only if changes, selection is resets itself
         }
 
-        public struct Entry // TODO use it, also in future selection
+        private void UpdateFramePrePass()
         {
-            public FrameHierarchyType Type;
-            public int ObjectId;
-            public ObjectType ObjectType;
-            public string Name;
+            var instanceCount = _player.LevelFrameState.FrameIds.InstanceCount;
+            var frameIds = _player.LevelFrameState.FrameIds.Ids;
+            var instances = _gameData.LevelState.Instances.Instances;
+            
+            for (var i = 0; i < instanceCount; i++)
+            {
+                var objectId = frameIds[i];
+                var instance = instances[objectId];
+                var type = GetType(objectId, instance.type);
+                if (!RenderInframes && IsInframe(type)) continue;
+                
+                var name = $"{type.ToString()} - {objectId}"; // TODO replace to real name
+                var entry = new Entry(type, objectId, name);
+                
+                var children = _childrenPool.Get();
+                var data = new ItemData(objectId, entry, children);
+                _childrenRegistry[objectId] = new Bind(data, children); // data for children pass
+            }
+            // additional for camera
+            {
+                var children = _childrenPool.Get();
+                var cameraEntry = Entry.CreateCamera("Camera"); // TODO replace to localized language
+                var cameraData = new ItemData(IdRules.CameraObjectId, cameraEntry, children);
+                _childrenRegistry[IdRules.CameraObjectId] = new Bind(cameraData, children); // data for pass
+            }
+        }
+        private void UpdateFramePass()
+        {
+            var instanceCount = _player.LevelFrameState.FrameIds.InstanceCount;
+            var frameIds = _player.LevelFrameState.FrameIds.Ids;
+            var parentMap = _gameData.LevelState.Ids.Id2ParentId;
+            
+            for (var i = 0; i < instanceCount; i++)
+            {
+                var objectId = frameIds[i];
+                if (!_childrenRegistry.TryGetValue(objectId, out var bind)) // prepass not include everything
+                    continue;
+                
+                var parentId = parentMap[objectId];
+                if (_childrenRegistry.TryGetValue(parentId, out var bindParent)) // parent is optional
+                    bindParent.children.Add(bind.data); // update data for parent children
+                else _treeSource.Add(bind.data); // otherwise it's a root element, core data for TreeView
+            }
+            // additional for camera
+            {
+                var bind = _childrenRegistry[IdRules.CameraObjectId];
+                _treeSource.Add(bind.data);
+            }
+        }
+        
+        private static FrameHierarchyType GetType(int objectId, ObjectType type)
+        {
+            if (objectId == IdRules.CameraObjectId) return FrameHierarchyType.Camera;
+            if (objectId == IdRules.LocalPlayerObjectId) return FrameHierarchyType.Player;
+            if (IdRules.IsValidObjectId(objectId)) return Entry.ConvertObject(type);
+            if (IdRules.IsInframe(objectId)) return Entry.ConvertInframe(type);
+            throw new ArgumentOutOfRangeException(nameof(objectId));
+        }
 
-            public Entry(FrameHierarchyType type, int objectId, ObjectType objectType, string name)
-            {
-                Type = type;
-                ObjectId = objectId;
-                ObjectType = objectType;
-                Name = name;
-            }
+        private static bool IsInframe(FrameHierarchyType type)
+        {
+            return type is FrameHierarchyType.Inframe
+                or FrameHierarchyType.TextureInframe
+                or FrameHierarchyType.EffectInframe
+                or FrameHierarchyType.TextInframe;
+        }
+        private struct Bind
+        {
+            public readonly ItemData data;
+            public readonly List<ItemData> children;
 
-            public Entry CreateObject(int objectId, ObjectType objectType, string objectName)
+            public Bind(ItemData data, List<ItemData> children)
             {
-                return new Entry(FrameHierarchyType.Object, objectId, objectType, objectName);
+                this.data = data;
+                this.children = children;
             }
-            public Entry CreateInframe(int objectId, ObjectType objectType, string objectName)
+        }
+    }
+    
+    public enum FrameHierarchyType : byte
+    {
+        Object = 0,
+        TextureObject = 1,
+        EffectObject = 2,
+        TextObject = 3,
+        
+        Inframe = 4,
+        TextureInframe = 5,
+        EffectInframe = 6,
+        TextInframe = 7,
+        
+        Camera = 8,
+        Player = 9,
+    }
+    
+    public struct FrameHierarchyEntry
+    {
+        public FrameHierarchyType Type;
+        public int ObjectId;
+        public string Name;
+
+        public FrameHierarchyEntry(FrameHierarchyType type, int objectId, string name)
+        {
+            Type = type;
+            ObjectId = objectId;
+            Name = name;
+        }
+
+        public static FrameHierarchyType Convert(ObjectType type, bool inframe)
+        {
+            if (inframe)
             {
-                return new Entry(FrameHierarchyType.Inframe, objectId, objectType, objectName);
+                return type switch
+                {
+                    ObjectType.Object => FrameHierarchyType.Inframe,
+                    ObjectType.TextureObject => FrameHierarchyType.TextureInframe,
+                    ObjectType.EffectObject => FrameHierarchyType.EffectInframe,
+                    ObjectType.TextObject => FrameHierarchyType.TextInframe,
+                    _ => throw new ArgumentOutOfRangeException(nameof(type), type, null)
+                };
             }
-            public Entry CreateCamera(string cameraName)
+            return type switch
             {
-                return new Entry(FrameHierarchyType.Inframe, IdRules.CameraObjectId, default, cameraName);
-            }
+                ObjectType.Object => FrameHierarchyType.Object,
+                ObjectType.TextureObject => FrameHierarchyType.TextureObject,
+                ObjectType.EffectObject => FrameHierarchyType.EffectObject,
+                ObjectType.TextObject => FrameHierarchyType.TextObject,
+                _ => throw new ArgumentOutOfRangeException(nameof(type), type, null)
+            };
+        }
+        public static FrameHierarchyType ConvertObject(ObjectType type)
+        {
+            return type switch
+            {
+                ObjectType.Object => FrameHierarchyType.Object,
+                ObjectType.TextureObject => FrameHierarchyType.TextureObject,
+                ObjectType.EffectObject => FrameHierarchyType.EffectObject,
+                ObjectType.TextObject => FrameHierarchyType.TextObject,
+                _ => throw new ArgumentOutOfRangeException(nameof(type), type, null)
+            };
+        }
+        public static FrameHierarchyType ConvertInframe(ObjectType type)
+        {
+            return type switch
+            {
+                ObjectType.Object => FrameHierarchyType.Inframe,
+                ObjectType.TextureObject => FrameHierarchyType.TextureInframe,
+                ObjectType.EffectObject => FrameHierarchyType.EffectInframe,
+                ObjectType.TextObject => FrameHierarchyType.TextInframe,
+                _ => throw new ArgumentOutOfRangeException(nameof(type), type, null)
+            };
+        }
+        
+        public static Entry CreateObject(int objectId, ObjectType objectType, string objectName)
+        {
+            var type = ConvertObject(objectType);
+            return new Entry(type, objectId, objectName);
+        }
+        public static Entry CreateInframe(int objectId, ObjectType objectType, string objectName)
+        {
+            var type = ConvertInframe(objectType);
+            return new Entry(type, objectId, objectName);
+        }
+        public static Entry CreateCamera(string cameraName)
+        {
+            return new Entry(FrameHierarchyType.Camera, IdRules.CameraObjectId, cameraName);
         }
     }
 }
