@@ -24,6 +24,7 @@ namespace BH.Services.Game
             builder.Register<LevelInframeCameraBordersService>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
             builder.Register<InframeAvatarService>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
 
+            builder.Register<KeybindingsService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<GameCameraService>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
             builder.Register<GameCycleService>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
             builder.Register<GameService>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();

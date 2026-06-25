@@ -71,5 +71,15 @@ namespace BH.Core.Services
             
             await _fileLoader.Save(BasePathType.None, fileInfo.FullName, level, token);
         }
+
+        public async UniTask DeleteLevel(DirectoryInfo levelDirectory)
+        {
+            if (!levelDirectory.Exists) return;
+            
+            await UniTask.RunOnThreadPool(() =>
+            {
+                levelDirectory.Delete(recursive: true);
+            });
+        }
     }
 }

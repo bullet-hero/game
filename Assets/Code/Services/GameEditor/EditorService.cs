@@ -7,7 +7,7 @@ using BH.GameEditor.Services;
 using BH.GamePlayer.Models;
 using BH.SDK.Models;
 using BH.SDK.Rules;
-using BH.Services.Root.Models;
+using BH.Services.Root;
 using BH.Services.Root.Services;
 using BH.Services.Shared;
 using Cysharp.Threading.Tasks;
@@ -20,17 +20,19 @@ namespace BH.Services.GameEditor
     {
         private readonly GameData _gameData;
         private readonly LevelLoaderService _levelLoader;
+        private readonly PlayData _playData;
         private readonly OperationBuffer _operationBuffer;
         private readonly PlayerService _playerService;
         private readonly UserLogger _logger;
 
         private readonly CompositeDisposable _disposables;
 
-        public EditorService(GameData gameData, LevelLoaderService levelLoader, OperationBuffer operationBuffer,
-            PlayerService playerService, UserLogger logger)
+        public EditorService(GameData gameData, LevelLoaderService levelLoader, PlayData playData,
+            OperationBuffer operationBuffer, PlayerService playerService, UserLogger logger)
         {
             _gameData = gameData;
             _levelLoader = levelLoader;
+            _playData = playData;
             _operationBuffer = operationBuffer;
             _playerService = playerService;
             _logger = logger;
@@ -65,7 +67,7 @@ namespace BH.Services.GameEditor
         
         public async UniTask LoadLevelAsync(LevelMetaInfo info, CancellationToken token = new())
         {
-            if (_playerService.Data.levelInitialized)
+            if (_playData.levelInitialized)
                 DisposeLevel();
             
             var level = await _levelLoader.LoadLevel(info.LevelDirectory, token);
@@ -78,7 +80,7 @@ namespace BH.Services.GameEditor
         }
         public async UniTask CreateLevelAsync(Level level, LevelMeta meta, CancellationToken token = new())
         {
-            if (_playerService.Data.levelInitialized)
+            if (_playData.levelInitialized)
                 DisposeLevel();
             
             var newDirectory = PathUtils.GetLevelDirectoryInfo(meta.LevelGuid);
@@ -99,6 +101,8 @@ namespace BH.Services.GameEditor
 
         public async UniTask Save()
         {
+            if (!_playData.levelInitialized) return;
+            
             _gameData.AssertLevel();
             _gameData.AssertMeta();
 
@@ -108,6 +112,17 @@ namespace BH.Services.GameEditor
             await _levelLoader.SaveLevel(levelDirectory, _gameData.Level);
             
             _logger.Info("Level saved");
+        }
+        public async UniTask Delete()
+        {
+            _gameData.AssertLevel();
+            _gameData.AssertMeta();
+
+            var levelDirectory = _gameData.MetaInfo.LevelDirectory;
+            DisposeLevel();
+            await _levelLoader.DeleteLevel(levelDirectory);
+            
+            _logger.Info("Level deleted");
         }
     }
 }

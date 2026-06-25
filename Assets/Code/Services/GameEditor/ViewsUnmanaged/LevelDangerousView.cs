@@ -1,5 +1,11 @@
-﻿using BH.Shared.Extensions;
+﻿using System.Threading;
+using BH.Core.Services;
+using BH.Services.GameEditor.Views;
+using BH.Services.Shared;
+using BH.Shared.Async;
+using BH.Shared.Extensions;
 using BH.Shared.Logging;
+using Cysharp.Threading.Tasks;
 using SimpleUITK;
 using UniRx;
 using UnityEngine.UIElements;
@@ -10,20 +16,28 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
     {
         private readonly Button _deleteLevelOpen;
         
+        private readonly ViewManager _manager;
+        private readonly EditorService _editor;
         private readonly VisualElement _confirmWindow;
         private readonly Button _deleteLevelConfirm;
         private readonly Button _deleteLevelCancel;
 
+        private readonly AsyncRunner<ClickEvent> _deleteLevelRunner;
+        
         private readonly CompositeDisposable _disposables;
 
-        public LevelDangerousView(VisualElement confirmWindow, VisualElement root) : base(root)
+        public LevelDangerousView(ViewManager manager, EditorService editor,
+            VisualElement confirmWindow, VisualElement root) : base(root)
         {
             _deleteLevelOpen = root.Q<Button>("delete-level-open");
-            
+
+            _manager = manager;
+            _editor = editor;
             _confirmWindow = confirmWindow;
             _deleteLevelConfirm = confirmWindow.Q<Button>("delete-level-confirm");
             _deleteLevelCancel = confirmWindow.Q<Button>("delete-level-cancel");
 
+            _deleteLevelRunner = new AsyncRunner<ClickEvent>(DeleteLevel);
             _confirmWindow.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
             _disposables = new CompositeDisposable(4);
         }
@@ -32,8 +46,10 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         {
             base.InitializeImpl();
             _deleteLevelOpen.SubscribeCallback<ClickEvent>(DeleteLevelOpen).AddTo(_disposables);
-            _deleteLevelConfirm.SubscribeCallback<ClickEvent>(DeleteLevelConfirm).AddTo(_disposables);
+            _deleteLevelConfirm.SubscribeCallback<ClickEvent>(_deleteLevelRunner.CallAsync).AddTo(_disposables);
             _deleteLevelCancel.SubscribeCallback<ClickEvent>(DeleteLevelCancel).AddTo(_disposables);
+
+            _deleteLevelRunner.AddTo(_disposables);
         }
         protected override void DisposeImpl()
         {
@@ -49,9 +65,13 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         {
             _confirmWindow.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
         }
-        private void DeleteLevelConfirm(ClickEvent evt)
+        private async UniTask DeleteLevel(ClickEvent evt, CancellationToken token)
         {
-            // BHLogger.Log("TODO Delete Level");
+            await _editor.Delete();
+            _confirmWindow.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
+            _manager.Hide<LevelSettingsView>();
+            _manager.Show<EditorSettingsView>();
+            BHLogger.Log("Delete Level");
         }
     }
 }

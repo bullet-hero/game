@@ -2,7 +2,6 @@
 using BH.Core.Services;
 using BH.GamePlayer;
 using BH.SDK.Serialization;
-using BH.Services.Root.Models;
 using BH.Services.Root.Services;
 using BH.Services.Shared;
 using SimpleUITK;
@@ -27,6 +26,7 @@ namespace BH.Services.Root
         
         protected override void Configure(IContainerBuilder builder)
         {
+            builder.RegisterInstance(_playData);
             builder.RegisterInstance(_loggerSettings);
             builder.RegisterInstance(_serializationSettings);
             builder.RegisterInstance(_viewManagerConfig);
@@ -51,7 +51,7 @@ namespace BH.Services.Root
             var gameData = new GameData();
             builder.Register<LevelStateBuilder>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
             builder.Register<LevelPlayer>(Lifetime.Singleton).WithParameter(gameData.Settings).AsSelf().AsImplementedInterfaces();
-            builder.Register<PlayerService>(Lifetime.Singleton).WithParameter(_playData).AsSelf().AsImplementedInterfaces();
+            builder.Register<PlayerService>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
             
             builder.Register<LevelsCache>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<LevelsExplorer>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();

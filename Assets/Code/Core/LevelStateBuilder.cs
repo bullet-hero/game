@@ -47,9 +47,9 @@ namespace BH.Core
             levelState.Player.Add(srcLevel.Game.PlayerEvents, framerate);
             
             levelState.TextureInstances.AddTextures(srcLevel.Resources, _registryManager.Textures);
-            BuildObjects(srcLevel, ref levelState, framerate);
-            BuildAudio(srcLevel, ref levelState.Audio, ref levelState.Ids, framerate);
-            BuildColliders(srcLevel, ref levelState.Colliders);
+            AddObjects(srcLevel, ref levelState, framerate);
+            AddAudio(srcLevel, ref levelState.Audio, ref levelState.Ids, framerate);
+            AddColliders(srcLevel, ref levelState.Colliders);
         }
         public void RemoveLevel(Level srcLevel, ref LevelState levelState)
         {
@@ -123,7 +123,7 @@ namespace BH.Core
             levelState.TextInstances.Remove(objectId);
         }
         
-        public void BuildObject(Object obj, ref LevelState levelState, int framerate)
+        public void AddObject(Object obj, ref LevelState levelState, int framerate)
         {
             levelState.Ids.AddDefault(obj.ObjectId, obj.ParentObjectId, obj.StartFrame, obj.EndFrame);
             switch (obj)
@@ -148,7 +148,6 @@ namespace BH.Core
         public void RemoveObject(int objectId, ref LevelState levelState)
         {
             var instance = levelState.Instances.Instances[objectId];
-                
             switch (instance.type)
             {
                 case ObjectType.Texture:
@@ -172,49 +171,28 @@ namespace BH.Core
         
         // Private
         
-        private void BuildObjects(Level srcLevel, ref LevelState levelState, int framerate)
+        private void AddObjects(Level srcLevel, ref LevelState levelState, int framerate)
         {
             // Objects
             foreach (var obj in srcLevel.Game.Objects)
-                BuildObject(obj, ref levelState, framerate);
+                AddObject(obj, ref levelState, framerate);
             
             // Prefab objects
             var prefabObjects = _prefabsResolver.ResolvePrefabs(srcLevel.Game);
             foreach (var prefabObject in prefabObjects.Values)
-                BuildObject(prefabObject, ref levelState, framerate);
+                AddObject(prefabObject, ref levelState, framerate);
             _prefabsResolver.Release(prefabObjects);
             
             levelState.Ids.RebuildObjects();
         }
         private void RemoveObjects(ref LevelState levelState)
         {
-            foreach (var objectId in levelState.Ids.Frame2Id.Values)
-            {
-                var instance = levelState.Instances.Instances[objectId];
-                
-                switch (instance.type)
-                {
-                    case ObjectType.Texture:
-                        levelState.Instances.Remove(objectId);
-                        levelState.TextureInstances.Remove(objectId);
-                        break;
-                    case ObjectType.Effect:
-                        levelState.Instances.Remove(objectId);
-                        levelState.EffectInstances.Remove(objectId);
-                        break;
-                    case ObjectType.Text:
-                        levelState.Instances.Remove(objectId);
-                        levelState.TextInstances.Remove(objectId);
-                        break;
-                    case ObjectType.Object:
-                        levelState.Instances.Remove(objectId);
-                        break;
-                }
-            }
-            levelState.Ids.ClearDefault();
+            var ids = levelState.Ids.Frame2Id.Values.ToArray();
+            foreach (var objectId in ids)
+                RemoveObject(objectId, ref levelState);
         }
         
-        private void BuildAudio(Level srcLevel, ref AudioGroup audioGroup, ref IdsGroup idsGroup, int framerate)
+        private void AddAudio(Level srcLevel, ref AudioGroup audioGroup, ref IdsGroup idsGroup, int framerate)
         {
             foreach (var track in srcLevel.Audio.Tracks)
             {
@@ -229,7 +207,7 @@ namespace BH.Core
             audioGroup.Clear();
         }
         
-        private void BuildColliders(Level srcLevel, ref ColliderGroup colliderGroup)
+        private void AddColliders(Level srcLevel, ref ColliderGroup colliderGroup)
         {
             foreach (var compositeShape in _gameResources.CompositeShapes)
             {

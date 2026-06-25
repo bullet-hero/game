@@ -1,4 +1,6 @@
-﻿using BH.GameEditor;
+﻿using System;
+using BH.Core.Services;
+using BH.GameEditor;
 using BH.GameEditor.Services;
 using BH.Services.GameEditor.ViewsUnmanaged;
 using BH.Services.Root.Services;
@@ -8,13 +10,15 @@ using BH.Shared.Collections;
 using BH.Shared.Extensions;
 using SimpleUITK;
 using UniRx;
+using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
 
 namespace BH.Services.GameEditor.Views
 {
     public class LevelSettingsView : ViewParent
     {
-        private readonly EditorService _editorService;
+        private readonly EditorService _editor;
+        private readonly KeybindingsService _keybindings;
         private readonly ScopeManager _scopeManager;
         
         private readonly Button _close;
@@ -26,10 +30,12 @@ namespace BH.Services.GameEditor.Views
         
         private readonly CompositeDisposable _disposables;
         
-        public LevelSettingsView(EditorService editorService, GameData gameData, EditorSettings editorSettings,
-            LevelEditor editor, OperationPool operationPool, ScopeManager scopeManager, VisualElement root) : base(root)
+        public LevelSettingsView(EditorService editor, GameData gameData, KeybindingsService keybindings,
+            EditorSettings editorSettings, ViewManager manager, LevelEditor levelEditor,
+            OperationPool operationPool, ScopeManager scopeManager, VisualElement root) : base(root)
         {
-            _editorService = editorService;
+            _editor = editor;
+            _keybindings = keybindings;
             _scopeManager = scopeManager;
             _close = Root.Q<Button>("close");
             _quit = Root.Q<Button>("quit");
@@ -39,8 +45,9 @@ namespace BH.Services.GameEditor.Views
             _buttonMaskGroup = new ButtonMaskGroup(mask);
 
             _metadataView = new LevelMetadataView(gameData, editorSettings,
-                editor, operationPool, root.Q<VisualElement>("metadata-view"));
-            _dangerousView = new LevelDangerousView(root.Q<VisualElement>("delete-level-window"), root.Q<VisualElement>("dangerous-view"));
+                levelEditor, operationPool, root.Q<VisualElement>("metadata-view"));
+            _dangerousView = new LevelDangerousView(manager, editor,
+                root.Q<VisualElement>("delete-level-window"), root.Q<VisualElement>("dangerous-view"));
             
             AddChild(_metadataView);
             AddChild(_dangerousView);
@@ -66,13 +73,29 @@ namespace BH.Services.GameEditor.Views
             _disposables.Dispose();
         }
 
+        private IDisposable _cancelDisposable;
+        protected override void ShowImpl()
+        {
+            base.ShowImpl();
+            _cancelDisposable = _keybindings.SubscribeCancel(Close);
+        }
+        protected override void HideImpl()
+        {
+            base.HideImpl();
+            _cancelDisposable?.Dispose();
+        }
+
+        private void Close(InputAction.CallbackContext ctx)
+        {
+            Hide();
+        }
         private void Close(ClickEvent evt)
         {
             Hide();
         }
         private async void Quit(ClickEvent evt)
         {
-            await _editorService.Save();
+            await _editor.Save();
             _scopeManager.Load("Menu");
         }
     }

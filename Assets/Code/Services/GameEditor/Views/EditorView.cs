@@ -5,6 +5,7 @@ using BH.Services.GameEditor.Settings;
 using BH.Services.GameEditor.UI;
 using BH.Services.GameEditor.Utils;
 using BH.Services.GameEditor.ViewsUnmanaged;
+using BH.Services.Root;
 using BH.Services.Root.Services;
 using BH.Services.Shared;
 using BH.Services.Shared.UI;
@@ -24,6 +25,7 @@ namespace BH.Services.GameEditor.Views
     {
         private readonly GameData _gameData;
         private readonly PlayerService _playerService;
+        private readonly PlayData _playData;
         private readonly EditorService _editorService;
         private readonly LevelEditor _editor;
         private readonly UserLogger _logger;
@@ -60,13 +62,14 @@ namespace BH.Services.GameEditor.Views
         
         private readonly CompositeDisposable _disposables;
         
-        public EditorView(Camera camera, GameData gameData, PlayerService playerService,
+        public EditorView(Camera camera, GameData gameData, PlayerService playerService, PlayData playData,
             EditorService editorService, LevelEditor editor, UserLogger logger,
             OperationBuffer operationBuffer, OperationPool operationPool,
             CameraDragViewportSettings settings, EditorSettings editorSettings, VisualElement root) : base(root)
         {
             _gameData = gameData;
             _playerService = playerService;
+            _playData = playData;
             _editorService = editorService;
             _editor = editor;
             _logger = logger;
@@ -164,16 +167,16 @@ namespace BH.Services.GameEditor.Views
             
             void SetTimelineProgress(ChangeEvent<float> progress)
             {
-                if (!_playerService.Data.levelInitialized) return;
-                _playerService.Data.timeLevel = progress.newValue * _playerService.SecondsLength;
+                if (!_playData.levelInitialized) return;
+                _playData.timeLevel = progress.newValue * _playerService.SecondsLength;
             }
             void SetFrame(int frame)
             {
-                if (!_playerService.Data.levelInitialized) return;
-                _playerService.Data.timeLevel = FrameUtils.ToTime(frame, _playerService.Framerate);
+                if (!_playData.levelInitialized) return;
+                _playData.timeLevel = FrameUtils.ToTime(frame, _playerService.Framerate);
             }
-            void SetPlay(bool value) => _playerService.Data.playLevel = value;
-            void SetSpeed(float speed) => _playerService.Data.speedModifier = speed;
+            void SetPlay(bool value) => _playData.playLevel = value;
+            void SetSpeed(float speed) => _playData.speedModifier = speed;
 
             void LeftOpen(ClickEvent evt) { _leftPanel.SetOpen(); UpdatePanels(); }
             void LeftClose(ClickEvent evt) { _leftPanel.SetClose(); UpdatePanels(); }
@@ -190,10 +193,10 @@ namespace BH.Services.GameEditor.Views
         public void Tick()
         {
             if (!_gameData.ValidLevel) return;
-            _playButton.Value.Value = _playerService.Data.playLevel;
+            _playButton.Value.Value = _playData.playLevel;
             _timelineProgress.SetValueWithoutNotify(_playerService.GetLevelProgress());
-            _frameLabelField.SetFrame(_playerService.Data.frameLevel);
-            _speedLabelField.SetSpeed(_playerService.Data.speedModifier);
+            _frameLabelField.SetFrame(_playData.frameLevel);
+            _speedLabelField.SetSpeed(_playData.speedModifier);
         }
 
         private void OnSettingsLevelClicked(ClickEvent evt)
@@ -240,7 +243,7 @@ namespace BH.Services.GameEditor.Views
         private void OnAddTexture(ClickEvent evt)
         {
             var operation = _operationPool.Get<OpGameCreateTextureObject>();
-            operation.Init(_playerService.Data.frameLevel); // TODO add parentId when add selection system
+            operation.Init(_playData.frameLevel); // TODO add parentId when add selection system
             _editor.Execute(operation, _gameData);
         }
         private void OnAddEffect(ClickEvent evt)

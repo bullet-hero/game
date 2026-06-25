@@ -25,6 +25,7 @@ namespace BH.Services.Menu.Views
     {
         private readonly GameData _gameData;
         private readonly MenuSettings _menuSettings;
+        private readonly KeybindingsService _keybindings;
         private readonly LevelsCache _levelsCache;
         
         private readonly AsyncRunner _levelsExplorerFetchRunner;
@@ -37,11 +38,12 @@ namespace BH.Services.Menu.Views
 
         private readonly CompositeDisposable _disposables;
         
-        public LevelsView(GameData gameData, MenuSettings menuSettings, 
+        public LevelsView(GameData gameData, MenuSettings menuSettings, KeybindingsService keybindings,
             LevelsExplorer levelsExplorer, LevelsCache levelsCache, VisualElement root) : base(root)
         {
             _gameData = gameData;
             _menuSettings = menuSettings;
+            _keybindings = keybindings;
             _levelsCache = levelsCache;
             
             _levelsExplorerFetchRunner = new AsyncRunner(levelsExplorer.Fetch);
@@ -117,17 +119,17 @@ namespace BH.Services.Menu.Views
                 _loadingImageView.Tick();
         }
         
-        private static readonly InputAction CancelAction = InputSystem.actions.FindAction("Cancel");
+        private IDisposable _cancelDisposable;
         protected override void ShowImpl()
         {
             base.ShowImpl();
-            CancelAction.performed += Close;
+            _cancelDisposable = _keybindings.SubscribeCancel(Close);
             _levelsExplorerFetchRunner.CallAsync();
         }
         protected override void HideImpl()
         {
             base.HideImpl();
-            CancelAction.performed -= Close;
+            _cancelDisposable?.Dispose();
             _levelsExplorerFetchRunner.Cancel();
             
             _loadingImageView.Hide();

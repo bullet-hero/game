@@ -1,6 +1,7 @@
 ﻿using BH.Services.Menu.Inframes;
 using BH.Services.Menu.Views;
 using BH.Services.Root.Utils;
+using BH.Services.Shared;
 using BH.Services.Shared.Utils;
 using BH.Services.Shared.Views;
 using UnityEngine;
@@ -19,6 +20,7 @@ namespace BH.Services.Menu
             builder.RegisterInstance(_backgroundSettings);
             builder.RegisterInstance(_menuSettings);
 
+            builder.Register<KeybindingsService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<InframeBackgroundShapesService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             
             ConfigureUI(builder, document);

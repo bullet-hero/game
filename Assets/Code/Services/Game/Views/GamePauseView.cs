@@ -1,4 +1,5 @@
-﻿using BH.Services.Root;
+﻿using System;
+using BH.Services.Root;
 using BH.Services.Root.Services;
 using BH.Services.Shared;
 using BH.Services.Shared.Views;
@@ -12,6 +13,7 @@ namespace BH.Services.Game.Views
     {
         private readonly GameData _gameData;
         private readonly PlayerService _service;
+        private readonly KeybindingsService _keybindings;
         private readonly ScopeManager _scopeManager;
         
         private readonly Label _pauseTitle;
@@ -21,11 +23,12 @@ namespace BH.Services.Game.Views
         private readonly Button _settings;
         private readonly Button _exit;
         
-        public GamePauseView(GameData gameData, PlayerService service,
+        public GamePauseView(GameData gameData, PlayerService service, KeybindingsService keybindings,
             ScopeManager scopeManager, VisualElement root) : base(root, ManagedMode.View)
         {
             _gameData = gameData;
             _service = service;
+            _keybindings = keybindings;
             _scopeManager = scopeManager;
             
             _pauseTitle = root.Q<Label>("pause-title");
@@ -54,18 +57,17 @@ namespace BH.Services.Game.Views
             _settings.UnregisterCallback<ClickEvent>(Settings);
             _exit.UnregisterCallback<ClickEvent>(Exit);
         }
-
-        private static readonly InputAction CancelAction = InputSystem.actions.FindAction("Cancel");
         
+        private IDisposable _cancelDisposable;
         protected override void ShowImpl()
         {
             base.ShowImpl();
-            CancelAction.performed += Close;
+            _cancelDisposable = _keybindings.SubscribeCancel(Close);
         }
         protected override void HideImpl()
         {
             base.HideImpl();
-            CancelAction.performed -= Close;
+            _cancelDisposable?.Dispose();
         }
 
         private void Close(InputAction.CallbackContext ctx)

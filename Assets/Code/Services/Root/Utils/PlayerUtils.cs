@@ -1,7 +1,6 @@
 ﻿using System.Runtime.CompilerServices;
 using BH.Core;
 using BH.Core.Models;
-using BH.Services.Root.Models;
 using Unity.Mathematics;
 
 namespace BH.Services.Root.Utils

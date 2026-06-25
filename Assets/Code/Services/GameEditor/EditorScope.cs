@@ -4,6 +4,7 @@ using BH.Services.GameEditor.Inframes;
 using BH.Services.GameEditor.Settings;
 using BH.Services.GameEditor.Views;
 using BH.Services.Root.Utils;
+using BH.Services.Shared;
 using BH.Services.Shared.Utils;
 using BH.Services.Shared.Views;
 using UnityEngine;
@@ -24,6 +25,7 @@ namespace BH.Services.GameEditor
             builder.RegisterInstance(_levelEditorSettings);
             builder.RegisterInstance(_cameraDragViewportSettings);
             
+            builder.Register<KeybindingsService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<OperationPool>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<OperationBuffer>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<LevelEditor>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();

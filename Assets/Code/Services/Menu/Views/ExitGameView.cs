@@ -1,4 +1,6 @@
-﻿using SimpleUITK;
+﻿using System;
+using BH.Services.Shared;
+using SimpleUITK;
 using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
 
@@ -6,12 +8,16 @@ namespace BH.Services.Menu.Views
 {
     public class ExitGameView : View
     {
+        private readonly KeybindingsService _keybindings;
+        
         private readonly Button _close;
         private readonly Button _quit;
         private readonly Button _cancel;
         
-        public ExitGameView(VisualElement root) : base(root, ManagedMode.View)
+        public ExitGameView(KeybindingsService keybindings, VisualElement root) : base(root, ManagedMode.View)
         {
+            _keybindings = keybindings;
+            
             _close = Root.Q<Button>("close");
             _quit = Root.Q<Button>("quit");
             _cancel = Root.Q<Button>("cancel");
@@ -32,17 +38,16 @@ namespace BH.Services.Menu.Views
             _cancel.UnregisterCallback<ClickEvent>(Close);
         }
 
-        private static readonly InputAction CancelAction = InputSystem.actions.FindAction("Cancel");
-        
+        private IDisposable _cancelDisposable;
         protected override void ShowImpl()
         {
             base.ShowImpl();
-            CancelAction.performed += Close;
+            _cancelDisposable = _keybindings.SubscribeCancel(Close);
         }
         protected override void HideImpl()
         {
             base.HideImpl();
-            CancelAction.performed -= Close;
+            _cancelDisposable?.Dispose();
         }
 
         private void Close(InputAction.CallbackContext ctx)

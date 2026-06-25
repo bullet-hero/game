@@ -18,7 +18,9 @@ namespace BH.Services.Game.Views
     public class GameView : View, ITickable
     {
         private readonly GameData _gameData;
+        private readonly KeybindingsService _keybindings;
         private readonly PlayerService _service;
+        private readonly PlayData _playData;
 
         private readonly VisualElement _progressContainer;
         private readonly VisualElement _progress;
@@ -29,10 +31,13 @@ namespace BH.Services.Game.Views
         
         private readonly CompositeDisposable _disposables = new();
         
-        public GameView(GameData gameData, PlayerService service, VisualElement root) : base(root)
+        public GameView(GameData gameData, KeybindingsService keybindings,
+            PlayerService service, PlayData playData, VisualElement root) : base(root)
         {
             _gameData = gameData;
+            _keybindings = keybindings;
             _service = service;
+            _playData = playData;
 
             _progressContainer = root.Q<VisualElement>("progress-container");
             _progress = root.Q<VisualElement>("progress");
@@ -70,7 +75,7 @@ namespace BH.Services.Game.Views
         }
         public void Tick()
         {
-            if (_service.Data.levelInitialized)
+            if (_playData.levelInitialized)
             {
                 var length = new Length(_service.GetLevelPercent(), LengthUnit.Percent);
                 _progress.style.width = new StyleLength(length);
@@ -106,18 +111,17 @@ namespace BH.Services.Game.Views
         {
             Manager.Show<GameResultView>();
         }
-
-        private static readonly InputAction CancelAction = InputSystem.actions.FindAction("Cancel");
         
+        private IDisposable _cancelDisposable;
         protected override void ShowImpl()
         {
             base.ShowImpl();
-            CancelAction.performed += OpenPauseView;
+            _cancelDisposable = _keybindings.SubscribeCancel(OpenPauseView);
         }
         protected override void HideImpl()
         {
             base.HideImpl();
-            CancelAction.performed -= OpenPauseView;
+            _cancelDisposable?.Dispose();
         }
 
         private void OpenPauseView(InputAction.CallbackContext ctx)

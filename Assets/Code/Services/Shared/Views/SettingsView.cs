@@ -1,4 +1,5 @@
-﻿using System.Threading;
+﻿using System;
+using System.Threading;
 using BH.Core.Services;
 using BH.Core.Utils;
 using BH.SDK.Models;
@@ -16,6 +17,7 @@ namespace BH.Services.Shared.Views
 {
     public class SettingsView : View
     {
+        private readonly KeybindingsService _keybindings;
         private readonly GameData _gameData;
         private readonly FileLoaderService _fileLoader;
 
@@ -29,8 +31,10 @@ namespace BH.Services.Shared.Views
 
         private readonly CompositeDisposable _disposables;
         
-        public SettingsView(VisualElement root, GameData gameData, FileLoaderService fileLoader) : base(root)
+        public SettingsView(KeybindingsService keybindings, GameData gameData,
+            FileLoaderService fileLoader, VisualElement root) : base(root)
         {
+            _keybindings = keybindings;
             _gameData = gameData;
             _fileLoader = fileLoader;
 
@@ -64,17 +68,16 @@ namespace BH.Services.Shared.Views
             _disposables.Dispose();
         }
 
-        private static readonly InputAction CancelAction = InputSystem.actions.FindAction("Cancel");
-        
+        private IDisposable _cancelDisposable;
         protected override void ShowImpl()
         {
             base.ShowImpl();
-            CancelAction.performed += Close;
+            _cancelDisposable = _keybindings.SubscribeCancel(Close);
         }
         protected override void HideImpl()
         {
             base.HideImpl();
-            CancelAction.performed -= Close;
+            _cancelDisposable?.Dispose();
         }
 
         private void Close(InputAction.CallbackContext ctx)

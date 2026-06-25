@@ -6,7 +6,6 @@ using BH.Core.Services;
 using BH.GamePlayer;
 using BH.GamePlayer.Models;
 using BH.SDK.Rules;
-using BH.Services.Root.Models;
 using BH.Services.Root.Utils;
 using BH.Services.Shared;
 using BH.Shared.Logging;
@@ -21,18 +20,18 @@ namespace BH.Services.Root.Services
     public class PlayerService : ITickable
     {
         private readonly GameData _gameData;
+        private readonly PlayData _data;
         private readonly LevelPlayer _player;
         
         private readonly RegistryManager _registryManager;
         private readonly FontCharacterCache _fontCharacterCache;
         private readonly LevelStateBuilder _levelStateBuilder;
 
-        public PlayData Data { get; }
         public TimeData PlayerTime;
         
         public bool IsInitialized { get; private set; }
         public bool IsStarted { get; private set; }
-        public bool AllowInput => IsInitialized && IsStarted && Data.playInframe;
+        public bool AllowInput => IsInitialized && IsStarted && _data.playInframe;
         
         private readonly Subject<Unit> _levelInitialized = new();
         private readonly Subject<Unit> _levelDisposed = new();
@@ -52,7 +51,7 @@ namespace BH.Services.Root.Services
             FontCharacterCache fontCharacterCache, LevelStateBuilder levelStateBuilder)
         {
             _gameData = gameData;
-            Data = data;
+            _data = data;
             _player = player;
 
             _registryManager = registryManager;
@@ -65,11 +64,11 @@ namespace BH.Services.Root.Services
             _registryManager.RegisterGameDefined();
             _levelStateBuilder.Create(ref _gameData.LevelState);
             
-            Data.initialized = true;
+            _data.initialized = true;
         }
         public void DisposeGame()
         {
-            Data.initialized = false;
+            _data.initialized = false;
             
             _levelInitialized.Dispose();
             _levelDisposed.Dispose();
@@ -84,7 +83,7 @@ namespace BH.Services.Root.Services
         
         public async UniTask InitLevel(CancellationToken token = new())
         {
-            if (Data.levelInitialized)
+            if (_data.levelInitialized)
                 DisposeLevel();
             
             _gameData.AssertAll();
@@ -96,11 +95,11 @@ namespace BH.Services.Root.Services
             Apply(_gameData.PlayerInfo);
             ObserveInitialize();
             Restart();
-            Data.levelInitialized = true;
+            _data.levelInitialized = true;
         }
         public void DisposeLevel()
         {
-            Data.levelInitialized = false;
+            _data.levelInitialized = false;
             Exit();
             ObserveStop();
             ObserveDispose();
@@ -115,45 +114,45 @@ namespace BH.Services.Root.Services
         {
             ProcessTime();
             
-            if (Data.levelInitialized)
+            if (_data.levelInitialized)
             {
-                _levelTimeSimulated.OnNext(Data);
+                _levelTimeSimulated.OnNext(_data);
                 ProcessFrame();
                 
-                _player.Simulate(ref _gameData.LevelState, PlayerUtils.CreateData(Data, PlayerTime, ref _gameData.LevelState));
+                _player.Simulate(ref _gameData.LevelState, PlayerUtils.CreateData(_data, PlayerTime, ref _gameData.LevelState));
                 _levelSimulated.OnNext(Unit.Default);
             }
             else
             {
-                _player.Simulate(ref _gameData.LevelState, PlayerUtils.CreateData(Data, PlayerTime));
+                _player.Simulate(ref _gameData.LevelState, PlayerUtils.CreateData(_data, PlayerTime));
             }
         }
         
         public void Apply(LevelPlayerInfo playerInfo)
         {
-            Data.speedModifier = playerInfo.Speed;
+            _data.speedModifier = playerInfo.Speed;
         }
         public void Restart()
         {
             Stop();
-            Data.timeLevel = 0f;
+            _data.timeLevel = 0f;
             Resume();
         }
         public void Resume()
         {
             ObserveStart();
-            Data.playLevel = true;
-            Data.playInframe = true;
+            _data.playLevel = true;
+            _data.playInframe = true;
         }
         public void Pause()
         {
-            Data.playLevel = false;
-            Data.playInframe = false;
+            _data.playLevel = false;
+            _data.playInframe = false;
         }
         public void Exit()
         {
-            Data.playLevel = false;
-            Data.playInframe = true;
+            _data.playLevel = false;
+            _data.playInframe = true;
         }
         public void Stop()
         {
@@ -199,30 +198,30 @@ namespace BH.Services.Root.Services
         public int SecondsLength => FrameLength / Framerate;
         
         public float GetLevelProgress(int frame) => frame / (float)FrameLength;
-        public float GetLevelProgress() => Data.frameLevel / (float)FrameLength;
+        public float GetLevelProgress() => _data.frameLevel / (float)FrameLength;
         public float GetLevelPercent(int frame) => GetLevelProgress(frame) * 100f;
         public float GetLevelPercent() => GetLevelProgress() * 100f;
 
         private void ProcessTime()
         {
             var deltaTime = Time.deltaTime;
-            if (Data.playLevel)
+            if (_data.playLevel)
             {
-                Data.timeLevel += deltaTime * Data.speedModifier;
+                _data.timeLevel += deltaTime * _data.speedModifier;
             }
-            if (Data.playInframe)
+            if (_data.playInframe)
             {
-                Data.timeInframe += deltaTime;
-                PlayerTime = new TimeData(Data.timeInframe, deltaTime);
+                _data.timeInframe += deltaTime;
+                PlayerTime = new TimeData(_data.timeInframe, deltaTime);
             }
         }
         private void ProcessFrame()
         {
             var frame = FrameRules.MinFrame;
-            if (FrameRules.IsValidTime(Data.timeLevel))
-                frame = FrameUtils.ToFrame(Data.timeLevel, Framerate);
+            if (FrameRules.IsValidTime(_data.timeLevel))
+                frame = FrameUtils.ToFrame(_data.timeLevel, Framerate);
             
-            Data.frameLevel = frame;
+            _data.frameLevel = frame;
         }
     }
 }

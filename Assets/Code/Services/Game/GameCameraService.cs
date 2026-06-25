@@ -1,5 +1,5 @@
 ﻿using BH.GamePlayer;
-using BH.Services.Root.Services;
+using BH.Services.Root;
 using UnityEngine;
 using VContainer.Unity;
 
@@ -8,19 +8,19 @@ namespace BH.Services.Game
     public class GameCameraService : ITickable
     {
         private readonly Camera _camera;
-        private readonly PlayerService _playerService;
+        private readonly PlayData _playData;
         private readonly LevelPlayer _player;
 
-        public GameCameraService(Camera camera, PlayerService playerService, LevelPlayer player)
+        public GameCameraService(Camera camera, PlayData playData, LevelPlayer player)
         {
             _camera = camera;
-            _playerService = playerService;
+            _playData = playData;
             _player = player;
         }
 
         public void Tick()
         {
-            if (_playerService.Data.levelInitialized)
+            if (_playData.levelInitialized)
             {
                 _player.LevelFrameState.FrameInstances.CameraTransform.ApplyTo(_camera);
             }

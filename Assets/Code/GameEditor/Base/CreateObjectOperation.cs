@@ -50,7 +50,7 @@ namespace BH.GameEditor.Base
 
             _objectCache.Set(obj);
             level.Game.Objects.Add(obj);
-            StateBuilder.BuildObject(obj, ref levelState, framerate);
+            StateBuilder.AddObject(obj, ref levelState, framerate);
         }
         public override void Undo(Level level, LevelMeta meta, ref LevelState levelState)
         {

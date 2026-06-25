@@ -1,4 +1,6 @@
-﻿using BH.Services.Root.Services;
+﻿using System;
+using BH.Services.Root.Services;
+using BH.Services.Shared;
 using BH.Services.Shared.Views;
 using SimpleUITK;
 using UnityEngine.InputSystem;
@@ -8,6 +10,7 @@ namespace BH.Services.Menu.Views
 {
     public class StartMenuView : View
     {
+        private readonly KeybindingsService _keybindings;
         private readonly ScopeManager _scopeManager;
         
         private readonly Button _story;
@@ -16,8 +19,9 @@ namespace BH.Services.Menu.Views
         private readonly Button _editor;
         private readonly Button _settings;
         
-        public StartMenuView(ScopeManager scopeManager, VisualElement root) : base(root)
+        public StartMenuView(KeybindingsService keybindings, ScopeManager scopeManager, VisualElement root) : base(root)
         {
+            _keybindings = keybindings;
             _scopeManager = scopeManager;
             
             _story = Root.Q<Button>("story");
@@ -46,17 +50,16 @@ namespace BH.Services.Menu.Views
             _settings.UnregisterCallback<ClickEvent>(OpenSettings);
         }
 
-        private static readonly InputAction CancelAction = InputSystem.actions.FindAction("Cancel");
-        
+        private IDisposable _cancelDisposable;
         protected override void ShowImpl()
         {
             base.ShowImpl();
-            CancelAction.performed += OpenCancelWindow;
+            _cancelDisposable = _keybindings.SubscribeCancel(OpenCancelWindow);
         }
         protected override void HideImpl()
         {
             base.HideImpl();
-            CancelAction.performed -= OpenCancelWindow;
+            _cancelDisposable?.Dispose();
         }
 
         private void OpenCancelWindow(InputAction.CallbackContext ctx)

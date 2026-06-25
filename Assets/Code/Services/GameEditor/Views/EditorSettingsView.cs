@@ -1,4 +1,6 @@
-﻿using BH.Services.GameEditor.ViewsUnmanaged;
+﻿using System;
+using BH.Services.GameEditor.ViewsUnmanaged;
+using BH.Services.Root;
 using BH.Services.Root.Services;
 using BH.Services.Shared;
 using BH.Services.Shared.UI;
@@ -6,6 +8,7 @@ using BH.Shared.Collections;
 using BH.Shared.Extensions;
 using SimpleUITK;
 using UniRx;
+using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
 using VContainer.Unity;
 
@@ -13,6 +16,8 @@ namespace BH.Services.GameEditor.Views
 {
     public class EditorSettingsView : ViewParent, ITickable
     {
+        private readonly KeybindingsService _keybindings;
+        private readonly PlayData _playData;
         private readonly EditorService _editorService;
         private readonly ScopeManager _scopeManager;
         
@@ -26,9 +31,11 @@ namespace BH.Services.GameEditor.Views
         private readonly CompositeDisposable _disposables;
         
         public EditorSettingsView(GameData gameData, EditorSettings editorSettings, ViewManager manager,
-            LevelsExplorer levelsExplorer, LevelsCache levelsCache, EditorService editorService,
-            ScopeManager scopeManager, VisualElement root) : base(root)
+            KeybindingsService keybindings, PlayData playData, LevelsExplorer levelsExplorer,
+            LevelsCache levelsCache, EditorService editorService, ScopeManager scopeManager, VisualElement root) : base(root)
         {
+            _keybindings = keybindings;
+            _playData = playData;
             _editorService = editorService;
             _scopeManager = scopeManager;
             _close = Root.Q<Button>("close");
@@ -72,6 +79,30 @@ namespace BH.Services.GameEditor.Views
             _levelsView.Tick();
         }
 
+        private IDisposable _cancelDisposable;
+        protected override void ShowImpl()
+        {
+            base.ShowImpl();
+            if (_playData.levelInitialized)
+            {
+                _close.style.display = DisplayStyle.Flex;
+                _cancelDisposable = _keybindings.SubscribeCancel(Close);
+            }
+            else
+            {
+                _close.style.display = DisplayStyle.None;
+            }
+        }
+        protected override void HideImpl()
+        {
+            base.HideImpl();
+            _cancelDisposable?.Dispose();
+        }
+
+        private void Close(InputAction.CallbackContext ctx)
+        {
+            Hide();
+        }
         private void Close(ClickEvent evt)
         {
             Hide();
