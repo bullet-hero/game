@@ -27,3 +27,10 @@
     background-color: var(--color-btn-background-hovered);
     border-color: var(--color-btn-background-focused);
 }
+
+.unity-tab-view__content-container {
+    flex-grow: 1;
+}
+.unity-tab__content-container {
+    flex-grow: 1;
+}

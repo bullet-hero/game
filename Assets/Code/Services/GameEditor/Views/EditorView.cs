@@ -1,6 +1,7 @@
 ﻿using BH.GameEditor;
 using BH.GameEditor.Operations;
 using BH.GameEditor.Services;
+using BH.GamePlayer;
 using BH.Services.GameEditor.Settings;
 using BH.Services.GameEditor.UI;
 using BH.Services.GameEditor.Utils;
@@ -63,8 +64,8 @@ namespace BH.Services.GameEditor.Views
         private readonly CompositeDisposable _disposables;
         
         public EditorView(Camera camera, GameData gameData, PlayerService playerService, PlayData playData,
-            EditorService editorService, LevelEditor editor, UserLogger logger,
-            OperationBuffer operationBuffer, OperationPool operationPool,
+            EditorService editorService, LevelEditor editor, UserLogger logger, LevelPlayer player,
+            OperationBuffer operationBuffer, OperationPool operationPool, LevelPlayerSettings playerSettings,
             CameraDragViewportSettings settings, EditorSettings editorSettings, VisualElement root) : base(root)
         {
             _gameData = gameData;
@@ -113,6 +114,11 @@ namespace BH.Services.GameEditor.Views
             
             AddChild(cameraView);
             AddChild(notificationView);
+
+            var frameHierarchyView = new FrameHierarchyView(playerService, player, gameData, playData,
+                playerSettings, editorSettings, Root.Q<VisualElement>("frame-hierarchy-tab"));
+            
+            AddChild(frameHierarchyView);
             
             _disposables = new CompositeDisposable(32);
         }

@@ -3,7 +3,16 @@
     <Style src="project://database/Assets/UI%20Toolkit/UXML/Editor/EditorStyle.uss?fileID=7433441132597879392&amp;guid=1dbca10fdebe9ed4bbaf035252518ad3&amp;type=3#EditorStyle"/>
     <ui:VisualElement name="container" style="flex-grow: 1; flex-direction: row;">
         <ui:VisualElement name="left-panel" class="bg1" style="flex-grow: 1; width: 25%;">
-            <ui:Button text="" name="left-panel-close" class="btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/UI/Clear.psd?fileID=2800000&amp;guid=486f41415993c214fb4679ddbb568b1d&amp;type=3#Clear&quot;); position: absolute; top: 0; right: 0; width: 50px; height: 50px;"/>
+            <ui:TabView class="tabview1" style="flex-grow: 1; font-size: 30px;">
+                <ui:Tab label="Tab" name="frame-hierarchy-tab" style="flex-grow: 1;">
+                    <ui:Label text="Frame Hierarchy" class="text1"/>
+                    <ui:TreeView name="frame-hierarchy-tree" item-template="project://database/Assets/UI%20Toolkit/UXML/Utils/FrameHierarchyButton.uxml?fileID=9197481963319205126&amp;guid=cf1d4a5d9d9103242b374f30e1048600&amp;type=3#FrameHierarchyButton" selection-type="Multiple" style="flex-shrink: 1;"/>
+                </ui:Tab>
+                <ui:Tab label="Tab" name="console-tab" style="flex-grow: 1;">
+                    <ui:Label text="Console" class="text1"/>
+                </ui:Tab>
+            </ui:TabView>
+            <ui:Button text="" name="left-panel-close" class="btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/UI/Clear.psd?fileID=2800000&amp;guid=486f41415993c214fb4679ddbb568b1d&amp;type=3#Clear&quot;); position: absolute; top: 0; right: 0; width: 40px; height: 40px;"/>
         </ui:VisualElement>
         <ui:VisualElement name="container-panel" style="flex-grow: 1; width: 50%;">
             <ui:VisualElement name="preview-panel" style="height: 50%; flex-grow: 1;">
@@ -87,11 +96,30 @@
                 </ui:VisualElement>
             </ui:VisualElement>
             <ui:VisualElement name="bottom-panel" class="bg1" style="height: 50%; flex-grow: 1;">
-                <ui:Button text="" name="bottom-panel-close" class="btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/UI/Clear.psd?fileID=2800000&amp;guid=486f41415993c214fb4679ddbb568b1d&amp;type=3#Clear&quot;); position: absolute; top: 0; right: 0; width: 50px; height: 50px;"/>
+                <ui:TabView class="tabview1" style="flex-grow: 1; font-size: 30px;">
+                    <ui:Tab label="Tab" name="timeline">
+                        <ui:Label text="Timeline" class="text1"/>
+                    </ui:Tab>
+                    <ui:Tab label="Tab" name="timeline-audio">
+                        <ui:Label text="Timeline Audio" class="text1"/>
+                    </ui:Tab>
+                    <ui:Tab label="Tab" name="timeline-events">
+                        <ui:Label text="Timeline Events" class="text1"/>
+                    </ui:Tab>
+                    <ui:Tab label="Tab" name="timeline-local">
+                        <ui:Label text="Timeline Local" class="text1"/>
+                    </ui:Tab>
+                </ui:TabView>
+                <ui:Button text="" name="bottom-panel-close" class="btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/UI/Clear.psd?fileID=2800000&amp;guid=486f41415993c214fb4679ddbb568b1d&amp;type=3#Clear&quot;); position: absolute; top: 0; right: 0; width: 40px; height: 40px;"/>
             </ui:VisualElement>
         </ui:VisualElement>
         <ui:VisualElement name="right-panel" class="bg1" style="flex-grow: 1; width: 25%;">
-            <ui:Button text="" name="right-panel-close" class="btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/UI/Clear.psd?fileID=2800000&amp;guid=486f41415993c214fb4679ddbb568b1d&amp;type=3#Clear&quot;); position: absolute; top: 0; right: 0; width: 50px; height: 50px;"/>
+            <ui:TabView class="tabview1" style="flex-grow: 1; font-size: 30px;">
+                <ui:Tab label="Tab" name="inspector-tab">
+                    <ui:Label text="Inspector (universal)" class="text1"/>
+                </ui:Tab>
+            </ui:TabView>
+            <ui:Button text="" name="right-panel-close" class="btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/UI/Clear.psd?fileID=2800000&amp;guid=486f41415993c214fb4679ddbb568b1d&amp;type=3#Clear&quot;); position: absolute; top: 0; right: 0; width: 40px; height: 40px;"/>
         </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>
