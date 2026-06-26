@@ -19,6 +19,7 @@ namespace BH.GameEditor.Base
         public override void Reset()
         {
             CurrentValue = default;
+            
             _cachedValueLevel.Reset();
             _cachedValueMeta.Reset();
             _cachedValueLevelState.Reset();

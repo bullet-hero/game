@@ -46,19 +46,19 @@ namespace BH.GameEditor.Base
                 StartFrame = startFrame,
                 EndFrame = endFrame,
             };
-            UpdateObject(obj);
+            UpdateCreatedObject(obj);
 
             _objectCache.Set(obj);
-            level.Game.Objects.Add(obj);
+            level.Game.Objects.Add(objectId, obj);
             StateBuilder.AddObject(obj, ref levelState, framerate);
         }
         public override void Undo(Level level, LevelMeta meta, ref LevelState levelState)
         {
             var obj = _objectCache.Get();
-            level.Game.Objects.Remove(obj);
+            level.Game.Objects.Remove(obj.ObjectId);
             StateBuilder.RemoveObject(obj.ObjectId, ref levelState);
         }
 
-        protected abstract void UpdateObject(TObject obj);
+        protected abstract void UpdateCreatedObject(TObject obj);
     }
 }

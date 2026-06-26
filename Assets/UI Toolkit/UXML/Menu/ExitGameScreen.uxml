@@ -1,7 +1,7 @@
 <ui:UXML xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" noNamespaceSchemaLocation="../../../../UIElementsSchema/UIElements.xsd" editor-extension-mode="False">
     <Style src="project://database/Assets/UI%20Toolkit/USS/Style.uss?fileID=7433441132597879392&amp;guid=43478bdec2f4eda43b9297ea2b8160d2&amp;type=3#Style"/>
     <Style src="project://database/Assets/UI%20Toolkit/UXML/Menu/ExitGameStyle.uss?fileID=7433441132597879392&amp;guid=3b4ca314790b5d84daacab108e17f5f7&amp;type=3#ExitGameStyle"/>
-    <ui:VisualElement name="background" style="background-color: rgba(0, 0, 0, 0.16); position: absolute; flex-grow: 1;"/>
+    <ui:VisualElement name="background" class="bg-transparency" style="position: absolute; flex-grow: 1;"/>
     <ui:VisualElement name="window" class="background bg1" style="position: absolute; top: 25%; right: 25%; bottom: 25%; left: 25%;">
         <ui:VisualElement name="top" style="height: 15%; flex-direction: row;">
             <ui:Label text="Quit window" class="text1" style="flex-shrink: 1; flex-grow: 1; font-size: 48px; -unity-text-align: middle-center;">

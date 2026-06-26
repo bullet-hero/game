@@ -101,7 +101,7 @@ namespace BH.Core.Services
                 }
             }
             // For new objects
-            foreach (var obj in objectScope.Objects)
+            foreach (var obj in objectScope.Objects.Values)
             {
                 var pooledObject = CreatePooledObject(obj);
                 UpdateIds(pooledObject, ids);

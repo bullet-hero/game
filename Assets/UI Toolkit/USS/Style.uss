@@ -1,5 +1,6 @@
 :root {
     --color-transparent: rgba(0, 0, 0, 0);
+    --color-background-blackout: rgba(0, 0, 0, 0.2);
     --color-white: rgb(255, 255, 255);
     --color-black: rgb(0, 0, 0);
     
@@ -138,6 +139,10 @@
 .front3
 {
     -unity-background-image-tint-color: var(--color-foreground3);
+}
+
+.bg-transparency {
+    background-color: var(--color-background-blackout);
 }
 
 /* ============================================================

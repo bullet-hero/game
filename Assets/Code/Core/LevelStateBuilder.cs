@@ -174,7 +174,7 @@ namespace BH.Core
         private void AddObjects(Level srcLevel, ref LevelState levelState, int framerate)
         {
             // Objects
-            foreach (var obj in srcLevel.Game.Objects)
+            foreach (var obj in srcLevel.Game.Objects.Values)
                 AddObject(obj, ref levelState, framerate);
             
             // Prefab objects

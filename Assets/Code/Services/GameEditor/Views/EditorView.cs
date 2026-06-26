@@ -115,7 +115,7 @@ namespace BH.Services.GameEditor.Views
             AddChild(cameraView);
             AddChild(notificationView);
 
-            var frameHierarchyView = new FrameHierarchyView(playerService, player, gameData, playData,
+            var frameHierarchyView = new FrameHierarchyView(playerService, player, gameData, playData, logger,
                 playerSettings, editorSettings, Root.Q<VisualElement>("frame-hierarchy-tab"));
             
             AddChild(frameHierarchyView);
@@ -248,7 +248,7 @@ namespace BH.Services.GameEditor.Views
         
         private void OnAddTexture(ClickEvent evt)
         {
-            var operation = _operationPool.Get<OpGameCreateTextureObject>();
+            var operation = _operationPool.Get<OpLevelCreateTextureObject>();
             operation.Init(_playData.frameLevel); // TODO add parentId when add selection system
             _editor.Execute(operation, _gameData);
         }

@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Linq;
 using BH.Core.Models.Instances;
 using BH.GamePlayer;
 using BH.SDK.Models.Enum;
@@ -8,6 +9,7 @@ using BH.Services.Root;
 using BH.Services.Root.Services;
 using BH.Services.Shared;
 using BH.Services.Shared.UI;
+using BH.Shared.Extensions;
 using BH.Shared.Utils;
 using UnityEngine.UIElements;
 using SimpleUITK;
@@ -26,8 +28,13 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private readonly LevelPlayer _player;
         private readonly GameData _gameData;
         private readonly PlayData _playData;
+        private readonly UserLogger _logger;
         private readonly EditorSettings _editorSettings;
-        private const bool RenderInframes = false;
+        
+        private readonly Button _options;
+        private readonly VisualElement _optionsWindow;
+        private readonly Toggle _renderInframes;
+        private readonly Button _optionsClose;
 
         private readonly TreeView _treeView;
         private readonly List<ItemData> _treeSource;
@@ -35,16 +42,24 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private readonly ObjectPool<List<ItemData>> _childrenPool;
         private readonly CompositeDisposable _disposables;
         
-        public FrameHierarchyView(PlayerService playerService, LevelPlayer player, GameData gameData, PlayData playData,
+        public FrameHierarchyView(PlayerService playerService, LevelPlayer player,
+            GameData gameData, PlayData playData, UserLogger logger,
             LevelPlayerSettings playerSettings, EditorSettings editorSettings, VisualElement root) : base(root)
         {
             _playerService = playerService;
             _player = player;
             _gameData = gameData;
             _playData = playData;
+            _logger = logger;
             _editorSettings = editorSettings;
 
-            _disposables = new CompositeDisposable(4);
+            _disposables = new CompositeDisposable(8);
+
+            _options = Root.Q<Button>("options");
+            _optionsWindow = Root.Q<VisualElement>("options-window");
+            _renderInframes = Root.Q<Toggle>("render-inframes");
+            _optionsClose = Root.Q<Button>("close-options-window");
+            CloseWindowOptions();
             
             _treeView = Root.Q<TreeView>("frame-hierarchy-tree");
             _treeSource = new List<ItemData>(playerSettings.MaxFrameInstances);
@@ -52,7 +67,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _childrenPool = ObjectPoolFactory.CreateDefault(CreateList, GetList, null, null,
                 playerSettings.MaxFrameInstances, playerSettings.MaxFrameInstances);
             
-            _treeView.itemsChosen += OnItemsChosen; // selectedIndicesChanged
+            _treeView.selectedIndicesChanged += OnSelectedIndexesChanged;
+            _treeView.itemsChosen += OnItemsChosen;
             _treeView.bindItem = OnBindItem;
             _treeView.unbindItem = OnUnbindItem;
             _treeView.SetRootItems(_treeSource);
@@ -77,21 +93,51 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             var name = element.Q<Label>("name");
             name.text = string.Empty;
         }
-        private void OnItemsChosen(IEnumerable<object> objects)
+        private void OnSelectedIndexesChanged(IEnumerable<int> indexes) // one click, selection
         {
-            Debug.Log($"SelectedItems={string.Join(' ', objects)}");
+            var entries = indexes.Select(idx => _treeView.GetItemDataForIndex<Entry>(idx).Name);
+            _logger.Info($"Selection={string.Join(" | ", entries)}");
+        }
+        private void OnItemsChosen(IEnumerable<object> objects) // double click
+        {
+            var entries = objects.Cast<Entry>().Select(e => e.Name);
+            _logger.Info($"DoubleClick={string.Join(" | ", entries)}");
         }
         
         protected override void InitializeImpl()
         {
             base.InitializeImpl();
             _playerService.LevelSimulated.Subscribe(UpdateFrame).AddTo(_disposables);
+            
+            _options.SubscribeCallback<ClickEvent>(ToggleWindowOptions).AddTo(_disposables);
+            _optionsClose.SubscribeCallback<ClickEvent>(CloseWindowOptions).AddTo(_disposables);
+            _renderInframes.SubscribeCallback<ClickEvent>(OnRenderInframesUpdated).AddTo(_disposables);
+            
+            _treeView.SubscribeCallback<FocusOutEvent>(OnTreeViewFocusOut).AddTo(_disposables);
         }
         protected override void DisposeImpl()
         {
             base.DisposeImpl();
             _disposables.Dispose();
         }
+        protected override void HideImpl()
+        {
+            base.HideImpl();
+            CloseWindowOptions();
+            _treeView.ClearSelection();
+        }
+
+        private void ToggleWindowOptions(ClickEvent evt)
+        {
+            _optionsWindow.style.display = _optionsWindow.style.display.value == DisplayStyle.None
+                ? DisplayStyle.Flex : DisplayStyle.None;
+        }
+        private void OpenWindowOptions(ClickEvent evt) => _optionsWindow.style.display = DisplayStyle.Flex;
+        private void CloseWindowOptions(ClickEvent evt) => _optionsWindow.style.display = DisplayStyle.None;
+        private void OpenWindowOptions() => _optionsWindow.style.display = DisplayStyle.Flex;
+        private void CloseWindowOptions() => _optionsWindow.style.display = DisplayStyle.None;
+        private void OnRenderInframesUpdated(ClickEvent evt) => UpdateFrame(true);
+        private void OnTreeViewFocusOut(FocusOutEvent evt) => _treeView.ClearSelection();
         
         private void UpdateFrame(bool frameChanged)
         {
@@ -107,7 +153,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             UpdateFramePrePass();
             UpdateFramePass();
             _treeView.SetRootItems(_treeSource);
-            _treeView.RefreshItems(); // TODO update only if changes, selection is resets itself
+            _treeView.RefreshItems();
         }
 
         private void UpdateFramePrePass()
@@ -115,13 +161,14 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             var instanceCount = _player.LevelFrameState.FrameIds.InstanceCount;
             var frameIds = _player.LevelFrameState.FrameIds.Ids;
             var instances = _gameData.LevelState.Instances.Instances;
-            
+
+            var renderInframes = _renderInframes.value;
             for (var i = 0; i < instanceCount; i++)
             {
                 var objectId = frameIds[i];
                 var instance = instances[objectId];
                 var type = GetType(objectId, instance.type);
-                if (!RenderInframes && IsInframe(type)) continue;
+                if (!renderInframes && IsInframe(type)) continue;
                 
                 var name = $"{type.ToString()} - {objectId}"; // TODO replace to real name
                 var entry = new Entry(type, objectId, name);

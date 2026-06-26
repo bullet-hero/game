@@ -5,13 +5,24 @@
         <ui:VisualElement name="left-panel" class="bg1" style="flex-grow: 1; width: 25%;">
             <ui:TabView class="tabview1" style="flex-grow: 1; font-size: 30px;">
                 <ui:Tab label="Tab" name="frame-hierarchy-tab" style="flex-grow: 1;">
-                    <ui:TreeView name="frame-hierarchy-tree" item-template="project://database/Assets/UI%20Toolkit/UXML/Utils/FrameHierarchyButton.uxml?fileID=9197481963319205126&amp;guid=cf1d4a5d9d9103242b374f30e1048600&amp;type=3#FrameHierarchyButton" selection-type="Multiple" fixed-item-height="30" style="flex-shrink: 1;"/>
+                    <ui:VisualElement style="flex-direction: row;">
+                        <ui:Label text="Frame Hierarchy" class="text1" style="flex-grow: 1;"/>
+                        <ui:Button name="options" class="btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Other.psd?fileID=2800000&amp;guid=e3728df6519e0fb4f96d72f1ec895b7e&amp;type=3#Other&quot;); height: 100%; margin-top: 0; margin-right: 0; margin-bottom: 0; margin-left: 0;"/>
+                    </ui:VisualElement>
+                    <ui:VisualElement style="flex-grow: 1;">
+                        <ui:TreeView name="frame-hierarchy-tree" item-template="project://database/Assets/UI%20Toolkit/UXML/Utils/FrameHierarchyButton.uxml?fileID=9197481963319205126&amp;guid=cf1d4a5d9d9103242b374f30e1048600&amp;type=3#FrameHierarchyButton" selection-type="Multiple" fixed-item-height="30" style="flex-shrink: 1;"/>
+                        <ui:VisualElement name="options-window" class="bg2" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: none;">
+                            <ui:Label text="Options" class="text1"/>
+                            <ui:Toggle text="Render inframes" name="render-inframes" class="toggle1"/>
+                            <ui:Button text="Close" name="close-options-window" class="btn1"/>
+                        </ui:VisualElement>
+                    </ui:VisualElement>
                 </ui:Tab>
                 <ui:Tab label="Tab" name="console-tab" style="flex-grow: 1;">
                     <ui:Label text="Console" class="text1"/>
                 </ui:Tab>
             </ui:TabView>
-            <ui:Button text="" name="left-panel-close" class="btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/UI/Clear.psd?fileID=2800000&amp;guid=486f41415993c214fb4679ddbb568b1d&amp;type=3#Clear&quot;); position: absolute; top: 0; right: 0; width: 40px; height: 40px;"/>
+            <ui:Button text="" name="left-panel-close" class="btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/UI/Clear.psd?fileID=2800000&amp;guid=486f41415993c214fb4679ddbb568b1d&amp;type=3#Clear&quot;); position: absolute; top: 0; right: 0; height: 40px;"/>
         </ui:VisualElement>
         <ui:VisualElement name="container-panel" style="flex-grow: 1; width: 50%;">
             <ui:VisualElement name="preview-panel" style="height: 50%; flex-grow: 1;">
