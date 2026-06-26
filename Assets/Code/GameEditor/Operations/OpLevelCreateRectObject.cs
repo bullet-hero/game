@@ -3,11 +3,11 @@ using BH.SDK.Models.Objects;
 
 namespace BH.GameEditor.Operations
 {
-    public class OpGameCreateRectObject : CreateObjectOperation<Object>
+    public class OpLevelCreateRectObject : CreateObjectOperation<Object>
     {
         public override string OperationNameKey => "op_game_create-rect-object";
 
-        protected override void UpdateObject(Object obj)
+        protected override void UpdateCreatedObject(Object obj)
         {
             
         }
