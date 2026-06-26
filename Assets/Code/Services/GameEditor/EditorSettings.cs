@@ -19,9 +19,12 @@ namespace BH.Services.GameEditor
         [field: SerializeField] public Texture2D PlayDisable { get; private set; }
         [field: SerializeField] public VisualTreeAsset ConsoleMessageTemplate { get; private set; }
         [field: SerializeField] public float ConsoleMessageExistTime { get; private set; } = 3f;
+        
         [field: SerializeField] public Texture[] FrameHierarchyElementIcons { get; private set; } = new Texture[4];
         [field: SerializeField] public Texture2D VisibleEnable { get; private set; }
         [field: SerializeField] public Texture2D VisibleDisable { get; private set; }
+        
+        [field: SerializeField] public Texture2D[] ObjectTypeLogos { get; private set; } = new Texture2D[10]; // FrameHierarchyType
         
         [field: Header("World")]
         [field: SerializeField] public float InframeCameraThickness { get; private set; } = 0.25f;

@@ -90,11 +90,13 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         {
             var name = element.Q<Label>("name");
             var visibleButton = element.Q<Button>("visible");
-            
-            // TODO add place for icons (depends from type)
+            var logoImage = element.Q<Image>("logo");
             
             var item = _treeView.GetItemDataForIndex<Entry>(index);
             name.text = item.Name;
+
+            var type = item.Type;
+            logoImage.style.backgroundImage = _editorSettings.ObjectTypeLogos[(int)type];
             
             var objectId = item.ObjectId;
             
@@ -136,6 +138,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
                 visibleButton.UnregisterCallback(handler);
                 visibleButton.userData = null;
             }
+            
+            var logoImage = element.Q<Image>("logo");
         }
         private void OnSelectedIndexesChanged(IEnumerable<int> indexes) // one click, selection
         {
@@ -299,11 +303,11 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         Player = 9,
     }
     
-    public struct FrameHierarchyEntry
+    public readonly struct FrameHierarchyEntry
     {
-        public FrameHierarchyType Type;
-        public int ObjectId;
-        public string Name;
+        public readonly FrameHierarchyType Type;
+        public readonly int ObjectId;
+        public readonly string Name;
 
         public FrameHierarchyEntry(FrameHierarchyType type, int objectId, string name)
         {
