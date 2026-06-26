@@ -3,6 +3,7 @@ using BH.Core.Models.States;
 using BH.GamePlayer.Models;
 using BH.Shared.Transforms;
 using BH.Shared.Utils;
+using Unity.Collections;
 using Unity.Mathematics;
 
 namespace BH.GamePlayer.Utils
@@ -18,7 +19,7 @@ namespace BH.GamePlayer.Utils
         
         public static AABB2D GetAABB(this RectTransform2D transform)
         {
-            Span<float2> corners = stackalloc float2[4];
+            var corners = new NativeArray<float2>(4, Allocator.Temp);
             transform.GetCorners(corners);
             
             math.sincos(transform.rotation, out var sin, out var cos);
@@ -36,6 +37,7 @@ namespace BH.GamePlayer.Utils
                 worldMax = math.max(worldMax, worldPoint);
             }
 
+            corners.Dispose();
             return new AABB2D { Min = worldMin, Max = worldMax };
         }
 

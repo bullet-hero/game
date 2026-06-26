@@ -10,7 +10,7 @@ namespace BH.Core.Utils
     {
         public static async UniTask<byte[]> LoadBytes(string uri, int timeout = 3, CancellationToken token = default)
         {
-            using var request = UnityWebRequest.Get(uri);
+            using var request = UnityWebRequest.Get(ResourceUtils.FilePathPrefix + uri);
             request.timeout = timeout;
             
             try
@@ -33,7 +33,7 @@ namespace BH.Core.Utils
         }
         public static async UniTask<string> LoadText(string uri, int timeout = 3, CancellationToken token = default)
         {
-            using var request = UnityWebRequest.Get(uri);
+            using var request = UnityWebRequest.Get(ResourceUtils.FilePathPrefix + uri);
             request.timeout = timeout;
             
             try

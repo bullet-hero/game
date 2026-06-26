@@ -2,6 +2,7 @@
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using BH.Shared.Utils;
+using Unity.Collections;
 using Unity.Mathematics;
 using UnityEngine;
 using UnityEngine.Jobs;
@@ -209,11 +210,11 @@ namespace BH.Shared.Transforms
             return new Rect(offset.x, offset.y, size.x, size.y);
         }
 
-        public void GetCorners(Span<float2> corners)
+        public void GetCorners(NativeArray<float2> corners)
         {
-            if (corners == null || corners.Length < 4)
+            if (!corners.IsCreated || corners.Length < 4)
                 throw new ArgumentOutOfRangeException(nameof(corners),
-                    "Calling GetLocalCorners with an array that is null or has less than 4 elements");
+                    "Calling GetCorners() with an array that is created or has less than 4 elements");
             
             var rect = GetRect();
             float x = rect.x, y = rect.y;

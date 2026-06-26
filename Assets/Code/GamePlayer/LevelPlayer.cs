@@ -30,7 +30,7 @@ namespace BH.GamePlayer
             TextCharacterCache = new TextCharacterCache(resourceSettings, gameResources, registryManager.Fonts, fontCharacterCache);
             
             _frameStateBuilder = new LevelFrameStateBuilder(playerSettings);
-            _texturesProvider = new TexturesProvider(gameResources, playerSettings);
+            _texturesProvider = new TexturesProvider(gameResources, playerSettings, ref LevelFrameState);
             _effectsProvider = new EffectsProvider(userSettings.Graphics, gameResources, playerSettings, registryManager.Textures);
             _textsProvider = new TextsProvider(gameResources, playerSettings, registryManager.Fonts);
             _audioProvider = new AudioProvider(userSettings.Graphics.Audio, gameResources, playerSettings, registryManager.Audios);
@@ -55,7 +55,7 @@ namespace BH.GamePlayer
             _frameStateBuilder.Build(ref LevelFrameState, ref state, data);
 
             // Step 2 - apply frame
-            _texturesProvider.Apply(ref LevelFrameState);
+            // no apply for textures, system do it by itself
             _effectsProvider.Apply(ref LevelFrameState, data);
             _textsProvider.Apply(ref LevelFrameState);
             

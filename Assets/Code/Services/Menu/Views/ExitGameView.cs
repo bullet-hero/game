@@ -1,5 +1,6 @@
 ﻿using System;
 using BH.Services.Shared;
+using Cysharp.Threading.Tasks;
 using SimpleUITK;
 using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
@@ -58,8 +59,9 @@ namespace BH.Services.Menu.Views
         {
             Hide();
         }
-        private void Quit(ClickEvent e)
+        private async void Quit(ClickEvent e)
         {
+            await UniTask.DelayFrame(3); // for fix error on Android, need some time to update swapchains (buggy Unity)
 #if UNITY_EDITOR
             UnityEditor.EditorApplication.isPlaying = false;
 #else

@@ -22,9 +22,8 @@ namespace BH.GamePlayer.Providers
 
         private readonly Material[] _renderMaterials;
         private readonly Mesh[] _renderMeshes;
-        private SystemHandle _systemHandle;
 
-        public TexturesProvider(GameResources gameResources, LevelPlayerSettings playerSettings)
+        public TexturesProvider(GameResources gameResources, LevelPlayerSettings playerSettings, ref LevelFrameState state)
         {
             var maxCount = playerSettings.MaxFrameInstances;
             _world = World.DefaultGameObjectInjectionWorld;
@@ -32,7 +31,6 @@ namespace BH.GamePlayer.Providers
             
             _renderMaterials = new[] { gameResources.TextureMaterial };
             _renderMeshes = new[] { gameResources.TextureMesh };
-            _systemHandle = _world.GetOrCreateSystem<RenderInstancesSystem>();
             
             var prototypeEntity = CreatePrototypeEntity();
             
@@ -49,26 +47,20 @@ namespace BH.GamePlayer.Providers
             
             _entityManager.DestroyEntity(prototypeEntity);
             
-            ref var system = ref _world.Unmanaged.GetUnsafeSystemRef<RenderInstancesSystem>(_systemHandle);
+            var handle = _world.GetOrCreateSystem<RenderInstancesSystem>();
+            ref var system = ref _world.Unmanaged.GetUnsafeSystemRef<RenderInstancesSystem>(handle);
             system.Init(_entities);
+            system.UpdateData(ref state);
         }
         public void Dispose()
         {
             if (_world.IsCreated)
             {
-                _world.DestroySystem(_systemHandle);
                 _entityManager.DestroyEntity(_entities);
             }
             _entities.Dispose();
         }
 
-        public void Apply(ref LevelFrameState state)
-        {
-            ref var system = ref _world.Unmanaged.GetUnsafeSystemRef<RenderInstancesSystem>(_systemHandle);
-            
-            system.UpdateData(ref state);
-            _systemHandle.Update(_world.Unmanaged);
-        }
         private Entity CreatePrototypeEntity()
         {
             var desc = new RenderMeshDescription(ShadowCastingMode.Off);
@@ -85,7 +77,7 @@ namespace BH.GamePlayer.Providers
             RenderMeshUtility.AddComponents(prototype, _entityManager, desc, renderMeshArray, materialMeshInfo);
             
             // disable rendering, mesh is not visible
-            _entityManager.SetComponentEnabled<MaterialMeshInfo>(prototype, false);
+            _entityManager.SetComponentEnabled<MaterialMeshInfo>(prototype, true);
             
             return prototype;
         }

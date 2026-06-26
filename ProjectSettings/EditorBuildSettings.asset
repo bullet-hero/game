@@ -5,15 +5,9 @@ EditorBuildSettings:
   m_ObjectHideFlags: 0
   serializedVersion: 2
   m_Scenes:
-  - enabled: 0
-    path: Assets/Scenes/Menu.unity
-    guid: 4964e4dea7cfbb44faa8b11b75e8a329
   - enabled: 1
     path: Assets/Scenes/Game.unity
     guid: 42e17634e5fc86d4299e82ccc04978c2
-  - enabled: 0
-    path: Assets/Scenes/GameEditor.unity
-    guid: 8503cf0cac6bd4e4c8d095918c7f6cde
   m_configObjects:
     com.unity.addressableassets: {fileID: 11400000, guid: 0a4946e9073d56843abebedd5bc6b732, type: 2}
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 2bcd2660ca9b64942af0de543d8d7100, type: 3}

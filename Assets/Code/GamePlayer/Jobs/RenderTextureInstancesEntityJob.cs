@@ -1,6 +1,7 @@
-﻿using BH.GamePlayer.Models.Groups;
+﻿using BH.Shared.Transforms;
 using Unity.Collections;
 using Unity.Entities;
+using Unity.Mathematics;
 using Unity.Rendering;
 using Unity.Transforms;
 
@@ -11,10 +12,11 @@ namespace BH.GamePlayer.Jobs
 #endif
     public partial struct RenderTextureInstancesEntityJob : IJobEntity
     {
-        [ReadOnly] public int CurrentCount;
-        [ReadOnly] public IdsFrameGroup IdsFrame;
-        [ReadOnly] public InstancesFrameGroup InstancesFrame;
-        [ReadOnly] public TextureInstancesFrameGroup TextureInstancesFrame;
+        [ReadOnly] public NativeArray<int> TextureIndex2Index;
+        [ReadOnly] public NativeArray<bool> GlobalVisibleMasks;
+        [ReadOnly] public NativeArray<RectTransform2D> GlobalTransforms;
+        [ReadOnly] public NativeArray<int> MaterialIds;
+        [ReadOnly] public NativeArray<float4> TexturesClr;
         
         private void Execute(
             in TextureInstanceIndexComponent indexComponent,
@@ -24,8 +26,9 @@ namespace BH.GamePlayer.Jobs
             EnabledRefRW<MaterialMeshInfo> materialEnabled)
         {
             var textureIndex = indexComponent.Value;
-            var instanceIndex = IdsFrame.TextureIndex2Index[textureIndex];
-            var visible = InstancesFrame.GlobalVisibleMasks[instanceIndex];
+            var instanceIndex = TextureIndex2Index[textureIndex];
+            var visible = GlobalVisibleMasks[instanceIndex];
+            
             if (!visible)
             {
                 materialEnabled.ValueRW = false;
@@ -34,17 +37,17 @@ namespace BH.GamePlayer.Jobs
             
             localToWorld = new LocalToWorld
             {
-                Value = InstancesFrame.GlobalTransforms[instanceIndex].GetRootMatrix()
+                Value = GlobalTransforms[instanceIndex].GetRootMatrix()
             };
             materialMesh = new MaterialMeshInfo
             {
-                Material = TextureInstancesFrame.MaterialIds[textureIndex],
+                Material = MaterialIds[textureIndex],
                 Mesh = -1,
                 SubMesh = 0
             };
             color = new URPMaterialPropertyBaseColor
             {
-                Value = TextureInstancesFrame.TexturesClr[textureIndex]
+                Value = TexturesClr[textureIndex]
             };
             
             materialEnabled.ValueRW = true;

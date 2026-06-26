@@ -33,12 +33,7 @@ namespace BH.Services.Root.Services
         }
         private void UpdateGraphics(GraphicsSettings graphicsSettings)
         {
-            if (QualitySettings.vSyncCount != 0)
-            {
-                // TODO implement VSync options (only for PC)
-                QualitySettings.vSyncCount = 0;
-            }
-            
+            // TODO implement VSync options
             var targetHz = graphicsSettings.GetFramerate();
             if (Application.targetFrameRate != targetHz)
             {

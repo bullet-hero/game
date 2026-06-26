@@ -1,21 +1,18 @@
 ﻿using BH.GamePlayer.Jobs;
 using BH.GamePlayer.Models.Groups;
 using BH.GamePlayer.Utils;
-using Unity.Burst;
 using Unity.Collections;
 using Unity.Entities;
-using Unity.Jobs;
 using Unity.Mathematics;
 using Unity.Rendering;
 using Unity.Transforms;
-using UnityEngine;
 
 namespace BH.GamePlayer.Providers
 {
 #if BH_USE_BURST
     [Unity.Burst.BurstCompile(Unity.Burst.FloatPrecision.Low, Unity.Burst.FloatMode.Fast, OptimizeFor = Unity.Burst.OptimizeFor.Performance)]
 #endif
-    [DisableAutoCreation]
+    [UpdateInGroup(typeof(PresentationSystemGroup))]
     public partial struct RenderInstancesSystem : ISystem
     {
         private int _lastCount, _currentCount;
@@ -33,6 +30,12 @@ namespace BH.GamePlayer.Providers
             _lastCount = _currentCount = 0;
             _entities = entities;
         }
+        public void UpdateData(ref LevelFrameState state)
+        {
+            _idsFrame = state.FrameIds;
+            _instancesFrame = state.FrameInstances;
+            _textureInstancesFrame = state.FrameTextureInstances;
+        }
 
         public void OnCreate(ref SystemState state)
         {
@@ -42,13 +45,9 @@ namespace BH.GamePlayer.Providers
                 .WithOptions(EntityQueryOptions.IgnoreComponentEnabledState)
                 .Build(ref state);
         }
-        public void OnDestroy(ref SystemState state) { }
-
-        public void UpdateData(ref LevelFrameState state)
+        public void OnDestroy(ref SystemState state)
         {
-            _idsFrame = state.FrameIds;
-            _instancesFrame = state.FrameInstances;
-            _textureInstancesFrame = state.FrameTextureInstances;
+            
         }
         public void OnUpdate(ref SystemState state)
         {
@@ -64,19 +63,13 @@ namespace BH.GamePlayer.Providers
             
             var job = new RenderTextureInstancesEntityJob
             {
-                CurrentCount = _currentCount,
-                IdsFrame = _idsFrame,
-                InstancesFrame = _instancesFrame,
-                TextureInstancesFrame = _textureInstancesFrame
+                TextureIndex2Index = _idsFrame.TextureIndex2Index,
+                GlobalVisibleMasks = _instancesFrame.GlobalVisibleMasks,
+                GlobalTransforms = _instancesFrame.GlobalTransforms,
+                MaterialIds = _textureInstancesFrame.MaterialIds,
+                TexturesClr = _textureInstancesFrame.TexturesClr,
             };
             state.Dependency = job.ScheduleParallel(_query, state.Dependency);
-            
-#if DEBUG
-            for (var i = 0; i < _currentCount; i++)
-                entityManager.SetName(_entities[i], NameUtils.GetActiveTextureName(i));
-            for (var i = _currentCount; i < MaxCount; i++)
-                entityManager.SetName(_entities[i], NameUtils.GetTextureName(i));
-#endif
         }
 
         private void WriteSyncTags(EntityCommandBuffer ecb)

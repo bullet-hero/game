@@ -11,7 +11,7 @@ namespace BH.Core.Utils
 {
     public static class ResourceUtils
     {
-        public static string FilePathToUri(string path) => $"file://{path}";
+        public const string FilePathPrefix = "file://";
 
         public static ResourceContext CreateContext(LevelMetaInfo metaInfo)
         {
