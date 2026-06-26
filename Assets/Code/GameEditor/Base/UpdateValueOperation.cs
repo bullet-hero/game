@@ -6,7 +6,7 @@ namespace BH.GameEditor.Base
 {
     public abstract class UpdateValueOperation<TValue> : LevelEditorOperation
     {
-        public TValue CurrentValue;
+        public TValue Value;
 
         private OperationValueCached<TValue> _cachedValueLevel;
         private OperationValueCached<TValue> _cachedValueMeta;
@@ -14,11 +14,11 @@ namespace BH.GameEditor.Base
         
         public virtual void Init(TValue value)
         {
-            CurrentValue = value;
+            Value = value;
         }
         public override void Reset()
         {
-            CurrentValue = default;
+            Value = default;
             
             _cachedValueLevel.Reset();
             _cachedValueMeta.Reset();
@@ -42,7 +42,7 @@ namespace BH.GameEditor.Base
         {
             var value = GetValue(level);
             _cachedValueLevel.Set(value); // save
-            SetValue(level, CurrentValue);
+            SetValue(level, Value);
         }
         public void Undo(Level level)
         {
@@ -57,7 +57,7 @@ namespace BH.GameEditor.Base
         {
             var value = GetValue(meta);
             _cachedValueMeta.Set(value); // save
-            SetValue(meta, CurrentValue);
+            SetValue(meta, Value);
         }
         public void Undo(LevelMeta meta)
         {
@@ -72,7 +72,7 @@ namespace BH.GameEditor.Base
         {
             var value = GetValue(ref levelState);
             _cachedValueLevelState.Set(value); // save
-            SetValue(ref levelState, CurrentValue);
+            SetValue(ref levelState, Value);
         }
         public void Undo(ref LevelState levelState)
         {

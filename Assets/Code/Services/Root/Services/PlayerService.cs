@@ -215,6 +215,8 @@ namespace BH.Services.Root.Services
                 PlayerTime = new TimeData(_data.timeInframe, deltaTime);
             }
         }
+        
+        private bool _forceFrameChanged;
         private bool ProcessFrame()
         {
             var frame = FrameRules.MinFrame;
@@ -223,7 +225,17 @@ namespace BH.Services.Root.Services
 
             var lastFrameLevel = _data.frameLevel;
             _data.frameLevel = frame;
+
+            if (_forceFrameChanged)
+            {
+                _forceFrameChanged = false;
+                return true;
+            }
             return lastFrameLevel != _data.frameLevel;
+        }
+        public void ForceUpdate()
+        {
+            _forceFrameChanged = true;
         }
     }
 }

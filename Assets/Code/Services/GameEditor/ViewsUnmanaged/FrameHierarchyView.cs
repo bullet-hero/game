@@ -2,9 +2,13 @@
 using System.Collections.Generic;
 using System.Linq;
 using BH.Core.Models.Instances;
+using BH.GameEditor;
+using BH.GameEditor.Operations.Objects;
+using BH.GameEditor.Services;
 using BH.GamePlayer;
 using BH.SDK.Models.Enum;
 using BH.SDK.Rules;
+using BH.Services.GameEditor.Utils;
 using BH.Services.Root;
 using BH.Services.Root.Services;
 using BH.Services.Shared;
@@ -29,6 +33,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private readonly GameData _gameData;
         private readonly PlayData _playData;
         private readonly UserLogger _logger;
+        private readonly OperationPool _operationPool;
+        private readonly LevelEditor _editor;
         private readonly EditorSettings _editorSettings;
         
         private readonly Button _options;
@@ -43,7 +49,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private readonly CompositeDisposable _disposables;
         
         public FrameHierarchyView(PlayerService playerService, LevelPlayer player,
-            GameData gameData, PlayData playData, UserLogger logger,
+            GameData gameData, PlayData playData, UserLogger logger, OperationPool operationPool, LevelEditor editor,
             LevelPlayerSettings playerSettings, EditorSettings editorSettings, VisualElement root) : base(root)
         {
             _playerService = playerService;
@@ -51,6 +57,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _gameData = gameData;
             _playData = playData;
             _logger = logger;
+            _operationPool = operationPool;
+            _editor = editor;
             _editorSettings = editorSettings;
 
             _disposables = new CompositeDisposable(8);
@@ -81,17 +89,53 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private void OnBindItem(VisualElement element, int index)
         {
             var name = element.Q<Label>("name");
-            var visible = element.Q<Button>("visible");
+            var visibleButton = element.Q<Button>("visible");
             
             // TODO add place for icons (depends from type)
-            // ToggleImageButtonWrapper visibleWrapper; // TODO visible not working
+            
             var item = _treeView.GetItemDataForIndex<Entry>(index);
             name.text = item.Name;
+            
+            var objectId = item.ObjectId;
+            
+            if (!IdRules.IsValidObjectId(objectId))
+            {
+                visibleButton.style.display = DisplayStyle.None;
+                return; // early quit for non-user objects
+            }
+            
+            EventCallback<ClickEvent> clickHandler = _ =>
+            {
+                var visible = _gameData.Level.Game.Objects[objectId].Visible;
+                var operation = _operationPool.Get<OpLevelObjectVisible>();
+                operation.Init(objectId, !visible);
+                _editor.Execute(operation, _gameData);
+                
+                visibleButton.style.backgroundImage = operation.Value
+                    ? _editorSettings.VisibleEnable : _editorSettings.VisibleDisable;
+            };
+            
+            {
+                visibleButton.style.display = DisplayStyle.Flex;
+                var visible = _gameData.Level.Game.Objects[objectId].Visible;
+                visibleButton.style.backgroundImage = visible
+                    ? _editorSettings.VisibleEnable : _editorSettings.VisibleDisable;
+            }
+            
+            visibleButton.RegisterCallback(clickHandler);
+            visibleButton.userData = clickHandler;
         }
         private void OnUnbindItem(VisualElement element, int index)
         {
             var name = element.Q<Label>("name");
             name.text = string.Empty;
+            
+            var visibleButton = element.Q<Button>("visible");
+            if (visibleButton.userData is EventCallback<ClickEvent> handler)
+            {
+                visibleButton.UnregisterCallback(handler);
+                visibleButton.userData = null;
+            }
         }
         private void OnSelectedIndexesChanged(IEnumerable<int> indexes) // one click, selection
         {
@@ -136,9 +180,10 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private void CloseWindowOptions(ClickEvent evt) => _optionsWindow.style.display = DisplayStyle.None;
         private void OpenWindowOptions() => _optionsWindow.style.display = DisplayStyle.Flex;
         private void CloseWindowOptions() => _optionsWindow.style.display = DisplayStyle.None;
-        private void OnRenderInframesUpdated(ClickEvent evt) => UpdateFrame(true);
+        private void OnRenderInframesUpdated(ClickEvent evt) => ForceUpdateFrame();
         private void OnTreeViewFocusOut(FocusOutEvent evt) => _treeView.ClearSelection();
-        
+
+        private void ForceUpdateFrame() => UpdateFrame(true);
         private void UpdateFrame(bool frameChanged)
         {
             if (!_playData.levelInitialized) return;

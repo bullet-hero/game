@@ -11,7 +11,7 @@ namespace BH.GameEditor.Base
         where TObject : Object
     {
         public int ObjectId;
-        public TValue CurrentValue;
+        public TValue Value;
 
         private OperationValueCached<TValue> _cachedValueLevel;
         private OperationValueCached<TValue> _cachedValueMeta;
@@ -20,12 +20,12 @@ namespace BH.GameEditor.Base
         public virtual void Init(int objectId, TValue value)
         {
             ObjectId = objectId;
-            CurrentValue = value;
+            Value = value;
         }
         public override void Reset()
         {
             ObjectId = IdRules.NullObjectId;
-            CurrentValue = default;
+            Value = default;
             
             _cachedValueLevel.Reset();
             _cachedValueMeta.Reset();
@@ -48,7 +48,7 @@ namespace BH.GameEditor.Base
             var obj = (TObject)level.Game.Objects[ObjectId];
             var value = GetValue(obj);
             _cachedValueLevel.Set(value); // save
-            SetValue(obj, CurrentValue);
+            SetValue(obj, Value);
         }
         public void Undo(Level level)
         {
@@ -64,7 +64,7 @@ namespace BH.GameEditor.Base
         {
             var value = GetValue(ref levelState);
             _cachedValueLevelState.Set(value); // save
-            SetValue(ref levelState, CurrentValue);
+            SetValue(ref levelState, Value);
         }
         public void Undo(ref LevelState levelState)
         {

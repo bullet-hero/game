@@ -3,6 +3,8 @@ using System.Threading;
 using BH.Core.Models;
 using BH.Core.Services;
 using BH.Core.Utils;
+using BH.GameEditor;
+using BH.GameEditor.Base;
 using BH.GameEditor.Services;
 using BH.GamePlayer.Models;
 using BH.SDK.Models;
@@ -21,18 +23,20 @@ namespace BH.Services.GameEditor
         private readonly GameData _gameData;
         private readonly LevelLoaderService _levelLoader;
         private readonly PlayData _playData;
+        private readonly LevelEditor _editor;
         private readonly OperationBuffer _operationBuffer;
         private readonly PlayerService _playerService;
         private readonly UserLogger _logger;
 
         private readonly CompositeDisposable _disposables;
 
-        public EditorService(GameData gameData, LevelLoaderService levelLoader, PlayData playData,
+        public EditorService(GameData gameData, LevelLoaderService levelLoader, PlayData playData, LevelEditor editor,
             OperationBuffer operationBuffer, PlayerService playerService, UserLogger logger)
         {
             _gameData = gameData;
             _levelLoader = levelLoader;
             _playData = playData;
+            _editor = editor;
             _operationBuffer = operationBuffer;
             _playerService = playerService;
             _logger = logger;
@@ -44,6 +48,9 @@ namespace BH.Services.GameEditor
         {
             _playerService.LevelTimeSimulated.Subscribe(OnTimeSimulated).AddTo(_disposables);
             _disposables.Add(Disposable.Create(_playerService.DisposeLevel));
+            
+            _editor.UndoApplied.Subscribe(EditorUpdated).AddTo(_disposables);
+            _editor.RedoApplied.Subscribe(EditorUpdated).AddTo(_disposables);
         }
         public void Dispose()
         {
@@ -64,7 +71,11 @@ namespace BH.Services.GameEditor
                 _playerService.Stop();
             }
         }
-        
+        private void EditorUpdated(LevelEditorOperation operation)
+        {
+            _playerService.ForceUpdate();
+        }
+
         public async UniTask LoadLevelAsync(LevelMetaInfo info, CancellationToken token = new())
         {
             if (_playData.levelInitialized)

@@ -26,30 +26,40 @@ namespace BH.GameEditor.Base
         {
             _startFrame = 0;
             _parentId = IdRules.NullObjectId;
+            _objectCache.Reset();
         }
 
         public override void Redo(Level level, LevelMeta meta, ref LevelState levelState)
         {
             var framerate = level.Settings.Framerate;
-            var frameLength = FrameUtils.ToFrame(SecondsExists, framerate);
-            // frameLength = math.min(frameLength, level.Settings.FrameLength);
-            
-            var endFrame = math.min(level.Settings.FrameLength, _startFrame + frameLength);
-            var startFrame = math.max(_startFrame, endFrame - frameLength);
-            var objectId = level.Settings.GetNextObjectId();
-            
-            var obj = new TObject
+
+            TObject obj;
+            if (_objectCache.Initialized)
             {
-                ObjectId = objectId,
-                ParentObjectId = _parentId,
-                Name = $"Tex_{objectId}",
-                StartFrame = startFrame,
-                EndFrame = endFrame,
-            };
-            UpdateCreatedObject(obj);
+                obj = _objectCache.Get();
+            }
+            else
+            {
+                var frameLength = FrameUtils.ToFrame(SecondsExists, framerate);
+                // frameLength = math.min(frameLength, level.Settings.FrameLength);
+
+                var endFrame = math.min(level.Settings.FrameLength, _startFrame + frameLength);
+                var startFrame = math.max(_startFrame, endFrame - frameLength);
+                var objectId = level.Settings.GetNextObjectId();
+
+                obj = new TObject
+                {
+                    ObjectId = objectId,
+                    ParentObjectId = _parentId,
+                    Name = $"Tex_{objectId}",
+                    StartFrame = startFrame,
+                    EndFrame = endFrame,
+                };
+                UpdateCreatedObject(obj);
+            }
 
             _objectCache.Set(obj);
-            level.Game.Objects.Add(objectId, obj);
+            level.Game.Objects.Add(obj.ObjectId, obj);
             StateBuilder.AddObject(obj, ref levelState, framerate);
         }
         public override void Undo(Level level, LevelMeta meta, ref LevelState levelState)
