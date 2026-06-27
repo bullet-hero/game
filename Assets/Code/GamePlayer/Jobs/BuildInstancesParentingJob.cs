@@ -15,11 +15,13 @@ namespace BH.GamePlayer.Jobs
         [ReadOnly] public int MaxChildInherit;
         
         [NativeDisableParallelForRestriction] public InstancesFrameGroup FrameInstances;
+        [NativeDisableParallelForRestriction] public TextureInstancesFrameGroup FrameTextureInstances;
         
         public void Execute(int index)
         {
             var id = FrameIds.Ids[index];
             var instanceIndex = FrameIds.Id2InstanceIndex[id];
+            var textureInstanceIndex = FrameIds.Index2TextureIndex[instanceIndex];
             
             Span<int> childIndexStack = stackalloc int[MaxChildInherit];
             var stackCounter = 0;
@@ -54,6 +56,9 @@ namespace BH.GamePlayer.Jobs
             
             FrameInstances.GlobalTransforms[instanceIndex] = transform;
             FrameInstances.GlobalVisibleMasks[instanceIndex] = visible;
+            
+            FrameTextureInstances.TextureMatrices[textureInstanceIndex] = transform.GetRootMatrix();
+            FrameTextureInstances.TextureVisibles[textureInstanceIndex] = visible;
         }
     }
 }

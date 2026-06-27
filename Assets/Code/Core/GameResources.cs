@@ -1,9 +1,13 @@
 ﻿using System;
 using System.Collections.Generic;
 using BH.Core.Models.Scriptables;
+using BH.SDK.Utils;
 using LightSide;
+using Unity.Mathematics;
 using UnityEngine;
+using UnityEngine.Assertions;
 using UnityEngine.Audio;
+using UnityEngine.U2D;
 using UnityEngine.VFX;
 
 namespace BH.Core
@@ -29,8 +33,25 @@ namespace BH.Core
         
         [field: Header("Default Presets")]
         
-        [SerializeField] private Texture2D[] _texturePresets = Array.Empty<Texture2D>();
-        public IReadOnlyList<Texture2D> TexturePresets => _texturePresets;
+        [field: SerializeField] public int TexturePresetsCount { get; private set; }
+        [field: SerializeField] public Texture2D TexturePresetsAtlas { get; private set; }
+        [field: SerializeField] public int SplitCount { get; private set; } = 16;
+        
+        public float4 GetTextureAtlasUV(int textureResourceId)
+        {
+            var maxCount = SplitCount * SplitCount;
+            Assert.IsTrue(textureResourceId < maxCount,
+                $"Index texture out of bounds, {textureResourceId} < {maxCount}");
+            
+            var unit = 1f / SplitCount;
+            DimensionalIndexer2.GetIndexes(textureResourceId,
+                SplitCount, out var indexWidth, out var indexHeight);
+            
+            var xOffset = unit * indexWidth;
+            var yOffset = 1f - unit * indexHeight;
+            // Debug.Log($"index={textureResourceId}, unit={unit}, xOffset={xOffset}, yOffset={yOffset}");
+            return new float4(xOffset, yOffset, unit, unit);
+        }
         
         [SerializeField] private UniTextFont[] _fontPresets = Array.Empty<UniTextFont>();
         public IReadOnlyList<UniTextFont> FontPresets => _fontPresets;

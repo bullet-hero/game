@@ -1,4 +1,5 @@
 ﻿using BH.Core;
+using BH.Core.Models.Groups;
 using BH.Core.Models.Instances;
 using BH.Core.Models.KeyStates;
 using BH.Core.Services;
@@ -9,7 +10,9 @@ using BH.Services.Root.Utils;
 using BH.Services.Shared;
 using BH.Shared;
 using BH.Shared.Transforms;
+using Unity.Burst;
 using Unity.Collections;
+using Unity.Jobs;
 using Unity.Mathematics;
 using UnityEngine;
 
@@ -61,7 +64,7 @@ namespace BH.Services.Menu.Inframes
                     Speed = _random.NextFloat(_settings.boundsSpeed.x, _settings.boundsSpeed.y)
                 };
 
-                var textureId = _random.NextInt(0, _resources.TexturePresets.Count);
+                var textureId = _random.NextInt(0, _resources.TexturePresetsCount);
                 var instance = new TextureInstance(textureId);
                 
                 var colorR = _random.NextFloat(_settings.boundsRbg.x, _settings.boundsRbg.y);
@@ -100,17 +103,37 @@ namespace BH.Services.Menu.Inframes
         }
         protected override void Update(ref LevelState levelState, ref LevelFrameState levelFrameState)
         {
-            // TODO move to Job (think about map optimization)
-            var deltaTime = Time.deltaTime;
-            for (var i = 0; i < _settings.length; i++)
+            var job = new Job()
             {
-                var id = _ids[i];
-                var transform = _transforms[i];
-                var entry = _entries[i];
+                DeltaTime = Time.deltaTime,
+                Ids = _ids,
+                Entries = _entries,
+                Transforms = _transforms,
+                Instances = levelState.Instances,
+            };
+            job.Schedule(_settings.length, 64).Complete();
+        }
+        
+        [BurstCompile]
+        private struct Job : IJobParallelFor
+        {
+            [ReadOnly] public float DeltaTime;
+            
+            [ReadOnly] public NativeArray<int> Ids;
+            [ReadOnly] public NativeArray<Entry> Entries;
+            public NativeArray<RectTransform2D> Transforms;
+            
+            [NativeDisableParallelForRestriction] public InstancesGroup Instances;
+            
+            public void Execute(int index)
+            {
+                var id = Ids[index];
+                var transform = Transforms[index];
+                var entry = Entries[index];
 
-                transform.rotation += entry.Speed * deltaTime;
-                levelState.Instances.SetInframe(id, transform);
-                _transforms[i] = transform;
+                transform.rotation += entry.Speed * DeltaTime;
+                Instances.SetInframe(id, transform);
+                Transforms[index] = transform;
             }
         }
 

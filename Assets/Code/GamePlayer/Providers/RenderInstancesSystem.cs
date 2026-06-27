@@ -3,6 +3,7 @@ using BH.GamePlayer.Models.Groups;
 using BH.GamePlayer.Utils;
 using Unity.Collections;
 using Unity.Entities;
+using Unity.Jobs;
 using Unity.Mathematics;
 using Unity.Rendering;
 using Unity.Transforms;
@@ -20,20 +21,20 @@ namespace BH.GamePlayer.Providers
         private EntityQuery _query;
 
         private IdsFrameGroup _idsFrame;
-        private InstancesFrameGroup _instancesFrame;
         private TextureInstancesFrameGroup _textureInstancesFrame;
-
+        
+        // private ComponentLookup<LocalToWorld> _transformLookup;
+        // private ComponentLookup<MaterialMeshInfo> _materialMeshLookup;
+        // private ComponentLookup<URPMaterialPropertyBaseColor> _colorLookup;
+        
         public int MaxCount => math.max(_lastCount, _currentCount);
 
-        public void Init(NativeArray<Entity> entities)
+        public void Init(NativeArray<Entity> entities, ref LevelFrameState state)
         {
             _lastCount = _currentCount = 0;
             _entities = entities;
-        }
-        public void UpdateData(ref LevelFrameState state)
-        {
+            
             _idsFrame = state.FrameIds;
-            _instancesFrame = state.FrameInstances;
             _textureInstancesFrame = state.FrameTextureInstances;
         }
 
@@ -44,6 +45,10 @@ namespace BH.GamePlayer.Providers
                 .WithAllRW<LocalToWorld, MaterialMeshInfo>().WithAllRW<URPMaterialPropertyBaseColor>()
                 .WithOptions(EntityQueryOptions.IgnoreComponentEnabledState)
                 .Build(ref state);
+            
+            // _colorLookup = state.GetComponentLookup<URPMaterialPropertyBaseColor>();
+            // _transformLookup = state.GetComponentLookup<LocalToWorld>();
+            // _materialMeshLookup = state.GetComponentLookup<MaterialMeshInfo>();
         }
         public void OnDestroy(ref SystemState state)
         {
@@ -55,21 +60,43 @@ namespace BH.GamePlayer.Providers
             _currentCount = _idsFrame.TextureInstanceCount;
             if (_lastCount == 0 && _currentCount == 0) return;
             
+            // if (_lastCount == _currentCount) return; // DEBUG delete it
+            
             var entityManager = state.EntityManager;
             var ecb = new EntityCommandBuffer(Allocator.TempJob);
             WriteSyncTags(ecb);
             ecb.Playback(entityManager);
             ecb.Dispose();
             
-            var job = new RenderTextureInstancesEntityJob
+            /*_colorLookup.Update(ref state);
+            _transformLookup.Update(ref state);
+            _materialMeshLookup.Update(ref state);
+
+            var job = new RenderTextureInstancesParallelJob
             {
-                TextureIndex2Index = _idsFrame.TextureIndex2Index,
-                GlobalVisibleMasks = _instancesFrame.GlobalVisibleMasks,
-                GlobalTransforms = _instancesFrame.GlobalTransforms,
+                TextureVisibles = _textureInstancesFrame.TextureVisibles,
+                TextureMatrices = _textureInstancesFrame.TextureMatrices,
                 MaterialIds = _textureInstancesFrame.MaterialIds,
                 TexturesClr = _textureInstancesFrame.TexturesClr,
+
+                TimeSeed = (uint)System.DateTime.Now.Millisecond,
+                Entities = _entities,
+                ColorLookup = _colorLookup,
+                TransformLookup = _transformLookup,
+                MaterialMeshLookup = _materialMeshLookup,
+            };
+            state.Dependency = job.Schedule(MaxCount, 64, state.Dependency);*/
+            
+            var job = new RenderTextureInstancesEntityJob
+            {
+                TextureVisibles = _textureInstancesFrame.TextureVisibles,
+                TextureMatrices = _textureInstancesFrame.TextureMatrices,
+                MaterialIds = _textureInstancesFrame.MaterialIds,
+                TexturesClr = _textureInstancesFrame.TexturesClr,
+                TimeSeed = (uint)System.DateTime.Now.Millisecond,
             };
             state.Dependency = job.ScheduleParallel(_query, state.Dependency);
+            
         }
 
         private void WriteSyncTags(EntityCommandBuffer ecb)

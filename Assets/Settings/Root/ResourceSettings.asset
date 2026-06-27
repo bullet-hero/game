@@ -24,6 +24,19 @@ MonoBehaviour:
   <ResourcePoolCapacity>k__BackingField: 16
   <ResourceLoadingLimitCount>k__BackingField: 2
   <ResourceDefaultWebTimeout>k__BackingField: 5
+  <InstancesCapacity>k__BackingField: 1000
+  <AudioCapacity>k__BackingField: 8
+  <InframeCapacity>k__BackingField: 32
+  <ThemesCapacity>k__BackingField: 2
+  <ThemeKeysCapacity>k__BackingField: 4
+  <CameraKeysCapacity>k__BackingField: 32
+  <PlayerKeysCapacity>k__BackingField: 16
+  <TextureInstancesCapacity>k__BackingField: 192
+  <EffectInstancesCapacity>k__BackingField: 32
+  <TextInstancesCapacity>k__BackingField: 32
+  <InstanceKeysCapacity>k__BackingField: 4
+  <CompositeShapeCapacity>k__BackingField: 16
+  <ShapeKeysCapacity>k__BackingField: 16
   <Prefabs_PoolCapacity>k__BackingField: 1024
   <Prefabs_MaxInheritanceLevel>k__BackingField: 8
   <Prefabs_ResultsPoolCapacity>k__BackingField: 1024

@@ -10,21 +10,17 @@ using UnityEngine.Jobs;
 namespace BH.Shared.Transforms
 {
     [Serializable]
-    [StructLayout(LayoutKind.Explicit, Size = ByteSize)]
     public struct RectTransform2D
     {
-        // size = 64 bytes, elements size = 56 bytes, padding = 8 bytes
-        public const int ByteSize = 64;
-
-        [FieldOffset(00)] public float2 position; // anchored position (offset from anchor point)
-        [FieldOffset(08)] public float layer; // position z
-        [FieldOffset(12)] public float rotation; // radians
-        [FieldOffset(16)] public float2 scale; // additional local scale
-        [Space] // 8 bytes space, specific RectTransform data - on other 32 bytes part
-        [FieldOffset(32)] public float2 size; // logical size of the rect
-        [FieldOffset(40)] public float2 anchorMin; // normalized anchor point (0..1), center is (0.5, 0.5)
-        [FieldOffset(48)] public float2 anchorMax; // normalized anchor point (0..1), center is (0.5, 0.5)
-        [FieldOffset(56)] public float2 pivot; // normalized pivot (0..1), center is (0.5, 0.5)
+        public float2 position; // anchored position (offset from anchor point)
+        public float layer; // position z
+        public float rotation; // radians
+        public float2 scale; // additional local scale
+        [Space]
+        public float2 size; // logical size of the rect
+        public float2 anchorMin; // normalized anchor point (0..1), center is (0.5, 0.5)
+        public float2 anchorMax; // normalized anchor point (0..1), center is (0.5, 0.5)
+        public float2 pivot; // normalized pivot (0..1), center is (0.5, 0.5)
 
         public float2 Anchors
         {
@@ -65,6 +61,28 @@ namespace BH.Shared.Transforms
         public static RectTransform2D Zero => new(defaults.position, defaults.layer, defaults.rotation,
             float2.zero, defaults.scale, defaults.anchor_min, defaults.anchor_max, defaults.pivot);
         
+        public RectTransform2D(float2 position, float rotation)
+        {
+            this.position = position;
+            layer = defaults.layer;
+            this.rotation = rotation;
+            size = defaults.size;
+            scale = defaults.scale;
+            anchorMin = defaults.anchor_min;
+            anchorMax = defaults.anchor_max;
+            pivot = defaults.pivot;
+        }
+        public RectTransform2D(float2 position, float rotation, float2 size)
+        {
+            this.position = position;
+            layer = defaults.layer;
+            this.rotation = rotation;
+            this.size = size;
+            scale = defaults.scale;
+            anchorMin = defaults.anchor_min;
+            anchorMax = defaults.anchor_max;
+            pivot = defaults.pivot;
+        }
         public RectTransform2D(float2 position, float rotation, float2 size, float2 scale)
         {
             this.position = position;

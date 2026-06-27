@@ -1,5 +1,7 @@
 ﻿using System.Collections.Generic;
+using BH.Shared;
 using Unity.Entities;
+using Unity.Mathematics;
 using Unity.Rendering;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -31,13 +33,22 @@ namespace BH.Core.Services.Registries
             var world = World.DefaultGameObjectInjectionWorld;
             _entitiesGraphicsSystem = world.GetOrCreateSystemManaged<EntitiesGraphicsSystem>();
         }
-        
+
         public BatchMaterialID Register(int textureResourceId, Texture texture)
+        {
+            return Register(textureResourceId, texture, defaults.uv);
+        }
+        public BatchMaterialID Register(int textureResourceId, Texture texture, float4 uv)
         {
             if (_indexes.TryGetValue(textureResourceId, out var content))
                 return content.Item1;
             
-            var material = new Material(_templateMaterial) { mainTexture = texture };
+            var material = new Material(_templateMaterial)
+            {
+                mainTexture = texture,
+                mainTextureOffset = new Vector2(uv.x, uv.y),
+                mainTextureScale = new Vector2(uv.z, uv.w),
+            };
             var batchMaterialId = _entitiesGraphicsSystem.RegisterMaterial(material);
             
             _indexes[textureResourceId] = (batchMaterialId, texture);

@@ -21,5 +21,8 @@ namespace BH.Shared
         public static readonly float zoom = 1f;
         public static readonly float4 color = Shared.color.white;
         public static readonly float2 shake = new(0f, 0f);
+        
+        // (x, y) - tilling, (z, w) - offset
+        public static readonly float4 uv = new(0f, 0f, 1f, 1f);
     }
 }

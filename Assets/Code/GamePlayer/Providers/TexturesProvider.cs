@@ -49,8 +49,7 @@ namespace BH.GamePlayer.Providers
             
             var handle = _world.GetOrCreateSystem<RenderInstancesSystem>();
             ref var system = ref _world.Unmanaged.GetUnsafeSystemRef<RenderInstancesSystem>(handle);
-            system.Init(_entities);
-            system.UpdateData(ref state);
+            system.Init(_entities, ref state);
         }
         public void Dispose()
         {
@@ -72,12 +71,14 @@ namespace BH.GamePlayer.Providers
             var prototype = _entityManager.CreateEntity();
             
             _entityManager.AddComponentData(prototype, new TextureInstanceIndexComponent { Value = IdRules.InvalidInstanceIndex });
-            _entityManager.AddComponentData(prototype, new LocalToWorld { Value = float4x4.identity });
+            _entityManager.AddComponentData(prototype, new LocalToWorld
+                { Value = float4x4.identity });
+                // { Value = new float4x4() });
             _entityManager.AddComponentData(prototype, new URPMaterialPropertyBaseColor { Value = color.white });
             RenderMeshUtility.AddComponents(prototype, _entityManager, desc, renderMeshArray, materialMeshInfo);
             
             // disable rendering, mesh is not visible
-            _entityManager.SetComponentEnabled<MaterialMeshInfo>(prototype, true);
+            _entityManager.SetComponentEnabled<MaterialMeshInfo>(prototype, false);
             
             return prototype;
         }

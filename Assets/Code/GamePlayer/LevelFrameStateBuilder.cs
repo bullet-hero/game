@@ -177,6 +177,7 @@ namespace BH.GamePlayer
             {
                 FrameIds = frameState.FrameIds,
                 FrameInstances = frameState.FrameInstances,
+                FrameTextureInstances = frameState.FrameTextureInstances,
                 MaxChildInherit = _playerSettings.MaxChildInherit,
             };
             var handle = job.Schedule(frameState.FrameIds.InstanceCount, 32);

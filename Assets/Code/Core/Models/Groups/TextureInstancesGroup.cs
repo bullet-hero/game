@@ -50,7 +50,7 @@ namespace BH.Core.Models.Groups
         }
         public void AddTextures(GameResources gameResources, TextureRegistry textureRegistry)
         {
-            for (var textureResourceId = 0; textureResourceId < gameResources.TexturePresets.Count; textureResourceId++)
+            for (var textureResourceId = 0; textureResourceId < gameResources.TexturePresetsCount; textureResourceId++)
             {
                 var materialId = textureRegistry.GetBatchMaterialID(textureResourceId);
                 ResourceId2MaterialId.Add(textureResourceId, (int)materialId.value);
@@ -66,7 +66,7 @@ namespace BH.Core.Models.Groups
         }
         public void RemoveTextures(GameResources gameResources)
         {
-            for (var textureResourceId = 0; textureResourceId < gameResources.TexturePresets.Count; textureResourceId++)
+            for (var textureResourceId = 0; textureResourceId < gameResources.TexturePresetsCount; textureResourceId++)
             {
                 ResourceId2MaterialId.Remove(textureResourceId);
             }

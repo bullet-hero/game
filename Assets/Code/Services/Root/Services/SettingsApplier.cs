@@ -34,6 +34,11 @@ namespace BH.Services.Root.Services
         private void UpdateGraphics(GraphicsSettings graphicsSettings)
         {
             // TODO implement VSync options
+            if (QualitySettings.vSyncCount != 0)
+            {
+                QualitySettings.vSyncCount = 0;
+            }
+            
             var targetHz = graphicsSettings.GetFramerate();
             if (Application.targetFrameRate != targetHz)
             {

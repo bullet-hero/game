@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d7b51d34ff9fa60499f5f35735de5c90, type: 3}
   m_Name: AnalogGlitchRenderFeature
   m_EditorClassIdentifier: URPGlitch::URPGlitch.AnalogGlitchRenderFeature
-  m_Active: 1
+  m_Active: 0
   anaglogGlitchShader: {fileID: 4800000, guid: 97d9be06c8e6c1e4781abe10d57474a8, type: 3}
   renderPassEvent: 500
 --- !u!114 &11400000
@@ -70,7 +70,7 @@ MonoBehaviour:
   m_CameraSortingLayerDownsamplingMethod: 0
   m_MaxLightRenderTextureCount: 16
   m_MaxShadowRenderTextureCount: 1
-  m_PostProcessData: {fileID: 11400000, guid: 41439944d30ece34e96484bdb6645b55, type: 2}
+  m_PostProcessData: {fileID: 0}
   m_DefaultMaterialType: 1
   m_DefaultCustomMaterial: {fileID: 2100000, guid: a97c105638bdf8b4a8650670310a4cd3, type: 2}
 --- !u!114 &4078429272870934012
@@ -85,7 +85,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d97da06d1b4e6e64e837fe2d4f512162, type: 3}
   m_Name: DigitalGlitchFeature
   m_EditorClassIdentifier: URPGlitch::URPGlitch.DigitalGlitchFeature
-  m_Active: 1
+  m_Active: 0
   shader: {fileID: 4800000, guid: f445ed039be4e2c4c81930580ce0fa68, type: 3}
   compatShader: {fileID: 4800000, guid: 2f7db6c094d160148aa3595fd806f507, type: 3}
   renderPassEvent: 500

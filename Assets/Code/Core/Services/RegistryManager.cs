@@ -58,8 +58,11 @@ namespace BH.Core.Services
         
         public void RegisterGameDefined()
         {
-            for (var textureResourceId = 0; textureResourceId < _gameResources.TexturePresets.Count; textureResourceId++)
-                Textures.Register(textureResourceId, _gameResources.TexturePresets[textureResourceId]);
+            for (var textureResourceId = 0; textureResourceId < _gameResources.TexturePresetsCount; textureResourceId++)
+            {
+                var uv = _gameResources.GetTextureAtlasUV(textureResourceId);
+                Textures.Register(textureResourceId, _gameResources.TexturePresetsAtlas, uv);
+            }
             for (var fontResourceId = 0; fontResourceId < _gameResources.FontPresets.Count; fontResourceId++)
                 Fonts.Register(fontResourceId, _gameResources.FontPresets[fontResourceId]);
             for (var audioResourceId = 0; audioResourceId < _gameResources.AudioPresets.Count; audioResourceId++)
@@ -67,7 +70,7 @@ namespace BH.Core.Services
         }
         public void UnregisterGameDefined()
         {
-            for (var textureResourceId = 0; textureResourceId < _gameResources.TexturePresets.Count; textureResourceId++)
+            for (var textureResourceId = 0; textureResourceId < _gameResources.TexturePresetsCount; textureResourceId++)
                 Textures.Unregister(textureResourceId);
             for (var fontResourceId = 0; fontResourceId < _gameResources.FontPresets.Count; fontResourceId++)
                 Fonts.Unregister(fontResourceId);
