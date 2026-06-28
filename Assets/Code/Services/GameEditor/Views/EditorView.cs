@@ -255,15 +255,21 @@ namespace BH.Services.GameEditor.Views
         }
         private void OnAddEffect(ClickEvent evt)
         {
-            _logger.Debug($"TODO Add Effect"); // TODO next do this
+            var operation = _operationPool.Get<OpLevelCreateEffectObject>();
+            operation.Init(_playData.frameLevel); // TODO add parentId when add selection system
+            _editor.Execute(operation, _gameData);
         }
         private void OnAddText(ClickEvent evt)
         {
-            _logger.Debug($"TODO Add Text");
+            var operation = _operationPool.Get<OpLevelCreateTextObject>();
+            operation.Init(_playData.frameLevel); // TODO add parentId when add selection system
+            _editor.Execute(operation, _gameData);
         }
         private void OnAddRect(ClickEvent evt)
         {
-            _logger.Debug($"TODO Add Rect");
+            var operation = _operationPool.Get<OpLevelCreateRectObject>();
+            operation.Init(_playData.frameLevel); // TODO add parentId when add selection system
+            _editor.Execute(operation, _gameData);
         }
 
         private void UpdatePanels()
