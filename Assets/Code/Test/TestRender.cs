@@ -1,4 +1,7 @@
-﻿using Unity.Entities;
+﻿using System;
+using BH.Services.Root.Services;
+using BH.Shared.Logging;
+using Unity.Entities;
 using Unity.Mathematics;
 using Unity.Rendering;
 using Unity.Transforms;
@@ -7,23 +10,26 @@ using UnityEngine.Rendering;
 
 namespace Test
 {
-    public class TestGameData : MonoBehaviour
+    public class TestRender : MonoBehaviour
     {
         public int EntityCount = 50;
         public Mesh Mesh;
         public Material Material;
         public Texture[] Textures;
         
-        public float ZCoefficient = -0.01f;
+        public const float ZCoefficient = -0.01f;
         
-        public float SpeedRotate = 0.1f;
-        public Vector2 BorderX = new(-1, 1);
-        public Vector2 BorderY = new(-1, 1);
+        public float2 SpeedRotate = new(0.1f, 0.5f);
+        public float2 BorderX = new(-1, 1);
+        public float2 BorderY = new(-1, 1);
         
         private World _world;
         
         private void Start()
         {
+            Application.targetFrameRate = (int)math.round(Screen.currentResolution.refreshRateRatio.value);
+            BHLogger.Log<SettingsApplier>($"Set target FPS: {Application.targetFrameRate}");
+            
             _world = World.DefaultGameObjectInjectionWorld;
             var entityManager = _world.EntityManager;
 
@@ -58,7 +64,6 @@ namespace Test
             {
                 EntityCount = EntityCount,
                 Prototype = prototype,
-                ZCoefficient = ZCoefficient,
                 BorderX = BorderX,
                 BorderY = BorderY,
                 SpeedRotate = SpeedRotate,

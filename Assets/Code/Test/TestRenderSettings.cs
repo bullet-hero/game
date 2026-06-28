@@ -1,5 +1,6 @@
 ﻿using Unity.Collections;
 using Unity.Entities;
+using Unity.Mathematics;
 using UnityEngine;
 
 namespace Test
@@ -8,10 +9,9 @@ namespace Test
     {
         public int EntityCount;
         public Entity Prototype;
-        public float ZCoefficient;
         
-        public float SpeedRotate;
-        public Vector2 BorderX;
-        public Vector2 BorderY;
+        public float2 SpeedRotate;
+        public float2 BorderX;
+        public float2 BorderY;
     }
 }

@@ -13,15 +13,16 @@ namespace BH.GamePlayer.Providers
 #if BH_USE_BURST
     [Unity.Burst.BurstCompile(Unity.Burst.FloatPrecision.Low, Unity.Burst.FloatMode.Fast, OptimizeFor = Unity.Burst.OptimizeFor.Performance)]
 #endif
-    [UpdateInGroup(typeof(PresentationSystemGroup))]
+    // [UpdateInGroup(typeof(PresentationSystemGroup))]
     public partial struct RenderInstancesSystem : ISystem
     {
-        private int _lastCount, _currentCount;
+        private int _lastCount, _currentCount, _maxCount;
         private NativeArray<Entity> _entities;
         private EntityQuery _query;
 
         private IdsFrameGroup _idsFrame;
         private TextureInstancesFrameGroup _textureInstancesFrame;
+        private bool _initialized;
         
         // private ComponentLookup<LocalToWorld> _transformLookup;
         // private ComponentLookup<MaterialMeshInfo> _materialMeshLookup;
@@ -33,16 +34,20 @@ namespace BH.GamePlayer.Providers
         {
             _lastCount = _currentCount = 0;
             _entities = entities;
+            _maxCount = state.FrameIds.Ids.Length;
             
             _idsFrame = state.FrameIds;
             _textureInstancesFrame = state.FrameTextureInstances;
+            _initialized = true;
         }
 
         public void OnCreate(ref SystemState state)
         {
+            state.RequireForUpdate<BeginSimulationEntityCommandBufferSystem.Singleton>();
+            
             _query = new EntityQueryBuilder(Allocator.Temp)
-                .WithAll<TextureInstanceIndexComponent, TextureInstanceActiveTag>()
-                .WithAllRW<LocalToWorld, MaterialMeshInfo>().WithAllRW<URPMaterialPropertyBaseColor>()
+                .WithAll<TextureInstanceIndexComponent>()
+                .WithAllRW<LocalToWorld>().WithAllRW<MaterialMeshInfo>().WithAllRW<URPMaterialPropertyBaseColor>()
                 .WithOptions(EntityQueryOptions.IgnoreComponentEnabledState)
                 .Build(ref state);
             
@@ -56,23 +61,25 @@ namespace BH.GamePlayer.Providers
         }
         public void OnUpdate(ref SystemState state)
         {
+            if (!_initialized) return;
+            
             _lastCount = _currentCount;
             _currentCount = _idsFrame.TextureInstanceCount;
             if (_lastCount == 0 && _currentCount == 0) return;
             
             // if (_lastCount == _currentCount) return; // DEBUG delete it
             
-            var entityManager = state.EntityManager;
-            var ecb = new EntityCommandBuffer(Allocator.TempJob);
-            WriteSyncTags(ecb);
-            ecb.Playback(entityManager);
-            ecb.Dispose();
+            // var ecbSingleton = SystemAPI.GetSingleton<BeginSimulationEntityCommandBufferSystem.Singleton>();
+            // var ecb = ecbSingleton.CreateCommandBuffer(state.WorldUnmanaged);
             
-            /*_colorLookup.Update(ref state);
-            _transformLookup.Update(ref state);
-            _materialMeshLookup.Update(ref state);
-
-            var job = new RenderTextureInstancesParallelJob
+            // WriteSyncTags(ecb);
+            
+            // TODO Complicated problem for Android GPU: too weak for rendering more than 1k objects at time.
+            // TODO In tests similar job can render 5k objects without lags, but not this.
+            // TODO I still can't figure it out how to fix it. CPU always perfect, but lags depends on input data:
+            // TODO too chaotic and dynamic - phone chip literally dying on it. I'll figure it out on release
+            
+            /*var job = new RenderTextureInstancesParallelJob
             {
                 TextureVisibles = _textureInstancesFrame.TextureVisibles,
                 TextureMatrices = _textureInstancesFrame.TextureMatrices,
@@ -81,13 +88,11 @@ namespace BH.GamePlayer.Providers
 
                 TimeSeed = (uint)System.DateTime.Now.Millisecond,
                 Entities = _entities,
-                ColorLookup = _colorLookup,
-                TransformLookup = _transformLookup,
-                MaterialMeshLookup = _materialMeshLookup,
+                Ecb = ecb.AsParallelWriter(),
             };
-            state.Dependency = job.Schedule(MaxCount, 64, state.Dependency);*/
+            state.Dependency = job.Schedule(_maxCount, 128, state.Dependency);*/
             
-            var job = new RenderTextureInstancesEntityJob
+            /*var job = new RenderTextureInstancesEntityJob
             {
                 TextureVisibles = _textureInstancesFrame.TextureVisibles,
                 TextureMatrices = _textureInstancesFrame.TextureMatrices,
@@ -95,8 +100,24 @@ namespace BH.GamePlayer.Providers
                 TexturesClr = _textureInstancesFrame.TexturesClr,
                 TimeSeed = (uint)System.DateTime.Now.Millisecond,
             };
-            state.Dependency = job.ScheduleParallel(_query, state.Dependency);
+            state.Dependency = job.ScheduleParallel(_query, state.Dependency);*/
             
+            var job = new RenderTextureInstancesChunkJob
+            {
+                TextureVisibles = _textureInstancesFrame.TextureVisibles,
+                TextureMatrices = _textureInstancesFrame.TextureMatrices,
+                MaterialIds = _textureInstancesFrame.MaterialIds,
+                TexturesClr = _textureInstancesFrame.TexturesClr,
+                
+                IndicesHandle = SystemAPI.GetComponentTypeHandle<TextureInstanceIndexComponent>(true),
+                TransformsHandle = SystemAPI.GetComponentTypeHandle<LocalToWorld>(),
+                MaterialsHandle = SystemAPI.GetComponentTypeHandle<MaterialMeshInfo>(),
+                ColorsHandle = SystemAPI.GetComponentTypeHandle<URPMaterialPropertyBaseColor>(),
+                
+                CurrentCount = _currentCount,
+                TimeSeed = (uint)System.DateTime.Now.Millisecond,
+            };
+            state.Dependency = job.ScheduleParallel(_query, state.Dependency);
         }
 
         private void WriteSyncTags(EntityCommandBuffer ecb)
@@ -106,7 +127,7 @@ namespace BH.GamePlayer.Providers
                 var length = _currentCount - _lastCount;
                 var entities = _entities.GetSubArray(_lastCount, length);
                 
-                ecb.AddComponent<TextureInstanceActiveTag>(entities);
+                // ecb.AddComponent<TextureInstanceActiveTag>(entities);
                 // Debug.Log($"enable {_lastCount} => {_currentCount}");
             }
             else if (_lastCount > _currentCount)
@@ -116,7 +137,7 @@ namespace BH.GamePlayer.Providers
                 
                 for (var i = 0; i < entities.Length; i++)
                     ecb.SetComponentEnabled<MaterialMeshInfo>(entities[i], false);
-                ecb.RemoveComponent<TextureInstanceActiveTag>(entities);
+                // ecb.RemoveComponent<TextureInstanceActiveTag>(entities);
                 // Debug.Log($"disable {_lastCount} => {_currentCount}");
             }
         }

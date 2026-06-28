@@ -8,6 +8,9 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/Game.unity
     guid: 42e17634e5fc86d4299e82ccc04978c2
+  - enabled: 0
+    path: Assets/Scenes/Tests/TestStress.unity
+    guid: a5f4ac2b0f098f84c920c322a6c93b4a
   m_configObjects:
     com.unity.addressableassets: {fileID: 11400000, guid: 0a4946e9073d56843abebedd5bc6b732, type: 2}
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 2bcd2660ca9b64942af0de543d8d7100, type: 3}

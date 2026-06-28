@@ -255,7 +255,7 @@ namespace BH.Services.GameEditor.Views
         }
         private void OnAddEffect(ClickEvent evt)
         {
-            _logger.Debug($"TODO Add Effect");
+            _logger.Debug($"TODO Add Effect"); // TODO next do this
         }
         private void OnAddText(ClickEvent evt)
         {

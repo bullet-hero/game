@@ -18,9 +18,9 @@ namespace BH.GamePlayer.Jobs
     public struct BuildAudioJob : IJobParallelFor
     {
         [ReadOnly] public FrameData Data;
+        [ReadOnly] public FastNoise Noise;
         [ReadOnly] public NativeArray<int> AudioIds;
         [ReadOnly] public AudioGroup Audio;
-        [ReadOnly] public FastNoise Noise;
         
         public AudioFrameGroup FrameAudio;
         

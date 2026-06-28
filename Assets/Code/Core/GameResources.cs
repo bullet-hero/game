@@ -48,7 +48,7 @@ namespace BH.Core
                 SplitCount, out var indexWidth, out var indexHeight);
             
             var xOffset = unit * indexWidth;
-            var yOffset = 1f - unit * indexHeight;
+            var yOffset = 1f - unit * (indexHeight + 1);
             // Debug.Log($"index={textureResourceId}, unit={unit}, xOffset={xOffset}, yOffset={yOffset}");
             return new float4(xOffset, yOffset, unit, unit);
         }

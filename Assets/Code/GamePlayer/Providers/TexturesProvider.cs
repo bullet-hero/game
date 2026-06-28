@@ -72,13 +72,13 @@ namespace BH.GamePlayer.Providers
             
             _entityManager.AddComponentData(prototype, new TextureInstanceIndexComponent { Value = IdRules.InvalidInstanceIndex });
             _entityManager.AddComponentData(prototype, new LocalToWorld
-                { Value = float4x4.identity });
-                // { Value = new float4x4() });
+                // { Value = float4x4.identity });
+                { Value = new float4x4() });
             _entityManager.AddComponentData(prototype, new URPMaterialPropertyBaseColor { Value = color.white });
             RenderMeshUtility.AddComponents(prototype, _entityManager, desc, renderMeshArray, materialMeshInfo);
             
             // disable rendering, mesh is not visible
-            _entityManager.SetComponentEnabled<MaterialMeshInfo>(prototype, false);
+            // _entityManager.SetComponentEnabled<MaterialMeshInfo>(prototype, false);
             
             return prototype;
         }

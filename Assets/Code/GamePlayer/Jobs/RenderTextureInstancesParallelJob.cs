@@ -22,9 +22,9 @@ namespace BH.GamePlayer.Jobs
         
         [ReadOnly] public uint TimeSeed;
         [ReadOnly] public NativeArray<Entity> Entities;
-        [NativeDisableParallelForRestriction] public ComponentLookup<LocalToWorld> TransformLookup;
-        [NativeDisableParallelForRestriction] public ComponentLookup<MaterialMeshInfo> MaterialMeshLookup;
-        [NativeDisableParallelForRestriction] public ComponentLookup<URPMaterialPropertyBaseColor> ColorLookup;
+        public EntityCommandBuffer.ParallelWriter Ecb;
+
+        private static readonly float4x4 Invisible = float4x4.Translate(new float3(0f, 0f, 1_000_000f));
         
         public void Execute(int textureIndex)
         {
@@ -33,22 +33,26 @@ namespace BH.GamePlayer.Jobs
             
             if (!visible)
             {
-                // TransformLookup.GetRefRW(entity).ValueRW = new LocalToWorld { Value = new float4x4() };
-                MaterialMeshLookup.GetEnabledRefRW<MaterialMeshInfo>(entity).ValueRW = false;
+                // Ecb.SetComponentEnabled<MaterialMeshInfo>(textureIndex, entity, false);
+                Ecb.SetComponent(textureIndex, entity, new LocalToWorld { Value = Invisible });
                 return;
             }
 
-            // TransformLookup.GetRefRW(entity).ValueRW.Value = TextureMatrices[textureIndex];
-            var seed = (uint)HashCode.Combine(TimeSeed, textureIndex);
-            var random = new Random(seed);
+            // v1 - 100 ms
+            Ecb.SetComponent(textureIndex, entity, new LocalToWorld { Value = TextureMatrices[textureIndex] });
+            
+            // v2 - 30 ms
+            /*var random = new Random((uint)HashCode.Combine(TimeSeed, textureIndex));
             var transform = new RectTransform2D(random.NextFloat2(-4f, 4f),
                 random.NextFloat(0f, math.PI2), random.NextFloat2(1f, 3f));
-            TransformLookup.GetRefRW(entity).ValueRW.Value = transform.GetRootMatrix();
+            Ecb.SetComponent(textureIndex, entity, new LocalToWorld { Value = transform.GetRootMatrix() });*/
             
-            MaterialMeshLookup.GetRefRW(entity).ValueRW.Material = MaterialIds[textureIndex];
-            ColorLookup.GetRefRW(entity).ValueRW.Value = TexturesClr[textureIndex];
+            Ecb.SetComponent(textureIndex, entity, new MaterialMeshInfo { Material = MaterialIds[textureIndex], Mesh = -1 });
             
-            MaterialMeshLookup.GetEnabledRefRW<MaterialMeshInfo>(entity).ValueRW = true;
+            Ecb.SetComponent(textureIndex, entity, new URPMaterialPropertyBaseColor { Value = TexturesClr[textureIndex] });
+            // Ecb.SetComponent(textureIndex, entity, new URPMaterialPropertyBaseColor { Value = new float4(1f, 1f, 1f, 0.01f) });
+            
+            // Ecb.SetComponentEnabled<MaterialMeshInfo>(textureIndex, entity, true);
         }
     }
 }

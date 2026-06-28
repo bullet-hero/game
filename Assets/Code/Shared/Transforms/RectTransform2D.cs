@@ -55,12 +55,28 @@ namespace BH.Shared.Transforms
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
             get => FullSize * 0.5f;
         }
+        public float3 Position3D
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get => new(position.x, position.y, layer);
+        }
         
         public static RectTransform2D Default => new(defaults.position, defaults.layer, defaults.rotation,
             defaults.size, defaults.scale, defaults.anchor_min, defaults.anchor_max, defaults.pivot);
         public static RectTransform2D Zero => new(defaults.position, defaults.layer, defaults.rotation,
             float2.zero, defaults.scale, defaults.anchor_min, defaults.anchor_max, defaults.pivot);
         
+        public RectTransform2D(float2 position)
+        {
+            this.position = position;
+            layer = defaults.layer;
+            rotation = defaults.rotation;
+            size = defaults.size;
+            scale = defaults.scale;
+            anchorMin = defaults.anchor_min;
+            anchorMax = defaults.anchor_max;
+            pivot = defaults.pivot;
+        }
         public RectTransform2D(float2 position, float rotation)
         {
             this.position = position;

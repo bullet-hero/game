@@ -9,7 +9,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
     {
         private readonly UserLogger _logger;
         
-        // TODO finish ListView, update more clearly
+        // TODO finish ListView, update more clearly 
 
         private readonly CompositeDisposable _disposables;
         

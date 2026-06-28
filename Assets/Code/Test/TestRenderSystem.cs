@@ -1,4 +1,7 @@
-﻿using BH.Shared;
+﻿using System;
+using BH.Shared;
+using BH.Shared.Transforms;
+using BH.Shared.Utils;
 using Unity.Burst;
 using Unity.Collections;
 using Unity.Entities;
@@ -7,6 +10,7 @@ using Unity.Mathematics;
 using Unity.Rendering;
 using Unity.Transforms;
 using UnityEngine;
+using Random = Unity.Mathematics.Random;
 
 namespace Test
 {
@@ -14,23 +18,17 @@ namespace Test
     [DisableAutoCreation]
     public partial struct TestRenderSystem : ISystem
     {
-        private float _speedRotate;
-        private Vector2 _borderX, _borderY;
-        private float _zCoefficient;
+        private float2 _speedRotate;
+        private float2 _borderX, _borderY;
 
         private int _entityCount;
         private NativeArray<Entity> _entities;
-        private NativeArray<float3> _pos;
-        private NativeArray<quaternion> _rot;
-        private NativeArray<float3> _sca;
+        private NativeArray<RectTransform2D> _transforms;
         private NativeArray<float4> _clr;
+        private NativeArray<float> _speeds;
 
         private FastNoise _noise;
-        private ComponentLookup<Parent> _parentLookup;
-        private ComponentLookup<LocalToWorld> _localToWorldLookup;
         
-
-        [BurstCompile]
         public void OnCreate(ref SystemState state)
         {
             state.RequireForUpdate<BeginSimulationEntityCommandBufferSystem.Singleton>();
@@ -42,34 +40,30 @@ namespace Test
 
             _entityCount = settings.EntityCount;
             _speedRotate = settings.SpeedRotate;
-            _zCoefficient = settings.ZCoefficient;
             _borderX = settings.BorderX;
             _borderY = settings.BorderY;
 
             _noise = new FastNoise(1337);
             OnInitialize(ref state, settings.Prototype);
-            
-            _localToWorldLookup = state.GetComponentLookup<LocalToWorld>();
-            _parentLookup = state.GetComponentLookup<Parent>();
-            // OnRender(ref state);
         }
-        [BurstCompile]
         public void OnUpdate(ref SystemState state)
         {
             // Debug.Log($"OnUpdate");
             for (var index = 0; index < _entityCount; index++)
-                _rot[index] = quaternion.RotateZ(_speedRotate * Time.time);
+            {
+                var transform = _transforms[index];
+                transform.rotation = _speeds[index] * Time.time;
+                _transforms[index] = transform;
+            }
 
-            OnRender(ref state);
+            // OnRender(ref state);
         }
-        [BurstCompile]
         public void OnDestroy(ref SystemState state)
         {
             if (_entities.IsCreated) _entities.Dispose();
-            if (_pos.IsCreated) _pos.Dispose();
-            if (_rot.IsCreated) _rot.Dispose();
-            if (_sca.IsCreated) _sca.Dispose();
+            if (_transforms.IsCreated) _transforms.Dispose();
             if (_clr.IsCreated) _clr.Dispose();
+            if (_speeds.IsCreated) _speeds.Dispose();
         }
         
         private void OnRender(ref SystemState state)
@@ -77,58 +71,58 @@ namespace Test
             var ecbSingleton = SystemAPI.GetSingleton<BeginSimulationEntityCommandBufferSystem.Singleton>();
             var ecb = ecbSingleton.CreateCommandBuffer(state.WorldUnmanaged);
 
-            _localToWorldLookup.Update(ref state);
-            _parentLookup.Update(ref state);
-            // var entities = SystemAPI.QueryBuilder().WithAll<LocalToWorld>().Build().ToEntityArray(Allocator.TempJob);
-
             var rotateJob = new RenderJob
             {
                 Entities = _entities,
-                Pos = _pos,
-                Rot = _rot,
-                Sca = _sca,
+                Transforms = _transforms,
                 Clr = _clr,
-
+                
                 Ecb = ecb.AsParallelWriter(),
-                ParentLookup = _parentLookup,
-                LocalToWorldLookup = _localToWorldLookup,
+                TimeSeed = (uint)DateTime.Now.Millisecond,
             };
-
+            
             state.Dependency = rotateJob.Schedule(_entityCount, 128, state.Dependency);
-            state.Dependency.Complete();
+            // state.Dependency.Complete();
         }
         
         private void OnInitialize(ref SystemState state, Entity prototype)
         {
             _entities = state.EntityManager.Instantiate(prototype, _entityCount, Allocator.Persistent);
-            _pos = new NativeArray<float3>(_entityCount, Allocator.Persistent);
-            _rot = new NativeArray<quaternion>(_entityCount, Allocator.Persistent);
-            _sca = new NativeArray<float3>(_entityCount, Allocator.Persistent);
+            _transforms = new NativeArray<RectTransform2D>(_entityCount, Allocator.Persistent);
             _clr = new NativeArray<float4>(_entityCount, Allocator.Persistent);
+            _speeds = new NativeArray<float>(_entityCount, Allocator.Persistent);
 
+            var ecb = new EntityCommandBuffer(Allocator.Temp);
             for (var index = 0; index < _entityCount; index++)
             {
-                _pos[index] = GetPos(index);
-                _rot[index] = quaternion.identity;
-                _sca[index] = new float3(1f, 1f, 1f);
+                _transforms[index] = new RectTransform2D(GetPos(index))
+                {
+                    layer = index * TestRender.ZCoefficient, // test "orderInLayer" analog
+                };
                 _clr[index] = GetClr(index);
+                _speeds[index] = UtilsMath.Redistribute(_noise.GetWhiteNoise(index, index, 0f), new float2(-1f, 1f), _speedRotate);
+                
+                ecb.SetComponent(_entities[index], new LocalToWorld { Value = _transforms[index].GetRootMatrix() });
+                ecb.SetComponent(_entities[index], new URPMaterialPropertyBaseColor { Value = _clr[index] });
             }
+
+            ecb.Playback(state.EntityManager);
+            ecb.Dispose();
         }
-        private float3 GetPos(int index)
+        private float2 GetPos(int index)
         {
-            var lerpX = _noise.GetWhiteNoise(index, 0f, 0f) / 2f + 0.5f;
-            var lerpY = _noise.GetWhiteNoise(0f, index, 0f) / 2f + 0.5f;
+            var lerpX = UtilsMath.Redistribute_m11_01(_noise.GetWhiteNoise(index, 0f, 0f));
+            var lerpY = UtilsMath.Redistribute_m11_01(_noise.GetWhiteNoise(0f, index, 0f));
             var x = Mathf.LerpUnclamped(_borderX.x, _borderX.y, lerpX);
             var y = Mathf.LerpUnclamped(_borderY.x, _borderY.y, lerpY);
-            var z = index * _zCoefficient; // test "orderInLayer" analog
-            return new float3(x, y, z);
+            return new float2(x, y);
         }
         private float4 GetClr(int index)
         {
-            var r = _noise.GetWhiteNoise(-index, 0f, 0f) / 2f + 0.5f;
-            var g = _noise.GetWhiteNoise(0f, -index, 0f) / 2f + 0.5f;
-            var b = _noise.GetWhiteNoise(0f, 0f, -index) / 2f + 0.5f;
-            var a = _noise.GetWhiteNoise(0f, 0f, index) / 2f + 0.5f;
+            var r = UtilsMath.Redistribute_m11_01(_noise.GetWhiteNoise(-index, 0f, 0f));
+            var g = UtilsMath.Redistribute_m11_01(_noise.GetWhiteNoise(0f, -index, 0f));
+            var b = UtilsMath.Redistribute_m11_01(_noise.GetWhiteNoise(0f, 0f, -index));
+            var a = UtilsMath.Redistribute_m11_01(_noise.GetWhiteNoise(0f, 0f, index));
             return new float4(r, g, b, a);
         }
 
@@ -137,33 +131,48 @@ namespace Test
         public struct RenderJob : IJobParallelFor
         {
             [ReadOnly] public NativeArray<Entity> Entities;
-            [ReadOnly] public NativeArray<float3> Pos;
-            [ReadOnly] public NativeArray<quaternion> Rot;
-            [ReadOnly] public NativeArray<float3> Sca;
+            [ReadOnly] public NativeArray<RectTransform2D> Transforms;
             [ReadOnly] public NativeArray<float4> Clr;
 
             public EntityCommandBuffer.ParallelWriter Ecb;
-            [ReadOnly] public ComponentLookup<Parent> ParentLookup;
-            [ReadOnly] public ComponentLookup<LocalToWorld> LocalToWorldLookup;
+            [ReadOnly] public uint TimeSeed;
 
             public void Execute(int index)
             {
-                // for multiple parents, sorting by layers (0 - parents, 1 - children, 2 - grandchildren) is necessary.
-                // Sorting every frame is not good, but every entity used as presentation,
-                // therefore auto sorting will be used by default when instance state (pos, rot, sca, parents) is updated
-                
                 var entity = Entities[index];
-                var trs = float4x4.TRS(Pos[index], Rot[index], Sca[index]);
+                // var trs = float4x4.Translate(Transforms[index].Position3D);
                 
-                var parent = ParentLookup[entity];
-                if (parent.Value != Entity.Null)
+                // v1 - 15 ms
+                var trs = Transforms[index].GetRootMatrix();
+                
+                // v2 - 130 ms
+                /*var transform = new RectTransform2D()
                 {
-                    var parentLocalToWorld = LocalToWorldLookup[parent.Value];
-                    trs = math.mul(parentLocalToWorld.Value, trs); // order is important
-                }
+                    // position = random.NextFloat2(-4f, 4f),
+                    position = defaults.position,
+                    
+                    layer = index * TestRender.ZCoefficient,
+                    // layer = defaults.layer,
+                    
+                    // rotation = random.NextFloat(0f, math.PI2),
+                    rotation = TimeSeed + index,
+                    // rotation = defaults.rotation,
+                    
+                    scale = defaults.scale,
+                    
+                    // size = random.NextFloat2(1f, 3f),
+                    size = defaults.size,
+                    
+                    anchorMin = defaults.anchor_min,
+                    anchorMax = defaults.anchor_max,
+                    pivot = defaults.pivot,
+                };
+                var trs = transform.GetRootMatrix();*/
                 
+                // active on both v1 and v2
                 Ecb.SetComponent(index, entity, new LocalToWorld { Value = trs });
                 Ecb.SetComponent(index, entity, new URPMaterialPropertyBaseColor { Value = Clr[index] });
+                Ecb.SetComponent(index, entity, new MaterialMeshInfo { Material = -1, Mesh = -1 });
             }
         }
     }

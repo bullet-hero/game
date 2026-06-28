@@ -37,6 +37,8 @@ namespace BH.Services.Game
             _playerService.LevelStarted.Subscribe(_ => _levelService.Start()).AddTo(_disposables);
             _levelService.GameDeath.Subscribe(_ => _playerService.Stop()).AddTo(_disposables);
             
+            // TODO bug Android, crash after first render of player
+            
             var level = await _levelLoader.LoadLevel(_gameData.MetaInfo.LevelDirectory, token);
             _gameData.SetLevel(level);
 
