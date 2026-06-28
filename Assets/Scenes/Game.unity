@@ -333,6 +333,7 @@ MonoBehaviour:
     _logShowHide: 1
     _logHideOnRegistry: 0
   _camera: {fileID: 49322883}
+  _panelSettings: {fileID: 11400000, guid: 3be19a23238770e4aa403dc581adb9fd, type: 2}
   _playerSettings: {fileID: 11400000, guid: 35ca46ac39500084c8c0816a30ce36ef, type: 2}
   _scopeManagerSettings: {fileID: 11400000, guid: 75603efcd649a214d87f651756024d79, type: 2}
   _resourceSettings: {fileID: 11400000, guid: 792cb68e21d12cb48a8214fc00524d12, type: 2}

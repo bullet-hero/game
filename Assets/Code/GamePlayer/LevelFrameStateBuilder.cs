@@ -106,7 +106,7 @@ namespace BH.GamePlayer
                 Settings = settings,
                 CameraHeight = _playerSettings.CameraHeight,
                 FrameInstances = frameInstances,
-                RealAspect = ComponentsMath.GetRealAspect(),
+                RealAspect = CameraMath.GetRealAspect(),
             };
             var handle = job.Schedule();
             return handle;

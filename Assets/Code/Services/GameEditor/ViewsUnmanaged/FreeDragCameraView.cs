@@ -1,24 +1,38 @@
 ﻿using System.Collections.Generic;
+using BH.Core.Utils;
 using BH.Services.GameEditor.Settings;
+using BH.Shared.Logging;
+using BH.Shared.Utils;
 using SimpleUITK;
+using Unity.Mathematics;
 using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.Pool;
 using UnityEngine.UIElements;
+
+using PointerIdStatic = UnityEngine.UIElements.PointerId;
 
 namespace BH.Services.GameEditor.ViewsUnmanaged
 {
     public class FreeDragCameraView : View
     {
         private readonly Camera _camera;
+        private readonly PanelSettings _panelSettings;
         private readonly CameraDragViewportSettings _settings;
-        
-        private readonly Dictionary<int, Vector2> _activePointers = new();
-        private float _prevPinchDistance;
-        private Vector2 _prevPinchCenter;
 
-        public FreeDragCameraView(Camera camera, CameraDragViewportSettings settings, VisualElement root) : base(root)
+        private const int MaxPointers = 4;
+        private readonly ObjectPool<Entry> _pool;
+        private readonly Dictionary<int, Entry> _entries;
+
+        public FreeDragCameraView(Camera camera, PanelSettings panelSettings,
+            CameraDragViewportSettings settings, VisualElement root) : base(root)
         {
             _camera = camera;
+            _panelSettings = panelSettings;
             _settings = settings;
+            
+            _pool = ObjectPoolFactory.CreateDefault<Entry>(MaxPointers);
+            _entries = new Dictionary<int, Entry>(MaxPointers);
         }
 
         protected override void InitializeImpl()
@@ -42,99 +56,105 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             Root.UnregisterCallback<WheelEvent>(OnWheel);
         }
         
-        private Vector3 _viewportStart;
         private Vector3 _cameraStart;
         
         private void OnPointerDown(PointerDownEvent e)
         {
-            _activePointers[e.pointerId] = e.position;
+            if (_entries.Count >= MaxPointers)
+            {
+                BHLogger.LogWarning($"OnPointerDown, can't process more pointers than {MaxPointers}");
+                return;
+            }
+            if (_entries.ContainsKey(e.pointerId))
+            {
+                BHLogger.LogWarning($"OnPointerDown, PointerId {e.pointerId} already in entries");
+                return;
+            }
+            var entry = _pool.Get();
+            OnDown(entry, e);
+            _entries.Add(e.pointerId, entry);
             
-            if (_activePointers.Count == 1)
-            {
-                _viewportStart = _camera.ScreenToViewportPoint(e.position);
-                _cameraStart = _camera.transform.position;
-            }
-            else if (_activePointers.Count == 2)
-            {
-                StartPinch();
-            }
+            _cameraStart = _camera.transform.position;
         }
+
         private void OnPointerMove(PointerMoveEvent e)
         {
-            if (!_activePointers.ContainsKey(e.pointerId)) return;
-            
-            _activePointers[e.pointerId] = e.position;
-
-            if (_activePointers.Count == 1)
+            if (_entries.Count >= MaxPointers)
             {
-                var viewportPos = _camera.ScreenToViewportPoint(e.position);
-                var delta = viewportPos - _viewportStart;
-                var invertMultiplier = _settings.Invert ? new Vector2(-2f, 2f) : new Vector2(2f, -2f);
-                delta.x = delta.x * invertMultiplier.x * _settings.MoveSensitivity.x * _camera.orthographicSize * _camera.aspect;
-                delta.y = delta.y * invertMultiplier.y * _settings.MoveSensitivity.y * _camera.orthographicSize;
-
-                _camera.transform.position = _cameraStart + delta;
+                BHLogger.LogWarning($"OnPointerMove, can't process more pointers than {MaxPointers}");
+                return;
             }
-            else if (_activePointers.Count >= 2)
+            if (!_entries.TryGetValue(e.pointerId, out var entry))
             {
-                HandlePinch();
+                // BHLogger.LogWarning($"OnPointerMove, PointerId {e.pointerId} not in entries");
+                return;
+            }
+            OnMove(entry, e);
+            
+            switch (_entries.Count)
+            {
+                case 1:
+                {
+                    var delta = entry.LocalPosition - entry.StartLocalPosition;
+                    var invertMultiplier = _settings.Invert ? new Vector2(-1f, -1f) : new Vector2(1f, 1f);
+                    delta.x *= invertMultiplier.x * _settings.MoveSensitivity.x;
+                    delta.y *= invertMultiplier.y * _settings.MoveSensitivity.y;
+                
+                    _camera.transform.position = _cameraStart + delta;
+                    break;
+                }
+                case 2: // TODO broken on phones, need to test it more convenient
+                {
+                    var entries = GetEntries2();
+                    var startDistance = GetStartDistance(entries.entry1, entries.entry2);
+                    var distance = GetDistance(entries.entry1, entries.entry2);
+
+                    var scaleFactor = startDistance / distance;
+                    var newSize = math.clamp(_camera.orthographicSize * scaleFactor, _settings.MinSize, _settings.MaxSize);
+                        
+                    var oldScreenCenter = GetScreenPosition(entries.entry1, entries.entry2);
+                    var oldWorldCenter = _camera.ScreenToLocal2D(_panelSettings, new float2(oldScreenCenter.x, oldScreenCenter.y));
+                    _camera.orthographicSize = newSize;
+                    
+                    var screenCenter = GetScreenPosition(entries.entry1, entries.entry2);
+                    var worldCenter = _camera.ScreenToLocal2D(_panelSettings, new float2(screenCenter.x, screenCenter.y));
+                    var deltaWorld = oldWorldCenter - worldCenter;
+                    _camera.transform.position = _cameraStart + new Vector3(deltaWorld.x, deltaWorld.y);
+                    break;
+                }
             }
         }
+
         private void OnPointerUp(PointerUpEvent e)
         {
-            _activePointers.Remove(e.pointerId);
+            if (!_entries.ContainsKey(e.pointerId))
+            {
+                BHLogger.LogWarning($"OnPointerUp, PointerId {e.pointerId} not in entries");
+                return;
+            }
+            _entries.Remove(e.pointerId, out var entry);
             
-            if (_activePointers.Count == 1)
+            switch (_entries.Count)
             {
-                var firstPointerPos = GetFirstPointerPosition();
-                _viewportStart = _camera.ScreenToViewportPoint(firstPointerPos);
-                _cameraStart = _camera.transform.position;
+                case 0:
+                {
+                    if (!entry.IsDragging)
+                    {
+                        Debug.Log($"Click {_camera.transform.position + entry.LocalPosition}");
+                    }
+                    break;
+                }
+                default:
+                {
+                    _cameraStart = _camera.transform.position;
+                    break;
+                }
             }
+            
+            OnUp(entry, e);
+            _pool.Release(entry);
         }
 
-        private void StartPinch()
-        {
-            var pointers = GetFirstTwoPointers();
-            _prevPinchCenter = (pointers.Item1 + pointers.Item2) * 0.5f;
-            _prevPinchDistance = Vector2.Distance(pointers.Item1, pointers.Item2);
-        }
-        private void HandlePinch()
-        {
-            var pointers = GetFirstTwoPointers();
-            var currentCenter = (pointers.Item1 + pointers.Item2) * 0.5f;
-            var currentDistance = Vector2.Distance(pointers.Item1, pointers.Item2);
-
-            if (_prevPinchDistance > 0.001f)
-            {
-                var scaleFactor = _prevPinchDistance / currentDistance;
-                var newSize = _camera.orthographicSize * scaleFactor;
-                newSize = Mathf.Clamp(newSize, _settings.MinSize, _settings.MaxSize);
-                _camera.orthographicSize = newSize;
-                
-                var worldPrev = _camera.ScreenToWorldPoint(new Vector3(_prevPinchCenter.x, _prevPinchCenter.y, _camera.nearClipPlane));
-                var worldCurr = _camera.ScreenToWorldPoint(new Vector3(currentCenter.x, currentCenter.y, _camera.nearClipPlane));
-                var deltaWorld = worldPrev - new Vector3(worldCurr.x, -worldCurr.y, worldCurr.z);
-                _camera.transform.position += deltaWorld;
-            }
-
-            _prevPinchCenter = currentCenter;
-            _prevPinchDistance = currentDistance;
-        }
-        private Vector2 GetFirstPointerPosition()
-        {
-            using var enumerator = _activePointers.Values.GetEnumerator();
-            enumerator.MoveNext();
-            return enumerator.Current;
-        }
-        private (Vector2, Vector2) GetFirstTwoPointers()
-        {
-            using var enumerator = _activePointers.Values.GetEnumerator();
-            enumerator.MoveNext();
-            var p1 = enumerator.Current;
-            enumerator.MoveNext();
-            var p2 = enumerator.Current;
-            return (p1, p2);
-        }
         private void OnWheel(WheelEvent e)
         {
             var delta = e.delta.y;
@@ -142,14 +162,16 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
 
             if (_settings.ZoomToMouse)
             {
-                var lastMousePos = _camera.ScreenToWorldPoint(e.mousePosition);
+                var lastScreenWorldPosition = Root.LocalToWorld(e.mousePosition);
+                var lastWorldPosition = _camera.ScreenToLocal2D(_panelSettings, lastScreenWorldPosition);
                 var size = _camera.orthographicSize * scrollMultiplier;
                 size = Mathf.Clamp(size, _settings.MinSize, _settings.MaxSize);
                 _camera.orthographicSize = size;
-                var mousePos = _camera.ScreenToWorldPoint(e.mousePosition);
-                var deltaPos = mousePos - lastMousePos;
-                deltaPos.y *= -1f;
-                _camera.transform.position -= deltaPos;
+                
+                var screenWorldPosition = Root.LocalToWorld(e.mousePosition);
+                var worldPosition = _camera.ScreenToLocal2D(_panelSettings, screenWorldPosition);
+                var deltaPos = worldPosition - lastWorldPosition;
+                _camera.transform.position -= new Vector3(deltaPos.x, deltaPos.y);
             }
             else
             {
@@ -157,6 +179,109 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
                 size = Mathf.Clamp(size, _settings.MinSize, _settings.MaxSize);
                 _camera.orthographicSize = size;
             }
+        }
+        
+        private void OnDown(Entry entry, PointerDownEvent e)
+        {
+            entry.PointerId = e.pointerId;
+            var screenWorldPosition = Root.LocalToWorld(e.position);
+            var worldPosition = _camera.ScreenToLocal2D(_panelSettings, screenWorldPosition);
+            entry.StartScreenPosition = new Vector3(screenWorldPosition.x, screenWorldPosition.y);
+            entry.StartLocalPosition = new Vector3(worldPosition.x, worldPosition.y);
+            entry.ScreenPosition = entry.StartScreenPosition;
+            entry.LocalPosition = entry.StartLocalPosition;
+            entry.IsDown = true;
+            // Debug.Log($"OnDown, PointerId={entry.PointerId}, Screen={entry.ScreenPosition}, World={entry.LocalPosition}");
+        }
+        private void OnMove(Entry entry, PointerMoveEvent e)
+        {
+            entry.IsDragging = true;
+            var screenWorldPosition = Root.LocalToWorld(e.position);
+            var worldPosition = _camera.ScreenToLocal2D(_panelSettings, screenWorldPosition);
+            entry.ScreenPosition = new Vector3(screenWorldPosition.x, screenWorldPosition.y);
+            entry.LocalPosition = new Vector3(worldPosition.x, worldPosition.y);
+            // Debug.Log($"OnMove, PointerId={entry.PointerId}, Screen={entry.ScreenPosition}, World={entry.LocalPosition}");
+        }
+        private void OnUp(Entry entry, PointerUpEvent e)
+        {
+            var prevPointerId = entry.PointerId;
+            entry.PointerId = PointerIdStatic.invalidPointerId;
+            entry.StartScreenPosition = Vector3.zero;
+            entry.StartLocalPosition = Vector3.zero;
+            entry.ScreenPosition = Vector3.zero;
+            entry.LocalPosition = Vector3.zero;
+            entry.IsDown = false;
+            entry.IsDragging = false;
+            // Debug.Log($"OnUp, PointerId={prevPointerId}");
+        }
+
+        private static float GetStartDistance(Entry entry1, Entry entry2)
+            => Vector2.Distance(entry1.StartScreenPosition, entry2.StartScreenPosition);
+        private static float GetDistance(Entry entry1, Entry entry2)
+            => Vector2.Distance(entry1.ScreenPosition, entry2.ScreenPosition);
+            
+        private static Vector3 GetStartScreenPosition(Entry entry1, Entry entry2)
+            => (entry1.StartScreenPosition + entry2.StartScreenPosition) * 0.5f;
+        private static Vector3 GetScreenPosition(Entry entry1, Entry entry2)
+            => (entry1.ScreenPosition + entry2.ScreenPosition) * 0.5f;
+            
+        private static Vector3 GetStartLocalPosition(Entry entry1, Entry entry2)
+            => (entry1.StartLocalPosition + entry2.StartLocalPosition) * 0.5f;
+        private static Vector3 GetLocalPosition(Entry entry1, Entry entry2)
+            => (entry1.LocalPosition + entry2.LocalPosition) * 0.5f;
+        
+        private class Entry
+        {
+            public int PointerId = PointerIdStatic.invalidPointerId;
+            public Vector3 StartScreenPosition = Vector3.zero;
+            public Vector3 ScreenPosition = Vector3.zero;
+            public Vector3 StartLocalPosition = Vector3.zero;
+            public Vector3 LocalPosition = Vector3.zero;
+            
+            public bool IsDown = false;
+            public bool IsDragging = false;
+            
+            public bool IsValid => PointerId != PointerIdStatic.invalidPointerId;
+        }
+        
+        private Entry GetEntries1()
+        {
+            using var enumerator = _entries.Values.GetEnumerator();
+            enumerator.MoveNext();
+            return enumerator.Current;
+        }
+        private (Entry entry1, Entry entry2) GetEntries2()
+        {
+            using var enumerator = _entries.Values.GetEnumerator();
+            enumerator.MoveNext();
+            var entry1 = enumerator.Current;
+            enumerator.MoveNext();
+            var entry2 = enumerator.Current;
+            return (entry1, entry2);
+        }
+        private (Entry entry1, Entry entry2, Entry entry3) GetEntries3()
+        {
+            using var enumerator = _entries.Values.GetEnumerator();
+            enumerator.MoveNext();
+            var entry1 = enumerator.Current;
+            enumerator.MoveNext();
+            var entry2 = enumerator.Current;
+            enumerator.MoveNext();
+            var entry3 = enumerator.Current;
+            return (entry1, entry2, entry3);
+        }
+        private (Entry entry1, Entry entry2, Entry entry3, Entry entry4) GetEntries4()
+        {
+            using var enumerator = _entries.Values.GetEnumerator();
+            enumerator.MoveNext();
+            var entry1 = enumerator.Current;
+            enumerator.MoveNext();
+            var entry2 = enumerator.Current;
+            enumerator.MoveNext();
+            var entry3 = enumerator.Current;
+            enumerator.MoveNext();
+            var entry4 = enumerator.Current;
+            return (entry1, entry2, entry3, entry4);
         }
     }
 }

@@ -14,7 +14,7 @@ namespace BH.GamePlayer
         [field: SerializeField] public float LayerCoefficient { get; private set; } = 0.1f;
         [field: SerializeField] public float CameraHeight { get; private set; } = 10f;
         
-        public float2 DefaultCameraSize => new(CameraHeight * ComponentsMath.GetRealAspect(), CameraHeight);
+        public float2 DefaultCameraSize => new(CameraHeight * CameraMath.GetRealAspect(), CameraHeight);
         public RectTransform2D DefaultCameraTransform => new(defaults.position, defaults.layer, defaults.rotation,
             DefaultCameraSize, defaults.scale, defaults.anchor_min, defaults.anchor_max, defaults.pivot);
         

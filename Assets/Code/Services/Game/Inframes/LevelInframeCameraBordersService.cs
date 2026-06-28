@@ -60,7 +60,7 @@ namespace BH.Services.Game.Inframes
         protected override void Update(ref LevelState levelState, ref LevelFrameState levelFrameState)
         {
             var targetAspect = levelState.Camera.ScreenLimit.GetGameAspect();
-            var realAspect = ComponentsMath.GetRealAspect();
+            var realAspect = CameraMath.GetRealAspect();
             var cameraTransform = levelFrameState.FrameInstances.CameraTransform;
 
             const float buffer = 1f;

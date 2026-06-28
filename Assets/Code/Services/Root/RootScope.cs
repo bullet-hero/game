@@ -6,6 +6,7 @@ using BH.Services.Root.Services;
 using BH.Services.Shared;
 using SimpleUITK;
 using UnityEngine;
+using UnityEngine.UIElements;
 using VContainer;
 using VContainer.Unity;
 
@@ -19,6 +20,7 @@ namespace BH.Services.Root
         [SerializeField] private ViewManagerConfig _viewManagerConfig;
         [Space]
         [SerializeField] private Camera _camera;
+        [SerializeField] private PanelSettings _panelSettings;
         [SerializeField] private LevelPlayerSettings _playerSettings;
         [SerializeField] private ScopeManagerSettings _scopeManagerSettings;
         [SerializeField] private ResourceSettings _resourceSettings;
@@ -32,6 +34,7 @@ namespace BH.Services.Root
             builder.RegisterInstance(_viewManagerConfig);
             
             builder.RegisterInstance(_camera);
+            builder.RegisterInstance(_panelSettings);
             builder.RegisterInstance(_playerSettings);
             builder.RegisterInstance(_scopeManagerSettings);
             builder.RegisterInstance(_resourceSettings);

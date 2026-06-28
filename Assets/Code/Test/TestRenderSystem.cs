@@ -100,7 +100,8 @@ namespace Test
                     layer = index * TestRender.ZCoefficient, // test "orderInLayer" analog
                 };
                 _clr[index] = GetClr(index);
-                _speeds[index] = UtilsMath.Redistribute(_noise.GetWhiteNoise(index, index, 0f), new float2(-1f, 1f), _speedRotate);
+                _speeds[index] = UtilsMath.Redistribute(_noise.GetWhiteNoise(index, index, 0f),
+                    -1f, 1f, _speedRotate.x, _speedRotate.y);
                 
                 ecb.SetComponent(_entities[index], new LocalToWorld { Value = _transforms[index].GetRootMatrix() });
                 ecb.SetComponent(_entities[index], new URPMaterialPropertyBaseColor { Value = _clr[index] });
