@@ -20,7 +20,6 @@ using NaughtyAttributes;
 using Newtonsoft.Json;
 using Unity.Mathematics;
 using UnityEngine;
-using Object = BH.SDK.Models.Objects.Object;
 
 namespace Test
 {
@@ -345,7 +344,7 @@ namespace Test
             var prefab1 = new Prefab
             {
                 PrefabGuid = prefabGuid1,
-                Objects = new Dictionary<int, Object>()
+                Objects = new Dictionary<int, RectObject>()
                 {
                     {
                         1, new TextureObject

@@ -9,6 +9,7 @@ using BH.GamePlayer.Utils;
 using BH.SDK;
 using BH.SDK.Models.SettingGroups;
 using BH.SDK.Rules;
+using BH.Shared;
 using BH.Shared.Collections;
 using Unity.Collections;
 using Unity.Jobs;
@@ -176,7 +177,7 @@ namespace BH.GamePlayer.Providers
                 EffectData = state.FrameEffectInstances.EffectData,
                 CommandBuffers = _commandBuffers,
             };
-            job.Schedule(_currentCount, 32).Complete();
+            job.Schedule(_currentCount, constants.jobInnerBatchCount).Complete();
         }
         private void Simulate()
         {

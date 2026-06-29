@@ -1,6 +1,7 @@
 ﻿using System;
 using BH.Core.Models;
 using BH.Core.Models.Groups;
+using BH.Core.Models.Ids;
 using BH.GamePlayer.Models;
 using BH.GamePlayer.Models.Effects;
 using BH.GamePlayer.Models.Groups;
@@ -8,11 +9,13 @@ using BH.GamePlayer.Utils;
 using BH.SDK.Models.Enum;
 using BH.SDK.Rules;
 using BH.Shared;
+using BH.Shared.Collections;
 using BH.Shared.Extensions;
 using BH.Shared.Transforms;
 using NUnit.Framework;
 using Unity.Collections;
 using Unity.Jobs;
+using Unity.Mathematics;
 using UnityEngine;
 using FrameUtils = BH.Shared.Utils.FrameUtils;
 
@@ -30,43 +33,70 @@ namespace BH.GamePlayer.Jobs
         
         [ReadOnly] public FastNoise Noise;
         [ReadOnly] public NativeHashMap<int, int> Id2ParentId;
-        [ReadOnly] public InstancesGroup InstancesGroup;
+        [ReadOnly] public RectInstancesGroup RectInstancesGroup;
         [ReadOnly] public TextureInstancesGroup TextureInstances;
         [ReadOnly] public EffectInstancesGroup EffectInstances;
         [ReadOnly] public TextInstancesGroup TextInstances;
         
-        [NativeDisableParallelForRestriction]
-        public InstancesFrameGroup FrameInstances;
-        public TextureInstancesFrameGroup FrameTextureInstances;
-        public EffectInstancesFrameGroup FrameEffectInstances;
-        public TextInstancesFrameGroup FrameTextInstances;
+        public NativeArray<ObjectType> FrameObjectTypes;
+        public NativeArray<bool> LocalVisibleMasks;
+        public NativeArray<RectTransform2D> LocalTransforms;
         
-        [ReadOnly] public NativeArray<int> Ids;
-        [ReadOnly] public NativeHashMap<int, int> Id2InstanceIndex;
+        [NativeDisableParallelForRestriction]
+        public NativeArray<float4> TexturesClr;
+        [NativeDisableParallelForRestriction]
+        public NativeArray<int> MaterialIds;
+        [NativeDisableParallelForRestriction]
+        public NativeArray<ColliderId> ColliderIds;
+        
+        [NativeDisableParallelForRestriction]
+        public NativeArray<EffectControlData> EffectData;
+        [NativeDisableParallelForRestriction]
+        public NativeArray<FixedBitArray64> EffectUpdateMasks;
+        [NativeDisableParallelForRestriction]
+        public NativeArray<EffectProperties> EffectProperties;
+        
+        [NativeDisableParallelForRestriction]
+        public NativeArray<FixedString512Bytes> TextData;
+        [NativeDisableParallelForRestriction]
+        public NativeArray<TextFrameData> FrameTextData;
+        
         [NativeDisableParallelForRestriction]
         public NativeArray<int> ParentFrameIndexes;
+        
+        [ReadOnly] public NativeArray<int> Ids;
+        [ReadOnly] public NativeHashMap<int, int> Id2Index;
         [ReadOnly] public NativeArray<int> Index2TextureIndex;
         [ReadOnly] public NativeArray<int> Index2EffectIndex;
         [ReadOnly] public NativeArray<int> Index2TextIndex;
         
         public void Execute(int index)
         {
+            // update parent
             var id = Ids[index];
+            if (id == IdRules.NullObjectId)
+            {
+                // for preserved objects
+                ParentFrameIndexes[index] = IdRules.InvalidFrameIndex;
+                return;
+            }
             var pid = Id2ParentId[id];
-            var instanceIndex = Id2InstanceIndex[id];
-            var parentInstanceIndex = Id2InstanceIndex[pid];
-            ParentFrameIndexes[instanceIndex] = parentInstanceIndex;
+            var parentIndex = Id2Index[pid];
+            ParentFrameIndexes[index] = parentIndex;
             
-            var instance = InstancesGroup.Instances[id];
+            // core
+            var instance = RectInstancesGroup.RectInstances[id];
+            var objectType = RectInstancesGroup.ObjectTypes[id];
+            var visible = RectInstancesGroup.Visibles[id];
             
-            var positionSlice = InstancesGroup.Positions.GetSlice(id);
-            var layerSlice = InstancesGroup.Layers.GetSlice(id);
-            var rotationSlice = InstancesGroup.Rotations.GetSlice(id);
-            var scaleSlice = InstancesGroup.Scales.GetSlice(id);
-            var sizeSlice = InstancesGroup.Sizes.GetSlice(id);
-            var anchorMinSlice = InstancesGroup.AnchorsMin.GetSlice(id);
-            var anchorMaxSlice = InstancesGroup.AnchorsMax.GetSlice(id);
-            var pivotSlice = InstancesGroup.Pivots.GetSlice(id);
+            var positionSlice = RectInstancesGroup.Positions.GetSlice(id);
+            var layerSlice = RectInstancesGroup.Layers.GetSlice(id);
+            var rotationSlice = RectInstancesGroup.Rotations.GetSlice(id);
+            var scaleSlice = RectInstancesGroup.Scales.GetSlice(id);
+            var sizeSlice = RectInstancesGroup.Sizes.GetSlice(id);
+            var anchorMinSlice = RectInstancesGroup.AnchorsMin.GetSlice(id);
+            var anchorMaxSlice = RectInstancesGroup.AnchorsMax.GetSlice(id);
+            var pivotSlice = RectInstancesGroup.Pivots.GetSlice(id);
 
             var position = FrameMath.GetGlobalFloat2(FrameData.Frame, FrameData.Time,
                 ref instance, ref positionSlice, ref Noise, defaults.position);
@@ -87,33 +117,30 @@ namespace BH.GamePlayer.Jobs
 
             var transform = new RectTransform2D(position, layer, rotation, size, scale, anchorMin, anchorMax, pivot);
             
-            FrameInstances.LocalTransforms[instanceIndex] = transform;
-            FrameInstances.LocalVisibleMasks[instanceIndex] = instance.visible;
+            FrameObjectTypes[index] = objectType;
+            LocalTransforms[index] = transform;
+            LocalVisibleMasks[index] = visible;
             
             // Yes, very bad code, but if use it only in readonly, it's kinda safe
             ref var themeThemeRef = ref FrameTheme.GetUnsafeReadOnlyRef();
             
-            switch (instance.type)
+            switch (objectType)
             {
                 case ObjectType.TextureObject:
                 {
-                    var textureIndex = Index2TextureIndex[instanceIndex];
+                    var textureIndex = Index2TextureIndex[index];
                     var textureInstance = TextureInstances.TextureInstances[id];
                     var clrSlice = TextureInstances.ClrStates.GetSlice(id);
                     
-                    FrameTextureInstances.TexturesClr[textureIndex] = FrameMath.GetGlobalColor(FrameData.Frame,
+                    TexturesClr[textureIndex] = FrameMath.GetGlobalColor(FrameData.Frame,
                         FrameData.Time, ref instance, ref clrSlice, ref Noise, ref themeThemeRef, defaults.color);
-                    
-                    FrameTextureInstances.MaterialIds[textureIndex] = 
-                        TextureInstances.ResourceId2MaterialId[textureInstance.TextureResourceId];
-
-                    FrameTextureInstances.ColliderIds[textureIndex] = textureInstance.ColliderId;
-                    
+                    MaterialIds[textureIndex] = TextureInstances.ResourceId2MaterialId[textureInstance.TextureResourceId];
+                    ColliderIds[textureIndex] = textureInstance.ColliderId;
                     break;
                 }
                 case ObjectType.EffectObject:
                 {
-                    var effectIndex = Index2EffectIndex[instanceIndex];
+                    var effectIndex = Index2EffectIndex[index];
                     var effectInstance = EffectInstances.EffectInstances[id];
                     var updateMask = EffectInstances.EffectUpdateMasks[id];
                     var effectConfig = EffectInstances.EffectConfigStates[id];
@@ -135,15 +162,15 @@ namespace BH.GamePlayer.Jobs
                         ref effectShape, ref effectColor, ref effectScale, ref effectAngle, 
                         ref Noise, ref themeThemeRef, out var properties);
                     
-                    FrameEffectInstances.EffectData[effectIndex] = data;
-                    FrameEffectInstances.EffectProperties[effectIndex] = properties;
-                    FrameEffectInstances.EffectUpdateMasks[effectIndex] = updateMask;
+                    EffectData[effectIndex] = data;
+                    EffectProperties[effectIndex] = properties;
+                    EffectUpdateMasks[effectIndex] = updateMask;
                     
                     break;
                 }
                 case ObjectType.TextObject:
                 {
-                    var textIndex = Index2TextIndex[instanceIndex];
+                    var textIndex = Index2TextIndex[index];
                     var textInstance = TextInstances.TextInstances[id];
 
                     var clrSlice = TextInstances.ClrStates.GetSlice(id);
@@ -164,12 +191,12 @@ namespace BH.GamePlayer.Jobs
                         HorizontalAlignment = textInstance.HorizontalAlignment,
                         VerticalAlignment = textInstance.VerticalAlignment,
                     };
-                    FrameTextInstances.FrameData[textIndex] = frameData;
-
-                    FrameTextInstances.TextData[textIndex] = TextInstances.Texts[id];
+                    
+                    FrameTextData[textIndex] = frameData;
+                    TextData[textIndex] = TextInstances.Texts[id];
                     break;
                 }
-                case ObjectType.Object:
+                case ObjectType.RectObject:
                 {
                     // Do nothing
                     break;

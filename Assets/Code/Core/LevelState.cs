@@ -15,7 +15,7 @@ namespace BH.Core
         public PlayerGroup Player;
         
         // Game
-        public InstancesGroup Instances;
+        public RectInstancesGroup RectInstances;
         public TextureInstancesGroup TextureInstances;
         public EffectInstancesGroup EffectInstances;
         public TextInstancesGroup TextInstances;
@@ -29,12 +29,12 @@ namespace BH.Core
         public LevelState(ResourceSettings settings, GameResources resources, TextureRegistry textureRegistry)
         {
             Settings = SettingsGroup.CreateDefault();
-            Ids = new IdsGroup(settings.InstancesCapacity, settings.InframeCapacity, settings.AudioCapacity);
+            Ids = new IdsGroup(settings.RectInstancesCapacity, settings.InframeCapacity, settings.AudioCapacity);
             Themes = new ThemesGroup(settings.ThemesCapacity, settings.ThemeKeysCapacity);
             Camera = new CameraGroup(settings.CameraKeysCapacity);
             Player = new PlayerGroup(settings.PlayerKeysCapacity);
             
-            Instances = new InstancesGroup(settings.InstancesCapacity, settings.InstanceKeysCapacity);
+            RectInstances = new RectInstancesGroup(settings.RectInstancesCapacity, settings.InstanceKeysCapacity);
             TextureInstances = new TextureInstancesGroup(settings.TextureInstancesCapacity,
                 settings.InstanceKeysCapacity, resources.TexturePresetsCount);
             TextureInstances.AddTextures(resources, textureRegistry);
@@ -54,7 +54,7 @@ namespace BH.Core
             Camera.Dispose();
             Player.Dispose();
             
-            Instances.Dispose();
+            RectInstances.Dispose();
             TextureInstances.Dispose();
             EffectInstances.Dispose();
             TextInstances.Dispose();

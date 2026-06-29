@@ -15,65 +15,75 @@ namespace BH.GamePlayer.Jobs
 #endif
     public struct BuildIdsJob : IJob
     {
-        public FrameData Data;
+        [ReadOnly] public FrameData Data;
         
-        public IdsGroup Ids;
-        
-        [ReadOnly] public InstancesGroup Instances;
+        public NativeQuickIntervalTree<int, int> Frame2Id;
+        public NativeQuickIntervalTree<int, int> Audio2Id;
+        [ReadOnly] public NativeHashSet<int> InframeIds;
+
+        [ReadOnly] public NativeHashMap<int, ObjectType> ObjectTypes;
         
         public IdsFrameGroup FrameIds;
         
         public void Execute()
         {
-            Ids.Frame2Id.Query(Data.Frame, ref FrameIds.Ids, out var instanceCount);
-            Ids.Audio2Id.Query(Data.Frame, ref FrameIds.AudioIds, out var audioTrackCount);
+            // core block
+            const int subStart = IdRules.ReservedFrameIndexes;
+            var subLength = FrameIds.Ids.Length - subStart;
+            var subIds = FrameIds.Ids.GetSubArray(subStart, subLength);
+            
+            Frame2Id.Query(Data.Frame, ref subIds, out var instanceCount);
+            Audio2Id.Query(Data.Frame, ref FrameIds.AudioIds, out var audioTrackCount);
 
+            // reserved block
+            FrameIds.Ids[IdRules.CameraFrameIndex] = IdRules.NullObjectId;
+            instanceCount += IdRules.ReservedFrameIndexes;
+            
             // inframe block
-            foreach (var inframeId in Ids.InframeIds)
+            foreach (var inframeId in InframeIds)
             {
                 FrameIds.Ids[instanceCount] = inframeId;
                 instanceCount++;
             }
             
-            FrameIds.Id2InstanceIndex.Clear();
             // reserved objects by game
-            FrameIds.Id2InstanceIndex.Add(IdRules.NullObjectId, IdRules.InvalidInstanceIndex);
-            FrameIds.Id2InstanceIndex.Add(IdRules.CameraObjectId, IdRules.CameraInstanceIndex);
-            FrameIds.ParentFrameIndexes[IdRules.CameraInstanceIndex] = IdRules.InvalidInstanceIndex;
-            const int reservedInstances = 1;
+            FrameIds.Id2Index.Clear();
+            FrameIds.Id2Index.Add(IdRules.NullObjectId, IdRules.InvalidFrameIndex);
+            FrameIds.Id2Index.Add(IdRules.CameraObjectId, IdRules.CameraFrameIndex);
+
+            // Camera.type = RectObject (id = IdRules.CameraObjectId, instanceIndex = IdRules.CameraFrameIndex)
             
             int textureIndex = 0, effectIndex = 0, textIndex = 0;
-            for (var index = 0; index < instanceCount; index++)
+            for (var index = IdRules.ReservedFrameIndexes; index < instanceCount; index++)
             {
                 var instanceId = FrameIds.Ids[index];
-                var instanceIndex = index + reservedInstances;
-                FrameIds.Id2InstanceIndex.Add(instanceId, instanceIndex);
+                FrameIds.Id2Index.Add(instanceId, index);
                 
-                switch (Instances.Instances[instanceId].type)
+                switch (ObjectTypes[instanceId])
                 {
                     case ObjectType.TextureObject:
-                        FrameIds.Index2TextureIndex[instanceIndex] = textureIndex;
-                        FrameIds.TextureIndex2Index[textureIndex] = instanceIndex;
+                        FrameIds.Index2TextureIndex[index] = textureIndex;
+                        FrameIds.TextureIndex2Index[textureIndex] = index;
                         textureIndex++;
                         break;
                     case ObjectType.EffectObject:
-                        FrameIds.Index2EffectIndex[instanceIndex] = effectIndex;
-                        FrameIds.EffectIndex2Index[effectIndex] = instanceIndex;
+                        FrameIds.Index2EffectIndex[index] = effectIndex;
+                        FrameIds.EffectIndex2Index[effectIndex] = index;
                         effectIndex++;
                         break;
                     case ObjectType.TextObject:
-                        FrameIds.Index2TextIndex[instanceIndex] = textIndex;
-                        FrameIds.TextIndex2Index[textIndex] = instanceIndex;
+                        FrameIds.Index2TextIndex[index] = textIndex;
+                        FrameIds.TextIndex2Index[textIndex] = index;
                         textIndex++;
                         break;
-                    case ObjectType.Object:
+                    case ObjectType.RectObject:
                         // Do nothing
                         break;
                     default: throw new ArgumentOutOfRangeException();
                 }
             }
             
-            FrameIds.InstanceCount = instanceCount;
+            FrameIds.RectInstanceCount = instanceCount;
             FrameIds.TextureInstanceCount = textureIndex;
             FrameIds.EffectInstanceCount = effectIndex;
             FrameIds.TextInstanceCount = textIndex;

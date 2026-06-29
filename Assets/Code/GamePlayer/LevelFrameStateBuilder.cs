@@ -6,6 +6,7 @@ using BH.Core.Utils;
 using BH.GamePlayer.Jobs;
 using BH.GamePlayer.Models;
 using BH.GamePlayer.Models.Groups;
+using BH.Shared;
 using Unity.Collections;
 using Unity.Jobs;
 
@@ -78,8 +79,13 @@ namespace BH.GamePlayer
             var job = new BuildIdsJob
             {
                 Data = data,
-                Ids = state.Ids,
-                Instances = state.Instances,
+                
+                Frame2Id = state.Ids.Frame2Id,
+                Audio2Id = state.Ids.Audio2Id,
+                InframeIds = state.Ids.InframeIds,
+                
+                ObjectTypes = state.RectInstances.ObjectTypes,
+                
                 FrameIds = frameState.FrameIds,
             };
             var handle = job.Schedule();
@@ -135,7 +141,7 @@ namespace BH.GamePlayer
                 Noise = state.Settings.Noise,
                 FrameAudio = frameState.FrameAudio,
             };
-            var handle = job.Schedule(frameState.FrameIds.AudioTrackCount, 32);
+            var handle = job.Schedule(frameState.FrameIds.AudioTrackCount, constants.jobInnerBatchCount);
             return handle;
         }
         private JobHandle BuildInstances(ref LevelFrameState frameState, ref LevelState state, FrameData data)
@@ -148,24 +154,35 @@ namespace BH.GamePlayer
                 
                 Noise = state.Settings.Noise,
                 Id2ParentId = state.Ids.Id2ParentId,
-                InstancesGroup = state.Instances,
+                RectInstancesGroup = state.RectInstances,
                 TextureInstances = state.TextureInstances,
                 EffectInstances = state.EffectInstances,
                 TextInstances = state.TextInstances,
                 
-                FrameInstances = frameState.FrameInstances,
-                FrameTextureInstances = frameState.FrameTextureInstances,
-                FrameEffectInstances = frameState.FrameEffectInstances,
-                FrameTextInstances = frameState.FrameTextInstances,
+                FrameObjectTypes = frameState.FrameInstances.FrameObjectTypes,
+                LocalVisibleMasks = frameState.FrameInstances.LocalVisibleMasks,
+                LocalTransforms = frameState.FrameInstances.LocalTransforms,
+                
+                TexturesClr = frameState.FrameTextureInstances.TexturesClr,
+                MaterialIds = frameState.FrameTextureInstances.MaterialIds,
+                ColliderIds = frameState.FrameTextureInstances.ColliderIds,
+                
+                EffectData = frameState.FrameEffectInstances.EffectData,
+                EffectUpdateMasks = frameState.FrameEffectInstances.EffectUpdateMasks,
+                EffectProperties = frameState.FrameEffectInstances.EffectProperties,
+                
+                TextData = frameState.FrameTextInstances.TextData,
+                FrameTextData = frameState.FrameTextInstances.FrameTextData,
+                
+                ParentFrameIndexes = frameState.FrameIds.ParentFrameIndexes,
                 
                 Ids = frameState.FrameIds.Ids,
-                Id2InstanceIndex = frameState.FrameIds.Id2InstanceIndex,
-                ParentFrameIndexes = frameState.FrameIds.ParentFrameIndexes,
+                Id2Index = frameState.FrameIds.Id2Index,
                 Index2TextureIndex = frameState.FrameIds.Index2TextureIndex,
                 Index2EffectIndex = frameState.FrameIds.Index2EffectIndex,
                 Index2TextIndex = frameState.FrameIds.Index2TextIndex,
             };
-            var handle = job.Schedule(frameState.FrameIds.InstanceCount, 32);
+            var handle = job.Schedule(frameState.FrameIds.RectInstanceCount, constants.jobInnerBatchCount);
             return handle;
         }
         
@@ -175,12 +192,21 @@ namespace BH.GamePlayer
         {
             var job = new BuildInstancesParentingJob
             {
-                FrameIds = frameState.FrameIds,
-                FrameInstances = frameState.FrameInstances,
-                FrameTextureInstances = frameState.FrameTextureInstances,
                 MaxChildInherit = _playerSettings.MaxChildInherit,
+                
+                FrameIds = frameState.FrameIds,
+                
+                FrameObjectTypes = frameState.FrameInstances.FrameObjectTypes,
+                LocalVisibleMasks = frameState.FrameInstances.LocalVisibleMasks,
+                LocalTransforms = frameState.FrameInstances.LocalTransforms,
+                
+                GlobalVisibleMasks = frameState.FrameInstances.GlobalVisibleMasks,
+                GlobalTransforms = frameState.FrameInstances.GlobalTransforms,
+                
+                TextureVisibles = frameState.FrameTextureInstances.TextureVisibles,
+                TextureMatrices = frameState.FrameTextureInstances.TextureMatrices,
             };
-            var handle = job.Schedule(frameState.FrameIds.InstanceCount, 32);
+            var handle = job.Schedule(frameState.FrameIds.RectInstanceCount, constants.jobInnerBatchCount);
             return handle;
         }
     }

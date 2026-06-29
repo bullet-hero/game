@@ -206,16 +206,16 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
 
         private void UpdateFramePrePass()
         {
-            var instanceCount = _player.LevelFrameState.FrameIds.InstanceCount;
+            var instanceCount = _player.LevelFrameState.FrameIds.RectInstanceCount;
             var frameIds = _player.LevelFrameState.FrameIds.Ids;
-            var instances = _gameData.LevelState.Instances.Instances;
+            var objectTypes = _gameData.LevelState.RectInstances.ObjectTypes;
 
             var renderInframes = _renderInframes.value;
-            for (var i = 0; i < instanceCount; i++)
+            for (var i = IdRules.ReservedFrameIndexes; i < instanceCount; i++)
             {
                 var objectId = frameIds[i];
-                var instance = instances[objectId];
-                var type = GetType(objectId, instance.type);
+                var objectType = objectTypes[objectId];
+                var type = GetType(objectId, objectType);
                 if (!renderInframes && IsInframe(type)) continue;
                 
                 var name = $"{type.ToString()} - {objectId}"; // TODO replace to real name
@@ -235,11 +235,11 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         }
         private void UpdateFramePass()
         {
-            var instanceCount = _player.LevelFrameState.FrameIds.InstanceCount;
+            var instanceCount = _player.LevelFrameState.FrameIds.RectInstanceCount;
             var frameIds = _player.LevelFrameState.FrameIds.Ids;
             var parentMap = _gameData.LevelState.Ids.Id2ParentId;
             
-            for (var i = 0; i < instanceCount; i++)
+            for (var i = IdRules.ReservedFrameIndexes; i < instanceCount; i++)
             {
                 var objectId = frameIds[i];
                 if (!_childrenRegistry.TryGetValue(objectId, out var bind)) // prepass not include everything
@@ -321,7 +321,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             {
                 return type switch
                 {
-                    ObjectType.Object => FrameHierarchyType.Inframe,
+                    ObjectType.RectObject => FrameHierarchyType.Inframe,
                     ObjectType.TextureObject => FrameHierarchyType.TextureInframe,
                     ObjectType.EffectObject => FrameHierarchyType.EffectInframe,
                     ObjectType.TextObject => FrameHierarchyType.TextInframe,
@@ -330,7 +330,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             }
             return type switch
             {
-                ObjectType.Object => FrameHierarchyType.Object,
+                ObjectType.RectObject => FrameHierarchyType.Object,
                 ObjectType.TextureObject => FrameHierarchyType.TextureObject,
                 ObjectType.EffectObject => FrameHierarchyType.EffectObject,
                 ObjectType.TextObject => FrameHierarchyType.TextObject,
@@ -341,7 +341,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         {
             return type switch
             {
-                ObjectType.Object => FrameHierarchyType.Object,
+                ObjectType.RectObject => FrameHierarchyType.Object,
                 ObjectType.TextureObject => FrameHierarchyType.TextureObject,
                 ObjectType.EffectObject => FrameHierarchyType.EffectObject,
                 ObjectType.TextObject => FrameHierarchyType.TextObject,
@@ -352,7 +352,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         {
             return type switch
             {
-                ObjectType.Object => FrameHierarchyType.Inframe,
+                ObjectType.RectObject => FrameHierarchyType.Inframe,
                 ObjectType.TextureObject => FrameHierarchyType.TextureInframe,
                 ObjectType.EffectObject => FrameHierarchyType.EffectInframe,
                 ObjectType.TextObject => FrameHierarchyType.TextInframe,

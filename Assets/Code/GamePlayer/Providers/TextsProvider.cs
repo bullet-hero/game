@@ -74,7 +74,7 @@ namespace BH.GamePlayer.Providers
         {
             for (var textIndex = 0; textIndex < _currentCount; textIndex++)
             {
-                var frameData = state.FrameTextInstances.FrameData[textIndex];
+                var frameData = state.FrameTextInstances.FrameTextData[textIndex];
                 var textData = state.FrameTextInstances.TextData[textIndex];
                 
                 var offset = textIndex * MaxSizePerText;
@@ -94,7 +94,7 @@ namespace BH.GamePlayer.Providers
                 text.HorizontalAlignment = (HorizontalAlignment)frameData.HorizontalAlignment;
                 
                 var prevResourceId = _resourceIds[textIndex];
-                var nextResourceId = state.FrameTextInstances.FrameData[textIndex].FontResourceId;
+                var nextResourceId = state.FrameTextInstances.FrameTextData[textIndex].FontResourceId;
                 if (prevResourceId != nextResourceId)
                     SetFont(textIndex, nextResourceId);
             }

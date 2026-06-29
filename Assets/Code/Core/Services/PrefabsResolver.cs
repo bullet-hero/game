@@ -7,32 +7,31 @@ using BH.SDK.Models.Objects;
 using BH.SDK.Utils;
 using BH.Shared.Utils;
 using UnityEngine.Pool;
-using Object = BH.SDK.Models.Objects.Object;
 
 namespace BH.Core.Services
 {
     public class PrefabsResolver
     {
-        private readonly ObjectPool<Object> _objectPool;
+        private readonly ObjectPool<RectObject> _objectPool;
         private readonly ObjectPool<TextureObject> _texturePool;
         private readonly ObjectPool<EffectObject> _effectPool;
         private readonly ObjectPool<TextObject> _textPool;
         
-        private readonly ObjectPool<Dictionary<int, Object>> _results;
+        private readonly ObjectPool<Dictionary<int, RectObject>> _results;
         private readonly ObjectPool<Dictionary<int, int>> _resolveIds;
         private readonly ObjectPool<Dictionary<int, Modification>> _resolveModifications;
         private readonly ObjectPool<Dictionary<Guid, Prefab>> _resolvePrefabs;
 
         public PrefabsResolver(ResourceSettings resourceSettings)
         {
-            _objectPool = ObjectPoolFactory.CreateDefault<Object>(resourceSettings.Prefabs_PoolCapacity);
+            _objectPool = ObjectPoolFactory.CreateDefault<RectObject>(resourceSettings.Prefabs_PoolCapacity);
             _texturePool = ObjectPoolFactory.CreateDefault<TextureObject>(resourceSettings.Prefabs_PoolCapacity);
             _effectPool = ObjectPoolFactory.CreateDefault<EffectObject>(resourceSettings.Prefabs_PoolCapacity);
             _textPool = ObjectPoolFactory.CreateDefault<TextObject>(resourceSettings.Prefabs_PoolCapacity);
             
             const int one = 1;
             _results = ObjectPoolFactory.CreateDefault(
-                () => new Dictionary<int, Object>(resourceSettings.Prefabs_ResultsPoolCapacity),
+                () => new Dictionary<int, RectObject>(resourceSettings.Prefabs_ResultsPoolCapacity),
                 null, dict => dict.Clear(), null, one);
             
             _resolveIds = ObjectPoolFactory.CreateDefault(
@@ -50,7 +49,7 @@ namespace BH.Core.Services
                 null, dict => dict.Clear(), null, one);
         }
 
-        public Dictionary<int, Object> ResolvePrefabs(GameLevel srcGame)
+        public Dictionary<int, RectObject> ResolvePrefabs(GameLevel srcGame)
         {
             var objects = _results.Get();
             var prefabs = _resolvePrefabs.Get();
@@ -63,7 +62,7 @@ namespace BH.Core.Services
             _resolvePrefabs.Release(prefabs);
             return objects;
         }
-        private void ResolveRecursivePrefabs(Dictionary<int, Object> objects,
+        private void ResolveRecursivePrefabs(Dictionary<int, RectObject> objects,
             IObjectScope objectScope, Dictionary<Guid, Prefab> prefabs)
         {
             foreach (var prefabObject in objectScope.PrefabObjects)
@@ -83,7 +82,7 @@ namespace BH.Core.Services
                 _resolveModifications.Release(nextModifications);
             }
         }
-        private void ResolveRecursiveScope(Dictionary<int, Object> objects, IObjectScope objectScope,
+        private void ResolveRecursiveScope(Dictionary<int, RectObject> objects, IObjectScope objectScope,
             Dictionary<Guid, Prefab> prefabs, Dictionary<int, int> ids, Dictionary<int, Modification> modifications)
         {
             ResolveRecursivePrefabs(objects, objectScope, prefabs);
@@ -116,14 +115,14 @@ namespace BH.Core.Services
             }
         }
 
-        private static void UpdateIds(Object obj, Dictionary<int, int> ids)
+        private static void UpdateIds(RectObject obj, Dictionary<int, int> ids)
         {
             if (ids.TryGetValue(obj.ObjectId, out var nextObjectId)) 
                 obj.ObjectId = nextObjectId;
             if (ids.TryGetValue(obj.ParentObjectId, out var nextParentObjectId))
                 obj.ParentObjectId = nextParentObjectId;
         }
-        private Object CreatePooledObject(Object srcObj)
+        private RectObject CreatePooledObject(RectObject srcObj)
         {
             // TODO optimize Update(), internally they call new() for some elements
             switch (srcObj.GetModelType())
@@ -149,7 +148,7 @@ namespace BH.Core.Services
                     textObject.Update(textSrc);
                     return textObject;
                 }
-                case ObjectType.Object:
+                case ObjectType.RectObject:
                 {
                     var obj = _objectPool.Get();
                     obj.Update(srcObj);
@@ -160,7 +159,7 @@ namespace BH.Core.Services
         }
         
         
-        public void Release(Dictionary<int, Object> objects)
+        public void Release(Dictionary<int, RectObject> objects)
         {
             foreach (var obj in objects.Values)
             {
@@ -181,7 +180,7 @@ namespace BH.Core.Services
                         _textPool.Release((TextObject)obj);
                         break;
                     }
-                    case ObjectType.Object:
+                    case ObjectType.RectObject:
                     {
                         _objectPool.Release(obj);
                         break;

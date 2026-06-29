@@ -8,7 +8,7 @@ using Unity.Mathematics;
 
 namespace BH.GameEditor.Base
 {
-    public abstract class CreateObjectOperation<TObject> : LevelEditorOperation where TObject : Object, new()
+    public abstract class CreateObjectOperation<TObject> : LevelEditorOperation where TObject : RectObject, new()
     {
         private int _startFrame;
         private int _parentId;

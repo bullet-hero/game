@@ -1,4 +1,5 @@
 ﻿using System;
+using BH.SDK.Models.Enum;
 using BH.SDK.Rules;
 using BH.Shared.Transforms;
 using Unity.Collections;
@@ -7,6 +8,7 @@ namespace BH.GamePlayer.Models.Groups
 {
     public struct InstancesFrameGroup : IDisposable
     {
+        public NativeArray<ObjectType> FrameObjectTypes;
         public NativeArray<bool> LocalVisibleMasks;
         public NativeArray<bool> GlobalVisibleMasks;
         
@@ -16,17 +18,18 @@ namespace BH.GamePlayer.Models.Groups
 
         public RectTransform2D CameraTransform
         {
-            get => LocalTransforms[IdRules.CameraInstanceIndex];
-            set => LocalTransforms[IdRules.CameraInstanceIndex] = value;
+            get => LocalTransforms[IdRules.CameraFrameIndex];
+            set => LocalTransforms[IdRules.CameraFrameIndex] = value;
         }
         public bool CameraVisible
         {
-            get => LocalVisibleMasks[IdRules.CameraInstanceIndex];
-            set => LocalVisibleMasks[IdRules.CameraInstanceIndex] = value;
+            get => LocalVisibleMasks[IdRules.CameraFrameIndex];
+            set => LocalVisibleMasks[IdRules.CameraFrameIndex] = value;
         }
 
         public InstancesFrameGroup(int maxInstances)
         {
+            FrameObjectTypes = new NativeArray<ObjectType>(maxInstances, Allocator.Persistent);
             LocalVisibleMasks = new NativeArray<bool>(maxInstances, Allocator.Persistent);
             GlobalVisibleMasks = new NativeArray<bool>(maxInstances, Allocator.Persistent);
             LocalTransforms = new NativeArray<RectTransform2D>(maxInstances, Allocator.Persistent);
@@ -34,6 +37,7 @@ namespace BH.GamePlayer.Models.Groups
         }
         public void Dispose()
         {
+            FrameObjectTypes.Dispose();
             LocalVisibleMasks.Dispose();
             GlobalVisibleMasks.Dispose();
             LocalTransforms.Dispose();

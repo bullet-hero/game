@@ -1,8 +1,11 @@
 ﻿using System;
 using BH.GamePlayer.Models.Groups;
+using BH.SDK.Models.Enum;
 using BH.SDK.Rules;
+using BH.Shared.Transforms;
 using Unity.Collections;
 using Unity.Jobs;
+using Unity.Mathematics;
 
 namespace BH.GamePlayer.Jobs
 {
@@ -11,26 +14,32 @@ namespace BH.GamePlayer.Jobs
 #endif
     public struct BuildInstancesParentingJob : IJobParallelFor
     {
-        [ReadOnly] public IdsFrameGroup FrameIds;
         [ReadOnly] public int MaxChildInherit;
         
-        [NativeDisableParallelForRestriction] public InstancesFrameGroup FrameInstances;
-        [NativeDisableParallelForRestriction] public TextureInstancesFrameGroup FrameTextureInstances;
+        [ReadOnly] public IdsFrameGroup FrameIds;
+        
+        public NativeArray<ObjectType> FrameObjectTypes;
+        [ReadOnly] public NativeArray<bool> LocalVisibleMasks;
+        [ReadOnly] public NativeArray<RectTransform2D> LocalTransforms;
+        
+        public NativeArray<bool> GlobalVisibleMasks;
+        public NativeArray<RectTransform2D> GlobalTransforms;
+        
+        [NativeDisableParallelForRestriction]
+        public NativeArray<bool> TextureVisibles;
+        [NativeDisableParallelForRestriction]
+        public NativeArray<float4x4> TextureMatrices;
         
         public void Execute(int index)
         {
-            var id = FrameIds.Ids[index];
-            var instanceIndex = FrameIds.Id2InstanceIndex[id];
-            var textureInstanceIndex = FrameIds.Index2TextureIndex[instanceIndex];
-            
             Span<int> childIndexStack = stackalloc int[MaxChildInherit];
             var stackCounter = 0;
 
-            var currentIndex = instanceIndex;
+            var currentIndex = index;
             while (true)
             {
                 var parentIndex = FrameIds.ParentFrameIndexes[currentIndex];
-                if (parentIndex < IdRules.MinInstanceIndex) break;
+                if (parentIndex == IdRules.InvalidFrameIndex) break;
                 
                 childIndexStack[stackCounter++] = currentIndex;
                 currentIndex = parentIndex;
@@ -40,25 +49,30 @@ namespace BH.GamePlayer.Jobs
                         $"Too deep inheritance for child, frameIndex:{index}, max is {MaxChildInherit}");
             }
 
-            var transform = FrameInstances.LocalTransforms[currentIndex];
-            var visible = FrameInstances.LocalVisibleMasks[currentIndex];
+            var transform = LocalTransforms[currentIndex];
+            var visible = LocalVisibleMasks[currentIndex];
             while (stackCounter > 0)
             {
                 var childIndex = childIndexStack[--stackCounter];
                 
                 var parentTransform = transform;
-                transform = FrameInstances.LocalTransforms[childIndex];
+                transform = LocalTransforms[childIndex];
                 transform.Apply(parentTransform);
                 
-                var childVisible = FrameInstances.LocalVisibleMasks[childIndex];
+                var childVisible = LocalVisibleMasks[childIndex];
                 visible = visible && childVisible;
             }
             
-            FrameInstances.GlobalTransforms[instanceIndex] = transform;
-            FrameInstances.GlobalVisibleMasks[instanceIndex] = visible;
-            
-            FrameTextureInstances.TextureMatrices[textureInstanceIndex] = transform.GetRootMatrix();
-            FrameTextureInstances.TextureVisibles[textureInstanceIndex] = visible;
+            GlobalTransforms[index] = transform;
+            GlobalVisibleMasks[index] = visible;
+
+            // special optimization for texture processing (phones are struggling)
+            if (FrameObjectTypes[index] == ObjectType.TextureObject)
+            {
+                var textureInstanceIndex = FrameIds.Index2TextureIndex[index];
+                TextureMatrices[textureInstanceIndex] = transform.GetRootMatrix();
+                TextureVisibles[textureInstanceIndex] = visible;
+            }
         }
     }
 }

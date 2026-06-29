@@ -22,8 +22,6 @@ namespace BH.GamePlayer.Jobs
         
         [ReadOnly] public uint TimeSeed;
         
-        // TODO causes huge performance spikes
-        
         private void Execute(
             in TextureInstanceIndexComponent indexComponent,
             ref LocalToWorld localToWorld,

@@ -8,7 +8,7 @@ using BH.SDK.Rules;
 namespace BH.GameEditor.Base
 {
     public abstract class EditObjectOperation<TValue, TObject> : LevelEditorOperation
-        where TObject : Object
+        where TObject : RectObject
     {
         public int ObjectId;
         public TValue Value;

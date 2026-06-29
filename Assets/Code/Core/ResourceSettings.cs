@@ -29,7 +29,7 @@ namespace BH.Core
         [field: SerializeField] public int ResourceDefaultWebTimeout { get; private set; } = 5;
         
         [field: Header("LevelBuilder Values")]
-        [field: SerializeField] public int InstancesCapacity { get; private set; } = 256;
+        [field: SerializeField] public int RectInstancesCapacity { get; private set; } = 1000;
         [field: SerializeField] public int AudioCapacity { get; private set; } = 8;
         [field: SerializeField] public int InframeCapacity { get; private set; } = 32;
         

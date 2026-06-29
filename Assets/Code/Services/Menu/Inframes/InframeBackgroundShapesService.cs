@@ -109,9 +109,9 @@ namespace BH.Services.Menu.Inframes
                 Ids = _ids,
                 Entries = _entries,
                 Transforms = _transforms,
-                Instances = levelState.Instances,
+                rectInstances = levelState.RectInstances,
             };
-            job.Schedule(_settings.length, 64).Complete();
+            job.Schedule(_settings.length, constants.jobInnerBatchCount).Complete();
         }
         
         [BurstCompile]
@@ -123,7 +123,7 @@ namespace BH.Services.Menu.Inframes
             [ReadOnly] public NativeArray<Entry> Entries;
             public NativeArray<RectTransform2D> Transforms;
             
-            [NativeDisableParallelForRestriction] public InstancesGroup Instances;
+            [NativeDisableParallelForRestriction] public RectInstancesGroup rectInstances;
             
             public void Execute(int index)
             {
@@ -132,7 +132,7 @@ namespace BH.Services.Menu.Inframes
                 var entry = Entries[index];
 
                 transform.rotation += entry.Speed * DeltaTime;
-                Instances.SetInframe(id, transform);
+                rectInstances.SetInframe(id, transform);
                 Transforms[index] = transform;
             }
         }

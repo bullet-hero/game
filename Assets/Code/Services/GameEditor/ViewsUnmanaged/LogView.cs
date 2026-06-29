@@ -52,7 +52,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
 
             // Debug.Log($"{index}");
             var entry = _entries[index];
-            logo.image = _loggerSettings.Textures[(int)entry.Type];
+            logo.style.backgroundImage = _loggerSettings.Textures[(int)entry.Type];
+            logo.style.backgroundColor = _loggerSettings.Colors[(int)entry.Type];
             label.text = entry.GetLogText();
             
             EventCallback<ClickEvent> clickHandler = _ =>

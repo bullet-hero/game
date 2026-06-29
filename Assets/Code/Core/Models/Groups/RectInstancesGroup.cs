@@ -7,13 +7,14 @@ using BH.SDK.Models.Objects;
 using BH.Shared.Collections;
 using BH.Shared.Transforms;
 using Unity.Collections;
-using Object = BH.SDK.Models.Objects.Object;
 
 namespace BH.Core.Models.Groups
 {
-    public struct InstancesGroup : IDisposable
+    public struct RectInstancesGroup : IDisposable
     {
-        public NativeHashMap<int, Instance> Instances;
+        public NativeHashMap<int, RectInstance> RectInstances;
+        public NativeHashMap<int, ObjectType> ObjectTypes;
+        public NativeHashMap<int, bool> Visibles;
         
         public NativeListedHashMap<int, Float2KeyState> Positions;
         public NativeListedHashMap<int, FloatKeyState> Layers;
@@ -24,9 +25,9 @@ namespace BH.Core.Models.Groups
         public NativeListedHashMap<int, Float2KeyState> AnchorsMax;
         public NativeListedHashMap<int, Float2KeyState> Pivots;
 
-        public void AddDefault(Object rectObject, ObjectType objectType, int framerate)
+        public void AddDefault(RectObject rectObject, ObjectType objectType, int framerate)
         {
-            var instance = new Instance(rectObject, objectType, framerate);
+            var instance = new RectInstance(rectObject, framerate);
             
             var positions = rectObject.Positions.Select(key => new Float2KeyState(key, framerate));
             var layers = rectObject.Layers.Select(key => new FloatKeyState(key, framerate));
@@ -37,7 +38,9 @@ namespace BH.Core.Models.Groups
             var anchorsMax = rectObject.AnchorsMax.Select(key => new Float2KeyState(key, framerate));
             var pivots = rectObject.Pivots.Select(key => new Float2KeyState(key, framerate));
             
-            Instances.Add(rectObject.ObjectId, instance);
+            RectInstances.Add(rectObject.ObjectId, instance);
+            ObjectTypes.Add(rectObject.ObjectId, objectType);
+            Visibles.Add(rectObject.ObjectId, rectObject.Visible);
             
             Positions.AddRange(rectObject.ObjectId, positions, rectObject.Positions.Count);
             Layers.AddRange(rectObject.ObjectId, layers, rectObject.Layers.Count);
@@ -48,9 +51,11 @@ namespace BH.Core.Models.Groups
             AnchorsMax.AddRange(rectObject.ObjectId, anchorsMax, rectObject.AnchorsMax.Count);
             Pivots.AddRange(rectObject.ObjectId, pivots, rectObject.Pivots.Count);
         }
-        public void AddInframe(int objectId, Instance instance, RectTransform2D transform)
+        public void AddInframe(int objectId, ObjectType type, bool visible, RectTransform2D transform)
         {
-            Instances.Add(objectId, instance);
+            RectInstances.Add(objectId, RectInstance.DefaultInframe);
+            ObjectTypes.Add(objectId, type);
+            Visibles.Add(objectId, visible);
             
             Positions.Add(objectId, new Float2KeyState(transform.position));
             Layers.Add(objectId, new FloatKeyState(transform.layer));
@@ -74,7 +79,9 @@ namespace BH.Core.Models.Groups
         }
         public void Remove(int objectId)
         {
-            Instances.Remove(objectId);
+            RectInstances.Remove(objectId);
+            ObjectTypes.Remove(objectId);
+            Visibles.Remove(objectId);
             
             Positions.Remove(objectId);
             Layers.Remove(objectId);
@@ -86,9 +93,11 @@ namespace BH.Core.Models.Groups
             Pivots.Remove(objectId);
         }
         
-        public InstancesGroup(int instancesCapacity, int keyframesCapacity)
+        public RectInstancesGroup(int instancesCapacity, int keyframesCapacity)
         {
-            Instances = new NativeHashMap<int, Instance>(instancesCapacity, Allocator.Persistent);
+            RectInstances = new NativeHashMap<int, RectInstance>(instancesCapacity, Allocator.Persistent);
+            ObjectTypes = new NativeHashMap<int, ObjectType>(instancesCapacity, Allocator.Persistent);
+            Visibles = new NativeHashMap<int, bool>(instancesCapacity, Allocator.Persistent);
             
             Positions = new NativeListedHashMap<int, Float2KeyState>(instancesCapacity, keyframesCapacity, Allocator.Persistent);
             Layers = new NativeListedHashMap<int, FloatKeyState>(instancesCapacity, keyframesCapacity, Allocator.Persistent);
@@ -101,7 +110,9 @@ namespace BH.Core.Models.Groups
         }
         public void Dispose()
         {
-            Instances.Dispose();
+            RectInstances.Dispose();
+            ObjectTypes.Dispose();
+            Visibles.Dispose();
             
             Positions.Dispose();
             Layers.Dispose();
