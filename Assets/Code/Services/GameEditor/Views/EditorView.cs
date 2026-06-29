@@ -7,6 +7,7 @@ using BH.Services.GameEditor.UI;
 using BH.Services.GameEditor.Utils;
 using BH.Services.GameEditor.ViewsUnmanaged;
 using BH.Services.Root;
+using BH.Services.Root.Models;
 using BH.Services.Root.Services;
 using BH.Services.Shared;
 using BH.Services.Shared.UI;
@@ -57,6 +58,7 @@ namespace BH.Services.GameEditor.Views
         private readonly ToggleImageButtonWrapper _playButton;
         private readonly Slider _timelineProgress;
 
+        private readonly LogView _logView;
         private readonly EditorInputCameraView _editorInputCameraView;
 
         private readonly VisualElement _containerPanel;
@@ -68,9 +70,9 @@ namespace BH.Services.GameEditor.Views
         private readonly CompositeDisposable _disposables;
         
         public EditorView(Camera camera, GameData gameData, PlayerService playerService, PlayData playData,
-            EditorService editorService, LevelEditor editor, UserLogger logger, LevelPlayer player,
-            OperationBuffer operationBuffer, OperationPool operationPool,LevelPlayerSettings playerSettings,
-            PanelSettings panelSettings,
+            EditorService editorService, LevelEditor editor, UserLogger logger, UserLoggerSettings loggerSettings,
+            LevelPlayer player, OperationBuffer operationBuffer, OperationPool operationPool,
+            LevelPlayerSettings playerSettings, PanelSettings panelSettings,
             CameraDragViewportSettings settings, EditorSettings editorSettings, VisualElement root) : base(root)
         {
             _gameData = gameData;
@@ -116,9 +118,11 @@ namespace BH.Services.GameEditor.Views
             _bottomPanel = new Panel(Root, "bottom-panel", "timeline-panel",
                 "bottom-panel-open", "bottom-panel-close");
             
+            _logView = new LogView(logger, loggerSettings, Root.Q<VisualElement>("console-tab"));
             _editorInputCameraView = new EditorInputCameraView(camera, panelSettings, settings, Root.Q<VisualElement>("input-panel"));
-            var notificationView = new NotificationView(logger, editorSettings, Root.Q<VisualElement>("console-panel"));
+            var notificationView = new NotificationView(logger, loggerSettings, editorSettings, Root.Q<VisualElement>("console-panel"));
             
+            AddChild(_logView);
             AddChild(_editorInputCameraView);
             AddChild(notificationView);
 

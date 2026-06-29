@@ -313,15 +313,6 @@ MonoBehaviour:
     frameLevel: 0
     levelInitialized: 0
     initialized: 0
-  _loggerSettings:
-    capacity: 1024
-    colors:
-    - {r: 0.1176471, g: 0.5647059, b: 1, a: 1}
-    - {r: 0.9411765, g: 0.9725491, b: 1, a: 1}
-    - {r: 1, g: 0.92156863, b: 0.015686275, a: 1}
-    - {r: 1, g: 0.2705882, b: 0, a: 1}
-    - {r: 1, g: 0, b: 0, a: 1}
-    - {r: 0.5450981, g: 0, b: 0, a: 1}
   _serializationSettings:
     formatting: 1
     typeNameHandling: 0
@@ -334,6 +325,7 @@ MonoBehaviour:
     _logHideOnRegistry: 0
   _camera: {fileID: 49322883}
   _panelSettings: {fileID: 11400000, guid: 3be19a23238770e4aa403dc581adb9fd, type: 2}
+  _loggerSettings: {fileID: 11400000, guid: 76da6a9d9b9bca14b805f90a3d18e5df, type: 2}
   _playerSettings: {fileID: 11400000, guid: 35ca46ac39500084c8c0816a30ce36ef, type: 2}
   _scopeManagerSettings: {fileID: 11400000, guid: 75603efcd649a214d87f651756024d79, type: 2}
   _resourceSettings: {fileID: 11400000, guid: 792cb68e21d12cb48a8214fc00524d12, type: 2}

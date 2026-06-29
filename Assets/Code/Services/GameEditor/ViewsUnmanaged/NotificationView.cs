@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Threading;
+using BH.Services.Root.Models;
 using BH.Services.Root.Services;
 using BH.Shared.Extensions;
 using Cysharp.Threading.Tasks;
@@ -12,13 +13,16 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
     public class NotificationView : View
     {
         private readonly UserLogger _logger;
+        private readonly UserLoggerSettings _loggerSettings;
         private readonly EditorSettings _editorSettings;
 
         private readonly CompositeDisposable _disposables;
 
-        public NotificationView(UserLogger logger, EditorSettings editorSettings, VisualElement root) : base(root)
+        public NotificationView(UserLogger logger, UserLoggerSettings loggerSettings,
+            EditorSettings editorSettings, VisualElement root) : base(root)
         {
             _logger = logger;
+            _loggerSettings = loggerSettings;
             _editorSettings = editorSettings;
 
             _disposables = new CompositeDisposable(8);
@@ -29,18 +33,17 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             base.InitializeImpl();
             _logger.OnLogged.Subscribe(Add).AddTo(_disposables);
         }
-
         protected override void DisposeImpl()
         {
             base.DisposeImpl();
             _disposables.Dispose();
         }
 
-        private async void Add(string text)
+        private async void Add(UserLogger.Entry entry)
         {
             var message = _editorSettings.ConsoleMessageTemplate.Instantiate();
             var button = message.Q<Button>();
-            button.text = text;
+            button.text = entry.GetNotifyText(_loggerSettings);
 
             var cts = new CancellationTokenSource();
             var disposable = button.SubscribeCallback((EventCallback<ClickEvent>)ClickHandler);

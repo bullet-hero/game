@@ -3,7 +3,7 @@ using BH.Shared.Utils;
 using NaughtyAttributes;
 using UnityEngine;
 
-namespace BH.Services.Root
+namespace BH.Services.Root.Models
 {
     [Serializable]
     public class PlayData

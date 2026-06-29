@@ -2,7 +2,7 @@
 using UnityEngine;
 using VContainer.Unity;
 
-namespace BH.Services.Root
+namespace BH.Services.Root.Models
 {
     [CreateAssetMenu(menuName = "Game/ServicesRoot/" + nameof(ScopeManagerSettings),
         fileName = nameof(ScopeManagerSettings))]

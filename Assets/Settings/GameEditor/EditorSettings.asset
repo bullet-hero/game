@@ -22,10 +22,10 @@ MonoBehaviour:
   <ConsoleMessageTemplate>k__BackingField: {fileID: 9197481963319205126, guid: cf636d686ecc839418013d473965a1a6, type: 3}
   <ConsoleMessageExistTime>k__BackingField: 3
   <FrameHierarchyElementIcons>k__BackingField:
-  - {fileID: 0}
-  - {fileID: 0}
-  - {fileID: 0}
-  - {fileID: 0}
+  - {fileID: 2800000, guid: 6dcd89d28d2e8034bae0e9c6b33a6b03, type: 3}
+  - {fileID: 2800000, guid: 66c57aa3683ab4a409dd45b0e380e7e5, type: 3}
+  - {fileID: 2800000, guid: 160585a3d28daed418fedb2c1cd51dd4, type: 3}
+  - {fileID: 2800000, guid: 1baa8a1b4e4f1944a97d1024416eaca2, type: 3}
   <VisibleEnable>k__BackingField: {fileID: 2800000, guid: 387f904ec07b08348a0c3dbb37c2e2de, type: 3}
   <VisibleDisable>k__BackingField: {fileID: 2800000, guid: b43cbec45c0ae0a4988779ce038bac6a, type: 3}
   <ObjectTypeLogos>k__BackingField:

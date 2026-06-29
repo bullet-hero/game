@@ -7,7 +7,8 @@
     --color-background1: rgb(26, 26, 26);
     --color-background2: rgb(30, 30, 30);
     --color-background3: rgb(37, 37, 38);
-    --color-background3-hovered: rgb(42, 45, 46);
+    --color-background-hovered: rgb(42, 45, 46);
+    --color-background-checked: rgb(55, 93, 138);
 
     --color-foreground1: rgb(154, 160, 174);
     --color-foreground2: rgb(188, 195, 200);
@@ -1037,15 +1038,15 @@
 }
 .foldout1 > .unity-foldout__toggle:enabled:hover {
     transition-duration: var(--transition-duration);
-    background-color: var(--color-background3-hovered);
+    background-color: var(--color-background-hovered);
 }
 .foldout1 > .unity-foldout__toggle:enabled:focus {
     transition-duration: var(--transition-duration);
-    background-color: var(--color-background3-hovered);
+    background-color: var(--color-background-hovered);
 }
 .foldout1 > .unity-foldout__toggle:enabled:focus:hover {
     transition-duration: var(--transition-duration);
-    background-color: var(--color-background3-hovered);
+    background-color: var(--color-background-hovered);
 }
 
 .foldout1 > .unity-foldout__toggle > .unity-foldout__input {
@@ -1304,7 +1305,7 @@
 .tabview1 .unity-tab__header:enabled:hover {
     transition-duration: var(--transition-duration);
     color: var(--color-foreground2);
-    background-color: var(--color-background3-hovered);
+    background-color: var(--color-background-hovered);
 }
 
 .tabview1 .unity-tab__header .unity-tab__header-image {

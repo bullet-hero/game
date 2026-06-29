@@ -2,6 +2,7 @@
 using BH.Core.Services;
 using BH.GamePlayer;
 using BH.SDK.Serialization;
+using BH.Services.Root.Models;
 using BH.Services.Root.Services;
 using BH.Services.Shared;
 using SimpleUITK;
@@ -15,12 +16,12 @@ namespace BH.Services.Root
     public class RootScope : LifetimeScope
     {
         [SerializeField] private PlayData _playData;
-        [SerializeField] private UserLogger.Settings _loggerSettings;
         [SerializeField] private SerializationSettings _serializationSettings;
         [SerializeField] private ViewManagerConfig _viewManagerConfig;
         [Space]
         [SerializeField] private Camera _camera;
         [SerializeField] private PanelSettings _panelSettings;
+        [SerializeField] private UserLoggerSettings _loggerSettings;
         [SerializeField] private LevelPlayerSettings _playerSettings;
         [SerializeField] private ScopeManagerSettings _scopeManagerSettings;
         [SerializeField] private ResourceSettings _resourceSettings;
@@ -29,12 +30,12 @@ namespace BH.Services.Root
         protected override void Configure(IContainerBuilder builder)
         {
             builder.RegisterInstance(_playData);
-            builder.RegisterInstance(_loggerSettings);
             builder.RegisterInstance(_serializationSettings);
             builder.RegisterInstance(_viewManagerConfig);
             
             builder.RegisterInstance(_camera);
             builder.RegisterInstance(_panelSettings);
+            builder.RegisterInstance(_loggerSettings);
             builder.RegisterInstance(_playerSettings);
             builder.RegisterInstance(_scopeManagerSettings);
             builder.RegisterInstance(_resourceSettings);

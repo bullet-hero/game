@@ -1,4 +1,3 @@
-
 .console-message1 {
     transition-duration: var(--transition-duration);
     color: var(--color-foreground1);
@@ -9,18 +8,21 @@
     margin: 2px;
     padding: 10px;
 }
+
 .console-message1:enabled:hover {
     transition-duration: var(--transition-duration);
     color: var(--color-foreground2);
     background-color: var(--color-btn-background-hovered);
     border-color: var(--color-btn-background-hovered);
 }
+
 .console-message1:enabled:focus {
     transition-duration: var(--transition-duration);
     color: var(--color-foreground2);
     background-color: var(--color-btn-background);
     border-color: var(--color-btn-background-focused);
 }
+
 .console-message1:enabled:focus:hover {
     transition-duration: var(--transition-duration);
     color: var(--color-foreground2);
@@ -28,9 +30,20 @@
     border-color: var(--color-btn-background-focused);
 }
 
+.unity-collection-view__item--selected .bg1 {
+    background-color: var(--color-background-checked);
+}
+.unity-collection-view__item--selected .bg2 {
+    background-color: var(--color-background-checked);
+}
+.unity-collection-view__item--selected .bg3 {
+    background-color: var(--color-background-checked);
+}
+
 .unity-tab-view__content-container {
     flex-grow: 1;
 }
+
 .unity-tab__content-container {
     flex-grow: 1;
 }

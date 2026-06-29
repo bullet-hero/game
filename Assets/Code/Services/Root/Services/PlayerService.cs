@@ -6,6 +6,7 @@ using BH.Core.Services;
 using BH.GamePlayer;
 using BH.GamePlayer.Models;
 using BH.SDK.Rules;
+using BH.Services.Root.Models;
 using BH.Services.Root.Utils;
 using BH.Services.Shared;
 using BH.Shared.Logging;

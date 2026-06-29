@@ -2,6 +2,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using System.Text;
+using BH.Services.Root.Models;
 using BH.Shared.Collections;
 using BH.Shared.Extensions;
 using BH.Shared.Logging;
@@ -13,16 +14,16 @@ namespace BH.Services.Root.Services
     public class UserLogger
     {
         private readonly CircularBuffer<Entry> _entries;
-        private readonly Settings _settings;
+        private readonly UserLoggerSettings _settings;
         
-        private readonly Subject<string> _onLogged = new();
+        private readonly Subject<Entry> _onLogged = new();
 
-        public IObservable<string> OnLogged => _onLogged;
+        public IObservable<Entry> OnLogged => _onLogged;
 
-        public UserLogger(Settings settings)
+        public UserLogger(UserLoggerSettings settings)
         {
-            _settings = settings;
-            _entries = new CircularBuffer<Entry>(settings.capacity);
+            this._settings = settings;
+            _entries = new CircularBuffer<Entry>(settings.Capacity);
         }
 
         public void Debug(string text) => Log(text, Type.Debug);
@@ -40,10 +41,8 @@ namespace BH.Services.Root.Services
             if (_entries.IsFull)
                 _entries.Dequeue();
             _entries.Enqueue(entry);
-
-            var result = entry.GetText(_settings);
-            BHLogger.Log<UserLogger>(result);
-            _onLogged.OnNext(result);
+            
+            _onLogged.OnNext(entry);
         }
         
         // TODO may need some changes for full window with all session logs
@@ -51,26 +50,13 @@ namespace BH.Services.Root.Services
         public ReverseEnumerator GetEnumerator() => new(_entries, _settings);
         public ReverseEnumerator GetEnumerator(DateTime startLimit) => new(_entries, _settings, startLimit);
         
-        [Serializable]
-        public class Settings
-        {
-            public int capacity = 1024;
-
-            public Color[] colors = {
-                Color.dodgerBlue,
-                Color.aliceBlue,
-                Color.yellowNice,
-                Color.orangeRed,
-                Color.red,
-                Color.darkRed,
-            };
-        }
-
         public readonly struct Entry
         {
             public readonly string Text;
             public readonly DateTime Time;
             public readonly Type Type;
+
+            public bool IsValid() => Time > DateTime.MinValue;
 
             public Entry(string text, DateTime time, Type type)
             {
@@ -80,11 +66,11 @@ namespace BH.Services.Root.Services
             }
 
             private static readonly StringBuilder Builder = new(512);
-            public string GetText(Settings settings)
+            public string GetNotifyText(UserLoggerSettings settings)
             {
                 Builder.Clear();
                 
-                var color = settings.colors[(int)Type];
+                var color = settings.Colors[(int)Type];
                 var localTime = Time.ToLocalTime();
                 
                 Builder.Append("[");
@@ -101,7 +87,28 @@ namespace BH.Services.Root.Services
                 
                 Builder.Append(Text);
 
-                return Builder.ToString();
+                var result = Builder.ToString();
+                BHLogger.Log<UserLogger>(result);
+                return result;
+            }
+            public string GetLogText()
+            {
+                Builder.Clear();
+                
+                var localTime = Time.ToLocalTime();
+                
+                Builder.Append("[");
+                Builder.Append(localTime.Hour.ToString("D2"));
+                Builder.Append(":");
+                Builder.Append(localTime.Minute.ToString("D2"));
+                Builder.Append(":");
+                Builder.Append(localTime.Second.ToString("D2"));
+                Builder.Append("]: ");
+                
+                Builder.Append(Text);
+
+                var result = Builder.ToString();
+                return result;
             }
         }
 
@@ -126,18 +133,18 @@ namespace BH.Services.Root.Services
         public struct ReverseEnumerator : IEnumerator<string>
         {
             private readonly CircularBuffer<Entry> _entries;
-            private readonly Settings _settings;
+            private readonly UserLoggerSettings _settings;
             private readonly DateTime _startLimit;
             private int _index;
 
-            public ReverseEnumerator(CircularBuffer<Entry> entries, Settings settings)
+            public ReverseEnumerator(CircularBuffer<Entry> entries, UserLoggerSettings settings)
             {
                 _entries = entries;
                 _settings = settings;
                 _startLimit = DateTime.MinValue;
                 _index = -1;
             }
-            public ReverseEnumerator(CircularBuffer<Entry> entries, Settings settings, DateTime startLimit)
+            public ReverseEnumerator(CircularBuffer<Entry> entries, UserLoggerSettings settings, DateTime startLimit)
             {
                 _entries = entries;
                 _settings = settings;
@@ -161,7 +168,7 @@ namespace BH.Services.Root.Services
                 Reset();
             }
 
-            public string Current => _entries[^_index].GetText(_settings);
+            public string Current => _entries[^_index].GetNotifyText(_settings);
             object IEnumerator.Current => Current;
         }
     }

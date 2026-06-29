@@ -10,6 +10,7 @@ using BH.SDK.Models.Enum;
 using BH.SDK.Rules;
 using BH.Services.GameEditor.Utils;
 using BH.Services.Root;
+using BH.Services.Root.Models;
 using BH.Services.Root.Services;
 using BH.Services.Shared;
 using BH.Services.Shared.UI;
@@ -138,18 +139,16 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
                 visibleButton.UnregisterCallback(handler);
                 visibleButton.userData = null;
             }
-            
-            var logoImage = element.Q<Image>("logo");
         }
         private void OnSelectedIndexesChanged(IEnumerable<int> indexes) // one click, selection
         {
             var entries = indexes.Select(idx => _treeView.GetItemDataForIndex<Entry>(idx).Name);
-            _logger.Info($"Selection={string.Join(" | ", entries)}");
+            Debug.Log($"Selection={string.Join(" | ", entries)}");
         }
         private void OnItemsChosen(IEnumerable<object> objects) // double click
         {
             var entries = objects.Cast<Entry>().Select(e => e.Name);
-            _logger.Info($"DoubleClick={string.Join(" | ", entries)}");
+            Debug.Log($"DoubleClick={string.Join(" | ", entries)}");
         }
         
         protected override void InitializeImpl()
@@ -161,7 +160,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _optionsClose.SubscribeCallback<ClickEvent>(CloseWindowOptions).AddTo(_disposables);
             _renderInframes.SubscribeCallback<ClickEvent>(OnRenderInframesUpdated).AddTo(_disposables);
             
-            _treeView.SubscribeCallback<FocusOutEvent>(OnTreeViewFocusOut).AddTo(_disposables);
+            Root.SubscribeCallback<FocusOutEvent>(OnFocusOut).AddTo(_disposables);
         }
         protected override void DisposeImpl()
         {
@@ -185,7 +184,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private void OpenWindowOptions() => _optionsWindow.style.display = DisplayStyle.Flex;
         private void CloseWindowOptions() => _optionsWindow.style.display = DisplayStyle.None;
         private void OnRenderInframesUpdated(ClickEvent evt) => ForceUpdateFrame();
-        private void OnTreeViewFocusOut(FocusOutEvent evt) => _treeView.ClearSelection();
+        private void OnFocusOut(FocusOutEvent evt) => _treeView.ClearSelection();
 
         private void ForceUpdateFrame() => UpdateFrame(true);
         private void UpdateFrame(bool frameChanged)
