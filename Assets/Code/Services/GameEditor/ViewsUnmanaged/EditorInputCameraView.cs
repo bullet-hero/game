@@ -3,6 +3,7 @@ using BH.Core.Utils;
 using BH.Services.GameEditor.Settings;
 using BH.Shared.Extensions;
 using BH.Shared.Logging;
+using BH.Shared.Transforms;
 using BH.Shared.Utils;
 using SimpleUITK;
 using Unity.Mathematics;
@@ -55,6 +56,18 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             Root.UnregisterCallback<PointerUpEvent>(OnPointerUp);
             Root.UnregisterCallback<WheelEvent>(OnWheel);
         }
+
+        public void FocusCamera(RectTransform2D cameraTransform)
+        {
+            _camera.transform.position = cameraTransform.position.ToVector3();
+            _camera.orthographicSize = CameraMath.CalculateRealFitHeight(cameraTransform.size, _camera.aspect) * 0.5f;
+            
+            _cameraStart = _camera.transform.position.ToFloat2();
+            _cameraSize = _camera.orthographicSize;
+            
+            foreach (var remainingEntry in _entries.Values)
+                UpdateStart(remainingEntry);
+        }
         
         private float2 _cameraStart;
         private float _cameraSize;
@@ -63,7 +76,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         {
             if (_entries.Count >= MaxPointers)
             {
-                BHLogger.LogWarning($"OnPointerDown, can't process more pointers than {MaxPointers}");
+                // BHLogger.LogWarning($"OnPointerDown, can't process more pointers than {MaxPointers}");
                 return;
             }
             if (_entries.ContainsKey(e.pointerId))

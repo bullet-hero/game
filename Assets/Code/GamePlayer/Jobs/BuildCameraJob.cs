@@ -32,15 +32,7 @@ namespace BH.GamePlayer.Jobs
             var shake = FrameMath.GetShake(Data.Frame, Data.Time, ref Camera.Shakes, ref Settings.Noise, defaults.shake);
             
             var targetAspect = Camera.ScreenLimit.GetGameAspect();
-            
-            float2 screenSize;
-            if (targetAspect > RealAspect)
-            {
-                var cameraWidth = CameraHeight * RealAspect;
-                // x * aspect / aspect * realAspect => x * realAspect, y => y * realAspect / aspect
-                screenSize = math.float2(cameraWidth, cameraWidth / targetAspect) * zoom;
-            }
-            else screenSize = math.float2(CameraHeight * targetAspect, CameraHeight) * zoom;
+            var screenSize = CameraMath.CalculateTargetRect(CameraHeight, RealAspect, targetAspect, zoom);
             
             FrameInstances.CameraTransform = new RectTransform2D(position + shake, defaults.layer, rotation,
                 screenSize, defaults.scale, defaults.anchor_min, defaults.anchor_max, pivot);

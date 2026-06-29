@@ -46,6 +46,26 @@ namespace BH.Core.Utils
             var position = camera.transform.position;
             return new float2(position.x, position.y) + localCameraWorld;
         }
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static float2 CalculateTargetRect(float realHeight, float realAspect, float targetAspect, float zoom)
+        {
+            if (targetAspect <= realAspect)
+                return math.float2(realHeight * targetAspect, realHeight) * zoom;
+            
+            var cameraWidth = realHeight * realAspect;
+            // x * aspect / aspect * realAspect => x * realAspect, y => y * realAspect / aspect
+            return math.float2(cameraWidth, cameraWidth / targetAspect) * zoom;
+        }
+        
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static float CalculateRealFitHeight(float2 targetSize, float realAspect)
+        {
+            var targetAspect = targetSize.y / targetSize.x;
+            if (targetAspect <= realAspect) return targetSize.y;
+            
+            return targetSize.x / realAspect;
+        }
         
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static float GetRealAspect() => Screen.width / (float)Screen.height;

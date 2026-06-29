@@ -80,6 +80,9 @@
                                 <ui:Button name="copy" class="btn-icon1" style="height: 50px; width: 50px; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Content%20Copy.psd?fileID=2800000&amp;guid=60ee49e7240d6e24bbfd21db73815fb6&amp;type=3#Content Copy&quot;);"/>
                                 <ui:Button name="paste" class="btn-icon1" style="height: 50px; width: 50px; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Content%20Paste.psd?fileID=2800000&amp;guid=19eb65a0a08495445b41f9acfa7d04f8&amp;type=3#Content Paste&quot;);"/>
                             </ui:VisualElement>
+                            <ui:VisualElement name="" class="container1" style="flex-direction: row;">
+                                <ui:Button name="camera" class="btn-icon1" style="height: 50px; width: 50px; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/ObjectCamera.psd?fileID=2800000&amp;guid=aa4c8646edea3964d9e91492ed667875&amp;type=3#ObjectCamera&quot;);"/>
+                            </ui:VisualElement>
                         </ui:VisualElement>
                         <ui:VisualElement name="" style="flex-grow: 1; flex-direction: row;"/>
                         <ui:VisualElement name="" style="flex-grow: 1; flex-direction: row;"/>

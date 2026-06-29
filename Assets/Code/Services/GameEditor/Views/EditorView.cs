@@ -30,6 +30,7 @@ namespace BH.Services.GameEditor.Views
         private readonly EditorService _editorService;
         private readonly LevelEditor _editor;
         private readonly UserLogger _logger;
+        private readonly LevelPlayer _player;
         private readonly OperationBuffer _operationBuffer;
         private readonly OperationPool _operationPool;
         private readonly EditorSettings _editorSettings;
@@ -43,6 +44,7 @@ namespace BH.Services.GameEditor.Views
         private readonly Button _save;
         private readonly Button _copy;
         private readonly Button _paste;
+        private readonly Button _camera;
         private readonly Button _search;
         
         private readonly Button _addTexture;
@@ -54,6 +56,8 @@ namespace BH.Services.GameEditor.Views
         private readonly SpeedLabelField _speedLabelField;
         private readonly ToggleImageButtonWrapper _playButton;
         private readonly Slider _timelineProgress;
+
+        private readonly EditorInputCameraView _editorInputCameraView;
 
         private readonly VisualElement _containerPanel;
         private readonly VisualElement _previewPanel;
@@ -75,6 +79,7 @@ namespace BH.Services.GameEditor.Views
             _editorService = editorService;
             _editor = editor;
             _logger = logger;
+            _player = player;
             _operationBuffer = operationBuffer;
             _operationPool = operationPool;
             _editorSettings = editorSettings;
@@ -88,6 +93,7 @@ namespace BH.Services.GameEditor.Views
             _save = root.Q<Button>("save");
             _copy = root.Q<Button>("copy");
             _paste = root.Q<Button>("paste");
+            _camera = root.Q<Button>("camera");
             _search = root.Q<Button>("search");
             
             _addTexture = root.Q<Button>("add-texture");
@@ -110,10 +116,10 @@ namespace BH.Services.GameEditor.Views
             _bottomPanel = new Panel(Root, "bottom-panel", "timeline-panel",
                 "bottom-panel-open", "bottom-panel-close");
             
-            var cameraView = new EditorInputCameraView(camera, panelSettings, settings, Root.Q<VisualElement>("input-panel"));
+            _editorInputCameraView = new EditorInputCameraView(camera, panelSettings, settings, Root.Q<VisualElement>("input-panel"));
             var notificationView = new NotificationView(logger, editorSettings, Root.Q<VisualElement>("console-panel"));
             
-            AddChild(cameraView);
+            AddChild(_editorInputCameraView);
             AddChild(notificationView);
 
             var frameHierarchyView = new FrameHierarchyView(playerService, player, gameData, playData, logger,
@@ -138,6 +144,7 @@ namespace BH.Services.GameEditor.Views
             _save.SubscribeCallback<ClickEvent>(OnSaveClicked).AddTo(_disposables);
             _copy.SubscribeCallback<ClickEvent>(OnCopyClicked).AddTo(_disposables);
             _paste.SubscribeCallback<ClickEvent>(OnPasteClicked).AddTo(_disposables);
+            _camera.SubscribeCallback<ClickEvent>(OnCameraClicked).AddTo(_disposables);
             _search.SubscribeCallback<ClickEvent>(OnSearchClicked).AddTo(_disposables);
             
             _addTexture.SubscribeCallback<ClickEvent>(OnAddTexture).AddTo(_disposables);
@@ -242,6 +249,11 @@ namespace BH.Services.GameEditor.Views
         private void OnPasteClicked(ClickEvent evt)
         {
             _logger.Debug($"TODO Paste");
+        }
+        private void OnCameraClicked(ClickEvent evt)
+        {
+            var cameraTransform = _player.LevelFrameState.FrameInstances.CameraTransform;
+            _editorInputCameraView.FocusCamera(cameraTransform);
         }
         private void OnSearchClicked(ClickEvent evt)
         {
