@@ -110,7 +110,7 @@ namespace BH.Services.GameEditor.Views
             _bottomPanel = new Panel(Root, "bottom-panel", "timeline-panel",
                 "bottom-panel-open", "bottom-panel-close");
             
-            var cameraView = new FreeDragCameraView(camera, panelSettings, settings, Root.Q<VisualElement>("input-panel"));
+            var cameraView = new EditorInputCameraView(camera, panelSettings, settings, Root.Q<VisualElement>("input-panel"));
             var notificationView = new NotificationView(logger, editorSettings, Root.Q<VisualElement>("console-panel"));
             
             AddChild(cameraView);

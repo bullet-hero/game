@@ -1,12 +1,12 @@
 ﻿using System.Collections.Generic;
 using BH.Core.Utils;
 using BH.Services.GameEditor.Settings;
+using BH.Shared.Extensions;
 using BH.Shared.Logging;
 using BH.Shared.Utils;
 using SimpleUITK;
 using Unity.Mathematics;
 using UnityEngine;
-using UnityEngine.InputSystem;
 using UnityEngine.Pool;
 using UnityEngine.UIElements;
 
@@ -14,17 +14,17 @@ using PointerIdStatic = UnityEngine.UIElements.PointerId;
 
 namespace BH.Services.GameEditor.ViewsUnmanaged
 {
-    public class FreeDragCameraView : View
+    public class EditorInputCameraView : View
     {
         private readonly Camera _camera;
         private readonly PanelSettings _panelSettings;
         private readonly CameraDragViewportSettings _settings;
 
-        private const int MaxPointers = 4;
+        private const int MaxPointers = 2;
         private readonly ObjectPool<Entry> _pool;
         private readonly Dictionary<int, Entry> _entries;
 
-        public FreeDragCameraView(Camera camera, PanelSettings panelSettings,
+        public EditorInputCameraView(Camera camera, PanelSettings panelSettings,
             CameraDragViewportSettings settings, VisualElement root) : base(root)
         {
             _camera = camera;
@@ -56,7 +56,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             Root.UnregisterCallback<WheelEvent>(OnWheel);
         }
         
-        private Vector3 _cameraStart;
+        private float2 _cameraStart;
+        private float _cameraSize;
         
         private void OnPointerDown(PointerDownEvent e)
         {
@@ -71,17 +72,18 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
                 return;
             }
             var entry = _pool.Get();
-            OnDown(entry, e);
+            Start(entry, e.pointerId, e.position);
             _entries.Add(e.pointerId, entry);
             
-            _cameraStart = _camera.transform.position;
+            _cameraStart = _camera.transform.position.ToFloat2();
+            _cameraSize = _camera.orthographicSize;
         }
 
         private void OnPointerMove(PointerMoveEvent e)
         {
             if (_entries.Count >= MaxPointers)
             {
-                BHLogger.LogWarning($"OnPointerMove, can't process more pointers than {MaxPointers}");
+                // BHLogger.LogWarning($"OnPointerMove, can't process more pointers than {MaxPointers}");
                 return;
             }
             if (!_entries.TryGetValue(e.pointerId, out var entry))
@@ -89,37 +91,48 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
                 // BHLogger.LogWarning($"OnPointerMove, PointerId {e.pointerId} not in entries");
                 return;
             }
-            OnMove(entry, e);
+            Update(entry, e.position);
             
             switch (_entries.Count)
             {
-                case 1:
+                case 1: // pan or drag
                 {
                     var delta = entry.LocalPosition - entry.StartLocalPosition;
-                    var invertMultiplier = _settings.Invert ? new Vector2(-1f, -1f) : new Vector2(1f, 1f);
+                    var invertMultiplier = _settings.InvertMultiplier;
                     delta.x *= invertMultiplier.x * _settings.MoveSensitivity.x;
                     delta.y *= invertMultiplier.y * _settings.MoveSensitivity.y;
-                
-                    _camera.transform.position = _cameraStart + delta;
+                    
+                    _camera.transform.position = (_cameraStart + delta).ToVector3();
                     break;
                 }
-                case 2: // TODO broken on phones, need to test it more convenient
+                case 2: // pinch to zoom
                 {
                     var entries = GetEntries2();
                     var startDistance = GetStartDistance(entries.entry1, entries.entry2);
+
+                    if (startDistance <= _settings.PinchToZoomEpsilon) break;
+
                     var distance = GetDistance(entries.entry1, entries.entry2);
 
+                    var oldScreenCenter = GetStartScreenPosition(entries.entry1, entries.entry2);
+                    var oldLocalCenter = _camera.ScreenToLocal2D(_panelSettings, oldScreenCenter);
+
                     var scaleFactor = startDistance / distance;
-                    var newSize = math.clamp(_camera.orthographicSize * scaleFactor, _settings.MinSize, _settings.MaxSize);
-                        
-                    var oldScreenCenter = GetScreenPosition(entries.entry1, entries.entry2);
-                    var oldWorldCenter = _camera.ScreenToLocal2D(_panelSettings, new float2(oldScreenCenter.x, oldScreenCenter.y));
+                    var newSize = math.clamp(_cameraSize * scaleFactor, _settings.MinSize, _settings.MaxSize);
                     _camera.orthographicSize = newSize;
-                    
+
                     var screenCenter = GetScreenPosition(entries.entry1, entries.entry2);
-                    var worldCenter = _camera.ScreenToLocal2D(_panelSettings, new float2(screenCenter.x, screenCenter.y));
-                    var deltaWorld = oldWorldCenter - worldCenter;
-                    _camera.transform.position = _cameraStart + new Vector3(deltaWorld.x, deltaWorld.y);
+                    var localCenter = _camera.ScreenToLocal2D(_panelSettings, screenCenter);
+                    var delta = oldLocalCenter - localCenter;
+
+                    _cameraStart += delta;
+                    _camera.transform.position = _cameraStart.ToVector3();
+                    _cameraSize = _camera.orthographicSize;
+
+                    // Update start positions for PinchToZoom
+                    entries.entry1.UpdateStartPositions();
+                    entries.entry2.UpdateStartPositions();
+
                     break;
                 }
             }
@@ -134,24 +147,29 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             }
             _entries.Remove(e.pointerId, out var entry);
             
+            _cameraStart = _camera.transform.position.ToFloat2();
+            _cameraSize = _camera.orthographicSize;
+            
             switch (_entries.Count)
             {
                 case 0:
                 {
                     if (!entry.IsDragging)
                     {
-                        Debug.Log($"Click {_camera.transform.position + entry.LocalPosition}");
+                        Debug.Log($"Click {_cameraStart + entry.LocalPosition}");
                     }
                     break;
                 }
                 default:
                 {
-                    _cameraStart = _camera.transform.position;
+                    // Update start positions for PinchToZoom
+                    foreach (var remainingEntry in _entries.Values)
+                        UpdateStart(remainingEntry);
                     break;
                 }
             }
             
-            OnUp(entry, e);
+            entry.Reset();
             _pool.Release(entry);
         }
 
@@ -159,60 +177,50 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         {
             var delta = e.delta.y;
             var scrollMultiplier = 1f + delta * _settings.WheelMultiplier;
+            var newSize = math.clamp(_camera.orthographicSize * scrollMultiplier,
+                _settings.MinSize, _settings.MaxSize);
 
             if (_settings.ZoomToMouse)
             {
                 var lastScreenWorldPosition = Root.LocalToWorld(e.mousePosition);
                 var lastWorldPosition = _camera.ScreenToLocal2D(_panelSettings, lastScreenWorldPosition);
-                var size = _camera.orthographicSize * scrollMultiplier;
-                size = Mathf.Clamp(size, _settings.MinSize, _settings.MaxSize);
-                _camera.orthographicSize = size;
+                
+                _camera.orthographicSize = newSize;
                 
                 var screenWorldPosition = Root.LocalToWorld(e.mousePosition);
                 var worldPosition = _camera.ScreenToLocal2D(_panelSettings, screenWorldPosition);
                 var deltaPos = worldPosition - lastWorldPosition;
-                _camera.transform.position -= new Vector3(deltaPos.x, deltaPos.y);
+                _camera.transform.position -= deltaPos.ToVector3();
             }
             else
             {
-                var size = _camera.orthographicSize * scrollMultiplier;
-                size = Mathf.Clamp(size, _settings.MinSize, _settings.MaxSize);
-                _camera.orthographicSize = size;
+                _camera.orthographicSize = newSize;
             }
         }
         
-        private void OnDown(Entry entry, PointerDownEvent e)
+        private void Start(Entry entry, int pointerId, Vector3 inputPosition)
         {
-            entry.PointerId = e.pointerId;
-            var screenWorldPosition = Root.LocalToWorld(e.position);
-            var worldPosition = _camera.ScreenToLocal2D(_panelSettings, screenWorldPosition);
-            entry.StartScreenPosition = new Vector3(screenWorldPosition.x, screenWorldPosition.y);
-            entry.StartLocalPosition = new Vector3(worldPosition.x, worldPosition.y);
+            entry.PointerId = pointerId;
+            entry.StartScreenPosition = Root.LocalToWorld(inputPosition);
+            entry.StartLocalPosition = _camera.ScreenToLocal2D(_panelSettings, entry.StartScreenPosition);
             entry.ScreenPosition = entry.StartScreenPosition;
             entry.LocalPosition = entry.StartLocalPosition;
             entry.IsDown = true;
             // Debug.Log($"OnDown, PointerId={entry.PointerId}, Screen={entry.ScreenPosition}, World={entry.LocalPosition}");
         }
-        private void OnMove(Entry entry, PointerMoveEvent e)
+        private void Update(Entry entry, Vector3 inputPosition)
         {
             entry.IsDragging = true;
-            var screenWorldPosition = Root.LocalToWorld(e.position);
-            var worldPosition = _camera.ScreenToLocal2D(_panelSettings, screenWorldPosition);
-            entry.ScreenPosition = new Vector3(screenWorldPosition.x, screenWorldPosition.y);
-            entry.LocalPosition = new Vector3(worldPosition.x, worldPosition.y);
-            // Debug.Log($"OnMove, PointerId={entry.PointerId}, Screen={entry.ScreenPosition}, World={entry.LocalPosition}");
+            entry.ScreenPosition = Root.LocalToWorld(inputPosition);
+            entry.LocalPosition = _camera.ScreenToLocal2D(_panelSettings, entry.ScreenPosition);
+            // Debug.Log($"Update, PointerId={entry.PointerId}, Screen={entry.ScreenPosition}, World={entry.LocalPosition}");
         }
-        private void OnUp(Entry entry, PointerUpEvent e)
+        private void UpdateStart(Entry entry)
         {
-            var prevPointerId = entry.PointerId;
-            entry.PointerId = PointerIdStatic.invalidPointerId;
-            entry.StartScreenPosition = Vector3.zero;
-            entry.StartLocalPosition = Vector3.zero;
-            entry.ScreenPosition = Vector3.zero;
-            entry.LocalPosition = Vector3.zero;
-            entry.IsDown = false;
-            entry.IsDragging = false;
-            // Debug.Log($"OnUp, PointerId={prevPointerId}");
+            entry.IsDragging = true;
+            entry.StartScreenPosition = entry.ScreenPosition;
+            entry.StartLocalPosition = _camera.ScreenToLocal2D(_panelSettings, entry.ScreenPosition);
+            // Debug.Log($"UpdateStart, PointerId={entry.PointerId}, Screen={entry.ScreenPosition}, World={entry.LocalPosition}");
         }
 
         private static float GetStartDistance(Entry entry1, Entry entry2)
@@ -220,28 +228,46 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private static float GetDistance(Entry entry1, Entry entry2)
             => Vector2.Distance(entry1.ScreenPosition, entry2.ScreenPosition);
             
-        private static Vector3 GetStartScreenPosition(Entry entry1, Entry entry2)
+        private static float2 GetStartScreenPosition(Entry entry1, Entry entry2)
             => (entry1.StartScreenPosition + entry2.StartScreenPosition) * 0.5f;
-        private static Vector3 GetScreenPosition(Entry entry1, Entry entry2)
+        private static float2 GetScreenPosition(Entry entry1, Entry entry2)
             => (entry1.ScreenPosition + entry2.ScreenPosition) * 0.5f;
             
-        private static Vector3 GetStartLocalPosition(Entry entry1, Entry entry2)
+        private static float2 GetStartLocalPosition(Entry entry1, Entry entry2)
             => (entry1.StartLocalPosition + entry2.StartLocalPosition) * 0.5f;
-        private static Vector3 GetLocalPosition(Entry entry1, Entry entry2)
+        private static float2 GetLocalPosition(Entry entry1, Entry entry2)
             => (entry1.LocalPosition + entry2.LocalPosition) * 0.5f;
         
         private class Entry
         {
             public int PointerId = PointerIdStatic.invalidPointerId;
-            public Vector3 StartScreenPosition = Vector3.zero;
-            public Vector3 ScreenPosition = Vector3.zero;
-            public Vector3 StartLocalPosition = Vector3.zero;
-            public Vector3 LocalPosition = Vector3.zero;
+            public float2 StartScreenPosition = float2.zero;
+            public float2 ScreenPosition = float2.zero;
+            public float2 StartLocalPosition = float2.zero;
+            public float2 LocalPosition = float2.zero;
             
             public bool IsDown = false;
             public bool IsDragging = false;
             
             public bool IsValid => PointerId != PointerIdStatic.invalidPointerId;
+
+            public void UpdateStartPositions()
+            {
+                StartScreenPosition = ScreenPosition;
+                StartLocalPosition = LocalPosition;
+            }
+            public void Reset()
+            {
+                // var prevPointerId = PointerId;
+                PointerId = PointerIdStatic.invalidPointerId;
+                StartScreenPosition = float2.zero;
+                StartLocalPosition = float2.zero;
+                ScreenPosition = float2.zero;
+                LocalPosition = float2.zero;
+                IsDown = false;
+                IsDragging = false;
+                // Debug.Log($"Reset, PointerId={prevPointerId}");
+            }
         }
         
         private Entry GetEntries1()
