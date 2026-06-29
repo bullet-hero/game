@@ -17,7 +17,7 @@ MonoBehaviour:
   <UniversalVFX>k__BackingField: {fileID: 8647336407222653435, guid: a2d11ac4f4b72bb4883a13fce1ae24f3, type: 3}
   <Effects>k__BackingField:
   - {fileID: 8926484042661614526, guid: 0e1f7a88c365c1341a627d7a91b56792, type: 3}
-  - {fileID: 8926484042661614526, guid: 6f77a16d4605e35428f2cffe7097ae06, type: 3}
+  - {fileID: 8926484042661614526, guid: 1fa227476a68a2e48a9f23556d1c4a12, type: 3}
   <TrackPrefab>k__BackingField: {fileID: 5538059159220819465, guid: 2817f01ef8a0d754992d15bb36502bd2, type: 3}
   <TextPrefab>k__BackingField: {fileID: 7847451546321311941, guid: b92b6f62f561eb64da2c2a2f111291a0, type: 3}
   <TextCachePrefab>k__BackingField: {fileID: 7561210351241695812, guid: e8476f43423494b4b8964f49b65f7af6, type: 3}
@@ -55,9 +55,8 @@ MonoBehaviour:
   - {fileID: 24300002, guid: 26d86ac29698e9b4983216d3c8797385, type: 2}
   - {fileID: 24300002, guid: 656e7b79d7afba44b93106ba180934e3, type: 2}
   - {fileID: 24300002, guid: ba1160293e22a2447b8452f1d738eaf7, type: 2}
-  <TexturePresetsAtlas>k__BackingField: {fileID: 2800000, guid: 4fdf377a0891896408cc646e6b826bac, type: 3}
   <TexturePresetsCount>k__BackingField: 80
-  <AtlasSize>k__BackingField: 2048
+  <TexturePresetsAtlas>k__BackingField: {fileID: 2800000, guid: 4fdf377a0891896408cc646e6b826bac, type: 3}
   <SplitCount>k__BackingField: 16
   _fontPresets:
   - {fileID: 11400000, guid: 293ca0ae4d029894cbb18f45f94554a0, type: 2}

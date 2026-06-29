@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Threading;
+using BH.Core.Extensions;
 using BH.Core.Models;
 using BH.Core.Services.Registries;
 using BH.SDK.Models;
@@ -137,9 +138,11 @@ namespace BH.Core.Services
                 if (resourceId == IdRules.NullResourceId) continue;
 
                 var textureResource = textureResources[i];
+                var textureResourceUV = textureResource.TextureResourceUV.ToFloat4();
+                var texture = _resourceManager.GetTexture(resourceId);
                 _id2TypedId.Add(resourceId, textureResource.TextureResourceId);
                 _textureId2Id.Add(textureResource.TextureResourceId, resourceId);
-                Textures.Register(textureResource.TextureResourceId, _resourceManager.GetTexture(resourceId));
+                Textures.Register(textureResource.TextureResourceId, texture, textureResourceUV);
             }
         }
 

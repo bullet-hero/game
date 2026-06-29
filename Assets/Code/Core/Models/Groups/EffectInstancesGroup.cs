@@ -1,6 +1,7 @@
 ﻿using System;
 using BH.Core.Models.Instances;
 using BH.Core.Models.States;
+using BH.Core.Services.Registries;
 using BH.SDK.Models.Objects;
 using BH.Shared.Collections;
 using Unity.Collections;
@@ -20,14 +21,14 @@ namespace BH.Core.Models.Groups
         public NativeHashMap<int, EffectScaleState> EffectScaleStates;
         public NativeHashMap<int, EffectColorState> EffectColorStates;
 
-        public void Add(EffectObject effectObject, int framerate)
+        public void Add(EffectObject effectObject, TextureRegistry registry, int framerate)
         {
             var objectId = effectObject.ObjectId;
             var instance = EffectInstance.Default;
             var updateMask = FixedBitArray64.ConstNone;
             
             var config = new EffectConfigState(effectObject, framerate);
-            var core = new EffectCoreState(effectObject.Core, framerate);
+            var core = new EffectCoreState(effectObject.Core, registry, framerate);
             var forces = new EffectForcesState(effectObject.Forces);
             var shape = new EffectShapeState(effectObject.EffectShape);
             var angle = new EffectAngleState(effectObject.EffectAngle);

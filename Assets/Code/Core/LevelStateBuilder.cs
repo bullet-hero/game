@@ -134,7 +134,7 @@ namespace BH.Core
                     break;
                 case EffectObject effectObject:
                     levelState.Instances.AddDefault(effectObject, ObjectType.EffectObject, framerate);
-                    levelState.EffectInstances.Add(effectObject, framerate);
+                    levelState.EffectInstances.Add(effectObject, _registryManager.Textures, framerate);
                     break;
                 case TextObject textObject:
                     levelState.Instances.AddDefault(textObject, ObjectType.TextObject, framerate);

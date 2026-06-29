@@ -10,7 +10,7 @@ namespace BH.Core.Services.Registries
 {
     public class TextureRegistry
     {
-        private readonly Dictionary<int, (BatchMaterialID, Texture)> _indexes;
+        private readonly Dictionary<int, (BatchMaterialID, Texture, float4)> _indexes;
         private readonly Dictionary<BatchMaterialID, int> _batchId2Id;
         
         private readonly Material _templateMaterial;
@@ -19,13 +19,14 @@ namespace BH.Core.Services.Registries
         public int GetTextureResourceId(BatchMaterialID batchMaterialId) => _batchId2Id[batchMaterialId];
         public BatchMaterialID GetBatchMaterialID(int textureResourceId) => _indexes[textureResourceId].Item1;
         public Texture GetTexture(int textureResourceId) => _indexes[textureResourceId].Item2;
+        public float4 GetTextureUV(int textureResourceId) => _indexes[textureResourceId].Item3;
         
-        public IReadOnlyDictionary<int, (BatchMaterialID, Texture)> Indexes => _indexes;
+        public IReadOnlyDictionary<int, (BatchMaterialID, Texture, float4)> Indexes => _indexes;
         public IReadOnlyDictionary<BatchMaterialID, int> BatchId2Indexes => _batchId2Id;
         
         public TextureRegistry(Material templateMaterial, int initialCapacity = 16)
         {
-            _indexes = new Dictionary<int, (BatchMaterialID, Texture)>(initialCapacity);
+            _indexes = new Dictionary<int, (BatchMaterialID, Texture, float4)>(initialCapacity);
             _batchId2Id = new Dictionary<BatchMaterialID, int>(initialCapacity);
             
             _templateMaterial = templateMaterial;
@@ -34,10 +35,6 @@ namespace BH.Core.Services.Registries
             _entitiesGraphicsSystem = world.GetOrCreateSystemManaged<EntitiesGraphicsSystem>();
         }
 
-        public BatchMaterialID Register(int textureResourceId, Texture texture)
-        {
-            return Register(textureResourceId, texture, defaults.uv);
-        }
         public BatchMaterialID Register(int textureResourceId, Texture texture, float4 uv)
         {
             if (_indexes.TryGetValue(textureResourceId, out var content))
@@ -51,7 +48,7 @@ namespace BH.Core.Services.Registries
             };
             var batchMaterialId = _entitiesGraphicsSystem.RegisterMaterial(material);
             
-            _indexes[textureResourceId] = (batchMaterialId, texture);
+            _indexes[textureResourceId] = (batchMaterialId, texture, uv);
             _batchId2Id[batchMaterialId] = textureResourceId;
             // Debug.Log($"hashCode: {texture.GetHashCode()}, batchMaterialId: {batchMaterialId.value}");
             
@@ -77,7 +74,7 @@ namespace BH.Core.Services.Registries
         {
             if (_entitiesGraphicsSystem.World != null)
             {
-                foreach (var (batchMaterialId, _) in _indexes.Values)
+                foreach (var (batchMaterialId, _, _) in _indexes.Values)
                     _entitiesGraphicsSystem.UnregisterMaterial(batchMaterialId);
             }
             

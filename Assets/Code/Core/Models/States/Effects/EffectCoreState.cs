@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Runtime.InteropServices;
+using BH.Core.Services.Registries;
 using BH.SDK.Models.Effects;
 using BH.SDK.Rules;
 using BH.Shared.Utils;
@@ -12,13 +13,14 @@ namespace BH.Core.Models.States
     [StructLayout(LayoutKind.Sequential, Size = ByteSize)]
     public struct EffectCoreState
     {
-        // size = 64 bytes, elements size = 59 bytes, padding = 5 bytes
-        public const int ByteSize = 64;
+        // size = 75 bytes, elements size = 80 bytes, padding = 5 bytes
+        public const int ByteSize = 80;
         
         public Vector2State lifetimeBounds; // 24 bytes
+        public Vector2State particlePivot; // 24 bytes
+        public float4 textureResourceUV; // 16 bytes
         public int textureResourceId; // 4 bytes
         public uint particleCount; // 4 bytes
-        public Vector2State particlePivot; // 24 bytes
         public bool loop; // 1 byte
         public bool isLocal; // 1 byte
         public bool render; // 1 byte
@@ -29,6 +31,11 @@ namespace BH.Core.Models.States
                 EffectRules.Core.LifetimeBounds_X_Default,
                 EffectRules.Core.LifetimeBounds_Y_Default)),
             textureResourceId = EffectRules.Core.TextureResourceId_Default,
+            textureResourceUV = new float4(
+                EffectRules.Core.TextureResourceUV_X_Default,
+                EffectRules.Core.TextureResourceUV_Y_Default,
+                EffectRules.Core.TextureResourceUV_Z_Default,
+                EffectRules.Core.TextureResourceUV_W_Default),
             particleCount = EffectRules.Core.ParticleCount_Default,
             particlePivot = new Vector2State(new float2(
                 EffectRules.Core.Pivot_X_Default,
@@ -38,7 +45,7 @@ namespace BH.Core.Models.States
             render = EffectRules.Core.Render_Default,
         };
         
-        public EffectCoreState(EffectObjectCore value, int framerate)
+        public EffectCoreState(EffectObjectCore value, TextureRegistry registry, int framerate)
         {
             render = value.Render;
             loop = value.Loop;
@@ -52,6 +59,7 @@ namespace BH.Core.Models.States
             // ParticleTextureIndex = value.textureResourceId >= 0 ? value.textureResourceId
                 // : settings.TexturePresets.Count - value.textureResourceId - 1;
             textureResourceId = value.TextureResourceId;
+            textureResourceUV = registry.GetTextureUV(value.TextureResourceId);
         }
     }
 }

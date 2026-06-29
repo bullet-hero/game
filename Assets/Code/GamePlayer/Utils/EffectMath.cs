@@ -171,6 +171,7 @@ namespace BH.GamePlayer.Utils
             properties.Core_LifetimeBounds = state.lifetimeBounds.GetFloat2(ref noise, frame);
             properties.Core_ParticlePivot = state.particlePivot.GetFloat2(ref noise, frame);
             properties.Core_TextureResourceId = state.textureResourceId;
+            properties.Core_ParticleTextureUV = state.textureResourceUV;
             
             properties.Mask.Set(EffectGameStatic.Index_Render,
                 properties.Core_Render != EffectRules.Core.Render_Default);
@@ -186,6 +187,8 @@ namespace BH.GamePlayer.Utils
                 properties.Core_ParticlePivot != EffectGameStatic.Core_Pivot_Default);
             properties.Mask.Set(EffectGameStatic.Index_ParticleTexture,
                 properties.Core_TextureResourceId != EffectRules.Core.TextureResourceId_Default);
+            properties.Mask.Set(EffectGameStatic.Index_ParticleTextureUV,
+                properties.Core_ParticleTextureUV != EffectGameStatic.Core_ParticleTextureUV_Default);
         }
         
         private static void GetEffectForces(int frame, ref EffectProperties properties,
