@@ -32,7 +32,6 @@ namespace BH.Core
         public IReadOnlyList<AudioMixerGroup> AudioMixerGroups => _audioMixerGroups;
         
         [field: Header("Default Presets")]
-        
         [field: SerializeField] public int TexturePresetsCount { get; private set; }
         [field: SerializeField] public Texture2D TexturePresetsAtlas { get; private set; }
         [field: SerializeField] public int SplitCount { get; private set; } = 16;
@@ -50,7 +49,7 @@ namespace BH.Core
             var xOffset = unit * indexWidth;
             var yOffset = 1f - unit * (indexHeight + 1);
             // Debug.Log($"index={textureResourceId}, unit={unit}, xOffset={xOffset}, yOffset={yOffset}");
-            return new float4(xOffset, yOffset, unit, unit);
+            return new float4(unit, unit, xOffset, yOffset);
         }
         
         [SerializeField] private UniTextFont[] _fontPresets = Array.Empty<UniTextFont>();

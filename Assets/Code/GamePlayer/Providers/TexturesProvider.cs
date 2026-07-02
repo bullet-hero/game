@@ -1,5 +1,7 @@
 ﻿using System;
 using BH.Core;
+using BH.Core.Models.Components;
+using BH.Core.Utils;
 using BH.GamePlayer.Jobs;
 using BH.GamePlayer.Utils;
 using BH.SDK.Rules;
@@ -39,7 +41,7 @@ namespace BH.GamePlayer.Providers
             for (var i = 0; i < maxCount; i++)
             {
                 var entity = _entities[i];
-                _entityManager.SetComponentData(entity, new TextureInstanceIndexComponent { Value = i });
+                _entityManager.SetComponentData(entity, ComponentUtils.CreateTextureIndex(i));
 #if DEBUG
                 _entityManager.SetName(entity, NameUtils.GetTextureName(i));
 #endif
@@ -70,11 +72,10 @@ namespace BH.GamePlayer.Providers
 
             var prototype = _entityManager.CreateEntity();
             
-            _entityManager.AddComponentData(prototype, new TextureInstanceIndexComponent { Value = IdRules.InvalidFrameIndex });
-            _entityManager.AddComponentData(prototype, new LocalToWorld
-                // { Value = float4x4.identity });
-                { Value = new float4x4() });
-            _entityManager.AddComponentData(prototype, new URPMaterialPropertyBaseColor { Value = color.white });
+            _entityManager.AddComponentData(prototype, new LocalToWorld { Value = new float4x4() }); // float4x4.identity
+            _entityManager.AddComponentData(prototype, ComponentUtils.CreateTextureIndex(IdRules.InvalidFrameIndex));
+            _entityManager.AddComponentData(prototype, ComponentUtils.CreateBaseColor(color.white));
+            // _entityManager.AddComponentData(prototype, ComponentUtils.CreateBaseMapST(defaults.uv));
             RenderMeshUtility.AddComponents(prototype, _entityManager, desc, renderMeshArray, materialMeshInfo);
             
             // disable rendering, mesh is not visible

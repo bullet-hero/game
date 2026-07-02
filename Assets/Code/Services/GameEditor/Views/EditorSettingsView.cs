@@ -1,4 +1,6 @@
 ﻿using System;
+using BH.Services.GameEditor.Services;
+using BH.Services.GameEditor.Settings;
 using BH.Services.GameEditor.ViewsUnmanaged;
 using BH.Services.Root;
 using BH.Services.Root.Models;

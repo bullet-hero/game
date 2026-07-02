@@ -74,11 +74,10 @@
                 </ui:VisualElement>
             </ui:VisualElement>
             <ui:ScrollView name="scrollview1" class="scrollview1">
-                <ui:Foldout text="Component 1" name="foldout1" value="true" class="foldout1">
+                <ui:Foldout text="Component 1" name="foldout1" value="false" class="foldout1">
                     <ui:Label text="Label" name="text1" class="text1" style="font-size: 18px; -unity-text-align: middle-left;"/>
                     <ui:IntegerField label="Integer Field" value="42" name="field1" class="field1"/>
                     <ui:FloatField label="Float Field" value="42.2" name="field1" class="field1"/>
-                    <ui:TextField label="Text Field" placeholder-text="Enter something..." value="" name="field1" class="field1"/>
                     <ui:VisualElement name="border-horizontal1" class="border-horizontal1">
                         <ui:VisualElement name="border-line-horizontal4" class="border-line-horizontal4"/>
                     </ui:VisualElement>
@@ -97,6 +96,61 @@
                     <ui:Vector2Field label="Vec2 Field" name="field-composite1" class="field-composite1"/>
                     <ui:RectField label="Rect" name="field-composite1" class="field-composite1"/>
                     <ui:Vector3IntField label="Vector3Int" name="field-composite1" class="field-composite1"/>
+                </ui:Foldout>
+                <ui:Foldout text="Component 3" name="foldout1" value="true" class="foldout1">
+                    <ui:Label text="IFloat" class="text1"/>
+                    <ui:VisualElement name="IFloat" class="container-fields1" style="flex-grow: 1;">
+                        <ui:DropdownField label="Type" name="type" choices="Value,RandomMinMax,RandomMinMaxStep" index="0" class="dropdown2"/>
+                        <ui:FloatField label="Float Field" value="42.2" name="value1" class="field1"/>
+                        <ui:FloatField label="Float Field" value="42.2" name="value2" class="field1"/>
+                        <ui:FloatField label="Float Field" value="42.2" name="value3" class="field1"/>
+                    </ui:VisualElement>
+                    <ui:Label text="IInt" class="text1"/>
+                    <ui:VisualElement name="IInt" class="container-fields1" style="flex-grow: 1;">
+                        <ui:DropdownField label="Type" name="type" choices="Value,RandomMinMax,RandomMinMaxStep" index="0" class="dropdown2"/>
+                        <ui:IntegerField label="Integer Field" value="42" name="field1" class="field1"/>
+                        <ui:IntegerField label="Integer Field" value="42" name="field1" class="field1"/>
+                        <ui:IntegerField label="Integer Field" value="42" name="field1" class="field1"/>
+                    </ui:VisualElement>
+                    <ui:Label text="IString" name="" class="text1"/>
+                    <ui:VisualElement name="IString" class="container-fields1" style="flex-grow: 1;">
+                        <ui:DropdownField label="Type" name="type" choices="Value,Localized" index="0" class="dropdown2"/>
+                        <ui:VisualElement style="flex-grow: 1; flex-direction: row;">
+                            <ui:DropdownField label="Language" name="language" choices="en,ru" index="0" class="dropdown2" style="flex-shrink: 1;"/>
+                            <ui:Button name="minus-language" class="btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Minus.psd?fileID=2800000&amp;guid=609e3d7397864044d98d96792f98b528&amp;type=3#Minus&quot;); height: 100%; width: auto; aspect-ratio: 1;"/>
+                            <ui:Button name="plus-language" class="btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Plus.psd?fileID=2800000&amp;guid=c169cfbbbe557d54a8e4f66af273fb42&amp;type=3#Plus&quot;); height: 100%; width: auto; aspect-ratio: 1;"/>
+                        </ui:VisualElement>
+                        <ui:TextField label="Language Code" placeholder-text="filler text" name="language-code-field" class="field1"/>
+                        <ui:TextField label="Value" placeholder-text="filler text" name="value-field" class="field1"/>
+                    </ui:VisualElement>
+                    <ui:Label text="IVector2" name="" class="text1"/>
+                    <ui:VisualElement name="IVector2" class="container-fields1" style="flex-grow: 1;">
+                        <ui:DropdownField label="Type" name="type" choices="Value,RandomRect,RandomRectStep,RandomCircle" index="0" class="dropdown2"/>
+                        <ui:Vector2Field label="Vec2 Field" class="field-composite1"/>
+                        <ui:Vector2Field label="Vec2 Field" class="field-composite1"/>
+                        <ui:FloatField label="Float Field" value="42.2" name="" class="field1"/>
+                    </ui:VisualElement>
+                    <ui:Label text="IVector3" name="" class="text1"/>
+                    <ui:VisualElement name="IVector3" class="container-fields1" style="flex-grow: 1;">
+                        <ui:DropdownField label="Type" name="type" choices="Value,RandomRect,RandomRectStep,RandomCircle" index="0" class="dropdown2"/>
+                        <ui:Vector3Field label="Vec3 Field" class="field-composite1"/>
+                        <ui:Vector3Field label="Vec3 Field" class="field-composite1"/>
+                        <ui:FloatField label="Float Field" value="42.2" name="" class="field1"/>
+                    </ui:VisualElement>
+                    <ui:Label text="IVector4" name="" class="text1"/>
+                    <ui:VisualElement name="IVector4" class="container-fields1" style="flex-grow: 1;">
+                        <ui:DropdownField label="Type" name="type" choices="Value,RandomRect,RandomRectStep,RandomCircle" index="0" class="dropdown2"/>
+                        <ui:Vector4Field label="Vec4 Field" class="field-composite1"/>
+                        <ui:Vector4Field label="Vec4 Field" class="field-composite1"/>
+                        <ui:FloatField label="Float Field" value="42.2" name="" class="field1"/>
+                    </ui:VisualElement>
+                    <ui:Label text="IColor" name="" class="text1"/>
+                    <ui:VisualElement name="IColor" class="container-fields1" style="flex-grow: 1;">
+                        <ui:DropdownField label="Type" name="type" choices="Value,RandomRect,RandomRectStep,RandomCircle" index="0" class="dropdown2"/>
+                        <ui:Vector4Field label="Vec4 Field" class="field-composite1"/>
+                        <ui:Vector4Field label="Vec4 Field" class="field-composite1"/>
+                        <ui:IntegerField label="Integer Field" value="42" name="" class="field1"/>
+                    </ui:VisualElement>
                 </ui:Foldout>
             </ui:ScrollView>
         </ui:VisualElement>

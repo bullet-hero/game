@@ -3,6 +3,7 @@ using BH.GameEditor;
 using BH.GameEditor.Operations;
 using BH.GameEditor.Services;
 using BH.SDK.Models.Values;
+using BH.Services.GameEditor.Settings;
 using BH.Services.GameEditor.Utils;
 using BH.Services.Shared;
 using BH.Shared.Async;

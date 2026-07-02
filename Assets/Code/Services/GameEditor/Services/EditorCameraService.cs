@@ -1,11 +1,10 @@
 ﻿using BH.GamePlayer;
-using BH.Services.Root;
 using BH.Services.Root.Models;
 using BH.Services.Root.Services;
 using UnityEngine;
 using VContainer.Unity;
 
-namespace BH.Services.GameEditor
+namespace BH.Services.GameEditor.Services
 {
     public class EditorCameraService : IStartable, ITickable
     {

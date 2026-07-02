@@ -1,18 +1,17 @@
 ﻿using BH.Core;
 using BH.Core.Models.Instances;
 using BH.Core.Services;
-using BH.GamePlayer;
 using BH.SDK.Rules;
-using BH.Services.Root.Services;
+using BH.Services.GameEditor.Settings;
 using BH.Services.Root.Utils;
 using BH.Services.Shared;
 using BH.Shared;
 using BH.Shared.Transforms;
 using Unity.Mathematics;
 
-namespace BH.Services.GameEditor.Inframes
+namespace BH.Services.GameEditor.Services
 {
-    public class InframeCameraRectService : BaseInframeServiceNoTick
+    public class CameraRectService : BaseInframeServiceNoTick
     {
         private readonly EditorSettings _editorSettings;
         private readonly LevelStateBuilder _builder;
@@ -20,7 +19,7 @@ namespace BH.Services.GameEditor.Inframes
         
         private int _lineId1, _lineId2, _lineId3, _lineId4;
 
-        public InframeCameraRectService(EditorSettings editorSettings, LevelStateBuilder builder,
+        public CameraRectService(EditorSettings editorSettings, LevelStateBuilder builder,
             LevelStateInframePool inframePool, GameData gameData) : base(gameData)
         {
             _editorSettings = editorSettings;
@@ -31,7 +30,6 @@ namespace BH.Services.GameEditor.Inframes
             _lineId2 = IdRules.NullObjectId;
             _lineId3 = IdRules.NullObjectId;
             _lineId4 = IdRules.NullObjectId;
-            
         }
 
         protected override void Create(ref LevelState levelState)

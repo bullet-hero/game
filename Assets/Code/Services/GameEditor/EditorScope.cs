@@ -1,6 +1,6 @@
 ﻿using BH.GameEditor;
 using BH.GameEditor.Services;
-using BH.Services.GameEditor.Inframes;
+using BH.Services.GameEditor.Services;
 using BH.Services.GameEditor.Settings;
 using BH.Services.GameEditor.Views;
 using BH.Services.Root.Utils;
@@ -33,7 +33,7 @@ namespace BH.Services.GameEditor
             ConfigureUI(builder, document);
             
             builder.Register<EditorCameraService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
-            builder.Register<InframeCameraRectService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
+            builder.Register<CameraRectService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<EditorService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
 
             builder.Register<EditorEntryPoint>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();

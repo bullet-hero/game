@@ -3,7 +3,7 @@ using Unity.Mathematics;
 using UnityEngine;
 using UnityEngine.UIElements;
 
-namespace BH.Services.GameEditor
+namespace BH.Services.GameEditor.Settings
 {
     [CreateAssetMenu(menuName = "Game/ServicesEditor/" + nameof(EditorSettings),
         fileName = nameof(EditorSettings))]

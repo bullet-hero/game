@@ -43,8 +43,8 @@ namespace BH.Core.Services.Registries
             var material = new Material(_templateMaterial)
             {
                 mainTexture = texture,
-                mainTextureOffset = new Vector2(uv.x, uv.y),
-                mainTextureScale = new Vector2(uv.z, uv.w),
+                mainTextureScale = new Vector2(uv.x, uv.y), // tilling - (x, y)
+                mainTextureOffset = new Vector2(uv.z, uv.w), // offset - (z, w)
             };
             var batchMaterialId = _entitiesGraphicsSystem.RegisterMaterial(material);
             

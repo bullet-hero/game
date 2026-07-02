@@ -9,7 +9,6 @@ using BH.GameEditor.Services;
 using BH.GamePlayer.Models;
 using BH.SDK.Models;
 using BH.SDK.Rules;
-using BH.Services.Root;
 using BH.Services.Root.Models;
 using BH.Services.Root.Services;
 using BH.Services.Shared;
@@ -17,7 +16,7 @@ using Cysharp.Threading.Tasks;
 using UniRx;
 using VContainer.Unity;
 
-namespace BH.Services.GameEditor
+namespace BH.Services.GameEditor.Services
 {
     public class EditorService : IInitializable, IDisposable
     {

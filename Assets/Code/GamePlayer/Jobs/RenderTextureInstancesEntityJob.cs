@@ -1,4 +1,5 @@
 ﻿using System;
+using BH.Core.Models.Components;
 using BH.Shared;
 using BH.Shared.Transforms;
 using Unity.Collections;

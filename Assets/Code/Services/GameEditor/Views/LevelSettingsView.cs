@@ -2,6 +2,8 @@
 using BH.Core.Services;
 using BH.GameEditor;
 using BH.GameEditor.Services;
+using BH.Services.GameEditor.Services;
+using BH.Services.GameEditor.Settings;
 using BH.Services.GameEditor.ViewsUnmanaged;
 using BH.Services.Root.Services;
 using BH.Services.Shared;

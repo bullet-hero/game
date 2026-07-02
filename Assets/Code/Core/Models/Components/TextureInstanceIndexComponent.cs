@@ -1,6 +1,6 @@
 ﻿using Unity.Entities;
 
-namespace BH.GamePlayer.Jobs
+namespace BH.Core.Models.Components
 {
     public struct TextureInstanceIndexComponent : IComponentData
     {

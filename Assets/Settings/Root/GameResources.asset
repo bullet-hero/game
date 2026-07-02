@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: GameResources
   m_EditorClassIdentifier: Core::Core.LevelStateSettings
   <TextureMesh>k__BackingField: {fileID: 10210, guid: 0000000000000000e000000000000000, type: 0}
-  <TextureMaterial>k__BackingField: {fileID: 2100000, guid: 0120c4891778cf04fb3e15587650516a, type: 2}
+  <TextureMaterial>k__BackingField: {fileID: 2100000, guid: 97c33895fe9fcf6449b0ed6f9e440a86, type: 2}
   <UniversalVFX>k__BackingField: {fileID: 8647336407222653435, guid: a2d11ac4f4b72bb4883a13fce1ae24f3, type: 3}
   <Effects>k__BackingField:
   - {fileID: 8926484042661614526, guid: 0e1f7a88c365c1341a627d7a91b56792, type: 3}
