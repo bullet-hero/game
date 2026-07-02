@@ -43,7 +43,9 @@ namespace BH.GamePlayer.Jobs
         public NativeArray<RectTransform2D> LocalTransforms;
         
         [NativeDisableParallelForRestriction]
-        public NativeArray<float4> TexturesClr;
+        public NativeArray<float4> TextureColors;
+        [NativeDisableParallelForRestriction]
+        public NativeArray<float4> TextureUVs;
         [NativeDisableParallelForRestriction]
         public NativeArray<int> MaterialIds;
         [NativeDisableParallelForRestriction]
@@ -130,11 +132,18 @@ namespace BH.GamePlayer.Jobs
                 {
                     var textureIndex = Index2TextureIndex[index];
                     var textureInstance = TextureInstances.TextureInstances[id];
-                    var clrSlice = TextureInstances.ClrStates.GetSlice(id);
+                    var textureResourceId = textureInstance.TextureResourceId;
                     
-                    TexturesClr[textureIndex] = FrameMath.GetGlobalColor(FrameData.Frame,
+                    var clrSlice = TextureInstances.ColorStates.GetSlice(id);
+                    var uvSlice = TextureInstances.UVStates.GetSlice(id);
+                    var defaultUV = TextureInstances.ResourceId2DefaultUV[textureResourceId];
+                    
+                    TextureColors[textureIndex] = FrameMath.GetGlobalColor(FrameData.Frame,
                         FrameData.Time, ref instance, ref clrSlice, ref Noise, ref themeThemeRef, defaults.color);
-                    MaterialIds[textureIndex] = TextureInstances.ResourceId2MaterialId[textureInstance.TextureResourceId];
+                    TextureUVs[textureIndex] = FrameMath.GetGlobalUV(FrameData.Frame,
+                        FrameData.Time, ref instance, ref uvSlice, ref Noise, defaultUV);
+                    
+                    MaterialIds[textureIndex] = TextureInstances.ResourceId2MaterialId[textureResourceId];
                     ColliderIds[textureIndex] = textureInstance.ColliderId;
                     break;
                 }

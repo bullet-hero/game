@@ -32,6 +32,9 @@ namespace BH.Core.Models.KeyStates
         public Float4KeyState(Vector4Key value, int framerate)
             : this(value.Value, value.Frame, FrameUtils.ToTime(value.Frame, framerate), value.Ease) { }
         
+        public Float4KeyState(UVKey value, int framerate)
+            : this(value.ToFloat4(), value.Frame, FrameUtils.ToTime(value.Frame, framerate), value.Ease) { }
+        
         public Float4KeyState(IVector4 value, int frame, float time, EaseType ease)
         {
             Frame = frame;

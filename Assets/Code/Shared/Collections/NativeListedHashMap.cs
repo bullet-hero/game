@@ -169,6 +169,15 @@ namespace BH.Shared.Collections
             
             Values.Add(index, value);
         }
+        public void AddRange(TKey key)
+        {
+            if (!Map.TryGetValue(key, out var index))
+            {
+                index = Map.Count;
+                Map.Add(key, index);
+                Values.AddSubList();
+            }
+        }
         public void AddRange(TKey key, NativeSlice<TValue> slice)
         {
             if (!Map.TryGetValue(key, out var index))

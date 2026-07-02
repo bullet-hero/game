@@ -163,7 +163,8 @@ namespace BH.GamePlayer
                 LocalVisibleMasks = frameState.FrameInstances.LocalVisibleMasks,
                 LocalTransforms = frameState.FrameInstances.LocalTransforms,
                 
-                TexturesClr = frameState.FrameTextureInstances.TexturesClr,
+                TextureColors = frameState.FrameTextureInstances.TextureColors,
+                TextureUVs = frameState.FrameTextureInstances.TextureUVs,
                 MaterialIds = frameState.FrameTextureInstances.MaterialIds,
                 ColliderIds = frameState.FrameTextureInstances.ColliderIds,
                 

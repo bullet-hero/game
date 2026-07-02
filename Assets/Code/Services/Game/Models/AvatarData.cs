@@ -278,20 +278,20 @@ namespace BH.Services.Game.Models
             var colorHands = new ColorKeyState(skin.colorHands);
             var colorShadow = new ColorKeyState(skin.colorShadow);
             
-            levelState.TextureInstances.ClrStates.SetElement(backgroundId, 0, colorBackground);
+            levelState.TextureInstances.ColorStates.SetElement(backgroundId, 0, colorBackground);
             levelState.TextureInstances.TextureInstances[backgroundId] = new TextureInstance(skin.backgroundTextureId);
-            levelState.TextureInstances.ClrStates.SetElement(leftUpperEyelidId, 0, colorBackground);
-            levelState.TextureInstances.ClrStates.SetElement(leftLowerEyelidId, 0, colorBackground);
-            levelState.TextureInstances.ClrStates.SetElement(rightUpperEyelidId, 0, colorBackground);
-            levelState.TextureInstances.ClrStates.SetElement(rightLowerEyelidId, 0, colorBackground);
+            levelState.TextureInstances.ColorStates.SetElement(leftUpperEyelidId, 0, colorBackground);
+            levelState.TextureInstances.ColorStates.SetElement(leftLowerEyelidId, 0, colorBackground);
+            levelState.TextureInstances.ColorStates.SetElement(rightUpperEyelidId, 0, colorBackground);
+            levelState.TextureInstances.ColorStates.SetElement(rightLowerEyelidId, 0, colorBackground);
             
-            levelState.TextureInstances.ClrStates.SetElement(leftEyeId, 0, colorEyes);
-            levelState.TextureInstances.ClrStates.SetElement(rightEyeId, 0, colorEyes);
+            levelState.TextureInstances.ColorStates.SetElement(leftEyeId, 0, colorEyes);
+            levelState.TextureInstances.ColorStates.SetElement(rightEyeId, 0, colorEyes);
             
-            levelState.TextureInstances.ClrStates.SetElement(leftHandId, 0, colorHands);
-            levelState.TextureInstances.ClrStates.SetElement(rightHandId, 0, colorHands);
+            levelState.TextureInstances.ColorStates.SetElement(leftHandId, 0, colorHands);
+            levelState.TextureInstances.ColorStates.SetElement(rightHandId, 0, colorHands);
             
-            levelState.TextureInstances.ClrStates.SetElement(backgroundShadowId, 0, colorShadow);
+            levelState.TextureInstances.ColorStates.SetElement(backgroundShadowId, 0, colorShadow);
             
             var moveCoreState = levelState.EffectInstances.EffectCoreStates[moveEffectId];
             var moveColorState = levelState.EffectInstances.EffectColorStates[moveEffectId];

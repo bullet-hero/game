@@ -48,7 +48,8 @@ namespace BH.GamePlayer.Providers
             
             _query = new EntityQueryBuilder(Allocator.Temp)
                 .WithAll<TextureInstanceIndexComponent>()
-                .WithAllRW<LocalToWorld>().WithAllRW<MaterialMeshInfo>().WithAllRW<URPMaterialPropertyBaseColor>()
+                .WithAllRW<LocalToWorld>().WithAllRW<MaterialMeshInfo>()
+                .WithAllRW<URPMaterialPropertyBaseColor>().WithAllRW<URPMaterialPropertyBaseMapST>()
                 .WithOptions(EntityQueryOptions.IgnoreComponentEnabledState)
                 .Build(ref state);
             
@@ -85,7 +86,7 @@ namespace BH.GamePlayer.Providers
                 TextureVisibles = _textureInstancesFrame.TextureVisibles,
                 TextureMatrices = _textureInstancesFrame.TextureMatrices,
                 MaterialIds = _textureInstancesFrame.MaterialIds,
-                TexturesClr = _textureInstancesFrame.TexturesClr,
+                TextureColors = _textureInstancesFrame.TextureColors,
 
                 TimeSeed = (uint)System.DateTime.Now.Millisecond,
                 Entities = _entities,
@@ -98,7 +99,7 @@ namespace BH.GamePlayer.Providers
                 TextureVisibles = _textureInstancesFrame.TextureVisibles,
                 TextureMatrices = _textureInstancesFrame.TextureMatrices,
                 MaterialIds = _textureInstancesFrame.MaterialIds,
-                TexturesClr = _textureInstancesFrame.TexturesClr,
+                TextureColors = _textureInstancesFrame.TextureColors,
                 TimeSeed = (uint)System.DateTime.Now.Millisecond,
             };
             state.Dependency = job.ScheduleParallel(_query, state.Dependency);*/
@@ -108,12 +109,14 @@ namespace BH.GamePlayer.Providers
                 TextureVisibles = _textureInstancesFrame.TextureVisibles,
                 TextureMatrices = _textureInstancesFrame.TextureMatrices,
                 MaterialIds = _textureInstancesFrame.MaterialIds,
-                TexturesClr = _textureInstancesFrame.TexturesClr,
+                TextureColors = _textureInstancesFrame.TextureColors,
+                TextureUVs = _textureInstancesFrame.TextureUVs,
                 
                 IndicesHandle = SystemAPI.GetComponentTypeHandle<TextureInstanceIndexComponent>(true),
                 TransformsHandle = SystemAPI.GetComponentTypeHandle<LocalToWorld>(),
                 MaterialsHandle = SystemAPI.GetComponentTypeHandle<MaterialMeshInfo>(),
                 ColorsHandle = SystemAPI.GetComponentTypeHandle<URPMaterialPropertyBaseColor>(),
+                UVsHandle = SystemAPI.GetComponentTypeHandle<URPMaterialPropertyBaseMapST>(),
                 
                 CurrentCount = _currentCount,
                 TimeSeed = (uint)System.DateTime.Now.Millisecond,

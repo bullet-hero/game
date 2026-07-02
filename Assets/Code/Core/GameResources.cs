@@ -36,7 +36,7 @@ namespace BH.Core
         [field: SerializeField] public Texture2D TexturePresetsAtlas { get; private set; }
         [field: SerializeField] public int SplitCount { get; private set; } = 16;
         
-        public float4 GetTextureAtlasUV(int textureResourceId)
+        public float4 CalculateAtlasUV(int textureResourceId)
         {
             var maxCount = SplitCount * SplitCount;
             Assert.IsTrue(textureResourceId < maxCount,

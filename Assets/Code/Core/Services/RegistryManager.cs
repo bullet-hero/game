@@ -61,7 +61,7 @@ namespace BH.Core.Services
         {
             for (var textureResourceId = 0; textureResourceId < _gameResources.TexturePresetsCount; textureResourceId++)
             {
-                var uv = _gameResources.GetTextureAtlasUV(textureResourceId);
+                var uv = _gameResources.CalculateAtlasUV(textureResourceId);
                 Textures.Register(textureResourceId, _gameResources.TexturePresetsAtlas, uv);
             }
             for (var fontResourceId = 0; fontResourceId < _gameResources.FontPresets.Count; fontResourceId++)

@@ -87,6 +87,8 @@ namespace BH.Core.Extensions
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static float2 IntensityToFloat2(this ShakeKey value) => new(value.IntensityX * value.Intensity, value.IntensityY * value.Intensity);
 
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static float4 ToFloat4(this UVKey value) => new(value.Tilling.X, value.Tilling.Y, value.Offset.X, value.Offset.Y);
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static string ToStringItem(this IString value)

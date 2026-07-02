@@ -62,6 +62,6 @@ MonoBehaviour:
       x: 3
       y: 6
     boundsSpeed:
-      x: 0
-      y: 0
+      x: -1
+      y: 1
   _menuSettings: {fileID: 11400000, guid: db78c752f1ad64c4984794b142f72ba4, type: 2}
