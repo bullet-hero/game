@@ -17,7 +17,7 @@ namespace BH.GamePlayer.Providers
     // [UpdateInGroup(typeof(PresentationSystemGroup))]
     public partial struct RenderInstancesSystem : ISystem
     {
-        private int _lastCount, _currentCount, _maxCount;
+        private int _lastCount, _currentCount;
         private NativeArray<Entity> _entities;
         private EntityQuery _query;
 
@@ -25,17 +25,12 @@ namespace BH.GamePlayer.Providers
         private TextureInstancesFrameGroup _textureInstancesFrame;
         private bool _initialized;
         
-        // private ComponentLookup<LocalToWorld> _transformLookup;
-        // private ComponentLookup<MaterialMeshInfo> _materialMeshLookup;
-        // private ComponentLookup<URPMaterialPropertyBaseColor> _colorLookup;
-        
         public int MaxCount => math.max(_lastCount, _currentCount);
 
         public void Init(NativeArray<Entity> entities, ref LevelFrameState state)
         {
             _lastCount = _currentCount = 0;
             _entities = entities;
-            _maxCount = state.FrameIds.Ids.Length;
             
             _idsFrame = state.FrameIds;
             _textureInstancesFrame = state.FrameTextureInstances;
@@ -47,15 +42,7 @@ namespace BH.GamePlayer.Providers
             state.RequireForUpdate<BeginSimulationEntityCommandBufferSystem.Singleton>();
             
             _query = new EntityQueryBuilder(Allocator.Temp)
-                .WithAll<TextureInstanceIndexComponent>()
-                .WithAllRW<LocalToWorld>().WithAllRW<MaterialMeshInfo>()
-                .WithAllRW<URPMaterialPropertyBaseColor>().WithAllRW<URPMaterialPropertyBaseMapST>()
-                .WithOptions(EntityQueryOptions.IgnoreComponentEnabledState)
-                .Build(ref state);
-            
-            // _colorLookup = state.GetComponentLookup<URPMaterialPropertyBaseColor>();
-            // _transformLookup = state.GetComponentLookup<LocalToWorld>();
-            // _materialMeshLookup = state.GetComponentLookup<MaterialMeshInfo>();
+                .WithAll<TextureInstanceIndexComponent>().Build(ref state);
         }
         public void OnDestroy(ref SystemState state)
         {

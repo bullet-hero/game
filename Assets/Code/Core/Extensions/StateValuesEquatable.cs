@@ -169,8 +169,8 @@ namespace BH.Core.Extensions
             {
                 ColorType.Value => self.GetValue().Equals(other.GetValue()),
                 ColorType.ThemeRef => self.GetAdditional().Equals(other.GetAdditional()),
-                ColorType.RandomMinMax => self.GetValue().Equals(other.GetValue())
-                                          && self.GetValue2().Equals(other.GetValue2()),
+                ColorType.RandomMinMax => self.GetValue().Equals(other.GetValue()) &&
+                                          self.GetValue2().Equals(other.GetValue2()),
                 _ => throw new ArgumentOutOfRangeException()
             };
         }
@@ -185,6 +185,53 @@ namespace BH.Core.Extensions
                 ColorType.RandomMinMax => HashCode.Combine(selfType, self.GetValue(), self.GetValue2()),
                 _ => throw new ArgumentOutOfRangeException()
             };
+        }
+        
+        public static bool EqualsColor8<T>(ref T self, ref T other) where T : unmanaged, IColor8State
+        {
+            var selfType1 = self.GetTypeA();
+            if (selfType1 != other.GetTypeA()) return false;
+            
+            var selfType2 = self.GetTypeB();
+            if (selfType2 != other.GetTypeB()) return false;
+
+            return selfType1 switch
+            {
+                ColorType.Value => self.GetValueA1().Equals(other.GetValueA1()),
+                ColorType.ThemeRef => self.GetAdditionalA().Equals(other.GetAdditionalA()),
+                ColorType.RandomMinMax => self.GetValueA1().Equals(other.GetValueA1()) &&
+                                          self.GetValueA2().Equals(other.GetValueA2()),
+                _ => selfType2 switch
+                {
+                    ColorType.Value => self.GetValueB1().Equals(other.GetValueB1()),
+                    ColorType.ThemeRef => self.GetAdditionalB().Equals(other.GetAdditionalB()),
+                    ColorType.RandomMinMax => self.GetValueB1().Equals(other.GetValueB1()) &&
+                                              self.GetValueB2().Equals(other.GetValueB2()),
+                    _ => throw new ArgumentOutOfRangeException()
+                }
+            };
+        }
+
+        public static int GetHashCodeColor8<T>(ref T self) where T : unmanaged, IColor8State
+        {
+            var selfType1 = self.GetTypeA();
+            var selfType2 = self.GetTypeB();
+            
+            var hashCode1 = selfType1 switch
+            {
+                ColorType.Value => HashCode.Combine(selfType1, self.GetValueA1()),
+                ColorType.ThemeRef => HashCode.Combine(selfType1, self.GetAdditionalA()),
+                ColorType.RandomMinMax => HashCode.Combine(selfType1, self.GetValueA1(), self.GetValueA2()),
+                _ => throw new ArgumentOutOfRangeException()
+            };
+            var hashCode2 = selfType2 switch
+            {
+                ColorType.Value => HashCode.Combine(selfType2, self.GetValueB1()),
+                ColorType.ThemeRef => HashCode.Combine(selfType2, self.GetAdditionalB()),
+                ColorType.RandomMinMax => HashCode.Combine(selfType2, self.GetValueB1(), self.GetValueB2()),
+                _ => throw new ArgumentOutOfRangeException()
+            };
+            return HashCode.Combine(hashCode1, hashCode2);
         }
     }
 }

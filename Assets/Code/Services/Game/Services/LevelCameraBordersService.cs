@@ -11,9 +11,9 @@ using BH.Shared;
 using BH.Shared.Transforms;
 using Unity.Mathematics;
 
-namespace BH.Services.Game.Inframes
+namespace BH.Services.Game.Services
 {
-    public class LevelInframeCameraBordersService : BaseLevelInframeService
+    public class LevelCameraBordersService : BaseLevelInframeService
     {
         private readonly LevelStateBuilder _builder;
         private readonly LevelStateInframePool _inframePool;
@@ -21,7 +21,7 @@ namespace BH.Services.Game.Inframes
         private int _leftObjectId, _rightObjectId;
         private RectTransform2D _leftTransform, _rightTransform;
 
-        public LevelInframeCameraBordersService(LevelStateBuilder builder, LevelStateInframePool inframePool,
+        public LevelCameraBordersService(LevelStateBuilder builder, LevelStateInframePool inframePool,
             PlayerService playerService, GameData gameData, LevelPlayer player) : base(playerService, gameData, player)
         {
             _builder = builder;

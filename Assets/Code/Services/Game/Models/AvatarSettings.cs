@@ -1,4 +1,5 @@
-﻿using UnityEngine;
+﻿using BH.Services.Game.Services;
+using UnityEngine;
 
 namespace BH.Services.Game.Models
 {

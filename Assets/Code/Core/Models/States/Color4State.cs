@@ -8,6 +8,7 @@ using BH.SDK.Models.Interfaces.Values;
 using BH.SDK.Models.Values;
 using BH.Shared;
 using Unity.Mathematics;
+using UnityEngine.Serialization;
 
 namespace BH.Core.Models.States
 {
@@ -18,10 +19,14 @@ namespace BH.Core.Models.States
         // size = 48 bytes, elements size = 37 bytes, padding = 11 bytes
         public const int ByteSize = 48;
         
+        [FormerlySerializedAs("Value")]
         public float4 value; // 16 bytes
+        [FormerlySerializedAs("Value2")]
         public float4 value2; // 16 bytes
+        [FormerlySerializedAs("Additional")]
         public int additional; // 4 bytes
-        public readonly ColorType type; // 1 byte
+        [FormerlySerializedAs("Type")]
+        public ColorType type; // 1 byte
 
         public static readonly Color4State Default = new() { value = color.white };
         
@@ -53,11 +58,42 @@ namespace BH.Core.Models.States
                     throw new ArgumentOutOfRangeException();
             }
         }
+        public Color4State(float4 value, float4 value2, int additional, ColorType type)
+        {
+            this.value = value;
+            this.value2 = value2;
+            this.additional = additional;
+            this.type = type;
+        }
+
+        public static Color4State GetValue(float4 value) => new()
+        {
+            type = ColorType.Value,
+            value = value,
+            value2 = new float4(),
+            additional = 0,
+        };
         
-        public Color4State(float4 value)
+        public static Color4State GetThemeRef(int colorThemeRef) => new()
+        {
+            type = ColorType.ThemeRef,
+            value = new float4(),
+            value2 = new float4(),
+            additional = colorThemeRef,
+        };
+        
+        public static Color4State GetRandomMinMax(float4 min, float4 max) => new()
+        {
+            type = ColorType.RandomMinMax,
+            value = min,
+            value2 = max,
+            additional = 0,
+        };
+        
+        public Color4State(float4 color)
         {
             type = ColorType.Value;
-            this.value = value;
+            value = color;
             value2 = new float4();
             additional = 0;
         }

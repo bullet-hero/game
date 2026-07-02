@@ -1,5 +1,5 @@
-﻿using BH.Services.Game.Inframes;
-using BH.Services.Game.Models;
+﻿using BH.Services.Game.Models;
+using BH.Services.Game.Services;
 using BH.Services.Game.Views;
 using BH.Services.Root.Utils;
 using BH.Services.Shared;
@@ -21,7 +21,7 @@ namespace BH.Services.Game
             builder.RegisterInstance(_gameSettings).AsSelf();
             builder.RegisterInstance(_avatarSettings).AsSelf();
             
-            builder.Register<LevelInframeCameraBordersService>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
+            builder.Register<LevelCameraBordersService>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
             builder.Register<InframeAvatarService>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
 
             builder.Register<KeybindingsService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();

@@ -140,13 +140,14 @@ namespace BH.GamePlayer.Jobs
                     var uvSlice = TextureInstances.UVStates.GetSlice(id);
                     var defaultUV = TextureInstances.ResourceId2DefaultUV[textureResourceId];
                     
-                    TextureColorsA[textureIndex] = FrameMath.GetGlobalColor8(FrameData.Frame,
-                        FrameData.Time, ref instance, ref clrSlice, ref Noise, ref themeThemeRef, defaults.color);
+                    ColliderIds[textureIndex] = textureInstance.ColliderId;
+                    MaterialIds[textureIndex] = TextureInstances.ResourceId2MaterialId[textureResourceId];
+                    
                     TextureUVs[textureIndex] = FrameMath.GetGlobalUV(FrameData.Frame,
                         FrameData.Time, ref instance, ref uvSlice, ref Noise, defaultUV);
                     
-                    MaterialIds[textureIndex] = TextureInstances.ResourceId2MaterialId[textureResourceId];
-                    ColliderIds[textureIndex] = textureInstance.ColliderId;
+                    (TextureColorsA[textureIndex], TextureColorsB[textureIndex]) = FrameMath.GetGlobalColor8(FrameData.Frame,
+                        FrameData.Time, ref instance, ref clrSlice, ref Noise, ref themeThemeRef, defaults.color2);
                     break;
                 }
                 case ObjectType.EffectObject:
@@ -187,7 +188,7 @@ namespace BH.GamePlayer.Jobs
                     var clrSlice = TextInstances.ClrStates.GetSlice(id);
                     var fontSizeSlice = TextInstances.FontSizeStates.GetSlice(id);
                     
-                    var color = FrameMath.GetGlobalColor8(FrameData.Frame, FrameData.Time, ref instance,
+                    var color = FrameMath.GetGlobalColor4(FrameData.Frame, FrameData.Time, ref instance,
                         ref clrSlice, ref Noise, ref themeThemeRef, defaults.color);
                     var fontSize = FrameMath.GetGlobalFloat(FrameData.Frame, FrameData.Time, ref instance,
                         ref fontSizeSlice, ref Noise, TextRules.FontSize_Fallback);

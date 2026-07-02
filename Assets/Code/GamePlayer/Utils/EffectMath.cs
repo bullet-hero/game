@@ -380,7 +380,7 @@ namespace BH.GamePlayer.Utils
             switch (state.type)
             {
                 case EffectColorType.Value:
-                    properties.Color_A = state.colorA.GetColor(ref noise, ref themeMatrix, frame).ToColor();
+                    properties.Color_A = state.colorA.GetColor4(ref noise, ref themeMatrix, frame).ToColor();
                     properties.Color_B = EffectGameStatic.Color_B_Default;
                     properties.Color_Gradient = GradientState.Default;
                     properties.Color_BySpeedRange = EffectGameStatic.Color_BySpeedRange_Default;
@@ -400,8 +400,8 @@ namespace BH.GamePlayer.Utils
                     break;
                 case EffectColorType.RandomUniform:
                 case EffectColorType.RandomPerComponent:
-                    properties.Color_A = state.colorA.GetColor(ref noise, ref themeMatrix, frame).ToColor();
-                    properties.Color_B = state.colorB.GetColor(ref noise, ref themeMatrix, frame).ToColor();
+                    properties.Color_A = state.colorA.GetColor4(ref noise, ref themeMatrix, frame).ToColor();
+                    properties.Color_B = state.colorB.GetColor4(ref noise, ref themeMatrix, frame).ToColor();
                     properties.Color_Gradient = GradientState.Default;
                     properties.Color_BySpeedRange = EffectGameStatic.Color_BySpeedRange_Default;
                     break;

@@ -1,15 +1,12 @@
-﻿using System;
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using BH.Core;
 using BH.Core.Services;
 using BH.Services.Game.Models;
-using BH.Services.Root;
 using BH.Services.Root.Services;
 using BH.Services.Shared;
 using BH.Shared.Logging;
-using VContainer.Unity;
 
-namespace BH.Services.Game.Inframes
+namespace BH.Services.Game.Services
 {
     public class InframeAvatarService
     {

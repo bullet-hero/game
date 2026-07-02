@@ -1,11 +1,9 @@
 ﻿using BH.Core;
 using BH.Core.Models.Groups;
 using BH.Core.Models.Instances;
-using BH.Core.Models.KeyStates;
 using BH.Core.Services;
 using BH.GamePlayer;
 using BH.SDK.Rules;
-using BH.Services.Root.Services;
 using BH.Services.Root.Utils;
 using BH.Services.Shared;
 using BH.Shared;
@@ -16,9 +14,9 @@ using Unity.Jobs;
 using Unity.Mathematics;
 using UnityEngine;
 
-namespace BH.Services.Menu.Inframes
+namespace BH.Services.Menu.Services
 {
-    public class InframeBackgroundShapesService : BaseInframeService
+    public class BackgroundShapesService : BaseInframeService
     {
         private readonly Settings _settings;
         private readonly GameResources _resources;
@@ -30,7 +28,7 @@ namespace BH.Services.Menu.Inframes
         private NativeArray<RectTransform2D> _transforms;
         private NativeArray<Entry> _entries;
         
-        public InframeBackgroundShapesService(Settings settings, GameResources resources, GameData gameData,
+        public BackgroundShapesService(Settings settings, GameResources resources, GameData gameData,
             LevelPlayer player, LevelStateBuilder builder, LevelStateInframePool inframePool) : base(gameData, player)
         {
             _settings = settings;
@@ -67,11 +65,17 @@ namespace BH.Services.Menu.Inframes
                 var textureId = _random.NextInt(0, _resources.TexturePresetsCount);
                 var instance = new TextureInstance(textureId);
                 
-                var colorR = _random.NextFloat(_settings.boundsRbg.x, _settings.boundsRbg.y);
-                var colorG = _random.NextFloat(_settings.boundsRbg.x, _settings.boundsRbg.y);
-                var colorB = _random.NextFloat(_settings.boundsRbg.x, _settings.boundsRbg.y);
-                var colorA = _random.NextFloat(_settings.boundsA.x, _settings.boundsA.y);
-                var color = new float4(colorR, colorG, colorB, colorA);
+                var colorR1 = _random.NextFloat(_settings.boundsRbg.x, _settings.boundsRbg.y);
+                var colorG1 = _random.NextFloat(_settings.boundsRbg.x, _settings.boundsRbg.y);
+                var colorB1 = _random.NextFloat(_settings.boundsRbg.x, _settings.boundsRbg.y);
+                var colorA1 = _random.NextFloat(_settings.boundsA.x, _settings.boundsA.y);
+                var color1 = new float4(colorR1, colorG1, colorB1, colorA1);
+                
+                var colorR2 = _random.NextFloat(_settings.boundsRbg.x, _settings.boundsRbg.y);
+                var colorG2 = _random.NextFloat(_settings.boundsRbg.x, _settings.boundsRbg.y);
+                var colorB2 = _random.NextFloat(_settings.boundsRbg.x, _settings.boundsRbg.y);
+                var colorA2 = _random.NextFloat(_settings.boundsA.x, _settings.boundsA.y);
+                var color2 = new float4(colorR2, colorG2, colorB2, colorA2);
 
                 var layer = i * -1f;
                 var rotation = _random.NextFloat(-math.PI, math.PI);
@@ -85,7 +89,7 @@ namespace BH.Services.Menu.Inframes
                 var transform = new RectTransform2D(defaults.position,
                     layer, rotation, size, defaults.scale, anchor, anchor, defaults.pivot);
                 
-                _builder.AddInframeTexture(id, IdRules.CameraObjectId, true, instance, transform, color, ref levelState);
+                _builder.AddInframeTexture(id, IdRules.CameraObjectId, true, instance, transform, color1, color2, ref levelState);
                 
                 _ids[i] = id;
                 _transforms[i] = transform;

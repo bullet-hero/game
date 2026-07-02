@@ -1,13 +1,10 @@
 ﻿using System;
 using BH.GamePlayer;
-using BH.Services.Game.Inframes;
 using BH.Services.Game.Models;
 using BH.Services.Game.Utils;
-using BH.Services.Root;
 using BH.Services.Root.Services;
 using BH.Services.Shared;
 using BH.Services.Shared.Utils;
-using BH.Shared.Extensions;
 using NaughtyAttributes;
 using UniRx;
 using Unity.Mathematics;
@@ -15,7 +12,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using VContainer.Unity;
 
-namespace BH.Services.Game
+namespace BH.Services.Game.Services
 {
     public class AvatarService : IInitializable, IDisposable
     {

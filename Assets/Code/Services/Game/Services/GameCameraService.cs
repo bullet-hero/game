@@ -1,10 +1,9 @@
 ﻿using BH.GamePlayer;
-using BH.Services.Root;
 using BH.Services.Root.Models;
 using UnityEngine;
 using VContainer.Unity;
 
-namespace BH.Services.Game
+namespace BH.Services.Game.Services
 {
     public class GameCameraService : ITickable
     {

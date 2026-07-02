@@ -779,7 +779,9 @@ namespace BH.Shared
         /// float4 Preset of RGBA(0.9607844f, 0.9607844f, 0.9607844f, 1f)
         /// </summary>
         public static readonly float4 whiteSmoke = new(0.9607844f, 0.9607844f, 0.9607844f, 1f);
-        /// <summary> set of RGBA(1f, 0.92f, 0.016f, 1f)
+        
+        /// <summary>
+        /// float4 Preset of RGBA(1f, 0.92f, 0.016f, 1f)
         /// </summary>
         public static readonly float4 yellow = new(1f, 0.92156863f, 0.015686275f, 1f);
 

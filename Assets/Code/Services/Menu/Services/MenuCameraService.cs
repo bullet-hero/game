@@ -2,7 +2,7 @@
 using UnityEngine;
 using VContainer.Unity;
 
-namespace BH.Services.Menu
+namespace BH.Services.Menu.Services
 {
     public class MenuCameraService : IStartable
     {

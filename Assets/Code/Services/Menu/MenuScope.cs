@@ -1,4 +1,4 @@
-﻿using BH.Services.Menu.Inframes;
+﻿using BH.Services.Menu.Services;
 using BH.Services.Menu.Views;
 using BH.Services.Root.Utils;
 using BH.Services.Shared;
@@ -12,7 +12,7 @@ namespace BH.Services.Menu
 {
     public class MenuScope : RootChildLifetimeScope
     {
-        [SerializeField] private InframeBackgroundShapesService.Settings _backgroundSettings;
+        [SerializeField] private BackgroundShapesService.Settings _backgroundSettings;
         [SerializeField] private MenuSettings _menuSettings;
         
         protected override void ConfigureChild(IContainerBuilder builder, UIDocument document)
@@ -21,7 +21,7 @@ namespace BH.Services.Menu
             builder.RegisterInstance(_menuSettings);
 
             builder.Register<KeybindingsService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
-            builder.Register<InframeBackgroundShapesService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
+            builder.Register<BackgroundShapesService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             
             ConfigureUI(builder, document);
 

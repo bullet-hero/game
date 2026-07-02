@@ -273,10 +273,10 @@ namespace BH.Services.Game.Models
         }
         public void SetSkin(AvatarSkinState skin, ref LevelState levelState)
         {
-            var colorBackground = new ColorKeyState(skin.colorBackground);
-            var colorEyes = new ColorKeyState(skin.colorEyes);
-            var colorHands = new ColorKeyState(skin.colorHands);
-            var colorShadow = new ColorKeyState(skin.colorShadow);
+            var colorBackground = Color2KeyState.GetDefault(skin.colorBackground);
+            var colorEyes = Color2KeyState.GetDefault(skin.colorEyes);
+            var colorHands = Color2KeyState.GetDefault(skin.colorHands);
+            var colorShadow = Color2KeyState.GetDefault(skin.colorShadow);
             
             levelState.TextureInstances.ColorStates.SetElement(backgroundId, 0, colorBackground);
             levelState.TextureInstances.TextureInstances[backgroundId] = new TextureInstance(skin.backgroundTextureId);
