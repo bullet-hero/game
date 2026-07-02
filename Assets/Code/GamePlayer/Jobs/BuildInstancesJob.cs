@@ -43,13 +43,15 @@ namespace BH.GamePlayer.Jobs
         public NativeArray<RectTransform2D> LocalTransforms;
         
         [NativeDisableParallelForRestriction]
-        public NativeArray<float4> TextureColors;
-        [NativeDisableParallelForRestriction]
-        public NativeArray<float4> TextureUVs;
+        public NativeArray<ColliderId> ColliderIds;
         [NativeDisableParallelForRestriction]
         public NativeArray<int> MaterialIds;
         [NativeDisableParallelForRestriction]
-        public NativeArray<ColliderId> ColliderIds;
+        public NativeArray<float4> TextureUVs;
+        [NativeDisableParallelForRestriction]
+        public NativeArray<float4> TextureColorsA;
+        [NativeDisableParallelForRestriction]
+        public NativeArray<float4> TextureColorsB;
         
         [NativeDisableParallelForRestriction]
         public NativeArray<EffectControlData> EffectData;
@@ -138,7 +140,7 @@ namespace BH.GamePlayer.Jobs
                     var uvSlice = TextureInstances.UVStates.GetSlice(id);
                     var defaultUV = TextureInstances.ResourceId2DefaultUV[textureResourceId];
                     
-                    TextureColors[textureIndex] = FrameMath.GetGlobalColor(FrameData.Frame,
+                    TextureColorsA[textureIndex] = FrameMath.GetGlobalColor8(FrameData.Frame,
                         FrameData.Time, ref instance, ref clrSlice, ref Noise, ref themeThemeRef, defaults.color);
                     TextureUVs[textureIndex] = FrameMath.GetGlobalUV(FrameData.Frame,
                         FrameData.Time, ref instance, ref uvSlice, ref Noise, defaultUV);
@@ -185,7 +187,7 @@ namespace BH.GamePlayer.Jobs
                     var clrSlice = TextInstances.ClrStates.GetSlice(id);
                     var fontSizeSlice = TextInstances.FontSizeStates.GetSlice(id);
                     
-                    var color = FrameMath.GetGlobalColor(FrameData.Frame, FrameData.Time, ref instance,
+                    var color = FrameMath.GetGlobalColor8(FrameData.Frame, FrameData.Time, ref instance,
                         ref clrSlice, ref Noise, ref themeThemeRef, defaults.color);
                     var fontSize = FrameMath.GetGlobalFloat(FrameData.Frame, FrameData.Time, ref instance,
                         ref fontSizeSlice, ref Noise, TextRules.FontSize_Fallback);

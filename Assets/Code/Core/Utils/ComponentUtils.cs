@@ -14,17 +14,54 @@ namespace BH.Core.Utils
         
         
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static URPMaterialPropertyBaseColor CreateBaseColor(float4 value) => new() { Value = value };
+        public static URPMaterialPropertyBaseColor CreateBaseColor(float4 value)
+            => new() { Value = value };
         
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static URPMaterialPropertyBaseColor CreateBaseColor(float r, float g, float b, float a)
             => new() { Value = new float4(r, g, b, a) };
         
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static URPMaterialPropertyBaseColor CreateBaseColor(Color value) => new() { Value = value.ToFloat4() };
+        public static URPMaterialPropertyBaseColor CreateBaseColor(Color value)
+            => new() { Value = value.ToFloat4() };
         
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static URPMaterialPropertyBaseColor CreateBaseColor(Vector4 value) => new() { Value = value.ToFloat4() };
+        public static URPMaterialPropertyBaseColor CreateBaseColor(Vector4 value)
+            => new() { Value = value.ToFloat4() };
+        
+        
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static URPMaterialPropertyGradientColorA CreateGradientColorA(float4 value)
+            => new() { Value = value };
+        
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static URPMaterialPropertyGradientColorA CreateGradientColorA(float r, float g, float b, float a)
+            => new() { Value = new float4(r, g, b, a) };
+        
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static URPMaterialPropertyGradientColorA CreateGradientColorA(Color value)
+            => new() { Value = value.ToFloat4() };
+        
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static URPMaterialPropertyGradientColorA CreateGradientColorA(Vector4 value)
+            => new() { Value = value.ToFloat4() };
+        
+        
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static URPMaterialPropertyGradientColorB CreateGradientColorB(float4 value)
+            => new() { Value = value };
+        
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static URPMaterialPropertyGradientColorB CreateGradientColorB(float r, float g, float b, float a)
+            => new() { Value = new float4(r, g, b, a) };
+        
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static URPMaterialPropertyGradientColorB CreateGradientColorB(Color value)
+            => new() { Value = value.ToFloat4() };
+        
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static URPMaterialPropertyGradientColorB CreateGradientColorB(Vector4 value)
+            => new() { Value = value.ToFloat4() };
         
         
         [MethodImpl(MethodImplOptions.AggressiveInlining)]

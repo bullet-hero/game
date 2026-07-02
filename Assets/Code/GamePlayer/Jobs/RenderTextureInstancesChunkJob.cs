@@ -20,14 +20,16 @@ namespace BH.GamePlayer.Jobs
         [ReadOnly] public NativeArray<bool> TextureVisibles;
         [ReadOnly] public NativeArray<float4x4> TextureMatrices;
         [ReadOnly] public NativeArray<int> MaterialIds;
-        [ReadOnly] public NativeArray<float4> TextureColors;
         [ReadOnly] public NativeArray<float4> TextureUVs;
+        [ReadOnly] public NativeArray<float4> TextureColorsA;
+        [ReadOnly] public NativeArray<float4> TextureColorsB;
         
         [ReadOnly] public ComponentTypeHandle<TextureInstanceIndexComponent> IndicesHandle;
         public ComponentTypeHandle<LocalToWorld> TransformsHandle;
         public ComponentTypeHandle<MaterialMeshInfo> MaterialsHandle;
-        public ComponentTypeHandle<URPMaterialPropertyBaseColor> ColorsHandle;
         public ComponentTypeHandle<URPMaterialPropertyBaseMapST> UVsHandle;
+        public ComponentTypeHandle<URPMaterialPropertyGradientColorA> ColorsAHandle;
+        public ComponentTypeHandle<URPMaterialPropertyGradientColorB> ColorsBHandle;
 
         [ReadOnly] public int CurrentCount;
         [ReadOnly] public uint TimeSeed;
@@ -39,8 +41,9 @@ namespace BH.GamePlayer.Jobs
             var indicesArray = chunk.GetNativeArray(ref IndicesHandle);
             var transformsArray = chunk.GetNativeArray(ref TransformsHandle);
             var materialsArray = chunk.GetNativeArray(ref MaterialsHandle);
-            var colorsArray = chunk.GetNativeArray(ref ColorsHandle);
             var uvsHandle = chunk.GetNativeArray(ref UVsHandle);
+            var colorsAArray = chunk.GetNativeArray(ref ColorsAHandle);
+            var colorsBArray = chunk.GetNativeArray(ref ColorsBHandle);
             
             for (var index = 0; index < chunk.Count; index++)
             {
@@ -59,8 +62,9 @@ namespace BH.GamePlayer.Jobs
                 transformsArray[index] = new LocalToWorld { Value = transform.GetRootMatrix() };*/
                 
                 materialsArray[index] = new MaterialMeshInfo { Material = MaterialIds[textureIndex], Mesh = -1 };
-                colorsArray[index] = ComponentUtils.CreateBaseColor(TextureColors[textureIndex]);
                 uvsHandle[index] = ComponentUtils.CreateBaseMapST(TextureUVs[textureIndex]);
+                colorsAArray[index] = ComponentUtils.CreateGradientColorA(TextureColorsA[textureIndex]);
+                colorsBArray[index] = ComponentUtils.CreateGradientColorB(TextureColorsB[textureIndex]);
             }
         }
     }

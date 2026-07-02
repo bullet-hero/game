@@ -109,14 +109,16 @@ namespace BH.GamePlayer.Providers
                 TextureVisibles = _textureInstancesFrame.TextureVisibles,
                 TextureMatrices = _textureInstancesFrame.TextureMatrices,
                 MaterialIds = _textureInstancesFrame.MaterialIds,
-                TextureColors = _textureInstancesFrame.TextureColors,
                 TextureUVs = _textureInstancesFrame.TextureUVs,
+                TextureColorsA = _textureInstancesFrame.TextureColorsA,
+                TextureColorsB = _textureInstancesFrame.TextureColorsB,
                 
                 IndicesHandle = SystemAPI.GetComponentTypeHandle<TextureInstanceIndexComponent>(true),
                 TransformsHandle = SystemAPI.GetComponentTypeHandle<LocalToWorld>(),
                 MaterialsHandle = SystemAPI.GetComponentTypeHandle<MaterialMeshInfo>(),
-                ColorsHandle = SystemAPI.GetComponentTypeHandle<URPMaterialPropertyBaseColor>(),
                 UVsHandle = SystemAPI.GetComponentTypeHandle<URPMaterialPropertyBaseMapST>(),
+                ColorsAHandle = SystemAPI.GetComponentTypeHandle<URPMaterialPropertyGradientColorA>(),
+                ColorsBHandle = SystemAPI.GetComponentTypeHandle<URPMaterialPropertyGradientColorB>(),
                 
                 CurrentCount = _currentCount,
                 TimeSeed = (uint)System.DateTime.Now.Millisecond,
