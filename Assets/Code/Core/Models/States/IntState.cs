@@ -6,6 +6,7 @@ using BH.Core.Models.Interfaces;
 using BH.SDK.Models.Enum.Values;
 using BH.SDK.Models.Interfaces.Values;
 using BH.SDK.Models.Values;
+using UnityEngine.Serialization;
 
 namespace BH.Core.Models.States
 {
@@ -16,9 +17,13 @@ namespace BH.Core.Models.States
         // size = 16 bytes, elements size = 13 bytes, padding = 3 bytes
         public const int ByteSize = 16;
         
-        public int value; // 4 bytes
+        [FormerlySerializedAs("Value1")]
+        public int value1; // 4 bytes
+        [FormerlySerializedAs("Value2")]
         public int value2; // 4 bytes
+        [FormerlySerializedAs("Additional")]
         public int additional; // 4 bytes
+        [FormerlySerializedAs("Type")]
         public IntType type; // 1 byte
         
         public static readonly IntState Default = new();
@@ -31,19 +36,19 @@ namespace BH.Core.Models.States
             {
                 case IntType.Value:
                     var intValue = (IntValue)value;
-                    this.value = intValue.Value;
+                    this.value1 = intValue.Value;
                     value2 = 0;
                     additional = 0;
                     break;
                 case IntType.RandomMinMax:
                     var intRandomMinMax = (IntMinMax)value;
-                    this.value = intRandomMinMax.Min;
+                    this.value1 = intRandomMinMax.Min;
                     value2 = intRandomMinMax.Max;
                     additional = 0;
                     break;
                 case IntType.RandomMinMaxStep:
                     var intRandomMinMaxStep = (IntMinMaxStep)value;
-                    this.value = intRandomMinMaxStep.Min;
+                    this.value1 = intRandomMinMaxStep.Min;
                     value2 = intRandomMinMaxStep.Max;
                     additional = intRandomMinMaxStep.Step;
                     break;
@@ -51,24 +56,24 @@ namespace BH.Core.Models.States
                     throw new ArgumentOutOfRangeException();
             }
         }
-        public IntState(int value)
+        public IntState(int value1)
         {
             type = IntType.Value;
-            this.value = value;
+            this.value1 = value1;
             value2 = 0;
             additional = 0;
         }
         public IntState(int min, int max)
         {
             type = IntType.RandomMinMax;
-            value = min;
+            value1 = min;
             value2 = max;
             additional = 0;
         }
         public IntState(int min, int max, int step)
         {
             type = IntType.RandomMinMaxStep;
-            value = min;
+            value1 = min;
             value2 = max;
             additional = step;
         }
@@ -77,7 +82,7 @@ namespace BH.Core.Models.States
         IntType IIntState.GetType() => type;
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        int IIntState.GetValue() => value;
+        int IIntState.GetValue() => value1;
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         int IIntState.GetValue2() => value2;

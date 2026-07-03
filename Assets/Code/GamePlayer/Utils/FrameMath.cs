@@ -29,7 +29,7 @@ namespace BH.GamePlayer.Utils
             
             // if 1 element case - use lowest anyway
             // if 2 element case - use Floor for bool, which means - always lowest
-            return slice[lowestIndex].Value;
+            return slice[lowestIndex].value;
         }
         
         public static int GetInt(int frame, float time, ref NativeList<IntKeyState> states,
@@ -43,17 +43,17 @@ namespace BH.GamePlayer.Utils
             if (lowestIndex == highestIndex) // 1 element case
             {
                 var instance = slice[lowestIndex];
-                return instance.GetInt(ref noise, instance.Frame);
+                return instance.GetInt(ref noise, instance.frame);
             }
             
             // 2 elements case
             var startInstance = slice[lowestIndex];
             var endInstance = slice[highestIndex];
             
-            var startValue = startInstance.GetInt(ref noise, startInstance.Frame);
-            var endValue = endInstance.GetInt(ref noise, endInstance.Frame);
+            var startValue = startInstance.GetInt(ref noise, startInstance.frame);
+            var endValue = endInstance.GetInt(ref noise, endInstance.frame);
             
-            var t = GetLerpT(time, startInstance.Time, endInstance.Time, endInstance.Ease);
+            var t = GetLerpT(time, startInstance.time, endInstance.time, endInstance.ease);
             return (int)math.lerp(startValue, endValue, t);
         }
         
@@ -68,17 +68,17 @@ namespace BH.GamePlayer.Utils
             if (lowestIndex == highestIndex) // 1 element case
             {
                 var instance = slice[lowestIndex];
-                return instance.GetFloat(ref noise, instance.Frame);
+                return instance.GetFloat(ref noise, instance.frame);
             }
             
             // 2 elements case
             var startInstance = slice[lowestIndex];
             var endInstance = slice[highestIndex];
             
-            var startValue = startInstance.GetFloat(ref noise, startInstance.Frame);
-            var endValue = endInstance.GetFloat(ref noise, endInstance.Frame);
+            var startValue = startInstance.GetFloat(ref noise, startInstance.frame);
+            var endValue = endInstance.GetFloat(ref noise, endInstance.frame);
             
-            var t = GetLerpT(time, startInstance.Time, endInstance.Time, endInstance.Ease);
+            var t = GetLerpT(time, startInstance.time, endInstance.time, endInstance.ease);
             return math.lerp(startValue, endValue, t);
         }
         
@@ -93,17 +93,17 @@ namespace BH.GamePlayer.Utils
             if (lowestIndex == highestIndex) // 1 element case
             {
                 var instance = slice[lowestIndex];
-                return instance.GetFloat2(ref noise, instance.Frame);
+                return instance.GetFloat2(ref noise, instance.frame);
             }
             
             // 2 elements case
             var startInstance = slice[lowestIndex];
             var endInstance = slice[highestIndex];
             
-            var startValue = startInstance.GetFloat2(ref noise, startInstance.Frame);
-            var endValue = endInstance.GetFloat2(ref noise, endInstance.Frame);
+            var startValue = startInstance.GetFloat2(ref noise, startInstance.frame);
+            var endValue = endInstance.GetFloat2(ref noise, endInstance.frame);
             
-            var t = GetLerpT(time, startInstance.Time, endInstance.Time, endInstance.Ease);
+            var t = GetLerpT(time, startInstance.time, endInstance.time, endInstance.ease);
             return math.lerp(startValue, endValue, t);
         }
         
@@ -118,17 +118,17 @@ namespace BH.GamePlayer.Utils
             if (lowestIndex == highestIndex) // 1 element case
             {
                 var instance = slice[lowestIndex];
-                return instance.GetFloat3(ref noise, instance.Frame);
+                return instance.GetFloat3(ref noise, instance.frame);
             }
             
             // 2 elements case
             var startInstance = slice[lowestIndex];
             var endInstance = slice[highestIndex];
             
-            var startValue = startInstance.GetFloat3(ref noise, startInstance.Frame);
-            var endValue = endInstance.GetFloat3(ref noise, endInstance.Frame);
+            var startValue = startInstance.GetFloat3(ref noise, startInstance.frame);
+            var endValue = endInstance.GetFloat3(ref noise, endInstance.frame);
             
-            var t = GetLerpT(time, startInstance.Time, endInstance.Time, endInstance.Ease);
+            var t = GetLerpT(time, startInstance.time, endInstance.time, endInstance.ease);
             return math.lerp(startValue, endValue, t);
         }
         
@@ -143,17 +143,17 @@ namespace BH.GamePlayer.Utils
             if (lowestIndex == highestIndex) // 1 element case
             {
                 var instance = slice[lowestIndex];
-                return instance.GetFloat4(ref noise, instance.Frame);
+                return instance.GetFloat4(ref noise, instance.frame);
             }
             
             // 2 elements case
             var startInstance = slice[lowestIndex];
             var endInstance = slice[highestIndex];
             
-            var startValue = startInstance.GetFloat4(ref noise, startInstance.Frame);
-            var endValue = endInstance.GetFloat4(ref noise, endInstance.Frame);
+            var startValue = startInstance.GetFloat4(ref noise, startInstance.frame);
+            var endValue = endInstance.GetFloat4(ref noise, endInstance.frame);
             
-            var t = GetLerpT(time, startInstance.Time, endInstance.Time, endInstance.Ease);
+            var t = GetLerpT(time, startInstance.time, endInstance.time, endInstance.ease);
             return math.lerp(startValue, endValue, t);
         }
         
@@ -216,17 +216,17 @@ namespace BH.GamePlayer.Utils
             if (lowestIndex == highestIndex) // 1 element case
             {
                 var instance = slice[lowestIndex];
-                return themesGroup.Matrices[instance.ThemeIndex];
+                return themesGroup.Matrices[instance.themeIndex];
             }
             
             // 2 elements case
             var startInstance = slice[lowestIndex];
             var endInstance = slice[highestIndex];
 
-            var startValue = themesGroup.Matrices[startInstance.ThemeIndex];
-            var endValue = themesGroup.Matrices[endInstance.ThemeIndex];
+            var startValue = themesGroup.Matrices[startInstance.themeIndex];
+            var endValue = themesGroup.Matrices[endInstance.themeIndex];
             
-            var t = GetLerpT(time, startInstance.Time, endInstance.Time, endInstance.Ease);
+            var t = GetLerpT(time, startInstance.time, endInstance.time, endInstance.ease);
             return ThemeMatrix.lerp(startValue, endValue, t);
         }
         
@@ -248,7 +248,7 @@ namespace BH.GamePlayer.Utils
             var startInstance = slice[lowestIndex];
             var endInstance = slice[highestIndex];
             
-            var t = GetLerpT(time, startInstance.Time, endInstance.Time, endInstance.Ease);
+            var t = GetLerpT(time, startInstance.time, endInstance.time, endInstance.ease);
             var instance2 = ShakeState.lerp(startInstance, endInstance, t);
             return instance2.GetShake(ref noise, frame);
         }
@@ -269,7 +269,7 @@ namespace BH.GamePlayer.Utils
             if (lowestIndex == highestIndex) // 1 element case
             {
                 var state = slice[lowestIndex];
-                var stateFrame = FrameUtils.ToGlobalFrame(state.Frame, instance.GetStartFrame());
+                var stateFrame = FrameUtils.ToGlobalFrame(state.frame, instance.GetStartFrame());
                 return state.GetInt(ref noise, stateFrame);
             }
             
@@ -277,16 +277,16 @@ namespace BH.GamePlayer.Utils
             var startState = slice[lowestIndex];
             var endState = slice[highestIndex];
             
-            var startStateFrame = FrameUtils.ToGlobalFrame(startState.Frame, instance.GetStartFrame());
+            var startStateFrame = FrameUtils.ToGlobalFrame(startState.frame, instance.GetStartFrame());
             var startValue = startState.GetInt(ref noise, startStateFrame);
             
             // case if elements stay at same frame, lerp for them doesn't work, use start value
-            if (startState.Frame == endState.Frame) return startValue;
+            if (startState.frame == endState.frame) return startValue;
             
-            var endStateFrame = FrameUtils.ToGlobalFrame(endState.Frame, instance.GetStartFrame());
+            var endStateFrame = FrameUtils.ToGlobalFrame(endState.frame, instance.GetStartFrame());
             var endValue = endState.GetInt(ref noise, endStateFrame);
             
-            var t = GetLerpT(time, instance.GetStartTime(), startState.Time, endState.Time, endState.Ease);
+            var t = GetLerpT(time, instance.GetStartTime(), startState.time, endState.time, endState.ease);
             return (int)math.lerp(startValue, endValue, t);
         }
         
@@ -302,7 +302,7 @@ namespace BH.GamePlayer.Utils
             if (lowestIndex == highestIndex) // 1 element case
             {
                 var state = slice[lowestIndex];
-                var stateFrame = FrameUtils.ToGlobalFrame(state.Frame, instance.GetStartFrame());
+                var stateFrame = FrameUtils.ToGlobalFrame(state.frame, instance.GetStartFrame());
                 return state.GetFloat(ref noise, stateFrame);
             }
             
@@ -310,16 +310,16 @@ namespace BH.GamePlayer.Utils
             var startState = slice[lowestIndex];
             var endState = slice[highestIndex];
             
-            var startStateFrame = FrameUtils.ToGlobalFrame(startState.Frame, instance.GetStartFrame());
+            var startStateFrame = FrameUtils.ToGlobalFrame(startState.frame, instance.GetStartFrame());
             var startValue = startState.GetFloat(ref noise, startStateFrame);
             
             // case if elements stay at same frame, lerp for them doesn't work, use start value
-            if (startState.Frame == endState.Frame) return startValue;
+            if (startState.frame == endState.frame) return startValue;
             
-            var endStateFrame = FrameUtils.ToGlobalFrame(endState.Frame, instance.GetStartFrame());
+            var endStateFrame = FrameUtils.ToGlobalFrame(endState.frame, instance.GetStartFrame());
             var endValue = endState.GetFloat(ref noise, endStateFrame);
             
-            var t = GetLerpT(time, instance.GetStartTime(), startState.Time, endState.Time, endState.Ease);
+            var t = GetLerpT(time, instance.GetStartTime(), startState.time, endState.time, endState.ease);
             return math.lerp(startValue, endValue, t);
         }
         
@@ -335,7 +335,7 @@ namespace BH.GamePlayer.Utils
             if (lowestIndex == highestIndex) // 1 element case
             {
                 var state = slice[lowestIndex];
-                var stateFrame = FrameUtils.ToGlobalFrame(state.Frame, instance.GetStartFrame());
+                var stateFrame = FrameUtils.ToGlobalFrame(state.frame, instance.GetStartFrame());
                 return state.GetFloat2(ref noise, stateFrame);
             }
             
@@ -343,16 +343,16 @@ namespace BH.GamePlayer.Utils
             var startState = slice[lowestIndex];
             var endState = slice[highestIndex];
             
-            var startStateFrame = FrameUtils.ToGlobalFrame(startState.Frame, instance.GetStartFrame());
+            var startStateFrame = FrameUtils.ToGlobalFrame(startState.frame, instance.GetStartFrame());
             var startValue = startState.GetFloat2(ref noise, startStateFrame);
             
             // case if elements stay at same frame, lerp for them doesn't work, use start value
-            if (startState.Frame == endState.Frame) return startValue;
+            if (startState.frame == endState.frame) return startValue;
             
-            var endStateFrame = FrameUtils.ToGlobalFrame(endState.Frame, instance.GetStartFrame());
+            var endStateFrame = FrameUtils.ToGlobalFrame(endState.frame, instance.GetStartFrame());
             var endValue = endState.GetFloat2(ref noise, endStateFrame);
             
-            var t = GetLerpT(time, instance.GetStartTime(), startState.Time, endState.Time, endState.Ease);
+            var t = GetLerpT(time, instance.GetStartTime(), startState.time, endState.time, endState.ease);
             return math.lerp(startValue, endValue, t);
         }
         
@@ -368,7 +368,7 @@ namespace BH.GamePlayer.Utils
             if (lowestIndex == highestIndex) // 1 element case
             {
                 var state = slice[lowestIndex];
-                var stateFrame = FrameUtils.ToGlobalFrame(state.Frame, instance.GetStartFrame());
+                var stateFrame = FrameUtils.ToGlobalFrame(state.frame, instance.GetStartFrame());
                 return state.GetFloat3(ref noise, stateFrame);
             }
             
@@ -376,16 +376,16 @@ namespace BH.GamePlayer.Utils
             var startState = slice[lowestIndex];
             var endState = slice[highestIndex];
             
-            var startStateFrame = FrameUtils.ToGlobalFrame(startState.Frame, instance.GetStartFrame());
+            var startStateFrame = FrameUtils.ToGlobalFrame(startState.frame, instance.GetStartFrame());
             var startValue = startState.GetFloat3(ref noise, startStateFrame);
             
             // case if elements stay at same frame, lerp for them doesn't work, use start value
-            if (startState.Frame == endState.Frame) return startValue;
+            if (startState.frame == endState.frame) return startValue;
             
-            var endStateFrame = FrameUtils.ToGlobalFrame(endState.Frame, instance.GetStartFrame());
+            var endStateFrame = FrameUtils.ToGlobalFrame(endState.frame, instance.GetStartFrame());
             var endValue = endState.GetFloat3(ref noise, endStateFrame);
             
-            var t = GetLerpT(time, instance.GetStartTime(), startState.Time, endState.Time, endState.Ease);
+            var t = GetLerpT(time, instance.GetStartTime(), startState.time, endState.time, endState.ease);
             return math.lerp(startValue, endValue, t);
         }
         
@@ -401,7 +401,7 @@ namespace BH.GamePlayer.Utils
             if (lowestIndex == highestIndex) // 1 element case
             {
                 var state = slice[lowestIndex];
-                var stateFrame = FrameUtils.ToGlobalFrame(state.Frame, instance.GetStartFrame());
+                var stateFrame = FrameUtils.ToGlobalFrame(state.frame, instance.GetStartFrame());
                 return state.GetFloat4(ref noise, stateFrame);
             }
             
@@ -409,16 +409,16 @@ namespace BH.GamePlayer.Utils
             var startState = slice[lowestIndex];
             var endState = slice[highestIndex];
             
-            var startStateFrame = FrameUtils.ToGlobalFrame(startState.Frame, instance.GetStartFrame());
+            var startStateFrame = FrameUtils.ToGlobalFrame(startState.frame, instance.GetStartFrame());
             var startValue = startState.GetFloat4(ref noise, startStateFrame);
             
             // case if elements stay at same frame, lerp for them doesn't work, use start value
-            if (startState.Frame == endState.Frame) return startValue;
+            if (startState.frame == endState.frame) return startValue;
             
-            var endStateFrame = FrameUtils.ToGlobalFrame(endState.Frame, instance.GetStartFrame());
+            var endStateFrame = FrameUtils.ToGlobalFrame(endState.frame, instance.GetStartFrame());
             var endValue = endState.GetFloat4(ref noise, endStateFrame);
             
-            var t = GetLerpT(time, instance.GetStartTime(), startState.Time, endState.Time, endState.Ease);
+            var t = GetLerpT(time, instance.GetStartTime(), startState.time, endState.time, endState.ease);
             return math.lerp(startValue, endValue, t);
         }
         
@@ -500,7 +500,7 @@ namespace BH.GamePlayer.Utils
             if (lowestIndex == highestIndex) // 1 element case
             {
                 var state = slice[lowestIndex];
-                var stateFrame = FrameUtils.ToGlobalFrame(state.Frame, instance.GetStartFrame());
+                var stateFrame = FrameUtils.ToGlobalFrame(state.frame, instance.GetStartFrame());
                 return state.GetFloat4(ref noise, stateFrame);
             }
             
@@ -508,16 +508,16 @@ namespace BH.GamePlayer.Utils
             var startState = slice[lowestIndex];
             var endState = slice[highestIndex];
             
-            var startStateFrame = FrameUtils.ToGlobalFrame(startState.Frame, instance.GetStartFrame());
+            var startStateFrame = FrameUtils.ToGlobalFrame(startState.frame, instance.GetStartFrame());
             var startValue = startState.GetFloat4(ref noise, startStateFrame);
             
             // case if elements stay at same frame, lerp for them doesn't work, use start value
-            if (startState.Frame == endState.Frame) return startValue;
+            if (startState.frame == endState.frame) return startValue;
 
-            var endStateFrame = FrameUtils.ToGlobalFrame(endState.Frame, instance.GetStartFrame());
+            var endStateFrame = FrameUtils.ToGlobalFrame(endState.frame, instance.GetStartFrame());
             var endValue = endState.GetFloat4(ref noise, endStateFrame);
             
-            var t = GetLerpT(time, instance.GetStartTime(), startState.Time, endState.Time, endState.Ease);
+            var t = GetLerpT(time, instance.GetStartTime(), startState.time, endState.time, endState.ease);
             return math.lerp(startValue, endValue, t);
         }
         

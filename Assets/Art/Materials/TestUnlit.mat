@@ -65,12 +65,13 @@ Material:
     - _SrcBlend: 5
     - _SrcBlendAlpha: 1
     - _Surface: 1
+    - _TexCutoff: 1
     - _XRMotionVectorsPass: 0
     - _ZWrite: 0
     m_Colors:
     - _BaseColor: {r: 1, g: 1, b: 1, a: 1}
     - _Color: {r: 1, g: 1, b: 1, a: 1}
-    - _ColorBL: {r: 0.028044224, g: 0, b: 1, a: 1}
+    - _ColorBL: {r: 0.16470589, g: 0.16470589, b: 0.16470589, a: 1}
     - _ColorBR: {r: 1, g: 0.6719017, b: 0, a: 1}
     - _ColorTL: {r: 0, g: 1, b: 0.2048915, a: 1}
     - _ColorTR: {r: 1, g: 0, b: 1, a: 1}

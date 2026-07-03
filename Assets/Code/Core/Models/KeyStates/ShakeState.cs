@@ -1,4 +1,5 @@
-﻿using System.Runtime.CompilerServices;
+﻿using System;
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using BH.Core.Extensions;
 using BH.Core.Models.Interfaces;
@@ -6,31 +7,38 @@ using BH.SDK.Models.Enum;
 using BH.SDK.Models.Keyframes;
 using BH.Shared.Utils;
 using Unity.Mathematics;
+using UnityEngine.Serialization;
 
 // ReSharper disable InconsistentNaming
 
 namespace BH.Core.Models.KeyStates
 {
+    [Serializable]
     [StructLayout(LayoutKind.Sequential, Size = ByteSize)]
     public struct ShakeState : IKeyframeState
     {
         // size = 24 bytes, elements size = 21 bytes, padding = 3 bytes
         public const int ByteSize = 24;
         
-        public float2 Intensity; // 8 bytes
-        public float Speed; // 4 bytes
-        public int Frame; // 4 bytes
-        public float Time; // 4 bytes
-        public EaseType Ease; // 1 byte
+        [FormerlySerializedAs("Intensity")]
+        public float2 intensity; // 8 bytes
+        [FormerlySerializedAs("Speed")]
+        public float speed; // 4 bytes
+        [FormerlySerializedAs("Frame")]
+        public int frame; // 4 bytes
+        [FormerlySerializedAs("Time")]
+        public float time; // 4 bytes
+        [FormerlySerializedAs("Ease")]
+        public EaseType ease; // 1 byte
         
         public ShakeState(ShakeKey shakeKey, int framerate)
         {
-            Frame = shakeKey.Frame;
-            Time = FrameUtils.ToTime(Frame, framerate);
-            Ease = shakeKey.Ease;
+            frame = shakeKey.Frame;
+            time = FrameUtils.ToTime(frame, framerate);
+            ease = shakeKey.Ease;
 
-            Speed = shakeKey.Speed;
-            Intensity = shakeKey.IntensityToFloat2();
+            speed = shakeKey.Speed;
+            intensity = shakeKey.IntensityToFloat2();
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -38,22 +46,22 @@ namespace BH.Core.Models.KeyStates
         {
             var instance = new ShakeState
             {
-                Frame = FrameUtils.LerpFrame(start.Frame, end.Frame, t),
-                Time = math.lerp(start.Time, end.Time, t),
-                Ease = end.Ease,
-                Speed = math.lerp(start.Speed, end.Speed, t),
-                Intensity = start.Intensity
+                frame = FrameUtils.LerpFrame(start.frame, end.frame, t),
+                time = math.lerp(start.time, end.time, t),
+                ease = end.ease,
+                speed = math.lerp(start.speed, end.speed, t),
+                intensity = start.intensity
             };
             return instance;
         }
         
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        int IKeyframeState.GetFrame() => Frame;
+        int IKeyframeState.GetFrame() => frame;
         
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        float IKeyframeState.GetTime() => Time;
+        float IKeyframeState.GetTime() => time;
         
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        EaseType IKeyframeState.GetEase() => Ease;
+        EaseType IKeyframeState.GetEase() => ease;
     }
 }

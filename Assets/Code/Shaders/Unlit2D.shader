@@ -3,28 +3,35 @@ Shader "Custom/Unlit2D"
     Properties
     {
         [MainTexture] _BaseMap("Texture", 2D) = "white" {}
-        
-        // sad, but can't use matrix for colors
         _ColorBL("Color BL", Color) = (1,1,1,1)
         _ColorBR("Color BR", Color) = (1,1,1,1)
         _ColorTL("Color TL", Color) = (1,1,1,1)
         _ColorTR("Color TR", Color) = (1,1,1,1)
+        
+        // BlendMode
+        [HideInInspector] _SrcBlend("__src", Float) = 1.0
+        [HideInInspector] _DstBlend("__dst", Float) = 0.0
+        [HideInInspector] _SrcBlendAlpha("__srcA", Float) = 1.0
+        [HideInInspector] _DstBlendAlpha("__dstA", Float) = 0.0
+        [HideInInspector] _ZWrite("__zw", Float) = 1.0
     }
 
     SubShader
     {
         Tags
         {
-            "RenderType" = "Transparent"
-            "Queue" = "Transparent"
-            "RenderPipeline" = "UniversalPipeline"
+            "RenderType" = "Opaque"
+            "IgnoreProjector" = "True"
             "UniversalMaterialType" = "Unlit"
+            "RenderPipeline" = "UniversalPipeline"
         }
         LOD 100
 
-        Cull Back
-        ZWrite Off
-        Blend SrcAlpha OneMinusSrcAlpha
+        // -------------------------------------
+        // Render State Commands
+        Blend [_SrcBlend][_DstBlend], [_SrcBlendAlpha][_DstBlendAlpha] // Blend SrcAlpha OneMinusSrcAlpha, One OneMinusSrcAlpha
+        ZWrite On
+        Cull Off
 
         Pass
         {
@@ -33,29 +40,29 @@ Shader "Custom/Unlit2D"
             HLSLPROGRAM
             #pragma target 2.0
 
-            #pragma vertex vert
-            #pragma fragment frag
-
-            #pragma shader_feature_local_fragment _SURFACE_TYPE_TRANSPARENT
-            #pragma shader_feature_local_fragment _ALPHATEST_ON
-            #pragma shader_feature_local_fragment _ALPHAMODULATE_ON
-
+            // -------------------------------------
+            // Shader Stages
+            #pragma vertex UnlitPassVertex
+            #pragma fragment UnlitPassFragment
+            
+            //--------------------------------------
+            // GPU Instancing
             #pragma multi_compile_instancing
             #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DOTS.hlsl"
-
+            
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
-
+            
             TEXTURE2D(_BaseMap);
             SAMPLER(sampler_BaseMap);
-
+            
             CBUFFER_START(UnityPerMaterial)
                 float4 _BaseMap_ST;
-                half4  _ColorBL;
-                half4  _ColorBR;
-                half4  _ColorTL;
-                half4  _ColorTR;
+                half4 _ColorBL;
+                half4 _ColorBR;
+                half4 _ColorTL;
+                half4 _ColorTR;
             CBUFFER_END
-
+            
             #ifdef UNITY_DOTS_INSTANCING_ENABLED
                 UNITY_DOTS_INSTANCING_START(MaterialPropertyMetadata)
                     UNITY_DOTS_INSTANCED_PROP(float4, _BaseMap_ST)
@@ -83,33 +90,38 @@ Shader "Custom/Unlit2D"
                 #undef UNITY_SETUP_DOTS_MATERIAL_PROPERTY_CACHES
                 #define UNITY_SETUP_DOTS_MATERIAL_PROPERTY_CACHES() SetupDOTSUnlitMaterialPropertyCaches()
 
-                #define _BaseMap_ST     unity_DOTS_Sampled_BaseMap_ST
-                #define _ColorBL unity_DOTS_Sampled_ColorBL
-                #define _ColorBR unity_DOTS_Sampled_ColorBR
-                #define _ColorTL unity_DOTS_Sampled_ColorTL
-                #define _ColorTR unity_DOTS_Sampled_ColorTR
+                #define _BaseMap_ST  unity_DOTS_Sampled_BaseMap_ST
+                #define _ColorBL     unity_DOTS_Sampled_ColorBL
+                #define _ColorBR     unity_DOTS_Sampled_ColorBR
+                #define _ColorTL     unity_DOTS_Sampled_ColorTL
+                #define _ColorTR     unity_DOTS_Sampled_ColorTR
             #endif
-
+            
             struct Attributes
             {
                 float4 positionOS : POSITION;
-                float2 uv         : TEXCOORD0;
+                float2 uv : TEXCOORD0;
+            
                 UNITY_VERTEX_INPUT_INSTANCE_ID
             };
-
+            
             struct Varyings
             {
                 float4 positionCS : SV_POSITION;
-                float2 uv         : TEXCOORD0; // transformed UV for texture
-                float2 uvOriginal : TEXCOORD1; // original UV for gradient
+                float2 uv         : TEXCOORD0;   // transformed UV for texture
+                float2 uvOriginal : TEXCOORD1;   // original UV for gradient
+            
                 UNITY_VERTEX_INPUT_INSTANCE_ID
+                UNITY_VERTEX_OUTPUT_STEREO
             };
-
-            Varyings vert(Attributes input)
+            
+            Varyings UnlitPassVertex(Attributes input)
             {
                 Varyings output;
+                
                 UNITY_SETUP_INSTANCE_ID(input);
                 UNITY_TRANSFER_INSTANCE_ID(input, output);
+                UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(output);
                 
                 output.positionCS = TransformObjectToHClip(input.positionOS.xyz);
                 output.uv = TRANSFORM_TEX(input.uv, _BaseMap);
@@ -118,17 +130,20 @@ Shader "Custom/Unlit2D"
                 return output;
             }
 
-            half4 frag(Varyings input) : SV_Target
+            void UnlitPassFragment(Varyings input, out half4 outColor : SV_Target0)
             {
                 UNITY_SETUP_INSTANCE_ID(input);
+                UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
 
-                half4 tex_color = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv);
-                half4 color_bottom   = lerp(_ColorBL, _ColorBR, input.uvOriginal.x);
-                half4 color_top      = lerp(_ColorTL, _ColorTR, input.uvOriginal.x);
-                half4 gradient_color = lerp(color_bottom, color_top, input.uvOriginal.y);
-
-                return tex_color * gradient_color;
+                half4 texColor = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv);
+                
+                half4 colorBottom = lerp(_ColorBL, _ColorBR, input.uvOriginal.x);
+                half4 colorTop    = lerp(_ColorTL, _ColorTR, input.uvOriginal.x);
+                half4 gradientColor = lerp(colorBottom, colorTop, input.uvOriginal.y);
+                
+                outColor = texColor * gradientColor;
             }
+            
             ENDHLSL
         }
     }

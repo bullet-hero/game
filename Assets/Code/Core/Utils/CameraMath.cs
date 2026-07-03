@@ -72,7 +72,7 @@ namespace BH.Core.Utils
         
         public static float GetGameAspect(this ScreenLimitState state)
         {
-            switch (state.Type)
+            switch (state.type)
             {
                 case ScreenLimitType.None:
                 {
@@ -80,12 +80,12 @@ namespace BH.Core.Utils
                 }
                 case ScreenLimitType.Fixed:
                 {
-                    return state.Value;
+                    return state.value1;
                 }
                 case ScreenLimitType.Bounds:
                 {
                     var aspect = GetRealAspect();
-                    aspect = math.clamp(aspect, state.Value, state.Value2);
+                    aspect = math.clamp(aspect, state.value1, state.value2);
                     return aspect;
                 }
                 default: throw new ArgumentOutOfRangeException();

@@ -18,6 +18,7 @@ using UnityEngine.Serialization;
 
 namespace BH.Core.Models.KeyStates
 {
+    [Serializable]
     [StructLayout(LayoutKind.Sequential, Size = ByteSize)]
     public struct Color4X4KeyState : IKeyframeState, IColor4X4State
     {
@@ -170,13 +171,13 @@ namespace BH.Core.Models.KeyStates
             this.frame = frame;
             this.time = time;
             this.ease = ease;
-            valueBL1 = colorBL.value;
+            valueBL1 = colorBL.value1;
             valueBL2 = colorBL.value2;
-            valueBR1 = colorBR.value;
+            valueBR1 = colorBR.value1;
             valueBR2 = colorBR.value2;
-            valueTL1 = colorTL.value;
+            valueTL1 = colorTL.value1;
             valueTL2 = colorTL.value2;
-            valueTR1 = colorTR.value;
+            valueTR1 = colorTR.value1;
             valueTR2 = colorTR.value2;
             additionalBL = colorBL.additional;
             additionalBR = colorBR.additional;
@@ -220,13 +221,13 @@ namespace BH.Core.Models.KeyStates
 
         public static Color4X4KeyState Get(Color4State color, int frame, float time, EaseType ease) => new()
         {
-            valueBL1 = color.value,
+            valueBL1 = color.value1,
             valueBL2 = color.value2,
-            valueBR1 = color.value,
+            valueBR1 = color.value1,
             valueBR2 = color.value2,
-            valueTL1 = color.value,
+            valueTL1 = color.value1,
             valueTL2 = color.value2,
-            valueTR1 = color.value,
+            valueTR1 = color.value1,
             valueTR2 = color.value2,
             additionalBL = color.additional,
             additionalBR = color.additional,
@@ -243,13 +244,13 @@ namespace BH.Core.Models.KeyStates
         public static Color4X4KeyState Get(Color4State colorBL, Color4State colorBR,
             Color4State colorTL, Color4State colorTR, int frame, float time, EaseType ease) => new()
         {
-            valueBL1 = colorBL.value,
+            valueBL1 = colorBL.value1,
             valueBL2 = colorBL.value2,
-            valueBR1 = colorBR.value,
+            valueBR1 = colorBR.value1,
             valueBR2 = colorBR.value2,
-            valueTL1 = colorTL.value,
+            valueTL1 = colorTL.value1,
             valueTL2 = colorTL.value2,
-            valueTR1 = colorTR.value,
+            valueTR1 = colorTR.value1,
             valueTR2 = colorTR.value2,
             additionalBL = colorBL.additional,
             additionalBR = colorBR.additional,
@@ -265,13 +266,13 @@ namespace BH.Core.Models.KeyStates
         };
         public static Color4X4KeyState Get(Color4State color) => new()
         {
-            valueBL1 = color.value,
+            valueBL1 = color.value1,
             valueBL2 = color.value2,
-            valueBR1 = color.value,
+            valueBR1 = color.value1,
             valueBR2 = color.value2,
-            valueTL1 = color.value,
+            valueTL1 = color.value1,
             valueTL2 = color.value2,
-            valueTR1 = color.value,
+            valueTR1 = color.value1,
             valueTR2 = color.value2,
             additionalBL = color.additional,
             additionalBR = color.additional,
@@ -288,13 +289,13 @@ namespace BH.Core.Models.KeyStates
         public static Color4X4KeyState Get(Color4State colorBL, Color4State colorBR,
             Color4State colorTL, Color4State colorTR) => new()
         {
-            valueBL1 = colorBL.value,
+            valueBL1 = colorBL.value1,
             valueBL2 = colorBL.value2,
-            valueBR1 = colorBR.value,
+            valueBR1 = colorBR.value1,
             valueBR2 = colorBR.value2,
-            valueTL1 = colorTL.value,
+            valueTL1 = colorTL.value1,
             valueTL2 = colorTL.value2,
-            valueTR1 = colorTR.value,
+            valueTR1 = colorTR.value1,
             valueTR2 = colorTR.value2,
             additionalBL = colorBL.additional,
             additionalBR = colorBR.additional,

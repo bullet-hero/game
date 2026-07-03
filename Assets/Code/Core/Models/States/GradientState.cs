@@ -7,6 +7,7 @@ using BH.SDK.Rules;
 using Unity.Mathematics;
 using UnityEngine;
 using UnityEngine.Assertions;
+using UnityEngine.Serialization;
 
 namespace BH.Core.Models.States
 {
@@ -14,21 +15,33 @@ namespace BH.Core.Models.States
     [StructLayout(LayoutKind.Explicit, Size = ByteSize, Pack = BytePack)]
     public unsafe struct GradientState : IEquatable<GradientState>
     {
+        [FormerlySerializedAs("AlphaLength")]
         [FieldOffset(0)] [SerializeField] private byte alphaLength; // 1 byte
+        [FormerlySerializedAs("ColorLength")]
         [FieldOffset(1)] [SerializeField] private byte colorLength; // 1 byte
+        [FormerlySerializedAs("Mode")]
         [FieldOffset(2)] [SerializeField] private GradientInterpolationMode mode; // 1 byte
+        [FormerlySerializedAs("ColorSpace")]
         [FieldOffset(3)] [SerializeField] private GradientColorSpace colorSpace; // 1 byte
 
+        [FormerlySerializedAs("Alpha0")]
         [FieldOffset(4)]  [SerializeField] private GradientAlphaKeyState alpha0;
+        [FormerlySerializedAs("Color0")]
         [FieldOffset(12)] [SerializeField] private GradientColorKeyState color0;
         
+        [FormerlySerializedAs("Alpha1")]
         [FieldOffset(36)] [SerializeField] private GradientAlphaKeyState alpha1;
+        [FormerlySerializedAs("Color1")]
         [FieldOffset(44)] [SerializeField] private GradientColorKeyState color1;
         
+        [FormerlySerializedAs("Alpha2")]
         [FieldOffset(68)] [SerializeField] private GradientAlphaKeyState alpha2;
+        [FormerlySerializedAs("Color2")]
         [FieldOffset(76)] [SerializeField] private GradientColorKeyState color2;
         
+        [FormerlySerializedAs("Alpha3")]
         [FieldOffset(100)] [SerializeField] private GradientAlphaKeyState alpha3;
+        [FormerlySerializedAs("Color3")]
         [FieldOffset(108)] [SerializeField] private GradientColorKeyState color3;
         
         public const int ByteSize = 128;

@@ -63,9 +63,9 @@ namespace BH.GamePlayer.Utils
             math.sincos(transform.rotation, out var sin, out var cos);
             return new TriangleColliderState
             {
-                Point1 = (triangle.Point1 * transform.scale).RotateVectorFast(sin, cos) + transform.position,
-                Point2 = (triangle.Point2 * transform.scale).RotateVectorFast(sin, cos) + transform.position,
-                Point3 = (triangle.Point3 * transform.scale).RotateVectorFast(sin, cos) + transform.position
+                point1 = (triangle.point1 * transform.scale).RotateVectorFast(sin, cos) + transform.position,
+                point2 = (triangle.point2 * transform.scale).RotateVectorFast(sin, cos) + transform.position,
+                point3 = (triangle.point3 * transform.scale).RotateVectorFast(sin, cos) + transform.position
             };
         }
         public static TriangleColliderState LocalToGlobalFast(this RectTransform2D transform,
@@ -73,9 +73,9 @@ namespace BH.GamePlayer.Utils
         {
             return new TriangleColliderState
             {
-                Point1 = (triangle.Point1 * transform.scale).RotateVectorFast(sin, cos) + transform.position,
-                Point2 = (triangle.Point2 * transform.scale).RotateVectorFast(sin, cos) + transform.position,
-                Point3 = (triangle.Point3 * transform.scale).RotateVectorFast(sin, cos) + transform.position
+                point1 = (triangle.point1 * transform.scale).RotateVectorFast(sin, cos) + transform.position,
+                point2 = (triangle.point2 * transform.scale).RotateVectorFast(sin, cos) + transform.position,
+                point3 = (triangle.point3 * transform.scale).RotateVectorFast(sin, cos) + transform.position
             };
         }
     }

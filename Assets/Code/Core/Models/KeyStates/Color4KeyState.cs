@@ -17,6 +17,7 @@ using UnityEngine.Serialization;
 
 namespace BH.Core.Models.KeyStates
 {
+    [Serializable]
     [StructLayout(LayoutKind.Sequential, Size = ByteSize)]
     public struct Color4KeyState : IKeyframeState, IColor4State
     {
@@ -90,7 +91,7 @@ namespace BH.Core.Models.KeyStates
         public static Color4KeyState Get(Color4State value, int frame, float time, EaseType ease) => new()
         {
             type = value.type,
-            value = value.value,
+            value = value.value1,
             value2 = value.value2,
             additional = value.additional,
             frame = frame,
@@ -100,7 +101,7 @@ namespace BH.Core.Models.KeyStates
         public static Color4KeyState Get(Color4State value) => new()
         {
             type = value.type,
-            value = value.value,
+            value = value.value1,
             value2 = value.value2,
             additional = value.additional,
             frame = FrameRules.MinFrame,

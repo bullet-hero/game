@@ -74,8 +74,8 @@ namespace BH.GamePlayer.Providers
             
             _entityManager.AddComponentData(prototype, new LocalToWorld { Value = new float4x4() }); // float4x4.identity
             _entityManager.AddComponentData(prototype, ComponentUtils.CreateTextureIndex(IdRules.InvalidFrameIndex));
-            // _entityManager.AddComponentData(prototype, ComponentUtils.CreateBaseColor(color.white));
             _entityManager.AddComponentData(prototype, ComponentUtils.CreateBaseMapUV(defaults.uv));
+            // _entityManager.AddComponentData(prototype, ComponentUtils.CreateBaseColor(color.white));
             _entityManager.AddComponentData(prototype, ComponentUtils.CreateColorBL(color.white));
             _entityManager.AddComponentData(prototype, ComponentUtils.CreateColorBR(color.white));
             _entityManager.AddComponentData(prototype, ComponentUtils.CreateColorTL(color.white));

@@ -48,9 +48,9 @@ namespace Test
             for (var i = 0; i < _triangles.Count; i++)
             {
                 var shape = _triangles[i];
-                shape.Point1 *= _triangleMult;
-                shape.Point2 *= _triangleMult;
-                shape.Point3 *= _triangleMult;
+                shape.point1 *= _triangleMult;
+                shape.point2 *= _triangleMult;
+                shape.point3 *= _triangleMult;
                 _triangles[i] = shape;
             }
         }

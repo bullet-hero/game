@@ -7,6 +7,7 @@ using BH.SDK.Models.Enum.Values;
 using BH.SDK.Models.Interfaces.Values;
 using BH.SDK.Models.Values;
 using Unity.Mathematics;
+using UnityEngine.Serialization;
 
 namespace BH.Core.Models.States
 {
@@ -17,9 +18,13 @@ namespace BH.Core.Models.States
         // size = 40 bytes, elements size = 37 bytes, padding = 3 bytes
         public const int ByteSize = 40;
         
+        [FormerlySerializedAs("Value1")]
         public float4 value; // 16 bytes
+        [FormerlySerializedAs("Value2")]
         public float4 value2; // 16 bytes
+        [FormerlySerializedAs("Additional")]
         public float additional; // 4 bytes
+        [FormerlySerializedAs("Type")]
         public VectorType type; // 1 byte
         
         public static readonly Vector4State Default = new();

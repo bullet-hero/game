@@ -2,13 +2,16 @@
 using BH.SDK.Models.Objects;
 using BH.SDK.Rules;
 using BH.Shared.Utils;
+using UnityEngine.Serialization;
 
 namespace BH.Core.Models.States
 {
     [Serializable]
     public struct EffectConfigState
     {
+        [FormerlySerializedAs("StopLocalTime")]
         public float stopLocalTime;
+        [FormerlySerializedAs("HasStopLocalTime")]
         public bool hasStopLocalTime;
 
         public static EffectConfigState Default = new()

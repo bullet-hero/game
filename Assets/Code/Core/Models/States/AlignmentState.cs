@@ -7,103 +7,109 @@ using BH.SDK.Models.Enum.Values;
 using BH.SDK.Models.Values;
 using BH.Shared;
 using Unity.Mathematics;
+using UnityEngine.Serialization;
 
 namespace BH.Core.Models.States
 {
+    [Serializable]
     [StructLayout(LayoutKind.Sequential, Size = ByteSize)]
     public struct AlignmentState : IVector2State
     {
         // size = 24 bytes, elements size = 21 bytes, padding = 3 bytes
         public const int ByteSize = 24;
         
-        public float2 Value; // 8 bytes
-        public float2 Value2; // 8 bytes
-        public float Additional; // 4 bytes
-        public readonly VectorType Type; // 1 byte
+        [FormerlySerializedAs("Value1")]
+        public float2 value1; // 8 bytes
+        [FormerlySerializedAs("Value2")]
+        public float2 value2; // 8 bytes
+        [FormerlySerializedAs("Additional")]
+        public float additional; // 4 bytes
+        [FormerlySerializedAs("Type")]
+        public VectorType type; // 1 byte
         
-        public static readonly AlignmentState LeftBottomState =   new() { Value = alignment.left_bottom };
-        public static readonly AlignmentState LeftMiddleState =   new() { Value = alignment.left_middle };
-        public static readonly AlignmentState LeftTopState =      new() { Value = alignment.left_top };
-        public static readonly AlignmentState CenterBottomState = new() { Value = alignment.center_bottom };
-        public static readonly AlignmentState CenterMiddleState = new() { Value = alignment.center_middle };
-        public static readonly AlignmentState CenterTopState =    new() { Value = alignment.center_top };
-        public static readonly AlignmentState RightBottomState =  new() { Value = alignment.right_bottom };
-        public static readonly AlignmentState RightMiddleState =  new() { Value = alignment.right_middle };
-        public static readonly AlignmentState RightTopState =     new() { Value = alignment.right_top };
-        public static readonly AlignmentState DefaultState =      new() { Value = alignment.center_middle };
+        public static readonly AlignmentState LeftBottomState =   new() { value1 = alignment.left_bottom };
+        public static readonly AlignmentState LeftMiddleState =   new() { value1 = alignment.left_middle };
+        public static readonly AlignmentState LeftTopState =      new() { value1 = alignment.left_top };
+        public static readonly AlignmentState CenterBottomState = new() { value1 = alignment.center_bottom };
+        public static readonly AlignmentState CenterMiddleState = new() { value1 = alignment.center_middle };
+        public static readonly AlignmentState CenterTopState =    new() { value1 = alignment.center_top };
+        public static readonly AlignmentState RightBottomState =  new() { value1 = alignment.right_bottom };
+        public static readonly AlignmentState RightMiddleState =  new() { value1 = alignment.right_middle };
+        public static readonly AlignmentState RightTopState =     new() { value1 = alignment.right_top };
+        public static readonly AlignmentState DefaultState =      new() { value1 = alignment.center_middle };
         
         public AlignmentState(Alignment alignment)
         {
-            Type = alignment.Value.GetModelType();
-            switch (Type)
+            type = alignment.Value.GetModelType();
+            switch (type)
             {
                 case VectorType.Value:
                     var value = (Vector2Value)alignment.Value;
-                    Value = value.ToFloat2();
-                    Value2 = math.float2(0f);
-                    Additional = 0f;
+                    this.value1 = value.ToFloat2();
+                    value2 = math.float2(0f);
+                    additional = 0f;
                     break;
                 case VectorType.RandomRect:
                     var randomRect = (Vector2Rect)alignment.Value;
-                    Value = randomRect.MinToFloat2();
-                    Value2 = randomRect.MaxToFloat2();
-                    Additional = 0f;
+                    this.value1 = randomRect.MinToFloat2();
+                    value2 = randomRect.MaxToFloat2();
+                    additional = 0f;
                     break;
                 case VectorType.RandomRectStep:
                     var randomRectStep = (Vector2RectStep)alignment.Value;
-                    Value = randomRectStep.MinToFloat2();
-                    Value2 = randomRectStep.MaxToFloat2();
-                    Additional = randomRectStep.Step;
+                    this.value1 = randomRectStep.MinToFloat2();
+                    value2 = randomRectStep.MaxToFloat2();
+                    additional = randomRectStep.Step;
                     break;
                 case VectorType.RandomCircle:
                     var randomCircle = (Vector2Circle)alignment.Value;
-                    Value = randomCircle.CenterToFloat2();
-                    Value2 = math.float2(0f);
-                    Additional = randomCircle.Radius;
+                    this.value1 = randomCircle.CenterToFloat2();
+                    value2 = math.float2(0f);
+                    additional = randomCircle.Radius;
                     break;
                 default:
                     throw new ArgumentOutOfRangeException();
             }
         }
-        public AlignmentState(float2 value)
+        public AlignmentState(float2 value1)
         {
-            Type = VectorType.Value;
-            Value = value;
-            Value2 = new float2();
-            Additional = 0f;
+            type = VectorType.Value;
+            this.value1 = value1;
+            value2 = new float2();
+            additional = 0f;
         }
         public AlignmentState(float2 min, float2 max)
         {
-            Type = VectorType.RandomRect;
-            Value = min;
-            Value2 = max;
-            Additional = 0f;
+            type = VectorType.RandomRect;
+            value1 = min;
+            value2 = max;
+            additional = 0f;
         }
         public AlignmentState(float2 min, float2 max, float step)
         {
-            Type = VectorType.RandomRectStep;
-            Value = min;
-            Value2 = max;
-            Additional = step;
+            type = VectorType.RandomRectStep;
+            value1 = min;
+            value2 = max;
+            additional = step;
         }
         public AlignmentState(float2 center, float radius)
         {
-            Type = VectorType.RandomCircle;
-            Value = center;
-            Value2 = new float2();
-            Additional = radius;
+            type = VectorType.RandomCircle;
+            value1 = center;
+            value2 = new float2();
+            additional = radius;
         }
         
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        VectorType IVector2State.GetType() => Type;
+        VectorType IVector2State.GetType() => type;
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        float2 IVector2State.GetValue() => Value;
+        float2 IVector2State.GetValue() => value1;
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        float2 IVector2State.GetValue2() => Value2;
+        float2 IVector2State.GetValue2() => value2;
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        float IVector2State.GetAdditional() => Additional;
+        float IVector2State.GetAdditional() => additional;
     }
 }

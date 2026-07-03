@@ -321,9 +321,9 @@ namespace BH.Core.Extensions
         
         public static float2 GetShake(this ShakeState state, ref FastNoise noise, int frame)
         {
-            var xt = noise.GetWhiteNoise_XMinus(frame * state.Speed);
-            var yt = noise.GetWhiteNoise_YMinus(frame * state.Speed);
-            var result = state.Intensity * new float2(xt, yt);
+            var xt = noise.GetWhiteNoise_XMinus(frame * state.speed);
+            var yt = noise.GetWhiteNoise_YMinus(frame * state.speed);
+            var result = state.intensity * new float2(xt, yt);
             // Debug.Log($"result: {result}, frame: {frame}");
             return result;
         }

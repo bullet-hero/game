@@ -12,22 +12,33 @@ using BH.SDK.Models.Values;
 using BH.SDK.Rules;
 using BH.Shared.Utils;
 using Unity.Mathematics;
+using UnityEngine.Serialization;
 
 namespace BH.Core.Models.KeyStates
 {
+    [Serializable]
     [StructLayout(LayoutKind.Sequential, Size = ByteSize)]
     public struct Float2KeyState : IKeyframeState, IVector2State
     {
         // size = 32 bytes, elements size = 30 bytes, padding = 2 bytes
         public const int ByteSize = 32;
         
-        public float2 Value; // 8 bytes
-        public float2 Value2; // 8 bytes
-        public float Additional; // 4 bytes
-        public int Frame; // 4 bytes
-        public float Time; // 4 bytes
-        public EaseType Ease; // 1 byte
-        public VectorType Type; // 1 byte
+        [FormerlySerializedAs("Value1")]
+        public float2 value1; // 8 bytes
+        [FormerlySerializedAs("Value2")]
+        public float2 value2; // 8 bytes
+        
+        [FormerlySerializedAs("Additional")]
+        public float additional; // 4 bytes
+        [FormerlySerializedAs("Frame")]
+        public int frame; // 4 bytes
+        [FormerlySerializedAs("Time")]
+        public float time; // 4 bytes
+        
+        [FormerlySerializedAs("Ease")]
+        public EaseType ease; // 1 byte
+        [FormerlySerializedAs("Type")]
+        public VectorType type; // 1 byte
         
         public Float2KeyState(PosKey value, int framerate)
             : this(value.Pos, value.Frame, FrameUtils.ToTime(value.Frame, framerate), value.Ease) { }
@@ -40,36 +51,36 @@ namespace BH.Core.Models.KeyStates
         
         public Float2KeyState(IVector2 value, int frame, float time, EaseType ease)
         {
-            Frame = frame;
-            Time = time;
-            Ease = ease;
-            Type = value.GetModelType();
+            this.frame = frame;
+            this.time = time;
+            this.ease = ease;
+            type = value.GetModelType();
 
-            switch (Type)
+            switch (type)
             {
                 case VectorType.Value:
                     var vectorValue = (Vector2Value)value;
-                    Value = vectorValue.ToFloat2();
-                    Value2 = new float2();
-                    Additional = 0f;
+                    value1 = vectorValue.ToFloat2();
+                    value2 = new float2();
+                    additional = 0f;
                     break;
                 case VectorType.RandomRect:
                     var vectorRandomRect = (Vector2Rect)value;
-                    Value = vectorRandomRect.MinToFloat2();
-                    Value2 = vectorRandomRect.MaxToFloat2();
-                    Additional = 0f;
+                    value1 = vectorRandomRect.MinToFloat2();
+                    value2 = vectorRandomRect.MaxToFloat2();
+                    additional = 0f;
                     break;
                 case VectorType.RandomRectStep:
                     var vectorRandomRectStep = (Vector2RectStep)value;
-                    Value = vectorRandomRectStep.MinToFloat2();
-                    Value2 = vectorRandomRectStep.MaxToFloat2();
-                    Additional = vectorRandomRectStep.Step;
+                    value1 = vectorRandomRectStep.MinToFloat2();
+                    value2 = vectorRandomRectStep.MaxToFloat2();
+                    additional = vectorRandomRectStep.Step;
                     break;
                 case VectorType.RandomCircle:
                     var vectorRandomCircle = (Vector2Circle)value;
-                    Value = vectorRandomCircle.CenterToFloat2();
-                    Value2 = new float2();
-                    Additional = vectorRandomCircle.Radius;
+                    value1 = vectorRandomCircle.CenterToFloat2();
+                    value2 = new float2();
+                    additional = vectorRandomCircle.Radius;
                     break;
                 default:
                     throw new ArgumentOutOfRangeException();
@@ -78,129 +89,129 @@ namespace BH.Core.Models.KeyStates
         
         public Float2KeyState(Vector2State value, int frame, float time, EaseType ease)
         {
-            Value = value.value;
-            Value2 = value.value2;
-            Additional = value.additional;
-            Frame = frame;
-            Time = time;
-            Ease = ease;
-            Type = value.type;
+            value1 = value.value;
+            value2 = value.value2;
+            additional = value.additional;
+            this.frame = frame;
+            this.time = time;
+            this.ease = ease;
+            type = value.type;
         }
         public Float2KeyState(Vector2State value)
         {
-            Value = value.value;
-            Value2 = value.value2;
-            Additional = value.additional;
-            Frame = FrameRules.MinFrame;
-            Time = FrameRules.MinTime;
-            Ease = FrameRules.DefaultEase;
-            Type = value.type;
+            value1 = value.value;
+            value2 = value.value2;
+            additional = value.additional;
+            frame = FrameRules.MinFrame;
+            time = FrameRules.MinTime;
+            ease = FrameRules.DefaultEase;
+            type = value.type;
         }
         
-        public Float2KeyState(float2 value, int frame, float time, EaseType ease)
+        public Float2KeyState(float2 value1, int frame, float time, EaseType ease)
         {
-            Value = value;
-            Value2 = new float2();
-            Additional = 0f;
-            Frame = frame;
-            Time = time;
-            Ease = ease;
-            Type = VectorType.Value;
+            this.value1 = value1;
+            value2 = new float2();
+            additional = 0f;
+            this.frame = frame;
+            this.time = time;
+            this.ease = ease;
+            type = VectorType.Value;
         }
-        public Float2KeyState(float2 value)
+        public Float2KeyState(float2 value1)
         {
-            Value = value;
-            Value2 = new float2();
-            Additional = 0f;
-            Frame = FrameRules.MinFrame;
-            Time = FrameRules.MinTime;
-            Ease = FrameRules.DefaultEase;
-            Type = VectorType.Value;
+            this.value1 = value1;
+            value2 = new float2();
+            additional = 0f;
+            frame = FrameRules.MinFrame;
+            time = FrameRules.MinTime;
+            ease = FrameRules.DefaultEase;
+            type = VectorType.Value;
         }
         
         public Float2KeyState(float2 min, float2 max, int frame, float time, EaseType ease)
         {
-            Value = min;
-            Value2 = max;
-            Additional = 0f;
-            Frame = frame;
-            Time = time;
-            Ease = ease;
-            Type = VectorType.RandomRect;
+            value1 = min;
+            value2 = max;
+            additional = 0f;
+            this.frame = frame;
+            this.time = time;
+            this.ease = ease;
+            type = VectorType.RandomRect;
         }
         public Float2KeyState(float2 min, float2 max)
         {
-            Value = min;
-            Value2 = max;
-            Additional = 0f;
-            Frame = FrameRules.MinFrame;
-            Time = FrameRules.MinTime;
-            Ease = FrameRules.DefaultEase;
-            Type = VectorType.RandomRect;
+            value1 = min;
+            value2 = max;
+            additional = 0f;
+            frame = FrameRules.MinFrame;
+            time = FrameRules.MinTime;
+            ease = FrameRules.DefaultEase;
+            type = VectorType.RandomRect;
         }
         
         public Float2KeyState(float2 min, float2 max, float step, int frame, float time, EaseType ease)
         {
-            Value = min;
-            Value2 = max;
-            Additional = step;
-            Frame = frame;
-            Time = time;
-            Ease = ease;
-            Type = VectorType.RandomRectStep;
+            value1 = min;
+            value2 = max;
+            additional = step;
+            this.frame = frame;
+            this.time = time;
+            this.ease = ease;
+            type = VectorType.RandomRectStep;
         }
         public Float2KeyState(float2 min, float2 max, float step)
         {
-            Value = min;
-            Value2 = max;
-            Additional = step;
-            Frame = FrameRules.MinFrame;
-            Time = FrameRules.MinTime;
-            Ease = FrameRules.DefaultEase;
-            Type = VectorType.RandomRectStep;
+            value1 = min;
+            value2 = max;
+            additional = step;
+            frame = FrameRules.MinFrame;
+            time = FrameRules.MinTime;
+            ease = FrameRules.DefaultEase;
+            type = VectorType.RandomRectStep;
         }
         
         public Float2KeyState(float2 center, float radius, int frame, float time, EaseType ease)
         {
-            Value = center;
-            Value2 = new float2();
-            Additional = radius;
-            Frame = frame;
-            Time = time;
-            Ease = ease;
-            Type = VectorType.RandomCircle;
+            value1 = center;
+            value2 = new float2();
+            additional = radius;
+            this.frame = frame;
+            this.time = time;
+            this.ease = ease;
+            type = VectorType.RandomCircle;
         }
         public Float2KeyState(float2 center, float radius)
         {
-            Value = center;
-            Value2 = new float2();
-            Additional = radius;
-            Frame = FrameRules.MinFrame;
-            Time = FrameRules.MinTime;
-            Ease = FrameRules.DefaultEase;
-            Type = VectorType.RandomCircle;
+            value1 = center;
+            value2 = new float2();
+            additional = radius;
+            frame = FrameRules.MinFrame;
+            time = FrameRules.MinTime;
+            ease = FrameRules.DefaultEase;
+            type = VectorType.RandomCircle;
         }
         
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        int IKeyframeState.GetFrame() => Frame;
+        int IKeyframeState.GetFrame() => frame;
         
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        float IKeyframeState.GetTime() => Time;
+        float IKeyframeState.GetTime() => time;
         
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        EaseType IKeyframeState.GetEase() => Ease;
+        EaseType IKeyframeState.GetEase() => ease;
 
         
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        VectorType IVector2State.GetType() => Type;
+        VectorType IVector2State.GetType() => type;
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        float2 IVector2State.GetValue() => Value;
+        float2 IVector2State.GetValue() => value1;
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        float2 IVector2State.GetValue2() => Value2;
+        float2 IVector2State.GetValue2() => value2;
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        float IVector2State.GetAdditional() => Additional;
+        float IVector2State.GetAdditional() => additional;
     }
 }

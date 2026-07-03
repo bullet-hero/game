@@ -19,8 +19,8 @@ namespace BH.Core.Models.States
         // size = 48 bytes, elements size = 37 bytes, padding = 11 bytes
         public const int ByteSize = 48;
         
-        [FormerlySerializedAs("Value")]
-        public float4 value; // 16 bytes
+        [FormerlySerializedAs("Value1")]
+        public float4 value1; // 16 bytes
         [FormerlySerializedAs("Value2")]
         public float4 value2; // 16 bytes
         [FormerlySerializedAs("Additional")]
@@ -38,19 +38,19 @@ namespace BH.Core.Models.States
             {
                 case ColorType.Value:
                     var colorValue = (ColorValue)value;
-                    this.value = colorValue.ToFloat4();
+                    value1 = colorValue.ToFloat4();
                     value2 = new float4();
                     additional = 0;
                     break;
                 case ColorType.ThemeRef:
                     var themeRef = (ColorThemeRef)value;
-                    this.value = new float4();
+                    value1 = new float4();
                     value2 = new float4();
                     additional = themeRef.ThemeColorIndex;
                     break;
                 case ColorType.RandomMinMax:
                     var randomMinMax = (ColorMinMax)value;
-                    this.value = randomMinMax.MinToFloat4();
+                    value1 = randomMinMax.MinToFloat4();
                     value2 = randomMinMax.MaxToFloat4();
                     additional = 0;
                     break;
@@ -58,9 +58,9 @@ namespace BH.Core.Models.States
                     throw new ArgumentOutOfRangeException();
             }
         }
-        public Color4State(float4 value, float4 value2, int additional, ColorType type)
+        public Color4State(float4 value1, float4 value2, int additional, ColorType type)
         {
-            this.value = value;
+            this.value1 = value1;
             this.value2 = value2;
             this.additional = additional;
             this.type = type;
@@ -69,7 +69,7 @@ namespace BH.Core.Models.States
         public static Color4State GetValue(float4 value) => new()
         {
             type = ColorType.Value,
-            value = value,
+            value1 = value,
             value2 = new float4(),
             additional = 0,
         };
@@ -77,7 +77,7 @@ namespace BH.Core.Models.States
         public static Color4State GetThemeRef(int colorThemeRef) => new()
         {
             type = ColorType.ThemeRef,
-            value = new float4(),
+            value1 = new float4(),
             value2 = new float4(),
             additional = colorThemeRef,
         };
@@ -85,7 +85,7 @@ namespace BH.Core.Models.States
         public static Color4State GetRandomMinMax(float4 min, float4 max) => new()
         {
             type = ColorType.RandomMinMax,
-            value = min,
+            value1 = min,
             value2 = max,
             additional = 0,
         };
@@ -93,21 +93,21 @@ namespace BH.Core.Models.States
         public Color4State(float4 color)
         {
             type = ColorType.Value;
-            value = color;
+            value1 = color;
             value2 = new float4();
             additional = 0;
         }
         public Color4State(int themeRef)
         {
             type = ColorType.ThemeRef;
-            value = new float4();
+            value1 = new float4();
             value2 = new float4();
             additional = themeRef;
         }
         public Color4State(float4 min, float4 max)
         {
             type = ColorType.RandomMinMax;
-            value = min;
+            value1 = min;
             value2 = max;
             additional = 0;
         }
@@ -116,7 +116,7 @@ namespace BH.Core.Models.States
         ColorType IColor4State.GetType() => type;
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        float4 IColor4State.GetValue() => value;
+        float4 IColor4State.GetValue() => value1;
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         float4 IColor4State.GetValue2() => value2;

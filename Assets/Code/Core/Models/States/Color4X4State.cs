@@ -157,13 +157,13 @@ namespace BH.Core.Models.States
         }
         public Color4X4State(Color4State colorBL, Color4State colorBR, Color4State colorTL, Color4State colorTR)
         {
-            valueBL1 = colorBL.value;
+            valueBL1 = colorBL.value1;
             valueBL2 = colorBL.value2;
-            valueBR1 = colorBR.value;
+            valueBR1 = colorBR.value1;
             valueBR2 = colorBR.value2;
-            valueTL1 = colorTL.value;
+            valueTL1 = colorTL.value1;
             valueTL2 = colorTL.value2;
-            valueTR1 = colorTR.value;
+            valueTR1 = colorTR.value1;
             valueTR2 = colorTR.value2;
             additionalBL = colorBL.additional;
             additionalBR = colorBR.additional;

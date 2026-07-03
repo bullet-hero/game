@@ -5,6 +5,7 @@ using BH.Core.Extensions;
 using BH.SDK.Models.Values;
 using BH.Shared;
 using Unity.Mathematics;
+using UnityEngine.Serialization;
 
 namespace BH.Core.Models.States
 {
@@ -16,7 +17,9 @@ namespace BH.Core.Models.States
         public const int ByteSize = 20;
         public const int BytePack = 4;
 
+        [FormerlySerializedAs("Time")]
         public float time; // 4 bytes
+        [FormerlySerializedAs("ColorHDR")]
         public float4 colorHDR; // 16 bytes
 
         public static GradientColorKeyState Default = new()

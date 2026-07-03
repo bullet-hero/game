@@ -4,19 +4,28 @@ using BH.SDK.Models.Enum.Effects;
 using BH.SDK.Models.Interfaces.Effects;
 using BH.SDK.Rules;
 using Unity.Mathematics;
+using UnityEngine.Serialization;
 
 namespace BH.Core.Models.States
 {
     [Serializable]
     public struct EffectShapeState
     {
+        [FormerlySerializedAs("Spread")]
         public EffectShapeSpreadState spread;
+        [FormerlySerializedAs("Value1")]
         public FloatState value1;
+        [FormerlySerializedAs("Value2")]
         public FloatState value2;
+        [FormerlySerializedAs("Arc")]
         public FloatState arc;
+        [FormerlySerializedAs("Height")]
         public FloatState height;
+        [FormerlySerializedAs("Vector1")]
         public Vector2State vector1;
+        [FormerlySerializedAs("Vector2")]
         public Vector2State vector2;
+        [FormerlySerializedAs("Type")]
         public EffectShapeType type;
 
         public static readonly EffectShapeState Default = new()

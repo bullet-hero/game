@@ -4,16 +4,22 @@ using BH.SDK.Models.Enum.Effects;
 using BH.SDK.Models.Interfaces.Effects;
 using BH.SDK.Rules;
 using Unity.Mathematics;
+using UnityEngine.Serialization;
 
 namespace BH.Core.Models.States
 {
     [Serializable]
     public struct EffectScaleState
     {
+        [FormerlySerializedAs("CurveX")]
         public CurveState curveX;
+        [FormerlySerializedAs("CurveY")]
         public CurveState curveY;
+        [FormerlySerializedAs("ScaleA")]
         public Vector2State scaleA;
+        [FormerlySerializedAs("ScaleB")]
         public Vector2State scaleB;
+        [FormerlySerializedAs("Type")]
         public EffectScaleType type;
 
         public static readonly EffectScaleState Default = new()

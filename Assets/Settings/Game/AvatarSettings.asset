@@ -38,7 +38,7 @@ MonoBehaviour:
       position:
         x: 0
         y: 0
-      layer: 0
+      layer: -0.01
       rotation: 0
       scale:
         x: 1
@@ -111,8 +111,6 @@ MonoBehaviour:
             y: 0
           additional: 0
           type: 0
-        textureResourceId: 1
-        particleCount: 80
         particlePivot:
           value:
             x: 0.5
@@ -122,6 +120,13 @@ MonoBehaviour:
             y: 0
           additional: 0
           type: 0
+        textureResourceUV:
+          x: 0.0625
+          y: 0.0625
+          z: 0.0625
+          w: 0.9375
+        textureResourceId: 1
+        particleCount: 80
         loop: 1
         isLocal: 0
         render: 1
@@ -167,7 +172,7 @@ MonoBehaviour:
           additional: 0
           type: 0
         velocitySpeed:
-          value: 1
+          value1: 1
           value2: 0
           additional: 0
           type: 0
@@ -190,55 +195,55 @@ MonoBehaviour:
           additional: 0
           type: 0
         startGravityMin:
-          value: 0
+          value1: 0
           value2: 0
           additional: 0
           type: 0
         startGravityMax:
-          value: 0
+          value1: 0
           value2: 0
           additional: 0
           type: 0
         startAngularVelocityMin:
-          value: 0
+          value1: 0
           value2: 0
           additional: 0
           type: 0
         startAngularVelocityMax:
-          value: 0
+          value1: 0
           value2: 0
           additional: 0
           type: 0
       shape:
         spread:
           spread:
-            value: 0
+            value1: 0
             value2: 0
             additional: 0
             type: 0
           speed:
-            value: 1
+            value1: 1
             value2: 0
             additional: 0
             type: 0
           type: 0
         value1:
-          value: 0.4
+          value1: 1
           value2: 0
           additional: 0
           type: 0
         value2:
-          value: 1
+          value1: 1
           value2: 0
           additional: 0
           type: 0
         arc:
-          value: 6.2831855
+          value1: 6.2831855
           value2: 0
           additional: 0
           type: 0
         height:
-          value: 1
+          value1: 1
           value2: 0
           additional: 0
           type: 0
@@ -312,12 +317,12 @@ MonoBehaviour:
           additional: 0
           type: 0
         angleA:
-          value: 0
+          value1: 0
           value2: 0
           additional: 0
           type: 0
         angleB:
-          value: 0
+          value1: 0
           value2: 0
           additional: 0
           type: 0
@@ -469,7 +474,7 @@ MonoBehaviour:
               z: 0
               w: 0
         colorA:
-          value:
+          value1:
             x: 1
             y: 0
             z: 0
@@ -480,8 +485,9 @@ MonoBehaviour:
             z: 0
             w: 0
           additional: 0
+          type: 0
         colorB:
-          value:
+          value1:
             x: 1
             y: 1
             z: 1
@@ -492,6 +498,7 @@ MonoBehaviour:
             z: 0
             w: 0
           additional: 0
+          type: 0
         speedRange:
           value:
             x: 1.3
@@ -537,8 +544,6 @@ MonoBehaviour:
             y: 0
           additional: 0
           type: 0
-        textureResourceId: 1
-        particleCount: 400
         particlePivot:
           value:
             x: 0.5
@@ -548,6 +553,13 @@ MonoBehaviour:
             y: 0
           additional: 0
           type: 0
+        textureResourceUV:
+          x: 0.0625
+          y: 0.0625
+          z: 0.0625
+          w: 0.9375
+        textureResourceId: 1
+        particleCount: 400
         loop: 1
         isLocal: 0
         render: 1
@@ -593,7 +605,7 @@ MonoBehaviour:
           additional: 0
           type: 0
         velocitySpeed:
-          value: 1
+          value1: 1
           value2: 0
           additional: 0
           type: 0
@@ -616,55 +628,55 @@ MonoBehaviour:
           additional: 0
           type: 0
         startGravityMin:
-          value: 0
+          value1: 0
           value2: 0
           additional: 0
           type: 0
         startGravityMax:
-          value: 0
+          value1: 0
           value2: 0
           additional: 0
           type: 0
         startAngularVelocityMin:
-          value: 0
+          value1: 0
           value2: 0
           additional: 0
           type: 0
         startAngularVelocityMax:
-          value: 0
+          value1: 0
           value2: 0
           additional: 0
           type: 0
       shape:
         spread:
           spread:
-            value: 0
+            value1: 0
             value2: 0
             additional: 0
             type: 0
           speed:
-            value: 1
+            value1: 1
             value2: 0
             additional: 0
             type: 0
           type: 0
         value1:
-          value: 0.4
+          value1: 1
           value2: 0
           additional: 0
           type: 0
         value2:
-          value: 1
+          value1: 1
           value2: 0
           additional: 0
           type: 0
         arc:
-          value: 6.2831855
+          value1: 6.2831855
           value2: 0
           additional: 0
           type: 0
         height:
-          value: 1
+          value1: 1
           value2: 0
           additional: 0
           type: 0
@@ -738,12 +750,12 @@ MonoBehaviour:
           additional: 0
           type: 0
         angleA:
-          value: 0
+          value1: 0
           value2: 0
           additional: 0
           type: 0
         angleB:
-          value: 0
+          value1: 0
           value2: 0
           additional: 0
           type: 0
@@ -895,7 +907,7 @@ MonoBehaviour:
               z: 0
               w: 0
         colorA:
-          value:
+          value1:
             x: 1
             y: 0
             z: 0
@@ -906,8 +918,9 @@ MonoBehaviour:
             z: 0
             w: 0
           additional: 0
+          type: 0
         colorB:
-          value:
+          value1:
             x: 1
             y: 1
             z: 1
@@ -918,6 +931,7 @@ MonoBehaviour:
             z: 0
             w: 0
           additional: 0
+          type: 0
         speedRange:
           value:
             x: 1.3
@@ -963,8 +977,6 @@ MonoBehaviour:
             y: 0
           additional: 0
           type: 0
-        textureResourceId: 1
-        particleCount: 200
         particlePivot:
           value:
             x: 0.5
@@ -974,6 +986,13 @@ MonoBehaviour:
             y: 0
           additional: 0
           type: 0
+        textureResourceUV:
+          x: 0.0625
+          y: 0.0625
+          z: 0.0625
+          w: 0.9375
+        textureResourceId: 1
+        particleCount: 200
         loop: 1
         isLocal: 0
         render: 0
@@ -1019,7 +1038,7 @@ MonoBehaviour:
           additional: 0
           type: 0
         velocitySpeed:
-          value: 1
+          value1: 1
           value2: 0
           additional: 0
           type: 0
@@ -1042,55 +1061,55 @@ MonoBehaviour:
           additional: 0
           type: 0
         startGravityMin:
-          value: 0
+          value1: 0
           value2: 0
           additional: 0
           type: 0
         startGravityMax:
-          value: 0
+          value1: 0
           value2: 0
           additional: 0
           type: 0
         startAngularVelocityMin:
-          value: 0
+          value1: 0
           value2: 0
           additional: 0
           type: 0
         startAngularVelocityMax:
-          value: 0
+          value1: 0
           value2: 0
           additional: 0
           type: 0
       shape:
         spread:
           spread:
-            value: 0
+            value1: 0
             value2: 0
             additional: 0
             type: 0
           speed:
-            value: 1
+            value1: 1
             value2: 0
             additional: 0
             type: 0
           type: 0
         value1:
-          value: 1
+          value1: 1
           value2: 0
           additional: 0
           type: 0
         value2:
-          value: 1
+          value1: 1
           value2: 0
           additional: 0
           type: 0
         arc:
-          value: 6.2831855
+          value1: 6.2831855
           value2: 0
           additional: 0
           type: 0
         height:
-          value: 1
+          value1: 1
           value2: 0
           additional: 0
           type: 0
@@ -1164,12 +1183,12 @@ MonoBehaviour:
           additional: 0
           type: 0
         angleA:
-          value: 0
+          value1: 0
           value2: 0
           additional: 0
           type: 0
         angleB:
-          value: 0
+          value1: 0
           value2: 0
           additional: 0
           type: 0
@@ -1321,7 +1340,7 @@ MonoBehaviour:
               z: 0
               w: 0
         colorA:
-          value:
+          value1:
             x: 1
             y: 0
             z: 0
@@ -1332,8 +1351,9 @@ MonoBehaviour:
             z: 0
             w: 0
           additional: 0
+          type: 0
         colorB:
-          value:
+          value1:
             x: 1
             y: 1
             z: 1
@@ -1344,6 +1364,7 @@ MonoBehaviour:
             z: 0
             w: 0
           additional: 0
+          type: 0
         speedRange:
           value:
             x: 1.3
@@ -1358,7 +1379,7 @@ MonoBehaviour:
       position:
         x: 0
         y: 0
-      layer: 0
+      layer: 0.01
       rotation: 0
       scale:
         x: 1
@@ -1421,7 +1442,7 @@ MonoBehaviour:
       position:
         x: 0
         y: 0
-      layer: 0.0004
+      layer: 0.01
       rotation: 0
       scale:
         x: 1
@@ -1442,7 +1463,7 @@ MonoBehaviour:
       position:
         x: 0
         y: 0
-      layer: 0.0005
+      layer: 0.01
       rotation: 0
       scale:
         x: 1
@@ -1526,7 +1547,7 @@ MonoBehaviour:
       position:
         x: 0
         y: 0
-      layer: 0.0004
+      layer: 0.01
       rotation: 0
       scale:
         x: 1
@@ -1547,7 +1568,7 @@ MonoBehaviour:
       position:
         x: 0
         y: 0
-      layer: 0.0005
+      layer: 0.01
       rotation: 0
       scale:
         x: 1
@@ -1715,7 +1736,7 @@ MonoBehaviour:
       position:
         x: -0.558
         y: -0.256
-      layer: 0.0007
+      layer: 0.01
       rotation: 0
       scale:
         x: 0.25
@@ -1736,7 +1757,7 @@ MonoBehaviour:
       position:
         x: 0.57
         y: -0.289
-      layer: 0.0007
+      layer: 0.01
       rotation: 0
       scale:
         x: 0.25

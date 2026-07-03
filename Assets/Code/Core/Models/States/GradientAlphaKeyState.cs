@@ -2,6 +2,7 @@
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using BH.SDK.Models.Values;
+using UnityEngine.Serialization;
 
 namespace BH.Core.Models.States
 {
@@ -13,7 +14,9 @@ namespace BH.Core.Models.States
         public const int ByteSize = 8;
         public const int BytePack = 4;
         
+        [FormerlySerializedAs("Time")]
         public float time; // 4 bytes
+        [FormerlySerializedAs("Alpha")]
         public float alpha; // 4 bytes
 
         public static GradientAlphaKeyState Default = new()

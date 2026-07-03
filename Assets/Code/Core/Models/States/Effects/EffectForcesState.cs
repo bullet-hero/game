@@ -3,25 +3,37 @@ using System.Runtime.InteropServices;
 using BH.SDK.Models.Effects;
 using BH.SDK.Rules;
 using Unity.Mathematics;
+using UnityEngine.Serialization;
 
 namespace BH.Core.Models.States
 {
     [Serializable]
     public struct EffectForcesState
     {
+        [FormerlySerializedAs("OrbitalVelocity")]
         public Vector3State orbitalVelocity; // 32 bytes
+        [FormerlySerializedAs("OrbitalCenterOffset")]
         public Vector3State orbitalCenterOffset; // 32 bytes
         
+        [FormerlySerializedAs("StartVelocityMin")]
         public Vector2State startVelocityMin; // 24 bytes
+        [FormerlySerializedAs("StartVelocityMax")]
         public Vector2State startVelocityMax; // 24 bytes
+        [FormerlySerializedAs("VelocitySpeed")]
         public FloatState velocitySpeed; // 16 bytes
         
+        [FormerlySerializedAs("LinearVelocity")]
         public Vector2State linearVelocity; // 24 bytes
+        [FormerlySerializedAs("LinearForce")]
         public Vector2State linearForce; // 24 bytes
+        [FormerlySerializedAs("StartGravityMin")]
         public FloatState startGravityMin; // 16 bytes
         
+        [FormerlySerializedAs("StartGravityMax")]
         public FloatState startGravityMax; // 16 bytes
+        [FormerlySerializedAs("StartAngularVelocityMin")]
         public FloatState startAngularVelocityMin; // 16 bytes
+        [FormerlySerializedAs("StartAngularVelocityMax")]
         public FloatState startAngularVelocityMax; // 16 bytes
 
         public static EffectForcesState Default = new()

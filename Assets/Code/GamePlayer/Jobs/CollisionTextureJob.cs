@@ -51,14 +51,14 @@ namespace BH.GamePlayer.Jobs
                 
                 collided = CollisionDetection.CircleTriangle(
                     PlayerData.Position.x, PlayerData.Position.y, PlayerData.Radius,
-                    globalTriangle.Point1.x, globalTriangle.Point1.y,
-                    globalTriangle.Point2.x, globalTriangle.Point2.y,
-                    globalTriangle.Point3.x, globalTriangle.Point3.y);
+                    globalTriangle.point1.x, globalTriangle.point1.y,
+                    globalTriangle.point2.x, globalTriangle.point2.y,
+                    globalTriangle.point3.x, globalTriangle.point3.y);
                 
                 if (collided)
                 {
                     CollisionPoint.Value = TriangleUtils.GetClosestPointOnTriangle(PlayerData.Position,
-                        globalTriangle.Point1, globalTriangle.Point2, globalTriangle.Point3);
+                        globalTriangle.point1, globalTriangle.point2, globalTriangle.point3);
                     break;
                 }
             }

@@ -4,17 +4,22 @@ using BH.SDK.Models.Enum.Effects;
 using BH.SDK.Models.Interfaces.Effects;
 using BH.SDK.Rules;
 using Unity.Mathematics;
-using UnityEngine.TestTools;
+using UnityEngine.Serialization;
 
 namespace BH.Core.Models.States
 {
     [Serializable]
     public struct EffectColorState
     {
+        [FormerlySerializedAs("Gradient")]
         public GradientState gradient;
+        [FormerlySerializedAs("ColorA")]
         public Color4State colorA;
+        [FormerlySerializedAs("ColorB")]
         public Color4State colorB;
+        [FormerlySerializedAs("SpeedRange")]
         public Vector2State speedRange;
+        [FormerlySerializedAs("Type")]
         public EffectColorType type;
 
         public static readonly EffectColorState Default = new()

@@ -6,6 +6,7 @@ using BH.SDK.Rules;
 using BH.Shared.Utils;
 using LightSide;
 using Unity.Mathematics;
+using UnityEngine.Serialization;
 
 namespace BH.Core.Models.States
 {
@@ -13,16 +14,26 @@ namespace BH.Core.Models.States
     [StructLayout(LayoutKind.Sequential, Size = ByteSize)]
     public struct EffectCoreState
     {
-        // size = 75 bytes, elements size = 80 bytes, padding = 5 bytes
+        // size = 80 bytes, elements size = 75 bytes, padding = 5 bytes
         public const int ByteSize = 80;
         
+        [FormerlySerializedAs("LifetimeBounds")]
         public Vector2State lifetimeBounds; // 24 bytes
+        [FormerlySerializedAs("ParticlePivot")]
         public Vector2State particlePivot; // 24 bytes
+        [FormerlySerializedAs("TextureResourceUV")]
         public float4 textureResourceUV; // 16 bytes
+        
+        [FormerlySerializedAs("TextureResourceId")]
         public int textureResourceId; // 4 bytes
+        [FormerlySerializedAs("ParticleCount")]
         public uint particleCount; // 4 bytes
+        
+        [FormerlySerializedAs("Loop")]
         public bool loop; // 1 byte
+        [FormerlySerializedAs("IsLocal")]
         public bool isLocal; // 1 byte
+        [FormerlySerializedAs("Render")]
         public bool render; // 1 byte
 
         public static EffectCoreState Default = new()

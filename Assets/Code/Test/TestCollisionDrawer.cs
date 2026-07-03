@@ -36,9 +36,9 @@ namespace Test
             
             foreach (var shape in source.Triangles)
             {
-                vertices[0] = transform.position + Vector3.Scale(new Vector3(shape.Point1.x, shape.Point1.y), transform.lossyScale);
-                vertices[1] = transform.position + Vector3.Scale(new Vector3(shape.Point2.x, shape.Point2.y), transform.lossyScale);
-                vertices[2] = transform.position + Vector3.Scale(new Vector3(shape.Point3.x, shape.Point3.y), transform.lossyScale);
+                vertices[0] = transform.position + Vector3.Scale(new Vector3(shape.point1.x, shape.point1.y), transform.lossyScale);
+                vertices[1] = transform.position + Vector3.Scale(new Vector3(shape.point2.x, shape.point2.y), transform.lossyScale);
+                vertices[2] = transform.position + Vector3.Scale(new Vector3(shape.point3.x, shape.point3.y), transform.lossyScale);
                         
                 Gizmos.color = _color;
                 Gizmos.DrawLineStrip(vertices, true);

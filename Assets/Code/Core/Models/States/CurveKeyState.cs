@@ -3,6 +3,7 @@ using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using BH.SDK.Models.Enum.Values;
 using BH.SDK.Models.Values;
+using UnityEngine.Serialization;
 
 namespace BH.Core.Models.States
 {
@@ -14,14 +15,22 @@ namespace BH.Core.Models.States
         public const int ByteSize = 28;
         public const int BytePack = 4;
         
+        [FormerlySerializedAs("Value")]
         [FieldOffset(0)] public float value; // 4 bytes
+        [FormerlySerializedAs("Time")]
         [FieldOffset(4)] public float time; // 4 bytes
+        [FormerlySerializedAs("WeightedMode")]
         [FieldOffset(8)] public CurveWeightedMode weightedMode; // 1 byte
+        [FormerlySerializedAs("TangentMode")]
         [FieldOffset(9)] public CurveTangentMode tangentMode; // 1 byte
         
+        [FormerlySerializedAs("InTangent")]
         [FieldOffset(12)] public float inTangent; // 4 bytes
+        [FormerlySerializedAs("OutTangent")]
         [FieldOffset(16)] public float outTangent; // 4 bytes
+        [FormerlySerializedAs("InWeight")]
         [FieldOffset(20)] public float inWeight; // 4 bytes
+        [FormerlySerializedAs("OutWeight")]
         [FieldOffset(24)] public float outWeight; // 4 bytes
 
         public static CurveKeyState Default = new()

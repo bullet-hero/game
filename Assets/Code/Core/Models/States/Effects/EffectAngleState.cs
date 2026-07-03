@@ -4,16 +4,22 @@ using BH.SDK.Models.Enum.Effects;
 using BH.SDK.Models.Interfaces.Effects;
 using BH.SDK.Rules;
 using Unity.Mathematics;
+using UnityEngine.Serialization;
 
 namespace BH.Core.Models.States
 {
     [Serializable]
     public struct EffectAngleState
     {
+        [FormerlySerializedAs("Curve")]
         public CurveState curve;
+        [FormerlySerializedAs("SpeedRange")]
         public Vector2State speedRange;
+        [FormerlySerializedAs("AngleA")]
         public FloatState angleA;
+        [FormerlySerializedAs("AngleB")]
         public FloatState angleB;
+        [FormerlySerializedAs("Type")]
         public EffectAngleType type;
         
         public static readonly EffectAngleState Default = new()

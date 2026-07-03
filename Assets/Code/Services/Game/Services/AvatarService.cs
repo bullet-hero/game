@@ -99,6 +99,10 @@ namespace BH.Services.Game.Services
             _player.OverlapDetectionProvider.UpdateOverlap(_controller.RunData.avatarPosition, radius);
             
             var avatarData = _inframeAvatar.GetAvatar(_avatarId);
+#if DEBUG // useful for debug purposes
+            avatarData.SetInitData(_avatarSettings.InitData, ref _gameData.LevelState);
+            avatarData.SetSkin(_avatarSettings.FallbackSkin, ref _gameData.LevelState);
+#endif
             avatarData.SetRun(_controller.RunData, ref _gameData.LevelState);
         }
 

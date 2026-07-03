@@ -10,22 +10,32 @@ using BH.SDK.Models.Keyframes;
 using BH.SDK.Models.Values;
 using BH.SDK.Rules;
 using BH.Shared.Utils;
+using UnityEngine.Serialization;
 
 namespace BH.Core.Models.KeyStates
 {
+    [Serializable]
     [StructLayout(LayoutKind.Sequential, Size = ByteSize)]
     public struct FloatKeyState : IFloatState, IKeyframeState
     {
         // size = 24 bytes, elements size = 22 bytes, padding = 2 bytes
         public const int ByteSize = 24;
         
-        public float Value; // 4 bytes
-        public float Value2; // 4 bytes
-        public float Additional; // 4 bytes
-        public int Frame; // 4 bytes
-        public float Time; // 4 bytes
-        public FloatType Type; // 1 byte
-        public EaseType Ease; // 1 byte
+        [FormerlySerializedAs("Value1")]
+        public float value1; // 4 bytes
+        [FormerlySerializedAs("Value2")]
+        public float value2; // 4 bytes
+        [FormerlySerializedAs("Additional")]
+        public float additional; // 4 bytes
+        [FormerlySerializedAs("Frame")]
+        public int frame; // 4 bytes
+        [FormerlySerializedAs("Time")]
+        public float time; // 4 bytes
+        
+        [FormerlySerializedAs("Type")]
+        public FloatType type; // 1 byte
+        [FormerlySerializedAs("Ease")]
+        public EaseType ease; // 1 byte
         
         public FloatKeyState(LayerKey value, int framerate)
             : this(value.Layer, value.Frame, FrameUtils.ToTime(value.Frame, framerate), value.Ease) { }
@@ -38,60 +48,60 @@ namespace BH.Core.Models.KeyStates
         
         public FloatKeyState(IInt value, int frame, float time, EaseType ease)
         {
-            Frame = frame;
-            Time = time;
-            Ease = ease;
-            Type = (FloatType)value.GetModelType();
+            this.frame = frame;
+            this.time = time;
+            this.ease = ease;
+            type = (FloatType)value.GetModelType();
 
             switch (value.GetModelType())
             {
                 case IntType.Value:
                     var intValue = (IntValue)value;
-                    Value = intValue.Value;
-                    Value2 = 0;
-                    Additional = 0;
+                    value1 = intValue.Value;
+                    value2 = 0;
+                    additional = 0;
                     break;
                 case IntType.RandomMinMax:
                     var intRandomMinMax = (IntMinMax)value;
-                    Value = intRandomMinMax.Min;
-                    Value2 = intRandomMinMax.Max;
-                    Additional = 0;
+                    value1 = intRandomMinMax.Min;
+                    value2 = intRandomMinMax.Max;
+                    additional = 0;
                     break;
                 case IntType.RandomMinMaxStep:
                     var intRandomMinMaxStep = (IntMinMaxStep)value;
-                    Value = intRandomMinMaxStep.Min;
-                    Value2 = intRandomMinMaxStep.Max;
-                    Additional = intRandomMinMaxStep.Step;
+                    value1 = intRandomMinMaxStep.Min;
+                    value2 = intRandomMinMaxStep.Max;
+                    additional = intRandomMinMaxStep.Step;
                     break;
                 default: throw new ArgumentOutOfRangeException();
             }
         }
         public FloatKeyState(IFloat value, int frame, float time, EaseType ease)
         {
-            Frame = frame;
-            Time = time;
-            Ease = ease;
-            Type = value.GetModelType();
+            this.frame = frame;
+            this.time = time;
+            this.ease = ease;
+            type = value.GetModelType();
 
-            switch (Type)
+            switch (type)
             {
                 case FloatType.Value:
                     var floatValue = (FloatValue)value;
-                    Value = floatValue.Value;
-                    Value2 = 0f;
-                    Additional = 0f;
+                    value1 = floatValue.Value;
+                    value2 = 0f;
+                    additional = 0f;
                     break;
                 case FloatType.RandomMinMax:
                     var floatRandomMinMax = (FloatMinMax)value;
-                    Value = floatRandomMinMax.Min;
-                    Value2 = floatRandomMinMax.Max;
-                    Additional = 0f;
+                    value1 = floatRandomMinMax.Min;
+                    value2 = floatRandomMinMax.Max;
+                    additional = 0f;
                     break;
                 case FloatType.RandomMinMaxStep:
                     var floatRandomMinMaxStep = (FloatMinMaxStep)value;
-                    Value = floatRandomMinMaxStep.Min;
-                    Value2 = floatRandomMinMaxStep.Max;
-                    Additional = floatRandomMinMaxStep.Step;
+                    value1 = floatRandomMinMaxStep.Min;
+                    value2 = floatRandomMinMaxStep.Max;
+                    additional = floatRandomMinMaxStep.Step;
                     break;
                 default: throw new ArgumentOutOfRangeException();
             }
@@ -99,129 +109,129 @@ namespace BH.Core.Models.KeyStates
         
         public FloatKeyState(IntState state, int frame, float time, EaseType ease)
         {
-            Value = state.value;
-            Value2 = state.value2;
-            Additional = state.additional;
-            Frame = frame;
-            Time = time;
-            Ease = ease;
-            Type = (FloatType)state.type;
+            value1 = state.value1;
+            value2 = state.value2;
+            additional = state.additional;
+            this.frame = frame;
+            this.time = time;
+            this.ease = ease;
+            type = (FloatType)state.type;
         }
         public FloatKeyState(IntState state)
         {
-            Value = state.value;
-            Value2 = state.value2;
-            Additional = state.additional;
-            Frame = FrameRules.MinFrame;
-            Time = FrameRules.MinTime;
-            Ease = FrameRules.DefaultEase;
-            Type = (FloatType)state.type;
+            value1 = state.value1;
+            value2 = state.value2;
+            additional = state.additional;
+            frame = FrameRules.MinFrame;
+            time = FrameRules.MinTime;
+            ease = FrameRules.DefaultEase;
+            type = (FloatType)state.type;
         }
         
         public FloatKeyState(FloatState state, int frame, float time, EaseType ease)
         {
-            Value = state.value;
-            Value2 = state.value2;
-            Additional = state.additional;
-            Frame = frame;
-            Time = time;
-            Ease = ease;
-            Type = state.type;
+            value1 = state.value1;
+            value2 = state.value2;
+            additional = state.additional;
+            this.frame = frame;
+            this.time = time;
+            this.ease = ease;
+            type = state.type;
         }
         public FloatKeyState(FloatState state)
         {
-            Value = state.value;
-            Value2 = state.value2;
-            Additional = state.additional;
-            Frame = FrameRules.MinFrame;
-            Time = FrameRules.MinTime;
-            Ease = FrameRules.DefaultEase;
-            Type = state.type;
+            value1 = state.value1;
+            value2 = state.value2;
+            additional = state.additional;
+            frame = FrameRules.MinFrame;
+            time = FrameRules.MinTime;
+            ease = FrameRules.DefaultEase;
+            type = state.type;
         }
         
-        public FloatKeyState(float value, int frame, float time, EaseType ease)
+        public FloatKeyState(float value1, int frame, float time, EaseType ease)
         {
-            Value = value;
-            Value2 = 0f;
-            Additional = 0f;
-            Frame = frame;
-            Time = time;
-            Ease = ease;
-            Type = FloatType.Value;
+            this.value1 = value1;
+            value2 = 0f;
+            additional = 0f;
+            this.frame = frame;
+            this.time = time;
+            this.ease = ease;
+            type = FloatType.Value;
         }
-        public FloatKeyState(float value)
+        public FloatKeyState(float value1)
         {
-            Value = value;
-            Value2 = 0f;
-            Additional = 0f;
-            Frame = FrameRules.MinFrame;
-            Time = FrameRules.MinTime;
-            Ease = FrameRules.DefaultEase;
-            Type = FloatType.Value;
+            this.value1 = value1;
+            value2 = 0f;
+            additional = 0f;
+            frame = FrameRules.MinFrame;
+            time = FrameRules.MinTime;
+            ease = FrameRules.DefaultEase;
+            type = FloatType.Value;
         }
         
         public FloatKeyState(float min, float max, int frame, float time, EaseType ease)
         {
-            Value = min;
-            Value2 = max;
-            Additional = 0f;
-            Frame = frame;
-            Time = time;
-            Ease = ease;
-            Type = FloatType.RandomMinMax;
+            value1 = min;
+            value2 = max;
+            additional = 0f;
+            this.frame = frame;
+            this.time = time;
+            this.ease = ease;
+            type = FloatType.RandomMinMax;
         }
         public FloatKeyState(float min, float max)
         {
-            Value = min;
-            Value2 = max;
-            Additional = 0f;
-            Frame = FrameRules.MinFrame;
-            Time = FrameRules.MinTime;
-            Ease = FrameRules.DefaultEase;
-            Type = FloatType.RandomMinMax;
+            value1 = min;
+            value2 = max;
+            additional = 0f;
+            frame = FrameRules.MinFrame;
+            time = FrameRules.MinTime;
+            ease = FrameRules.DefaultEase;
+            type = FloatType.RandomMinMax;
         }
         
         public FloatKeyState(float min, float max, float step, int frame, float time, EaseType ease)
         {
-            Value = min;
-            Value2 = max;
-            Additional = step;
-            Frame = frame;
-            Time = time;
-            Ease = ease;
-            Type = FloatType.RandomMinMaxStep;
+            value1 = min;
+            value2 = max;
+            additional = step;
+            this.frame = frame;
+            this.time = time;
+            this.ease = ease;
+            type = FloatType.RandomMinMaxStep;
         }
         public FloatKeyState(float min, float max, float step)
         {
-            Value = min;
-            Value2 = max;
-            Additional = step;
-            Frame = FrameRules.MinFrame;
-            Time = FrameRules.MinTime;
-            Ease = FrameRules.DefaultEase;
-            Type = FloatType.RandomMinMaxStep;
+            value1 = min;
+            value2 = max;
+            additional = step;
+            frame = FrameRules.MinFrame;
+            time = FrameRules.MinTime;
+            ease = FrameRules.DefaultEase;
+            type = FloatType.RandomMinMaxStep;
         }
         
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        int IKeyframeState.GetFrame() => Frame;
+        int IKeyframeState.GetFrame() => frame;
         
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        float IKeyframeState.GetTime() => Time;
+        float IKeyframeState.GetTime() => time;
         
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        EaseType IKeyframeState.GetEase() => Ease;
+        EaseType IKeyframeState.GetEase() => ease;
         
         
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        FloatType IFloatState.GetType() => Type;
+        FloatType IFloatState.GetType() => type;
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        float IFloatState.GetValue() => Value;
+        float IFloatState.GetValue() => value1;
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        float IFloatState.GetValue2() => Value2;
+        float IFloatState.GetValue2() => value2;
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        float IFloatState.GetAdditional() => Additional;
+        float IFloatState.GetAdditional() => additional;
     }
 }

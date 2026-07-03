@@ -7,6 +7,7 @@ using BH.SDK.Rules;
 using Unity.Mathematics;
 using UnityEngine;
 using UnityEngine.Assertions;
+using UnityEngine.Serialization;
 
 // ReSharper disable InconsistentNaming
 
@@ -16,12 +17,20 @@ namespace BH.Core.Models.States
     [StructLayout(LayoutKind.Explicit, Size = ByteSize, Pack = BytePack)]
     public unsafe struct CurveState : IEquatable<CurveState>
     {
+        [FormerlySerializedAs("Length")]
         [FieldOffset(0)] [SerializeField] private byte length; // 1 byte
+        [FormerlySerializedAs("PreWrapMode")]
         [FieldOffset(1)] [SerializeField] private CurveWrapMode preWrapMode; // 1 byte
+        [FormerlySerializedAs("PostWrapMode")]
         [FieldOffset(2)] [SerializeField] private CurveWrapMode postWrapMode; // 1 byte
+        
+        [FormerlySerializedAs("Key0")]
         [FieldOffset(4)] [SerializeField] private CurveKeyState key0;
+        [FormerlySerializedAs("Key1")]
         [FieldOffset(36)] [SerializeField] private CurveKeyState key1;
+        [FormerlySerializedAs("Key2")]
         [FieldOffset(68)] [SerializeField] private CurveKeyState key2;
+        [FormerlySerializedAs("Key3")]
         [FieldOffset(100)] [SerializeField] private CurveKeyState key3;
         
         public const int ByteSize = 128;
