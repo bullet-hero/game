@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Runtime.CompilerServices;
 using BH.Core.Models;
 using BH.Core.Models.Interfaces;
 using BH.Core.Models.KeyStates;
@@ -265,109 +266,57 @@ namespace BH.Core.Extensions
             }
         }
         
-        public static float4 GetColor4<T>(this T state, ref FastNoise noise, ref ThemeMatrix themeMatrix, int frame)
-            where T : unmanaged, IColor4State
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        private static float4 GetColor4Impl(ColorType type, float4 value1, float4 value2, int additional,
+            ref FastNoise noise, ref ThemeMatrix themeMatrix, int frame)
         {
-            switch (state.GetType())
+            switch (type)
             {
                 case ColorType.Value:
                 {
-                    return state.GetValue();
+                    return value1;
                 }
                 case ColorType.ThemeRef:
                 {
-                    var themeIndex = state.GetAdditional();
-                    return themeMatrix[themeIndex];
+                    return themeMatrix[additional];
                 }
                 case ColorType.RandomMinMax:
                 {
-                    var value = state.GetValue();
-                    var value2 = state.GetValue2();
-                    
-                    var rt = UtilsMath.Redistribute_m11_01(noise.GetWhiteNoise_XPlus(frame, value.x, value2.x));
-                    var gt = UtilsMath.Redistribute_m11_01(noise.GetWhiteNoise_YPlus(frame, value.y, value2.y));
-                    var bt = UtilsMath.Redistribute_m11_01(noise.GetWhiteNoise_XMinus(frame, value.z, value2.z));
-                    var at = UtilsMath.Redistribute_m11_01(noise.GetWhiteNoise_YMinus(frame, value.w, value2.w));
-                    var r = math.lerp(value.x, value2.x, rt);
-                    var g = math.lerp(value.y, value2.y, gt);
-                    var b = math.lerp(value.z, value2.z, bt);
-                    var a = math.lerp(value.w, value2.w, at);
+                    var rt = UtilsMath.Redistribute_m11_01(noise.GetWhiteNoise_XPlus(frame, value1.x, value2.x));
+                    var gt = UtilsMath.Redistribute_m11_01(noise.GetWhiteNoise_YPlus(frame, value1.y, value2.y));
+                    var bt = UtilsMath.Redistribute_m11_01(noise.GetWhiteNoise_XMinus(frame, value1.z, value2.z));
+                    var at = UtilsMath.Redistribute_m11_01(noise.GetWhiteNoise_YMinus(frame, value1.w, value2.w));
+                    var r = math.lerp(value1.x, value2.x, rt);
+                    var g = math.lerp(value1.y, value2.y, gt);
+                    var b = math.lerp(value1.z, value2.z, bt);
+                    var a = math.lerp(value1.w, value2.w, at);
                     return new float4(r, g, b, a);
                 }
                 default: throw new ArgumentOutOfRangeException();
             }
         }
-        
-        public static (float4, float4) GetColor8<T>(this T state, ref FastNoise noise, ref ThemeMatrix themeMatrix, int frame)
-            where T : unmanaged, IColor8State
+        public static float4 GetColor4<T>(this T state, ref FastNoise noise, ref ThemeMatrix themeMatrix, int frame)
+            where T : unmanaged, IColor4State
         {
-            float4 colorA;
-            switch (state.GetTypeA())
-            {
-                case ColorType.Value:
-                {
-                    colorA = state.GetValueA1();
-                    break;
-                }
-                case ColorType.ThemeRef:
-                {
-                    var themeIndex = state.GetAdditionalA();
-                    colorA = themeMatrix[themeIndex];
-                    break;
-                }
-                case ColorType.RandomMinMax:
-                {
-                    var value = state.GetValueA1();
-                    var value2 = state.GetValueA2();
-                    
-                    var rt = UtilsMath.Redistribute_m11_01(noise.GetWhiteNoise_XPlus(frame, value.x, value2.x));
-                    var gt = UtilsMath.Redistribute_m11_01(noise.GetWhiteNoise_YPlus(frame, value.y, value2.y));
-                    var bt = UtilsMath.Redistribute_m11_01(noise.GetWhiteNoise_XMinus(frame, value.z, value2.z));
-                    var at = UtilsMath.Redistribute_m11_01(noise.GetWhiteNoise_YMinus(frame, value.w, value2.w));
-                    var r = math.lerp(value.x, value2.x, rt);
-                    var g = math.lerp(value.y, value2.y, gt);
-                    var b = math.lerp(value.z, value2.z, bt);
-                    var a = math.lerp(value.w, value2.w, at);
-                    colorA = new float4(r, g, b, a);
-                    break;
-                }
-                default: throw new ArgumentOutOfRangeException();
-            }
+            return GetColor4Impl(state.GetType(), state.GetValue(), state.GetValue2(),
+                state.GetAdditional(), ref noise, ref themeMatrix, frame);
+        }
+        public static float4x4 GetColor4X4<T>(this T state, ref FastNoise noise, ref ThemeMatrix themeMatrix, int frame)
+            where T : unmanaged, IColor4X4State
+        {
+            var colorA = GetColor4Impl(state.GetTypeBL(), state.GetValueBL1(), state.GetValueBL2(),
+                state.GetAdditionalBL(), ref noise, ref themeMatrix, frame);
             
-            float4 colorB;
-            switch (state.GetTypeB())
-            {
-                case ColorType.Value:
-                {
-                    colorB = state.GetValueB1();
-                    break;
-                }
-                case ColorType.ThemeRef:
-                {
-                    var themeIndex = state.GetAdditionalB();
-                    colorB = themeMatrix[themeIndex];
-                    break;
-                }
-                case ColorType.RandomMinMax:
-                {
-                    var value = state.GetValueB1();
-                    var value2 = state.GetValueB2();
-                    
-                    var rt = UtilsMath.Redistribute_m11_01(noise.GetWhiteNoise_XPlus(frame, value.x, value2.x));
-                    var gt = UtilsMath.Redistribute_m11_01(noise.GetWhiteNoise_YPlus(frame, value.y, value2.y));
-                    var bt = UtilsMath.Redistribute_m11_01(noise.GetWhiteNoise_XMinus(frame, value.z, value2.z));
-                    var at = UtilsMath.Redistribute_m11_01(noise.GetWhiteNoise_YMinus(frame, value.w, value2.w));
-                    var r = math.lerp(value.x, value2.x, rt);
-                    var g = math.lerp(value.y, value2.y, gt);
-                    var b = math.lerp(value.z, value2.z, bt);
-                    var a = math.lerp(value.w, value2.w, at);
-                    colorB = new float4(r, g, b, a);
-                    break;
-                }
-                default: throw new ArgumentOutOfRangeException();
-            }
-
-            return (colorA, colorB);
+            var colorB = GetColor4Impl(state.GetTypeBR(), state.GetValueBR1(), state.GetValueBR2(),
+                state.GetAdditionalBR(), ref noise, ref themeMatrix, frame);
+            
+            var colorC = GetColor4Impl(state.GetTypeTL(), state.GetValueTL1(), state.GetValueTL2(),
+                state.GetAdditionalTL(), ref noise, ref themeMatrix, frame);
+            
+            var colorD = GetColor4Impl(state.GetTypeTR(), state.GetValueTR1(), state.GetValueTR2(),
+                state.GetAdditionalTR(), ref noise, ref themeMatrix, frame);
+            
+            return new float4x4(colorA, colorB, colorC, colorD);
         }
         
         public static float2 GetShake(this ShakeState state, ref FastNoise noise, int frame)

@@ -14,7 +14,7 @@ namespace BH.GamePlayer.Providers
 #if BH_USE_BURST
     [Unity.Burst.BurstCompile(Unity.Burst.FloatPrecision.Low, Unity.Burst.FloatMode.Fast, OptimizeFor = Unity.Burst.OptimizeFor.Performance)]
 #endif
-    // [UpdateInGroup(typeof(PresentationSystemGroup))]
+    [UpdateInGroup(typeof(PresentationSystemGroup))]
     public partial struct RenderInstancesSystem : ISystem
     {
         private int _lastCount, _currentCount;
@@ -56,40 +56,12 @@ namespace BH.GamePlayer.Providers
             _currentCount = _idsFrame.TextureInstanceCount;
             if (_lastCount == 0 && _currentCount == 0) return;
             
-            // if (_lastCount == _currentCount) return; // DEBUG delete it
-            
-            // var ecbSingleton = SystemAPI.GetSingleton<BeginSimulationEntityCommandBufferSystem.Singleton>();
-            // var ecb = ecbSingleton.CreateCommandBuffer(state.WorldUnmanaged);
-            
-            // WriteSyncTags(ecb);
+            // if (_lastCount == _currentCount) return; // DEBUG updates entities only when count changes
             
             // TODO Complicated problem for Android GPU: too weak for rendering more than 1k objects at time.
             // TODO In tests similar job can render 5k objects without lags, but not this.
             // TODO I still can't figure it out how to fix it. CPU always perfect, but lags depends on input data:
             // TODO too chaotic and dynamic - phone chip literally dying on it. I'll figure it out on release
-            
-            /*var job = new RenderTextureInstancesParallelJob
-            {
-                TextureVisibles = _textureInstancesFrame.TextureVisibles,
-                TextureMatrices = _textureInstancesFrame.TextureMatrices,
-                MaterialIds = _textureInstancesFrame.MaterialIds,
-                TextureColors = _textureInstancesFrame.TextureColors,
-
-                TimeSeed = (uint)System.DateTime.Now.Millisecond,
-                Entities = _entities,
-                Ecb = ecb.AsParallelWriter(),
-            };
-            state.Dependency = job.Schedule(_maxCount, 128, state.Dependency);*/
-            
-            /*var job = new RenderTextureInstancesEntityJob
-            {
-                TextureVisibles = _textureInstancesFrame.TextureVisibles,
-                TextureMatrices = _textureInstancesFrame.TextureMatrices,
-                MaterialIds = _textureInstancesFrame.MaterialIds,
-                TextureColors = _textureInstancesFrame.TextureColors,
-                TimeSeed = (uint)System.DateTime.Now.Millisecond,
-            };
-            state.Dependency = job.ScheduleParallel(_query, state.Dependency);*/
             
             var job = new RenderTextureInstancesChunkJob
             {
@@ -97,42 +69,21 @@ namespace BH.GamePlayer.Providers
                 TextureMatrices = _textureInstancesFrame.TextureMatrices,
                 MaterialIds = _textureInstancesFrame.MaterialIds,
                 TextureUVs = _textureInstancesFrame.TextureUVs,
-                TextureColorsA = _textureInstancesFrame.TextureColorsA,
-                TextureColorsB = _textureInstancesFrame.TextureColorsB,
+                TextureColorMatrices = _textureInstancesFrame.TextureColorMatrices,
                 
                 IndicesHandle = SystemAPI.GetComponentTypeHandle<TextureInstanceIndexComponent>(true),
                 TransformsHandle = SystemAPI.GetComponentTypeHandle<LocalToWorld>(),
                 MaterialsHandle = SystemAPI.GetComponentTypeHandle<MaterialMeshInfo>(),
-                UVsHandle = SystemAPI.GetComponentTypeHandle<URPMaterialPropertyBaseMapST>(),
-                ColorsAHandle = SystemAPI.GetComponentTypeHandle<URPMaterialPropertyGradientColorA>(),
-                ColorsBHandle = SystemAPI.GetComponentTypeHandle<URPMaterialPropertyGradientColorB>(),
+                UVsHandle = SystemAPI.GetComponentTypeHandle<URPMaterialPropertyBaseMapUV>(),
+                ColorsBLHandle = SystemAPI.GetComponentTypeHandle<URPMaterialPropertyColorBL>(),
+                ColorsBRHandle = SystemAPI.GetComponentTypeHandle<URPMaterialPropertyColorBR>(),
+                ColorsTLHandle = SystemAPI.GetComponentTypeHandle<URPMaterialPropertyColorTL>(),
+                ColorsTRHandle = SystemAPI.GetComponentTypeHandle<URPMaterialPropertyColorTR>(),
                 
                 CurrentCount = _currentCount,
                 TimeSeed = (uint)System.DateTime.Now.Millisecond,
             };
             state.Dependency = job.ScheduleParallel(_query, state.Dependency);
-        }
-
-        private void WriteSyncTags(EntityCommandBuffer ecb)
-        {
-            if (_lastCount < _currentCount)
-            {
-                var length = _currentCount - _lastCount;
-                var entities = _entities.GetSubArray(_lastCount, length);
-                
-                // ecb.AddComponent<TextureInstanceActiveTag>(entities);
-                // Debug.Log($"enable {_lastCount} => {_currentCount}");
-            }
-            else if (_lastCount > _currentCount)
-            {
-                var length = _lastCount - _currentCount;
-                var entities = _entities.GetSubArray(_currentCount, length);
-                
-                for (var i = 0; i < entities.Length; i++)
-                    ecb.SetComponentEnabled<MaterialMeshInfo>(entities[i], false);
-                // ecb.RemoveComponent<TextureInstanceActiveTag>(entities);
-                // Debug.Log($"disable {_lastCount} => {_currentCount}");
-            }
         }
     }
 }

@@ -77,14 +77,14 @@ namespace BH.Core
         {
             levelState.Ids.AddInframe(objectId, parentObjectId);
             levelState.RectInstances.AddInframe(objectId, ObjectType.TextureObject, visible, transform);
-            levelState.TextureInstances.AddInframe(objectId, textureInstance, color, color);
+            levelState.TextureInstances.AddInframe(objectId, textureInstance, color);
         }
         public void AddInframeTexture(int objectId, int parentObjectId, bool visible, TextureInstance textureInstance, 
-            RectTransform2D transform, float4 colorA, float4 colorB, ref LevelState levelState)
+            RectTransform2D transform, float4x4 colors, ref LevelState levelState)
         {
             levelState.Ids.AddInframe(objectId, parentObjectId);
             levelState.RectInstances.AddInframe(objectId, ObjectType.TextureObject, visible, transform);
-            levelState.TextureInstances.AddInframe(objectId, textureInstance, colorA, colorB);
+            levelState.TextureInstances.AddInframe(objectId, textureInstance, colors);
         }
         public void AddInframeEffect(int objectId, int parentObjectId, bool visible, FixedBitArray64 dirtyMask,
             EffectState effectState, RectTransform2D transform, TimeData timeData, ref LevelState levelState)

@@ -265,6 +265,10 @@ namespace BH.Shared.Utils
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static float4 Lerp01(float4 start, float4 end, float t) => math.lerp(start, end, Clamp01(t));
         
+        
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static float4x4 Lerp(float4x4 start, float4x4 end, float t) { return start + t * (end - start); }
+        
         public static float MoveTowardsRadians(float current, float target, float maxDelta)
         {
             var num = DeltaAngleRadians(current, target);

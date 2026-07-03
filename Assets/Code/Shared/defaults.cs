@@ -21,6 +21,7 @@ namespace BH.Shared
         public static readonly float zoom = 1f;
         public static readonly float4 color = Shared.color.white;
         public static readonly (float4, float4) color2 = (color, color);
+        public static readonly float4x4 color4x4 = new(color, color, color, color);
         public static readonly float2 shake = new(0f, 0f);
         
         // (x, y) - tilling, (z, w) - offset

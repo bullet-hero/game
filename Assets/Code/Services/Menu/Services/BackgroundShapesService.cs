@@ -65,17 +65,11 @@ namespace BH.Services.Menu.Services
                 var textureId = _random.NextInt(0, _resources.TexturePresetsCount);
                 var instance = new TextureInstance(textureId);
                 
-                var colorR1 = _random.NextFloat(_settings.boundsRbg.x, _settings.boundsRbg.y);
-                var colorG1 = _random.NextFloat(_settings.boundsRbg.x, _settings.boundsRbg.y);
-                var colorB1 = _random.NextFloat(_settings.boundsRbg.x, _settings.boundsRbg.y);
-                var colorA1 = _random.NextFloat(_settings.boundsA.x, _settings.boundsA.y);
-                var color1 = new float4(colorR1, colorG1, colorB1, colorA1);
-                
-                var colorR2 = _random.NextFloat(_settings.boundsRbg.x, _settings.boundsRbg.y);
-                var colorG2 = _random.NextFloat(_settings.boundsRbg.x, _settings.boundsRbg.y);
-                var colorB2 = _random.NextFloat(_settings.boundsRbg.x, _settings.boundsRbg.y);
-                var colorA2 = _random.NextFloat(_settings.boundsA.x, _settings.boundsA.y);
-                var color2 = new float4(colorR2, colorG2, colorB2, colorA2);
+                var color1 = GenerateRandomColor();
+                var color2 = GenerateRandomColor();
+                var color3 = GenerateRandomColor();
+                var color4 = GenerateRandomColor();
+                var colors = new float4x4(color1, color2, color3, color4);
 
                 var layer = i * -1f;
                 var rotation = _random.NextFloat(-math.PI, math.PI);
@@ -89,13 +83,22 @@ namespace BH.Services.Menu.Services
                 var transform = new RectTransform2D(defaults.position,
                     layer, rotation, size, defaults.scale, anchor, anchor, defaults.pivot);
                 
-                _builder.AddInframeTexture(id, IdRules.CameraObjectId, true, instance, transform, color1, color2, ref levelState);
+                _builder.AddInframeTexture(id, IdRules.CameraObjectId, true, instance, transform, colors, ref levelState);
                 
                 _ids[i] = id;
                 _transforms[i] = transform;
                 _entries[i] = entry;
             }
         }
+        private float4 GenerateRandomColor()
+        {
+            var colorR1 = _random.NextFloat(_settings.boundsRbg.x, _settings.boundsRbg.y);
+            var colorG1 = _random.NextFloat(_settings.boundsRbg.x, _settings.boundsRbg.y);
+            var colorB1 = _random.NextFloat(_settings.boundsRbg.x, _settings.boundsRbg.y);
+            var colorA1 = _random.NextFloat(_settings.boundsA.x, _settings.boundsA.y);
+            return new float4(colorR1, colorG1, colorB1, colorA1);
+        }
+
         protected override void Destroy(ref LevelState levelState)
         {
             for (var i = 0; i < _settings.length; i++)

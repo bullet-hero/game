@@ -56,7 +56,7 @@ MonoBehaviour:
       x: 0.5
       y: 1
     boundsA:
-      x: 0
+      x: 0.1
       y: 0.3
     boundsSize:
       x: 3

@@ -70,6 +70,10 @@ Material:
     m_Colors:
     - _BaseColor: {r: 1, g: 1, b: 1, a: 1}
     - _Color: {r: 1, g: 1, b: 1, a: 1}
+    - _ColorBL: {r: 0.028044224, g: 0, b: 1, a: 1}
+    - _ColorBR: {r: 1, g: 0.6719017, b: 0, a: 1}
+    - _ColorTL: {r: 0, g: 1, b: 0.2048915, a: 1}
+    - _ColorTR: {r: 1, g: 0, b: 1, a: 1}
     - _RendererColor: {r: 1, g: 1, b: 1, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

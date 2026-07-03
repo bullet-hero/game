@@ -15,7 +15,7 @@ namespace BH.Core.Models.Groups
     public struct TextureInstancesGroup : IDisposable
     {
         public NativeHashMap<int, TextureInstance> TextureInstances;
-        public NativeListedHashMap<int, Color2KeyState> ColorStates;
+        public NativeListedHashMap<int, Color4X4KeyState> ColorStates;
         public NativeListedHashMap<int, Float4KeyState> UVStates;
         
         public NativeHashMap<int, int> ResourceId2MaterialId;
@@ -24,19 +24,26 @@ namespace BH.Core.Models.Groups
         public void AddDefault(TextureObject textureObject, int framerate)
         {
             var textureInstance = new TextureInstance(textureObject);
-            var color2States = textureObject.Colors
-                .Select(color => new Color2KeyState(color, framerate));
+            var color4X4States = textureObject.Colors
+                .Select(color => new Color4X4KeyState(color, framerate));
             var uvStates = textureObject.UVs
                 .Select(uv => new Float4KeyState(uv, framerate));
             
             TextureInstances.Add(textureObject.ObjectId, textureInstance);
-            ColorStates.AddRange(textureObject.ObjectId, color2States, textureObject.Colors.Count);
+            ColorStates.AddRange(textureObject.ObjectId, color4X4States, textureObject.Colors.Count);
             UVStates.AddRange(textureObject.ObjectId, uvStates, textureObject.UVs.Count);
         }
-        public void AddInframe(int objectId, TextureInstance instance, float4 colorA, float4 colorB)
+        public void AddInframe(int objectId, TextureInstance instance, float4 color)
         {
             TextureInstances.Add(objectId, instance);
-            var colorState = Color2KeyState.GetDefault(colorA, colorB);
+            var colorState = Color4X4KeyState.GetDefault(color);
+            ColorStates.Add(objectId, colorState);
+            UVStates.AddRange(objectId);
+        }
+        public void AddInframe(int objectId, TextureInstance instance, float4x4 colors)
+        {
+            TextureInstances.Add(objectId, instance);
+            var colorState = Color4X4KeyState.GetDefault(colors);
             ColorStates.Add(objectId, colorState);
             UVStates.AddRange(objectId);
         }
@@ -95,7 +102,7 @@ namespace BH.Core.Models.Groups
             int texturePresetsCount)
         {
             TextureInstances = new NativeHashMap<int, TextureInstance>(instancesCapacity, Allocator.Persistent);
-            ColorStates = new NativeListedHashMap<int, Color2KeyState>(instancesCapacity, keyframesCapacity, Allocator.Persistent);
+            ColorStates = new NativeListedHashMap<int, Color4X4KeyState>(instancesCapacity, keyframesCapacity, Allocator.Persistent);
             UVStates = new NativeListedHashMap<int, Float4KeyState>(instancesCapacity, keyframesCapacity, Allocator.Persistent);
             
             ResourceId2MaterialId = new NativeHashMap<int, int>(texturePresetsCount, Allocator.Persistent);

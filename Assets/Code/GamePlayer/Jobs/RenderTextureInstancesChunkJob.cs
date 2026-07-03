@@ -21,15 +21,16 @@ namespace BH.GamePlayer.Jobs
         [ReadOnly] public NativeArray<float4x4> TextureMatrices;
         [ReadOnly] public NativeArray<int> MaterialIds;
         [ReadOnly] public NativeArray<float4> TextureUVs;
-        [ReadOnly] public NativeArray<float4> TextureColorsA;
-        [ReadOnly] public NativeArray<float4> TextureColorsB;
+        [ReadOnly] public NativeArray<float4x4> TextureColorMatrices;
         
         [ReadOnly] public ComponentTypeHandle<TextureInstanceIndexComponent> IndicesHandle;
         public ComponentTypeHandle<LocalToWorld> TransformsHandle;
         public ComponentTypeHandle<MaterialMeshInfo> MaterialsHandle;
-        public ComponentTypeHandle<URPMaterialPropertyBaseMapST> UVsHandle;
-        public ComponentTypeHandle<URPMaterialPropertyGradientColorA> ColorsAHandle;
-        public ComponentTypeHandle<URPMaterialPropertyGradientColorB> ColorsBHandle;
+        public ComponentTypeHandle<URPMaterialPropertyBaseMapUV> UVsHandle;
+        public ComponentTypeHandle<URPMaterialPropertyColorBL> ColorsBLHandle;
+        public ComponentTypeHandle<URPMaterialPropertyColorBR> ColorsBRHandle;
+        public ComponentTypeHandle<URPMaterialPropertyColorTL> ColorsTLHandle;
+        public ComponentTypeHandle<URPMaterialPropertyColorTR> ColorsTRHandle;
 
         [ReadOnly] public int CurrentCount;
         [ReadOnly] public uint TimeSeed;
@@ -41,9 +42,11 @@ namespace BH.GamePlayer.Jobs
             var indicesArray = chunk.GetNativeArray(ref IndicesHandle);
             var transformsArray = chunk.GetNativeArray(ref TransformsHandle);
             var materialsArray = chunk.GetNativeArray(ref MaterialsHandle);
-            var uvsHandle = chunk.GetNativeArray(ref UVsHandle);
-            var colorsAArray = chunk.GetNativeArray(ref ColorsAHandle);
-            var colorsBArray = chunk.GetNativeArray(ref ColorsBHandle);
+            var uvsArray = chunk.GetNativeArray(ref UVsHandle);
+            var colorsBLArray = chunk.GetNativeArray(ref ColorsBLHandle);
+            var colorsBRArray = chunk.GetNativeArray(ref ColorsBRHandle);
+            var colorsTLArray = chunk.GetNativeArray(ref ColorsTLHandle);
+            var colorsTRArray = chunk.GetNativeArray(ref ColorsTRHandle);
             
             for (var index = 0; index < chunk.Count; index++)
             {
@@ -56,15 +59,14 @@ namespace BH.GamePlayer.Jobs
                 }
                 
                 transformsArray[index] = new LocalToWorld { Value = TextureMatrices[textureIndex] };
-                /*var random = new Random(math.hash(new uint2(TimeSeed, (uint)textureIndex)));
-                var transform = new RectTransform2D(random.NextFloat2(-4f, 4f),
-                    random.NextFloat(0f, math.PI2), random.NextFloat2(1f, 3f));
-                transformsArray[index] = new LocalToWorld { Value = transform.GetRootMatrix() };*/
-                
                 materialsArray[index] = new MaterialMeshInfo { Material = MaterialIds[textureIndex], Mesh = -1 };
-                uvsHandle[index] = ComponentUtils.CreateBaseMapST(TextureUVs[textureIndex]);
-                colorsAArray[index] = ComponentUtils.CreateGradientColorA(TextureColorsA[textureIndex]);
-                colorsBArray[index] = ComponentUtils.CreateGradientColorB(TextureColorsB[textureIndex]);
+                uvsArray[index] = ComponentUtils.CreateBaseMapUV(TextureUVs[textureIndex]);
+                
+                var colorMatrix = TextureColorMatrices[textureIndex];
+                colorsBLArray[index] = ComponentUtils.CreateColorBL(colorMatrix.c0);
+                colorsBRArray[index] = ComponentUtils.CreateColorBR(colorMatrix.c1);
+                colorsTLArray[index] = ComponentUtils.CreateColorTL(colorMatrix.c2);
+                colorsTRArray[index] = ComponentUtils.CreateColorTR(colorMatrix.c3);
             }
         }
     }

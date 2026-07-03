@@ -49,9 +49,7 @@ namespace BH.GamePlayer.Jobs
         [NativeDisableParallelForRestriction]
         public NativeArray<float4> TextureUVs;
         [NativeDisableParallelForRestriction]
-        public NativeArray<float4> TextureColorsA;
-        [NativeDisableParallelForRestriction]
-        public NativeArray<float4> TextureColorsB;
+        public NativeArray<float4x4> TextureColorMatrices;
         
         [NativeDisableParallelForRestriction]
         public NativeArray<EffectControlData> EffectData;
@@ -146,8 +144,8 @@ namespace BH.GamePlayer.Jobs
                     TextureUVs[textureIndex] = FrameMath.GetGlobalUV(FrameData.Frame,
                         FrameData.Time, ref instance, ref uvSlice, ref Noise, defaultUV);
                     
-                    (TextureColorsA[textureIndex], TextureColorsB[textureIndex]) = FrameMath.GetGlobalColor8(FrameData.Frame,
-                        FrameData.Time, ref instance, ref clrSlice, ref Noise, ref themeThemeRef, defaults.color2);
+                    TextureColorMatrices[textureIndex] = FrameMath.GetGlobalColor4X4(FrameData.Frame,
+                        FrameData.Time, ref instance, ref clrSlice, ref Noise, ref themeThemeRef, defaults.color4x4);
                     break;
                 }
                 case ObjectType.EffectObject:

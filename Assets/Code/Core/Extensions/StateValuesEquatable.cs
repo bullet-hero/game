@@ -187,51 +187,97 @@ namespace BH.Core.Extensions
             };
         }
         
-        public static bool EqualsColor8<T>(ref T self, ref T other) where T : unmanaged, IColor8State
+        public static bool EqualsColor4X4<T>(ref T self, ref T other) where T : unmanaged, IColor4X4State
         {
-            var selfType1 = self.GetTypeA();
-            if (selfType1 != other.GetTypeA()) return false;
+            var selfType1 = self.GetTypeBL();
+            if (selfType1 != other.GetTypeBL()) return false;
             
-            var selfType2 = self.GetTypeB();
-            if (selfType2 != other.GetTypeB()) return false;
+            var selfType2 = self.GetTypeBR();
+            if (selfType2 != other.GetTypeBR()) return false;
+            
+            var selfType3 = self.GetTypeTL();
+            if (selfType3 != other.GetTypeTL()) return false;
+            
+            var selfType4 = self.GetTypeTR();
+            if (selfType4 != other.GetTypeTR()) return false;
 
-            return selfType1 switch
+            var equals1 = selfType1 switch
             {
-                ColorType.Value => self.GetValueA1().Equals(other.GetValueA1()),
-                ColorType.ThemeRef => self.GetAdditionalA().Equals(other.GetAdditionalA()),
-                ColorType.RandomMinMax => self.GetValueA1().Equals(other.GetValueA1()) &&
-                                          self.GetValueA2().Equals(other.GetValueA2()),
-                _ => selfType2 switch
-                {
-                    ColorType.Value => self.GetValueB1().Equals(other.GetValueB1()),
-                    ColorType.ThemeRef => self.GetAdditionalB().Equals(other.GetAdditionalB()),
-                    ColorType.RandomMinMax => self.GetValueB1().Equals(other.GetValueB1()) &&
-                                              self.GetValueB2().Equals(other.GetValueB2()),
-                    _ => throw new ArgumentOutOfRangeException()
-                }
+                ColorType.Value => self.GetValueBL1().Equals(other.GetValueBL1()),
+                ColorType.ThemeRef => self.GetAdditionalBL().Equals(other.GetAdditionalBL()),
+                ColorType.RandomMinMax => self.GetValueBL1().Equals(other.GetValueBL1())
+                                          && self.GetValueBL2().Equals(other.GetValueBL2()),
+                _ => throw new ArgumentOutOfRangeException()
             };
+            if (!equals1) return false;
+
+            var equals2 = selfType2 switch
+            {
+                ColorType.Value => self.GetValueBR1().Equals(other.GetValueBR1()),
+                ColorType.ThemeRef => self.GetAdditionalBR().Equals(other.GetAdditionalBR()),
+                ColorType.RandomMinMax => self.GetValueBR1().Equals(other.GetValueBR1())
+                                          && self.GetValueBR2().Equals(other.GetValueBR2()),
+                _ => throw new ArgumentOutOfRangeException()
+            };
+            if (!equals2) return false;
+
+            var equals3 = selfType3 switch
+            {
+                ColorType.Value => self.GetValueTL1().Equals(other.GetValueTL1()),
+                ColorType.ThemeRef => self.GetAdditionalTL().Equals(other.GetAdditionalTL()),
+                ColorType.RandomMinMax => self.GetValueTL1().Equals(other.GetValueTL1())
+                                          && self.GetValueTL2().Equals(other.GetValueTL2()),
+                _ => throw new ArgumentOutOfRangeException()
+            };
+            if (!equals3) return false;
+
+            var equals4 = selfType4 switch
+            {
+                ColorType.Value => self.GetValueTR1().Equals(other.GetValueTR1()),
+                ColorType.ThemeRef => self.GetAdditionalTR().Equals(other.GetAdditionalTR()),
+                ColorType.RandomMinMax => self.GetValueTR1().Equals(other.GetValueTR1())
+                                          && self.GetValueTR2().Equals(other.GetValueTR2()),
+                _ => throw new ArgumentOutOfRangeException()
+            };
+            return equals4;
         }
 
-        public static int GetHashCodeColor8<T>(ref T self) where T : unmanaged, IColor8State
+        public static int GetHashCodeColor4X4<T>(ref T self) where T : unmanaged, IColor4X4State
         {
-            var selfType1 = self.GetTypeA();
-            var selfType2 = self.GetTypeB();
+            var selfType1 = self.GetTypeBL();
+            var selfType2 = self.GetTypeBR();
+            var selfType3 = self.GetTypeTL();
+            var selfType4 = self.GetTypeTR();
             
             var hashCode1 = selfType1 switch
             {
-                ColorType.Value => HashCode.Combine(selfType1, self.GetValueA1()),
-                ColorType.ThemeRef => HashCode.Combine(selfType1, self.GetAdditionalA()),
-                ColorType.RandomMinMax => HashCode.Combine(selfType1, self.GetValueA1(), self.GetValueA2()),
+                ColorType.Value => HashCode.Combine(selfType1, self.GetValueBL1()),
+                ColorType.ThemeRef => HashCode.Combine(selfType1, self.GetAdditionalBL()),
+                ColorType.RandomMinMax => HashCode.Combine(selfType1, self.GetValueBL1(), self.GetValueBL2()),
                 _ => throw new ArgumentOutOfRangeException()
             };
             var hashCode2 = selfType2 switch
             {
-                ColorType.Value => HashCode.Combine(selfType2, self.GetValueB1()),
-                ColorType.ThemeRef => HashCode.Combine(selfType2, self.GetAdditionalB()),
-                ColorType.RandomMinMax => HashCode.Combine(selfType2, self.GetValueB1(), self.GetValueB2()),
+                ColorType.Value => HashCode.Combine(selfType2, self.GetValueBR1()),
+                ColorType.ThemeRef => HashCode.Combine(selfType2, self.GetAdditionalBR()),
+                ColorType.RandomMinMax => HashCode.Combine(selfType2, self.GetValueBR1(), self.GetValueBR2()),
                 _ => throw new ArgumentOutOfRangeException()
             };
-            return HashCode.Combine(hashCode1, hashCode2);
+            var hashCode3 = selfType3 switch
+            {
+                ColorType.Value => HashCode.Combine(selfType3, self.GetValueTL1()),
+                ColorType.ThemeRef => HashCode.Combine(selfType3, self.GetAdditionalTL()),
+                ColorType.RandomMinMax => HashCode.Combine(selfType3, self.GetValueTL1(), self.GetValueTL2()),
+                _ => throw new ArgumentOutOfRangeException()
+            };
+            var hashCode4 = selfType4 switch
+            {
+                ColorType.Value => HashCode.Combine(selfType4, self.GetValueTR1()),
+                ColorType.ThemeRef => HashCode.Combine(selfType4, self.GetAdditionalTR()),
+                ColorType.RandomMinMax => HashCode.Combine(selfType4, self.GetValueTR1(), self.GetValueTR2()),
+                _ => throw new ArgumentOutOfRangeException()
+            };
+            return HashCode.Combine(hashCode1, hashCode2, hashCode3, hashCode4);
         }
     }
 }

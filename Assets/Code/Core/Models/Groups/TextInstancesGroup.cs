@@ -16,14 +16,14 @@ namespace BH.Core.Models.Groups
     {
         public NativeHashMap<int, TextInstance> TextInstances;
         public NativeHashMap<int, FixedString512Bytes> Texts;
-        public NativeListedHashMap<int, ColorKeyState> ClrStates;
+        public NativeListedHashMap<int, Color4KeyState> ClrStates;
         public NativeListedHashMap<int, FloatKeyState> FontSizeStates;
 
         public void AddDefault(TextObject textObject, int framerate, FontCharacterCache fontCharacterCache)
         {
             var textInstance = new TextInstance(textObject);
             var text = textObject.Text.ToStringItem();
-            var clr = textObject.Colors.Select(clr => new ColorKeyState(clr, framerate));
+            var clr = textObject.Colors.Select(clr => new Color4KeyState(clr, framerate));
             var fontSizes = textObject.FontSizes.Select(floatKey => new FloatKeyState(floatKey, framerate));
             
             TextInstances.Add(textObject.ObjectId, textInstance);
@@ -38,7 +38,7 @@ namespace BH.Core.Models.Groups
             TextInstances.Add(objectId, textInstance);
             // skip _fontCharacterCache
             Texts.Add(objectId, text.TruncateToFixedString<FixedString512Bytes>());
-            var colorState = new ColorKeyState(color);
+            var colorState = Color4KeyState.GetValue(color);
             ClrStates.Add(objectId, colorState);
             FontSizeStates.Add(objectId, fontSize);
         }
@@ -54,7 +54,7 @@ namespace BH.Core.Models.Groups
         {
             TextInstances = new NativeHashMap<int, TextInstance>(instancesCapacity, Allocator.Persistent);
             Texts = new NativeHashMap<int, FixedString512Bytes>(instancesCapacity, Allocator.Persistent);
-            ClrStates = new NativeListedHashMap<int, ColorKeyState>(instancesCapacity, keyframesCapacity, Allocator.Persistent);
+            ClrStates = new NativeListedHashMap<int, Color4KeyState>(instancesCapacity, keyframesCapacity, Allocator.Persistent);
             FontSizeStates = new NativeListedHashMap<int, FloatKeyState>(instancesCapacity, keyframesCapacity, Allocator.Persistent);
         }
         public void Dispose()

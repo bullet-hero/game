@@ -166,8 +166,7 @@ namespace BH.GamePlayer
                 ColliderIds = frameState.FrameTextureInstances.ColliderIds,
                 MaterialIds = frameState.FrameTextureInstances.MaterialIds,
                 TextureUVs = frameState.FrameTextureInstances.TextureUVs,
-                TextureColorsA = frameState.FrameTextureInstances.TextureColorsA,
-                TextureColorsB = frameState.FrameTextureInstances.TextureColorsB,
+                TextureColorMatrices = frameState.FrameTextureInstances.TextureColorMatrices,
                 
                 EffectData = frameState.FrameEffectInstances.EffectData,
                 EffectUpdateMasks = frameState.FrameEffectInstances.EffectUpdateMasks,

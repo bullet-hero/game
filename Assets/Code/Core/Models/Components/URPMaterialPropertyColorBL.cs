@@ -4,8 +4,8 @@ using Unity.Rendering;
 
 namespace BH.Core.Models.Components
 {
-    [MaterialProperty("_GradientColorB", -1)]
-    public struct URPMaterialPropertyGradientColorB : IComponentData
+    [MaterialProperty("_ColorBL", -1)]
+    public struct URPMaterialPropertyColorBL : IComponentData
     {
         public float4 Value;
     }

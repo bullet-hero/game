@@ -157,12 +157,12 @@ namespace BH.GamePlayer.Utils
             return math.lerp(startValue, endValue, t);
         }
         
-        public static float4 GetColor4(int frame, float time, ref NativeList<ColorKeyState> states,
+        public static float4 GetColor4(int frame, float time, ref NativeList<Color4KeyState> states,
             ref FastNoise noise, ref ThemeMatrix themeMatrix, float4 fallbackValue)
         {
             if (states.Length == 0) return fallbackValue;
             
-            var slice = new NativeSlice<ColorKeyState>(states.AsArray());
+            var slice = new NativeSlice<Color4KeyState>(states.AsArray());
             LevelPlayerMath.FindMatchIndexes(ref slice, frame, out var lowestIndex, out var highestIndex);
 
             if (lowestIndex == highestIndex) // 1 element case
@@ -178,35 +178,33 @@ namespace BH.GamePlayer.Utils
             var startValue = startInstance.GetColor4(ref noise, ref themeMatrix, frame);
             var endValue = endInstance.GetColor4(ref noise, ref themeMatrix, frame);
             
-            var t = GetLerpT(time, startInstance.Time, endInstance.Time, endInstance.Ease);
+            var t = GetLerpT(time, startInstance.time, endInstance.time, endInstance.ease);
             return math.lerp(startValue, endValue, t);
         }
         
-        public static (float4, float4) GetColor8(int frame, float time, ref NativeList<Color2KeyState> states,
-            ref FastNoise noise, ref ThemeMatrix themeMatrix, (float4, float4) fallbackValue)
+        public static float4x4 GetColor4X4(int frame, float time, ref NativeList<Color4X4KeyState> states,
+            ref FastNoise noise, ref ThemeMatrix themeMatrix, float4x4 fallbackValue)
         {
             if (states.Length == 0) return fallbackValue;
             
-            var slice = new NativeSlice<Color2KeyState>(states.AsArray());
+            var slice = new NativeSlice<Color4X4KeyState>(states.AsArray());
             LevelPlayerMath.FindMatchIndexes(ref slice, frame, out var lowestIndex, out var highestIndex);
 
             if (lowestIndex == highestIndex) // 1 element case
             {
                 var instance = slice[lowestIndex];
-                return instance.GetColor8(ref noise, ref themeMatrix, frame);
+                return instance.GetColor4X4(ref noise, ref themeMatrix, frame);
             }
             
             // 2 elements case
             var startInstance = slice[lowestIndex];
             var endInstance = slice[highestIndex];
             
-            var startValue = startInstance.GetColor8(ref noise, ref themeMatrix, frame);
-            var endValue = endInstance.GetColor8(ref noise, ref themeMatrix, frame);
+            var startValue = startInstance.GetColor4X4(ref noise, ref themeMatrix, frame);
+            var endValue = endInstance.GetColor4X4(ref noise, ref themeMatrix, frame);
             
-            var t = GetLerpT(time, startInstance.Time, endInstance.Time, endInstance.Ease);
-            var colorA = math.lerp(startValue.Item1, endValue.Item1, t);
-            var colorB = math.lerp(startValue.Item2, endValue.Item2, t);
-            return (colorA, colorB);
+            var t = GetLerpT(time, startInstance.time, endInstance.time, endInstance.ease);
+            return UtilsMath.Lerp(startValue, endValue, t);
         }
         
         public static ThemeMatrix GetTheme(int frame, float time, ref ThemesGroup themesGroup)
@@ -425,7 +423,7 @@ namespace BH.GamePlayer.Utils
         }
         
         public static float4 GetGlobalColor4<TInstance>(int frame, float time, ref TInstance instance,
-            ref NativeSlice<ColorKeyState> slice, ref FastNoise noise, ref ThemeMatrix themeMatrix, float4 fallbackValue)
+            ref NativeSlice<Color4KeyState> slice, ref FastNoise noise, ref ThemeMatrix themeMatrix, float4 fallbackValue)
             where TInstance : unmanaged, IInstanceState
         {
             if (slice.Length == 0) return fallbackValue;
@@ -436,7 +434,7 @@ namespace BH.GamePlayer.Utils
             if (lowestIndex == highestIndex) // 1 element case
             {
                 var state = slice[lowestIndex];
-                var stateFrame = FrameUtils.ToGlobalFrame(state.Frame, instance.GetStartFrame());
+                var stateFrame = FrameUtils.ToGlobalFrame(state.frame, instance.GetStartFrame());
                 return state.GetColor4(ref noise, ref themeMatrix, stateFrame);
             }
             
@@ -444,21 +442,21 @@ namespace BH.GamePlayer.Utils
             var startState = slice[lowestIndex];
             var endState = slice[highestIndex];
             
-            var startStateFrame = FrameUtils.ToGlobalFrame(startState.Frame, instance.GetStartFrame());
+            var startStateFrame = FrameUtils.ToGlobalFrame(startState.frame, instance.GetStartFrame());
             var startValue = startState.GetColor4(ref noise, ref themeMatrix, startStateFrame);
             
             // case if elements stay at same frame, lerp for them doesn't work, use start value
-            if (startState.Frame == endState.Frame) return startValue;
+            if (startState.frame == endState.frame) return startValue;
 
-            var endStateFrame = FrameUtils.ToGlobalFrame(endState.Frame, instance.GetStartFrame());
+            var endStateFrame = FrameUtils.ToGlobalFrame(endState.frame, instance.GetStartFrame());
             var endValue = endState.GetColor4(ref noise, ref themeMatrix, endStateFrame);
             
-            var t = GetLerpT(time, instance.GetStartTime(), startState.Time, endState.Time, endState.Ease);
+            var t = GetLerpT(time, instance.GetStartTime(), startState.time, endState.time, endState.ease);
             return math.lerp(startValue, endValue, t);
         }
         
-        public static (float4, float4) GetGlobalColor8<TInstance>(int frame, float time, ref TInstance instance,
-            ref NativeSlice<Color2KeyState> slice, ref FastNoise noise, ref ThemeMatrix themeMatrix, (float4, float4) fallbackValue)
+        public static float4x4 GetGlobalColor4X4<TInstance>(int frame, float time, ref TInstance instance,
+            ref NativeSlice<Color4X4KeyState> slice, ref FastNoise noise, ref ThemeMatrix themeMatrix, float4x4 fallbackValue)
             where TInstance : unmanaged, IInstanceState
         {
             if (slice.Length == 0) return fallbackValue;
@@ -469,27 +467,25 @@ namespace BH.GamePlayer.Utils
             if (lowestIndex == highestIndex) // 1 element case
             {
                 var state = slice[lowestIndex];
-                var stateFrame = FrameUtils.ToGlobalFrame(state.Frame, instance.GetStartFrame());
-                return state.GetColor8(ref noise, ref themeMatrix, stateFrame);
+                var stateFrame = FrameUtils.ToGlobalFrame(state.frame, instance.GetStartFrame());
+                return state.GetColor4X4(ref noise, ref themeMatrix, stateFrame);
             }
             
             // 2 elements case
             var startState = slice[lowestIndex];
             var endState = slice[highestIndex];
             
-            var startStateFrame = FrameUtils.ToGlobalFrame(startState.Frame, instance.GetStartFrame());
-            var startValue = startState.GetColor8(ref noise, ref themeMatrix, startStateFrame);
+            var startStateFrame = FrameUtils.ToGlobalFrame(startState.frame, instance.GetStartFrame());
+            var startValue = startState.GetColor4X4(ref noise, ref themeMatrix, startStateFrame);
             
             // case if elements stay at same frame, lerp for them doesn't work, use start value
-            if (startState.Frame == endState.Frame) return startValue;
+            if (startState.frame == endState.frame) return startValue;
 
-            var endStateFrame = FrameUtils.ToGlobalFrame(endState.Frame, instance.GetStartFrame());
-            var endValue = endState.GetColor8(ref noise, ref themeMatrix, endStateFrame);
+            var endStateFrame = FrameUtils.ToGlobalFrame(endState.frame, instance.GetStartFrame());
+            var endValue = endState.GetColor4X4(ref noise, ref themeMatrix, endStateFrame);
             
-            var t = GetLerpT(time, instance.GetStartTime(), startState.Time, endState.Time, endState.Ease);
-            var colorA = math.lerp(startValue.Item1, endValue.Item1, t);
-            var colorB = math.lerp(startValue.Item2, endValue.Item2, t);
-            return (colorA, colorB);
+            var t = GetLerpT(time, instance.GetStartTime(), startState.time, endState.time, endState.ease);
+            return UtilsMath.Lerp(startValue, endValue, t);
         }
         
         public static float4 GetGlobalUV<TInstance>(int frame, float time, ref TInstance instance,

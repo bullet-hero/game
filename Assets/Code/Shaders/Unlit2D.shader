@@ -3,8 +3,12 @@ Shader "Custom/Unlit2D"
     Properties
     {
         [MainTexture] _BaseMap("Texture", 2D) = "white" {}
-        _GradientColorA("Gradient Color A", Color) = (1,1,1,1)
-        _GradientColorB("Gradient Color B", Color) = (1,1,1,1)
+        
+        // sad, but can't use matrix for colors
+        _ColorBL("Color BL", Color) = (1,1,1,1)
+        _ColorBR("Color BR", Color) = (1,1,1,1)
+        _ColorTL("Color TL", Color) = (1,1,1,1)
+        _ColorTR("Color TR", Color) = (1,1,1,1)
     }
 
     SubShader
@@ -46,34 +50,44 @@ Shader "Custom/Unlit2D"
 
             CBUFFER_START(UnityPerMaterial)
                 float4 _BaseMap_ST;
-                half4  _GradientColorA;
-                half4  _GradientColorB;
+                half4  _ColorBL;
+                half4  _ColorBR;
+                half4  _ColorTL;
+                half4  _ColorTR;
             CBUFFER_END
 
             #ifdef UNITY_DOTS_INSTANCING_ENABLED
                 UNITY_DOTS_INSTANCING_START(MaterialPropertyMetadata)
                     UNITY_DOTS_INSTANCED_PROP(float4, _BaseMap_ST)
-                    UNITY_DOTS_INSTANCED_PROP(float4, _GradientColorA)
-                    UNITY_DOTS_INSTANCED_PROP(float4, _GradientColorB)
+                    UNITY_DOTS_INSTANCED_PROP(float4, _ColorBL)
+                    UNITY_DOTS_INSTANCED_PROP(float4, _ColorBR)
+                    UNITY_DOTS_INSTANCED_PROP(float4, _ColorTL)
+                    UNITY_DOTS_INSTANCED_PROP(float4, _ColorTR)
                 UNITY_DOTS_INSTANCING_END(MaterialPropertyMetadata)
 
                 static float4 unity_DOTS_Sampled_BaseMap_ST;
-                static float4 unity_DOTS_Sampled_GradientColorA;
-                static float4 unity_DOTS_Sampled_GradientColorB;
+                static float4 unity_DOTS_Sampled_ColorBL;
+                static float4 unity_DOTS_Sampled_ColorBR;
+                static float4 unity_DOTS_Sampled_ColorTL;
+                static float4 unity_DOTS_Sampled_ColorTR;
 
                 void SetupDOTSUnlitMaterialPropertyCaches()
                 {
-                    unity_DOTS_Sampled_BaseMap_ST     = UNITY_ACCESS_DOTS_INSTANCED_PROP_WITH_DEFAULT(float4, _BaseMap_ST);
-                    unity_DOTS_Sampled_GradientColorA = UNITY_ACCESS_DOTS_INSTANCED_PROP_WITH_DEFAULT(float4, _GradientColorA);
-                    unity_DOTS_Sampled_GradientColorB = UNITY_ACCESS_DOTS_INSTANCED_PROP_WITH_DEFAULT(float4, _GradientColorB);
+                    unity_DOTS_Sampled_BaseMap_ST = UNITY_ACCESS_DOTS_INSTANCED_PROP_WITH_DEFAULT(float4, _BaseMap_ST);
+                    unity_DOTS_Sampled_ColorBL    = UNITY_ACCESS_DOTS_INSTANCED_PROP_WITH_DEFAULT(float4, _ColorBL);
+                    unity_DOTS_Sampled_ColorBR    = UNITY_ACCESS_DOTS_INSTANCED_PROP_WITH_DEFAULT(float4, _ColorBR);
+                    unity_DOTS_Sampled_ColorTL    = UNITY_ACCESS_DOTS_INSTANCED_PROP_WITH_DEFAULT(float4, _ColorTL);
+                    unity_DOTS_Sampled_ColorTR    = UNITY_ACCESS_DOTS_INSTANCED_PROP_WITH_DEFAULT(float4, _ColorTR);
                 }
 
                 #undef UNITY_SETUP_DOTS_MATERIAL_PROPERTY_CACHES
                 #define UNITY_SETUP_DOTS_MATERIAL_PROPERTY_CACHES() SetupDOTSUnlitMaterialPropertyCaches()
 
-                #define _BaseMap_ST      unity_DOTS_Sampled_BaseMap_ST
-                #define _GradientColorA unity_DOTS_Sampled_GradientColorA
-                #define _GradientColorB unity_DOTS_Sampled_GradientColorB
+                #define _BaseMap_ST     unity_DOTS_Sampled_BaseMap_ST
+                #define _ColorBL unity_DOTS_Sampled_ColorBL
+                #define _ColorBR unity_DOTS_Sampled_ColorBR
+                #define _ColorTL unity_DOTS_Sampled_ColorTL
+                #define _ColorTR unity_DOTS_Sampled_ColorTR
             #endif
 
             struct Attributes
@@ -109,8 +123,9 @@ Shader "Custom/Unlit2D"
                 UNITY_SETUP_INSTANCE_ID(input);
 
                 half4 tex_color = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv);
-                half gradient_factor = input.uvOriginal.y; // vertical gradient
-                half4 gradient_color = lerp(_GradientColorA, _GradientColorB, gradient_factor);
+                half4 color_bottom   = lerp(_ColorBL, _ColorBR, input.uvOriginal.x);
+                half4 color_top      = lerp(_ColorTL, _ColorTR, input.uvOriginal.x);
+                half4 gradient_color = lerp(color_bottom, color_top, input.uvOriginal.y);
 
                 return tex_color * gradient_color;
             }

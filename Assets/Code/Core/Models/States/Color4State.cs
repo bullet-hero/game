@@ -28,7 +28,7 @@ namespace BH.Core.Models.States
         [FormerlySerializedAs("Type")]
         public ColorType type; // 1 byte
 
-        public static readonly Color4State Default = new() { value = color.white };
+        public static readonly Color4State Default = GetValue(color.white);
         
         public Color4State(IColor value)
         {

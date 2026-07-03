@@ -12,8 +12,7 @@ namespace BH.GamePlayer.Models.Groups
         public NativeArray<ColliderId> ColliderIds;
         public NativeArray<float4> TextureUVs;
         public NativeArray<int> MaterialIds;
-        public NativeArray<float4> TextureColorsA;
-        public NativeArray<float4> TextureColorsB;
+        public NativeArray<float4x4> TextureColorMatrices;
         
         public NativeArray<bool> TextureVisibles;
         public NativeArray<float4x4> TextureMatrices;
@@ -23,8 +22,7 @@ namespace BH.GamePlayer.Models.Groups
             ColliderIds = new NativeArray<ColliderId>(maxInstances, Allocator.Persistent);
             MaterialIds = new NativeArray<int>(maxInstances, Allocator.Persistent);
             TextureUVs = new NativeArray<float4>(maxInstances, Allocator.Persistent);
-            TextureColorsA = new NativeArray<float4>(maxInstances, Allocator.Persistent);
-            TextureColorsB = new NativeArray<float4>(maxInstances, Allocator.Persistent);
+            TextureColorMatrices = new NativeArray<float4x4>(maxInstances, Allocator.Persistent);
 
             TextureVisibles = new NativeArray<bool>(maxInstances, Allocator.Persistent);
             TextureMatrices = new NativeArray<float4x4>(maxInstances, Allocator.Persistent);
@@ -34,8 +32,7 @@ namespace BH.GamePlayer.Models.Groups
             ColliderIds.Dispose();
             MaterialIds.Dispose();
             TextureUVs.Dispose();
-            TextureColorsA.Dispose();
-            TextureColorsB.Dispose();
+            TextureColorMatrices.Dispose();
 
             TextureVisibles.Dispose();
             TextureMatrices.Dispose();

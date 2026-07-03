@@ -1,0 +1,364 @@
+﻿using System;
+using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
+using BH.Core.Extensions;
+using BH.Core.Models.Interfaces;
+using BH.SDK.Models.Enum.Values;
+using BH.SDK.Models.Interfaces.Values;
+using BH.SDK.Models.Values;
+using BH.Shared;
+using Unity.Mathematics;
+using UnityEngine.Serialization;
+
+namespace BH.Core.Models.States
+{
+    [Serializable]
+    [StructLayout(LayoutKind.Sequential, Size = ByteSize)]
+    public struct Color4X4State : IColor4X4State, IEquatable<Color4X4State>
+    {
+        // size = 160 bytes, elements size = 148 bytes, padding = 12 bytes
+        public const int ByteSize = 160;
+        
+        [FormerlySerializedAs("ValueBL1")]
+        public float4 valueBL1; // 16 bytes
+        [FormerlySerializedAs("ValueBL2")]
+        public float4 valueBL2; // 16 bytes
+        [FormerlySerializedAs("ValueBR1")]
+        public float4 valueBR1; // 16 bytes
+        [FormerlySerializedAs("ValueBR2")]
+        public float4 valueBR2; // 16 bytes
+        [FormerlySerializedAs("ValueTL1")]
+        public float4 valueTL1; // 16 bytes
+        [FormerlySerializedAs("ValueTL2")]
+        public float4 valueTL2; // 16 bytes
+        [FormerlySerializedAs("ValueTR1")]
+        public float4 valueTR1; // 16 bytes
+        [FormerlySerializedAs("ValueTR2")]
+        public float4 valueTR2; // 16 bytes
+        
+        [FormerlySerializedAs("AdditionalBL")]
+        public int additionalBL; // 4 bytes
+        [FormerlySerializedAs("AdditionalBR")]
+        public int additionalBR; // 4 bytes
+        [FormerlySerializedAs("AdditionalTL")]
+        public int additionalTL; // 4 bytes
+        [FormerlySerializedAs("AdditionalTR")]
+        public int additionalTR; // 4 bytes
+        
+        [FormerlySerializedAs("TypeBL")]
+        public ColorType typeBL; // 1 byte
+        [FormerlySerializedAs("TypeBR")]
+        public ColorType typeBR; // 1 byte
+        [FormerlySerializedAs("TypeTL")]
+        public ColorType typeTL; // 1 byte
+        [FormerlySerializedAs("TypeTR")]
+        public ColorType typeTR; // 1 byte
+
+        public static readonly Color4X4State Default = GetValue(color.white);
+        
+        public Color4X4State(IColor colorBL, IColor colorBR, IColor colorTL, IColor colorTR)
+        {
+            typeBL = colorBL.GetModelType();
+            typeBR = colorBR.GetModelType();
+            typeTL = colorTL.GetModelType();
+            typeTR = colorTR.GetModelType();
+            
+            switch (typeBL)
+            {
+                case ColorType.Value:
+                    var colorValue = (ColorValue)colorBL;
+                    valueBL1 = colorValue.ToFloat4();
+                    valueBL2 = new float4();
+                    additionalBL = 0;
+                    break;
+                case ColorType.ThemeRef:
+                    var colorThemeRef = (ColorThemeRef)colorBL;
+                    valueBL1 = new float4();
+                    valueBL2 = new float4();
+                    additionalBL = colorThemeRef.ThemeColorIndex;
+                    break;
+                case ColorType.RandomMinMax:
+                    var colorRandomMinMax = (ColorMinMax)colorBL;
+                    valueBL1 = colorRandomMinMax.MinToFloat4();
+                    valueBL2 = colorRandomMinMax.MaxToFloat4();
+                    additionalBL = 0;
+                    break;
+                default: throw new ArgumentOutOfRangeException();
+            }
+            
+            switch (typeBR)
+            {
+                case ColorType.Value:
+                    var colorValue = (ColorValue)colorBR;
+                    valueBR1 = colorValue.ToFloat4();
+                    valueBR2 = new float4();
+                    additionalBR = 0;
+                    break;
+                case ColorType.ThemeRef:
+                    var colorThemeRef = (ColorThemeRef)colorBR;
+                    valueBR1 = new float4();
+                    valueBR2 = new float4();
+                    additionalBR = colorThemeRef.ThemeColorIndex;
+                    break;
+                case ColorType.RandomMinMax:
+                    var colorRandomMinMax = (ColorMinMax)colorBR;
+                    valueBR1 = colorRandomMinMax.MinToFloat4();
+                    valueBR2 = colorRandomMinMax.MaxToFloat4();
+                    additionalBR = 0;
+                    break;
+                default: throw new ArgumentOutOfRangeException();
+            }
+            
+            switch (typeTL)
+            {
+                case ColorType.Value:
+                    var colorValue = (ColorValue)colorTL;
+                    valueTL1 = colorValue.ToFloat4();
+                    valueTL2 = new float4();
+                    additionalTL = 0;
+                    break;
+                case ColorType.ThemeRef:
+                    var colorThemeRef = (ColorThemeRef)colorTL;
+                    valueTL1 = new float4();
+                    valueTL2 = new float4();
+                    additionalTL = colorThemeRef.ThemeColorIndex;
+                    break;
+                case ColorType.RandomMinMax:
+                    var colorRandomMinMax = (ColorMinMax)colorTL;
+                    valueTL1 = colorRandomMinMax.MinToFloat4();
+                    valueTL2 = colorRandomMinMax.MaxToFloat4();
+                    additionalTL = 0;
+                    break;
+                default: throw new ArgumentOutOfRangeException();
+            }
+            
+            switch (typeTR)
+            {
+                case ColorType.Value:
+                    var colorValue = (ColorValue)colorTR;
+                    valueTR1 = colorValue.ToFloat4();
+                    valueTR2 = new float4();
+                    additionalTR = 0;
+                    break;
+                case ColorType.ThemeRef:
+                    var colorThemeRef = (ColorThemeRef)colorTR;
+                    valueTR1 = new float4();
+                    valueTR2 = new float4();
+                    additionalTR = colorThemeRef.ThemeColorIndex;
+                    break;
+                case ColorType.RandomMinMax:
+                    var colorRandomMinMax = (ColorMinMax)colorTR;
+                    valueTR1 = colorRandomMinMax.MinToFloat4();
+                    valueTR2 = colorRandomMinMax.MaxToFloat4();
+                    additionalTR = 0;
+                    break;
+                default: throw new ArgumentOutOfRangeException();
+            }
+        }
+        public Color4X4State(Color4State colorBL, Color4State colorBR, Color4State colorTL, Color4State colorTR)
+        {
+            valueBL1 = colorBL.value;
+            valueBL2 = colorBL.value2;
+            valueBR1 = colorBR.value;
+            valueBR2 = colorBR.value2;
+            valueTL1 = colorTL.value;
+            valueTL2 = colorTL.value2;
+            valueTR1 = colorTR.value;
+            valueTR2 = colorTR.value2;
+            additionalBL = colorBL.additional;
+            additionalBR = colorBR.additional;
+            additionalTL = colorTL.additional;
+            additionalTR = colorTR.additional;
+            typeBL = colorBL.type;
+            typeBR = colorBR.type;
+            typeTL = colorTL.type;
+            typeTR = colorTR.type;
+        }
+        public Color4X4State(float4 valueBL1, float4 valueBL2, float4 valueBR1, float4 valueBR2,
+            float4 valueTL1, float4 valueTL2, float4 valueTR1, float4 valueTR2,
+            int additionalBL, int additionalBR, int additionalTL, int additionalTR,
+            ColorType typeBL, ColorType typeBR, ColorType typeTL, ColorType typeTR)
+        {
+            this.valueBL1 = valueBL1;
+            this.valueBL2 = valueBL2;
+            this.valueBR1 = valueBR1;
+            this.valueBR2 = valueBR2;
+            this.valueTL1 = valueTL1;
+            this.valueTL2 = valueTL2;
+            this.valueTR1 = valueTR1;
+            this.valueTR2 = valueTR2;
+            this.additionalBL = additionalBL;
+            this.additionalBR = additionalBR;
+            this.additionalTL = additionalTL;
+            this.additionalTR = additionalTR;
+            this.typeBL = typeBL;
+            this.typeBR = typeBR;
+            this.typeTL = typeTL;
+            this.typeTR = typeTR;
+        }
+
+        public static Color4X4State GetValue(float4 color) => new()
+        {
+            valueBL1 = color,
+            valueBL2 = new float4(),
+            valueBR1 = color,
+            valueBR2 = new float4(),
+            valueTL1 = color,
+            valueTL2 = new float4(),
+            valueTR1 = color,
+            valueTR2 = new float4(),
+            additionalBL = 0,
+            additionalBR = 0,
+            additionalTL = 0,
+            additionalTR = 0,
+            typeBL = ColorType.Value,
+            typeBR = ColorType.Value,
+            typeTL = ColorType.Value,
+            typeTR = ColorType.Value,
+        };
+        public static Color4X4State GetValue(float4 colorBL, float4 colorBR, float4 colorTL, float4 colorTR) => new()
+        {
+            valueBL1 = colorBL,
+            valueBL2 = new float4(),
+            valueBR1 = colorBR,
+            valueBR2 = new float4(),
+            valueTL1 = colorTL,
+            valueTL2 = new float4(),
+            valueTR1 = colorTR,
+            valueTR2 = new float4(),
+            additionalBL = 0,
+            additionalBR = 0,
+            additionalTL = 0,
+            additionalTR = 0,
+            typeBL = ColorType.Value,
+            typeBR = ColorType.Value,
+            typeTL = ColorType.Value,
+            typeTR = ColorType.Value,
+        };
+        
+        public static Color4X4State GetThemeRef(int colorThemeRef) => new()
+        {
+            valueBL1 = new float4(),
+            valueBL2 = new float4(),
+            valueBR1 = new float4(),
+            valueBR2 = new float4(),
+            valueTL1 = new float4(),
+            valueTL2 = new float4(),
+            valueTR1 = new float4(),
+            valueTR2 = new float4(),
+            additionalBL = colorThemeRef,
+            additionalBR = colorThemeRef,
+            additionalTL = colorThemeRef,
+            additionalTR = colorThemeRef,
+            typeBL = ColorType.Value,
+            typeBR = ColorType.Value,
+            typeTL = ColorType.Value,
+            typeTR = ColorType.Value,
+        };
+        public static Color4X4State GetThemeRef(int colorBLThemeRef, int colorBRThemeRef,
+            int colorTLThemeRef, int colorTRThemeRef) => new()
+        {
+            valueBL1 = new float4(),
+            valueBL2 = new float4(),
+            valueBR1 = new float4(),
+            valueBR2 = new float4(),
+            valueTL1 = new float4(),
+            valueTL2 = new float4(),
+            valueTR1 = new float4(),
+            valueTR2 = new float4(),
+            additionalBL = colorBLThemeRef,
+            additionalBR = colorBRThemeRef,
+            additionalTL = colorTLThemeRef,
+            additionalTR = colorTRThemeRef,
+            typeBL = ColorType.ThemeRef,
+            typeBR = ColorType.ThemeRef,
+            typeTL = ColorType.ThemeRef,
+            typeTR = ColorType.ThemeRef,
+        };
+        
+        public static Color4X4State GetRandomMinMax(float4 min, float4 max) => new()
+        {
+            valueBL1 = min,
+            valueBL2 = max,
+            valueBR1 = min,
+            valueBR2 = max,
+            valueTL1 = min,
+            valueTL2 = max,
+            valueTR1 = min,
+            valueTR2 = max,
+            additionalBL = 0,
+            additionalBR = 0,
+            additionalTL = 0,
+            additionalTR = 0,
+            typeBL = ColorType.RandomMinMax,
+            typeBR = ColorType.RandomMinMax,
+            typeTL = ColorType.RandomMinMax,
+            typeTR = ColorType.RandomMinMax,
+        };
+        public static Color4X4State GetRandomMinMax(float4 minBL, float4 maxBL,
+            float4 minBR, float4 maxBR, float4 minTL, float4 maxTL, float4 minTR, float4 maxTR) => new()
+        {
+            valueBL1 = minBL,
+            valueBL2 = maxBL,
+            valueBR1 = minBR,
+            valueBR2 = maxBR,
+            valueTL1 = minTL,
+            valueTL2 = maxTL,
+            valueTR1 = minTR,
+            valueTR2 = maxTR,
+            additionalBL = 0,
+            additionalBR = 0,
+            additionalTL = 0,
+            additionalTR = 0,
+            typeBL = ColorType.RandomMinMax,
+            typeBR = ColorType.RandomMinMax,
+            typeTL = ColorType.RandomMinMax,
+            typeTR = ColorType.RandomMinMax,
+        };
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        ColorType IColor4X4State.GetTypeBL() => typeBL;
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        ColorType IColor4X4State.GetTypeBR() => typeBR;
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        ColorType IColor4X4State.GetTypeTL() => typeTL;
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        ColorType IColor4X4State.GetTypeTR() => typeTR;
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        float4 IColor4X4State.GetValueBL1() => valueBL1;
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        float4 IColor4X4State.GetValueBL2() => valueBL2;
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        float4 IColor4X4State.GetValueBR1() => valueBR1;
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        float4 IColor4X4State.GetValueBR2() => valueBR2;
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        float4 IColor4X4State.GetValueTL1() => valueTL1;
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        float4 IColor4X4State.GetValueTL2() => valueTL2;
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        float4 IColor4X4State.GetValueTR1() => valueTR1;
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        float4 IColor4X4State.GetValueTR2() => valueTR2;
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        int IColor4X4State.GetAdditionalBL() => additionalBL;
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        int IColor4X4State.GetAdditionalBR() => additionalBR;
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        int IColor4X4State.GetAdditionalTL() => additionalTL;
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        int IColor4X4State.GetAdditionalTR() => additionalTR;
+
+        
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public bool Equals(Color4X4State other) => StateValuesEquatable.EqualsColor4X4(ref this, ref other);
+        
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public override bool Equals(object obj) => obj is Color4X4State other && Equals(other);
+        
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public override int GetHashCode() => StateValuesEquatable.GetHashCodeColor4X4(ref this);
+    }
+}
