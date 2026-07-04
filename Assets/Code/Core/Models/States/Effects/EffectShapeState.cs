@@ -3,6 +3,7 @@ using BH.SDK.Models.Effects;
 using BH.SDK.Models.Enum.Effects;
 using BH.SDK.Models.Interfaces.Effects;
 using BH.SDK.Rules;
+using NaughtyAttributes;
 using Unity.Mathematics;
 using UnityEngine.Serialization;
 
@@ -11,22 +12,51 @@ namespace BH.Core.Models.States
     [Serializable]
     public struct EffectShapeState
     {
+        [AllowNesting, EnableIf(nameof(ShowSpread))]
         [FormerlySerializedAs("Spread")]
         public EffectShapeSpreadState spread;
+        
+        [AllowNesting, EnableIf(nameof(ShowValue1))]
         [FormerlySerializedAs("Value1")]
         public FloatState value1;
+        
+        [AllowNesting, EnableIf(nameof(ShowValue2))]
         [FormerlySerializedAs("Value2")]
         public FloatState value2;
+        
+        [AllowNesting, EnableIf(nameof(ShowArc))]
         [FormerlySerializedAs("Arc")]
         public FloatState arc;
+        
+        [AllowNesting, EnableIf(nameof(ShowHeight))]
         [FormerlySerializedAs("Height")]
         public FloatState height;
+        
+        [AllowNesting, EnableIf(nameof(ShowVector1))]
         [FormerlySerializedAs("Vector1")]
         public Vector2State vector1;
+        
+        [AllowNesting, EnableIf(nameof(ShowVector2))]
         [FormerlySerializedAs("Vector2")]
         public Vector2State vector2;
+        
         [FormerlySerializedAs("Type")]
         public EffectShapeType type;
+
+        private bool IsPoint => type == EffectShapeType.Point;
+        private bool IsCircle => type == EffectShapeType.Circle;
+        private bool IsRectangle => type == EffectShapeType.Rectangle;
+        private bool IsLine => type == EffectShapeType.Line;
+        private bool IsCone => type == EffectShapeType.Cone;
+        private bool IsTorus => type == EffectShapeType.Torus;
+        
+        private bool ShowSpread => IsCircle || IsLine || IsCone || IsTorus;
+        private bool ShowValue1 => IsCircle || IsCone || IsTorus;
+        private bool ShowValue2 => IsCircle || IsCone || IsTorus;
+        private bool ShowArc => IsCircle || IsCone || IsTorus;
+        private bool ShowHeight => IsCone;
+        private bool ShowVector1 => IsRectangle || IsLine;
+        private bool ShowVector2 => IsLine;
 
         public static readonly EffectShapeState Default = new()
         {

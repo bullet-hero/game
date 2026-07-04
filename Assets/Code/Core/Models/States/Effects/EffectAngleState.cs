@@ -3,6 +3,7 @@ using BH.SDK.Models.Effects;
 using BH.SDK.Models.Enum.Effects;
 using BH.SDK.Models.Interfaces.Effects;
 using BH.SDK.Rules;
+using NaughtyAttributes;
 using Unity.Mathematics;
 using UnityEngine.Serialization;
 
@@ -11,16 +12,35 @@ namespace BH.Core.Models.States
     [Serializable]
     public struct EffectAngleState
     {
+        [AllowNesting, EnableIf(nameof(ShowCurve))]
         [FormerlySerializedAs("Curve")]
         public CurveState curve;
+        
+        [AllowNesting, EnableIf(nameof(ShowSpeedRange))]
         [FormerlySerializedAs("SpeedRange")]
         public Vector2State speedRange;
+        
+        [AllowNesting, EnableIf(nameof(ShowAngleA))]
         [FormerlySerializedAs("AngleA")]
         public FloatState angleA;
+        
+        [AllowNesting, EnableIf(nameof(ShowAngleB))]
         [FormerlySerializedAs("AngleB")]
         public FloatState angleB;
+        
         [FormerlySerializedAs("Type")]
         public EffectAngleType type;
+        
+        private bool IsValue => type == EffectAngleType.Value;
+        private bool IsCurvesOverLife => type == EffectAngleType.CurvesOverLife;
+        private bool IsCurvesBySpeed => type == EffectAngleType.CurvesBySpeed;
+        private bool IsRandomUniform => type == EffectAngleType.RandomUniform;
+        private bool IsRandomPerComponent => type == EffectAngleType.RandomPerComponent;
+        
+        private bool ShowCurve => IsCurvesOverLife || IsCurvesBySpeed;
+        private bool ShowSpeedRange => IsCurvesBySpeed;
+        private bool ShowAngleA => IsValue || IsRandomUniform || IsRandomPerComponent;
+        private bool ShowAngleB => IsRandomUniform || IsRandomPerComponent;
         
         public static readonly EffectAngleState Default = new()
         {

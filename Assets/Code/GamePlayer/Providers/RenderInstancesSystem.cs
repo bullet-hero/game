@@ -75,6 +75,7 @@ namespace BH.GamePlayer.Providers
                 TransformsHandle = SystemAPI.GetComponentTypeHandle<LocalToWorld>(),
                 MaterialsHandle = SystemAPI.GetComponentTypeHandle<MaterialMeshInfo>(),
                 UVsHandle = SystemAPI.GetComponentTypeHandle<URPMaterialPropertyBaseMapUV>(),
+                ColorHandle = SystemAPI.GetComponentTypeHandle<URPMaterialPropertyBaseColor>(),
                 ColorsBLHandle = SystemAPI.GetComponentTypeHandle<URPMaterialPropertyColorBL>(),
                 ColorsBRHandle = SystemAPI.GetComponentTypeHandle<URPMaterialPropertyColorBR>(),
                 ColorsTLHandle = SystemAPI.GetComponentTypeHandle<URPMaterialPropertyColorTL>(),

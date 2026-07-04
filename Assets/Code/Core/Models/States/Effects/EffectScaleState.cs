@@ -3,6 +3,7 @@ using BH.SDK.Models.Effects;
 using BH.SDK.Models.Enum.Effects;
 using BH.SDK.Models.Interfaces.Effects;
 using BH.SDK.Rules;
+using NaughtyAttributes;
 using Unity.Mathematics;
 using UnityEngine.Serialization;
 
@@ -11,16 +12,35 @@ namespace BH.Core.Models.States
     [Serializable]
     public struct EffectScaleState
     {
+        [AllowNesting, EnableIf(nameof(ShowCurveX))]
         [FormerlySerializedAs("CurveX")]
         public CurveState curveX;
+        
+        [AllowNesting, EnableIf(nameof(ShowCurveY))]
         [FormerlySerializedAs("CurveY")]
         public CurveState curveY;
+        
+        [AllowNesting, EnableIf(nameof(ShowScaleA))]
         [FormerlySerializedAs("ScaleA")]
         public Vector2State scaleA;
+        
+        [AllowNesting, EnableIf(nameof(ShowScaleB))]
         [FormerlySerializedAs("ScaleB")]
         public Vector2State scaleB;
+        
         [FormerlySerializedAs("Type")]
         public EffectScaleType type;
+
+        private bool IsValue => type == EffectScaleType.Value;
+        private bool IsCurvesOverLife => type == EffectScaleType.CurvesOverLife;
+        private bool IsCurvesBySpeed => type == EffectScaleType.CurvesBySpeed;
+        private bool IsRandomUniform => type == EffectScaleType.RandomUniform;
+        private bool IsRandomPerComponent => type == EffectScaleType.RandomPerComponent;
+        
+        private bool ShowCurveX => IsCurvesOverLife || IsCurvesBySpeed;
+        private bool ShowCurveY => IsCurvesOverLife || IsCurvesBySpeed;
+        private bool ShowScaleA => IsValue || IsCurvesBySpeed || IsRandomUniform || IsRandomPerComponent;
+        private bool ShowScaleB => IsRandomUniform || IsRandomPerComponent;
 
         public static readonly EffectScaleState Default = new()
         {

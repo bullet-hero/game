@@ -3,6 +3,7 @@ using BH.SDK.Models.Effects;
 using BH.SDK.Models.Enum.Effects;
 using BH.SDK.Models.Interfaces.Effects;
 using BH.SDK.Rules;
+using NaughtyAttributes;
 using UnityEngine.Serialization;
 
 namespace BH.Core.Models.States
@@ -10,13 +11,25 @@ namespace BH.Core.Models.States
     [Serializable]
     public struct EffectShapeSpreadState
     {
+        [AllowNesting, EnableIf(nameof(ShowSpread))]
         [FormerlySerializedAs("Spread")]
         public FloatState spread;
+        
+        [AllowNesting, EnableIf(nameof(ShowSpeed))]
         [FormerlySerializedAs("Speed")]
         public FloatState speed;
+        
         [FormerlySerializedAs("Type")]
         public EffectShapeSpreadType type;
 
+        private bool IsRandom => type == EffectShapeSpreadType.Random;
+        private bool IsLoop => type == EffectShapeSpreadType.Loop;
+        private bool IsPingPong => type == EffectShapeSpreadType.PingPong;
+        private bool IsSine => type == EffectShapeSpreadType.Sine;
+        
+        private bool ShowSpread => IsRandom || IsLoop || IsPingPong;
+        private bool ShowSpeed => IsLoop || IsPingPong;
+        
         public static readonly EffectShapeSpreadState Default = new()
         {
             spread = new FloatState(EffectRules.ShapeSpread.Spread_Default),

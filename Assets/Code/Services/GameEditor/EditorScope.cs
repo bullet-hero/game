@@ -33,7 +33,7 @@ namespace BH.Services.GameEditor
             ConfigureUI(builder, document);
             
             builder.Register<EditorCameraService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
-            builder.Register<CameraRectService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
+            builder.Register<InframeCameraRectService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<EditorService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
 
             builder.Register<EditorEntryPoint>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();

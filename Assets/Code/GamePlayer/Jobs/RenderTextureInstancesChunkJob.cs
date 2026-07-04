@@ -27,6 +27,7 @@ namespace BH.GamePlayer.Jobs
         public ComponentTypeHandle<LocalToWorld> TransformsHandle;
         public ComponentTypeHandle<MaterialMeshInfo> MaterialsHandle;
         public ComponentTypeHandle<URPMaterialPropertyBaseMapUV> UVsHandle;
+        public ComponentTypeHandle<URPMaterialPropertyBaseColor> ColorHandle;
         public ComponentTypeHandle<URPMaterialPropertyColorBL> ColorsBLHandle;
         public ComponentTypeHandle<URPMaterialPropertyColorBR> ColorsBRHandle;
         public ComponentTypeHandle<URPMaterialPropertyColorTL> ColorsTLHandle;
@@ -43,6 +44,7 @@ namespace BH.GamePlayer.Jobs
             var transformsArray = chunk.GetNativeArray(ref TransformsHandle);
             var materialsArray = chunk.GetNativeArray(ref MaterialsHandle);
             var uvsArray = chunk.GetNativeArray(ref UVsHandle);
+            var colorArray = chunk.GetNativeArray(ref ColorHandle);
             var colorsBLArray = chunk.GetNativeArray(ref ColorsBLHandle);
             var colorsBRArray = chunk.GetNativeArray(ref ColorsBRHandle);
             var colorsTLArray = chunk.GetNativeArray(ref ColorsTLHandle);
@@ -63,6 +65,7 @@ namespace BH.GamePlayer.Jobs
                 uvsArray[index] = ComponentUtils.CreateBaseMapUV(TextureUVs[textureIndex]);
                 
                 var colorMatrix = TextureColorMatrices[textureIndex];
+                colorArray[index] = ComponentUtils.CreateBaseColor(colorMatrix.c0);
                 colorsBLArray[index] = ComponentUtils.CreateColorBL(colorMatrix.c0);
                 colorsBRArray[index] = ComponentUtils.CreateColorBR(colorMatrix.c1);
                 colorsTLArray[index] = ComponentUtils.CreateColorTL(colorMatrix.c2);

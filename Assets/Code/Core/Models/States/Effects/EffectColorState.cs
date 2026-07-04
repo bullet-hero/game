@@ -3,6 +3,7 @@ using BH.SDK.Models.Effects;
 using BH.SDK.Models.Enum.Effects;
 using BH.SDK.Models.Interfaces.Effects;
 using BH.SDK.Rules;
+using NaughtyAttributes;
 using Unity.Mathematics;
 using UnityEngine.Serialization;
 
@@ -11,17 +12,37 @@ namespace BH.Core.Models.States
     [Serializable]
     public struct EffectColorState
     {
+        [AllowNesting, EnableIf(nameof(ShowGradient))]
         [FormerlySerializedAs("Gradient")]
         public GradientState gradient;
+        
+        [AllowNesting, EnableIf(nameof(ShowColorA))]
         [FormerlySerializedAs("ColorA")]
         public Color4State colorA;
+        
+        [AllowNesting, EnableIf(nameof(ShowColorB))]
         [FormerlySerializedAs("ColorB")]
         public Color4State colorB;
+        
+        [AllowNesting, EnableIf(nameof(ShowSpeedRange))]
         [FormerlySerializedAs("SpeedRange")]
         public Vector2State speedRange;
+        
         [FormerlySerializedAs("Type")]
         public EffectColorType type;
 
+        private bool IsValue => type == EffectColorType.Value;
+        private bool IsGradientOverLife => type == EffectColorType.GradientOverLife;
+        private bool IsGradientBySpeed => type == EffectColorType.GradientBySpeed;
+        private bool IsRandomUniform => type == EffectColorType.RandomUniform;
+        private bool IsRandomPerComponent => type == EffectColorType.RandomPerComponent;
+        private bool IsGradientRandom => type == EffectColorType.GradientRandom;
+        
+        private bool ShowGradient => IsGradientOverLife || IsGradientBySpeed || IsGradientRandom;
+        private bool ShowColorA => IsValue || IsRandomUniform || IsRandomPerComponent;
+        private bool ShowColorB => IsRandomUniform || IsRandomPerComponent;
+        private bool ShowSpeedRange => IsGradientBySpeed;
+        
         public static readonly EffectColorState Default = new()
         {
             gradient = GradientState.Default,
