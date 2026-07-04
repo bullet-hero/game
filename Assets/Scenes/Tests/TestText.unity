@@ -157,15 +157,13 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   text: 123
+  font: {fileID: 0}
   fontStack: {fileID: 11400000, guid: 2969485968278d44ebc75ffb13f70649, type: 2}
   fontSize: 8.87
-  baseDirection: 2
   wordWrap: 1
+  padding: {x: 0, y: 0, z: 0, w: 0}
   horizontalAlignment: 0
   verticalAlignment: 1
-  overEdge: 0
-  underEdge: 0
-  leadingDistribution: 0
   autoSize: 1
   minFontSize: 0.01
   maxFontSize: 7.2
@@ -173,6 +171,7 @@ MonoBehaviour:
     items: []
   stylePresets:
     items: []
+  useGlobalStylePreset: 1
   renderMode: 0
   highlighter:
     rid: 9170964476786377118
@@ -398,6 +397,90 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &529597210
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 529597212}
+  - component: {fileID: 529597211}
+  m_Layer: 0
+  m_Name: GameText(Clone)
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &529597211
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 529597210}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f82394fefa9244d49e439daa1fb85977, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: LightSide.UniText::LightSide.UniTextWorld
+  m_Material: {fileID: 0}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_RaycastTarget: 1
+  m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
+  m_Maskable: 1
+  m_OnCullStateChanged:
+    m_PersistentCalls:
+      m_Calls: []
+  text: sdfsdfsdf
+  font: {fileID: 11400000, guid: 293ca0ae4d029894cbb18f45f94554a0, type: 2}
+  fontStack: {fileID: 0}
+  fontSize: 288.2
+  wordWrap: 1
+  padding: {x: 0, y: 0, z: 0, w: 0}
+  horizontalAlignment: 1
+  verticalAlignment: 1
+  autoSize: 0
+  minFontSize: 10
+  maxFontSize: 72
+  styles:
+    items: []
+  stylePresets:
+    items:
+    - {fileID: 11400000, guid: 36bf9c20bdb4fd144bf69fd8bb866d18, type: 2}
+  useGlobalStylePreset: 1
+  renderMode: 0
+  highlighter:
+    rid: -2
+  sortingOrder: 0
+  sortingLayerID: 0
+  raycastTarget: 0
+  references:
+    version: 2
+    RefIds:
+    - rid: -2
+      type: {class: , ns: , asm: }
+--- !u!224 &529597212
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 529597210}
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 3.87}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 1, y: 0}
+  m_AnchorMax: {x: 1, y: 0}
+  m_AnchoredPosition: {x: 0.156, y: -0.119}
+  m_SizeDelta: {x: 8.4645, y: 0.25}
+  m_Pivot: {x: 0.5, y: 0.5}
 --- !u!1 &766373147
 GameObject:
   m_ObjectHideFlags: 0
@@ -873,15 +956,13 @@ MonoBehaviour:
     +\n                          \"\u0497\u0498\u0499\u049A\u049B\u049C\u049D\u04A0\u04A1\u04A2\u04A3\u04A4\u04A5\u04AA\u04AB\u04AE\u04AF\u04B0\u04B1\u04B6\u04B7\u04B8\u04B9\u04BA\u04BB\u04C0\u04C1\u04C2\u04CB\u04CC\u04CF\u04D0\u04D1\u04D2\u04D3\u04D4\u04D5\u04D6\u04D7\u04D8\u04D9\u04DC\u04DD\u04DE\u04DF\u04E2\u04E3\u04E4\u04E5\u04E6\u04E7\u04E8\u04E9\u04EE\u04EF\u04F0\u04F1\u04F2\u04F3\u04F4\u04F5\u04F6\u04F7\u04F8\u04F9\u051A\u051B\u051C\u051D\"
     +\n                          \"\u0524\u0525\u05B0\u05B1\u05B2\u05B3\u05B4\u05BE\u05C1\u05C2\u05C7\u05D0\u05D1\u05D2\u05D3\u05D4\u05D5\u05D6\u05D7\u05D8\u05D9\u05DA\u05DB\u05DC\u05DD\u05DE\u05DF\u05E0\u05E1\u05E2\u05E3\u05E4\u05E5\u05E6\u05E7\u05E8\u05E9\u05EA\u05F2\u05F3\u05F4\u1E80\u1E81\u1E82\u1E83\u1E84\u1E85\u1EF2\u1EF3\u2013\u2014\u2018\u2019\u201A\u201C\u201D\u201E\u2020\u2021\u2022\u2026\u2030\u2039\u203A\u2044\u2070\u2074\u2075\u2076\u2077\u2078\u2079\u207D\u207E\u2080\u2081\u2082\u2083\u2084\u2085\u2086\u2087\u2088\u2089\u208D\u208E\"
     +\n                          \"\u20AA\u20AC\u20AE\u20B4\u20B8\u20B9\u20BD\u2116\u2122\u212E\u2153\u2154\u215B\u215C\u215D\u215E\u2202\u2206\u220F\u2211\u2212\u2215\u221A\u221E\u222B\u2248\u2260\u2264\u2265\u25CA\uFB01\uFB02\uFB2A\uFB2B\uFB2C\uFB2D\uFB2E\uFB2F\uFB30\uFB31\uFB32\uFB33\uFB34\uFB35\uFB36\uFB38\uFB39\uFB3A\uFB3B\uFB3C\uFB3E\uFB40\uFB41\uFB43\uFB44\uFB46\uFB47\uFB48\uFB49\uFB4A\uFB4B"
+  font: {fileID: 0}
   fontStack: {fileID: 11400000, guid: 4dcac17b93c90d048b098da3cb3023a7, type: 2}
   fontSize: 36
-  baseDirection: 2
   wordWrap: 1
+  padding: {x: 0, y: 0, z: 0, w: 0}
   horizontalAlignment: 0
   verticalAlignment: 0
-  overEdge: 0
-  underEdge: 0
-  leadingDistribution: 0
   autoSize: 0
   minFontSize: 10
   maxFontSize: 72
@@ -889,6 +970,7 @@ MonoBehaviour:
     items: []
   stylePresets:
     items: []
+  useGlobalStylePreset: 1
   renderMode: 0
   highlighter:
     rid: 9170964476786377119
@@ -1190,3 +1272,4 @@ SceneRoots:
   - {fileID: 192177528}
   - {fileID: 6479560}
   - {fileID: 1510702775}
+  - {fileID: 529597212}

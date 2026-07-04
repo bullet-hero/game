@@ -14,6 +14,8 @@ Shader "Custom/Unlit2D"
         [HideInInspector] _DstBlend("__dst", Float) = 0.0
         [HideInInspector] _SrcBlendAlpha("__srcA", Float) = 1.0
         [HideInInspector] _DstBlendAlpha("__dstA", Float) = 0.0
+        [HideInInspector] _ZWrite("__zw", Float) = 1.0
+        [HideInInspector] _Cull("__cull", Float) = 2.0
     }
 
     SubShader
@@ -29,10 +31,10 @@ Shader "Custom/Unlit2D"
 
         // -------------------------------------
         // Render State Commands
-//        Blend SrcAlpha OneMinusSrcAlpha, One OneMinusSrcAlpha // 5 10, 1, 10 for _Surface = 1
+        // Blend SrcAlpha OneMinusSrcAlpha, One OneMinusSrcAlpha // 5 10, 1, 10 for _Surface = 1
         Blend [_SrcBlend][_DstBlend], [_SrcBlendAlpha][_DstBlendAlpha]
-        ZWrite Off
-        Cull Off
+        ZWrite [_ZWrite]
+        Cull [_Cull]
 
         Pass
         {

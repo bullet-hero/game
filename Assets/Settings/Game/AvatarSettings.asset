@@ -1780,7 +1780,7 @@ MonoBehaviour:
       x: 0.5137255
       y: 0.7607844
       z: 0.9568628
-      w: 1
+      w: 0.66
     colorEyes:
       x: 1
       y: 1
