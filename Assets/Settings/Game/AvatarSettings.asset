@@ -1780,7 +1780,7 @@ MonoBehaviour:
       x: 0.5137255
       y: 0.7607844
       z: 0.9568628
-      w: 0.66
+      w: 1
     colorEyes:
       x: 1
       y: 1
@@ -1812,11 +1812,11 @@ MonoBehaviour:
       z: 0
       w: 0.5
   <ControllerSettings>k__BackingField:
-    showMask: -1
+    showMask: 111
     avatarScale: 0.5
     collisionScale: 0.4
-    moveSpeed: 0
-    dashSpeed: 0
+    moveSpeed: 10
+    dashSpeed: 50
     rotateLerpSpeed: 30
     dashTime: 0.15
     dashCooldown: 0.25

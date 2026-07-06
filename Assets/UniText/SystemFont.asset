@@ -54,7 +54,7 @@ MonoBehaviour:
   axisDefaults: []
   sourceFont: {fileID: 0}
   common:
-    fontName: System Sans-Serif
+    fontName: 
     faceInfo:
       familyName: 
       styleName: 

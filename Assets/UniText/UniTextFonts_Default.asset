@@ -13,10 +13,16 @@ MonoBehaviour:
   m_Name: UniTextFonts_Default
   m_EditorClassIdentifier: LightSide.UniText::UniTextFonts
   families:
-  - primary: {fileID: 11400000, guid: fa6a69a3b81441c4f93cffec1385d8b2, type: 2}
+  - name: 
+    primary: {fileID: 11400000, guid: fa6a69a3b81441c4f93cffec1385d8b2, type: 2}
     faces: []
-  - primary: {fileID: 11400000, guid: 9f194bcdf6b582b4c8731cdfe455216c, type: 2}
+    preferredLanguage: 
+  - name: 
+    primary: {fileID: 11400000, guid: 9f194bcdf6b582b4c8731cdfe455216c, type: 2}
     faces: []
-  - primary: {fileID: 11400000, guid: ba7f77151d6fb404894958d3fe0b30c7, type: 2}
+    preferredLanguage: 
+  - name: 
+    primary: {fileID: 11400000, guid: ba7f77151d6fb404894958d3fe0b30c7, type: 2}
     faces: []
+    preferredLanguage: 
   fallbackStack: {fileID: 0}

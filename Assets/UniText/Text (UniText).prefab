@@ -66,12 +66,16 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   text: "Hello cats\U0001F30D"
-  fontStack: {fileID: 11400000, guid: 72f6e3edfbc82804791ebe8e4814fa46, type: 2}
+  font: {fileID: 0}
+  fontStack: {fileID: 0}
   fontSize: 36
   baseDirection: 2
   wordWrap: 1
+  padding: {x: 0, y: 0, z: 0, w: 0}
   horizontalAlignment: 0
   verticalAlignment: 0
+  textJustify: 0
+  lastLineAlignment: 0
   overEdge: 0
   underEdge: 0
   leadingDistribution: 0
@@ -82,9 +86,10 @@ MonoBehaviour:
     items: []
   stylePresets:
     items: []
+  useGlobalStylePreset: 1
+  renderMode: 0
   highlighter:
     rid: 4507959310606401623
-  renderMode: 0
   references:
     version: 2
     RefIds:

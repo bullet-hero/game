@@ -12,18 +12,18 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c1f8983beb12bb84796c28939f4596ab, type: 3}
   m_Name: UniTextSettings
   m_EditorClassIdentifier: 
-  gradients: {fileID: 11400000, guid: ab95c1f865210bc44862cabd06b94bf4, type: 2}
+  gradients: {fileID: 11400000, guid: a3a60476a47afa14ab51db91200ade5d, type: 2}
   globalStylePreset: {fileID: 11400000, guid: 36bf9c20bdb4fd144bf69fd8bb866d18, type: 2}
-  systemFont: {fileID: 11400000, guid: aaddd234cedeb5146a6d909625025492, type: 2}
+  systemFont: {fileID: 11400000, guid: 9675d07db041e044b8f6306fb0c53991, type: 2}
   systemFontDisabled: 0
   emojiDisabled: 0
   requiredShaders:
   - {fileID: 4800000, guid: 567890678a2f1414aa440979beca4f4f, type: 3}
   - {fileID: 4800000, guid: b7fa399c17d86b5419ba01bb3f7e7ac8, type: 3}
   - {fileID: 4800000, guid: 16b648530a7c6024892dc64ceae434fb, type: 3}
-  textPrefab: {fileID: 7347632301909959781, guid: f3695d2789588ee4cbc6ec916359c5f1, type: 3}
-  worldTextPrefab: {fileID: 9001889984876896436, guid: b277e5f95ecd8004b9dafbdc2a87a131, type: 3}
-  buttonPrefab: {fileID: 1641471697769085268, guid: e81ccbb580c033a4e8101e44ba03d441, type: 3}
+  textPrefab: {fileID: 7347632301909959781, guid: 3357c46ae609379439e5e538d3cb34b9, type: 3}
+  worldTextPrefab: {fileID: 9001889984876896436, guid: 1a4f28a2f78e5fc4e84653e2d2551f02, type: 3}
+  buttonPrefab: {fileID: 1641471697769085268, guid: a915cb75c4e8b804cbe48dc84241cd20, type: 3}
   dictionaries:
     items: []
   language: 

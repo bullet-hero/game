@@ -1,27 +1,19 @@
-﻿Shader "Custom/Unlit_Source"
+﻿Shader "Custom/Unlit2D"
 {
     Properties
     {
         [MainTexture] _BaseMap("Texture", 2D) = "white" {}
         [MainColor] _BaseColor("Color", Color) = (1, 1, 1, 1)
-        _ColorBL("Color BL", Color) = (1,1,1,1)
-        _ColorBR("Color BR", Color) = (1,1,1,1)
-        _ColorTL("Color TL", Color) = (1,1,1,1)
-        _ColorTR("Color TR", Color) = (1,1,1,1)
-        
         _Cutoff("AlphaCutout", Range(0.0, 1.0)) = 0.5
 
         // BlendMode
-        _Surface("__surface", Float) = 0.0
-        _Blend("__mode", Float) = 0.0
-        _Cull("__cull", Float) = 2.0
-        [ToggleUI] _AlphaClip("__clip", Float) = 0.0
+        
+        [HideInInspector] _Surface("__surface", Float) = 1.0
         [HideInInspector] _SrcBlend("__src", Float) = 1.0
         [HideInInspector] _DstBlend("__dst", Float) = 0.0
         [HideInInspector] _SrcBlendAlpha("__srcA", Float) = 1.0
         [HideInInspector] _DstBlendAlpha("__dstA", Float) = 0.0
         [HideInInspector] _ZWrite("__zw", Float) = 1.0
-        [HideInInspector] _AlphaToMask("__alphaToMask", Float) = 0.0
     }
 
     SubShader
@@ -39,15 +31,11 @@
         // Render State Commands
         Blend [_SrcBlend][_DstBlend], [_SrcBlendAlpha][_DstBlendAlpha]
         ZWrite [_ZWrite]
-        Cull [_Cull]
+        Cull Off
 
         Pass
         {
-            Name "Unlit_Source"
-
-            // -------------------------------------
-            // Render State Commands
-            AlphaToMask[_AlphaToMask]
+            Name "Unlit"
 
             HLSLPROGRAM
             #pragma target 2.0
@@ -67,28 +55,50 @@
             // Unity defined keywords
             #pragma multi_compile_fragment _ _SCREEN_SPACE_OCCLUSION
             #pragma multi_compile_fragment _ _DBUFFER_MRT1 _DBUFFER_MRT2 _DBUFFER_MRT3
-            
+            #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/RenderingLayers.hlsl"
+            #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Fog.hlsl"
+
             //--------------------------------------
             // GPU Instancing
             #pragma multi_compile_instancing
             #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DOTS.hlsl"
 
-            
             // -------------------------------------
             // Includes
+            
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             
             #ifndef UNIVERSAL_INPUT_SURFACE_INCLUDED
             #define UNIVERSAL_INPUT_SURFACE_INCLUDED
             
-            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            #ifndef UNITY_DEBUG_MIPMAP_STREAMING_MACROS_INCLUDED
+            #define UNITY_DEBUG_MIPMAP_STREAMING_MACROS_INCLUDED
+            
+            // Beware that this macro is used in constant buffers, so this should not change in size based on conditionals
+            #define UNITY_TEXTURE_STREAMING_DEBUG_VARS        \
+                float4 unity_MipmapStreaming_DebugTex_ST;        \
+                float4 unity_MipmapStreaming_DebugTex_TexelSize; \
+                float4 unity_MipmapStreaming_DebugTex_MipInfo;   \
+                float4 unity_MipmapStreaming_DebugTex_StreamInfo;
+            
+            // Beware that this macro is used in constant buffers, so this should not change in size based on conditionals
+            #define UNITY_TEXTURE_STREAMING_DEBUG_VARS_FOR_TEX(tex) \
+                float4 tex##_MipInfo;                                  \
+                float4 tex##_StreamInfo;
+            
+            #endif // UNITY_DEBUG_MIPMAP_STREAMING_MACROS_INCLUDED
             
             TEXTURE2D(_BaseMap);
             SAMPLER(sampler_BaseMap);
+            UNITY_TEXTURE_STREAMING_DEBUG_VARS_FOR_TEX(_BaseMap);
             TEXTURE2D(_BumpMap);
             SAMPLER(sampler_BumpMap);
             TEXTURE2D(_EmissionMap);
             SAMPLER(sampler_EmissionMap);
-
+            
+            ///////////////////////////////////////////////////////////////////////////////
+            //                      Material Property Helpers                            //
+            ///////////////////////////////////////////////////////////////////////////////
             half Alpha(half albedoAlpha, half4 color, half cutoff)
             {
             #if !defined(_SMOOTHNESS_TEXTURE_ALBEDO_CHANNEL_A) && !defined(_GLOSSINESS_FROM_BASE_ALPHA)
@@ -132,20 +142,6 @@
             
             #endif
             
-            // Must match Universal ShaderGraph master node
-            struct SurfaceData
-            {
-                half3 albedo;
-                half3 specular;
-                half  metallic;
-                half  smoothness;
-                half3 normalTS;
-                half3 emission;
-                half  occlusion;
-                half  alpha;
-                half  clearCoatMask;
-                half  clearCoatSmoothness;
-            };
             
             CBUFFER_START(UnityPerMaterial)
                 float4 _BaseMap_ST;
@@ -153,6 +149,7 @@
                 half4 _BaseColor;
                 half _Cutoff;
                 half _Surface;
+                UNITY_TEXTURE_STREAMING_DEBUG_VARS;
             CBUFFER_END
             
             #ifdef UNITY_DOTS_INSTANCING_ENABLED
@@ -182,20 +179,38 @@
             
             #endif
             
+            #ifndef URP_UNLIT_FORWARD_PASS_INCLUDED
+            #define URP_UNLIT_FORWARD_PASS_INCLUDED
+            
+            #ifndef UNLIT_INCLUDED
+            #define UNLIT_INCLUDED
+            
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Input.hlsl"
+            
+            #ifndef UNIVERSAL_SURFACE_DATA_INCLUDED
+            #define UNIVERSAL_SURFACE_DATA_INCLUDED
+            
+            // Must match Universal ShaderGraph master node
+            struct SurfaceData
+            {
+                half3 albedo;
+                half3 specular;
+                half  metallic;
+                half  smoothness;
+                half3 normalTS;
+                half3 emission;
+                half  occlusion;
+                half  alpha;
+                half  clearCoatMask;
+                half  clearCoatSmoothness;
+            };
+            
+            #endif
             
             half4 UniversalFragmentUnlit(InputData inputData, SurfaceData surfaceData)
             {
                 half3 albedo = surfaceData.albedo;
-            
-                #if defined(DEBUG_DISPLAY)
-                half4 debugColor;
-            
-                if (CanDebugOverrideOutputColor(inputData, surfaceData, debugColor))
-                {
-                    return debugColor;
-                }
-                #endif
-            
+                
                 half4 finalColor = half4(albedo + surfaceData.emission, surfaceData.alpha);
             
                 return finalColor;
@@ -220,8 +235,9 @@
                 return UniversalFragmentUnlit(inputData, surfaceData);
             }
             
-            
+            #endif
 
+            
             struct Attributes
             {
                 float4 positionOS : POSITION;
@@ -239,15 +255,13 @@
                 UNITY_VERTEX_INPUT_INSTANCE_ID
                 UNITY_VERTEX_OUTPUT_STEREO
             };
-
+            
             void InitializeInputData(Varyings input, out InputData inputData)
             {
                 inputData = (InputData)0;
-                
                 inputData.positionWS = float3(0, 0, 0);
                 inputData.normalWS = half3(0, 0, 1);
                 inputData.viewDirectionWS = half3(0, 0, 1);
-            
                 inputData.shadowCoord = 0;
                 inputData.fogCoord = 0;
                 inputData.vertexLighting = half3(0, 0, 0);
@@ -255,7 +269,7 @@
                 inputData.normalizedScreenSpaceUV = 0;
                 inputData.shadowMask = half4(1, 1, 1, 1);
             }
-
+            
             Varyings UnlitPassVertex(Attributes input)
             {
                 Varyings output = (Varyings)0;
@@ -273,24 +287,13 @@
                 #else
                 output.fogCoord = ComputeFogFactor(vertexInput.positionCS.z);
                 #endif
-            
-                #if defined(DEBUG_DISPLAY)
-                // normalWS and tangentWS already normalize.
-                // this is required to avoid skewing the direction during interpolation
-                // also required for per-vertex lighting and SH evaluation
-                VertexNormalInputs normalInput = GetVertexNormalInputs(input.normalOS, input.tangentOS);
-                half3 viewDirWS = GetWorldSpaceViewDir(vertexInput.positionWS);
-            
-                // already normalized from normal transform to WS.
-                output.positionWS = vertexInput.positionWS;
-                output.normalWS = normalInput.normalWS;
-                output.viewDirWS = viewDirWS;
-                #endif
-            
+                
                 return output;
             }
-
-            void UnlitPassFragment(Varyings input, out half4 outColor : SV_Target0
+            
+            void UnlitPassFragment(
+                Varyings input
+                , out half4 outColor : SV_Target0
             #ifdef _WRITE_RENDERING_LAYERS
                 , out uint outRenderingLayers : SV_Target1
             #endif
@@ -306,7 +309,7 @@
             
                 alpha = AlphaDiscard(alpha, _Cutoff);
                 color = AlphaModulate(color, alpha);
-            
+                
                 InputData inputData;
                 InitializeInputData(input, inputData);
             
@@ -315,6 +318,12 @@
             #endif
             
                 half4 finalColor = UniversalFragmentUnlit(inputData, color, alpha);
+            
+            #if defined(_SCREEN_SPACE_OCCLUSION) && !defined(_SURFACE_TYPE_TRANSPARENT)
+                float2 normalizedScreenSpaceUV = GetNormalizedScreenSpaceUV(input.positionCS);
+                AmbientOcclusionFactor aoFactor = GetScreenSpaceAmbientOcclusion(normalizedScreenSpaceUV);
+                finalColor.rgb *= aoFactor.directAmbientOcclusion;
+            #endif
             
                 half fogFactor = 0;
             #if defined(_FOG_FRAGMENT)
@@ -353,6 +362,11 @@
                 outRenderingLayers = EncodeMeshRenderingLayer();
             #endif
             }
+            
+            #endif
+
+
+
             
             ENDHLSL
         }

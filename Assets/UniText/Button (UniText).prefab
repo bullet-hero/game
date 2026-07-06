@@ -188,7 +188,7 @@ MonoBehaviour:
       m_Calls: []
   text: Button
   font: {fileID: 0}
-  fontStack: {fileID: 11400000, guid: 72f6e3edfbc82804791ebe8e4814fa46, type: 2}
+  fontStack: {fileID: 0}
   fontSize: 36
   baseDirection: 2
   wordWrap: 1
