@@ -45,3 +45,9 @@ MonoBehaviour:
     y: 1
     z: 1
     w: 1
+  <InframeSelectionThickness>k__BackingField: 0.25
+  <InframeSelectionColor>k__BackingField:
+    x: 0.8
+    y: 0.8
+    z: 0.8
+    w: 1

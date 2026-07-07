@@ -629,63 +629,73 @@ namespace BH.Core.Models.KeyStates
         };
         
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        int IKeyframeState.GetFrame() => frame;
+        public int GetFrame() => frame;
         
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        float IKeyframeState.GetTime() => time;
+        public float GetTime() => time;
         
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        EaseType IKeyframeState.GetEase() => ease;
-        
-        
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        float4 IColor4X4State.GetValueBL1() => valueBL1;
-        
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        float4 IColor4X4State.GetValueBL2() => valueBL2;
-        
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        float4 IColor4X4State.GetValueBR1() => valueBR1;
-        
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        float4 IColor4X4State.GetValueBR2() => valueBR2;
-        
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        float4 IColor4X4State.GetValueTL1() => valueTL1;
-        
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        float4 IColor4X4State.GetValueTL2() => valueTL2;
-        
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        float4 IColor4X4State.GetValueTR1() => valueTR1;
-        
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        float4 IColor4X4State.GetValueTR2() => valueTR2;
+        public EaseType GetEase() => ease;
         
         
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        ColorType IColor4X4State.GetTypeBL() => typeBL;
+        public float4 GetValueBL1() => valueBL1;
         
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        ColorType IColor4X4State.GetTypeBR() => typeBR;
+        public float4 GetValueBL2() => valueBL2;
         
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        ColorType IColor4X4State.GetTypeTL() => typeTL;
+        public float4 GetValueBR1() => valueBR1;
         
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        ColorType IColor4X4State.GetTypeTR() => typeTR;
+        public float4 GetValueBR2() => valueBR2;
+        
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public float4 GetValueTL1() => valueTL1;
+        
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public float4 GetValueTL2() => valueTL2;
+        
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public float4 GetValueTR1() => valueTR1;
+        
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public float4 GetValueTR2() => valueTR2;
         
         
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        int IColor4X4State.GetAdditionalBL() => additionalBL;
+        public ColorType GetStateTypeBL() => typeBL;
         
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        int IColor4X4State.GetAdditionalBR() => additionalBR;
+        public ColorType GetStateTypeBR() => typeBR;
         
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        int IColor4X4State.GetAdditionalTL() => additionalTL;
+        public ColorType GetStateTypeTL() => typeTL;
         
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        int IColor4X4State.GetAdditionalTR() => additionalTR;
+        public ColorType GetStateTypeTR() => typeTR;
+        
+        
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public int GetAdditionalBL() => additionalBL;
+        
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public int GetAdditionalBR() => additionalBR;
+        
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public int GetAdditionalTL() => additionalTL;
+        
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public int GetAdditionalTR() => additionalTR;
+
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public float4x4 GetValues1() => new(valueBL1, valueBR1, valueTL1, valueTR1);
+        
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public float4x4 GetValues2() => new(valueBL2, valueBR2, valueTL2, valueTR2);
+        
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public float4 GetAdditional() => new(additionalBL, additionalBR, additionalTL, additionalTR);
     }
 }

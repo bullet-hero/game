@@ -34,6 +34,8 @@ namespace BH.Services.GameEditor
             
             builder.Register<EditorCameraService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<InframeCameraRectService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
+            builder.Register<InframeSelectionService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
+            builder.Register<SelectionService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<EditorService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
 
             builder.Register<EditorEntryPoint>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();

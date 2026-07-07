@@ -29,5 +29,8 @@ namespace BH.Services.GameEditor.Settings
         [field: Header("World")]
         [field: SerializeField] public float InframeCameraThickness { get; private set; } = 0.25f;
         [field: SerializeField] public float4 InframeCameraColor { get; private set; } = color.white;
+        
+        [field: SerializeField] public float InframeSelectionThickness { get; private set; } = 0.25f;
+        [field: SerializeField] public float4 InframeSelectionColor { get; private set; } = color.black;
     }
 }

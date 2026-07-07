@@ -79,16 +79,16 @@ namespace BH.Core.Models.States
         }
         
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        IntType IIntState.GetType() => type;
+        public IntType GetStateType() => type;
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        int IIntState.GetValue() => value1;
+        public int GetValue() => value1;
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        int IIntState.GetValue2() => value2;
+        public int GetValue2() => value2;
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        int IIntState.GetAdditional() => additional;
+        public int GetAdditional() => additional;
 
         
         [MethodImpl(MethodImplOptions.AggressiveInlining)]

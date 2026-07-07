@@ -35,12 +35,12 @@ namespace BH.Core.Models.KeyStates
         }
         
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        int IKeyframeState.GetFrame() => frame;
+        public int GetFrame() => frame;
         
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        float IKeyframeState.GetTime() => time;
+        public float GetTime() => time;
         
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        EaseType IKeyframeState.GetEase() => ease;
+        public EaseType GetEase() => ease;
     }
 }

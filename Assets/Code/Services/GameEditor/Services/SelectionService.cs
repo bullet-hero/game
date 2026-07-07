@@ -1,29 +1,124 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
 using BH.Core;
+using BH.GamePlayer;
+using BH.GamePlayer.Models;
+using BH.GamePlayer.Providers;
+using BH.Services.GameEditor.Models;
+using BH.Services.GameEditor.Settings;
+using BH.Services.Root.Models;
 using BH.Services.Root.Services;
-using BH.Services.Root.Utils;
 using BH.Services.Shared;
+using BH.Shared.Logging;
+using UniRx;
+using Unity.Collections;
+using Unity.Mathematics;
+using UnityEngine;
 
 namespace BH.Services.GameEditor.Services
 {
-    public class SelectionService : BaseInframeServiceNoTick
+    public class SelectionService : IDisposable
     {
-        private List<int> _selectedIds;
-        private List<int> _selectionIds;
+        private readonly LevelPlayer _player;
+        private readonly PlayData _playData;
+        private readonly GameData _gameData;
+
+        private SelectionData _data;
+        private readonly HashSet<int> _selectedIds;
+        private readonly Subject<int> _onAdd = new();
+        private readonly Subject<int> _onRemove = new();
+
+        public int SelectedCount => _selectedIds.Count;
+        public IEnumerable<int> SelectedIds => _selectedIds;
         
-        public SelectionService(GameResources gameResources, GameData gameData) : base(gameData)
+        public IObservable<int> OnAdd => _onAdd;
+        public IObservable<int> OnRemove => _onRemove;
+        
+        public SelectionService(LevelPlayer player, PlayData playData, GameData gameData, ResourceSettings resource)
         {
-            _selectedIds = new List<int>();
-            _selectionIds = new List<int>();
+            _player = player;
+            _playData = playData;
+            _gameData = gameData;
+            
+            _selectedIds = new HashSet<int>();
+            _data = new SelectionData(resource);
+        }
+        public void Dispose()
+        {
+            _data.Dispose();
         }
 
-        protected override void Create(ref LevelState levelState)
+        // TODO add into undo/redo support
+        
+        public void ToggleSelect(int id)
         {
-            throw new System.NotImplementedException();
+            if (!_selectedIds.Contains(id))
+                Select(id);
+            else Deselect(id);
         }
-        protected override void Destroy(ref LevelState levelState)
+        public void Select(int id)
         {
-            throw new System.NotImplementedException();
+            if (!_selectedIds.Add(id)) return;
+            _onAdd.OnNext(id);
+            BHLogger.Log<SelectionService>($"Select {id}, count={SelectedCount}");
+        }
+        public void Deselect(int id)
+        {
+            if (!_selectedIds.Remove(id)) return;
+            _onRemove.OnNext(id);
+            BHLogger.Log<SelectionService>($"Deselect {id}, count={SelectedCount}");
+        }
+        
+        public void SelectAll()
+        {
+            for (var i = 0; i < _player.LevelFrameState.FrameIds.InstanceCount; i++)
+            {
+                var selectedId = _player.LevelFrameState.FrameIds.Ids[i];
+                if (_selectedIds.Add(selectedId))
+                    _onAdd.OnNext(selectedId);
+            }
+            BHLogger.Log<SelectionService>($"Select all frame, count={SelectedCount}");
+        }
+        public void DeselectAll()
+        {
+            foreach (var selectedId in _selectedIds)
+                _onRemove.OnNext(selectedId);
+            BHLogger.Log<SelectionService>($"Deselect all, lastCount={SelectedCount}");
+            _selectedIds.Clear();
+        }
+
+        /// <summary> Process selection main function </summary>
+        /// <param name="worldPosition">Where user click in the world (mouse or finger or pointer)</param>
+        /// <param name="multipleSelection">Disable removal of previous selected ids (ctrl+click or [no phone support])</param>
+        public void Process(float2 worldPosition, bool multipleSelection = false)
+        {
+            Debug.Log($"Click {worldPosition}, multipleSelection {multipleSelection}");
+            
+            using var collisionResults = new NativeArray<CollisionResult>(_player.LevelFrameState.FrameIds.InstanceCount, Allocator.TempJob);
+            var collisionResultCount = OverlapDetectionProvider.CollideAll(worldPosition, ref _player.LevelFrameState, collisionResults);
+            // TODO need to sort results by layer
+
+            if (collisionResultCount == 0) // case where selected nothing
+            {
+                if (!multipleSelection) // single click - deselect everything else
+                {
+                    DeselectAll();
+                }
+                return;
+            }
+            
+            var stackChanged = _data.CompareAssign(collisionResults, collisionResultCount);
+
+            if (stackChanged) // if stack changed
+                _data.ResetIndex(); // reset to first visible id
+            else _data.NextIndex(); // go to next id, more deep
+
+            var result = _data.GetByIndex();
+            
+            if (!_selectedIds.Contains(result.ObjectId))
+                Select(result.ObjectId);
+            else if (!multipleSelection)
+                Deselect(result.ObjectId);
         }
     }
 }

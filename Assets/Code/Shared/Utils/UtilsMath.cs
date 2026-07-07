@@ -100,23 +100,71 @@ namespace BH.Shared.Utils
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static bool Approximately(float2 a, float2 b)
         {
-            return Approximately(a.x, b.x) && Approximately(a.y, b.y);
+            return Approximately(a.x, b.x)
+                   && Approximately(a.y, b.y);
         }
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static bool Approximately(float3 a, float3 b)
         {
-            return Approximately(a.x, b.x) && Approximately(a.y, b.y) && Approximately(a.z, b.z);
+            return Approximately(a.x, b.x)
+                   && Approximately(a.y, b.y)
+                   && Approximately(a.z, b.z);
         }
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static bool Approximately(float4 a, float4 b)
         {
-            return Approximately(a.x, b.x) && Approximately(a.y, b.y) && Approximately(a.z, b.z) && Approximately(a.w, b.w);
+            return Approximately(a.x, b.x)
+                   && Approximately(a.y, b.y)
+                   && Approximately(a.z, b.z)
+                   && Approximately(a.w, b.w);
         }
         
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool EqualsEpsilon(float a, float b, float epsilon)
+        public static bool Approximately(float a, float b, float epsilon)
         {
             return math.abs(b - a) < epsilon;
+        }
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static bool Approximately(float2 a, float2 b, float epsilon)
+        {
+            return Approximately(a.x, b.x, epsilon)
+                   && Approximately(a.y, b.y, epsilon);
+        }
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static bool Approximately(float2 a, float2 b, float2 epsilon)
+        {
+            return Approximately(a.x, b.x, epsilon.x)
+                   && Approximately(a.y, b.y, epsilon.y);
+        }
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static bool Approximately(float3 a, float3 b, float epsilon)
+        {
+            return Approximately(a.x, b.x, epsilon)
+                   && Approximately(a.y, b.y, epsilon)
+                   && Approximately(a.z, b.z, epsilon);
+        }
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static bool Approximately(float3 a, float3 b, float3 epsilon)
+        {
+            return Approximately(a.x, b.x, epsilon.x)
+                   && Approximately(a.y, b.y, epsilon.y)
+                   && Approximately(a.z, b.z, epsilon.z);
+        }
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static bool Approximately(float4 a, float4 b, float epsilon)
+        {
+            return Approximately(a.x, b.x, epsilon)
+                   && Approximately(a.y, b.y, epsilon)
+                   && Approximately(a.z, b.z, epsilon)
+                   && Approximately(a.w, b.w, epsilon);
+        }
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static bool Approximately(float4 a, float4 b, float4 epsilon)
+        {
+            return Approximately(a.x, b.x, epsilon.x)
+                   && Approximately(a.y, b.y, epsilon.y)
+                   && Approximately(a.z, b.z, epsilon.z)
+                   && Approximately(a.w, b.w, epsilon.w);
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]

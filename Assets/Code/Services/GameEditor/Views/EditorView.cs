@@ -72,8 +72,8 @@ namespace BH.Services.GameEditor.Views
         
         public EditorView(Camera camera, GameData gameData, PlayerService playerService, PlayData playData,
             EditorService editorService, LevelEditor editor, UserLogger logger, UserLoggerSettings loggerSettings,
-            LevelPlayer player, OperationBuffer operationBuffer, OperationPool operationPool,
-            LevelPlayerSettings playerSettings, PanelSettings panelSettings,
+            LevelPlayer player, OperationBuffer operationBuffer, OperationPool operationPool, SelectionService selection,
+            LevelPlayerSettings playerSettings, PanelSettings panelSettings, KeybindingsService keybindings,
             CameraDragViewportSettings settings, EditorSettings editorSettings, VisualElement root) : base(root)
         {
             _gameData = gameData;
@@ -120,8 +120,10 @@ namespace BH.Services.GameEditor.Views
                 "bottom-panel-open", "bottom-panel-close");
             
             _logView = new LogView(logger, loggerSettings, Root.Q<VisualElement>("console-tab"));
-            _editorInputCameraView = new EditorInputCameraView(camera, panelSettings, settings, Root.Q<VisualElement>("input-panel"));
-            var notificationView = new NotificationView(logger, loggerSettings, editorSettings, Root.Q<VisualElement>("console-panel"));
+            _editorInputCameraView = new EditorInputCameraView(camera, panelSettings,
+                selection, settings, keybindings, Root.Q<VisualElement>("input-panel"));
+            var notificationView = new NotificationView(logger, loggerSettings,
+                editorSettings, Root.Q<VisualElement>("console-panel"));
             
             AddChild(_logView);
             AddChild(_editorInputCameraView);

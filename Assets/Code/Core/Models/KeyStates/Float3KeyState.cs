@@ -185,25 +185,25 @@ namespace BH.Core.Models.KeyStates
         }
         
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        int IKeyframeState.GetFrame() => frame;
+        public int GetFrame() => frame;
         
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        float IKeyframeState.GetTime() => time;
+        public float GetTime() => time;
         
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        EaseType IKeyframeState.GetEase() => ease;
+        public EaseType GetEase() => ease;
 
         
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        VectorType IVector3State.GetType() => type;
+        public VectorType GetStateType() => type;
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        float3 IVector3State.GetValue() => value1;
+        public float3 GetValue() => value1;
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        float3 IVector3State.GetValue2() => value2;
+        public float3 GetValue2() => value2;
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        float IVector3State.GetAdditional() => additional;
+        public float GetAdditional() => additional;
     }
 }

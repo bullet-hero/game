@@ -29,12 +29,12 @@ namespace BH.Core
         public LevelState(ResourceSettings settings, GameResources resources, TextureRegistry textureRegistry)
         {
             Settings = SettingsGroup.CreateDefault();
-            Ids = new IdsGroup(settings.RectInstancesCapacity, settings.InframeCapacity, settings.AudioCapacity);
+            Ids = new IdsGroup(settings.InstancesCapacity, settings.InframeCapacity, settings.AudioCapacity);
             Themes = new ThemesGroup(settings.ThemesCapacity, settings.ThemeKeysCapacity);
             Camera = new CameraGroup(settings.CameraKeysCapacity);
             Player = new PlayerGroup(settings.PlayerKeysCapacity);
             
-            RectInstances = new RectInstancesGroup(settings.RectInstancesCapacity, settings.InstanceKeysCapacity);
+            RectInstances = new RectInstancesGroup(settings.InstancesCapacity, settings.InstanceKeysCapacity);
             TextureInstances = new TextureInstancesGroup(settings.TextureInstancesCapacity,
                 settings.InstanceKeysCapacity, resources.TexturePresetsCount);
             TextureInstances.AddTextures(resources, textureRegistry);

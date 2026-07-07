@@ -20,36 +20,27 @@ namespace BH.Services.Game.Services
         private readonly AvatarSettings _avatarSettings;
         private readonly PlayerService _playerService;
         private readonly GameData _gameData;
+        private readonly KeybindingsService _keybindings;
         private readonly GameCycleService _gameCycleService;
         private readonly LevelPlayer _player;
         private readonly InframeAvatarService _inframeAvatar;
-        
-        private readonly InputAction _move;
-        private readonly InputAction _interact;
-        private readonly InputAction _jump;
-        private readonly InputAction _sprint;
         
         private readonly CompositeDisposable _disposables = new();
         
         private int _avatarId;
 
-        private float2 Direction => _move.ReadValue<Vector2>().normalized;
         
         public AvatarService(AvatarSettings settings, PlayerService playerService, GameData gameData,
-            GameCycleService gameCycleService, LevelPlayer player, InframeAvatarService inframeAvatar)
+            KeybindingsService keybindings, GameCycleService gameCycleService, LevelPlayer player, InframeAvatarService inframeAvatar)
         {
             _controller = new AvatarController(settings, player, playerService, gameCycleService);
             _avatarSettings = settings;
             _playerService = playerService;
             _gameData = gameData;
+            _keybindings = keybindings;
             _gameCycleService = gameCycleService;
             _player = player;
             _inframeAvatar = inframeAvatar;
-            
-            _move = InputSystem.actions.FindAction("Move");
-            _interact = InputSystem.actions.FindAction("Interact");
-            _jump = InputSystem.actions.FindAction("Jump");
-            _sprint = InputSystem.actions.FindAction("Sprint");
         }
         
         public void Initialize()
@@ -60,9 +51,9 @@ namespace BH.Services.Game.Services
             _playerService.LevelStopped.Subscribe(_ => OnLevelStopped()).AddTo(_disposables);
             _playerService.LevelSimulated.Subscribe(OnLevelSimulated).AddTo(_disposables);
             
-            _interact.SubscribePerformed(InteractOnPerformed).AddTo(_disposables);
-            _jump.SubscribePerformed(JumpOnPerformed).AddTo(_disposables);
-            _sprint.SubscribePerformed(SprintOnPerformed).AddTo(_disposables);
+            _keybindings.SubscribeInteract(InteractOnPerformed).AddTo(_disposables);
+            _keybindings.SubscribeSpace(SpaceOnPerformed).AddTo(_disposables);
+            _keybindings.SubscribeShift(SprintOnPerformed).AddTo(_disposables);
             
             _gameCycleService.GameDamage.Subscribe(_controller.Damage).AddTo(_disposables);
         }
@@ -93,7 +84,7 @@ namespace BH.Services.Game.Services
         {
             if (!_playerService.AllowInput) return;
             
-            _controller.UpdateAvatar(Direction);
+            _controller.UpdateAvatar(_keybindings.MoveDirection);
 
             var radius = _controller.RunData.avatarScale * _avatarSettings.ControllerSettings.collisionScale;
             _player.OverlapDetectionProvider.UpdateOverlap(_controller.RunData.avatarPosition, radius);
@@ -111,16 +102,16 @@ namespace BH.Services.Game.Services
             if (!_playerService.AllowInput) return;
             _controller.Blink();
         }
-        private void JumpOnPerformed(InputAction.CallbackContext ctx)
+        private void SpaceOnPerformed(InputAction.CallbackContext ctx)
         {
             if (!_playerService.AllowInput) return;
-            _controller.Dash(Direction);
+            _controller.Dash(_keybindings.MoveDirection);
         }
 
         private void SprintOnPerformed(InputAction.CallbackContext ctx)
         {
             if (!_playerService.AllowInput) return;
-            _controller.Dash(Direction);
+            _controller.Dash(_keybindings.MoveDirection);
         }
         
         [Serializable]

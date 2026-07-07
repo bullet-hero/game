@@ -20,7 +20,7 @@ namespace BH.Core.Extensions
         public static int GetInt<T>(this T state, ref FastNoise noise, int frame)
             where T : unmanaged, IIntState
         {
-            switch (state.GetType())
+            switch (state.GetStateType())
             {
                 case IntType.Value:
                 {
@@ -53,7 +53,7 @@ namespace BH.Core.Extensions
         public static float GetFloat<T>(this T state, ref FastNoise noise, int frame)
             where T : unmanaged, IFloatState
         {
-            switch (state.GetType())
+            switch (state.GetStateType())
             {
                 case FloatType.Value:
                 {
@@ -86,7 +86,7 @@ namespace BH.Core.Extensions
         public static float2 GetFloat2<T>(this T state, ref FastNoise noise, int frame)
             where T : unmanaged, IVector2State
         {
-            switch (state.GetType())
+            switch (state.GetStateType())
             {
                 case VectorType.Value:
                 {
@@ -141,7 +141,7 @@ namespace BH.Core.Extensions
         public static float3 GetFloat3<T>(this T state, ref FastNoise noise, int frame)
             where T : unmanaged, IVector3State
         {
-            switch (state.GetType())
+            switch (state.GetStateType())
             {
                 case VectorType.Value:
                 {
@@ -202,7 +202,7 @@ namespace BH.Core.Extensions
         public static float4 GetFloat4<T>(this T state, ref FastNoise noise, int frame)
             where T : unmanaged, IVector4State
         {
-            switch (state.GetType())
+            switch (state.GetStateType())
             {
                 case VectorType.Value:
                 {
@@ -298,22 +298,22 @@ namespace BH.Core.Extensions
         public static float4 GetColor4<T>(this T state, ref FastNoise noise, ref ThemeMatrix themeMatrix, int frame)
             where T : unmanaged, IColor4State
         {
-            return GetColor4Impl(state.GetType(), state.GetValue(), state.GetValue2(),
+            return GetColor4Impl(state.GetStateType(), state.GetValue(), state.GetValue2(),
                 state.GetAdditional(), ref noise, ref themeMatrix, frame);
         }
         public static float4x4 GetColor4X4<T>(this T state, ref FastNoise noise, ref ThemeMatrix themeMatrix, int frame)
             where T : unmanaged, IColor4X4State
         {
-            var colorA = GetColor4Impl(state.GetTypeBL(), state.GetValueBL1(), state.GetValueBL2(),
+            var colorA = GetColor4Impl(state.GetStateTypeBL(), state.GetValueBL1(), state.GetValueBL2(),
                 state.GetAdditionalBL(), ref noise, ref themeMatrix, frame);
             
-            var colorB = GetColor4Impl(state.GetTypeBR(), state.GetValueBR1(), state.GetValueBR2(),
+            var colorB = GetColor4Impl(state.GetStateTypeBR(), state.GetValueBR1(), state.GetValueBR2(),
                 state.GetAdditionalBR(), ref noise, ref themeMatrix, frame);
             
-            var colorC = GetColor4Impl(state.GetTypeTL(), state.GetValueTL1(), state.GetValueTL2(),
+            var colorC = GetColor4Impl(state.GetStateTypeTL(), state.GetValueTL1(), state.GetValueTL2(),
                 state.GetAdditionalTL(), ref noise, ref themeMatrix, frame);
             
-            var colorD = GetColor4Impl(state.GetTypeTR(), state.GetValueTR1(), state.GetValueTR2(),
+            var colorD = GetColor4Impl(state.GetStateTypeTR(), state.GetValueTR1(), state.GetValueTR2(),
                 state.GetAdditionalTR(), ref noise, ref themeMatrix, frame);
             
             return new float4x4(colorA, colorB, colorC, colorD);

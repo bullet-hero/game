@@ -94,16 +94,16 @@ namespace BH.Core.Models.States
         }
         
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        VectorType IVector4State.GetType() => type;
+        public VectorType GetStateType() => type;
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        float4 IVector4State.GetValue() => value;
+        public float4 GetValue() => value;
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        float4 IVector4State.GetValue2() => value2;
+        public float4 GetValue2() => value2;
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        float IVector4State.GetAdditional() => additional;
+        public float GetAdditional() => additional;
 
         
         [MethodImpl(MethodImplOptions.AggressiveInlining)]

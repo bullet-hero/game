@@ -8,8 +8,8 @@ namespace BH.Core.Extensions
     {
         public static bool EqualsFloat<T>(ref T self, ref T other) where T : unmanaged, IFloatState
         {
-            var selfType = self.GetType();
-            if (selfType != other.GetType()) return false;
+            var selfType = self.GetStateType();
+            if (selfType != other.GetStateType()) return false;
 
             return selfType switch
             {
@@ -25,7 +25,7 @@ namespace BH.Core.Extensions
 
         public static int GetHashCodeFloat<T>(ref T self) where T : unmanaged, IFloatState
         {
-            var selfType = self.GetType();
+            var selfType = self.GetStateType();
             return selfType switch
             {
                 FloatType.Value => HashCode.Combine(selfType, self.GetValue()),
@@ -37,8 +37,8 @@ namespace BH.Core.Extensions
         
         public static bool EqualsInt<T>(ref T self, ref T other) where T : unmanaged, IIntState
         {
-            var selfType = self.GetType();
-            if (selfType != other.GetType()) return false;
+            var selfType = self.GetStateType();
+            if (selfType != other.GetStateType()) return false;
 
             return selfType switch
             {
@@ -54,7 +54,7 @@ namespace BH.Core.Extensions
 
         public static int GetHashCodeInt<T>(ref T self) where T : unmanaged, IIntState
         {
-            var selfType = self.GetType();
+            var selfType = self.GetStateType();
             return selfType switch
             {
                 IntType.Value => HashCode.Combine(selfType, self.GetValue()),
@@ -66,8 +66,8 @@ namespace BH.Core.Extensions
         
         public static bool EqualsVector2<T>(ref T self, ref T other) where T : unmanaged, IVector2State
         {
-            var selfType = self.GetType();
-            if (selfType != other.GetType()) return false;
+            var selfType = self.GetStateType();
+            if (selfType != other.GetStateType()) return false;
 
             return selfType switch
             {
@@ -85,7 +85,7 @@ namespace BH.Core.Extensions
 
         public static int GetHashCodeVector2<T>(ref T self) where T : unmanaged, IVector2State
         {
-            var selfType = self.GetType();
+            var selfType = self.GetStateType();
             return selfType switch
             {
                 VectorType.Value => HashCode.Combine(selfType, self.GetValue()),
@@ -98,8 +98,8 @@ namespace BH.Core.Extensions
         
         public static bool EqualsVector3<T>(ref T self, ref T other) where T : unmanaged, IVector3State
         {
-            var selfType = self.GetType();
-            if (selfType != other.GetType()) return false;
+            var selfType = self.GetStateType();
+            if (selfType != other.GetStateType()) return false;
 
             return selfType switch
             {
@@ -117,7 +117,7 @@ namespace BH.Core.Extensions
 
         public static int GetHashCodeVector3<T>(ref T self) where T : unmanaged, IVector3State
         {
-            var selfType = self.GetType();
+            var selfType = self.GetStateType();
             return selfType switch
             {
                 VectorType.Value => HashCode.Combine(selfType, self.GetValue()),
@@ -130,8 +130,8 @@ namespace BH.Core.Extensions
         
         public static bool EqualsVector4<T>(ref T self, ref T other) where T : unmanaged, IVector4State
         {
-            var selfType = self.GetType();
-            if (selfType != other.GetType()) return false;
+            var selfType = self.GetStateType();
+            if (selfType != other.GetStateType()) return false;
 
             return selfType switch
             {
@@ -149,7 +149,7 @@ namespace BH.Core.Extensions
 
         public static int GetHashCodeVector4<T>(ref T self) where T : unmanaged, IVector4State
         {
-            var selfType = self.GetType();
+            var selfType = self.GetStateType();
             return selfType switch
             {
                 VectorType.Value => HashCode.Combine(selfType, self.GetValue()),
@@ -162,8 +162,8 @@ namespace BH.Core.Extensions
         
         public static bool EqualsColor4<T>(ref T self, ref T other) where T : unmanaged, IColor4State
         {
-            var selfType = self.GetType();
-            if (selfType != other.GetType()) return false;
+            var selfType = self.GetStateType();
+            if (selfType != other.GetStateType()) return false;
 
             return selfType switch
             {
@@ -177,7 +177,7 @@ namespace BH.Core.Extensions
 
         public static int GetHashCodeColor4<T>(ref T self) where T : unmanaged, IColor4State
         {
-            var selfType = self.GetType();
+            var selfType = self.GetStateType();
             return selfType switch
             {
                 ColorType.Value => HashCode.Combine(selfType, self.GetValue()),
@@ -189,17 +189,17 @@ namespace BH.Core.Extensions
         
         public static bool EqualsColor4X4<T>(ref T self, ref T other) where T : unmanaged, IColor4X4State
         {
-            var selfType1 = self.GetTypeBL();
-            if (selfType1 != other.GetTypeBL()) return false;
+            var selfType1 = self.GetStateTypeBL();
+            if (selfType1 != other.GetStateTypeBL()) return false;
             
-            var selfType2 = self.GetTypeBR();
-            if (selfType2 != other.GetTypeBR()) return false;
+            var selfType2 = self.GetStateTypeBR();
+            if (selfType2 != other.GetStateTypeBR()) return false;
             
-            var selfType3 = self.GetTypeTL();
-            if (selfType3 != other.GetTypeTL()) return false;
+            var selfType3 = self.GetStateTypeTL();
+            if (selfType3 != other.GetStateTypeTL()) return false;
             
-            var selfType4 = self.GetTypeTR();
-            if (selfType4 != other.GetTypeTR()) return false;
+            var selfType4 = self.GetStateTypeTR();
+            if (selfType4 != other.GetStateTypeTR()) return false;
 
             var equals1 = selfType1 switch
             {
@@ -244,10 +244,10 @@ namespace BH.Core.Extensions
 
         public static int GetHashCodeColor4X4<T>(ref T self) where T : unmanaged, IColor4X4State
         {
-            var selfType1 = self.GetTypeBL();
-            var selfType2 = self.GetTypeBR();
-            var selfType3 = self.GetTypeTL();
-            var selfType4 = self.GetTypeTR();
+            var selfType1 = self.GetStateTypeBL();
+            var selfType2 = self.GetStateTypeBR();
+            var selfType3 = self.GetStateTypeTL();
+            var selfType4 = self.GetStateTypeTR();
             
             var hashCode1 = selfType1 switch
             {

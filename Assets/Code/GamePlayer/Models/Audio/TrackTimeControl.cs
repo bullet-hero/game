@@ -20,7 +20,7 @@ namespace BH.GamePlayer.Models.Audio
             {
                 var gameDeltaTime = data.TimeData.Time - _lastGameTime;
                 var predictedDeltaTime = math.abs((data.Time - _lastTime) / data.Speed);
-                hasTimeDiff = !UtilsMath.EqualsEpsilon(gameDeltaTime, predictedDeltaTime, maxDiffTime);
+                hasTimeDiff = !UtilsMath.Approximately(gameDeltaTime, predictedDeltaTime, maxDiffTime);
                 // change only if any difference
                 // Debug.Log($"Game: {gameDeltaTime:F4}, Predicted: {predictedDeltaTime:F4}, diff: {hasTimeDiff}");
             }

@@ -6,7 +6,8 @@ namespace BH.GamePlayer.Models.Groups
 {
     public struct IdsFrameGroup : IDisposable
     {
-        public int RectInstanceCount { get => Counts[RectIndex]; set => Counts[RectIndex] = value; }
+        /// <summary> How many instances in current frame rn. It's Reserved + Core + Inframes </summary>
+        public int InstanceCount { get => Counts[RectIndex]; set => Counts[RectIndex] = value; }
         public int TextureInstanceCount { get => Counts[TextureIndex]; set => Counts[TextureIndex] = value; }
         public int EffectInstanceCount { get => Counts[EffectIndex]; set => Counts[EffectIndex] = value; }
         public int TextInstanceCount { get => Counts[TextIndex]; set => Counts[TextIndex] = value; }
@@ -41,7 +42,7 @@ namespace BH.GamePlayer.Models.Groups
         /// <summary>Converter from textInstanceIndex to frameIndex for frame</summary>
         public NativeArray<int> TextIndex2Index;
         
-        public bool HasIds => RectInstanceCount > IdRules.ReservedFrameIndexes;
+        public bool HasIds => InstanceCount > IdRules.ReservedFrameIndexes;
         public bool HasAudioIds => AudioTrackCount > 0;
 
         public const int RectIndex = 0;

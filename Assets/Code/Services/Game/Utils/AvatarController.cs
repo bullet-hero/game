@@ -76,7 +76,7 @@ namespace BH.Services.Game.Utils
             UpdateDefaultEmote();
         }
         
-        public void Damage(PlayerCollisionResult collisionResult)
+        public void Damage(CollisionResult collisionResult)
         {
             _damageTime = new TimePoint(_playerService.PlayerTime);
             RunData.damageEffectPosition = RunData.avatarPosition;

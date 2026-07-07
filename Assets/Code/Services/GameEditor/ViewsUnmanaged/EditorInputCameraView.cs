@@ -1,6 +1,8 @@
 ﻿using System.Collections.Generic;
 using BH.Core.Utils;
+using BH.Services.GameEditor.Services;
 using BH.Services.GameEditor.Settings;
+using BH.Services.Shared;
 using BH.Shared.Extensions;
 using BH.Shared.Logging;
 using BH.Shared.Transforms;
@@ -19,19 +21,23 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
     {
         private readonly Camera _camera;
         private readonly PanelSettings _panelSettings;
+        private readonly SelectionService _selection;
         private readonly CameraDragViewportSettings _settings;
+        private readonly KeybindingsService _keybindings;
 
         private const int MaxPointers = 2;
         private readonly ObjectPool<Entry> _pool;
         private readonly Dictionary<int, Entry> _entries;
 
-        public EditorInputCameraView(Camera camera, PanelSettings panelSettings,
-            CameraDragViewportSettings settings, VisualElement root) : base(root)
+        public EditorInputCameraView(Camera camera, PanelSettings panelSettings, SelectionService selection,
+            CameraDragViewportSettings settings, KeybindingsService keybindings, VisualElement root) : base(root)
         {
             _camera = camera;
             _panelSettings = panelSettings;
+            _selection = selection;
             _settings = settings;
-            
+            _keybindings = keybindings;
+
             _pool = ObjectPoolFactory.CreateDefault<Entry>(MaxPointers);
             _entries = new Dictionary<int, Entry>(MaxPointers);
         }
@@ -169,7 +175,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
                 {
                     if (!entry.IsDragging)
                     {
-                        Debug.Log($"Click {_cameraStart + entry.LocalPosition}");
+                        OnClick(e, entry);
                     }
                     break;
                 }
@@ -184,6 +190,12 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             
             entry.Reset();
             _pool.Release(entry);
+        }
+
+        private void OnClick(PointerUpEvent e, Entry entry)
+        {
+            var worldPosition = _cameraStart + entry.LocalPosition;
+            _selection.Process(worldPosition, _keybindings.ControlAction.IsPressed());
         }
 
         private void OnWheel(WheelEvent e)

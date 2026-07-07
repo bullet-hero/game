@@ -207,7 +207,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
 
         private void UpdateFramePrePass()
         {
-            var instanceCount = _player.LevelFrameState.FrameIds.RectInstanceCount;
+            var instanceCount = _player.LevelFrameState.FrameIds.InstanceCount;
             var frameIds = _player.LevelFrameState.FrameIds.Ids;
             var objectTypes = _gameData.LevelState.RectInstances.ObjectTypes;
 
@@ -236,7 +236,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         }
         private void UpdateFramePass()
         {
-            var instanceCount = _player.LevelFrameState.FrameIds.RectInstanceCount;
+            var instanceCount = _player.LevelFrameState.FrameIds.InstanceCount;
             var frameIds = _player.LevelFrameState.FrameIds.Ids;
             var parentMap = _gameData.LevelState.Ids.Id2ParentId;
             

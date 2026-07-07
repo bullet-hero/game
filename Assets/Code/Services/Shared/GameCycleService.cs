@@ -22,11 +22,11 @@ namespace BH.Services.Shared
             : LifeCount / (float)_gameData.PlayerInfo.LifeCount;
         
         private readonly Subject<Unit> _gameAlive = new();
-        private readonly Subject<PlayerCollisionResult> _gameDamage = new();
+        private readonly Subject<CollisionResult> _gameDamage = new();
         private readonly Subject<Unit> _gameDeath = new();
         
         public IObservable<Unit> GameAlive => _gameAlive;
-        public IObservable<PlayerCollisionResult> GameDamage => _gameDamage;
+        public IObservable<CollisionResult> GameDamage => _gameDamage;
         public IObservable<Unit> GameDeath => _gameDeath;
 
         private readonly CompositeDisposable _disposables = new();
@@ -51,7 +51,7 @@ namespace BH.Services.Shared
             ObserveAlive();
             LifeCount = _gameData.PlayerInfo.LifeCount;
         }
-        public void ProcessDamage(PlayerCollisionResult collisionResult)
+        public void ProcessDamage(CollisionResult collisionResult)
         {
             if (_gameData.PlayerInfo.Immortality) return;
             if (DamageTimeout) return;

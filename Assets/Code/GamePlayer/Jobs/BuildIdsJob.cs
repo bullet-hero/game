@@ -83,7 +83,7 @@ namespace BH.GamePlayer.Jobs
                 }
             }
             
-            FrameIds.RectInstanceCount = instanceCount;
+            FrameIds.InstanceCount = instanceCount;
             FrameIds.TextureInstanceCount = textureIndex;
             FrameIds.EffectInstanceCount = effectIndex;
             FrameIds.TextInstanceCount = textIndex;

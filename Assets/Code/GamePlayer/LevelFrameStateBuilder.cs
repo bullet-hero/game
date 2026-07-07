@@ -183,7 +183,7 @@ namespace BH.GamePlayer
                 Index2EffectIndex = frameState.FrameIds.Index2EffectIndex,
                 Index2TextIndex = frameState.FrameIds.Index2TextIndex,
             };
-            var handle = job.Schedule(frameState.FrameIds.RectInstanceCount, constants.jobInnerBatchCount);
+            var handle = job.Schedule(frameState.FrameIds.InstanceCount, constants.jobInnerBatchCount);
             return handle;
         }
         
@@ -207,7 +207,7 @@ namespace BH.GamePlayer
                 TextureVisibles = frameState.FrameTextureInstances.TextureVisibles,
                 TextureMatrices = frameState.FrameTextureInstances.TextureMatrices,
             };
-            var handle = job.Schedule(frameState.FrameIds.RectInstanceCount, constants.jobInnerBatchCount);
+            var handle = job.Schedule(frameState.FrameIds.InstanceCount, constants.jobInnerBatchCount);
             return handle;
         }
     }

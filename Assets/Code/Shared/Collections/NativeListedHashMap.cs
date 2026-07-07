@@ -65,6 +65,12 @@ namespace BH.Shared.Collections
             var slice = Values.GetSlice(index);
             return slice;
         }
+        public void SetSlice(TKey key, NativeSlice<TValue> slice)
+        {
+            var index = Map[key];
+            Values.SetRange(index, slice);
+        }
+        
         public bool TryGetSlice(TKey key, out NativeSlice<TValue> slice)
         {
             if (!Map.TryGetValue(key, out var index))
@@ -74,6 +80,16 @@ namespace BH.Shared.Collections
             }
 
             return Values.TryGetSlice(index, out slice);
+        }
+        public bool TrySetSlice(TKey key, NativeSlice<TValue> slice)
+        {
+            if (!Map.TryGetValue(key, out var index))
+            {
+                return false;
+            }
+
+            Values.SetRange(index, slice);
+            return true;
         }
         
         public SubList GetSubList(TKey key) => Values.GetSubList(Map[key]);
@@ -156,6 +172,13 @@ namespace BH.Shared.Collections
             get => GetElement(key, elementIndex);
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
             set => SetElement(key, elementIndex, value);
+        }
+        public NativeSlice<TValue> this[TKey key]
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get => GetSlice(key);
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            set => SetSlice(key, value);
         }
         
         public void Add(TKey key, TValue value)
