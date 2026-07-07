@@ -8,6 +8,7 @@ using BH.GameEditor.Services;
 using BH.GamePlayer;
 using BH.SDK.Models.Enum;
 using BH.SDK.Rules;
+using BH.Services.GameEditor.Services;
 using BH.Services.GameEditor.Settings;
 using BH.Services.GameEditor.Utils;
 using BH.Services.Root;
@@ -32,6 +33,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
     {
         private readonly PlayerService _playerService;
         private readonly LevelPlayer _player;
+        private readonly SelectionService _selection;
         private readonly GameData _gameData;
         private readonly PlayData _playData;
         private readonly UserLogger _logger;
@@ -50,12 +52,13 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private readonly ObjectPool<List<ItemData>> _childrenPool;
         private readonly CompositeDisposable _disposables;
         
-        public FrameHierarchyView(PlayerService playerService, LevelPlayer player,
+        public FrameHierarchyView(PlayerService playerService, LevelPlayer player, SelectionService selection,
             GameData gameData, PlayData playData, UserLogger logger, OperationPool operationPool, LevelEditor editor,
             LevelPlayerSettings playerSettings, EditorSettings editorSettings, VisualElement root) : base(root)
         {
             _playerService = playerService;
             _player = player;
+            _selection = selection;
             _gameData = gameData;
             _playData = playData;
             _logger = logger;
@@ -143,8 +146,13 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         }
         private void OnSelectedIndexesChanged(IEnumerable<int> indexes) // one click, selection
         {
-            var entries = indexes.Select(idx => _treeView.GetItemDataForIndex<Entry>(idx).Name);
-            Debug.Log($"Selection={string.Join(" | ", entries)}");
+            var ids = indexes.Select(idx => _treeView.GetItemDataForIndex<Entry>(idx).ObjectId);
+
+            foreach (var id in ids)
+            {
+                if (!_selection.IsSelected(id))
+                    _selection.Select(id);
+            }
         }
         private void OnItemsChosen(IEnumerable<object> objects) // double click
         {
@@ -160,6 +168,9 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _options.SubscribeCallback<ClickEvent>(ToggleWindowOptions).AddTo(_disposables);
             _optionsClose.SubscribeCallback<ClickEvent>(CloseWindowOptions).AddTo(_disposables);
             _renderInframes.SubscribeCallback<ClickEvent>(OnRenderInframesUpdated).AddTo(_disposables);
+
+            _selection.OnAdd.Subscribe(OnAdd).AddTo(_disposables);
+            _selection.OnRemove.Subscribe(OnRemove).AddTo(_disposables);
             
             Root.SubscribeCallback<FocusOutEvent>(OnFocusOut).AddTo(_disposables);
         }
@@ -173,6 +184,17 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             base.HideImpl();
             CloseWindowOptions();
             _treeView.ClearSelection();
+        }
+
+        private void OnAdd(int objectId)
+        {
+            var id = _childrenRegistry[objectId].Data.id;
+            _treeView.AddToSelectionById(id);
+        }
+        private void OnRemove(int objectId)
+        {
+            var id = _childrenRegistry[objectId].Data.id;
+            _treeView.RemoveFromSelectionById(id);
         }
 
         private void ToggleWindowOptions(ClickEvent evt)
@@ -195,7 +217,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             
             // Clear
             foreach (var kvp in _childrenRegistry)
-                _childrenPool.Release(kvp.Value.children);
+                _childrenPool.Release(kvp.Value.Children);
             _childrenRegistry.Clear();
             _treeSource.Clear();
             
@@ -248,13 +270,13 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
                 
                 var parentId = parentMap[objectId];
                 if (_childrenRegistry.TryGetValue(parentId, out var bindParent)) // parent is optional
-                    bindParent.children.Add(bind.data); // update data for parent children
-                else _treeSource.Add(bind.data); // otherwise it's a root element, core data for TreeView
+                    bindParent.Children.Add(bind.Data); // update data for parent children
+                else _treeSource.Add(bind.Data); // otherwise it's a root element, core data for TreeView
             }
             // additional for camera
             {
                 var bind = _childrenRegistry[IdRules.CameraObjectId];
-                _treeSource.Add(bind.data);
+                _treeSource.Add(bind.Data);
             }
         }
         
@@ -276,13 +298,13 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         }
         private struct Bind
         {
-            public readonly ItemData data;
-            public readonly List<ItemData> children;
+            public readonly ItemData Data;
+            public readonly List<ItemData> Children;
 
             public Bind(ItemData data, List<ItemData> children)
             {
-                this.data = data;
-                this.children = children;
+                Data = data;
+                Children = children;
             }
         }
     }

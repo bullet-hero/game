@@ -4,8 +4,8 @@ using BH.Core;
 using BH.GamePlayer;
 using BH.GamePlayer.Models;
 using BH.GamePlayer.Providers;
+using BH.SDK.Rules;
 using BH.Services.GameEditor.Models;
-using BH.Services.GameEditor.Settings;
 using BH.Services.Root.Models;
 using BH.Services.Root.Services;
 using BH.Services.Shared;
@@ -14,12 +14,14 @@ using UniRx;
 using Unity.Collections;
 using Unity.Mathematics;
 using UnityEngine;
+using VContainer.Unity;
 
 namespace BH.Services.GameEditor.Services
 {
-    public class SelectionService : IDisposable
+    public class SelectionService : IInitializable, IDisposable
     {
         private readonly LevelPlayer _player;
+        private readonly PlayerService _playerService;
         private readonly PlayData _playData;
         private readonly GameData _gameData;
 
@@ -27,6 +29,7 @@ namespace BH.Services.GameEditor.Services
         private readonly HashSet<int> _selectedIds;
         private readonly Subject<int> _onAdd = new();
         private readonly Subject<int> _onRemove = new();
+        private readonly CompositeDisposable _disposables;
 
         public int SelectedCount => _selectedIds.Count;
         public IEnumerable<int> SelectedIds => _selectedIds;
@@ -34,21 +37,39 @@ namespace BH.Services.GameEditor.Services
         public IObservable<int> OnAdd => _onAdd;
         public IObservable<int> OnRemove => _onRemove;
         
-        public SelectionService(LevelPlayer player, PlayData playData, GameData gameData, ResourceSettings resource)
+        public SelectionService(LevelPlayer player, PlayerService playerService,
+            PlayData playData, GameData gameData, ResourceSettings resource)
         {
             _player = player;
+            _playerService = playerService;
             _playData = playData;
             _gameData = gameData;
             
             _selectedIds = new HashSet<int>();
             _data = new SelectionData(resource);
+            _disposables = new CompositeDisposable(4);
+        }
+        public void Initialize()
+        {
+            _playerService.LevelSimulated.Subscribe(UpdateFrame).AddTo(_disposables);
+            _data.AddTo(_disposables);
         }
         public void Dispose()
         {
-            _data.Dispose();
+            _disposables.Dispose();
+        }
+
+        private void UpdateFrame(bool frameChanged)
+        {
+            if (!frameChanged) return;
+
+            DeselectAll();
+            // TODO not delete everything, put into job collection check what should remove from here (partial removal)
         }
 
         // TODO add into undo/redo support
+
+        public bool IsSelected(int id) => _selectedIds.Contains(id);
         
         public void ToggleSelect(int id)
         {
@@ -58,12 +79,14 @@ namespace BH.Services.GameEditor.Services
         }
         public void Select(int id)
         {
+            if (!IdRules.IsValidObjectId(id)) return;
             if (!_selectedIds.Add(id)) return;
             _onAdd.OnNext(id);
             BHLogger.Log<SelectionService>($"Select {id}, count={SelectedCount}");
         }
         public void Deselect(int id)
         {
+            if (!IdRules.IsValidObjectId(id)) return;
             if (!_selectedIds.Remove(id)) return;
             _onRemove.OnNext(id);
             BHLogger.Log<SelectionService>($"Deselect {id}, count={SelectedCount}");
@@ -81,8 +104,11 @@ namespace BH.Services.GameEditor.Services
         }
         public void DeselectAll()
         {
+            if (_selectedIds.Count == 0) return;
+            
             foreach (var selectedId in _selectedIds)
                 _onRemove.OnNext(selectedId);
+            
             BHLogger.Log<SelectionService>($"Deselect all, lastCount={SelectedCount}");
             _selectedIds.Clear();
         }

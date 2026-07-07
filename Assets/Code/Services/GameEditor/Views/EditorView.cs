@@ -129,8 +129,8 @@ namespace BH.Services.GameEditor.Views
             AddChild(_editorInputCameraView);
             AddChild(notificationView);
 
-            var frameHierarchyView = new FrameHierarchyView(playerService, player, gameData, playData, logger,
-                operationPool, editor, playerSettings, editorSettings,
+            var frameHierarchyView = new FrameHierarchyView(playerService, player, selection,
+                gameData, playData, logger, operationPool, editor, playerSettings, editorSettings,
                 Root.Q<VisualElement>("frame-hierarchy-tab"));
             
             AddChild(frameHierarchyView);

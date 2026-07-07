@@ -1,19 +1,12 @@
 ﻿using System.Threading;
-using BH.Core.Models.Groups;
-using BH.Core.Models.Ids;
-using BH.Core.Models.States;
 using BH.GamePlayer.Models;
-using BH.GamePlayer.Models.Groups;
 using BH.GamePlayer.Utils;
 using BH.SDK.Rules;
-using BH.Shared.Collections;
 using BH.Shared.Extensions;
 using BH.Shared.Transforms;
-using BH.Shared.Utils;
 using Unity.Collections;
 using Unity.Jobs;
 using Unity.Mathematics;
-using vertoker.CollisionDetection2D;
 
 namespace BH.GamePlayer.Jobs
 {
@@ -33,11 +26,7 @@ namespace BH.GamePlayer.Jobs
         public void Execute(int index)
         {
             var objectId = Ids[index];
-            if (objectId == IdRules.NullObjectId)
-            {
-                // for preserved objects
-                return;
-            }
+            if (!IdRules.IsValidObjectId(objectId)) return; // no inframe and reserved
             
             var transform = GlobalTransforms[index];
             var aabb = transform.GetAABB();
