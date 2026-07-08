@@ -28,15 +28,15 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private readonly CompositeDisposable _disposables;
 
         public LevelDangerousView(ViewManager manager, EditorService editor,
-            VisualElement confirmWindow, VisualElement root) : base(root)
+            UIDocument document, VisualElement root) : base(root)
         {
             _deleteLevelOpen = root.Q<Button>("delete-level-open");
 
             _manager = manager;
             _editor = editor;
-            _confirmWindow = confirmWindow;
-            _deleteLevelConfirm = confirmWindow.Q<Button>("delete-level-confirm");
-            _deleteLevelCancel = confirmWindow.Q<Button>("delete-level-cancel");
+            _confirmWindow = document.rootVisualElement.Q<VisualElement>("delete-level-window");
+            _deleteLevelConfirm = _confirmWindow.Q<Button>("delete-level-confirm");
+            _deleteLevelCancel = _confirmWindow.Q<Button>("delete-level-cancel");
 
             _deleteLevelRunner = new AsyncRunner<ClickEvent>(DeleteLevel);
             _confirmWindow.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);

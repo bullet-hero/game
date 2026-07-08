@@ -18,7 +18,6 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
     public class LevelMetadataView : View
     {
         private readonly GameData _gameData;
-        private readonly EditorSettings _editorSettings;
         private readonly LevelEditor _levelEditor;
         private readonly OperationPool _operationPool;
 
@@ -34,15 +33,14 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             LevelEditor levelEditor, OperationPool operationPool, VisualElement root) : base(root)
         {
             _gameData = gameData;
-            _editorSettings = editorSettings;
             _levelEditor = levelEditor;
             _operationPool = operationPool;
 
             _levelNameField = root.Q<TextField>("metadata-level-name-field");
             _levelDescriptionField = root.Q<TextField>("metadata-level-description-field");
 
-            _levelNameChangedRunner = new AsyncRunner<ChangeEvent<string>>(LevelNameUpdated, _editorSettings.DirtyFieldDelay);
-            _levelDescriptionChangedRunner = new AsyncRunner<ChangeEvent<string>>(LevelDescriptionUpdated, _editorSettings.DirtyFieldDelay);
+            _levelNameChangedRunner = new AsyncRunner<ChangeEvent<string>>(LevelNameUpdated, editorSettings.DirtyFieldDelay);
+            _levelDescriptionChangedRunner = new AsyncRunner<ChangeEvent<string>>(LevelDescriptionUpdated, editorSettings.DirtyFieldDelay);
             
             _disposables = new CompositeDisposable(4);
         }

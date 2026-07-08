@@ -3,6 +3,7 @@ using BH.GameEditor.Services;
 using BH.Services.GameEditor.Services;
 using BH.Services.GameEditor.Settings;
 using BH.Services.GameEditor.Views;
+using BH.Services.GameEditor.ViewsUnmanaged;
 using BH.Services.Root.Utils;
 using BH.Services.Shared;
 using BH.Services.Shared.Utils;
@@ -44,9 +45,21 @@ namespace BH.Services.GameEditor
         private static void ConfigureUI(IContainerBuilder builder, UIDocument document)
         {
             var root = document.rootVisualElement;
+            
             builder.RegisterView<EditorView>(root, "editor-screen");
+            builder.RegisterViewUnmanaged<LogView>(root, "console-tab");
+            builder.RegisterViewUnmanaged<EditorInputCameraView>(root, "input-panel");
+            builder.RegisterViewUnmanaged<NotificationView>(root, "console-panel");
+            builder.RegisterViewUnmanaged<FrameHierarchyView>(root, "frame-hierarchy-tab");
+            
             builder.RegisterView<EditorSettingsView>(root, "editor-settings-screen");
+            builder.RegisterViewUnmanaged<EditorLevelsView>(root, "open-level-view");
+            builder.RegisterViewUnmanaged<EditorCreateLevelView>(root, "create-level-view");
+            
             builder.RegisterView<LevelSettingsView>(root, "level-settings-screen");
+            builder.RegisterViewUnmanaged<LevelMetadataView>(root, "metadata-view");
+            builder.RegisterViewUnmanaged<LevelDangerousView>(root, "dangerous-view");
+            
             builder.RegisterView<SettingsView>(root, "settings-screen");
         }
     }

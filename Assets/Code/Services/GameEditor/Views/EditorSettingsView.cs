@@ -24,37 +24,36 @@ namespace BH.Services.GameEditor.Views
         private readonly EditorService _editorService;
         private readonly ScopeManager _scopeManager;
         
+        private readonly EditorLevelsView _levelsView;
+        private readonly EditorCreateLevelView _createLevelView;
+        
         private readonly Button _close;
         private readonly Button _quit;
         private readonly ButtonMaskGroupWrapper _buttonGroupWrapper;
         
-        private readonly EditorLevelsView _levelsView;
-        private readonly EditorCreateLevelView _createLevelView;
-        
         private readonly CompositeDisposable _disposables;
         
-        public EditorSettingsView(GameData gameData, EditorSettings editorSettings, ViewManager manager,
-            KeybindingsService keybindings, PlayData playData, LevelsExplorer levelsExplorer,
-            LevelsCache levelsCache, EditorService editorService, ScopeManager scopeManager, VisualElement root) : base(root)
+        public EditorSettingsView(EditorLevelsView levelsView, EditorCreateLevelView createLevelView,
+            KeybindingsService keybindings, PlayData playData, EditorService editorService,
+            ScopeManager scopeManager, VisualElement root) : base(root)
         {
             _keybindings = keybindings;
             _playData = playData;
             _editorService = editorService;
             _scopeManager = scopeManager;
+            
+            _levelsView = levelsView;
+            _createLevelView = createLevelView;
+            
+            AddChild(_levelsView);
+            AddChild(_createLevelView);
+            
             _close = Root.Q<Button>("close");
             _quit = Root.Q<Button>("quit");
 
             var mask = new BitMask64(false, true);
             mask.Set(0, true);
             _buttonGroupWrapper = new ButtonMaskGroupWrapper(mask);
-            
-            _levelsView = new EditorLevelsView(gameData, editorSettings, manager, levelsExplorer,
-                levelsCache, editorService, Root.Q<VisualElement>("open-level-view"));
-            _createLevelView = new EditorCreateLevelView(editorService, manager,
-                Root.Q<VisualElement>("create-level-view"));
-
-            AddChild(_levelsView);
-            AddChild(_createLevelView);
 
             _disposables = new CompositeDisposable(8);
         }

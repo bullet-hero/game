@@ -32,27 +32,25 @@ namespace BH.Services.GameEditor.Views
         
         private readonly CompositeDisposable _disposables;
         
-        public LevelSettingsView(EditorService editor, GameData gameData, KeybindingsService keybindings,
-            EditorSettings editorSettings, ViewManager manager, LevelEditor levelEditor,
-            OperationPool operationPool, ScopeManager scopeManager, VisualElement root) : base(root)
+        public LevelSettingsView(LevelMetadataView metadataView, LevelDangerousView dangerousView,
+            EditorService editor, KeybindingsService keybindings,
+            ScopeManager scopeManager, VisualElement root) : base(root)
         {
             _editor = editor;
             _keybindings = keybindings;
             _scopeManager = scopeManager;
             _close = Root.Q<Button>("close");
             _quit = Root.Q<Button>("quit");
+
+            _metadataView = metadataView;
+            _dangerousView = dangerousView;
+            
+            AddChild(_metadataView);
+            AddChild(_dangerousView);
             
             var mask = new BitMask64(false, true);
             mask.Set(0, true);
             _buttonGroupWrapper = new ButtonMaskGroupWrapper(mask);
-
-            _metadataView = new LevelMetadataView(gameData, editorSettings,
-                levelEditor, operationPool, root.Q<VisualElement>("metadata-view"));
-            _dangerousView = new LevelDangerousView(manager, editor,
-                root.Q<VisualElement>("delete-level-window"), root.Q<VisualElement>("dangerous-view"));
-            
-            AddChild(_metadataView);
-            AddChild(_dangerousView);
             
             _disposables = new CompositeDisposable(8);
         }

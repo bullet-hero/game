@@ -7,7 +7,6 @@ using BH.Services.GameEditor.Settings;
 using BH.Services.GameEditor.UI;
 using BH.Services.GameEditor.Utils;
 using BH.Services.GameEditor.ViewsUnmanaged;
-using BH.Services.Root;
 using BH.Services.Root.Models;
 using BH.Services.Root.Services;
 using BH.Services.Shared;
@@ -18,7 +17,6 @@ using BH.Shared.Utils;
 using SimpleUITK;
 using UniRx;
 using Unity.Mathematics;
-using UnityEngine;
 using UnityEngine.UIElements;
 using VContainer.Unity;
 
@@ -61,6 +59,9 @@ namespace BH.Services.GameEditor.Views
 
         private readonly LogView _logView;
         private readonly EditorInputCameraView _editorInputCameraView;
+        private readonly NotificationView _notificationView;
+        
+        private readonly FrameHierarchyView _frameHierarchyView;
 
         private readonly VisualElement _containerPanel;
         private readonly VisualElement _previewPanel;
@@ -70,11 +71,12 @@ namespace BH.Services.GameEditor.Views
         
         private readonly CompositeDisposable _disposables;
         
-        public EditorView(Camera camera, GameData gameData, PlayerService playerService, PlayData playData,
-            EditorService editorService, LevelEditor editor, UserLogger logger, UserLoggerSettings loggerSettings,
-            LevelPlayer player, OperationBuffer operationBuffer, OperationPool operationPool, SelectionService selection,
-            LevelPlayerSettings playerSettings, PanelSettings panelSettings, KeybindingsService keybindings,
-            CameraDragViewportSettings settings, EditorSettings editorSettings, VisualElement root) : base(root)
+        public EditorView(LogView logView, EditorInputCameraView editorInputCameraView,
+            NotificationView notificationView, FrameHierarchyView frameHierarchyView,
+            GameData gameData, PlayerService playerService, PlayData playData,
+            EditorService editorService, LevelEditor editor, UserLogger logger,
+            LevelPlayer player, OperationBuffer operationBuffer, OperationPool operationPool,
+            EditorSettings editorSettings, VisualElement root) : base(root)
         {
             _gameData = gameData;
             _playerService = playerService;
@@ -119,21 +121,17 @@ namespace BH.Services.GameEditor.Views
             _bottomPanel = new Panel(Root, "bottom-panel", "timeline-panel",
                 "bottom-panel-open", "bottom-panel-close");
             
-            _logView = new LogView(logger, loggerSettings, Root.Q<VisualElement>("console-tab"));
-            _editorInputCameraView = new EditorInputCameraView(camera, panelSettings,
-                selection, settings, keybindings, Root.Q<VisualElement>("input-panel"));
-            var notificationView = new NotificationView(logger, loggerSettings,
-                editorSettings, Root.Q<VisualElement>("console-panel"));
+            _logView = logView;
+            _editorInputCameraView = editorInputCameraView;
+            _notificationView = notificationView;
             
             AddChild(_logView);
             AddChild(_editorInputCameraView);
-            AddChild(notificationView);
+            AddChild(_notificationView);
 
-            var frameHierarchyView = new FrameHierarchyView(playerService, player, selection,
-                gameData, playData, logger, operationPool, editor, playerSettings, editorSettings,
-                Root.Q<VisualElement>("frame-hierarchy-tab"));
+            _frameHierarchyView = frameHierarchyView;
             
-            AddChild(frameHierarchyView);
+            AddChild(_frameHierarchyView);
             
             _disposables = new CompositeDisposable(32);
         }
