@@ -116,7 +116,7 @@ namespace BH.Services.Menu.Services
                 Ids = _ids,
                 Entries = _entries,
                 Transforms = _transforms,
-                rectInstances = levelState.RectInstances,
+                rectInstances = levelState.Instances,
             };
             job.Schedule(_settings.length, constants.jobInnerBatchCount).Complete();
         }

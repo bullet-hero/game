@@ -84,7 +84,7 @@ namespace BH.GamePlayer
                 Audio2Id = state.Ids.Audio2Id,
                 InframeIds = state.Ids.InframeIds,
                 
-                ObjectTypes = state.RectInstances.ObjectTypes,
+                ObjectTypes = state.Instances.ObjectTypes,
                 
                 FrameIds = frameState.FrameIds,
             };
@@ -154,7 +154,7 @@ namespace BH.GamePlayer
                 
                 Noise = state.Settings.Noise,
                 Id2ParentId = state.Ids.Id2ParentId,
-                RectInstancesGroup = state.RectInstances,
+                RectInstancesGroup = state.Instances,
                 TextureInstances = state.TextureInstances,
                 EffectInstances = state.EffectInstances,
                 TextInstances = state.TextInstances,

@@ -12,7 +12,7 @@ namespace BH.Core.Models.Groups
 {
     public struct RectInstancesGroup : IDisposable
     {
-        public NativeHashMap<int, RectInstance> RectInstances;
+        public NativeHashMap<int, RectInstance> Instances;
         public NativeHashMap<int, ObjectType> ObjectTypes;
         public NativeHashMap<int, bool> Visibles;
         
@@ -38,7 +38,7 @@ namespace BH.Core.Models.Groups
             var anchorsMax = rectObject.AnchorsMax.Select(key => new Float2KeyState(key, framerate));
             var pivots = rectObject.Pivots.Select(key => new Float2KeyState(key, framerate));
             
-            RectInstances.Add(rectObject.ObjectId, instance);
+            Instances.Add(rectObject.ObjectId, instance);
             ObjectTypes.Add(rectObject.ObjectId, objectType);
             Visibles.Add(rectObject.ObjectId, rectObject.Visible);
             
@@ -53,7 +53,7 @@ namespace BH.Core.Models.Groups
         }
         public void AddInframe(int objectId, ObjectType type, bool visible, RectTransform2D transform)
         {
-            RectInstances.Add(objectId, RectInstance.DefaultInframe);
+            Instances.Add(objectId, RectInstance.DefaultInframe);
             ObjectTypes.Add(objectId, type);
             Visibles.Add(objectId, visible);
             
@@ -79,7 +79,7 @@ namespace BH.Core.Models.Groups
         }
         public void Remove(int objectId)
         {
-            RectInstances.Remove(objectId);
+            Instances.Remove(objectId);
             ObjectTypes.Remove(objectId);
             Visibles.Remove(objectId);
             
@@ -95,7 +95,7 @@ namespace BH.Core.Models.Groups
         
         public RectInstancesGroup(int instancesCapacity, int keyframesCapacity)
         {
-            RectInstances = new NativeHashMap<int, RectInstance>(instancesCapacity, Allocator.Persistent);
+            Instances = new NativeHashMap<int, RectInstance>(instancesCapacity, Allocator.Persistent);
             ObjectTypes = new NativeHashMap<int, ObjectType>(instancesCapacity, Allocator.Persistent);
             Visibles = new NativeHashMap<int, bool>(instancesCapacity, Allocator.Persistent);
             
@@ -110,7 +110,7 @@ namespace BH.Core.Models.Groups
         }
         public void Dispose()
         {
-            RectInstances.Dispose();
+            Instances.Dispose();
             ObjectTypes.Dispose();
             Visibles.Dispose();
             

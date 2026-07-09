@@ -47,3 +47,8 @@
 .unity-tab__content-container {
     flex-grow: 1;
 }
+
+.inspector-fields {
+    margin: 2px 6px 2px 6px;
+    padding: 0 0 0 0;
+}

@@ -16,8 +16,8 @@ namespace BH.GameEditor.Operations.Objects
         public override bool ActiveState => true;
 
         protected override bool GetValue(ref LevelState levelState)
-            => levelState.RectInstances.Visibles[ObjectId];
+            => levelState.Instances.Visibles[ObjectId];
         protected override void SetValue(ref LevelState levelState, bool value)
-            => levelState.RectInstances.Visibles[ObjectId] = value;
+            => levelState.Instances.Visibles[ObjectId] = value;
     }
 }

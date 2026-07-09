@@ -10,8 +10,6 @@ namespace BH.Core.Models.Instances
     [Serializable]
     public struct RectInstance : IInstanceState
     {
-        // TODO decompose to several collections 
-        
         public int startFrame; // 4 bytes
         public int endFrame; // 4 bytes
         public float startTime; // 4 bytes

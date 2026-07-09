@@ -7,6 +7,7 @@ using BH.Services.GameEditor.Settings;
 using BH.Services.GameEditor.UI;
 using BH.Services.GameEditor.Utils;
 using BH.Services.GameEditor.ViewsUnmanaged;
+using BH.Services.GameEditor.ViewsUnmanaged.Timelines;
 using BH.Services.Root.Models;
 using BH.Services.Root.Services;
 using BH.Services.Shared;
@@ -62,6 +63,8 @@ namespace BH.Services.GameEditor.Views
         private readonly NotificationView _notificationView;
         
         private readonly FrameHierarchyView _frameHierarchyView;
+        
+        private readonly GlobalTimelineView _globalTimelineView;
 
         private readonly VisualElement _containerPanel;
         private readonly VisualElement _previewPanel;
@@ -73,6 +76,7 @@ namespace BH.Services.GameEditor.Views
         
         public EditorView(LogView logView, EditorInputCameraView editorInputCameraView,
             NotificationView notificationView, FrameHierarchyView frameHierarchyView,
+            GlobalTimelineView globalTimelineView,
             GameData gameData, PlayerService playerService, PlayData playData,
             EditorService editorService, LevelEditor editor, UserLogger logger,
             LevelPlayer player, OperationBuffer operationBuffer, OperationPool operationPool,
@@ -130,8 +134,12 @@ namespace BH.Services.GameEditor.Views
             AddChild(_notificationView);
 
             _frameHierarchyView = frameHierarchyView;
-            
+
             AddChild(_frameHierarchyView);
+            
+            _globalTimelineView = globalTimelineView;
+            
+            AddChild(_globalTimelineView);
             
             _disposables = new CompositeDisposable(32);
         }

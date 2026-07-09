@@ -99,8 +99,8 @@ namespace BH.Services.Game.Services
                 _rightTransform.size = float2.zero;
             }
 
-            levelState.RectInstances.SetInframe(_leftObjectId, _leftTransform);
-            levelState.RectInstances.SetInframe(_rightObjectId, _rightTransform);
+            levelState.Instances.SetInframe(_leftObjectId, _leftTransform);
+            levelState.Instances.SetInframe(_rightObjectId, _rightTransform);
             // levelState.RectInstances.SetInframe(_leftObjectId, _settings.leftTransform);
             // levelState.RectInstances.SetInframe(_rightObjectId, _settings.rightTransform);
         }

@@ -87,7 +87,7 @@ namespace BH.GamePlayer.Jobs
             ParentFrameIndexes[index] = parentIndex;
             
             // core
-            var instance = RectInstancesGroup.RectInstances[id];
+            var instance = RectInstancesGroup.Instances[id];
             var objectType = RectInstancesGroup.ObjectTypes[id];
             var visible = RectInstancesGroup.Visibles[id];
             

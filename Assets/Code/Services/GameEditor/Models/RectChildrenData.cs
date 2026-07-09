@@ -65,10 +65,10 @@ namespace BH.Services.GameEditor.Models
                 ValueRules.MaxLayer, defaults.rotation, hSizeThickness, defaults.scale, 
                 new float2(0f, 0f), new float2(0f, 1f), new float2(1f, 0.5f));
             
-            levelState.RectInstances.SetInframe(upObjectId, transformUp);
-            levelState.RectInstances.SetInframe(rightObjectId, transformRight);
-            levelState.RectInstances.SetInframe(downObjectId, transformDown);
-            levelState.RectInstances.SetInframe(leftObjectId, transformLeft);
+            levelState.Instances.SetInframe(upObjectId, transformUp);
+            levelState.Instances.SetInframe(rightObjectId, transformRight);
+            levelState.Instances.SetInframe(downObjectId, transformDown);
+            levelState.Instances.SetInframe(leftObjectId, transformLeft);
         }
 
         public void Create(float thickness, float4 color, int parentId, LevelStateBuilder builder, ref LevelState levelState)

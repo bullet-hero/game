@@ -70,58 +70,58 @@ namespace BH.Core
             RectTransform2D transform, ref LevelState levelState)
         {
             levelState.Ids.AddInframe(objectId, parentObjectId);
-            levelState.RectInstances.AddInframe(objectId, ObjectType.RectObject, visible, transform);
+            levelState.Instances.AddInframe(objectId, ObjectType.RectObject, visible, transform);
         }
         public void AddInframeTexture(int objectId, int parentObjectId, bool visible, TextureInstance textureInstance, 
             RectTransform2D transform, float4 color, ref LevelState levelState)
         {
             levelState.Ids.AddInframe(objectId, parentObjectId);
-            levelState.RectInstances.AddInframe(objectId, ObjectType.TextureObject, visible, transform);
+            levelState.Instances.AddInframe(objectId, ObjectType.TextureObject, visible, transform);
             levelState.TextureInstances.AddInframe(objectId, textureInstance, color);
         }
         public void AddInframeTexture(int objectId, int parentObjectId, bool visible, TextureInstance textureInstance, 
             RectTransform2D transform, float4x4 colors, ref LevelState levelState)
         {
             levelState.Ids.AddInframe(objectId, parentObjectId);
-            levelState.RectInstances.AddInframe(objectId, ObjectType.TextureObject, visible, transform);
+            levelState.Instances.AddInframe(objectId, ObjectType.TextureObject, visible, transform);
             levelState.TextureInstances.AddInframe(objectId, textureInstance, colors);
         }
         public void AddInframeEffect(int objectId, int parentObjectId, bool visible, FixedBitArray64 dirtyMask,
             EffectState effectState, RectTransform2D transform, TimeData timeData, ref LevelState levelState)
         {
             levelState.Ids.AddInframe(objectId, parentObjectId);
-            levelState.RectInstances.AddInframe(objectId, ObjectType.EffectObject, visible, transform);
+            levelState.Instances.AddInframe(objectId, ObjectType.EffectObject, visible, transform);
             levelState.EffectInstances.AddInframe(objectId, EffectInstance.GetInframe(timeData), dirtyMask, effectState);
         }
         public void AddInframeText(int objectId, int parentObjectId, bool visible, TextInstance textInstance, 
             RectTransform2D transform, string text, float4 color, FloatKeyState fontSize, ref LevelState levelState)
         {
             levelState.Ids.AddInframe(objectId, parentObjectId);
-            levelState.RectInstances.AddInframe(objectId, ObjectType.TextObject, visible, transform);
+            levelState.Instances.AddInframe(objectId, ObjectType.TextObject, visible, transform);
             levelState.TextInstances.AddInframe(objectId, textInstance, text, color, fontSize);
         }
         
         public void RemoveInframe(int objectId, ref LevelState levelState)
         {
             levelState.Ids.RemoveInframe(objectId);
-            levelState.RectInstances.Remove(objectId);
+            levelState.Instances.Remove(objectId);
         }
         public void RemoveInframeTexture(int objectId, ref LevelState levelState)
         {
             levelState.Ids.RemoveInframe(objectId);
-            levelState.RectInstances.Remove(objectId);
+            levelState.Instances.Remove(objectId);
             levelState.TextureInstances.Remove(objectId);
         }
         public void RemoveInframeEffect(int objectId, ref LevelState levelState)
         {
             levelState.Ids.RemoveInframe(objectId);
-            levelState.RectInstances.Remove(objectId);
+            levelState.Instances.Remove(objectId);
             levelState.EffectInstances.Remove(objectId);
         }
         public void RemoveInframeText(int objectId, ref LevelState levelState)
         {
             levelState.Ids.RemoveInframe(objectId);
-            levelState.RectInstances.Remove(objectId);
+            levelState.Instances.Remove(objectId);
             levelState.TextInstances.Remove(objectId);
         }
         
@@ -131,41 +131,41 @@ namespace BH.Core
             switch (obj)
             {
                 case TextureObject textureObject:
-                    levelState.RectInstances.AddDefault(textureObject, ObjectType.TextureObject, framerate);
+                    levelState.Instances.AddDefault(textureObject, ObjectType.TextureObject, framerate);
                     levelState.TextureInstances.AddDefault(textureObject, framerate);
                     break;
                 case EffectObject effectObject:
-                    levelState.RectInstances.AddDefault(effectObject, ObjectType.EffectObject, framerate);
+                    levelState.Instances.AddDefault(effectObject, ObjectType.EffectObject, framerate);
                     levelState.EffectInstances.Add(effectObject, _registryManager.Textures, framerate);
                     break;
                 case TextObject textObject:
-                    levelState.RectInstances.AddDefault(textObject, ObjectType.TextObject, framerate);
+                    levelState.Instances.AddDefault(textObject, ObjectType.TextObject, framerate);
                     levelState.TextInstances.AddDefault(textObject, framerate, _fontCharacterCache);
                     break;
                 default:
-                    levelState.RectInstances.AddDefault(obj, ObjectType.RectObject, framerate);
+                    levelState.Instances.AddDefault(obj, ObjectType.RectObject, framerate);
                     break;
             }
         }
         public void RemoveObject(int objectId, ref LevelState levelState)
         {
-            switch (levelState.RectInstances.ObjectTypes[objectId])
+            switch (levelState.Instances.ObjectTypes[objectId])
             {
                 case ObjectType.TextureObject:
-                    levelState.RectInstances.Remove(objectId);
+                    levelState.Instances.Remove(objectId);
                     levelState.TextureInstances.Remove(objectId);
                     break;
                 case ObjectType.EffectObject:
-                    levelState.RectInstances.Remove(objectId);
+                    levelState.Instances.Remove(objectId);
                     levelState.EffectInstances.Remove(objectId);
                     break;
                 case ObjectType.TextObject:
-                    levelState.RectInstances.Remove(objectId);
+                    levelState.Instances.Remove(objectId);
                     levelState.TextInstances.Remove(objectId);
                     break;
                 case ObjectType.RectObject:
                 default:
-                    levelState.RectInstances.Remove(objectId);
+                    levelState.Instances.Remove(objectId);
                     break;
             }
             levelState.Ids.RemoveDefault(objectId);

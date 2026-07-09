@@ -1,5 +1,6 @@
 ﻿using System;
 using UniRx;
+using Unity.Mathematics;
 using UnityEngine.UIElements;
 
 namespace BH.Shared.Extensions
@@ -16,7 +17,6 @@ namespace BH.Shared.Extensions
             handler.RegisterCallback(callback, useTrickleDown);
             return Disposable.Create(() => handler.UnregisterCallback(callback, useTrickleDown));
         }
-        
         public static IDisposable SubscribeCallback<TEvent, TUserArgs>(this CallbackEventHandler handler,
             EventCallback<TEvent, TUserArgs> callback, TUserArgs userArgs,
             TrickleDown useTrickleDown = TrickleDown.NoTrickleDown) where TEvent : EventBase<TEvent>, new()
@@ -48,6 +48,48 @@ namespace BH.Shared.Extensions
 
             handler.RegisterCallback(callback, userArgs, useTrickleDown);
             return Disposable.Create(() => handler.UnregisterCallback(callback, useTrickleDown));
+        }
+        
+        public static float GetProgress(this Scroller scroller)
+            => math.unlerp(scroller.lowValue, scroller.highValue, scroller.value);
+        
+        public static IDisposable SubscribeValueChanged(this Scroller scroller, Action<float> callback)
+        {
+            if (scroller == null) throw new ArgumentNullException(nameof(scroller));
+            if (callback == null) throw new ArgumentNullException(nameof(callback));
+
+            scroller.valueChanged += callback;
+            return Disposable.Create(() => scroller.valueChanged -= callback);
+        }
+        public static IDisposable SubscribeValueChanged(this Scroller scroller, Action callback)
+        {
+            if (scroller == null) throw new ArgumentNullException(nameof(scroller));
+            if (callback == null) throw new ArgumentNullException(nameof(callback));
+
+            scroller.valueChanged += Callback;
+            return Disposable.Create(() => scroller.valueChanged -= Callback);
+
+            void Callback(float value) => callback();
+        }
+        public static IDisposable SubscribeValueChanged(this Scroller scroller, Action<Scroller> callback)
+        {
+            if (scroller == null) throw new ArgumentNullException(nameof(scroller));
+            if (callback == null) throw new ArgumentNullException(nameof(callback));
+
+            scroller.valueChanged += Callback;
+            return Disposable.Create(() => scroller.valueChanged -= Callback);
+
+            void Callback(float value) => callback(scroller);
+        }
+        public static IDisposable SubscribeProgressChanged(this Scroller scroller, Action<float> callback)
+        {
+            if (scroller == null) throw new ArgumentNullException(nameof(scroller));
+            if (callback == null) throw new ArgumentNullException(nameof(callback));
+
+            scroller.valueChanged += Callback;
+            return Disposable.Create(() => scroller.valueChanged -= Callback);
+
+            void Callback(float value) => callback(scroller.GetProgress());
         }
     }
 }

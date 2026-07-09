@@ -4,6 +4,7 @@ using BH.Services.GameEditor.Services;
 using BH.Services.GameEditor.Settings;
 using BH.Services.GameEditor.Views;
 using BH.Services.GameEditor.ViewsUnmanaged;
+using BH.Services.GameEditor.ViewsUnmanaged.Timelines;
 using BH.Services.Root.Utils;
 using BH.Services.Shared;
 using BH.Services.Shared.Utils;
@@ -51,6 +52,8 @@ namespace BH.Services.GameEditor
             builder.RegisterViewUnmanaged<EditorInputCameraView>(root, "input-panel");
             builder.RegisterViewUnmanaged<NotificationView>(root, "console-panel");
             builder.RegisterViewUnmanaged<FrameHierarchyView>(root, "frame-hierarchy-tab");
+            builder.RegisterViewUnmanaged<InspectorView>(root, "inspector-tab");
+            builder.RegisterViewUnmanaged<GlobalTimelineView>(root, "timeline-global-tab");
             
             builder.RegisterView<EditorSettingsView>(root, "editor-settings-screen");
             builder.RegisterViewUnmanaged<EditorLevelsView>(root, "open-level-view");

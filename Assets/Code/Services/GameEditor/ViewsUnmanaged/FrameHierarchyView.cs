@@ -231,7 +231,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         {
             var instanceCount = _player.LevelFrameState.FrameIds.InstanceCount;
             var frameIds = _player.LevelFrameState.FrameIds.Ids;
-            var objectTypes = _gameData.LevelState.RectInstances.ObjectTypes;
+            var objectTypes = _gameData.LevelState.Instances.ObjectTypes;
 
             var renderInframes = _renderInframes.value;
             for (var i = IdRules.ReservedFrameIndexes; i < instanceCount; i++)

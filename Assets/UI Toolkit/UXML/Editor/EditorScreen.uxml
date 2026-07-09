@@ -4,7 +4,7 @@
     <ui:VisualElement name="container" style="flex-grow: 1; flex-direction: row;">
         <ui:VisualElement name="left-panel" class="bg1" style="flex-grow: 1; width: 25%;">
             <ui:TabView class="tabview1" style="flex-grow: 1; font-size: 30px;">
-                <ui:Tab label="Tab" name="frame-hierarchy-tab" style="flex-grow: 1;">
+                <ui:Tab label="Hierarchy" name="frame-hierarchy-tab" style="flex-grow: 1;">
                     <ui:VisualElement style="flex-direction: row;">
                         <ui:Label text="Frame Hierarchy" class="text1" style="flex-grow: 1;"/>
                         <ui:Button name="options" class="btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Other.psd?fileID=2800000&amp;guid=e3728df6519e0fb4f96d72f1ec895b7e&amp;type=3#Other&quot;); height: 100%; margin-top: 0; margin-right: 0; margin-bottom: 0; margin-left: 0;"/>
@@ -40,7 +40,7 @@
                     <ui:VisualElement name="bottom-input-panel" style="position: absolute; bottom: 0; align-self: center; flex-direction: column-reverse; left: 0; right: 0; top: auto;">
                         <ui:VisualElement name="timeline-panel" style="align-self: center; flex-direction: row-reverse; height: 60px; background-color: rgb(26, 26, 26); width: 100%;">
                             <ui:Button text="" name="bottom-panel-open" class="btn1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Up.psd?fileID=2800000&amp;guid=d8079c22f35f7204a97af219dc95610e&amp;type=3#Up&quot;); width: 50px; height: 50px; align-self: center;"/>
-                            <ui:Button text="" name="toggle-play" class="btn-check1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/UI/Play.psd?fileID=2800000&amp;guid=8ff545ee24587674598fe20e69dbc25e&amp;type=3#Play&quot;); width: 50px; height: 50px; align-self: center; background-size: 70% auto;"/>
+                            <ui:Button text="" name="toggle-play" class="btn-check1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Play.psd?fileID=2800000&amp;guid=8ff545ee24587674598fe20e69dbc25e&amp;type=3#Play&quot;); width: 50px; height: 50px; align-self: center; background-size: 70% auto;"/>
                             <ui:VisualElement name="time-panel" class="container1" style="width: 180px; margin-top: 4px; margin-right: 4px; margin-bottom: 4px; margin-left: 4px;">
                                 <ui:Label text="00:00.00" name="time-label" class="text1" style="-unity-text-align: middle-center; font-size: 40px; -unity-text-generator: advanced; -unity-text-auto-size: best-fit 10px 40px; position: absolute; top: 0; left: 0; right: 0; bottom: 0; -unity-font-definition: url(&quot;project://database/Assets/Art/Fonts/Sources/RobotoMono-VariableFont_wght.ttf?fileID=12800000&amp;guid=ea156ba2358ef7a45a69c86febcdd61e&amp;type=3#RobotoMono-VariableFont_wght&quot;); padding-top: 1px;"/>
                             </ui:VisualElement>
@@ -115,16 +115,46 @@
             </ui:VisualElement>
             <ui:VisualElement name="bottom-panel" class="bg1" style="height: 50%; flex-grow: 1;">
                 <ui:TabView class="tabview1" style="flex-grow: 1; font-size: 30px;">
-                    <ui:Tab label="Tab" name="timeline">
-                        <ui:Label text="Timeline" class="text1"/>
+                    <ui:Tab label="Global" name="timeline-global-tab" style="flex-grow: 1;">
+                        <ui:VisualElement style="flex-grow: 1;">
+                            <ui:VisualElement name="" style="flex-direction: row; height: 20%;">
+                                <ui:VisualElement class="bg3" style="width: 100px;"/>
+                                <ui:ScrollView mode="Horizontal" name="timeline-horizontal-view" class="scrollview1" style="height: 91px; flex-grow: 1;">
+                                    <ui:VisualElement name="timeline-horizontal-container" class="bg2">
+                                        <ui:VisualElement name="timeline-horizontal-container-content" style="flex-grow: 1;">
+                                            <ui:Label text="IIIIIIIIII" name="dummy-content" class="text1" style="font-size: 705px;"/>
+                                        </ui:VisualElement>
+                                        <ui:VisualElement name="timeline-horizontal-container-input" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0;"/>
+                                    </ui:VisualElement>
+                                </ui:ScrollView>
+                            </ui:VisualElement>
+                            <ui:VisualElement style="flex-grow: 1; flex-direction: row;">
+                                <ui:ScrollView name="timeline-vertical-view" class="scrollview1" style="width: 100px;">
+                                    <ui:VisualElement name="timeline-vertical-container">
+                                        <ui:VisualElement name="timeline-vertical-container-content" style="flex-grow: 1;">
+                                            <ui:Label text="IIIIIIIIII" name="dummy-content" class="text1" style="font-size: 705px;"/>
+                                        </ui:VisualElement>
+                                        <ui:VisualElement name="timeline-vertical-container-input" class="bg2" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0;"/>
+                                    </ui:VisualElement>
+                                </ui:ScrollView>
+                                <ui:ScrollView mode="VerticalAndHorizontal" name="timeline-view" class="scrollview1" style="flex-grow: 1;">
+                                    <ui:VisualElement name="timeline-container">
+                                        <ui:VisualElement name="timeline-container-content" style="flex-grow: 1;">
+                                            <ui:Label text="IIIIIIIIII" name="dummy-content" class="text1" style="font-size: 705px;"/>
+                                        </ui:VisualElement>
+                                        <ui:VisualElement name="timeline-container-input" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0;"/>
+                                    </ui:VisualElement>
+                                </ui:ScrollView>
+                            </ui:VisualElement>
+                        </ui:VisualElement>
                     </ui:Tab>
-                    <ui:Tab label="Tab" name="timeline-audio">
+                    <ui:Tab label="Audio" name="timeline-audio-tab" style="flex-grow: 1;">
                         <ui:Label text="Timeline Audio" class="text1"/>
                     </ui:Tab>
-                    <ui:Tab label="Tab" name="timeline-events">
+                    <ui:Tab label="Events" name="timeline-events-tab" style="flex-grow: 1;">
                         <ui:Label text="Timeline Events" class="text1"/>
                     </ui:Tab>
-                    <ui:Tab label="Tab" name="timeline-local">
+                    <ui:Tab label="Local" name="timeline-local-tab" style="flex-grow: 1;">
                         <ui:Label text="Timeline Local" class="text1"/>
                     </ui:Tab>
                 </ui:TabView>
@@ -133,8 +163,78 @@
         </ui:VisualElement>
         <ui:VisualElement name="right-panel" class="bg1" style="flex-grow: 1; width: 25%;">
             <ui:TabView class="tabview1" style="flex-grow: 1; font-size: 30px;">
-                <ui:Tab label="Tab" name="inspector-tab">
-                    <ui:Label text="Inspector (universal)" class="text1"/>
+                <ui:Tab label="Inspector" name="inspector-tab" style="flex-grow: 1;">
+                    <ui:ScrollView class="scrollview1" style="flex-grow: 1; height: 100%;">
+                        <ui:Label text="id=12, pid=0" name="brief-info" class="text1 inspector-fields"/>
+                        <ui:VisualElement class="inspector-fields" style="flex-grow: 1; flex-direction: row;">
+                            <ui:Button text="" name="inspector-visible" class="btn-check1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/StatusVisible.psd?fileID=2800000&amp;guid=387f904ec07b08348a0c3dbb37c2e2de&amp;type=3#StatusVisible&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; aspect-ratio: 1; height: 100%; background-size: 70% 70%; display: flex;"/>
+                            <ui:Button text="No Parent" name="inspector-parent-btn" class="btn1" style="flex-shrink: 1; flex-grow: 1; font-size: 20px;"/>
+                        </ui:VisualElement>
+                        <ui:VisualElement class="inspector-fields" style="flex-grow: 1; flex-direction: row;">
+                            <ui:DropdownField index="0" choices="Rect,Texture,Effect,Text" name="inspector-type" class="dropdown1" style="flex-grow: 1; margin-top: 0; margin-right: 0; margin-bottom: 0; margin-left: 0; padding-top: 1px; padding-right: 1px; padding-bottom: 1px; padding-left: 1px;"/>
+                            <ui:Button name="inspector-delete" class="btn-check-dangerous1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Delete%20Object.psd?fileID=2800000&amp;guid=e72503cbd40a5dd4c87389d439c1ebff&amp;type=3#Delete Object&quot;); aspect-ratio: 1; align-self: center; height: 100%; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px;"/>
+                        </ui:VisualElement>
+                        <ui:TextField placeholder-text="Enter name..." name="inspector-name" class="searchfield1 inspector-fields"/>
+                        <ui:VisualElement class="inspector-fields" style="flex-grow: 1; flex-direction: row;">
+                            <ui:IntegerField label="Start" value="42" name="inspector-start-frame" class="field1" style="flex-grow: 1;"/>
+                        </ui:VisualElement>
+                        <ui:VisualElement name="" class="inspector-fields" style="flex-grow: 1; flex-direction: row;">
+                            <ui:IntegerField label="End" value="42" name="inspector-end-frame" class="field1" style="flex-grow: 1;"/>
+                        </ui:VisualElement>
+                        <ui:Foldout text="Texture" name="inspector-texture-foldout" value="true" class="foldout1">
+                            <ui:VisualElement class="inspector-fields" style="flex-grow: 1; flex-direction: row;">
+                                <ui:Button text="TextureId=1" name="inspector-texture-id" class="btn1" style="flex-grow: 1; font-size: 20px;"/>
+                                <ui:Image name="inspector-texture-preview" class="img1" style="aspect-ratio: 1; width: auto; height: 100%; background-image: url(&quot;project://database/Assets/Art/Sprites/Shapes/1_Circle.psd?fileID=2800000&amp;guid=ceb01f74f3a301d4d9c9781d8181e75a&amp;type=3#1_Circle&quot;); -unity-background-image-tint-color: rgb(255, 255, 255);"/>
+                            </ui:VisualElement>
+                            <ui:VisualElement class="inspector-fields" style="flex-grow: 1; flex-direction: row;">
+                                <ui:Button text="" name="inspector-collision" class="btn-check1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/CollisionOff.psd?fileID=2800000&amp;guid=5013813f818efd34b91909a7093e8e6b&amp;type=3#CollisionOff&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; aspect-ratio: 1; height: 100%; background-size: 70% 70%; display: flex; -unity-background-image-tint-color: rgb(200, 200, 200);"/>
+                                <ui:Button text="CollisionId=1" name="inspector-collision-id" class="btn1" style="flex-shrink: 1; flex-grow: 1; font-size: 20px;"/>
+                                <ui:Image name="inspector-collision-preview" class="img1" style="aspect-ratio: 1; width: auto; height: 100%; background-image: url(&quot;project://database/Assets/Art/Sprites/Shapes/1_Circle.psd?fileID=2800000&amp;guid=ceb01f74f3a301d4d9c9781d8181e75a&amp;type=3#1_Circle&quot;); -unity-background-image-tint-color: rgb(255, 255, 255);"/>
+                            </ui:VisualElement>
+                        </ui:Foldout>
+                        <ui:Foldout text="Effect" name="inspector-effect-foldout" value="true" class="foldout1">
+                            <ui:VisualElement class="inspector-fields" style="flex-grow: 1; flex-direction: row;">
+                                <ui:Button text="" name="inspector-effect-has-stop-time" class="btn-check1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/End.psd?fileID=2800000&amp;guid=985e3b687003209478ed7d3cdc00b109&amp;type=3#End&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; aspect-ratio: 1; height: 100%; background-size: 70% 70%; display: flex; -unity-background-image-tint-color: rgb(200, 200, 200);"/>
+                                <ui:IntegerField value="22" name="inspector-effect-stop-time" enabled="false" class="field1" style="flex-grow: 1;"/>
+                            </ui:VisualElement>
+                            <ui:VisualElement name="" class="inspector-fields" style="flex-grow: 1; flex-direction: row;">
+                                <ui:Button text="TextureId=1" name="inspector-effect-texture-id" class="btn1" style="flex-grow: 1; font-size: 20px;"/>
+                                <ui:Image name="inspector-effect-texture-preview" class="img1" style="aspect-ratio: 1; width: auto; height: 100%; background-image: url(&quot;project://database/Assets/Art/Sprites/Shapes/1_Circle.psd?fileID=2800000&amp;guid=ceb01f74f3a301d4d9c9781d8181e75a&amp;type=3#1_Circle&quot;); -unity-background-image-tint-color: rgb(255, 255, 255);"/>
+                            </ui:VisualElement>
+                            <ui:IntegerField label="Count" value="42" name="inspector-effect-particle-count" class="field1" style="flex-grow: 1;"/>
+                            <ui:Button text="Settings" name="inspector-effect-forces" class="btn1" style="flex-grow: 1; font-size: 20px;"/>
+                        </ui:Foldout>
+                        <ui:Foldout text="Text" name="inspector-text-foldout" value="true" class="foldout1">
+                            <ui:TextField placeholder-text="Enter text..." name="inspector-text" multiline="true" class="searchfield1 inspector-fields"/>
+                            <ui:VisualElement class="inspector-fields" style="flex-grow: 1; flex-direction: row;">
+                                <ui:Button text="FontId=0" name="inspector-texture-id" class="btn1" style="flex-grow: 1; font-size: 20px; -unity-font-definition: url(&quot;project://database/Assets/Art/Fonts/Sources/Pacifico-Regular.ttf?fileID=12800000&amp;guid=161573220c5fbfb4d986880f33503b0a&amp;type=3#Pacifico-Regular&quot;);"/>
+                            </ui:VisualElement>
+                            <ui:Toggle label="Word Wrap" name="inspector-text-word-wrap" class="toggle1 inspector-fields"/>
+                            <ui:VisualElement class="inspector-fields" style="flex-grow: 1; flex-direction: row;">
+                                <ui:Label text="Text Alignment" class="text1" style="flex-grow: 1;"/>
+                                <ui:VisualElement>
+                                    <ui:VisualElement style="flex-grow: 1; flex-direction: row;">
+                                        <ui:Button class="btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Anchor_1%20Left_Top.psd?fileID=2800000&amp;guid=0fbb6cbf7fca9da4ba90c743a4832ee9&amp;type=3#Anchor_1 Left_Top&quot;); aspect-ratio: 1;"/>
+                                        <ui:Button class="btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Anchor_2%20Center_Top.psd?fileID=2800000&amp;guid=8b3b9eae8773bfc4c9fff9fca6d9b28f&amp;type=3#Anchor_2 Center_Top&quot;); aspect-ratio: 1;"/>
+                                        <ui:Button class="btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Anchor_3%20Right_Top.psd?fileID=2800000&amp;guid=e50e389e52775f249b5f36bd0db7add2&amp;type=3#Anchor_3 Right_Top&quot;); aspect-ratio: 1;"/>
+                                    </ui:VisualElement>
+                                    <ui:VisualElement style="flex-grow: 1; flex-direction: row;">
+                                        <ui:Button class="btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Anchor_4%20Left_Middle.psd?fileID=2800000&amp;guid=300a32c6fb53e774eaf16a8bb025f82e&amp;type=3#Anchor_4 Left_Middle&quot;); aspect-ratio: 1;"/>
+                                        <ui:Button class="btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Anchor_5%20Center_Middle.psd?fileID=2800000&amp;guid=966173fe0a84eb34284cf61b2d371bb0&amp;type=3#Anchor_5 Center_Middle&quot;); aspect-ratio: 1;"/>
+                                        <ui:Button class="btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Anchor_6%20Right_Middle.psd?fileID=2800000&amp;guid=ed0abb03e87397348afbbc462f29f77a&amp;type=3#Anchor_6 Right_Middle&quot;); aspect-ratio: 1;"/>
+                                    </ui:VisualElement>
+                                    <ui:VisualElement style="flex-grow: 1; flex-direction: row;">
+                                        <ui:Button class="btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Anchor_7%20Left_Bottom.psd?fileID=2800000&amp;guid=8540e05291f791048a2b51cf26648e84&amp;type=3#Anchor_7 Left_Bottom&quot;); aspect-ratio: 1;"/>
+                                        <ui:Button class="btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Anchor_8%20Center_Bottom.psd?fileID=2800000&amp;guid=0066bd30be6b4494ca6400f986e5beb8&amp;type=3#Anchor_8 Center_Bottom&quot;); aspect-ratio: 1;"/>
+                                        <ui:Button class="btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Anchor_9%20Right_Bottom.psd?fileID=2800000&amp;guid=4933e4dff54690b40a41fd8ce26337dc&amp;type=3#Anchor_9 Right_Bottom&quot;); aspect-ratio: 1;"/>
+                                    </ui:VisualElement>
+                                </ui:VisualElement>
+                            </ui:VisualElement>
+                        </ui:Foldout>
+                    </ui:ScrollView>
+                </ui:Tab>
+                <ui:Tab label="Tab" name="inspector-keyframe-tab" style="flex-grow: 1;">
+                    <ui:Label text="Inspector (keyframe)" class="text1"/>
                 </ui:Tab>
             </ui:TabView>
             <ui:Button text="" name="right-panel-close" class="btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Clear.psd?fileID=2800000&amp;guid=486f41415993c214fb4679ddbb568b1d&amp;type=3#Clear&quot;); position: absolute; top: 0; right: 0; width: 40px; height: 40px;"/>
