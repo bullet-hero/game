@@ -204,7 +204,7 @@ namespace BH.GamePlayer.Utils
             var endValue = endInstance.GetColor4X4(ref noise, ref themeMatrix, frame);
             
             var t = GetLerpT(time, startInstance.time, endInstance.time, endInstance.ease);
-            return UtilsMath.Lerp(startValue, endValue, t);
+            return BHMath.Lerp(startValue, endValue, t);
         }
         
         public static ThemeMatrix GetTheme(int frame, float time, ref ThemesGroup themesGroup)
@@ -485,7 +485,7 @@ namespace BH.GamePlayer.Utils
             var endValue = endState.GetColor4X4(ref noise, ref themeMatrix, endStateFrame);
             
             var t = GetLerpT(time, instance.GetStartTime(), startState.time, endState.time, endState.ease);
-            return UtilsMath.Lerp(startValue, endValue, t);
+            return BHMath.Lerp(startValue, endValue, t);
         }
         
         public static float4 GetGlobalUV<TInstance>(int frame, float time, ref TInstance instance,

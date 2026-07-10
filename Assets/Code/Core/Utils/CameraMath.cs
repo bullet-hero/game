@@ -2,6 +2,7 @@
 using System.Runtime.CompilerServices;
 using BH.Core.Models.States;
 using BH.SDK.Models.Enum.Values;
+using BH.Shared;
 using BH.Shared.Utils;
 using Unity.Mathematics;
 using UnityEngine;
@@ -35,7 +36,7 @@ namespace BH.Core.Utils
         {
             var resolutionUI = panelSettings.GetResolutionUI();
             var cameraSize = camera.GetCameraHalfSize();
-            var localCameraWorld = UtilsMath.Redistribute(worldScreenPosition, float2.zero,
+            var localCameraWorld = BHMath.Redistribute(worldScreenPosition, float2.zero,
                 resolutionUI, cameraSize * BoundsMinMult, cameraSize * BoundsMaxMult);
             return localCameraWorld;
         }

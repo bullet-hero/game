@@ -1,4 +1,5 @@
 ﻿using System;
+using BH.Shared;
 using BH.Shared.Utils;
 using Unity.Mathematics;
 
@@ -41,10 +42,10 @@ namespace BH.Services.Game.Models
 
         public void MoveTo(AvatarEmote target, float eyelidsLerpSpeed)
         {
-            leftUpperEyelid = UtilsMath.Lerp01(leftUpperEyelid, target.leftUpperEyelid, eyelidsLerpSpeed);
-            leftLowerEyelid = UtilsMath.Lerp01(leftLowerEyelid, target.leftLowerEyelid, eyelidsLerpSpeed);
-            rightUpperEyelid = UtilsMath.Lerp01(rightUpperEyelid, target.rightUpperEyelid, eyelidsLerpSpeed);
-            rightLowerEyelid = UtilsMath.Lerp01(rightLowerEyelid, target.rightLowerEyelid, eyelidsLerpSpeed);
+            leftUpperEyelid = BHMath.Lerp01(leftUpperEyelid, target.leftUpperEyelid, eyelidsLerpSpeed);
+            leftLowerEyelid = BHMath.Lerp01(leftLowerEyelid, target.leftLowerEyelid, eyelidsLerpSpeed);
+            rightUpperEyelid = BHMath.Lerp01(rightUpperEyelid, target.rightUpperEyelid, eyelidsLerpSpeed);
+            rightLowerEyelid = BHMath.Lerp01(rightLowerEyelid, target.rightLowerEyelid, eyelidsLerpSpeed);
             
             leftEyeText = target.leftEyeText;
             rightEyeText = target.rightEyeText;

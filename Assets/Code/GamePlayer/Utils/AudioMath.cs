@@ -4,6 +4,7 @@ using BH.Core.Models.States;
 using BH.Core.Utils;
 using BH.GamePlayer.Models.Audio;
 using BH.SDK.Rules;
+using BH.Shared;
 using BH.Shared.Collections;
 using BH.Shared.Utils;
 using UnityEngine.Audio;
@@ -286,6 +287,6 @@ namespace BH.GamePlayer.Utils
             properties.ParamEQ_FrequencyGain = activeFrequencyGain ? state.FrequencyGain : AudioRules.ParamEQ.FrequencyGain_Default;
         }
 
-        private static bool HasDiff(float a, float b) => !UtilsMath.Approximately(a, b);
+        private static bool HasDiff(float a, float b) => !BHMath.Approximately(a, b);
     }
 }

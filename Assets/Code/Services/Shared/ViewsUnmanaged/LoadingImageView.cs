@@ -1,4 +1,5 @@
-﻿using BH.Shared.Utils;
+﻿using BH.Shared;
+using BH.Shared.Utils;
 using SimpleUITK;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -40,9 +41,9 @@ namespace BH.Services.Shared.ViewsUnmanaged
         {
             const float offsetTime = 0.25f;
             const float multiplierTime = 2f;
-            _circle1.style.opacity = UtilsMath.PingPong01((time + 2f * offsetTime) * multiplierTime);
-            _circle2.style.opacity = UtilsMath.PingPong01((time + 1f * offsetTime) * multiplierTime);
-            _circle3.style.opacity = UtilsMath.PingPong01((time + 0f * offsetTime) * multiplierTime);
+            _circle1.style.opacity = BHMath.PingPong01((time + 2f * offsetTime) * multiplierTime);
+            _circle2.style.opacity = BHMath.PingPong01((time + 1f * offsetTime) * multiplierTime);
+            _circle3.style.opacity = BHMath.PingPong01((time + 0f * offsetTime) * multiplierTime);
         }
     }
 }

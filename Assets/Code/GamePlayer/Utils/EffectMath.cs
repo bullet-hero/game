@@ -534,6 +534,6 @@ namespace BH.GamePlayer.Utils
                 properties.Angle_BySpeedRange != EffectGameStatic.Angle_BySpeedRange_Default);
         }
         
-        private static bool HasDiff(float a, float b) => !UtilsMath.Approximately(a, b);
+        private static bool HasDiff(float a, float b) => !BHMath.Approximately(a, b);
     }
 }

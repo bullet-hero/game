@@ -26,6 +26,10 @@ namespace BH.Services.GameEditor.Settings
         
         [field: SerializeField] public Texture2D[] ObjectTypeLogos { get; private set; } = new Texture2D[10]; // FrameHierarchyType
         
+        [field: Header("Timeline")]
+        [field: SerializeField] public VisualTreeAsset FrameText { get; private set; }
+        
+        
         [field: Header("World")]
         [field: SerializeField] public float InframeCameraThickness { get; private set; } = 0.25f;
         [field: SerializeField] public float4 InframeCameraColor { get; private set; } = color.white;

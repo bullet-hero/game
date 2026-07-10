@@ -52,7 +52,7 @@ namespace BH.Shared.Tests
             // scale: 0.5*2 = 1
             // rotation: -90+90 = 0
             // position: parent.pos + Rot90( (1,0) * parent.scale(2,2) ) = (0,0) + Rot90(2,0) = (0,0)+(0,2) = (0,2)
-            Assert.IsTrue(UtilsMath.Approximately(new float2(0, 2), child.position));
+            Assert.IsTrue(BHMath.Approximately(new float2(0, 2), child.position));
             Assert.AreEqual(0f, child.rotation);
             Assert.AreEqual(new float2(1, 1), child.scale);
         }
@@ -88,7 +88,7 @@ namespace BH.Shared.Tests
             // scale: -1 * (-2,2) = (2, -2)
             // rot: 0+180=180°
             // pos: parent.pos + Rot180( (1,1) * (-2,2) ) = (0,0) + Rot180(-2,2) = (2, -2)
-            Assert.IsTrue(UtilsMath.Approximately(new float2(2, -2), child.position));
+            Assert.IsTrue(BHMath.Approximately(new float2(2, -2), child.position));
             Assert.AreEqual(math.radians(180), child.rotation);
             Assert.AreEqual(new float2(2, -2), child.scale);
         }
@@ -189,7 +189,7 @@ namespace BH.Shared.Tests
             // alignment (0,0): lerp(-1,1,0) = (-1,-2) -> rotate 90°: (-1,-2) becomes (2, -1) (sin=1, cos=0: x' = -1*0 - (-2)*1 = 2, y' = -1*1 + (-2)*0 = -1)
             // result = (0,0) + (2,-1) = (2,-1)
             float2 p = t.GetAlignmentPoint(float2.zero);
-            Assert.IsTrue(UtilsMath.Approximately(new float2(2, -1), p));
+            Assert.IsTrue(BHMath.Approximately(new float2(2, -1), p));
         }
 
         [Test]
@@ -198,7 +198,7 @@ namespace BH.Shared.Tests
             var t = new Transform2D(new float2(1, 2), 0, math.radians(180), new float2(4, 6));
             // half = (2,3), alignment (1,1) => lerp(-2,2,1) = (2,3) -> rotate 180°: (-2,-3) -> result = (1,2)+(-2,-3)=(-1,-1)
             float2 p = t.GetAlignmentPoint(new float2(1, 1));
-            Assert.IsTrue(UtilsMath.Approximately(new float2(-1, -1), p));
+            Assert.IsTrue(BHMath.Approximately(new float2(-1, -1), p));
         }
 
         [Test]
@@ -267,10 +267,10 @@ namespace BH.Shared.Tests
             var t = new Transform2D(float2.zero, 0, math.radians(90), new float2(1, 1));
             float4x4 m = t.TRS();
             // rotation 90°: cos=0, sin=1 => first column (0,1,0,0), second column (-1,0,0,0)
-            Assert.IsTrue(UtilsMath.Approximately(new float4(0, 1, 0, 0), m.c0));
-            Assert.IsTrue(UtilsMath.Approximately(new float4(-1, 0, 0, 0), m.c1));
-            Assert.IsTrue(UtilsMath.Approximately(new float4(0, 0, 1, 0), m.c2));
-            Assert.IsTrue(UtilsMath.Approximately(new float4(0, 0, 0, 1), m.c3));
+            Assert.IsTrue(BHMath.Approximately(new float4(0, 1, 0, 0), m.c0));
+            Assert.IsTrue(BHMath.Approximately(new float4(-1, 0, 0, 0), m.c1));
+            Assert.IsTrue(BHMath.Approximately(new float4(0, 0, 1, 0), m.c2));
+            Assert.IsTrue(BHMath.Approximately(new float4(0, 0, 0, 1), m.c3));
         }
 
         [Test]
@@ -279,8 +279,8 @@ namespace BH.Shared.Tests
             var t = new Transform2D(float2.zero, 0, math.radians(180), new float2(1, 1));
             float4x4 m = t.TRS();
             // cos=-1, sin=0 => c0 = (-1,0,0,0), c1 = (0,-1,0,0)
-            Assert.IsTrue(UtilsMath.Approximately(new float4(-1, 0, 0, 0), m.c0));
-            Assert.IsTrue(UtilsMath.Approximately(new float4(0, -1, 0, 0), m.c1));
+            Assert.IsTrue(BHMath.Approximately(new float4(-1, 0, 0, 0), m.c0));
+            Assert.IsTrue(BHMath.Approximately(new float4(0, -1, 0, 0), m.c1));
         }
 
         [Test]

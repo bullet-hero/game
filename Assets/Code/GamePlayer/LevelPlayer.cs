@@ -4,6 +4,7 @@ using BH.Core.Models;
 using BH.Core.Services;
 using BH.GamePlayer.Providers;
 using BH.SDK.Models;
+using BH.Shared;
 using BH.Shared.Utils;
 
 namespace BH.GamePlayer
@@ -59,8 +60,8 @@ namespace BH.GamePlayer
             _effectsProvider.Apply(ref LevelFrameState, data);
             _textsProvider.Apply(ref LevelFrameState);
             
-            if (!UtilsMath.Approximately(data.Time, _current.Time)
-                || !UtilsMath.Approximately(data.Speed, _current.Speed) || data.Play != _current.Play)
+            if (!BHMath.Approximately(data.Time, _current.Time)
+                || !BHMath.Approximately(data.Speed, _current.Speed) || data.Play != _current.Play)
             {
                 // special case only for audio because "time", "play" and "speed" is important for sources, especially in pause
                 _audioProvider.Apply(ref LevelFrameState, data);

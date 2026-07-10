@@ -2,9 +2,9 @@
 using Unity.Mathematics;
 using UnityEngine;
 
-namespace BH.Shared.Utils
+namespace BH.Shared
 {
-    public static class UtilsMath
+    public static partial class BHMath
     {
         public const float MaxDegrees = 360f;
         public const float HalfDegrees = 180f;

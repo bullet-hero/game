@@ -119,30 +119,21 @@
                         <ui:VisualElement style="flex-grow: 1;">
                             <ui:VisualElement name="" style="flex-direction: row; height: 20%;">
                                 <ui:VisualElement class="bg3" style="width: 100px;"/>
-                                <ui:ScrollView mode="Horizontal" name="timeline-horizontal-view" class="scrollview1" style="height: 91px; flex-grow: 1;">
-                                    <ui:VisualElement name="timeline-horizontal-container" class="bg2">
-                                        <ui:VisualElement name="timeline-horizontal-container-content" style="flex-grow: 1;">
-                                            <ui:Label text="IIIIIIIIII" name="dummy-content" class="text1" style="font-size: 705px;"/>
-                                        </ui:VisualElement>
-                                        <ui:VisualElement name="timeline-horizontal-container-input" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0;"/>
+                                <ui:ScrollView mode="Horizontal" name="timeline-horizontal-view" horizontal-scroller-visibility="Hidden" vertical-scroller-visibility="Hidden" class="scrollview1" style="height: 91px; flex-grow: 1;">
+                                    <ui:VisualElement name="timeline-horizontal-container" class="bg2" style="width: 1500px;">
+                                        <ui:Button text="Button" style="position: absolute; left: 92px;"/>
                                     </ui:VisualElement>
                                 </ui:ScrollView>
                             </ui:VisualElement>
                             <ui:VisualElement style="flex-grow: 1; flex-direction: row;">
-                                <ui:ScrollView name="timeline-vertical-view" class="scrollview1" style="width: 100px;">
-                                    <ui:VisualElement name="timeline-vertical-container">
-                                        <ui:VisualElement name="timeline-vertical-container-content" style="flex-grow: 1;">
-                                            <ui:Label text="IIIIIIIIII" name="dummy-content" class="text1" style="font-size: 705px;"/>
-                                        </ui:VisualElement>
-                                        <ui:VisualElement name="timeline-vertical-container-input" class="bg2" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0;"/>
+                                <ui:ScrollView name="timeline-vertical-view" horizontal-scroller-visibility="Hidden" vertical-scroller-visibility="Hidden" class="scrollview1" style="width: 100px;">
+                                    <ui:VisualElement name="timeline-vertical-container" style="height: 1000px;">
+                                        <ui:Button text="Button" style="position: absolute; font-size: 15px; padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 0; margin-right: 0; margin-bottom: 0; margin-left: 0; top: 28px;"/>
                                     </ui:VisualElement>
                                 </ui:ScrollView>
                                 <ui:ScrollView mode="VerticalAndHorizontal" name="timeline-view" class="scrollview1" style="flex-grow: 1;">
-                                    <ui:VisualElement name="timeline-container">
-                                        <ui:VisualElement name="timeline-container-content" style="flex-grow: 1;">
-                                            <ui:Label text="IIIIIIIIII" name="dummy-content" class="text1" style="font-size: 705px;"/>
-                                        </ui:VisualElement>
-                                        <ui:VisualElement name="timeline-container-input" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0;"/>
+                                    <ui:VisualElement name="timeline-container" style="width: 1500px; height: 1000px;">
+                                        <ui:Button text="Button" style="position: absolute; width: 321px; height: 78px; top: 49px; left: 53px;"/>
                                     </ui:VisualElement>
                                 </ui:ScrollView>
                             </ui:VisualElement>

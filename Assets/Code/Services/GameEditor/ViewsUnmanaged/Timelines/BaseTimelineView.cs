@@ -1,4 +1,5 @@
-﻿using BH.Shared.Extensions;
+﻿using BH.Shared;
+using BH.Shared.Extensions;
 using BH.Shared.Utils;
 using SimpleUITK;
 using UniRx;
@@ -17,13 +18,6 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Timelines
         private readonly VisualElement _container;
         private readonly VisualElement _containerHorizontal;
         private readonly VisualElement _containerVertical;
-        
-        private readonly VisualElement _containerContent;
-        private readonly VisualElement _containerInput;
-        private readonly VisualElement _containerHorizontalContent;
-        private readonly VisualElement _containerHorizontalInput;
-        private readonly VisualElement _containerVerticalContent;
-        private readonly VisualElement _containerVerticalInput;
 
         private readonly CompositeDisposable _disposables;
         
@@ -36,13 +30,6 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Timelines
             _container = _view.Q<VisualElement>("timeline-container");
             _containerHorizontal = _viewHorizontal.Q<VisualElement>("timeline-horizontal-container");
             _containerVertical = _viewVertical.Q<VisualElement>("timeline-vertical-container");
-            
-            _containerContent = _container.Q<VisualElement>("timeline-container-content");
-            _containerInput = _container.Q<VisualElement>("timeline-container-input");
-            _containerHorizontalContent = _containerHorizontal.Q<VisualElement>("timeline-horizontal-container-content");
-            _containerHorizontalInput = _containerHorizontal.Q<VisualElement>("timeline-horizontal-container-input");
-            _containerVerticalContent = _containerVertical.Q<VisualElement>("timeline-vertical-container-content");
-            _containerVerticalInput = _containerVertical.Q<VisualElement>("timeline-vertical-container-input");
 
             _disposables = new CompositeDisposable(32);
         }
@@ -97,6 +84,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Timelines
 
         private ScrollViewType _activeView = ScrollViewType.None;
         private float2 _startPosition;
+        private float2 _startScrollerValues;
 
         private void OnDown(PointerDownEvent e, ScrollViewType type)
         {
@@ -104,23 +92,29 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Timelines
             _activeView = type;
 
             _startPosition = e.localPosition.ToFloat2();
-            Debug.Log($"{nameof(OnDown)} type={type} start={_startPosition}");
+            _startScrollerValues = new float2(_view.horizontalScroller.value, _view.verticalScroller.value);
+            // Debug.Log($"{nameof(OnDown)} type={type} start={_startPosition}");
         }
         private void OnMove(PointerMoveEvent e, ScrollViewType type)
         {
             if (_activeView == ScrollViewType.None || _activeView != type) return;
 
             var position = e.localPosition.ToFloat2();
+            
             var diffPosition = position - _startPosition;
-            Debug.Log($"{nameof(OnMove)} type={type} diff={diffPosition}");
+            var diffValues = _startScrollerValues - diffPosition;
+            // Debug.Log($"{nameof(OnMove)} type={type} diff={diffPosition}");
+            
+            if (_activeView != ScrollViewType.Vertical) SetHorizontal(diffValues.x);
+            if (_activeView != ScrollViewType.Horizontal) SetVertical(diffValues.y);
         }
         private void OnUp(PointerUpEvent e, ScrollViewType type)
         {
             if (_activeView != type) return;
             _activeView = ScrollViewType.None;
             var position = e.localPosition.ToFloat2();
-            var click = UtilsMath.Approximately(position, _startPosition);
-            Debug.Log($"{nameof(OnUp)} type={type} click={click}");
+            var click = BHMath.Approximately(position, _startPosition);
+            // Debug.Log($"{nameof(OnUp)} type={type} click={click}");
         }
 
         #endregion
@@ -131,27 +125,125 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Timelines
         {
             Debug.Log($"{nameof(View_OnScrollerHorizontal)} {_view.horizontalScroller.value}");
 
-            _viewHorizontal.horizontalScroller.value = _view.horizontalScroller.value;
+            SetHorizontal(_view.horizontalScroller.value);
         }
         private void View_OnScrollerVertical()
         {
             Debug.Log($"{nameof(View_OnScrollerVertical)} {_view.verticalScroller.value}");
             
-            _viewVertical.verticalScroller.value = _view.verticalScroller.value;
+            SetVertical(_view.verticalScroller.value);
         }
         private void ViewHorizontal_OnScrollerHorizontal()
         {
             Debug.Log($"{nameof(ViewHorizontal_OnScrollerHorizontal)} {_viewHorizontal.horizontalScroller.value}");
 
-            _view.horizontalScroller.value = _viewHorizontal.horizontalScroller.value;
+            SetHorizontal(_viewHorizontal.horizontalScroller.value);
         }
         private void ViewVertical_OnScrollerVertical()
         {
             Debug.Log($"{nameof(ViewVertical_OnScrollerVertical)} {_viewVertical.verticalScroller.value}");
 
-            _view.verticalScroller.value = _viewVertical.verticalScroller.value;
+            SetVertical(_viewVertical.verticalScroller.value);
+        }
+
+        private void SetHorizontal(float value)
+        {
+            _view.horizontalScroller.value = value;
+            _viewHorizontal.horizontalScroller.value = value;
+        }
+        private void SetVertical(float value)
+        {
+            _view.verticalScroller.value = value;
+            _viewVertical.verticalScroller.value = value;
         }
         
         #endregion
+
+        private float2 _sizeDelta;
+        private float _scale = 1f;
+
+        public float2 SizeDelta => _sizeDelta;
+        public float Scale => _scale;
+        
+        public void SetSizeHorizontal(float value)
+        {
+            _sizeDelta.x = value;
+            UpdateContainers();
+        }
+        public void SetSizeVertical(float value)
+        {
+            _sizeDelta.y = value;
+            UpdateContainers();
+        }
+        public void SetSize(float2 value)
+        {
+            _sizeDelta = value;
+            UpdateContainers();
+        }
+        public void SetScale(float value)
+        {
+            _scale = value;
+            UpdateContainers();
+        }
+        private void UpdateContainers()
+        {
+            var size = _sizeDelta * _scale;
+            var width = new StyleLength(size.x);
+            var height = new StyleLength(size.y);
+            
+            _container.style.width = width;
+            _containerHorizontal.style.width = width;
+            _container.style.height = height;
+            _containerVertical.style.height = height;
+        }
+
+        public void AddContent(VisualElement element, float2 position)
+        {
+            element.style.position = new StyleEnum<Position>(Position.Absolute);
+            element.style.left = new StyleLength(position.x);
+            element.style.top = new StyleLength(position.y);
+            _container.Add(element);
+        }
+        public void AddContentHorizontal(VisualElement element, float position)
+        {
+            element.style.position = new StyleEnum<Position>(Position.Absolute);
+            element.style.left = new StyleLength(position);
+            element.style.top = new StyleLength(StyleKeyword.Auto);
+            _containerHorizontal.Add(element);
+        }
+        public void AddContentVertical(VisualElement element, float position)
+        {
+            element.style.position = new StyleEnum<Position>(Position.Absolute);
+            element.style.left = new StyleLength(StyleKeyword.Auto);
+            element.style.top = new StyleLength(position);
+            _containerVertical.Add(element);
+        }
+        
+        public void EditContent(VisualElement element, float2 position)
+        {
+            element.style.left = new StyleLength(position.x);
+            element.style.top = new StyleLength(position.y);
+        }
+        public void EditContentHorizontal(VisualElement element, float position)
+        {
+            element.style.left = new StyleLength(position);
+        }
+        public void EditContentVertical(VisualElement element, float position)
+        {
+            element.style.top = new StyleLength(position);
+        }
+
+        public void RemoveContent(VisualElement element, float2 position)
+        {
+            _container.Remove(element);
+        }
+        public void RemoveContentHorizontal(VisualElement element, float position)
+        {
+            _containerHorizontal.Remove(element);
+        }
+        public void RemoveContentVertical(VisualElement element, float position)
+        {
+            _containerVertical.Remove(element);
+        }
     }
 }

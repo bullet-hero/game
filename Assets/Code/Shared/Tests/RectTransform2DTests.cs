@@ -126,7 +126,7 @@ namespace BH.Shared.Tests
             tr2.Apply(tr1);
             tr3.Apply(tr2);
 
-            Assert.IsTrue(UtilsMath.Approximately(new float2(0, 2), tr2.position));
+            Assert.IsTrue(BHMath.Approximately(new float2(0, 2), tr2.position));
             Assert.AreEqual(new float2(3, 3), tr2.size); // 1 + 2*(1) = 3
             Assert.AreEqual(new float2(1, 1), tr2.scale);
             Assert.AreEqual(math.radians(90), tr2.rotation);
@@ -140,7 +140,7 @@ namespace BH.Shared.Tests
             // rotation child = -90 + 90 = 0
             // scale child = (2,2)
             // size child = 1 + 3*(0) = 1
-            Assert.IsTrue(UtilsMath.Approximately(new float2(0.5f, 0.5f), tr3.position));
+            Assert.IsTrue(BHMath.Approximately(new float2(0.5f, 0.5f), tr3.position));
             Assert.AreEqual(new float2(1, 1), tr3.size);
             Assert.AreEqual(new float2(2, 2), tr3.scale);
             Assert.AreEqual(0f, tr3.rotation);
@@ -188,7 +188,7 @@ namespace BH.Shared.Tests
             // rotation = -90+90=0
             // scale = (1,1)*(2,2) = (2,2)
             // size = 2 + 13*(0,0) = 2
-            Assert.IsTrue(UtilsMath.Approximately(new float2(-3.5f, 3.5f), child3.position));
+            Assert.IsTrue(BHMath.Approximately(new float2(-3.5f, 3.5f), child3.position));
             Assert.AreEqual(new float2(2, 2), child3.size);
             Assert.AreEqual(new float2(2, 2), child3.scale);
             Assert.AreEqual(0f, child3.rotation);
@@ -288,7 +288,7 @@ namespace BH.Shared.Tests
             // rotate 90°: (-1,-1).RotateVectorFast(90°) -> (1, -1) (sin=1,cos=0: x' = -1*0 - (-1)*1 = 1; y' = -1*1 + (-1)*0 = -1)
             // position = (0,0) - (1,-1) = (-1, 1)
             float2 center = rt.GetCenterPoint();
-            Assert.IsTrue(UtilsMath.Approximately(new float2(-1, 1), center));
+            Assert.IsTrue(BHMath.Approximately(new float2(-1, 1), center));
         }
 
         [Test]
@@ -336,7 +336,7 @@ namespace BH.Shared.Tests
             // rotate 90° -> (1,1) -> (-1,1) (т.к. x'=1*0 - 1*1 = -1, y'=1*1 + 1*0 = 1)
             // result = (0,0) - (0,0) + (-1,1) = (-1,1)
             float2 p = rt.GetAlignmentPoint(new float2(1, 1));
-            Assert.IsTrue(UtilsMath.Approximately(new float2(-1, 1), p));
+            Assert.IsTrue(BHMath.Approximately(new float2(-1, 1), p));
         }
 
         [Test]

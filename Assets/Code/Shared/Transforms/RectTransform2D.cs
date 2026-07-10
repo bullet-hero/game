@@ -271,7 +271,7 @@ namespace BH.Shared.Transforms
             pivotPoint = pivotPoint.RotateVector(rotation); // apply rot
             
             var pos = new Vector3(position.x - pivotPoint.x, position.y - pivotPoint.y, layer);
-            var rot = UtilsMath.RotateZ(rotation);
+            var rot = BHMath.RotateZ(rotation);
             var sca = new Vector3(fullSize.x, fullSize.y, 1f);
 
             transform.localScale = sca;
@@ -285,7 +285,7 @@ namespace BH.Shared.Transforms
             pivotPoint = pivotPoint.RotateVector(rotation); // apply rot
             
             var pos = new Vector3(position.x - pivotPoint.x, position.y - pivotPoint.y, layer);
-            var rot = UtilsMath.RotateZ(rotation);
+            var rot = BHMath.RotateZ(rotation);
             var sca = new Vector3(fullSize.x, fullSize.y, 1f);
 
             handle.localScale = sca;
@@ -299,7 +299,7 @@ namespace BH.Shared.Transforms
             pivotPoint = pivotPoint.RotateVector(rotation); // apply rot
             
             var pos = new Vector3(position.x - pivotPoint.x, position.y - pivotPoint.y, layer);
-            var rot = UtilsMath.RotateZ(rotation);
+            var rot = BHMath.RotateZ(rotation);
             var sca = new Vector3(fullSize.x, fullSize.y, 1f);
 
             access.localScale = sca;
@@ -308,7 +308,7 @@ namespace BH.Shared.Transforms
         public void ApplyTo(RectTransform rectTransform)
         {
             rectTransform.localPosition = new Vector3(position.x, position.y, layer);
-            rectTransform.localRotation = UtilsMath.RotateZ(rotation);
+            rectTransform.localRotation = BHMath.RotateZ(rotation);
             rectTransform.sizeDelta = new Vector2(size.x, size.y);
             rectTransform.localScale = new Vector3(scale.x, scale.y, 1f);
 
@@ -324,7 +324,7 @@ namespace BH.Shared.Transforms
             pivotPoint = pivotPoint.RotateVector(rotation); // apply rot
             
             var pos = new Vector3(position.x - pivotPoint.x, position.y - pivotPoint.y, layer);
-            var rot = UtilsMath.RotateZ(rotation);
+            var rot = BHMath.RotateZ(rotation);
             var sca = new Vector3(scale.x, scale.y, 1f);
 
             camera.transform.localScale = sca;

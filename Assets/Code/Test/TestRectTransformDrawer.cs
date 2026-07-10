@@ -1,5 +1,6 @@
 ﻿using System;
 using BH.Core.Utils;
+using BH.Shared;
 using BH.Shared.Utils;
 using UnityEngine;
 
@@ -62,7 +63,7 @@ namespace Test
             {
                 var point = points[i];
                 point.Scale(rectTransform.lossyScale);
-                UtilsMath.RotateVector(ref point.x, ref point.y, angleRad);
+                BHMath.RotateVector(ref point.x, ref point.y, angleRad);
                 points[i] = position + point;
             }
             Gizmos.DrawLineStrip(points, true);

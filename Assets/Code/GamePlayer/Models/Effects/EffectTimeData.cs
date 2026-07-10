@@ -1,4 +1,5 @@
 ﻿using BH.Core.Models;
+using BH.Shared;
 using BH.Shared.Utils;
 using Unity.Mathematics;
 using UnityEngine;
@@ -37,7 +38,7 @@ namespace BH.GamePlayer.Models.Effects
             
             // snapping to global timeline
             effectData.LocalTime = math.round(effectData.LocalTime / targetDeltaTime) * targetDeltaTime;
-            if (UtilsMath.Approximately(CurrentTime, effectData.LocalTime)) return; // limit if not applied framerate
+            if (BHMath.Approximately(CurrentTime, effectData.LocalTime)) return; // limit if not applied framerate
             
             // TODO error with simulation timings, especially it doesn't lower quality after stop event (reproduce in reserve speed)
             

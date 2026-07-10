@@ -5,6 +5,7 @@ using BH.SDK.Models.Enum.Values;
 using BH.SDK.Models.Interfaces.Values;
 using BH.SDK.Models.Keyframes;
 using BH.SDK.Models.Values;
+using BH.Shared;
 using BH.Shared.Utils;
 using Unity.Mathematics;
 using UnityEngine;
@@ -136,7 +137,7 @@ namespace BH.Core.Extensions
                 {
                     var floatRandomMinMaxStep = (FloatMinMaxStep)value;
                     var rect = math.lerp(floatRandomMinMaxStep.Min, floatRandomMinMaxStep.Max, Random.value);
-                    rect = UtilsMath.ClampStep(rect, floatRandomMinMaxStep.Min, floatRandomMinMaxStep.Max, floatRandomMinMaxStep.Step);
+                    rect = BHMath.ClampStep(rect, floatRandomMinMaxStep.Min, floatRandomMinMaxStep.Max, floatRandomMinMaxStep.Step);
                     return rect;
                 }
                 default: throw new ArgumentOutOfRangeException();
@@ -161,7 +162,7 @@ namespace BH.Core.Extensions
                 {
                     var floatRandomMinMaxStep = (IntMinMaxStep)value;
                     var rect = (int)math.lerp(floatRandomMinMaxStep.Min, floatRandomMinMaxStep.Max, Random.value);
-                    rect = (int)UtilsMath.ClampStep(rect, floatRandomMinMaxStep.Min, floatRandomMinMaxStep.Max, floatRandomMinMaxStep.Step);
+                    rect = (int)BHMath.ClampStep(rect, floatRandomMinMaxStep.Min, floatRandomMinMaxStep.Max, floatRandomMinMaxStep.Step);
                     return rect;
                 }
                 default: throw new ArgumentOutOfRangeException();
@@ -189,8 +190,8 @@ namespace BH.Core.Extensions
                     var randomRectStep = (Vector2RectStep)value;
                     var xRect = math.lerp(randomRectStep.MinX, randomRectStep.MaxX, Random.value);
                     var yRect = math.lerp(randomRectStep.MinY, randomRectStep.MaxY, Random.value);
-                    xRect = UtilsMath.ClampStep(xRect, randomRectStep.MinX, randomRectStep.MaxX, randomRectStep.Step);
-                    yRect = UtilsMath.ClampStep(yRect, randomRectStep.MinY, randomRectStep.MaxY, randomRectStep.Step);
+                    xRect = BHMath.ClampStep(xRect, randomRectStep.MinX, randomRectStep.MaxX, randomRectStep.Step);
+                    yRect = BHMath.ClampStep(yRect, randomRectStep.MinY, randomRectStep.MaxY, randomRectStep.Step);
                     
                     return new Vector2(xRect, yRect);
                 }
@@ -204,7 +205,7 @@ namespace BH.Core.Extensions
                     var distance = math.sqrt(distanceDistribution) * randomCircle.Radius;
                     
                     var angleRadians = Random.Range(-math.PI, math.PI);
-                    var circlePoint = UtilsMath.PointInCircle(randomCircle.X, randomCircle.Y,
+                    var circlePoint = BHMath.PointInCircle(randomCircle.X, randomCircle.Y,
                         angleRadians, distance);
                     
                     return new Vector2(circlePoint.x, circlePoint.y);
@@ -236,9 +237,9 @@ namespace BH.Core.Extensions
                     var xRect = math.lerp(randomRectStep.MinX, randomRectStep.MaxX, Random.value);
                     var yRect = math.lerp(randomRectStep.MinY, randomRectStep.MaxY, Random.value);
                     var zRect = math.lerp(randomRectStep.MinZ, randomRectStep.MaxZ, Random.value);
-                    xRect = UtilsMath.ClampStep(xRect, randomRectStep.MinX, randomRectStep.MaxX, randomRectStep.Step);
-                    yRect = UtilsMath.ClampStep(yRect, randomRectStep.MinY, randomRectStep.MaxY, randomRectStep.Step);
-                    zRect = UtilsMath.ClampStep(zRect, randomRectStep.MinZ, randomRectStep.MaxZ, randomRectStep.Step);
+                    xRect = BHMath.ClampStep(xRect, randomRectStep.MinX, randomRectStep.MaxX, randomRectStep.Step);
+                    yRect = BHMath.ClampStep(yRect, randomRectStep.MinY, randomRectStep.MaxY, randomRectStep.Step);
+                    zRect = BHMath.ClampStep(zRect, randomRectStep.MinZ, randomRectStep.MaxZ, randomRectStep.Step);
                     
                     return new Vector3(xRect, yRect, zRect);
                 }
@@ -285,10 +286,10 @@ namespace BH.Core.Extensions
                     var yRect = math.lerp(randomRectStep.MinY, randomRectStep.MaxY, Random.value);
                     var zRect = math.lerp(randomRectStep.MinZ, randomRectStep.MaxZ, Random.value);
                     var wRect = math.lerp(randomRectStep.MinW, randomRectStep.MaxW, Random.value);
-                    xRect = UtilsMath.ClampStep(xRect, randomRectStep.MinX, randomRectStep.MaxX, randomRectStep.Step);
-                    yRect = UtilsMath.ClampStep(yRect, randomRectStep.MinY, randomRectStep.MaxY, randomRectStep.Step);
-                    zRect = UtilsMath.ClampStep(zRect, randomRectStep.MinZ, randomRectStep.MaxZ, randomRectStep.Step);
-                    wRect = UtilsMath.ClampStep(wRect, randomRectStep.MinW, randomRectStep.MaxW, randomRectStep.Step);
+                    xRect = BHMath.ClampStep(xRect, randomRectStep.MinX, randomRectStep.MaxX, randomRectStep.Step);
+                    yRect = BHMath.ClampStep(yRect, randomRectStep.MinY, randomRectStep.MaxY, randomRectStep.Step);
+                    zRect = BHMath.ClampStep(zRect, randomRectStep.MinZ, randomRectStep.MaxZ, randomRectStep.Step);
+                    wRect = BHMath.ClampStep(wRect, randomRectStep.MinW, randomRectStep.MaxW, randomRectStep.Step);
                     
                     return new Vector4(xRect, yRect, zRect, wRect);
                 }

@@ -1,5 +1,6 @@
 ﻿using System.Runtime.CompilerServices;
 using BH.SDK.Models.Enum;
+using BH.Shared;
 using BH.Shared.Utils;
 using Unity.Mathematics;
 
@@ -70,11 +71,11 @@ namespace BH.Core.Utils
         public static float GetInExpo(float x) => x == 0f ? 0f : math.pow(2f, 10f * x - 10f);
         
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static float GetOutExpo(float x) => UtilsMath.Approximately(x, 1f) ? 1f : 1f - math.pow(2f, -10f * x);
+        public static float GetOutExpo(float x) => BHMath.Approximately(x, 1f) ? 1f : 1f - math.pow(2f, -10f * x);
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static float GetInOutExpo(float x) => x == 0f ? 0f :
-            UtilsMath.Approximately(x, 1f) ? 1f :
+            BHMath.Approximately(x, 1f) ? 1f :
             x < 0.5f ? math.pow(2f, 20f * x - 10f) * 0.5f : (2f - math.pow(2f, 10f - 20f * x)) * 0.5f;
         
         
@@ -111,15 +112,15 @@ namespace BH.Core.Utils
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static float GetInElastic(float x) => x == 0f ? 0f :
-            UtilsMath.Approximately(x, 1f) ? 1f : -math.pow(2f, 10f * x - 10f) * math.sin((x * 10f - 10.75f) * C4);
+            BHMath.Approximately(x, 1f) ? 1f : -math.pow(2f, 10f * x - 10f) * math.sin((x * 10f - 10.75f) * C4);
         
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static float GetOutElastic(float x) => x == 0f ? 0f :
-            UtilsMath.Approximately(x, 1f) ? 1f : math.pow(2f, -10f * x) * math.sin((x * 10f - 0.75f) * C4) + 1f;
+            BHMath.Approximately(x, 1f) ? 1f : math.pow(2f, -10f * x) * math.sin((x * 10f - 0.75f) * C4) + 1f;
         
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static float GetInOutElastic(float x) => x == 0f ? 0f :
-            UtilsMath.Approximately(x, 1f) ? 1f :
+            BHMath.Approximately(x, 1f) ? 1f :
             x < 0.5f ? -(math.pow(2f, 20f * x - 10f) * math.sin((20f * x - 11.125f) * C5)) * 0.5f :
             math.pow(2f, -20f * x + 10f) * math.sin((20f * x - 11.125f) * C5) * 0.5f + 1f;
         
