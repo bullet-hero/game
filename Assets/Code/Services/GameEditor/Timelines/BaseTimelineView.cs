@@ -1,13 +1,14 @@
-﻿using BH.Shared;
+﻿using System.Collections.Generic;
+using BH.Shared;
+using BH.Shared.Collections;
 using BH.Shared.Extensions;
-using BH.Shared.Utils;
 using SimpleUITK;
 using UniRx;
+using Unity.Collections;
 using Unity.Mathematics;
-using UnityEngine;
 using UnityEngine.UIElements;
 
-namespace BH.Services.GameEditor.ViewsUnmanaged.Timelines
+namespace BH.Services.GameEditor.Timelines
 {
     public abstract class BaseTimelineView : View
     {
@@ -19,6 +20,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Timelines
         private readonly VisualElement _containerHorizontal;
         private readonly VisualElement _containerVertical;
 
+        private TimelineSegmentTree _timelineTree;
         private readonly CompositeDisposable _disposables;
         
         protected BaseTimelineView(VisualElement root) : base(root)
@@ -31,12 +33,12 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Timelines
             _containerHorizontal = _viewHorizontal.Q<VisualElement>("timeline-horizontal-container");
             _containerVertical = _viewVertical.Q<VisualElement>("timeline-vertical-container");
 
+            _timelineTree = new TimelineSegmentTree(Allocator.Persistent);
             _disposables = new CompositeDisposable(32);
         }
 
         protected override void InitializeImpl()
         {
-            base.InitializeImpl();
             _view.SubscribeCallback<PointerDownEvent>(View_OnDownEvent).AddTo(_disposables);
             _view.SubscribeCallback<PointerMoveEvent>(View_OnMoveEvent).AddTo(_disposables);
             _view.SubscribeCallback<PointerUpEvent>(View_OnUpEvent).AddTo(_disposables);
@@ -53,10 +55,20 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Timelines
             _view.verticalScroller.SubscribeValueChanged(View_OnScrollerVertical).AddTo(_disposables);
             _viewHorizontal.horizontalScroller.SubscribeValueChanged(ViewHorizontal_OnScrollerHorizontal).AddTo(_disposables);
             _viewVertical.verticalScroller.SubscribeValueChanged(ViewVertical_OnScrollerVertical).AddTo(_disposables);
+            
+            _view.contentViewport.SubscribeCallback<GeometryChangedEvent>(OnViewportGeometryChanged).AddTo(_disposables);
+            
+            base.InitializeImpl();
         }
         protected override void DisposeImpl()
         {
             base.DisposeImpl();
+            
+            for (var i = 0; i < _drawers.Count; i++)
+                _drawers[i].Dispose();
+            _drawers.Clear();
+            
+            _timelineTree.Dispose();
             _disposables.Dispose();
         }
 
@@ -123,26 +135,22 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Timelines
         
         private void View_OnScrollerHorizontal()
         {
-            Debug.Log($"{nameof(View_OnScrollerHorizontal)} {_view.horizontalScroller.value}");
-
+            // Debug.Log($"{nameof(View_OnScrollerHorizontal)} {_view.horizontalScroller.value}");
             SetHorizontal(_view.horizontalScroller.value);
         }
         private void View_OnScrollerVertical()
         {
-            Debug.Log($"{nameof(View_OnScrollerVertical)} {_view.verticalScroller.value}");
-            
+            // Debug.Log($"{nameof(View_OnScrollerVertical)} {_view.verticalScroller.value}");
             SetVertical(_view.verticalScroller.value);
         }
         private void ViewHorizontal_OnScrollerHorizontal()
         {
-            Debug.Log($"{nameof(ViewHorizontal_OnScrollerHorizontal)} {_viewHorizontal.horizontalScroller.value}");
-
+            // Debug.Log($"{nameof(ViewHorizontal_OnScrollerHorizontal)} {_viewHorizontal.horizontalScroller.value}");
             SetHorizontal(_viewHorizontal.horizontalScroller.value);
         }
         private void ViewVertical_OnScrollerVertical()
         {
-            Debug.Log($"{nameof(ViewVertical_OnScrollerVertical)} {_viewVertical.verticalScroller.value}");
-
+            // Debug.Log($"{nameof(ViewVertical_OnScrollerVertical)} {_viewVertical.verticalScroller.value}");
             SetVertical(_viewVertical.verticalScroller.value);
         }
 
@@ -150,11 +158,13 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Timelines
         {
             _view.horizontalScroller.value = value;
             _viewHorizontal.horizontalScroller.value = value;
+            MarkDirty();
         }
         private void SetVertical(float value)
         {
             _view.verticalScroller.value = value;
             _viewVertical.verticalScroller.value = value;
+            MarkDirty();
         }
         
         #endregion
@@ -195,42 +205,127 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Timelines
             _containerHorizontal.style.width = width;
             _container.style.height = height;
             _containerVertical.style.height = height;
+
+            MarkDirty();
         }
+        
+        #region Drawers
+
+        private readonly List<ITimelineDrawer> _drawers = new();
+        private bool _redrawScheduled;
+
+        /// <summary>
+        /// Регистрирует отрисовщик. Инициализация происходит сразу (drawer создаёт
+        /// и прогревает свой пул), первая отрисовка — на ближайшем тике UI.
+        /// Порядок регистрации = порядок вызова Draw (нижние слои регистрируй первыми).
+        /// </summary>
+        public void RegisterDrawer(ITimelineDrawer drawer)
+        {
+            _drawers.Add(drawer);
+            drawer.Initialize(this);
+            MarkDirty();
+        }
+
+        /// <summary>
+        /// Инвалидация. Любое число вызовов в пределах одного кадра схлопывается
+        /// в ОДИН Redraw на ближайшем тике планировщика UI Toolkit — драг мыши,
+        /// колесо и программный скролл могут дёргать это сколько угодно раз.
+        /// </summary>
+        public void MarkDirty()
+        {
+            if (_redrawScheduled) return;
+            _redrawScheduled = true;
+            Root.schedule.Execute(ExecuteScheduledRedraw);
+        }
+
+        private void ExecuteScheduledRedraw()
+        {
+            _redrawScheduled = false;
+            Redraw();
+        }
+
+        private void Redraw()
+        {
+            var viewportLayout = _view.contentViewport.layout;
+            if (float.IsNaN(viewportLayout.width) || float.IsNaN(viewportLayout.height))
+                return; // layout ещё не рассчитан — дождёмся GeometryChangedEvent
+
+            var context = new TimelineDrawContext(
+                new float2(_view.horizontalScroller.value, _view.verticalScroller.value),
+                new float2(viewportLayout.width, viewportLayout.height),
+                _sizeDelta * _scale,
+                _scale);
+
+            for (var i = 0; i < _drawers.Count; i++)
+                _drawers[i].Draw(in context);
+        }
+
+        private void OnViewportGeometryChanged(GeometryChangedEvent e) => MarkDirty();
+
+        #endregion
+
+        #region TimelineTree API
+
+        // Фасад над TimelineSegmentTree для наследников и отрисовщиков.
+        // ВАЖНО (соглашение): элементы хранятся в дереве в КАДРАХ и ЛЕЙНАХ,
+        // а не в пикселях (StartX = кадр, Width = длительность в кадрах, Lane = дорожка).
+        // Конверсия в пиксели — на стороне отрисовщиков через их конфиг
+        // (PixelsPerFrame/LaneHeight * Scale). Благодаря этому зум не требует
+        // перестройки индекса на сотни тысяч элементов.
+
+        public void AddTimelineItem(in TimelineItem item)
+        {
+            _timelineTree.Add(item);
+            MarkDirty();
+        }
+        public void RemoveTimelineItem(int id)
+        {
+            _timelineTree.Remove(id);
+            MarkDirty();
+        }
+        public void QueryTimeline(in TimelineViewport viewport, NativeList<int> results)
+            => _timelineTree.Query(viewport, results);
+
+        #endregion
+
+        #region Content (используется пулами отрисовщиков: добавление — один раз, дальше только translate)
 
         public void AddContent(VisualElement element, float2 position)
         {
             element.style.position = new StyleEnum<Position>(Position.Absolute);
-            element.style.left = new StyleLength(position.x);
-            element.style.top = new StyleLength(position.y);
+            var translate = new Translate(new Length(position.x), new Length(position.y));
+            element.style.translate = new StyleTranslate(translate);
             _container.Add(element);
         }
         public void AddContentHorizontal(VisualElement element, float position)
         {
             element.style.position = new StyleEnum<Position>(Position.Absolute);
-            element.style.left = new StyleLength(position);
-            element.style.top = new StyleLength(StyleKeyword.Auto);
+            var translate = new Translate(new Length(position), new Length(0f));
+            element.style.translate = new StyleTranslate(translate);
             _containerHorizontal.Add(element);
         }
         public void AddContentVertical(VisualElement element, float position)
         {
             element.style.position = new StyleEnum<Position>(Position.Absolute);
-            element.style.left = new StyleLength(StyleKeyword.Auto);
-            element.style.top = new StyleLength(position);
+            var translate = new Translate(new Length(0f), new Length(position));
+            element.style.translate = new StyleTranslate(translate);
             _containerVertical.Add(element);
         }
         
         public void EditContent(VisualElement element, float2 position)
         {
-            element.style.left = new StyleLength(position.x);
-            element.style.top = new StyleLength(position.y);
+            var translate = new Translate(new Length(position.x), new Length(position.y));
+            element.style.translate = new StyleTranslate(translate);
         }
         public void EditContentHorizontal(VisualElement element, float position)
         {
-            element.style.left = new StyleLength(position);
+            var translate = new Translate(new Length(position), new Length(0f));
+            element.style.translate = new StyleTranslate(translate);
         }
         public void EditContentVertical(VisualElement element, float position)
         {
-            element.style.top = new StyleLength(position);
+            var translate = new Translate(new Length(0f), new Length(position));
+            element.style.translate = new StyleTranslate(translate);
         }
 
         public void RemoveContent(VisualElement element, float2 position)
@@ -245,5 +340,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Timelines
         {
             _containerVertical.Remove(element);
         }
+
+        #endregion
     }
 }

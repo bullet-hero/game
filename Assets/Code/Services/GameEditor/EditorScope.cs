@@ -2,9 +2,9 @@
 using BH.GameEditor.Services;
 using BH.Services.GameEditor.Services;
 using BH.Services.GameEditor.Settings;
+using BH.Services.GameEditor.Timelines;
 using BH.Services.GameEditor.Views;
 using BH.Services.GameEditor.ViewsUnmanaged;
-using BH.Services.GameEditor.ViewsUnmanaged.Timelines;
 using BH.Services.Root.Utils;
 using BH.Services.Shared;
 using BH.Services.Shared.Utils;

@@ -96,8 +96,8 @@ namespace BH.Shared.Collections
             ElementCapacity = elementCapacity;
             Data = new NativeList<T>(listsCapacity * elementCapacity, allocator);
             SubLists = new NativeList<SubList>(listsCapacity, allocator);
-
             VersionRef = new NativeReference<int>(0, allocator);
+            
             TotalElements = 0;
             InvalidListsCount = 0;
             ValidListsCount = 0;

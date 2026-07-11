@@ -39,6 +39,7 @@ MonoBehaviour:
   - {fileID: 2800000, guid: 1baa8a1b4e4f1944a97d1024416eaca2, type: 3}
   - {fileID: 2800000, guid: aa4c8646edea3964d9e91492ed667875, type: 3}
   - {fileID: 2800000, guid: 7d8b19274e134654f876eda18390f2a1, type: 3}
+  <FrameText>k__BackingField: {fileID: 9197481963319205126, guid: 62a46853f73716746901d1ef8700ce35, type: 3}
   <InframeCameraThickness>k__BackingField: 0.1
   <InframeCameraColor>k__BackingField:
     x: 1

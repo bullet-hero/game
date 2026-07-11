@@ -133,7 +133,7 @@
                                 </ui:ScrollView>
                                 <ui:ScrollView mode="VerticalAndHorizontal" name="timeline-view" class="scrollview1" style="flex-grow: 1;">
                                     <ui:VisualElement name="timeline-container" style="width: 1500px; height: 1000px;">
-                                        <ui:Button text="Button" style="position: absolute; width: 321px; height: 78px; top: 49px; left: 53px;"/>
+                                        <ui:Button text="Button" style="position: absolute; width: 321px; height: 78px;"/>
                                     </ui:VisualElement>
                                 </ui:ScrollView>
                             </ui:VisualElement>
