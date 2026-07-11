@@ -146,31 +146,15 @@ namespace BH.Shared.Collections
         
         public IEnumerable<int> EnumerateTrue()
         {
-            var value = _data;
-            var bitIndex = 0;
-            
-            while (value != ConstNoneValue)
-            {
-                if ((value & ConstOneValue) == ConstOneValue)
+            for (var bitIndex = 0; bitIndex < Length; bitIndex++)
+                if (Get(bitIndex))
                     yield return bitIndex;
-
-                bitIndex++;
-                value >>= 1;
-            }
         }
         public IEnumerable<int> EnumerateFalse()
         {
-            var value = _data;
-            var bitIndex = 0;
-            
-            while (value != ConstNoneValue)
-            {
-                if ((value & ConstOneValue) == ConstNoneValue)
+            for (var bitIndex = 0; bitIndex < Length; bitIndex++)
+                if (!Get(bitIndex))
                     yield return bitIndex;
-
-                bitIndex++;
-                value >>= 1;
-            }
         }
         
         public Enumerator GetEnumerator() => new(this);
@@ -188,7 +172,7 @@ namespace BH.Shared.Collections
             }
         
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
-            public bool MoveNext() => _index++ < Length;
+            public bool MoveNext() => ++_index < Length; // было _index++ (пост-инкремент)
         
             public bool CurrentBit
             {

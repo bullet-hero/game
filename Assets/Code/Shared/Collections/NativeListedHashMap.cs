@@ -40,13 +40,13 @@ namespace BH.Shared.Collections
             get => Values.DefragmentElementsRatio;
         }
 
-        public NativeListedHashMap(Allocator allocator) : this(NativeCollectionsValues.DefaultListsCapacity, 
+        public NativeListedHashMap(AllocatorManager.AllocatorHandle allocator) : this(NativeCollectionsValues.DefaultListsCapacity, 
             NativeCollectionsValues.DefaultElementCapacity, allocator) { }
         
-        public NativeListedHashMap(int listsCapacity, Allocator allocator) : this(listsCapacity, 
+        public NativeListedHashMap(int listsCapacity, AllocatorManager.AllocatorHandle allocator) : this(listsCapacity, 
             NativeCollectionsValues.DefaultElementCapacity, allocator) { }
         
-        public NativeListedHashMap(int listsCapacity, int elementCapacity, Allocator allocator)
+        public NativeListedHashMap(int listsCapacity, int elementCapacity, AllocatorManager.AllocatorHandle allocator)
         {
             Map = new NativeHashMap<TKey, int>(listsCapacity, allocator);
             Values = new NativeFlattenedList<TValue>(listsCapacity, elementCapacity, allocator);
@@ -146,7 +146,7 @@ namespace BH.Shared.Collections
         
         public bool TryGetElement(TKey key, int elementIndex, out TValue value)
         {
-            if (Map.TryGetValue(key, out var index) && elementIndex < Values.GetLength(index))
+            if (Map.TryGetValue(key, out var index))
                 return Values.TryGetElement(index, elementIndex, out value);
             
             value = default;
@@ -154,7 +154,7 @@ namespace BH.Shared.Collections
         }
         public bool TrySetElement(TKey key, int elementIndex, TValue value)
         {
-            if (Map.TryGetValue(key, out var index) && elementIndex < Values.GetLength(index))
+            if (Map.TryGetValue(key, out var index))
                 return Values.TrySetElement(index, elementIndex, value);
             
             return false;
@@ -187,7 +187,7 @@ namespace BH.Shared.Collections
             {
                 index = Map.Count;
                 Map.Add(key, index);
-                Values.AddSubList(0, 1, NativeArrayOptions.UninitializedMemory);
+                Values.AddSubList(0, Values.ElementCapacity, NativeArrayOptions.UninitializedMemory);
             }
             
             Values.Add(index, value);
@@ -296,58 +296,61 @@ namespace BH.Shared.Collections
             AssertKey(key);
             Values.RemoveRangeSwapBack(Map[key], elementIndex, count);
         }
-        
         public void Defragment(bool shrinkValidCapacities = false)
         {
             if (Values.SubListsCount == 0) return;
             
+            var keys = Map.GetKeyArray(Allocator.Temp);
+            var indexToKey = new NativeArray<TKey>(Values.SubListsCount, Allocator.Temp);
+            var hasKey = new NativeArray<bool>(Values.SubListsCount, Allocator.Temp);
+            foreach (var key in keys)
+            {
+                var idx = Map[key];
+                indexToKey[idx] = key;
+                hasKey[idx] = true;
+            }
+            keys.Dispose();
+
             var writeIndex = 0;
             var dataWriteOffset = 0;
             var newMap = new NativeHashMap<TKey, int>(Map.Count, Allocator.Temp);
-    
+
             for (var readIndex = 0; readIndex < Values.SubListsCount; readIndex++)
             {
                 var subList = Values.SubLists[readIndex];
                 if (!subList.IsValid()) continue;
-        
+
                 var newCapacity = shrinkValidCapacities ? subList.Length : subList.Capacity;
-        
-                // Move data in-place
+
                 if (dataWriteOffset != subList.Offset)
                 {
                     var elementSize = UnsafeUtility.SizeOf<TValue>();
                     var srcPtr = (byte*)Values.Data.GetUnsafePtr() + subList.Offset * elementSize;
                     var dstPtr = (byte*)Values.Data.GetUnsafePtr() + dataWriteOffset * elementSize;
                     var bytesToCopy = subList.Length * elementSize;
-            
                     UnsafeUtility.MemMove(dstPtr, srcPtr, bytesToCopy);
                 }
-        
+
                 Values.SubLists[writeIndex] = new SubList(dataWriteOffset, subList.Length, newCapacity);
-        
-                // Find which key maps to this sublist and update mapping
-                foreach (var kv in Map)
-                {
-                    if (kv.Value != readIndex) continue;
-                    newMap.Add(kv.Key, writeIndex);
-                    break;
-                }
-        
+
+                if (hasKey[readIndex])                          // ✅ O(1) вместо O(n)
+                    newMap.Add(indexToKey[readIndex], writeIndex);
+
                 dataWriteOffset += newCapacity;
                 writeIndex++;
             }
-    
-            // Replace old map with new one
+
+            indexToKey.Dispose();
+            hasKey.Dispose();
+
             Map.Clear();
             foreach (var kv in newMap)
                 Map.Add(kv.Key, kv.Value);
             newMap.Dispose();
-    
-            // Resize collections
+
             Values.SubLists.Length = writeIndex;
             Values.Data.Length = dataWriteOffset;
-    
-            // Update counters
+
             Values.ValidListsCount = writeIndex;
             Values.InvalidListsCount = 0;
         }
@@ -359,7 +362,7 @@ namespace BH.Shared.Collections
         
         // Assert
         
-        [Conditional("ENABLE_UNITY_COLLECTIONS_CHECKS"), Conditional("UNITY_DOTS_DEBUG")]
+        [Conditional("ENABLE_UNITY_COLLECTIONS_CHECKS")]
         private void AssertKey(TKey key)
         {
             if (!Map.ContainsKey(key))

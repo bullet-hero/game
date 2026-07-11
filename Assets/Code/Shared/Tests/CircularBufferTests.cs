@@ -1,4 +1,7 @@
-﻿using BH.Shared.Collections;
+﻿using System;
+using System.Collections.Generic;
+using System.Linq;
+using BH.Shared.Collections;
 using NUnit.Framework;
 using AssertionException = UnityEngine.Assertions.AssertionException;
 
@@ -15,18 +18,6 @@ namespace BH.Shared.Tests
             Assert.AreEqual(5, buffer.Capacity);
             Assert.IsTrue(buffer.IsEmpty);
             Assert.IsFalse(buffer.IsFull);
-        }
-
-        [Test]
-        public void Constructor_NegativeCapacity_Throws()
-        {
-            Assert.Throws<AssertionException>(() => new CircularBuffer<int>(-1));
-        }
-
-        [Test]
-        public void Constructor_ZeroCapacity_Throws()
-        {
-            Assert.Throws<AssertionException>(() => new CircularBuffer<int>(0));
         }
 
         // ==================== Queue: Enqueue & Dequeue ====================
@@ -394,5 +385,198 @@ namespace BH.Shared.Tests
             // Remaining item 3
             Assert.AreEqual(2, buffer.Dequeue());
         }
+        
+        #region 1. Enumerator: регрессия на ненулевой _tail
+
+        [Test]
+        public void Foreach_AfterOneDequeue_TailNonZero_IteratesAllRemainingItemsInOrder()
+        {
+            // Именно этот сценарий (_tail != 0 + foreach) не был покрыт исходными тестами.
+            var buffer = new CircularBuffer<int>(3);
+            buffer.Enqueue(1);
+            buffer.Enqueue(2);
+            buffer.Enqueue(3);
+            buffer.Dequeue(); // убираем 1, _tail становится 1
+
+            var list = new List<int>();
+            foreach (var item in buffer)
+                list.Add(item);
+
+            CollectionAssert.AreEqual(new[] { 2, 3 }, list);
+        }
+
+        [Test]
+        public void Foreach_AfterMultipleDequeues_IteratesCorrectly()
+        {
+            var buffer = new CircularBuffer<int>(5);
+            for (var i = 1; i <= 5; i++)
+                buffer.Enqueue(i);
+
+            buffer.Dequeue();
+            buffer.Dequeue();
+            buffer.Dequeue(); // _tail == 3, осталось [4, 5]
+
+            var list = new List<int>();
+            foreach (var item in buffer)
+                list.Add(item);
+
+            CollectionAssert.AreEqual(new[] { 4, 5 }, list);
+        }
+
+        [Test]
+        public void Foreach_AfterOverflow_TailAdvancedInternally_IteratesRemainingItems()
+        {
+            // Enqueue при переполнении сам сдвигает _tail — раньше это ломало последующий foreach.
+            var buffer = new CircularBuffer<int>(3);
+            buffer.Enqueue(1);
+            buffer.Enqueue(2);
+            buffer.Enqueue(3);
+            buffer.Enqueue(4); // переполнение, вытесняет 1, _tail сдвигается
+
+            var list = new List<int>();
+            foreach (var item in buffer)
+                list.Add(item);
+
+            CollectionAssert.AreEqual(new[] { 2, 3, 4 }, list);
+        }
+
+        [Test]
+        public void Foreach_WrappedAroundBuffer_MultipleOverflowsAndDequeues_MatchesToArray()
+        {
+            var buffer = new CircularBuffer<int>(4);
+            for (var i = 1; i <= 10; i++)
+                buffer.Enqueue(i); // много раз переполняется, _tail далеко не 0
+
+            buffer.Dequeue(); // ещё и вручную сдвигаем
+
+            var viaForeach = new List<int>();
+            foreach (var item in buffer)
+                viaForeach.Add(item);
+
+            CollectionAssert.AreEqual(buffer.ToArray(), viaForeach);
+        }
+
+        [Test]
+        public void Foreach_OnEmptyBuffer_YieldsNothing()
+        {
+            var buffer = new CircularBuffer<int>(3);
+            var list = new List<int>();
+            Assert.DoesNotThrow(() =>
+            {
+                foreach (var item in buffer)
+                    list.Add(item);
+            });
+            Assert.AreEqual(0, list.Count);
+        }
+
+        [Test]
+        public void Foreach_OnEmptyBuffer_AfterDequeuesLeftTailNonZero_YieldsNothing()
+        {
+            var buffer = new CircularBuffer<int>(3);
+            buffer.Enqueue(1);
+            buffer.Enqueue(2);
+            buffer.Dequeue();
+            buffer.Dequeue(); // пусто, но _tail == 2, не 0
+
+            var list = new List<int>();
+            foreach (var item in buffer)
+                list.Add(item);
+
+            Assert.AreEqual(0, list.Count);
+        }
+
+        [Test]
+        public void Foreach_PureStackUsage_TailStaysZero_StillWorksAsControl()
+        {
+            // Контрольный тест: чистое использование как стека никогда не двигает _tail,
+            // так что этот сценарий и раньше работал — проверяем, что фикс его не сломал.
+            var buffer = new CircularBuffer<int>(3);
+            buffer.Push(1);
+            buffer.Push(2);
+            buffer.Push(3);
+
+            var list = new List<int>();
+            foreach (var item in buffer)
+                list.Add(item);
+
+            CollectionAssert.AreEqual(new[] { 1, 2, 3 }, list);
+        }
+
+        [Test]
+        public void GetEnumerator_CalledMultipleTimes_EachIsIndependentAndCorrect()
+        {
+            var buffer = new CircularBuffer<int>(3);
+            buffer.Enqueue(1);
+            buffer.Enqueue(2);
+            buffer.Enqueue(3);
+            buffer.Dequeue();
+
+            var first = buffer.ToList();
+            var second = buffer.ToList();
+
+            CollectionAssert.AreEqual(new[] { 2, 3 }, first);
+            CollectionAssert.AreEqual(new[] { 2, 3 }, second);
+        }
+
+        [Test]
+        public void Enumerator_MoveNext_AfterEnd_KeepsReturningFalse()
+        {
+            var buffer = new CircularBuffer<int>(3);
+            buffer.Enqueue(1);
+            buffer.Enqueue(2);
+            buffer.Dequeue();
+
+            var e = buffer.GetEnumerator();
+            Assert.IsTrue(e.MoveNext());
+            Assert.AreEqual(2, e.Current);
+            Assert.IsFalse(e.MoveNext());
+            Assert.IsFalse(e.MoveNext()); // повторный вызов не должен падать/восстанавливаться
+        }
+
+        [Test]
+        public void Foreach_RandomizedOperations_AlwaysMatchesToArray()
+        {
+            var random = new Random(123);
+            var buffer = new CircularBuffer<int>(7);
+            var nextValue = 1;
+
+            for (var op = 0; op < 500; op++)
+            {
+                if (buffer.IsEmpty || random.NextDouble() < 0.6)
+                    buffer.Enqueue(nextValue++);
+                else
+                    buffer.Dequeue();
+
+                var expected = buffer.ToArray();
+                var actual = buffer.ToList();
+                CollectionAssert.AreEqual(expected, actual, $"mismatch after op {op}");
+            }
+        }
+
+        #endregion
+
+        #region 2. Конструктор: безусловная проверка capacity (обновлённый тип исключения)
+
+        [Test]
+        public void Constructor_NegativeCapacity_ThrowsArgumentOutOfRangeException()
+        {
+            // ВАЖНО: тип исключения изменился с UnityEngine.Assertions.AssertionException
+            // на System.ArgumentOutOfRangeException — старые тесты нужно обновить на этот вариант.
+            Assert.Throws<ArgumentOutOfRangeException>(() => new CircularBuffer<int>(-1));
+        }
+
+        [Test]
+        public void Constructor_ZeroCapacity_ThrowsArgumentOutOfRangeException()
+        {
+            Assert.Throws<ArgumentOutOfRangeException>(() => new CircularBuffer<int>(0));
+        }
+
+        [Test]
+        public void Constructor_PositiveCapacity_DoesNotThrow()
+        {
+            Assert.DoesNotThrow(() => new CircularBuffer<int>(1));
+        }
+
+        #endregion
     }
 }

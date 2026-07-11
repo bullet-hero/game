@@ -8,20 +8,20 @@ namespace BH.Shared.Collections
     [StructLayout(LayoutKind.Sequential, Size = ByteSize)]
     public struct FixedBitArray8 : IEquatable<FixedBitArray8>
     {
-        private sbyte _data;
+        private byte _data;
         
         public const int ByteSize = 1;
         public const int Length = ByteSize * 8;
-
-        private const sbyte ConstAllValue = sbyte.MaxValue;
-        private const sbyte ConstOneValue = 1;
-        private const sbyte ConstNoneValue = sbyte.MinValue;
+        
+        private const byte ConstAllValue = 0xFF;
+        private const byte ConstOneValue = 1;
+        private const byte ConstNoneValue = 0;
         
         public static readonly FixedBitArray8 ConstAll = new(ConstAllValue);
         public static readonly FixedBitArray8 ConstOne = new(ConstOneValue);
         public static readonly FixedBitArray8 ConstNone = new(ConstNoneValue);
         
-        public sbyte Value
+        public byte Value
         {
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
             get => _data;
@@ -29,13 +29,13 @@ namespace BH.Shared.Collections
             set => _data = value;
         }
 
-        public FixedBitArray8(sbyte data)
+        public FixedBitArray8(byte data)
         {
             _data = data;
         }
         
-        public static implicit operator sbyte(FixedBitArray8 mask) => mask.Value;
-        public static implicit operator FixedBitArray8(sbyte value) => new(value);
+        public static implicit operator byte(FixedBitArray8 mask) => mask.Value;
+        public static implicit operator FixedBitArray8(byte value) => new(value);
         
         public bool this[int index]
         {
@@ -51,6 +51,9 @@ namespace BH.Shared.Collections
 #if ENABLE_UNITY_COLLECTIONS_CHECKS
             CheckIndex(index);
 #endif
+            // Корректно даже при знаковом расширении при промоушене byte->int:
+            // финальное "& 1" всегда изолирует нужный бит независимо от знаковых
+            // единиц, "дозаполненных" сверху при арифметическом сдвиге.
             return ((_data >> index) & ConstOneValue) == ConstOneValue;
         }
         
@@ -61,9 +64,9 @@ namespace BH.Shared.Collections
             CheckIndex(index);
 #endif
             if (value)
-                _data |= (sbyte)(ConstOneValue << index);
+                _data |= (byte)(ConstOneValue << index);
             else
-                _data &= (sbyte)~(ConstOneValue << index);
+                _data &= (byte)~(ConstOneValue << index);
         }
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void SetTrue(int index)
@@ -71,7 +74,7 @@ namespace BH.Shared.Collections
 #if ENABLE_UNITY_COLLECTIONS_CHECKS
             CheckIndex(index);
 #endif
-            _data |= (sbyte)(ConstOneValue << index);
+            _data |= (byte)(ConstOneValue << index);
         }
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void SetFalse(int index)
@@ -79,7 +82,7 @@ namespace BH.Shared.Collections
 #if ENABLE_UNITY_COLLECTIONS_CHECKS
             CheckIndex(index);
 #endif
-            _data &= (sbyte)~(ConstOneValue << index);
+            _data &= (byte)~(ConstOneValue << index);
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -112,7 +115,7 @@ namespace BH.Shared.Collections
         public void Xor(FixedBitArray8 other) => _data ^= other._data;
         
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public void Not() => _data = (sbyte)~_data;
+        public void Not() => _data = (byte)~_data;
         
         
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -132,45 +135,33 @@ namespace BH.Shared.Collections
         
         
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static FixedBitArray8 operator & (FixedBitArray8 a, FixedBitArray8 b) => new((sbyte)(a.Value & b.Value));
+        public static FixedBitArray8 operator & (FixedBitArray8 a, FixedBitArray8 b) => new((byte)(a.Value & b.Value));
         
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static FixedBitArray8 operator | (FixedBitArray8 a, FixedBitArray8 b) => new((sbyte)(a.Value | b.Value));
+        public static FixedBitArray8 operator | (FixedBitArray8 a, FixedBitArray8 b) => new((byte)(a.Value | b.Value));
         
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static FixedBitArray8 operator ^ (FixedBitArray8 a, FixedBitArray8 b) => new((sbyte)(a.Value ^ b.Value));
+        public static FixedBitArray8 operator ^ (FixedBitArray8 a, FixedBitArray8 b) => new((byte)(a.Value ^ b.Value));
         
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static FixedBitArray8 operator ~ (FixedBitArray8 a) => new((sbyte)~a.Value);
+        public static FixedBitArray8 operator ~ (FixedBitArray8 a) => new((byte)~a.Value);
 
         
+        // Прежняя реализация через "сдвигай, пока не станет ConstNoneValue" на byte
+        // могла зависнуть навсегда: арифметический (знаковый) сдвиг промоутированного
+        // в int byte никогда не достигает 0 для отрицательных значений. Простой обход
+        // по Length позиций через Get() полностью устраняет и это, и баг с EnumerateFalse.
         public IEnumerable<int> EnumerateTrue()
         {
-            var value = _data;
-            var bitIndex = 0;
-            
-            while (value != ConstNoneValue)
-            {
-                if ((value & ConstOneValue) == ConstOneValue)
+            for (var bitIndex = 0; bitIndex < Length; bitIndex++)
+                if (Get(bitIndex))
                     yield return bitIndex;
-
-                bitIndex++;
-                value >>= 1;
-            }
         }
         public IEnumerable<int> EnumerateFalse()
         {
-            var value = _data;
-            var bitIndex = 0;
-            
-            while (value != ConstNoneValue)
-            {
-                if ((value & ConstOneValue) == ConstNoneValue)
+            for (var bitIndex = 0; bitIndex < Length; bitIndex++)
+                if (!Get(bitIndex))
                     yield return bitIndex;
-
-                bitIndex++;
-                value >>= 1;
-            }
         }
         
         public Enumerator GetEnumerator() => new(this);
@@ -188,7 +179,7 @@ namespace BH.Shared.Collections
             }
         
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
-            public bool MoveNext() => _index++ < Length;
+            public bool MoveNext() => ++_index < Length; // было _index++ (пост-инкремент)
         
             public bool CurrentBit
             {
@@ -206,7 +197,7 @@ namespace BH.Shared.Collections
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         private void CheckIndex(int index)
         {
-            if (index < 0 || index >= Length)
+            if (index is < 0 or >= Length)
                 throw new IndexOutOfRangeException($"Index {index} out of range [0, {Length - 1}]");
         }
 #endif

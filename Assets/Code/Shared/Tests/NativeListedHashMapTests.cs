@@ -629,5 +629,371 @@ namespace BH.Shared.Tests
             
             hashMap.Dispose();
         }
+        
+        #region 1. Add() уважает ElementCapacity
+
+        [Test]
+        public void Add_FirstValue_UsesConfiguredElementCapacity()
+        {
+            var hashMap = new NativeListedHashMap<int, int>(4, 16, Allocator.Temp); // elementCapacity = 16
+            hashMap.Add(1, 100);
+
+            Assert.AreEqual(16, hashMap.GetCapacity(1));
+            Assert.AreEqual(1, hashMap.GetLength(1));
+
+            hashMap.Dispose();
+        }
+
+        [Test]
+        public void Add_UpToElementCapacity_DoesNotTriggerResize()
+        {
+            var hashMap = new NativeListedHashMap<int, int>(4, 8, Allocator.Temp);
+            hashMap.Add(1, 0);
+
+            var capacityAfterFirst = hashMap.GetCapacity(1);
+            Assert.AreEqual(8, capacityAfterFirst);
+
+            for (var i = 1; i < 8; i++)
+                hashMap.Add(1, i);
+
+            // Заполнили ровно до ElementCapacity — capacity не должна была расти
+            Assert.AreEqual(capacityAfterFirst, hashMap.GetCapacity(1));
+            Assert.AreEqual(8, hashMap.GetLength(1));
+
+            hashMap.Dispose();
+        }
+
+        [Test]
+        public void Add_DifferentKeys_EachGetsIndependentConfiguredCapacity()
+        {
+            var hashMap = new NativeListedHashMap<int, int>(4, 4, Allocator.Temp);
+            hashMap.Add(1, 10);
+            hashMap.Add(2, 20);
+            hashMap.Add(3, 30);
+
+            Assert.AreEqual(4, hashMap.GetCapacity(1));
+            Assert.AreEqual(4, hashMap.GetCapacity(2));
+            Assert.AreEqual(4, hashMap.GetCapacity(3));
+
+            hashMap.Dispose();
+        }
+
+        #endregion
+
+        #region 2. RemoveLastElement защищён от пустого списка
+
+        [Test]
+        public void RemoveLastElement_OnEmptyList_ThrowsInsteadOfCorruptingState()
+        {
+            // Требует, чтобы NativeFlattenedList.RemoveLast бросал при Length == 0
+            // (AssertHasElements), иначе сабсписок молча станет "невалидным".
+            var hashMap = new NativeListedHashMap<int, int>(Allocator.Temp);
+            hashMap.Add(1, 100);
+            hashMap.RemoveLastElement(1); // длина теперь 0
+
+            Assert.Throws<InvalidOperationException>(() => hashMap.RemoveLastElement(1));
+
+            hashMap.Dispose();
+        }
+
+        [Test]
+        public void RemoveLastElement_DownToZero_KeepsListValidAndUsable()
+        {
+            var hashMap = new NativeListedHashMap<int, int>(Allocator.Temp);
+            hashMap.Add(1, 100);
+            hashMap.Add(1, 200);
+
+            hashMap.RemoveLastElement(1);
+            hashMap.RemoveLastElement(1);
+
+            Assert.AreEqual(0, hashMap.GetLength(1));
+            Assert.AreEqual(0, hashMap.TotalElements);
+            Assert.IsTrue(hashMap.ContainsKey(1));
+
+            // Ключ должен оставаться нормальным валидным сабсписком, а не "невалидным"
+            Assert.DoesNotThrow(() => hashMap.Add(1, 300));
+            Assert.AreEqual(1, hashMap.GetLength(1));
+            Assert.AreEqual(300, hashMap.GetElement(1, 0));
+
+            hashMap.Dispose();
+        }
+
+        #endregion
+
+        #region 3. Defragment: корректность после рефакторинга на O(n)
+
+        [Test]
+        public void Defragment_AfterRemovals_MapIndicesStayConsistentAndDataIntact()
+        {
+            var hashMap = new NativeListedHashMap<int, int>(Allocator.Temp);
+            for (var k = 0; k < 10; k++)
+                for (var v = 0; v < 3; v++)
+                    hashMap.Add(k, k * 100 + v);
+
+            hashMap.Remove(2);
+            hashMap.Remove(5);
+            hashMap.Remove(7);
+
+            hashMap.Defragment(shrinkValidCapacities: true);
+
+            foreach (var k in new[] { 0, 1, 3, 4, 6, 8, 9 })
+            {
+                Assert.IsTrue(hashMap.ContainsKey(k));
+                Assert.AreEqual(3, hashMap.GetLength(k));
+                for (var v = 0; v < 3; v++)
+                    Assert.AreEqual(k * 100 + v, hashMap.GetElement(k, v));
+            }
+
+            Assert.IsFalse(hashMap.ContainsKey(2));
+            Assert.IsFalse(hashMap.ContainsKey(5));
+            Assert.IsFalse(hashMap.ContainsKey(7));
+
+            Assert.AreEqual(7, hashMap.Count);
+            Assert.AreEqual(21, hashMap.TotalElements);
+
+            hashMap.Dispose();
+        }
+
+        [Test]
+        public void Defragment_LargeNumberOfKeys_EveryMappingRemainsCorrect()
+        {
+            // Специально большое число ключей: старая O(n^2) реализация с линейным
+            // поиском ключа по индексу на каждой итерации давала функционально верный,
+            // но крайне медленный результат — здесь фиксируем именно КОРРЕКТНОСТЬ
+            // после перехода на обратный индекс index->key.
+            var hashMap = new NativeListedHashMap<int, int>(Allocator.Temp);
+            const int numKeys = 300;
+
+            for (var k = 0; k < numKeys; k++)
+                hashMap.Add(k, k * 10);
+
+            hashMap.Defragment();
+
+            for (var k = 0; k < numKeys; k++)
+            {
+                Assert.IsTrue(hashMap.ContainsKey(k));
+                Assert.AreEqual(1, hashMap.GetLength(k));
+                Assert.AreEqual(k * 10, hashMap.GetElement(k, 0));
+            }
+
+            Assert.AreEqual(numKeys, hashMap.Count);
+            Assert.AreEqual(numKeys, hashMap.TotalElements);
+
+            hashMap.Dispose();
+        }
+
+        [Test]
+        public void Defragment_PreservesCorrectMappingWhenKeysRemovedFromMiddleAndEnd()
+        {
+            var hashMap = new NativeListedHashMap<int, int>(Allocator.Temp);
+            for (var k = 0; k < 20; k++)
+                hashMap.Add(k, k);
+
+            // удаляем с конца и из середины, чтобы перетасовать внутренние индексы Map
+            hashMap.Remove(19);
+            hashMap.Remove(18);
+            hashMap.Remove(10);
+            hashMap.Remove(0);
+
+            hashMap.Defragment();
+
+            for (var k = 1; k < 18; k++)
+            {
+                if (k == 10) continue;
+                Assert.IsTrue(hashMap.ContainsKey(k), $"key {k} should still exist");
+                Assert.AreEqual(k, hashMap.GetElement(k, 0));
+            }
+
+            Assert.IsFalse(hashMap.ContainsKey(0));
+            Assert.IsFalse(hashMap.ContainsKey(10));
+            Assert.IsFalse(hashMap.ContainsKey(18));
+            Assert.IsFalse(hashMap.ContainsKey(19));
+
+            hashMap.Dispose();
+        }
+
+        [Test]
+        public void Defragment_EmptyMap_StillDoesNothing()
+        {
+            var hashMap = new NativeListedHashMap<int, int>(Allocator.Temp);
+
+            Assert.DoesNotThrow(() => hashMap.Defragment());
+
+            Assert.AreEqual(0, hashMap.Count);
+            Assert.AreEqual(0, hashMap.TotalElements);
+
+            hashMap.Dispose();
+        }
+
+        #endregion
+
+        #region 4. AssertKey безусловен (ENABLE_UNITY_COLLECTIONS_CHECKS)
+
+        [Test]
+        public void MethodsRequiringExistingKey_ThrowForMissingKey()
+        {
+            var hashMap = new NativeListedHashMap<int, int>(Allocator.Temp);
+            hashMap.Add(1, 100);
+
+            Assert.Throws<IndexOutOfRangeException>(() => hashMap.RemoveLastElement(99));
+            Assert.Throws<IndexOutOfRangeException>(() => hashMap.RemoveAt(99, 0));
+            Assert.Throws<IndexOutOfRangeException>(() => hashMap.RemoveAtSwapBack(99, 0));
+            Assert.Throws<IndexOutOfRangeException>(() => hashMap.RemoveRange(99, 0, 1));
+            Assert.Throws<IndexOutOfRangeException>(() => hashMap.RemoveRangeSwapBack(99, 0, 1));
+            Assert.Throws<IndexOutOfRangeException>(() => hashMap.AddNoResize(99, 1));
+
+            hashMap.Dispose();
+        }
+
+        [Test]
+        public void MethodsRequiringExistingKey_WorkNormallyForExistingKey()
+        {
+            var hashMap = new NativeListedHashMap<int, int>(Allocator.Temp);
+            hashMap.Add(1, 100);
+            hashMap.Add(1, 200);
+
+            Assert.DoesNotThrow(() => hashMap.RemoveAt(1, 0));
+            Assert.AreEqual(1, hashMap.GetLength(1));
+            Assert.AreEqual(200, hashMap.GetElement(1, 0));
+
+            hashMap.Dispose();
+        }
+
+        #endregion
+
+        #region 5. TryGetElement / TrySetElement — упрощённая проверка
+
+        [Test]
+        public void TryGetElement_WithNegativeIndex_ReturnsFalseSafely()
+        {
+            var hashMap = new NativeListedHashMap<int, int>(Allocator.Temp);
+            hashMap.Add(1, 100);
+
+            Assert.IsFalse(hashMap.TryGetElement(1, -1, out _));
+            Assert.IsFalse(hashMap.TrySetElement(1, -1, 999));
+
+            hashMap.Dispose();
+        }
+
+        [Test]
+        public void TryGetElement_WithIndexBeyondLength_ReturnsFalse()
+        {
+            var hashMap = new NativeListedHashMap<int, int>(Allocator.Temp);
+            hashMap.Add(1, 100);
+            hashMap.Add(1, 200);
+
+            Assert.IsTrue(hashMap.TryGetElement(1, 1, out var value));
+            Assert.AreEqual(200, value);
+
+            Assert.IsFalse(hashMap.TryGetElement(1, 2, out _));
+            Assert.IsFalse(hashMap.TryGetElement(1, 100, out _));
+
+            hashMap.Dispose();
+        }
+
+        [Test]
+        public void TryGetElement_MissingKey_ReturnsFalse()
+        {
+            var hashMap = new NativeListedHashMap<int, int>(Allocator.Temp);
+
+            Assert.IsFalse(hashMap.TryGetElement(1, 0, out var value));
+            Assert.AreEqual(default(int), value);
+
+            hashMap.Dispose();
+        }
+
+        [Test]
+        public void TrySetElement_WithIndexBeyondLength_ReturnsFalseAndDoesNotThrow()
+        {
+            var hashMap = new NativeListedHashMap<int, int>(Allocator.Temp);
+            hashMap.Add(1, 100);
+
+            bool result = false;
+            Assert.DoesNotThrow(() => result = hashMap.TrySetElement(1, 50, 999));
+            Assert.IsFalse(result);
+            Assert.AreEqual(100, hashMap.GetElement(1, 0)); // не изменилось
+
+            hashMap.Dispose();
+        }
+
+        #endregion
+
+        #region 6. Документируемое поведение AddRange(key) без значений
+
+        [Test]
+        public void AddRange_NoValue_OnExistingKey_IsNoOpAndDoesNotResetData()
+        {
+            var hashMap = new NativeListedHashMap<int, int>(Allocator.Temp);
+            hashMap.Add(1, 100);
+            hashMap.Add(1, 200);
+
+            hashMap.AddRange(1); // ключ уже существует — по контракту ничего не делает
+
+            Assert.AreEqual(2, hashMap.GetLength(1));
+            Assert.AreEqual(100, hashMap.GetElement(1, 0));
+            Assert.AreEqual(200, hashMap.GetElement(1, 1));
+
+            hashMap.Dispose();
+        }
+
+        [Test]
+        public void AddRange_NoValue_OnNewKey_CreatesEmptyValidList()
+        {
+            var hashMap = new NativeListedHashMap<int, int>(Allocator.Temp);
+
+            hashMap.AddRange(1);
+
+            Assert.IsTrue(hashMap.ContainsKey(1));
+            Assert.AreEqual(0, hashMap.GetLength(1));
+
+            hashMap.Dispose();
+        }
+
+        #endregion
+
+        #region 7. Комплексный сценарий: рост до предела, откат, повторный рост, дефрагментация
+
+        [Test]
+        public void FullLifecycle_GrowShrinkRegrowDefragment_KeepsDataConsistent()
+        {
+            var hashMap = new NativeListedHashMap<int, int>(4, 4, Allocator.Temp);
+
+            // растим ключ 1 за пределы начальной ElementCapacity
+            for (var i = 0; i < 10; i++)
+                hashMap.Add(1, i);
+            Assert.AreEqual(10, hashMap.GetLength(1));
+            Assert.IsTrue(hashMap.GetCapacity(1) >= 10);
+
+            // ещё несколько ключей
+            hashMap.Add(2, 200);
+            hashMap.Add(3, 300);
+            hashMap.Add(3, 301);
+
+            // откатываем ключ 1 почти до нуля через RemoveLastElement
+            for (var i = 0; i < 9; i++)
+                hashMap.RemoveLastElement(1);
+            Assert.AreEqual(1, hashMap.GetLength(1));
+            Assert.AreEqual(0, hashMap.GetElement(1, 0));
+
+            // удаляем ключ 2 целиком
+            hashMap.Remove(2);
+            Assert.IsFalse(hashMap.ContainsKey(2));
+
+            // снова наращиваем ключ 1
+            hashMap.Add(1, 111);
+            Assert.AreEqual(2, hashMap.GetLength(1));
+
+            hashMap.Defragment(shrinkValidCapacities: true);
+
+            Assert.AreEqual(2, hashMap.Count);
+            Assert.AreEqual(0, hashMap.GetElement(1, 0));
+            Assert.AreEqual(111, hashMap.GetElement(1, 1));
+            Assert.AreEqual(300, hashMap.GetElement(3, 0));
+            Assert.AreEqual(301, hashMap.GetElement(3, 1));
+
+            hashMap.Dispose();
+        }
+
+        #endregion
     }
 }

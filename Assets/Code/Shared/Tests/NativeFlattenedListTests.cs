@@ -1797,5 +1797,379 @@ namespace BH.Shared.Tests
             
             list.Dispose();
         }
+        
+        [Test]
+        public void AddNoResize_ToNonFirstSubList_WritesAtCorrectOffset()
+        {
+            using var list = new NativeFlattenedList<int>(Allocator.Temp);
+            list.AddSubList(new int[] { 1, 2, 3 }); // сабсписок 0, Offset == 0
+            list.AddSubList(0, 10);                 // сабсписок 1, Offset != 0, пустой
+
+            list.AddNoResize(1, 999);
+
+            // сабсписок 0 не должен быть затронут
+            Assert.AreEqual(3, list.GetLength(0));
+            Assert.AreEqual(1, list.GetElement(0, 0));
+            Assert.AreEqual(2, list.GetElement(0, 1));
+            Assert.AreEqual(3, list.GetElement(0, 2));
+
+            // новое значение должно оказаться именно в сабсписке 1
+            Assert.AreEqual(1, list.GetLength(1));
+            Assert.AreEqual(999, list.GetElement(1, 0));
+        }
+
+        [Test]
+        public void AddNoResize_MultipleWritesToThirdSubList_DoNotCorruptEarlierLists()
+        {
+            using var list = new NativeFlattenedList<int>(Allocator.Temp);
+            list.AddSubList(new int[] { 10, 20 });
+            list.AddSubList(new int[] { 30, 40, 50 });
+            list.AddSubList(0, 5);
+
+            list.AddNoResize(2, 100);
+            list.AddNoResize(2, 200);
+
+            Assert.AreEqual(10, list.GetElement(0, 0));
+            Assert.AreEqual(20, list.GetElement(0, 1));
+            Assert.AreEqual(30, list.GetElement(1, 0));
+            Assert.AreEqual(40, list.GetElement(1, 1));
+            Assert.AreEqual(50, list.GetElement(1, 2));
+
+            Assert.AreEqual(2, list.GetLength(2));
+            Assert.AreEqual(100, list.GetElement(2, 0));
+            Assert.AreEqual(200, list.GetElement(2, 1));
+        }
+
+        #region 2. TotalElements при инвалидации / удалении
+
+        [Test]
+        public void SetInvalid_DecreasesTotalElementsByFormerLength()
+        {
+            using var list = new NativeFlattenedList<int>(Allocator.Temp);
+            list.AddSubList(new int[] { 1, 2, 3 });
+            Assert.AreEqual(3, list.TotalElements);
+
+            list.SetInvalid(0);
+
+            Assert.AreEqual(0, list.TotalElements);
+            Assert.AreEqual(0, list.ValidListsCount);
+            Assert.AreEqual(1, list.InvalidListsCount);
+        }
+
+        [Test]
+        public void SetInvalid_ThenSetValid_RoundTrip_KeepsTotalElementsConsistent()
+        {
+            using var list = new NativeFlattenedList<int>(Allocator.Temp);
+            list.AddSubList(new int[] { 1, 2, 3, 4 });
+
+            list.SetInvalid(0);
+            Assert.AreEqual(0, list.TotalElements);
+
+            list.SetValid(0); // валиден, но длина сбрасывается в 0
+            Assert.AreEqual(0, list.TotalElements);
+            Assert.AreEqual(0, list.GetLength(0));
+        }
+
+        [Test]
+        public void RemoveListLast_OnInvalidList_DoesNotIncreaseTotalElements()
+        {
+            using var list = new NativeFlattenedList<int>(Allocator.Temp);
+            list.AddSubList(new int[] { 1, 2, 3 });
+            list.AddSubList(SubList.InvalidLength, 5); // невалидный, добавлен последним
+
+            Assert.AreEqual(3, list.TotalElements);
+
+            list.RemoveListLast(); // удаляем невалидный
+
+            Assert.AreEqual(3, list.TotalElements); // не должно стать 4
+            Assert.AreEqual(1, list.SubListsCount);
+            Assert.AreEqual(0, list.InvalidListsCount);
+        }
+
+        [Test]
+        public void RemoveListAt_OnInvalidList_DoesNotIncreaseTotalElements()
+        {
+            using var list = new NativeFlattenedList<int>(Allocator.Temp);
+            list.AddSubList(new int[] { 1, 2, 3 });
+            list.AddSubList(SubList.InvalidLength, 5); // невалидный, в середине
+            list.AddSubList(new int[] { 4, 5 });
+
+            Assert.AreEqual(5, list.TotalElements);
+
+            list.RemoveListAt(1);
+
+            Assert.AreEqual(5, list.TotalElements); // не должно стать 6
+            Assert.AreEqual(2, list.SubListsCount);
+            Assert.AreEqual(4, list.GetElement(1, 0));
+            Assert.AreEqual(5, list.GetElement(1, 1));
+        }
+
+        [Test]
+        public void RemoveListAt_OnValidList_StillDecreasesTotalElementsCorrectly()
+        {
+            using var list = new NativeFlattenedList<int>(Allocator.Temp);
+            list.AddSubList(new int[] { 1, 2, 3 });
+            list.AddSubList(new int[] { 4, 5 });
+
+            list.RemoveListAt(0);
+
+            Assert.AreEqual(2, list.TotalElements);
+            Assert.AreEqual(4, list.GetElement(0, 0));
+            Assert.AreEqual(5, list.GetElement(0, 1));
+        }
+
+        #endregion
+
+        #region 3. Enumerator на пустых/крайних коллекциях
+
+        [Test]
+        public void Enumerator_OnEmptyList_DoesNotThrowAndYieldsNothing()
+        {
+            using var list = new NativeFlattenedList<int>(Allocator.Temp);
+
+            var count = 0;
+            Assert.DoesNotThrow(() =>
+            {
+                foreach (var _ in list) count++;
+            });
+            Assert.AreEqual(0, count);
+        }
+
+        [Test]
+        public void Enumerator_WithOnlyEmptySubLists_YieldsNothing()
+        {
+            using var list = new NativeFlattenedList<int>(Allocator.Temp);
+            list.AddSubList(0, 10);
+            list.AddSubList(0, 5);
+
+            var count = 0;
+            foreach (var _ in list) count++;
+
+            Assert.AreEqual(0, count);
+        }
+
+        [Test]
+        public void Enumerator_MoveNext_CalledRepeatedlyAfterEnd_KeepsReturningFalse()
+        {
+            using var list = new NativeFlattenedList<int>(Allocator.Temp);
+            list.AddSubList(new int[] { 1, 2 });
+
+            var e = list.GetEnumerator();
+            Assert.IsTrue(e.MoveNext());
+            Assert.AreEqual(1, e.Current);
+            Assert.IsTrue(e.MoveNext());
+            Assert.AreEqual(2, e.Current);
+
+            Assert.IsFalse(e.MoveNext());
+            Assert.DoesNotThrow(() => e.MoveNext()); // повторный вызов после конца не должен падать
+            Assert.IsFalse(e.MoveNext());
+        }
+
+        [Test]
+        public void Enumerator_SkipsInvalidAndEmptySubLists_Correctly()
+        {
+            using var list = new NativeFlattenedList<int>(Allocator.Temp);
+            list.AddSubList(0, 5);                    // пустой валидный
+            list.AddSubList(SubList.InvalidLength, 5); // невалидный
+            list.AddSubList(new int[] { 7, 8 });       // валидный с данными
+            list.AddSubList(0, 3);                     // пустой валидный, в конце
+
+            var result = new System.Collections.Generic.List<int>();
+            foreach (var x in list) result.Add(x);
+
+            CollectionAssert.AreEqual(new[] { 7, 8 }, result);
+        }
+
+        #endregion
+
+        #region 4. Version теперь реально отслеживает модификации
+
+        [Test]
+        public void Enumerator_ThrowsWhenCollectionModifiedDuringIteration()
+        {
+            using var list = new NativeFlattenedList<int>(Allocator.Temp);
+            list.AddSubList(new int[] { 1, 2, 3 });
+
+            var e = list.GetEnumerator();
+            Assert.IsTrue(e.MoveNext());
+
+            list.Add(0, 4); // должно увеличить VersionRef.Value
+
+            Assert.Throws<InvalidOperationException>(() => e.MoveNext());
+        }
+
+        [Test]
+        public void Enumerator_DoesNotThrow_WhenNoModificationOccurred()
+        {
+            using var list = new NativeFlattenedList<int>(Allocator.Temp);
+            list.AddSubList(new int[] { 1, 2, 3 });
+
+            var e = list.GetEnumerator();
+            Assert.DoesNotThrow(() =>
+            {
+                while (e.MoveNext()) { }
+            });
+        }
+
+        [Test]
+        public void Enumerator_Reset_ResyncsVersionAndAllowsContinuing()
+        {
+            using var list = new NativeFlattenedList<int>(Allocator.Temp);
+            list.AddSubList(new int[] { 1, 2 });
+
+            var e = list.GetEnumerator();
+            e.MoveNext();
+
+            list.Add(0, 3); // меняем версию
+
+            e.Reset(); // должен подхватить актуальную версию
+
+            Assert.DoesNotThrow(() => e.MoveNext());
+            Assert.AreEqual(1, e.Current);
+        }
+
+        #endregion
+        
+        [Test]
+        public void SetCapacity_SameOrLarger_DoesNotThrow()
+        {
+            using var list = new NativeFlattenedList<int>(Allocator.Temp);
+            list.AddSubList(0, 16);
+            var before = list.GetCapacity(0);
+
+            Assert.DoesNotThrow(() => list.SetCapacity(0, before)); // равное значение — no-op
+            Assert.DoesNotThrow(() => list.SetCapacity(0, before * 2)); // рост — ок
+
+            Assert.IsTrue(list.GetCapacity(0) >= before * 2);
+        }
+
+        #region 6. RemoveRange / RemoveRangeSwapBack клампят count
+
+        [Test]
+        public void RemoveRange_CountExceedingLength_ClampsToAvailableElements()
+        {
+            using var list = new NativeFlattenedList<int>(Allocator.Temp);
+            list.AddSubList(new int[] { 1, 2, 3, 4, 5 });
+
+            list.RemoveRange(0, 3, 100); // после индекса 3 доступно только 2 элемента
+
+            Assert.AreEqual(3, list.GetLength(0));
+            Assert.AreEqual(3, list.TotalElements);
+            Assert.AreEqual(1, list.GetElement(0, 0));
+            Assert.AreEqual(2, list.GetElement(0, 1));
+            Assert.AreEqual(3, list.GetElement(0, 2));
+        }
+
+        [Test]
+        public void RemoveRangeSwapBack_CountExceedingLength_ClampsToAvailableElements()
+        {
+            using var list = new NativeFlattenedList<int>(Allocator.Temp);
+            list.AddSubList(new int[] { 1, 2, 3, 4, 5 });
+
+            list.RemoveRangeSwapBack(0, 3, 100);
+
+            Assert.AreEqual(3, list.GetLength(0));
+            Assert.AreEqual(3, list.TotalElements);
+        }
+
+        [Test]
+        public void RemoveRange_ExactCount_BehavesLikeBefore()
+        {
+            using var list = new NativeFlattenedList<int>(Allocator.Temp);
+            list.AddSubList(new int[] { 1, 2, 3, 4, 5, 6 });
+
+            list.RemoveRange(0, 2, 3);
+
+            Assert.AreEqual(3, list.GetLength(0));
+            Assert.AreEqual(1, list.GetElement(0, 0));
+            Assert.AreEqual(2, list.GetElement(0, 1));
+            Assert.AreEqual(6, list.GetElement(0, 2));
+        }
+
+        #endregion
+
+        #region 7. InsertRange: вставка ровно до Capacity не должна портить соседний сабсписок
+
+        [Test]
+        public void InsertRange_FillingToExactCapacity_DoesNotCorruptNextSubList()
+        {
+            using var list = new NativeFlattenedList<int>(Allocator.Temp);
+
+            // Сабсписок 0: длина 7, ёмкость 8 (на единицу меньше ёмкости)
+            list.AddSubList(7, 8);
+            for (var i = 0; i < 7; i++)
+                list.SetElement(0, i, i + 1); // 1..7
+
+            // Сабсписок 1 идёт сразу следом, с контрольными значениями
+            list.AddSubList(new int[] { 999, 998, 997 });
+
+            // Вставляем 1 элемент в конец сабсписка 0 -> длина станет 8 == Capacity ровно
+            list.InsertRange(0, 7, 1);
+            list.SetElement(0, 7, 8);
+
+            // Сабсписок 0 корректен целиком
+            for (var i = 0; i < 8; i++)
+                Assert.AreEqual(i + 1, list.GetElement(0, i));
+
+            // Сабсписок 1 НЕ должен быть затронут
+            Assert.AreEqual(999, list.GetElement(1, 0));
+            Assert.AreEqual(998, list.GetElement(1, 1));
+            Assert.AreEqual(997, list.GetElement(1, 2));
+        }
+
+        [Test]
+        public void InsertRange_InMiddle_FillingToExactCapacity_ShiftsCorrectlyWithoutCorruption()
+        {
+            using var list = new NativeFlattenedList<int>(Allocator.Temp);
+
+            // длина 7, ёмкость 8; значения 1,2,3,5,6,7,8 (пропущено место под "4")
+            list.AddSubList(7, 8);
+            var values = new[] { 1, 2, 3, 5, 6, 7, 8 };
+            for (var i = 0; i < 7; i++)
+                list.SetElement(0, i, values[i]);
+
+            list.AddSubList(new int[] { 111, 222 }); // сосед-сентинел
+
+            // Вставляем 1 элемент по индексу 3 (между "3" и "5") -> длина станет 8 == Capacity
+            list.InsertRange(0, 3, 1);
+            list.SetElement(0, 3, 4);
+
+            var expected = new[] { 1, 2, 3, 4, 5, 6, 7, 8 };
+            for (var i = 0; i < 8; i++)
+                Assert.AreEqual(expected[i], list.GetElement(0, i));
+
+            Assert.AreEqual(111, list.GetElement(1, 0));
+            Assert.AreEqual(222, list.GetElement(1, 1));
+        }
+
+        [Test]
+        public void InsertRange_RepeatedSingleInserts_AcrossManyCapacityBoundaries_NeverCorruptsNeighbor()
+        {
+            // Многократно проходим через несколько границ удвоения Capacity (…,4,8,16,32),
+            // чтобы гарантированно "поймать" случай newLength == Capacity несколько раз подряд.
+            using var list = new NativeFlattenedList<int>(Allocator.Temp);
+
+            list.AddSubList(0, 0); // сабсписок 0, растим с нуля
+            list.AddSubList(new int[] { -1, -2, -3, -4 }); // сосед-сентинел сразу за ним
+
+            for (var i = 1; i <= 40; i++)
+            {
+                var insertPos = list.GetLength(0);
+                list.InsertRange(0, insertPos, 1);
+                list.SetElement(0, insertPos, i);
+            }
+
+            Assert.AreEqual(40, list.GetLength(0));
+            for (var i = 0; i < 40; i++)
+                Assert.AreEqual(i + 1, list.GetElement(0, i));
+
+            // сосед должен остаться нетронутым несмотря на многократные ресайзы сабсписка 0
+            Assert.AreEqual(-1, list.GetElement(1, 0));
+            Assert.AreEqual(-2, list.GetElement(1, 1));
+            Assert.AreEqual(-3, list.GetElement(1, 2));
+            Assert.AreEqual(-4, list.GetElement(1, 3));
+        }
+
+        #endregion
     }
 }

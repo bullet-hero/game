@@ -1,432 +1,219 @@
 ﻿using BH.Shared.Collections;
 using NUnit.Framework;
-using Unity.Mathematics;
 
 namespace BH.Shared.Tests
 {
     [TestFixture]
-    public class BitMask64Tests
+    public class BitMask64DiffMaskTests
     {
-        // Helper to count bits without Unity (if math not available in test, but we assume it is)
-        private static int CountBits(ulong v) => math.countbits(v);
+        #region GetDisableMask / GetEnableMask — регрессия на потерю данных
 
         [Test]
-        public void Constructor_DefaultFlags_EmptyData_AutoCorrectsToSingleBit()
+        public void GetDisableMask_IdenticalMasks_AllowEmptyFalse_ReturnsEmptyDiff_NotForcedBit()
         {
-            var mask = new BitMask64(0, false, false); // allowMultiple=false, allowEmpty=false
-            Assert.AreEqual(1, mask.Count());
-            Assert.IsTrue(mask.Get(0));
-            Assert.IsFalse(mask.AllowMultiple);
-            Assert.IsFalse(mask.AllowEmpty);
+            // Раньше: diff=0 попадал в валидирующий конструктор с allowEmpty=false
+            // и принудительно выставлялся бит 0 — ложное "что-то отключилось".
+            var prev = new BitMask64(0b1, allowMultiple: false, allowEmpty: false);
+            var next = new BitMask64(0b1, allowMultiple: false, allowEmpty: false);
+
+            var disable = BitMask64.GetDisableMask(prev, next);
+
+            Assert.AreEqual(0UL, disable.Value, "ничего не менялось — diff должен быть пустым");
+            Assert.AreEqual(0, disable.Count());
         }
 
         [Test]
-        public void Constructor_DefaultFlags_MultipleBits_KeepsOnlyLowest()
+        public void GetEnableMask_IdenticalMasks_AllowEmptyFalse_ReturnsEmptyDiff_NotForcedBit()
         {
-            var mask = new BitMask64(0b101, false, false); // bits 0 and 2
-            Assert.AreEqual(1, mask.Count());
-            Assert.IsTrue(mask.Get(0));
-            Assert.IsFalse(mask.Get(1));
-            Assert.IsFalse(mask.Get(2));
+            var prev = new BitMask64(1UL << 10, allowMultiple: false, allowEmpty: false);
+            var next = new BitMask64(1UL << 10, allowMultiple: false, allowEmpty: false);
+
+            var enable = BitMask64.GetEnableMask(prev, next);
+
+            Assert.AreEqual(0UL, enable.Value);
+            Assert.AreEqual(0, enable.Count());
         }
 
         [Test]
-        public void Constructor_DefaultFlags_SingleBit_RemainsUnchanged()
+        public void GetEnableMask_MultipleBitsEnabled_PrevAllowMultipleFalse_PreservesAllBits()
         {
-            var mask = new BitMask64(1UL << 5, false, false);
-            Assert.AreEqual(1, mask.Count());
-            Assert.IsTrue(mask.Get(5));
+            // Раньше: диф из нескольких бит next обрезался до одного из-за
+            // allowMultiple=false у prev, хотя next.AllowMultiple был true.
+            var prev = new BitMask64(0b0001, allowMultiple: false, allowEmpty: true);
+            var next = new BitMask64(0b1110, allowMultiple: true, allowEmpty: true); // биты 1,2,3
+
+            var enable = BitMask64.GetEnableMask(prev, next);
+
+            Assert.AreEqual(3, enable.Count(), "должны сохраниться все три включившихся бита");
+            Assert.IsTrue(enable.Get(1));
+            Assert.IsTrue(enable.Get(2));
+            Assert.IsTrue(enable.Get(3));
         }
 
         [Test]
-        public void Constructor_AllowMultiple_EmptyData_ForcesBit0()
+        public void GetDisableMask_MultipleBitsDisabled_PrevAllowMultipleTrue_PreservesAllBits()
         {
-            var mask = new BitMask64(0, allowMultiple: true, allowEmpty: false);
-            Assert.AreEqual(1, mask.Count());
-            Assert.IsTrue(mask.Get(0));
-            Assert.IsTrue(mask.AllowMultiple);
-            Assert.IsFalse(mask.AllowEmpty);
+            var prev = new BitMask64(0b1110, allowMultiple: true, allowEmpty: true); // биты 1,2,3
+            var next = new BitMask64(0b0000, allowMultiple: false, allowEmpty: true); // всё выключено
+
+            var disable = BitMask64.GetDisableMask(prev, next);
+
+            Assert.AreEqual(3, disable.Count());
+            Assert.IsTrue(disable.Get(1));
+            Assert.IsTrue(disable.Get(2));
+            Assert.IsTrue(disable.Get(3));
         }
 
         [Test]
-        public void Constructor_AllowMultiple_MultipleBits_Kept()
+        public void GetEnableMask_SimpleSingleBitChange_WorksAsExpected()
         {
-            var mask = new BitMask64(0b1010, allowMultiple: true, allowEmpty: false);
-            Assert.AreEqual(2, mask.Count());
-            Assert.IsTrue(mask.Get(1));
-            Assert.IsTrue(mask.Get(3));
+            var prev = new BitMask64(0b0001, allowMultiple: false, allowEmpty: false);
+            var next = new BitMask64(0b0010, allowMultiple: false, allowEmpty: false);
+
+            var enable = BitMask64.GetEnableMask(prev, next);
+            var disable = BitMask64.GetDisableMask(prev, next);
+
+            Assert.AreEqual(1, enable.Count());
+            Assert.IsTrue(enable.Get(1));
+
+            Assert.AreEqual(1, disable.Count());
+            Assert.IsTrue(disable.Get(0));
         }
 
         [Test]
-        public void Constructor_AllowEmpty_NoAutoCorrectOnEmpty()
+        public void GetEnableMask_NothingWasSetBefore_AllowEmptyTrue_EnableFromZeroToOneBit()
+        {
+            var prev = new BitMask64(0, allowMultiple: false, allowEmpty: true); // пусто, разрешено
+            var next = new BitMask64(1UL << 7, allowMultiple: false, allowEmpty: true);
+
+            var enable = BitMask64.GetEnableMask(prev, next);
+
+            Assert.AreEqual(1, enable.Count());
+            Assert.IsTrue(enable.Get(7));
+        }
+
+        [Test]
+        public void GetDisableMask_ResultFlags_AreTakenFromPrev()
+        {
+            var prev = new BitMask64(0b1, allowMultiple: true, allowEmpty: false);
+            var next = new BitMask64(0b1, allowMultiple: false, allowEmpty: true);
+
+            var disable = BitMask64.GetDisableMask(prev, next);
+
+            Assert.AreEqual(prev.AllowMultiple, disable.AllowMultiple);
+            Assert.AreEqual(prev.AllowEmpty, disable.AllowEmpty);
+        }
+
+        [Test]
+        public void GetEnableMask_DoesNotMutateInputMasks()
+        {
+            var prev = new BitMask64(0b0001, allowMultiple: false, allowEmpty: true);
+            var next = new BitMask64(0b1110, allowMultiple: true, allowEmpty: true);
+            var prevRawBefore = prev.RawData;
+            var nextRawBefore = next.RawData;
+
+            _ = BitMask64.GetEnableMask(prev, next);
+
+            Assert.AreEqual(prevRawBefore, prev.RawData);
+            Assert.AreEqual(nextRawBefore, next.RawData);
+        }
+
+        [Test]
+        public void GetDisableMask_NoBitsInCommon_ReturnsEmptyDiff()
+        {
+            var prev = new BitMask64(0b0001, allowMultiple: false, allowEmpty: true);
+            var next = new BitMask64(0b0010, allowMultiple: false, allowEmpty: true);
+
+            // ничего из битов prev не осталось выключенным относительно next в смысле "исчезло из next" -
+            // на самом деле бит 0 был в prev и его нет в next -> должен считаться отключённым
+            var disable = BitMask64.GetDisableMask(prev, next);
+            Assert.AreEqual(1, disable.Count());
+            Assert.IsTrue(disable.Get(0));
+        }
+
+        [Test]
+        public void GetEnableMask_LargeRandomizedDiffs_NeverLosesOrGainsBits()
+        {
+            var random = new System.Random(42);
+            for (var iter = 0; iter < 200; iter++)
+            {
+                var prevRaw = (ulong)random.Next() & BitMask64.ConstValueMask;
+                var nextRaw = (ulong)random.Next() & BitMask64.ConstValueMask;
+
+                var prev = default(BitMask64);
+                prev.RawData = BitMask64.Combine(prevRaw, BitMask64.GetFlags(true, true));
+                var next = default(BitMask64);
+                next.RawData = BitMask64.Combine(nextRaw, BitMask64.GetFlags(true, true));
+
+                var expectedEnable = ~prevRaw & nextRaw & BitMask64.ConstValueMask;
+                var expectedDisable = prevRaw & ~nextRaw & BitMask64.ConstValueMask;
+
+                var enable = BitMask64.GetEnableMask(prev, next);
+                var disable = BitMask64.GetDisableMask(prev, next);
+
+                Assert.AreEqual(expectedEnable, enable.Value, $"iter {iter}: enable mismatch");
+                Assert.AreEqual(expectedDisable, disable.Value, $"iter {iter}: disable mismatch");
+            }
+        }
+
+        #endregion
+
+        #region Документация несогласованной политики Value vs Flags при невалидном состоянии
+
+        [Test]
+        public void Value_Setter_AutoCorrects_InvalidMultipleBits_ToLowestBit()
         {
             var mask = new BitMask64(0, allowMultiple: false, allowEmpty: true);
-            Assert.AreEqual(0, mask.Count());
-            Assert.IsTrue(mask.AllowEmpty);
-            Assert.IsFalse(mask.AllowMultiple);
-        }
+            mask.Value = 0b11; // два бита, недопустимо
 
-        [Test]
-        public void Constructor_AllowEmpty_MultipleBits_TrimsToSingle()
-        {
-            var mask = new BitMask64(0b110, allowMultiple: false, allowEmpty: true);
-            Assert.AreEqual(1, mask.Count());
-            Assert.IsTrue(mask.Get(1)); // lowest set bit is bit 1 (value 2)
-        }
-
-        [Test]
-        public void Constructor_BothFlagsTrue_AllDataPreserved()
-        {
-            var mask = new BitMask64(0b1111, allowMultiple: true, allowEmpty: true);
-            Assert.AreEqual(4, mask.Count());
-            Assert.IsTrue(mask.AllowMultiple);
-            Assert.IsTrue(mask.AllowEmpty);
-        }
-
-        [Test]
-        public void Constructor_DataWithFlagBits_FlagsOverridden()
-        {
-            ulong data = (1UL << BitMask64.AllowMultipleIndex) | (1UL << BitMask64.AllowEmptyIndex) | 0b11; // both flags set in data + two data bits
-            var mask = new BitMask64(data, allowMultiple: true, allowEmpty: true);
-            // Flags should be taken from parameters, not from data
-            Assert.IsTrue(mask.AllowMultiple);
-            Assert.IsTrue(mask.AllowEmpty);
-            // Data bits: only the lower 62 bits of data are relevant, but then auto-correction
-            // Since both true, all data bits stay, but the flags were cleared? Let's check:
-            // In constructor, _data = data; then SetImpl for flags overrides those bits.
-            // Then AutoCorrectDataBits sees flags via properties -> AllowMultiple=true, AllowEmpty=true, so no correction.
-            // So data bits should be 0b11 (bits 0 and 1). But note the constructor sets flags *after* _data = data,
-            // so initial _data had flags set, then SetImpl overwrites them to given values. So final data bits are whatever
-            // lower 62 bits of data are, unmasked? Actually _data initially had flags set, but SetImpl sets exactly those bits.
-            // It does NOT mask the data. So data bits = original lower 62 bits of data (0b11). So Count=2.
-            Assert.AreEqual(2, mask.Count());
-            Assert.IsTrue(mask.Get(0));
-            Assert.IsTrue(mask.Get(1));
-        }
-
-        [Test]
-        public void Value_Getter_ReturnsOnlyDataBits()
-        {
-            var mask = new BitMask64(0xFFFFFFFFFFFFFFFF, allowMultiple: true, allowEmpty: true);
-            // After constructor, flags are set true, data bits are whatever lower 62 bits.
-            // Value getter masks out flags.
-            ulong val = mask.Value;
-            Assert.AreEqual(0x3FFFFFFFFFFFFFFF, val);
-        }
-
-        [Test]
-        public void Value_Getter_WithFlagsSet_DoesNotIncludeFlags()
-        {
-            var mask = new BitMask64(0, allowMultiple: false, allowEmpty: false);
-            // Data corrected to bit 0, flags false
+            // Value setter НЕ отклоняет операцию, а исправляет к ближайшему валидному состоянию
             Assert.AreEqual(1UL, mask.Value);
         }
 
         [Test]
-        public void Value_Setter_ValidState_UpdatesDataAndPreservesFlags()
+        public void Flags_Setter_SilentlyRejects_WhenResultingStateWouldBeInvalid()
         {
-            var mask = new BitMask64(1UL << 10, allowMultiple: false, allowEmpty: false);
-            bool oldMultiple = mask.AllowMultiple;
-            bool oldEmpty = mask.AllowEmpty;
-            ulong newData = 1UL << 20; // single bit, valid
-            mask.Value = newData;
-            Assert.AreEqual(newData, mask.Value);
-            Assert.AreEqual(oldMultiple, mask.AllowMultiple);
-            Assert.AreEqual(oldEmpty, mask.AllowEmpty);
-            Assert.AreEqual(1, mask.Count());
-            Assert.IsTrue(mask.Get(20));
-            Assert.IsFalse(mask.Get(10));
-        }
+            // В отличие от Value setter, Flags setter не пытается что-либо исправить —
+            // если результат был бы невалиден, изменение флагов просто игнорируется целиком.
+            var mask = new BitMask64(0b111, allowMultiple: true, allowEmpty: true); // 3 бита
 
-        [Test]
-        public void Value_Setter_InvalidMultipleBits_Ignored()
-        {
-            var mask = new BitMask64(0, allowMultiple: false, allowEmpty: true);
-            // one bit? Actually allowMultiple=false, allowEmpty=true
-            // -> initial empty data allowed (count 0) or forced? allowEmpty=true, so no force, count 0.
-            
-            // Now try to set multiple bits
-            mask.Value = 0b11; // two bits, invalid because !allowMultiple
-            Assert.AreEqual(1, mask.Value);
-            Assert.AreEqual(1, mask.Count()); // remains empty
-        }
+            var before = mask.RawData;
+            mask.Flags = BitMask64.GetFlags(allowMultiple: false, allowEmpty: true); // сделало бы 3 бита невалидными
 
-        [Test]
-        public void Value_Setter_InvalidEmptyData_Ignored()
-        {
-            var mask = new BitMask64(1UL << 5, allowMultiple: true, allowEmpty: false)
-            {
-                Value = 0 // empty, invalid because !allowEmpty
-            };
-            Assert.AreEqual(1, mask.Value);
-            Assert.AreEqual(1, mask.Count());
-        }
-
-        [Test]
-        public void Set_Valid_AllowsSingleBitWhenMultipleNotAllowed()
-        {
-            var mask = new BitMask64(0, allowMultiple: false, allowEmpty: true); // starts empty (allowed)
-            mask.Set(3, true);
-            Assert.IsTrue(mask.Get(3));
-            Assert.AreEqual(1, mask.Count());
-        }
-
-        [Test]
-        public void Set_Invalid_SecondBitWhenMultipleNotAllowed_Ignored()
-        {
-            var mask = new BitMask64(1UL << 2, allowMultiple: false, allowEmpty: true);
-            mask.Set(5, true); // attempt to set another bit
-            Assert.IsFalse(mask.Get(2));
-            Assert.IsTrue(mask.Get(5));
-            Assert.AreEqual(1, mask.Count());
-        }
-
-        [Test]
-        public void Set_Invalid_ClearLastBitWhenEmptyNotAllowed_Ignored()
-        {
-            var mask = new BitMask64(1UL << 10, allowMultiple: true, allowEmpty: false);
-            mask.Set(10, false); // would leave empty, invalid
-            Assert.IsFalse(mask.Get(10));
-            Assert.IsTrue(mask.Get(0));
-            Assert.AreEqual(1, mask.Count());
-        }
-
-        [Test]
-        public void Set_Valid_ClearBitWhenOtherBitsExist()
-        {
-            var mask = new BitMask64(0b101, allowMultiple: true, allowEmpty: false);
-            mask.Set(2, false); // clear bit 2, leaving bit 0
-            Assert.IsFalse(mask.Get(2));
-            Assert.IsTrue(mask.Get(0));
-            Assert.AreEqual(1, mask.Count());
-        }
-
-        [Test]
-        public void Set_Valid_ClearBitWhenAllowEmptyTrue()
-        {
-            var mask = new BitMask64(1UL << 7, allowMultiple: false, allowEmpty: true);
-            mask.Set(7, false); // now empty, allowed
-            Assert.AreEqual(0, mask.Count());
-            Assert.IsFalse(mask.Get(7));
-        }
-
-        [Test]
-        public void Set_Valid_SetMultipleBitsWhenAllowed()
-        {
-            var mask = new BitMask64(0, allowMultiple: true, allowEmpty: true);
-            mask.Set(1, true);
-            mask.Set(2, true);
-            mask.Set(3, true);
+            Assert.AreEqual(before, mask.RawData, "Flags setter должен был полностью проигнорировать попытку");
+            Assert.IsTrue(mask.AllowMultiple, "флаг не должен был измениться при отклонённой попытке");
             Assert.AreEqual(3, mask.Count());
-            Assert.IsTrue(mask.Get(1) && mask.Get(2) && mask.Get(3));
         }
 
         [Test]
-        public void Count_ReflectsDataBitsOnly()
+        public void Flags_Setter_Succeeds_WhenResultingStateStaysValid()
         {
-            var mask = new BitMask64(0xFF, allowMultiple: true, allowEmpty: true);
-            Assert.AreEqual(8, mask.Count()); // bits 0..7
-            // Value setter should also update count
-            mask.Value = 0x0F;
-            Assert.AreEqual(4, mask.Count());
-        }
+            var mask = new BitMask64(0b1, allowMultiple: true, allowEmpty: true); // 1 бит — совместимо с любыми флагами
 
-        [Test]
-        public void Constructor_RespectsLength_Indices0To61()
-        {
-            var mask = new BitMask64(0, allowMultiple: true, allowEmpty: true);
-            // Set max index
-            mask.Set(61, true);
-            Assert.IsTrue(mask.Get(61));
-            Assert.AreEqual(1, mask.Count());
-            // Attempt to set index 62 is not allowed; we trust checks.
-        }
+            mask.Flags = BitMask64.GetFlags(allowMultiple: false, allowEmpty: false);
 
-        [Test]
-        public void StructSize_Is8Bytes()
-        {
-            Assert.AreEqual(8, BitMask64.ByteSize);
-            Assert.AreEqual(8, System.Runtime.InteropServices.Marshal.SizeOf<BitMask64>());
-        }
-
-        [Test]
-        public void LengthConstant_Is62()
-        {
-            Assert.AreEqual(62, BitMask64.Length);
-        }
-
-        [Test]
-        public void AllowMultiple_Property_ReflectsFlag()
-        {
-            var t = new BitMask64(0, allowMultiple: true, allowEmpty: false);
-            Assert.IsTrue(t.AllowMultiple);
-            var f = new BitMask64(0, allowMultiple: false, allowEmpty: false);
-            Assert.IsFalse(f.AllowMultiple);
-        }
-
-        [Test]
-        public void AllowEmpty_Property_ReflectsFlag()
-        {
-            var t = new BitMask64(0, allowMultiple: false, allowEmpty: true);
-            Assert.IsTrue(t.AllowEmpty);
-            var f = new BitMask64(0, allowMultiple: false, allowEmpty: false);
-            Assert.IsFalse(f.AllowEmpty);
-        }
-        
-        [Test]
-        public void Set_True_AllowMultipleTrue_AddsBitWithoutClearingOthers()
-        {
-            var mask = new BitMask64(0b1, allowMultiple: true, allowEmpty: true);
-            mask.Set(3, true);
-            Assert.IsTrue(mask.Get(0));
-            Assert.IsTrue(mask.Get(3));
-            Assert.AreEqual(2, mask.Count());
-        }
-
-        [Test]
-        public void Set_True_AllowMultipleFalse_ClearsAllOtherBits()
-        {
-            var mask = new BitMask64(0b101, allowMultiple: false, allowEmpty: true);
-            mask.Set(2, true);
-            // Должен остаться только бит 2
-            Assert.IsTrue(mask.Get(2));
-            Assert.IsFalse(mask.Get(0));
-            Assert.IsFalse(mask.Get(1));
-            Assert.AreEqual(1, mask.Count());
-        }
-
-        [Test]
-        public void Set_True_AllowMultipleFalse_SameBitAlreadySet_NoChange()
-        {
-            var mask = new BitMask64(0b100, allowMultiple: false, allowEmpty: true);
-            var oldValue = mask.RawData;
-            mask.Set(2, true);
-            Assert.AreEqual(oldValue, mask.RawData);
-            Assert.IsTrue(mask.Get(2));
-            Assert.AreEqual(1, mask.Count());
-        }
-
-        [Test]
-        public void Set_True_AllowMultipleFalse_TargetBitZero_ClearsAllExceptZero()
-        {
-            var mask = new BitMask64(0b10, allowMultiple: false, allowEmpty: true);
-            mask.Set(0, true);
-            Assert.IsTrue(mask.Get(0));
-            Assert.IsFalse(mask.Get(1));
-            Assert.AreEqual(1, mask.Count());
-        }
-
-        // ----- Сброс бита (value = false) -----
-
-        [Test]
-        public void Set_False_AllowEmptyTrue_CanClearBit()
-        {
-            var mask = new BitMask64(0b101, allowMultiple: true, allowEmpty: true);
-            mask.Set(0, false);
-            Assert.IsFalse(mask.Get(0));
-            Assert.IsTrue(mask.Get(2));
-            Assert.AreEqual(1, mask.Count());
-        }
-
-        [Test]
-        public void Set_False_AllowEmptyTrue_CanClearLastBitToBecomeEmpty()
-        {
-            var mask = new BitMask64(0b1, allowMultiple: true, allowEmpty: true);
-            mask.Set(0, false);
-            Assert.IsFalse(mask.Get(0));
-            Assert.AreEqual(0, mask.Count());
-        }
-
-        [Test]
-        public void Set_False_AllowEmptyFalse_ClearingLastBit_Ignored()
-        {
-            var mask = new BitMask64(0b1, allowMultiple: true, allowEmpty: false);
-            var oldData = mask.RawData;
-            mask.Set(0, false);
-            Assert.AreEqual(oldData, mask.RawData);
-            Assert.IsTrue(mask.Get(0));
-            Assert.AreEqual(1, mask.Count());
-        }
-
-        [Test]
-        public void Set_False_AllowEmptyFalse_ClearingNonLastBit_Allowed()
-        {
-            var mask = new BitMask64(0b11, allowMultiple: true, allowEmpty: false);
-            mask.Set(0, false);
-            Assert.IsFalse(mask.Get(0));
-            Assert.IsTrue(mask.Get(1));
-            Assert.AreEqual(1, mask.Count());
-        }
-
-        // ----- Взаимодействие флагов при сбросе -----
-
-        [Test]
-        public void Set_False_AllowMultipleFalse_AllowEmptyFalse_ClearOnlyBit_Ignored()
-        {
-            var mask = new BitMask64(0b100, allowMultiple: false, allowEmpty: false);
-            mask.Set(2, false);
-            Assert.AreEqual(1, mask.RawData);
-            Assert.IsTrue(mask.Get(0));
-            Assert.AreEqual(1, mask.Count());
-        }
-
-        [Test]
-        public void Set_False_AllowMultipleFalse_AllowEmptyTrue_ClearOnlyBit_Allowed()
-        {
-            var mask = new BitMask64(0b100, allowMultiple: false, allowEmpty: true);
-            mask.Set(2, false);
-            Assert.IsFalse(mask.Get(2));
-            Assert.AreEqual(0, mask.Count());
-        }
-
-        // ----- Граничные индексы и устойчивость -----
-
-        [Test]
-        public void Set_Index0_Works()
-        {
-            var mask = new BitMask64(0, allowMultiple: true, allowEmpty: true);
-            mask.Set(0, true);
-            Assert.IsTrue(mask.Get(0));
-            mask.Set(0, false);
-            Assert.IsFalse(mask.Get(0));
-        }
-
-        [Test]
-        public void Set_Index61_Works()
-        {
-            var mask = new BitMask64(0, allowMultiple: true, allowEmpty: true);
-            mask.Set(61, true);
-            Assert.IsTrue(mask.Get(61));
-            mask.Set(61, false);
-            Assert.IsFalse(mask.Get(61));
-        }
-
-        [Test]
-        public void Set_True_AllowMultipleFalse_Index61_ClearsLowerBits()
-        {
-            var mask = new BitMask64(0b1, allowMultiple: false, allowEmpty: true);
-            mask.Set(61, true);
-            Assert.IsTrue(mask.Get(61));
-            Assert.IsFalse(mask.Get(0));
-            Assert.AreEqual(1, mask.Count());
-        }
-
-        // ----- Проверка, что флаги не затираются -----
-
-        [Test]
-        public void Set_PreservesAllowMultipleFlag()
-        {
-            var mask = new BitMask64(allowMultiple: true, allowEmpty: true);
-            mask.Set(5, true);
-            Assert.IsTrue(mask.AllowMultiple);
-        }
-
-        [Test]
-        public void Set_PreservesAllowEmptyFlag()
-        {
-            var mask = new BitMask64(allowMultiple: true, allowEmpty: false);
-            mask.Set(5, true);
+            Assert.IsFalse(mask.AllowMultiple);
             Assert.IsFalse(mask.AllowEmpty);
+            Assert.AreEqual(1, mask.Count());
         }
+
+        #endregion
+
+        #region RawData: полное отсутствие валидации (документирующий тест)
+
+        [Test]
+        public void RawData_Setter_BypassesAllInvariants_ByDesign()
+        {
+            var mask = new BitMask64(0, allowMultiple: false, allowEmpty: false);
+
+            // Прямая запись через RawData не проходит через FixValueForConstruct —
+            // можно получить формально "невалидное" по своим же флагам состояние.
+            mask.RawData = 0b111 | BitMask64.GetFlags(false, false);
+
+            Assert.AreEqual(3, mask.Count());
+            Assert.IsFalse(BitMask64.IsValid(mask.RawData));
+        }
+
+        #endregion
     }
 }

@@ -17,7 +17,12 @@ namespace BH.Shared.Collections
     
         public CircularBuffer(int capacity)
         {
-            Assert.IsTrue(capacity > 0, "Capacity must be positive");
+            // Безусловная проверка вместо UnityEngine.Assertions.Assert: это критичный
+            // инвариант конструктора, компилируемый-в-no-op Assert позволил бы создать
+            // буфер нулевой/отрицательной ёмкости, что привело бы к IndexOutOfRangeException
+            // в совершенно другом месте (в первом же Enqueue) без внятной причины.
+            if (capacity <= 0)
+                throw new ArgumentOutOfRangeException(nameof(capacity), "Capacity must be positive");
         
             _capacity = capacity;
             _buffer = new T[capacity];
@@ -215,7 +220,7 @@ namespace BH.Shared.Collections
             public Enumerator(CircularBuffer<T> buffer)
             {
                 _buffer = buffer;
-                _index = _buffer._tail - 1;
+                _index = -1; // было _buffer._tail - 1 — ломало итерацию всякий раз, когда _tail != 0
             }
 
             public bool MoveNext()

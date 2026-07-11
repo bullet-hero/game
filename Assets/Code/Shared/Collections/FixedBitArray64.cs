@@ -1,5 +1,4 @@
 ﻿using System;
-using System.Collections;
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
@@ -145,33 +144,20 @@ namespace BH.Shared.Collections
         public static FixedBitArray64 operator ~ (FixedBitArray64 a) => new(~a.Value);
 
         
+        // Единая реализация через Get(bitIndex) вместо "сдвигай, пока не станет 0" —
+        // прежняя версия EnumerateFalse использовала условие остановки EnumerateTrue
+        // без инверсии и возвращала неполный/пустой результат.
         public IEnumerable<int> EnumerateTrue()
         {
-            var value = _data;
-            var bitIndex = 0;
-            
-            while (value != ConstNoneValue)
-            {
-                if ((value & ConstOneValue) == ConstOneValue)
+            for (var bitIndex = 0; bitIndex < Length; bitIndex++)
+                if (Get(bitIndex))
                     yield return bitIndex;
-
-                bitIndex++;
-                value >>= 1;
-            }
         }
         public IEnumerable<int> EnumerateFalse()
         {
-            var value = _data;
-            var bitIndex = 0;
-            
-            while (value != ConstNoneValue)
-            {
-                if ((value & ConstOneValue) == ConstNoneValue)
+            for (var bitIndex = 0; bitIndex < Length; bitIndex++)
+                if (!Get(bitIndex))
                     yield return bitIndex;
-
-                bitIndex++;
-                value >>= 1;
-            }
         }
         
         public Enumerator GetEnumerator() => new(this);

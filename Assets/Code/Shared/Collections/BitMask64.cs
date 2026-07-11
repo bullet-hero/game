@@ -23,6 +23,13 @@ namespace BH.Shared.Collections
         public const ulong ConstValueMask = (ConstOne << Length) - ConstOne; // 0x3FFFFFFFFFFFFFFF
         public const ulong ConstFlagMask = ~ConstValueMask;                  // 0xC000000000000000
         
+        /// <summary>
+        /// Прямой доступ к сырым 64 битам (значение + флаги) БЕЗ какой-либо валидации
+        /// или авто-коррекции (в отличие от Value/конструкторов). Используется, например,
+        /// внутри GetDisableMask/GetEnableMask для построения diff-масок, которые не обязаны
+        /// подчиняться инвариантам allowMultiple/allowEmpty. При прямом использовании извне
+        /// ответственность за консистентность состояния лежит на вызывающем коде.
+        /// </summary>
         public ulong RawData
         {
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -147,17 +154,32 @@ namespace BH.Shared.Collections
             return value ? data | (ConstOne << index) : data & ~(ConstOne << index);
         }
         
+        /// <summary>
+        /// Возвращает маску битов, которые были включены в prev, но выключены в next.
+        /// Это diff-маска, а не состояние выбора: она НЕ обязана подчиняться
+        /// allowMultiple/allowEmpty prev — иначе легитимный "пустой" или
+        /// многобитовый diff мог бы быть искажён валидацией состояния выбора.
+        /// </summary>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static BitMask64 GetDisableMask(BitMask64 prev, BitMask64 next)
         {
-            var value = prev.RawData & ~next.RawData;
-            return new BitMask64(value, prev.RawData);
+            var value = prev.Value & ~next.Value;
+            var result = default(BitMask64);
+            result.RawData = Combine(value, GetFlags(prev.RawData));
+            return result;
         }
+        /// <summary>
+        /// Возвращает маску битов, которые были выключены в prev, но включены в next.
+        /// См. примечание к GetDisableMask — результат намеренно строится в обход
+        /// авто-коррекции конструктора, чтобы не терять и не подменять биты diff'а.
+        /// </summary>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static BitMask64 GetEnableMask(BitMask64 prev, BitMask64 next)
         {
-            var value = ~prev.RawData & next.RawData;
-            return new BitMask64(value, prev.RawData);
+            var value = ~prev.Value & next.Value;
+            var result = default(BitMask64);
+            result.RawData = Combine(value, GetFlags(prev.RawData));
+            return result;
         }
         
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
