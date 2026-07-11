@@ -39,7 +39,30 @@ MonoBehaviour:
   - {fileID: 2800000, guid: 1baa8a1b4e4f1944a97d1024416eaca2, type: 3}
   - {fileID: 2800000, guid: aa4c8646edea3964d9e91492ed667875, type: 3}
   - {fileID: 2800000, guid: 7d8b19274e134654f876eda18390f2a1, type: 3}
-  <FrameText>k__BackingField: {fileID: 9197481963319205126, guid: 62a46853f73716746901d1ef8700ce35, type: 3}
+  <FrameLinesDrawerConfig>k__BackingField:
+    pixelsPerFrame: 20
+    minLineSpacingPx: 60
+    overscanPx: 200
+    lineWidthPx: 1
+    lineColor: {r: 1, g: 1, b: 1, a: 0.08}
+    warmupCount: 32
+  <FrameTextDrawerConfig>k__BackingField:
+    template: {fileID: 9197481963319205126, guid: 62a46853f73716746901d1ef8700ce35, type: 3}
+    pixelsPerFrame: 20
+    minLabelSpacingPx: 60
+    overscanPx: 200
+    warmupCount: 32
+  <LaneTextDrawerConfig>k__BackingField:
+    template: {fileID: 9197481963319205126, guid: ce1ac9506cbbd5c43bb63e64c49b8d1e, type: 3}
+    laneHeight: 24
+    overscanPx: 200
+    warmupCount: 32
+  <TimelineItemsDrawerConfig>k__BackingField:
+    template: {fileID: 9197481963319205126, guid: a597e2c4b013277419dc74a86e3059ab, type: 3}
+    pixelsPerFrame: 20
+    laneHeight: 24
+    overscanPx: 200
+    warmupCount: 64
   <InframeCameraThickness>k__BackingField: 0.1
   <InframeCameraColor>k__BackingField:
     x: 1

@@ -117,24 +117,18 @@
                 <ui:TabView class="tabview1" style="flex-grow: 1; font-size: 30px;">
                     <ui:Tab label="Global" name="timeline-global-tab" style="flex-grow: 1;">
                         <ui:VisualElement style="flex-grow: 1;">
-                            <ui:VisualElement name="" style="flex-direction: row; height: 20%;">
-                                <ui:VisualElement class="bg3" style="width: 100px;"/>
-                                <ui:ScrollView mode="Horizontal" name="timeline-horizontal-view" horizontal-scroller-visibility="Hidden" vertical-scroller-visibility="Hidden" class="scrollview1" style="height: 91px; flex-grow: 1;">
-                                    <ui:VisualElement name="timeline-horizontal-container" class="bg2" style="width: 1500px;">
-                                        <ui:Button text="Button" style="position: absolute; left: 92px;"/>
-                                    </ui:VisualElement>
+                            <ui:VisualElement name="" style="flex-direction: row; height: 50px;">
+                                <ui:VisualElement class="bg3" style="width: 125px; height: 100%;"/>
+                                <ui:ScrollView mode="Horizontal" name="timeline-horizontal-view" horizontal-scroller-visibility="Hidden" vertical-scroller-visibility="Hidden" class="scrollview1" style="height: 100%; flex-grow: 1;">
+                                    <ui:VisualElement name="timeline-horizontal-container" class="bg2" style="width: 1500px;"/>
                                 </ui:ScrollView>
                             </ui:VisualElement>
                             <ui:VisualElement style="flex-grow: 1; flex-direction: row;">
-                                <ui:ScrollView name="timeline-vertical-view" horizontal-scroller-visibility="Hidden" vertical-scroller-visibility="Hidden" class="scrollview1" style="width: 100px;">
-                                    <ui:VisualElement name="timeline-vertical-container" style="height: 1000px;">
-                                        <ui:Button text="Button" style="position: absolute; font-size: 15px; padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 0; margin-right: 0; margin-bottom: 0; margin-left: 0; top: 28px;"/>
-                                    </ui:VisualElement>
+                                <ui:ScrollView name="timeline-vertical-view" horizontal-scroller-visibility="Hidden" vertical-scroller-visibility="Hidden" class="scrollview1" style="width: 125px;">
+                                    <ui:VisualElement name="timeline-vertical-container" style="height: 1000px;"/>
                                 </ui:ScrollView>
                                 <ui:ScrollView mode="VerticalAndHorizontal" name="timeline-view" class="scrollview1" style="flex-grow: 1;">
-                                    <ui:VisualElement name="timeline-container" style="width: 1500px; height: 1000px;">
-                                        <ui:Button text="Button" style="position: absolute; width: 321px; height: 78px;"/>
-                                    </ui:VisualElement>
+                                    <ui:VisualElement name="timeline-container" style="width: 1500px; height: 1000px;"/>
                                 </ui:ScrollView>
                             </ui:VisualElement>
                         </ui:VisualElement>

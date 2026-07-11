@@ -1,0 +1,167 @@
+﻿using System;
+using System.Collections.Generic;
+using BH.Services.GameEditor.Timelines.Utils;
+using BH.Shared.Collections;
+using Unity.Mathematics;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace BH.Services.GameEditor.Timelines.Drawers
+{
+    /// <summary>
+    /// Lane labels in the vertical panel (containerVertical): one Label per visible lane.
+    /// The same virtualization pattern as FrameTextDrawer, but along the Y axis and without adaptive
+    /// step — lanes are discrete, each visible lane gets a label. Label height = lane height,
+    /// text centered vertically, so the label sits exactly opposite its lane
+    /// in the main container at any zoom.
+    ///
+    /// Texts come via ITimelineLaneSource with a version — when Version changes, labels
+    /// of already visible lanes are reread (track renaming, etc.).
+    /// </summary>
+    public sealed class LaneTextDrawer : ITimelineDrawer
+    {
+        private readonly Config _config;
+        private readonly ITimelineLaneSource _source;
+
+        private BaseTimelineView _view;
+        private TimelineElementPool<Label> _pool;
+
+        private readonly Dictionary<int, Label> _active = new(); // lane -> living Label
+        private readonly HashSet<int> _needed = new();
+        private readonly List<int> _releaseBuffer = new();
+
+        private float _lastLaneHeight = -1f;  // height touched only on scale change
+        private int _lastSourceVersion = -1;  // texts reread only on version change
+
+        public LaneTextDrawer(Config config, ITimelineLaneSource source)
+        {
+            _config = config;
+            _source = source;
+        }
+
+        public void Initialize(BaseTimelineView view)
+        {
+            _view = view;
+            _pool = new TimelineElementPool<Label>(CreateLabel, _config.warmupCount);
+        }
+
+        public void Draw(in TimelineDrawContext context)
+        {
+            var laneHeight = _config.laneHeight * context.Scale;
+            if (laneHeight < 1e-3f) return;
+
+            var firstLane = (int)math.floor((context.ViewportPosition.y - _config.overscanPx) / laneHeight);
+            var lastLane = (int)math.ceil((context.ViewportMax.y + _config.overscanPx) / laneHeight);
+            var maxLane = (int)math.round(context.ContentSize.y / laneHeight) - 1; // last existing lane
+
+            firstLane = math.max(firstLane, 0);
+            lastLane = math.min(lastLane, maxLane);
+
+            var scaleChanged = !Mathf.Approximately(laneHeight, _lastLaneHeight);
+            var sourceChanged = _source.Version != _lastSourceVersion;
+            _lastLaneHeight = laneHeight;
+            _lastSourceVersion = _source.Version;
+
+            _needed.Clear();
+            for (var lane = firstLane; lane <= lastLane; lane++)
+                _needed.Add(lane);
+
+            // 1) return to pool — lanes that left the viewport
+            _releaseBuffer.Clear();
+            foreach (var kv in _active)
+                if (!_needed.Contains(kv.Key))
+                    _releaseBuffer.Add(kv.Key);
+            foreach (var lane in _releaseBuffer)
+            {
+                _pool.Release(_active[lane]);
+                _active.Remove(lane);
+            }
+
+            // 2) rent missing + positioning
+            foreach (var lane in _needed)
+            {
+                var isNew = !_active.TryGetValue(lane, out var label);
+                if (isNew)
+                {
+                    label = _pool.Rent();
+                    _active.Add(lane, label);
+                }
+
+                label.style.translate = new Translate(0f, lane * laneHeight);
+
+                // Label height = lane height (for vertical centering) — only on zoom/rent
+                if (isNew || scaleChanged)
+                    label.style.height = laneHeight;
+
+                if (isNew || sourceChanged)
+                {
+                    var text = _source.GetLaneText(lane);
+                    if (label.text != text)
+                        label.text = text;
+                }
+            }
+        }
+
+        public void Dispose()
+        {
+            _active.Clear();
+        }
+
+        private Label CreateLabel()
+        {
+            Label label = null;
+            if (_config.template != null)
+                label = _config.template.Instantiate().Q<Label>();
+            label ??= new Label();
+
+            label.pickingMode = PickingMode.Ignore;         // don't intercept PointerDown/Move on ScrollView
+            label.usageHints = UsageHints.DynamicTransform;
+            label.style.unityTextAlign = TextAnchor.MiddleLeft;
+            label.style.overflow = Overflow.Hidden;
+            label.style.textOverflow = TextOverflow.Ellipsis;
+            label.style.whiteSpace = WhiteSpace.NoWrap;
+            label.style.paddingLeft = 4f;
+
+            // Into hierarchy — EXACTLY ONCE, thereafter only style.translate.
+            _view.AddContentVertical(label, 0f);
+            return label;
+        }
+        
+        [Serializable]
+        public struct Config
+        {
+            /// <summary> Optional UXML template; expects a Label inside. null = plain new Label(). </summary>
+            public VisualTreeAsset template;
+            /// <summary> Height of one lane in pixels at Scale = 1. Must match TimelineItemsDrawer. </summary>
+            public float laneHeight;
+            /// <summary> Overscan beyond viewport bounds in px. </summary>
+            public float overscanPx;
+            /// <summary> Pool warmup count. </summary>
+            public int warmupCount;
+
+            public Config(VisualTreeAsset template)
+            {
+                this.template = template;
+                laneHeight = 24f;
+                overscanPx = 200f;
+                warmupCount = 32;
+            }
+            public Config(VisualTreeAsset template,
+                float laneHeight, float overscanPx, int warmupCount)
+            {
+                this.template = template;
+                this.laneHeight = laneHeight;
+                this.overscanPx = overscanPx;
+                this.warmupCount = warmupCount;
+            }
+        
+            public static Config Default => new()
+            {
+                template = null,
+                laneHeight = 24f,
+                overscanPx = 200f,
+                warmupCount = 32,
+            };
+        }
+    }
+}

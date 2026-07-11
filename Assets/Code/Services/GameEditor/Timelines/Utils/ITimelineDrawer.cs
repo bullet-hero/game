@@ -1,0 +1,60 @@
+﻿using System;
+using Unity.Mathematics;
+
+namespace BH.Services.GameEditor.Timelines.Utils
+{
+    /// <summary>
+    /// Drawer for a single timeline layer. Owns its own pool of VisualElements,
+    /// which are added ONCE to BaseTimelineView containers (on pool creation)
+    /// and then reused via display:none/flex — this is the foundation of virtualization.
+    ///
+    /// Draw contract: the method must be idempotent — bring the visual state of the layer
+    /// in line with the provided context, regardless of what was drawn previously.
+    /// No incremental assumptions about past state.
+    /// </summary>
+    public interface ITimelineDrawer : IDisposable
+    {
+        /// <summary>
+        /// Called once upon registration via BaseTimelineView.RegisterDrawer.
+        /// Here the element pool is created and (optionally) warmed up.
+        /// </summary>
+        void Initialize(BaseTimelineView view);
+
+        /// <summary>
+        /// Called on any invalidation (scroll, zoom, resize, data change),
+        /// but at most once per frame (coalescing in BaseTimelineView.MarkDirty).
+        /// </summary>
+        void Draw(in TimelineDrawContext context);
+    }
+
+    /// <summary>
+    /// Snapshot of the viewport state at redraw time. All values are in CONTENT PIXELS
+    /// (already accounting for scale). Conversion to domain units (frames, lanes)
+    /// is the responsibility of the specific drawer via its config.
+    /// </summary>
+    public readonly struct TimelineDrawContext
+    {
+        /// <summary> Viewport offset = current scroller values (px). </summary>
+        public readonly float2 ViewportPosition;
+
+        /// <summary> Visible viewport size (px). </summary>
+        public readonly float2 ViewportSize;
+
+        /// <summary> Full content size accounting for scale (SizeDelta * Scale, px). </summary>
+        public readonly float2 ContentSize;
+
+        /// <summary> Current timeline scale. </summary>
+        public readonly float Scale;
+
+        /// <summary> Right/bottom viewport boundary (px). </summary>
+        public float2 ViewportMax => ViewportPosition + ViewportSize;
+
+        public TimelineDrawContext(float2 viewportPosition, float2 viewportSize, float2 contentSize, float scale)
+        {
+            ViewportPosition = viewportPosition;
+            ViewportSize = viewportSize;
+            ContentSize = contentSize;
+            Scale = scale;
+        }
+    }
+}

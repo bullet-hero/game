@@ -1,4 +1,6 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
+using BH.Services.GameEditor.Timelines.Utils;
 using BH.Shared.Collections;
 using Unity.Collections;
 using Unity.Mathematics;
@@ -7,91 +9,75 @@ using UnityEngine.UIElements;
 
 namespace BH.Services.GameEditor.Timelines.Drawers
 {
-    public struct TimelineItemsDrawerConfig
-    {
-        /// <summary> Ширина одного кадра в пикселях при Scale = 1. </summary>
-        public float PixelsPerFrame;
-        /// <summary> Высота одной дорожки в пикселях при Scale = 1. </summary>
-        public float LaneHeight;
-        /// <summary> Запас за границами вьюпорта в px. </summary>
-        public float OverscanPx;
-        /// <summary> Предсоздание пула. </summary>
-        public int WarmupCount;
-
-        public static TimelineItemsDrawerConfig Default => new()
-        {
-            PixelsPerFrame = 20f,
-            LaneHeight = 24f,
-            OverscanPx = 200f,
-            WarmupCount = 64,
-        };
-    }
-
     /// <summary>
-    /// Референсный отрисовщик элементов таймлайна (клипов) поверх TimelineSegmentTree.
-    /// Демонстрирует полный цикл виртуализации:
-    ///   пиксельный вьюпорт -> вьюпорт в кадрах/лейнах -> QueryTimeline -> diff по Id -> пул.
+    /// Draws timeline items (clips) on top of TimelineSegmentTree:
+    ///   pixel viewport -> viewport in frames/lanes -> QueryTimeline -> diff by Id -> pool.
     ///
-    /// Данные (Id -> TimelineItem) приходят снаружи через делегат ItemProvider —
-    /// в тесте это словарь GlobalTimelineView, в бою подставишь свой сервис.
+    /// The visual appearance of a clip is defined by a UXML/USS template (Config.Template) — the drawer
+    /// manages only position, size and text; visuals (background, corners, states) are the
+    /// artist's responsibility in the asset itself. When the source Version changes, texts and sizes
+    /// of all living elements are updated in a single Draw — covering the case "data mutated,
+    /// but diff by Id doesn't see it".
     ///
-    /// ВАЖНО (соглашение): дерево хранит элементы в КАДРАХ и ЛЕЙНАХ
-    /// (StartX = кадр, Width = длительность в кадрах), зум — только множитель
-    /// при конверсии в пиксели, индекс при зуме не перестраивается.
+    /// Convention: the tree stores items in FRAMES and LANES, zoom is just a multiplier
+    /// when converting to pixels; the index is not rebuilt on zoom.
     /// </summary>
     public sealed class TimelineItemsDrawer : ITimelineDrawer
     {
-        public delegate bool ItemProvider(int id, out TimelineItem item);
-
-        private readonly TimelineItemsDrawerConfig _config;
-        private readonly ItemProvider _provider;
+        private readonly Config _config;
+        private readonly ITimelineItemsSource _source;
 
         private BaseTimelineView _view;
-        private TimelineElementPool<VisualElement> _pool;
+        private VisualElement _layer;
+        private TimelineElementPool<ItemElement> _pool;
         private NativeList<int> _queryResults;
 
-        private readonly Dictionary<int, VisualElement> _active = new(); // Id -> живой элемент
+        private readonly Dictionary<int, ItemElement> _active = new(); // Id -> living element
         private readonly HashSet<int> _visible = new();
         private readonly List<int> _releaseBuffer = new();
 
-        private float _lastFrameWidth = -1f; // width/height трогаем только при смене масштаба
+        private float _lastFrameWidth = -1f;   // touch width/height only on scale change
+        private int _lastSourceVersion = -1;   // reread texts/sizes only on data version change
 
-        public TimelineItemsDrawer(TimelineItemsDrawerConfig config, ItemProvider provider)
+        public TimelineItemsDrawer(Config config, ITimelineItemsSource source)
         {
             _config = config;
-            _provider = provider;
+            _source = source;
         }
 
         public void Initialize(BaseTimelineView view)
         {
             _view = view;
-            _pool = new TimelineElementPool<VisualElement>(CreateElement, _config.WarmupCount);
+            _layer = view.CreateContentLayer("timeline-items-layer");
+            _pool = new TimelineElementPool<ItemElement>(CreateElement, _config.warmupCount);
             _queryResults = new NativeList<int>(256, Allocator.Persistent);
         }
 
         public void Draw(in TimelineDrawContext context)
         {
-            var frameWidth = _config.PixelsPerFrame * context.Scale;
-            var laneHeight = _config.LaneHeight * context.Scale;
+            var frameWidth = _config.pixelsPerFrame * context.Scale;
+            var laneHeight = _config.laneHeight * context.Scale;
             if (frameWidth < 1e-3f || laneHeight < 1e-3f) return;
 
-            // 1) пиксельный вьюпорт -> вьюпорт в единицах дерева (кадры / лейны)
-            var startFrame = (context.ViewportPosition.x - _config.OverscanPx) / frameWidth;
-            var widthFrames = (context.ViewportSize.x + _config.OverscanPx * 2f) / frameWidth;
-            var startLane = (int)math.floor((context.ViewportPosition.y - _config.OverscanPx) / laneHeight);
-            var laneCount = (int)math.ceil((context.ViewportSize.y + _config.OverscanPx * 2f) / laneHeight) + 1;
+            // 1) pixel viewport -> viewport in tree units (frames / lanes)
+            var startFrame = (context.ViewportPosition.x - _config.overscanPx) / frameWidth;
+            var widthFrames = (context.ViewportSize.x + _config.overscanPx * 2f) / frameWidth;
+            var startLane = (int)math.floor((context.ViewportPosition.y - _config.overscanPx) / laneHeight);
+            var laneCount = (int)math.ceil((context.ViewportSize.y + _config.overscanPx * 2f) / laneHeight) + 1;
 
             _view.QueryTimeline(new TimelineViewport(startFrame, startLane, widthFrames, laneCount), _queryResults);
 
             var scaleChanged = !Mathf.Approximately(frameWidth, _lastFrameWidth);
+            var sourceChanged = _source.Version != _lastSourceVersion;
             _lastFrameWidth = frameWidth;
+            _lastSourceVersion = _source.Version;
 
-            // 2) множество видимых Id
+            // 2) set of visible Ids
             _visible.Clear();
             for (var i = 0; i < _queryResults.Length; i++)
                 _visible.Add(_queryResults[i]);
 
-            // 3) ушедшее из вьюпорта -> в пул
+            // 3) what left the viewport -> to pool
             _releaseBuffer.Clear();
             foreach (var kv in _active)
                 if (!_visible.Contains(kv.Key))
@@ -102,10 +88,10 @@ namespace BH.Services.GameEditor.Timelines.Drawers
                 _active.Remove(id);
             }
 
-            // 4) аренда недостающего + позиционирование всего видимого
+            // 4) rent missing + positioning of all visible
             foreach (var id in _visible)
             {
-                if (!_provider(id, out var item)) continue; // Id есть в индексе, но данных нет — пропускаем
+                if (!_source.TryGetItem(id, out var item)) continue; // Id exists in index but no data — skip
 
                 var isNew = !_active.TryGetValue(id, out var element);
                 if (isNew)
@@ -114,17 +100,21 @@ namespace BH.Services.GameEditor.Timelines.Drawers
                     _active.Add(id, element);
                 }
 
-                // Позиция — каждый Draw, это дёшево (transform, layout не трогается)
+                // Position — every Draw, cheap (transform, layout not touched)
                 element.style.translate = new Translate(item.StartX * frameWidth, item.Lane * laneHeight);
 
-                // width/height ИНВАЛИДИРУЮТ layout — трогаем только при новой аренде или зуме.
-                // NB: если данные элемента мутируют (клип растянули), diff по Id этого не заметит —
-                // при мутации данных нужно либо снять кэш (сбросить _lastFrameWidth), либо
-                // прокидывать признак "данные грязные" и обновлять размер безусловно.
-                if (isNew || scaleChanged)
+                // width/height/text INVALIDATE layout — we touch only when there is a reason:
+                // new rental, zoom or data version change (geometry/text/bindings mutation)
+                if (isNew || scaleChanged || sourceChanged)
                 {
                     element.style.width = item.Width * frameWidth;
                     element.style.height = laneHeight;
+                }
+                if (isNew || sourceChanged)
+                {
+                    var text = _source.GetItemText(id);
+                    if (element.Text.text != text) // don't trigger text regeneration without actual change
+                        element.Text.text = text;
                 }
             }
         }
@@ -136,23 +126,111 @@ namespace BH.Services.GameEditor.Timelines.Drawers
                 _queryResults.Dispose();
         }
 
-        private VisualElement CreateElement()
+        private ItemElement CreateElement()
         {
-            var element = new VisualElement
-            {
-                pickingMode = PickingMode.Ignore,          // на этапе теста не мешаем drag'у; для интерактивных клипов включишь Position
-                usageHints = UsageHints.DynamicTransform,
-            };
-
-            // тестовый внешний вид — в бою замени на USS-класс
-            element.style.backgroundColor = new Color(0.3f, 0.55f, 0.9f, 0.85f);
-            element.style.borderTopLeftRadius = 3f;
-            element.style.borderTopRightRadius = 3f;
-            element.style.borderBottomLeftRadius = 3f;
-            element.style.borderBottomRightRadius = 3f;
-
-            _view.AddContent(element, float2.zero); // один раз в иерархию, дальше только translate
+            var element = new ItemElement(_config.template);
+            _layer.Add(element); // in its OWN layer — z-order relative to lines/other layers is fixed
             return element;
+        }
+
+        /// <summary>
+        /// Clip. Visuals come entirely from the UXML template via CloneTree — the template content
+        /// is cloned INSIDE this element (not into a separate TemplateContainer), so
+        /// the ItemElement itself can be positioned/resized directly, and background/borders/corners
+        /// are no longer hardcoded in code — the artist defines them in the template's USS.
+        /// Text is found automatically as the first Label in the cloned tree.
+        /// </summary>
+        private sealed class ItemElement : VisualElement
+        {
+            public readonly Label Text;
+
+            public ItemElement(VisualTreeAsset template)
+            {
+                pickingMode = PickingMode.Ignore; // during testing we don't interfere with drag; for interactive clips you'll set Position
+                usageHints = UsageHints.DynamicTransform;
+                style.position = new StyleEnum<Position>(Position.Absolute);
+                style.overflow = Overflow.Hidden; // text/content doesn't overflow clip bounds
+
+                if (template != null)
+                {
+                    template.CloneTree(this);
+                    Text = this.Q<Label>();
+                }
+
+                Text ??= CreateFallbackVisuals();
+            }
+
+            // Triggered only if Template is not set or no Label was found in it —
+            // so that clips aren't invisible/textless while the asset hasn't been created yet.
+            private Label CreateFallbackVisuals()
+            {
+                style.backgroundColor = new Color(0.3f, 0.55f, 0.9f, 0.85f);
+                style.borderTopLeftRadius = 3f;
+                style.borderTopRightRadius = 3f;
+                style.borderBottomLeftRadius = 3f;
+                style.borderBottomRightRadius = 3f;
+
+                var label = new Label { pickingMode = PickingMode.Ignore };
+                label.style.position = new StyleEnum<Position>(Position.Absolute);
+                label.style.left = 0f;
+                label.style.top = 0f;
+                label.style.right = 0f;
+                label.style.bottom = 0f;
+                label.style.overflow = Overflow.Hidden;
+                label.style.textOverflow = TextOverflow.Ellipsis;
+                label.style.whiteSpace = WhiteSpace.NoWrap;
+                label.style.unityTextAlign = TextAnchor.MiddleLeft;
+                label.style.paddingLeft = 4f;
+                Add(label);
+                return label;
+            }
+        }
+        
+        [Serializable]
+        public struct Config
+        {
+            /// <summary>
+            /// UXML template for the clip. Expects a root VisualElement (background/corners/borders —
+            /// up to the artist, defined in the template's USS) and one nested Label somewhere
+            /// inside the tree — it is found automatically (first Label, Q&lt;Label&gt;()).
+            /// null = minimal default visuals (see ItemElement.CreateFallbackVisuals).
+            /// </summary>
+            public VisualTreeAsset template;
+            /// <summary> Width of one frame in pixels at Scale = 1. </summary>
+            public float pixelsPerFrame;
+            /// <summary> Height of one lane in pixels at Scale = 1. </summary>
+            public float laneHeight;
+            /// <summary> Overscan beyond viewport bounds in px. </summary>
+            public float overscanPx;
+            /// <summary> Pool warmup count. </summary>
+            public int warmupCount;
+            
+            public Config(VisualTreeAsset template)
+            {
+                this.template = template;
+                pixelsPerFrame = 20f;
+                laneHeight = 24f;
+                overscanPx = 200f;
+                warmupCount = 64;
+            }
+            public Config(VisualTreeAsset template,
+                float pixelsPerFrame, float laneHeight, float overscanPx, int warmupCount)
+            {
+                this.template = template;
+                this.pixelsPerFrame = pixelsPerFrame;
+                this.laneHeight = laneHeight;
+                this.overscanPx = overscanPx;
+                this.warmupCount = warmupCount;
+            }
+            
+            public static Config Default => new()
+            {
+                template = null,
+                pixelsPerFrame = 20f,
+                laneHeight = 24f,
+                overscanPx = 200f,
+                warmupCount = 64,
+            };
         }
     }
 }

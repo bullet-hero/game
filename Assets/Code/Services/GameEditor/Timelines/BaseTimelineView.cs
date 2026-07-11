@@ -1,4 +1,5 @@
 ﻿using System.Collections.Generic;
+using BH.Services.GameEditor.Timelines.Utils;
 using BH.Shared;
 using BH.Shared.Collections;
 using BH.Shared.Extensions;
@@ -105,7 +106,6 @@ namespace BH.Services.GameEditor.Timelines
 
             _startPosition = e.localPosition.ToFloat2();
             _startScrollerValues = new float2(_view.horizontalScroller.value, _view.verticalScroller.value);
-            // Debug.Log($"{nameof(OnDown)} type={type} start={_startPosition}");
         }
         private void OnMove(PointerMoveEvent e, ScrollViewType type)
         {
@@ -115,7 +115,6 @@ namespace BH.Services.GameEditor.Timelines
             
             var diffPosition = position - _startPosition;
             var diffValues = _startScrollerValues - diffPosition;
-            // Debug.Log($"{nameof(OnMove)} type={type} diff={diffPosition}");
             
             if (_activeView != ScrollViewType.Vertical) SetHorizontal(diffValues.x);
             if (_activeView != ScrollViewType.Horizontal) SetVertical(diffValues.y);
@@ -126,7 +125,6 @@ namespace BH.Services.GameEditor.Timelines
             _activeView = ScrollViewType.None;
             var position = e.localPosition.ToFloat2();
             var click = BHMath.Approximately(position, _startPosition);
-            // Debug.Log($"{nameof(OnUp)} type={type} click={click}");
         }
 
         #endregion
@@ -135,22 +133,18 @@ namespace BH.Services.GameEditor.Timelines
         
         private void View_OnScrollerHorizontal()
         {
-            // Debug.Log($"{nameof(View_OnScrollerHorizontal)} {_view.horizontalScroller.value}");
             SetHorizontal(_view.horizontalScroller.value);
         }
         private void View_OnScrollerVertical()
         {
-            // Debug.Log($"{nameof(View_OnScrollerVertical)} {_view.verticalScroller.value}");
             SetVertical(_view.verticalScroller.value);
         }
         private void ViewHorizontal_OnScrollerHorizontal()
         {
-            // Debug.Log($"{nameof(ViewHorizontal_OnScrollerHorizontal)} {_viewHorizontal.horizontalScroller.value}");
             SetHorizontal(_viewHorizontal.horizontalScroller.value);
         }
         private void ViewVertical_OnScrollerVertical()
         {
-            // Debug.Log($"{nameof(ViewVertical_OnScrollerVertical)} {_viewVertical.verticalScroller.value}");
             SetVertical(_viewVertical.verticalScroller.value);
         }
 
@@ -215,9 +209,9 @@ namespace BH.Services.GameEditor.Timelines
         private bool _redrawScheduled;
 
         /// <summary>
-        /// Регистрирует отрисовщик. Инициализация происходит сразу (drawer создаёт
-        /// и прогревает свой пул), первая отрисовка — на ближайшем тике UI.
-        /// Порядок регистрации = порядок вызова Draw (нижние слои регистрируй первыми).
+        /// Registers a drawer. Initialization happens immediately (drawer creates
+        /// and warms up its pool), first draw — on the nearest UI tick.
+        /// Registration order = Draw call order (register bottom layers first).
         /// </summary>
         public void RegisterDrawer(ITimelineDrawer drawer)
         {
@@ -227,9 +221,9 @@ namespace BH.Services.GameEditor.Timelines
         }
 
         /// <summary>
-        /// Инвалидация. Любое число вызовов в пределах одного кадра схлопывается
-        /// в ОДИН Redraw на ближайшем тике планировщика UI Toolkit — драг мыши,
-        /// колесо и программный скролл могут дёргать это сколько угодно раз.
+        /// Invalidation. Any number of calls within a single frame collapses
+        /// into ONE Redraw on the nearest UI Toolkit scheduler tick — mouse drag,
+        /// wheel and programmatic scroll can trigger this any number of times.
         /// </summary>
         public void MarkDirty()
         {
@@ -248,7 +242,7 @@ namespace BH.Services.GameEditor.Timelines
         {
             var viewportLayout = _view.contentViewport.layout;
             if (float.IsNaN(viewportLayout.width) || float.IsNaN(viewportLayout.height))
-                return; // layout ещё не рассчитан — дождёмся GeometryChangedEvent
+                return; // layout not yet calculated — wait for GeometryChangedEvent
 
             var context = new TimelineDrawContext(
                 new float2(_view.horizontalScroller.value, _view.verticalScroller.value),
@@ -262,16 +256,44 @@ namespace BH.Services.GameEditor.Timelines
 
         private void OnViewportGeometryChanged(GeometryChangedEvent e) => MarkDirty();
 
+        /// <summary>
+        /// === (new) === Creates a layer inside the main container. The layer is stretched to the full
+        /// container, is transparent to pointer and does not participate in layout of neighbours.
+        ///
+        /// Reason: z-order of children in UI Toolkit = order of addition, but drawer pools
+        /// add elements LAZILY — without layers, a new element of a "bottom" drawer,
+        /// created during scroll, would be added to the end of _container and end up ABOVE
+        /// all others. Layers fix z-order once and for all by their creation order
+        /// (= drawer registration order), regardless of lazy pool replenishment.
+        /// Every main container drawer must place elements only in its own layer.
+        /// </summary>
+        public VisualElement CreateContentLayer(string layerName = null)
+        {
+            var layer = new VisualElement
+            {
+                name = layerName,
+                pickingMode = PickingMode.Ignore,
+            };
+            layer.style.position = new StyleEnum<Position>(Position.Absolute);
+            layer.style.left = 0f;
+            layer.style.top = 0f;
+            layer.style.right = 0f;
+            layer.style.bottom = 0f;
+
+            _container.Add(layer);
+            return layer;
+        }
+
         #endregion
 
         #region TimelineTree API
 
-        // Фасад над TimelineSegmentTree для наследников и отрисовщиков.
-        // ВАЖНО (соглашение): элементы хранятся в дереве в КАДРАХ и ЛЕЙНАХ,
-        // а не в пикселях (StartX = кадр, Width = длительность в кадрах, Lane = дорожка).
-        // Конверсия в пиксели — на стороне отрисовщиков через их конфиг
-        // (PixelsPerFrame/LaneHeight * Scale). Благодаря этому зум не требует
-        // перестройки индекса на сотни тысяч элементов.
+        // Facade over TimelineSegmentTree for inheritors and drawers.
+        // IMPORTANT (convention): items are stored in the tree in FRAMES and LANES,
+        // not in pixels (StartX = frame, Width = duration in frames, Lane = lane).
+        // Conversion to pixels is on the drawer side via their config
+        // (PixelsPerFrame/LaneHeight * Scale). Because of this, zoom does not require
+        // rebuilding the index for hundreds of thousands of elements.
 
         public void AddTimelineItem(in TimelineItem item)
         {
@@ -288,7 +310,7 @@ namespace BH.Services.GameEditor.Timelines
 
         #endregion
 
-        #region Content (используется пулами отрисовщиков: добавление — один раз, дальше только translate)
+        #region Content (used by drawer pools: add once, then only translate)
 
         public void AddContent(VisualElement element, float2 position)
         {

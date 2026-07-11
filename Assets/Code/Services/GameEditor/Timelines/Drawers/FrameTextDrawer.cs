@@ -1,98 +1,61 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
+using BH.Services.GameEditor.Timelines.Utils;
 using BH.Shared.Collections;
-using Unity.Mathematics;
 using UnityEngine.UIElements;
 
 namespace BH.Services.GameEditor.Timelines.Drawers
 {
-    public struct FrameTextDrawerConfig
-    {
-        /// <summary> Опциональный UXML-шаблон; ожидается Label внутри. null = обычный new Label(). </summary>
-        public VisualTreeAsset Template;
-        /// <summary> Ширина одного кадра в пикселях при Scale = 1. </summary>
-        public float PixelsPerFrame;
-        /// <summary> Минимальное расстояние между подписями в px — от него считается адаптивный шаг. </summary>
-        public float MinLabelSpacingPx;
-        /// <summary> Запас за границами вьюпорта, чтобы подписи не "рождались" ровно на краю экрана. </summary>
-        public float OverscanPx;
-        /// <summary> Сколько Label'ов предсоздать в пул при инициализации. </summary>
-        public int WarmupCount;
-
-        public FrameTextDrawerConfig(VisualTreeAsset template)
-        {
-            Template = template;
-            PixelsPerFrame = 20f;
-            MinLabelSpacingPx = 60f;
-            OverscanPx = 200f;
-            WarmupCount = 32;
-        }
-        public FrameTextDrawerConfig(VisualTreeAsset template, float pixelsPerFrame,
-            float minLabelSpacingPx, float overscanPx, int warmupCount)
-        {
-            Template = template;
-            PixelsPerFrame = pixelsPerFrame;
-            MinLabelSpacingPx = minLabelSpacingPx;
-            OverscanPx = overscanPx;
-            WarmupCount = warmupCount;
-        }
-    }
-
     /// <summary>
-    /// Рисует подписи номеров кадров на горизонтальной линейке (containerHorizontal).
+    /// Draws frame number labels on the horizontal ruler (containerHorizontal).
     ///
-    /// Виртуализация: живут только Label'ы в пределах вьюпорта (+ overscan), остальные
-    /// скрыты в пуле. Шаг подписей адаптивный — 1/2/5 × 10^k — так что при любом зуме
-    /// подписи не наезжают друг на друга, а видимых Label'ов всегда всего
-    /// ~ViewportWidth / MinLabelSpacingPx (пара десятков), независимо от длины таймлайна.
+    /// Virtualization: only Labels within the viewport (+ overscan) are alive, the rest
+    /// are hidden in the pool. Label step is adaptive — 1/2/5 × 10^k — so at any zoom,
+    /// labels don't overlap, and the number of visible Labels is always
+    /// ~ViewportWidth / MinLabelSpacingPx (a couple of dozen), regardless of the timeline length.
+    ///
+    /// Step and range are calculated using the shared TimelineRulerMath — the same values
+    /// are used by FrameLinesDrawer, so grid lines match labels by construction.
     /// </summary>
     public sealed class FrameTextDrawer : ITimelineDrawer
     {
-        private FrameTextDrawerConfig _config;
+        private Config _config;
 
         private BaseTimelineView _view;
         private TimelineElementPool<Label> _pool;
 
-        private readonly Dictionary<int, Label> _active = new();     // кадр -> живой Label
-        private readonly HashSet<int> _needed = new();               // кадры, нужные в текущем Draw
-        private readonly List<int> _releaseBuffer = new();           // нельзя мутировать _active внутри foreach по нему
-        private readonly Dictionary<int, string> _textCache = new(); // int.ToString() кэш — ноль аллокаций при скролле туда-сюда
+        private readonly Dictionary<int, Label> _active = new();     // frame -> living Label
+        private readonly HashSet<int> _needed = new();               // frames needed in the current Draw
+        private readonly List<int> _releaseBuffer = new();           // cannot mutate _active inside a foreach over it
+        private readonly Dictionary<int, string> _textCache = new(); // int.ToString() cache — zero allocations when scrolling back and forth
 
-        public FrameTextDrawer(FrameTextDrawerConfig config)
+        public FrameTextDrawer(Config config)
         {
             _config = config;
         }
         public FrameTextDrawer(VisualTreeAsset template)
         {
-            _config = new FrameTextDrawerConfig(template);
+            _config = new Config(template);
         }
 
         public void Initialize(BaseTimelineView view)
         {
             _view = view;
-            _pool = new TimelineElementPool<Label>(CreateLabel, _config.WarmupCount);
+            _pool = new TimelineElementPool<Label>(CreateLabel, _config.warmupCount);
         }
 
         public void Draw(in TimelineDrawContext context)
         {
-            var frameWidth = _config.PixelsPerFrame * context.Scale;
-            if (frameWidth < 1e-3f) return; // защита от вырожденного масштаба
-
-            // адаптивный шаг: минимальное число кадров между подписями -> ближайшее "красивое"
-            var step = SelectStep(_config.MinLabelSpacingPx / frameWidth);
-
-            var first = (int)math.floor((context.ViewportPosition.x - _config.OverscanPx) / frameWidth);
-            var last = (int)math.ceil((context.ViewportMax.x + _config.OverscanPx) / frameWidth);
-            var maxFrame = (int)math.round(context.ContentSize.x / frameWidth);
-
-            first = math.max(first, 0);
-            first -= first % step; // прилипаем к сетке шага, чтобы подписи не "прыгали" при скролле
-            last = math.min(last, maxFrame);
+            if (!TimelineRulerMath.TryGetVisibleRange(in context, _config.pixelsPerFrame,
+                    _config.minLabelSpacingPx, _config.overscanPx,
+                    out var first, out var last, out var step, out var frameWidth))
+                return;
 
             _needed.Clear();
             for (var frame = first; frame <= last; frame += step)
                 _needed.Add(frame);
 
-            // 1) в пул — всё, что вышло из вьюпорта или не попало в новую сетку шага (зум)
+            // 1) return to pool — everything that left the viewport or doesn't match the new grid step (zoom)
             _releaseBuffer.Clear();
             foreach (var kv in _active)
                 if (!_needed.Contains(kv.Key))
@@ -103,7 +66,7 @@ namespace BH.Services.GameEditor.Timelines.Drawers
                 _active.Remove(frame);
             }
 
-            // 2) арендуем недостающее, позиционируем всё нужное
+            // 2) rent missing ones, position all needed
             foreach (var frame in _needed)
             {
                 if (!_active.TryGetValue(frame, out var label))
@@ -113,30 +76,16 @@ namespace BH.Services.GameEditor.Timelines.Drawers
                     _active.Add(frame, label);
                 }
 
-                // translate, а не left: не инвалидирует layout, меняется только transform
+                // translate, not left: doesn't invalidate layout, only transform changes
                 label.style.translate = new Translate(frame * frameWidth, 0f);
             }
         }
 
         public void Dispose()
         {
-            // сами элементы живут в иерархии view и умрут вместе с ней
+            // elements themselves live in the view hierarchy and will die with it
             _active.Clear();
             _textCache.Clear();
-        }
-
-        // "Красивые" шаги: 1, 2, 5, 10, 20, 50, 100, 200, 500 ...
-        private static int SelectStep(float minFrames)
-        {
-            var pow = 1;
-            while (pow < int.MaxValue / 10)
-            {
-                if (pow >= minFrames) return pow;
-                if (pow * 2 >= minFrames) return pow * 2;
-                if (pow * 5 >= minFrames) return pow * 5;
-                pow *= 10;
-            }
-            return pow;
         }
 
         private string GetFrameText(int frame)
@@ -152,16 +101,58 @@ namespace BH.Services.GameEditor.Timelines.Drawers
         private Label CreateLabel()
         {
             Label label = null;
-            if (_config.Template != null)
-                label = _config.Template.Instantiate().Q<Label>(); // Add в контейнер ниже перепривяжет родителя
+            if (_config.template != null)
+                label = _config.template.Instantiate().Q<Label>(); // Add to the container below will re-parent
             label ??= new Label();
 
-            label.pickingMode = PickingMode.Ignore;         // не перехватываем PointerDown/Move у ScrollView (иначе сломается драг)
-            label.usageHints = UsageHints.DynamicTransform; // подсказка рендереру: элемент часто двигается через transform
+            label.pickingMode = PickingMode.Ignore;         // don't intercept PointerDown/Move on ScrollView (otherwise drag will break)
+            label.usageHints = UsageHints.DynamicTransform; // hint to renderer: element is frequently moved via transform
 
-            // В иерархию — РОВНО ОДИН РАЗ, на позицию 0. Дальше только style.translate.
+            // Into hierarchy — EXACTLY ONCE, at position 0. Thereafter only style.translate.
             _view.AddContentHorizontal(label, 0f);
             return label;
+        }
+        
+        [Serializable]
+        public struct Config
+        {
+            /// <summary> Optional UXML template; expects a Label inside. null = plain new Label(). </summary>
+            public VisualTreeAsset template;
+            /// <summary> Width of one frame in pixels at Scale = 1. </summary>
+            public float pixelsPerFrame;
+            /// <summary> Minimum distance between labels in px — the adaptive step is calculated from it. </summary>
+            public float minLabelSpacingPx;
+            /// <summary> Overscan beyond viewport bounds, so labels don't appear exactly at the screen edge. </summary>
+            public float overscanPx;
+            /// <summary> Number of Labels to pre-create in the pool during initialization. </summary>
+            public int warmupCount;
+
+            public Config(VisualTreeAsset template)
+            {
+                this.template = template;
+                pixelsPerFrame = 20f;
+                minLabelSpacingPx = 60f;
+                overscanPx = 200f;
+                warmupCount = 32;
+            }
+            public Config(VisualTreeAsset template, float pixelsPerFrame,
+                float minLabelSpacingPx, float overscanPx, int warmupCount)
+            {
+                this.template = template;
+                this.pixelsPerFrame = pixelsPerFrame;
+                this.minLabelSpacingPx = minLabelSpacingPx;
+                this.overscanPx = overscanPx;
+                this.warmupCount = warmupCount;
+            }
+        
+            public static Config Default => new()
+            {
+                template = null,
+                pixelsPerFrame = 20f,
+                minLabelSpacingPx = 60f,
+                overscanPx = 200f,
+                warmupCount = 32,
+            };
         }
     }
 }

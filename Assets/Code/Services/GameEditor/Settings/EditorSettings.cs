@@ -1,4 +1,5 @@
-﻿using BH.Shared;
+﻿using BH.Services.GameEditor.Timelines.Drawers;
+using BH.Shared;
 using Unity.Mathematics;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -25,10 +26,12 @@ namespace BH.Services.GameEditor.Settings
         [field: SerializeField] public Texture2D VisibleDisable { get; private set; }
         
         [field: SerializeField] public Texture2D[] ObjectTypeLogos { get; private set; } = new Texture2D[10]; // FrameHierarchyType
-        
+
         [field: Header("Timeline")]
-        [field: SerializeField] public VisualTreeAsset FrameText { get; private set; }
-        
+        [field: SerializeField] public FrameLinesDrawer.Config FrameLinesDrawerConfig { get; private set; } = FrameLinesDrawer.Config.Default;
+        [field: SerializeField] public FrameTextDrawer.Config FrameTextDrawerConfig { get; private set; } = FrameTextDrawer.Config.Default;
+        [field: SerializeField] public LaneTextDrawer.Config LaneTextDrawerConfig { get; private set; } = LaneTextDrawer.Config.Default;
+        [field: SerializeField] public TimelineItemsDrawer.Config TimelineItemsDrawerConfig { get; private set; } = TimelineItemsDrawer.Config.Default;
         
         [field: Header("World")]
         [field: SerializeField] public float InframeCameraThickness { get; private set; } = 0.25f;

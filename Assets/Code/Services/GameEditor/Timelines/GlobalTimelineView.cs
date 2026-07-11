@@ -1,57 +1,139 @@
 ﻿using System.Collections.Generic;
 using BH.Services.GameEditor.Settings;
 using BH.Services.GameEditor.Timelines.Drawers;
+using BH.Services.GameEditor.Timelines.Utils;
+using BH.Services.Shared;
 using BH.Shared.Collections;
 using Unity.Mathematics;
 using UnityEngine.UIElements;
 
 namespace BH.Services.GameEditor.Timelines
 {
-    public class GlobalTimelineView : BaseTimelineView
+    public class GlobalTimelineView : BaseTimelineView, ITimelineItemsSource, ITimelineLaneSource
     {
-        // ---- Тестовая конфигурация; позже приедет из твоих сервисов/настроек ----
-        private const int TestFrameCount = 5000;   // всего кадров на таймлайне
-        private const int TestLaneCount = 75;      // всего дорожек
-        private const int TestItemCount = 2000;    // тестовых клипов
-        private const float PixelsPerFrame = 20f;  // ширина кадра при Scale = 1
-        private const float LaneHeight = 24f;      // высота дорожки при Scale = 1
+        private readonly KeybindingsService _keybindings;
 
-        private readonly FrameTextDrawer _frameTextDrawer;
+        // ---- Test configuration; will later come from your services/settings ----
+        private const int TestFrameCount = 5000;   // total frames on the timeline
+        private const int TestLaneCount = 75;      // total lanes
+        private const int TestItemCount = 2000;    // test clips
+        private const float PixelsPerFrame = 20f;  // frame width at Scale = 1
+        private const float LaneHeight = 24f;      // lane height at Scale = 1
+        private const float RulerSpacingPx = 60f;  // shared MinSpacing for labels AND lines — grid matches text
+
+        private readonly FrameLinesDrawer _frameLinesDrawer;
         private readonly TimelineItemsDrawer _itemsDrawer;
+        private readonly FrameTextDrawer _frameTextDrawer;
+        private readonly LaneTextDrawer _laneTextDrawer;
 
-        // Тестовое хранилище Id -> данные. В бою это будет твой сервис —
-        // TimelineItemsDrawer получает данные через делегат и о словаре не знает.
-        private readonly Dictionary<int, TimelineItem> _testItems = new();
+        // ---- Data (test). In production, dictionaries will be replaced by your services ----
 
-        public GlobalTimelineView(EditorSettings settings, VisualElement root) : base(root)
+        // Geometry: timelineId -> TimelineItem (the same as stored in the tree)
+        private readonly Dictionary<int, TimelineItem> _items = new();
+
+        // Binding: timelineId -> objectId of your domain.
+        // TObject = int as placeholder; when connecting services it can be replaced
+        // with your identifier type (Guid, EntityId, reference) — binder is generic.
+        private readonly TimelineBindings<int> _bindings = new();
+
+        // Version of the view's own geometry/data; bindings version lives in the binder.
+        private int _dataVersion;
+
+        public GlobalTimelineView(EditorSettings settings, KeybindingsService keybindings, VisualElement root) : base(root)
         {
-            var frameTextConfig = new FrameTextDrawerConfig(settings.FrameText)
-                { PixelsPerFrame = PixelsPerFrame };
+            _keybindings = keybindings;
+            var linesConfig = settings.FrameLinesDrawerConfig;
+            linesConfig.pixelsPerFrame = PixelsPerFrame;
+            linesConfig.minLineSpacingPx = RulerSpacingPx; // same spacing as labels => same grid
+            _frameLinesDrawer = new FrameLinesDrawer(linesConfig);
+
+            var itemsConfig = settings.TimelineItemsDrawerConfig;
+            itemsConfig.pixelsPerFrame = PixelsPerFrame;
+            itemsConfig.laneHeight = LaneHeight;
+            _itemsDrawer = new TimelineItemsDrawer(itemsConfig, this);
+
+            var frameTextConfig = settings.FrameTextDrawerConfig;
+            frameTextConfig.pixelsPerFrame = PixelsPerFrame;
+            frameTextConfig.minLabelSpacingPx = RulerSpacingPx;
             _frameTextDrawer = new FrameTextDrawer(frameTextConfig);
 
-            var itemsConfig = TimelineItemsDrawerConfig.Default;
-            itemsConfig.PixelsPerFrame = PixelsPerFrame;
-            itemsConfig.LaneHeight = LaneHeight;
-            _itemsDrawer = new TimelineItemsDrawer(itemsConfig, TryGetTestItem);
+            var laneTextConfig = settings.LaneTextDrawerConfig;
+            laneTextConfig.laneHeight = LaneHeight;
+            _laneTextDrawer = new LaneTextDrawer(laneTextConfig, this);
         }
 
         protected override void InitializeImpl()
         {
             base.InitializeImpl();
 
-            // Размер контента в пикселях выводится из доменной модели (кадры/лейны):
+            // Content size in pixels is derived from the domain model (frames/lanes)
             SetSize(new float2(TestFrameCount * PixelsPerFrame, TestLaneCount * LaneHeight));
 
-            // Порядок регистрации = порядок отрисовки слоёв (клипы поверх ничего, линейка отдельным контейнером)
+            // Registration order for the main container = z-order of layers:
+            // grid lines create their layer FIRST and thus are always BEHIND items.
+            // FrameText and LaneText live in their own containers, their order doesn't matter.
+            RegisterDrawer(_frameLinesDrawer);
             RegisterDrawer(_itemsDrawer);
             RegisterDrawer(_frameTextDrawer);
+            RegisterDrawer(_laneTextDrawer);
+
+            // Binding change = change of displayed texts -> redraw.
+            // ITimelineItemsSource.Version already accounts for binder version, so
+            // the drawer on this Redraw will reread texts of living elements.
+            _bindings.Changed += MarkDirty;
 
             FillTestData();
         }
 
+        // ==================== ITimelineItemsSource ====================
+
+        // Any change in geometry OR bindings changes the final source version
+        int ITimelineItemsSource.Version => unchecked(_dataVersion + _bindings.Version);
+
+        bool ITimelineItemsSource.TryGetItem(int id, out TimelineItem item) => _items.TryGetValue(id, out item);
+
+        string ITimelineItemsSource.GetItemText(int id)
+        {
+            // timelineId -> objectId -> object text.
+            // If there is no binding — show the timelineId itself (diagnostically useful).
+            return _bindings.TryGet(id, out var objectId)
+                ? GetObjectText(objectId)
+                : id.ToString();
+        }
+
+        /// <summary>
+        /// STUB for getting real object text by objectId.
+        /// This will become a query to your service (asset name, clip name, etc.).
+        /// When object texts change on the service side — increment _dataVersion
+        /// (or trigger binder) and call MarkDirty, living elements will reread texts.
+        /// </summary>
+        private string GetObjectText(int objectId) => $"Object {objectId}";
+
+        // ==================== ITimelineLaneSource ====================
+
+        int ITimelineLaneSource.Version => _dataVersion;
+
+        // STUB for lane names — test data; will be replaced by track service
+        string ITimelineLaneSource.GetLaneText(int lane) => $"Track {lane}";
+
+        // ==================== Data mutations (contract sample) ====================
+
+        /// <summary>
+        /// Example of a correct element mutation: tree (Remove+Add), data dictionary,
+        /// version, redraw. Version-contract guarantees that the drawer will update
+        /// both position, width and text of an already visible element.
+        /// </summary>
+        public void UpdateTestItem(in TimelineItem item)
+        {
+            RemoveTimelineItem(item.Id);
+            AddTimelineItem(item); // MarkDirty inside
+            _items[item.Id] = item;
+            unchecked { _dataVersion++; }
+        }
+
         private void FillTestData()
         {
-            var random = new System.Random(42); // фиксированный seed — воспроизводимая картинка
+            var random = new System.Random(42); // fixed seed — reproducible picture
 
             for (var id = 0; id < TestItemCount; id++)
             {
@@ -59,14 +141,18 @@ namespace BH.Services.GameEditor.Timelines
                 var startFrame = random.Next(0, TestFrameCount - 60);
                 var durationFrames = random.Next(4, 60);
 
-                // Единицы — КАДРЫ и ЛЕЙНЫ (не пиксели!), см. соглашение в BaseTimelineView.TimelineTree API
+                // Units — FRAMES and LANES (not pixels!), see convention in BaseTimelineView.TimelineTree API
                 var item = new TimelineItem(id, startFrame, durationFrames, lane);
 
-                _testItems.Add(id, item);
+                _items.Add(id, item);
                 AddTimelineItem(item);
-            }
-        }
 
-        private bool TryGetTestItem(int id, out TimelineItem item) => _testItems.TryGetValue(id, out item);
+                // Binding stub: objectId = timelineId. When connecting services
+                // real identifiers of your objects will go here.
+                _bindings.Bind(id, id);
+            }
+
+            unchecked { _dataVersion++; }
+        }
     }
 }
