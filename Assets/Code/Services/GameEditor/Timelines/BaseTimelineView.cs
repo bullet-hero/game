@@ -28,15 +28,15 @@ namespace BH.Services.GameEditor.Timelines
         private readonly Button _reset;
 
         private readonly KeybindingsService _keybindings;
-        private readonly TimelineInputConfig _inputConfig;
+        public readonly Config ConfigData;
 
         private TimelineSegmentTree _timelineTree;
-        private readonly CompositeDisposable _disposables;
+        public readonly CompositeDisposable Disposables;
         
-        protected BaseTimelineView(KeybindingsService keybindings, TimelineInputConfig inputConfig, VisualElement root) : base(root)
+        protected BaseTimelineView(KeybindingsService keybindings, Config configData, VisualElement root) : base(root)
         {
             _keybindings = keybindings;
-            _inputConfig = inputConfig;
+            ConfigData = configData;
 
             _view = Root.Q<ScrollView>("timeline-view");
             _viewHorizontal = Root.Q<ScrollView>("timeline-horizontal-view");
@@ -50,38 +50,45 @@ namespace BH.Services.GameEditor.Timelines
             _focusMarker = timelineContextButtons.Q<Button>("timeline-focus-marker");
             _reset = timelineContextButtons.Q<Button>("timeline-reset");
 
+            // Lane range defaults to ConfigData's [defaultMinLane, defaultMaxLane) until
+            // SetLaneRange() is called with real data-derived bounds.
+            MinLane = configData.defaultMinLane;
+            MaxLane = configData.defaultMaxLane;
+
             _timelineTree = new TimelineSegmentTree(Allocator.Persistent);
-            _disposables = new CompositeDisposable(32);
+            Disposables = new CompositeDisposable(32);
         }
 
         protected override void InitializeImpl()
         {
-            _view.SubscribeCallback<PointerDownEvent>(View_OnDownEvent).AddTo(_disposables);
-            _view.SubscribeCallback<PointerMoveEvent>(View_OnMoveEvent).AddTo(_disposables);
-            _view.SubscribeCallback<PointerUpEvent>(View_OnUpEvent).AddTo(_disposables);
+            _view.SubscribeCallback<PointerDownEvent>(View_OnDownEvent).AddTo(Disposables);
+            _view.SubscribeCallback<PointerMoveEvent>(View_OnMoveEvent).AddTo(Disposables);
+            _view.SubscribeCallback<PointerUpEvent>(View_OnUpEvent).AddTo(Disposables);
             
-            _viewHorizontal.SubscribeCallback<PointerDownEvent>(ViewHorizontal_OnDownEvent).AddTo(_disposables);
-            _viewHorizontal.SubscribeCallback<PointerMoveEvent>(ViewHorizontal_OnMoveEvent).AddTo(_disposables);
-            _viewHorizontal.SubscribeCallback<PointerUpEvent>(ViewHorizontal_OnUpEvent).AddTo(_disposables);
+            _viewHorizontal.SubscribeCallback<PointerDownEvent>(ViewHorizontal_OnDownEvent).AddTo(Disposables);
+            _viewHorizontal.SubscribeCallback<PointerMoveEvent>(ViewHorizontal_OnMoveEvent).AddTo(Disposables);
+            _viewHorizontal.SubscribeCallback<PointerUpEvent>(ViewHorizontal_OnUpEvent).AddTo(Disposables);
             
-            _viewVertical.SubscribeCallback<PointerDownEvent>(ViewVertical_OnDownEvent).AddTo(_disposables);
-            _viewVertical.SubscribeCallback<PointerMoveEvent>(ViewVertical_OnMoveEvent).AddTo(_disposables);
-            _viewVertical.SubscribeCallback<PointerUpEvent>(ViewVertical_OnUpEvent).AddTo(_disposables);
+            _viewVertical.SubscribeCallback<PointerDownEvent>(ViewVertical_OnDownEvent).AddTo(Disposables);
+            _viewVertical.SubscribeCallback<PointerMoveEvent>(ViewVertical_OnMoveEvent).AddTo(Disposables);
+            _viewVertical.SubscribeCallback<PointerUpEvent>(ViewVertical_OnUpEvent).AddTo(Disposables);
             
-            _view.horizontalScroller.SubscribeValueChanged(View_OnScrollerHorizontal).AddTo(_disposables);
-            _view.verticalScroller.SubscribeValueChanged(View_OnScrollerVertical).AddTo(_disposables);
-            _viewHorizontal.horizontalScroller.SubscribeValueChanged(ViewHorizontal_OnScrollerHorizontal).AddTo(_disposables);
-            _viewVertical.verticalScroller.SubscribeValueChanged(ViewVertical_OnScrollerVertical).AddTo(_disposables);
+            _view.horizontalScroller.SubscribeValueChanged(View_OnScrollerHorizontal).AddTo(Disposables);
+            _view.verticalScroller.SubscribeValueChanged(View_OnScrollerVertical).AddTo(Disposables);
+            _viewHorizontal.horizontalScroller.SubscribeValueChanged(ViewHorizontal_OnScrollerHorizontal).AddTo(Disposables);
+            _viewVertical.verticalScroller.SubscribeValueChanged(ViewVertical_OnScrollerVertical).AddTo(Disposables);
 
-            _view.SubscribeCallback<WheelEvent>(View_OnWheelEvent).AddTo(_disposables);
-            _viewHorizontal.SubscribeCallback<WheelEvent>(ViewHorizontal_OnWheelEvent).AddTo(_disposables);
-            _viewVertical.SubscribeCallback<WheelEvent>(ViewVertical_OnWheelEvent).AddTo(_disposables);
+            _view.SubscribeCallback<WheelEvent>(View_OnWheelEvent).AddTo(Disposables);
+            _viewHorizontal.SubscribeCallback<WheelEvent>(ViewHorizontal_OnWheelEvent).AddTo(Disposables);
+            _viewVertical.SubscribeCallback<WheelEvent>(ViewVertical_OnWheelEvent).AddTo(Disposables);
             
-            _view.contentViewport.SubscribeCallback<GeometryChangedEvent>(OnViewportGeometryChanged).AddTo(_disposables);
+            _view.contentViewport.SubscribeCallback<GeometryChangedEvent>(OnViewportGeometryChanged).AddTo(Disposables);
+            
+            _focusMarker.SubscribeCallback<ClickEvent>(OnFocusMarkerClicked).AddTo(Disposables);
+            _reset.SubscribeCallback<ClickEvent>(OnResetClicked).AddTo(Disposables);
 
-            // === (buttons, new) ===
-            _focusMarker.SubscribeCallback<ClickEvent>(OnFocusMarkerClicked).AddTo(_disposables);
-            _reset.SubscribeCallback<ClickEvent>(OnResetClicked).AddTo(_disposables);
+            _onClicked.AddTo(Disposables);
+            _horizontalAreaScrubbed.AddTo(Disposables);
             
             base.InitializeImpl();
         }
@@ -94,7 +101,7 @@ namespace BH.Services.GameEditor.Timelines
             _drawers.Clear();
             
             _timelineTree.Dispose();
-            _disposables.Dispose();
+            Disposables.Dispose();
         }
 
         #region PointerEvents
@@ -166,14 +173,9 @@ namespace BH.Services.GameEditor.Timelines
 
             _startPosition = e.localPosition.ToFloat2();
             _startScrollerValues = new float2(_view.horizontalScroller.value, _view.verticalScroller.value);
-
-            // === (fix #3) === без захвата указателя PointerMoveEvent/PointerUpEvent перестают
-            // доставляться этому элементу, как только курсор выходит за его визуальные границы —
-            // драг "залипает" ровно на границе viewport. CapturePointer гарантирует доставку
-            // событий сюда же независимо от физического положения курсора до явного ReleasePointer.
+            
             ((VisualElement)e.currentTarget).CapturePointer(e.pointerId);
-
-            // === (fix #4) === линейка кадров больше не панится — клик сразу переносит курсор времени
+            
             if (area == TimelineArea.Horizontal)
                 RaiseHorizontalScrub(_startPosition);
         }
@@ -182,9 +184,7 @@ namespace BH.Services.GameEditor.Timelines
             if (_activeArea == TimelineArea.None || _activeArea != area) return;
 
             var position = e.localPosition.ToFloat2();
-
-            // === (fix #4) === удержание и движение внутри линейки — непрерывный скраб курсора,
-            // обычное панорамирование для этой области полностью отключено
+            
             if (area == TimelineArea.Horizontal)
             {
                 RaiseHorizontalScrub(position);
@@ -215,7 +215,7 @@ namespace BH.Services.GameEditor.Timelines
 
         #endregion
 
-        #region Pinch to zoom (mobile, fix #5)
+        #region Pinch to zoom (mobile)
 
         private readonly Dictionary<int, float2> _pinchPointers = new(2);
         private float _pinchStartDistance;
@@ -263,37 +263,35 @@ namespace BH.Services.GameEditor.Timelines
 
         #region Wheel Events
 
-        private void View_OnWheelEvent(WheelEvent e) => OnWheel(e);
-        private void ViewHorizontal_OnWheelEvent(WheelEvent e) => OnWheel(e);
-        private void ViewVertical_OnWheelEvent(WheelEvent e) => OnWheel(e);
+        private void View_OnWheelEvent(WheelEvent e) => OnWheel(e, _view);
+        private void ViewHorizontal_OnWheelEvent(WheelEvent e) => OnWheel(e, _viewHorizontal);
+        private void ViewVertical_OnWheelEvent(WheelEvent e) => OnWheel(e, _viewVertical);
 
-        private void OnWheel(WheelEvent e)
+        private void OnWheel(WheelEvent e, VisualElement view)
         {
-            if (_keybindings == null) return; // сервис не подключён — оставляем нативный скролл везде
-
-            // NB: намеренно читаем IsPressed() напрямую, а не через KeybindingsService.SubscribeControl/
-            // SubscribeShift. Та подписка оборачивает только InputAction.performed (см. SubscribeImpl),
-            // без парного "canceled"/release колбэка — держать флаг "зажато" по одним лишь performed-
-            // событиям означало бы, что он залипнет в true после отпускания клавиши. IsPressed() —
-            // корректный способ спросить ТЕКУЩЕЕ состояние тех же самых InputAction из сервиса.
             var ctrlHeld = _keybindings.ControlAction.IsPressed();
             var shiftHeld = _keybindings.ShiftAction.IsPressed();
 
             if (ctrlHeld)
             {
-                SetHorizontal(_view.horizontalScroller.value + e.delta.y * _inputConfig.panWheelSensitivity);
+                SetHorizontal(_view.horizontalScroller.value + e.delta.y * ConfigData.panWheelSensitivity);
+                
                 e.StopPropagation();
-                // === (fix #2) === StopPropagation НЕ подавляет встроенный скролл самого ScrollView —
-                // тот проверяет именно isDefaultPrevented, а не факт остановки propagation.
-                // Без этого вызова зум/пан колесом всегда сопровождался ещё и нативным скроллом.
+                view.focusController.IgnoreEvent(e);
+#pragma warning disable CS0618 // Type or member is obsolete
                 e.PreventDefault();
+#pragma warning restore CS0618 // Type or member is obsolete
             }
             else if (shiftHeld)
             {
-                var factor = 1f - e.delta.y * _inputConfig.zoomWheelSensitivity;
+                var factor = 1f - e.delta.y * ConfigData.zoomWheelSensitivity;
                 SetScale(_scale * factor); // SetScale сам клэмпит по _inputConfig
+                
                 e.StopPropagation();
+                view.focusController.IgnoreEvent(e);
+#pragma warning disable CS0618 // Type or member is obsolete
                 e.PreventDefault();
+#pragma warning restore CS0618 // Type or member is obsolete
             }
             // без модификаторов — пропускаем нативный вертикальный скролл ScrollView как есть
         }
@@ -337,19 +335,15 @@ namespace BH.Services.GameEditor.Timelines
         #region Click / Scrub
 
         private readonly Subject<TimelineClickEvent> _onClicked = new();
+        private readonly Subject<float> _horizontalAreaScrubbed = new();
+        
         public IObservable<TimelineClickEvent> OnClicked => _onClicked;
-
-        /// <summary>
-        /// === (fix #4) === Content-space X внутри линейки кадров (_viewHorizontal), пока там
-        /// зажата кнопка. Стреляет и на PointerDown (мгновенный клик), и на каждый PointerMove
-        /// во время удержания (непрерывный скраб) — линейка больше не панится сама по себе.
-        /// </summary>
-        public event Action<float> HorizontalAreaScrubbed;
-
+        public IObservable<float> HorizontalAreaScrubbed => _horizontalAreaScrubbed;
+        
         private void RaiseHorizontalScrub(float2 localPosition)
         {
             var contentX = _viewHorizontal.horizontalScroller.value + localPosition.x;
-            HorizontalAreaScrubbed?.Invoke(contentX);
+            _horizontalAreaScrubbed.OnNext(contentX);
         }
 
         private void RaiseClicked(TimelineArea area, float2 localPosition)
@@ -377,7 +371,7 @@ namespace BH.Services.GameEditor.Timelines
 
         #endregion
 
-        #region Focus / Reset (buttons, new)
+        #region Focus / Reset (buttons)
 
         // Отдельная ссылка на маркер, НЕ связанная с RegisterDrawer/порядком слоёв — тот
         // по-прежнему отвечает только за z-порядок отрисовки. Эта ссылка нужна ТОЛЬКО для
@@ -431,25 +425,51 @@ namespace BH.Services.GameEditor.Timelines
 
         public float2 SizeDelta => _sizeDelta;
         public float Scale => _scale;
+
+        /// <summary> Inclusive lower bound of the currently shown lane range. </summary>
+        public int MinLane { get; private set; }
+        /// <summary> Exclusive upper bound of the currently shown lane range (last real lane is MaxLane - 1). </summary>
+        public int MaxLane { get; private set; }
         
-        public void SetSizeHorizontal(float value)
+        public void SetSizeHorizontal(int value)
         {
-            _sizeDelta.x = value;
+            _sizeDelta.x = value * ConfigData.pixelsPerFrame;
             UpdateContainers();
         }
-        public void SetSizeVertical(float value)
+
+        /// <summary>
+        /// === (new, real-data lanes) === Sets the vertical range shown by the timeline in
+        /// terms of an ACTUAL [minLane, maxLane) range rather than a 0-based count. Unlike
+        /// frame count, lanes now map 1:1 to the level's object Layer values, which can be
+        /// negative (see ValueRules.MinLayer/MaxLayer, roughly [-1000, 1000]) — content
+        /// height and every lane&lt;-&gt;pixel conversion in the drawers (TimelineItemsDrawer,
+        /// LaneTextDrawer) is relative to MinLane, NOT to 0. SetSizeVertical/SetSize(int2)
+        /// below are kept for callers that genuinely want simple 0-based lane counts (e.g.
+        /// FillTestData) — don't mix the two on the same view.
+        /// </summary>
+        public void SetLaneRange(int minLane, int maxLane)
         {
-            _sizeDelta.y = value;
+            MinLane = minLane;
+            MaxLane = maxLane;
+            _sizeDelta.y = (maxLane - minLane) * ConfigData.laneHeight;
             UpdateContainers();
         }
-        public void SetSize(float2 value)
+
+        public void SetSizeVertical(int value)
         {
-            _sizeDelta = value;
+            MinLane = 0;
+            MaxLane = value;
+            _sizeDelta.y = value * ConfigData.laneHeight;
             UpdateContainers();
+        }
+        public void SetSize(int2 value)
+        {
+            SetSizeHorizontal(value.x);
+            SetSizeVertical(value.y);
         }
         public void SetScale(float value)
         {
-            _scale = math.clamp(value, _inputConfig.minScale, _inputConfig.maxScale);
+            _scale = math.clamp(value, ConfigData.minScale, ConfigData.maxScale);
             UpdateContainers();
         }
         private void UpdateContainers()
@@ -480,6 +500,7 @@ namespace BH.Services.GameEditor.Timelines
         {
             _drawers.Add(drawer);
             drawer.Initialize(this);
+            Disposables.AddTo(Disposables);
             MarkDirty();
         }
 
@@ -587,6 +608,20 @@ namespace BH.Services.GameEditor.Timelines
         public void QueryTimeline(in TimelineViewport viewport, NativeList<int> results)
             => _timelineTree.Query(viewport, results);
 
+        /// <summary>
+        /// === (new, real-data integration) === Clears the whole spatial index. Used when
+        /// swapping in a fresh set of real data (e.g. after undo/redo or a new level load)
+        /// via a full rebuild rather than a diff — see GlobalTimelineView.RebuildFromLevelState.
+        /// Disposes and recreates the tree instead of relying on a bulk-clear API that may or
+        /// may not exist on TimelineSegmentTree — adjust to a direct .Clear() call if it does.
+        /// </summary>
+        public void ClearTimeline()
+        {
+            _timelineTree.Dispose();
+            _timelineTree = new TimelineSegmentTree(Allocator.Persistent);
+            MarkDirty();
+        }
+
         #endregion
 
         #region Content (используется пулами отрисовщиков: добавление — один раз, дальше только translate)
@@ -643,5 +678,59 @@ namespace BH.Services.GameEditor.Timelines
         }
 
         #endregion
+        
+        /// <summary> Лимиты и чувствительность управления таймлайном колесом мыши (ctrl+wheel / shift+wheel). </summary>
+        [Serializable]
+        public struct Config
+        {
+            /// <summary> Минимальный Scale. </summary>
+            public float minScale;
+            /// <summary> Максимальный Scale. </summary>
+            public float maxScale;
+            /// <summary> Мультипликативная чувствительность зума на единицу WheelEvent.delta.y (shift+wheel). </summary>
+            public float zoomWheelSensitivity;
+            /// <summary> Чувствительность горизонтального пана в px на единицу WheelEvent.delta.y (ctrl+wheel). </summary>
+            public float panWheelSensitivity;
+        
+            /// <summary> Width of one frame in pixels at Scale = 1. </summary>
+            public float pixelsPerFrame;
+            /// <summary> Height of one lane in pixels at Scale = 1. </summary>
+            public float laneHeight;
+
+            /// <summary>
+            /// === (new) === Default minimum lane (Layer value) shown even when no object on
+            /// the level currently uses a layer this low. Actual range still expands to fit
+            /// real data — see GlobalTimelineView.RebuildFromLevelState — this is just the floor.
+            /// </summary>
+            public int defaultMinLane;
+            /// <summary> === (new) === Same as defaultMinLane, but the ceiling. </summary>
+            public int defaultMaxLane;
+
+            public Config(float minScale, float maxScale,
+                float zoomWheelSensitivity, float panWheelSensitivity,
+                float pixelsPerFrame, float laneHeight)
+            {
+                this.minScale = minScale;
+                this.maxScale = maxScale;
+                this.zoomWheelSensitivity = zoomWheelSensitivity;
+                this.panWheelSensitivity = panWheelSensitivity;
+                this.pixelsPerFrame = pixelsPerFrame;
+                this.laneHeight = laneHeight;
+                defaultMinLane = -10;
+                defaultMaxLane = 10;
+            }
+
+            public static Config Default => new()
+            {
+                minScale = 0.1f,
+                maxScale = 4f,
+                zoomWheelSensitivity = 0.01f,
+                panWheelSensitivity = 10f,
+                pixelsPerFrame = 20f,
+                laneHeight = 24f,
+                defaultMinLane = -10,
+                defaultMaxLane = 10,
+            };
+        }
     }
 }

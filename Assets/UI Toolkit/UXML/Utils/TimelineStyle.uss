@@ -1,0 +1,11 @@
+.timeline-item {
+    border-color: var(--color-background3);
+}
+
+.timeline-item:hover {
+    border-color: var(--color-background-hovered);
+}
+
+.timeline-item:focus {
+    border-color: var(--color-background-checked);
+}

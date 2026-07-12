@@ -26,6 +26,7 @@ namespace BH.Services.GameEditor.Timelines.Drawers
         private readonly Config _config;
         private readonly ITimelineLaneSource _source;
 
+        private BaseTimelineView _view;
         private VisualElement _layer;
         private TimelineElementPool<Label> _pool;
 
@@ -44,6 +45,7 @@ namespace BH.Services.GameEditor.Timelines.Drawers
 
         public void Initialize(BaseTimelineView view)
         {
+            _view = view;
             _layer = view.CreateVerticalLayer("timeline-lane-text-layer");
             _pool = new TimelineElementPool<Label>(CreateLabel, _config.warmupCount);
         }
@@ -53,12 +55,16 @@ namespace BH.Services.GameEditor.Timelines.Drawers
             var laneHeight = _config.laneHeight * context.Scale;
             if (laneHeight < 1e-3f) return;
 
-            var firstLane = (int)math.floor((context.ViewportPosition.y - _config.overscanPx) / laneHeight);
-            var lastLane = (int)math.ceil((context.ViewportMax.y + _config.overscanPx) / laneHeight);
-            var maxLane = (int)math.round(context.ContentSize.y / laneHeight) - 1; // last existing lane
+            // === (fix) === Раньше firstLane принудительно клэмпился к 0 (`max(firstLane, 0)`),
+            // а maxLane считался как "0-based количество" (ContentSize.y/laneHeight - 1). Это
+            // работало только пока лейны шли от 0 вверх (тестовые данные). Теперь лейн — это
+            // реальный Layer объекта и может быть отрицательным (см. ValueRules.MinLayer/MaxLayer),
+            // поэтому весь диапазон считается относительно view.MinLane/MaxLane, а не нуля.
+            var firstLane = (int)math.floor((context.ViewportPosition.y - _config.overscanPx) / laneHeight) + _view.MinLane;
+            var lastLane = (int)math.ceil((context.ViewportMax.y + _config.overscanPx) / laneHeight) + _view.MinLane;
 
-            firstLane = math.max(firstLane, 0);
-            lastLane = math.min(lastLane, maxLane);
+            firstLane = math.max(firstLane, _view.MinLane);
+            lastLane = math.min(lastLane, _view.MaxLane - 1); // MaxLane эксклюзивен, последний реальный лейн — MaxLane - 1
 
             var scaleChanged = !Mathf.Approximately(laneHeight, _lastLaneHeight);
             var sourceChanged = _source.Version != _lastSourceVersion;
@@ -90,7 +96,7 @@ namespace BH.Services.GameEditor.Timelines.Drawers
                     _active.Add(lane, label);
                 }
 
-                label.style.translate = new Translate(0f, lane * laneHeight);
+                label.style.translate = new Translate(0f, (lane - _view.MinLane) * laneHeight);
 
                 // Label height = lane height (for vertical centering) — only on zoom/rent
                 if (isNew || scaleChanged)

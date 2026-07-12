@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using UniRx;
 
 namespace BH.Services.GameEditor.Timelines.Utils
 {
@@ -11,14 +12,15 @@ namespace BH.Services.GameEditor.Timelines.Utils
     /// Each binding change increments Version and fires Changed — subscribe to it
     /// and call MarkDirty so that already visible elements reread their data.
     /// </summary>
-    public sealed class TimelineBindings<TObject>
+    public sealed class TimelineBindings<TObject> : IDisposable
     {
         private readonly Dictionary<int, TObject> _map = new();
+        private readonly Subject<Unit> _onChanged = new();
+
+        public IObservable<Unit> OnChanged => _onChanged;
 
         public int Version { get; private set; }
         public int Count => _map.Count;
-
-        public event Action Changed;
 
         public void Bind(int timelineId, TObject obj)
         {
@@ -47,7 +49,13 @@ namespace BH.Services.GameEditor.Timelines.Utils
         private void Bump()
         {
             unchecked { Version++; }
-            Changed?.Invoke();
+            _onChanged.OnNext(Unit.Default);
+        }
+
+        public void Dispose()
+        {
+            _onChanged.Dispose();
+            _map.Clear();
         }
     }
 }

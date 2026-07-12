@@ -1,26 +1,32 @@
 ﻿using System;
 using System.Collections.Generic;
+using BH.Core;
+using BH.GameEditor.Services;
+using BH.SDK.Rules;
+using BH.Services.GameEditor.Services;
 using BH.Services.GameEditor.Settings;
 using BH.Services.GameEditor.Timelines.Drawers;
 using BH.Services.GameEditor.Timelines.Utils;
+using BH.Services.Root.Models;
+using BH.Services.Root.Services;
 using BH.Services.Shared;
 using BH.Shared.Collections;
+using BH.Shared.Utils;
+using UniRx;
 using Unity.Mathematics;
+using UnityEngine;
 using UnityEngine.UIElements;
 
 namespace BH.Services.GameEditor.Timelines
 {
     public class GlobalTimelineView : BaseTimelineView, ITimelineItemsSource, ITimelineLaneSource
     {
+        private readonly GameData _gameData;
+        private readonly PlayData _playData;
+        private readonly SelectionService _selection;
         private readonly KeybindingsService _keybindings;
-
-        // ---- Test configuration; will later come from your services/settings ----
-        private const int TestFrameCount = 5000;   // total frames on the timeline
-        private const int TestLaneCount = 75;      // total lanes
-        private const int TestItemCount = 2000;    // test clips
-        private const float PixelsPerFrame = 20f;  // frame width at Scale = 1
-        private const float LaneHeight = 24f;      // lane height at Scale = 1
-        private const float RulerSpacingPx = 60f;  // shared MinSpacing for labels AND lines — grid matches text
+        private readonly OperationBuffer _operationBuffer;
+        private readonly PlayerService _playerService;
 
         private readonly FrameLinesDrawer _frameLinesDrawer;
         private readonly TimelineItemsDrawer _itemsDrawer;
@@ -28,65 +34,45 @@ namespace BH.Services.GameEditor.Timelines
         private readonly LaneTextDrawer _laneTextDrawer;
         private readonly TimeArrowDrawer _timeArrowDrawer;
 
-        // ---- Data (test). In production, dictionaries will be replaced by your services ----
-
-        // Geometry: timelineId -> TimelineItem (the same as stored in the tree)
+        // Geometry: objectId -> TimelineItem (the same as stored in the tree). With real data
+        // there's no separate "timelineId" space anymore — the tree is keyed directly by
+        // objectId (see RebuildFromLevelState). _bindings/_objectIdToTimelineId are still going
+        // through BindItem(id, id) as a pass-through, kept only so the rest of the click/
+        // selection wiring below doesn't need to change if a genuinely separate id space is
+        // ever needed later (e.g. multiple clips per object, split by layer-over-time).
         private readonly Dictionary<int, TimelineItem> _items = new();
-
-        // Binding: timelineId -> objectId of your domain.
-        // TObject = int as placeholder; when connecting services it can be replaced
-        // with your identifier type (Guid, EntityId, reference) — binder is generic.
         private readonly TimelineBindings<int> _bindings = new();
+        private readonly Dictionary<int, int> _objectIdToTimelineId = new();
 
-        // Version of the view's own geometry/data; bindings version lives in the binder.
         private int _dataVersion;
-
-        /// <summary> Fired when a click resolves onto a specific timeline item. See TimelineItemsDrawer.ItemClicked. </summary>
-        public event Action<int> ItemClicked;
-
-        /// <summary> Fired whenever the playhead frame changes (handle drag or ruler scrub). See TimeArrowDrawer.CurrentFrameChanged. </summary>
-        public event Action<int> CurrentFrameChanged;
-
+        
         /// <summary> Current playhead frame. See TimeArrowDrawer.CurrentFrame/SetFrame. </summary>
         public int CurrentFrame => _timeArrowDrawer.CurrentFrame;
         public void SetCurrentFrame(int frame) => _timeArrowDrawer.SetFrame(frame);
 
-        public GlobalTimelineView(EditorSettings settings, KeybindingsService keybindings, VisualElement root)
-            : base(keybindings, settings.TimelineInputConfig, root)
+        public GlobalTimelineView(GameData gameData, PlayData playData, SelectionService selection,
+            EditorSettings settings, KeybindingsService keybindings,
+            OperationBuffer operationBuffer, PlayerService playerService, VisualElement root)
+            : base(keybindings, settings.TimelineConfig, root)
         {
+            _gameData = gameData;
+            _playData = playData;
+            _selection = selection;
             _keybindings = keybindings;
-
-            var linesConfig = settings.FrameLinesDrawerConfig;
-            linesConfig.pixelsPerFrame = PixelsPerFrame;
-            linesConfig.minLineSpacingPx = RulerSpacingPx; // same spacing as labels => same grid
-            _frameLinesDrawer = new FrameLinesDrawer(linesConfig);
-
-            var itemsConfig = settings.TimelineItemsDrawerConfig;
-            itemsConfig.pixelsPerFrame = PixelsPerFrame;
-            itemsConfig.laneHeight = LaneHeight;
-            _itemsDrawer = new TimelineItemsDrawer(itemsConfig, this);
-
-            var frameTextConfig = settings.FrameTextDrawerConfig;
-            frameTextConfig.pixelsPerFrame = PixelsPerFrame;
-            frameTextConfig.minLabelSpacingPx = RulerSpacingPx;
-            _frameTextDrawer = new FrameTextDrawer(frameTextConfig);
-
-            var laneTextConfig = settings.LaneTextDrawerConfig;
-            laneTextConfig.laneHeight = LaneHeight;
-            _laneTextDrawer = new LaneTextDrawer(laneTextConfig, this);
-
-            var arrowConfig = settings.TimeArrowDrawerConfig;
-            arrowConfig.pixelsPerFrame = PixelsPerFrame;
-            _timeArrowDrawer = new TimeArrowDrawer(arrowConfig, 42);
+            _operationBuffer = operationBuffer;
+            _playerService = playerService;
+            
+            _frameLinesDrawer = new FrameLinesDrawer(settings.FrameLinesDrawerConfig);
+            _itemsDrawer = new TimelineItemsDrawer(settings.TimelineItemsDrawerConfig, this);
+            _frameTextDrawer = new FrameTextDrawer(settings.FrameTextDrawerConfig);
+            _laneTextDrawer = new LaneTextDrawer(settings.LaneTextDrawerConfig, this);
+            _timeArrowDrawer = new TimeArrowDrawer(settings.TimeArrowDrawerConfig, 42);
         }
 
         protected override void InitializeImpl()
         {
             base.InitializeImpl();
-
-            // Content size in pixels is derived from the domain model (frames/lanes)
-            SetSize(new float2(TestFrameCount * PixelsPerFrame, TestLaneCount * LaneHeight));
-
+            
             // Registration order = z-order of layers within each container:
             //   main (_view):        FrameLines < Items < TimeArrow.line   (arrow line drawn ON TOP of clips)
             //   ruler (_viewHorizontal): FrameText < TimeArrow.handle      (arrow handle drawn ON TOP of frame labels)
@@ -98,39 +84,162 @@ namespace BH.Services.GameEditor.Timelines
             RegisterDrawer(_timeArrowDrawer);
             SetTimeArrow(_timeArrowDrawer);
 
-            // Binding change = change of displayed texts -> redraw.
-            // ITimelineItemsSource.Version already accounts for binder version, so
-            // the drawer on this Redraw will reread texts of living elements.
-            _bindings.Changed += MarkDirty;
+            _bindings.AddTo(Disposables);
+            _bindings.OnChanged.Subscribe(_ => MarkDirty()).AddTo(Disposables);
 
-            // Forward the resolved item click outward — subscribe from wherever you need it.
-            _itemsDrawer.ItemClicked += id => ItemClicked?.Invoke(id);
-            _timeArrowDrawer.CurrentFrameChanged += frame => CurrentFrameChanged?.Invoke(frame);
+            SetupSelection();
+            SetupTimeArrowSync();
 
-            FillTestData();
+            // === (real data) === rebuild whenever the level is (re)loaded, and whenever any
+            // edit lands in the undo/redo buffer (covers Add/Undo/Redo — anything that could
+            // change frame ranges, layers, or which objects exist at all).
+            _playerService.LevelInitialized.Subscribe(_ => RebuildFromLevelState()).AddTo(Disposables);
+            _operationBuffer.BufferUpdated.Subscribe(_ => RebuildFromLevelState()).AddTo(Disposables);
+
+            RebuildFromLevelState(); // in case a level is already loaded by the time this view initializes
+        }
+
+        // ==================== Real data (point 1 & 2) ====================
+
+        /// <summary>
+        /// Full rebuild of the timeline's items/lanes from BH.Core.GameData.LevelState.
+        /// Called on level load and on every OperationBuffer change (see InitializeImpl) —
+        /// intentionally a full rebuild rather than an incremental diff for now, matching the
+        /// fact that NativeQuickIntervalTree itself works in terms of a batch Build() step
+        /// rather than fine-grained incremental updates.
+        ///
+        /// ASSUMPTIONS made here that need verifying against the real APIs (flagged inline):
+        ///  1) LevelState.Ids.Frame2Id (NativeQuickIntervalTree&lt;int,int&gt;) is enumerable,
+        ///     yielding entries with Start/End (the frame range) and Value (the objectId) —
+        ///     this is the read-side counterpart of IdsGroup.AddDefault(objectId, parentId,
+        ///     startFrame, endFrame), which is the ONLY place frame ranges are written.
+        ///  2) FloatKeyState exposes some scalar accessor (guessed as GetValue()) — by analogy
+        ///     with Color4X4KeyState.GetValues1() used elsewhere in this codebase.
+        ///  3) TimelineBindings&lt;int&gt; exposes Clear().
+        /// </summary>
+        private void RebuildFromLevelState()
+        {
+            if (_gameData.Level == null || !_gameData.LevelState.Initialized) return;
+
+            ClearTimeline();
+            _items.Clear();
+            _bindings.Clear();
+            _objectIdToTimelineId.Clear();
+
+            var minLane = ConfigData.defaultMinLane;
+            var maxLane = ConfigData.defaultMaxLane;
+            
+            foreach (var pair in _gameData.Level.Game.Objects)
+            {
+                var obj = pair.Value;
+                if (!IdRules.IsValidObjectId(obj.ObjectId)) continue;
+                // user objects only — camera/local-player/inframes aren't written via AddDefault anyway
+
+                var duration = math.max(obj.EndFrame - obj.StartFrame, 1);
+                
+                minLane = math.min(minLane, obj.Layer);
+                maxLane = math.max(maxLane, obj.Layer);
+
+                var item = new TimelineItem(obj.ObjectId, obj.StartFrame, duration, obj.Layer);
+                _items[obj.ObjectId] = item;
+                AddTimelineItem(item);
+
+                // objectId doubles as timelineId for real data — see field comments above
+                BindItem(obj.ObjectId, obj.ObjectId);
+            }
+
+            // Clamp to the level's actual Layer bounds (ValueRules.MinLayer/MaxLayer), expand
+            // maxLane by one since SetLaneRange's upper bound is exclusive (last real lane is
+            // maxLane - 1, see BaseTimelineView.SetLaneRange doc).
+            minLane = math.max(minLane, ValueRules.MinLayer);
+            maxLane = math.min(maxLane, ValueRules.MaxLayer) + 1;
+
+            SetSizeHorizontal(_gameData.Level.Settings.FrameLength);
+            SetLaneRange(minLane, maxLane);
+
+            unchecked { _dataVersion++; }
+        }
+
+        // ==================== Selection ====================
+
+        // Click on a clip -> resolve its objectId -> toggle selection.
+        // SelectionService changes (from ANY source, including FrameHierarchy) -> drive the
+        // :focus highlight on the corresponding clip, if it's currently visible.
+        private void SetupSelection()
+        {
+            _itemsDrawer.ItemClicked.Subscribe(OnTimelineItemClicked).AddTo(Disposables);
+            _selection.OnAdd.Subscribe(OnSelectionAdd).AddTo(Disposables);
+            _selection.OnRemove.Subscribe(OnSelectionRemove).AddTo(Disposables);
+        }
+
+        private void OnTimelineItemClicked(int id)
+        {
+            if (!_bindings.TryGet(id, out var objectId)) return;
+            _selection.ToggleSelect(objectId);
+        }
+        private void OnSelectionAdd(int objectId)
+        {
+            if (_objectIdToTimelineId.TryGetValue(objectId, out var id))
+                _itemsDrawer.SetItemSelected(id, true);
+        }
+        private void OnSelectionRemove(int objectId)
+        {
+            if (_objectIdToTimelineId.TryGetValue(objectId, out var id))
+                _itemsDrawer.SetItemSelected(id, false);
+        }
+
+        // ==================== Time cursor <-> PlayData ====================
+
+        private const int TimeSyncIntervalMs = 33; // ~30Hz — PlayData.timeLevel changes every simulation Tick, outside any UI event
+
+        private float _lastSyncedTimeLevel = float.NaN;
+
+        private void SetupTimeArrowSync()
+        {
+            _timeArrowDrawer.CurrentFrameChanged.Subscribe(OnArrowFrameChanged).AddTo(Disposables);
+
+            var scheduled = Root.schedule.Execute(SyncArrowFromPlayData).Every(TimeSyncIntervalMs);
+            Disposable.Create(() => scheduled.Pause()).AddTo(Disposables);
+
+            SyncArrowFromPlayData(); // reflect the current time immediately, don't wait for the first poll tick
+        }
+
+        private void OnArrowFrameChanged(int frame)
+        {
+            if (_gameData.Level == null) return;
+
+            var framerate = _gameData.Level.Settings.Framerate;
+            _playData.SetFrame(frame, framerate);
+            _lastSyncedTimeLevel = _playData.timeLevel;
+        }
+        private void SyncArrowFromPlayData()
+        {
+            if (_gameData.Level == null) return;
+            if (Mathf.Approximately(_playData.timeLevel, _lastSyncedTimeLevel)) return;
+
+            _lastSyncedTimeLevel = _playData.timeLevel;
+            var framerate = _gameData.Level.Settings.Framerate;
+            var frame = FrameUtils.ToFrame(_playData.timeLevel, framerate);
+            _timeArrowDrawer.SetFrame(frame);
         }
 
         // ==================== ITimelineItemsSource ====================
 
-        // Any change in geometry OR bindings changes the final source version
         int ITimelineItemsSource.Version => unchecked(_dataVersion + _bindings.Version);
 
         bool ITimelineItemsSource.TryGetItem(int id, out TimelineItem item) => _items.TryGetValue(id, out item);
 
         string ITimelineItemsSource.GetItemText(int id)
         {
-            // timelineId -> objectId -> object text.
-            // If there is no binding — show the timelineId itself (diagnostically useful).
             return _bindings.TryGet(id, out var objectId)
                 ? GetObjectText(objectId)
                 : id.ToString();
         }
 
         /// <summary>
-        /// STUB for getting real object text by objectId.
-        /// This will become a query to your service (asset name, clip name, etc.).
-        /// When object texts change on the service side — increment _dataVersion
-        /// (or trigger binder) and call MarkDirty, living elements will reread texts.
+        /// STUB for getting real object text (e.g. asset/clip name) by objectId — LevelState as
+        /// given doesn't expose an obvious name field, so this is left as a stub on purpose;
+        /// wire it up to wherever object display names actually live.
         /// </summary>
         private string GetObjectText(int objectId) => $"Object {objectId}";
 
@@ -138,27 +247,39 @@ namespace BH.Services.GameEditor.Timelines
 
         int ITimelineLaneSource.Version => _dataVersion;
 
-        // STUB for lane names — test data; will be replaced by track service
-        string ITimelineLaneSource.GetLaneText(int lane) => $"Track {lane}";
+        // Lane == Layer value now, not an arbitrary track index — label it as such.
+        string ITimelineLaneSource.GetLaneText(int lane) => $"Layer {lane}";
 
-        // ==================== Data mutations (contract sample) ====================
+        // ==================== Data mutations (contract sample, unrelated to real-data rebuild) ====================
 
-        /// <summary>
-        /// Example of a correct element mutation: tree (Remove+Add), data dictionary,
-        /// version, redraw. Version-contract guarantees that the drawer will update
-        /// both position, width and text of an already visible element.
-        /// </summary>
         public void UpdateTestItem(in TimelineItem item)
         {
             RemoveTimelineItem(item.Id);
-            AddTimelineItem(item); // MarkDirty inside
+            AddTimelineItem(item);
             _items[item.Id] = item;
             unchecked { _dataVersion++; }
         }
 
+        private void BindItem(int id, int objectId)
+        {
+            _bindings.Bind(id, objectId);
+            _objectIdToTimelineId[objectId] = id;
+        }
+        
+        // ---- Kept for manual testing only — no longer called automatically from
+        // InitializeImpl (RebuildFromLevelState() replaced it). Call FillTestData()
+        // yourself from somewhere if you need to sanity-check the drawers without a
+        // real level loaded. ----
+        private const int TestFrameCount = 5000;
+        private const int TestLaneCount = 75;
+        private const int TestItemCount = 2000;
+        
         private void FillTestData()
         {
-            var random = new System.Random(42); // fixed seed — reproducible picture
+            SetSizeHorizontal(TestFrameCount);
+            SetSizeVertical(TestLaneCount);
+            
+            var random = new System.Random(42);
 
             for (var id = 0; id < TestItemCount; id++)
             {
@@ -166,15 +287,12 @@ namespace BH.Services.GameEditor.Timelines
                 var startFrame = random.Next(0, TestFrameCount - 60);
                 var durationFrames = random.Next(4, 60);
 
-                // Units — FRAMES and LANES (not pixels!), see convention in BaseTimelineView.TimelineTree API
                 var item = new TimelineItem(id, startFrame, durationFrames, lane);
 
                 _items.Add(id, item);
                 AddTimelineItem(item);
 
-                // Binding stub: objectId = timelineId. When connecting services
-                // real identifiers of your objects will go here.
-                _bindings.Bind(id, id);
+                BindItem(id, id);
             }
 
             unchecked { _dataVersion++; }

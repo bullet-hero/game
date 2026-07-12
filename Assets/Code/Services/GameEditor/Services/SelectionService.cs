@@ -26,13 +26,12 @@ namespace BH.Services.GameEditor.Services
         private readonly GameData _gameData;
 
         private SelectionData _data;
-        private readonly HashSet<int> _selectedIds;
+        public NativeHashSet<int> SelectedIds;
         private readonly Subject<int> _onAdd = new();
         private readonly Subject<int> _onRemove = new();
         private readonly CompositeDisposable _disposables;
 
-        public int SelectedCount => _selectedIds.Count;
-        public IEnumerable<int> SelectedIds => _selectedIds;
+        public int SelectedCount => SelectedIds.Count;
         
         public IObservable<int> OnAdd => _onAdd;
         public IObservable<int> OnRemove => _onRemove;
@@ -45,12 +44,13 @@ namespace BH.Services.GameEditor.Services
             _playData = playData;
             _gameData = gameData;
             
-            _selectedIds = new HashSet<int>();
+            SelectedIds = new NativeHashSet<int>(16, Allocator.Persistent);
             _data = new SelectionData(resource);
             _disposables = new CompositeDisposable(4);
         }
         public void Initialize()
         {
+            SelectedIds.AddTo(_disposables);
             _playerService.LevelSimulated.Subscribe(UpdateFrame).AddTo(_disposables);
             _data.AddTo(_disposables);
         }
@@ -63,33 +63,32 @@ namespace BH.Services.GameEditor.Services
         {
             if (!frameChanged) return;
 
-            DeselectAll();
-            // TODO not delete everything, put into job collection check what should remove from here (partial removal)
+            // DeselectAll();
         }
 
         // TODO add into undo/redo support
 
-        public bool IsSelected(int id) => _selectedIds.Contains(id);
+        public bool IsSelected(int objectId) => SelectedIds.Contains(objectId);
         
-        public void ToggleSelect(int id)
+        public void ToggleSelect(int objectId)
         {
-            if (!_selectedIds.Contains(id))
-                Select(id);
-            else Deselect(id);
+            if (!SelectedIds.Contains(objectId))
+                Select(objectId);
+            else Deselect(objectId);
         }
-        public void Select(int id)
+        public void Select(int objectId)
         {
-            if (!IdRules.IsValidObjectId(id)) return;
-            if (!_selectedIds.Add(id)) return;
-            _onAdd.OnNext(id);
-            BHLogger.Log<SelectionService>($"Select {id}, count={SelectedCount}");
+            if (!IdRules.IsValidObjectId(objectId)) return;
+            if (!SelectedIds.Add(objectId)) return;
+            _onAdd.OnNext(objectId);
+            BHLogger.Log<SelectionService>($"Select {objectId}, count={SelectedCount}");
         }
-        public void Deselect(int id)
+        public void Deselect(int objectId)
         {
-            if (!IdRules.IsValidObjectId(id)) return;
-            if (!_selectedIds.Remove(id)) return;
-            _onRemove.OnNext(id);
-            BHLogger.Log<SelectionService>($"Deselect {id}, count={SelectedCount}");
+            if (!IdRules.IsValidObjectId(objectId)) return;
+            if (!SelectedIds.Remove(objectId)) return;
+            _onRemove.OnNext(objectId);
+            BHLogger.Log<SelectionService>($"Deselect {objectId}, count={SelectedCount}");
         }
         
         public void SelectAll()
@@ -97,20 +96,21 @@ namespace BH.Services.GameEditor.Services
             for (var i = 0; i < _player.LevelFrameState.FrameIds.InstanceCount; i++)
             {
                 var selectedId = _player.LevelFrameState.FrameIds.Ids[i];
-                if (_selectedIds.Add(selectedId))
+                if (SelectedIds.Add(selectedId))
                     _onAdd.OnNext(selectedId);
             }
             BHLogger.Log<SelectionService>($"Select all frame, count={SelectedCount}");
         }
         public void DeselectAll()
         {
-            if (_selectedIds.Count == 0) return;
-            
-            foreach (var selectedId in _selectedIds)
+            if (SelectedIds.Count == 0) return;
+
+            using var selectedIds = SelectedIds.ToNativeArray(Allocator.Temp);
+            foreach (var selectedId in selectedIds)
                 _onRemove.OnNext(selectedId);
             
             BHLogger.Log<SelectionService>($"Deselect all, lastCount={SelectedCount}");
-            _selectedIds.Clear();
+            SelectedIds.Clear();
         }
 
         /// <summary> Process selection main function </summary>
@@ -141,7 +141,7 @@ namespace BH.Services.GameEditor.Services
 
             var result = _data.GetByIndex();
             
-            if (!_selectedIds.Contains(result.ObjectId))
+            if (!SelectedIds.Contains(result.ObjectId))
                 Select(result.ObjectId);
             else if (!multipleSelection)
                 Deselect(result.ObjectId);

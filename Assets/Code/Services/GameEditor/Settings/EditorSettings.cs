@@ -1,4 +1,5 @@
-﻿using BH.Services.GameEditor.Timelines.Drawers;
+﻿using BH.Services.GameEditor.Timelines;
+using BH.Services.GameEditor.Timelines.Drawers;
 using BH.Services.GameEditor.Timelines.Utils;
 using BH.Shared;
 using Unity.Mathematics;
@@ -29,7 +30,7 @@ namespace BH.Services.GameEditor.Settings
         [field: SerializeField] public Texture2D[] ObjectTypeLogos { get; private set; } = new Texture2D[10]; // FrameHierarchyType
 
         [field: Header("Timeline")]
-        [field: SerializeField] public TimelineInputConfig TimelineInputConfig { get; private set; } = TimelineInputConfig.Default;
+        [field: SerializeField] public BaseTimelineView.Config TimelineConfig { get; private set; } = BaseTimelineView.Config.Default;
         [field: SerializeField] public FrameLinesDrawer.Config FrameLinesDrawerConfig { get; private set; } = FrameLinesDrawer.Config.Default;
         [field: SerializeField] public FrameTextDrawer.Config FrameTextDrawerConfig { get; private set; } = FrameTextDrawer.Config.Default;
         [field: SerializeField] public LaneTextDrawer.Config LaneTextDrawerConfig { get; private set; } = LaneTextDrawer.Config.Default;

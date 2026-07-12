@@ -27,6 +27,12 @@ namespace BH.Services.GameEditor.Timelines.Drawers
     /// in the Main area, converts the click's content-space position into frame/lane using its
     /// own config and resolves the item under the cursor via a zero-width point query against
     /// the same tree used for viewport queries — raising ItemClicked(id) for external subscribers.
+    ///
+    /// Hover/Focus: clips use pickingMode = Position (not Ignore) so the native :hover USS
+    /// pseudo-class works out of the box. :focus is driven explicitly through SetItemSelected —
+    /// intentionally NOT left to native click-to-focus, because selection state comes from
+    /// SelectionService (which can change from other UI, e.g. FrameHierarchy) and must stay in
+    /// sync even for items this drawer never directly received a click on.
     /// </summary>
     public sealed class TimelineItemsDrawer : ITimelineDrawer
     {
@@ -42,12 +48,18 @@ namespace BH.Services.GameEditor.Timelines.Drawers
         private readonly HashSet<int> _visible = new();
         private readonly List<int> _releaseBuffer = new();
 
+        // ids currently marked as selected, independent of whether they're in _active right now —
+        // needed so a pooled element correctly resyncs :focus the moment it becomes visible again
+        private readonly HashSet<int> _selectedIds = new();
+
         private float _lastFrameWidth = -1f;   // touch width/height only on scale change
         private int _lastSourceVersion = -1;   // reread texts/sizes only on data version change
 
+        private readonly Subject<int> _itemClicked = new();
+        
         /// <summary> Raised when a click (not a drag) resolves onto a specific item. </summary>
-        public event Action<int> ItemClicked;
-
+        public IObservable<int> ItemClicked => _itemClicked;
+        
         public TimelineItemsDrawer(Config config, ITimelineItemsSource source)
         {
             _config = config;
@@ -68,6 +80,7 @@ namespace BH.Services.GameEditor.Timelines.Drawers
             _active.Clear();
             if (_queryResults.IsCreated)
                 _queryResults.Dispose();
+            _itemClicked.Dispose();
         }
 
         public void Draw(in TimelineDrawContext context)
@@ -79,7 +92,7 @@ namespace BH.Services.GameEditor.Timelines.Drawers
             // 1) pixel viewport -> viewport in tree units (frames / lanes)
             var startFrame = (context.ViewportPosition.x - _config.overscanPx) / frameWidth;
             var widthFrames = (context.ViewportSize.x + _config.overscanPx * 2f) / frameWidth;
-            var startLane = (int)math.floor((context.ViewportPosition.y - _config.overscanPx) / laneHeight);
+            var startLane = (int)math.floor((context.ViewportPosition.y - _config.overscanPx) / laneHeight) + _view.MinLane;
             var laneCount = (int)math.ceil((context.ViewportSize.y + _config.overscanPx * 2f) / laneHeight) + 1;
 
             _view.QueryTimeline(new TimelineViewport(startFrame, startLane, widthFrames, laneCount), _queryResults);
@@ -101,6 +114,7 @@ namespace BH.Services.GameEditor.Timelines.Drawers
                     _releaseBuffer.Add(kv.Key);
             foreach (var id in _releaseBuffer)
             {
+                _active[id].Blur(); // release focus before hiding — a hidden element shouldn't hold panel focus
                 _pool.Release(_active[id]);
                 _active.Remove(id);
             }
@@ -115,10 +129,16 @@ namespace BH.Services.GameEditor.Timelines.Drawers
                 {
                     element = _pool.Rent();
                     _active.Add(id, element);
+
+                    // Pooled elements get reused across different ids over time — always resync
+                    // :focus on rent, otherwise a reused element could keep showing :focus left
+                    // over from whatever id it represented before.
+                    if (_selectedIds.Contains(id)) element.Focus();
+                    else element.Blur();
                 }
 
                 // Position — every Draw, cheap (transform, layout not touched)
-                element.style.translate = new Translate(item.StartX * frameWidth, item.Lane * laneHeight);
+                element.style.translate = new Translate(item.StartX * frameWidth, (item.Lane - _view.MinLane) * laneHeight);
 
                 // width/height/text INVALIDATE layout — we touch only when there is a reason:
                 // new rental, zoom or data version change (geometry/text/bindings mutation)
@@ -136,6 +156,22 @@ namespace BH.Services.GameEditor.Timelines.Drawers
             }
         }
 
+        /// <summary>
+        /// Marks a timeline item as selected/deselected — drives the native :focus USS pseudo-class
+        /// (the "selected" highlight). Safe to call for items that are currently virtualized away
+        /// (not rented right now); the state is remembered and applied automatically once the item
+        /// becomes visible again in Draw().
+        /// </summary>
+        public void SetItemSelected(int id, bool selected)
+        {
+            if (selected) _selectedIds.Add(id);
+            else _selectedIds.Remove(id);
+
+            if (!_active.TryGetValue(id, out var element)) return;
+            if (selected) element.Focus();
+            else element.Blur();
+        }
+
         // Point-query the same tree used for viewport queries, at the exact frame/lane under
         // the click. Uses zero width (StartX <= frame <= EndX matches exactly the items
         // spanning that frame) and height=1 (Query treats Height==0 as "nothing", see guard
@@ -150,12 +186,12 @@ namespace BH.Services.GameEditor.Timelines.Drawers
             if (frameWidth < 1e-3f || laneHeight < 1e-3f) return;
 
             var frame = e.ContentPosition.x / frameWidth;
-            var lane = (int)math.floor(e.ContentPosition.y / laneHeight);
+            var lane = (int)math.floor(e.ContentPosition.y / laneHeight) + _view.MinLane;
 
             _view.QueryTimeline(new TimelineViewport(frame, lane, 0f, 1), _queryResults);
             if (_queryResults.Length == 0) return;
 
-            ItemClicked?.Invoke(_queryResults[0]);
+            _itemClicked.OnNext(_queryResults[0]);
         }
 
         private ItemElement CreateElement()
@@ -178,7 +214,18 @@ namespace BH.Services.GameEditor.Timelines.Drawers
 
             public ItemElement(VisualTreeAsset template)
             {
-                pickingMode = PickingMode.Ignore; // during testing we don't interfere with drag; for interactive clips you'll set Position
+                // "timeline-item" carries the :hover / :focus USS rules — applied here regardless
+                // of template, since CloneTree clones the template's CONTENT into this element,
+                // not its own root class list.
+                AddToClassList("timeline-item");
+
+                // Position (not Ignore): needed for the native :hover pseudo-class to work at all,
+                // and so click-to-target resolution sees this element. Pan/drag over clips still
+                // works — nothing here calls StopPropagation, so PointerDown/Move/Up still bubble
+                // up to the ScrollView exactly as before.
+                pickingMode = PickingMode.Position;
+                focusable = true; // required for .Focus()/.Blur() to drive :focus
+
                 usageHints = UsageHints.DynamicTransform;
                 style.position = new StyleEnum<Position>(Position.Absolute);
                 style.overflow = Overflow.Hidden; // text/content doesn't overflow clip bounds

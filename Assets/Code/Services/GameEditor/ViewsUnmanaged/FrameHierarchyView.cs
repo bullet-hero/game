@@ -21,6 +21,7 @@ using BH.Shared.Utils;
 using UnityEngine.UIElements;
 using SimpleUITK;
 using UniRx;
+using Unity.Collections;
 using UnityEngine;
 using UnityEngine.Pool;
 
@@ -108,6 +109,18 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             if (!IdRules.IsValidObjectId(objectId))
             {
                 visibleButton.style.display = DisplayStyle.None;
+
+                // Fix: this row can be a RECYCLED element (TreeView virtualization) that previously
+                // held a valid object with a registered click handler. Without clearing it here,
+                // the early return below leaves that stale handler (capturing the OLD objectId)
+                // permanently attached — if this same row later gets rebound to another valid
+                // object, a SECOND handler gets registered on top of it, so a single click ends up
+                // toggling visibility for two unrelated objects at once.
+                if (visibleButton.userData is EventCallback<ClickEvent> staleHandler)
+                {
+                    visibleButton.UnregisterCallback(staleHandler);
+                    visibleButton.userData = null;
+                }
                 return; // early quit for non-user objects
             }
             
@@ -146,9 +159,17 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         }
         private void OnSelectedIndexesChanged(IEnumerable<int> indexes) // one click, selection
         {
-            var ids = indexes.Select(idx => _treeView.GetItemDataForIndex<Entry>(idx).ObjectId);
+            var select = indexes.Select(idx => _treeView.GetItemDataForIndex<Entry>(idx).ObjectId);
+            var newIds = new HashSet<int>(select);
+            
+            using var selectedIds = _selection.SelectedIds.ToNativeArray(Allocator.Temp);
+            foreach (var id in selectedIds)
+            {
+                if (!newIds.Contains(id))
+                    _selection.Deselect(id);
+            }
 
-            foreach (var id in ids)
+            foreach (var id in newIds)
             {
                 if (!_selection.IsSelected(id))
                     _selection.Select(id);
@@ -188,13 +209,17 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
 
         private void OnAdd(int objectId)
         {
-            var id = _childrenRegistry[objectId].Data.id;
-            _treeView.AddToSelectionById(id);
+            // Fix: was a direct indexer access (_childrenRegistry[objectId]) — threw
+            // KeyNotFoundException whenever SelectionService selected an objectId that isn't
+            // part of the CURRENTLY simulated frame's hierarchy (e.g. selected from Timeline,
+            // where an object can be selected outside the frame range shown here right now).
+            if (!_childrenRegistry.TryGetValue(objectId, out var bind)) return;
+            _treeView.AddToSelectionById(bind.Data.id);
         }
         private void OnRemove(int objectId)
         {
-            var id = _childrenRegistry[objectId].Data.id;
-            _treeView.RemoveFromSelectionById(id);
+            if (!_childrenRegistry.TryGetValue(objectId, out var bind)) return;
+            _treeView.RemoveFromSelectionById(bind.Data.id);
         }
 
         private void ToggleWindowOptions(ClickEvent evt)

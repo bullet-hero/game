@@ -1,5 +1,6 @@
 ﻿using System;
 using BH.Services.GameEditor.Timelines.Utils;
+using UniRx;
 using Unity.Mathematics;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -43,9 +44,13 @@ namespace BH.Services.GameEditor.Timelines.Drawers
         /// <summary> Нужен BaseTimelineView.Focus() для конвертации кадра в content-пиксели. </summary>
         public float PixelsPerFrame => _config.pixelsPerFrame;
 
-        /// <summary> Стреляет при любом изменении CurrentFrame, независимо от источника (драг ручки или скраб по линейке). </summary>
-        public event Action<int> CurrentFrameChanged;
+        private readonly Subject<int> _currentFrameChanged = new();
 
+        /// <summary> Стреляет при любом изменении CurrentFrame, независимо от источника (драг ручки или скраб по линейке). </summary>
+        public IObservable<int> CurrentFrameChanged => _currentFrameChanged;
+
+        private readonly CompositeDisposable _disposables = new(4);
+        
         public TimeArrowDrawer(Config config, int initialFrame)
         {
             _config = config;
@@ -66,7 +71,12 @@ namespace BH.Services.GameEditor.Timelines.Drawers
 
             SetupHandleDrag();
 
-            _view.HorizontalAreaScrubbed += OnHorizontalAreaScrubbed;
+            _view.HorizontalAreaScrubbed.Subscribe(OnHorizontalAreaScrubbed).AddTo(_disposables);
+            _currentFrameChanged.AddTo(_disposables);
+        }
+        public void Dispose()
+        {
+            _disposables.Dispose();
         }
 
         public void Draw(in TimelineDrawContext context)
@@ -89,20 +99,15 @@ namespace BH.Services.GameEditor.Timelines.Drawers
             _handle.style.translate = new Translate(x - _config.handleSizePx * 0.5f, 0f);
         }
 
-        public void Dispose()
-        {
-            _view.HorizontalAreaScrubbed -= OnHorizontalAreaScrubbed;
-            // оба элемента живут в иерархии view и умрут вместе с ней; пула нет — освобождать нечего
-        }
-
         /// <summary> Переносит курсор и сразу переставляет оба элемента (не дожидаясь следующего Draw). </summary>
         public void SetFrame(int frame)
         {
             frame = math.max(frame, 0);
             if (frame == CurrentFrame) return;
+            
             CurrentFrame = frame;
             _view.MarkDirty();
-            CurrentFrameChanged?.Invoke(CurrentFrame);
+            _currentFrameChanged.OnNext(CurrentFrame);
         }
 
         // Скраб по линейке кадров: content-space X -> кадр. Тот же SetFrame, что и у ручки —
@@ -163,8 +168,11 @@ namespace BH.Services.GameEditor.Timelines.Drawers
             {
                 pickingMode = PickingMode.Ignore, // сама линия не интерактивна, тянуть можно только за ручку
                 usageHints = UsageHints.DynamicTransform,
+                style =
+                {
+                    position = new StyleEnum<Position>(Position.Absolute)
+                }
             };
-            line.style.position = new StyleEnum<Position>(Position.Absolute);
 
             if (_config.lineTemplate != null)
             {
@@ -185,10 +193,13 @@ namespace BH.Services.GameEditor.Timelines.Drawers
                 // единственный элемент во всей системе, которому НУЖЕН picking — это то, за что тащат
                 pickingMode = PickingMode.Position,
                 usageHints = UsageHints.DynamicTransform,
+                style =
+                {
+                    position = new StyleEnum<Position>(Position.Absolute),
+                    width = _config.handleSizePx,
+                    height = new Length(100, LengthUnit.Percent) // растягиваем на всю высоту линейки кадров
+                }
             };
-            handle.style.position = new StyleEnum<Position>(Position.Absolute);
-            handle.style.width = _config.handleSizePx;
-            handle.style.height = new Length(100, LengthUnit.Percent); // растягиваем на всю высоту линейки кадров
 
             if (_config.handleTemplate != null)
             {
@@ -220,6 +231,29 @@ namespace BH.Services.GameEditor.Timelines.Drawers
             public float handleSizePx;
             /// <summary> Цвет ручки — используется только если handleTemplate == null. </summary>
             public Color handleColor;
+
+            public Config(VisualTreeAsset lineTemplate, VisualTreeAsset handleTemplate) : this()
+            {
+                this.lineTemplate = lineTemplate;
+                this.handleTemplate = handleTemplate;
+                pixelsPerFrame = 20f;
+                lineWidthPx = 2f;
+                lineColor = new Color(1f, 0.25f, 0.2f, 0.9f);
+                handleSizePx = 14f;
+                handleColor = new Color(1f, 0.25f, 0.2f, 1f);
+            }
+
+            public Config(VisualTreeAsset lineTemplate, VisualTreeAsset handleTemplate,
+                float pixelsPerFrame, float lineWidthPx, Color lineColor, float handleSizePx, Color handleColor)
+            {
+                this.lineTemplate = lineTemplate;
+                this.handleTemplate = handleTemplate;
+                this.pixelsPerFrame = pixelsPerFrame;
+                this.lineWidthPx = lineWidthPx;
+                this.lineColor = lineColor;
+                this.handleSizePx = handleSizePx;
+                this.handleColor = handleColor;
+            }
 
             public static Config Default => new()
             {
