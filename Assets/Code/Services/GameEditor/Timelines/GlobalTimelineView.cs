@@ -24,7 +24,6 @@ namespace BH.Services.GameEditor.Timelines
         private readonly GameData _gameData;
         private readonly PlayData _playData;
         private readonly SelectionService _selection;
-        private readonly KeybindingsService _keybindings;
         private readonly OperationBuffer _operationBuffer;
         private readonly PlayerService _playerService;
 
@@ -58,7 +57,6 @@ namespace BH.Services.GameEditor.Timelines
             _gameData = gameData;
             _playData = playData;
             _selection = selection;
-            _keybindings = keybindings;
             _operationBuffer = operationBuffer;
             _playerService = playerService;
             
@@ -107,15 +105,6 @@ namespace BH.Services.GameEditor.Timelines
         /// intentionally a full rebuild rather than an incremental diff for now, matching the
         /// fact that NativeQuickIntervalTree itself works in terms of a batch Build() step
         /// rather than fine-grained incremental updates.
-        ///
-        /// ASSUMPTIONS made here that need verifying against the real APIs (flagged inline):
-        ///  1) LevelState.Ids.Frame2Id (NativeQuickIntervalTree&lt;int,int&gt;) is enumerable,
-        ///     yielding entries with Start/End (the frame range) and Value (the objectId) —
-        ///     this is the read-side counterpart of IdsGroup.AddDefault(objectId, parentId,
-        ///     startFrame, endFrame), which is the ONLY place frame ranges are written.
-        ///  2) FloatKeyState exposes some scalar accessor (guessed as GetValue()) — by analogy
-        ///     with Color4X4KeyState.GetValues1() used elsewhere in this codebase.
-        ///  3) TimelineBindings&lt;int&gt; exposes Clear().
         /// </summary>
         private void RebuildFromLevelState()
         {
@@ -168,6 +157,7 @@ namespace BH.Services.GameEditor.Timelines
         private void SetupSelection()
         {
             _itemsDrawer.ItemClicked.Subscribe(OnTimelineItemClicked).AddTo(Disposables);
+            _itemsDrawer.EmptyAreaClicked.Subscribe(_ => _selection.DeselectAll()).AddTo(Disposables);
             _selection.OnAdd.Subscribe(OnSelectionAdd).AddTo(Disposables);
             _selection.OnRemove.Subscribe(OnSelectionRemove).AddTo(Disposables);
         }
@@ -192,8 +182,6 @@ namespace BH.Services.GameEditor.Timelines
 
         private const int TimeSyncIntervalMs = 33; // ~30Hz — PlayData.timeLevel changes every simulation Tick, outside any UI event
 
-        private float _lastSyncedTimeLevel = float.NaN;
-
         private void SetupTimeArrowSync()
         {
             _timeArrowDrawer.CurrentFrameChanged.Subscribe(OnArrowFrameChanged).AddTo(Disposables);
@@ -204,22 +192,39 @@ namespace BH.Services.GameEditor.Timelines
             SyncArrowFromPlayData(); // reflect the current time immediately, don't wait for the first poll tick
         }
 
+        // === (fix, point 2) === Раньше "уже синхронизировано" проверялось через
+        // Mathf.Approximately по FLOAT-у времени (_lastSyncedTimeLevel). Это давало
+        // периодические промахи на конкретный кадр (например 138 -> 135): (а) эпсилон
+        // Mathf.Approximately никак не привязан к длительности ОДНОГО кадра — на некоторых
+        // framerate/значениях времени соседние кадры оказывались "приблизительно равны" и
+        // легитимное изменение проглатывалось, (б) даже когда изменение НЕ проглатывалось,
+        // обратная конвертация timeLevel -> frame шла через FrameUtils.ToFrame, чьё поведение
+        // на пограничных float-значениях (frame/fps не представим точно в binary для
+        // большинства framerate) не гарантированно инвертирует прямую конвертацию —
+        // периодичность "каждые 15-20 кадров" типична именно для таких погрешностей
+        // представления дроби. Раз это воспроизводилось и через внешний SetCurrentFrame(),
+        // единственное разумное объяснение — ошибка именно в этом round-trip, не в UI/мыши.
+        //
+        // Фикс: сравниваем ЦЕЛЫЕ кадры, а не float-время, и сами конвертируем в обе стороны
+        // через math.round (не через FrameUtils.ToFrame — не могу гарантировать, что она
+        // округляет, а не усекает; math.round гарантированно восстанавливает исходный int
+        // независимо от того, как frame/framerate округлился в float32).
+        
         private void OnArrowFrameChanged(int frame)
         {
-            if (_gameData.Level == null) return;
+            if (_gameData.Level == null) return; // no level loaded yet — nothing to write into
 
             var framerate = _gameData.Level.Settings.Framerate;
-            _playData.SetFrame(frame, framerate);
-            _lastSyncedTimeLevel = _playData.timeLevel;
+            _playData.timeLevel = frame / (float)framerate;
         }
         private void SyncArrowFromPlayData()
         {
             if (_gameData.Level == null) return;
-            if (Mathf.Approximately(_playData.timeLevel, _lastSyncedTimeLevel)) return;
 
-            _lastSyncedTimeLevel = _playData.timeLevel;
             var framerate = _gameData.Level.Settings.Framerate;
-            var frame = FrameUtils.ToFrame(_playData.timeLevel, framerate);
+            var frame = (int)math.round(_playData.timeLevel * framerate);
+            if (frame == _timeArrowDrawer.CurrentFrame) return; // already correct — SetFrame() below would also no-op, but skip the call entirely for clarity
+
             _timeArrowDrawer.SetFrame(frame);
         }
 

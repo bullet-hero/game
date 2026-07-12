@@ -84,13 +84,17 @@ namespace BH.Services.GameEditor.Timelines
             
             _view.contentViewport.SubscribeCallback<GeometryChangedEvent>(OnViewportGeometryChanged).AddTo(Disposables);
             
-            _focusMarker.SubscribeCallback<ClickEvent>(OnFocusMarkerClicked).AddTo(Disposables);
-            _reset.SubscribeCallback<ClickEvent>(OnResetClicked).AddTo(Disposables);
+            _focusMarker.SubscribeCallback<ClickEvent>(OnFocusMarker).AddTo(Disposables);
+            _reset.SubscribeCallback<ClickEvent>(OnReset).AddTo(Disposables);
 
             _onClicked.AddTo(Disposables);
             _horizontalAreaScrubbed.AddTo(Disposables);
             
             base.InitializeImpl();
+            return;
+            
+            void OnFocusMarker(ClickEvent _) => OnFocusMarkerClicked();
+            void OnReset(ClickEvent _) => OnResetClicked();
         }
         protected override void DisposeImpl()
         {
@@ -102,6 +106,12 @@ namespace BH.Services.GameEditor.Timelines
             
             _timelineTree.Dispose();
             Disposables.Dispose();
+        }
+
+        protected override void ShowImpl()
+        {
+            base.ShowImpl();
+            OnFocusMarkerClicked();
         }
 
         #region PointerEvents
@@ -401,7 +411,7 @@ namespace BH.Services.GameEditor.Timelines
             SetHorizontal(contentX - viewportWidth * 0.5f);
         }
 
-        private void OnFocusMarkerClicked(ClickEvent e)
+        private void OnFocusMarkerClicked()
         {
             if (_timeArrow == null) return;
             Focus(_timeArrow.CurrentFrame);
@@ -416,7 +426,11 @@ namespace BH.Services.GameEditor.Timelines
         {
             SetScale(1f);
         }
-        private void OnResetClicked(ClickEvent e) => Reset();
+
+        private void OnResetClicked()
+        {
+            Reset();
+        }
 
         #endregion
 

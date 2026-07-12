@@ -1,11 +1,12 @@
 .timeline-item {
+    background-color: var(--color-background2);
     border-color: var(--color-background3);
 }
 
 .timeline-item:hover {
-    border-color: var(--color-background-hovered);
+    border-color: var(--color-btn-background-hovered);
 }
 
 .timeline-item:focus {
-    border-color: var(--color-background-checked);
+    border-color: var(--color-btn-background-focused);
 }

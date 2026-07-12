@@ -56,9 +56,12 @@ namespace BH.Services.GameEditor.Timelines.Drawers
         private int _lastSourceVersion = -1;   // reread texts/sizes only on data version change
 
         private readonly Subject<int> _itemClicked = new();
+        private readonly Subject<Unit> _emptyAreaClicked = new();
         
         /// <summary> Raised when a click (not a drag) resolves onto a specific item. </summary>
         public IObservable<int> ItemClicked => _itemClicked;
+        /// <summary> Raised when a click (not a drag) in the Main area resolves onto NOTHING — empty space. </summary>
+        public IObservable<Unit> EmptyAreaClicked => _emptyAreaClicked;
         
         public TimelineItemsDrawer(Config config, ITimelineItemsSource source)
         {
@@ -81,6 +84,7 @@ namespace BH.Services.GameEditor.Timelines.Drawers
             if (_queryResults.IsCreated)
                 _queryResults.Dispose();
             _itemClicked.Dispose();
+            _emptyAreaClicked.Dispose();
         }
 
         public void Draw(in TimelineDrawContext context)
@@ -114,7 +118,7 @@ namespace BH.Services.GameEditor.Timelines.Drawers
                     _releaseBuffer.Add(kv.Key);
             foreach (var id in _releaseBuffer)
             {
-                _active[id].Blur(); // release focus before hiding — a hidden element shouldn't hold panel focus
+                _active[id].Container.Blur(); // release focus before hiding — a hidden element shouldn't hold panel focus
                 _pool.Release(_active[id]);
                 _active.Remove(id);
             }
@@ -133,8 +137,8 @@ namespace BH.Services.GameEditor.Timelines.Drawers
                     // Pooled elements get reused across different ids over time — always resync
                     // :focus on rent, otherwise a reused element could keep showing :focus left
                     // over from whatever id it represented before.
-                    if (_selectedIds.Contains(id)) element.Focus();
-                    else element.Blur();
+                    if (_selectedIds.Contains(id)) element.Container.Focus();
+                    else element.Container.Blur();
                 }
 
                 // Position — every Draw, cheap (transform, layout not touched)
@@ -168,8 +172,8 @@ namespace BH.Services.GameEditor.Timelines.Drawers
             else _selectedIds.Remove(id);
 
             if (!_active.TryGetValue(id, out var element)) return;
-            if (selected) element.Focus();
-            else element.Blur();
+            if (selected) element.Container.Focus();
+            else element.Container.Blur();
         }
 
         // Point-query the same tree used for viewport queries, at the exact frame/lane under
@@ -189,7 +193,12 @@ namespace BH.Services.GameEditor.Timelines.Drawers
             var lane = (int)math.floor(e.ContentPosition.y / laneHeight) + _view.MinLane;
 
             _view.QueryTimeline(new TimelineViewport(frame, lane, 0f, 1), _queryResults);
-            if (_queryResults.Length == 0) return;
+            if (_queryResults.Length == 0)
+            {
+                // === (new) === клик по пустому месту — ничего не резолвилось под курсором
+                _emptyAreaClicked.OnNext(Unit.Default);
+                return;
+            }
 
             _itemClicked.OnNext(_queryResults[0]);
         }
@@ -212,10 +221,21 @@ namespace BH.Services.GameEditor.Timelines.Drawers
         {
             public readonly Label Text;
 
+            /// <summary>
+            /// The actual visual "skin" of the clip — found by name ("timeline-item-container")
+            /// inside the cloned template, or created in the fallback path. :focus is driven HERE,
+            /// not on the outer ItemElement: UI Toolkit's focus is exclusive per panel — only ONE
+            /// element can genuinely hold :focus at a time, so the wrapper and this container can't
+            /// both be "focused" simultaneously. Since the background lives on this container (per
+            /// your USS), this is the element that actually needs the real pseudo-state, so
+            /// TimelineItemsDrawer calls .Focus()/.Blur() on Container, not on the ItemElement itself.
+            /// </summary>
+            public readonly VisualElement Container;
+
             public ItemElement(VisualTreeAsset template)
             {
-                // "timeline-item" carries the :hover / :focus USS rules — applied here regardless
-                // of template, since CloneTree clones the template's CONTENT into this element,
+                // "timeline-item" carries the :hover USS rule — applied here regardless of
+                // template, since CloneTree clones the template's CONTENT into this element,
                 // not its own root class list.
                 AddToClassList("timeline-item");
 
@@ -224,7 +244,6 @@ namespace BH.Services.GameEditor.Timelines.Drawers
                 // works — nothing here calls StopPropagation, so PointerDown/Move/Up still bubble
                 // up to the ScrollView exactly as before.
                 pickingMode = PickingMode.Position;
-                focusable = true; // required for .Focus()/.Blur() to drive :focus
 
                 usageHints = UsageHints.DynamicTransform;
                 style.position = new StyleEnum<Position>(Position.Absolute);
@@ -233,22 +252,38 @@ namespace BH.Services.GameEditor.Timelines.Drawers
                 if (template != null)
                 {
                     template.CloneTree(this);
-                    Text = this.Q<Label>();
+                    Text = this.Q<Label>("timeline-item-label");
+                    Container = this.Q<VisualElement>("timeline-item-container");
                 }
 
-                Text ??= CreateFallbackVisuals();
+                // Covers both "no template at all" AND "template doesn't have a
+                // timeline-item-container" — either way we need SOME element to own :focus.
+                Container ??= CreateFallbackContainer();
+                Container.focusable = true; // required for .Focus()/.Blur() to actually drive :focus
+
+                Text ??= CreateFallbackLabel();
             }
 
-            // Triggered only if Template is not set or no Label was found in it —
-            // so that clips aren't invisible/textless while the asset hasn't been created yet.
-            private Label CreateFallbackVisuals()
+            // Triggered only if Template is not set or didn't have a timeline-item-container —
+            // so clips aren't invisible/textless while the asset hasn't been created yet.
+            private VisualElement CreateFallbackContainer()
             {
-                style.backgroundColor = new Color(0.3f, 0.55f, 0.9f, 0.85f);
-                style.borderTopLeftRadius = 3f;
-                style.borderTopRightRadius = 3f;
-                style.borderBottomLeftRadius = 3f;
-                style.borderBottomRightRadius = 3f;
-
+                var container = new VisualElement { name = "timeline-item-container" };
+                container.style.position = new StyleEnum<Position>(Position.Absolute);
+                container.style.left = 0f;
+                container.style.top = 0f;
+                container.style.right = 0f;
+                container.style.bottom = 0f;
+                container.style.backgroundColor = new Color(0.3f, 0.55f, 0.9f, 0.85f);
+                container.style.borderTopLeftRadius = 3f;
+                container.style.borderTopRightRadius = 3f;
+                container.style.borderBottomLeftRadius = 3f;
+                container.style.borderBottomRightRadius = 3f;
+                Add(container);
+                return container;
+            }
+            private Label CreateFallbackLabel()
+            {
                 var label = new Label { pickingMode = PickingMode.Ignore };
                 label.style.position = new StyleEnum<Position>(Position.Absolute);
                 label.style.left = 0f;
@@ -260,7 +295,7 @@ namespace BH.Services.GameEditor.Timelines.Drawers
                 label.style.whiteSpace = WhiteSpace.NoWrap;
                 label.style.unityTextAlign = TextAnchor.MiddleLeft;
                 label.style.paddingLeft = 4f;
-                Add(label);
+                Container.Add(label); // inside the container now, not directly in `this`
                 return label;
             }
         }

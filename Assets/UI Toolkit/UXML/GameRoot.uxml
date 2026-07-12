@@ -2,7 +2,7 @@
     <ui:Template name="GamePauseScreen" src="project://database/Assets/UI%20Toolkit/UXML/Game/GamePauseView.uxml?fileID=9197481963319205126&amp;guid=1aab4bff8800c1e42871cd1b8de078e8&amp;type=3#GamePauseView"/>
     <ui:Template name="GameResultScreen" src="project://database/Assets/UI%20Toolkit/UXML/Game/GameResultScreen.uxml?fileID=9197481963319205126&amp;guid=33613b72b646c194d913a82e384ff4bf&amp;type=3#GameResultScreen"/>
     <ui:Template name="GameScreen" src="project://database/Assets/UI%20Toolkit/UXML/Game/GameScreen.uxml?fileID=9197481963319205126&amp;guid=6d1e724a02bce374fa00b3f0497c3fc0&amp;type=3#GameScreen"/>
-    <ui:Template name="SettingsScreen" src="project://database/Assets/UI%20Toolkit/UXML/Settings/SettingsScreen.uxml?fileID=9197481963319205126&amp;guid=94efc4eb51fa0ee41b456d2768ccf743&amp;type=3#SettingsScreen"/>
+    <ui:Template name="SettingsScreen" src="project://database/Assets/UI%20Toolkit/UXML/Root/SettingsScreen.uxml?fileID=9197481963319205126&amp;guid=94efc4eb51fa0ee41b456d2768ccf743&amp;type=3#SettingsScreen"/>
     <ui:Instance template="GameScreen" name="game-screen" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: none;"/>
     <ui:Instance template="GamePauseScreen" name="game-pause-view" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: none;"/>
     <ui:Instance template="GameResultScreen" name="game-result-screen" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: none;"/>

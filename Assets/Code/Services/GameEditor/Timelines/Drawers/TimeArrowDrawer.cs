@@ -134,7 +134,12 @@ namespace BH.Services.GameEditor.Timelines.Drawers
         private void OnHandlePointerDown(PointerDownEvent e)
         {
             _dragging = true;
-            _dragStartPanelX = e.position.x; // панельные, не локальные координаты — локальные "плывут"
+            
+            // handleLayer (_handle.parent) — стабильный полностью растянутый слой: не двигается
+            // вместе с ручкой (в отличие от e.localPosition на самой _handle) И WorldToLocal
+            // пересчитывает ПОЛНУЮ цепочку трансформаций заново при каждом вызове, поэтому не
+            // может протухнуть при реflow предков между PointerDown и PointerMove.
+            _dragStartPanelX = _handle.parent.WorldToLocal(e.position).x;
             _dragStartFrame = CurrentFrame;   // вместе с translate ручки во время драга, что дало бы неверную дельту
             _handle.CapturePointer(e.pointerId);
 
@@ -145,7 +150,8 @@ namespace BH.Services.GameEditor.Timelines.Drawers
         {
             if (!_dragging || !_handle.HasPointerCapture(e.pointerId)) return;
 
-            var deltaPx = e.position.x - _dragStartPanelX;
+            var currentPanelX = _handle.parent.WorldToLocal(e.position).x;
+            var deltaPx = currentPanelX - _dragStartPanelX;
             var deltaFrames = (int)math.round(deltaPx / _cachedFrameWidth);
             SetFrame(_dragStartFrame + deltaFrames);
             e.StopPropagation();
@@ -168,11 +174,8 @@ namespace BH.Services.GameEditor.Timelines.Drawers
             {
                 pickingMode = PickingMode.Ignore, // сама линия не интерактивна, тянуть можно только за ручку
                 usageHints = UsageHints.DynamicTransform,
-                style =
-                {
-                    position = new StyleEnum<Position>(Position.Absolute)
-                }
             };
+            line.style.position = new StyleEnum<Position>(Position.Absolute);
 
             if (_config.lineTemplate != null)
             {
@@ -193,13 +196,10 @@ namespace BH.Services.GameEditor.Timelines.Drawers
                 // единственный элемент во всей системе, которому НУЖЕН picking — это то, за что тащат
                 pickingMode = PickingMode.Position,
                 usageHints = UsageHints.DynamicTransform,
-                style =
-                {
-                    position = new StyleEnum<Position>(Position.Absolute),
-                    width = _config.handleSizePx,
-                    height = new Length(100, LengthUnit.Percent) // растягиваем на всю высоту линейки кадров
-                }
             };
+            handle.style.position = new StyleEnum<Position>(Position.Absolute);
+            handle.style.width = _config.handleSizePx;
+            handle.style.height = new Length(100, LengthUnit.Percent); // растягиваем на всю высоту линейки кадров
 
             if (_config.handleTemplate != null)
             {
@@ -231,29 +231,6 @@ namespace BH.Services.GameEditor.Timelines.Drawers
             public float handleSizePx;
             /// <summary> Цвет ручки — используется только если handleTemplate == null. </summary>
             public Color handleColor;
-
-            public Config(VisualTreeAsset lineTemplate, VisualTreeAsset handleTemplate) : this()
-            {
-                this.lineTemplate = lineTemplate;
-                this.handleTemplate = handleTemplate;
-                pixelsPerFrame = 20f;
-                lineWidthPx = 2f;
-                lineColor = new Color(1f, 0.25f, 0.2f, 0.9f);
-                handleSizePx = 14f;
-                handleColor = new Color(1f, 0.25f, 0.2f, 1f);
-            }
-
-            public Config(VisualTreeAsset lineTemplate, VisualTreeAsset handleTemplate,
-                float pixelsPerFrame, float lineWidthPx, Color lineColor, float handleSizePx, Color handleColor)
-            {
-                this.lineTemplate = lineTemplate;
-                this.handleTemplate = handleTemplate;
-                this.pixelsPerFrame = pixelsPerFrame;
-                this.lineWidthPx = lineWidthPx;
-                this.lineColor = lineColor;
-                this.handleSizePx = handleSizePx;
-                this.handleColor = handleColor;
-            }
 
             public static Config Default => new()
             {

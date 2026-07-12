@@ -1,5 +1,6 @@
 ﻿using BH.GameEditor;
 using BH.GameEditor.Services;
+using BH.Services.GameEditor.Inspector;
 using BH.Services.GameEditor.Services;
 using BH.Services.GameEditor.Settings;
 using BH.Services.GameEditor.Timelines;
