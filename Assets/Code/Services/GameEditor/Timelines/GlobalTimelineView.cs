@@ -1,4 +1,5 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
 using BH.Services.GameEditor.Settings;
 using BH.Services.GameEditor.Timelines.Drawers;
 using BH.Services.GameEditor.Timelines.Utils;
@@ -25,6 +26,7 @@ namespace BH.Services.GameEditor.Timelines
         private readonly TimelineItemsDrawer _itemsDrawer;
         private readonly FrameTextDrawer _frameTextDrawer;
         private readonly LaneTextDrawer _laneTextDrawer;
+        private readonly TimeArrowDrawer _timeArrowDrawer;
 
         // ---- Data (test). In production, dictionaries will be replaced by your services ----
 
@@ -39,9 +41,21 @@ namespace BH.Services.GameEditor.Timelines
         // Version of the view's own geometry/data; bindings version lives in the binder.
         private int _dataVersion;
 
-        public GlobalTimelineView(EditorSettings settings, KeybindingsService keybindings, VisualElement root) : base(root)
+        /// <summary> Fired when a click resolves onto a specific timeline item. See TimelineItemsDrawer.ItemClicked. </summary>
+        public event Action<int> ItemClicked;
+
+        /// <summary> Fired whenever the playhead frame changes (handle drag or ruler scrub). See TimeArrowDrawer.CurrentFrameChanged. </summary>
+        public event Action<int> CurrentFrameChanged;
+
+        /// <summary> Current playhead frame. See TimeArrowDrawer.CurrentFrame/SetFrame. </summary>
+        public int CurrentFrame => _timeArrowDrawer.CurrentFrame;
+        public void SetCurrentFrame(int frame) => _timeArrowDrawer.SetFrame(frame);
+
+        public GlobalTimelineView(EditorSettings settings, KeybindingsService keybindings, VisualElement root)
+            : base(keybindings, settings.TimelineInputConfig, root)
         {
             _keybindings = keybindings;
+
             var linesConfig = settings.FrameLinesDrawerConfig;
             linesConfig.pixelsPerFrame = PixelsPerFrame;
             linesConfig.minLineSpacingPx = RulerSpacingPx; // same spacing as labels => same grid
@@ -60,6 +74,10 @@ namespace BH.Services.GameEditor.Timelines
             var laneTextConfig = settings.LaneTextDrawerConfig;
             laneTextConfig.laneHeight = LaneHeight;
             _laneTextDrawer = new LaneTextDrawer(laneTextConfig, this);
+
+            var arrowConfig = settings.TimeArrowDrawerConfig;
+            arrowConfig.pixelsPerFrame = PixelsPerFrame;
+            _timeArrowDrawer = new TimeArrowDrawer(arrowConfig, 42);
         }
 
         protected override void InitializeImpl()
@@ -69,18 +87,25 @@ namespace BH.Services.GameEditor.Timelines
             // Content size in pixels is derived from the domain model (frames/lanes)
             SetSize(new float2(TestFrameCount * PixelsPerFrame, TestLaneCount * LaneHeight));
 
-            // Registration order for the main container = z-order of layers:
-            // grid lines create their layer FIRST and thus are always BEHIND items.
-            // FrameText and LaneText live in their own containers, their order doesn't matter.
+            // Registration order = z-order of layers within each container:
+            //   main (_view):        FrameLines < Items < TimeArrow.line   (arrow line drawn ON TOP of clips)
+            //   ruler (_viewHorizontal): FrameText < TimeArrow.handle      (arrow handle drawn ON TOP of frame labels)
+            // TimeArrow satisfies both constraints by being registered last.
             RegisterDrawer(_frameLinesDrawer);
             RegisterDrawer(_itemsDrawer);
             RegisterDrawer(_frameTextDrawer);
             RegisterDrawer(_laneTextDrawer);
+            RegisterDrawer(_timeArrowDrawer);
+            SetTimeArrow(_timeArrowDrawer);
 
             // Binding change = change of displayed texts -> redraw.
             // ITimelineItemsSource.Version already accounts for binder version, so
             // the drawer on this Redraw will reread texts of living elements.
             _bindings.Changed += MarkDirty;
+
+            // Forward the resolved item click outward — subscribe from wherever you need it.
+            _itemsDrawer.ItemClicked += id => ItemClicked?.Invoke(id);
+            _timeArrowDrawer.CurrentFrameChanged += frame => CurrentFrameChanged?.Invoke(frame);
 
             FillTestData();
         }

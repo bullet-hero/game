@@ -143,7 +143,7 @@ namespace BH.Services.GameEditor.Timelines.Drawers
                 minLineSpacingPx = 60f,
                 overscanPx = 200f,
                 lineWidthPx = 1f,
-                lineColor = new Color(1f, 1f, 1f, 0.08f),
+                lineColor = new Color(1f, 1f, 1f, 0.18f),
                 warmupCount = 32,
             };
         }

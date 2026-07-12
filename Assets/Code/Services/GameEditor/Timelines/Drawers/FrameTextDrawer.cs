@@ -16,12 +16,17 @@ namespace BH.Services.GameEditor.Timelines.Drawers
     ///
     /// Step and range are calculated using the shared TimelineRulerMath — the same values
     /// are used by FrameLinesDrawer, so grid lines match labels by construction.
+    ///
+    /// Labels live in their own layer (CreateHorizontalLayer) rather than being added
+    /// directly to the container — this guarantees any later drawer registered above
+    /// this one (e.g. TimeArrowDrawer's handle) stays on top even as this pool lazily
+    /// grows during scroll (see BaseTimelineView.CreateContentLayer for the full reasoning).
     /// </summary>
     public sealed class FrameTextDrawer : ITimelineDrawer
     {
         private Config _config;
 
-        private BaseTimelineView _view;
+        private VisualElement _layer;
         private TimelineElementPool<Label> _pool;
 
         private readonly Dictionary<int, Label> _active = new();     // frame -> living Label
@@ -40,7 +45,7 @@ namespace BH.Services.GameEditor.Timelines.Drawers
 
         public void Initialize(BaseTimelineView view)
         {
-            _view = view;
+            _layer = view.CreateHorizontalLayer("timeline-frame-text-layer");
             _pool = new TimelineElementPool<Label>(CreateLabel, _config.warmupCount);
         }
 
@@ -102,14 +107,15 @@ namespace BH.Services.GameEditor.Timelines.Drawers
         {
             Label label = null;
             if (_config.template != null)
-                label = _config.template.Instantiate().Q<Label>(); // Add to the container below will re-parent
+                label = _config.template.Instantiate().Q<Label>();
             label ??= new Label();
 
             label.pickingMode = PickingMode.Ignore;         // don't intercept PointerDown/Move on ScrollView (otherwise drag will break)
             label.usageHints = UsageHints.DynamicTransform; // hint to renderer: element is frequently moved via transform
+            label.style.position = new StyleEnum<Position>(Position.Absolute);
 
-            // Into hierarchy — EXACTLY ONCE, at position 0. Thereafter only style.translate.
-            _view.AddContentHorizontal(label, 0f);
+            // Into our OWN layer — EXACTLY ONCE. Thereafter only style.translate.
+            _layer.Add(label);
             return label;
         }
         

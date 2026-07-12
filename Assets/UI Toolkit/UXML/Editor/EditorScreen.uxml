@@ -118,7 +118,10 @@
                     <ui:Tab label="Global" name="timeline-global-tab" style="flex-grow: 1;">
                         <ui:VisualElement style="flex-grow: 1;">
                             <ui:VisualElement name="" style="flex-direction: row; height: 50px;">
-                                <ui:VisualElement class="bg3" style="width: 125px; height: 100%;"/>
+                                <ui:VisualElement name="timeline-context-buttons" class="bg3" style="width: 125px; height: 100%; flex-direction: row; justify-content: space-around;">
+                                    <ui:Button text="" name="timeline-focus-marker" class="btn-check1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Marker2.psd?fileID=2800000&amp;guid=0affa8d48723a1b46b6552310808d1c8&amp;type=3#Marker2&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; aspect-ratio: 1; height: 100%; background-size: 70% 70%; display: flex;"/>
+                                    <ui:Button text="" name="timeline-reset" class="btn-check1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/UI/Restart.psd?fileID=2800000&amp;guid=68c8365577bc3104db7d0d21d634e811&amp;type=3#Restart&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; aspect-ratio: 1; height: 100%; background-size: 70% 70%; display: flex;"/>
+                                </ui:VisualElement>
                                 <ui:ScrollView mode="Horizontal" name="timeline-horizontal-view" horizontal-scroller-visibility="Hidden" vertical-scroller-visibility="Hidden" class="scrollview1" style="height: 100%; flex-grow: 1;">
                                     <ui:VisualElement name="timeline-horizontal-container" class="bg2" style="width: 1500px;"/>
                                 </ui:ScrollView>

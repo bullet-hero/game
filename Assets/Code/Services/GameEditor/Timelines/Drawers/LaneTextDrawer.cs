@@ -17,13 +17,16 @@ namespace BH.Services.GameEditor.Timelines.Drawers
     ///
     /// Texts come via ITimelineLaneSource with a version — when Version changes, labels
     /// of already visible lanes are reread (track renaming, etc.).
+    ///
+    /// Labels live in their own layer (CreateVerticalLayer), consistent with FrameTextDrawer —
+    /// guarantees stable z-order regardless of when the pool lazily grows.
     /// </summary>
     public sealed class LaneTextDrawer : ITimelineDrawer
     {
         private readonly Config _config;
         private readonly ITimelineLaneSource _source;
 
-        private BaseTimelineView _view;
+        private VisualElement _layer;
         private TimelineElementPool<Label> _pool;
 
         private readonly Dictionary<int, Label> _active = new(); // lane -> living Label
@@ -41,7 +44,7 @@ namespace BH.Services.GameEditor.Timelines.Drawers
 
         public void Initialize(BaseTimelineView view)
         {
-            _view = view;
+            _layer = view.CreateVerticalLayer("timeline-lane-text-layer");
             _pool = new TimelineElementPool<Label>(CreateLabel, _config.warmupCount);
         }
 
@@ -116,14 +119,15 @@ namespace BH.Services.GameEditor.Timelines.Drawers
 
             label.pickingMode = PickingMode.Ignore;         // don't intercept PointerDown/Move on ScrollView
             label.usageHints = UsageHints.DynamicTransform;
+            label.style.position = new StyleEnum<Position>(Position.Absolute);
             label.style.unityTextAlign = TextAnchor.MiddleLeft;
             label.style.overflow = Overflow.Hidden;
             label.style.textOverflow = TextOverflow.Ellipsis;
             label.style.whiteSpace = WhiteSpace.NoWrap;
             label.style.paddingLeft = 4f;
 
-            // Into hierarchy — EXACTLY ONCE, thereafter only style.translate.
-            _view.AddContentVertical(label, 0f);
+            // Into our OWN layer — EXACTLY ONCE, thereafter only style.translate.
+            _layer.Add(label);
             return label;
         }
         

@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using BH.Services.GameEditor.Timelines.Utils;
 using BH.Shared.Collections;
+using UniRx;
 using Unity.Collections;
 using Unity.Mathematics;
 using UnityEngine;
@@ -21,6 +22,11 @@ namespace BH.Services.GameEditor.Timelines.Drawers
     ///
     /// Convention: the tree stores items in FRAMES and LANES, zoom is just a multiplier
     /// when converting to pixels; the index is not rebuilt on zoom.
+    ///
+    /// Also resolves "click on item": subscribes to BaseTimelineView.Clicked and, for clicks
+    /// in the Main area, converts the click's content-space position into frame/lane using its
+    /// own config and resolves the item under the cursor via a zero-width point query against
+    /// the same tree used for viewport queries — raising ItemClicked(id) for external subscribers.
     /// </summary>
     public sealed class TimelineItemsDrawer : ITimelineDrawer
     {
@@ -39,6 +45,9 @@ namespace BH.Services.GameEditor.Timelines.Drawers
         private float _lastFrameWidth = -1f;   // touch width/height only on scale change
         private int _lastSourceVersion = -1;   // reread texts/sizes only on data version change
 
+        /// <summary> Raised when a click (not a drag) resolves onto a specific item. </summary>
+        public event Action<int> ItemClicked;
+
         public TimelineItemsDrawer(Config config, ITimelineItemsSource source)
         {
             _config = config;
@@ -51,6 +60,14 @@ namespace BH.Services.GameEditor.Timelines.Drawers
             _layer = view.CreateContentLayer("timeline-items-layer");
             _pool = new TimelineElementPool<ItemElement>(CreateElement, _config.warmupCount);
             _queryResults = new NativeList<int>(256, Allocator.Persistent);
+
+            _view.OnClicked.Subscribe(OnViewClicked);
+        }
+        public void Dispose()
+        {
+            _active.Clear();
+            if (_queryResults.IsCreated)
+                _queryResults.Dispose();
         }
 
         public void Draw(in TimelineDrawContext context)
@@ -119,11 +136,26 @@ namespace BH.Services.GameEditor.Timelines.Drawers
             }
         }
 
-        public void Dispose()
+        // Point-query the same tree used for viewport queries, at the exact frame/lane under
+        // the click. Uses zero width (StartX <= frame <= EndX matches exactly the items
+        // spanning that frame) and height=1 (Query treats Height==0 as "nothing", see guard
+        // in TimelineSegmentTree.Query). Reuses _queryResults — clicks and Draw never overlap
+        // on the same call stack (single-threaded UI dispatch), so sharing the buffer is safe.
+        private void OnViewClicked(BaseTimelineView.TimelineClickEvent e)
         {
-            _active.Clear();
-            if (_queryResults.IsCreated)
-                _queryResults.Dispose();
+            if (e.Area != BaseTimelineView.TimelineArea.Main) return;
+
+            var frameWidth = _config.pixelsPerFrame * _view.Scale;
+            var laneHeight = _config.laneHeight * _view.Scale;
+            if (frameWidth < 1e-3f || laneHeight < 1e-3f) return;
+
+            var frame = e.ContentPosition.x / frameWidth;
+            var lane = (int)math.floor(e.ContentPosition.y / laneHeight);
+
+            _view.QueryTimeline(new TimelineViewport(frame, lane, 0f, 1), _queryResults);
+            if (_queryResults.Length == 0) return;
+
+            ItemClicked?.Invoke(_queryResults[0]);
         }
 
         private ItemElement CreateElement()
