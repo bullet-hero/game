@@ -1,0 +1,132 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Project overview
+
+Bullet Hero is a rhythm / bullet-hell hybrid game, and is being built less as "just a game" and more as a universal engine for the genre — the goal is to combine more functionality than *Project Arrhythmya* and *Just Shapes & Beats* put together (though still short of *Geometry Dash 2.2*). All changes should keep that "engine, not one-off game" framing in mind: prefer generic, data-driven solutions over hardcoded one-level tricks.
+
+- **Platforms**: PC (Windows, Linux, Mac) and mobile (Android, iOS) with full first-class support on all of them — this is the project's main differentiator from competitors. Consoles (Switch, PlayStation, Xbox) and VR (Oculus, Pico) are possible future targets.
+- **Distribution**: intended for every storefront reachable — US/global (Steam, Google Play, App Store), Russian (RuStore, VK Play), and eventually Chinese (Steam China, Huawei AppGallery, Xiaomi GetApps, Tencent MyApp/WeChat, OPPO Software Store, VIVO App Store).
+- **Open SDK**: the level/save data model is deliberately open-sourced at [bullet-hero-sdk](https://github.com/vertoker/bullet-hero-sdk) (vendored here as `Assets/Plugins/BulletHeroSDK`) for several reasons: guaranteed player-data longevity/readability, external integrations with other rhythm games (JSaB, PA, GD possibly), better security/bug-report turnaround, and third-party modding tools built on the save format.
+- **Competitor interop**: levels can be imported/exported from *Project Arrhythmya* and *Just Shapes & Beats* (~98% fidelity). *Geometry Dash* import is intentionally not supported yet — its level logic is different enough that it needs a more flexible engine first.
+- **In-game level editor**: purpose-built to fix what the author considers *Project Arrhythmya*'s editor's biggest weakness (functional but rigid/uncomfortable) — built on UI Toolkit like a flexible web page, with a different object-handling structure. See "In-game level editor vs. Unity Editor" below.
+- **Level portability**: a level is just a folder of files (images, music, etc.) that the game interprets — fully portable wherever direct file access works (zip it, send it to a friend, unzip, play).
+- **Future**: a companion website in the style of *osu!*/*Geometry Dash* for level sharing and social features/multiplayer.
+- **Community**: community-driven long term — there's a Discord where the author is active; the game needs a community to survive.
+
+## Technical overview
+
+Main philosophy: no legacy — only Unity-native APIs that are new *and* proven stable (vetted for roughly a year or more). Prefer the newest applicable API over an older one even if the older one is more familiar.
+
+- **Engine**: Unity 6, tracking the latest stable release (not LTS).
+- **Platforms**: multiple, with mobile (Android/iOS) treated as a first-class target alongside PC (Windows/Linux/Mac) — see Project overview.
+- **Graphics pipeline**: URP. A custom SRP was considered but isn't technically justified — the game already runs great on URP, and URP's standard camera-effect templates (see below) would have to be reimplemented from scratch on a custom SRP.
+- **Game architecture**: Unity ECS + Jobs + Burst, chosen for its deep integration with the rest of the engine's subsystems, which gives a unique speed/stability synergy over hand-rolled alternatives.
+- **Rendering**: Unity Entities Graphics — the main technical reason this game should outperform competitors. Tested to support all major *Project Arrhythmya* rendering features while handling up to ~5k live objects on mobile and up to ~100k objects at 60 fps on PC.
+- **Effects**: Unity VFX Graph. High potential to meaningfully enrich level content if used correctly, but treated as optional — it will be dropped if it doesn't work out.
+- **Text**: currently TextMeshPro rendered via `MeshRenderer` (works, but breaks batching since it sits as its own GameObject layer). Plan is to migrate to UniText (`media.lightside.unitext`) once its world-space/`UniTextWorld`-equivalent ships, and again once its author ships ECS-based rendering for it.
+- **Camera effects**: standard URP post-processing templates (also a reason to stay on URP rather than a custom SRP, which wouldn't have these).
+- **Collision**: fully custom (`vertoker.CollisionDetection2D`), because a purpose-built system can skip work generic engines can't and stays fast and precise for this game's specific needs.
+- **UI**: UI Toolkit — performs better than the alternatives for complex screens like the level editor.
+
+## Rules
+
+### 1. Only code and text
+Only make changes via `.cs` code or text content (mostly `.md` files). Don't directly edit Unity binary/serialized assets (scenes, prefabs, `.asset`, `.meta`, etc.) — those are the author's to change in the Editor.
+
+### 2. No commit
+Never commit. Only the author commits.
+
+### 3. Only English
+Write comments and in-repo text only in English. In conversation/explanation with the author, Russian is preferred.
+
+### 4. BulletHeroSDK is a full part of the project
+It's a separate library, deliberately designed for open source (see Project overview), but treat it as a full part of this project, just living in a different place (`Assets/Plugins/BulletHeroSDK`, its own git submodule/repo).
+
+### 5. Only the author creates assembly files
+Only the author creates/adds `.asmdef` files (including new `*.Tests` assemblies). If a task genuinely needs a new assembly, don't create the `.asmdef` yourself — ask the author to add it, and proceed with the rest of the work regardless (see Testing).
+
+### 6. UI Toolkit: `.uxml` yes, `.uss` no
+Unlike other Unity assets (Rule 1), `.uxml` files can be edited directly — they're plain XML. Existing `.uss` stylesheets must not be edited (the shared `Assets/UI Toolkit/USS/Style.uss`/`DarkStyle.uss`/`LightStyle.uss` included). Every `.uxml` should reference the shared `Style.uss`. If a specific screen needs styling `Style.uss` doesn't cover, add a new sibling stylesheet named `<ScreenName>Style.uss` next to that `.uxml` (e.g. `EditorScreen.uxml` → `EditorStyle.uss`), matching the existing per-screen pattern under `Assets/UI Toolkit/UXML/*/`. Element/class names follow `kebab-case` (e.g. `editor-screen`, `console-tab`).
+
+## Architecture
+
+### `Assets/Code`
+
+Each top-level folder is its own asmdef, layered bottom-up (rootNamespace `BH` everywhere):
+
+- **Shared** — engine-light cross-cutting utilities: `Async`, `Collections` (native collection helpers), `Extensions`, `Logging` (`BHLogger` — use this instead of `Debug.Log`), `Spatial`, `States` (generic FSM), `Transforms`. No dependents below it.
+
+- **Core** (depends on Shared) — engine-agnostic domain models/services: `Models` (instances, states, groups, ids, URP material components), `Services` (`ResourceManager`, Addressable/File/Web loaders, registries for colliders/textures/fonts), `Extensions`, `Utils`.
+
+- **GamePlayer** (depends on Core, Shared) — the runtime level-playback/simulation engine. Heavily Unity Jobs + Burst + DOTS: `Jobs/` (`BuildInstancesJob`, `RenderTextureInstances*Job`, collision jobs, etc.), `Providers/` (`RenderInstancesSystem : ISystem` using `Unity.Entities`), `Models/` (frame/effect/audio data), `PostProcessing`.
+  - Burst compilation is gated behind the `BH_USE_BURST` scripting define (currently disabled by default due to a known VFX bug — see comment in `GamePlayer/Jobs/BuildInstancesJob.cs`).
+
+- **GameEditor** (depends on Core, Shared — NOT GamePlayer) — engine/UI-agnostic level-*editing* domain logic: an operation/command pattern (`LevelEditorOperation` and subclasses like `OpLevelCreateRectObject`) plus `OperationPool`/`OperationBuffer` implementing undo/redo, and `Composites`/`Values` (typed field wrappers).
+
+- **Services.\*** (depends on Core, GamePlayer, GameEditor, Shared as needed) — the composition/UI layer, one assembly per screen. See "Composition root" below.
+  - `Services.Shared` — utilities shared by all `Services` assemblies: `Views`, `Utils`, and screen-independent services.
+
+- `Assets/Code/Architecture/` is **not source code** — it's a set of ScriptableObject `.asset` files consumed by the third-party `com.vertoker.assemblybuilder` package to manage asmdef references visually in the Editor. Don't confuse it with dependency injection.
+
+### Composition root (VContainer)
+
+- `Services/Root/RootScope.cs` is the persistent root `LifetimeScope`. It registers app-wide singletons: resource/level loading (`ResourceManager`, `FileLoaderService`, `LevelLoaderService`, `LevelStateBuilder`, `LevelPlayer`), `ScopeManager`, `UserLogger`, `RootEntryPoint`.
+- `Services/Root/Utils/RootChildLifetimeScope.cs` is an abstract base scope for each screen: it builds a `UIDocument` from a `VisualTreeAsset` + `PanelSettings`, registers `RootChildService`, then delegates to `ConfigureChild`.
+- Three concrete screens derive from it, each its own asmdef: `Services/Menu/MenuScope.cs`, `Services/Game/GameScope.cs`, `Services/GameEditor/EditorScope.cs`. Each registers its own services and UI Toolkit views via `builder.RegisterView<T>(root, "element-name")` / `RegisterViewUnmanaged<T>(...)` (from the vendored `SimpleUITK` plugin).
+- `Services/Root/Services/ScopeManager.cs` swaps the active child scope at runtime by key, using prefab bindings defined on a `ScopeManagerSettings` asset (`BootKey` + `Key -> LifetimeScope prefab` map). This is how the game transitions between Menu / Game / in-game Editor.
+- `Services/Shared` holds cross-screen singletons/views used by more than one scope (`GameData`, `GameSettings`, `GameCycleService`, `KeybindingsService`, shared `SettingsView`).
+- `Services/UnityEditor` is genuine **Unity Editor** tooling (`StyleGenerator`, `PlayerPrefsViewer`) — unrelated to the in-game level editor and small in scope.
+
+### In-game level editor vs. Unity Editor
+
+This project has an in-game level authoring tool that is easy to confuse with Unity Editor tooling:
+- `Assets/Code/GameEditor/` = the editing domain logic (undo/redo operation buffer, operation types).
+- `Assets/Code/Services/GameEditor/` = the VContainer scope + UI Toolkit screens wrapping it (`EditorScope`, `EditorView`, `InspectorView`, `GlobalTimelineView`, `FrameHierarchyView`, camera/selection services). This is the level editor UI players/creators interact with inside the built game, not a Unity Editor extension.
+
+### Simulation pipeline
+
+Gameplay (`GamePlayer`) builds each frame's state via a chain of `IJobParallelFor`/DOTS jobs (`BuildInstancesJob`, `BuildAudioJob`, `BuildCameraJob`, `BuildPlayerJob`, `BuildThemeJob`, `RenderTextureInstances*Job`, collision jobs) driven off `FrameData`/`LevelFrameState`. Collision uses the vendored `vertoker.CollisionDetection2D` package; spatial/timeline queries use the vendored `vertoker.UnityIntervalTree` package.
+
+### Level data / SDK
+
+Level format models, serialization, validation rules, and Roslyn source generators live in `Assets/Plugins/BulletHeroSDK` (namespace `BH.SDK.*`), a separate git submodule/repo (`vertoker/bullet-hero-sdk`) — see Rule 4. Check its own README/TODO before making structural changes, and prefer editing the submodule's repo directly over patching it in place here.
+
+### Third-party & vendored code
+
+- **Git submodules** (see `.gitmodules`): `Assets/Plugins/BulletHeroSDK`, `Assets/Plugins/UnityIntervalTree`, `Assets/Plugins/UnityCollisionDetection2D` — separate repos, all owned by the same author. Changes meant to be reusable belong upstream, not as local patches.
+- **Vendored (non-submodule) plugins**: `Assets/Plugins/SimpleUITK` (the `RegisterView`/`RegisterViewUnmanaged`/`ViewManager` helper used by every scope), `Assets/Plugins/URPGlitch`.
+- **Package manager deps** (`Packages/manifest.json`): VContainer (DI), UniTask, UniRx, NaughtyAttributes, UniText (`media.lightside.unitext`, via a custom scoped registry), Addressables, `Unity.Entities`/`Entities.Graphics`, Input System, URP, VFX Graph.
+- FMOD and HotReload csproj files exist at the repo root but are not currently wired into `Assets/Code` — don't assume they're active integrations.
+
+## Conventions
+
+- Log via `BH.Shared.Logging.BHLogger`, not `Debug.Log` directly (it handles Editor vs. Android/runtime formatting).
+- New gameplay/editor features that need DI should register in the relevant `*Scope.cs`, not resolve services manually.
+- New asmdef reference changes should go through the AssemblyBuilder assets in `Assets/Code/Architecture/` (Unity Editor menu tool) rather than hand-editing generated `.asmdef` GUID lists, to keep the two in sync.
+- Prefer generic/data-driven implementations over per-level or per-pattern special cases, in line with the "engine, not just a game" goal (see Project overview).
+
+## Testing
+
+- The only structured project-owned test assembly is `Assets/Code/Shared/Tests` (`Shared.Tests.asmdef`), EditMode/NUnit only (`defineConstraints: UNITY_INCLUDE_TESTS`).
+- `Assets/Code/Test/` contains ad-hoc manual/PlayMode test scripts (no asmdef, compiled into the default assembly) — not an automated suite.
+- Submodule plugins ship their own tests (`BulletHeroSDK.Tests`, `vertoker.UnityIntervalTree.Tests`, `vertoker.CollisionDetection2D.Tests`).
+- **Goal**: most of the codebase should end up covered by tests. Whenever a change or new solution can reasonably be tested, write the tests in the corresponding assembly.
+- **Location**: put new tests in that assembly's own `*/Tests/` directory (e.g. `Assets/Code/Core/Tests/`). If that directory (or a `*.Tests.asmdef` for it) doesn't exist yet, create the directory and test file anyway — don't skip writing the test over a missing folder/asmdef — but also ask the author to add the proper `*.Tests.asmdef`, since only the author creates assembly files (Rule 5).
+- **Coverage priority** (soft priority, not a hard gate — use judgment):
+  1. Data models (external classes and internal structs), generic data collections, and plain extensions/math functions — anything that doesn't directly touch Unity.
+  2. Jobs not tied to `Providers/` — Unity-touching but still testable in isolation.
+  3. Services and operations (DI-dependent code — `Services.*`, `Core/Services`, `GameEditor` operations).
+  4. Everything else.
+
+## Commands
+
+There is no CLI build/test wrapper — everything goes through the Unity Editor or `Unity.exe` batch mode.
+
+- **Run EditMode tests** (NUnit, e.g. `Assets/Code/Shared/Tests/*`, plugin `*.Tests` assemblies):
+  ```
+  <UnityEditor path> -batchmode -projectPath "C:\Projects\Unity\Bullet Hero" -runTests -testPlatform EditMode -testResults results.xml -quit
+  ```
+- Tests can also be run interactively via **Window > General > Test Runner** in the Editor.
+- There is no separate lint/format command; code style is enforced via ReSharper/Rider `.DotSettings` files checked in alongside each `.csproj`.
