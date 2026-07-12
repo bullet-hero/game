@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: cf9548bffcdf4dc081b3d55a0ee3f90a, type: 3}
   m_Name: EditorSettings
   m_EditorClassIdentifier: Services.GameEditor::BH.Services.GameEditor.GameEditorSettings
-  <DirtyFieldDelay>k__BackingField: 1
+  <DirtyFieldDelay>k__BackingField: 0.3
   <LevelPreviewTemplate>k__BackingField: {fileID: 9197481963319205126, guid: 0f1424347d3342c42bcc882dfb589ea4, type: 3}
   <LeftWidthPercent>k__BackingField: 25
   <RightWidthPercent>k__BackingField: 25

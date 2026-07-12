@@ -83,7 +83,9 @@ namespace BH.GamePlayer.Jobs
                 return;
             }
             var pid = Id2ParentId[id];
-            var parentIndex = Id2Index[pid];
+            
+            // Object may can disappears and his children must be protected from that case. Best way - filter it 
+            var parentIndex = Id2Index.TryGetValue(pid, out var pidIndex) ? pidIndex : IdRules.InvalidFrameIndex;
             ParentFrameIndexes[index] = parentIndex;
             
             // core
