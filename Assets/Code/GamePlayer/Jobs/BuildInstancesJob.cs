@@ -90,9 +90,9 @@ namespace BH.GamePlayer.Jobs
             var instance = RectInstancesGroup.Instances[id];
             var objectType = RectInstancesGroup.ObjectTypes[id];
             var visible = RectInstancesGroup.Visibles[id];
+            var layer = RectInstancesGroup.Layers[id] * LayerCoefficient;
             
             var positionSlice = RectInstancesGroup.Positions.GetSlice(id);
-            var layerSlice = RectInstancesGroup.Layers.GetSlice(id);
             var rotationSlice = RectInstancesGroup.Rotations.GetSlice(id);
             var scaleSlice = RectInstancesGroup.Scales.GetSlice(id);
             var sizeSlice = RectInstancesGroup.Sizes.GetSlice(id);
@@ -102,8 +102,6 @@ namespace BH.GamePlayer.Jobs
 
             var position = FrameMath.GetGlobalFloat2(FrameData.Frame, FrameData.Time,
                 ref instance, ref positionSlice, ref Noise, defaults.position);
-            var layer = FrameMath.GetGlobalFloat(FrameData.Frame, FrameData.Time,
-                ref instance, ref layerSlice, ref Noise, defaults.layer_int) * LayerCoefficient;
             var rotation = FrameMath.GetGlobalFloat(FrameData.Frame, FrameData.Time,
                 ref instance, ref rotationSlice, ref Noise, defaults.rotation);
             var scale = FrameMath.GetGlobalFloat2(FrameData.Frame, FrameData.Time,

@@ -33,7 +33,7 @@ namespace BH.Core.Services
             }
             catch (Exception e)
             {
-                BHLogger.LogWarning($"Exception while loading json by uri {uri} ({e})", null, nameof(FileLoaderService));
+                BHLogger.LogError($"Exception while loading json by uri {uri} ({e})", null, nameof(FileLoaderService));
                 return default;
             }
         }
