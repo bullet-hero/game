@@ -83,9 +83,12 @@ namespace BH.Shared.Utils
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static int LerpFrame(int startFrame, int endFrame, float t)
         {
-            FrameRules.AssertFramerate(startFrame);
-            FrameRules.AssertFramerate(endFrame);
-            
+            // NOTE: this used to call AssertFramerate (requires > 0), which threw for a
+            // perfectly valid startFrame/endFrame of 0 (the first frame). Frames only need
+            // to be non-negative, so this asserts frame validity instead.
+            FrameRules.AssertFrame(startFrame);
+            FrameRules.AssertFrame(endFrame);
+
             return (int)Math.Floor(math.lerp(startFrame, endFrame, t)); // optimized version of math.floor
         }
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -93,8 +96,11 @@ namespace BH.Shared.Utils
         {
             FrameRules.AssertTime(startTime);
             FrameRules.AssertTime(endTime);
-            
-            return (float)Math.Floor(math.lerp(startTime, endTime, t)); // optimized version of math.floor
+
+            // NOTE: this used to floor the result, truncating away all fractional-second
+            // precision from a continuous time value (flooring only makes sense for discrete
+            // frame indices, see LerpFrame above).
+            return math.lerp(startTime, endTime, t);
         }
         
         private static readonly StringBuilder TextBuilder = new(16);
@@ -139,7 +145,8 @@ namespace BH.Shared.Utils
         }
 
         /// <summary>
-        /// Return speed in format " 0.00" or "-0.00" (always minus or space)
+        /// Return speed in format " 0.0" or "-0.0" (always minus or space), one decimal digit
+        /// matching <see cref="BH.SDK.Rules.FrameRules.SpeedStep"/>
         /// </summary>
         public static string ToSpeedText(float speed)
         {

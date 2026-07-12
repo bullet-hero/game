@@ -30,8 +30,9 @@ namespace BH.Shared
 
         public void Resize(int maxInstances)
         {
-            if (MaxInstances <= maxInstances) return;
-            
+            // Grow-only: shrinking would truncate the bit array under already-allocated ids.
+            if (MaxInstances >= maxInstances) return;
+
             _validMask.Resize(maxInstances + 1);
             MaxInstances = maxInstances;
         }

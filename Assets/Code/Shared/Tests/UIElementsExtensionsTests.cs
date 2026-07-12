@@ -1,0 +1,150 @@
+using System;
+using BH.Shared.Extensions;
+using NUnit.Framework;
+using UnityEngine.UIElements;
+
+namespace BH.Shared.Tests
+{
+    public class UIElementsExtensionsTests
+    {
+        // ==================== GetProgress ====================
+
+        private static Scroller MakeScroller(float lowValue, float highValue, float value)
+            => new() { lowValue = lowValue, highValue = highValue, value = value };
+
+        [Test]
+        public void GetProgress_AtLowValue_ReturnsZero()
+        {
+            var scroller = MakeScroller(0f, 10f, 0f);
+            Assert.AreEqual(0f, scroller.GetProgress(), 1e-4f);
+        }
+
+        [Test]
+        public void GetProgress_AtHighValue_ReturnsOne()
+        {
+            var scroller = MakeScroller(0f, 10f, 10f);
+            Assert.AreEqual(1f, scroller.GetProgress(), 1e-4f);
+        }
+
+        [Test]
+        public void GetProgress_Halfway_ReturnsPointFive()
+        {
+            var scroller = MakeScroller(0f, 10f, 5f);
+            Assert.AreEqual(0.5f, scroller.GetProgress(), 1e-4f);
+        }
+
+        // ==================== SubscribeCallback / SubscribeCallbackValue: null guards ====================
+
+        [Test]
+        public void SubscribeCallback_NullHandler_ThrowsArgumentNullException()
+        {
+            CallbackEventHandler handler = null;
+            Assert.Throws<ArgumentNullException>(() => handler.SubscribeCallback<ClickEvent>(_ => { }));
+        }
+
+        [Test]
+        public void SubscribeCallback_NullCallback_ThrowsArgumentNullException()
+        {
+            var button = new Button();
+            Assert.Throws<ArgumentNullException>(() => button.SubscribeCallback<ClickEvent>(null));
+        }
+
+        [Test]
+        public void SubscribeCallbackValue_NullControl_ThrowsArgumentNullException()
+        {
+            IntegerField control = null;
+            Assert.Throws<ArgumentNullException>(() => control.SubscribeCallbackValue(_ => { }));
+        }
+
+        [Test]
+        public void SubscribeCallbackValue_NullCallback_ThrowsArgumentNullException()
+        {
+            var field = new IntegerField();
+            Assert.Throws<ArgumentNullException>(() => field.SubscribeCallbackValue((EventCallback<ChangeEvent<int>>)null));
+        }
+
+        // ==================== SubscribeValueChanged (Scroller): null guards ====================
+
+        [Test]
+        public void SubscribeValueChanged_ActionFloat_NullScroller_Throws()
+        {
+            Scroller scroller = null;
+            Assert.Throws<ArgumentNullException>(() => scroller.SubscribeValueChanged((Action<float>)(_ => { })));
+        }
+
+        [Test]
+        public void SubscribeValueChanged_ActionFloat_NullCallback_Throws()
+        {
+            var scroller = new Scroller();
+            Assert.Throws<ArgumentNullException>(() => scroller.SubscribeValueChanged((Action<float>)null));
+        }
+
+        [Test]
+        public void SubscribeValueChanged_ParameterlessAction_NullScroller_Throws()
+        {
+            Scroller scroller = null;
+            Assert.Throws<ArgumentNullException>(() => scroller.SubscribeValueChanged((Action)(() => { })));
+        }
+
+        [Test]
+        public void SubscribeValueChanged_ActionScroller_NullScroller_Throws()
+        {
+            Scroller scroller = null;
+            Assert.Throws<ArgumentNullException>(() => scroller.SubscribeValueChanged((Action<Scroller>)(_ => { })));
+        }
+
+        [Test]
+        public void SubscribeProgressChanged_NullScroller_Throws()
+        {
+            Scroller scroller = null;
+            Assert.Throws<ArgumentNullException>(() => scroller.SubscribeProgressChanged(_ => { }));
+        }
+
+        [Test]
+        public void SubscribeProgressChanged_NullCallback_Throws()
+        {
+            var scroller = new Scroller();
+            Assert.Throws<ArgumentNullException>(() => scroller.SubscribeProgressChanged(null));
+        }
+
+        // ==================== Actual dispatch through UI Toolkit's own change notification ====================
+
+        [Test]
+        public void SubscribeCallbackValue_SettingValue_InvokesCallbackWithNewValue()
+        {
+            var field = new IntegerField { value = 1 };
+            var received = -1;
+
+            using var subscription = field.SubscribeCallbackValue<int>(evt => received = evt.newValue);
+            field.value = 42;
+
+            Assert.AreEqual(42, received);
+        }
+
+        [Test]
+        public void SubscribeCallbackValue_AfterDispose_NoLongerInvoked()
+        {
+            var field = new IntegerField { value = 1 };
+            var callCount = 0;
+
+            var subscription = field.SubscribeCallbackValue<int>(_ => callCount++);
+            field.value = 2;
+            subscription.Dispose();
+            field.value = 3;
+
+            Assert.AreEqual(1, callCount);
+        }
+
+        [Test]
+        public void SubscribeCallback_RawChangeEvent_SettingValue_InvokesCallback()
+        {
+            var field = new IntegerField { value = 1 };
+            var received = -1;
+
+            using var subscription = field.SubscribeCallback<ChangeEvent<int>>(evt => received = evt.newValue);
+            field.value = 7;
+
+            Assert.AreEqual(7, received);
+        }
+    }
+}
