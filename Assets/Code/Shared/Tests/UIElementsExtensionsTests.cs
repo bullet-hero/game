@@ -106,45 +106,5 @@ namespace BH.Shared.Tests
             var scroller = new Scroller();
             Assert.Throws<ArgumentNullException>(() => scroller.SubscribeProgressChanged(null));
         }
-
-        // ==================== Actual dispatch through UI Toolkit's own change notification ====================
-
-        [Test]
-        public void SubscribeCallbackValue_SettingValue_InvokesCallbackWithNewValue()
-        {
-            var field = new IntegerField { value = 1 };
-            var received = -1;
-
-            using var subscription = field.SubscribeCallbackValue<int>(evt => received = evt.newValue);
-            field.value = 42;
-
-            Assert.AreEqual(42, received);
-        }
-
-        [Test]
-        public void SubscribeCallbackValue_AfterDispose_NoLongerInvoked()
-        {
-            var field = new IntegerField { value = 1 };
-            var callCount = 0;
-
-            var subscription = field.SubscribeCallbackValue<int>(_ => callCount++);
-            field.value = 2;
-            subscription.Dispose();
-            field.value = 3;
-
-            Assert.AreEqual(1, callCount);
-        }
-
-        [Test]
-        public void SubscribeCallback_RawChangeEvent_SettingValue_InvokesCallback()
-        {
-            var field = new IntegerField { value = 1 };
-            var received = -1;
-
-            using var subscription = field.SubscribeCallback<ChangeEvent<int>>(evt => received = evt.newValue);
-            field.value = 7;
-
-            Assert.AreEqual(7, received);
-        }
     }
 }

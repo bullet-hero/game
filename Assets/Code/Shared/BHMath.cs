@@ -252,9 +252,9 @@ namespace BH.Shared
             var delta = target - current;
             var lengthSq = math.lengthsq(delta);
             var maxDistSq = maxDistanceDelta * maxDistanceDelta;
-            
-            var t = math.select(maxDistanceDelta / math.sqrt(lengthSq), 1f,
-                lengthSq <= maxDistSq || maxDistanceDelta <= 0);
+
+            var t = math.select(maxDistanceDelta / math.sqrt(lengthSq), 1f, lengthSq <= maxDistSq);
+            t = math.select(t, 0f, maxDistanceDelta <= 0);
             return current + delta * math.min(t, 1f);
         }
         public static float2 MoveTowards(float2 current, float2 target, float maxDistanceDelta)
@@ -262,9 +262,9 @@ namespace BH.Shared
             var delta = target - current;
             var lengthSq = math.lengthsq(delta);
             var maxDistSq = maxDistanceDelta * maxDistanceDelta;
-            
-            var t = math.select(maxDistanceDelta / math.sqrt(lengthSq), 1f,
-                lengthSq <= maxDistSq || maxDistanceDelta <= 0);
+
+            var t = math.select(maxDistanceDelta / math.sqrt(lengthSq), 1f, lengthSq <= maxDistSq);
+            t = math.select(t, 0f, maxDistanceDelta <= 0);
             return current + delta * math.min(t, 1f);
         }
         public static float3 MoveTowards(float3 current, float3 target, float maxDistanceDelta)
@@ -272,9 +272,9 @@ namespace BH.Shared
             var delta = target - current;
             var lengthSq = math.lengthsq(delta);
             var maxDistSq = maxDistanceDelta * maxDistanceDelta;
-            
-            var t = math.select(maxDistanceDelta / math.sqrt(lengthSq), 1f,
-                lengthSq <= maxDistSq || maxDistanceDelta <= 0);
+
+            var t = math.select(maxDistanceDelta / math.sqrt(lengthSq), 1f, lengthSq <= maxDistSq);
+            t = math.select(t, 0f, maxDistanceDelta <= 0);
             return current + delta * math.min(t, 1f);
         }
         public static float4 MoveTowards(float4 current, float4 target, float maxDistanceDelta)
@@ -282,9 +282,9 @@ namespace BH.Shared
             var delta = target - current;
             var lengthSq = math.lengthsq(delta);
             var maxDistSq = maxDistanceDelta * maxDistanceDelta;
-            
-            var t = math.select(maxDistanceDelta / math.sqrt(lengthSq), 1f,
-                lengthSq <= maxDistSq || maxDistanceDelta <= 0);
+
+            var t = math.select(maxDistanceDelta / math.sqrt(lengthSq), 1f, lengthSq <= maxDistSq);
+            t = math.select(t, 0f, maxDistanceDelta <= 0);
             return current + delta * math.min(t, 1f);
         }
         

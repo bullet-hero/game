@@ -5,7 +5,7 @@ using BH.Core.Models.States;
 using BH.Core.Utils;
 using NaughtyAttributes;
 using UnityEngine;
-using UnityEngine.LowLevelPhysics2D;
+
 
 namespace Test
 {
@@ -55,7 +55,7 @@ namespace Test
             }
         }
 
-        private CompositeShapeUtils.ColliderConstructor<PhysicsComposer> GetConstructor()
+        private CompositeShapeUtils.ColliderConstructor<Unity.U2D.Physics.PhysicsComposer> GetConstructor()
         {
             return _type switch
             {
@@ -66,55 +66,55 @@ namespace Test
             };
         }
 
-        private readonly PolygonGeometry _halfBox = PolygonGeometry.CreateBox(new Vector2(0.5f, 1f), 
-            0f, new PhysicsTransform(new Vector2(-0.25f, 0f)));
-        private readonly PolygonGeometry _quarterBox = PolygonGeometry.CreateBox(new Vector2(1f, 0.5f), 
-            0f, new PhysicsTransform(new Vector2(0f, -0.25f)));
-        private readonly PolygonGeometry _eighthTriangle = PolygonGeometry.Create(new[]
+        private readonly Unity.U2D.Physics.PolygonGeometry _halfBox = Unity.U2D.Physics.PolygonGeometry.CreateBox(new Vector2(0.5f, 1f), 
+            0f, new Unity.U2D.Physics.PhysicsTransform(new Vector2(-0.25f, 0f)));
+        private readonly Unity.U2D.Physics.PolygonGeometry _quarterBox = Unity.U2D.Physics.PolygonGeometry.CreateBox(new Vector2(1f, 0.5f), 
+            0f, new Unity.U2D.Physics.PhysicsTransform(new Vector2(0f, -0.25f)));
+        private readonly Unity.U2D.Physics.PolygonGeometry _eighthTriangle = Unity.U2D.Physics.PolygonGeometry.Create(new[]
         {
             new Vector2(-0.5f, -0.5f),
             new Vector2(0.5f, -0.5f),
             new Vector2(0.5f, 0.5f),
         });
         
-        private void CircleFill(ref PhysicsComposer composer)
+        private void CircleFill(ref Unity.U2D.Physics.PhysicsComposer composer)
         {
-            composer.AddLayer(CircleGeometry.Create(0.5f, Vector2.zero), PhysicsTransform.identity,
-                PhysicsComposer.Operation.OR, 0, _curveStride);
+            composer.AddLayer(Unity.U2D.Physics.CircleGeometry.Create(0.5f, Vector2.zero), Unity.U2D.Physics.PhysicsTransform.identity,
+                Unity.U2D.Physics.PhysicsComposer.Operation.OR, 0, _curveStride);
             switch (_fill)
             {
                 case FillType.Half:
-                    composer.AddLayer(_halfBox, PhysicsTransform.identity, PhysicsComposer.Operation.NOT, 0, _curveStride);
+                    composer.AddLayer(_halfBox, Unity.U2D.Physics.PhysicsTransform.identity, Unity.U2D.Physics.PhysicsComposer.Operation.NOT, 0, _curveStride);
                     break;
                 case FillType.Quarter:
-                    composer.AddLayer(_halfBox, PhysicsTransform.identity, PhysicsComposer.Operation.NOT, 0, _curveStride);
-                    composer.AddLayer(_quarterBox, PhysicsTransform.identity, PhysicsComposer.Operation.NOT, 0, _curveStride);
+                    composer.AddLayer(_halfBox, Unity.U2D.Physics.PhysicsTransform.identity, Unity.U2D.Physics.PhysicsComposer.Operation.NOT, 0, _curveStride);
+                    composer.AddLayer(_quarterBox, Unity.U2D.Physics.PhysicsTransform.identity, Unity.U2D.Physics.PhysicsComposer.Operation.NOT, 0, _curveStride);
                     break;
                 case FillType.Eighth:
-                    composer.AddLayer(_halfBox, PhysicsTransform.identity, PhysicsComposer.Operation.NOT, 0, _curveStride);
-                    composer.AddLayer(_quarterBox, PhysicsTransform.identity, PhysicsComposer.Operation.NOT, 0, _curveStride);
-                    composer.AddLayer(_eighthTriangle, PhysicsTransform.identity, PhysicsComposer.Operation.NOT, 0, _curveStride);
+                    composer.AddLayer(_halfBox, Unity.U2D.Physics.PhysicsTransform.identity, Unity.U2D.Physics.PhysicsComposer.Operation.NOT, 0, _curveStride);
+                    composer.AddLayer(_quarterBox, Unity.U2D.Physics.PhysicsTransform.identity, Unity.U2D.Physics.PhysicsComposer.Operation.NOT, 0, _curveStride);
+                    composer.AddLayer(_eighthTriangle, Unity.U2D.Physics.PhysicsTransform.identity, Unity.U2D.Physics.PhysicsComposer.Operation.NOT, 0, _curveStride);
                     break;
             }
         }
-        private void CircleThickness(ref PhysicsComposer composer)
+        private void CircleThickness(ref Unity.U2D.Physics.PhysicsComposer composer)
         {
-            composer.AddLayer(CircleGeometry.Create(0.5f, Vector2.zero), PhysicsTransform.identity,
-                PhysicsComposer.Operation.OR, 0, _curveStride);
-            composer.AddLayer(CircleGeometry.Create(0.5f - 0.5f / _thickness, Vector2.zero), PhysicsTransform.identity,
-                PhysicsComposer.Operation.NOT, 0, _curveStride);
+            composer.AddLayer(Unity.U2D.Physics.CircleGeometry.Create(0.5f, Vector2.zero), Unity.U2D.Physics.PhysicsTransform.identity,
+                Unity.U2D.Physics.PhysicsComposer.Operation.OR, 0, _curveStride);
+            composer.AddLayer(Unity.U2D.Physics.CircleGeometry.Create(0.5f - 0.5f / _thickness, Vector2.zero), Unity.U2D.Physics.PhysicsTransform.identity,
+                Unity.U2D.Physics.PhysicsComposer.Operation.NOT, 0, _curveStride);
         }
-        private void CustomThickness(ref PhysicsComposer composer)
+        private void CustomThickness(ref Unity.U2D.Physics.PhysicsComposer composer)
         {
             foreach (var shape in _include)
             {
-                composer.AddLayer(shape.ToPolygon(), PhysicsTransform.identity,
-                    PhysicsComposer.Operation.OR, 0, _curveStride);
+                composer.AddLayer(shape.ToPolygon(), Unity.U2D.Physics.PhysicsTransform.identity,
+                    Unity.U2D.Physics.PhysicsComposer.Operation.OR, 0, _curveStride);
             }
             foreach (var shape in _exclude)
             {
-                composer.AddLayer(shape.ToPolygon(), PhysicsTransform.identity,
-                    PhysicsComposer.Operation.NOT, 0, _curveStride);
+                composer.AddLayer(shape.ToPolygon(), Unity.U2D.Physics.PhysicsTransform.identity,
+                    Unity.U2D.Physics.PhysicsComposer.Operation.NOT, 0, _curveStride);
             }
         }
     }

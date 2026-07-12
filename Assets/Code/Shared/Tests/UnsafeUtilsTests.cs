@@ -41,7 +41,7 @@ namespace BH.Shared.Tests
             using var a = Make(Allocator.Temp, 1, 2, 3);
             using var b = Make(Allocator.Temp, 1, 2, 3, 4);
 
-            Assert.IsFalse(UnsafeUtils.Equals(a, a.Length, b, 3));
+            Assert.IsFalse(UnsafeUtils.Equals(a, a.Length, b, b.Length));
         }
 
         [Test]

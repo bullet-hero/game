@@ -3,7 +3,7 @@ using System.Runtime.InteropServices;
 using BH.SDK.Models.Values;
 using Unity.Mathematics;
 using UnityEngine;
-using UnityEngine.LowLevelPhysics2D;
+
 using UnityEngine.Serialization;
 
 namespace BH.Core.Models.States
@@ -42,11 +42,11 @@ namespace BH.Core.Models.States
             point3 = new float2(triangle.Point3.X, triangle.Point3.Y);
         }
 
-        public PolygonGeometry ToPolygon()
+        public Unity.U2D.Physics.PolygonGeometry ToPolygon()
         {
             Span<Vector2> data = stackalloc Vector2[3]
                 { point1, point2, point3, };
-            return PolygonGeometry.Create(data);
+            return Unity.U2D.Physics.PolygonGeometry.Create(data);
         }
     }
 }

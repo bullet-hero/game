@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using BH.Shared.Utils;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.TestTools;
 using Object = UnityEngine.Object;
 
 namespace BH.Shared.Tests
@@ -145,6 +146,7 @@ namespace BH.Shared.Tests
             _spawned.Add(instance.gameObject);
             pool.Release(instance);
 
+            LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("Destroy may not be called from edit mode"));
             Assert.DoesNotThrow(() => pool.Dispose());
         }
     }

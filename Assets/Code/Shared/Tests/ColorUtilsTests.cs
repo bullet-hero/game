@@ -6,25 +6,27 @@ namespace BH.Shared.Tests
 {
     public class ColorUtilsTests
     {
+        private const float Epsilon = 1e-4f;
+
         [Test]
         public void InverseRGBA_InvertsAllFourChannels()
         {
             var result = new float4(0.2f, 0.4f, 0.6f, 0.8f).InverseRGBA();
-            Assert.AreEqual(new float4(0.8f, 0.6f, 0.4f, 0.2f), result);
+            Assert.IsTrue(BHMath.Approximately(new float4(0.8f, 0.6f, 0.4f, 0.2f), result, Epsilon));
         }
 
         [Test]
         public void InverseRGB_InvertsColorButLeavesAlpha()
         {
             var result = new float4(0.2f, 0.4f, 0.6f, 0.8f).InverseRGB();
-            Assert.AreEqual(new float4(0.8f, 0.6f, 0.4f, 0.8f), result);
+            Assert.IsTrue(BHMath.Approximately(new float4(0.8f, 0.6f, 0.4f, 0.8f), result, Epsilon));
         }
 
         [Test]
         public void InverseA_InvertsAlphaButLeavesColor()
         {
             var result = new float4(0.2f, 0.4f, 0.6f, 0.8f).InverseA();
-            Assert.AreEqual(new float4(0.2f, 0.4f, 0.6f, 0.2f), result);
+            Assert.IsTrue(BHMath.Approximately(new float4(0.2f, 0.4f, 0.6f, 0.2f), result, Epsilon));
         }
 
         [Test]
@@ -57,7 +59,7 @@ namespace BH.Shared.Tests
 
             Assert.AreEqual(1f, result.c0.w);
             Assert.AreEqual(0.5f, result.c1.w);
-            Assert.AreEqual(new float4(0f, 0f, 0f, 1f), result.c0);
+            Assert.IsTrue(BHMath.Approximately(new float4(1f, 1f, 1f, 1f), result.c0, Epsilon));
         }
 
         [Test]

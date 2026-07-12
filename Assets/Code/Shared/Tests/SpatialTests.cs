@@ -294,8 +294,9 @@ namespace BH.Shared.Tests
         [Test]
         public void Constructor_SpaceCountOverflow_Throws()
         {
-            // Each axis stays comfortably inside ulong range, but the product doesn't.
-            const double huge = 3_000_000_000.0;
+            // Each axis stays comfortably inside ulong range, but the product doesn't:
+            // huge^2 = 2.5e19 > ulong.MaxValue (~1.8446744e19).
+            const double huge = 5_000_000_000.0;
             Assert.Throws<AssertionException>(() =>
                 new VoxelSpace2_64(new double2(1.0, 1.0), double2.zero, new double2(huge, huge)));
         }

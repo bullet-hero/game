@@ -313,7 +313,7 @@ namespace BH.Shared.Tests
         [Test]
         public void Redistribute_Float_AtSourceBounds_MapsToDestBounds()
         {
-            Assert.AreEqual(0f, BHMath.Redistribute(0f, 0f, 10f, -5f, 5f), Epsilon);
+            Assert.AreEqual(-5f, BHMath.Redistribute(0f, 0f, 10f, -5f, 5f), Epsilon);
             Assert.AreEqual(5f, BHMath.Redistribute(10f, 0f, 10f, -5f, 5f), Epsilon);
         }
 

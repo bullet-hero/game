@@ -4,19 +4,19 @@ using System.Text;
 using BH.Core.Models.States;
 using Unity.Collections;
 using UnityEngine;
-using UnityEngine.LowLevelPhysics2D;
+
 
 namespace BH.Core.Utils
 {
     public static class CompositeShapeUtils
     {
-        public static List<TriangleColliderState> CreateCompositeShape(ColliderConstructor<PhysicsComposer> constructor)
+        public static List<TriangleColliderState> CreateCompositeShape(ColliderConstructor<Unity.U2D.Physics.PhysicsComposer> constructor)
         {
             return CreateCompositeShape(constructor, new Vector2(1f, 1f));
         }
-        public static List<TriangleColliderState> CreateCompositeShape(ColliderConstructor<PhysicsComposer> constructor, Vector2 vertexScale)
+        public static List<TriangleColliderState> CreateCompositeShape(ColliderConstructor<Unity.U2D.Physics.PhysicsComposer> constructor, Vector2 vertexScale)
         {
-            var composer = PhysicsComposer.Create();
+            var composer = Unity.U2D.Physics.PhysicsComposer.Create();
 
             try
             {
@@ -37,7 +37,7 @@ namespace BH.Core.Utils
             return result;
         }
 
-        public static List<TriangleColliderState> ConvertToShapeStates(NativeArray<PolygonGeometry> polygons)
+        public static List<TriangleColliderState> ConvertToShapeStates(NativeArray<Unity.U2D.Physics.PolygonGeometry> polygons)
         {
             var result = new List<TriangleColliderState>(polygons.Length * 3);
             
@@ -83,7 +83,7 @@ namespace BH.Core.Utils
 
             return result;
             
-            void AddTriangle(PhysicsShape.ShapeArray vertices, int index1, int index2, int index3)
+            void AddTriangle(Unity.U2D.Physics.PhysicsShape.ShapeArray vertices, int index1, int index2, int index3)
             {
                 var point1 = vertices[index1];
                 var point2 = vertices[index2];
@@ -93,7 +93,7 @@ namespace BH.Core.Utils
             }
         }
 
-        public static void Print(NativeArray<PolygonGeometry> polygons)
+        public static void Print(NativeArray<Unity.U2D.Physics.PolygonGeometry> polygons)
         {
             for (var i = 0; i < polygons.Length; i++)
             {
@@ -102,7 +102,7 @@ namespace BH.Core.Utils
             }
             Debug.Log($"Total polygons: {polygons.Length}");
         }
-        public static string ToString(PhysicsShape.ShapeArray array, int length)
+        public static string ToString(Unity.U2D.Physics.PhysicsShape.ShapeArray array, int length)
         {
             var builder = new StringBuilder();
             for (var i = 0; i < length; i++)

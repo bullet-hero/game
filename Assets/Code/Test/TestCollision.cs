@@ -6,7 +6,7 @@ using Unity.Collections;
 using Unity.Jobs;
 using Unity.Mathematics;
 using UnityEngine;
-using UnityEngine.LowLevelPhysics2D;
+
 using Random = UnityEngine.Random;
 
 namespace Test
@@ -21,47 +21,47 @@ namespace Test
         [NaughtyAttributes.ReadOnly]
         [SerializeField] private int _collisionCount;
 
-        private NativeArray<PhysicsBody> _bodies;
-        private PhysicsWorld _world;
+        private NativeArray<Unity.U2D.Physics.PhysicsBody> _bodies;
+        private Unity.U2D.Physics.PhysicsWorld _world;
         
         private void OnEnable()
         {
-            _world = PhysicsWorld.Create(new PhysicsWorldDefinition
+            _world = Unity.U2D.Physics.PhysicsWorld.Create(new Unity.U2D.Physics.PhysicsWorldDefinition
             {
                 gravity = Vector2.zero,
-                simulateType = PhysicsWorld.SimulationType.Script,
+                simulationType = Unity.U2D.Physics.PhysicsWorld.SimulationType.Script,
             });
             
-            var bodyDefinition = new PhysicsBodyDefinition();
-            var circleDefinition = new CircleGeometry { radius = obstacleRadius };
+            var bodyDefinition = new Unity.U2D.Physics.PhysicsBodyDefinition();
+            var circleDefinition = new Unity.U2D.Physics.CircleGeometry { radius = obstacleRadius };
             _bodies = _world.CreateBodyBatch(bodyDefinition, spawnCount, Allocator.Persistent);
 
             foreach (var body in _bodies)
             {
                 body.CreateShape(circleDefinition);
                 body.position = spawnBounds.Random();
-                body.transformWriteMode = PhysicsBody.TransformWriteMode.Off;
+                body.transformWriteMode = Unity.U2D.Physics.PhysicsBody.TransformWriteMode.Off;
                 body.enabled = false;
             }
 
-            var g1 = new CircleGeometry
+            var g1 = new Unity.U2D.Physics.CircleGeometry
             {
                 radius = 0.5f,
                 center = new Vector2(0f, 0f),
             };
-            var g2 = new CapsuleGeometry
+            var g2 = new Unity.U2D.Physics.CapsuleGeometry
             {
                 radius = 0.5f,
                 center1 = new Vector2(0f, 0f),
                 center2 = new Vector2(0f, 1f),
             };
-            var g3 = new SegmentGeometry
+            var g3 = new Unity.U2D.Physics.SegmentGeometry
             {
                 point1 = new Vector2(0f, 0f),
                 point2 = new Vector2(0f, 1f),
             };
-            var g4 = PolygonGeometry.CreateBox(new Vector2(0f, 0f), 0.1f);
-            var g5 = PolygonGeometry.Create(new Vector2[] { new(0f, 0f), new(0f, 1f), new(1f, 01f) }, 0.1f);
+            var g4 = Unity.U2D.Physics.PolygonGeometry.CreateBox(new Vector2(0f, 0f), 0.1f);
+            var g5 = Unity.U2D.Physics.PolygonGeometry.Create(new Vector2[] { new(0f, 0f), new(0f, 1f), new(1f, 01f) }, 0.1f);
         }
         private void OnDisable()
         {
@@ -93,8 +93,8 @@ namespace Test
                     body.position += Random.insideUnitCircle * 0.01f;
             }
             
-            var playerGeometry = new CircleGeometry { center = transform.position, radius = searchRadius };
-            var results = _world.OverlapGeometry(playerGeometry, PhysicsQuery.QueryFilter.Everything);
+            var playerGeometry = new Unity.U2D.Physics.CircleGeometry { center = transform.position, radius = searchRadius };
+            var results = _world.OverlapGeometry(playerGeometry, Unity.U2D.Physics.PhysicsQuery.QueryFilter.Everything);
             _collisionCount = results.Length;
             results.Dispose();
         }
@@ -103,7 +103,7 @@ namespace Test
         private struct MoveJob : IJob
         {
             public uint Seed;
-            public NativeArray<PhysicsBody> Bodies;
+            public NativeArray<Unity.U2D.Physics.PhysicsBody> Bodies;
             
             public void Execute()
             {
