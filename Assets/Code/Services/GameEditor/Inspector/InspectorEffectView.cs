@@ -1,4 +1,8 @@
-﻿using BH.SDK.Models.Objects;
+﻿using BH.GameEditor;
+using BH.GameEditor.Services;
+using BH.SDK.Models.Objects;
+using BH.Services.GameEditor.Settings;
+using BH.Services.Shared;
 using UnityEngine.UIElements;
 
 namespace BH.Services.GameEditor.Inspector
@@ -9,14 +13,16 @@ namespace BH.Services.GameEditor.Inspector
 
         private readonly Button _hasStopTime;
         private readonly IntegerField _stopTime;
-        
+
         private readonly IntegerField _particleCount;
         private readonly Button _textureId;
         private readonly Image _texturePreview;
 
         private readonly Button _parameters;
-        
-        public InspectorEffectView(VisualElement root) : base(root)
+
+        public InspectorEffectView(LevelEditor editor, OperationPool operationPool,
+            EditorSettings editorSettings, GameData gameData, VisualElement root)
+            : base(editor, operationPool, editorSettings, gameData, root)
         {
             _foldout = root.Q<Foldout>("inspector-effect-foldout");
             
@@ -28,15 +34,20 @@ namespace BH.Services.GameEditor.Inspector
             _texturePreview = root.Q<Image>("inspector-effect-texture-preview");
             
             _parameters = root.Q<Button>("inspector-effect-parameters");
+
+            Hide();
         }
 
         protected override void BindImpl()
         {
-            throw new System.NotImplementedException();
+            
         }
         protected override void UnbindImpl()
         {
-            throw new System.NotImplementedException();
+            
         }
+
+        protected override void ShowImpl() => _foldout.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.Flex);
+        protected override void HideImpl() => _foldout.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
     }
 }

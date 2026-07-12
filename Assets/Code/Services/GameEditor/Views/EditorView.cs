@@ -2,6 +2,7 @@
 using BH.GameEditor.Operations;
 using BH.GameEditor.Services;
 using BH.GamePlayer;
+using BH.Services.GameEditor.Inspector;
 using BH.Services.GameEditor.Services;
 using BH.Services.GameEditor.Settings;
 using BH.Services.GameEditor.Timelines;
@@ -58,13 +59,7 @@ namespace BH.Services.GameEditor.Views
         private readonly ToggleImageButtonWrapper _playButton;
         private readonly Slider _timelineProgress;
 
-        private readonly LogView _logView;
         private readonly EditorInputCameraView _editorInputCameraView;
-        private readonly NotificationView _notificationView;
-        
-        private readonly FrameHierarchyView _frameHierarchyView;
-        
-        private readonly GlobalTimelineView _globalTimelineView;
 
         private readonly VisualElement _containerPanel;
         private readonly VisualElement _previewPanel;
@@ -76,7 +71,7 @@ namespace BH.Services.GameEditor.Views
         
         public EditorView(LogView logView, EditorInputCameraView editorInputCameraView,
             NotificationView notificationView, FrameHierarchyView frameHierarchyView,
-            GlobalTimelineView globalTimelineView,
+            GlobalTimelineView globalTimelineView, InspectorView inspectorView,
             GameData gameData, PlayerService playerService, PlayData playData,
             EditorService editorService, LevelEditor editor, UserLogger logger,
             LevelPlayer player, OperationBuffer operationBuffer, OperationPool operationPool,
@@ -124,22 +119,18 @@ namespace BH.Services.GameEditor.Views
                 "right-panel-open", "right-panel-close");
             _bottomPanel = new Panel(Root, "bottom-panel", "timeline-panel",
                 "bottom-panel-open", "bottom-panel-close");
-            
-            _logView = logView;
+
             _editorInputCameraView = editorInputCameraView;
-            _notificationView = notificationView;
-            
-            AddChild(_logView);
+
+            AddChild(logView);
             AddChild(_editorInputCameraView);
-            AddChild(_notificationView);
+            AddChild(notificationView);
 
-            _frameHierarchyView = frameHierarchyView;
+            AddChild(frameHierarchyView);
 
-            AddChild(_frameHierarchyView);
-            
-            _globalTimelineView = globalTimelineView;
-            
-            AddChild(_globalTimelineView);
+            AddChild(globalTimelineView);
+
+            AddChild(inspectorView);
             
             _disposables = new CompositeDisposable(32);
         }

@@ -15,9 +15,11 @@ namespace BH.GameEditor
 
         private readonly Subject<LevelEditorOperation> _undoApplied = new();
         private readonly Subject<LevelEditorOperation> _redoApplied = new();
+        private readonly Subject<LevelEditorOperation> _anyApplied = new();
 
         public IObservable<LevelEditorOperation> UndoApplied => _undoApplied;
         public IObservable<LevelEditorOperation> RedoApplied => _redoApplied;
+        public IObservable<LevelEditorOperation> AnyApplied => _anyApplied;
         
         public LevelEditor(OperationBuffer operationBuffer, OperationPool operationPool)
         {
@@ -28,6 +30,7 @@ namespace BH.GameEditor
         {
             _undoApplied.Dispose();
             _redoApplied.Dispose();
+            _anyApplied.Dispose();
         }
 
         public void Execute(LevelEditorOperation operation, Level level, LevelMeta meta, ref LevelState levelState)
@@ -36,12 +39,14 @@ namespace BH.GameEditor
             operation.Redo(level, meta, ref levelState);
             BHLogger.Log<LevelEditor>($"Execute {operation.OperationNameKey}");
             _redoApplied.OnNext(operation);
+            _anyApplied.OnNext(operation);
         }
         public LevelEditorOperation Redo(Level level, LevelMeta meta, ref LevelState levelState)
         {
             if (!_operationBuffer.TryRedo(out var operation)) return null;
             operation.Redo(level, meta, ref levelState);
             _redoApplied.OnNext(operation);
+            _anyApplied.OnNext(operation);
             return operation;
         }
         public LevelEditorOperation Undo(Level level, LevelMeta meta, ref LevelState levelState)
@@ -49,6 +54,7 @@ namespace BH.GameEditor
             if (!_operationBuffer.TryUndo(out var operation)) return null;
             operation.Undo(level, meta, ref levelState);
             _undoApplied.OnNext(operation);
+            _anyApplied.OnNext(operation);
             return operation;
         }
         public void Clear()

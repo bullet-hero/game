@@ -1,7 +1,10 @@
 ﻿using System;
+using BH.GameEditor;
+using BH.GameEditor.Services;
 using BH.SDK.Models.Enum;
 using BH.SDK.Models.Objects;
 using BH.Services.GameEditor.Services;
+using BH.Services.GameEditor.Settings;
 using BH.Services.Shared;
 using SimpleUITK;
 using UniRx;
@@ -19,17 +22,18 @@ namespace BH.Services.GameEditor.Inspector
         private readonly InspectorTextureView _textureView;
         private readonly InspectorEffectView _effectView;
         private readonly InspectorTextView _textView;
-        
-        public InspectorView(GameData gameData, SelectionService selection, VisualElement root) : base(root)
+
+        public InspectorView(GameData gameData, SelectionService selection, LevelEditor editor,
+            OperationPool operationPool, EditorSettings editorSettings, VisualElement root) : base(root)
         {
             _gameData = gameData;
             _selection = selection;
             _disposables = new CompositeDisposable(8);
 
-            _rectView = new InspectorRectView(root);
-            _textureView = new InspectorTextureView(root);
-            _effectView = new InspectorEffectView(root);
-            _textView = new InspectorTextView(root);
+            _rectView = new InspectorRectView(editor, operationPool, editorSettings, gameData, selection, root);
+            _textureView = new InspectorTextureView(editor, operationPool, editorSettings, gameData, root);
+            _effectView = new InspectorEffectView(editor, operationPool, editorSettings, gameData, root);
+            _textView = new InspectorTextView(editor, operationPool, editorSettings, gameData, root);
         }
 
         protected override void InitializeImpl()
@@ -38,6 +42,11 @@ namespace BH.Services.GameEditor.Inspector
             _selection.OnAdd.Subscribe(OnAdd).AddTo(_disposables);
             _selection.OnRemove.Subscribe(OnRemove).AddTo(_disposables);
             
+            _rectView.Initialize();
+            _textureView.Initialize();
+            _effectView.Initialize();
+            _textView.Initialize();
+
             _rectView.AddTo(_disposables);
             _textureView.AddTo(_disposables);
             _effectView.AddTo(_disposables);

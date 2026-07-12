@@ -8,7 +8,6 @@ namespace BH.GameEditor.Operations.Objects
     {
         public override string OperationNameKey => "op_level_object_visible";
         
-        // TODO
         public override bool ActiveLevel => true;
         protected override bool GetValue(RectObject obj) => obj.Visible;
         protected override void SetValue(RectObject obj, bool value) => obj.Visible = value;

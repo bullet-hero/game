@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using BH.Core;
+using BH.GameEditor;
 using BH.GameEditor.Services;
 using BH.SDK.Rules;
 using BH.Services.GameEditor.Services;
@@ -24,7 +25,7 @@ namespace BH.Services.GameEditor.Timelines
         private readonly GameData _gameData;
         private readonly PlayData _playData;
         private readonly SelectionService _selection;
-        private readonly OperationBuffer _operationBuffer;
+        private readonly LevelEditor _levelEditor;
         private readonly PlayerService _playerService;
 
         private readonly FrameLinesDrawer _frameLinesDrawer;
@@ -51,13 +52,13 @@ namespace BH.Services.GameEditor.Timelines
 
         public GlobalTimelineView(GameData gameData, PlayData playData, SelectionService selection,
             EditorSettings settings, KeybindingsService keybindings,
-            OperationBuffer operationBuffer, PlayerService playerService, VisualElement root)
+            LevelEditor levelEditor, PlayerService playerService, VisualElement root)
             : base(keybindings, settings.TimelineConfig, root)
         {
             _gameData = gameData;
             _playData = playData;
             _selection = selection;
-            _operationBuffer = operationBuffer;
+            _levelEditor = levelEditor;
             _playerService = playerService;
             
             _frameLinesDrawer = new FrameLinesDrawer(settings.FrameLinesDrawerConfig);
@@ -92,7 +93,7 @@ namespace BH.Services.GameEditor.Timelines
             // edit lands in the undo/redo buffer (covers Add/Undo/Redo — anything that could
             // change frame ranges, layers, or which objects exist at all).
             _playerService.LevelInitialized.Subscribe(_ => RebuildFromLevelState()).AddTo(Disposables);
-            _operationBuffer.BufferUpdated.Subscribe(_ => RebuildFromLevelState()).AddTo(Disposables);
+            _levelEditor.AnyApplied.Subscribe(_ => RebuildFromLevelState()).AddTo(Disposables);
 
             RebuildFromLevelState(); // in case a level is already loaded by the time this view initializes
         }

@@ -1,4 +1,8 @@
-﻿using BH.SDK.Models.Objects;
+﻿using BH.GameEditor;
+using BH.GameEditor.Services;
+using BH.SDK.Models.Objects;
+using BH.Services.GameEditor.Settings;
+using BH.Services.Shared;
 using UnityEngine.UIElements;
 
 namespace BH.Services.GameEditor.Inspector
@@ -20,8 +24,10 @@ namespace BH.Services.GameEditor.Inspector
         private readonly Button _alignmentLB;
         private readonly Button _alignmentCB;
         private readonly Button _alignmentRB;
-        
-        public InspectorTextView(VisualElement root) : base(root)
+
+        public InspectorTextView(LevelEditor editor, OperationPool operationPool,
+            EditorSettings editorSettings, GameData gameData, VisualElement root)
+            : base(editor, operationPool, editorSettings, gameData, root)
         {
             _foldout = root.Q<Foldout>("inspector-text-foldout");
             
@@ -38,15 +44,20 @@ namespace BH.Services.GameEditor.Inspector
             _alignmentLB = root.Q<Button>("inspector-alignment-LB");
             _alignmentCB = root.Q<Button>("inspector-alignment-CB");
             _alignmentRB = root.Q<Button>("inspector-alignment-RB");
+
+            Hide();
         }
 
         protected override void BindImpl()
         {
-            throw new System.NotImplementedException();
+            
         }
         protected override void UnbindImpl()
         {
-            throw new System.NotImplementedException();
+            
         }
+
+        protected override void ShowImpl() => _foldout.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.Flex);
+        protected override void HideImpl() => _foldout.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
     }
 }

@@ -38,8 +38,8 @@ Only make changes via `.cs` code or text content (mostly `.md` files). Don't dir
 ### 2. No commit
 Never commit. Only the author commits.
 
-### 3. Only English
-Write comments and in-repo text only in English. In conversation/explanation with the author, Russian is preferred.
+### 3. Only English in the repo, only Russian in conversation
+Write comments and in-repo text only in English. When talking to the author (chat replies, explanations, questions), always respond in Russian — this is mandatory, not just a preference.
 
 ### 4. BulletHeroSDK is a full part of the project
 It's a separate library, deliberately designed for open source (see Project overview), but treat it as a full part of this project, just living in a different place (`Assets/Plugins/BulletHeroSDK`, its own git submodule/repo).
