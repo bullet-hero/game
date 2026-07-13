@@ -17,14 +17,15 @@ namespace BH.Shared.Utils
             
             return (float)frame / framerate;
         }
+        
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static int ToFrame(float time, int framerate)
         {
             FrameRules.AssertFramerate(framerate);
             FrameRules.AssertTime(time);
-            
+
             // use floor, not round. It will be easier to use indexing for arrays and etc
-            return (int)Math.Floor(time * framerate); // optimized version of math.floor
+            return (int)Math.Floor(time * framerate + FrameRules.DeltaFramerate); // optimized version of math.floor
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
