@@ -121,14 +121,12 @@ namespace BH.Services.GameEditor.Services
         
         private void Update(int objectId, RectChildrenData rect, ref LevelState levelState)
         {
-            // NOTE (pre-existing, not part of this fix): this indexer assumes objectId has an
-            // entry in TextureInstances.ColorStates, i.e. that it's a texture object. A plain
-            // RectObject selected+in-frame would throw here. Left as-is since it's outside the
-            // frame-presence bug reported — worth hardening the same way (TryGet + a sensible
-            // default) if non-texture objects can legitimately reach this point.
-            var colorStateSlice = levelState.TextureInstances.ColorStates[objectId];
+            // objectId may be any object type (Rect/Texture/Effect/Text) — only texture
+            // objects have an entry in TextureInstances.ColorStates, others fall back to
+            // the default color.
+            var hasColorState = levelState.TextureInstances.ColorStates.TryGetSlice(objectId, out var colorStateSlice);
 
-            var values = colorStateSlice.Length == 0
+            var values = !hasColorState || colorStateSlice.Length == 0
                 ? defaults.color4x4.InverseRGB()
                 : colorStateSlice[0].GetValues1().InverseRGB();
 

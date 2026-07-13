@@ -242,12 +242,12 @@ namespace BH.Services.GameEditor.Timelines
                 : id.ToString();
         }
 
-        /// <summary>
-        /// STUB for getting real object text (e.g. asset/clip name) by objectId — LevelState as
-        /// given doesn't expose an obvious name field, so this is left as a stub on purpose;
-        /// wire it up to wherever object display names actually live.
-        /// </summary>
-        private string GetObjectText(int objectId) => $"Object {objectId}";
+        private string GetObjectText(int objectId)
+        {
+            return _gameData.Level.Game.Objects.TryGetValue(objectId, out var obj)
+                ? $"{obj.Name} ({obj.ObjectId})"
+                : $"Object {objectId}";
+        }
 
         // ==================== ITimelineLaneSource ====================
 
