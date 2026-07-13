@@ -10,6 +10,7 @@ namespace BH.Core.Services.Registries
         
         public int GetAudioResourceId(AudioClip font) => _clip2Id[font];
         public AudioClip GetClip(int audioResourceId) => _id2Clip[audioResourceId];
+        public bool TryGetClip(int audioResourceId, out AudioClip clip) => _id2Clip.TryGetValue(audioResourceId, out clip);
         
         public IEnumerable<AudioClip> Clips => _clip2Id.Keys;
         public IEnumerable<int> AudioResourceId => _clip2Id.Values;

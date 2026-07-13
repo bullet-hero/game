@@ -7,6 +7,7 @@ using BH.Services.GameEditor.Settings;
 using BH.Services.GameEditor.Timelines;
 using BH.Services.GameEditor.Views;
 using BH.Services.GameEditor.ViewsUnmanaged;
+using BH.Services.GameEditor.ViewsUnmanaged.Resources;
 using BH.Services.Root.Utils;
 using BH.Services.Shared;
 using BH.Services.Shared.Utils;
@@ -41,6 +42,9 @@ namespace BH.Services.GameEditor
             builder.Register<InframeSelectionService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<SelectionService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<ObjectSearchService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
+            builder.Register<LevelResourcesService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
+            builder.Register<FileSystemService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
+            builder.Register<EditorAudioService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<EditorService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
 
             builder.Register<EditorEntryPoint>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
@@ -65,6 +69,9 @@ namespace BH.Services.GameEditor
             
             builder.RegisterView<LevelSettingsView>(root, "level-settings-screen");
             builder.RegisterViewUnmanaged<LevelMetadataView>(root, "metadata-view");
+            builder.RegisterViewUnmanaged<LevelTexturesView>(root, "textures-view");
+            builder.RegisterViewUnmanaged<LevelFontsView>(root, "fonts-view");
+            builder.RegisterViewUnmanaged<LevelAudiosView>(root, "audios-view");
             builder.RegisterViewUnmanaged<LevelDangerousView>(root, "dangerous-view");
             
             builder.RegisterView<SettingsView>(root, "settings-screen");

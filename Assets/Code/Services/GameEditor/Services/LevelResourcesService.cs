@@ -1,0 +1,195 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Threading;
+using BH.Core.Services;
+using BH.Core.Utils;
+using BH.GameEditor;
+using BH.GameEditor.Operations.Resources;
+using BH.GameEditor.Services;
+using BH.SDK.Models;
+using BH.SDK.Models.Enum.Resources;
+using BH.SDK.Models.Resources;
+using BH.SDK.Rules;
+using BH.Services.GameEditor.Utils;
+using BH.Services.Shared;
+using Cysharp.Threading.Tasks;
+
+namespace BH.Services.GameEditor.Services
+{
+    /// <summary>
+    /// Add/remove/reimport a single custom (user) resource on the currently open level.
+    /// RegistryManager only supports bulk load-everything/unload-everything (see
+    /// PlayerService.InitLevel/DisposeLevel) — this fills the gap for editing an already-open
+    /// level, keeping GameData.Level.Resources (the persisted model, saved via
+    /// EditorService.Save) and RegistryManager's in-memory registries in sync, and routes the
+    /// persisted-data half of Add/Remove through the undo/redo operation buffer.
+    ///
+    /// Add validates by actually loading the resource (RegistryManager.AddUserX) BEFORE creating
+    /// the operation — if loading fails, nothing is recorded. Since operations must run
+    /// synchronously but loading is inherently async, the async half only happens outside the
+    /// operation: Undo of an Add / Redo of a Remove synchronously unload (safe, no I/O), but Redo
+    /// of an Add after an Undo / Undo of a Remove do NOT reload into memory — use Reimport to
+    /// recover from that specific sequence (see the operations themselves for details).
+    /// </summary>
+    public class LevelResourcesService
+    {
+        private readonly GameData _gameData;
+        private readonly RegistryManager _registryManager;
+        private readonly LevelEditor _levelEditor;
+        private readonly OperationPool _operationPool;
+
+        public LevelResourcesService(GameData gameData, RegistryManager registryManager,
+            LevelEditor levelEditor, OperationPool operationPool)
+        {
+            _gameData = gameData;
+            _registryManager = registryManager;
+            _levelEditor = levelEditor;
+            _operationPool = operationPool;
+        }
+
+        public async UniTask<bool> AddTexture(ResourceUriType uriType, string uri, CancellationToken token = default)
+        {
+            uri = ResolveUri(uriType, uri);
+            if (uri == null) return false;
+
+            var resources = _gameData.Level.Resources;
+            var textureResourceId = NextUserResourceId(resources.Textures.Select(r => r.TextureResourceId));
+            var resource = new TextureResource(textureResourceId, new List<ResourceKey> { new(uriType, uri) });
+
+            if (!await _registryManager.AddUserTexture(resource, _gameData.ResourceContext, token))
+                return false;
+
+            var operation = _operationPool.Get<OpLevelAddTextureResource>();
+            operation.Init(resource, _registryManager);
+            _levelEditor.Execute(operation, _gameData);
+            return true;
+        }
+        public void RemoveTexture(int textureResourceId)
+        {
+            var operation = _operationPool.Get<OpLevelRemoveTextureResource>();
+            operation.Init(textureResourceId, _registryManager);
+            _levelEditor.Execute(operation, _gameData);
+        }
+        public async UniTask<bool> ReimportTexture(int textureResourceId, CancellationToken token = default)
+        {
+            var resource = _gameData.Level.Resources.Textures.Find(r => r.TextureResourceId == textureResourceId);
+            if (resource == null) return false;
+
+            _registryManager.RemoveUserTexture(textureResourceId);
+            return await _registryManager.AddUserTexture(resource, _gameData.ResourceContext, token);
+        }
+
+        public async UniTask<bool> AddFont(ResourceUriType uriType, string uri, CancellationToken token = default)
+        {
+            uri = ResolveUri(uriType, uri);
+            if (uri == null) return false;
+
+            var resources = _gameData.Level.Resources;
+            var fontResourceId = NextUserResourceId(resources.Fonts.Select(r => r.FontResourceId));
+            var resource = new FontResource(fontResourceId, new List<ResourceKey> { new(uriType, uri) });
+
+            if (!await _registryManager.AddUserFont(resource, _gameData.ResourceContext, token))
+                return false;
+
+            var operation = _operationPool.Get<OpLevelAddFontResource>();
+            operation.Init(resource, _registryManager);
+            _levelEditor.Execute(operation, _gameData);
+            return true;
+        }
+        public void RemoveFont(int fontResourceId)
+        {
+            var operation = _operationPool.Get<OpLevelRemoveFontResource>();
+            operation.Init(fontResourceId, _registryManager);
+            _levelEditor.Execute(operation, _gameData);
+        }
+        public async UniTask<bool> ReimportFont(int fontResourceId, CancellationToken token = default)
+        {
+            var resource = _gameData.Level.Resources.Fonts.Find(r => r.FontResourceId == fontResourceId);
+            if (resource == null) return false;
+
+            _registryManager.RemoveUserFont(fontResourceId);
+            return await _registryManager.AddUserFont(resource, _gameData.ResourceContext, token);
+        }
+
+        public async UniTask<bool> AddAudio(ResourceUriType uriType, string uri, CancellationToken token = default)
+        {
+            uri = ResolveUri(uriType, uri);
+            if (uri == null) return false;
+
+            var resources = _gameData.Level.Resources;
+            var audioResourceId = NextUserResourceId(resources.Audios.Select(r => r.AudioResourceId));
+            var resource = new AudioResource(audioResourceId, new List<ResourceKey> { new(uriType, uri) });
+
+            if (!await _registryManager.AddUserAudio(resource, _gameData.ResourceContext, token))
+                return false;
+
+            var operation = _operationPool.Get<OpLevelAddAudioResource>();
+            operation.Init(resource, _registryManager);
+            _levelEditor.Execute(operation, _gameData);
+            return true;
+        }
+        public void RemoveAudio(int audioResourceId)
+        {
+            var operation = _operationPool.Get<OpLevelRemoveAudioResource>();
+            operation.Init(audioResourceId, _registryManager);
+            _levelEditor.Execute(operation, _gameData);
+        }
+        public async UniTask<bool> ReimportAudio(int audioResourceId, CancellationToken token = default)
+        {
+            var resource = _gameData.Level.Resources.Audios.Find(r => r.AudioResourceId == audioResourceId);
+            if (resource == null) return false;
+
+            _registryManager.RemoveUserAudio(audioResourceId);
+            return await _registryManager.AddUserAudio(resource, _gameData.ResourceContext, token);
+        }
+
+        // User resource ids must be negative (IdRules.MaxUserTypedResourceId = -1 is the
+        // least-negative legal value) — allocate the next free one below whatever's already used.
+        private static int NextUserResourceId(IEnumerable<int> existingIds)
+        {
+            var min = IdRules.MaxUserTypedResourceId + 1; // one above -1, i.e. 0
+            foreach (var id in existingIds)
+                if (id < min) min = id;
+            return min - 1;
+        }
+
+        // LevelPath is resolved relative to the level's own folder: if the given path already
+        // sits inside it, the uri is just the relative path; otherwise the file is copied in
+        // (always under a fresh, non-colliding name — no same-content detection, this is meant
+        // to be basic) and the uri becomes the copied file's relative path. AbsolutePath/DirectUrl
+        // pass through untouched — nothing is ever copied for those.
+        private string ResolveUri(ResourceUriType uriType, string uri)
+        {
+            if (uriType != ResourceUriType.LevelPath) return uri;
+
+            var levelDirectory = Path.GetFullPath(PathUtils.GetPath(BasePathType.PersistentData,
+                FileNames.LevelDirectory, _gameData.ResourceContext.IdentifierDirectory));
+            var sourcePath = Path.GetFullPath(uri);
+
+            if (sourcePath.StartsWith(levelDirectory, StringComparison.OrdinalIgnoreCase))
+                return Path.GetRelativePath(levelDirectory, sourcePath);
+
+            if (!File.Exists(sourcePath)) return null;
+
+            Directory.CreateDirectory(levelDirectory);
+            var fileName = Path.GetFileName(sourcePath);
+            var destPath = Path.Combine(levelDirectory, fileName);
+            if (File.Exists(destPath))
+            {
+                var name = Path.GetFileNameWithoutExtension(fileName);
+                var extension = Path.GetExtension(fileName);
+                var i = 1;
+                do
+                {
+                    destPath = Path.Combine(levelDirectory, $"{name}_{i}{extension}");
+                    i++;
+                } while (File.Exists(destPath));
+            }
+            File.Copy(sourcePath, destPath);
+
+            return Path.GetFileName(destPath);
+        }
+    }
+}

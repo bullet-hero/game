@@ -1,0 +1,10 @@
+<ui:UXML xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" noNamespaceSchemaLocation="../../../../UIElementsSchema/UIElements.xsd" editor-extension-mode="False">
+    <Style src="project://database/Assets/UI%20Toolkit/USS/Style.uss?fileID=7433441132597879392&amp;guid=43478bdec2f4eda43b9297ea2b8160d2&amp;type=3#Style"/>
+    <ui:VisualElement name="container" class="container1" style="flex-grow: 1; flex-direction: row; align-items: center; padding-top: 4px; padding-right: 8px; padding-bottom: 4px; padding-left: 8px;">
+        <ui:Image name="preview-texture" class="img1" style="width: 36px; height: 36px; margin-right: 8px; display: none;"/>
+        <ui:Label text="Label" name="name" class="text1" style="flex-grow: 1; flex-shrink: 1; -unity-text-align: middle-left; font-size: 24px; text-overflow: ellipsis; white-space: nowrap;"/>
+        <ui:Button text="" name="preview-audio-play" class="btn-icon1" style="width: 36px; aspect-ratio: 1; margin-right: 4px; display: none; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Play.psd?fileID=2800000&amp;guid=8ff545ee24587674598fe20e69dbc25e&amp;type=3#Play&quot;);"/>
+        <ui:Button text="" name="reimport" class="btn-icon1" style="width: 36px; aspect-ratio: 1; margin-right: 4px; background-image: url(&quot;project://database/Assets/Art/Sprites/UI/Restart.psd?fileID=2800000&amp;guid=68c8365577bc3104db7d0d21d634e811&amp;type=3#Restart&quot;);"/>
+        <ui:Button text="" name="remove" class="btn-icon1" style="width: 36px; aspect-ratio: 1; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Delete%20Object.psd?fileID=2800000&amp;guid=e72503cbd40a5dd4c87389d439c1ebff&amp;type=3#Delete Object&quot;);"/>
+    </ui:VisualElement>
+</ui:UXML>

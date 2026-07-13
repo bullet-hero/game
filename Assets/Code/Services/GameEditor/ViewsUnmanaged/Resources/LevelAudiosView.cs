@@ -1,0 +1,136 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Threading;
+using BH.Core.Services;
+using BH.SDK.Models.Enum.Resources;
+using BH.Services.GameEditor.Services;
+using BH.Services.GameEditor.Settings;
+using BH.Services.Shared;
+using Cysharp.Threading.Tasks;
+using UniRx;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
+{
+    public class LevelAudiosView : BaseLevelResourceView
+    {
+        private readonly RegistryManager _registryManager;
+        private readonly EditorAudioService _editorAudio;
+        private readonly EditorSettings _editorSettings;
+
+        // The AudioSource currently assigned to a given row's play button — playing OR paused
+        // (a stopped/never-started row has no entry). Reused PlayEnable/PlayDisable icon pair —
+        // same "toggled on/off" convention this project already uses for e.g. VisibleEnable/
+        // VisibleDisable — there's no separate two-bar pause glyph in the sprite library.
+        private readonly Dictionary<VisualElement, AudioSource> _playing = new();
+
+        private IDisposable _finishedSubscription;
+
+        public LevelAudiosView(GameData gameData, LevelResourcesService resourcesService,
+            FileSystemService fileSystem, EditorSettings editorSettings, RegistryManager registryManager,
+            EditorAudioService editorAudio, VisualElement root)
+            : base(gameData, resourcesService, fileSystem, editorSettings,
+                "resources-audios-list", "resources-audios-uri-type", "resources-audios-uri",
+                "resources-audios-browse", "resources-audios-add", root)
+        {
+            _registryManager = registryManager;
+            _editorAudio = editorAudio;
+            _editorSettings = editorSettings;
+        }
+
+        protected override void InitializeImpl()
+        {
+            base.InitializeImpl();
+            _finishedSubscription = _editorAudio.Finished.Subscribe(OnAudioFinished);
+        }
+        protected override void DisposeImpl()
+        {
+            _finishedSubscription?.Dispose();
+            base.DisposeImpl();
+        }
+
+        protected override string BrowseTitle => "Select Audio";
+        protected override string BrowseExtensions => "wav,mp3,ogg";
+
+        protected override IList GetResources() => GameData.Level.Resources.Audios;
+        protected override int GetResourceIdAt(int index) => GameData.Level.Resources.Audios[index].AudioResourceId;
+        protected override string GetResourceUriAt(int index)
+        {
+            var sources = GameData.Level.Resources.Audios[index].Sources;
+            return sources.Count > 0 ? sources[0].Uri : string.Empty;
+        }
+
+        protected override UniTask<bool> Add(ResourceUriType uriType, string uri, CancellationToken token)
+            => ResourcesService.AddAudio(uriType, uri, token);
+        protected override void Remove(int resourceId) => ResourcesService.RemoveAudio(resourceId);
+        protected override UniTask Reimport(int resourceId) => ResourcesService.ReimportAudio(resourceId);
+
+        protected override void BindPreview(VisualElement element, ItemState state, int resourceId)
+        {
+            var playButton = element.Q<Button>("preview-audio-play");
+            playButton.style.display = DisplayStyle.Flex;
+            SetIcon(playButton, false);
+
+            state.OnPreviewClicked = () => TogglePlay(element, playButton, resourceId);
+        }
+        // Called both when a row is recycled for a different resource and when the whole view is
+        // hidden — always a full Stop (not Pause), so "leaving" always resets progress, per spec.
+        protected override void UnbindPreview(VisualElement element, ItemState state)
+        {
+            base.UnbindPreview(element, state);
+            if (!_playing.Remove(element, out var source)) return;
+
+            _editorAudio.Stop(source);
+            SetIcon(element.Q<Button>("preview-audio-play"), false);
+        }
+
+        // Just a play/pause toggle: playing -> pause (position kept); paused -> resume; stopped ->
+        // start fresh. Full reset only happens via UnbindPreview (row recycled / view hidden).
+        private void TogglePlay(VisualElement element, Button playButton, int resourceId)
+        {
+            if (_playing.TryGetValue(element, out var source))
+            {
+                if (source.isPlaying)
+                {
+                    _editorAudio.Pause(source);
+                    SetIcon(playButton, false);
+                }
+                else
+                {
+                    _editorAudio.Resume(source);
+                    SetIcon(playButton, true);
+                }
+                return;
+            }
+
+            if (!_registryManager.Audios.TryGetClip(resourceId, out var clip)) return;
+
+            _playing[element] = _editorAudio.Play(clip);
+            SetIcon(playButton, true);
+        }
+
+        // Reflects a source that finished playing on its own (EditorAudioService already
+        // released it back to the pool) back onto whichever row's button was showing it.
+        private void OnAudioFinished(AudioSource source)
+        {
+            VisualElement matchedElement = null;
+            foreach (var pair in _playing)
+            {
+                if (pair.Value != source) continue;
+                matchedElement = pair.Key;
+                break;
+            }
+            if (matchedElement == null) return;
+
+            _playing.Remove(matchedElement);
+            SetIcon(matchedElement.Q<Button>("preview-audio-play"), false);
+        }
+
+        private void SetIcon(Button button, bool isPlaying)
+        {
+            button.style.backgroundImage = new StyleBackground(isPlaying ? _editorSettings.PlayDisable : _editorSettings.PlayEnable);
+        }
+    }
+}

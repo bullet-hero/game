@@ -1,0 +1,42 @@
+using BH.Core;
+using BH.Core.Services;
+using BH.GameEditor.Base;
+using BH.SDK.Models;
+using BH.SDK.Models.Resources;
+
+namespace BH.GameEditor.Operations.Resources
+{
+    public class OpLevelAddTextureResource : LevelEditorOperation
+    {
+        public override string OperationNameKey => "op_level_add_texture_resource";
+
+        private TextureResource _resource;
+        private RegistryManager _registryManager;
+
+        public void Init(TextureResource resource, RegistryManager registryManager)
+        {
+            _resource = resource;
+            _registryManager = registryManager;
+        }
+        public override void Reset()
+        {
+            _resource = null;
+            _registryManager = null;
+        }
+
+        public override void Redo(Level level, LevelMeta meta, ref LevelState levelState)
+        {
+            // The runtime load/registration already happened via RegistryManager.AddUserTexture
+            // BEFORE this operation was created (see LevelResourcesService.AddTexture) — loading
+            // is async and this must stay synchronous, so the first Redo only records it in the
+            // persisted list. A Redo after an Undo (re-adding) does NOT reload it into memory —
+            // use the Reimport button to recover if that specific sequence happens.
+            level.Resources.Textures.Add(_resource);
+        }
+        public override void Undo(Level level, LevelMeta meta, ref LevelState levelState)
+        {
+            level.Resources.Textures.Remove(_resource);
+            _registryManager.RemoveUserTexture(_resource.TextureResourceId); // always synchronous, safe here
+        }
+    }
+}

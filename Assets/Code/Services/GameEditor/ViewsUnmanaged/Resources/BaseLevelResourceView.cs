@@ -1,0 +1,190 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Threading;
+using BH.SDK.Models.Enum.Resources;
+using BH.Services.GameEditor.Services;
+using BH.Services.GameEditor.Settings;
+using BH.Services.Shared;
+using BH.Shared.Async;
+using BH.Shared.Extensions;
+using Cysharp.Threading.Tasks;
+using SimpleUITK;
+using UniRx;
+using UnityEngine.UIElements;
+
+namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
+{
+    /// <summary>
+    /// Common list/add/remove/reimport/preview wiring for a single level resource category
+    /// (Textures, Fonts, Audios — see LevelTexturesView/LevelFontsView/LevelAudiosView).
+    /// Subclasses only supply the type-specific glue (which list, how to read/label an entry,
+    /// which LevelResourcesService calls to make, and — optionally — a preview, since not every
+    /// resource type has one; the default BindPreview/UnbindPreview are no-ops).
+    /// </summary>
+    public abstract class BaseLevelResourceView : View
+    {
+        protected readonly GameData GameData;
+        protected readonly LevelResourcesService ResourcesService;
+        private readonly FileSystemService _fileSystem;
+        private readonly EditorSettings _editorSettings;
+
+        private readonly ListView _list;
+        private readonly DropdownField _uriType;
+        private readonly TextField _uri;
+        private readonly Button _browse;
+        private readonly Button _add;
+
+        private readonly AsyncRunner<ClickEvent> _addRunner;
+        private readonly CompositeDisposable _disposables = new(16);
+
+        // Every VisualElement MakeItem ever produced — the ListView pool reuses these for the
+        // lifetime of the view, so this is also "every currently-existing row", used to force
+        // preview cleanup (e.g. stop playing audio) when the whole view is hidden, not just when
+        // an individual row is unbound.
+        private readonly List<VisualElement> _pooledElements = new();
+
+        protected BaseLevelResourceView(GameData gameData, LevelResourcesService resourcesService,
+            FileSystemService fileSystem, EditorSettings editorSettings,
+            string listName, string uriTypeName, string uriName, string browseName, string addName,
+            VisualElement root) : base(root)
+        {
+            GameData = gameData;
+            ResourcesService = resourcesService;
+            _fileSystem = fileSystem;
+            _editorSettings = editorSettings;
+
+            _list = Root.Q<ListView>(listName);
+            _uriType = Root.Q<DropdownField>(uriTypeName);
+            _uri = Root.Q<TextField>(uriName);
+            _browse = Root.Q<Button>(browseName);
+            _add = Root.Q<Button>(addName);
+
+            _list.makeItem = MakeItem;
+            _list.bindItem = BindItem;
+            _list.unbindItem = UnbindItem;
+            _list.selectionType = SelectionType.None;
+
+            _browse.SetEnabled(_fileSystem.IsSupported); // Windows/Mac/Linux (+Editor) only — see FileSystemService
+
+            _addRunner = new AsyncRunner<ClickEvent>(OnAddClicked);
+        }
+
+        protected override void InitializeImpl()
+        {
+            base.InitializeImpl();
+            _browse.SubscribeCallback<ClickEvent>(OnBrowseClicked).AddTo(_disposables);
+            _add.SubscribeCallback<ClickEvent>(_addRunner.CallAsync).AddTo(_disposables);
+            _addRunner.AddTo(_disposables);
+        }
+        protected override void DisposeImpl()
+        {
+            base.DisposeImpl();
+            _disposables.Dispose();
+        }
+        protected override void ShowImpl()
+        {
+            base.ShowImpl();
+            Refresh();
+        }
+        protected override void HideImpl()
+        {
+            base.HideImpl();
+            // Leaving the tab/screen resets any live preview (e.g. stops playing audio) even for
+            // rows the ListView never explicitly unbound (it was just hidden, not cleared).
+            foreach (var element in _pooledElements)
+                UnbindPreview(element, (ItemState)element.userData);
+        }
+
+        protected void Refresh()
+        {
+            if (!GameData.ValidLevel) return;
+            _list.itemsSource = GetResources();
+            _list.RefreshItems();
+        }
+
+        // The remove/reimport/preview click handlers are wired ONCE per pooled element here (not
+        // in BindItem, which runs every time a row is rebound to a different index/resource) —
+        // wiring `clicked +=` directly inside BindItem would stack a new handler on every rebind
+        // without ever removing the old one. BindItem only repoints ItemState's delegates.
+        private VisualElement MakeItem()
+        {
+            var element = _editorSettings.LevelResourceItemTemplate.Instantiate();
+            var state = new ItemState();
+            element.userData = state;
+            _pooledElements.Add(element);
+
+            element.Q<Button>("reimport").clicked += () => state.OnReimport?.Invoke();
+            element.Q<Button>("remove").clicked += () => state.OnRemove?.Invoke();
+            element.Q<Button>("preview-audio-play").clicked += () => state.OnPreviewClicked?.Invoke();
+            return element;
+        }
+        protected sealed class ItemState
+        {
+            public Action OnRemove;
+            public Action OnReimport;
+            public Action OnPreviewClicked;
+        }
+        private void BindItem(VisualElement element, int index)
+        {
+            var resourceId = GetResourceIdAt(index);
+            var uri = GetResourceUriAt(index);
+            element.Q<Label>("name").text = $"{resourceId}: {uri}";
+
+            var state = (ItemState)element.userData;
+            state.OnRemove = () => { Remove(resourceId); Refresh(); };
+            state.OnReimport = () => ReimportImpl(resourceId).Forget();
+
+            BindPreview(element, state, resourceId);
+        }
+        private void UnbindItem(VisualElement element, int index)
+        {
+            UnbindPreview(element, (ItemState)element.userData);
+        }
+        private async UniTask ReimportImpl(int resourceId)
+        {
+            await Reimport(resourceId);
+            Refresh();
+        }
+
+        // DropdownField choices are "LevelPath,AbsolutePath,DirectUrl" (index 0..2) — +1 maps
+        // onto ResourceUriType, skipping Undefined(0) and AddressableKey(4, "for build-in levels"
+        // per its own doc comment — not a valid target for a user-added level resource).
+        private ResourceUriType GetUriType() => (ResourceUriType)(_uriType.index + 1);
+
+        private void OnBrowseClicked(ClickEvent evt)
+        {
+            var uriType = GetUriType();
+            if (uriType != ResourceUriType.LevelPath && uriType != ResourceUriType.AbsolutePath) return; // nothing to browse for a URL
+
+            var picked = _fileSystem.OpenFile(BrowseTitle, BrowseExtensions);
+            if (!string.IsNullOrEmpty(picked))
+                _uri.value = picked;
+        }
+        private async UniTask OnAddClicked(ClickEvent evt, CancellationToken token)
+        {
+            var uri = _uri.value;
+            if (string.IsNullOrWhiteSpace(uri)) return;
+
+            if (await Add(GetUriType(), uri, token))
+            {
+                _uri.SetValueWithoutNotify(string.Empty);
+                Refresh();
+            }
+        }
+
+        protected abstract string BrowseTitle { get; }
+        protected abstract string BrowseExtensions { get; }
+        protected abstract IList GetResources();
+        protected abstract int GetResourceIdAt(int index);
+        protected abstract string GetResourceUriAt(int index);
+        protected abstract UniTask<bool> Add(ResourceUriType uriType, string uri, CancellationToken token);
+        protected abstract void Remove(int resourceId);
+        protected abstract UniTask Reimport(int resourceId);
+
+        /// <summary> Not every resource type has a preview (e.g. fonts don't — see LevelFontsView) — default is a no-op, the shared template's preview elements just stay hidden. </summary>
+        protected virtual void BindPreview(VisualElement element, ItemState state, int resourceId) { }
+        /// <summary> Called when a row is recycled for a different resource, AND when the whole view is hidden — must fully reset any live preview state (e.g. stop playing audio), not just pause it. </summary>
+        protected virtual void UnbindPreview(VisualElement element, ItemState state) { state.OnPreviewClicked = null; }
+    }
+}

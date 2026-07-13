@@ -89,23 +89,72 @@ namespace BH.Core.Services
         public void UnloadUserDefined(LevelResources resources)
         {
             foreach (var textureResource in resources.Textures)
-            {
-                _textureId2Id.Remove(textureResource.TextureResourceId, out var resourceId);
-                Textures.Unregister(textureResource.TextureResourceId);
-                RemoveUnloadImpl(resourceId);
-            }
+                RemoveUserTexture(textureResource.TextureResourceId);
             foreach (var fontResource in resources.Fonts)
-            {
-                _fontId2Id.Remove(fontResource.FontResourceId, out var resourceId);
-                Fonts.Unregister(fontResource.FontResourceId);
-                RemoveUnloadImpl(resourceId);
-            }
+                RemoveUserFont(fontResource.FontResourceId);
             foreach (var audioResource in resources.Audios)
-            {
-                _audioId2Id.Remove(audioResource.AudioResourceId, out var resourceId);
-                Audios.Unregister(audioResource.AudioResourceId);
+                RemoveUserAudio(audioResource.AudioResourceId);
+        }
+
+        // Incremental add/remove of a SINGLE user resource, for editing an already-open level
+        // (LoadUserDefined/UnloadUserDefined above only support loading/unloading everything at
+        // once, on level open/close). Callers are responsible for keeping the level model's
+        // LevelResources lists (the persisted source of truth, saved via LevelLoaderService) in
+        // sync — these methods only manage the runtime registration/registries.
+
+        public async UniTask<bool> AddUserTexture(TextureResource resource, ResourceContext context, CancellationToken token = default)
+        {
+            var resourceId = await LoadResourceAsync(resource, context, token);
+            if (resourceId == IdRules.NullResourceId) return false;
+
+            var texture = _resourceManager.GetTexture(resourceId);
+            _id2TypedId.Add(resourceId, resource.TextureResourceId);
+            _textureId2Id.Add(resource.TextureResourceId, resourceId);
+            Textures.Register(resource.TextureResourceId, texture, resource.TextureResourceUV.ToFloat4());
+            return true;
+        }
+        public void RemoveUserTexture(int textureResourceId)
+        {
+            // Unregister unconditionally (registry state), unload only if it was actually loaded —
+            // a resource that failed to load never made it into _textureId2Id (see LoadTexturesAsync),
+            // so unconditionally unloading here would just log a spurious "resource not found" warning.
+            if (_textureId2Id.Remove(textureResourceId, out var resourceId))
                 RemoveUnloadImpl(resourceId);
-            }
+            Textures.Unregister(textureResourceId);
+        }
+
+        public async UniTask<bool> AddUserFont(FontResource resource, ResourceContext context, CancellationToken token = default)
+        {
+            var resourceId = await LoadResourceAsync(resource, context, token);
+            if (resourceId == IdRules.NullResourceId) return false;
+
+            _id2TypedId.Add(resourceId, resource.FontResourceId);
+            _fontId2Id.Add(resource.FontResourceId, resourceId);
+            Fonts.Register(resource.FontResourceId, _resourceManager.GetFont(resourceId));
+            return true;
+        }
+        public void RemoveUserFont(int fontResourceId)
+        {
+            if (_fontId2Id.Remove(fontResourceId, out var resourceId))
+                RemoveUnloadImpl(resourceId);
+            Fonts.Unregister(fontResourceId);
+        }
+
+        public async UniTask<bool> AddUserAudio(AudioResource resource, ResourceContext context, CancellationToken token = default)
+        {
+            var resourceId = await LoadResourceAsync(resource, context, token);
+            if (resourceId == IdRules.NullResourceId) return false;
+
+            _id2TypedId.Add(resourceId, resource.AudioResourceId);
+            _audioId2Id.Add(resource.AudioResourceId, resourceId);
+            Audios.Register(resource.AudioResourceId, _resourceManager.GetAudio(resourceId));
+            return true;
+        }
+        public void RemoveUserAudio(int audioResourceId)
+        {
+            if (_audioId2Id.Remove(audioResourceId, out var resourceId))
+                RemoveUnloadImpl(resourceId);
+            Audios.Unregister(audioResourceId);
         }
 
         private void RemoveUnloadImpl(int resourceId)

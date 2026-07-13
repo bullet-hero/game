@@ -5,6 +5,7 @@ using BH.GameEditor.Services;
 using BH.Services.GameEditor.Services;
 using BH.Services.GameEditor.Settings;
 using BH.Services.GameEditor.ViewsUnmanaged;
+using BH.Services.GameEditor.ViewsUnmanaged.Resources;
 using BH.Services.Root.Services;
 using BH.Services.Shared;
 using BH.Services.Shared.UI;
@@ -28,11 +29,15 @@ namespace BH.Services.GameEditor.Views
         private readonly ButtonMaskGroupWrapper _buttonGroupWrapper;
         
         private readonly LevelMetadataView _metadataView;
+        private readonly LevelTexturesView _texturesView;
+        private readonly LevelFontsView _fontsView;
+        private readonly LevelAudiosView _audiosView;
         private readonly LevelDangerousView _dangerousView;
-        
+
         private readonly CompositeDisposable _disposables;
-        
-        public LevelSettingsView(LevelMetadataView metadataView, LevelDangerousView dangerousView,
+
+        public LevelSettingsView(LevelMetadataView metadataView, LevelTexturesView texturesView,
+            LevelFontsView fontsView, LevelAudiosView audiosView, LevelDangerousView dangerousView,
             EditorService editor, KeybindingsService keybindings,
             ScopeManager scopeManager, VisualElement root) : base(root)
         {
@@ -43,9 +48,15 @@ namespace BH.Services.GameEditor.Views
             _quit = Root.Q<Button>("quit");
 
             _metadataView = metadataView;
+            _texturesView = texturesView;
+            _fontsView = fontsView;
+            _audiosView = audiosView;
             _dangerousView = dangerousView;
-            
+
             AddChild(_metadataView);
+            AddChild(_texturesView);
+            AddChild(_fontsView);
+            AddChild(_audiosView);
             AddChild(_dangerousView);
             
             var mask = new BitMask64(false, true);
@@ -63,7 +74,9 @@ namespace BH.Services.GameEditor.Views
             
             _buttonGroupWrapper.Add(Root, "play", "play-view");
             _buttonGroupWrapper.Add(Root, "metadata", _metadataView);
-            _buttonGroupWrapper.Add(Root, "resources", "resources-view");
+            _buttonGroupWrapper.Add(Root, "textures", _texturesView);
+            _buttonGroupWrapper.Add(Root, "fonts", _fontsView);
+            _buttonGroupWrapper.Add(Root, "audios", _audiosView);
             _buttonGroupWrapper.Add(Root, "dangerous-zone", _dangerousView);
             _buttonGroupWrapper.AddTo(_disposables);
         }

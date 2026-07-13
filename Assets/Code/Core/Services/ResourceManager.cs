@@ -58,7 +58,7 @@ namespace BH.Core.Services
                     BHLogger.LogWarning<ResourceManager>($"Can't load resource with undefined type, uri={uri}");
                     return IdRules.NullResourceId;
                 }
-                case ResourceUriType.LevelPath: // TODO may not work because no context for level folder
+                case ResourceUriType.LevelPath:
                 {
                     if (string.IsNullOrWhiteSpace(context.IdentifierDirectory))
                     {
