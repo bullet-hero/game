@@ -1,4 +1,5 @@
 ﻿using System;
+using BH.Core.Services;
 using BH.GameEditor;
 using BH.GameEditor.Services;
 using BH.SDK.Models.Enum;
@@ -27,6 +28,7 @@ namespace BH.Services.GameEditor.Inspector
 
         public InspectorView(GameData gameData, SelectionService selection, LevelEditor editor,
             OperationPool operationPool, EditorSettings editorSettings, ParentSelectorView parentSelectorView,
+            TextureSelectorView textureSelectorView, RegistryManager registryManager,
             VisualElement root) : base(root)
         {
             _gameData = gameData;
@@ -34,7 +36,7 @@ namespace BH.Services.GameEditor.Inspector
             _disposables = new CompositeDisposable(8);
 
             _rectView = new InspectorRectView(editor, operationPool, editorSettings, gameData, selection, parentSelectorView, root);
-            _textureView = new InspectorTextureView(editor, operationPool, editorSettings, gameData, root);
+            _textureView = new InspectorTextureView(editor, operationPool, editorSettings, gameData, registryManager, textureSelectorView, root);
             _effectView = new InspectorEffectView(editor, operationPool, editorSettings, gameData, root);
             _textView = new InspectorTextView(editor, operationPool, editorSettings, gameData, root);
         }

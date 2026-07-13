@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using BH.Core;
+using BH.GameEditor;
 using BH.GamePlayer;
 using BH.GamePlayer.Models;
 using BH.GamePlayer.Providers;
@@ -24,6 +25,7 @@ namespace BH.Services.GameEditor.Services
         private readonly PlayerService _playerService;
         private readonly PlayData _playData;
         private readonly GameData _gameData;
+        private readonly LevelEditor _levelEditor;
 
         private SelectionData _data;
         public NativeHashSet<int> SelectedIds;
@@ -32,18 +34,19 @@ namespace BH.Services.GameEditor.Services
         private readonly CompositeDisposable _disposables;
 
         public int SelectedCount => SelectedIds.Count;
-        
+
         public IObservable<int> OnAdd => _onAdd;
         public IObservable<int> OnRemove => _onRemove;
-        
+
         public SelectionService(LevelPlayer player, PlayerService playerService,
-            PlayData playData, GameData gameData, ResourceSettings resource)
+            PlayData playData, GameData gameData, ResourceSettings resource, LevelEditor levelEditor)
         {
             _player = player;
             _playerService = playerService;
             _playData = playData;
             _gameData = gameData;
-            
+            _levelEditor = levelEditor;
+
             SelectedIds = new NativeHashSet<int>(16, Allocator.Persistent);
             _data = new SelectionData(resource);
             _disposables = new CompositeDisposable(4);
@@ -53,6 +56,13 @@ namespace BH.Services.GameEditor.Services
             SelectedIds.AddTo(_disposables);
             _playerService.LevelSimulated.Subscribe(UpdateFrame).AddTo(_disposables);
             _data.AddTo(_disposables);
+
+            // Any Inspector edit (even a plain button like the Visible toggle, not just modals
+            // like the parent/texture pickers) moves real UI Toolkit panel focus away from the
+            // timeline clip — and some listeners (GlobalTimelineView's clip highlight, see
+            // TimelineItemsDrawer.SetItemSelected) drive their "selected" visuals through that
+            // literal focus. Reassert it after every operation so the highlight survives.
+            _levelEditor.AnyApplied.Subscribe(_ => ReaffirmSelection()).AddTo(_disposables);
         }
         public void Dispose()
         {
@@ -153,9 +163,18 @@ namespace BH.Services.GameEditor.Services
             else _data.NextIndex(); // go to next id, more deep
 
             var result = _data.GetByIndex();
-            
+
             if (!SelectedIds.Contains(result.ObjectId))
+            {
+                // Single click (no ctrl) on a DIFFERENT, not-yet-selected object used to just
+                // add it without dropping the previous selection — e.g. InspectorView never got
+                // OnRemove for the old object, so a still-bound Inspector*View's Bind() no-op'd
+                // and kept showing stale data for the newly clicked object. Single click now
+                // replaces the selection, same as GlobalTimelineView's click handling.
+                if (!multipleSelection)
+                    DeselectAll();
                 Select(result.ObjectId);
+            }
             else if (!multipleSelection)
                 Deselect(result.ObjectId);
         }

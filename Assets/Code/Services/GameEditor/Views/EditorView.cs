@@ -73,7 +73,7 @@ namespace BH.Services.GameEditor.Views
         public EditorView(LogView logView, EditorInputCameraView editorInputCameraView,
             NotificationView notificationView, FrameHierarchyView frameHierarchyView,
             GlobalTimelineView globalTimelineView, InspectorView inspectorView,
-            ParentSelectorView parentSelectorView,
+            ParentSelectorView parentSelectorView, TextureSelectorView textureSelectorView,
             GameData gameData, PlayerService playerService, PlayData playData,
             EditorService editorService, LevelEditor editor, UserLogger logger,
             LevelPlayer player, OperationBuffer operationBuffer, OperationPool operationPool,
@@ -135,6 +135,7 @@ namespace BH.Services.GameEditor.Views
             AddChild(inspectorView);
 
             AddChild(parentSelectorView);
+            AddChild(textureSelectorView);
 
             _disposables = new CompositeDisposable(32);
         }

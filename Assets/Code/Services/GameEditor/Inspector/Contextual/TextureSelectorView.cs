@@ -1,0 +1,143 @@
+using System;
+using BH.Core;
+using BH.Core.Services;
+using BH.Services.Shared;
+using BH.Shared.Extensions;
+using SimpleUITK;
+using UniRx;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace BH.Services.GameEditor.Inspector.Contextual
+{
+    /// <summary>
+    /// Modal texture picker — a grid of plain images (no search, unlike ParentSelectorView),
+    /// split into Game-defined (GameResources presets, ids 0..TexturePresetsCount-1) and
+    /// User-defined (the current level's custom Resources.Textures, negative ids) groups.
+    ///
+    /// Both a texture's cell here and the caller's own preview need to show only the texture's
+    /// registered sub-rect (built-in presets are packed into one shared atlas, see
+    /// RegistryManager.RegisterGameDefined/GameResources.CalculateAtlasUV) rather than the whole
+    /// backing texture — done via UI Toolkit's Image.uv (normalized, bottom-left origin), which
+    /// is exactly the space TextureRegistry already stores tiling/offset in (Unity Material-style:
+    /// scale=(uv.x,uv.y), offset=(uv.z,uv.w)), so no space-conversion math is needed — it's a
+    /// direct assignment. (Image.sourceRect is the other option UI Toolkit offers, but that one
+    /// is pixel-space with a top-left origin — it would need an extra UV-to-pixel round trip for
+    /// data already sitting in the exact space .uv wants.)
+    /// </summary>
+    public class TextureSelectorView : View
+    {
+        private readonly GameData _gameData;
+        private readonly GameResources _gameResources;
+        private readonly RegistryManager _registryManager;
+
+        private readonly VisualElement _gameDefinedGrid;
+        private readonly VisualElement _userDefinedGrid;
+        private readonly Button _cancel;
+        private readonly Button _close;
+
+        private readonly CompositeDisposable _disposables = new(8);
+        private Action<int> _onPicked;
+
+        public TextureSelectorView(GameData gameData, GameResources gameResources,
+            RegistryManager registryManager, VisualElement root) : base(root)
+        {
+            _gameData = gameData;
+            _gameResources = gameResources;
+            _registryManager = registryManager;
+
+            _gameDefinedGrid = Root.Q<VisualElement>("texture-selector-gamedefined-grid");
+            _userDefinedGrid = Root.Q<VisualElement>("texture-selector-userdefined-grid");
+            _cancel = Root.Q<Button>("cancel");
+            _close = Root.Q<Button>("close");
+        }
+
+        protected override void InitializeImpl()
+        {
+            base.InitializeImpl();
+            _cancel.SubscribeCallback<ClickEvent>(OnCancelClicked).AddTo(_disposables);
+            _close.SubscribeCallback<ClickEvent>(OnCancelClicked).AddTo(_disposables);
+        }
+        protected override void DisposeImpl()
+        {
+            base.DisposeImpl();
+            _disposables.Dispose();
+        }
+        protected override void HideImpl()
+        {
+            base.HideImpl();
+            _onPicked = null;
+            _gameDefinedGrid.Clear();
+            _userDefinedGrid.Clear();
+        }
+
+        /// <summary> Opens the picker, invoking onPicked with the chosen textureResourceId once, or never if cancelled/closed. </summary>
+        public void Open(Action<int> onPicked)
+        {
+            _onPicked = onPicked;
+            Rebuild();
+            Show();
+        }
+
+        private void Rebuild()
+        {
+            _gameDefinedGrid.Clear();
+            _userDefinedGrid.Clear();
+
+            for (var textureResourceId = 0; textureResourceId < _gameResources.TexturePresetsCount; textureResourceId++)
+                _gameDefinedGrid.Add(CreateCell(textureResourceId));
+
+            if (_gameData.ValidLevel)
+                foreach (var resource in _gameData.Level.Resources.Textures)
+                    _userDefinedGrid.Add(CreateCell(resource.TextureResourceId));
+        }
+
+        private VisualElement CreateCell(int textureResourceId)
+        {
+            var cell = new VisualElement();
+            cell.AddToClassList("img1");
+            cell.style.width = 64;
+            cell.style.height = 64;
+            cell.style.marginTop = 2;
+            cell.style.marginRight = 2;
+            cell.style.marginBottom = 2;
+            cell.style.marginLeft = 2;
+            cell.style.position = Position.Relative;
+
+            var image = new Image { scaleMode = ScaleMode.ScaleToFit, pickingMode = PickingMode.Ignore };
+            image.style.width = Length.Percent(100);
+            image.style.height = Length.Percent(100);
+            if (_registryManager.Textures.Indexes.TryGetValue(textureResourceId, out var entry))
+            {
+                image.image = entry.Item2;
+                var uv = entry.Item3; // (scale.x, scale.y, offset.z, offset.w) — see TextureRegistry.Register
+                image.uv = new Rect(uv.z, uv.w, uv.x, uv.y);
+            }
+            cell.Add(image);
+
+            // Plain id number in a corner — identifies the texture without covering it.
+            var idLabel = new Label(textureResourceId.ToString()) { pickingMode = PickingMode.Ignore };
+            idLabel.AddToClassList("text1");
+            idLabel.style.position = Position.Absolute;
+            idLabel.style.right = 2;
+            idLabel.style.bottom = 2;
+            idLabel.style.fontSize = 12;
+            idLabel.style.color = Color.white;
+            idLabel.style.backgroundColor = new Color(0f, 0f, 0f, 0.55f);
+            idLabel.style.paddingLeft = 2;
+            idLabel.style.paddingRight = 2;
+            cell.Add(idLabel);
+
+            cell.RegisterCallback<ClickEvent>(_ => Pick(textureResourceId));
+            return cell;
+        }
+
+        private void OnCancelClicked(ClickEvent evt) => Hide();
+        private void Pick(int textureResourceId)
+        {
+            var callback = _onPicked;
+            Hide();
+            callback?.Invoke(textureResourceId);
+        }
+    }
+}

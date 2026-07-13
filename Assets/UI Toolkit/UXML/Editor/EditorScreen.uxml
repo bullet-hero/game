@@ -175,12 +175,12 @@
                         <ui:Foldout text="Texture" name="inspector-texture-foldout" value="true" class="foldout1">
                             <ui:VisualElement class="inspector-fields" style="flex-grow: 1; flex-direction: row;">
                                 <ui:Button text="TextureId=1" name="inspector-texture-id" class="btn1" style="flex-grow: 1; font-size: 20px;"/>
-                                <ui:Image name="inspector-texture-preview" class="img1" style="aspect-ratio: 1; width: auto; height: 100%; background-image: url(&quot;project://database/Assets/Art/Sprites/Shapes/1_Circle.psd?fileID=2800000&amp;guid=ceb01f74f3a301d4d9c9781d8181e75a&amp;type=3#1_Circle&quot;); -unity-background-image-tint-color: rgb(255, 255, 255);"/>
+                                <ui:Image name="inspector-texture-preview" source="project://database/Assets/Art/Sprites/UI/Bit.psd?fileID=2800000&amp;guid=ff3ed6911060b0c45b5360cdc998b354&amp;type=3#Bit" class="img1" style="aspect-ratio: 1; width: 50px; height: auto; -unity-background-image-tint-color: rgb(255, 255, 255);"/>
                             </ui:VisualElement>
                             <ui:VisualElement class="inspector-fields" style="flex-grow: 1; flex-direction: row;">
                                 <ui:Button text="" name="inspector-collision" class="btn-check1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/CollisionOff.psd?fileID=2800000&amp;guid=5013813f818efd34b91909a7093e8e6b&amp;type=3#CollisionOff&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; aspect-ratio: 1; height: 100%; background-size: 70% 70%; display: flex; -unity-background-image-tint-color: rgb(200, 200, 200);"/>
                                 <ui:Button text="CollisionId=1" name="inspector-collision-id" class="btn1" style="flex-shrink: 1; flex-grow: 1; font-size: 20px;"/>
-                                <ui:Image name="inspector-collision-preview" class="img1" style="aspect-ratio: 1; width: auto; height: 100%; background-image: url(&quot;project://database/Assets/Art/Sprites/Shapes/1_Circle.psd?fileID=2800000&amp;guid=ceb01f74f3a301d4d9c9781d8181e75a&amp;type=3#1_Circle&quot;); -unity-background-image-tint-color: rgb(255, 255, 255);"/>
+                                <ui:Image name="inspector-collision-preview" source="project://database/Assets/Art/Sprites/UI/Bit.psd?fileID=2800000&amp;guid=ff3ed6911060b0c45b5360cdc998b354&amp;type=3#Bit" class="img1" style="aspect-ratio: 1; width: 50px; height: auto; -unity-background-image-tint-color: rgb(255, 255, 255);"/>
                             </ui:VisualElement>
                         </ui:Foldout>
                         <ui:Foldout text="Effect" name="inspector-effect-foldout" value="true" class="foldout1">
@@ -191,7 +191,7 @@
                             <ui:IntegerField label="Count" value="42" name="inspector-effect-particle-count" class="field1" style="flex-grow: 1;"/>
                             <ui:VisualElement name="" class="inspector-fields" style="flex-grow: 1; flex-direction: row;">
                                 <ui:Button text="TextureId=1" name="inspector-effect-texture-id" class="btn1" style="flex-grow: 1; font-size: 20px;"/>
-                                <ui:Image name="inspector-effect-texture-preview" class="img1" style="aspect-ratio: 1; width: auto; height: 100%; background-image: url(&quot;project://database/Assets/Art/Sprites/Shapes/1_Circle.psd?fileID=2800000&amp;guid=ceb01f74f3a301d4d9c9781d8181e75a&amp;type=3#1_Circle&quot;); -unity-background-image-tint-color: rgb(255, 255, 255);"/>
+                                <ui:Image name="inspector-effect-texture-preview" source="project://database/Assets/Art/Sprites/UI/Bit.psd?fileID=2800000&amp;guid=ff3ed6911060b0c45b5360cdc998b354&amp;type=3#Bit" class="img1" style="aspect-ratio: 1; width: 50px; height: auto; -unity-background-image-tint-color: rgb(255, 255, 255);"/>
                             </ui:VisualElement>
                             <ui:Button text="Parameters" name="inspector-effect-parameters" class="btn1" style="flex-grow: 1; font-size: 20px;"/>
                         </ui:Foldout>
@@ -240,6 +240,25 @@
                 <ui:TextField placeholder-text="Search..." name="search" class="searchfield1" style="font-size: 26px;"/>
                 <ui:Button text="No Parent" name="no-parent" class="btn1" style="font-size: 22px; margin-top: 4px; margin-bottom: 4px;"/>
                 <ui:ListView name="content-list" fixed-item-height="48" selection-type="Single" class="scrollview1" style="flex-grow: 1;"/>
+            </ui:VisualElement>
+            <ui:VisualElement name="buttons" style="height: 12%; flex-direction: row; justify-content: center; align-items: center;">
+                <ui:Button text="Cancel" name="cancel" class="btn1" style="font-size: 30px;"/>
+            </ui:VisualElement>
+            <ui:Button text="" name="close" class="btn-icon1" style="position: absolute; top: 5px; right: 5px; width: 50px; aspect-ratio: 1; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Clear.psd?fileID=2800000&amp;guid=486f41415993c214fb4679ddbb568b1d&amp;type=3#Clear&quot;);"/>
+        </ui:VisualElement>
+    </ui:VisualElement>
+    <ui:VisualElement name="texture-selector-view" style="flex-grow: 1; position: absolute; top: -2px; left: 0; right: 0; bottom: 3px; background-color: rgba(0, 0, 0, 0.2); display: none;">
+        <ui:VisualElement name="window" class="background bg1" style="position: absolute; top: 15%; right: 30%; bottom: 15%; left: 30%;">
+            <ui:VisualElement name="top" style="height: 10%; flex-direction: row;">
+                <ui:Label text="Select Texture" class="text1" style="flex-grow: 1; flex-shrink: 1; font-size: 36px; -unity-text-align: middle-center;"/>
+            </ui:VisualElement>
+            <ui:VisualElement name="content" style="flex-grow: 1; padding-top: 4px; padding-right: 12px; padding-bottom: 4px; padding-left: 12px;">
+                <ui:ScrollView class="scrollview1" style="flex-grow: 1;">
+                    <ui:Label text="Game-defined" class="text1" style="font-size: 24px;"/>
+                    <ui:VisualElement name="texture-selector-gamedefined-grid" style="flex-direction: row; flex-wrap: wrap;"/>
+                    <ui:Label text="User-defined" class="text1" style="font-size: 24px; margin-top: 8px;"/>
+                    <ui:VisualElement name="texture-selector-userdefined-grid" style="flex-direction: row; flex-wrap: wrap;"/>
+                </ui:ScrollView>
             </ui:VisualElement>
             <ui:VisualElement name="buttons" style="height: 12%; flex-direction: row; justify-content: center; align-items: center;">
                 <ui:Button text="Cancel" name="cancel" class="btn1" style="font-size: 30px;"/>

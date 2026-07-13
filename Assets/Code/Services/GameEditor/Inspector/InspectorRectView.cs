@@ -145,11 +145,6 @@ namespace BH.Services.GameEditor.Inspector
             var operation = OperationPool.Get<OpLevelObjectParent>();
             operation.Init(Object.ObjectId, newParentId);
             Editor.Execute(operation, GameData);
-
-            // Picking a parent goes through several focusable UI elements (the parent button,
-            // the picker modal's search/list/buttons) — that silently steals the timeline clip's
-            // :focus-driven "selected" highlight away from the object being edited. Reassert it.
-            _selection.ReaffirmSelection();
         }
         private string GetParentText()
         {
