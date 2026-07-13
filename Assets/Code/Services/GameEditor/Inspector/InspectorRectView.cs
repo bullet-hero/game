@@ -4,6 +4,7 @@ using BH.GameEditor.Base;
 using BH.GameEditor.Operations;
 using BH.GameEditor.Operations.Objects;
 using BH.GameEditor.Services;
+using BH.SDK.Models.Enum;
 using BH.SDK.Models.Objects;
 using BH.Services.GameEditor.Services;
 using BH.Services.GameEditor.Settings;
@@ -27,8 +28,8 @@ namespace BH.Services.GameEditor.Inspector
         private readonly Button _parent; // TODO reassigning a parent needs its own picker/editor
         private readonly Button _delete;
 
-        private readonly DropdownField _objectType; // TODO changing type swaps the concrete object class, handled separately
-        private readonly TextField _objectName; // TODO make new type for IString usage
+        private readonly DropdownField _objectType;
+        private readonly TextField _objectName;
 
         private readonly IntegerField _startFrame;
         private readonly IntegerField _endFrame;
@@ -76,6 +77,7 @@ namespace BH.Services.GameEditor.Inspector
             _visible.SubscribeCallback<ClickEvent>(OnVisibleClicked).AddTo(BindDisposables);
             _delete.SubscribeCallback<ClickEvent>(OnDeleteClicked).AddTo(BindDisposables);
 
+            _objectType.SubscribeCallbackValue(OnObjectTypeChanged).AddTo(BindDisposables);
             _objectName.SubscribeCallbackValue(_nameChangedRunner.CallAsync).AddTo(BindDisposables);
             _startFrame.SubscribeCallbackValue(_startFrameChangedRunner.CallAsync).AddTo(BindDisposables);
             _endFrame.SubscribeCallbackValue(_endFrameChangedRunner.CallAsync).AddTo(BindDisposables);
@@ -98,6 +100,7 @@ namespace BH.Services.GameEditor.Inspector
             _briefInfo.text = $"id={Object.ObjectId} · pid={Object.ParentObjectId} · {Object.GetModelType()}";
             RefreshVisibleIcon();
 
+            _objectType.SetValueWithoutNotify(_objectType.choices[(int)Object.GetModelType()]);
             _objectName.SetValueWithoutNotify(Object.Name);
             _startFrame.SetValueWithoutNotify(Object.StartFrame);
             _endFrame.SetValueWithoutNotify(Object.EndFrame);
@@ -110,6 +113,20 @@ namespace BH.Services.GameEditor.Inspector
             operation.Init(Object.ObjectId, !Object.Visible);
             Editor.Execute(operation, GameData);
             RefreshVisibleIcon();
+        }
+        private void OnObjectTypeChanged(ChangeEvent<string> evt)
+        {
+            var targetType = (ObjectType)_objectType.index;
+            if (targetType == Object.GetModelType()) return;
+
+            var objectId = Object.ObjectId;
+
+            var operation = OperationPool.Get<OpLevelChangeObjectType>();
+            operation.Init(objectId, targetType);
+            Editor.Execute(operation, GameData);
+
+            _selection.Deselect(objectId);
+            _selection.Select(objectId);
         }
         private void OnDeleteClicked(ClickEvent evt)
         {
