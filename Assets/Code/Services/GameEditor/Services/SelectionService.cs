@@ -108,9 +108,22 @@ namespace BH.Services.GameEditor.Services
             using var selectedIds = SelectedIds.ToNativeArray(Allocator.Temp);
             foreach (var selectedId in selectedIds)
                 _onRemove.OnNext(selectedId);
-            
+
             BHLogger.Log<SelectionService>($"Deselect all, lastCount={SelectedCount}");
             SelectedIds.Clear();
+        }
+
+        // Re-emits OnAdd for everything already selected, WITHOUT touching SelectedIds itself.
+        // Some listeners drive their "selected" visuals through actual UI Toolkit panel focus
+        // (e.g. GlobalTimelineView's clip highlight — see TimelineItemsDrawer.SetItemSelected),
+        // which gets silently stolen away by clicking through unrelated UI (buttons, modals like
+        // ParentSelectorView). Call this after such an interaction to make those listeners
+        // reassert their visuals for the current selection.
+        public void ReaffirmSelection()
+        {
+            using var selectedIds = SelectedIds.ToNativeArray(Allocator.Temp);
+            foreach (var selectedId in selectedIds)
+                _onAdd.OnNext(selectedId);
         }
 
         /// <summary> Process selection main function </summary>

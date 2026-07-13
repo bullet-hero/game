@@ -7,6 +7,8 @@ namespace BH.GameEditor.Operations
     {
         public override string OperationNameKey => "op_game_create-texture-object";
 
+        protected override string NewObjectNamePrefix => "Texture";
+
         protected override void UpdateCreatedObject(TextureObject obj)
         {
             

@@ -29,7 +29,7 @@ namespace BH.Services.Root.Services
         private readonly LevelStateBuilder _levelStateBuilder;
 
         public TimeData PlayerTime;
-        
+
         public bool IsInitialized { get; private set; }
         public bool IsStarted { get; private set; }
         public bool AllowInput => IsInitialized && IsStarted && _data.playInframe;

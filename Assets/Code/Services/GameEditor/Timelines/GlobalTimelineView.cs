@@ -27,6 +27,7 @@ namespace BH.Services.GameEditor.Timelines
         private readonly SelectionService _selection;
         private readonly LevelEditor _levelEditor;
         private readonly PlayerService _playerService;
+        private readonly KeybindingsService _keybindings;
 
         private readonly FrameLinesDrawer _frameLinesDrawer;
         private readonly TimelineItemsDrawer _itemsDrawer;
@@ -60,7 +61,8 @@ namespace BH.Services.GameEditor.Timelines
             _selection = selection;
             _levelEditor = levelEditor;
             _playerService = playerService;
-            
+            _keybindings = keybindings;
+
             _frameLinesDrawer = new FrameLinesDrawer(settings.FrameLinesDrawerConfig);
             _itemsDrawer = new TimelineItemsDrawer(settings.TimelineItemsDrawerConfig, this);
             _frameTextDrawer = new FrameTextDrawer(settings.FrameTextDrawerConfig);
@@ -152,7 +154,8 @@ namespace BH.Services.GameEditor.Timelines
 
         // ==================== Selection ====================
 
-        // Click on a clip -> resolve its objectId -> toggle selection.
+        // Click on a clip -> resolve its objectId -> select it (plain click: exactly this one
+        // object, replacing whatever was selected before; shift+click: full multi-select toggle).
         // SelectionService changes (from ANY source, including FrameHierarchy) -> drive the
         // :focus highlight on the corresponding clip, if it's currently visible.
         private void SetupSelection()
@@ -166,7 +169,16 @@ namespace BH.Services.GameEditor.Timelines
         private void OnTimelineItemClicked(int id)
         {
             if (!_bindings.TryGet(id, out var objectId)) return;
-            _selection.ToggleSelect(objectId);
+
+            if (_keybindings.ShiftAction.IsPressed())
+            {
+                _selection.ToggleSelect(objectId);
+            }
+            else
+            {
+                _selection.DeselectAll();
+                _selection.Select(objectId);
+            }
         }
         private void OnSelectionAdd(int objectId)
         {
@@ -192,24 +204,6 @@ namespace BH.Services.GameEditor.Timelines
 
             SyncArrowFromPlayData(); // reflect the current time immediately, don't wait for the first poll tick
         }
-
-        // === (fix, point 2) === Раньше "уже синхронизировано" проверялось через
-        // Mathf.Approximately по FLOAT-у времени (_lastSyncedTimeLevel). Это давало
-        // периодические промахи на конкретный кадр (например 138 -> 135): (а) эпсилон
-        // Mathf.Approximately никак не привязан к длительности ОДНОГО кадра — на некоторых
-        // framerate/значениях времени соседние кадры оказывались "приблизительно равны" и
-        // легитимное изменение проглатывалось, (б) даже когда изменение НЕ проглатывалось,
-        // обратная конвертация timeLevel -> frame шла через FrameUtils.ToFrame, чьё поведение
-        // на пограничных float-значениях (frame/fps не представим точно в binary для
-        // большинства framerate) не гарантированно инвертирует прямую конвертацию —
-        // периодичность "каждые 15-20 кадров" типична именно для таких погрешностей
-        // представления дроби. Раз это воспроизводилось и через внешний SetCurrentFrame(),
-        // единственное разумное объяснение — ошибка именно в этом round-trip, не в UI/мыши.
-        //
-        // Фикс: сравниваем ЦЕЛЫЕ кадры, а не float-время, и сами конвертируем в обе стороны
-        // через math.round (не через FrameUtils.ToFrame — не могу гарантировать, что она
-        // округляет, а не усекает; math.round гарантированно восстанавливает исходный int
-        // независимо от того, как frame/framerate округлился в float32).
         
         private void OnArrowFrameChanged(int frame)
         {
@@ -245,8 +239,7 @@ namespace BH.Services.GameEditor.Timelines
         private string GetObjectText(int objectId)
         {
             return _gameData.Level.Game.Objects.TryGetValue(objectId, out var obj)
-                ? $"{obj.Name} ({obj.ObjectId})"
-                : $"Object {objectId}";
+                ? $"{obj.Name} ({obj.ObjectId})" : $"Object {objectId}";
         }
 
         // ==================== ITimelineLaneSource ====================

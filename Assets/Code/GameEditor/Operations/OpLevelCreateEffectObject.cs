@@ -7,6 +7,8 @@ namespace BH.GameEditor.Operations
     {
         public override string OperationNameKey => "op_game_create-effect-object";
 
+        protected override string NewObjectNamePrefix => "Effect";
+
         protected override void UpdateCreatedObject(EffectObject obj)
         {
             

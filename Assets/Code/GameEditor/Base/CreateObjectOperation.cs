@@ -28,6 +28,8 @@ namespace BH.GameEditor.Base
             _parentId = IdRules.NullObjectId;
             _objectCache.Reset();
         }
+        
+        protected abstract string NewObjectNamePrefix { get; }
 
         public override void Redo(Level level, LevelMeta meta, ref LevelState levelState)
         {
@@ -51,7 +53,7 @@ namespace BH.GameEditor.Base
                 {
                     ObjectId = objectId,
                     ParentObjectId = _parentId,
-                    Name = $"Tex_{objectId}",
+                    Name = $"{NewObjectNamePrefix}_{objectId}",
                     StartFrame = startFrame,
                     EndFrame = endFrame,
                 };

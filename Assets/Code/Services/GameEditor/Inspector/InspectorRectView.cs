@@ -6,6 +6,8 @@ using BH.GameEditor.Operations.Objects;
 using BH.GameEditor.Services;
 using BH.SDK.Models.Enum;
 using BH.SDK.Models.Objects;
+using BH.SDK.Rules;
+using BH.Services.GameEditor.Inspector.Contextual;
 using BH.Services.GameEditor.Services;
 using BH.Services.GameEditor.Settings;
 using BH.Services.GameEditor.Utils;
@@ -21,11 +23,12 @@ namespace BH.Services.GameEditor.Inspector
     public class InspectorRectView : BaseInspectorObjectView<RectObject>
     {
         private readonly SelectionService _selection;
+        private readonly ParentSelectorView _parentSelector;
 
         private readonly Label _briefInfo;
 
         private readonly Button _visible;
-        private readonly Button _parent; // TODO reassigning a parent needs its own picker/editor
+        private readonly Button _parent;
         private readonly Button _delete;
 
         private readonly DropdownField _objectType;
@@ -41,10 +44,11 @@ namespace BH.Services.GameEditor.Inspector
         private readonly AsyncRunner<ChangeEvent<int>> _layerChangedRunner;
 
         public InspectorRectView(LevelEditor editor, OperationPool operationPool, EditorSettings editorSettings,
-            GameData gameData, SelectionService selection, VisualElement root)
+            GameData gameData, SelectionService selection, ParentSelectorView parentSelector, VisualElement root)
             : base(editor, operationPool, editorSettings, gameData, root)
         {
             _selection = selection;
+            _parentSelector = parentSelector;
 
             _briefInfo = root.Q<Label>("brief-info");
 
@@ -75,6 +79,7 @@ namespace BH.Services.GameEditor.Inspector
             RefreshFields();
 
             _visible.SubscribeCallback<ClickEvent>(OnVisibleClicked).AddTo(BindDisposables);
+            _parent.SubscribeCallback<ClickEvent>(OnParentClicked).AddTo(BindDisposables);
             _delete.SubscribeCallback<ClickEvent>(OnDeleteClicked).AddTo(BindDisposables);
 
             _objectType.SubscribeCallbackValue(OnObjectTypeChanged).AddTo(BindDisposables);
@@ -99,6 +104,7 @@ namespace BH.Services.GameEditor.Inspector
         {
             _briefInfo.text = $"id={Object.ObjectId} · pid={Object.ParentObjectId} · {Object.GetModelType()}";
             RefreshVisibleIcon();
+            _parent.text = GetParentText();
 
             _objectType.SetValueWithoutNotify(_objectType.choices[(int)Object.GetModelType()]);
             _objectName.SetValueWithoutNotify(Object.Name);
@@ -127,6 +133,34 @@ namespace BH.Services.GameEditor.Inspector
 
             _selection.Deselect(objectId);
             _selection.Select(objectId);
+        }
+        private void OnParentClicked(ClickEvent evt)
+        {
+            _parentSelector.Open(Object.ObjectId, OnParentPicked);
+        }
+        private void OnParentPicked(int newParentId)
+        {
+            if (newParentId == Object.ParentObjectId) return;
+
+            var operation = OperationPool.Get<OpLevelObjectParent>();
+            operation.Init(Object.ObjectId, newParentId);
+            Editor.Execute(operation, GameData);
+
+            // Picking a parent goes through several focusable UI elements (the parent button,
+            // the picker modal's search/list/buttons) — that silently steals the timeline clip's
+            // :focus-driven "selected" highlight away from the object being edited. Reassert it.
+            _selection.ReaffirmSelection();
+        }
+        private string GetParentText()
+        {
+            var parentId = Object.ParentObjectId;
+            if (parentId == IdRules.NullObjectId) return "No Parent";
+            if (parentId == IdRules.CameraObjectId) return "Camera";
+            if (parentId == IdRules.LocalPlayerObjectId) return "Local Player";
+
+            return GameData.Level.Game.Objects.TryGetValue(parentId, out var parentObj)
+                ? $"{parentObj.Name} ({parentObj.ObjectId})"
+                : $"Parent {parentId}";
         }
         private void OnDeleteClicked(ClickEvent evt)
         {

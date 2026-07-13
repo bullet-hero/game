@@ -1,6 +1,7 @@
 ﻿using BH.GameEditor;
 using BH.GameEditor.Services;
 using BH.Services.GameEditor.Inspector;
+using BH.Services.GameEditor.Inspector.Contextual;
 using BH.Services.GameEditor.Services;
 using BH.Services.GameEditor.Settings;
 using BH.Services.GameEditor.Timelines;
@@ -39,6 +40,7 @@ namespace BH.Services.GameEditor
             builder.Register<InframeCameraRectService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<InframeSelectionService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<SelectionService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
+            builder.Register<ObjectSearchService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<EditorService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
 
             builder.Register<EditorEntryPoint>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
@@ -55,6 +57,7 @@ namespace BH.Services.GameEditor
             builder.RegisterViewUnmanaged<FrameHierarchyView>(root, "frame-hierarchy-tab");
             builder.RegisterViewUnmanaged<InspectorView>(root, "inspector-tab");
             builder.RegisterViewUnmanaged<GlobalTimelineView>(root, "timeline-global-tab");
+            builder.RegisterViewUnmanaged<ParentSelectorView>(root, "parent-selector-view");
             
             builder.RegisterView<EditorSettingsView>(root, "editor-settings-screen");
             builder.RegisterViewUnmanaged<EditorLevelsView>(root, "open-level-view");

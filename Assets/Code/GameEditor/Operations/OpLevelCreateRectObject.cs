@@ -7,6 +7,8 @@ namespace BH.GameEditor.Operations
     {
         public override string OperationNameKey => "op_game_create-rect-object";
 
+        protected override string NewObjectNamePrefix => "Rect";
+
         protected override void UpdateCreatedObject(RectObject obj)
         {
             

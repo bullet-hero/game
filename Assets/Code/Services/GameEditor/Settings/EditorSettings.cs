@@ -21,6 +21,7 @@ namespace BH.Services.GameEditor.Settings
         [field: SerializeField] public Texture2D PlayEnable { get; private set; }
         [field: SerializeField] public Texture2D PlayDisable { get; private set; }
         [field: SerializeField] public VisualTreeAsset ConsoleMessageTemplate { get; private set; }
+        [field: SerializeField] public VisualTreeAsset ParentSelectorItemTemplate { get; private set; }
         [field: SerializeField] public float ConsoleMessageExistTime { get; private set; } = 3f;
         
         [field: SerializeField] public Texture[] FrameHierarchyElementIcons { get; private set; } = new Texture[4];

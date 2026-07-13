@@ -1,0 +1,133 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using BH.SDK.Rules;
+using BH.Services.GameEditor.Services;
+using BH.Services.GameEditor.Settings;
+using BH.Services.GameEditor.ViewsUnmanaged;
+using BH.Services.Shared;
+using BH.Shared.Extensions;
+using Cysharp.Threading.Tasks;
+using SimpleUITK;
+using UniRx;
+using UnityEngine.UIElements;
+
+namespace BH.Services.GameEditor.Inspector.Contextual
+{
+    /// <summary>
+    /// Modal "pick an object" list — opened with the id of the object being edited and a
+    /// callback for the chosen result. Currently only used for re-parenting (InspectorRectView),
+    /// but deliberately callback-based rather than tied to any specific operation, so it can be
+    /// reused for other "pick an object" pickers later.
+    /// </summary>
+    public class ParentSelectorView : View
+    {
+        private readonly GameData _gameData;
+        private readonly ObjectSearchService _searchService;
+        private readonly EditorSettings _editorSettings;
+
+        private readonly TextField _search;
+        private readonly Button _noParent;
+        private readonly ListView _listView;
+        private readonly Button _cancel;
+        private readonly Button _close;
+
+        private readonly List<ObjectSearchEntry> _results = new();
+        private readonly CompositeDisposable _disposables = new(8);
+
+        private int _currentObjectId = IdRules.NullObjectId;
+        private Action<int> _onPicked;
+
+        public ParentSelectorView(GameData gameData, ObjectSearchService searchService, EditorSettings editorSettings,
+            VisualElement root) : base(root)
+        {
+            _gameData = gameData;
+            _searchService = searchService;
+            _editorSettings = editorSettings;
+
+            _search = Root.Q<TextField>("search");
+            _noParent = Root.Q<Button>("no-parent");
+            _listView = Root.Q<ListView>("content-list");
+            _cancel = Root.Q<Button>("cancel");
+            _close = Root.Q<Button>("close");
+
+            _listView.makeItem = MakeItem;
+            _listView.bindItem = BindItem;
+            _listView.itemsSource = _results;
+            _listView.selectionType = SelectionType.Single;
+            _listView.itemsChosen += OnItemsChosen;
+        }
+
+        protected override void InitializeImpl()
+        {
+            base.InitializeImpl();
+            _search.SubscribeCallbackValue(OnSearchChanged).AddTo(_disposables);
+            _noParent.SubscribeCallback<ClickEvent>(OnNoParentClicked).AddTo(_disposables);
+            _cancel.SubscribeCallback<ClickEvent>(OnCancelClicked).AddTo(_disposables);
+            _close.SubscribeCallback<ClickEvent>(OnCancelClicked).AddTo(_disposables);
+        }
+        protected override void DisposeImpl()
+        {
+            base.DisposeImpl();
+            _disposables.Dispose();
+        }
+        protected override void HideImpl()
+        {
+            base.HideImpl();
+            _currentObjectId = IdRules.NullObjectId;
+            _onPicked = null;
+            _results.Clear();
+            _search.SetValueWithoutNotify(string.Empty);
+        }
+
+        /// <summary> Opens the picker for objectId (excluded from the list along with its own descendants — see ObjectSearchService.IsSameOrDescendant), invoking onPicked with the chosen parent id ("No Parent" -> IdRules.NullObjectId) once, or never if cancelled/closed. </summary>
+        public void Open(int objectId, Action<int> onPicked)
+        {
+            _currentObjectId = objectId;
+            _onPicked = onPicked;
+            _search.SetValueWithoutNotify(string.Empty);
+
+            var child = _gameData.Level.Game.Objects[objectId];
+            _noParent.text = $"No Parent (object is {child.StartFrame}-{child.EndFrame})";
+
+            Refresh(string.Empty).Forget();
+            Show();
+        }
+
+        // ObjectSearchService.SearchObjectsAsync supersedes any previous still-in-flight call on
+        // its own, so overlapping Refresh calls (fast typing) are already safe — no debounce/
+        // cancellation needed here, just await-then-refresh.
+        private void OnSearchChanged(ChangeEvent<string> evt) => Refresh(evt.newValue).Forget();
+        private async UniTask Refresh(string filter)
+        {
+            await _searchService.SearchObjectsAsync(_results, filter, _currentObjectId);
+            _listView.RefreshItems();
+        }
+
+        private VisualElement MakeItem() => _editorSettings.ParentSelectorItemTemplate.Instantiate();
+        private void BindItem(VisualElement element, int index)
+        {
+            var entry = _results[index];
+            element.Q<Label>("name").text = $"{entry.Name} ({entry.ObjectId})";
+            element.Q<Label>("frame-range").text = $"{entry.StartFrame}-{entry.EndFrame}";
+
+            var logoType = FrameHierarchyEntry.ConvertObject(entry.Type);
+            element.Q<Image>("logo").image = _editorSettings.ObjectTypeLogos[(int)logoType];
+        }
+
+        private void OnItemsChosen(IEnumerable<object> chosen)
+        {
+            if (chosen.FirstOrDefault() is ObjectSearchEntry entry)
+                Pick(entry.ObjectId);
+        }
+        private void OnNoParentClicked(ClickEvent evt) => Pick(IdRules.NullObjectId);
+        private void OnCancelClicked(ClickEvent evt) => Hide();
+
+        private void Pick(int parentObjectId)
+        {
+            var callback = _onPicked;
+            Hide();
+            callback?.Invoke(parentObjectId);
+        }
+    }
+}

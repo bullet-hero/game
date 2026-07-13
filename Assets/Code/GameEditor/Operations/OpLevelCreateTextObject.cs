@@ -7,6 +7,8 @@ namespace BH.GameEditor.Operations
     {
         public override string OperationNameKey => "op_game_create-text-object";
 
+        protected override string NewObjectNamePrefix => "Text";
+
         protected override void UpdateCreatedObject(TextObject obj)
         {
             
