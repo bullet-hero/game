@@ -25,7 +25,7 @@ namespace BH.Services.GameEditor.Inspector
         private readonly Button _textureId;
         private readonly Image _texturePreview;
 
-        private readonly Button _collisionActive;
+        private readonly Button _collisionActive; // TODO this
         private readonly Button _collisionId;
         private readonly Image _collisionPreview;
 

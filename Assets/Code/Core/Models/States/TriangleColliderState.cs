@@ -14,7 +14,7 @@ namespace BH.Core.Models.States
     {
         // size = 32 bytes, elements size = 24 bytes, padding = 8 bytes
         public const int ByteSize = 32;
-        public const int BytePack = 32;
+        public const int BytePack = 8;
         
         [FormerlySerializedAs("Point1")]
         public float2 point1; // 8 bytes

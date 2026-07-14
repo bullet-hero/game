@@ -9,6 +9,7 @@
             <ui:Button text="Textures" name="textures" class="btn-check1"/>
             <ui:Button text="Fonts" name="fonts" class="btn-check1"/>
             <ui:Button text="Audios" name="audios" class="btn-check1"/>
+            <ui:Button text="Colliders" name="colliders" class="btn-check1"/>
             <ui:Button text="Dangerous Zone" name="dangerous-zone" class="btn-check-dangerous1"/>
             <ui:VisualElement name="bottom-container" style="position: absolute; left: 0; right: 0; bottom: 0; flex-direction: column;">
                 <ui:Button text="Close" name="close" class="btn1"/>
@@ -59,6 +60,11 @@
                     <ui:Button text="Add" name="resources-audios-add" class="btn1" style="width: 80px;"/>
                 </ui:VisualElement>
             </ui:VisualElement>
+            <ui:VisualElement name="colliders-view" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: none;">
+                <ui:Label text="Colliders" class="text1"/>
+                <ui:ListView name="resources-colliders-list" fixed-item-height="44" class="scrollview1" style="flex-grow: 1;"/>
+                <ui:Button text="Add" name="resources-colliders-add" class="btn1" style="margin-top: 4px;"/>
+            </ui:VisualElement>
             <ui:VisualElement name="dangerous-view" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: none;">
                 <ui:Label text="Dangerous Zone" class="text1" style="-unity-text-align: middle-center;"/>
                 <ui:Button text="Delete level" name="delete-level-open" class="btn-dangerous1"/>
@@ -85,6 +91,45 @@
                 <ui:VisualElement style="flex-grow: 1;"/>
             </ui:VisualElement>
             <ui:Button text="" name="close" class="btn-icon1" style="font-size: 24px; position: absolute; -unity-text-align: middle-center; top: 5px; left: auto; right: 5px; width: 50px; aspect-ratio: 1; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Clear.psd?fileID=2800000&amp;guid=486f41415993c214fb4679ddbb568b1d&amp;type=3#Clear&quot;);"/>
+        </ui:VisualElement>
+    </ui:VisualElement>
+    <ui:VisualElement name="collider-editor-view" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background-color: rgba(0, 0, 0, 0.2); display: none;">
+        <ui:VisualElement name="window" class="background bg1" style="position: absolute; top: 5%; right: 5%; bottom: 5%; left: 5%;">
+            <ui:VisualElement name="top" style="height: 8%; flex-direction: row;">
+                <ui:Label text="Composite Collider Editor" class="text1" style="flex-grow: 1; flex-shrink: 1; font-size: 36px; -unity-text-align: middle-center;"/>
+            </ui:VisualElement>
+            <ui:VisualElement name="content" style="flex-grow: 1; flex-direction: row; padding-top: 4px; padding-right: 12px; padding-bottom: 4px; padding-left: 12px;">
+                <ui:VisualElement name="collider-editor-canvas-container" class="bg2" style="aspect-ratio: 1; height: 100%; align-self: center;"/>
+                <ui:VisualElement style="width: 260px; flex-grow: 1; padding-top: 8px; padding-right: 8px; padding-bottom: 8px; padding-left: 8px;">
+                    <ui:TextField label="Name" placeholder-text="Enter name..." name="collider-editor-name" class="field1" style="margin-bottom: 8px; font-size: 30px;"/>
+                    <ui:VisualElement style="flex-grow: 0; flex-direction: row;">
+                        <ui:Label text="Collider Id: (new)" name="collider-editor-collider-id" class="text1" style="flex-grow: 1;"/>
+                        <ui:Label text="Triangle: —" name="collider-editor-triangle-index" class="text1" style="margin-bottom: 8px; flex-grow: 1;"/>
+                    </ui:VisualElement>
+                    <ui:Button text="New Triangle" name="collider-editor-new-triangle" class="btn1" style="margin-bottom: 4px;"/>
+                    <ui:Button text="Delete Triangle" name="collider-editor-delete-triangle" class="btn-dangerous1" style="margin-bottom: 12px;"/>
+                    <ui:Label text="Point 1" name="collider-editor-p1" class="text1"/>
+                    <ui:VisualElement style="flex-direction: row;">
+                        <ui:FloatField label="X" name="collider-editor-p1-x" class="field1" style="flex-grow: 1; font-size: 30px; width: 50%;"/>
+                        <ui:FloatField label="Y" name="collider-editor-p1-y" class="field1" style="flex-grow: 1; font-size: 30px; width: 50%;"/>
+                    </ui:VisualElement>
+                    <ui:Label text="Point 2" name="collider-editor-p2" class="text1"/>
+                    <ui:VisualElement style="flex-direction: row;">
+                        <ui:FloatField label="X" name="collider-editor-p2-x" class="field1" style="flex-grow: 1; font-size: 30px; width: 50%;"/>
+                        <ui:FloatField label="Y" name="collider-editor-p2-y" class="field1" style="flex-grow: 1; font-size: 30px; width: 50%;"/>
+                    </ui:VisualElement>
+                    <ui:Label text="Point 3" name="collider-editor-p3" class="text1"/>
+                    <ui:VisualElement style="flex-direction: row;">
+                        <ui:FloatField label="X" name="collider-editor-p3-x" class="field1" style="flex-grow: 1; font-size: 30px; width: 50%;"/>
+                        <ui:FloatField label="Y" name="collider-editor-p3-y" class="field1" style="flex-grow: 1; font-size: 30px; width: 50%;"/>
+                    </ui:VisualElement>
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:VisualElement name="buttons" style="height: 10%; flex-direction: row; justify-content: center; align-items: center;">
+                <ui:Button text="Save" name="save" class="btn1"/>
+                <ui:Button text="Cancel" name="cancel" class="btn1"/>
+            </ui:VisualElement>
+            <ui:Button text="" name="close" class="btn-icon1" style="position: absolute; top: 5px; right: 5px; width: 50px; aspect-ratio: 1; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Clear.psd?fileID=2800000&amp;guid=486f41415993c214fb4679ddbb568b1d&amp;type=3#Clear&quot;);"/>
         </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>

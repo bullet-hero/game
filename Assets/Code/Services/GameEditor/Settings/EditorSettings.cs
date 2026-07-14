@@ -23,11 +23,14 @@ namespace BH.Services.GameEditor.Settings
         [field: SerializeField] public VisualTreeAsset ConsoleMessageTemplate { get; private set; }
         [field: SerializeField] public VisualTreeAsset ParentSelectorItemTemplate { get; private set; }
         [field: SerializeField] public VisualTreeAsset LevelResourceItemTemplate { get; private set; }
+        [field: SerializeField] public VisualTreeAsset LevelColliderItemTemplate { get; private set; }
         [field: SerializeField] public float ConsoleMessageExistTime { get; private set; } = 3f;
         
         [field: SerializeField] public Texture[] FrameHierarchyElementIcons { get; private set; } = new Texture[4];
         [field: SerializeField] public Texture2D VisibleEnable { get; private set; }
         [field: SerializeField] public Texture2D VisibleDisable { get; private set; }
+        [field: SerializeField] public Texture2D CollisionEnable { get; private set; }
+        [field: SerializeField] public Texture2D CollisionDisable { get; private set; }
         
         [field: SerializeField] public Texture2D[] ObjectTypeLogos { get; private set; } = new Texture2D[10]; // FrameHierarchyType
 
@@ -45,5 +48,20 @@ namespace BH.Services.GameEditor.Settings
         
         [field: SerializeField] public float InframeSelectionThickness { get; private set; } = 0.25f;
         [field: SerializeField] public float4 InframeSelectionColor { get; private set; } = color.black;
+
+        [field: Header("Collider Editor")]
+        [field: SerializeField] public float ColliderVertexHandleRadius { get; private set; } = 6f;
+        [field: SerializeField] public Color ColliderDimColor { get; private set; } = new(0.6f, 0.6f, 0.6f, 1f);
+        [field: SerializeField] public Color ColliderSelectedColor { get; private set; } = new(1f, 0.85f, 0.2f, 1f);
+        
+        // Point1/Point2/Point3 each get a fixed, distinct color (red/green/blue by default) — used
+        // both for the canvas vertex handles and the matching coordinate fields/labels in
+        // CompositeColliderEditorView, so a vertex is visually traceable to its fields.
+        [field: SerializeField] public Color[] ColliderPointColors { get; private set; } =
+        {
+            new(0.95f, 0.3f, 0.3f, 1f),  // Point1 — red
+            new(0.35f, 0.9f, 0.35f, 1f), // Point2 — green
+            new(0.35f, 0.55f, 1f, 1f),   // Point3 — blue
+        };
     }
 }
