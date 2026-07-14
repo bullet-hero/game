@@ -13,53 +13,34 @@ MonoBehaviour:
   m_Name: 25_Nonagon_F4.2
   m_EditorClassIdentifier: Core::Core.Models.Scriptables.CompositeColliderShape
   <ColliderId>k__BackingField: 25
-  _colliders:
-  - Value1: 0
-    Value2: 0.015093
-    Value3: 0
-    Value4: -0.4770947
-    Value5: 0.1736484
-    Value6: -0.4770946
-    Type: 2
-  - Value1: 0
-    Value2: 0.015093
-    Value3: 0.1736484
-    Value4: -0.4770946
-    Value5: 0.4396929
-    Value6: -0.2538566
-    Type: 2
-  - Value1: 0
-    Value2: 0.015093
-    Value3: 0.4396929
-    Value4: -0.2538566
-    Value5: 0.4872
-    Value6: 0.015093
-    Type: 2
+  <VisualPivot>k__BackingField:
+    x: 0.5
+    y: 0.484907
   _triangles:
-  - Point1:
+  - point1:
       x: 0
       y: 0.015093
-    Point2:
+    point2:
       x: 0
       y: -0.4770947
-    Point3:
+    point3:
       x: 0.1736484
       y: -0.4770946
-  - Point1:
+  - point1:
       x: 0
       y: 0.015093
-    Point2:
+    point2:
       x: 0.1736484
       y: -0.4770946
-    Point3:
+    point3:
       x: 0.4396929
       y: -0.2538566
-  - Point1:
+  - point1:
       x: 0
       y: 0.015093
-    Point2:
+    point2:
       x: 0.4396929
       y: -0.2538566
-    Point3:
+    point3:
       x: 0.4872
       y: 0.015093

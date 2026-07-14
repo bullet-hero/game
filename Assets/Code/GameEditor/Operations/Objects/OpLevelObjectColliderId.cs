@@ -27,8 +27,8 @@ namespace BH.GameEditor.Operations.Objects
         public override void Reset()
         {
             ObjectId = IdRules.NullObjectId;
-            _value = IdRules.NullColliderId;
-            _cachedValue = IdRules.NullColliderId;
+            _value = IdRules.DefaultColliderId;
+            _cachedValue = IdRules.DefaultColliderId;
         }
 
         public override void Redo(Level level, LevelMeta meta, ref LevelState levelState)

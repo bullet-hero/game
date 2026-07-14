@@ -13,37 +13,25 @@ MonoBehaviour:
   m_Name: 19_Heptagon_F4
   m_EditorClassIdentifier: Core::Core.Models.Scriptables.CompositeColliderShape
   <ColliderId>k__BackingField: 19
-  _colliders:
-  - Value1: -0.00000002241776
-    Value2: 0.5128585
-    Value3: 0
-    Value4: 0.02523
-    Value5: 0.468265
-    Value6: 0.02523
-    Type: 2
-  - Value1: -0.00000002241776
-    Value2: 0.5128585
-    Value3: 0.468265
-    Value4: 0.02523
-    Value5: 0.4009689
-    Value6: 0.3197621
-    Type: 2
+  <VisualPivot>k__BackingField:
+    x: 0.5
+    y: 0.474765
   _triangles:
-  - Point1:
+  - point1:
       x: -0.00000002241776
       y: 0.5128585
-    Point2:
+    point2:
       x: 0
       y: 0.02523
-    Point3:
+    point3:
       x: 0.468265
       y: 0.02523
-  - Point1:
+  - point1:
       x: -0.00000002241776
       y: 0.5128585
-    Point2:
+    point2:
       x: 0.468265
       y: 0.02523
-    Point3:
+    point3:
       x: 0.4009689
       y: 0.3197621

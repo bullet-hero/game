@@ -33,6 +33,7 @@ namespace BH.Services.GameEditor.Inspector.Contextual
 
         private readonly CompositeDisposable _disposables = new(8);
         private Action<int> _onPicked;
+        private int _currentColliderId = int.MinValue;
 
         public ColliderSelectorView(GameData gameData, GameResources gameResources,
             EditorSettings editorSettings, VisualElement root) : base(root)
@@ -62,13 +63,15 @@ namespace BH.Services.GameEditor.Inspector.Contextual
         {
             base.HideImpl();
             _onPicked = null;
+            _currentColliderId = int.MinValue;
             _gameDefinedGrid.Clear();
             _userDefinedGrid.Clear();
         }
 
-        /// <summary> Opens the picker, invoking onPicked with the chosen colliderId once, or never if cancelled/closed. </summary>
-        public void Open(Action<int> onPicked)
+        /// <summary> Opens the picker, highlighting currentColliderId's cell if it's in the grid (no highlight otherwise), invoking onPicked with the chosen colliderId once, or never if cancelled/closed. </summary>
+        public void Open(int currentColliderId, Action<int> onPicked)
         {
+            _currentColliderId = currentColliderId;
             _onPicked = onPicked;
             Rebuild();
             Show();
@@ -100,6 +103,8 @@ namespace BH.Services.GameEditor.Inspector.Contextual
             cell.style.marginBottom = 2;
             cell.style.marginLeft = 2;
             cell.style.position = Position.Relative;
+            if (colliderId == _currentColliderId)
+                cell.SetBorderColor(_editorSettings.SelectorCurrentColor, _editorSettings.SelectorCurrentBorderWidth);
 
             var preview = new ColliderPreviewCanvas(_editorSettings);
             preview.style.width = Length.Percent(100);

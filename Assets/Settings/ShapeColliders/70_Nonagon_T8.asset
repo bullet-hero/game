@@ -13,293 +13,169 @@ MonoBehaviour:
   m_Name: 70_Nonagon_T8
   m_EditorClassIdentifier: Core::Core.Models.Scriptables.CompositeColliderShape
   <ColliderId>k__BackingField: 70
-  _colliders:
-  - Value1: 0.3263517
-    Value2: 0.38893119
-    Value3: 0.28555775
-    Value4: 0.34031478
-    Value5: 0.5000002
-    Value6: 0.08816359
-    Type: 2
-  - Value1: 0.28555775
-    Value2: 0.34031478
-    Value3: 0.43750018
-    Value4: 0.07714313
-    Value5: 0.5000002
-    Value6: 0.08816359
-    Type: 2
-  - Value1: 0.43750018
-    Value2: 0.07714313
-    Value3: 0.3847313
-    Value4: -0.22212453
-    Value5: 0.5000002
-    Value6: 0.08816359
-    Type: 2
-  - Value1: 0.3847313
-    Value2: -0.22212453
-    Value3: 0.4396929
-    Value4: -0.2538566
-    Value5: 0.5000002
-    Value6: 0.08816359
-    Type: 2
-  - Value1: 0.4396929
-    Value2: -0.2538566
-    Value3: 0.3847313
-    Value4: -0.22212453
-    Value5: 0.17364839
-    Value6: -0.47709456
-    Type: 2
-  - Value1: 0.3847313
-    Value2: -0.22212453
-    Value3: 0.15194236
-    Value4: -0.41745776
-    Value5: 0.17364839
-    Value6: -0.47709456
-    Type: 2
-  - Value1: 0.17364839
-    Value2: -0.47709456
-    Value3: 0.15194236
-    Value4: -0.41745776
-    Value5: -0.17364818
-    Value6: -0.4770947
-    Type: 2
-  - Value1: 0.15194236
-    Value2: -0.41745776
-    Value3: -0.15194218
-    Value4: -0.41745785
-    Value5: -0.17364818
-    Value6: -0.4770947
-    Type: 2
-  - Value1: -0.15194218
-    Value2: -0.41745785
-    Value3: -0.38473108
-    Value4: -0.22212468
-    Value5: -0.17364818
-    Value6: -0.4770947
-    Type: 2
-  - Value1: -0.38473108
-    Value2: -0.22212468
-    Value3: -0.43969268
-    Value4: -0.2538568
-    Value5: -0.17364818
-    Value6: -0.4770947
-    Type: 2
-  - Value1: -0.43969268
-    Value2: -0.2538568
-    Value3: -0.38473108
-    Value4: -0.22212468
-    Value5: -0.5000002
-    Value6: 0.08816347
-    Type: 2
-  - Value1: -0.38473108
-    Value2: -0.22212468
-    Value3: -0.43750018
-    Value4: 0.077143036
-    Value5: -0.5000002
-    Value6: 0.08816347
-    Type: 2
-  - Value1: -0.43750018
-    Value2: 0.077143036
-    Value3: -0.285558
-    Value4: 0.34031472
-    Value5: -0.5000002
-    Value6: 0.08816347
-    Type: 2
-  - Value1: -0.285558
-    Value2: 0.34031472
-    Value3: -0.326352
-    Value4: 0.38893107
-    Value5: -0.5000002
-    Value6: 0.08816347
-    Type: 2
-  - Value1: -0.326352
-    Value2: 0.38893107
-    Value3: -0.285558
-    Value4: 0.34031472
-    Value5: -0.000000021999998
-    Value6: 0.5077135
-    Type: 2
-  - Value1: -0.285558
-    Value2: 0.34031472
-    Value3: -0.000000021999998
-    Value4: 0.4442493
-    Value5: -0.000000021999998
-    Value6: 0.5077135
-    Type: 2
-  - Value1: -0.000000021999998
-    Value2: 0.4442493
-    Value3: 0.28555775
-    Value4: 0.34031478
-    Value5: -0.000000021999998
-    Value6: 0.5077135
-    Type: 2
-  - Value1: 0.28555775
-    Value2: 0.34031478
-    Value3: 0.3263517
-    Value4: 0.38893119
-    Value5: -0.000000021999998
-    Value6: 0.5077135
-    Type: 2
+  <VisualPivot>k__BackingField:
+    x: 0.5
+    y: 0.484907
   _triangles:
-  - Point1:
+  - point1:
       x: 0.3263517
       y: 0.38893119
-    Point2:
+    point2:
       x: 0.28555775
       y: 0.34031478
-    Point3:
+    point3:
       x: 0.5000002
       y: 0.08816359
-  - Point1:
+  - point1:
       x: 0.28555775
       y: 0.34031478
-    Point2:
+    point2:
       x: 0.43750018
       y: 0.07714313
-    Point3:
+    point3:
       x: 0.5000002
       y: 0.08816359
-  - Point1:
+  - point1:
       x: 0.43750018
       y: 0.07714313
-    Point2:
+    point2:
       x: 0.3847313
       y: -0.22212453
-    Point3:
+    point3:
       x: 0.5000002
       y: 0.08816359
-  - Point1:
+  - point1:
       x: 0.3847313
       y: -0.22212453
-    Point2:
+    point2:
       x: 0.4396929
       y: -0.2538566
-    Point3:
+    point3:
       x: 0.5000002
       y: 0.08816359
-  - Point1:
+  - point1:
       x: 0.4396929
       y: -0.2538566
-    Point2:
+    point2:
       x: 0.3847313
       y: -0.22212453
-    Point3:
+    point3:
       x: 0.17364839
       y: -0.47709456
-  - Point1:
+  - point1:
       x: 0.3847313
       y: -0.22212453
-    Point2:
+    point2:
       x: 0.15194236
       y: -0.41745776
-    Point3:
+    point3:
       x: 0.17364839
       y: -0.47709456
-  - Point1:
+  - point1:
       x: 0.17364839
       y: -0.47709456
-    Point2:
+    point2:
       x: 0.15194236
       y: -0.41745776
-    Point3:
+    point3:
       x: -0.17364818
       y: -0.4770947
-  - Point1:
+  - point1:
       x: 0.15194236
       y: -0.41745776
-    Point2:
+    point2:
       x: -0.15194218
       y: -0.41745785
-    Point3:
+    point3:
       x: -0.17364818
       y: -0.4770947
-  - Point1:
+  - point1:
       x: -0.15194218
       y: -0.41745785
-    Point2:
+    point2:
       x: -0.38473108
       y: -0.22212468
-    Point3:
+    point3:
       x: -0.17364818
       y: -0.4770947
-  - Point1:
+  - point1:
       x: -0.38473108
       y: -0.22212468
-    Point2:
+    point2:
       x: -0.43969268
       y: -0.2538568
-    Point3:
+    point3:
       x: -0.17364818
       y: -0.4770947
-  - Point1:
+  - point1:
       x: -0.43969268
       y: -0.2538568
-    Point2:
+    point2:
       x: -0.38473108
       y: -0.22212468
-    Point3:
+    point3:
       x: -0.5000002
       y: 0.08816347
-  - Point1:
+  - point1:
       x: -0.38473108
       y: -0.22212468
-    Point2:
+    point2:
       x: -0.43750018
       y: 0.077143036
-    Point3:
+    point3:
       x: -0.5000002
       y: 0.08816347
-  - Point1:
+  - point1:
       x: -0.43750018
       y: 0.077143036
-    Point2:
+    point2:
       x: -0.285558
       y: 0.34031472
-    Point3:
+    point3:
       x: -0.5000002
       y: 0.08816347
-  - Point1:
+  - point1:
       x: -0.285558
       y: 0.34031472
-    Point2:
+    point2:
       x: -0.326352
       y: 0.38893107
-    Point3:
+    point3:
       x: -0.5000002
       y: 0.08816347
-  - Point1:
+  - point1:
       x: -0.326352
       y: 0.38893107
-    Point2:
+    point2:
       x: -0.285558
       y: 0.34031472
-    Point3:
+    point3:
       x: -0.000000021999998
       y: 0.5077135
-  - Point1:
+  - point1:
       x: -0.285558
       y: 0.34031472
-    Point2:
+    point2:
       x: -0.000000021999998
       y: 0.4442493
-    Point3:
+    point3:
       x: -0.000000021999998
       y: 0.5077135
-  - Point1:
+  - point1:
       x: -0.000000021999998
       y: 0.4442493
-    Point2:
+    point2:
       x: 0.28555775
       y: 0.34031478
-    Point3:
+    point3:
       x: -0.000000021999998
       y: 0.5077135
-  - Point1:
+  - point1:
       x: 0.28555775
       y: 0.34031478
-    Point2:
+    point2:
       x: 0.3263517
       y: 0.38893119
-    Point3:
+    point3:
       x: -0.000000021999998
       y: 0.5077135

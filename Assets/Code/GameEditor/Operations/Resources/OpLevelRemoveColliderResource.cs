@@ -18,7 +18,7 @@ namespace BH.GameEditor.Operations.Resources
         public void Init(int colliderId) => _colliderId = colliderId;
         public override void Reset()
         {
-            _colliderId = IdRules.NullColliderId;
+            _colliderId = IdRules.DefaultColliderId;
             _cachedCollider = null;
         }
 

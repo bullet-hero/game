@@ -1,6 +1,7 @@
 using System;
 using BH.Core;
 using BH.Core.Services;
+using BH.Services.GameEditor.Settings;
 using BH.Services.Shared;
 using BH.Shared.Extensions;
 using SimpleUITK;
@@ -30,6 +31,7 @@ namespace BH.Services.GameEditor.Inspector.Contextual
         private readonly GameData _gameData;
         private readonly GameResources _gameResources;
         private readonly RegistryManager _registryManager;
+        private readonly EditorSettings _editorSettings;
 
         private readonly VisualElement _gameDefinedGrid;
         private readonly VisualElement _userDefinedGrid;
@@ -38,13 +40,15 @@ namespace BH.Services.GameEditor.Inspector.Contextual
 
         private readonly CompositeDisposable _disposables = new(8);
         private Action<int> _onPicked;
+        private int _currentTextureResourceId = int.MinValue;
 
         public TextureSelectorView(GameData gameData, GameResources gameResources,
-            RegistryManager registryManager, VisualElement root) : base(root)
+            RegistryManager registryManager, EditorSettings editorSettings, VisualElement root) : base(root)
         {
             _gameData = gameData;
             _gameResources = gameResources;
             _registryManager = registryManager;
+            _editorSettings = editorSettings;
 
             _gameDefinedGrid = Root.Q<VisualElement>("texture-selector-gamedefined-grid");
             _userDefinedGrid = Root.Q<VisualElement>("texture-selector-userdefined-grid");
@@ -67,13 +71,15 @@ namespace BH.Services.GameEditor.Inspector.Contextual
         {
             base.HideImpl();
             _onPicked = null;
+            _currentTextureResourceId = int.MinValue;
             _gameDefinedGrid.Clear();
             _userDefinedGrid.Clear();
         }
 
-        /// <summary> Opens the picker, invoking onPicked with the chosen textureResourceId once, or never if cancelled/closed. </summary>
-        public void Open(Action<int> onPicked)
+        /// <summary> Opens the picker, highlighting currentTextureResourceId's cell if it's in the grid (no highlight otherwise), invoking onPicked with the chosen textureResourceId once, or never if cancelled/closed. </summary>
+        public void Open(int currentTextureResourceId, Action<int> onPicked)
         {
+            _currentTextureResourceId = currentTextureResourceId;
             _onPicked = onPicked;
             Rebuild();
             Show();
@@ -103,6 +109,8 @@ namespace BH.Services.GameEditor.Inspector.Contextual
             cell.style.marginBottom = 2;
             cell.style.marginLeft = 2;
             cell.style.position = Position.Relative;
+            if (textureResourceId == _currentTextureResourceId)
+                cell.SetBorderColor(_editorSettings.SelectorCurrentColor, _editorSettings.SelectorCurrentBorderWidth);
 
             var image = new Image { scaleMode = ScaleMode.ScaleToFit, pickingMode = PickingMode.Ignore };
             image.style.width = Length.Percent(100);

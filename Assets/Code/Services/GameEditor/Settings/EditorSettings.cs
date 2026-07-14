@@ -58,6 +58,12 @@ namespace BH.Services.GameEditor.Settings
         // ColliderSelectorView's grid cells) — a light fill so tiny triangles stay legible,
         // ColliderDimColor is reused for the outline to match the full collider editor's look.
         [field: SerializeField] public Color ColliderPreviewFillColor { get; private set; } = new(0.6f, 0.6f, 0.6f, 0.35f);
+
+        [field: Header("Selectors")]
+        // Border drawn around a TextureSelectorView/ColliderSelectorView cell matching the
+        // object's currently assigned id — only shown when that id actually exists in the grid.
+        [field: SerializeField] public Color SelectorCurrentColor { get; private set; } = new(1f, 0.85f, 0.2f, 1f);
+        [field: SerializeField] public float SelectorCurrentBorderWidth { get; private set; } = 3f;
         
         // Point1/Point2/Point3 each get a fixed, distinct color (red/green/blue by default) — used
         // both for the canvas vertex handles and the matching coordinate fields/labels in

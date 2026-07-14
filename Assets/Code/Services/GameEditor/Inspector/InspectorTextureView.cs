@@ -96,7 +96,7 @@ namespace BH.Services.GameEditor.Inspector
 
         private void OnTextureIdClicked(ClickEvent evt)
         {
-            _textureSelector.Open(OnTexturePicked);
+            _textureSelector.Open(Object.TextureResourceId, OnTexturePicked);
         }
         private void OnTexturePicked(int textureResourceId)
         {
@@ -116,7 +116,7 @@ namespace BH.Services.GameEditor.Inspector
 
         private void OnCollisionIdClicked(ClickEvent evt)
         {
-            _colliderSelector.Open(OnColliderPicked);
+            _colliderSelector.Open(Object.ColliderId, OnColliderPicked);
         }
         private void OnColliderPicked(int colliderId)
         {

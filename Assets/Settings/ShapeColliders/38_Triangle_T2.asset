@@ -13,101 +13,61 @@ MonoBehaviour:
   m_Name: 38_Triangle_T2
   m_EditorClassIdentifier: Core::Core.Models.Scriptables.CompositeColliderShape
   <ColliderId>k__BackingField: 38
-  _colliders:
-  - Value1: 0
-    Value2: 0.5773505
-    Value3: -0.5000001
-    Value4: -0.2886753
-    Value5: 0
-    Value6: 0.2889612
-    Type: 2
-  - Value1: 0
-    Value2: 0.2889612
-    Value3: -0.5000001
-    Value4: -0.2886753
-    Value5: -0.2500001
-    Value6: -0.1441437
-    Type: 2
-  - Value1: -0.5000001
-    Value2: -0.2886753
-    Value3: -0.2500001
-    Value4: -0.1441437
-    Value5: 0.5000003
-    Value6: -0.2886753
-    Type: 2
-  - Value1: 0.2500001
-    Value2: -0.1441437
-    Value3: -0.2500001
-    Value4: -0.1441437
-    Value5: 0.5000003
-    Value6: -0.2886753
-    Type: 2
-  - Value1: 0.2500001
-    Value2: -0.1441437
-    Value3: -0.00000002523679
-    Value4: 0.2889612
-    Value5: 0.5000003
-    Value6: -0.2886753
-    Type: 2
-  - Value1: -0.00000002523679
-    Value2: 0.5773505
-    Value3: -0.00000002523679
-    Value4: 0.2889612
-    Value5: 0.5000003
-    Value6: -0.2886753
-    Type: 2
+  <VisualPivot>k__BackingField:
+    x: 0.5
+    y: 0.35557
   _triangles:
-  - Point1:
+  - point1:
       x: 0
       y: 0.5773505
-    Point2:
+    point2:
       x: -0.5000001
       y: -0.2886753
-    Point3:
+    point3:
       x: 0
       y: 0.2889612
-  - Point1:
+  - point1:
       x: 0
       y: 0.2889612
-    Point2:
+    point2:
       x: -0.5000001
       y: -0.2886753
-    Point3:
+    point3:
       x: -0.2500001
       y: -0.1441437
-  - Point1:
+  - point1:
       x: -0.5000001
       y: -0.2886753
-    Point2:
+    point2:
       x: -0.2500001
       y: -0.1441437
-    Point3:
+    point3:
       x: 0.5000003
       y: -0.2886753
-  - Point1:
+  - point1:
       x: 0.2500001
       y: -0.1441437
-    Point2:
+    point2:
       x: -0.2500001
       y: -0.1441437
-    Point3:
+    point3:
       x: 0.5000003
       y: -0.2886753
-  - Point1:
+  - point1:
       x: 0.2500001
       y: -0.1441437
-    Point2:
+    point2:
       x: -0.00000002523679
       y: 0.2889612
-    Point3:
+    point3:
       x: 0.5000003
       y: -0.2886753
-  - Point1:
+  - point1:
       x: -0.00000002523679
       y: 0.5773505
-    Point2:
+    point2:
       x: -0.00000002523679
       y: 0.2889612
-    Point3:
+    point3:
       x: 0.5000003
       y: -0.2886753

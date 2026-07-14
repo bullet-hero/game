@@ -1,12 +1,24 @@
 ﻿using System;
 using UniRx;
 using Unity.Mathematics;
+using UnityEngine;
 using UnityEngine.UIElements;
 
 namespace BH.Shared.Extensions
 {
     public static class UIElementsExtensions
     {
+        public static void SetBorderColor(this VisualElement element, Color color, float width)
+        {
+            element.style.borderTopColor = color;
+            element.style.borderRightColor = color;
+            element.style.borderBottomColor = color;
+            element.style.borderLeftColor = color;
+            element.style.borderTopWidth = width;
+            element.style.borderRightWidth = width;
+            element.style.borderBottomWidth = width;
+            element.style.borderLeftWidth = width;
+        }
         public static IDisposable SubscribeCallback<TEvent>(this CallbackEventHandler handler,
             EventCallback<TEvent> callback, TrickleDown useTrickleDown = TrickleDown.NoTrickleDown)
             where TEvent : EventBase<TEvent>, new()
