@@ -1,3 +1,4 @@
+using BH.Core;
 using BH.Core.Services;
 using BH.GameEditor;
 using BH.GameEditor.Base;
@@ -7,6 +8,7 @@ using BH.SDK.Models.Objects;
 using BH.Services.GameEditor.Inspector.Contextual;
 using BH.Services.GameEditor.Settings;
 using BH.Services.GameEditor.Utils;
+using BH.Services.GameEditor.ViewsUnmanaged.Resources;
 using BH.Services.Shared;
 using BH.Shared.Extensions;
 using UniRx;
@@ -18,24 +20,29 @@ namespace BH.Services.GameEditor.Inspector
     public class InspectorTextureView : BaseInspectorObjectView<TextureObject>
     {
         private readonly RegistryManager _registryManager;
+        private readonly GameResources _gameResources;
         private readonly TextureSelectorView _textureSelector;
+        private readonly ColliderSelectorView _colliderSelector;
 
         private readonly Foldout _foldout;
 
         private readonly Button _textureId;
         private readonly Image _texturePreview;
 
-        private readonly Button _collisionActive; // TODO this
+        private readonly Button _collisionActive;
         private readonly Button _collisionId;
-        private readonly Image _collisionPreview;
+        private readonly ColliderPreviewCanvas _collisionPreview;
 
         public InspectorTextureView(LevelEditor editor, OperationPool operationPool, EditorSettings editorSettings,
-            GameData gameData, RegistryManager registryManager, TextureSelectorView textureSelector,
+            GameData gameData, RegistryManager registryManager, GameResources gameResources,
+            TextureSelectorView textureSelector, ColliderSelectorView colliderSelector,
             VisualElement root)
             : base(editor, operationPool, editorSettings, gameData, root)
         {
             _registryManager = registryManager;
+            _gameResources = gameResources;
             _textureSelector = textureSelector;
+            _colliderSelector = colliderSelector;
 
             _foldout = root.Q<Foldout>("inspector-texture-foldout");
 
@@ -44,7 +51,11 @@ namespace BH.Services.GameEditor.Inspector
 
             _collisionActive = root.Q<Button>("inspector-collision");
             _collisionId = root.Q<Button>("inspector-collision-id");
-            _collisionPreview = root.Q<Image>("inspector-collision-preview");
+
+            _collisionPreview = new ColliderPreviewCanvas(editorSettings);
+            _collisionPreview.style.width = Length.Percent(100);
+            _collisionPreview.style.height = Length.Percent(100);
+            root.Q<VisualElement>("inspector-collision-preview").Add(_collisionPreview);
 
             Hide();
         }
@@ -53,6 +64,8 @@ namespace BH.Services.GameEditor.Inspector
         {
             RefreshFields();
             _textureId.SubscribeCallback<ClickEvent>(OnTextureIdClicked).AddTo(BindDisposables);
+            _collisionActive.SubscribeCallback<ClickEvent>(OnCollisionActiveClicked).AddTo(BindDisposables);
+            _collisionId.SubscribeCallback<ClickEvent>(OnCollisionIdClicked).AddTo(BindDisposables);
             Editor.AnyApplied.Subscribe(OnOperationApplied).AddTo(BindDisposables);
         }
         protected override void UnbindImpl()
@@ -75,6 +88,10 @@ namespace BH.Services.GameEditor.Inspector
             {
                 _texturePreview.image = null;
             }
+
+            _collisionActive.style.backgroundImage = Object.Collider ? EditorSettings.CollisionEnable : EditorSettings.CollisionDisable;
+            _collisionId.text = $"CollisionId={Object.ColliderId}";
+            _collisionPreview.SetTriangles(ColliderPreviewUtils.GetTriangles(_gameResources, GameData, Object.ColliderId));
         }
 
         private void OnTextureIdClicked(ClickEvent evt)
@@ -87,6 +104,26 @@ namespace BH.Services.GameEditor.Inspector
 
             var operation = OperationPool.Get<OpLevelObjectTextureId>();
             operation.Init(Object.ObjectId, textureResourceId);
+            Editor.Execute(operation, GameData);
+        }
+
+        private void OnCollisionActiveClicked(ClickEvent evt)
+        {
+            var operation = OperationPool.Get<OpLevelObjectCollider>();
+            operation.Init(Object.ObjectId, !Object.Collider);
+            Editor.Execute(operation, GameData);
+        }
+
+        private void OnCollisionIdClicked(ClickEvent evt)
+        {
+            _colliderSelector.Open(OnColliderPicked);
+        }
+        private void OnColliderPicked(int colliderId)
+        {
+            if (colliderId == Object.ColliderId) return;
+
+            var operation = OperationPool.Get<OpLevelObjectColliderId>();
+            operation.Init(Object.ObjectId, colliderId);
             Editor.Execute(operation, GameData);
         }
 

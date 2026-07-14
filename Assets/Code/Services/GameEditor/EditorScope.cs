@@ -64,6 +64,7 @@ namespace BH.Services.GameEditor
             builder.RegisterViewUnmanaged<GlobalTimelineView>(root, "timeline-global-tab");
             builder.RegisterViewUnmanaged<ParentSelectorView>(root, "parent-selector-view");
             builder.RegisterViewUnmanaged<TextureSelectorView>(root, "texture-selector-view");
+            builder.RegisterViewUnmanaged<ColliderSelectorView>(root, "collider-selector-view");
             
             builder.RegisterView<EditorSettingsView>(root, "editor-settings-screen");
             builder.RegisterViewUnmanaged<EditorLevelsView>(root, "open-level-view");

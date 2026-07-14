@@ -3,6 +3,7 @@ using BH.GamePlayer.Models.Groups;
 using BH.SDK.Models.Enum;
 using BH.SDK.Rules;
 using BH.Shared.Transforms;
+using Unity.Assertions;
 using Unity.Collections;
 using Unity.Jobs;
 using Unity.Mathematics;
@@ -40,13 +41,12 @@ namespace BH.GamePlayer.Jobs
             {
                 var parentIndex = FrameIds.ParentFrameIndexes[currentIndex];
                 if (parentIndex == IdRules.InvalidFrameIndex) break;
+
+                Assert.IsTrue(stackCounter < MaxChildInherit,
+                    $"Too deep inheritance for child, frameIndex:{index}, max is {MaxChildInherit}");
                 
                 childIndexStack[stackCounter++] = currentIndex;
                 currentIndex = parentIndex;
-                
-                if (stackCounter > MaxChildInherit)
-                    throw new IndexOutOfRangeException(
-                        $"Too deep inheritance for child, frameIndex:{index}, max is {MaxChildInherit}");
             }
 
             var transform = LocalTransforms[currentIndex];
