@@ -11,6 +11,8 @@ using BH.SDK.Models.Interfaces.Values;
 using BH.SDK.Models.Keyframes;
 using BH.SDK.Models.Meta;
 using BH.SDK.Models.Objects;
+using BH.SDK.Models.Primitives;
+using BH.SDK.Models.Primitives.Resources;
 using BH.SDK.Models.Resources;
 using BH.SDK.Models.SettingGroups;
 using BH.SDK.Models.Values;
@@ -167,8 +169,8 @@ namespace Test
             
             var textureObject1 = new TextureObject
             {
-                ObjectId = 1, ParentObjectId = IdRules.CameraObjectId, StartFrame = 30, EndFrame = 120,
-                TextureResourceId = 27, Collider = false, ColliderId = 27, Name = "TexObj1",
+                ObjectId = new ObjectId(1), ParentObjectId = ObjectId.Camera, StartFrame = 30, EndFrame = 120,
+                TextureResourceId = new TextureResourceId(27), ColliderId = ColliderId.Null, Name = "TexObj1",
             };
             textureObject1.Positions.Add(new PosKey(new Vector2Value(0, 0), 0));
             textureObject1.Positions.Add(new PosKey(new Vector2Value(1, 1), 90));
@@ -182,8 +184,8 @@ namespace Test
             
             var textureObject2 = new TextureObject
             {
-                ObjectId = 2, ParentObjectId = 1, StartFrame = 60, EndFrame = 90,
-                TextureResourceId = 0, ColliderId = 0, Name = "TexObj2",
+                ObjectId = new ObjectId(2), ParentObjectId = new ObjectId(1), StartFrame = 60, EndFrame = 90,
+                TextureResourceId = TextureResourceId.Square, ColliderId = ColliderId.Square, Name = "TexObj2",
             };
             textureObject2.Positions.Add(new PosKey(new Vector2Value(-1, 0), 0));
             textureObject2.Positions.Add(new PosKey(new Vector2Value(1, 0), 30));
@@ -192,8 +194,8 @@ namespace Test
             
             var textureObject3 = new TextureObject
             {
-                ObjectId = 3, ParentObjectId = IdRules.NullObjectId, StartFrame = 60, EndFrame = 90,
-                TextureResourceId = 0, ColliderId = 0,
+                ObjectId = new ObjectId(3), ParentObjectId = ObjectId.Null, StartFrame = 60, EndFrame = 90,
+                TextureResourceId = TextureResourceId.Square, ColliderId = ColliderId.Square,
             };
             textureObject2.Positions.Add(new PosKey(new Vector2Value(1, 0), 0));
             textureObject2.Positions.Add(new PosKey(new Vector2Value(1, 0), 30));
@@ -202,7 +204,7 @@ namespace Test
 
             var effectObject1 = new EffectObject
             {
-                ObjectId = 4, ParentObjectId = IdRules.NullObjectId, StartFrame = 60, EndFrame = 660,
+                ObjectId = new ObjectId(4), ParentObjectId = ObjectId.Null, StartFrame = 60, EndFrame = 660,
                 HasStopLocalFrame = true, StopLocalFrame = 300,
                 Core = new EffectObjectCore
                 {
@@ -244,9 +246,8 @@ namespace Test
             
             var textObject1 = new TextObject
             {
-                ObjectId = 5, ParentObjectId = IdRules.NullObjectId, StartFrame = 90, EndFrame = 120,
-                FontResourceId = 0, // -1
-                Text = new StringValue(allText),
+                ObjectId = new ObjectId(5), ParentObjectId = ObjectId.Null, StartFrame = 90, EndFrame = 120,
+                FontResourceId = FontResourceId.Default, Text = new StringValue(allText),
             };
             textObject1.Sizes.Add(new ScaKey(new Vector2Value(10f, 2f), 0));
             textObject1.Colors.Add(new Color4Key(ColorValue.white, 0));
@@ -256,7 +257,7 @@ namespace Test
             
             var track1 = new LevelTrack
             {
-                AudioId = 1, AudioResourceId = -2,
+                AudioId = new AudioId(1), AudioResourceId = new AudioResourceId(-2),
                 StartFrame = 0, EndFrame = 10000, OffsetLocalTime = 0f,
                 Effects = new LevelTrackEffects
                 {
@@ -273,7 +274,7 @@ namespace Test
             };
             var track2 = new LevelTrack
             {
-                AudioId = 2, AudioResourceId = -3,
+                AudioId = new AudioId(2), AudioResourceId = new AudioResourceId(-3),
                 StartFrame = 500, EndFrame = 1000, OffsetLocalTime = 0f,
                 Effects = new LevelTrackEffects
                 {
@@ -286,7 +287,7 @@ namespace Test
             };
             var track3 = new LevelTrack
             {
-                AudioId = 3, AudioResourceId = -4,
+                AudioId = new AudioId(3), AudioResourceId = new AudioResourceId(-4),
                 StartFrame = 580, EndFrame = 800, OffsetLocalTime = 0f,
                 Effects = new LevelTrackEffects
                 {
@@ -299,7 +300,7 @@ namespace Test
             };
             var track4 = new LevelTrack
             {
-                AudioId = 5, AudioResourceId = -1,
+                AudioId = new AudioId(5), AudioResourceId = new AudioResourceId(-1),
                 StartFrame = 200, EndFrame = 700, OffsetLocalTime = 0f,
                 Effects = new LevelTrackEffects
                 {
@@ -311,7 +312,7 @@ namespace Test
                 },
             };
 
-            var textureResource = new TextureResource(-1, new List<ResourceKey>
+            var textureResource = new TextureResource(new TextureResourceId(-1), new List<ResourceKey>
             {
                 new(ResourceUriType.DirectUrl,
                     "https://upload.wikimedia.org/wikipedia/commons/4/47/PNG_transparency_demonstration_1.png"),
@@ -320,20 +321,20 @@ namespace Test
             {
                 new(ResourceUriType.LevelPath, "RubikStorm-Regular.ttf"),
             });*/
-            var audioResource = new AudioResource(-1, new List<ResourceKey>
+            var audioResource = new AudioResource(new AudioResourceId(-1), new List<ResourceKey>
             {
                 new(ResourceUriType.DirectUrl,
                     "https://upload.wikimedia.org/wikipedia/commons/7/7a/%22six-seven%22.ogg"),
             });
-            var audioResource2 = new AudioResource(-2, new List<ResourceKey>
+            var audioResource2 = new AudioResource(new AudioResourceId(-2), new List<ResourceKey>
             {
                 new(ResourceUriType.LevelPath, "Spider Dance.mp3"),
             });
-            var audioResource3 = new AudioResource(-3, new List<ResourceKey>
+            var audioResource3 = new AudioResource(new AudioResourceId(-3), new List<ResourceKey>
             {
                 new(ResourceUriType.LevelPath, "amogus.wav"),
             });
-            var audioResource4 = new AudioResource(-4, new List<ResourceKey>
+            var audioResource4 = new AudioResource(new AudioResourceId(-4), new List<ResourceKey>
             {
                 new(ResourceUriType.LevelPath, "sugoma.wav"),
             });
@@ -344,20 +345,21 @@ namespace Test
             var prefab1 = new Prefab
             {
                 PrefabGuid = prefabGuid1,
-                Objects = new Dictionary<int, RectObject>()
+                Objects = new Dictionary<ObjectId, RectObject>()
                 {
                     {
-                        1, new TextureObject
+                        new ObjectId(1), new TextureObject
                         {
-                            ObjectId = 1, ParentObjectId = IdRules.NullObjectId, TextureResourceId = 78,
-                            ColliderId = 78,
+                            ObjectId = new ObjectId(1), ParentObjectId = ObjectId.Null,
+                            TextureResourceId = new TextureResourceId(79), ColliderId = new ColliderId(79),
                             StartFrame = 150, EndFrame = 210, Name = "Prefab 1",
                         }
                     },
                     {
-                        2, new TextureObject
+                        new ObjectId(2), new TextureObject
                         {
-                            ObjectId = 2, ParentObjectId = 1, TextureResourceId = 79, ColliderId = 79,
+                            ObjectId = new ObjectId(2), ParentObjectId = new ObjectId(1),
+                            TextureResourceId = new TextureResourceId(80), ColliderId = new ColliderId(80),
                             StartFrame = 150, EndFrame = 210, Name = "Prefab 2",
                             Positions = new List<PosKey>
                             {
@@ -377,8 +379,8 @@ namespace Test
                         PrefabGuid = prefabGuid1,
                         ObjectIds = new List<ObjectIdModification>
                         {
-                            new(1, 11),
-                            new(2, 12),
+                            new(new ObjectId(1), new ObjectId(11)),
+                            new(new ObjectId(2), new ObjectId(12)),
                         },
                         Modifications = new List<Modification>(),
                     }
@@ -390,8 +392,8 @@ namespace Test
                 PrefabGuid = prefabGuid1,
                 ObjectIds = new List<ObjectIdModification>
                 {
-                    new(1, 21),
-                    new(2, 22),
+                    new(new ObjectId(1), new ObjectId(21)),
+                    new(new ObjectId(2), new ObjectId(22)),
                 },
                 Modifications = new List<Modification>(),
             };
@@ -400,8 +402,8 @@ namespace Test
                 PrefabGuid = prefabGuid2,
                 ObjectIds = new List<ObjectIdModification>
                 {
-                    new(11, 23),
-                    new(12, 24),
+                    new(new ObjectId(11), new ObjectId(23)),
+                    new(new ObjectId(12), new ObjectId(24)),
                 },
                 Modifications = new List<Modification>(),
             };

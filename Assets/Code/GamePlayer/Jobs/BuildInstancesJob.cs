@@ -1,12 +1,13 @@
 ﻿using System;
 using BH.Core.Models;
 using BH.Core.Models.Groups;
-using BH.Core.Models.Ids;
+using BH.Core.Models.Primitives;
 using BH.GamePlayer.Models;
 using BH.GamePlayer.Models.Effects;
 using BH.GamePlayer.Models.Groups;
 using BH.GamePlayer.Utils;
 using BH.SDK.Models.Enum;
+using BH.SDK.Models.Primitives;
 using BH.SDK.Rules;
 using BH.Shared;
 using BH.Shared.Collections;
@@ -31,7 +32,7 @@ namespace BH.GamePlayer.Jobs
         [ReadOnly] public NativeReference<ThemeMatrix> FrameTheme;
         
         [ReadOnly] public FastNoise Noise;
-        [ReadOnly] public NativeHashMap<int, int> Id2ParentId;
+        [ReadOnly] public NativeHashMap<ObjectId, ObjectId> Id2ParentId;
         [ReadOnly] public RectInstancesGroup RectInstancesGroup;
         [ReadOnly] public TextureInstancesGroup TextureInstances;
         [ReadOnly] public EffectInstancesGroup EffectInstances;
@@ -65,8 +66,8 @@ namespace BH.GamePlayer.Jobs
         [NativeDisableParallelForRestriction]
         public NativeArray<int> ParentFrameIndexes;
         
-        [ReadOnly] public NativeArray<int> Ids;
-        [ReadOnly] public NativeHashMap<int, int> Id2Index;
+        [ReadOnly] public NativeArray<ObjectId> Ids;
+        [ReadOnly] public NativeHashMap<ObjectId, int> Id2Index;
         [ReadOnly] public NativeArray<int> Index2TextureIndex;
         [ReadOnly] public NativeArray<int> Index2EffectIndex;
         [ReadOnly] public NativeArray<int> Index2TextIndex;
@@ -75,16 +76,16 @@ namespace BH.GamePlayer.Jobs
         {
             // update parent
             var id = Ids[index];
-            if (id == IdRules.NullObjectId)
+            if (id == ObjectId.Null)
             {
                 // for preserved objects
-                ParentFrameIndexes[index] = IdRules.InvalidFrameIndex;
+                ParentFrameIndexes[index] = FrameIndex.Invalid;
                 return;
             }
             var pid = Id2ParentId[id];
             
             // Object may can disappears and his children must be protected from that case. Best way - filter it 
-            var parentIndex = Id2Index.TryGetValue(pid, out var pidIndex) ? pidIndex : IdRules.InvalidFrameIndex;
+            var parentIndex = Id2Index.TryGetValue(pid, out var pidIndex) ? pidIndex : FrameIndex.Invalid;
             ParentFrameIndexes[index] = parentIndex;
             
             // core
@@ -130,15 +131,15 @@ namespace BH.GamePlayer.Jobs
                 case ObjectType.TextureObject:
                 {
                     var textureIndex = Index2TextureIndex[index];
-                    var textureInstance = TextureInstances.TextureInstances[id];
-                    var textureResourceId = textureInstance.TextureResourceId;
+                    var textureId = TextureInstances.Textures[id];
+                    var colliderId = TextureInstances.Colliders[id];
                     
                     var clrSlice = TextureInstances.ColorStates.GetSlice(id);
                     var uvSlice = TextureInstances.UVStates.GetSlice(id);
-                    var defaultUV = TextureInstances.ResourceId2DefaultUV[textureResourceId];
+                    var defaultUV = TextureInstances.ResourceId2DefaultUV[textureId];
                     
-                    ColliderIds[textureIndex] = textureInstance.ColliderId;
-                    MaterialIds[textureIndex] = TextureInstances.ResourceId2MaterialId[textureResourceId];
+                    ColliderIds[textureIndex] = colliderId;
+                    MaterialIds[textureIndex] = TextureInstances.ResourceId2MaterialId[textureId];
                     
                     TextureUVs[textureIndex] = FrameMath.GetGlobalUV(FrameData.Frame,
                         FrameData.Time, ref instance, ref uvSlice, ref Noise, defaultUV);

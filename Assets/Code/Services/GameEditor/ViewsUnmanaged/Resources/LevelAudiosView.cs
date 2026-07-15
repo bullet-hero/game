@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Threading;
 using BH.Core.Services;
 using BH.SDK.Models.Enum.Resources;
+using BH.SDK.Models.Primitives.Resources;
 using BH.Services.GameEditor.Services;
 using BH.Services.GameEditor.Settings;
 using BH.Services.Shared;
@@ -14,7 +15,7 @@ using UnityEngine.UIElements;
 
 namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
 {
-    public class LevelAudiosView : BaseLevelResourceView
+    public class LevelAudiosView : BaseLevelResourceView<AudioResourceId>
     {
         private readonly RegistryManager _registryManager;
         private readonly EditorAudioService _editorAudio;
@@ -55,7 +56,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         protected override string BrowseExtensions => "wav,mp3,ogg";
 
         protected override IList GetResources() => GameData.Level.Resources.Audios;
-        protected override int GetResourceIdAt(int index) => GameData.Level.Resources.Audios[index].AudioResourceId;
+        protected override AudioResourceId GetResourceIdAt(int index)
+            => GameData.Level.Resources.Audios[index].AudioResourceId;
         protected override string GetResourceUriAt(int index)
         {
             var sources = GameData.Level.Resources.Audios[index].Sources;
@@ -64,10 +66,10 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
 
         protected override UniTask<bool> Add(ResourceUriType uriType, string uri, CancellationToken token)
             => ResourcesService.AddAudio(uriType, uri, token);
-        protected override void Remove(int resourceId) => ResourcesService.RemoveAudio(resourceId);
-        protected override UniTask Reimport(int resourceId) => ResourcesService.ReimportAudio(resourceId);
+        protected override void Remove(AudioResourceId resourceId) => ResourcesService.RemoveAudio(resourceId);
+        protected override UniTask Reimport(AudioResourceId resourceId) => ResourcesService.ReimportAudio(resourceId);
 
-        protected override void BindPreview(VisualElement element, ItemState state, int resourceId)
+        protected override void BindPreview(VisualElement element, ItemState state, AudioResourceId resourceId)
         {
             var playButton = element.Q<Button>("preview-audio-play");
             playButton.style.display = DisplayStyle.Flex;
@@ -88,7 +90,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
 
         // Just a play/pause toggle: playing -> pause (position kept); paused -> resume; stopped ->
         // start fresh. Full reset only happens via UnbindPreview (row recycled / view hidden).
-        private void TogglePlay(VisualElement element, Button playButton, int resourceId)
+        private void TogglePlay(VisualElement element, Button playButton, AudioResourceId resourceId)
         {
             if (_playing.TryGetValue(element, out var source))
             {

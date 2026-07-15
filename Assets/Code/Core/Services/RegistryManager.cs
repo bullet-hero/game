@@ -3,8 +3,12 @@ using System.Collections.Generic;
 using System.Threading;
 using BH.Core.Extensions;
 using BH.Core.Models;
+using BH.Core.Models.Primitives;
+using BH.Core.Models.Scriptables;
 using BH.Core.Services.Registries;
 using BH.SDK.Models;
+using BH.SDK.Models.Interfaces.Primitives;
+using BH.SDK.Models.Primitives.Resources;
 using BH.SDK.Models.Resources;
 using BH.SDK.Rules;
 using BH.Shared.Logging;
@@ -23,10 +27,10 @@ namespace BH.Core.Services
         public readonly AudioRegistry Audios;
         
         // dictionaries for user defined resources, game defined is preloaded and uses predefined ids
-        private readonly Dictionary<int, int> _id2TypedId; // resourceId 2 typedResourceId
-        private readonly Dictionary<int, int> _textureId2Id; // textureResourceId 2 resourceId
-        private readonly Dictionary<int, int> _fontId2Id; // fontResourceId 2 resourceId
-        private readonly Dictionary<int, int> _audioId2Id; // audioResourceId 2 resourceId
+        private readonly Dictionary<ResourceId, TypedResourceId> _id2TypedId; // resourceId 2 typedResourceId
+        private readonly Dictionary<TextureResourceId, ResourceId> _textureId2Id; // textureResourceId 2 resourceId
+        private readonly Dictionary<FontResourceId, ResourceId> _fontId2Id; // fontResourceId 2 resourceId
+        private readonly Dictionary<AudioResourceId, ResourceId> _audioId2Id; // audioResourceId 2 resourceId
         
         private readonly SemaphoreSlim _loadSemaphore;
         
@@ -40,18 +44,18 @@ namespace BH.Core.Services
             Textures = new TextureRegistry(gameResources.TextureMaterial, resourceSettings.MaxDefinedTexture);
             Fonts = new FontRegistry(resourceSettings.MaxDefinedFont);
             Audios = new AudioRegistry(resourceSettings.MaxDefinedAudio);
-            _id2TypedId = new Dictionary<int, int>(resourceSettings.DefaultUserResourcesCapacity);
-            _textureId2Id = new Dictionary<int, int>(resourceSettings.DefaultUserResourcesCapacity);
-            _fontId2Id = new Dictionary<int, int>(resourceSettings.DefaultUserResourcesCapacity);
-            _audioId2Id = new Dictionary<int, int>(resourceSettings.DefaultUserResourcesCapacity);
+            _id2TypedId = new Dictionary<ResourceId, TypedResourceId>(resourceSettings.DefaultUserResourcesCapacity);
+            _textureId2Id = new Dictionary<TextureResourceId, ResourceId>(resourceSettings.DefaultUserResourcesCapacity);
+            _fontId2Id = new Dictionary<FontResourceId, ResourceId>(resourceSettings.DefaultUserResourcesCapacity);
+            _audioId2Id = new Dictionary<AudioResourceId, ResourceId>(resourceSettings.DefaultUserResourcesCapacity);
             
             _loadSemaphore = new SemaphoreSlim(resourceSettings.ResourceLoadingLimitCount, resourceSettings.ResourceLoadingLimitCount);
         }
 
-        public int GetTypedResourceId(int resourceId) => _id2TypedId[resourceId];
-        public int GetResourceId_Texture(int textureResourceId) => _textureId2Id[textureResourceId];
-        public int GetResourceId_Font(int fontResourceId) => _fontId2Id[fontResourceId];
-        public int GetResourceId_Audio(int audioResourceId) => _audioId2Id[audioResourceId];
+        public TypedResourceId GetTypedResourceId(ResourceId resourceId) => _id2TypedId[resourceId];
+        public ResourceId GetResourceId_Texture(TextureResourceId textureResourceId) => _textureId2Id[textureResourceId];
+        public ResourceId GetResourceId_Font(FontResourceId fontResourceId) => _fontId2Id[fontResourceId];
+        public ResourceId GetResourceId_Audio(AudioResourceId audioResourceId) => _audioId2Id[audioResourceId];
 
         // Game defined resources loads with default Unity loader, there's no need Addressables
         // Why? Because LevelPlayer exists and play all game time, for player required this game resources,
@@ -59,24 +63,36 @@ namespace BH.Core.Services
         
         public void RegisterGameDefined()
         {
-            for (var textureResourceId = 0; textureResourceId < _gameResources.TexturePresetsCount; textureResourceId++)
+            for (var textureResourceIndex = 0; textureResourceIndex < _gameResources.TexturePresetsCount; textureResourceIndex++)
             {
-                var uv = _gameResources.CalculateAtlasUV(textureResourceId);
+                var uv = _gameResources.CalculateAtlasUV(textureResourceIndex);
+                var textureResourceId = GameResources.GetTextureResourceId(textureResourceIndex);
                 Textures.Register(textureResourceId, _gameResources.TexturePresetsAtlas, uv);
             }
-            for (var fontResourceId = 0; fontResourceId < _gameResources.FontPresets.Count; fontResourceId++)
-                Fonts.Register(fontResourceId, _gameResources.FontPresets[fontResourceId]);
-            for (var audioResourceId = 0; audioResourceId < _gameResources.AudioPresets.Count; audioResourceId++)
-                Audios.Register(audioResourceId, _gameResources.AudioPresets[audioResourceId]);
+            foreach (var fontResource in _gameResources.FontPresets)
+            {
+                Fonts.Register(fontResource.FontResourceId, fontResource.Font);
+            }
+            foreach (var audioResource in _gameResources.AudioPresets)
+            {
+                Audios.Register(audioResource.AudioResourceId, audioResource.Clip);
+            }
         }
         public void UnregisterGameDefined()
         {
-            for (var textureResourceId = 0; textureResourceId < _gameResources.TexturePresetsCount; textureResourceId++)
+            for (var textureResourceIndex = 0; textureResourceIndex < _gameResources.TexturePresetsCount; textureResourceIndex++)
+            {
+                var textureResourceId = GameResources.GetTextureResourceId(textureResourceIndex);
                 Textures.Unregister(textureResourceId);
-            for (var fontResourceId = 0; fontResourceId < _gameResources.FontPresets.Count; fontResourceId++)
-                Fonts.Unregister(fontResourceId);
-            for (var audioResourceId = 0; audioResourceId < _gameResources.AudioPresets.Count; audioResourceId++)
-                Audios.Unregister(audioResourceId);
+            }
+            foreach (var fontResource in _gameResources.FontPresets)
+            {
+                Fonts.Unregister(fontResource.FontResourceId);
+            }
+            foreach (var audioResource in _gameResources.AudioPresets)
+            {
+                Audios.Unregister(audioResource.AudioResourceId);
+            }
         }
 
         public async UniTask LoadUserDefined(LevelResources resources, ResourceContext context, CancellationToken token = new())
@@ -105,15 +121,14 @@ namespace BH.Core.Services
         public async UniTask<bool> AddUserTexture(TextureResource resource, ResourceContext context, CancellationToken token = default)
         {
             var resourceId = await LoadResourceAsync(resource, context, token);
-            if (resourceId == IdRules.NullResourceId) return false;
+            if (resourceId == ResourceId.Null) return false;
 
             var texture = _resourceManager.GetTexture(resourceId);
-            _id2TypedId.Add(resourceId, resource.TextureResourceId);
-            _textureId2Id.Add(resource.TextureResourceId, resourceId);
+            Track(resourceId, resource.TextureResourceId, _textureId2Id);
             Textures.Register(resource.TextureResourceId, texture, resource.TextureResourceUV.ToFloat4());
             return true;
         }
-        public void RemoveUserTexture(int textureResourceId)
+        public void RemoveUserTexture(TextureResourceId textureResourceId)
         {
             // Unregister unconditionally (registry state), unload only if it was actually loaded —
             // a resource that failed to load never made it into _textureId2Id (see LoadTexturesAsync),
@@ -126,14 +141,13 @@ namespace BH.Core.Services
         public async UniTask<bool> AddUserFont(FontResource resource, ResourceContext context, CancellationToken token = default)
         {
             var resourceId = await LoadResourceAsync(resource, context, token);
-            if (resourceId == IdRules.NullResourceId) return false;
+            if (resourceId == ResourceId.Null) return false;
 
-            _id2TypedId.Add(resourceId, resource.FontResourceId);
-            _fontId2Id.Add(resource.FontResourceId, resourceId);
+            Track(resourceId, resource.FontResourceId, _fontId2Id);
             Fonts.Register(resource.FontResourceId, _resourceManager.GetFont(resourceId));
             return true;
         }
-        public void RemoveUserFont(int fontResourceId)
+        public void RemoveUserFont(FontResourceId fontResourceId)
         {
             if (_fontId2Id.Remove(fontResourceId, out var resourceId))
                 RemoveUnloadImpl(resourceId);
@@ -143,24 +157,33 @@ namespace BH.Core.Services
         public async UniTask<bool> AddUserAudio(AudioResource resource, ResourceContext context, CancellationToken token = default)
         {
             var resourceId = await LoadResourceAsync(resource, context, token);
-            if (resourceId == IdRules.NullResourceId) return false;
+            if (resourceId == ResourceId.Null) return false;
 
-            _id2TypedId.Add(resourceId, resource.AudioResourceId);
-            _audioId2Id.Add(resource.AudioResourceId, resourceId);
+            Track(resourceId, resource.AudioResourceId, _audioId2Id);
             Audios.Register(resource.AudioResourceId, _resourceManager.GetAudio(resourceId));
             return true;
         }
-        public void RemoveUserAudio(int audioResourceId)
+        public void RemoveUserAudio(AudioResourceId audioResourceId)
         {
             if (_audioId2Id.Remove(audioResourceId, out var resourceId))
                 RemoveUnloadImpl(resourceId);
             Audios.Unregister(audioResourceId);
         }
 
-        private void RemoveUnloadImpl(int resourceId)
+        private void RemoveUnloadImpl(ResourceId resourceId)
         {
             _id2TypedId.Remove(resourceId);
             _resourceManager.Unload(resourceId);
+        }
+
+        // Records a freshly loaded user resource under both lookup directions: the generic
+        // resourceId -> TypedResourceId map (shared by all resource kinds) and the kind-specific
+        // concreteId -> resourceId map the caller owns (_textureId2Id/_fontId2Id/_audioId2Id).
+        private void Track<TId>(ResourceId resourceId, TId concreteId, Dictionary<TId, ResourceId> map)
+            where TId : struct, IPrimitiveInt
+        {
+            _id2TypedId.Add(resourceId, new TypedResourceId(concreteId.Value));
+            map.Add(concreteId, resourceId);
         }
 
         public void Clear()
@@ -184,13 +207,13 @@ namespace BH.Core.Services
             for (var i = 0; i < textureResources.Count; i++)
             {
                 var resourceId = resourceIds[i];
-                if (resourceId == IdRules.NullResourceId) continue;
+                if (resourceId == ResourceId.Null) continue;
 
                 var textureResource = textureResources[i];
                 var textureResourceUV = textureResource.TextureResourceUV.ToFloat4();
                 var texture = _resourceManager.GetTexture(resourceId);
-                _id2TypedId.Add(resourceId, textureResource.TextureResourceId);
-                _textureId2Id.Add(textureResource.TextureResourceId, resourceId);
+
+                Track(resourceId, textureResource.TextureResourceId, _textureId2Id);
                 Textures.Register(textureResource.TextureResourceId, texture, textureResourceUV);
             }
         }
@@ -205,11 +228,11 @@ namespace BH.Core.Services
             for (var i = 0; i < fontResources.Count; i++)
             {
                 var resourceId = resourceIds[i];
-                if (resourceId == IdRules.NullResourceId) continue;
+                if (resourceId == ResourceId.Null) continue;
 
                 var fontResource = fontResources[i];
-                _id2TypedId.Add(resourceId, fontResource.FontResourceId);
-                _fontId2Id.Add(fontResource.FontResourceId, resourceId);
+
+                Track(resourceId, fontResource.FontResourceId, _fontId2Id);
                 Fonts.Register(fontResource.FontResourceId, _resourceManager.GetFont(resourceId));
             }
         }
@@ -224,16 +247,16 @@ namespace BH.Core.Services
             for (var i = 0; i < audioResources.Count; i++)
             {
                 var resourceId = resourceIds[i];
-                if (resourceId == IdRules.NullResourceId) continue;
+                if (resourceId == ResourceId.Null) continue;
 
                 var audioResource = audioResources[i];
-                _id2TypedId.Add(resourceId, audioResource.AudioResourceId);
-                _audioId2Id.Add(audioResource.AudioResourceId, resourceId);
+
+                Track(resourceId, audioResource.AudioResourceId, _audioId2Id);
                 Audios.Register(audioResource.AudioResourceId, _resourceManager.GetAudio(resourceId));
             }
         }
         
-        private async UniTask<int> LoadResourceAsync(Resource resource, ResourceContext context, CancellationToken token = new())
+        private async UniTask<ResourceId> LoadResourceAsync(Resource resource, ResourceContext context, CancellationToken token = new())
         {
             var tasks = resource.Sources.Select(async key =>
             {
@@ -245,7 +268,7 @@ namespace BH.Core.Services
                 catch (Exception e)
                 {
                     BHLogger.LogException<RegistryManager>(e);
-                    return IdRules.NullResourceId;
+                    return ResourceId.Null;
                 }
                 finally
                 {
@@ -255,10 +278,10 @@ namespace BH.Core.Services
             await foreach (var result in UniTask.WhenEach(tasks))
             {
                 if (result.IsFaulted) continue;
-                if (result.Result != IdRules.NullResourceId)
+                if (result.Result != ResourceId.Null)
                     return result.Result; // resourceId
             }
-            return IdRules.NullResourceId;
+            return ResourceId.Null;
         }
 
         public void Dispose()

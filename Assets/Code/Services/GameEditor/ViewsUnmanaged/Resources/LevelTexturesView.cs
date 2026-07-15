@@ -2,6 +2,7 @@ using System.Collections;
 using System.Threading;
 using BH.Core.Services;
 using BH.SDK.Models.Enum.Resources;
+using BH.SDK.Models.Primitives.Resources;
 using BH.Services.GameEditor.Services;
 using BH.Services.GameEditor.Settings;
 using BH.Services.Shared;
@@ -10,7 +11,7 @@ using UnityEngine.UIElements;
 
 namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
 {
-    public class LevelTexturesView : BaseLevelResourceView
+    public class LevelTexturesView : BaseLevelResourceView<TextureResourceId>
     {
         private readonly RegistryManager _registryManager;
 
@@ -28,7 +29,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         protected override string BrowseExtensions => "png,jpg,jpeg";
 
         protected override IList GetResources() => GameData.Level.Resources.Textures;
-        protected override int GetResourceIdAt(int index) => GameData.Level.Resources.Textures[index].TextureResourceId;
+        protected override TextureResourceId GetResourceIdAt(int index)
+            => GameData.Level.Resources.Textures[index].TextureResourceId;
         protected override string GetResourceUriAt(int index)
         {
             var sources = GameData.Level.Resources.Textures[index].Sources;
@@ -37,10 +39,10 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
 
         protected override UniTask<bool> Add(ResourceUriType uriType, string uri, CancellationToken token)
             => ResourcesService.AddTexture(uriType, uri, token);
-        protected override void Remove(int resourceId) => ResourcesService.RemoveTexture(resourceId);
-        protected override UniTask Reimport(int resourceId) => ResourcesService.ReimportTexture(resourceId);
+        protected override void Remove(TextureResourceId resourceId) => ResourcesService.RemoveTexture(resourceId);
+        protected override UniTask Reimport(TextureResourceId resourceId) => ResourcesService.ReimportTexture(resourceId);
 
-        protected override void BindPreview(VisualElement element, ItemState state, int resourceId)
+        protected override void BindPreview(VisualElement element, ItemState state, TextureResourceId resourceId)
         {
             var image = element.Q<Image>("preview-texture");
             if (_registryManager.Textures.Indexes.TryGetValue(resourceId, out var entry))

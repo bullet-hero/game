@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Threading;
 using BH.SDK.Models.Enum.Resources;
+using BH.SDK.Models.Interfaces.Primitives;
 using BH.Services.GameEditor.Services;
 using BH.Services.GameEditor.Settings;
 using BH.Services.Shared;
@@ -20,9 +21,11 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
     /// (Textures, Fonts, Audios — see LevelTexturesView/LevelFontsView/LevelAudiosView).
     /// Subclasses only supply the type-specific glue (which list, how to read/label an entry,
     /// which LevelResourcesService calls to make, and — optionally — a preview, since not every
-    /// resource type has one; the default BindPreview/UnbindPreview are no-ops).
+    /// resource type has one; the default BindPreview/UnbindPreview are no-ops). Generic over the
+    /// concrete resource id type (AudioResourceId/FontResourceId/TextureResourceId, ...) so
+    /// subclasses work with their own id end-to-end, no TypedResourceId wrap/unwrap at the boundary.
     /// </summary>
-    public abstract class BaseLevelResourceView : View
+    public abstract class BaseLevelResourceView<TId> : View where TId : struct, IPrimitiveInt
     {
         protected readonly GameData GameData;
         protected readonly LevelResourcesService ResourcesService;
@@ -129,7 +132,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         {
             var resourceId = GetResourceIdAt(index);
             var uri = GetResourceUriAt(index);
-            element.Q<Label>("name").text = $"{resourceId}: {uri}";
+            element.Q<Label>("name").text = $"{resourceId.Value}: {uri}";
 
             var state = (ItemState)element.userData;
             state.OnRemove = () => { Remove(resourceId); Refresh(); };
@@ -141,7 +144,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         {
             UnbindPreview(element, (ItemState)element.userData);
         }
-        private async UniTask ReimportImpl(int resourceId)
+        private async UniTask ReimportImpl(TId resourceId)
         {
             await Reimport(resourceId);
             Refresh();
@@ -176,15 +179,18 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         protected abstract string BrowseTitle { get; }
         protected abstract string BrowseExtensions { get; }
         protected abstract IList GetResources();
-        protected abstract int GetResourceIdAt(int index);
+        protected abstract TId GetResourceIdAt(int index);
         protected abstract string GetResourceUriAt(int index);
         protected abstract UniTask<bool> Add(ResourceUriType uriType, string uri, CancellationToken token);
-        protected abstract void Remove(int resourceId);
-        protected abstract UniTask Reimport(int resourceId);
+        protected abstract void Remove(TId resourceId);
+        protected abstract UniTask Reimport(TId resourceId);
 
-        /// <summary> Not every resource type has a preview (e.g. fonts don't — see LevelFontsView) — default is a no-op, the shared template's preview elements just stay hidden. </summary>
-        protected virtual void BindPreview(VisualElement element, ItemState state, int resourceId) { }
-        /// <summary> Called when a row is recycled for a different resource, AND when the whole view is hidden — must fully reset any live preview state (e.g. stop playing audio), not just pause it. </summary>
+        /// <summary> Not every resource type has a preview (e.g. fonts don't — see LevelFontsView) — default
+        /// is a no-op, the shared template's preview elements just stay hidden. </summary>
+        protected virtual void BindPreview(VisualElement element, ItemState state, TId resourceId) { }
+
+        /// <summary> Called when a row is recycled for a different resource, AND when the whole view is
+        /// hidden — must fully reset any live preview state (e.g. stop playing audio), not just pause it. </summary>
         protected virtual void UnbindPreview(VisualElement element, ItemState state) { state.OnPreviewClicked = null; }
     }
 }

@@ -2,6 +2,8 @@ using BH.Core;
 using BH.Core.Models.Instances;
 using BH.Core.Models.KeyStates;
 using BH.Core.Services;
+using BH.SDK.Models.Primitives;
+using BH.SDK.Models.Primitives.Resources;
 using BH.SDK.Rules;
 using BH.Shared;
 using BH.Shared.Transforms;
@@ -12,35 +14,35 @@ namespace BH.Services.GameEditor.Models
     /// <summary> Single straight line overlay between two points, given in the parent's own absolute local units (same units as its Size). </summary>
     public readonly struct LineChildrenData
     {
-        public readonly int objectId;
+        public readonly ObjectId ObjectId;
 
         public LineChildrenData(LevelStateInframePool inframePool)
         {
-            objectId = inframePool.Get();
+            ObjectId = inframePool.Get();
         }
         public void Dispose(LevelStateInframePool inframePool)
         {
-            inframePool.Return(objectId);
+            inframePool.Return(ObjectId);
         }
 
         public void UpdateColor(float4 color, ref LevelState levelState)
         {
-            levelState.TextureInstances.ColorStates[objectId, 0] = Color4X4KeyState.GetDefault(color);
+            levelState.TextureInstances.ColorStates[ObjectId, 0] = Color4X4KeyState.GetDefault(color);
         }
         public void UpdateTransform(float2 pointA, float2 pointB, float thickness, ref LevelState levelState)
         {
-            levelState.Instances.SetInframe(objectId, BuildTransform(pointA, pointB, thickness, ValueRules.MaxLayer));
+            levelState.Instances.SetInframe(ObjectId, BuildTransform(pointA, pointB, thickness, ValueRules.MaxLayer));
         }
 
-        public void Create(float2 pointA, float2 pointB, float thickness, float4 color, int parentId,
+        public void Create(float2 pointA, float2 pointB, float thickness, float4 color, ObjectId parentId,
             LevelStateBuilder builder, ref LevelState levelState)
         {
-            builder.AddInframeTexture(objectId, parentId, true,
-                TextureInstance.Square, BuildTransform(pointA, pointB, thickness, ValueRules.MaxLayer), color, ref levelState);
+            builder.AddInframeTexture(ObjectId, parentId, true,
+                TextureResourceId.Square, BuildTransform(pointA, pointB, thickness, ValueRules.MaxLayer), color, ref levelState);
         }
         public void Destroy(LevelStateBuilder builder, ref LevelState levelState)
         {
-            builder.RemoveInframeTexture(objectId, ref levelState);
+            builder.RemoveInframeTexture(ObjectId, ref levelState);
         }
 
         public static RectTransform2D BuildTransform(float2 pointA, float2 pointB, float thickness, float layer)

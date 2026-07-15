@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Threading;
 using BH.GamePlayer;
 using BH.SDK.Models.Enum;
+using BH.SDK.Models.Primitives;
 using BH.SDK.Rules;
 using BH.Services.Shared;
 using Cysharp.Threading.Tasks;
@@ -11,13 +12,13 @@ namespace BH.Services.GameEditor.Services
 {
     public readonly struct ObjectSearchEntry
     {
-        public readonly int ObjectId;
+        public readonly ObjectId ObjectId;
         public readonly string Name;
         public readonly ObjectType Type;
         public readonly int StartFrame;
         public readonly int EndFrame;
 
-        public ObjectSearchEntry(int objectId, string name, ObjectType type, int startFrame, int endFrame)
+        public ObjectSearchEntry(ObjectId objectId, string name, ObjectType type, int startFrame, int endFrame)
         {
             ObjectId = objectId;
             Name = name;
@@ -64,7 +65,7 @@ namespace BH.Services.GameEditor.Services
         /// are discarded once it resumes (never touches `results`).
         /// </summary>
         public async UniTask SearchObjectsAsync(List<ObjectSearchEntry> results, string filter,
-            int excludeSubtreeRootId = IdRules.NullObjectId)
+            ObjectId excludeSubtreeRootId = default)
         {
             _searchCts.Cancel();
             _searchCts = new CancellationTokenSource();
@@ -82,10 +83,10 @@ namespace BH.Services.GameEditor.Services
             for (var i = 0; i < frameIds.InstanceCount; i++)
             {
                 var objectId = frameIds.Ids[i];
-                if (!IdRules.IsValidObjectId(objectId)) continue;
+                if (!objectId.IsValid()) continue;
                 if (!objects.TryGetValue(objectId, out var obj)) continue;
 
-                if (excludeSubtreeRootId != IdRules.NullObjectId
+                if (excludeSubtreeRootId != ObjectId.Null
                     && IsSameOrDescendant(objectId, excludeSubtreeRootId)) continue;
 
                 if (!string.IsNullOrEmpty(filter)
@@ -100,7 +101,7 @@ namespace BH.Services.GameEditor.Services
         /// chain — i.e. candidateId is ancestorId itself or one of its descendants. Used to keep
         /// an object from being parented under itself or under one of its own children (a cycle).
         /// </summary>
-        public bool IsSameOrDescendant(int candidateId, int ancestorId)
+        public bool IsSameOrDescendant(ObjectId candidateId, ObjectId ancestorId)
         {
             if (!_gameData.LevelState.Initialized) return false;
 
@@ -108,7 +109,7 @@ namespace BH.Services.GameEditor.Services
             var currentId = candidateId;
             var guard = parents.Count + 1; // cycle guard — should never trigger with valid data
 
-            while (IdRules.IsValidObjectId(currentId) && guard-- > 0)
+            while (currentId.IsValid() && guard-- > 0)
             {
                 if (currentId == ancestorId) return true;
                 if (!parents.TryGetValue(currentId, out currentId)) break;

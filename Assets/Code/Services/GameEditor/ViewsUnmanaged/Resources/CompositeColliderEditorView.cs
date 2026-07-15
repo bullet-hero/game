@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using BH.SDK.Models.Primitives;
 using BH.SDK.Models.Values;
 using BH.SDK.Rules;
 using BH.Services.GameEditor.Services;
@@ -24,7 +25,6 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
     {
         private readonly LevelCollidersService _collidersService;
 
-        private readonly VisualElement _canvasContainer;
         private readonly CompositeColliderCanvas _canvas;
         private readonly Button _newTriangle;
         private readonly Button _deleteTriangle;
@@ -42,18 +42,18 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
 
         private readonly CompositeDisposable _disposables = new(16);
 
-        private int? _colliderId;
+        private ColliderId _colliderId;
         private Action _onSaved;
 
         public CompositeColliderEditorView(LevelCollidersService collidersService, EditorSettings settings, VisualElement root) : base(root)
         {
             _collidersService = collidersService;
 
-            _canvasContainer = Root.Q<VisualElement>("collider-editor-canvas-container");
+            var canvasContainer = Root.Q<VisualElement>("collider-editor-canvas-container");
             _canvas = new CompositeColliderCanvas(settings);
             _canvas.style.width = Length.Percent(100);
             _canvas.style.height = Length.Percent(100);
-            _canvasContainer.Add(_canvas);
+            canvasContainer.Add(_canvas);
 
             _newTriangle = Root.Q<Button>("collider-editor-new-triangle");
             _deleteTriangle = Root.Q<Button>("collider-editor-delete-triangle");
@@ -99,7 +99,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             {
                 var p = point;
                 var a = axis;
-                _pointFields[p, a].SubscribeCallbackValue<float>(evt => OnPointFieldChanged(p, a, evt.newValue)).AddTo(_disposables);
+                _pointFields[p, a].SubscribeCallbackValue(evt => OnPointFieldChanged(p, a, evt.newValue)).AddTo(_disposables);
             }
 
             _canvas.SelectionChanged.Subscribe(_ => RefreshSelectedTriangleFields()).AddTo(_disposables);
@@ -115,7 +115,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         protected override void HideImpl()
         {
             base.HideImpl();
-            _colliderId = null;
+            _colliderId = ColliderId.Null;
             _onSaved = null;
             _colliderNameField.SetValueWithoutNotify(string.Empty);
             _canvas.SetTriangles(Enumerable.Empty<TriangleCollider>());
@@ -124,7 +124,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         /// <summary> Opens the editor empty, for authoring a brand new collider. </summary>
         public void OpenNew(Action onSaved = null)
         {
-            _colliderId = null;
+            _colliderId = ColliderId.Null;
             _onSaved = onSaved;
             _colliderNameField.SetValueWithoutNotify(string.Empty);
             _canvas.SetTriangles(Enumerable.Empty<TriangleCollider>());
@@ -132,7 +132,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             Show();
         }
         /// <summary> Opens the editor pre-loaded with an existing collider's name/triangles (deep-copied — nothing here touches the level until Save). </summary>
-        public void OpenExisting(int colliderId, string colliderName, IReadOnlyList<TriangleCollider> triangles, Action onSaved = null)
+        public void OpenExisting(ColliderId colliderId, string colliderName, IReadOnlyList<TriangleCollider> triangles, Action onSaved = null)
         {
             _colliderId = colliderId;
             _onSaved = onSaved;
@@ -148,7 +148,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         {
             UpdateDeleteButton();
 
-            _colliderIdLabel.text = _colliderId is { } id ? $"Collider Id: {id}" : "Collider Id: (new)";
+            _colliderIdLabel.text = _colliderId.IsEnabled()
+                ? $"Collider Id: {_colliderId.value}" : "Collider Id: (new)";
 
             var index = _canvas.SelectedIndex;
             var triangle = _canvas.SelectedTriangle;
@@ -201,8 +202,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             }
 
             var colliderName = _colliderNameField.value;
-            if (_colliderId is { } id)
-                _collidersService.UpdateCollider(id, colliderName, triangles);
+            if (_colliderId.IsEnabled())
+                _collidersService.UpdateCollider(_colliderId, colliderName, triangles);
             else
                 _collidersService.AddCollider(colliderName, triangles);
 

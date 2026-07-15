@@ -1,8 +1,11 @@
 ﻿using System;
 using BH.Core.Models;
 using BH.Core.Models.Groups;
+using BH.Core.Models.Primitives;
+using BH.Core.Utils;
 using BH.GamePlayer.Models.Groups;
 using BH.SDK.Models.Enum;
+using BH.SDK.Models.Primitives;
 using BH.SDK.Rules;
 using Unity.Collections;
 using Unity.Jobs;
@@ -17,29 +20,29 @@ namespace BH.GamePlayer.Jobs
     {
         [ReadOnly] public FrameData Data;
         
-        public NativeQuickIntervalTree<int, int> Frame2Id;
-        public NativeQuickIntervalTree<int, int> Audio2Id;
-        [ReadOnly] public NativeHashSet<int> InframeIds;
+        public NativeQuickIntervalTree<int, ObjectId> Frame2Id;
+        public NativeQuickIntervalTree<int, AudioId> Audio2Id;
+        [ReadOnly] public NativeHashSet<ObjectId> InframeIds;
 
-        [ReadOnly] public NativeHashMap<int, ObjectType> ObjectTypes;
+        [ReadOnly] public NativeHashMap<ObjectId, ObjectType> ObjectTypes;
         
         public IdsFrameGroup FrameIds;
         
         public void Execute()
         {
-            // core block
-            const int subStart = IdRules.ReservedFrameIndexes;
+            // core block (2)
+            const int subStart = FrameIndex.Reserved;
             var subLength = FrameIds.Ids.Length - subStart;
             var subIds = FrameIds.Ids.GetSubArray(subStart, subLength);
             
             Frame2Id.Query(Data.Frame, ref subIds, out var instanceCount);
             Audio2Id.Query(Data.Frame, ref FrameIds.AudioIds, out var audioTrackCount);
-
-            // reserved block
-            FrameIds.Ids[IdRules.CameraFrameIndex] = IdRules.NullObjectId;
-            instanceCount += IdRules.ReservedFrameIndexes;
             
-            // inframe block
+            // reserved block (1)
+            FrameIds.Ids[FrameIndex.Camera] = ObjectId.Null;
+            instanceCount += FrameIndex.Reserved;
+            
+            // inframe block (3)
             foreach (var inframeId in InframeIds)
             {
                 FrameIds.Ids[instanceCount] = inframeId;
@@ -48,13 +51,13 @@ namespace BH.GamePlayer.Jobs
             
             // reserved objects by game
             FrameIds.Id2Index.Clear();
-            FrameIds.Id2Index.Add(IdRules.NullObjectId, IdRules.InvalidFrameIndex);
-            FrameIds.Id2Index.Add(IdRules.CameraObjectId, IdRules.CameraFrameIndex);
+            FrameIds.Id2Index.Add(ObjectId.Null, FrameIndex.Invalid);
+            FrameIds.Id2Index.Add(ObjectId.Camera, FrameIndex.Camera);
 
-            // Camera.type = RectObject (id = IdRules.CameraObjectId, instanceIndex = IdRules.CameraFrameIndex)
+            // Camera.type = RectObject (id = IdRules.Camera, instanceIndex = IdRules.Camera)
             
             int textureIndex = 0, effectIndex = 0, textIndex = 0;
-            for (var index = IdRules.ReservedFrameIndexes; index < instanceCount; index++)
+            for (var index = FrameIndex.Reserved; index < instanceCount; index++)
             {
                 var instanceId = FrameIds.Ids[index];
                 FrameIds.Id2Index.Add(instanceId, index);

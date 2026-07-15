@@ -2,6 +2,7 @@ using BH.Core;
 using BH.Core.Services;
 using BH.GameEditor.Base;
 using BH.SDK.Models;
+using BH.SDK.Models.Primitives.Resources;
 using BH.SDK.Models.Resources;
 using BH.SDK.Rules;
 
@@ -11,18 +12,18 @@ namespace BH.GameEditor.Operations.Resources
     {
         public override string OperationNameKey => "op_level_remove_font_resource";
 
-        private int _fontResourceId;
+        private FontResourceId _fontResourceId;
         private RegistryManager _registryManager;
         private FontResource _cachedResource;
 
-        public void Init(int fontResourceId, RegistryManager registryManager)
+        public void Init(FontResourceId fontResourceId, RegistryManager registryManager)
         {
             _fontResourceId = fontResourceId;
             _registryManager = registryManager;
         }
         public override void Reset()
         {
-            _fontResourceId = IdRules.UninitializedUserTypedResourceId;
+            _fontResourceId = FontResourceId.Null;
             _registryManager = null;
             _cachedResource = null;
         }
@@ -34,7 +35,7 @@ namespace BH.GameEditor.Operations.Resources
 
             _cachedResource = level.Resources.Fonts[index];
             level.Resources.Fonts.RemoveAt(index);
-            _registryManager.RemoveUserFont(_fontResourceId);
+            _registryManager.RemoveUserFont(_cachedResource.FontResourceId);
         }
         public override void Undo(Level level, LevelMeta meta, ref LevelState levelState)
         {

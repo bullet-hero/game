@@ -1,6 +1,7 @@
 ﻿using System;
 using BH.Core;
 using BH.Core.Models.Components;
+using BH.Core.Models.Primitives;
 using BH.Core.Utils;
 using BH.GamePlayer.Jobs;
 using BH.GamePlayer.Utils;
@@ -73,7 +74,7 @@ namespace BH.GamePlayer.Providers
             var prototype = _entityManager.CreateEntity();
             
             _entityManager.AddComponentData(prototype, new LocalToWorld { Value = new float4x4() }); // float4x4.identity
-            _entityManager.AddComponentData(prototype, ComponentUtils.CreateTextureIndex(IdRules.InvalidFrameIndex));
+            _entityManager.AddComponentData(prototype, ComponentUtils.CreateTextureIndex(FrameIndex.Invalid));
             _entityManager.AddComponentData(prototype, ComponentUtils.CreateBaseMapUV(defaults.uv));
             _entityManager.AddComponentData(prototype, ComponentUtils.CreateBaseColor(color.white));
             _entityManager.AddComponentData(prototype, ComponentUtils.CreateColorBL(color.white));

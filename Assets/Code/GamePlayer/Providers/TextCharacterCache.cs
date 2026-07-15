@@ -2,6 +2,7 @@
 using BH.Core;
 using BH.Core.Services;
 using BH.Core.Services.Registries;
+using BH.SDK.Models.Primitives.Resources;
 using BH.SDK.Rules;
 using LightSide;
 using Unity.Collections;
@@ -15,7 +16,7 @@ namespace BH.GamePlayer.Providers
         private readonly FontRegistry _fontRegistry;
         private readonly FontCharacterCache _fontCharacterCache;
         private readonly UniTextWorld[] _texts;
-        private NativeArray<int> _resourceIds;
+        private NativeArray<FontResourceId> _resourceIds;
         
         private readonly Transform _root;
         private int _currentCount;
@@ -30,7 +31,7 @@ namespace BH.GamePlayer.Providers
             var prefab = gameResources.TextCachePrefab;
             
             _texts = new UniTextWorld[maxCount];
-            _resourceIds = new NativeArray<int>(maxCount, Allocator.Persistent);
+            _resourceIds = new NativeArray<FontResourceId>(maxCount, Allocator.Persistent);
 
             _root = new GameObject("TextCaches").transform;
             for (var textIndex = 0; textIndex < maxCount; textIndex++)
@@ -107,8 +108,8 @@ namespace BH.GamePlayer.Providers
         private void ClearIds()
         {
             if (!_resourceIds.IsCreated) return;
-            for (var index = 0; index < _resourceIds.Length; index++)
-                _resourceIds[index] = IdRules.InvalidResourceId;
+            for (var textIndex = 0; textIndex < _resourceIds.Length; textIndex++)
+                _resourceIds[textIndex] = FontResourceId.Null;
         }
         private void ClearTexts()
         {
@@ -123,7 +124,7 @@ namespace BH.GamePlayer.Providers
 
         // Text
         
-        private void SetFont(int textIndex, int fontResourceId)
+        private void SetFont(int textIndex, FontResourceId fontResourceId)
         {
             _resourceIds[textIndex] = fontResourceId;
             var text = _texts[textIndex];
@@ -132,7 +133,7 @@ namespace BH.GamePlayer.Providers
         }
         private void ResetFont(int textIndex)
         {
-            _resourceIds[textIndex] = IdRules.InvalidResourceId;
+            _resourceIds[textIndex] = FontResourceId.Null;
             var text = _texts[textIndex];
             text.Font = null;
         }

@@ -5,6 +5,7 @@ using BH.GameEditor;
 using BH.GameEditor.Services;
 using BH.SDK.Models.Enum;
 using BH.SDK.Models.Objects;
+using BH.SDK.Models.Primitives;
 using BH.Services.GameEditor.Inspector.Contextual;
 using BH.Services.GameEditor.Services;
 using BH.Services.GameEditor.Settings;
@@ -66,7 +67,7 @@ namespace BH.Services.GameEditor.Inspector
             _disposables.Dispose();
         }
 
-        private void OnAdd(int objectId)
+        private void OnAdd(ObjectId objectId)
         {
             var objectType = _gameData.LevelState.Instances.ObjectTypes[objectId];
             var obj = _gameData.Level.Game.Objects[objectId];
@@ -99,7 +100,7 @@ namespace BH.Services.GameEditor.Inspector
                 default: throw new ArgumentOutOfRangeException();
             }
         }
-        private void OnRemove(int objectId)
+        private void OnRemove(ObjectId objectId)
         {
             _textView.Unbind();
             _effectView.Unbind();

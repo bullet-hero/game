@@ -4,7 +4,7 @@ using BH.GameEditor.Base;
 using BH.SDK.Models;
 using BH.SDK.Models.Enum;
 using BH.SDK.Models.Objects;
-using BH.SDK.Rules;
+using BH.SDK.Models.Primitives;
 
 namespace BH.GameEditor.Operations
 {
@@ -12,21 +12,21 @@ namespace BH.GameEditor.Operations
     {
         public override string OperationNameKey => "op_level_object_type";
 
-        public int ObjectId { get; private set; } = IdRules.NullObjectId;
+        public ObjectId ObjectId { get; private set; } = ObjectId.Null;
 
         private ObjectType _targetType;
 
         private RectObject _cachedOldObject;
         private RectObject _cachedNewObject;
 
-        public void Init(int objectId, ObjectType targetType)
+        public void Init(ObjectId objectId, ObjectType targetType)
         {
             ObjectId = objectId;
             _targetType = targetType;
         }
         public override void Reset()
         {
-            ObjectId = IdRules.NullObjectId;
+            ObjectId = ObjectId.Null;
             _targetType = default;
             _cachedOldObject = null;
             _cachedNewObject = null;

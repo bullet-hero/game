@@ -2,6 +2,7 @@ using BH.Core;
 using BH.GameEditor.Base;
 using BH.SDK.Models;
 using BH.SDK.Models.Objects;
+using BH.SDK.Models.Primitives;
 using BH.SDK.Rules;
 
 namespace BH.GameEditor.Operations
@@ -10,14 +11,14 @@ namespace BH.GameEditor.Operations
     {
         public override string OperationNameKey => "op_level_delete_object";
 
-        public int ObjectId { get; private set; } = IdRules.NullObjectId;
+        public ObjectId ObjectId { get; private set; } = ObjectId.Null;
 
         private RectObject _cachedObject;
 
-        public void Init(int objectId) => ObjectId = objectId;
+        public void Init(ObjectId objectId) => ObjectId = objectId;
         public override void Reset()
         {
-            ObjectId = IdRules.NullObjectId;
+            ObjectId = ObjectId.Null;
             _cachedObject = null;
         }
 

@@ -5,6 +5,7 @@ using BH.GameEditor;
 using BH.GamePlayer;
 using BH.GamePlayer.Models;
 using BH.GamePlayer.Providers;
+using BH.SDK.Models.Primitives;
 using BH.SDK.Rules;
 using BH.Services.GameEditor.Models;
 using BH.Services.Root.Models;
@@ -28,15 +29,15 @@ namespace BH.Services.GameEditor.Services
         private readonly LevelEditor _levelEditor;
 
         private SelectionData _data;
-        public NativeHashSet<int> SelectedIds;
-        private readonly Subject<int> _onAdd = new();
-        private readonly Subject<int> _onRemove = new();
+        public NativeHashSet<ObjectId> SelectedIds;
+        private readonly Subject<ObjectId> _onAdd = new();
+        private readonly Subject<ObjectId> _onRemove = new();
         private readonly CompositeDisposable _disposables;
 
         public int SelectedCount => SelectedIds.Count;
 
-        public IObservable<int> OnAdd => _onAdd;
-        public IObservable<int> OnRemove => _onRemove;
+        public IObservable<ObjectId> OnAdd => _onAdd;
+        public IObservable<ObjectId> OnRemove => _onRemove;
 
         public SelectionService(LevelPlayer player, PlayerService playerService,
             PlayData playData, GameData gameData, ResourceSettings resource, LevelEditor levelEditor)
@@ -47,7 +48,7 @@ namespace BH.Services.GameEditor.Services
             _gameData = gameData;
             _levelEditor = levelEditor;
 
-            SelectedIds = new NativeHashSet<int>(16, Allocator.Persistent);
+            SelectedIds = new NativeHashSet<ObjectId>(16, Allocator.Persistent);
             _data = new SelectionData(resource);
             _disposables = new CompositeDisposable(4);
         }
@@ -78,24 +79,24 @@ namespace BH.Services.GameEditor.Services
 
         // TODO add into undo/redo support
 
-        public bool IsSelected(int objectId) => SelectedIds.Contains(objectId);
+        public bool IsSelected(ObjectId objectId) => SelectedIds.Contains(objectId);
         
-        public void ToggleSelect(int objectId)
+        public void ToggleSelect(ObjectId objectId)
         {
             if (!SelectedIds.Contains(objectId))
                 Select(objectId);
             else Deselect(objectId);
         }
-        public void Select(int objectId)
+        public void Select(ObjectId objectId)
         {
-            if (!IdRules.IsValidObjectId(objectId)) return;
+            if (!objectId.IsValid()) return;
             if (!SelectedIds.Add(objectId)) return;
             _onAdd.OnNext(objectId);
             BHLogger.Log<SelectionService>($"Select {objectId}, count={SelectedCount}");
         }
-        public void Deselect(int objectId)
+        public void Deselect(ObjectId objectId)
         {
-            if (!IdRules.IsValidObjectId(objectId)) return;
+            if (!objectId.IsValid()) return;
             if (!SelectedIds.Remove(objectId)) return;
             _onRemove.OnNext(objectId);
             BHLogger.Log<SelectionService>($"Deselect {objectId}, count={SelectedCount}");

@@ -7,6 +7,7 @@ using BH.GamePlayer.Jobs;
 using BH.GamePlayer.Models.Effects;
 using BH.GamePlayer.Utils;
 using BH.SDK;
+using BH.SDK.Models.Primitives;
 using BH.SDK.Models.SettingGroups;
 using BH.SDK.Rules;
 using BH.Shared;
@@ -26,7 +27,7 @@ namespace BH.GamePlayer.Providers
         private readonly TextureRegistry _textureRegistry;
         private readonly VisualEffect[] _effects;
         private NativeArray<int> _effectIndexes;
-        private NativeArray<int> _effectIds;
+        private NativeArray<ObjectId> _effectIds;
         private NativeArray<EffectTimeData> _timeData;
         private NativeArray<FixedBitArray64> _masks;
         private NativeArray<EffectCommandBuffer> _commandBuffers;
@@ -49,7 +50,7 @@ namespace BH.GamePlayer.Providers
             
             _effects = new VisualEffect[maxCount];
             _effectIndexes = new NativeArray<int>(maxCount, Allocator.Persistent);
-            _effectIds = new NativeArray<int>(maxCount, Allocator.Persistent);
+            _effectIds = new NativeArray<ObjectId>(maxCount, Allocator.Persistent);
             _timeData = new NativeArray<EffectTimeData>(maxCount, Allocator.Persistent);
             _masks = new NativeArray<FixedBitArray64>(maxCount, Allocator.Persistent);
             _commandBuffers = new NativeArray<EffectCommandBuffer>(maxCount, Allocator.Persistent);
@@ -138,7 +139,7 @@ namespace BH.GamePlayer.Providers
                 // Case 2: effectId = some another id, in previous frame it was active different properties 
                 if (effectId != id)
                 {
-                    _effectIds[effectIndex] = id;
+                    _effectIds[effectIndex] = id; // TODO this is ObjectId or ResourceId?
 
                     var effect = _effects[effectIndex];
                     var properties = state.FrameEffectInstances.EffectProperties[effectIndex];
@@ -241,7 +242,7 @@ namespace BH.GamePlayer.Providers
             var timeData = _timeData[effectIndex];
             timeData.Reset();
             _timeData[effectIndex] = timeData;
-            _effectIds[effectIndex] = IdRules.NullResourceId;
+            _effectIds[effectIndex] = ObjectId.Null;
             
             var effect = _effects[effectIndex];
             effect.enabled = false;

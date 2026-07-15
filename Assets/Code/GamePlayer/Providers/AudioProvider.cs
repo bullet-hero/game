@@ -5,6 +5,7 @@ using BH.Core.Models;
 using BH.Core.Services.Registries;
 using BH.GamePlayer.Models.Audio;
 using BH.GamePlayer.Utils;
+using BH.SDK.Models.Primitives.Resources;
 using BH.SDK.Models.SettingGroups.Graphics;
 using BH.SDK.Rules;
 using BH.Shared.Collections;
@@ -22,7 +23,7 @@ namespace BH.GamePlayer.Providers
         private readonly AudioSource[] _sources;
         private readonly AudioMixer[] _mixers;
         private readonly AudioMixerGroup[] _mixerGroups;
-        private NativeArray<int> _resourceIds;
+        private NativeArray<AudioResourceId> _resourceIds;
         private NativeArray<bool> _played;
         private NativeArray<TrackTimeControl> _timeControls;
         private NativeArray<FixedBitArray64> _masks;
@@ -46,7 +47,7 @@ namespace BH.GamePlayer.Providers
             _sources = new AudioSource[maxCount];
             _mixers = gameResources.AudioMixers.ToArray();
             _mixerGroups = gameResources.AudioMixerGroups.ToArray();
-            _resourceIds = new NativeArray<int>(maxCount, Allocator.Persistent);
+            _resourceIds = new NativeArray<AudioResourceId>(maxCount, Allocator.Persistent);
             _played = new NativeArray<bool>(maxCount, Allocator.Persistent);
             _timeControls = new NativeArray<TrackTimeControl>(maxCount, Allocator.Persistent);
             _masks = new NativeArray<FixedBitArray64>(maxCount, Allocator.Persistent);
@@ -56,7 +57,7 @@ namespace BH.GamePlayer.Providers
             {
                 var source = Object.Instantiate(prefab, Vector3.zero, Quaternion.identity, _root);
                 
-                _resourceIds[trackIndex] = IdRules.InvalidResourceId;
+                _resourceIds[trackIndex] = AudioResourceId.Null;
                 _sources[trackIndex] = source;
                 source.enabled = false;
             }
@@ -266,7 +267,7 @@ namespace BH.GamePlayer.Providers
             source.UnPause();
         }
 
-        private void AddClip(AudioSource source, int trackIndex, int audioResourceId)
+        private void AddClip(AudioSource source, int trackIndex, AudioResourceId audioResourceId)
         {
             _resourceIds[trackIndex] = audioResourceId;
             _played[trackIndex] = false;
@@ -279,7 +280,7 @@ namespace BH.GamePlayer.Providers
         }
         private void RemoveClip(AudioSource source, int trackIndex)
         {
-            _resourceIds[trackIndex] = IdRules.InvalidResourceId;
+            _resourceIds[trackIndex] = AudioResourceId.Null;
             
             source.Stop();
             source.clip = null;
@@ -295,7 +296,7 @@ namespace BH.GamePlayer.Providers
         }
         private void Disable(int trackIndex)
         {
-            _resourceIds[trackIndex] = IdRules.InvalidResourceId;
+            _resourceIds[trackIndex] = AudioResourceId.Null;
             var source = _sources[trackIndex];
             
             source.Stop();

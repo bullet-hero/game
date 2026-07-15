@@ -8,6 +8,8 @@ using BH.Core.Services;
 using BH.SDK.Models;
 using BH.SDK.Models.Enum;
 using BH.SDK.Models.Objects;
+using BH.SDK.Models.Primitives;
+using BH.SDK.Models.Primitives.Resources;
 using BH.Shared.Collections;
 using BH.Shared.Transforms;
 using Unity.Mathematics;
@@ -66,34 +68,37 @@ namespace BH.Core
             levelState.Settings.SetDefault();
         }
 
-        public void AddInframe(int objectId, int parentObjectId, bool visible, 
+        public void AddInframe(ObjectId objectId, ObjectId parentObjectId, bool visible, 
             RectTransform2D transform, ref LevelState levelState)
         {
             levelState.Ids.AddInframe(objectId, parentObjectId);
             levelState.Instances.AddInframe(objectId, ObjectType.RectObject, visible, transform);
         }
-        public void AddInframeTexture(int objectId, int parentObjectId, bool visible, TextureInstance textureInstance, 
-            RectTransform2D transform, float4 color, ref LevelState levelState)
+        
+        public void AddInframeTexture(ObjectId objectId, ObjectId parentObjectId, bool visible,
+            TextureResourceId textureResourceId, RectTransform2D transform, float4 color, ref LevelState levelState)
         {
             levelState.Ids.AddInframe(objectId, parentObjectId);
             levelState.Instances.AddInframe(objectId, ObjectType.TextureObject, visible, transform);
-            levelState.TextureInstances.AddInframe(objectId, textureInstance, color);
+            levelState.TextureInstances.AddInframe(objectId, textureResourceId, color);
         }
-        public void AddInframeTexture(int objectId, int parentObjectId, bool visible, TextureInstance textureInstance, 
-            RectTransform2D transform, float4x4 colors, ref LevelState levelState)
+        public void AddInframeTexture(ObjectId objectId, ObjectId parentObjectId, bool visible,
+            TextureResourceId textureResourceId, RectTransform2D transform, float4x4 colors, ref LevelState levelState)
         {
             levelState.Ids.AddInframe(objectId, parentObjectId);
             levelState.Instances.AddInframe(objectId, ObjectType.TextureObject, visible, transform);
-            levelState.TextureInstances.AddInframe(objectId, textureInstance, colors);
+            levelState.TextureInstances.AddInframe(objectId, textureResourceId, colors);
         }
-        public void AddInframeEffect(int objectId, int parentObjectId, bool visible, FixedBitArray64 dirtyMask,
+        
+        public void AddInframeEffect(ObjectId objectId, ObjectId parentObjectId, bool visible, FixedBitArray64 dirtyMask,
             EffectState effectState, RectTransform2D transform, TimeData timeData, ref LevelState levelState)
         {
             levelState.Ids.AddInframe(objectId, parentObjectId);
             levelState.Instances.AddInframe(objectId, ObjectType.EffectObject, visible, transform);
             levelState.EffectInstances.AddInframe(objectId, EffectInstance.GetInframe(timeData), dirtyMask, effectState);
         }
-        public void AddInframeText(int objectId, int parentObjectId, bool visible, TextInstance textInstance, 
+        
+        public void AddInframeText(ObjectId objectId, ObjectId parentObjectId, bool visible, TextInstance textInstance, 
             RectTransform2D transform, string text, float4 color, FloatKeyState fontSize, ref LevelState levelState)
         {
             levelState.Ids.AddInframe(objectId, parentObjectId);
@@ -101,24 +106,24 @@ namespace BH.Core
             levelState.TextInstances.AddInframe(objectId, textInstance, text, color, fontSize);
         }
         
-        public void RemoveInframe(int objectId, ref LevelState levelState)
+        public void RemoveInframe(ObjectId objectId, ref LevelState levelState)
         {
             levelState.Ids.RemoveInframe(objectId);
             levelState.Instances.Remove(objectId);
         }
-        public void RemoveInframeTexture(int objectId, ref LevelState levelState)
+        public void RemoveInframeTexture(ObjectId objectId, ref LevelState levelState)
         {
             levelState.Ids.RemoveInframe(objectId);
             levelState.Instances.Remove(objectId);
             levelState.TextureInstances.Remove(objectId);
         }
-        public void RemoveInframeEffect(int objectId, ref LevelState levelState)
+        public void RemoveInframeEffect(ObjectId objectId, ref LevelState levelState)
         {
             levelState.Ids.RemoveInframe(objectId);
             levelState.Instances.Remove(objectId);
             levelState.EffectInstances.Remove(objectId);
         }
-        public void RemoveInframeText(int objectId, ref LevelState levelState)
+        public void RemoveInframeText(ObjectId objectId, ref LevelState levelState)
         {
             levelState.Ids.RemoveInframe(objectId);
             levelState.Instances.Remove(objectId);
@@ -147,7 +152,7 @@ namespace BH.Core
                     break;
             }
         }
-        public void RemoveObject(int objectId, ref LevelState levelState)
+        public void RemoveObject(ObjectId objectId, ref LevelState levelState)
         {
             switch (levelState.Instances.ObjectTypes[objectId])
             {

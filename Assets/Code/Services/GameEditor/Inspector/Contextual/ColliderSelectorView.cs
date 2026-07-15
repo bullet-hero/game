@@ -1,5 +1,6 @@
 using System;
 using BH.Core;
+using BH.SDK.Models.Primitives;
 using BH.Services.GameEditor.Settings;
 using BH.Services.GameEditor.Utils;
 using BH.Services.GameEditor.ViewsUnmanaged.Resources;
@@ -32,8 +33,8 @@ namespace BH.Services.GameEditor.Inspector.Contextual
         private readonly Button _close;
 
         private readonly CompositeDisposable _disposables = new(8);
-        private Action<int> _onPicked;
-        private int _currentColliderId = int.MinValue;
+        private Action<ColliderId> _onPicked;
+        private ColliderId _currentColliderId = ColliderId.Null;
 
         public ColliderSelectorView(GameData gameData, GameResources gameResources,
             EditorSettings editorSettings, VisualElement root) : base(root)
@@ -63,13 +64,13 @@ namespace BH.Services.GameEditor.Inspector.Contextual
         {
             base.HideImpl();
             _onPicked = null;
-            _currentColliderId = int.MinValue;
+            _currentColliderId = ColliderId.Null;
             _gameDefinedGrid.Clear();
             _userDefinedGrid.Clear();
         }
 
         /// <summary> Opens the picker, highlighting currentColliderId's cell if it's in the grid (no highlight otherwise), invoking onPicked with the chosen colliderId once, or never if cancelled/closed. </summary>
-        public void Open(int currentColliderId, Action<int> onPicked)
+        public void Open(ColliderId currentColliderId, Action<ColliderId> onPicked)
         {
             _currentColliderId = currentColliderId;
             _onPicked = onPicked;
@@ -82,17 +83,19 @@ namespace BH.Services.GameEditor.Inspector.Contextual
             _gameDefinedGrid.Clear();
             _userDefinedGrid.Clear();
 
-            // Same 0..TexturePresetsCount-1 range as TextureSelectorView — game-defined colliderId
-            // matches textureId 1:1 by convention.
-            for (var colliderId = 0; colliderId < _gameResources.TexturePresetsCount; colliderId++)
-                _gameDefinedGrid.Add(CreateCell(colliderId));
+            foreach (var compositeShape in _gameResources.CompositeShapes)
+            {
+                _gameDefinedGrid.Add(CreateCell(compositeShape.ColliderId));
+            }
 
             if (_gameData.ValidLevel)
+            {
                 foreach (var collider in _gameData.Level.Resources.CompositeShapes)
                     _userDefinedGrid.Add(CreateCell(collider.ColliderId));
+            }
         }
 
-        private VisualElement CreateCell(int colliderId)
+        private VisualElement CreateCell(ColliderId colliderId)
         {
             var cell = new VisualElement();
             cell.AddToClassList("img1");
@@ -113,7 +116,7 @@ namespace BH.Services.GameEditor.Inspector.Contextual
             cell.Add(preview);
 
             // Plain id number in a corner — identifies the collider without covering it.
-            var idLabel = new Label(colliderId.ToString()) { pickingMode = PickingMode.Ignore };
+            var idLabel = new Label(colliderId.value.ToString()) { pickingMode = PickingMode.Ignore };
             idLabel.AddToClassList("text1");
             idLabel.style.position = Position.Absolute;
             idLabel.style.right = 2;
@@ -130,7 +133,7 @@ namespace BH.Services.GameEditor.Inspector.Contextual
         }
 
         private void OnCancelClicked(ClickEvent evt) => Hide();
-        private void Pick(int colliderId)
+        private void Pick(ColliderId colliderId)
         {
             var callback = _onPicked;
             Hide();

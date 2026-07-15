@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Threading;
 using BH.Core.Models;
+using BH.Core.Models.Primitives;
 using BH.Core.Services.Loaders;
 using BH.Core.Services.Registries;
 using BH.Core.Utils;
@@ -48,7 +49,7 @@ namespace BH.Core.Services
         /// <param name="context">Some additional info for some options</param>
         /// <param name="token">Cancel loading when you want</param>
         /// <returns>Return resourceId (> 0), otherwise return 0 as not loaded resource</returns>
-        public async UniTask<int> Load(string uri, ResourceUriType uriType, ResourceType type, 
+        public async UniTask<ResourceId> Load(string uri, ResourceUriType uriType, ResourceType type, 
             ResourceContext context = default, CancellationToken token = new())
         {
             switch (uriType)
@@ -56,20 +57,20 @@ namespace BH.Core.Services
                 case ResourceUriType.Undefined:
                 {
                     BHLogger.LogWarning<ResourceManager>($"Can't load resource with undefined type, uri={uri}");
-                    return IdRules.NullResourceId;
+                    return ResourceId.Null;
                 }
                 case ResourceUriType.LevelPath:
                 {
                     if (string.IsNullOrWhiteSpace(context.IdentifierDirectory))
                     {
                         BHLogger.LogWarning<ResourceManager>($"Can't load LevelPath with not initialized IdentifierDirectory, uri={uri}");
-                        return IdRules.NullResourceId;
+                        return ResourceId.Null;
                     }
                     var absolutePath = PathUtils.GetPath(BasePathType.PersistentData,
                         FileNames.LevelDirectory, context.IdentifierDirectory, uri);
                     
                     var obj = await _fileLoader.Load(absolutePath, type, token);
-                    if (obj == null) return IdRules.NullResourceId;
+                    if (obj == null) return ResourceId.Null;
                     
                     var resourceId = _registry.Add(uri, uriType, type, obj);
                     BHLogger.Log<ResourceManager>($"Load resourceId: {resourceId}, type: {type}, uriType: {uriType}, uri: {uri}");
@@ -78,7 +79,7 @@ namespace BH.Core.Services
                 case ResourceUriType.AbsolutePath:
                 {
                     var obj = await _fileLoader.Load(uri, type, token);
-                    if (obj == null) return IdRules.NullResourceId;
+                    if (obj == null) return ResourceId.Null;
                     
                     var resourceId = _registry.Add(uri, uriType, type, obj);
                     BHLogger.Log<ResourceManager>($"Load resourceId: {resourceId}, type: {type}, uriType: {uriType}, uri: {uri}");
@@ -87,7 +88,7 @@ namespace BH.Core.Services
                 case ResourceUriType.DirectUrl:
                 {
                     var obj = await _webLoader.Load(uri, type, token);
-                    if (obj == null) return IdRules.NullResourceId;
+                    if (obj == null) return ResourceId.Null;
                     
                     var resourceId = _registry.Add(uri, uriType, type, obj);
                     BHLogger.Log<ResourceManager>($"Load resourceId: {resourceId}, type: {type}, uriType: {uriType}, uri: {uri}");
@@ -96,7 +97,7 @@ namespace BH.Core.Services
                 case ResourceUriType.AddressableKey:
                 {
                     var obj = await _addressableLoader.Load(uri, type, token);
-                    if (obj == null) return IdRules.NullResourceId;
+                    if (obj == null) return ResourceId.Null;
                     
                     var resourceId = _registry.Add(uri, uriType, type, obj);
                     BHLogger.Log<ResourceManager>($"Load resourceId: {resourceId}, type: {type}, uriType: {uriType}, uri: {uri}");
@@ -105,7 +106,7 @@ namespace BH.Core.Services
                 default: throw new ArgumentOutOfRangeException();
             }
         }
-        public void Unload(int resourceId)
+        public void Unload(ResourceId resourceId)
         {
             if (!_registry.Remove(resourceId, out var descriptor))
             {
@@ -116,7 +117,7 @@ namespace BH.Core.Services
             UnloadInternal(resourceId, descriptor);
         }
 
-        private void UnloadInternal(int resourceId, ResourceDescriptor descriptor)
+        private void UnloadInternal(ResourceId resourceId, ResourceDescriptor descriptor)
         {
             switch (descriptor.UriType)
             {
@@ -150,10 +151,10 @@ namespace BH.Core.Services
                                           $"uriType: {descriptor.UriType}, uri: {descriptor.Uri}");
         }
 
-        public byte[] GetBytes(int resourceId) => (byte[])_registry.Get(resourceId);
-        public string GetText(int resourceId) => (string)_registry.Get(resourceId);
-        public Texture2D GetTexture(int resourceId) => (Texture2D)_registry.Get(resourceId);
-        public AudioClip GetAudio(int resourceId) => (AudioClip)_registry.Get(resourceId);
-        public UniTextFont GetFont(int resourceId) => (UniTextFont)_registry.Get(resourceId);
+        public byte[] GetBytes(ResourceId resourceId) => (byte[])_registry.Get(resourceId);
+        public string GetText(ResourceId resourceId) => (string)_registry.Get(resourceId);
+        public Texture2D GetTexture(ResourceId resourceId) => (Texture2D)_registry.Get(resourceId);
+        public AudioClip GetAudio(ResourceId resourceId) => (AudioClip)_registry.Get(resourceId);
+        public UniTextFont GetFont(ResourceId resourceId) => (UniTextFont)_registry.Get(resourceId);
     }
 }

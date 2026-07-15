@@ -1,10 +1,10 @@
 ﻿using System.Threading;
 using BH.Core.Models.Groups;
-using BH.Core.Models.Ids;
 using BH.Core.Models.States;
 using BH.GamePlayer.Models;
 using BH.GamePlayer.Models.Groups;
 using BH.GamePlayer.Utils;
+using BH.SDK.Models.Primitives;
 using BH.Shared.Collections;
 using BH.Shared.Extensions;
 using BH.Shared.Transforms;
@@ -23,7 +23,7 @@ namespace BH.GamePlayer.Jobs
     {
         [ReadOnly] public float2 PositionData;
         
-        [ReadOnly] public NativeArray<int> Ids;
+        [ReadOnly] public NativeArray<ObjectId> Ids;
         [ReadOnly] public NativeArray<int> TextureIndex2Index;
         [ReadOnly] public NativeListedHashMap<ColliderId, TriangleColliderState> CompositeShapes;
         [ReadOnly] public NativeArray<RectTransform2D> GlobalTransforms;
@@ -37,7 +37,7 @@ namespace BH.GamePlayer.Jobs
             if (HitCounter.Value > 0) return;
             
             var colliderId = ColliderIds[textureIndex];
-            if (!colliderId.IsValid()) return;
+            if (!colliderId.IsEnabled()) return;
             
             var index = TextureIndex2Index[textureIndex];
             var transform = GlobalTransforms[index];

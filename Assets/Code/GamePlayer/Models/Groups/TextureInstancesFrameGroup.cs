@@ -1,5 +1,5 @@
 ﻿using System;
-using BH.Core.Models.Ids;
+using BH.SDK.Models.Primitives;
 using Unity.Collections;
 using Unity.Mathematics;
 

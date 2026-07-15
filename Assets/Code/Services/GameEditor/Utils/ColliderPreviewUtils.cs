@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using BH.Core;
+using BH.SDK.Models.Primitives;
 using BH.SDK.Rules;
 using BH.Services.Shared;
 using UnityEngine;
@@ -15,9 +16,9 @@ namespace BH.Services.GameEditor.Utils
     public static class ColliderPreviewUtils
     {
         public static IEnumerable<(Vector2 P1, Vector2 P2, Vector2 P3)> GetTriangles(
-            GameResources gameResources, GameData gameData, int colliderId)
+            GameResources gameResources, GameData gameData, ColliderId colliderId)
         {
-            if (colliderId >= IdRules.MinGameColliderId)
+            if (colliderId.IsGameDefined())
             {
                 foreach (var shape in gameResources.CompositeShapes)
                 {

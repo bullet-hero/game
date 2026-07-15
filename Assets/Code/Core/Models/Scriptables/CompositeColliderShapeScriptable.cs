@@ -1,6 +1,7 @@
 ﻿using System.Collections.Generic;
 using BH.Core.Models.Interfaces;
 using BH.Core.Models.States;
+using BH.SDK.Models.Primitives;
 using BH.Shared;
 using Unity.Mathematics;
 using UnityEngine;
@@ -12,7 +13,7 @@ namespace BH.Core.Models.Scriptables
         fileName = nameof(CompositeColliderShapeScriptable))]
     public class CompositeColliderShapeScriptable : ScriptableObject, ICompositeColliderShape
     {
-        [field: SerializeField] public int ColliderId { get; private set; }
+        [field: SerializeField] public ColliderId ColliderId { get; private set; }
 
         [field: FormerlySerializedAs("Pivot")]
         [field: SerializeField] public float2 VisualPivot { get; private set; } = defaults.pivot;

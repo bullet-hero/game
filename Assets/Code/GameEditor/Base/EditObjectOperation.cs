@@ -3,6 +3,7 @@ using BH.Core;
 using BH.GameEditor.Values;
 using BH.SDK.Models;
 using BH.SDK.Models.Objects;
+using BH.SDK.Models.Primitives;
 using BH.SDK.Rules;
 
 namespace BH.GameEditor.Base
@@ -10,21 +11,21 @@ namespace BH.GameEditor.Base
     public abstract class EditObjectOperation<TValue, TObject> : LevelEditorOperation
         where TObject : RectObject
     {
-        public int ObjectId;
+        public ObjectId ObjectId;
         public TValue Value;
 
         private OperationValueCached<TValue> _cachedValueLevel;
         private OperationValueCached<TValue> _cachedValueMeta;
         private OperationValueCached<TValue> _cachedValueLevelState;
         
-        public virtual void Init(int objectId, TValue value)
+        public virtual void Init(ObjectId objectId, TValue value)
         {
             ObjectId = objectId;
             Value = value;
         }
         public override void Reset()
         {
-            ObjectId = IdRules.NullObjectId;
+            ObjectId = ObjectId.Null;
             Value = default;
             
             _cachedValueLevel.Reset();

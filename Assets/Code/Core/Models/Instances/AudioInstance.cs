@@ -1,6 +1,7 @@
 ﻿using System.Runtime.CompilerServices;
 using BH.Core.Models.Interfaces;
 using BH.SDK.Models.Audio;
+using BH.SDK.Models.Primitives.Resources;
 using BH.Shared.Utils;
 
 namespace BH.Core.Models.Instances
@@ -12,7 +13,7 @@ namespace BH.Core.Models.Instances
         public float StartTime;
         public float EndTime;
         public float OffsetLocalTime;
-        public int AudioResourceId;
+        public AudioResourceId AudioResourceId;
         
         public AudioInstance(LevelTrack value, int framerate)
         {

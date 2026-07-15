@@ -1,6 +1,7 @@
 ﻿using System.Threading;
 using BH.GamePlayer.Models;
 using BH.GamePlayer.Utils;
+using BH.SDK.Models.Primitives;
 using BH.SDK.Rules;
 using BH.Shared.Extensions;
 using BH.Shared.Transforms;
@@ -17,7 +18,7 @@ namespace BH.GamePlayer.Jobs
     {
         [ReadOnly] public float2 PositionData;
         
-        [ReadOnly] public NativeArray<int> Ids;
+        [ReadOnly] public NativeArray<ObjectId> Ids;
         [ReadOnly] public NativeArray<RectTransform2D> GlobalTransforms;
         
         [NativeDisableParallelForRestriction] public NativeArray<CollisionResult> CollisionResults;
@@ -26,7 +27,7 @@ namespace BH.GamePlayer.Jobs
         public void Execute(int index)
         {
             var objectId = Ids[index];
-            if (!IdRules.IsValidObjectId(objectId)) return; // no inframe and reserved
+            if (!objectId.IsValid()) return; // no inframe and reserved
             
             var transform = GlobalTransforms[index];
             var aabb = transform.GetAABB();

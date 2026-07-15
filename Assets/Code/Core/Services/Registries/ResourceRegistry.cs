@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using BH.Core.Models.Primitives;
 using BH.SDK.Models.Enum.Resources;
 using BH.SDK.Rules;
 
@@ -7,34 +8,34 @@ namespace BH.Core.Services.Registries
 {
     public class ResourceRegistry : IDisposable
     {
-        private readonly Dictionary<int, ResourceDescriptor> _descriptors;
+        private readonly Dictionary<ResourceId, ResourceDescriptor> _descriptors;
         
         private int _resourceIdCounter;
         
-        public IReadOnlyDictionary<int, ResourceDescriptor> Descriptors => _descriptors;
+        public IReadOnlyDictionary<ResourceId, ResourceDescriptor> Descriptors => _descriptors;
         
         public ResourceRegistry(int initialCapacity = 16)
         {
-            _descriptors = new Dictionary<int, ResourceDescriptor>(initialCapacity);
-            _resourceIdCounter = IdRules.MinResourceIdCounter;
+            _descriptors = new Dictionary<ResourceId, ResourceDescriptor>(initialCapacity);
+            _resourceIdCounter = ResourceId.MinValueCounter;
         }
         public void Dispose()
         {
             _descriptors.Clear();
         }
 
-        public int Add(string uri, ResourceUriType uriType, ResourceType type, object obj)
+        public ResourceId Add(string uri, ResourceUriType uriType, ResourceType type, object obj)
         {
-            var newResourceId = _resourceIdCounter++;
+            var newResourceId = new ResourceId(_resourceIdCounter++);
             var descriptor = new ResourceDescriptor(uri, uriType, type, obj);
             _descriptors.Add(newResourceId, descriptor);
             return newResourceId;
         }
-        public bool Remove(int resourceId)
+        public bool Remove(ResourceId resourceId)
         {
             return _descriptors.Remove(resourceId);
         }
-        public bool Remove(int resourceId, out ResourceDescriptor descriptor)
+        public bool Remove(ResourceId resourceId, out ResourceDescriptor descriptor)
         {
             return _descriptors.Remove(resourceId, out descriptor);
         }
@@ -43,7 +44,7 @@ namespace BH.Core.Services.Registries
             _descriptors.Clear();
         }
         
-        public object Get(int resourceId) => _descriptors[resourceId].Object;
+        public object Get(ResourceId resourceId) => _descriptors[resourceId].Object;
     }
 
     public struct ResourceDescriptor

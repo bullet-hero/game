@@ -4,6 +4,7 @@ using BH.Core;
 using BH.Core.Models.States;
 using BH.GameEditor.Base;
 using BH.SDK.Models;
+using BH.SDK.Models.Primitives;
 using BH.SDK.Models.Values;
 using BH.SDK.Rules;
 
@@ -13,13 +14,13 @@ namespace BH.GameEditor.Operations.Resources
     {
         public override string OperationNameKey => "op_level_update_collider_resource";
 
-        private int _colliderId;
+        private ColliderId _colliderId;
         private string _newColliderName;
         private List<TriangleCollider> _newTriangles;
         private string _cachedOldColliderName;
         private List<TriangleCollider> _cachedOldTriangles;
 
-        public void Init(int colliderId, string newColliderName, List<TriangleCollider> newTriangles)
+        public void Init(ColliderId colliderId, string newColliderName, List<TriangleCollider> newTriangles)
         {
             _colliderId = colliderId;
             _newColliderName = newColliderName;
@@ -27,7 +28,7 @@ namespace BH.GameEditor.Operations.Resources
         }
         public override void Reset()
         {
-            _colliderId = IdRules.DefaultColliderId;
+            _colliderId = ColliderId.Null;
             _newColliderName = null;
             _newTriangles = null;
             _cachedOldColliderName = null;
@@ -36,7 +37,7 @@ namespace BH.GameEditor.Operations.Resources
 
         public override void Redo(Level level, LevelMeta meta, ref LevelState levelState)
         {
-            var collider = level.Resources.CompositeShapes.Find(c => c.ColliderId == _colliderId);
+            var collider = level.Resources.CompositeShapes.Find(collider => collider.ColliderId == _colliderId);
             if (collider == null) return;
 
             _cachedOldColliderName = collider.ColliderName;
@@ -59,10 +60,10 @@ namespace BH.GameEditor.Operations.Resources
 
         // Frame2Id-style remove+re-add — same technique OpLevelObjectStartFrame/EndFrame use for
         // updating a single-key entry in a NativeListedHashMap in place.
-        private static void SetState(ref LevelState levelState, int colliderId, List<TriangleCollider> triangles)
+        private static void SetState(ref LevelState levelState, ColliderId colliderId, List<TriangleCollider> triangles)
         {
             levelState.Colliders.Remove(colliderId);
-            var states = triangles.Select(t => new TriangleColliderState(t));
+            var states = triangles.Select(triangle => new TriangleColliderState(triangle));
             levelState.Colliders.Add(colliderId, states, triangles.Count);
         }
     }

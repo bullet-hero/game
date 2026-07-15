@@ -1,6 +1,5 @@
 ﻿using System.Collections.Generic;
-using Unity.Collections;
-using Unity.Collections.LowLevel.Unsafe;
+using BH.SDK.Models.Primitives;
 using Unity.Mathematics;
 
 namespace BH.GamePlayer.Models
@@ -8,16 +7,16 @@ namespace BH.GamePlayer.Models
     public struct CollisionResult
     {
         public bool IsCollided;
-        public int ObjectId;
+        public ObjectId ObjectId;
         public float2 CollisionPoint;
 
-        public CollisionResult(int objectId, float2 collisionPoint)
+        public CollisionResult(ObjectId objectId, float2 collisionPoint)
         {
             IsCollided = true;
             ObjectId = objectId;
             CollisionPoint = collisionPoint;
         }
-        public CollisionResult(bool isCollided, int objectId, float2 collisionPoint)
+        public CollisionResult(bool isCollided, ObjectId objectId, float2 collisionPoint)
         {
             IsCollided = isCollided;
             ObjectId = objectId;
@@ -27,7 +26,7 @@ namespace BH.GamePlayer.Models
         public struct ObjectIdComparer : IEqualityComparer<CollisionResult>
         {
             public bool Equals(CollisionResult a, CollisionResult b) => a.ObjectId == b.ObjectId;
-            public int GetHashCode(CollisionResult obj) => obj.ObjectId;
+            public int GetHashCode(CollisionResult obj) => obj.ObjectId.GetHashCode();
         }
     }
 }

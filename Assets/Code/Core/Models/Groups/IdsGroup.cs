@@ -1,4 +1,5 @@
 ﻿using System;
+using BH.SDK.Models.Primitives;
 using Unity.Collections;
 using vertoker.UnityIntervalTree.Native;
 
@@ -6,18 +7,18 @@ namespace BH.Core.Models.Groups
 {
     public struct IdsGroup : IDisposable
     {
-        public NativeQuickIntervalTree<int, int> Frame2Id;
-        public NativeHashMap<int, int> Id2ParentId;
-        public NativeHashSet<int> InframeIds;
+        public NativeQuickIntervalTree<int, ObjectId> Frame2Id;
+        public NativeHashMap<ObjectId, ObjectId> Id2ParentId;
+        public NativeHashSet<ObjectId> InframeIds;
         
-        public NativeQuickIntervalTree<int, int> Audio2Id;
+        public NativeQuickIntervalTree<int, AudioId> Audio2Id;
 
-        public void AddDefault(int objectId, int parentObjectId, int startFrame, int endFrame)
+        public void AddDefault(ObjectId objectId, ObjectId parentObjectId, int startFrame, int endFrame)
         {
             Frame2Id.Add(startFrame, endFrame, objectId);
             Id2ParentId[objectId] = parentObjectId;
         }
-        public void RemoveDefault(int objectId)
+        public void RemoveDefault(ObjectId objectId)
         {
             Frame2Id.Remove(objectId);
             Id2ParentId.Remove(objectId);
@@ -28,22 +29,22 @@ namespace BH.Core.Models.Groups
             Id2ParentId.Clear();
         }
         
-        public void AddInframe(int objectId, int parentObjectId)
+        public void AddInframe(ObjectId objectId, ObjectId parentObjectId)
         {
             InframeIds.Add(objectId);
             Id2ParentId[objectId] = parentObjectId;
         }
-        public void RemoveInframe(int objectId)
+        public void RemoveInframe(ObjectId objectId)
         {
             InframeIds.Remove(objectId);
             Id2ParentId.Remove(objectId);
         }
         
-        public void AddAudio(int audioId, int startFrame, int endFrame)
+        public void AddAudio(AudioId audioId, int startFrame, int endFrame)
         {
             Audio2Id.Add(startFrame, endFrame, audioId);
         }
-        public void RemoveAudio(int audioId)
+        public void RemoveAudio(AudioId audioId)
         {
             Audio2Id.Remove(audioId);
         }
@@ -65,10 +66,10 @@ namespace BH.Core.Models.Groups
         public IdsGroup(int instancesCapacity, int inframeCapacity, int audioCapacity)
         {
             var allCapacity = instancesCapacity + inframeCapacity;
-            Frame2Id = new NativeQuickIntervalTree<int, int>(instancesCapacity, Allocator.Persistent);
-            Id2ParentId = new NativeHashMap<int, int>(allCapacity, Allocator.Persistent);
-            InframeIds = new NativeHashSet<int>(inframeCapacity, Allocator.Persistent);
-            Audio2Id = new NativeQuickIntervalTree<int, int>(audioCapacity, Allocator.Persistent);
+            Frame2Id = new NativeQuickIntervalTree<int, ObjectId>(instancesCapacity, Allocator.Persistent);
+            Id2ParentId = new NativeHashMap<ObjectId, ObjectId>(allCapacity, Allocator.Persistent);
+            InframeIds = new NativeHashSet<ObjectId>(inframeCapacity, Allocator.Persistent);
+            Audio2Id = new NativeQuickIntervalTree<int, AudioId>(audioCapacity, Allocator.Persistent);
         }
         public void Dispose()
         {

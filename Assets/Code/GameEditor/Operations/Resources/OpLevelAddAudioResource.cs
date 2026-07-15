@@ -2,6 +2,7 @@ using BH.Core;
 using BH.Core.Services;
 using BH.GameEditor.Base;
 using BH.SDK.Models;
+using BH.SDK.Models.Primitives.Resources;
 using BH.SDK.Models.Resources;
 
 namespace BH.GameEditor.Operations.Resources

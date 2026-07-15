@@ -1,5 +1,6 @@
 ﻿using System;
 using System.IO;
+using BH.Core.Models.Primitives;
 using BH.SDK.Models;
 using UnityEngine;
 
@@ -10,7 +11,7 @@ namespace BH.Core.Models
         public readonly DirectoryInfo LevelDirectory;
         public readonly LevelMeta Meta;
         public readonly Texture Logo;
-        public readonly int LogoResourceId;
+        public readonly ResourceId LogoResourceId;
         
         // TODO add Steam folder support
         // TODO add readonly resources support (Addressables, Resources)
@@ -23,9 +24,9 @@ namespace BH.Core.Models
             LevelDirectory = levelDirectory;
             Meta = meta;
             Logo = null;
-            LogoResourceId = 0;
+            LogoResourceId = ResourceId.Null;
         }
-        public LevelMetaInfo(DirectoryInfo levelDirectory, LevelMeta meta, Texture logo, int logoResourceId)
+        public LevelMetaInfo(DirectoryInfo levelDirectory, LevelMeta meta, Texture logo, ResourceId logoResourceId)
         {
             LevelDirectory = levelDirectory;
             Meta = meta;

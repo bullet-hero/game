@@ -3,6 +3,7 @@ using BH.Core.Models.Instances;
 using BH.Core.Models.States;
 using BH.Core.Services.Registries;
 using BH.SDK.Models.Objects;
+using BH.SDK.Models.Primitives;
 using BH.Shared.Collections;
 using Unity.Collections;
 
@@ -10,16 +11,16 @@ namespace BH.Core.Models.Groups
 {
     public struct EffectInstancesGroup : IDisposable
     {
-        public NativeHashMap<int, EffectInstance> EffectInstances;
-        public NativeHashMap<int, FixedBitArray64> EffectUpdateMasks;
+        public NativeHashMap<ObjectId, EffectInstance> EffectInstances;
+        public NativeHashMap<ObjectId, FixedBitArray64> EffectUpdateMasks;
         
-        public NativeHashMap<int, EffectConfigState> EffectConfigStates;
-        public NativeHashMap<int, EffectCoreState> EffectCoreStates;
-        public NativeHashMap<int, EffectForcesState> EffectForcesStates;
-        public NativeHashMap<int, EffectShapeState> EffectShapeStates;
-        public NativeHashMap<int, EffectAngleState> EffectAngleStates;
-        public NativeHashMap<int, EffectScaleState> EffectScaleStates;
-        public NativeHashMap<int, EffectColorState> EffectColorStates;
+        public NativeHashMap<ObjectId, EffectConfigState> EffectConfigStates;
+        public NativeHashMap<ObjectId, EffectCoreState> EffectCoreStates;
+        public NativeHashMap<ObjectId, EffectForcesState> EffectForcesStates;
+        public NativeHashMap<ObjectId, EffectShapeState> EffectShapeStates;
+        public NativeHashMap<ObjectId, EffectAngleState> EffectAngleStates;
+        public NativeHashMap<ObjectId, EffectScaleState> EffectScaleStates;
+        public NativeHashMap<ObjectId, EffectColorState> EffectColorStates;
 
         public void Add(EffectObject effectObject, TextureRegistry registry, int framerate)
         {
@@ -46,7 +47,7 @@ namespace BH.Core.Models.Groups
             EffectScaleStates.Add(objectId, scale);
             EffectColorStates.Add(objectId, color);
         }
-        public void AddInframe(int objectId, EffectInstance effectInstance, FixedBitArray64 dirtyMask, EffectState effectState)
+        public void AddInframe(ObjectId objectId, EffectInstance effectInstance, FixedBitArray64 dirtyMask, EffectState effectState)
         {
             EffectInstances.Add(objectId, effectInstance);
             EffectUpdateMasks.Add(objectId, dirtyMask);
@@ -59,7 +60,7 @@ namespace BH.Core.Models.Groups
             EffectScaleStates.Add(objectId, effectState.scale);
             EffectColorStates.Add(objectId, effectState.color);
         }
-        public void Remove(int objectId)
+        public void Remove(ObjectId objectId)
         {
             EffectInstances.Remove(objectId);
             EffectUpdateMasks.Remove(objectId);
@@ -73,7 +74,7 @@ namespace BH.Core.Models.Groups
             EffectColorStates.Remove(objectId);
         }
         
-        public void SetDefault(int objectId, EffectInstance instance, FixedBitArray64 updateMask,
+        public void SetDefault(ObjectId objectId, EffectInstance instance, FixedBitArray64 updateMask,
             EffectConfigState config, EffectCoreState core, EffectForcesState forces,
             EffectShapeState shape, EffectAngleState angle, EffectScaleState scale, EffectColorState color)
         {
@@ -88,7 +89,7 @@ namespace BH.Core.Models.Groups
             EffectScaleStates[objectId] = scale;
             EffectColorStates[objectId] = color;
         }
-        public void SetInframe(int objectId, EffectState effectState)
+        public void SetInframe(ObjectId objectId, EffectState effectState)
         {
             EffectConfigStates[objectId] = effectState.config;
             EffectCoreStates[objectId] = effectState.core;
@@ -101,16 +102,16 @@ namespace BH.Core.Models.Groups
 
         public EffectInstancesGroup(int instancesCapacity)
         {
-            EffectInstances = new NativeHashMap<int, EffectInstance>(instancesCapacity, Allocator.Persistent);
-            EffectUpdateMasks = new NativeHashMap<int, FixedBitArray64>(instancesCapacity, Allocator.Persistent);
+            EffectInstances = new NativeHashMap<ObjectId, EffectInstance>(instancesCapacity, Allocator.Persistent);
+            EffectUpdateMasks = new NativeHashMap<ObjectId, FixedBitArray64>(instancesCapacity, Allocator.Persistent);
             
-            EffectConfigStates = new NativeHashMap<int, EffectConfigState>(instancesCapacity, Allocator.Persistent);
-            EffectCoreStates = new NativeHashMap<int, EffectCoreState>(instancesCapacity, Allocator.Persistent);
-            EffectForcesStates = new NativeHashMap<int, EffectForcesState>(instancesCapacity, Allocator.Persistent);
-            EffectShapeStates = new NativeHashMap<int, EffectShapeState>(instancesCapacity, Allocator.Persistent);
-            EffectAngleStates = new NativeHashMap<int, EffectAngleState>(instancesCapacity, Allocator.Persistent);
-            EffectScaleStates = new NativeHashMap<int, EffectScaleState>(instancesCapacity, Allocator.Persistent);
-            EffectColorStates = new NativeHashMap<int, EffectColorState>(instancesCapacity, Allocator.Persistent);
+            EffectConfigStates = new NativeHashMap<ObjectId, EffectConfigState>(instancesCapacity, Allocator.Persistent);
+            EffectCoreStates = new NativeHashMap<ObjectId, EffectCoreState>(instancesCapacity, Allocator.Persistent);
+            EffectForcesStates = new NativeHashMap<ObjectId, EffectForcesState>(instancesCapacity, Allocator.Persistent);
+            EffectShapeStates = new NativeHashMap<ObjectId, EffectShapeState>(instancesCapacity, Allocator.Persistent);
+            EffectAngleStates = new NativeHashMap<ObjectId, EffectAngleState>(instancesCapacity, Allocator.Persistent);
+            EffectScaleStates = new NativeHashMap<ObjectId, EffectScaleState>(instancesCapacity, Allocator.Persistent);
+            EffectColorStates = new NativeHashMap<ObjectId, EffectColorState>(instancesCapacity, Allocator.Persistent);
         }
         public void Dispose()
         {

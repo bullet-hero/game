@@ -1,6 +1,7 @@
 ﻿using System.IO;
 using System.Threading;
 using BH.Core.Models;
+using BH.Core.Models.Primitives;
 using BH.Core.Utils;
 using BH.SDK.Models;
 using BH.SDK.Models.Enum.Resources;
@@ -32,7 +33,7 @@ namespace BH.Core.Services
             var resourceId = await _resourceManager.Load(meta.LevelLogo.Uri,
                 meta.LevelLogo.UriType, ResourceType.Texture, ResourceUtils.CreateContext(levelDirectory), token);
             
-            if (resourceId == IdRules.NullResourceId)
+            if (resourceId == ResourceId.Null)
                 return new LevelMetaInfo(levelDirectory, meta);
             var logo = _resourceManager.GetTexture(resourceId);
             return new LevelMetaInfo(levelDirectory, meta, logo, resourceId);

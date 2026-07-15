@@ -4,6 +4,7 @@ using BH.Core.Models.Instances;
 using BH.Core.Models.KeyStates;
 using BH.SDK.Models.Enum;
 using BH.SDK.Models.Objects;
+using BH.SDK.Models.Primitives;
 using BH.Shared.Collections;
 using BH.Shared.Transforms;
 using Unity.Collections;
@@ -12,18 +13,18 @@ namespace BH.Core.Models.Groups
 {
     public struct RectInstancesGroup : IDisposable
     {
-        public NativeHashMap<int, RectInstance> Instances;
-        public NativeHashMap<int, ObjectType> ObjectTypes;
-        public NativeHashMap<int, bool> Visibles;
-        public NativeHashMap<int, float> Layers;
+        public NativeHashMap<ObjectId, RectInstance> Instances;
+        public NativeHashMap<ObjectId, ObjectType> ObjectTypes;
+        public NativeHashMap<ObjectId, bool> Visibles;
+        public NativeHashMap<ObjectId, float> Layers;
         
-        public NativeListedHashMap<int, Float2KeyState> Positions;
-        public NativeListedHashMap<int, FloatKeyState> Rotations;
-        public NativeListedHashMap<int, Float2KeyState> Scales;
-        public NativeListedHashMap<int, Float2KeyState> Sizes;
-        public NativeListedHashMap<int, Float2KeyState> AnchorsMin;
-        public NativeListedHashMap<int, Float2KeyState> AnchorsMax;
-        public NativeListedHashMap<int, Float2KeyState> Pivots;
+        public NativeListedHashMap<ObjectId, Float2KeyState> Positions;
+        public NativeListedHashMap<ObjectId, FloatKeyState> Rotations;
+        public NativeListedHashMap<ObjectId, Float2KeyState> Scales;
+        public NativeListedHashMap<ObjectId, Float2KeyState> Sizes;
+        public NativeListedHashMap<ObjectId, Float2KeyState> AnchorsMin;
+        public NativeListedHashMap<ObjectId, Float2KeyState> AnchorsMax;
+        public NativeListedHashMap<ObjectId, Float2KeyState> Pivots;
 
         public void AddDefault(RectObject rectObject, ObjectType objectType, int framerate)
         {
@@ -50,7 +51,7 @@ namespace BH.Core.Models.Groups
             AnchorsMax.AddRange(rectObject.ObjectId, anchorsMax, rectObject.AnchorsMax.Count);
             Pivots.AddRange(rectObject.ObjectId, pivots, rectObject.Pivots.Count);
         }
-        public void AddInframe(int objectId, ObjectType type, bool visible, RectTransform2D transform)
+        public void AddInframe(ObjectId objectId, ObjectType type, bool visible, RectTransform2D transform)
         {
             Instances.Add(objectId, RectInstance.DefaultInframe);
             ObjectTypes.Add(objectId, type);
@@ -65,7 +66,7 @@ namespace BH.Core.Models.Groups
             AnchorsMax.Add(objectId, new Float2KeyState(transform.anchorMax));
             Pivots.Add(objectId, new Float2KeyState(transform.pivot));
         }
-        public void SetInframe(int objectId, RectTransform2D transform)
+        public void SetInframe(ObjectId objectId, RectTransform2D transform)
         {
             Layers[objectId] = transform.layer;
             
@@ -77,7 +78,7 @@ namespace BH.Core.Models.Groups
             AnchorsMax.SetElement(objectId, 0, new Float2KeyState(transform.anchorMax));
             Pivots.SetElement(objectId, 0, new Float2KeyState(transform.pivot));
         }
-        public void Remove(int objectId)
+        public void Remove(ObjectId objectId)
         {
             Instances.Remove(objectId);
             ObjectTypes.Remove(objectId);
@@ -96,18 +97,18 @@ namespace BH.Core.Models.Groups
         
         public RectInstancesGroup(int instancesCapacity, int keyframesCapacity)
         {
-            Instances = new NativeHashMap<int, RectInstance>(instancesCapacity, Allocator.Persistent);
-            ObjectTypes = new NativeHashMap<int, ObjectType>(instancesCapacity, Allocator.Persistent);
-            Visibles = new NativeHashMap<int, bool>(instancesCapacity, Allocator.Persistent);
-            Layers = new NativeHashMap<int, float>(instancesCapacity, Allocator.Persistent);
+            Instances = new NativeHashMap<ObjectId, RectInstance>(instancesCapacity, Allocator.Persistent);
+            ObjectTypes = new NativeHashMap<ObjectId, ObjectType>(instancesCapacity, Allocator.Persistent);
+            Visibles = new NativeHashMap<ObjectId, bool>(instancesCapacity, Allocator.Persistent);
+            Layers = new NativeHashMap<ObjectId, float>(instancesCapacity, Allocator.Persistent);
             
-            Positions = new NativeListedHashMap<int, Float2KeyState>(instancesCapacity, keyframesCapacity, Allocator.Persistent);
-            Rotations = new NativeListedHashMap<int, FloatKeyState>(instancesCapacity, keyframesCapacity, Allocator.Persistent);
-            Scales = new NativeListedHashMap<int, Float2KeyState>(instancesCapacity, keyframesCapacity, Allocator.Persistent);
-            Sizes = new NativeListedHashMap<int, Float2KeyState>(instancesCapacity, keyframesCapacity, Allocator.Persistent);
-            AnchorsMin = new NativeListedHashMap<int, Float2KeyState>(instancesCapacity, keyframesCapacity, Allocator.Persistent);
-            AnchorsMax = new NativeListedHashMap<int, Float2KeyState>(instancesCapacity, keyframesCapacity, Allocator.Persistent);
-            Pivots = new NativeListedHashMap<int, Float2KeyState>(instancesCapacity, keyframesCapacity, Allocator.Persistent);
+            Positions = new NativeListedHashMap<ObjectId, Float2KeyState>(instancesCapacity, keyframesCapacity, Allocator.Persistent);
+            Rotations = new NativeListedHashMap<ObjectId, FloatKeyState>(instancesCapacity, keyframesCapacity, Allocator.Persistent);
+            Scales = new NativeListedHashMap<ObjectId, Float2KeyState>(instancesCapacity, keyframesCapacity, Allocator.Persistent);
+            Sizes = new NativeListedHashMap<ObjectId, Float2KeyState>(instancesCapacity, keyframesCapacity, Allocator.Persistent);
+            AnchorsMin = new NativeListedHashMap<ObjectId, Float2KeyState>(instancesCapacity, keyframesCapacity, Allocator.Persistent);
+            AnchorsMax = new NativeListedHashMap<ObjectId, Float2KeyState>(instancesCapacity, keyframesCapacity, Allocator.Persistent);
+            Pivots = new NativeListedHashMap<ObjectId, Float2KeyState>(instancesCapacity, keyframesCapacity, Allocator.Persistent);
         }
         public void Dispose()
         {

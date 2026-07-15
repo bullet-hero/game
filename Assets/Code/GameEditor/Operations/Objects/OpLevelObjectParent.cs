@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using BH.Core;
 using BH.GameEditor.Base;
 using BH.SDK.Models;
+using BH.SDK.Models.Primitives;
 using BH.SDK.Rules;
 using Unity.Mathematics;
 
@@ -11,29 +12,29 @@ namespace BH.GameEditor.Operations.Objects
     {
         public override string OperationNameKey => "op_level_object_parent";
 
-        public int ObjectId { get; private set; } = IdRules.NullObjectId;
+        public ObjectId ObjectId { get; private set; } = ObjectId.Null;
 
-        private int _newParentId;
-        private int _cachedOldParentId;
+        private ObjectId _newParentId;
+        private ObjectId _cachedOldParentId;
 
         // Iron rule: a parent must span the entire lifetime of its child, so assigning a new
         // parent may need to stretch it (and, transitively, its own ancestors) to cover the
         // child's [StartFrame, EndFrame]. Cached here (parallel lists) so Undo can restore
         // exactly what changed, in one atomic undo step alongside the parent reassignment.
-        private readonly List<int> _stretchedAncestorIds = new();
+        private readonly List<ObjectId> _stretchedAncestorIds = new();
         private readonly List<int> _stretchedAncestorStarts = new();
         private readonly List<int> _stretchedAncestorEnds = new();
 
-        public void Init(int objectId, int newParentId)
+        public void Init(ObjectId objectId, ObjectId newParentId)
         {
             ObjectId = objectId;
             _newParentId = newParentId;
         }
         public override void Reset()
         {
-            ObjectId = IdRules.NullObjectId;
-            _newParentId = IdRules.NullObjectId;
-            _cachedOldParentId = IdRules.NullObjectId;
+            ObjectId = ObjectId.Null;
+            _newParentId = ObjectId.Null;
+            _cachedOldParentId = ObjectId.Null;
             _stretchedAncestorIds.Clear();
             _stretchedAncestorStarts.Clear();
             _stretchedAncestorEnds.Clear();
@@ -66,10 +67,10 @@ namespace BH.GameEditor.Operations.Objects
         // already cover [minStart, maxEnd] and propagating the (possibly grown) range further up
         // — stops as soon as an ancestor already covers it, since by the same invariant everything
         // above it must already cover it too.
-        private void StretchAncestors(Level level, ref LevelState levelState, int startAncestorId, int minStart, int maxEnd)
+        private void StretchAncestors(Level level, ref LevelState levelState, ObjectId startAncestorId, int minStart, int maxEnd)
         {
             var currentId = startAncestorId;
-            while (IdRules.IsValidObjectId(currentId))
+            while (currentId.IsValid())
             {
                 if (!level.Game.Objects.TryGetValue(currentId, out var ancestor)) break;
 
@@ -90,7 +91,7 @@ namespace BH.GameEditor.Operations.Objects
                 currentId = ancestor.ParentObjectId;
             }
         }
-        private static void SetFrameRange(Level level, ref LevelState levelState, int objectId, int start, int end)
+        private static void SetFrameRange(Level level, ref LevelState levelState, ObjectId objectId, int start, int end)
         {
             var obj = level.Game.Objects[objectId];
             obj.StartFrame = start;

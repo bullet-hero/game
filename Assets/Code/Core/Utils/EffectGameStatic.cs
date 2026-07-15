@@ -1,5 +1,6 @@
 ﻿using System;
 using BH.Core.Models;
+using BH.SDK.Models.Primitives.Resources;
 using BH.SDK.Rules;
 using UnityEngine;
 
@@ -212,6 +213,9 @@ namespace BH.Core.Utils
         // Defaults
         // -----------------------------------------------------------------------------
 
+        public static readonly TextureResourceId TextureResourceId_Default
+            = new(EffectRules.Core.TextureResourceId_Default);
+        
         public static readonly Vector4 Core_ParticleTextureUV_Default = new(
             EffectRules.Core.TextureResourceUV_X_Default,
             EffectRules.Core.TextureResourceUV_Y_Default,

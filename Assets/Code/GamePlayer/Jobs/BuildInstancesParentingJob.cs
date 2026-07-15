@@ -1,4 +1,5 @@
 ﻿using System;
+using BH.Core.Models.Primitives;
 using BH.GamePlayer.Models.Groups;
 using BH.SDK.Models.Enum;
 using BH.SDK.Rules;
@@ -40,7 +41,7 @@ namespace BH.GamePlayer.Jobs
             while (true)
             {
                 var parentIndex = FrameIds.ParentFrameIndexes[currentIndex];
-                if (parentIndex == IdRules.InvalidFrameIndex) break;
+                if (parentIndex == FrameIndex.Invalid) break;
 
                 Assert.IsTrue(stackCounter < MaxChildInherit,
                     $"Too deep inheritance for child, frameIndex:{index}, max is {MaxChildInherit}");

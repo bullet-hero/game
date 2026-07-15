@@ -1,8 +1,8 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
-using BH.Core.Models.Ids;
 using BH.Core.Models.States;
+using BH.SDK.Models.Primitives;
 using BH.SDK.Models.Values;
 using BH.Shared.Collections;
 using Unity.Collections;

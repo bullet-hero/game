@@ -3,6 +3,8 @@ using BH.Core;
 using BH.Core.Models.Instances;
 using BH.Core.Models.KeyStates;
 using BH.Core.Services;
+using BH.SDK.Models.Primitives;
+using BH.SDK.Models.Primitives.Resources;
 using BH.SDK.Rules;
 using BH.Services.GameEditor.Models;
 using BH.Services.GameEditor.Settings;
@@ -29,7 +31,7 @@ namespace BH.Services.GameEditor.Services
     {
         private struct DashSlot
         {
-            public int ObjectId; // IdRules.NullObjectId when the slot is free
+            public ObjectId ObjectId; // IdRules.NullObjectId when the slot is free
             public int DashIndex;
             public float4 ColorA;
             public float4 ColorB;
@@ -94,14 +96,14 @@ namespace BH.Services.GameEditor.Services
             for (var i = 0; i < data.Length; i++)
             {
                 var slot = data[i];
-                if (slot.ObjectId == IdRules.NullObjectId) continue;
+                if (slot.ObjectId == ObjectId.Null) continue;
 
                 var color = ((slot.DashIndex + phase) & 1) == 0 ? slot.ColorA : slot.ColorB;
                 levelState.TextureInstances.ColorStates[slot.ObjectId, 0] = Color4X4KeyState.GetDefault(color);
             }
         }
 
-        public MarchingLineChildrenHandle Create(int parentId, float2 pointA, float2 pointB,
+        public MarchingLineChildrenHandle Create(ObjectId parentId, float2 pointA, float2 pointB,
             float thickness, float stepLength, float4 colorA, float4 colorB, ref LevelState levelState)
         {
             var layout = new DashLayout(pointA, pointB, stepLength, CurrentOffset(stepLength));
@@ -120,13 +122,13 @@ namespace BH.Services.GameEditor.Services
 
                 var color = ((i + phase) & 1) == 0 ? colorA : colorB;
                 _builder.AddInframeTexture(objectId, parentId, true,
-                    TextureInstance.Square, LineChildrenData.BuildTransform(a, b, thickness, layer), color, ref levelState);
+                    TextureResourceId.Square, LineChildrenData.BuildTransform(a, b, thickness, layer), color, ref levelState);
             }
 
             return new MarchingLineChildrenHandle(segment);
         }
 
-        public void UpdateTransform(ref MarchingLineChildrenHandle handle, int parentId, float2 pointA, float2 pointB,
+        public void UpdateTransform(ref MarchingLineChildrenHandle handle, ObjectId parentId, float2 pointA, float2 pointB,
             float thickness, float stepLength, float4 colorA, float4 colorB, ref LevelState levelState)
         {
             var layout = new DashLayout(pointA, pointB, stepLength, CurrentOffset(stepLength));
@@ -147,7 +149,7 @@ namespace BH.Services.GameEditor.Services
         // [0, min(oldCount, newCount)) dashes are just moved into the new segment as-is - no
         // Ids/Instances Add or Remove for them, only their transform gets refreshed right after by
         // the caller. Only the actual count DELTA is registered/unregistered with LevelState.
-        private void Resize(ref MarchingLineChildrenHandle handle, int newCount, int parentId,
+        private void Resize(ref MarchingLineChildrenHandle handle, int newCount, ObjectId parentId,
             float4 colorA, float4 colorB, ref LevelState levelState)
         {
             var oldSegment = handle.Segment;
@@ -169,7 +171,7 @@ namespace BH.Services.GameEditor.Services
                         { ObjectId = objectId, DashIndex = i, ColorA = colorA, ColorB = colorB, Layer = layer });
 
                     var color = (i & 1) == 0 ? colorA : colorB;
-                    _builder.AddInframeTexture(objectId, parentId, true, TextureInstance.Square,
+                    _builder.AddInframeTexture(objectId, parentId, true, TextureResourceId.Square,
                         LineChildrenData.BuildTransform(float2.zero, float2.zero, 0f, layer), color, ref levelState);
                 }
             }

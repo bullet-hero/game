@@ -1,6 +1,7 @@
 ﻿using System;
 using BH.Core;
 using BH.Core.Services.Registries;
+using BH.SDK.Models.Primitives.Resources;
 using BH.SDK.Rules;
 using BH.Shared.Extensions;
 using LightSide;
@@ -15,7 +16,7 @@ namespace BH.GamePlayer.Providers
         private readonly FontRegistry _fontRegistry;
         private readonly UniTextWorld[] _texts;
         private readonly char[] _textBuffer;
-        private NativeArray<int> _resourceIds;
+        private NativeArray<FontResourceId> _resourceIds;
         
         private readonly Transform _root;
         private int _currentCount;
@@ -29,7 +30,7 @@ namespace BH.GamePlayer.Providers
             var prefab = gameResources.TextPrefab;
             
             _texts = new UniTextWorld[maxCount];
-            _resourceIds = new NativeArray<int>(maxCount, Allocator.Persistent);
+            _resourceIds = new NativeArray<FontResourceId>(maxCount, Allocator.Persistent);
             _textBuffer = new char[maxCount * MaxSizePerText];
             
             _root = new GameObject("Texts").transform;
@@ -102,7 +103,7 @@ namespace BH.GamePlayer.Providers
         
         // Text
         
-        private void SetFont(int textIndex, int fontResourceId)
+        private void SetFont(int textIndex, FontResourceId fontResourceId)
         {
             _resourceIds[textIndex] = fontResourceId;
             var text = _texts[textIndex];
@@ -111,7 +112,7 @@ namespace BH.GamePlayer.Providers
         }
         private void ResetFont(int textIndex)
         {
-            _resourceIds[textIndex] = IdRules.InvalidResourceId;
+            _resourceIds[textIndex] = FontResourceId.Null;
             var text = _texts[textIndex];
             text.Font = null;
         }

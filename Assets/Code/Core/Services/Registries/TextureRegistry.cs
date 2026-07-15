@@ -1,4 +1,5 @@
 ﻿using System.Collections.Generic;
+using BH.SDK.Models.Primitives.Resources;
 using BH.Shared;
 using Unity.Entities;
 using Unity.Mathematics;
@@ -10,24 +11,24 @@ namespace BH.Core.Services.Registries
 {
     public class TextureRegistry
     {
-        private readonly Dictionary<int, (BatchMaterialID, Texture, float4)> _indexes;
-        private readonly Dictionary<BatchMaterialID, int> _batchId2Id;
+        private readonly Dictionary<TextureResourceId, (BatchMaterialID, Texture, float4)> _indexes;
+        private readonly Dictionary<BatchMaterialID, TextureResourceId> _batchId2Id;
         
         private readonly Material _templateMaterial;
         private readonly EntitiesGraphicsSystem _entitiesGraphicsSystem;
         
-        public int GetTextureResourceId(BatchMaterialID batchMaterialId) => _batchId2Id[batchMaterialId];
-        public BatchMaterialID GetBatchMaterialID(int textureResourceId) => _indexes[textureResourceId].Item1;
-        public Texture GetTexture(int textureResourceId) => _indexes[textureResourceId].Item2;
-        public float4 GetTextureUV(int textureResourceId) => _indexes[textureResourceId].Item3;
+        public TextureResourceId GetTextureResourceId(BatchMaterialID batchMaterialId) => _batchId2Id[batchMaterialId];
+        public BatchMaterialID GetBatchMaterialID(TextureResourceId textureResourceId) => _indexes[textureResourceId].Item1;
+        public Texture GetTexture(TextureResourceId textureResourceId) => _indexes[textureResourceId].Item2;
+        public float4 GetTextureUV(TextureResourceId textureResourceId) => _indexes[textureResourceId].Item3;
         
-        public IReadOnlyDictionary<int, (BatchMaterialID, Texture, float4)> Indexes => _indexes;
-        public IReadOnlyDictionary<BatchMaterialID, int> BatchId2Indexes => _batchId2Id;
+        public IReadOnlyDictionary<TextureResourceId, (BatchMaterialID, Texture, float4)> Indexes => _indexes;
+        public IReadOnlyDictionary<BatchMaterialID, TextureResourceId> BatchId2Indexes => _batchId2Id;
         
         public TextureRegistry(Material templateMaterial, int initialCapacity = 16)
         {
-            _indexes = new Dictionary<int, (BatchMaterialID, Texture, float4)>(initialCapacity);
-            _batchId2Id = new Dictionary<BatchMaterialID, int>(initialCapacity);
+            _indexes = new Dictionary<TextureResourceId, (BatchMaterialID, Texture, float4)>(initialCapacity);
+            _batchId2Id = new Dictionary<BatchMaterialID, TextureResourceId>(initialCapacity);
             
             _templateMaterial = templateMaterial;
             
@@ -35,7 +36,7 @@ namespace BH.Core.Services.Registries
             _entitiesGraphicsSystem = world.GetOrCreateSystemManaged<EntitiesGraphicsSystem>();
         }
 
-        public BatchMaterialID Register(int textureResourceId, Texture texture, float4 uv)
+        public BatchMaterialID Register(TextureResourceId textureResourceId, Texture texture, float4 uv)
         {
             if (_indexes.TryGetValue(textureResourceId, out var content))
                 return content.Item1;
@@ -54,7 +55,7 @@ namespace BH.Core.Services.Registries
             
             return batchMaterialId;
         }
-        public void Unregister(int textureResourceId)
+        public void Unregister(TextureResourceId textureResourceId)
         {
             if (!_indexes.Remove(textureResourceId, out var content)) return;
             

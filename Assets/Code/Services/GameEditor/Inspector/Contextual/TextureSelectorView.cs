@@ -1,6 +1,7 @@
 using System;
 using BH.Core;
 using BH.Core.Services;
+using BH.SDK.Models.Primitives.Resources;
 using BH.Services.GameEditor.Settings;
 using BH.Services.Shared;
 using BH.Shared.Extensions;
@@ -39,8 +40,8 @@ namespace BH.Services.GameEditor.Inspector.Contextual
         private readonly Button _close;
 
         private readonly CompositeDisposable _disposables = new(8);
-        private Action<int> _onPicked;
-        private int _currentTextureResourceId = int.MinValue;
+        private Action<TextureResourceId> _onPicked;
+        private TextureResourceId _currentTextureResourceId = TextureResourceId.Null;
 
         public TextureSelectorView(GameData gameData, GameResources gameResources,
             RegistryManager registryManager, EditorSettings editorSettings, VisualElement root) : base(root)
@@ -71,13 +72,13 @@ namespace BH.Services.GameEditor.Inspector.Contextual
         {
             base.HideImpl();
             _onPicked = null;
-            _currentTextureResourceId = int.MinValue;
+            _currentTextureResourceId = TextureResourceId.Null;
             _gameDefinedGrid.Clear();
             _userDefinedGrid.Clear();
         }
 
         /// <summary> Opens the picker, highlighting currentTextureResourceId's cell if it's in the grid (no highlight otherwise), invoking onPicked with the chosen textureResourceId once, or never if cancelled/closed. </summary>
-        public void Open(int currentTextureResourceId, Action<int> onPicked)
+        public void Open(TextureResourceId currentTextureResourceId, Action<TextureResourceId> onPicked)
         {
             _currentTextureResourceId = currentTextureResourceId;
             _onPicked = onPicked;
@@ -90,15 +91,15 @@ namespace BH.Services.GameEditor.Inspector.Contextual
             _gameDefinedGrid.Clear();
             _userDefinedGrid.Clear();
 
-            for (var textureResourceId = 0; textureResourceId < _gameResources.TexturePresetsCount; textureResourceId++)
-                _gameDefinedGrid.Add(CreateCell(textureResourceId));
+            for (var textureResourceIndex = 0; textureResourceIndex < _gameResources.TexturePresetsCount; textureResourceIndex++)
+                _gameDefinedGrid.Add(CreateCell(GameResources.GetTextureResourceId(textureResourceIndex)));
 
             if (_gameData.ValidLevel)
                 foreach (var resource in _gameData.Level.Resources.Textures)
                     _userDefinedGrid.Add(CreateCell(resource.TextureResourceId));
         }
 
-        private VisualElement CreateCell(int textureResourceId)
+        private VisualElement CreateCell(TextureResourceId textureResourceId)
         {
             var cell = new VisualElement();
             cell.AddToClassList("img1");
@@ -124,7 +125,7 @@ namespace BH.Services.GameEditor.Inspector.Contextual
             cell.Add(image);
 
             // Plain id number in a corner — identifies the texture without covering it.
-            var idLabel = new Label(textureResourceId.ToString()) { pickingMode = PickingMode.Ignore };
+            var idLabel = new Label(textureResourceId.value.ToString()) { pickingMode = PickingMode.Ignore };
             idLabel.AddToClassList("text1");
             idLabel.style.position = Position.Absolute;
             idLabel.style.right = 2;
@@ -141,7 +142,7 @@ namespace BH.Services.GameEditor.Inspector.Contextual
         }
 
         private void OnCancelClicked(ClickEvent evt) => Hide();
-        private void Pick(int textureResourceId)
+        private void Pick(TextureResourceId textureResourceId)
         {
             var callback = _onPicked;
             Hide();

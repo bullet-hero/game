@@ -3,6 +3,8 @@ using BH.Core.Models.Groups;
 using BH.Core.Models.Instances;
 using BH.Core.Services;
 using BH.GamePlayer;
+using BH.SDK.Models.Primitives;
+using BH.SDK.Models.Primitives.Resources;
 using BH.SDK.Rules;
 using BH.Services.Root.Utils;
 using BH.Services.Shared;
@@ -24,7 +26,7 @@ namespace BH.Services.Menu.Services
         private readonly LevelStateInframePool _inframePool;
         
         private Unity.Mathematics.Random _random;
-        private NativeArray<int> _ids;
+        private NativeArray<ObjectId> _ids;
         private NativeArray<RectTransform2D> _transforms;
         private NativeArray<Entry> _entries;
         
@@ -38,7 +40,7 @@ namespace BH.Services.Menu.Services
 
             var seed = UnityEngine.Random.Range(int.MinValue, int.MaxValue);
             _random = new Unity.Mathematics.Random(unchecked((uint)seed));
-            _ids = new NativeArray<int>(_settings.length, Allocator.Persistent);
+            _ids = new NativeArray<ObjectId>(_settings.length, Allocator.Persistent);
             _transforms = new NativeArray<RectTransform2D>(_settings.length, Allocator.Persistent);
             _entries = new NativeArray<Entry>(_settings.length, Allocator.Persistent);
         }
@@ -62,8 +64,9 @@ namespace BH.Services.Menu.Services
                     Speed = _random.NextFloat(_settings.boundsSpeed.x, _settings.boundsSpeed.y)
                 };
 
-                var textureId = _random.NextInt(0, _resources.TexturePresetsCount);
-                var instance = new TextureInstance(textureId);
+                var textureId = _random.NextInt(TextureResourceId.MinGameDefinedValue,
+                    TextureResourceId.MinGameDefinedValue + _resources.TexturePresetsCount);
+                var textureResourceId = new TextureResourceId(textureId);
                 
                 var color1 = GenerateRandomColor();
                 var color2 = GenerateRandomColor();
@@ -71,7 +74,7 @@ namespace BH.Services.Menu.Services
                 var color4 = GenerateRandomColor();
                 var colors = new float4x4(color1, color2, color3, color4);
 
-                var layer = i * -1f;
+                var layer = i * ValueRules.LayerCoefficient;
                 var rotation = _random.NextFloat(-math.PI, math.PI);
                 var anchorX = _random.NextFloat(0f, 1f);
                 var anchorY = _random.NextFloat(0f, 1f);
@@ -83,7 +86,8 @@ namespace BH.Services.Menu.Services
                 var transform = new RectTransform2D(defaults.position,
                     layer, rotation, size, defaults.scale, anchor, anchor, defaults.pivot);
                 
-                _builder.AddInframeTexture(id, IdRules.CameraObjectId, true, instance, transform, colors, ref levelState);
+                _builder.AddInframeTexture(id, ObjectId.Camera, true,
+                    textureResourceId, transform, colors, ref levelState);
                 
                 _ids[i] = id;
                 _transforms[i] = transform;
@@ -126,7 +130,7 @@ namespace BH.Services.Menu.Services
         {
             [ReadOnly] public float DeltaTime;
             
-            [ReadOnly] public NativeArray<int> Ids;
+            [ReadOnly] public NativeArray<ObjectId> Ids;
             [ReadOnly] public NativeArray<Entry> Entries;
             public NativeArray<RectTransform2D> Transforms;
             

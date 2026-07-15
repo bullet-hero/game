@@ -1,5 +1,6 @@
 using BH.Core;
 using BH.GamePlayer;
+using BH.SDK.Models.Primitives;
 using BH.SDK.Rules;
 using BH.Services.GameEditor.Models;
 using BH.Services.GameEditor.Settings;
@@ -36,10 +37,10 @@ namespace BH.Services.GameEditor.Services
             // Zero-size placeholders - Update() runs every tick from frame 1 onward and
             // immediately replaces these with the real camera bounds, so we don't depend on
             // LevelFrameState being simulated yet here.
-            _bottom = _pool.Create(IdRules.CameraObjectId, float2.zero, float2.zero, thickness, step, colorA, colorB, ref levelState);
-            _right = _pool.Create(IdRules.CameraObjectId, float2.zero, float2.zero, thickness, step, colorA, colorB, ref levelState);
-            _top = _pool.Create(IdRules.CameraObjectId, float2.zero, float2.zero, thickness, step, colorA, colorB, ref levelState);
-            _left = _pool.Create(IdRules.CameraObjectId, float2.zero, float2.zero, thickness, step, colorA, colorB, ref levelState);
+            _bottom = _pool.Create(ObjectId.Camera, float2.zero, float2.zero, thickness, step, colorA, colorB, ref levelState);
+            _right = _pool.Create(ObjectId.Camera, float2.zero, float2.zero, thickness, step, colorA, colorB, ref levelState);
+            _top = _pool.Create(ObjectId.Camera, float2.zero, float2.zero, thickness, step, colorA, colorB, ref levelState);
+            _left = _pool.Create(ObjectId.Camera, float2.zero, float2.zero, thickness, step, colorA, colorB, ref levelState);
         }
         protected override void Destroy(ref LevelState levelState)
         {
@@ -57,10 +58,10 @@ namespace BH.Services.GameEditor.Services
 
             var edges = GetEdges(levelFrameState.FrameInstances.CameraTransform.HalfSize, thickness);
 
-            _pool.UpdateTransform(ref _bottom, IdRules.CameraObjectId, edges.bottomA, edges.bottomB, thickness, step, colorA, colorB, ref levelState);
-            _pool.UpdateTransform(ref _right, IdRules.CameraObjectId, edges.rightA, edges.rightB, thickness, step, colorA, colorB, ref levelState);
-            _pool.UpdateTransform(ref _top, IdRules.CameraObjectId, edges.topA, edges.topB, thickness, step, colorA, colorB, ref levelState);
-            _pool.UpdateTransform(ref _left, IdRules.CameraObjectId, edges.leftA, edges.leftB, thickness, step, colorA, colorB, ref levelState);
+            _pool.UpdateTransform(ref _bottom, ObjectId.Camera, edges.bottomA, edges.bottomB, thickness, step, colorA, colorB, ref levelState);
+            _pool.UpdateTransform(ref _right, ObjectId.Camera, edges.rightA, edges.rightB, thickness, step, colorA, colorB, ref levelState);
+            _pool.UpdateTransform(ref _top, ObjectId.Camera, edges.topA, edges.topB, thickness, step, colorA, colorB, ref levelState);
+            _pool.UpdateTransform(ref _left, ObjectId.Camera, edges.leftA, edges.leftB, thickness, step, colorA, colorB, ref levelState);
         }
 
         private static (float2 bottomA, float2 bottomB, float2 rightA, float2 rightB,

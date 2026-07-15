@@ -1,4 +1,5 @@
 ﻿using System.Collections.Generic;
+using BH.SDK.Models.Primitives;
 using BH.SDK.Rules;
 using UnityEngine;
 using UnityEngine.Assertions;
@@ -8,17 +9,17 @@ namespace BH.Core.Services
     public class LevelStateInframePool
     {
         private int _inframeIdCounter;
-        private readonly HashSet<int> _used;
-        private readonly Queue<int> _free;
+        private readonly HashSet<ObjectId> _used;
+        private readonly Queue<ObjectId> _free;
         
         public LevelStateInframePool(ResourceSettings resourceSettings)
         {
-            _inframeIdCounter = IdRules.MaxInframeObjectIdCounter;
-            _used = new HashSet<int>(resourceSettings.InframeCapacity);
-            _free = new Queue<int>(resourceSettings.InframeCapacity);
+            _inframeIdCounter = ObjectId.MaxInframeValue;
+            _used = new HashSet<ObjectId>(resourceSettings.InframeCapacity);
+            _free = new Queue<ObjectId>(resourceSettings.InframeCapacity);
         }
 
-        public int Get()
+        public ObjectId Get()
         {
             if (_free.Count > 0)
             {
@@ -27,14 +28,14 @@ namespace BH.Core.Services
                 return objectId;
             }
             {
-                var objectId = _inframeIdCounter--;
+                var objectId = new ObjectId(_inframeIdCounter--);
                 _used.Add(objectId);
                 return objectId;
             }
         }
-        public void Return(int objectId)
+        public void Return(ObjectId objectId)
         {
-            Assert.IsTrue(IdRules.IsInframe(objectId));
+            Assert.IsTrue(objectId.IsInframe());
             if (_used.Remove(objectId))
             {
                 _free.Enqueue(objectId);

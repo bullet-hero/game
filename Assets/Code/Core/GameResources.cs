@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using BH.Core.Models.Scriptables;
+using BH.SDK.Models.Primitives.Resources;
 using BH.SDK.Utils;
 using LightSide;
 using Unity.Mathematics;
@@ -36,14 +37,14 @@ namespace BH.Core
         [field: SerializeField] public Texture2D TexturePresetsAtlas { get; private set; }
         [field: SerializeField] public int SplitCount { get; private set; } = 16;
         
-        public float4 CalculateAtlasUV(int textureResourceId)
+        public float4 CalculateAtlasUV(int textureResourceIndex)
         {
             var maxCount = SplitCount * SplitCount;
-            Assert.IsTrue(textureResourceId < maxCount,
-                $"Index texture out of bounds, {textureResourceId} < {maxCount}");
+            Assert.IsTrue(textureResourceIndex < maxCount,
+                $"Index texture out of bounds, {textureResourceIndex} < {maxCount}");
             
             var unit = 1f / SplitCount;
-            DimensionalIndexer2.GetIndexes(textureResourceId,
+            DimensionalIndexer2.GetIndexes(textureResourceIndex,
                 SplitCount, out var indexWidth, out var indexHeight);
             
             var xOffset = unit * indexWidth;
@@ -51,12 +52,14 @@ namespace BH.Core
             // Debug.Log($"index={textureResourceId}, unit={unit}, xOffset={xOffset}, yOffset={yOffset}");
             return new float4(unit, unit, xOffset, yOffset);
         }
+        public static TextureResourceId GetTextureResourceId(int textureResourceIndex)
+            => new(TextureResourceId.MinGameDefinedValue + textureResourceIndex);
         
-        [SerializeField] private UniTextFont[] _fontPresets = Array.Empty<UniTextFont>();
-        public IReadOnlyList<UniTextFont> FontPresets => _fontPresets;
+        [SerializeField] private FontResourceScriptable[] _fontPresets = Array.Empty<FontResourceScriptable>();
+        public IReadOnlyList<FontResourceScriptable> FontPresets => _fontPresets;
         
-        [SerializeField] private AudioClip[] _audioPresets = Array.Empty<AudioClip>();
-        public IReadOnlyList<AudioClip> AudioPresets => _audioPresets;
+        [SerializeField] private AudioResourceScriptable[] _audioPresets = Array.Empty<AudioResourceScriptable>();
+        public IReadOnlyList<AudioResourceScriptable> AudioPresets => _audioPresets;
         
         [SerializeField] private CompositeColliderShapeScriptable[] _compositeShapes = Array.Empty<CompositeColliderShapeScriptable>();
         public IReadOnlyList<CompositeColliderShapeScriptable> CompositeShapes => _compositeShapes;

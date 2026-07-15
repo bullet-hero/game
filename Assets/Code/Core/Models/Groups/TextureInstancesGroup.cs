@@ -4,6 +4,8 @@ using BH.Core.Models.Instances;
 using BH.Core.Models.KeyStates;
 using BH.Core.Services.Registries;
 using BH.SDK.Models.Objects;
+using BH.SDK.Models.Primitives;
+using BH.SDK.Models.Primitives.Resources;
 using BH.SDK.Models.Resources;
 using BH.Shared.Collections;
 using Unity.Collections;
@@ -14,42 +16,46 @@ namespace BH.Core.Models.Groups
 {
     public struct TextureInstancesGroup : IDisposable
     {
-        public NativeHashMap<int, TextureInstance> TextureInstances;
-        public NativeListedHashMap<int, Color4X4KeyState> ColorStates;
-        public NativeListedHashMap<int, Float4KeyState> UVStates;
+        public NativeHashMap<ObjectId, TextureResourceId> Textures;
+        public NativeHashMap<ObjectId, ColliderId> Colliders;
+        public NativeListedHashMap<ObjectId, Color4X4KeyState> ColorStates;
+        public NativeListedHashMap<ObjectId, Float4KeyState> UVStates;
         
-        public NativeHashMap<int, int> ResourceId2MaterialId;
-        public NativeHashMap<int, float4> ResourceId2DefaultUV;
+        public NativeHashMap<TextureResourceId, int> ResourceId2MaterialId;
+        public NativeHashMap<TextureResourceId, float4> ResourceId2DefaultUV;
 
         public void AddDefault(TextureObject textureObject, int framerate)
         {
-            var textureInstance = new TextureInstance(textureObject);
             var color4X4States = textureObject.Colors
                 .Select(color => new Color4X4KeyState(color, framerate));
             var uvStates = textureObject.UVs
                 .Select(uv => new Float4KeyState(uv, framerate));
             
-            TextureInstances.Add(textureObject.ObjectId, textureInstance);
+            Textures.Add(textureObject.ObjectId, textureObject.TextureResourceId);
+            Colliders.Add(textureObject.ObjectId, textureObject.ColliderId);
             ColorStates.AddRange(textureObject.ObjectId, color4X4States, textureObject.Colors.Count);
             UVStates.AddRange(textureObject.ObjectId, uvStates, textureObject.UVs.Count);
         }
-        public void AddInframe(int objectId, TextureInstance instance, float4 color)
+        public void AddInframe(ObjectId objectId, TextureResourceId textureResourceId, float4 color)
         {
-            TextureInstances.Add(objectId, instance);
+            Textures.Add(objectId, textureResourceId);
+            Colliders.Add(objectId, ColliderId.Null); // collision supported only for core textures
             var colorState = Color4X4KeyState.GetDefault(color);
             ColorStates.Add(objectId, colorState);
             UVStates.AddRange(objectId);
         }
-        public void AddInframe(int objectId, TextureInstance instance, float4x4 colors)
+        public void AddInframe(ObjectId objectId, TextureResourceId textureResourceId, float4x4 colors)
         {
-            TextureInstances.Add(objectId, instance);
+            Textures.Add(objectId, textureResourceId);
+            Colliders.Add(objectId, ColliderId.Null); // collision supported only for core textures
             var colorState = Color4X4KeyState.GetDefault(colors);
             ColorStates.Add(objectId, colorState);
             UVStates.AddRange(objectId);
         }
-        public void Remove(int objectId)
+        public void Remove(ObjectId objectId)
         {
-            TextureInstances.Remove(objectId);
+            Textures.Remove(objectId);
+            Colliders.Remove(objectId);
             ColorStates.Remove(objectId);
             UVStates.Remove(objectId);
         }
@@ -58,17 +64,17 @@ namespace BH.Core.Models.Groups
         {
             foreach (var textureResource in levelResources.Textures)
             {
-                var textureResourceId = textureResource.TextureResourceId;
-                var defaultUV = textureRegistry.GetTextureUV(textureResourceId);
-                var materialId = textureRegistry.GetBatchMaterialID(textureResourceId);
-                ResourceId2MaterialId.Add(textureResourceId, (int)materialId.value);
-                ResourceId2DefaultUV.Add(textureResourceId, defaultUV);
+                var defaultUV = textureRegistry.GetTextureUV(textureResource.TextureResourceId);
+                var materialId = textureRegistry.GetBatchMaterialID(textureResource.TextureResourceId);
+                ResourceId2MaterialId.Add(textureResource.TextureResourceId, (int)materialId.value);
+                ResourceId2DefaultUV.Add(textureResource.TextureResourceId, defaultUV);
             }
         }
         public void AddTextures(GameResources gameResources, TextureRegistry textureRegistry)
         {
-            for (var textureResourceId = 0; textureResourceId < gameResources.TexturePresetsCount; textureResourceId++)
+            for (var textureResourceIndex = 0; textureResourceIndex < gameResources.TexturePresetsCount; textureResourceIndex++)
             {
+                var textureResourceId = GameResources.GetTextureResourceId(textureResourceIndex);
                 var materialId = textureRegistry.GetBatchMaterialID(textureResourceId);
                 var defaultUV = textureRegistry.GetTextureUV(textureResourceId);
                 ResourceId2MaterialId.Add(textureResourceId, (int)materialId.value);
@@ -79,15 +85,15 @@ namespace BH.Core.Models.Groups
         {
             foreach (var textureResource in levelResources.Textures)
             {
-                var textureResourceId = textureResource.TextureResourceId;
-                ResourceId2MaterialId.Remove(textureResourceId);
-                ResourceId2DefaultUV.Remove(textureResourceId);
+                ResourceId2MaterialId.Remove(textureResource.TextureResourceId);
+                ResourceId2DefaultUV.Remove(textureResource.TextureResourceId);
             }
         }
         public void RemoveTextures(GameResources gameResources)
         {
-            for (var textureResourceId = 0; textureResourceId < gameResources.TexturePresetsCount; textureResourceId++)
+            for (var textureResourceIndex = 0; textureResourceIndex < gameResources.TexturePresetsCount; textureResourceIndex++)
             {
+                var textureResourceId = GameResources.GetTextureResourceId(textureResourceIndex);
                 ResourceId2MaterialId.Remove(textureResourceId);
                 ResourceId2DefaultUV.Remove(textureResourceId);
             }
@@ -98,19 +104,20 @@ namespace BH.Core.Models.Groups
             ResourceId2DefaultUV.Clear();
         }
 
-        public TextureInstancesGroup(int instancesCapacity, int keyframesCapacity,
-            int texturePresetsCount)
+        public TextureInstancesGroup(int instancesCapacity, int keyframesCapacity, int texturePresetsCount)
         {
-            TextureInstances = new NativeHashMap<int, TextureInstance>(instancesCapacity, Allocator.Persistent);
-            ColorStates = new NativeListedHashMap<int, Color4X4KeyState>(instancesCapacity, keyframesCapacity, Allocator.Persistent);
-            UVStates = new NativeListedHashMap<int, Float4KeyState>(instancesCapacity, keyframesCapacity, Allocator.Persistent);
+            Textures = new NativeHashMap<ObjectId, TextureResourceId>(instancesCapacity, Allocator.Persistent);
+            Colliders = new NativeHashMap<ObjectId, ColliderId>(instancesCapacity, Allocator.Persistent);
+            ColorStates = new NativeListedHashMap<ObjectId, Color4X4KeyState>(instancesCapacity, keyframesCapacity, Allocator.Persistent);
+            UVStates = new NativeListedHashMap<ObjectId, Float4KeyState>(instancesCapacity, keyframesCapacity, Allocator.Persistent);
             
-            ResourceId2MaterialId = new NativeHashMap<int, int>(texturePresetsCount, Allocator.Persistent);
-            ResourceId2DefaultUV = new NativeHashMap<int, float4>(texturePresetsCount, Allocator.Persistent);
+            ResourceId2MaterialId = new NativeHashMap<TextureResourceId, int>(texturePresetsCount, Allocator.Persistent);
+            ResourceId2DefaultUV = new NativeHashMap<TextureResourceId, float4>(texturePresetsCount, Allocator.Persistent);
         }
         public void Dispose()
         {
-            TextureInstances.Dispose();
+            Textures.Dispose();
+            Colliders.Dispose();
             ColorStates.Dispose();
             UVStates.Dispose();
             

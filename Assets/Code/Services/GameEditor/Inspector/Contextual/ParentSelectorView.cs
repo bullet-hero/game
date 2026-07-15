@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using BH.SDK.Models.Primitives;
 using BH.SDK.Rules;
 using BH.Services.GameEditor.Services;
 using BH.Services.GameEditor.Settings;
@@ -35,8 +36,8 @@ namespace BH.Services.GameEditor.Inspector.Contextual
         private readonly List<ObjectSearchEntry> _results = new();
         private readonly CompositeDisposable _disposables = new(8);
 
-        private int _currentObjectId = IdRules.NullObjectId;
-        private Action<int> _onPicked;
+        private ObjectId _currentObjectId = ObjectId.Null;
+        private Action<ObjectId> _onPicked;
 
         public ParentSelectorView(GameData gameData, ObjectSearchService searchService, EditorSettings editorSettings,
             VisualElement root) : base(root)
@@ -74,14 +75,14 @@ namespace BH.Services.GameEditor.Inspector.Contextual
         protected override void HideImpl()
         {
             base.HideImpl();
-            _currentObjectId = IdRules.NullObjectId;
+            _currentObjectId = ObjectId.Null;
             _onPicked = null;
             _results.Clear();
             _search.SetValueWithoutNotify(string.Empty);
         }
 
         /// <summary> Opens the picker for objectId (excluded from the list along with its own descendants — see ObjectSearchService.IsSameOrDescendant), invoking onPicked with the chosen parent id ("No Parent" -> IdRules.NullObjectId) once, or never if cancelled/closed. </summary>
-        public void Open(int objectId, Action<int> onPicked)
+        public void Open(ObjectId objectId, Action<ObjectId> onPicked)
         {
             _currentObjectId = objectId;
             _onPicked = onPicked;
@@ -120,10 +121,10 @@ namespace BH.Services.GameEditor.Inspector.Contextual
             if (chosen.FirstOrDefault() is ObjectSearchEntry entry)
                 Pick(entry.ObjectId);
         }
-        private void OnNoParentClicked(ClickEvent evt) => Pick(IdRules.NullObjectId);
+        private void OnNoParentClicked(ClickEvent evt) => Pick(ObjectId.Null);
         private void OnCancelClicked(ClickEvent evt) => Hide();
 
-        private void Pick(int parentObjectId)
+        private void Pick(ObjectId parentObjectId)
         {
             var callback = _onPicked;
             Hide();

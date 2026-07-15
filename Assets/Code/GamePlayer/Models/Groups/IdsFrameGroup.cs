@@ -1,4 +1,7 @@
 ﻿using System;
+using BH.Core.Models.Primitives;
+using BH.Core.Utils;
+using BH.SDK.Models.Primitives;
 using BH.SDK.Rules;
 using Unity.Collections;
 
@@ -16,13 +19,13 @@ namespace BH.GamePlayer.Models.Groups
         public NativeArray<int> Counts;
         
         /// <summary>Object ids in current frame</summary>
-        public NativeArray<int> Ids;
+        public NativeArray<ObjectId> Ids;
         
         /// <summary>Audio ids in current frame</summary>
-        public NativeArray<int> AudioIds;
+        public NativeArray<AudioId> AudioIds;
         
         /// <summary>Converter from objectId to frameIndex for frame</summary>
-        public NativeHashMap<int, int> Id2Index;
+        public NativeHashMap<ObjectId, int> Id2Index;
         
         /// <summary>Converter from frameIndex to parentFrameIndex, build parallel in job</summary>
         public NativeArray<int> ParentFrameIndexes;
@@ -42,7 +45,7 @@ namespace BH.GamePlayer.Models.Groups
         /// <summary>Converter from textInstanceIndex to frameIndex for frame</summary>
         public NativeArray<int> TextIndex2Index;
         
-        public bool HasIds => InstanceCount > IdRules.ReservedFrameIndexes;
+        public bool HasIds => InstanceCount > FrameIndex.Reserved;
         public bool HasAudioIds => AudioTrackCount > 0;
 
         public const int RectIndex = 0;
@@ -55,9 +58,9 @@ namespace BH.GamePlayer.Models.Groups
         public IdsFrameGroup(int maxInstances, int maxTracks)
         {
             Counts = new NativeArray<int>(CountsCount, Allocator.Persistent);
-            Ids = new NativeArray<int>(maxInstances, Allocator.Persistent);
-            AudioIds = new NativeArray<int>(maxTracks, Allocator.Persistent);
-            Id2Index = new NativeHashMap<int, int>(maxInstances, Allocator.Persistent);
+            Ids = new NativeArray<ObjectId>(maxInstances, Allocator.Persistent);
+            AudioIds = new NativeArray<AudioId>(maxTracks, Allocator.Persistent);
+            Id2Index = new NativeHashMap<ObjectId, int>(maxInstances, Allocator.Persistent);
             ParentFrameIndexes = new NativeArray<int>(maxInstances, Allocator.Persistent);
             
             Index2TextureIndex = new NativeArray<int>(maxInstances, Allocator.Persistent);

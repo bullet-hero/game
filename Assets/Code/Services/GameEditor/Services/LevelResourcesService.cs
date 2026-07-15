@@ -10,6 +10,8 @@ using BH.GameEditor.Operations.Resources;
 using BH.GameEditor.Services;
 using BH.SDK.Models;
 using BH.SDK.Models.Enum.Resources;
+using BH.SDK.Models.Interfaces.Primitives;
+using BH.SDK.Models.Primitives.Resources;
 using BH.SDK.Models.Resources;
 using BH.SDK.Rules;
 using BH.Services.GameEditor.Utils;
@@ -55,7 +57,7 @@ namespace BH.Services.GameEditor.Services
             if (uri == null) return false;
 
             var resources = _gameData.Level.Resources;
-            var textureResourceId = NextUserResourceId(resources.Textures.Select(r => r.TextureResourceId));
+            var textureResourceId = NextUserResourceId(resources.Textures.Select(resource => resource.TextureResourceId));
             var resource = new TextureResource(textureResourceId, new List<ResourceKey> { new(uriType, uri) });
 
             if (!await _registryManager.AddUserTexture(resource, _gameData.ResourceContext, token))
@@ -66,15 +68,15 @@ namespace BH.Services.GameEditor.Services
             _levelEditor.Execute(operation, _gameData);
             return true;
         }
-        public void RemoveTexture(int textureResourceId)
+        public void RemoveTexture(TextureResourceId textureResourceId)
         {
             var operation = _operationPool.Get<OpLevelRemoveTextureResource>();
             operation.Init(textureResourceId, _registryManager);
             _levelEditor.Execute(operation, _gameData);
         }
-        public async UniTask<bool> ReimportTexture(int textureResourceId, CancellationToken token = default)
+        public async UniTask<bool> ReimportTexture(TextureResourceId textureResourceId, CancellationToken token = default)
         {
-            var resource = _gameData.Level.Resources.Textures.Find(r => r.TextureResourceId == textureResourceId);
+            var resource = _gameData.Level.Resources.Textures.Find(resource => resource.TextureResourceId == textureResourceId);
             if (resource == null) return false;
 
             _registryManager.RemoveUserTexture(textureResourceId);
@@ -87,7 +89,7 @@ namespace BH.Services.GameEditor.Services
             if (uri == null) return false;
 
             var resources = _gameData.Level.Resources;
-            var fontResourceId = NextUserResourceId(resources.Fonts.Select(r => r.FontResourceId));
+            var fontResourceId = NextUserResourceId(resources.Fonts.Select(resource => resource.FontResourceId));
             var resource = new FontResource(fontResourceId, new List<ResourceKey> { new(uriType, uri) });
 
             if (!await _registryManager.AddUserFont(resource, _gameData.ResourceContext, token))
@@ -98,15 +100,15 @@ namespace BH.Services.GameEditor.Services
             _levelEditor.Execute(operation, _gameData);
             return true;
         }
-        public void RemoveFont(int fontResourceId)
+        public void RemoveFont(FontResourceId fontResourceId)
         {
             var operation = _operationPool.Get<OpLevelRemoveFontResource>();
             operation.Init(fontResourceId, _registryManager);
             _levelEditor.Execute(operation, _gameData);
         }
-        public async UniTask<bool> ReimportFont(int fontResourceId, CancellationToken token = default)
+        public async UniTask<bool> ReimportFont(FontResourceId fontResourceId, CancellationToken token = default)
         {
-            var resource = _gameData.Level.Resources.Fonts.Find(r => r.FontResourceId == fontResourceId);
+            var resource = _gameData.Level.Resources.Fonts.Find(resource => resource.FontResourceId == fontResourceId);
             if (resource == null) return false;
 
             _registryManager.RemoveUserFont(fontResourceId);
@@ -119,7 +121,7 @@ namespace BH.Services.GameEditor.Services
             if (uri == null) return false;
 
             var resources = _gameData.Level.Resources;
-            var audioResourceId = NextUserResourceId(resources.Audios.Select(r => r.AudioResourceId));
+            var audioResourceId = NextUserResourceId(resources.Audios.Select(resource => resource.AudioResourceId));
             var resource = new AudioResource(audioResourceId, new List<ResourceKey> { new(uriType, uri) });
 
             if (!await _registryManager.AddUserAudio(resource, _gameData.ResourceContext, token))
@@ -130,29 +132,31 @@ namespace BH.Services.GameEditor.Services
             _levelEditor.Execute(operation, _gameData);
             return true;
         }
-        public void RemoveAudio(int audioResourceId)
+        public void RemoveAudio(AudioResourceId audioResourceId)
         {
             var operation = _operationPool.Get<OpLevelRemoveAudioResource>();
             operation.Init(audioResourceId, _registryManager);
             _levelEditor.Execute(operation, _gameData);
         }
-        public async UniTask<bool> ReimportAudio(int audioResourceId, CancellationToken token = default)
+        public async UniTask<bool> ReimportAudio(AudioResourceId audioResourceId, CancellationToken token = default)
         {
-            var resource = _gameData.Level.Resources.Audios.Find(r => r.AudioResourceId == audioResourceId);
+            var resource = _gameData.Level.Resources.Audios.Find(resource => resource.AudioResourceId == audioResourceId);
             if (resource == null) return false;
 
             _registryManager.RemoveUserAudio(audioResourceId);
             return await _registryManager.AddUserAudio(resource, _gameData.ResourceContext, token);
         }
 
-        // User resource ids must be negative (IdRules.MaxUserTypedResourceId = -1 is the
+        // User resource ids must be negative (TypedResourceId.MaxUserDefinedValue = -1 is the
         // least-negative legal value) — allocate the next free one below whatever's already used.
-        private static int NextUserResourceId(IEnumerable<int> existingIds)
+        // Generic over the concrete id type so callers never have to wrap/unwrap through
+        // TypedResourceId just to compute the next free id.
+        private static TId NextUserResourceId<TId>(IEnumerable<TId> existingIds) where TId : struct, IPrimitiveInt
         {
-            var min = IdRules.MaxUserTypedResourceId + 1; // one above -1, i.e. 0
+            var min = TypedResourceId.MaxUserDefinedValue + 1; // one above -1, i.e. 0
             foreach (var id in existingIds)
-                if (id < min) min = id;
-            return min - 1;
+                if (id.Value < min) min = id.Value;
+            return (TId)Activator.CreateInstance(typeof(TId), min - 1);
         }
 
         // LevelPath is resolved relative to the level's own folder: if the given path already

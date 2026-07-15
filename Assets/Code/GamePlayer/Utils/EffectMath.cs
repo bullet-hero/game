@@ -7,6 +7,7 @@ using BH.Core.Utils;
 using BH.GamePlayer.Models.Effects;
 using BH.GamePlayer.Providers;
 using BH.SDK.Models.Enum.Effects;
+using BH.SDK.Models.Primitives.Resources;
 using BH.SDK.Rules;
 using BH.Shared;
 using BH.Shared.Extensions;
@@ -82,7 +83,7 @@ namespace BH.GamePlayer.Utils
                 }
                 case EffectPropertyType.Texture:
                 {
-                    var textureId = EffectProperties.GetData<int>(ref properties, propertyIndex);
+                    var textureId = EffectProperties.GetData<TextureResourceId>(ref properties, propertyIndex);
                     var texture = registry.GetTexture(textureId);
                     effect.SetTexture(userProperty.ShaderID, texture);
                     break;
@@ -186,7 +187,7 @@ namespace BH.GamePlayer.Utils
             properties.Mask.Set(EffectGameStatic.Index_Pivot,
                 properties.Core_ParticlePivot != EffectGameStatic.Core_Pivot_Default);
             properties.Mask.Set(EffectGameStatic.Index_ParticleTexture,
-                properties.Core_TextureResourceId != EffectRules.Core.TextureResourceId_Default);
+                properties.Core_TextureResourceId != EffectGameStatic.TextureResourceId_Default);
             properties.Mask.Set(EffectGameStatic.Index_ParticleTextureUV,
                 properties.Core_ParticleTextureUV != EffectGameStatic.Core_ParticleTextureUV_Default);
         }

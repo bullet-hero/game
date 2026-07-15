@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using BH.Core;
 using BH.GamePlayer;
+using BH.SDK.Models.Primitives;
 using BH.Services.GameEditor.Models;
 using BH.Services.GameEditor.Settings;
 using BH.Services.Root.Utils;
@@ -14,10 +15,10 @@ namespace BH.Services.GameEditor.Services
     // Renders a plain rect border around each selected object's own bounds.
     public class InframeSelectionService : BaseInframeService
     {
-        private readonly Dictionary<int, List<MarchingLineChildrenHandle>> _lines;
+        private readonly Dictionary<ObjectId, List<MarchingLineChildrenHandle>> _lines;
 
-        private readonly HashSet<int> _framePresentIds;
-        private readonly List<int> _toRemoveBuffer;
+        private readonly HashSet<ObjectId> _framePresentIds;
+        private readonly List<ObjectId> _toRemoveBuffer;
         private readonly List<(float2 pointA, float2 pointB)> _endpointBuffer;
 
         private readonly CompositeDisposable _disposables;
@@ -33,9 +34,9 @@ namespace BH.Services.GameEditor.Services
             _pool = pool;
             _settings = settings;
 
-            _lines = new Dictionary<int, List<MarchingLineChildrenHandle>>();
-            _framePresentIds = new HashSet<int>();
-            _toRemoveBuffer = new List<int>();
+            _lines = new Dictionary<ObjectId, List<MarchingLineChildrenHandle>>();
+            _framePresentIds = new HashSet<ObjectId>();
+            _toRemoveBuffer = new List<ObjectId>();
             _endpointBuffer = new List<(float2, float2)>();
             _disposables = new CompositeDisposable();
         }
@@ -99,7 +100,7 @@ namespace BH.Services.GameEditor.Services
             }
         }
 
-        private void CreateLines(int objectId, List<MarchingLineChildrenHandle> lines, ref LevelState levelState)
+        private void CreateLines(ObjectId objectId, List<MarchingLineChildrenHandle> lines, ref LevelState levelState)
         {
             var thickness = _settings.InframeSelectionLineThickness;
             var step = _settings.InframeSelectionLineStepLength;
@@ -121,7 +122,7 @@ namespace BH.Services.GameEditor.Services
         // rect border is always 4 edges, so the endpoint count only differs from the existing
         // lines if the object's Size became unavailable (CollectEndpoints returns none) - handled
         // as a full rebuild; otherwise just push new endpoints into the existing lines.
-        private void UpdateLines(int objectId, List<MarchingLineChildrenHandle> lines, ref LevelState levelState)
+        private void UpdateLines(ObjectId objectId, List<MarchingLineChildrenHandle> lines, ref LevelState levelState)
         {
             var thickness = _settings.InframeSelectionLineThickness;
             var step = _settings.InframeSelectionLineStepLength;
@@ -163,7 +164,7 @@ namespace BH.Services.GameEditor.Services
             lines.Clear();
         }
 
-        private static void CollectEndpoints(int objectId, float thickness, ref LevelState levelState,
+        private static void CollectEndpoints(ObjectId objectId, float thickness, ref LevelState levelState,
             List<(float2, float2)> buffer)
         {
             if (!levelState.Instances.Sizes.TryGetSlice(objectId, out var sizeSlice)) return;

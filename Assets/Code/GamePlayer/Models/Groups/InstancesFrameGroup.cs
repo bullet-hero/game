@@ -1,4 +1,6 @@
 ﻿using System;
+using BH.Core.Models.Primitives;
+using BH.Core.Utils;
 using BH.SDK.Models.Enum;
 using BH.SDK.Rules;
 using BH.Shared.Transforms;
@@ -18,13 +20,13 @@ namespace BH.GamePlayer.Models.Groups
 
         public RectTransform2D CameraTransform
         {
-            get => LocalTransforms[IdRules.CameraFrameIndex];
-            set => LocalTransforms[IdRules.CameraFrameIndex] = value;
+            get => LocalTransforms[FrameIndex.Camera];
+            set => LocalTransforms[FrameIndex.Camera] = value;
         }
         public bool CameraVisible
         {
-            get => LocalVisibleMasks[IdRules.CameraFrameIndex];
-            set => LocalVisibleMasks[IdRules.CameraFrameIndex] = value;
+            get => LocalVisibleMasks[FrameIndex.Camera];
+            set => LocalVisibleMasks[FrameIndex.Camera] = value;
         }
 
         public InstancesFrameGroup(int maxInstances)

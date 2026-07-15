@@ -4,6 +4,7 @@ using BH.SDK.Models.Enum;
 using BH.SDK.Models.Game;
 using BH.SDK.Models.Interfaces;
 using BH.SDK.Models.Objects;
+using BH.SDK.Models.Primitives;
 using BH.SDK.Utils;
 using BH.Shared.Utils;
 using UnityEngine.Pool;
@@ -17,9 +18,9 @@ namespace BH.Core.Services
         private readonly ObjectPool<EffectObject> _effectPool;
         private readonly ObjectPool<TextObject> _textPool;
         
-        private readonly ObjectPool<Dictionary<int, RectObject>> _results;
-        private readonly ObjectPool<Dictionary<int, int>> _resolveIds;
-        private readonly ObjectPool<Dictionary<int, Modification>> _resolveModifications;
+        private readonly ObjectPool<Dictionary<ObjectId, RectObject>> _results;
+        private readonly ObjectPool<Dictionary<ObjectId, ObjectId>> _resolveIds;
+        private readonly ObjectPool<Dictionary<ObjectId, Modification>> _resolveModifications;
         private readonly ObjectPool<Dictionary<Guid, Prefab>> _resolvePrefabs;
 
         public PrefabsResolver(ResourceSettings resourceSettings)
@@ -31,16 +32,16 @@ namespace BH.Core.Services
             
             const int one = 1;
             _results = ObjectPoolFactory.CreateDefault(
-                () => new Dictionary<int, RectObject>(resourceSettings.Prefabs_ResultsPoolCapacity),
+                () => new Dictionary<ObjectId, RectObject>(resourceSettings.Prefabs_ResultsPoolCapacity),
                 null, dict => dict.Clear(), null, one);
             
             _resolveIds = ObjectPoolFactory.CreateDefault(
-                () => new Dictionary<int, int>(resourceSettings.Prefabs_ResolveIdsPoolCapacity),
+                () => new Dictionary<ObjectId, ObjectId>(resourceSettings.Prefabs_ResolveIdsPoolCapacity),
                 null, dict => dict.Clear(), null,
                 resourceSettings.Prefabs_MaxInheritanceLevel);
             
             _resolveModifications = ObjectPoolFactory.CreateDefault(
-                () => new Dictionary<int, Modification>(resourceSettings.Prefabs_ResolveModificationsPoolCapacity),
+                () => new Dictionary<ObjectId, Modification>(resourceSettings.Prefabs_ResolveModificationsPoolCapacity),
                 null, dict => dict.Clear(), null,
                 resourceSettings.Prefabs_MaxInheritanceLevel);
             
@@ -49,7 +50,7 @@ namespace BH.Core.Services
                 null, dict => dict.Clear(), null, one);
         }
 
-        public Dictionary<int, RectObject> ResolvePrefabs(GameLevel srcGame)
+        public Dictionary<ObjectId, RectObject> ResolvePrefabs(GameLevel srcGame)
         {
             var objects = _results.Get();
             var prefabs = _resolvePrefabs.Get();
@@ -62,7 +63,7 @@ namespace BH.Core.Services
             _resolvePrefabs.Release(prefabs);
             return objects;
         }
-        private void ResolveRecursivePrefabs(Dictionary<int, RectObject> objects,
+        private void ResolveRecursivePrefabs(Dictionary<ObjectId, RectObject> objects,
             IObjectScope objectScope, Dictionary<Guid, Prefab> prefabs)
         {
             foreach (var prefabObject in objectScope.PrefabObjects)
@@ -82,8 +83,8 @@ namespace BH.Core.Services
                 _resolveModifications.Release(nextModifications);
             }
         }
-        private void ResolveRecursiveScope(Dictionary<int, RectObject> objects, IObjectScope objectScope,
-            Dictionary<Guid, Prefab> prefabs, Dictionary<int, int> ids, Dictionary<int, Modification> modifications)
+        private void ResolveRecursiveScope(Dictionary<ObjectId, RectObject> objects, IObjectScope objectScope,
+            Dictionary<Guid, Prefab> prefabs, Dictionary<ObjectId, ObjectId> ids, Dictionary<ObjectId, Modification> modifications)
         {
             ResolveRecursivePrefabs(objects, objectScope, prefabs);
 
@@ -115,7 +116,7 @@ namespace BH.Core.Services
             }
         }
 
-        private static void UpdateIds(RectObject obj, Dictionary<int, int> ids)
+        private static void UpdateIds(RectObject obj, Dictionary<ObjectId, ObjectId> ids)
         {
             if (ids.TryGetValue(obj.ObjectId, out var nextObjectId)) 
                 obj.ObjectId = nextObjectId;
@@ -159,7 +160,7 @@ namespace BH.Core.Services
         }
         
         
-        public void Release(Dictionary<int, RectObject> objects)
+        public void Release(Dictionary<ObjectId, RectObject> objects)
         {
             foreach (var obj in objects.Values)
             {

@@ -3,6 +3,7 @@ using System.Linq;
 using BH.Core.Models.Instances;
 using BH.Core.Models.KeyStates;
 using BH.SDK.Models.Audio;
+using BH.SDK.Models.Primitives;
 using BH.Shared.Collections;
 using Unity.Collections;
 
@@ -10,10 +11,10 @@ namespace BH.Core.Models.Groups
 {
     public struct AudioGroup : IDisposable
     {
-        public NativeHashMap<int, AudioInstance> Instances;
-        public NativeHashMap<int, AudioEffectsInstance> EffectInstances; // if no effect, therefore useMixer = false
-        public NativeListedHashMap<int, FloatKeyState> VolumeStates;
-        public NativeListedHashMap<int, FloatKeyState> StereoPanStates;
+        public NativeHashMap<AudioId, AudioInstance> Instances;
+        public NativeHashMap<AudioId, AudioEffectsInstance> EffectInstances; // if no effect, therefore useMixer = false
+        public NativeListedHashMap<AudioId, FloatKeyState> VolumeStates;
+        public NativeListedHashMap<AudioId, FloatKeyState> StereoPanStates;
 
         public void Add(LevelTrack track, int framerate)
         {
@@ -27,7 +28,7 @@ namespace BH.Core.Models.Groups
             if (track.Effects.Active)
                 EffectInstances.Add(track.AudioId, new AudioEffectsInstance(track.Effects));
         }
-        public void Remove(int audioId)
+        public void Remove(AudioId audioId)
         {
             Instances.Remove(audioId);
             VolumeStates.Remove(audioId);
@@ -44,10 +45,10 @@ namespace BH.Core.Models.Groups
         
         public AudioGroup(int audioCapacity, int keyframesCapacity)
         {
-            Instances = new NativeHashMap<int, AudioInstance>(audioCapacity, Allocator.Persistent);
-            EffectInstances = new NativeHashMap<int, AudioEffectsInstance>(audioCapacity, Allocator.Persistent);
-            VolumeStates = new NativeListedHashMap<int, FloatKeyState>(audioCapacity, keyframesCapacity, Allocator.Persistent);
-            StereoPanStates = new NativeListedHashMap<int, FloatKeyState>(audioCapacity, keyframesCapacity, Allocator.Persistent);
+            Instances = new NativeHashMap<AudioId, AudioInstance>(audioCapacity, Allocator.Persistent);
+            EffectInstances = new NativeHashMap<AudioId, AudioEffectsInstance>(audioCapacity, Allocator.Persistent);
+            VolumeStates = new NativeListedHashMap<AudioId, FloatKeyState>(audioCapacity, keyframesCapacity, Allocator.Persistent);
+            StereoPanStates = new NativeListedHashMap<AudioId, FloatKeyState>(audioCapacity, keyframesCapacity, Allocator.Persistent);
         }
         public void Dispose()
         {

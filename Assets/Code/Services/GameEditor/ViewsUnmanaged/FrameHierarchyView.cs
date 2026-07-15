@@ -2,11 +2,13 @@
 using System.Collections.Generic;
 using System.Linq;
 using BH.Core.Models.Instances;
+using BH.Core.Models.Primitives;
 using BH.GameEditor;
 using BH.GameEditor.Operations.Objects;
 using BH.GameEditor.Services;
 using BH.GamePlayer;
 using BH.SDK.Models.Enum;
+using BH.SDK.Models.Primitives;
 using BH.SDK.Rules;
 using BH.Services.GameEditor.Services;
 using BH.Services.GameEditor.Settings;
@@ -49,7 +51,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
 
         private readonly TreeView _treeView;
         private readonly List<ItemData> _treeSource;
-        private readonly Dictionary<int, Bind> _childrenRegistry;
+        private readonly Dictionary<ObjectId, Bind> _childrenRegistry;
         private readonly ObjectPool<List<ItemData>> _childrenPool;
         private readonly CompositeDisposable _disposables;
         
@@ -77,7 +79,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             
             _treeView = Root.Q<TreeView>("frame-hierarchy-tree");
             _treeSource = new List<ItemData>(playerSettings.MaxFrameInstances);
-            _childrenRegistry = new Dictionary<int, Bind>(playerSettings.MaxFrameInstances);
+            _childrenRegistry = new Dictionary<ObjectId, Bind>(playerSettings.MaxFrameInstances);
             _childrenPool = ObjectPoolFactory.CreateDefault(CreateList, GetList, null, null,
                 playerSettings.MaxFrameInstances, playerSettings.MaxFrameInstances);
             
@@ -106,7 +108,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             
             var objectId = item.ObjectId;
             
-            if (!IdRules.IsValidObjectId(objectId))
+            if (!objectId.IsValid())
             {
                 visibleButton.style.display = DisplayStyle.None;
 
@@ -160,7 +162,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private void OnSelectedIndexesChanged(IEnumerable<int> indexes) // one click, selection
         {
             var select = indexes.Select(idx => _treeView.GetItemDataForIndex<Entry>(idx).ObjectId);
-            var newIds = new HashSet<int>(select);
+            var newIds = new HashSet<ObjectId>(select);
             
             using var selectedIds = _selection.SelectedIds.ToNativeArray(Allocator.Temp);
             foreach (var id in selectedIds)
@@ -207,7 +209,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _treeView.ClearSelection();
         }
 
-        private void OnAdd(int objectId)
+        private void OnAdd(ObjectId objectId)
         {
             // Fix: was a direct indexer access (_childrenRegistry[objectId]) — threw
             // KeyNotFoundException whenever SelectionService selected an objectId that isn't
@@ -216,7 +218,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             if (!_childrenRegistry.TryGetValue(objectId, out var bind)) return;
             _treeView.AddToSelectionById(bind.Data.id);
         }
-        private void OnRemove(int objectId)
+        private void OnRemove(ObjectId objectId)
         {
             if (!_childrenRegistry.TryGetValue(objectId, out var bind)) return;
             _treeView.RemoveFromSelectionById(bind.Data.id);
@@ -259,7 +261,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             var objectTypes = _gameData.LevelState.Instances.ObjectTypes;
 
             var renderInframes = _renderInframes.value;
-            for (var i = IdRules.ReservedFrameIndexes; i < instanceCount; i++)
+            for (var i = FrameIndex.Reserved; i < instanceCount; i++)
             {
                 var objectId = frameIds[i];
                 var objectType = objectTypes[objectId];
@@ -270,15 +272,15 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
                 var entry = new Entry(type, objectId, name);
                 
                 var children = _childrenPool.Get();
-                var data = new ItemData(objectId, entry, children);
+                var data = new ItemData(objectId.value, entry, children);
                 _childrenRegistry[objectId] = new Bind(data, children); // data for children pass
             }
             // additional for camera
             {
                 var children = _childrenPool.Get();
                 var cameraEntry = Entry.CreateCamera("Camera"); // TODO replace to localized language
-                var cameraData = new ItemData(IdRules.CameraObjectId, cameraEntry, children);
-                _childrenRegistry[IdRules.CameraObjectId] = new Bind(cameraData, children); // data for pass
+                var cameraData = new ItemData(ObjectId.Camera.value, cameraEntry, children);
+                _childrenRegistry[ObjectId.Camera] = new Bind(cameraData, children); // data for pass
             }
         }
         private void UpdateFramePass()
@@ -287,7 +289,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             var frameIds = _player.LevelFrameState.FrameIds.Ids;
             var parentMap = _gameData.LevelState.Ids.Id2ParentId;
             
-            for (var i = IdRules.ReservedFrameIndexes; i < instanceCount; i++)
+            for (var i = FrameIndex.Reserved; i < instanceCount; i++)
             {
                 var objectId = frameIds[i];
                 if (!_childrenRegistry.TryGetValue(objectId, out var bind)) // prepass not include everything
@@ -300,17 +302,17 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             }
             // additional for camera
             {
-                var bind = _childrenRegistry[IdRules.CameraObjectId];
+                var bind = _childrenRegistry[ObjectId.Camera];
                 _treeSource.Add(bind.Data);
             }
         }
         
-        private static FrameHierarchyType GetType(int objectId, ObjectType type)
+        private static FrameHierarchyType GetType(ObjectId objectId, ObjectType type)
         {
-            if (objectId == IdRules.CameraObjectId) return FrameHierarchyType.Camera;
-            if (objectId == IdRules.LocalPlayerObjectId) return FrameHierarchyType.Player;
-            if (IdRules.IsValidObjectId(objectId)) return Entry.ConvertObject(type);
-            if (IdRules.IsInframe(objectId)) return Entry.ConvertInframe(type);
+            if (objectId == ObjectId.Camera) return FrameHierarchyType.Camera;
+            if (objectId == ObjectId.LocalPlayer) return FrameHierarchyType.Player;
+            if (objectId.IsValid()) return Entry.ConvertObject(type);
+            if (objectId.IsInframe()) return Entry.ConvertInframe(type);
             throw new ArgumentOutOfRangeException(nameof(objectId));
         }
 
@@ -353,10 +355,10 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
     public readonly struct FrameHierarchyEntry
     {
         public readonly FrameHierarchyType Type;
-        public readonly int ObjectId;
+        public readonly ObjectId ObjectId;
         public readonly string Name;
 
-        public FrameHierarchyEntry(FrameHierarchyType type, int objectId, string name)
+        public FrameHierarchyEntry(FrameHierarchyType type, ObjectId objectId, string name)
         {
             Type = type;
             ObjectId = objectId;
@@ -408,19 +410,19 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             };
         }
         
-        public static Entry CreateObject(int objectId, ObjectType objectType, string objectName)
+        public static Entry CreateObject(ObjectId objectId, ObjectType objectType, string objectName)
         {
             var type = ConvertObject(objectType);
             return new Entry(type, objectId, objectName);
         }
-        public static Entry CreateInframe(int objectId, ObjectType objectType, string objectName)
+        public static Entry CreateInframe(ObjectId objectId, ObjectType objectType, string objectName)
         {
             var type = ConvertInframe(objectType);
             return new Entry(type, objectId, objectName);
         }
         public static Entry CreateCamera(string cameraName)
         {
-            return new Entry(FrameHierarchyType.Camera, IdRules.CameraObjectId, cameraName);
+            return new Entry(FrameHierarchyType.Camera, ObjectId.Camera, cameraName);
         }
     }
 }

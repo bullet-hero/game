@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using BH.GameEditor;
 using BH.GameEditor.Operations.Resources;
 using BH.GameEditor.Services;
+using BH.SDK.Models.Primitives;
 using BH.SDK.Models.Values;
 using BH.SDK.Rules;
 using BH.Services.GameEditor.Utils;
@@ -29,7 +30,7 @@ namespace BH.Services.GameEditor.Services
         }
 
         /// <summary> Creates a brand new collider from the given name/triangles, returning its freshly allocated id. </summary>
-        public int AddCollider(string colliderName, List<TriangleCollider> triangles)
+        public ColliderId AddCollider(string colliderName, List<TriangleCollider> triangles)
         {
             var colliderId = NextUserColliderId();
             var collider = new CompositeCollider(colliderId, colliderName, triangles);
@@ -40,13 +41,13 @@ namespace BH.Services.GameEditor.Services
             return colliderId;
         }
         /// <summary> Replaces an existing collider's name/triangles in place (same id). </summary>
-        public void UpdateCollider(int colliderId, string colliderName, List<TriangleCollider> triangles)
+        public void UpdateCollider(ColliderId colliderId, string colliderName, List<TriangleCollider> triangles)
         {
             var operation = _operationPool.Get<OpLevelUpdateColliderResource>();
             operation.Init(colliderId, colliderName, triangles);
             _levelEditor.Execute(operation, _gameData);
         }
-        public void RemoveCollider(int colliderId)
+        public void RemoveCollider(ColliderId colliderId)
         {
             var operation = _operationPool.Get<OpLevelRemoveColliderResource>();
             operation.Init(colliderId);
@@ -55,12 +56,12 @@ namespace BH.Services.GameEditor.Services
 
         // User collider ids must be negative (IdRules.MaxUserColliderId = -1 is the
         // least-negative legal value) — allocate the next free one below whatever's already used.
-        private int NextUserColliderId()
+        private ColliderId NextUserColliderId()
         {
-            var min = IdRules.MaxUserColliderId + 1; // one above -1, i.e. 0
+            var min = ColliderId.MaxUserDefinedValue + 1; // one above -1, i.e. 0
             foreach (var collider in _gameData.Level.Resources.CompositeShapes)
-                if (collider.ColliderId < min) min = collider.ColliderId;
-            return min - 1;
+                if (collider.ColliderId.value < min) min = collider.ColliderId.value;
+            return new ColliderId(min - 1);
         }
     }
 }

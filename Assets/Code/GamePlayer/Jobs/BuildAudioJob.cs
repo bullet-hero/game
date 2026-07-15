@@ -2,6 +2,7 @@
 using BH.Core.Models.Groups;
 using BH.GamePlayer.Models.Groups;
 using BH.GamePlayer.Utils;
+using BH.SDK.Models.Primitives;
 using BH.SDK.Rules;
 using BH.Shared;
 using BH.Shared.Collections;
@@ -19,7 +20,7 @@ namespace BH.GamePlayer.Jobs
     {
         [ReadOnly] public FrameData Data;
         [ReadOnly] public FastNoise Noise;
-        [ReadOnly] public NativeArray<int> AudioIds;
+        [ReadOnly] public NativeArray<AudioId> AudioIds;
         [ReadOnly] public AudioGroup Audio;
         
         public AudioFrameGroup FrameAudio;

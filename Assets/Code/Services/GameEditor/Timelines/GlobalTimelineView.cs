@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using BH.Core;
 using BH.GameEditor;
 using BH.GameEditor.Services;
+using BH.SDK.Models.Primitives;
 using BH.SDK.Rules;
 using BH.Services.GameEditor.Services;
 using BH.Services.GameEditor.Settings;
@@ -42,8 +43,8 @@ namespace BH.Services.GameEditor.Timelines
         // selection wiring below doesn't need to change if a genuinely separate id space is
         // ever needed later (e.g. multiple clips per object, split by layer-over-time).
         private readonly Dictionary<int, TimelineItem> _items = new();
-        private readonly TimelineBindings<int> _bindings = new();
-        private readonly Dictionary<int, int> _objectIdToTimelineId = new();
+        private readonly TimelineBindings<ObjectId> _bindings = new();
+        private readonly Dictionary<ObjectId, int> _objectIdToTimelineId = new();
 
         private int _dataVersion;
         
@@ -124,7 +125,7 @@ namespace BH.Services.GameEditor.Timelines
             foreach (var pair in _gameData.Level.Game.Objects)
             {
                 var obj = pair.Value;
-                if (!IdRules.IsValidObjectId(obj.ObjectId)) continue;
+                if (!obj.ObjectId.IsValid()) continue;
                 // user objects only — camera/local-player/inframes aren't written via AddDefault anyway
 
                 var duration = math.max(obj.EndFrame - obj.StartFrame, 1);
@@ -132,12 +133,13 @@ namespace BH.Services.GameEditor.Timelines
                 minLane = math.min(minLane, obj.Layer);
                 maxLane = math.max(maxLane, obj.Layer);
 
-                var item = new TimelineItem(obj.ObjectId, obj.StartFrame, duration, obj.Layer);
-                _items[obj.ObjectId] = item;
+                var objectIdValue = obj.ObjectId.value;
+                var item = new TimelineItem(objectIdValue, obj.StartFrame, duration, obj.Layer);
+                _items[objectIdValue] = item;
                 AddTimelineItem(item);
 
                 // objectId doubles as timelineId for real data — see field comments above
-                BindItem(obj.ObjectId, obj.ObjectId);
+                BindItem(objectIdValue, obj.ObjectId);
             }
 
             // Clamp to the level's actual Layer bounds (ValueRules.MinLayer/MaxLayer), expand
@@ -180,12 +182,12 @@ namespace BH.Services.GameEditor.Timelines
                 _selection.Select(objectId);
             }
         }
-        private void OnSelectionAdd(int objectId)
+        private void OnSelectionAdd(ObjectId objectId)
         {
             if (_objectIdToTimelineId.TryGetValue(objectId, out var id))
                 _itemsDrawer.SetItemSelected(id, true);
         }
-        private void OnSelectionRemove(int objectId)
+        private void OnSelectionRemove(ObjectId objectId)
         {
             if (_objectIdToTimelineId.TryGetValue(objectId, out var id))
                 _itemsDrawer.SetItemSelected(id, false);
@@ -232,14 +234,13 @@ namespace BH.Services.GameEditor.Timelines
         string ITimelineItemsSource.GetItemText(int id)
         {
             return _bindings.TryGet(id, out var objectId)
-                ? GetObjectText(objectId)
-                : id.ToString();
+                ? GetObjectText(objectId) : id.ToString();
         }
 
-        private string GetObjectText(int objectId)
+        private string GetObjectText(ObjectId objectId)
         {
             return _gameData.Level.Game.Objects.TryGetValue(objectId, out var obj)
-                ? $"{obj.Name} ({obj.ObjectId})" : $"Object {objectId}";
+                ? $"{obj.Name} ({obj.ObjectId.value})" : $"Object {objectId.value}";
         }
 
         // ==================== ITimelineLaneSource ====================
@@ -259,42 +260,10 @@ namespace BH.Services.GameEditor.Timelines
             unchecked { _dataVersion++; }
         }
 
-        private void BindItem(int id, int objectId)
+        private void BindItem(int id, ObjectId objectId)
         {
             _bindings.Bind(id, objectId);
             _objectIdToTimelineId[objectId] = id;
-        }
-        
-        // ---- Kept for manual testing only — no longer called automatically from
-        // InitializeImpl (RebuildFromLevelState() replaced it). Call FillTestData()
-        // yourself from somewhere if you need to sanity-check the drawers without a
-        // real level loaded. ----
-        private const int TestFrameCount = 5000;
-        private const int TestLaneCount = 75;
-        private const int TestItemCount = 2000;
-        
-        private void FillTestData()
-        {
-            SetSizeHorizontal(TestFrameCount);
-            SetSizeVertical(TestLaneCount);
-            
-            var random = new System.Random(42);
-
-            for (var id = 0; id < TestItemCount; id++)
-            {
-                var lane = random.Next(0, TestLaneCount);
-                var startFrame = random.Next(0, TestFrameCount - 60);
-                var durationFrames = random.Next(4, 60);
-
-                var item = new TimelineItem(id, startFrame, durationFrames, lane);
-
-                _items.Add(id, item);
-                AddTimelineItem(item);
-
-                BindItem(id, id);
-            }
-
-            unchecked { _dataVersion++; }
         }
     }
 }

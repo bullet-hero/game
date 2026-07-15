@@ -6,6 +6,7 @@ using BH.GameEditor.Operations.Objects;
 using BH.GameEditor.Services;
 using BH.SDK.Models.Enum;
 using BH.SDK.Models.Objects;
+using BH.SDK.Models.Primitives;
 using BH.SDK.Rules;
 using BH.Services.GameEditor.Inspector.Contextual;
 using BH.Services.GameEditor.Services;
@@ -138,7 +139,7 @@ namespace BH.Services.GameEditor.Inspector
         {
             _parentSelector.Open(Object.ObjectId, OnParentPicked);
         }
-        private void OnParentPicked(int newParentId)
+        private void OnParentPicked(ObjectId newParentId)
         {
             if (newParentId == Object.ParentObjectId) return;
 
@@ -149,13 +150,12 @@ namespace BH.Services.GameEditor.Inspector
         private string GetParentText()
         {
             var parentId = Object.ParentObjectId;
-            if (parentId == IdRules.NullObjectId) return "No Parent";
-            if (parentId == IdRules.CameraObjectId) return "Camera";
-            if (parentId == IdRules.LocalPlayerObjectId) return "Local Player";
+            if (parentId == ObjectId.Null) return "No Parent";
+            if (parentId == ObjectId.Camera) return "Camera";
+            if (parentId == ObjectId.LocalPlayer) return "Local Player";
 
             return GameData.Level.Game.Objects.TryGetValue(parentId, out var parentObj)
-                ? $"{parentObj.Name} ({parentObj.ObjectId})"
-                : $"Parent {parentId}";
+                ? $"{parentObj.Name} ({parentObj.ObjectId})" : $"Parent {parentId}";
         }
         private void OnDeleteClicked(ClickEvent evt)
         {

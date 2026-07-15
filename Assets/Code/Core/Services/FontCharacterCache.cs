@@ -1,12 +1,13 @@
 ﻿using System;
 using System.Collections.Generic;
+using BH.SDK.Models.Primitives.Resources;
 using BH.Shared.Logging;
 
 namespace BH.Core.Services
 {
     public class FontCharacterCache : IDisposable
     {
-        private readonly Dictionary<int, int> _id2Index;
+        private readonly Dictionary<FontResourceId, int> _id2Index;
         private readonly HashSet<char>[] _hashSets;
         public readonly char[] Buffer;
         
@@ -21,7 +22,7 @@ namespace BH.Core.Services
             _textLength = resourceSettings.MaxFontTextLength;
             _textAlloc = resourceSettings.MaxTextAlloc;
             
-            _id2Index = new Dictionary<int, int>(_maxFontLength);
+            _id2Index = new Dictionary<FontResourceId, int>(_maxFontLength);
             _hashSets = new HashSet<char>[_maxFontLength];
             Buffer = new char[_maxFontLength * _textAlloc];
             
@@ -29,7 +30,7 @@ namespace BH.Core.Services
                 _hashSets[i] = new HashSet<char>(_textAlloc);
         }
 
-        public void Add(int fontResourceId, string text)
+        public void Add(FontResourceId fontResourceId, string text)
         {
             if (Length > _maxFontLength)
             {
@@ -70,12 +71,12 @@ namespace BH.Core.Services
             Length = 0;
         }
         
-        public IEnumerable<int> FontResourceIds => _id2Index.Keys;
+        public IEnumerable<FontResourceId> FontResourceIds => _id2Index.Keys;
 
-        public int GetIndex(int fontResourceId) => _id2Index[fontResourceId];
+        public int GetIndex(FontResourceId fontResourceId) => _id2Index[fontResourceId];
         
-        public int GetOffset(int fontResourceId) => GetOffsetImpl(GetIndex(fontResourceId));
-        public int GetLength(int fontResourceId) => GetLengthImpl(GetIndex(fontResourceId));
+        public int GetOffset(FontResourceId fontResourceId) => GetOffsetImpl(GetIndex(fontResourceId));
+        public int GetLength(FontResourceId fontResourceId) => GetLengthImpl(GetIndex(fontResourceId));
 
         private int GetOffsetImpl(int index) => index * _textAlloc;
         private int GetLengthImpl(int index) => _hashSets[index].Count;

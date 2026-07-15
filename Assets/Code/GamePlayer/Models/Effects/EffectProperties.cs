@@ -1,6 +1,7 @@
 ﻿using System.Runtime.InteropServices;
 using BH.Core.Models.States;
 using BH.Core.Utils;
+using BH.SDK.Models.Primitives.Resources;
 using BH.Shared.Collections;
 using UnityEngine;
 
@@ -39,7 +40,7 @@ namespace BH.GamePlayer.Models.Effects
         [FieldOffset(Offset_Angle_BySpeedRange)]      public Vector2 Angle_BySpeedRange; // 8 bytes
         
         [FieldOffset(Offset_Core_ParticleCount)]             public uint Core_ParticleCount; // 4 bytes
-        [FieldOffset(Offset_Core_TextureResourceId)]         public int Core_TextureResourceId; // 4 bytes
+        [FieldOffset(Offset_Core_TextureResourceId)]         public TextureResourceId Core_TextureResourceId; // 4 bytes
         [FieldOffset(Offset_Shape_CircleRadius)]             public float Shape_CircleRadius; // 4 bytes
         [FieldOffset(Offset_Shape_Arc)]                      public float Shape_Arc; // 4 bytes
         [FieldOffset(Offset_Shape_CircleThickness)]          public float Shape_CircleThickness; // 4 bytes

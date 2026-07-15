@@ -1,4 +1,5 @@
 ﻿using BH.SDK.Models.Enum.Text;
+using BH.SDK.Models.Primitives.Resources;
 using Unity.Mathematics;
 
 namespace BH.GamePlayer.Models
@@ -7,7 +8,7 @@ namespace BH.GamePlayer.Models
     {
         public float4 Color;
         public float FontSize;
-        public int FontResourceId;
+        public FontResourceId FontResourceId;
         
         public bool WordWrap;
         public TextObjectHorizontalAlignment HorizontalAlignment;

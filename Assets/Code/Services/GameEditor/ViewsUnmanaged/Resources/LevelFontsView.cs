@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Threading;
 using BH.SDK.Models.Enum.Resources;
+using BH.SDK.Models.Primitives.Resources;
 using BH.Services.GameEditor.Services;
 using BH.Services.GameEditor.Settings;
 using BH.Services.Shared;
@@ -9,7 +10,7 @@ using UnityEngine.UIElements;
 
 namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
 {
-    public class LevelFontsView : BaseLevelResourceView
+    public class LevelFontsView : BaseLevelResourceView<FontResourceId>
     {
         public LevelFontsView(GameData gameData, LevelResourcesService resourcesService,
             FileSystemService fileSystem, EditorSettings editorSettings, VisualElement root)
@@ -23,7 +24,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         protected override string BrowseExtensions => "ttf,otf";
 
         protected override IList GetResources() => GameData.Level.Resources.Fonts;
-        protected override int GetResourceIdAt(int index) => GameData.Level.Resources.Fonts[index].FontResourceId;
+        protected override FontResourceId GetResourceIdAt(int index)
+            => GameData.Level.Resources.Fonts[index].FontResourceId;
         protected override string GetResourceUriAt(int index)
         {
             var sources = GameData.Level.Resources.Fonts[index].Sources;
@@ -32,7 +34,9 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
 
         protected override UniTask<bool> Add(ResourceUriType uriType, string uri, CancellationToken token)
             => ResourcesService.AddFont(uriType, uri, token);
-        protected override void Remove(int resourceId) => ResourcesService.RemoveFont(resourceId);
-        protected override UniTask Reimport(int resourceId) => ResourcesService.ReimportFont(resourceId);
+        protected override void Remove(FontResourceId resourceId)
+            => ResourcesService.RemoveFont(resourceId);
+        protected override UniTask Reimport(FontResourceId resourceId)
+            => ResourcesService.ReimportFont(resourceId);
     }
 }

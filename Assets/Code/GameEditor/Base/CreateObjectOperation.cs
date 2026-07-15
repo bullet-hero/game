@@ -2,6 +2,7 @@
 using BH.GameEditor.Values;
 using BH.SDK.Models;
 using BH.SDK.Models.Objects;
+using BH.SDK.Models.Primitives;
 using BH.SDK.Rules;
 using BH.Shared.Utils;
 using Unity.Mathematics;
@@ -11,13 +12,18 @@ namespace BH.GameEditor.Base
     public abstract class CreateObjectOperation<TObject> : LevelEditorOperation where TObject : RectObject, new()
     {
         private int _startFrame;
-        private int _parentId;
+        private ObjectId _parentId;
         
         private OperationValueCached<TObject> _objectCache;
         
         public const float SecondsExists = 1f;
         
-        public void Init(int startFrame, int parentId = IdRules.NullObjectId)
+        public void Init(int startFrame)
+        {
+            _startFrame = startFrame;
+            _parentId = ObjectId.Null;
+        }
+        public void Init(int startFrame, ObjectId parentId)
         {
             _startFrame = startFrame;
             _parentId = parentId;
@@ -25,7 +31,7 @@ namespace BH.GameEditor.Base
         public override void Reset()
         {
             _startFrame = 0;
-            _parentId = IdRules.NullObjectId;
+            _parentId = ObjectId.Null;
             _objectCache.Reset();
         }
         

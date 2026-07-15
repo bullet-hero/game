@@ -3,6 +3,7 @@ using BH.Core;
 using BH.Core.Models.States;
 using BH.GameEditor.Base;
 using BH.SDK.Models;
+using BH.SDK.Models.Primitives;
 using BH.SDK.Models.Values;
 
 namespace BH.GameEditor.Operations.Resources

@@ -5,6 +5,8 @@ using BH.GameEditor.Base;
 using BH.GameEditor.Operations.Objects;
 using BH.GameEditor.Services;
 using BH.SDK.Models.Objects;
+using BH.SDK.Models.Primitives;
+using BH.SDK.Models.Primitives.Resources;
 using BH.Services.GameEditor.Inspector.Contextual;
 using BH.Services.GameEditor.Settings;
 using BH.Services.GameEditor.Utils;
@@ -32,6 +34,11 @@ namespace BH.Services.GameEditor.Inspector
         private readonly Button _collisionActive;
         private readonly Button _collisionId;
         private readonly ColliderPreviewCanvas _collisionPreview;
+
+        // Remembers the last enabled ColliderId while collision is toggled off, so re-enabling
+        // restores it instead of always falling back to Square. Reset on every (re)bind since a
+        // freshly bound object's disabled ColliderId doesn't carry any prior "was enabled" value.
+        private ColliderId _cachedColliderId = ColliderId.Square;
 
         public InspectorTextureView(LevelEditor editor, OperationPool operationPool, EditorSettings editorSettings,
             GameData gameData, RegistryManager registryManager, GameResources gameResources,
@@ -62,6 +69,9 @@ namespace BH.Services.GameEditor.Inspector
 
         protected override void BindImpl()
         {
+            // Seed from the bound object's own collider when it's already enabled; otherwise fall
+            // back to Square so clicking "enable" on an object that starts disabled isn't a no-op.
+            _cachedColliderId = Object.ColliderId.IsEnabled() ? Object.ColliderId : ColliderId.Square;
             RefreshFields();
             _textureId.SubscribeCallback<ClickEvent>(OnTextureIdClicked).AddTo(BindDisposables);
             _collisionActive.SubscribeCallback<ClickEvent>(OnCollisionActiveClicked).AddTo(BindDisposables);
@@ -76,7 +86,7 @@ namespace BH.Services.GameEditor.Inspector
 
         private void RefreshFields()
         {
-            _textureId.text = $"TextureId={Object.TextureResourceId}";
+            _textureId.text = Object.TextureResourceId.ToString();
 
             if (_registryManager.Textures.Indexes.TryGetValue(Object.TextureResourceId, out var entry))
             {
@@ -95,8 +105,9 @@ namespace BH.Services.GameEditor.Inspector
                 _texturePreview.image = null;
             }
 
-            _collisionActive.style.backgroundImage = Object.Collider ? EditorSettings.CollisionEnable : EditorSettings.CollisionDisable;
-            _collisionId.text = $"CollisionId={Object.ColliderId}";
+            _collisionActive.style.backgroundImage = Object.ColliderId.IsEnabled()
+                ? EditorSettings.CollisionEnable : EditorSettings.CollisionDisable;
+            _collisionId.text = Object.ColliderId.ToString();
             _collisionPreview.SetTriangles(ColliderPreviewUtils.GetTriangles(_gameResources, GameData, Object.ColliderId));
         }
 
@@ -104,7 +115,7 @@ namespace BH.Services.GameEditor.Inspector
         {
             _textureSelector.Open(Object.TextureResourceId, OnTexturePicked);
         }
-        private void OnTexturePicked(int textureResourceId)
+        private void OnTexturePicked(TextureResourceId textureResourceId)
         {
             if (textureResourceId == Object.TextureResourceId) return;
 
@@ -115,8 +126,20 @@ namespace BH.Services.GameEditor.Inspector
 
         private void OnCollisionActiveClicked(ClickEvent evt)
         {
-            var operation = OperationPool.Get<OpLevelObjectCollider>();
-            operation.Init(Object.ObjectId, !Object.Collider);
+            var operation = OperationPool.Get<OpLevelObjectColliderId>();
+
+            ColliderId colliderId;
+            if (Object.ColliderId.IsEnabled())
+            {
+                _cachedColliderId = Object.ColliderId; // remember before disabling
+                colliderId = ColliderId.Null;
+            }
+            else
+            {
+                colliderId = _cachedColliderId; // restore whatever was active before disabling
+            }
+
+            operation.Init(Object.ObjectId, colliderId);
             Editor.Execute(operation, GameData);
         }
 
@@ -124,9 +147,11 @@ namespace BH.Services.GameEditor.Inspector
         {
             _colliderSelector.Open(Object.ColliderId, OnColliderPicked);
         }
-        private void OnColliderPicked(int colliderId)
+        private void OnColliderPicked(ColliderId colliderId)
         {
             if (colliderId == Object.ColliderId) return;
+
+            _cachedColliderId = colliderId;
 
             var operation = OperationPool.Get<OpLevelObjectColliderId>();
             operation.Init(Object.ObjectId, colliderId);
