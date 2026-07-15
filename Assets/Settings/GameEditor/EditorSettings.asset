@@ -96,7 +96,7 @@ MonoBehaviour:
     z: 1
     w: 1
   <MarchingLineSpeed>k__BackingField: 1.5
-  <MarchingLinePoolCapacity>k__BackingField: 128
+  <MarchingLinePoolCapacity>k__BackingField: 32
   <InframeCameraLineThickness>k__BackingField: 0.25
   <InframeCameraLineStepLength>k__BackingField: 0.5
   <InframeSelectionLineThickness>k__BackingField: 0.05

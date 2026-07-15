@@ -81,6 +81,12 @@ namespace BH.Services.GameEditor.Inspector
             if (_registryManager.Textures.Indexes.TryGetValue(Object.TextureResourceId, out var entry))
             {
                 var uv = entry.Item3; // (scale.x, scale.y, offset.z, offset.w) — see TextureRegistry.Register
+
+                // Every game-defined texture preset shares the SAME atlas Texture (see
+                // RegistryManager.RegisterGameDefined) and only differs by `uv` - re-assigning the
+                // identical Texture reference doesn't reliably repaint the Image's UV-mapped mesh,
+                // so force a real "changed" transition by clearing it first.
+                _texturePreview.image = null;
                 _texturePreview.image = entry.Item2;
                 _texturePreview.uv = new Rect(uv.z, uv.w, uv.x, uv.y);
             }
