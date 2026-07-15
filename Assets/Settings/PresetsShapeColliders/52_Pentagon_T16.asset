@@ -1,0 +1,110 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 36cf4ff675eb4502a4fcf0c864d0932a, type: 3}
+  m_Name: 52_Pentagon_T16
+  m_EditorClassIdentifier: Core::Core.Models.Scriptables.CompositeColliderShape
+  <ColliderId>k__BackingField:
+    value: 52
+  <VisualPivot>k__BackingField:
+    x: 0.5
+    y: 0.449739
+  _triangles:
+  - point1:
+      x: -0.00000002298043
+      y: 0.525731
+    point2:
+      x: -0.5
+      y: 0.1624597
+    point3:
+      x: -0.00000002298043
+      y: 0.4930728
+  - point1:
+      x: -0.46875
+      y: 0.152706
+    point2:
+      x: -0.5
+      y: 0.1624597
+    point3:
+      x: -0.00000002298043
+      y: 0.4930728
+  - point1:
+      x: -0.46875
+      y: 0.152706
+    point2:
+      x: -0.5
+      y: 0.1624597
+    point3:
+      x: -0.2897033
+      y: -0.3984626
+  - point1:
+      x: -0.3090169
+      y: -0.4253254
+    point2:
+      x: -0.5
+      y: 0.1624597
+    point3:
+      x: -0.2897033
+      y: -0.3984626
+  - point1:
+      x: -0.3090169
+      y: -0.4253254
+    point2:
+      x: 0.3090171
+      y: -0.4253252
+    point3:
+      x: -0.2897033
+      y: -0.3984626
+  - point1:
+      x: 0.2897035
+      y: -0.3984624
+    point2:
+      x: 0.3090171
+      y: -0.4253252
+    point3:
+      x: -0.2897033
+      y: -0.3984626
+  - point1:
+      x: 0.2897035
+      y: -0.3984624
+    point2:
+      x: 0.3090171
+      y: -0.4253252
+    point3:
+      x: 0.4687499
+      y: 0.1527062
+  - point1:
+      x: 0.5
+      y: 0.16246
+    point2:
+      x: 0.3090171
+      y: -0.4253252
+    point3:
+      x: 0.4687499
+      y: 0.1527062
+  - point1:
+      x: 0.5
+      y: 0.16246
+    point2:
+      x: -0.00000002298043
+      y: 0.4930728
+    point3:
+      x: 0.4687499
+      y: 0.1527062
+  - point1:
+      x: 0.5
+      y: 0.16246
+    point2:
+      x: -0.00000002298043
+      y: 0.4930728
+    point3:
+      x: -0.00000002298043
+      y: 0.525731

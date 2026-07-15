@@ -1,0 +1,65 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 36cf4ff675eb4502a4fcf0c864d0932a, type: 3}
+  m_Name: 13_Circle_F8
+  m_EditorClassIdentifier: Core::Core.Models.Scriptables.CompositeColliderShape
+  <ColliderId>k__BackingField:
+    value: 13
+  <VisualPivot>k__BackingField:
+    x: 0.5
+    y: 0.5
+  _triangles:
+  - point1:
+      x: 0.35205323
+      y: 0.35205323
+    point2:
+      x: 0.3337314
+      y: 0.37232152
+    point3:
+      x: 0
+      y: 0
+  - point1:
+      x: 0.3337314
+      y: 0.37232152
+    point2:
+      x: 0.24878554
+      y: 0.43371162
+    point3:
+      x: 0
+      y: 0
+  - point1:
+      x: 0.24878554
+      y: 0.43371162
+    point2:
+      x: 0.15290846
+      y: 0.4760452
+    point3:
+      x: 0
+      y: 0
+  - point1:
+      x: 0.15290846
+      y: 0.4760452
+    point2:
+      x: 0.05031286
+      y: 0.49746218
+    point3:
+      x: 0
+      y: 0
+  - point1:
+      x: 0.05031286
+      y: 0.49746218
+    point2:
+      x: 0
+      y: 0.4972507
+    point3:
+      x: 0
+      y: 0

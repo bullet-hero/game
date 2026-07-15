@@ -1,0 +1,164 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 36cf4ff675eb4502a4fcf0c864d0932a, type: 3}
+  m_Name: 11_Circle_F2
+  m_EditorClassIdentifier: Core::Core.Models.Scriptables.CompositeColliderShape
+  <ColliderId>k__BackingField:
+    value: 11
+  <VisualPivot>k__BackingField:
+    x: 0.5
+    y: 0.5
+  _triangles:
+  - point1:
+      x: 0.48008496
+      y: -0.1397085
+    point2:
+      x: 0.49827093
+      y: -0.041545637
+    point3:
+      x: 0
+      y: -0.49754024
+  - point1:
+      x: 0.49827093
+      y: -0.041545637
+    point2:
+      x: 0.5
+      y: 0
+    point3:
+      x: 0
+      y: -0.49754024
+  - point1:
+      x: 0.5
+      y: 0
+    point2:
+      x: 0.4900333
+      y: 0.09933469
+    point3:
+      x: 0
+      y: -0.49754024
+  - point1:
+      x: 0.4900333
+      y: 0.09933469
+    point2:
+      x: 0.46053046
+      y: 0.19470917
+    point3:
+      x: 0
+      y: -0.49754024
+  - point1:
+      x: 0
+      y: -0.49754024
+    point2:
+      x: 0.04374927
+      y: -0.4980823
+    point3:
+      x: 0.48008496
+      y: -0.1397085
+  - point1:
+      x: 0.04374927
+      y: -0.4980823
+    point2:
+      x: 0.14183082
+      y: -0.47946224
+    point3:
+      x: 0.48008496
+      y: -0.1397085
+  - point1:
+      x: 0.14183082
+      y: -0.47946224
+    point2:
+      x: 0.23425797
+      y: -0.44172755
+    point3:
+      x: 0.48008496
+      y: -0.1397085
+  - point1:
+      x: 0.23425797
+      y: -0.44172755
+    point2:
+      x: 0.31734604
+      y: -0.38638258
+    point3:
+      x: 0.48008496
+      y: -0.1397085
+  - point1:
+      x: 0.31734604
+      y: -0.38638258
+    point2:
+      x: 0.38778254
+      y: -0.31563383
+    point3:
+      x: 0.48008496
+      y: -0.1397085
+  - point1:
+      x: 0.38778254
+      y: -0.31563383
+    point2:
+      x: 0.44275942
+      y: -0.23230171
+    point3:
+      x: 0.48008496
+      y: -0.1397085
+  - point1:
+      x: 0
+      y: -0.49754024
+    point2:
+      x: 0.46053046
+      y: 0.19470917
+    point3:
+      x: 0
+      y: 0.4987515
+  - point1:
+      x: 0.46053046
+      y: 0.19470917
+    point2:
+      x: 0.4126678
+      y: 0.2823212
+    point3:
+      x: 0
+      y: 0.4987515
+  - point1:
+      x: 0.4126678
+      y: 0.2823212
+    point2:
+      x: 0.3483533
+      y: 0.35867804
+    point3:
+      x: 0
+      y: 0.4987515
+  - point1:
+      x: 0.3483533
+      y: 0.35867804
+    point2:
+      x: 0.27015114
+      y: 0.42073542
+    point3:
+      x: 0
+      y: 0.4987515
+  - point1:
+      x: 0.27015114
+      y: 0.42073542
+    point2:
+      x: 0.18117887
+      y: 0.46601954
+    point3:
+      x: 0
+      y: 0.4987515
+  - point1:
+      x: 0.18117887
+      y: 0.46601954
+    point2:
+      x: 0.084983535
+      y: 0.49272484
+    point3:
+      x: 0
+      y: 0.4987515
