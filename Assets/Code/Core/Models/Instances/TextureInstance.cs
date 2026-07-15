@@ -10,6 +10,7 @@ namespace BH.Core.Models.Instances
         // size = 8 bytes, elements size = 8 bytes, padding = 0 bytes
         public const int ByteSize = 8;
         
+        // TODO decompose to separate collections
         public int TextureResourceId; // 4 bytes
         public ColliderId ColliderId; // 4 byte
 

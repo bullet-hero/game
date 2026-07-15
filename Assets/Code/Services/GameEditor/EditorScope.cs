@@ -38,6 +38,7 @@ namespace BH.Services.GameEditor
             ConfigureUI(builder, document);
             
             builder.Register<EditorCameraService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
+            builder.Register<MarchingLinesPool>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<InframeCameraRectService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<InframeSelectionService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<SelectionService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();

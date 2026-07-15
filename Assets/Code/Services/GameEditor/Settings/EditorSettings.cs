@@ -43,11 +43,16 @@ namespace BH.Services.GameEditor.Settings
         [field: SerializeField] public TimeArrowDrawer.Config TimeArrowDrawerConfig { get; private set; } = TimeArrowDrawer.Config.Default;
         
         [field: Header("World")]
-        [field: SerializeField] public float InframeCameraThickness { get; private set; } = 0.25f;
-        [field: SerializeField] public float4 InframeCameraColor { get; private set; } = color.white;
-        
-        [field: SerializeField] public float InframeSelectionThickness { get; private set; } = 0.25f;
-        [field: SerializeField] public float4 InframeSelectionColor { get; private set; } = color.black;
+        [field: SerializeField] public float4 MarchingLineColorA { get; private set; } = color.black;
+        [field: SerializeField] public float4 MarchingLineColorB { get; private set; } = color.white;
+        [field: SerializeField] public float MarchingLineSpeed { get; private set; } = 1.5f; // dash cells crawled per second
+        [field: SerializeField] public int MarchingLinePoolCapacity { get; private set; } = 128;
+
+        [field: SerializeField] public float InframeCameraLineThickness { get; private set; } = 0.25f;
+        [field: SerializeField] public float InframeCameraLineStepLength { get; private set; } = 0.5f;
+
+        [field: SerializeField] public float InframeSelectionLineThickness { get; private set; } = 0.25f;
+        [field: SerializeField] public float InframeSelectionLineStepLength { get; private set; } = 0.5f;
 
         [field: Header("Collider Editor")]
         [field: SerializeField] public float ColliderVertexHandleRadius { get; private set; } = 6f;

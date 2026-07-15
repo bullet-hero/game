@@ -1,45 +1,84 @@
-﻿using BH.Core;
-using BH.Core.Models.Instances;
-using BH.Core.Services;
+using BH.Core;
+using BH.GamePlayer;
 using BH.SDK.Rules;
 using BH.Services.GameEditor.Models;
 using BH.Services.GameEditor.Settings;
 using BH.Services.Root.Utils;
 using BH.Services.Shared;
-using BH.Shared;
-using BH.Shared.Transforms;
 using Unity.Mathematics;
 
 namespace BH.Services.GameEditor.Services
 {
-    public class InframeCameraRectService : BaseInframeServiceNoTick
+    public class InframeCameraRectService : BaseInframeService
     {
         private readonly EditorSettings _editorSettings;
-        private readonly LevelStateBuilder _builder;
-        private readonly LevelStateInframePool _inframePool;
+        private readonly MarchingLinesPool _pool;
 
-        private RectChildrenData _cameraRect;
+        private MarchingLineChildrenHandle _bottom;
+        private MarchingLineChildrenHandle _right;
+        private MarchingLineChildrenHandle _top;
+        private MarchingLineChildrenHandle _left;
 
-        public InframeCameraRectService(EditorSettings editorSettings, LevelStateBuilder builder,
-            LevelStateInframePool inframePool, GameData gameData) : base(gameData)
+        public InframeCameraRectService(EditorSettings editorSettings, MarchingLinesPool pool,
+            GameData gameData, LevelPlayer player) : base(gameData, player)
         {
             _editorSettings = editorSettings;
-            _builder = builder;
-            _inframePool = inframePool;
+            _pool = pool;
         }
 
         protected override void Create(ref LevelState levelState)
         {
-            _cameraRect = new RectChildrenData(_inframePool);
-            
-            var thickness = _editorSettings.InframeCameraThickness;
-            var color = _editorSettings.InframeCameraColor;
-            _cameraRect.Create(thickness, color, IdRules.CameraObjectId, _builder, ref levelState);
+            var thickness = _editorSettings.InframeCameraLineThickness;
+            var step = _editorSettings.InframeCameraLineStepLength;
+            var colorA = _editorSettings.MarchingLineColorA;
+            var colorB = _editorSettings.MarchingLineColorB;
+
+            // Zero-size placeholders - Update() runs every tick from frame 1 onward and
+            // immediately replaces these with the real camera bounds, so we don't depend on
+            // LevelFrameState being simulated yet here.
+            _bottom = _pool.Create(IdRules.CameraObjectId, float2.zero, float2.zero, thickness, step, colorA, colorB, ref levelState);
+            _right = _pool.Create(IdRules.CameraObjectId, float2.zero, float2.zero, thickness, step, colorA, colorB, ref levelState);
+            _top = _pool.Create(IdRules.CameraObjectId, float2.zero, float2.zero, thickness, step, colorA, colorB, ref levelState);
+            _left = _pool.Create(IdRules.CameraObjectId, float2.zero, float2.zero, thickness, step, colorA, colorB, ref levelState);
         }
         protected override void Destroy(ref LevelState levelState)
         {
-            _cameraRect.Destroy(_builder, ref levelState);
-            _cameraRect.Dispose(_inframePool);
+            _pool.Destroy(ref _bottom, ref levelState);
+            _pool.Destroy(ref _right, ref levelState);
+            _pool.Destroy(ref _top, ref levelState);
+            _pool.Destroy(ref _left, ref levelState);
+        }
+        protected override void Update(ref LevelState levelState, ref LevelFrameState levelFrameState)
+        {
+            var thickness = _editorSettings.InframeCameraLineThickness;
+            var step = _editorSettings.InframeCameraLineStepLength;
+            var colorA = _editorSettings.MarchingLineColorA;
+            var colorB = _editorSettings.MarchingLineColorB;
+
+            var edges = GetEdges(levelFrameState.FrameInstances.CameraTransform.HalfSize, thickness);
+
+            _pool.UpdateTransform(ref _bottom, IdRules.CameraObjectId, edges.bottomA, edges.bottomB, thickness, step, colorA, colorB, ref levelState);
+            _pool.UpdateTransform(ref _right, IdRules.CameraObjectId, edges.rightA, edges.rightB, thickness, step, colorA, colorB, ref levelState);
+            _pool.UpdateTransform(ref _top, IdRules.CameraObjectId, edges.topA, edges.topB, thickness, step, colorA, colorB, ref levelState);
+            _pool.UpdateTransform(ref _left, IdRules.CameraObjectId, edges.leftA, edges.leftB, thickness, step, colorA, colorB, ref levelState);
+        }
+
+        private static (float2 bottomA, float2 bottomB, float2 rightA, float2 rightB,
+            float2 topA, float2 topB, float2 leftA, float2 leftB) GetEdges(float2 half, float thickness)
+        {
+            // `outer` pushes each edge's own endpoints a full `thickness` past the camera's actual
+            // corner (along the edge's own direction), so the 4 separate strips overlap at the
+            // corners instead of leaving square notches. `mid` offsets each edge's centerline
+            // (perpendicular to its own direction) by half a thickness, so the whole border sits
+            // OUTSIDE the camera bounds instead of straddling it and covering the view's edge.
+            var outer = half + thickness;
+            var mid = half + thickness * 0.5f;
+
+            return (
+                new float2(-outer.x, -mid.y), new float2(outer.x, -mid.y), // bottom
+                new float2(mid.x, -outer.y), new float2(mid.x, outer.y), // right
+                new float2(outer.x, mid.y), new float2(-outer.x, mid.y), // top
+                new float2(-mid.x, outer.y), new float2(-mid.x, -outer.y)); // left
         }
     }
 }

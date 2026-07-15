@@ -149,7 +149,6 @@ namespace BH.GamePlayer
             var job = new BuildInstancesJob
             {
                 FrameData = data,
-                LayerCoefficient = _playerSettings.LayerCoefficient,
                 FrameTheme = frameState.FrameTheme,
                 
                 Noise = state.Settings.Noise,

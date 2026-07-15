@@ -11,7 +11,6 @@ namespace BH.GamePlayer
     public class LevelPlayerSettings : ScriptableObject
     {
         [field: Header("Values")]
-        [field: SerializeField] public float LayerCoefficient { get; private set; } = 0.1f;
         [field: SerializeField] public float CameraHeight { get; private set; } = 10f;
         
         public float2 DefaultCameraSize => new(CameraHeight * CameraMath.GetRealAspect(), CameraHeight);

@@ -4,6 +4,12 @@ using Unity.Mathematics;
 
 namespace BH.Shared
 {
+    // Fallback values for when an object has ZERO keyframes for a given field (an empty
+    // Positions/Sizes/Rotations/etc. list is valid, sanctioned data - not a bug or missing data).
+    // FrameMath.GetGlobalXxx(..., ref slice, ..., defaults.xxx) already returns this fallback
+    // whenever slice.Length == 0, so any OTHER code reading a per-object keyframe slice (e.g.
+    // TryGetSlice + slice[0]) must apply the same fallback explicitly instead of assuming at
+    // least one keyframe exists - see BuildInstancesJob for the canonical read pattern.
     public struct defaults
     {
         public static readonly float2 position = new(0f, 0f);

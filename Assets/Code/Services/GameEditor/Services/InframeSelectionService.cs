@@ -1,93 +1,70 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using BH.Core;
-using BH.Core.Services;
 using BH.GamePlayer;
 using BH.Services.GameEditor.Models;
 using BH.Services.GameEditor.Settings;
 using BH.Services.Root.Utils;
 using BH.Services.Shared;
 using BH.Shared;
-using BH.Shared.Utils;
 using UniRx;
 using Unity.Mathematics;
 
 namespace BH.Services.GameEditor.Services
 {
+    // Renders a plain rect border around each selected object's own bounds.
     public class InframeSelectionService : BaseInframeService
     {
-        private readonly Dictionary<int, RectChildrenData> _rectangles;
+        private readonly Dictionary<int, List<MarchingLineChildrenHandle>> _lines;
 
-        // Scratch state, rebuilt every Update() — objectIds actually present in the frame
-        // CURRENTLY being simulated. A selected object is not guaranteed to be one of them
-        // (e.g. selected from Timeline for a frame range that isn't playing right now, or
-        // simply left selected while the user scrubs elsewhere) — this is exactly the bug
-        // being fixed here: the old code created/updated an inframe rect for every selected
-        // id unconditionally, regardless of whether that object exists in this frame at all.
         private readonly HashSet<int> _framePresentIds;
         private readonly List<int> _toRemoveBuffer;
+        private readonly List<(float2 pointA, float2 pointB)> _endpointBuffer;
 
         private readonly CompositeDisposable _disposables;
 
         private readonly SelectionService _selection;
-        private readonly LevelStateInframePool _inframePool;
-        private readonly LevelStateBuilder _builder;
+        private readonly MarchingLinesPool _pool;
         private readonly EditorSettings _settings;
 
-        public InframeSelectionService(SelectionService selection,
-            LevelStateInframePool inframePool, LevelStateBuilder builder,
+        public InframeSelectionService(SelectionService selection, MarchingLinesPool pool,
             EditorSettings settings, GameData gameData, LevelPlayer player) : base(gameData, player)
         {
             _selection = selection;
-            _inframePool = inframePool;
-            _builder = builder;
+            _pool = pool;
             _settings = settings;
 
-            _rectangles = new Dictionary<int, RectChildrenData>();
+            _lines = new Dictionary<int, List<MarchingLineChildrenHandle>>();
             _framePresentIds = new HashSet<int>();
             _toRemoveBuffer = new List<int>();
+            _endpointBuffer = new List<(float2, float2)>();
             _disposables = new CompositeDisposable();
         }
 
         protected override void Create(ref LevelState levelState)
         {
-            // NOTE: rectangles are intentionally NOT created here anymore (that was the bug).
-            // Create(ref LevelState) doesn't receive LevelFrameState, so at this point there is
-            // no way to know which selected objects actually exist in the current frame.
-            // Reconciliation happens every Update() instead, where both states are available —
-            // the subscriptions below just keep the service reacting to selection changes
-            // between ticks; Reconcile() itself re-evaluates the FULL selection each time, so
-            // these handlers don't need to do anything beyond existing (kept for symmetry/
-            // readability and in case you want to hook something cheaper than a full Reconcile
-            // per selection change later).
+            // NOTE: lines are intentionally NOT created here (see Reconcile) - Create(ref
+            // LevelState) doesn't receive LevelFrameState, so there is no way yet to know which
+            // selected objects actually exist in the current frame. These subscriptions just keep
+            // the service reacting to selection changes between ticks; Reconcile() re-evaluates
+            // the FULL selection every tick regardless.
             _selection.OnAdd.Subscribe(_ => { }).AddTo(_disposables);
             _selection.OnRemove.Subscribe(_ => { }).AddTo(_disposables);
         }
         protected override void Destroy(ref LevelState levelState)
         {
-            foreach (var rect in _rectangles.Values)
-                Destroy(rect, ref levelState);
-            _rectangles.Clear();
+            foreach (var lines in _lines.Values)
+                DestroyLines(lines, ref levelState);
+            _lines.Clear();
             _disposables.Clear();
         }
         protected override void Update(ref LevelState levelState, ref LevelFrameState levelFrameState)
         {
             Reconcile(ref levelState, ref levelFrameState);
 
-            foreach (var pair in _rectangles)
-                Update(pair.Key, pair.Value, ref levelState);
+            foreach (var pair in _lines)
+                UpdateLines(pair.Key, pair.Value, ref levelState);
         }
 
-        // Fix: drops overlays for anything deselected OR no longer present in the current
-        // frame, and only creates overlays for selected objects that ARE present. Runs every
-        // Update() (not just on selection change) because frame presence for an ALREADY
-        // selected object can change on its own as the user scrubs/plays, without the
-        // selection itself changing.
-        //
-        // ASSUMPTION: LevelFrameState.FrameIds exposes InstanceCount + an Ids array indexed
-        // [0, InstanceCount) — mirrors exactly how FrameHierarchyView already reads it
-        // (_player.LevelFrameState.FrameIds.InstanceCount / .Ids[i]). If a faster native
-        // membership check already exists on FrameIds elsewhere in the codebase, prefer that
-        // over rebuilding this HashSet every tick.
         private void Reconcile(ref LevelState levelState, ref LevelFrameState levelFrameState)
         {
             _framePresentIds.Clear();
@@ -97,15 +74,15 @@ namespace BH.Services.GameEditor.Services
 
             // drop overlays for objects that got deselected OR fell out of the current frame
             _toRemoveBuffer.Clear();
-            foreach (var objectId in _rectangles.Keys)
+            foreach (var objectId in _lines.Keys)
             {
                 if (!_selection.IsSelected(objectId) || !_framePresentIds.Contains(objectId))
                     _toRemoveBuffer.Add(objectId);
             }
             foreach (var objectId in _toRemoveBuffer)
             {
-                Destroy(_rectangles[objectId], ref levelState);
-                _rectangles.Remove(objectId);
+                DestroyLines(_lines[objectId], ref levelState);
+                _lines.Remove(objectId);
             }
 
             // create overlays for selected objects that ARE present this frame and don't have one yet
@@ -113,40 +90,101 @@ namespace BH.Services.GameEditor.Services
             while (enumerator.MoveNext())
             {
                 var objectId = enumerator.Current;
-                if (_rectangles.ContainsKey(objectId)) continue;
+                if (_lines.ContainsKey(objectId)) continue;
                 if (!_framePresentIds.Contains(objectId)) continue;
-                _rectangles.Add(objectId, Create(objectId, ref levelState));
+
+                var lines = new List<MarchingLineChildrenHandle>();
+                CreateLines(objectId, lines, ref levelState);
+                _lines.Add(objectId, lines);
             }
         }
-        
-        private void Update(int objectId, RectChildrenData rect, ref LevelState levelState)
-        {
-            // objectId may be any object type (Rect/Texture/Effect/Text) — only texture
-            // objects have an entry in TextureInstances.ColorStates, others fall back to
-            // the default color.
-            var hasColorState = levelState.TextureInstances.ColorStates.TryGetSlice(objectId, out var colorStateSlice);
 
-            var values = !hasColorState || colorStateSlice.Length == 0
-                ? defaults.color4x4.InverseRGB()
-                : colorStateSlice[0].GetValues1().InverseRGB();
+        private void CreateLines(int objectId, List<MarchingLineChildrenHandle> lines, ref LevelState levelState)
+        {
+            var thickness = _settings.InframeSelectionLineThickness;
+            var step = _settings.InframeSelectionLineStepLength;
 
-            // c0 = BL, c1 = BR, c2 = TL, c3 = TR
-            var colorsUp = new float4x4(values.c2, values.c3, _settings.InframeSelectionColor, _settings.InframeSelectionColor);
-            var colorsRight = new float4x4(values.c1, _settings.InframeSelectionColor, values.c3, _settings.InframeSelectionColor);
-            var colorsDown = new float4x4(_settings.InframeSelectionColor, _settings.InframeSelectionColor, values.c0, values.c1);
-            var colorsLeft = new float4x4(_settings.InframeSelectionColor, values.c0, _settings.InframeSelectionColor, values.c2);
-            rect.UpdateColors(colorsUp, colorsRight, colorsDown, colorsLeft, ref levelState);
+            _endpointBuffer.Clear();
+            CollectEndpoints(objectId, thickness, ref levelState, _endpointBuffer);
+
+            var colorA = _settings.MarchingLineColorA;
+            var colorB = _settings.MarchingLineColorB;
+
+            foreach (var (pointA, pointB) in _endpointBuffer)
+            {
+                var handle = _pool.Create(objectId, pointA, pointB, thickness, step, colorA, colorB, ref levelState);
+                lines.Add(handle);
+            }
         }
-        private RectChildrenData Create(int objectId, ref LevelState levelState)
+
+        // Recomputes the current shape every tick (object size may animate while selected). The
+        // rect border is always 4 edges, so the endpoint count only differs from the existing
+        // lines if the object's Size became unavailable (CollectEndpoints returns none) - handled
+        // as a full rebuild; otherwise just push new endpoints into the existing lines.
+        private void UpdateLines(int objectId, List<MarchingLineChildrenHandle> lines, ref LevelState levelState)
         {
-            var rect = new RectChildrenData(_inframePool);
-            rect.Create(_settings.InframeSelectionThickness, _settings.InframeSelectionColor, objectId, _builder, ref levelState);
-            return rect;
+            var thickness = _settings.InframeSelectionLineThickness;
+            var step = _settings.InframeSelectionLineStepLength;
+
+            _endpointBuffer.Clear();
+            CollectEndpoints(objectId, thickness, ref levelState, _endpointBuffer);
+
+            var colorA = _settings.MarchingLineColorA;
+            var colorB = _settings.MarchingLineColorB;
+
+            if (_endpointBuffer.Count != lines.Count)
+            {
+                DestroyLines(lines, ref levelState);
+                lines.Clear();
+                foreach (var (pointA, pointB) in _endpointBuffer)
+                {
+                    var handle = _pool.Create(objectId, pointA, pointB, thickness, step, colorA, colorB, ref levelState);
+                    lines.Add(handle);
+                }
+                return;
+            }
+
+            for (var i = 0; i < lines.Count; i++)
+            {
+                var (pointA, pointB) = _endpointBuffer[i];
+                var handle = lines[i];
+                _pool.UpdateTransform(ref handle, objectId, pointA, pointB, thickness, step, colorA, colorB, ref levelState);
+                lines[i] = handle;
+            }
         }
-        private void Destroy(RectChildrenData rect, ref LevelState levelState)
+
+        private void DestroyLines(List<MarchingLineChildrenHandle> lines, ref LevelState levelState)
         {
-            rect.Destroy(_builder, ref levelState);
-            rect.Dispose(_inframePool);
+            for (var i = 0; i < lines.Count; i++)
+            {
+                var handle = lines[i];
+                _pool.Destroy(ref handle, ref levelState);
+            }
+            lines.Clear();
+        }
+
+        private static void CollectEndpoints(int objectId, float thickness, ref LevelState levelState,
+            List<(float2, float2)> buffer)
+        {
+            if (!levelState.Instances.Sizes.TryGetSlice(objectId, out var sizeSlice)) return;
+
+            // An object with zero Size keyframes is valid data (see BH.Shared.defaults) - fall
+            // back the same way FrameMath.GetGlobalFloat2 does, instead of treating it as "no size".
+            var size = sizeSlice.Length == 0 ? defaults.size : sizeSlice[0].GetValue();
+
+            var half = size * 0.5f;
+            // `outer` pushes each edge's own endpoints a full `thickness` past the object's actual
+            // corner (along the edge's own direction), so the 4 separate strips overlap at the
+            // corners instead of leaving square notches. `mid` offsets each edge's centerline
+            // (perpendicular to its own direction) by half a thickness, so the whole border sits
+            // OUTSIDE the object's bounds instead of straddling it and covering its content.
+            var outer = half + thickness;
+            var mid = half + thickness * 0.5f;
+
+            buffer.Add((new float2(-outer.x, -mid.y), new float2(outer.x, -mid.y))); // bottom
+            buffer.Add((new float2(mid.x, -outer.y), new float2(mid.x, outer.y))); // right
+            buffer.Add((new float2(outer.x, mid.y), new float2(-outer.x, mid.y))); // top
+            buffer.Add((new float2(-mid.x, outer.y), new float2(-mid.x, -outer.y))); // left
         }
     }
 }

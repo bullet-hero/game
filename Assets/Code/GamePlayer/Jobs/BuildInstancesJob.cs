@@ -28,7 +28,6 @@ namespace BH.GamePlayer.Jobs
     public struct BuildInstancesJob : IJobParallelFor
     {
         [ReadOnly] public FrameData FrameData;
-        [ReadOnly] public float LayerCoefficient;
         [ReadOnly] public NativeReference<ThemeMatrix> FrameTheme;
         
         [ReadOnly] public FastNoise Noise;
@@ -92,7 +91,7 @@ namespace BH.GamePlayer.Jobs
             var instance = RectInstancesGroup.Instances[id];
             var objectType = RectInstancesGroup.ObjectTypes[id];
             var visible = RectInstancesGroup.Visibles[id];
-            var layer = RectInstancesGroup.Layers[id] * LayerCoefficient;
+            var layer = RectInstancesGroup.Layers[id] * ValueRules.LayerCoefficient;
             
             var positionSlice = RectInstancesGroup.Positions.GetSlice(id);
             var rotationSlice = RectInstancesGroup.Rotations.GetSlice(id);

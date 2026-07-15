@@ -89,6 +89,8 @@ This project has an in-game level authoring tool that is easy to confuse with Un
 
 Gameplay (`GamePlayer`) builds each frame's state via a chain of `IJobParallelFor`/DOTS jobs (`BuildInstancesJob`, `BuildAudioJob`, `BuildCameraJob`, `BuildPlayerJob`, `BuildThemeJob`, `RenderTextureInstances*Job`, collision jobs) driven off `FrameData`/`LevelFrameState`. Collision uses the vendored `vertoker.CollisionDetection2D` package; spatial/timeline queries use the vendored `vertoker.UnityIntervalTree` package.
 
+**Empty per-object keyframe collections are valid, not missing data.** An object's `Positions`/`Rotations`/`Scales`/`Sizes`/`AnchorsMin`/`AnchorsMax`/`Pivots` (each a `NativeListedHashMap<int, ...KeyState>` slice, one per field, on `RectInstancesGroup` etc.) can legitimately have zero keyframes — that just means the object uses the fallback in `BH.Shared.defaults` (`defaults.position`, `defaults.size`, ...) for that field. `FrameMath.GetGlobalFloat2`/`GetGlobalFloat`/etc. already implement this (`if (slice.Length == 0) return fallbackValue;`) — any other code that reads one of these slices directly (`TryGetSlice` + `slice[0]`) must apply the same `defaults.xxx` fallback explicitly instead of assuming at least one keyframe exists, skipping the object, or throwing on an empty slice.
+
 ### Level data / SDK
 
 Level format models, serialization, validation rules, and Roslyn source generators live in `Assets/Plugins/BulletHeroSDK` (namespace `BH.SDK.*`), a separate git submodule/repo (`vertoker/bullet-hero-sdk`) — see Rule 4. Check its own README/TODO before making structural changes, and prefer editing the submodule's repo directly over patching it in place here.

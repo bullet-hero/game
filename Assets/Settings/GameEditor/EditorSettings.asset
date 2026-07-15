@@ -85,15 +85,29 @@ MonoBehaviour:
     lineColor: {r: 1, g: 0.25, b: 0.2, a: 0.9}
     handleSizePx: 14
     handleColor: {r: 1, g: 0.25, b: 0.2, a: 1}
-  <InframeCameraThickness>k__BackingField: 0.1
-  <InframeCameraColor>k__BackingField:
+  <MarchingLineColorA>k__BackingField:
+    x: 0
+    y: 0
+    z: 0
+    w: 1
+  <MarchingLineColorB>k__BackingField:
     x: 1
     y: 1
     z: 1
     w: 1
-  <InframeSelectionThickness>k__BackingField: 0.1
-  <InframeSelectionColor>k__BackingField:
-    x: 1
-    y: 1
-    z: 1
-    w: 1
+  <MarchingLineSpeed>k__BackingField: 1.5
+  <MarchingLinePoolCapacity>k__BackingField: 128
+  <InframeCameraLineThickness>k__BackingField: 0.25
+  <InframeCameraLineStepLength>k__BackingField: 0.5
+  <InframeSelectionLineThickness>k__BackingField: 0.05
+  <InframeSelectionLineStepLength>k__BackingField: 0.25
+  <ColliderVertexHandleRadius>k__BackingField: 6
+  <ColliderDimColor>k__BackingField: {r: 0.6, g: 0.6, b: 0.6, a: 1}
+  <ColliderSelectedColor>k__BackingField: {r: 1, g: 0.85, b: 0.2, a: 1}
+  <ColliderPreviewFillColor>k__BackingField: {r: 0.6, g: 0.6, b: 0.6, a: 0.35}
+  <SelectorCurrentColor>k__BackingField: {r: 1, g: 0.85, b: 0.2, a: 1}
+  <SelectorCurrentBorderWidth>k__BackingField: 3
+  <ColliderPointColors>k__BackingField:
+  - {r: 0.95, g: 0.3, b: 0.3, a: 1}
+  - {r: 0.35, g: 0.9, b: 0.35, a: 1}
+  - {r: 0.35, g: 0.55, b: 1, a: 1}
