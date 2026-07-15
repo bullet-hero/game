@@ -59,7 +59,7 @@ namespace BH.GameEditor.Base
                 {
                     ObjectId = objectId,
                     ParentObjectId = _parentId,
-                    Name = $"{NewObjectNamePrefix}_{objectId}",
+                    Name = $"{NewObjectNamePrefix}_{objectId.value}",
                     StartFrame = startFrame,
                     EndFrame = endFrame,
                 };

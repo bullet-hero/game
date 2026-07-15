@@ -63,12 +63,19 @@ namespace BH.Core.Models.Groups
         public void AddTextures(LevelResources levelResources, TextureRegistry textureRegistry)
         {
             foreach (var textureResource in levelResources.Textures)
-            {
-                var defaultUV = textureRegistry.GetTextureUV(textureResource.TextureResourceId);
-                var materialId = textureRegistry.GetBatchMaterialID(textureResource.TextureResourceId);
-                ResourceId2MaterialId.Add(textureResource.TextureResourceId, (int)materialId.value);
-                ResourceId2DefaultUV.Add(textureResource.TextureResourceId, defaultUV);
-            }
+                AddTexture(textureResource.TextureResourceId, textureRegistry);
+        }
+        // Incremental single-resource variant for a texture resource added to an already-open
+        // level (AddTextures above only runs at level open) — see OpLevelAddTextureResource,
+        // which must keep this in sync with RegistryManager.AddUserTexture, or later frames throw
+        // a NativeHashMap KeyNotPresent trying to render an object using the new texture. No-ops
+        // if the id isn't actually registered yet (e.g. a Redo-after-Undo that skipped reloading
+        // it into RegistryManager — see OpLevelAddTextureResource's own comment).
+        public void AddTexture(TextureResourceId textureResourceId, TextureRegistry textureRegistry)
+        {
+            if (!textureRegistry.Indexes.TryGetValue(textureResourceId, out var entry)) return;
+            ResourceId2MaterialId.Add(textureResourceId, (int)entry.Item1.value);
+            ResourceId2DefaultUV.Add(textureResourceId, entry.Item3);
         }
         public void AddTextures(GameResources gameResources, TextureRegistry textureRegistry)
         {
@@ -84,10 +91,13 @@ namespace BH.Core.Models.Groups
         public void RemoveTextures(LevelResources levelResources)
         {
             foreach (var textureResource in levelResources.Textures)
-            {
-                ResourceId2MaterialId.Remove(textureResource.TextureResourceId);
-                ResourceId2DefaultUV.Remove(textureResource.TextureResourceId);
-            }
+                RemoveTexture(textureResource.TextureResourceId);
+        }
+        // Incremental single-resource counterpart to AddTexture above.
+        public void RemoveTexture(TextureResourceId textureResourceId)
+        {
+            ResourceId2MaterialId.Remove(textureResourceId);
+            ResourceId2DefaultUV.Remove(textureResourceId);
         }
         public void RemoveTextures(GameResources gameResources)
         {

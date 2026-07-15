@@ -103,7 +103,7 @@ namespace BH.Services.GameEditor.Inspector
 
         private void RefreshFields()
         {
-            _briefInfo.text = $"id={Object.ObjectId} · pid={Object.ParentObjectId} · {Object.GetModelType()}";
+            _briefInfo.text = $"id={Object.ObjectId.value} · pid={Object.ParentObjectId.value}";
             RefreshVisibleIcon();
             _parent.text = GetParentText();
 
