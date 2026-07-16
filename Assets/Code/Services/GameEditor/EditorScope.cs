@@ -2,6 +2,7 @@
 using BH.GameEditor.Services;
 using BH.Services.GameEditor.Inspector;
 using BH.Services.GameEditor.Inspector.Contextual;
+using BH.Services.GameEditor.InspectorKey;
 using BH.Services.GameEditor.Services;
 using BH.Services.GameEditor.Settings;
 using BH.Services.GameEditor.Timelines;
@@ -42,6 +43,7 @@ namespace BH.Services.GameEditor
             builder.Register<InframeCameraRectService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<InframeSelectionService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<SelectionService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
+            builder.Register<KeySelectionService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<ObjectSearchService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<LevelResourcesService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<LevelCollidersService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
@@ -62,7 +64,9 @@ namespace BH.Services.GameEditor
             builder.RegisterViewUnmanaged<NotificationView>(root, "console-panel");
             builder.RegisterViewUnmanaged<FrameHierarchyView>(root, "frame-hierarchy-tab");
             builder.RegisterViewUnmanaged<InspectorView>(root, "inspector-tab");
+            builder.RegisterViewUnmanaged<InspectorKeyView>(root, "inspector-keyframe-tab");
             builder.RegisterViewUnmanaged<GlobalTimelineView>(root, "timeline-global-tab");
+            builder.RegisterViewUnmanaged<LocalTimelineView>(root, "timeline-local-tab");
             builder.RegisterViewUnmanaged<ParentSelectorView>(root, "parent-selector-view");
             builder.RegisterViewUnmanaged<TextureSelectorView>(root, "texture-selector-view");
             builder.RegisterViewUnmanaged<ColliderSelectorView>(root, "collider-selector-view");

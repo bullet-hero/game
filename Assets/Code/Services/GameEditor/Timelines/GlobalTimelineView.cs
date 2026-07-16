@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using BH.Core;
 using BH.GameEditor;
+using BH.GameEditor.Operations.Objects;
 using BH.GameEditor.Services;
 using BH.SDK.Models.Primitives;
 using BH.SDK.Rules;
@@ -9,6 +10,7 @@ using BH.Services.GameEditor.Services;
 using BH.Services.GameEditor.Settings;
 using BH.Services.GameEditor.Timelines.Drawers;
 using BH.Services.GameEditor.Timelines.Utils;
+using BH.Services.GameEditor.Utils;
 using BH.Services.Root.Models;
 using BH.Services.Root.Services;
 using BH.Services.Shared;
@@ -27,6 +29,7 @@ namespace BH.Services.GameEditor.Timelines
         private readonly PlayData _playData;
         private readonly SelectionService _selection;
         private readonly LevelEditor _levelEditor;
+        private readonly OperationPool _operationPool;
         private readonly PlayerService _playerService;
         private readonly KeybindingsService _keybindings;
 
@@ -54,13 +57,14 @@ namespace BH.Services.GameEditor.Timelines
 
         public GlobalTimelineView(GameData gameData, PlayData playData, SelectionService selection,
             EditorSettings settings, KeybindingsService keybindings,
-            LevelEditor levelEditor, PlayerService playerService, VisualElement root)
+            LevelEditor levelEditor, OperationPool operationPool, PlayerService playerService, VisualElement root)
             : base(keybindings, settings.TimelineConfig, root)
         {
             _gameData = gameData;
             _playData = playData;
             _selection = selection;
             _levelEditor = levelEditor;
+            _operationPool = operationPool;
             _playerService = playerService;
             _keybindings = keybindings;
 
@@ -150,6 +154,7 @@ namespace BH.Services.GameEditor.Timelines
 
             SetSizeHorizontal(_gameData.Level.Settings.FrameLength);
             SetLaneRange(minLane, maxLane);
+            _timeArrowDrawer.MaxFrame = _gameData.Level.Settings.FrameLength;
 
             unchecked { _dataVersion++; }
         }
@@ -164,6 +169,7 @@ namespace BH.Services.GameEditor.Timelines
         {
             _itemsDrawer.ItemClicked.Subscribe(OnTimelineItemClicked).AddTo(Disposables);
             _itemsDrawer.EmptyAreaClicked.Subscribe(_ => _selection.DeselectAll()).AddTo(Disposables);
+            _itemsDrawer.ItemsDragged.Subscribe(OnItemsDragged).AddTo(Disposables);
             _selection.OnAdd.Subscribe(OnSelectionAdd).AddTo(Disposables);
             _selection.OnRemove.Subscribe(OnSelectionRemove).AddTo(Disposables);
         }
@@ -191,6 +197,42 @@ namespace BH.Services.GameEditor.Timelines
         {
             if (_objectIdToTimelineId.TryGetValue(objectId, out var id))
                 _itemsDrawer.SetItemSelected(id, false);
+        }
+
+        // Drag-to-move: commits one OpLevelObjectMove per dragged object (so N simultaneously
+        // dragged clips need N undos to fully revert — no batch/transaction operation exists
+        // yet, see OpLevelObjectMove). The requested delta is clamped independently per object
+        // against level bounds (frame [0, FrameLength], layer [MinLayer, MaxLayer]) so an object
+        // already near an edge just stops there instead of the whole group refusing to move.
+        private void OnItemsDragged((int[] ids, int deltaFrame, int deltaLane) drag)
+        {
+            if (_gameData.Level == null) return;
+            var frameLength = _gameData.Level.Settings.FrameLength;
+
+            foreach (var id in drag.ids)
+            {
+                if (!_bindings.TryGet(id, out var objectId)) continue;
+                if (!_gameData.Level.Game.Objects.TryGetValue(objectId, out var obj)) continue;
+
+                var deltaFrame = drag.deltaFrame;
+                var deltaLane = drag.deltaLane;
+
+                var newStart = obj.StartFrame + deltaFrame;
+                if (newStart < FrameRules.MinFrame) deltaFrame -= newStart - FrameRules.MinFrame;
+                var newEnd = obj.EndFrame + deltaFrame;
+                if (newEnd > frameLength) deltaFrame -= newEnd - frameLength;
+
+                var newLayer = obj.Layer + deltaLane;
+                if (newLayer < ValueRules.MinLayer) deltaLane -= newLayer - ValueRules.MinLayer;
+                newLayer = obj.Layer + deltaLane;
+                if (newLayer > ValueRules.MaxLayer) deltaLane -= newLayer - ValueRules.MaxLayer;
+
+                if (deltaFrame == 0 && deltaLane == 0) continue;
+
+                var operation = _operationPool.Get<OpLevelObjectMove>();
+                operation.Init(objectId, deltaFrame, deltaLane);
+                _levelEditor.Execute(operation, _gameData);
+            }
         }
 
         // ==================== Time cursor <-> PlayData ====================

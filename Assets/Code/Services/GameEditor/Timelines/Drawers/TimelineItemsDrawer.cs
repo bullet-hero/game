@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using BH.Services.GameEditor.Timelines.Utils;
 using BH.Shared.Collections;
+using BH.Shared.Extensions;
 using UniRx;
 using Unity.Collections;
 using Unity.Mathematics;
@@ -56,13 +57,31 @@ namespace BH.Services.GameEditor.Timelines.Drawers
         private int _lastSourceVersion = -1;   // reread texts/sizes only on data version change
 
         private readonly Subject<int> _itemClicked = new();
-        private readonly Subject<Unit> _emptyAreaClicked = new();
-        
+        private readonly Subject<(float frame, int lane)> _emptyAreaClicked = new();
+        private readonly Subject<(int[] ids, int deltaFrame, int deltaLane)> _itemsDragged = new();
+
+        private readonly Subject<int> _itemRightClicked = new();
+
         /// <summary> Raised when a click (not a drag) resolves onto a specific item. </summary>
         public IObservable<int> ItemClicked => _itemClicked;
-        /// <summary> Raised when a click (not a drag) in the Main area resolves onto NOTHING — empty space. </summary>
-        public IObservable<Unit> EmptyAreaClicked => _emptyAreaClicked;
-        
+        /// <summary> Raised on a right-click / context-click directly on an item (e.g. delete). </summary>
+        public IObservable<int> ItemRightClicked => _itemRightClicked;
+        /// <summary> Raised when a click (not a drag) in the Main area resolves onto NOTHING — empty space, at that (frame, lane). </summary>
+        public IObservable<(float frame, int lane)> EmptyAreaClicked => _emptyAreaClicked;
+        /// <summary>
+        /// Raised once, on pointer-up, after dragging one or more already-selected items past a
+        /// small pixel threshold (see OnItemPointerDown/Move/Up) — ids is every currently
+        /// selected item, deltaFrame/deltaLane the rounded whole-frame/whole-lane offset dragged.
+        /// Not raised for a plain click (no movement) on a selected item — that still resolves as
+        /// an ordinary ItemClicked, see OnItemPointerUp.
+        /// </summary>
+        public IObservable<(int[] ids, int deltaFrame, int deltaLane)> ItemsDragged => _itemsDragged;
+
+        private const float DragThresholdPx = 4f;
+        private int _dragPointerId = -1;
+        private bool _dragging;
+        private float2 _dragStartContent;
+
         public TimelineItemsDrawer(Config config, ITimelineItemsSource source)
         {
             _config = config;
@@ -85,6 +104,8 @@ namespace BH.Services.GameEditor.Timelines.Drawers
                 _queryResults.Dispose();
             _itemClicked.Dispose();
             _emptyAreaClicked.Dispose();
+            _itemsDragged.Dispose();
+            _itemRightClicked.Dispose();
         }
 
         public void Draw(in TimelineDrawContext context)
@@ -140,6 +161,7 @@ namespace BH.Services.GameEditor.Timelines.Drawers
                     if (_selectedIds.Contains(id)) element.Container.Focus();
                     else element.Container.Blur();
                 }
+                element.CurrentId = id; // kept in sync every Draw so the drag handlers below always know their current id
 
                 // Position — every Draw, cheap (transform, layout not touched)
                 element.style.translate = new Translate(item.StartX * frameWidth, (item.Lane - _view.MinLane) * laneHeight);
@@ -196,17 +218,113 @@ namespace BH.Services.GameEditor.Timelines.Drawers
             if (_queryResults.Length == 0)
             {
                 // === (new) === клик по пустому месту — ничего не резолвилось под курсором
-                _emptyAreaClicked.OnNext(Unit.Default);
+                _emptyAreaClicked.OnNext((frame, lane));
                 return;
             }
 
             _itemClicked.OnNext(_queryResults[0]);
         }
 
+        #region Drag (move selected items)
+
+        // Only starts if `element` is already selected (a first click always just selects,
+        // matching common editor UX) — captures the pointer on Container and stops propagation
+        // so BaseTimelineView's own pan-drag (registered on the ScrollView) doesn't also engage
+        // for this gesture. Actual drag-vs-click disambiguation happens in OnItemPointerMove/Up.
+        private void OnItemPointerDown(PointerDownEvent e, ItemElement element)
+        {
+            if (_dragPointerId != -1) return;
+            if (!_selectedIds.Contains(element.CurrentId)) return;
+
+            _dragPointerId = e.pointerId;
+            _dragging = false;
+            _dragStartContent = _layer.WorldToLocal(e.position).ToFloat2();
+
+            element.Container.CapturePointer(e.pointerId);
+            e.StopPropagation();
+        }
+        private void OnItemPointerMove(PointerMoveEvent e, ItemElement element)
+        {
+            if (_dragPointerId != e.pointerId) return;
+
+            var current = _layer.WorldToLocal(e.position).ToFloat2();
+            var deltaPx = current - _dragStartContent;
+
+            if (!_dragging)
+            {
+                if (math.length(deltaPx) < DragThresholdPx) return;
+                _dragging = true;
+            }
+
+            var frameWidth = _config.pixelsPerFrame * _view.Scale;
+            var laneHeight = _config.laneHeight * _view.Scale;
+
+            // Cosmetic-only live preview on whichever selected items are currently rented —
+            // virtualized-away selected items still move correctly once ItemsDragged commits.
+            foreach (var id in _selectedIds)
+            {
+                if (!_active.TryGetValue(id, out var activeElement)) continue;
+                if (!_source.TryGetItem(id, out var item)) continue;
+
+                var baseX = item.StartX * frameWidth;
+                var baseY = (item.Lane - _view.MinLane) * laneHeight;
+                activeElement.style.translate = new Translate(baseX + deltaPx.x, baseY + deltaPx.y);
+            }
+        }
+        private void OnItemPointerUp(PointerUpEvent e, ItemElement element)
+        {
+            if (_dragPointerId != e.pointerId) return;
+
+            if (element.Container.HasPointerCapture(e.pointerId))
+                element.Container.ReleasePointer(e.pointerId);
+
+            var wasDragging = _dragging;
+            _dragPointerId = -1;
+            _dragging = false;
+
+            if (!wasDragging)
+            {
+                // No movement — an ordinary (re)selection click on an already-selected item.
+                // Propagation was stopped in OnItemPointerDown, so the usual view-level click
+                // path (OnViewClicked -> tree query -> ItemClicked) never ran for this gesture.
+                _itemClicked.OnNext(element.CurrentId);
+                return;
+            }
+
+            var current = _layer.WorldToLocal(e.position).ToFloat2();
+            var deltaPx = current - _dragStartContent;
+
+            var frameWidth = _config.pixelsPerFrame * _view.Scale;
+            var laneHeight = _config.laneHeight * _view.Scale;
+            var deltaFrame = frameWidth < 1e-3f ? 0 : (int)math.round(deltaPx.x / frameWidth);
+            var deltaLane = laneHeight < 1e-3f ? 0 : (int)math.round(deltaPx.y / laneHeight);
+
+            if (deltaFrame != 0 || deltaLane != 0)
+            {
+                var ids = new int[_selectedIds.Count];
+                _selectedIds.CopyTo(ids);
+                _itemsDragged.OnNext((ids, deltaFrame, deltaLane));
+            }
+
+            _view.MarkDirty(); // snaps the cosmetic live-preview translate back to the authoritative grid position
+        }
+
+        #endregion
+
         private ItemElement CreateElement()
         {
             var element = new ItemElement(_config.template);
             _layer.Add(element); // in its OWN layer — z-order relative to lines/other layers is fixed
+
+            element.Container.RegisterCallback<PointerDownEvent>(e => OnItemPointerDown(e, element));
+            element.Container.RegisterCallback<PointerMoveEvent>(e => OnItemPointerMove(e, element));
+            element.Container.RegisterCallback<PointerUpEvent>(e => OnItemPointerUp(e, element));
+            element.Container.RegisterCallback<ContextClickEvent>(e =>
+            {
+                _itemRightClicked.OnNext(element.CurrentId);
+                e.StopPropagation();
+            });
+
             return element;
         }
 
@@ -219,6 +337,9 @@ namespace BH.Services.GameEditor.Timelines.Drawers
         /// </summary>
         private sealed class ItemElement : VisualElement
         {
+            /// <summary> Kept in sync every Draw (see TimelineItemsDrawer.Draw) since pooled elements are reused across different ids over time. </summary>
+            public int CurrentId;
+
             public readonly Label Text;
 
             /// <summary>
@@ -240,9 +361,10 @@ namespace BH.Services.GameEditor.Timelines.Drawers
                 AddToClassList("timeline-item");
 
                 // Position (not Ignore): needed for the native :hover pseudo-class to work at all,
-                // and so click-to-target resolution sees this element. Pan/drag over clips still
-                // works — nothing here calls StopPropagation, so PointerDown/Move/Up still bubble
-                // up to the ScrollView exactly as before.
+                // and so click-to-target resolution sees this element. Pan/drag over an
+                // UNselected clip still works as a pan (its own PointerDown callbacks — see
+                // TimelineItemsDrawer.OnItemPointerDown — no-op and don't StopPropagation unless
+                // the clip is already selected, in which case the gesture becomes a drag instead).
                 pickingMode = PickingMode.Position;
 
                 usageHints = UsageHints.DynamicTransform;

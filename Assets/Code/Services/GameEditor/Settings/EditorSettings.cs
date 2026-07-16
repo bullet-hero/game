@@ -41,6 +41,10 @@ namespace BH.Services.GameEditor.Settings
         [field: SerializeField] public LaneTextDrawer.Config LaneTextDrawerConfig { get; private set; } = LaneTextDrawer.Config.Default;
         [field: SerializeField] public TimelineItemsDrawer.Config TimelineItemsDrawerConfig { get; private set; } = TimelineItemsDrawer.Config.Default;
         [field: SerializeField] public TimeArrowDrawer.Config TimeArrowDrawerConfig { get; private set; } = TimeArrowDrawer.Config.Default;
+
+        [field: Header("Local Timeline")]
+        [field: SerializeField] public TimelineItemsDrawer.Config LocalTimelineItemsDrawerConfig { get; private set; } = new(null, 20f, 16f, 200f, 32);
+        [field: SerializeField] public LaneTextDrawer.Config LocalLaneTextDrawerConfig { get; private set; } = new(null, 16f, 200f, 16);
         
         [field: Header("World")]
         [field: SerializeField] public float4 MarchingLineColorA { get; private set; } = color.black;

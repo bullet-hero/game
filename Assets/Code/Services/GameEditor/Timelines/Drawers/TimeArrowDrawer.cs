@@ -41,6 +41,16 @@ namespace BH.Services.GameEditor.Timelines.Drawers
 
         public int CurrentFrame { get; private set; }
 
+        /// <summary>
+        /// Upper bound for SetFrame (lower bound is always 0) - set by the owning view to its
+        /// current valid range (GlobalTimelineView: Level.Settings.FrameLength; LocalTimelineView:
+        /// EndFrame - StartFrame of the bound object) whenever that range changes. Every path that
+        /// moves the cursor (handle drag, ruler scrub, external sync) funnels through SetFrame, so
+        /// clamping there means dragging past the edge stops AT the edge instead of visually
+        /// overshooting and snapping back on the next external sync tick.
+        /// </summary>
+        public int MaxFrame { get; set; } = int.MaxValue;
+
         /// <summary> Нужен BaseTimelineView.Focus() для конвертации кадра в content-пиксели. </summary>
         public float PixelsPerFrame => _config.pixelsPerFrame;
 
@@ -102,7 +112,7 @@ namespace BH.Services.GameEditor.Timelines.Drawers
         /// <summary> Переносит курсор и сразу переставляет оба элемента (не дожидаясь следующего Draw). </summary>
         public void SetFrame(int frame)
         {
-            frame = math.max(frame, 0);
+            frame = math.clamp(frame, 0, MaxFrame);
             if (frame == CurrentFrame) return;
             
             CurrentFrame = frame;

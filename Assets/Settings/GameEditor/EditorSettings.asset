@@ -85,6 +85,17 @@ MonoBehaviour:
     lineColor: {r: 1, g: 0.25, b: 0.2, a: 0.9}
     handleSizePx: 14
     handleColor: {r: 1, g: 0.25, b: 0.2, a: 1}
+  <LocalTimelineItemsDrawerConfig>k__BackingField:
+    template: {fileID: 9197481963319205126, guid: e27bfcffa6d24344ba0df7a78370f0ce, type: 3}
+    pixelsPerFrame: 20
+    laneHeight: 16
+    overscanPx: 200
+    warmupCount: 32
+  <LocalLaneTextDrawerConfig>k__BackingField:
+    template: {fileID: 9197481963319205126, guid: ce1ac9506cbbd5c43bb63e64c49b8d1e, type: 3}
+    laneHeight: 16
+    overscanPx: 200
+    warmupCount: 16
   <MarchingLineColorA>k__BackingField:
     x: 0
     y: 0

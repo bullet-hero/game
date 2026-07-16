@@ -4,6 +4,7 @@ using BH.GameEditor.Services;
 using BH.GamePlayer;
 using BH.Services.GameEditor.Inspector;
 using BH.Services.GameEditor.Inspector.Contextual;
+using BH.Services.GameEditor.InspectorKey;
 using BH.Services.GameEditor.Services;
 using BH.Services.GameEditor.Settings;
 using BH.Services.GameEditor.Timelines;
@@ -72,7 +73,8 @@ namespace BH.Services.GameEditor.Views
         
         public EditorView(LogView logView, EditorInputCameraView editorInputCameraView,
             NotificationView notificationView, FrameHierarchyView frameHierarchyView,
-            GlobalTimelineView globalTimelineView, InspectorView inspectorView,
+            GlobalTimelineView globalTimelineView, LocalTimelineView localTimelineView,
+            InspectorView inspectorView, InspectorKeyView inspectorKeyView,
             ParentSelectorView parentSelectorView, TextureSelectorView textureSelectorView,
             ColliderSelectorView colliderSelectorView,
             GameData gameData, PlayerService playerService, PlayData playData,
@@ -132,8 +134,10 @@ namespace BH.Services.GameEditor.Views
             AddChild(frameHierarchyView);
 
             AddChild(globalTimelineView);
+            AddChild(localTimelineView);
 
             AddChild(inspectorView);
+            AddChild(inspectorKeyView);
 
             AddChild(parentSelectorView);
             AddChild(textureSelectorView);
