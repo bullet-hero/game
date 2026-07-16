@@ -8,6 +8,8 @@ using UnityEngine.UIElements;
 
 namespace BH.Services.GameEditor.Settings
 {
+    public enum AngleDisplayUnit { Radians, Degrees }
+
     [CreateAssetMenu(menuName = "Game/ServicesEditor/" + nameof(EditorSettings),
         fileName = nameof(EditorSettings))]
     public class EditorSettings : ScriptableObject
@@ -43,10 +45,20 @@ namespace BH.Services.GameEditor.Settings
         [field: SerializeField] public TimeArrowDrawer.Config TimeArrowDrawerConfig { get; private set; } = TimeArrowDrawer.Config.Default;
 
         [field: Header("Local Timeline")]
-        [field: SerializeField] public TimelineItemsDrawer.Config LocalTimelineItemsDrawerConfig { get; private set; } = new(null, 20f, 16f, 200f, 32);
+        // allowVerticalDrag: false - lanes here are field tracks (Position/Rotation/...), not
+        // something a keyframe can be dragged between, so dragging a point only ever changes Frame.
+        [field: SerializeField] public TimelineItemsDrawer.Config LocalTimelineItemsDrawerConfig { get; private set; } = new(null, 20f, 16f, 200f, 32, false);
         [field: SerializeField] public LaneTextDrawer.Config LocalLaneTextDrawerConfig { get; private set; } = new(null, 16f, 200f, 16);
 
+        [field: Header("Timeline Loop")]
+        [field: SerializeField] public bool GlobalTimeLoop { get; private set; } = true;
+        [field: SerializeField] public bool LocalTimeLoop { get; private set; } = true;
+
         [field: Header("Keyframe Inspector")]
+        // Display-only - Rotation keyframes (AngleKey.Angle) are stored/processed in radians
+        // everywhere else (jobs, SDK), this only controls what InspectorKeyRotationView shows/
+        // accepts, converting at that one boundary (see AngleUnits.ToDisplay/ToRadians).
+        [field: SerializeField] public AngleDisplayUnit RotationDisplayUnit { get; private set; } = AngleDisplayUnit.Degrees;
         // Generic Value editors (Assets/UI Toolkit/UXML/Values/*.uxml) - shared across every
         // InspectorKeyXxxView track that happens to use that shape (see BH.GameEditor.Composites.Values).
         [field: SerializeField] public VisualTreeAsset Vector2FieldsTemplate { get; private set; }

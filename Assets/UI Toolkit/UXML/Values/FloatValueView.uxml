@@ -1,18 +1,18 @@
 <ui:UXML xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" noNamespaceSchemaLocation="../../../../UIElementsSchema/UIElements.xsd" editor-extension-mode="False">
     <Style src="project://database/Assets/UI%20Toolkit/USS/Style.uss?fileID=7433441132597879392&amp;guid=43478bdec2f4eda43b9297ea2b8160d2&amp;type=3#Style"/>
     <ui:VisualElement name="float-value-view-root" style="flex-grow: 1;">
-        <ui:DropdownField label="Type" name="value-type" class="dropdown1" style="flex-grow: 1;"/>
+        <ui:DropdownField label="Type" name="value-type" class="dropdown1" style="flex-grow: 1; width: 100%; margin-top: 0; margin-right: 0; margin-bottom: 0; margin-left: 0;"/>
         <ui:VisualElement name="panel-value" style="flex-grow: 1;">
             <ui:FloatField label="Value" name="value-single" class="field1" style="flex-grow: 1;"/>
         </ui:VisualElement>
         <ui:VisualElement name="panel-randomminmax" style="flex-grow: 1; flex-direction: row;">
-            <ui:FloatField label="Min" name="minmax-min" class="field1" style="flex-grow: 1;"/>
-            <ui:FloatField label="Max" name="minmax-max" class="field1" style="flex-grow: 1;"/>
+            <ui:FloatField label="Min" name="minmax-min" class="field1" style="flex-grow: 1; flex-basis: 0;"/>
+            <ui:FloatField label="Max" name="minmax-max" class="field1" style="flex-grow: 1; flex-basis: 0;"/>
         </ui:VisualElement>
         <ui:VisualElement name="panel-randomminmaxstep" style="flex-grow: 1; flex-direction: row;">
-            <ui:FloatField label="Min" name="minmaxstep-min" class="field1" style="flex-grow: 1;"/>
-            <ui:FloatField label="Max" name="minmaxstep-max" class="field1" style="flex-grow: 1;"/>
-            <ui:FloatField label="Step" name="minmaxstep-step" class="field1" style="flex-grow: 1;"/>
+            <ui:FloatField label="Min" name="minmaxstep-min" class="field1" style="flex-grow: 1; flex-basis: 0;"/>
+            <ui:FloatField label="Max" name="minmaxstep-max" class="field1" style="flex-grow: 1; flex-basis: 0;"/>
+            <ui:FloatField label="Step" name="minmaxstep-step" class="field1" style="flex-grow: 1; flex-basis: 0;"/>
         </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>

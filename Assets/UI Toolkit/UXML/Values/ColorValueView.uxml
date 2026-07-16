@@ -1,11 +1,7 @@
 <ui:UXML xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" noNamespaceSchemaLocation="../../../../UIElementsSchema/UIElements.xsd" editor-extension-mode="False">
     <Style src="project://database/Assets/UI%20Toolkit/USS/Style.uss?fileID=7433441132597879392&amp;guid=43478bdec2f4eda43b9297ea2b8160d2&amp;type=3#Style"/>
     <ui:VisualElement name="color-value-view-root" style="flex-grow: 1;">
-        <ui:DropdownField label="Type" name="value-type" class="dropdown1" style="flex-grow: 1;"/>
-        <!-- No native runtime color picker exists (UnityEngine.UIElements.ColorField doesn't
-             exist - that's an Editor-only UnityEditor.UIElements control, and this UI runs at
-             game runtime, not inside a Unity Editor window) - RGBA is edited as 4 plain 0-1
-             floats via Vector4Field instead (x=R, y=G, z=B, w=A). -->
+        <ui:DropdownField label="Type" name="value-type" class="dropdown1" style="flex-grow: 1; flex-shrink: 1; width: 100%; margin-top: 0; margin-right: 0; margin-bottom: 0; margin-left: 0;"/>
         <ui:VisualElement name="panel-value" style="flex-grow: 1;">
             <ui:Vector4Field label="Color (RGBA)" name="value-color" class="field1" style="flex-grow: 1;"/>
         </ui:VisualElement>

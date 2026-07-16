@@ -261,6 +261,10 @@ namespace BH.Services.GameEditor.Timelines.Drawers
 
             // Cosmetic-only live preview on whichever selected items are currently rented —
             // virtualized-away selected items still move correctly once ItemsDragged commits.
+            // allowVerticalDrag/allowHorizontalDrag = false drops that axis entirely so the
+            // preview never suggests a move OnItemPointerUp won't actually commit.
+            var deltaX = _config.allowHorizontalDrag ? deltaPx.x : 0f;
+            var deltaY = _config.allowVerticalDrag ? deltaPx.y : 0f;
             foreach (var id in _selectedIds)
             {
                 if (!_active.TryGetValue(id, out var activeElement)) continue;
@@ -268,7 +272,7 @@ namespace BH.Services.GameEditor.Timelines.Drawers
 
                 var baseX = item.StartX * frameWidth;
                 var baseY = (item.Lane - _view.MinLane) * laneHeight;
-                activeElement.style.translate = new Translate(baseX + deltaPx.x, baseY + deltaPx.y);
+                activeElement.style.translate = new Translate(baseX + deltaX, baseY + deltaY);
             }
         }
         private void OnItemPointerUp(PointerUpEvent e, ItemElement element)
@@ -296,8 +300,8 @@ namespace BH.Services.GameEditor.Timelines.Drawers
 
             var frameWidth = _config.pixelsPerFrame * _view.Scale;
             var laneHeight = _config.laneHeight * _view.Scale;
-            var deltaFrame = frameWidth < 1e-3f ? 0 : (int)math.round(deltaPx.x / frameWidth);
-            var deltaLane = laneHeight < 1e-3f ? 0 : (int)math.round(deltaPx.y / laneHeight);
+            var deltaFrame = !_config.allowHorizontalDrag || frameWidth < 1e-3f ? 0 : (int)math.round(deltaPx.x / frameWidth);
+            var deltaLane = !_config.allowVerticalDrag || laneHeight < 1e-3f ? 0 : (int)math.round(deltaPx.y / laneHeight);
 
             if (deltaFrame != 0 || deltaLane != 0)
             {
@@ -437,7 +441,17 @@ namespace BH.Services.GameEditor.Timelines.Drawers
             public float overscanPx;
             /// <summary> Pool warmup count. </summary>
             public int warmupCount;
-            
+            /// <summary> When false, dragging an item never changes its lane - only Frame moves
+            /// (both the cosmetic preview and the committed ItemsDragged.deltaLane are forced to
+            /// 0). Used by LocalTimelineView, whose lanes are field tracks (Position/Rotation/...)
+            /// rather than something a keyframe can be moved between. </summary>
+            public bool allowVerticalDrag;
+            /// <summary> When false, dragging an item never changes its Frame - only lane moves
+            /// (both the cosmetic preview and the committed ItemsDragged.deltaFrame are forced to
+            /// 0). Symmetric counterpart to allowVerticalDrag, for a future drawer use case where
+            /// only re-laning (not re-timing) should be draggable. </summary>
+            public bool allowHorizontalDrag;
+
             public Config(VisualTreeAsset template)
             {
                 this.template = template;
@@ -445,17 +459,27 @@ namespace BH.Services.GameEditor.Timelines.Drawers
                 laneHeight = 24f;
                 overscanPx = 200f;
                 warmupCount = 64;
+                allowVerticalDrag = true;
+                allowHorizontalDrag = true;
             }
             public Config(VisualTreeAsset template,
                 float pixelsPerFrame, float laneHeight, float overscanPx, int warmupCount)
+                : this(template, pixelsPerFrame, laneHeight, overscanPx, warmupCount, true) { }
+            public Config(VisualTreeAsset template,
+                float pixelsPerFrame, float laneHeight, float overscanPx, int warmupCount, bool allowVerticalDrag)
+                : this(template, pixelsPerFrame, laneHeight, overscanPx, warmupCount, allowVerticalDrag, true) { }
+            public Config(VisualTreeAsset template, float pixelsPerFrame, float laneHeight, float overscanPx,
+                int warmupCount, bool allowVerticalDrag, bool allowHorizontalDrag)
             {
                 this.template = template;
                 this.pixelsPerFrame = pixelsPerFrame;
                 this.laneHeight = laneHeight;
                 this.overscanPx = overscanPx;
                 this.warmupCount = warmupCount;
+                this.allowVerticalDrag = allowVerticalDrag;
+                this.allowHorizontalDrag = allowHorizontalDrag;
             }
-            
+
             public static Config Default => new()
             {
                 template = null,
@@ -463,6 +487,8 @@ namespace BH.Services.GameEditor.Timelines.Drawers
                 laneHeight = 24f,
                 overscanPx = 200f,
                 warmupCount = 64,
+                allowVerticalDrag = true,
+                allowHorizontalDrag = true,
             };
         }
     }

@@ -87,6 +87,13 @@ namespace BH.Services.GameEditor
             builder.RegisterViewUnmanaged<LevelDangerousView>(root, "dangerous-view");
             
             builder.RegisterView<SettingsView>(root, "settings-screen");
+
+            // Not a View itself (no Bind/Show/Hide lifecycle of its own) - just needs the same
+            // scoped "editor-screen" element EditorView above already queries, to find the
+            // panel/TabView elements it now owns instead of EditorView.
+            var editorScreenElement = root.Q<VisualElement>("editor-screen");
+            builder.Register<EditorPanelsService>(Lifetime.Singleton)
+                .WithParameter(editorScreenElement).AsImplementedInterfaces().AsSelf();
         }
     }
 }

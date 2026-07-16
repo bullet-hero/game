@@ -281,8 +281,36 @@ namespace BH.Services.GameEditor.Timelines
             _itemsDrawer.ItemClicked.Subscribe(OnPointClicked).AddTo(Disposables);
             _itemsDrawer.EmptyAreaClicked.Subscribe(OnEmptyLaneClicked).AddTo(Disposables);
             _itemsDrawer.ItemRightClicked.Subscribe(OnPointRightClicked).AddTo(Disposables);
+            _itemsDrawer.ItemsDragged.Subscribe(OnItemsDragged).AddTo(Disposables);
             _keySelection.OnAdd.Subscribe(OnKeySelectionAdd).AddTo(Disposables);
             _keySelection.OnRemove.Subscribe(OnKeySelectionRemove).AddTo(Disposables);
+        }
+
+        // Vertical drag is disabled at the drawer level (EditorSettings.LocalTimelineItemsDrawerConfig
+        // .allowVerticalDrag = false) - lanes here are field tracks, not something a keyframe can
+        // move between - so drag.deltaLane is always 0 here and only Frame ever needs applying.
+        private void OnItemsDragged((int[] ids, int deltaFrame, int deltaLane) drag)
+        {
+            if (!IsBound || drag.deltaFrame == 0) return;
+            var duration = GetBoundDurationFrames();
+
+            foreach (var id in drag.ids)
+            {
+                if (!_bindings.TryGet(id, out var keyId)) continue;
+
+                var newFrame = Mathf.Clamp(keyId.Frame + drag.deltaFrame, FrameRules.MinFrame, duration);
+                if (newFrame == keyId.Frame) continue;
+
+                var operation = (IKeyframeOperation)_operationPool.Get(KeyOperationTypes.GetStructural((KeyTrack)keyId.Track, _boundObject));
+                operation.InitMove(keyId.ObjectId, keyId.Frame, newFrame);
+                _levelEditor.Execute((LevelEditorOperation)operation, _gameData);
+
+                // KeyId is (ObjectId, Track, Frame) - moving the frame changes identity, so
+                // re-select the moved key at its new KeyId (mirrors InspectorKeyView.OnFrameChanged).
+                if (operation.MoveSkipped) continue;
+                _keySelection.Deselect(keyId);
+                _keySelection.Select(new KeyId(keyId.ObjectId, keyId.Track, newFrame));
+            }
         }
 
         private void OnPointClicked(int id)

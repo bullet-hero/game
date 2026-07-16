@@ -15,8 +15,8 @@ MonoBehaviour:
   <DirtyFieldDelay>k__BackingField: 0.3
   <LevelPreviewTemplate>k__BackingField: {fileID: 9197481963319205126, guid: 0f1424347d3342c42bcc882dfb589ea4, type: 3}
   <LeftWidthPercent>k__BackingField: 25
-  <RightWidthPercent>k__BackingField: 25
-  <BottomHeightPercent>k__BackingField: 50
+  <RightWidthPercent>k__BackingField: 40
+  <BottomHeightPercent>k__BackingField: 35
   <PlayEnable>k__BackingField: {fileID: 2800000, guid: 4663b37d62b56de48a7fc6bc8946c202, type: 3}
   <PlayDisable>k__BackingField: {fileID: 2800000, guid: 8ff545ee24587674598fe20e69dbc25e, type: 3}
   <ConsoleMessageTemplate>k__BackingField: {fileID: 9197481963319205126, guid: cf636d686ecc839418013d473965a1a6, type: 3}
@@ -77,6 +77,8 @@ MonoBehaviour:
     laneHeight: 24
     overscanPx: 200
     warmupCount: 64
+    allowVerticalDrag: 1
+    allowHorizontalDrag: 1
   <TimeArrowDrawerConfig>k__BackingField:
     lineTemplate: {fileID: 0}
     handleTemplate: {fileID: 9197481963319205126, guid: 72a3c3494a4dbe442a02e51f49977915, type: 3}
@@ -91,11 +93,15 @@ MonoBehaviour:
     laneHeight: 16
     overscanPx: 200
     warmupCount: 32
+    allowVerticalDrag: 0
+    allowHorizontalDrag: 1
   <LocalLaneTextDrawerConfig>k__BackingField:
     template: {fileID: 9197481963319205126, guid: ce1ac9506cbbd5c43bb63e64c49b8d1e, type: 3}
     laneHeight: 16
     overscanPx: 200
     warmupCount: 16
+  <GlobalTimeLoop>k__BackingField: 1
+  <LocalTimeLoop>k__BackingField: 1
   <Vector2FieldsTemplate>k__BackingField: {fileID: 9197481963319205126, guid: fd2b59dee7686e14989e85fc30c1fe8d, type: 3}
   <FloatValueViewTemplate>k__BackingField: {fileID: 9197481963319205126, guid: baec4258b89bc6c42a8db0bf66067244, type: 3}
   <Vector2ValueViewTemplate>k__BackingField: {fileID: 9197481963319205126, guid: 721096b5a4e267c45be137b2ea9b2af1, type: 3}

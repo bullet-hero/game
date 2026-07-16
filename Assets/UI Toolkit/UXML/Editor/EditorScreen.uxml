@@ -3,7 +3,7 @@
     <Style src="project://database/Assets/UI%20Toolkit/UXML/Editor/EditorStyle.uss?fileID=7433441132597879392&amp;guid=1dbca10fdebe9ed4bbaf035252518ad3&amp;type=3#EditorStyle"/>
     <ui:VisualElement name="container" style="flex-grow: 1; flex-direction: row;">
         <ui:VisualElement name="left-panel" class="bg1" style="flex-grow: 1; width: 25%;">
-            <ui:TabView class="tabview1" style="flex-grow: 1; font-size: 30px;">
+            <ui:TabView name="left-panel-tabview" class="tabview1" style="flex-grow: 1; font-size: 30px;">
                 <ui:Tab label="Hierarchy" name="frame-hierarchy-tab" style="flex-grow: 1;">
                     <ui:VisualElement style="flex-direction: row;">
                         <ui:Label text="Frame Hierarchy" class="text1" style="flex-grow: 1;"/>
@@ -29,7 +29,7 @@
             </ui:TabView>
             <ui:Button text="" name="left-panel-close" class="btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Clear.psd?fileID=2800000&amp;guid=486f41415993c214fb4679ddbb568b1d&amp;type=3#Clear&quot;); position: absolute; top: 0; right: 0; height: 40px;"/>
         </ui:VisualElement>
-        <ui:VisualElement name="container-panel" style="flex-grow: 1; width: 50%;">
+        <ui:VisualElement name="container-panel" style="flex-grow: 1; width: 35%;">
             <ui:VisualElement name="preview-panel" style="height: 50%; flex-grow: 1;">
                 <ui:VisualElement name="background-panel" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0;">
                     <ui:VisualElement name="bottom-background-panel" style="position: absolute; bottom: 0; align-self: center; flex-direction: column-reverse; left: 0; right: 0; top: 0;">
@@ -114,7 +114,7 @@
                 </ui:VisualElement>
             </ui:VisualElement>
             <ui:VisualElement name="bottom-panel" class="bg1" style="height: 50%; flex-grow: 1;">
-                <ui:TabView tabindex="1" class="tabview1" style="flex-grow: 1; font-size: 30px;">
+                <ui:TabView name="bottom-panel-tabview" tabindex="1" class="tabview1" style="flex-grow: 1; font-size: 30px;">
                     <ui:Tab label="Local" name="timeline-local-tab" style="flex-grow: 1;">
                         <ui:VisualElement name="timeline-container" style="flex-grow: 1;">
                             <ui:VisualElement name="" style="flex-direction: row; height: 50px;">
@@ -167,7 +167,7 @@
                 <ui:Button text="" name="bottom-panel-close" class="btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Clear.psd?fileID=2800000&amp;guid=486f41415993c214fb4679ddbb568b1d&amp;type=3#Clear&quot;); position: absolute; top: 0; right: 0; width: 40px; height: 40px;"/>
             </ui:VisualElement>
         </ui:VisualElement>
-        <ui:VisualElement name="right-panel" class="bg1" style="flex-grow: 1; width: 25%;">
+        <ui:VisualElement name="right-panel" class="bg1" style="flex-grow: 1; width: 40%;">
             <ui:TabView name="right-panel-tabview" class="tabview1" style="flex-grow: 1; font-size: 30px;">
                 <ui:Tab label="Object" name="inspector-tab" style="flex-grow: 1;">
                     <ui:ScrollView class="scrollview1" style="flex-grow: 1; height: 100%;">
@@ -251,7 +251,7 @@
                                 <ui:Button name="keyframe-delete" class="btn-check-dangerous1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Delete%20Object.psd?fileID=2800000&amp;guid=e72503cbd40a5dd4c87389d439c1ebff&amp;type=3#Delete Object&quot;); aspect-ratio: 1; align-self: center; height: 100%; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px;"/>
                             </ui:VisualElement>
                             <ui:VisualElement class="inspector-fields" style="flex-grow: 1; flex-direction: row;">
-                                <ui:IntegerField label="Frame" value="42" name="keyframe-frame" class="field1" style="flex-grow: 1;"/>
+                                <ui:IntegerField label="Frame" value="42" name="keyframe-frame" class="field1" style="flex-grow: 1; flex-basis: 0;"/>
                                 <ui:Button name="keyframe-ease" class="btn1" style="aspect-ratio: 1; align-self: center; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; height: 100%;"/>
                             </ui:VisualElement>
                         </ui:VisualElement>

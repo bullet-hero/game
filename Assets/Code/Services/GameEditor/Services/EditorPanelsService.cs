@@ -1,0 +1,282 @@
+using System;
+using System.Collections.Generic;
+using BH.Services.GameEditor.Settings;
+using BH.Services.GameEditor.Views;
+using BH.Services.Root.Models;
+using BH.Services.Shared;
+using BH.Shared.Extensions;
+using BH.SDK.Models.Objects;
+using BH.SDK.Models.Primitives;
+using UniRx;
+using Unity.Collections;
+using Unity.Mathematics;
+using UnityEngine.UIElements;
+using VContainer.Unity;
+
+namespace BH.Services.GameEditor.Services
+{
+    public enum LeftPanelTab { Hierarchy = 0, Console = 1 }
+    public enum RightPanelTab { Object = 0, Keyframe = 1 }
+    public enum BottomPanelTab { Local = 0, Global = 1, Audio = 2, Events = 3 }
+
+    /// <summary>
+    /// Single source of truth for "what part of the editor UI is currently active/visible" -
+    /// left/right/bottom panel open state + which tab each TabView has selected, plus whether the
+    /// two full-screen settings screens (LevelSettingsView/EditorSettingsView - they cover the
+    /// whole EditorView while shown) are up. Previously the panel open/close plumbing lived
+    /// scattered inside EditorView and nothing at all tracked tab selection or the settings
+    /// screens - pulled out here so other systems (loop-range computation, tab-focus below, and
+    /// whatever the events/audio timelines need later) have one place to read from instead of
+    /// reaching into EditorView's private fields.
+    ///
+    /// Sub-views nested inside LevelSettingsView/EditorSettingsView (LevelMetadataView,
+    /// EditorLevelsView, ...) don't get separate tracking here - SimpleUITK's View.IsVisible is
+    /// already public on every one of them, so any caller already holding that reference can check
+    /// activity directly without this service's help.
+    ///
+    /// State is polled once a frame (ITickable) rather than event-driven for panel-open/tab-index/
+    /// screen-visibility - TabView/View expose no change events this codebase already trusts, and
+    /// a single frame of latency on a UI navigation flag is imperceptible; ReactiveProperty only
+    /// actually emits when a polled value changes, so this stays cheap.
+    /// </summary>
+    public class EditorPanelsService : IInitializable, IDisposable, ITickable
+    {
+        private readonly GameData _gameData;
+        private readonly PlayData _playData;
+        private readonly EditorSettings _editorSettings;
+        private readonly SelectionService _objectSelection;
+        private readonly KeySelectionService _keySelection;
+        private readonly LevelSettingsView _levelSettingsView;
+        private readonly EditorSettingsView _editorSettingsView;
+
+        private readonly VisualElement _containerPanel;
+        private readonly VisualElement _previewPanel;
+
+        private Panel _leftPanel;
+        private Panel _rightPanel;
+        private Panel _bottomPanel;
+
+        private readonly TabView _leftTabView;
+        private readonly TabView _rightTabView;
+        private readonly TabView _bottomTabView;
+
+        private readonly CompositeDisposable _disposables = new(8);
+
+        // SelectionService.OnAdd fires both for a genuine new selection AND for
+        // SelectionService.ReaffirmSelection() re-emitting OnAdd for whatever is ALREADY
+        // selected after every LevelEditor operation (including a plain keyframe value edit,
+        // which touches no selection at all) - the two are indistinguishable from the event
+        // alone, so this tracks what was already known selected to tell them apart and only
+        // switch tabs on the genuine case.
+        private readonly HashSet<ObjectId> _knownSelectedObjects = new();
+
+        public ReactiveProperty<bool> LeftPanelOpen { get; } = new();
+        public ReactiveProperty<bool> RightPanelOpen { get; } = new();
+        public ReactiveProperty<bool> BottomPanelOpen { get; } = new();
+
+        public ReactiveProperty<LeftPanelTab> LeftTab { get; } = new(LeftPanelTab.Hierarchy);
+        public ReactiveProperty<RightPanelTab> RightTab { get; } = new(RightPanelTab.Object);
+        public ReactiveProperty<BottomPanelTab> BottomTab { get; } = new(BottomPanelTab.Local);
+
+        public ReactiveProperty<bool> LevelSettingsActive { get; } = new();
+        public ReactiveProperty<bool> EditorSettingsActive { get; } = new();
+
+        /// <summary> False while a full-screen settings screen covers EditorView. </summary>
+        public bool IsEditorViewActive => !LevelSettingsActive.Value && !EditorSettingsActive.Value;
+
+        public bool IsLocalTimelineActive => BottomPanelOpen.Value && BottomTab.Value == BottomPanelTab.Local;
+        public bool IsGlobalTimelineActive => BottomPanelOpen.Value && BottomTab.Value == BottomPanelTab.Global;
+
+        public EditorPanelsService(GameData gameData, PlayData playData, EditorSettings editorSettings,
+            SelectionService objectSelection, KeySelectionService keySelection,
+            LevelSettingsView levelSettingsView, EditorSettingsView editorSettingsView, VisualElement root)
+        {
+            _gameData = gameData;
+            _playData = playData;
+            _editorSettings = editorSettings;
+            _objectSelection = objectSelection;
+            _keySelection = keySelection;
+            _levelSettingsView = levelSettingsView;
+            _editorSettingsView = editorSettingsView;
+
+            _containerPanel = root.Q<VisualElement>("container-panel");
+            _previewPanel = root.Q<VisualElement>("preview-panel");
+            _leftPanel = new Panel(root, "left-panel", "left-panel-open", "left-panel-open", "left-panel-close");
+            _rightPanel = new Panel(root, "right-panel", "right-panel-open", "right-panel-open", "right-panel-close");
+            _bottomPanel = new Panel(root, "bottom-panel", "timeline-panel", "bottom-panel-open", "bottom-panel-close");
+
+            _leftTabView = root.Q<TabView>("left-panel-tabview");
+            _rightTabView = root.Q<TabView>("right-panel-tabview");
+            _bottomTabView = root.Q<TabView>("bottom-panel-tabview");
+        }
+
+        public void Initialize()
+        {
+            _leftPanel.OpenButton.SubscribeCallback<ClickEvent>(_ => SetLeftPanelOpen(true)).AddTo(_disposables);
+            _leftPanel.CloseButton.SubscribeCallback<ClickEvent>(_ => SetLeftPanelOpen(false)).AddTo(_disposables);
+            _rightPanel.OpenButton.SubscribeCallback<ClickEvent>(_ => SetRightPanelOpen(true)).AddTo(_disposables);
+            _rightPanel.CloseButton.SubscribeCallback<ClickEvent>(_ => SetRightPanelOpen(false)).AddTo(_disposables);
+            _bottomPanel.OpenButton.SubscribeCallback<ClickEvent>(_ => SetBottomPanelOpen(true)).AddTo(_disposables);
+            _bottomPanel.CloseButton.SubscribeCallback<ClickEvent>(_ => SetBottomPanelOpen(false)).AddTo(_disposables);
+
+            _leftPanel.SetClose();
+            _rightPanel.SetClose();
+            _bottomPanel.SetClose();
+            UpdatePanelSizes();
+
+            // Tab focus: selecting something opens the matching inspector tab; deselecting does
+            // nothing (switching tabs away from whatever you were just looking at on every
+            // deselect would be disorienting, not helpful - see task instructions). Only a
+            // genuinely NEW object id switches the tab - see _knownSelectedObjects.
+            _objectSelection.OnAdd.Subscribe(OnObjectSelectionAdd).AddTo(_disposables);
+            _objectSelection.OnRemove.Subscribe(id => _knownSelectedObjects.Remove(id)).AddTo(_disposables);
+            _keySelection.OnAdd.Subscribe(_ => SetRightPanelTab(RightPanelTab.Keyframe)).AddTo(_disposables);
+        }
+        private void OnObjectSelectionAdd(ObjectId objectId)
+        {
+            if (!_knownSelectedObjects.Add(objectId)) return; // already known - a ReaffirmSelection ping, not a new selection
+            SetRightPanelTab(RightPanelTab.Object);
+        }
+
+        public void Dispose()
+        {
+            _disposables.Dispose();
+            LeftPanelOpen.Dispose();
+            RightPanelOpen.Dispose();
+            BottomPanelOpen.Dispose();
+            LeftTab.Dispose();
+            RightTab.Dispose();
+            BottomTab.Dispose();
+            LevelSettingsActive.Dispose();
+            EditorSettingsActive.Dispose();
+        }
+
+        public void Tick()
+        {
+            LeftPanelOpen.Value = _leftPanel.IsOpen;
+            RightPanelOpen.Value = _rightPanel.IsOpen;
+            BottomPanelOpen.Value = _bottomPanel.IsOpen;
+
+            LeftTab.Value = (LeftPanelTab)_leftTabView.selectedTabIndex;
+            RightTab.Value = (RightPanelTab)_rightTabView.selectedTabIndex;
+            BottomTab.Value = (BottomPanelTab)_bottomTabView.selectedTabIndex;
+
+            LevelSettingsActive.Value = _levelSettingsView.IsVisible;
+            EditorSettingsActive.Value = _editorSettingsView.IsVisible;
+
+            UpdateLoopRange();
+        }
+
+        // ==================== Panels ====================
+
+        public void SetLeftPanelOpen(bool open) => SetPanelOpen(ref _leftPanel, open);
+        public void SetRightPanelOpen(bool open) => SetPanelOpen(ref _rightPanel, open);
+        public void SetBottomPanelOpen(bool open) => SetPanelOpen(ref _bottomPanel, open);
+        private void SetPanelOpen(ref Panel panel, bool open)
+        {
+            if (open) panel.SetOpen(); else panel.SetClose();
+            UpdatePanelSizes();
+        }
+
+        // ==================== Tabs ====================
+
+        public void SetLeftPanelTab(LeftPanelTab tab) => SetTab(_leftTabView, ref _leftPanel, (int)tab);
+        public void SetRightPanelTab(RightPanelTab tab) => SetTab(_rightTabView, ref _rightPanel, (int)tab);
+        public void SetBottomPanelTab(BottomPanelTab tab) => SetTab(_bottomTabView, ref _bottomPanel, (int)tab);
+        private void SetTab(TabView tabView, ref Panel panel, int index)
+        {
+            tabView.selectedTabIndex = index;
+            if (panel.IsOpen) return;
+            panel.SetOpen();
+            UpdatePanelSizes();
+        }
+
+        private void UpdatePanelSizes()
+        {
+            var inputPercentSize = new float2(100f, 100f);
+            if (_leftPanel.IsOpen) inputPercentSize.x -= _editorSettings.LeftWidthPercent;
+            if (_rightPanel.IsOpen) inputPercentSize.x -= _editorSettings.RightWidthPercent;
+            if (_bottomPanel.IsOpen) inputPercentSize.y -= _editorSettings.BottomHeightPercent;
+
+            _leftPanel.OnOpenPanel.style.width = GetPercent(_leftPanel.IsOpen ? _editorSettings.LeftWidthPercent : 0f);
+            _rightPanel.OnOpenPanel.style.width = GetPercent(_rightPanel.IsOpen ? _editorSettings.RightWidthPercent : 0f);
+            _bottomPanel.OnOpenPanel.style.height = GetPercent(_bottomPanel.IsOpen ? _editorSettings.BottomHeightPercent : 0f);
+            _containerPanel.style.width = GetPercent(inputPercentSize.x);
+            _previewPanel.style.height = GetPercent(inputPercentSize.y);
+        }
+        private static StyleLength GetPercent(float value) => new(new Length(value, LengthUnit.Percent));
+
+        // ==================== Loop range ====================
+
+        // Writes into PlayData, read back by PlayerService.ApplyLoop() (BH.Services.Root, a lower
+        // layer that can't depend on GameEditor types directly - PlayData is the shared handoff
+        // point both layers already touch). Local loop only engages with exactly one object
+        // selected (an unambiguous "the object the author is looking at on the Local timeline");
+        // any other selection count falls back to the whole-level Global range.
+        private void UpdateLoopRange()
+        {
+            if (_gameData.Level == null)
+            {
+                _playData.loopRangeActive = false;
+                return;
+            }
+
+            if (IsLocalTimelineActive && TryGetSingleSelectedObject(out var obj))
+            {
+                _playData.loopRangeActive = true;
+                _playData.loopWraps = _editorSettings.LocalTimeLoop;
+                _playData.loopStartFrame = obj.StartFrame;
+                _playData.loopEndFrame = obj.EndFrame;
+                return;
+            }
+
+            _playData.loopRangeActive = true;
+            _playData.loopWraps = _editorSettings.GlobalTimeLoop;
+            _playData.loopStartFrame = 0;
+            _playData.loopEndFrame = _gameData.Level.Settings.FrameLength;
+        }
+        private bool TryGetSingleSelectedObject(out RectObject obj)
+        {
+            obj = null;
+            if (_objectSelection.SelectedCount != 1) return false;
+
+            using var ids = _objectSelection.SelectedIds.ToNativeArray(Allocator.Temp);
+            return _gameData.Level.Game.Objects.TryGetValue(ids[0], out obj);
+        }
+
+        private struct Panel
+        {
+            public VisualElement OnOpenPanel;
+            public VisualElement OnClosePanel;
+            public Button CloseButton;
+            public Button OpenButton;
+            public bool IsOpen;
+
+            public Panel(VisualElement root, string onOpenPanelName, string onClosePanelName, string openButtonName, string closeButtonName)
+            {
+                OnOpenPanel = root.Q<VisualElement>(onOpenPanelName);
+                OnClosePanel = root.Q<VisualElement>(onClosePanelName);
+                OpenButton = root.Q<Button>(openButtonName);
+                CloseButton = root.Q<Button>(closeButtonName);
+                IsOpen = false;
+            }
+
+            public void SetOpen()
+            {
+                OnOpenPanel.style.display = DisplayStyle.Flex;
+                OnClosePanel.style.display = DisplayStyle.None;
+                OpenButton.style.display = DisplayStyle.None;
+                CloseButton.style.display = DisplayStyle.Flex;
+                IsOpen = true;
+            }
+            public void SetClose()
+            {
+                OnOpenPanel.style.display = DisplayStyle.None;
+                OnClosePanel.style.display = DisplayStyle.Flex;
+                OpenButton.style.display = DisplayStyle.Flex;
+                CloseButton.style.display = DisplayStyle.None;
+                IsOpen = false;
+            }
+        }
+    }
+}

@@ -92,11 +92,18 @@ namespace BH.Services.Root.Services
             await _registryManager.LoadUserDefined(_gameData.Level.Resources, _gameData.ResourceContext, token);
             _levelStateBuilder.AddLevel(_gameData.Level, ref _gameData.LevelState);
             _player.TextCharacterCache.UpdateCache();
-            
+
             Apply(_gameData.PlayerInfo);
             ObserveInitialize();
             Restart();
             _data.levelInitialized = true;
+
+            // A stale loop range from a previous GameEditor session must never leak into a fresh
+            // level load (Menu/Game never set these fields themselves) - see PlayData.loopRangeActive.
+            _data.loopRangeActive = false;
+            _data.loopWraps = true;
+            _data.loopStartFrame = 0;
+            _data.loopEndFrame = 0;
         }
         public void DisposeLevel()
         {
@@ -114,12 +121,13 @@ namespace BH.Services.Root.Services
         public void Tick()
         {
             ProcessTime();
-            
+
             if (_data.levelInitialized)
             {
+                ApplyLoop();
                 _levelTimeSimulated.OnNext(_data);
                 var frameChanged = ProcessFrame();
-                
+
                 _player.Simulate(ref _gameData.LevelState, PlayerUtils.CreateData(_data, PlayerTime, ref _gameData.LevelState));
                 _levelSimulated.OnNext(frameChanged);
             }
@@ -202,6 +210,32 @@ namespace BH.Services.Root.Services
         public float GetLevelProgress() => _data.frameLevel / (float)FrameLength;
         public float GetLevelPercent(int frame) => GetLevelProgress(frame) * 100f;
         public float GetLevelPercent() => GetLevelProgress() * 100f;
+
+        // Populated externally (see PlayData.loopRangeActive) - GameEditor's EditorPanelsService is
+        // the only current writer, computing either the whole level [0, FrameLength] or, while the
+        // Local timeline tab is focused on a single selected object, that object's own
+        // [StartFrame, EndFrame]. Without this, playback just ran timeLevel past FrameLength
+        // forever with nothing pausing or wrapping it back.
+        private void ApplyLoop()
+        {
+            if (!_data.loopRangeActive || !_data.playLevel) return;
+            if (_data.loopEndFrame <= _data.loopStartFrame) return;
+
+            var endTime = FrameUtils.ToTime(_data.loopEndFrame, Framerate);
+            if (_data.timeLevel < endTime) return;
+
+            if (_data.loopWraps)
+            {
+                var startTime = FrameUtils.ToTime(_data.loopStartFrame, Framerate);
+                var range = endTime - startTime;
+                _data.timeLevel = startTime + (_data.timeLevel - startTime) % range;
+            }
+            else
+            {
+                _data.timeLevel = endTime;
+                Pause();
+            }
+        }
 
         private void ProcessTime()
         {

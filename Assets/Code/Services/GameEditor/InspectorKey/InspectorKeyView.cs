@@ -1,8 +1,11 @@
 using System.Collections.Generic;
 using System.Threading;
+using BH.Core;
+using BH.Core.Models.Scriptables;
 using BH.GameEditor;
 using BH.GameEditor.Base;
 using BH.GameEditor.Services;
+using BH.SDK.Models.Enum;
 using BH.SDK.Models.Objects;
 using BH.SDK.Rules;
 using BH.Services.GameEditor.Inspector.Contextual;
@@ -11,6 +14,7 @@ using BH.Services.GameEditor.Models;
 using BH.Services.GameEditor.Services;
 using BH.Services.GameEditor.Settings;
 using BH.Services.GameEditor.Utils;
+using BH.Services.GameEditor.ViewsUnmanaged.Resources;
 using BH.Services.Shared;
 using BH.Shared.Async;
 using BH.Shared.Extensions;
@@ -33,6 +37,7 @@ namespace BH.Services.GameEditor.InspectorKey
     public class InspectorKeyView : View
     {
         private readonly GameData _gameData;
+        private readonly GameResources _gameResources;
         private readonly KeySelectionService _keySelection;
         private readonly LevelEditor _editor;
         private readonly OperationPool _operationPool;
@@ -43,6 +48,7 @@ namespace BH.Services.GameEditor.InspectorKey
         private readonly IntegerField _frameField;
         private readonly Button _delete;
         private readonly Button _ease;
+        private readonly EasePreviewCanvas _easePreview;
 
         private readonly AsyncRunner<ChangeEvent<int>> _frameChangedRunner;
         private readonly Dictionary<KeyTrack, IInspectorKeyTrackView> _trackViews;
@@ -51,10 +57,11 @@ namespace BH.Services.GameEditor.InspectorKey
         private KeyId? _boundKey;
         private RectObject _boundObject;
 
-        public InspectorKeyView(GameData gameData, KeySelectionService keySelection, LevelEditor editor,
+        public InspectorKeyView(GameData gameData, GameResources gameResources, KeySelectionService keySelection, LevelEditor editor,
             OperationPool operationPool, EaseSelectorView easeSelector, EditorSettings settings, VisualElement root) : base(root)
         {
             _gameData = gameData;
+            _gameResources = gameResources;
             _keySelection = keySelection;
             _editor = editor;
             _operationPool = operationPool;
@@ -67,6 +74,12 @@ namespace BH.Services.GameEditor.InspectorKey
             _delete = root.Q<Button>("keyframe-delete");
             _ease = root.Q<Button>("keyframe-ease");
             _frameField.isDelayed = true;
+
+            // The button only had a click handler to OPEN the picker - nothing ever showed which
+            // Ease is currently assigned. Same EasePreviewCanvas the picker's own grid cells use
+            // (see EaseSelectorView.CreateCell), sized to fill the button.
+            _easePreview = new EasePreviewCanvas(settings) { style = { width = Length.Percent(100), height = Length.Percent(100) } };
+            _ease.Add(_easePreview);
 
             _frameChangedRunner = new AsyncRunner<ChangeEvent<int>>(OnFrameChanged, settings.DirtyFieldDelay);
 
@@ -135,6 +148,7 @@ namespace BH.Services.GameEditor.InspectorKey
             _boundKey = null;
             _boundObject = null;
             _briefInfo.text = string.Empty;
+            _easePreview.SetPoints(System.Array.Empty<Vector2>());
             _core.style.display = DisplayStyle.None;
         }
 
@@ -150,6 +164,20 @@ namespace BH.Services.GameEditor.InspectorKey
             var key = _boundKey.Value;
             _briefInfo.text = $"id={key.ObjectId.value}, track={(KeyTrack)key.Track}, global-frame={_boundObject.StartFrame + key.Frame}";
             _frameField.SetValueWithoutNotify(key.Frame);
+
+            if (_trackViews.TryGetValue((KeyTrack)key.Track, out var trackView))
+                RefreshEasePreview(trackView.CurrentEase);
+        }
+
+        private void RefreshEasePreview(EaseType ease)
+        {
+            foreach (var preset in _gameResources.EasePresets)
+            {
+                if (preset.Ease != ease) continue;
+                _easePreview.SetPoints(preset.Points);
+                return;
+            }
+            _easePreview.SetPoints(System.Array.Empty<Vector2>()); // no matching preset asset assigned yet
         }
 
         // Reuses the existing STRUCTURAL Move operation (Assets/Code/GameEditor/Operations/Keyframes)
