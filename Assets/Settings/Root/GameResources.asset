@@ -143,3 +143,33 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 34c4b7091532bc841beb09e9cc9422bb, type: 2}
   - {fileID: 11400000, guid: 425c1871e6f71504eaa95c5ef87e1294, type: 2}
   - {fileID: 11400000, guid: 7391efb9b37c180478d8342b5ba57226, type: 2}
+  _easePresets:
+  - {fileID: 11400000, guid: 50ffcea651bd80c468b0662bd4ec41a1, type: 2}
+  - {fileID: 11400000, guid: 29516c62e7a311e4f9a019d7104518fd, type: 2}
+  - {fileID: 11400000, guid: f040816f368eb8a4bb8c6fa077bcd11e, type: 2}
+  - {fileID: 11400000, guid: f7ab948cb71ff9041a24f1249c8eb197, type: 2}
+  - {fileID: 11400000, guid: 115a8762510402d4a8bfc914f3b16bb8, type: 2}
+  - {fileID: 11400000, guid: 544f3c0c05406c54389e4f6d48d81ba7, type: 2}
+  - {fileID: 11400000, guid: 505e43c5613450e4f9a4e5cbc6f95f16, type: 2}
+  - {fileID: 11400000, guid: 229c894326260504aafe0a6c42298271, type: 2}
+  - {fileID: 11400000, guid: c17e131cb5fcb0240b33f17d290f542c, type: 2}
+  - {fileID: 11400000, guid: 2b9b4a43fa08a6a469dbc34decac2aad, type: 2}
+  - {fileID: 11400000, guid: eadb332ee9893cc458c1c70b57e8a580, type: 2}
+  - {fileID: 11400000, guid: f53d7743b46d61640862a57eb1c4478c, type: 2}
+  - {fileID: 11400000, guid: 4d234d57168534a42aeaff559f44ff1e, type: 2}
+  - {fileID: 11400000, guid: 40155f985f6a39e4f8568aa7fafe48d4, type: 2}
+  - {fileID: 11400000, guid: 90c885b9bcf8e72409cb551913d93eb3, type: 2}
+  - {fileID: 11400000, guid: 3a8e1e9722dde5845b856335e35c3791, type: 2}
+  - {fileID: 11400000, guid: 9775ed64f78181e4eb0ab968541c86d7, type: 2}
+  - {fileID: 11400000, guid: 6f2d7552e7fe5c043b19ce7bd298a849, type: 2}
+  - {fileID: 11400000, guid: 604b19af5bb14734f880883b92519d92, type: 2}
+  - {fileID: 11400000, guid: ee2290e822eae2d4f88a5b03e2941495, type: 2}
+  - {fileID: 11400000, guid: 6b27016bf9b4dc240aa46f795b6bff72, type: 2}
+  - {fileID: 11400000, guid: 7d0a055922301f044a279ac352ec38f8, type: 2}
+  - {fileID: 11400000, guid: 99e364649a717b3459d29ae6af3a4a9d, type: 2}
+  - {fileID: 11400000, guid: 60a959787e0a37f43968970ecd17309f, type: 2}
+  - {fileID: 11400000, guid: 3473da07dee53e34688d09e036b57f91, type: 2}
+  - {fileID: 11400000, guid: d49275e060d46694ebc350fce92a6d2c, type: 2}
+  - {fileID: 11400000, guid: 901e40ad851252847b691b8e8e4a825b, type: 2}
+  - {fileID: 11400000, guid: f524193642dc26648aeacef469219d76, type: 2}
+  - {fileID: 11400000, guid: 51676c324edbe5349a61e0b50e893019, type: 2}

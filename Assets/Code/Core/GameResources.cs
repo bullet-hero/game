@@ -63,5 +63,8 @@ namespace BH.Core
         
         [SerializeField] private CompositeColliderShapeScriptable[] _compositeShapes = Array.Empty<CompositeColliderShapeScriptable>();
         public IReadOnlyList<CompositeColliderShapeScriptable> CompositeShapes => _compositeShapes;
+
+        [SerializeField] private EasePresetScriptable[] _easePresets = Array.Empty<EasePresetScriptable>();
+        public IReadOnlyList<EasePresetScriptable> EasePresets => _easePresets;
     }
 }

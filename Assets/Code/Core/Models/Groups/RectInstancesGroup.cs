@@ -7,6 +7,7 @@ using BH.SDK.Models.Objects;
 using BH.SDK.Models.Primitives;
 using BH.Shared.Collections;
 using BH.Shared.Transforms;
+using BH.Shared.Utils;
 using Unity.Collections;
 
 namespace BH.Core.Models.Groups
@@ -77,6 +78,18 @@ namespace BH.Core.Models.Groups
             AnchorsMin.SetElement(objectId, 0, new Float2KeyState(transform.anchorMin));
             AnchorsMax.SetElement(objectId, 0, new Float2KeyState(transform.anchorMax));
             Pivots.SetElement(objectId, 0, new Float2KeyState(transform.pivot));
+        }
+        // RectInstance.startFrame/endFrame/startTime/endTime is a standalone cache, set once at
+        // AddDefault - FrameMath.GetGlobalFloat2 reads it (instance.GetStartFrame()) instead of
+        // RectObject.StartFrame directly, so any operation that moves/resizes an object's frame
+        // range (drag on GlobalTimelineView, StartFrame/EndFrame inspector fields) must call this
+        // to keep the cache in sync - otherwise the simulation keeps evaluating keyframes against
+        // the OLD range, which can compute a negative local frame (ToLocalFrame asserts >= 0) the
+        // moment the object is dragged to start earlier than its stale cached startFrame.
+        public void SetFrameRange(ObjectId objectId, int startFrame, int endFrame, int framerate)
+        {
+            Instances[objectId] = new RectInstance(startFrame, endFrame,
+                FrameUtils.ToTime(startFrame, framerate), FrameUtils.ToTime(endFrame, framerate));
         }
         public void Remove(ObjectId objectId)
         {

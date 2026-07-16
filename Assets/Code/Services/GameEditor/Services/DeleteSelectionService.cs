@@ -1,0 +1,110 @@
+using System;
+using System.Linq;
+using BH.GameEditor;
+using BH.GameEditor.Base;
+using BH.GameEditor.Operations;
+using BH.GameEditor.Services;
+using BH.Services.GameEditor.Models;
+using BH.Services.GameEditor.Utils;
+using BH.Services.Shared;
+using UniRx;
+using Unity.Collections;
+using UnityEngine.InputSystem;
+using UnityEngine.UIElements;
+using VContainer.Unity;
+
+namespace BH.Services.GameEditor.Services
+{
+    /// <summary>
+    /// Wires KeybindingsService.DeleteAction to whatever is currently selected. Keyframes take
+    /// priority over the object that owns them (deleting a selected keyframe is the more specific,
+    /// narrower edit) - only when nothing keyframe-shaped is selected does Delete fall back to the
+    /// selected object(s) themselves.
+    ///
+    /// Extension point for future domains (events timeline, audio timeline): each domain gets its
+    /// own TryDeleteXxx() returning whether it consumed the press, tried in priority order from
+    /// TryDeleteSelectedKeyframes() (also already covers a future events timeline - KeyId.IsEventKey
+    /// keys are skipped today only because there's no event data to delete yet, not because the
+    /// domain isn't modeled) down to TryDeleteSelectedObjects(). Add a new TryDeleteXxx() and call
+    /// it in the appropriate priority slot in OnDeletePerformed.
+    /// </summary>
+    public class DeleteSelectionService : IInitializable, IDisposable
+    {
+        private readonly KeybindingsService _keybindings;
+        private readonly KeySelectionService _keySelection;
+        private readonly SelectionService _objectSelection;
+        private readonly GameData _gameData;
+        private readonly LevelEditor _editor;
+        private readonly OperationPool _operationPool;
+        private readonly UIDocument _document;
+
+        private readonly CompositeDisposable _disposables = new(1);
+
+        public DeleteSelectionService(KeybindingsService keybindings, KeySelectionService keySelection,
+            SelectionService objectSelection, GameData gameData, LevelEditor editor, OperationPool operationPool,
+            UIDocument document)
+        {
+            _keybindings = keybindings;
+            _keySelection = keySelection;
+            _objectSelection = objectSelection;
+            _gameData = gameData;
+            _editor = editor;
+            _operationPool = operationPool;
+            _document = document;
+        }
+        public void Initialize()
+        {
+            _keybindings.SubscribeDelete(OnDeletePerformed).AddTo(_disposables);
+        }
+        public void Dispose()
+        {
+            _disposables.Dispose();
+        }
+
+        private void OnDeletePerformed(InputAction.CallbackContext ctx)
+        {
+            if (_gameData.Level == null) return;
+            // Delete is a raw InputSystem action, not routed through UI Toolkit focus - without
+            // this guard, deleting a character while renaming an object/editing a frame field also
+            // deletes the selected object/keyframe underneath the field.
+            if (UIFocusUtils.IsEditingText(_document.rootVisualElement)) return;
+
+            if (TryDeleteSelectedKeyframes()) return;
+            _ = TryDeleteSelectedObjects();
+        }
+
+        private bool TryDeleteSelectedKeyframes()
+        {
+            if (_keySelection.SelectedCount == 0) return false;
+
+            var keys = _keySelection.SelectedKeys.ToArray(); // snapshot - Execute below can trigger re-entrant selection changes
+
+            foreach (var key in keys)
+            {
+                if (key.IsEventKey) continue; // TODO events timeline - no event keyframe data to delete yet
+                if (!_gameData.Level.Game.Objects.TryGetValue(key.ObjectId, out var obj)) continue;
+
+                var operation = (IKeyframeOperation)_operationPool.Get(KeyOperationTypes.GetStructural((KeyTrack)key.Track, obj));
+                operation.InitRemove(key.ObjectId, key.Frame);
+                _editor.Execute((LevelEditorOperation)operation, _gameData);
+            }
+            _keySelection.DeselectAll();
+            return true;
+        }
+
+        private bool TryDeleteSelectedObjects()
+        {
+            if (_objectSelection.SelectedCount == 0) return false;
+
+            using var objectIds = _objectSelection.SelectedIds.ToNativeArray(Allocator.Temp);
+            foreach (var objectId in objectIds)
+            {
+                var operation = _operationPool.Get<OpLevelDeleteObject>();
+                operation.Init(objectId);
+                _editor.Execute(operation, _gameData);
+            }
+            _objectSelection.DeselectAll();
+            return true;
+        }
+    }
+}

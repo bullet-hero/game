@@ -139,7 +139,7 @@ namespace BH.Services.GameEditor.Timelines.Drawers
                     _releaseBuffer.Add(kv.Key);
             foreach (var id in _releaseBuffer)
             {
-                _active[id].Container.Blur(); // release focus before hiding — a hidden element shouldn't hold panel focus
+                _active[id].Container.SetCheckedPseudoState(false); // a hidden/pooled element shouldn't keep showing :checked
                 _pool.Release(_active[id]);
                 _active.Remove(id);
             }
@@ -156,10 +156,9 @@ namespace BH.Services.GameEditor.Timelines.Drawers
                     _active.Add(id, element);
 
                     // Pooled elements get reused across different ids over time — always resync
-                    // :focus on rent, otherwise a reused element could keep showing :focus left
+                    // :checked on rent, otherwise a reused element could keep showing :checked left
                     // over from whatever id it represented before.
-                    if (_selectedIds.Contains(id)) element.Container.Focus();
-                    else element.Container.Blur();
+                    element.Container.SetCheckedPseudoState(_selectedIds.Contains(id));
                 }
                 element.CurrentId = id; // kept in sync every Draw so the drag handlers below always know their current id
 
@@ -183,10 +182,12 @@ namespace BH.Services.GameEditor.Timelines.Drawers
         }
 
         /// <summary>
-        /// Marks a timeline item as selected/deselected — drives the native :focus USS pseudo-class
-        /// (the "selected" highlight). Safe to call for items that are currently virtualized away
-        /// (not rented right now); the state is remembered and applied automatically once the item
-        /// becomes visible again in Draw().
+        /// Marks a timeline item as selected/deselected — drives the :checked USS pseudo-class
+        /// (the "selected" highlight) via VisualElement.SetCheckedPseudoState, NOT real panel
+        /// focus (:focus was the original approach but conflicts with genuine keyboard/field
+        /// focus elsewhere in the UI - see TimelineStyle.uss). Safe to call for items that are
+        /// currently virtualized away (not rented right now); the state is remembered and applied
+        /// automatically once the item becomes visible again in Draw().
         /// </summary>
         public void SetItemSelected(int id, bool selected)
         {
@@ -194,8 +195,7 @@ namespace BH.Services.GameEditor.Timelines.Drawers
             else _selectedIds.Remove(id);
 
             if (!_active.TryGetValue(id, out var element)) return;
-            if (selected) element.Container.Focus();
-            else element.Container.Blur();
+            element.Container.SetCheckedPseudoState(selected);
         }
 
         // Point-query the same tree used for viewport queries, at the exact frame/lane under
@@ -344,12 +344,10 @@ namespace BH.Services.GameEditor.Timelines.Drawers
 
             /// <summary>
             /// The actual visual "skin" of the clip — found by name ("timeline-item-container")
-            /// inside the cloned template, or created in the fallback path. :focus is driven HERE,
-            /// not on the outer ItemElement: UI Toolkit's focus is exclusive per panel — only ONE
-            /// element can genuinely hold :focus at a time, so the wrapper and this container can't
-            /// both be "focused" simultaneously. Since the background lives on this container (per
-            /// your USS), this is the element that actually needs the real pseudo-state, so
-            /// TimelineItemsDrawer calls .Focus()/.Blur() on Container, not on the ItemElement itself.
+            /// inside the cloned template, or created in the fallback path. :checked is driven
+            /// HERE, not on the outer ItemElement, since the background lives on this container
+            /// (per the USS) - TimelineItemsDrawer calls SetCheckedPseudoState on Container, not
+            /// on the ItemElement itself.
             /// </summary>
             public readonly VisualElement Container;
 
@@ -379,9 +377,8 @@ namespace BH.Services.GameEditor.Timelines.Drawers
                 }
 
                 // Covers both "no template at all" AND "template doesn't have a
-                // timeline-item-container" — either way we need SOME element to own :focus.
+                // timeline-item-container" — either way we need SOME element to own :checked.
                 Container ??= CreateFallbackContainer();
-                Container.focusable = true; // required for .Focus()/.Blur() to actually drive :focus
 
                 Text ??= CreateFallbackLabel();
             }

@@ -1,0 +1,97 @@
+using System.Collections.Generic;
+using BH.Core;
+using BH.Core.Models.Interfaces;
+using BH.SDK.Models;
+using BH.SDK.Models.Interfaces;
+using BH.SDK.Models.Objects;
+using BH.SDK.Models.Primitives;
+using BH.Shared.Collections;
+
+namespace BH.GameEditor.Base
+{
+    /// <summary>
+    /// Non-generic surface of KeyframeValueOperation&lt;,,&gt; - lets callers (InspectorKeyXxxView
+    /// track views) Init whichever concrete OpKeyXxxValue a track maps to without needing its
+    /// exact closed generic type, only its System.Type (for OperationPool.Get(Type)) and this
+    /// interface. Mirrors IKeyframeOperation's role for the structural Add/Remove/Move hierarchy.
+    /// </summary>
+    public interface IKeyframeValueOperation
+    {
+        void Init(ObjectId objectId, int frame, IKeyframe newKeyframe);
+    }
+
+    /// <summary>
+    /// In-place edit of an EXISTING keyframe's payload and/or Ease (Frame never changes here -
+    /// that's KeyframeOperation&lt;,,&gt;'s Move). Deliberately a separate hierarchy from
+    /// KeyframeOperation&lt;,,&gt; (Add/Remove/Move are structural - they change how many
+    /// keyframes exist or where; this only ever replaces one element in place) even though it
+    /// duplicates the tiny sorted-search helper, to keep "structural" and "value edit" concerns
+    /// from tangling in one base class.
+    /// </summary>
+    public abstract class KeyframeValueOperation<TObject, TKeyframe, TKeyState> : LevelEditorOperation, IKeyframeValueOperation
+        where TObject : RectObject
+        where TKeyframe : class, IKeyframe
+        where TKeyState : unmanaged, IKeyframeState
+    {
+        public ObjectId ObjectId;
+        /// <summary> Identifies which existing keyframe to edit - unchanged by this operation. </summary>
+        public int Frame;
+        /// <summary> Fully-formed replacement keyframe (same Frame, edited payload and/or Ease). </summary>
+        public TKeyframe NewKeyframe;
+
+        // Re-cached every Redo, right before the overwrite - safe because Undo always restores
+        // it first, same reasoning EditObjectOperation's OperationValueCached already relies on.
+        private TKeyframe _previousKeyframe;
+
+        public void Init(ObjectId objectId, int frame, TKeyframe newKeyframe)
+        {
+            ObjectId = objectId;
+            Frame = frame;
+            NewKeyframe = newKeyframe;
+        }
+        void IKeyframeValueOperation.Init(ObjectId objectId, int frame, IKeyframe newKeyframe)
+            => Init(objectId, frame, (TKeyframe)newKeyframe);
+        public override void Reset()
+        {
+            ObjectId = ObjectId.Null;
+            Frame = 0;
+            NewKeyframe = null;
+            _previousKeyframe = null;
+        }
+
+        public override string OperationNameKey => "op_keyframe_edit";
+
+        public override void Redo(Level level, LevelMeta meta, ref LevelState levelState) => Apply(NewKeyframe, level, ref levelState);
+        public override void Undo(Level level, LevelMeta meta, ref LevelState levelState) => Apply(_previousKeyframe, level, ref levelState);
+
+        private void Apply(TKeyframe keyframe, Level level, ref LevelState levelState)
+        {
+            var obj = (TObject)level.Game.Objects[ObjectId];
+            var list = GetKeyframes(obj);
+            var index = FindIndexByFrame(list, Frame);
+
+            _previousKeyframe = list[index];
+            list[index] = keyframe;
+            GetGroup(ref levelState).SetElement(ObjectId, index, ToState(keyframe, level.Settings.Framerate));
+        }
+
+        private static int FindIndexByFrame(List<TKeyframe> list, int frame)
+        {
+            var lo = 0;
+            var hi = list.Count - 1;
+            while (lo <= hi)
+            {
+                var mid = (lo + hi) / 2;
+                var midFrame = list[mid].Frame;
+                if (midFrame == frame) return mid;
+                if (midFrame < frame) lo = mid + 1;
+                else hi = mid - 1;
+            }
+            return -1;
+        }
+
+        protected abstract List<TKeyframe> GetKeyframes(TObject obj);
+        protected abstract NativeListedHashMap<ObjectId, TKeyState> GetGroup(ref LevelState levelState);
+        protected abstract TKeyState ToState(TKeyframe keyframe, int framerate);
+    }
+}

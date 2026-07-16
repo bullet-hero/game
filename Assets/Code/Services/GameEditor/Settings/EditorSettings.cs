@@ -45,7 +45,15 @@ namespace BH.Services.GameEditor.Settings
         [field: Header("Local Timeline")]
         [field: SerializeField] public TimelineItemsDrawer.Config LocalTimelineItemsDrawerConfig { get; private set; } = new(null, 20f, 16f, 200f, 32);
         [field: SerializeField] public LaneTextDrawer.Config LocalLaneTextDrawerConfig { get; private set; } = new(null, 16f, 200f, 16);
-        
+
+        [field: Header("Keyframe Inspector")]
+        // Generic Value editors (Assets/UI Toolkit/UXML/Values/*.uxml) - shared across every
+        // InspectorKeyXxxView track that happens to use that shape (see BH.GameEditor.Composites.Values).
+        [field: SerializeField] public VisualTreeAsset Vector2FieldsTemplate { get; private set; }
+        [field: SerializeField] public VisualTreeAsset FloatValueViewTemplate { get; private set; }
+        [field: SerializeField] public VisualTreeAsset Vector2ValueViewTemplate { get; private set; }
+        [field: SerializeField] public VisualTreeAsset ColorValueViewTemplate { get; private set; }
+
         [field: Header("World")]
         [field: SerializeField] public float4 MarchingLineColorA { get; private set; } = color.black;
         [field: SerializeField] public float4 MarchingLineColorB { get; private set; } = color.white;

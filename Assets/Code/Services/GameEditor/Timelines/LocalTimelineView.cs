@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using BH.GameEditor;
 using BH.GameEditor.Base;
-using BH.GameEditor.Operations.Keyframes;
 using BH.GameEditor.Services;
 using BH.SDK.Models.Objects;
 using BH.SDK.Models.Primitives;
@@ -38,7 +37,7 @@ namespace BH.Services.GameEditor.Timelines
         // Visual width of a point marker, in frame-units — TimelineItemsDrawer sizes/positions
         // items purely in frame-space (pixels = Width/StartX * pixelsPerFrame * scale), so a
         // "point" is just a very narrow clip, geometrically centered on its real Frame via
-        // StartX = Frame - PointWidthFrames/2 (zero drawer changes needed for this).
+        // StartX = Frame - PointWidthFrames/2 (zero drawer changes needed for this)
         private const float PointWidthFrames = 1f;
 
         private static readonly KeyTrack[] RectTracks =
@@ -55,22 +54,6 @@ namespace BH.Services.GameEditor.Timelines
         {
             KeyTrack.Position, KeyTrack.Rotation, KeyTrack.Scale, KeyTrack.Size,
             KeyTrack.AnchorMin, KeyTrack.AnchorMax, KeyTrack.Pivot, KeyTrack.Color, KeyTrack.FontSize,
-        };
-
-        // Maps a track to its OpKeyXxx operation type (see GameEditor.Operations.Keyframes) for
-        // OperationPool.Get(Type) — KeyTrack.Color is intentionally absent, it's ambiguous
-        // (Texture vs Text) and resolved dynamically in GetOperationType instead.
-        private static readonly Dictionary<KeyTrack, Type> TrackOperationTypes = new()
-        {
-            { KeyTrack.Position, typeof(OpKeyPosition) },
-            { KeyTrack.Rotation, typeof(OpKeyRotation) },
-            { KeyTrack.Scale, typeof(OpKeyScale) },
-            { KeyTrack.Size, typeof(OpKeySize) },
-            { KeyTrack.AnchorMin, typeof(OpKeyAnchorMin) },
-            { KeyTrack.AnchorMax, typeof(OpKeyAnchorMax) },
-            { KeyTrack.Pivot, typeof(OpKeyPivot) },
-            { KeyTrack.UV, typeof(OpKeyTextureUV) },
-            { KeyTrack.FontSize, typeof(OpKeyTextFontSize) },
         };
 
         private readonly GameData _gameData;
@@ -218,13 +201,7 @@ namespace BH.Services.GameEditor.Timelines
                 unchecked { _dataVersion++; }
                 return;
             }
-
-            // Horizontal content size was never set otherwise (unlike GlobalTimelineView's own
-            // RebuildFromLevelState) - without it the container stays 0px wide and the ScrollView
-            // clips everything, making the timeline look empty regardless of lanes/keyframes.
-            // Local, not global: keyframe Frame values are already relative to the bound
-            // object's own StartFrame (see FrameMath.GetGlobalFloat2 -> FrameUtils.ToLocalFrame),
-            // so the horizontal axis here runs [0, EndFrame - StartFrame], not [0, level FrameLength].
+            
             SetSizeHorizontal(GetBoundDurationFrames());
             _timeArrowDrawer.MaxFrame = GetBoundDurationFrames();
 
@@ -238,9 +215,22 @@ namespace BH.Services.GameEditor.Timelines
                 {
                     var id = nextId++;
                     var item = new TimelineItem(id, frame - PointWidthFrames * 0.5f, PointWidthFrames, lane);
+                    var keyId = new KeyId(_boundObjectId, track, frame);
                     _items[id] = item;
                     AddTimelineItem(item);
-                    BindItem(id, new KeyId(_boundObjectId, track, frame));
+                    BindItem(id, keyId);
+
+                    // Local ids are ephemeral - regenerated from scratch on every rebuild (any
+                    // Add/Remove/Move, including Undo/Redo, triggers a full RebuildTracks via
+                    // LevelEditor.AnyApplied), so a given numeric id can end up pointing at a
+                    // completely different keyframe than before. TimelineItemsDrawer._selectedIds
+                    // is keyed by that same ephemeral id and never learns about the remapping on
+                    // its own, so without this explicit resync a stale :checked could bleed onto
+                    // an unrelated point - e.g. Undo-ing a deleted keyframe brings it back with a
+                    // freshly (re)assigned id that happens to match one still marked selected from
+                    // before it was removed, even though KeySelectionService was never told to
+                    // (re)select it.
+                    _itemsDrawer.SetItemSelected(id, _keySelection.IsSelected(keyId));
                 }
             }
 
@@ -303,6 +293,12 @@ namespace BH.Services.GameEditor.Timelines
             {
                 _keySelection.ToggleSelect(keyId);
             }
+            else if (_keySelection.IsSelected(keyId))
+            {
+                // Clicking the already-selected key again deselects it instead of re-selecting
+                // the same thing (a no-op plain DeselectAll+Select wouldn't visibly toggle off).
+                _keySelection.Deselect(keyId);
+            }
             else
             {
                 _keySelection.DeselectAll();
@@ -347,22 +343,15 @@ namespace BH.Services.GameEditor.Timelines
 
         // ==================== Keyframe CRUD (one OpKeyXxx per track, see GameEditor.Operations.Keyframes) ====================
 
-        private Type GetOperationType(KeyTrack track)
-        {
-            if (track == KeyTrack.Color)
-                return _boundObject is TextureObject ? typeof(OpKeyTextureColor) : typeof(OpKeyTextColor);
-            return TrackOperationTypes[track];
-        }
-
         private void ExecuteAdd(KeyTrack track, int frame)
         {
-            var operation = _operationPool.Get(GetOperationType(track));
+            var operation = _operationPool.Get(KeyOperationTypes.GetStructural(track, _boundObject));
             ((IKeyframeOperation)operation).InitAdd(_boundObjectId, frame);
             _levelEditor.Execute(operation, _gameData);
         }
         private void ExecuteRemove(KeyTrack track, int frame)
         {
-            var operation = _operationPool.Get(GetOperationType(track));
+            var operation = _operationPool.Get(KeyOperationTypes.GetStructural(track, _boundObject));
             ((IKeyframeOperation)operation).InitRemove(_boundObjectId, frame);
             _levelEditor.Execute(operation, _gameData);
         }

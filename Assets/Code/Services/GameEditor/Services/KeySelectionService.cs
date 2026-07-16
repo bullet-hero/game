@@ -36,6 +36,9 @@ namespace BH.Services.GameEditor.Services
         private readonly CompositeDisposable _disposables;
 
         public int SelectedCount => _selectedKeys.Count;
+        /// <summary> Live view of the current selection - snapshot with ToArray() before executing
+        /// operations that might trigger re-entrant selection changes while iterating. </summary>
+        public IReadOnlyCollection<KeyId> SelectedKeys => _selectedKeys;
 
         public IObservable<KeyId> OnAdd => _onAdd;
         public IObservable<KeyId> OnRemove => _onRemove;

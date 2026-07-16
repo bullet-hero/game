@@ -18,7 +18,7 @@
                         </ui:VisualElement>
                     </ui:VisualElement>
                 </ui:Tab>
-                <ui:Tab label="Tab" name="console-tab" style="flex-grow: 1;">
+                <ui:Tab label="Console" name="console-tab" tabindex="1" style="flex-grow: 1;">
                     <ui:VisualElement style="flex-direction: row;">
                         <ui:Label text="Console" class="text1" style="flex-grow: 1;"/>
                         <ui:Button name="clear" class="btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Delete%20Object.psd?fileID=2800000&amp;guid=e72503cbd40a5dd4c87389d439c1ebff&amp;type=3#Delete Object&quot;); height: 100%; margin-top: 0; margin-right: 0; margin-bottom: 0; margin-left: 0;"/>
@@ -114,7 +114,7 @@
                 </ui:VisualElement>
             </ui:VisualElement>
             <ui:VisualElement name="bottom-panel" class="bg1" style="height: 50%; flex-grow: 1;">
-                <ui:TabView class="tabview1" style="flex-grow: 1; font-size: 30px;">
+                <ui:TabView tabindex="1" class="tabview1" style="flex-grow: 1; font-size: 30px;">
                     <ui:Tab label="Local" name="timeline-local-tab" style="flex-grow: 1;">
                         <ui:VisualElement name="timeline-container" style="flex-grow: 1;">
                             <ui:VisualElement name="" style="flex-direction: row; height: 50px;">
@@ -136,7 +136,7 @@
                             </ui:VisualElement>
                         </ui:VisualElement>
                     </ui:Tab>
-                    <ui:Tab label="Global" name="timeline-global-tab" style="flex-grow: 1;">
+                    <ui:Tab label="Global" name="timeline-global-tab" tabindex="1" style="flex-grow: 1;">
                         <ui:VisualElement name="timeline-container" style="flex-grow: 1;">
                             <ui:VisualElement name="" style="flex-direction: row; height: 50px;">
                                 <ui:VisualElement name="timeline-context-buttons" class="bg3" style="width: 125px; height: 100%; flex-direction: row; justify-content: space-around;">
@@ -157,10 +157,10 @@
                             </ui:VisualElement>
                         </ui:VisualElement>
                     </ui:Tab>
-                    <ui:Tab label="Audio" name="timeline-audio-tab" style="flex-grow: 1;">
+                    <ui:Tab label="Audio" name="timeline-audio-tab" tabindex="2" style="flex-grow: 1;">
                         <ui:Label text="Timeline Audio" class="text1"/>
                     </ui:Tab>
-                    <ui:Tab label="Events" name="timeline-events-tab" style="flex-grow: 1;">
+                    <ui:Tab label="Events" name="timeline-events-tab" tabindex="3" style="flex-grow: 1;">
                         <ui:Label text="Timeline Events" class="text1"/>
                     </ui:Tab>
                 </ui:TabView>
@@ -168,7 +168,7 @@
             </ui:VisualElement>
         </ui:VisualElement>
         <ui:VisualElement name="right-panel" class="bg1" style="flex-grow: 1; width: 25%;">
-            <ui:TabView class="tabview1" style="flex-grow: 1; font-size: 30px;">
+            <ui:TabView name="right-panel-tabview" class="tabview1" style="flex-grow: 1; font-size: 30px;">
                 <ui:Tab label="Object" name="inspector-tab" style="flex-grow: 1;">
                     <ui:ScrollView class="scrollview1" style="flex-grow: 1; height: 100%;">
                         <ui:Label text="id=12, pid=0" name="brief-info" class="text1 inspector-fields"/>
@@ -242,8 +242,50 @@
                         </ui:Foldout>
                     </ui:ScrollView>
                 </ui:Tab>
-                <ui:Tab label="Keyframe" name="inspector-keyframe-tab" style="flex-grow: 1;">
-                    <ui:Label text="Inspector (keyframe)" class="text1"/>
+                <ui:Tab label="Keyframe" name="inspector-keyframe-tab" tabindex="1" style="flex-grow: 1;">
+                    <ui:ScrollView class="scrollview1" style="flex-grow: 1; height: 100%;">
+                        <ui:VisualElement name="keyframe-core" style="flex-grow: 1;">
+                            <ui:Label text="id=12, global-frame=115" name="brief-info" class="text1 inspector-fields"/>
+                            <ui:VisualElement class="inspector-fields" style="flex-grow: 1; flex-direction: row;">
+                                <ui:DropdownField index="-1" choices="" name="keyframe-type" class="dropdown1" style="flex-grow: 1; margin-top: 0; margin-right: 0; margin-bottom: 0; margin-left: 0; padding-top: 1px; padding-right: 1px; padding-bottom: 1px; padding-left: 1px;"/>
+                                <ui:Button name="keyframe-delete" class="btn-check-dangerous1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Delete%20Object.psd?fileID=2800000&amp;guid=e72503cbd40a5dd4c87389d439c1ebff&amp;type=3#Delete Object&quot;); aspect-ratio: 1; align-self: center; height: 100%; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px;"/>
+                            </ui:VisualElement>
+                            <ui:VisualElement class="inspector-fields" style="flex-grow: 1; flex-direction: row;">
+                                <ui:IntegerField label="Frame" value="42" name="keyframe-frame" class="field1" style="flex-grow: 1;"/>
+                                <ui:Button name="keyframe-ease" class="btn1" style="aspect-ratio: 1; align-self: center; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; height: 100%;"/>
+                            </ui:VisualElement>
+                        </ui:VisualElement>
+                        <ui:Foldout text="Rotation" name="keyframe-rotation-foldout" value="true" class="foldout1">
+                            <ui:Label text="Rotation" name="dummy-text" class="text1"/>
+                        </ui:Foldout>
+                        <ui:Foldout text="Position" name="keyframe-position-foldout" value="true" class="foldout1">
+                            <ui:Label text="Position" name="dummy-text" class="text1"/>
+                        </ui:Foldout>
+                        <ui:Foldout text="Scale" name="keyframe-scale-foldout" value="true" class="foldout1">
+                            <ui:Label text="Scale" name="dummy-text" class="text1"/>
+                        </ui:Foldout>
+                        <ui:Foldout text="Size" name="keyframe-size-foldout" value="true" class="foldout1">
+                            <ui:Label text="Size" name="dummy-text" class="text1"/>
+                        </ui:Foldout>
+                        <ui:Foldout text="AnchorMin" name="keyframe-anchormin-foldout" value="true" class="foldout1">
+                            <ui:Label text="AnchorMin" name="dummy-text" class="text1"/>
+                        </ui:Foldout>
+                        <ui:Foldout text="AnchorMax" name="keyframe-anchormax-foldout" value="true" class="foldout1">
+                            <ui:Label text="AnchorMax" name="dummy-text" class="text1"/>
+                        </ui:Foldout>
+                        <ui:Foldout text="Pivot" name="keyframe-pivot-foldout" value="true" class="foldout1">
+                            <ui:Label text="Pivot" name="dummy-text" class="text1"/>
+                        </ui:Foldout>
+                        <ui:Foldout text="Color" name="keyframe-color-foldout" value="true" class="foldout1">
+                            <ui:Label text="Color" name="dummy-text" class="text1"/>
+                        </ui:Foldout>
+                        <ui:Foldout text="UV" name="keyframe-uv-foldout" value="true" class="foldout1">
+                            <ui:Label text="UV" name="dummy-text" class="text1"/>
+                        </ui:Foldout>
+                        <ui:Foldout text="FontSize" name="keyframe-fontsize-foldout" value="true" class="foldout1">
+                            <ui:Label text="FontSize" name="dummy-text" class="text1"/>
+                        </ui:Foldout>
+                    </ui:ScrollView>
                 </ui:Tab>
             </ui:TabView>
             <ui:Button text="" name="right-panel-close" class="btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Clear.psd?fileID=2800000&amp;guid=486f41415993c214fb4679ddbb568b1d&amp;type=3#Clear&quot;); position: absolute; top: 0; right: 0; width: 40px; height: 40px;"/>
@@ -303,4 +345,21 @@
             <ui:Button text="" name="close" class="btn-icon1" style="position: absolute; top: 5px; right: 5px; width: 50px; aspect-ratio: 1; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Clear.psd?fileID=2800000&amp;guid=486f41415993c214fb4679ddbb568b1d&amp;type=3#Clear&quot;);"/>
         </ui:VisualElement>
     </ui:VisualElement>
+    <ui:VisualElement name="ease-selector-view" style="flex-grow: 1; position: absolute; top: -2px; left: 0; right: 0; bottom: 3px; background-color: rgba(0, 0, 0, 0.2); display: none;">
+        <ui:VisualElement name="window" class="background bg1" style="position: absolute; top: 15%; right: 30%; bottom: 15%; left: 30%;">
+            <ui:VisualElement name="top" style="height: 10%; flex-direction: row;">
+                <ui:Label text="Select Ease" class="text1" style="flex-grow: 1; flex-shrink: 1; font-size: 36px; -unity-text-align: middle-center;"/>
+            </ui:VisualElement>
+            <ui:VisualElement name="content" style="flex-grow: 1; padding-top: 4px; padding-right: 12px; padding-bottom: 4px; padding-left: 12px;">
+                <ui:ScrollView class="scrollview1" style="flex-grow: 1;">
+                    <ui:VisualElement name="ease-selector-grid" style="flex-direction: row; flex-wrap: wrap;"/>
+                </ui:ScrollView>
+            </ui:VisualElement>
+            <ui:VisualElement name="buttons" style="height: 12%; flex-direction: row; justify-content: center; align-items: center;">
+                <ui:Button text="Cancel" name="cancel" class="btn1" style="font-size: 30px;"/>
+            </ui:VisualElement>
+            <ui:Button text="" name="close" class="btn-icon1" style="position: absolute; top: 5px; right: 5px; width: 50px; aspect-ratio: 1; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Clear.psd?fileID=2800000&amp;guid=486f41415993c214fb4679ddbb568b1d&amp;type=3#Clear&quot;);"/>
+        </ui:VisualElement>
+    </ui:VisualElement>
+    <ui:Label text="Label"/>
 </ui:UXML>

@@ -28,16 +28,16 @@ namespace BH.GamePlayer.Utils
                 {
                     var indexFrame = slicePtr[index].GetFrame();
                     
-                    if (indexFrame < frame) // update all the time
-                        lowestIndex = index;
-                    else if (indexFrame > frame && highestIndex == -1) // update only once
-                        highestIndex = index;
-                    else // absolute match
+                    if (indexFrame == frame) // absolute match
                     {
                         lowestIndex = index;
                         highestIndex = index;
                         return;
                     }
+                    if (indexFrame < frame) // update all the time - keep the closest one below frame
+                        lowestIndex = index;
+                    else if (highestIndex == -1) // update only once - first (closest) one above frame
+                        highestIndex = index;
                 }
             }
             

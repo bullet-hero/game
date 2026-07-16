@@ -44,6 +44,7 @@ namespace BH.Services.GameEditor
             builder.Register<InframeSelectionService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<SelectionService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<KeySelectionService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
+            builder.Register<DeleteSelectionService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<ObjectSearchService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<LevelResourcesService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<LevelCollidersService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
@@ -70,6 +71,7 @@ namespace BH.Services.GameEditor
             builder.RegisterViewUnmanaged<ParentSelectorView>(root, "parent-selector-view");
             builder.RegisterViewUnmanaged<TextureSelectorView>(root, "texture-selector-view");
             builder.RegisterViewUnmanaged<ColliderSelectorView>(root, "collider-selector-view");
+            builder.RegisterViewUnmanaged<EaseSelectorView>(root, "ease-selector-view");
             
             builder.RegisterView<EditorSettingsView>(root, "editor-settings-screen");
             builder.RegisterViewUnmanaged<EditorLevelsView>(root, "open-level-view");

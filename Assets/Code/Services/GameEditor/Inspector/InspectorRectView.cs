@@ -201,8 +201,5 @@ namespace BH.Services.GameEditor.Inspector
         {
             _visible.style.backgroundImage = Object.Visible ? EditorSettings.VisibleEnable : EditorSettings.VisibleDisable;
         }
-        
-        // protected override void ShowImpl() { }
-        // protected override void HideImpl() { }
     }
 }

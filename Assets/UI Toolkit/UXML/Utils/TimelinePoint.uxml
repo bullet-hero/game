@@ -1,9 +1,5 @@
 <ui:UXML xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" noNamespaceSchemaLocation="../../../../UIElementsSchema/UIElements.xsd" editor-extension-mode="False">
     <Style src="project://database/Assets/UI%20Toolkit/USS/Style.uss?fileID=7433441132597879392&amp;guid=43478bdec2f4eda43b9297ea2b8160d2&amp;type=3#Style"/>
     <Style src="project://database/Assets/UI%20Toolkit/UXML/Utils/TimelineStyle.uss?fileID=7433441132597879392&amp;guid=9504b5398b7dad74c95b288e6ba1efb3&amp;type=3#TimelineStyle"/>
-    <!-- Element name MUST stay "timeline-item-container" (not "timeline-point-container") -
-         TimelineItemsDrawer.ItemElement looks up that exact name regardless of which Config/
-         template is passed to it (LocalTimelineView reuses TimelineItemsDrawer as-is for
-         points, see EditorSettings.LocalTimelineItemsDrawerConfig). -->
-    <ui:VisualElement usage-hints="DynamicTransform" name="timeline-item-container" class="bg3 timeline-item" style="flex-grow: 1; border-top-left-radius: 50%; border-top-right-radius: 50%; border-bottom-right-radius: 50%; border-bottom-left-radius: 50%; border-top-width: 2px; border-right-width: 2px; border-bottom-width: 2px; border-left-width: 2px;"/>
+    <ui:VisualElement usage-hints="DynamicTransform" name="timeline-item-container" class="timeline-point" style="flex-grow: 1; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/MarkerEditorObject.psd?fileID=2800000&amp;guid=d73ef4854805add41a3d83e1bbe4ea2d&amp;type=3#MarkerEditorObject&quot;); -unity-background-scale-mode: scale-to-fit;"/>
 </ui:UXML>

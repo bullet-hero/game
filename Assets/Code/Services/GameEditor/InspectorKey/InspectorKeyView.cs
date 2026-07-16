@@ -1,13 +1,215 @@
-﻿using SimpleUITK;
+using System.Collections.Generic;
+using System.Threading;
+using BH.GameEditor;
+using BH.GameEditor.Base;
+using BH.GameEditor.Services;
+using BH.SDK.Models.Objects;
+using BH.SDK.Rules;
+using BH.Services.GameEditor.Inspector.Contextual;
+using BH.Services.GameEditor.InspectorKey.Tracks;
+using BH.Services.GameEditor.Models;
+using BH.Services.GameEditor.Services;
+using BH.Services.GameEditor.Settings;
+using BH.Services.GameEditor.Utils;
+using BH.Services.Shared;
+using BH.Shared.Async;
+using BH.Shared.Extensions;
+using Cysharp.Threading.Tasks;
+using SimpleUITK;
+using UniRx;
+using UnityEngine;
 using UnityEngine.UIElements;
 
 namespace BH.Services.GameEditor.InspectorKey
 {
+    /// <summary>
+    /// Root of the keyframe inspector (inspector-keyframe-tab) - Bind/Unbind pattern like
+    /// InspectorView, but driven by KeySelectionService/KeyId instead of SelectionService/ObjectId.
+    /// The "keyframe-core" wrapper (base fields) is hidden until a key is selected (mirrors
+    /// BaseInspectorObjectView's Hide/Show); once bound, routes to exactly one of 10 child track
+    /// views (Assets/Code/Services/GameEditor/InspectorKey/Tracks/*.cs) matching KeyId.Track -
+    /// each track view hides its own Foldout except while it's the one currently bound.
+    /// </summary>
     public class InspectorKeyView : View
     {
-        public InspectorKeyView(VisualElement root) : base(root)
+        private readonly GameData _gameData;
+        private readonly KeySelectionService _keySelection;
+        private readonly LevelEditor _editor;
+        private readonly OperationPool _operationPool;
+        private readonly EaseSelectorView _easeSelector;
+
+        private readonly VisualElement _core;
+        private readonly Label _briefInfo;
+        private readonly IntegerField _frameField;
+        private readonly Button _delete;
+        private readonly Button _ease;
+
+        private readonly AsyncRunner<ChangeEvent<int>> _frameChangedRunner;
+        private readonly Dictionary<KeyTrack, IInspectorKeyTrackView> _trackViews;
+        private readonly CompositeDisposable _disposables = new(8);
+
+        private KeyId? _boundKey;
+        private RectObject _boundObject;
+
+        public InspectorKeyView(GameData gameData, KeySelectionService keySelection, LevelEditor editor,
+            OperationPool operationPool, EaseSelectorView easeSelector, EditorSettings settings, VisualElement root) : base(root)
         {
-            // TODO
+            _gameData = gameData;
+            _keySelection = keySelection;
+            _editor = editor;
+            _operationPool = operationPool;
+            _easeSelector = easeSelector;
+
+            _core = root.Q<VisualElement>("keyframe-core");
+            _core.style.display = DisplayStyle.None; // hidden until Bind() - nothing selected yet
+            _briefInfo = root.Q<Label>("brief-info");
+            _frameField = root.Q<IntegerField>("keyframe-frame");
+            _delete = root.Q<Button>("keyframe-delete");
+            _ease = root.Q<Button>("keyframe-ease");
+            _frameField.isDelayed = true;
+
+            _frameChangedRunner = new AsyncRunner<ChangeEvent<int>>(OnFrameChanged, settings.DirtyFieldDelay);
+
+            _trackViews = new Dictionary<KeyTrack, IInspectorKeyTrackView>
+            {
+                { KeyTrack.Position, new InspectorKeyPositionView(root, settings, editor, operationPool, gameData) },
+                { KeyTrack.Rotation, new InspectorKeyRotationView(root, settings, editor, operationPool, gameData) },
+                { KeyTrack.Scale, new InspectorKeyScaleView(root, settings, editor, operationPool, gameData) },
+                { KeyTrack.Size, new InspectorKeySizeView(root, settings, editor, operationPool, gameData) },
+                { KeyTrack.AnchorMin, new InspectorKeyAnchorMinView(root, settings, editor, operationPool, gameData) },
+                { KeyTrack.AnchorMax, new InspectorKeyAnchorMaxView(root, settings, editor, operationPool, gameData) },
+                { KeyTrack.Pivot, new InspectorKeyPivotView(root, settings, editor, operationPool, gameData) },
+                { KeyTrack.Color, new InspectorKeyColorView(root, settings, editor, operationPool, gameData) },
+                { KeyTrack.UV, new InspectorKeyUVView(root, settings, editor, operationPool, gameData) },
+                { KeyTrack.FontSize, new InspectorKeyFontSizeView(root, settings, editor, operationPool, gameData) },
+            };
+        }
+
+        protected override void InitializeImpl()
+        {
+            base.InitializeImpl();
+
+            _keySelection.OnAdd.Subscribe(OnKeyAdd).AddTo(_disposables);
+            _keySelection.OnRemove.Subscribe(OnKeyRemove).AddTo(_disposables);
+            _editor.AnyApplied.Subscribe(OnOperationApplied).AddTo(_disposables);
+
+            _delete.SubscribeCallback<ClickEvent>(OnDeleteClicked).AddTo(_disposables);
+            _ease.SubscribeCallback<ClickEvent>(OnEaseClicked).AddTo(_disposables);
+            _frameField.SubscribeCallbackValue(_frameChangedRunner.CallAsync).AddTo(_disposables);
+        }
+        protected override void DisposeImpl()
+        {
+            base.DisposeImpl();
+            _disposables.Dispose();
+            _frameChangedRunner.Dispose();
+            foreach (var trackView in _trackViews.Values)
+                trackView.Dispose();
+        }
+
+        private void OnKeyAdd(KeyId key)
+        {
+            if (key.IsEventKey) return; // event-domain keys have no RectObject/track data to bind here
+            if (_gameData.Level == null || !_gameData.Level.Game.Objects.TryGetValue(key.ObjectId, out var obj)) return;
+
+            UnbindCurrent();
+            _boundKey = key;
+            _boundObject = obj;
+
+            _core.style.display = DisplayStyle.Flex;
+            RefreshBaseFields();
+            if (_trackViews.TryGetValue((KeyTrack)key.Track, out var trackView))
+                trackView.Bind(obj, key.Frame);
+        }
+        private void OnKeyRemove(KeyId key)
+        {
+            if (_boundKey != key) return;
+            UnbindCurrent();
+        }
+        private void UnbindCurrent()
+        {
+            if (_boundKey == null) return;
+
+            if (_trackViews.TryGetValue((KeyTrack)_boundKey.Value.Track, out var trackView))
+                trackView.Unbind();
+
+            _boundKey = null;
+            _boundObject = null;
+            _briefInfo.text = string.Empty;
+            _core.style.display = DisplayStyle.None;
+        }
+
+        private void OnOperationApplied(LevelEditorOperation operation)
+        {
+            if (_boundKey != null) RefreshBaseFields();
+        }
+
+        private void RefreshBaseFields()
+        {
+            if (_boundKey == null) return;
+
+            var key = _boundKey.Value;
+            _briefInfo.text = $"id={key.ObjectId.value}, track={(KeyTrack)key.Track}, global-frame={_boundObject.StartFrame + key.Frame}";
+            _frameField.SetValueWithoutNotify(key.Frame);
+        }
+
+        // Reuses the existing STRUCTURAL Move operation (Assets/Code/GameEditor/Operations/Keyframes)
+        // - editing the frame moves where the keyframe sits, it doesn't touch its payload/Ease.
+        // Reads _frameField.value (the live field), NOT evt.newValue - ChangeEvent<T> is pooled by
+        // UI Toolkit and its fields get reset once the event finishes dispatching, so reading
+        // evt.newValue after the AsyncRunner's debounce delay reads stale/reset data (always 0) -
+        // same reasoning InspectorRectView's OnStartFrameChanged etc. already follow.
+        private UniTask OnFrameChanged(ChangeEvent<int> evt, CancellationToken token)
+        {
+            if (_boundKey == null) return UniTask.CompletedTask;
+            var key = _boundKey.Value;
+
+            var duration = Mathf.Max(_boundObject.EndFrame - _boundObject.StartFrame, FrameRules.MinFrameLength);
+            var newFrame = Mathf.Clamp(_frameField.value, FrameRules.MinFrame, duration);
+            if (newFrame == key.Frame)
+            {
+                _frameField.SetValueWithoutNotify(key.Frame);
+                return UniTask.CompletedTask;
+            }
+
+            var operation = (IKeyframeOperation)_operationPool.Get(KeyOperationTypes.GetStructural((KeyTrack)key.Track, _boundObject));
+            operation.InitMove(key.ObjectId, key.Frame, newFrame);
+            _editor.Execute((LevelEditorOperation)operation, _gameData);
+
+            // Target frame already held a different keyframe on this track - the operation
+            // rejected the move (RuleCollectionUnique), so nothing actually moved. Reset the field
+            // instead of re-selecting a KeyId no keyframe exists at.
+            if (operation.MoveSkipped)
+            {
+                _frameField.SetValueWithoutNotify(key.Frame);
+                return UniTask.CompletedTask;
+            }
+
+            // KeyId is (ObjectId, Track, Frame) - moving the frame changes identity, so re-select
+            // the moved key (this also re-binds via OnKeyRemove/OnKeyAdd above).
+            _keySelection.Deselect(key);
+            _keySelection.Select(new KeyId(key.ObjectId, key.Track, newFrame));
+            return UniTask.CompletedTask;
+        }
+
+        private void OnDeleteClicked(ClickEvent evt)
+        {
+            if (_boundKey == null) return;
+            var key = _boundKey.Value;
+
+            var operation = (IKeyframeOperation)_operationPool.Get(KeyOperationTypes.GetStructural((KeyTrack)key.Track, _boundObject));
+            operation.InitRemove(key.ObjectId, key.Frame);
+            _editor.Execute((LevelEditorOperation)operation, _gameData);
+
+            _keySelection.Deselect(key);
+        }
+
+        private void OnEaseClicked(ClickEvent evt)
+        {
+            if (_boundKey == null) return;
+            var track = (KeyTrack)_boundKey.Value.Track;
+            if (!_trackViews.TryGetValue(track, out var trackView)) return;
+
+            _easeSelector.Open(trackView.CurrentEase, ease => trackView.SetEase(ease));
         }
     }
 }

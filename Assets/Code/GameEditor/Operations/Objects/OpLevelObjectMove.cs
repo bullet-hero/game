@@ -52,7 +52,7 @@ namespace BH.GameEditor.Operations.Objects
             obj.EndFrame = _prevEnd + DeltaFrame;
             obj.Layer = _prevLayer + DeltaLayer;
 
-            Apply(ref levelState, obj.StartFrame, obj.EndFrame, obj.Layer);
+            Apply(ref levelState, obj.StartFrame, obj.EndFrame, obj.Layer, level.Settings.Framerate);
         }
         public override void Undo(Level level, LevelMeta meta, ref LevelState levelState)
         {
@@ -61,14 +61,15 @@ namespace BH.GameEditor.Operations.Objects
             obj.EndFrame = _prevEnd;
             obj.Layer = _prevLayer;
 
-            Apply(ref levelState, _prevStart, _prevEnd, _prevLayer);
+            Apply(ref levelState, _prevStart, _prevEnd, _prevLayer, level.Settings.Framerate);
         }
 
-        private void Apply(ref LevelState levelState, int startFrame, int endFrame, int layer)
+        private void Apply(ref LevelState levelState, int startFrame, int endFrame, int layer, int framerate)
         {
             levelState.Ids.Frame2Id.Remove(ObjectId);
             levelState.Ids.Frame2Id.Add(startFrame, endFrame, ObjectId);
             levelState.Instances.Layers[ObjectId] = layer;
+            levelState.Instances.SetFrameRange(ObjectId, startFrame, endFrame, framerate);
         }
     }
 }

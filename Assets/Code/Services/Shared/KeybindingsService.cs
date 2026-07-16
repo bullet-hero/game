@@ -20,6 +20,7 @@ namespace BH.Services.Shared
         public readonly InputAction NextAction = InputSystem.actions.FindAction("Next");
         public readonly InputAction ShiftAction = InputSystem.actions.FindAction("Shift");
         public readonly InputAction ControlAction = InputSystem.actions.FindAction("Control");
+        public readonly InputAction DeleteAction = InputSystem.actions.FindAction("Delete");
         
         public readonly InputAction CancelAction = InputSystem.actions.FindAction("Cancel");
 
@@ -42,6 +43,7 @@ namespace BH.Services.Shared
         public IDisposable SubscribeNext(Handler handler) => SubscribeImpl(NextAction, handler);
         public IDisposable SubscribeShift(Handler handler) => SubscribeImpl(ShiftAction, handler);
         public IDisposable SubscribeControl(Handler handler) => SubscribeImpl(ControlAction, handler);
+        public IDisposable SubscribeDelete(Handler handler) => SubscribeImpl(DeleteAction, handler);
         
         public IDisposable SubscribeCancel(Handler handler) => SubscribeImpl(CancelAction, handler);
         

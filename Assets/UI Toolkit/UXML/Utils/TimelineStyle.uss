@@ -2,11 +2,16 @@
     background-color: var(--color-background2);
     border-color: var(--color-background3);
 }
-
 .timeline-item:hover {
     border-color: var(--color-btn-background-hovered);
 }
-
-.timeline-item:focus {
+.timeline-item:checked {
     border-color: var(--color-btn-background-focused);
+}
+
+.timeline-point {
+    -unity-background-image-tint-color: var(--color-foreground3);
+}
+.timeline-point:checked {
+    -unity-background-image-tint-color: var(--color-field-foreground);
 }

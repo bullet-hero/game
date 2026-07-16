@@ -6,7 +6,6 @@ using BH.SDK.Models.Interfaces;
 using BH.SDK.Models.Objects;
 using BH.SDK.Models.Primitives;
 using BH.Shared.Collections;
-using Unity.Collections;
 
 namespace BH.GameEditor.Base
 {
@@ -22,6 +21,10 @@ namespace BH.GameEditor.Base
         void InitAdd(ObjectId objectId, int frame);
         void InitRemove(ObjectId objectId, int frame);
         void InitMove(ObjectId objectId, int sourceFrame, int targetFrame);
+        /// <summary> Move only, valid right after Execute(): true if the target frame was already
+        /// occupied by a different keyframe and the move was rejected (no-op) to avoid duplicate
+        /// frames on the same track. Callers that re-select the "moved" key should check this first. </summary>
+        bool MoveSkipped { get; }
     }
 
     /// <summary>
@@ -48,6 +51,12 @@ namespace BH.GameEditor.Base
         public int SourceFrame;
 
         private TKeyframe _removedCache; // Remove: the removed keyframe, needed to re-insert on Undo.
+        // Move only: true when Redo found Frame already occupied by a DIFFERENT keyframe and skipped
+        // the move entirely (tracks must keep unique frames - RuleCollectionUnique) - Undo mirrors
+        // this no-op so Redo/Undo stay symmetric instead of Undo trying to move something that
+        // Redo never actually touched.
+        private bool _moveSkipped;
+        public bool MoveSkipped => _moveSkipped;
 
         public void InitAdd(ObjectId objectId, int frame)
         {
@@ -78,6 +87,7 @@ namespace BH.GameEditor.Base
             Frame = 0;
             SourceFrame = 0;
             _removedCache = null;
+            _moveSkipped = false;
         }
 
         public override string OperationNameKey => Action switch
@@ -103,6 +113,14 @@ namespace BH.GameEditor.Base
                     break;
                 case KeyframeAction.Move:
                 {
+                    // Target frame already holds a different keyframe - moving here would leave
+                    // two keyframes at the same Frame, which corrupts every index-based lookup
+                    // downstream (FindIndexByFrame's binary search assumes strict ordering/uniqueness,
+                    // and the native NativeFlattenedList slice ends up with two entries no read path
+                    // can tell apart), eventually reading a garbage/never-written TKeyState. No-op instead.
+                    _moveSkipped = SourceFrame != Frame && FindIndexByFrame(GetKeyframes(obj), Frame) >= 0;
+                    if (_moveSkipped) break;
+
                     var moved = RemoveKeyframe(obj, SourceFrame, ref levelState);
                     moved.Frame = Frame;
                     InsertKeyframe(obj, framerate, Frame, moved, ref levelState);
@@ -125,6 +143,8 @@ namespace BH.GameEditor.Base
                     break;
                 case KeyframeAction.Move:
                 {
+                    if (_moveSkipped) break; // Redo never moved anything - mirror that no-op here
+
                     var moved = RemoveKeyframe(obj, Frame, ref levelState);
                     moved.Frame = SourceFrame;
                     InsertKeyframe(obj, framerate, SourceFrame, moved, ref levelState);
@@ -153,8 +173,18 @@ namespace BH.GameEditor.Base
         }
 
         // NativeListedHashMap has no "insert at index" - append (grows the sublist by one,
-        // unsorted) then, unless the appended element already landed at the end, read the
-        // whole slice out, shift into place and write the same-length range back via SetSlice.
+        // unsorted) then, unless the appended element already landed at the end, shift the
+        // in-between elements right by one slot via per-element SetElement writes.
+        //
+        // NOTE: this deliberately does NOT use group.SetSlice/SetRange to write the shifted
+        // result back - NativeFlattenedList.SetRange's Resize(listIndex, oldLength + span.Length)
+        // GROWS the sublist by the written span's length on top of its CURRENT length (append
+        // semantics), it does not overwrite the existing length in place. Since group.Add just
+        // above already grew the sublist to its correct final length, calling SetSlice with a
+        // same-length span here would silently double the sublist's Length again and leave the
+        // new tail half as uninitialized/garbage TKeyState data - exactly the kind of corruption
+        // that surfaced later as a garbage `type` field / ArgumentOutOfRangeException in
+        // StateValuesExtensions.GetFloat2 once a later Remove exposed the bogus trailing entries.
         private void InsertState(ref LevelState levelState, int index, TKeyState state)
         {
             var group = GetGroup(ref levelState);
@@ -166,18 +196,10 @@ namespace BH.GameEditor.Base
             var lastIndex = length - 1;
             if (index == lastIndex) return;
 
-            group.TryGetSlice(ObjectId, out var slice);
-            var buffer = new NativeArray<TKeyState>(length, Allocator.Temp);
-            for (var i = 0; i < length; i++)
-                buffer[i] = slice[i];
-
-            var moving = buffer[lastIndex];
+            var moving = group.GetElement(ObjectId, lastIndex);
             for (var i = lastIndex; i > index; i--)
-                buffer[i] = buffer[i - 1];
-            buffer[index] = moving;
-
-            group.SetSlice(ObjectId, new NativeSlice<TKeyState>(buffer));
-            buffer.Dispose();
+                group.SetElement(ObjectId, i, group.GetElement(ObjectId, i - 1));
+            group.SetElement(ObjectId, index, moving);
         }
         // NativeListedHashMap.RemoveAt already removes one element while preserving order.
         private void RemoveState(ref LevelState levelState, int index)

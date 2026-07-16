@@ -96,6 +96,10 @@ MonoBehaviour:
     laneHeight: 16
     overscanPx: 200
     warmupCount: 16
+  <Vector2FieldsTemplate>k__BackingField: {fileID: 9197481963319205126, guid: fd2b59dee7686e14989e85fc30c1fe8d, type: 3}
+  <FloatValueViewTemplate>k__BackingField: {fileID: 9197481963319205126, guid: baec4258b89bc6c42a8db0bf66067244, type: 3}
+  <Vector2ValueViewTemplate>k__BackingField: {fileID: 9197481963319205126, guid: 721096b5a4e267c45be137b2ea9b2af1, type: 3}
+  <ColorValueViewTemplate>k__BackingField: {fileID: 9197481963319205126, guid: 9b004e302425d8342b786020fc763e22, type: 3}
   <MarchingLineColorA>k__BackingField:
     x: 0
     y: 0

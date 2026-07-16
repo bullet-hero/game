@@ -21,6 +21,7 @@ using BH.Shared.Utils;
 using SimpleUITK;
 using UniRx;
 using Unity.Mathematics;
+using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
 using VContainer.Unity;
 
@@ -68,15 +69,19 @@ namespace BH.Services.GameEditor.Views
         private Panel _leftPanel;
         private Panel _rightPanel;
         private Panel _bottomPanel;
-        
+
+        private readonly KeySelectionService _keySelection;
+        private readonly KeybindingsService _keybindings;
+
         private readonly CompositeDisposable _disposables;
-        
+
         public EditorView(LogView logView, EditorInputCameraView editorInputCameraView,
             NotificationView notificationView, FrameHierarchyView frameHierarchyView,
             GlobalTimelineView globalTimelineView, LocalTimelineView localTimelineView,
             InspectorView inspectorView, InspectorKeyView inspectorKeyView,
             ParentSelectorView parentSelectorView, TextureSelectorView textureSelectorView,
-            ColliderSelectorView colliderSelectorView,
+            ColliderSelectorView colliderSelectorView, EaseSelectorView easeSelectorView,
+            KeySelectionService keySelection, KeybindingsService keybindings,
             GameData gameData, PlayerService playerService, PlayData playData,
             EditorService editorService, LevelEditor editor, UserLogger logger,
             LevelPlayer player, OperationBuffer operationBuffer, OperationPool operationPool,
@@ -92,6 +97,8 @@ namespace BH.Services.GameEditor.Views
             _operationBuffer = operationBuffer;
             _operationPool = operationPool;
             _editorSettings = editorSettings;
+            _keySelection = keySelection;
+            _keybindings = keybindings;
             
             _settingsLevel = root.Q<Button>("level-settings");
             _settingsEditor = root.Q<Button>("editor-settings");
@@ -142,6 +149,7 @@ namespace BH.Services.GameEditor.Views
             AddChild(parentSelectorView);
             AddChild(textureSelectorView);
             AddChild(colliderSelectorView);
+            AddChild(easeSelectorView);
 
             _disposables = new CompositeDisposable(32);
         }
@@ -193,6 +201,8 @@ namespace BH.Services.GameEditor.Views
             
             _operationBuffer.BufferUpdated.Subscribe(_ => UpdateUndoRedoDirty()).AddTo(_disposables);
             UpdateUndoRedoDirty();
+
+            _keybindings.SubscribeSpace(OnSpacePerformed).AddTo(_disposables);
             return;
             
             void SetTimelineProgress(ChangeEvent<float> progress)
@@ -227,6 +237,19 @@ namespace BH.Services.GameEditor.Views
             _timelineProgress.SetValueWithoutNotify(_playerService.GetLevelProgress());
             _frameLabelField.SetFrame(_playData.frameLevel);
             _speedLabelField.SetSpeed(_playData.speedModifier);
+        }
+
+        // Toggles the same reactive Value the play button itself drives (see _playButton.Value
+        // .Subscribe(SetPlay) above) rather than writing _playData.playLevel directly, so the
+        // button's own visual state updates immediately instead of waiting for the next Tick().
+        private void OnSpacePerformed(InputAction.CallbackContext ctx)
+        {
+            if (!_gameData.ValidLevel) return;
+            // Space is a raw InputSystem action, not routed through UI Toolkit focus - without this
+            // guard, typing a space while renaming an object/editing a text field also toggles play.
+            if (UIFocusUtils.IsEditingText(Root)) return;
+
+            _playButton.Value.Value = !_playButton.Value.Value;
         }
 
         private void OnSettingsLevelClicked(ClickEvent evt)
