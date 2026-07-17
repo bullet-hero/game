@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using BH.Core.Extensions;
 using BH.Core.Models.States;
 using BH.GameEditor;
+using BH.GameEditor.Composites;
 using BH.GameEditor.Composites.Values;
 using BH.GameEditor.Operations.Objects;
 using BH.GameEditor.Services;
@@ -79,6 +80,7 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
 
             _typeDropdown = new DropdownField("Type", new List<string>(TypeChoices), 0);
             _typeDropdown.AddToClassList("dropdown1");
+            _typeDropdown.StretchWidth();
             _foldout.Add(_typeDropdown);
 
             var curveXRow = CreateCurveRow("Curve X", OnCurveXEditClicked, _foldout);

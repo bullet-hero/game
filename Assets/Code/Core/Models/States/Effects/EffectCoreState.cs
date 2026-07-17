@@ -42,7 +42,7 @@ namespace BH.Core.Models.States
             lifetimeBounds = new Vector2State(new float2(
                 EffectRules.Core.LifetimeBounds_X_Default,
                 EffectRules.Core.LifetimeBounds_Y_Default)),
-            textureResourceId = new TextureResourceId(EffectRules.Core.TextureResourceId_Default),
+            textureResourceId = EffectRules.Core.TextureResourceId_Default,
             textureResourceUV = new float4(
                 EffectRules.Core.TextureResourceUV_X_Default,
                 EffectRules.Core.TextureResourceUV_Y_Default,
@@ -70,7 +70,7 @@ namespace BH.Core.Models.States
             // textureIndex = textureId >= 0 ? textureId : <count of game-defined textures> - textureId - 1
             // ParticleTextureIndex = value.textureResourceId >= 0 ? value.textureResourceId
                 // : settings.TexturePresets.Count - value.textureResourceId - 1;
-            textureResourceId = new TextureResourceId(value.TextureResourceId);
+            textureResourceId = value.TextureResourceId;
             textureResourceUV = registry.GetTextureUV(textureResourceId);
         }
     }

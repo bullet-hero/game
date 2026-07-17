@@ -72,6 +72,10 @@ namespace BH.GameEditor.Composites.Values
 
             _mode = new DropdownField("Mode", new List<string>(ModeChoices), 0);
             _colorSpace = new DropdownField("Color Space", new List<string>(ColorSpaceChoices), 0);
+            _mode.AddToClassList("dropdown1");
+            _colorSpace.AddToClassList("dropdown1");
+            _mode.StretchWidth();
+            _colorSpace.StretchWidth();
             Add(_mode);
             Add(_colorSpace);
 

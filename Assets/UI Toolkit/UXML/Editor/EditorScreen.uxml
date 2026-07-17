@@ -302,12 +302,10 @@
                                 <ui:Label text="id=12" name="brief-info" class="text1" style="flex-grow: 1; -unity-text-align: middle-left;"/>
                                 <ui:Button text="To Object" name="effect-to-object" class="btn1" style="font-size: 18px;"/>
                             </ui:VisualElement>
-
                             <ui:Foldout text="Config" name="effect-config-foldout" value="true" class="foldout1">
                                 <ui:Toggle label="Has Stop Frame" name="effect-config-has-stop-frame" class="toggle1 inspector-fields"/>
                                 <ui:IntegerField label="Stop Frame" value="10" name="effect-config-stop-frame" class="field1 inspector-fields"/>
                             </ui:Foldout>
-
                             <ui:Foldout text="Core" name="effect-core-foldout" value="true" class="foldout1">
                                 <ui:Toggle label="Render" name="effect-core-render" class="toggle1 inspector-fields"/>
                                 <ui:Toggle label="Loop" name="effect-core-loop" class="toggle1 inspector-fields"/>
@@ -325,8 +323,7 @@
                                     <ui:Image name="effect-core-texture-preview" source="project://database/Assets/Art/Sprites/UI/Bit.psd?fileID=2800000&amp;guid=ff3ed6911060b0c45b5360cdc998b354&amp;type=3#Bit" class="img1" style="aspect-ratio: 1; width: 50px; height: auto; -unity-background-image-tint-color: rgb(255, 255, 255);"/>
                                 </ui:VisualElement>
                             </ui:Foldout>
-
-                            <ui:Foldout text="Forces" name="effect-forces-foldout" value="true" class="foldout1">
+                            <ui:Foldout text="Forces" name="effect-forces-foldout" value="false" class="foldout1">
                                 <ui:VisualElement class="inspector-fields" style="flex-grow: 1;">
                                     <ui:Label text="Start Gravity Min" class="text1"/>
                                     <ui:VisualElement name="effect-forces-start-gravity-min" style="flex-grow: 1;"/>
@@ -372,11 +369,10 @@
                                     <ui:VisualElement name="effect-forces-velocity-speed" style="flex-grow: 1;"/>
                                 </ui:VisualElement>
                             </ui:Foldout>
-
-                            <ui:Foldout text="Shape" name="effect-shape-foldout" value="true" class="foldout1"/>
-                            <ui:Foldout text="Angle" name="effect-angle-foldout" value="true" class="foldout1"/>
-                            <ui:Foldout text="Scale" name="effect-scale-foldout" value="true" class="foldout1"/>
-                            <ui:Foldout text="Color" name="effect-color-foldout" value="true" class="foldout1"/>
+                            <ui:Foldout text="Shape" name="effect-shape-foldout" value="false" class="foldout1"/>
+                            <ui:Foldout text="Angle" name="effect-angle-foldout" value="false" class="foldout1"/>
+                            <ui:Foldout text="Scale" name="effect-scale-foldout" value="false" class="foldout1"/>
+                            <ui:Foldout text="Color" name="effect-color-foldout" value="false" class="foldout1"/>
                         </ui:VisualElement>
                     </ui:ScrollView>
                 </ui:Tab>

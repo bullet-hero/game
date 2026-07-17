@@ -49,6 +49,8 @@ namespace BH.GamePlayer
             _audioProvider.Dispose();
             OverlapDetectionProvider.Dispose();
         }
+        
+        public void ForceRefreshEffects() => _effectsProvider.ForceRefreshAll();
 
         public void Simulate(ref LevelState state, FrameData data)
         {

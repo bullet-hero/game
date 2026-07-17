@@ -271,6 +271,7 @@ namespace BH.Services.Root.Services
         public void ForceUpdate()
         {
             _forceFrameChanged = true;
+            _player.ForceRefreshEffects();
         }
     }
 }

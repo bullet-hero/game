@@ -19,12 +19,12 @@ namespace BH.GameEditor.Operations.Objects
         public override string OperationNameKey => "op_level_object_effect_texture_resource_id";
 
         public ObjectId ObjectId { get; private set; } = ObjectId.Null;
-        private int _value;
+        private TextureResourceId _value;
         private float4 _uv;
-        private int _cachedValue;
+        private TextureResourceId _cachedValue;
         private float4 _cachedUv;
 
-        public void Init(ObjectId objectId, int textureResourceId, float4 uv)
+        public void Init(ObjectId objectId, TextureResourceId textureResourceId, float4 uv)
         {
             ObjectId = objectId;
             _value = textureResourceId;
@@ -33,9 +33,9 @@ namespace BH.GameEditor.Operations.Objects
         public override void Reset()
         {
             ObjectId = ObjectId.Null;
-            _value = 0;
+            _value = TextureResourceId.Null;
             _uv = default;
-            _cachedValue = 0;
+            _cachedValue = TextureResourceId.Null;
             _cachedUv = default;
         }
 
@@ -54,10 +54,10 @@ namespace BH.GameEditor.Operations.Objects
             ApplyState(ObjectId, _cachedValue, _cachedUv, ref levelState);
         }
 
-        private static void ApplyState(ObjectId objectId, int textureResourceIdValue, float4 uv, ref LevelState levelState)
+        private static void ApplyState(ObjectId objectId, TextureResourceId textureResourceId, float4 uv, ref LevelState levelState)
         {
             var state = levelState.EffectInstances.EffectCoreStates[objectId];
-            state.textureResourceId = new TextureResourceId(textureResourceIdValue);
+            state.textureResourceId = textureResourceId;
             state.textureResourceUV = uv;
             levelState.EffectInstances.EffectCoreStates[objectId] = state;
         }

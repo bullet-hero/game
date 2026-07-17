@@ -9,7 +9,6 @@ using BH.GamePlayer.Utils;
 using BH.SDK;
 using BH.SDK.Models.Primitives;
 using BH.SDK.Models.SettingGroups;
-using BH.SDK.Rules;
 using BH.Shared;
 using BH.Shared.Collections;
 using Unity.Collections;
@@ -89,9 +88,16 @@ namespace BH.GamePlayer.Providers
             SetEffectsActive(state.FrameIds.EffectInstanceCount);
             RenderTransformsJob(ref state);
             UpdateProperties(ref state);
-            
+
             PreSimulateJob(ref state, data);
             Simulate();
+        }
+
+        /// <summary> For editor refreshing </summary>
+        public void ForceRefreshAll()
+        {
+            for (var effectIndex = 0; effectIndex < _currentCount; effectIndex++)
+                _effectIds[effectIndex] = ObjectId.Null;
         }
         
         // Steps

@@ -100,8 +100,8 @@ namespace BH.Services.GameEditor.Inspector
 
             _particleCount.SetValueWithoutNotify((int)Object.Core.ParticleCount);
 
-            _textureId.text = $"TextureId={Object.Core.TextureResourceId}";
-            if (_registryManager.Textures.Indexes.TryGetValue(new TextureResourceId(Object.Core.TextureResourceId), out var entry))
+            _textureId.text = $"TextureId={Object.Core.TextureResourceId.value}";
+            if (_registryManager.Textures.Indexes.TryGetValue(Object.Core.TextureResourceId, out var entry))
             {
                 var uv = entry.Item3;
                 _texturePreview.image = null;
@@ -153,15 +153,15 @@ namespace BH.Services.GameEditor.Inspector
 
         private void OnTextureIdClicked(ClickEvent evt)
         {
-            _textureSelector.Open(new TextureResourceId(Object.Core.TextureResourceId), OnTexturePicked);
+            _textureSelector.Open(Object.Core.TextureResourceId, OnTexturePicked);
         }
         private void OnTexturePicked(TextureResourceId textureResourceId)
         {
-            if (textureResourceId.value == Object.Core.TextureResourceId) return;
+            if (textureResourceId == Object.Core.TextureResourceId) return;
 
             var uv = _registryManager.Textures.Indexes.TryGetValue(textureResourceId, out var entry) ? entry.Item3 : default;
             var operation = OperationPool.Get<OpLevelObjectEffectTextureResourceId>();
-            operation.Init(Object.ObjectId, textureResourceId.value, uv);
+            operation.Init(Object.ObjectId, textureResourceId, uv);
             Editor.Execute(operation, GameData);
         }
 

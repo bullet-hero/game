@@ -104,8 +104,8 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
             _lifetimeBounds.Bind(_object.Core.LifetimeBounds);
             _particlePivot.Bind(_object.Core.ParticlePivot.Value);
 
-            _textureId.text = $"TextureId={_object.Core.TextureResourceId}";
-            if (_registryManager.Textures.Indexes.TryGetValue(new TextureResourceId(_object.Core.TextureResourceId), out var entry))
+            _textureId.text = $"TextureId={_object.Core.TextureResourceId.value}";
+            if (_registryManager.Textures.Indexes.TryGetValue(_object.Core.TextureResourceId, out var entry))
             {
                 var uv = entry.Item3;
                 _texturePreview.image = null;
@@ -173,15 +173,15 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
         private void OnTextureIdClicked(ClickEvent evt)
         {
             if (!IsBind) return;
-            _textureSelector.Open(new TextureResourceId(_object.Core.TextureResourceId), OnTexturePicked);
+            _textureSelector.Open(_object.Core.TextureResourceId, OnTexturePicked);
         }
         private void OnTexturePicked(TextureResourceId textureResourceId)
         {
-            if (!IsBind || textureResourceId.value == _object.Core.TextureResourceId) return;
+            if (!IsBind || textureResourceId == _object.Core.TextureResourceId) return;
 
             var uv = _registryManager.Textures.Indexes.TryGetValue(textureResourceId, out var entry) ? entry.Item3 : default;
             var operation = _operationPool.Get<OpLevelObjectEffectTextureResourceId>();
-            operation.Init(_object.ObjectId, textureResourceId.value, uv);
+            operation.Init(_object.ObjectId, textureResourceId, uv);
             _editor.Execute(operation, _gameData);
         }
 

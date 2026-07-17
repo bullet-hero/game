@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using BH.Core.Extensions;
 using BH.Core.Models.States;
 using BH.GameEditor;
+using BH.GameEditor.Composites;
 using BH.GameEditor.Composites.Values;
 using BH.GameEditor.Operations.Objects;
 using BH.GameEditor.Services;
@@ -102,6 +103,7 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
 
             _typeDropdown = new DropdownField("Type", new List<string>(ShapeChoices), 0);
             _typeDropdown.AddToClassList("dropdown1");
+            _typeDropdown.StretchWidth();
             _foldout.Add(_typeDropdown);
 
             var value1Row = CreateFloatRow("Radius", settings, _foldout);
@@ -124,6 +126,7 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
             _spreadPanel.Add(spreadHeader);
             _spreadTypeDropdown = new DropdownField("Spread Type", new List<string>(SpreadChoices), 0);
             _spreadTypeDropdown.AddToClassList("dropdown1");
+            _spreadTypeDropdown.StretchWidth();
             _spreadPanel.Add(_spreadTypeDropdown);
             var spreadRow = CreateFloatRow("Spread", settings, _spreadPanel);
             _spreadRow = spreadRow.row; _spreadView = spreadRow.view;

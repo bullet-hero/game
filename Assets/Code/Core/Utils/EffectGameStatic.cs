@@ -212,9 +212,6 @@ namespace BH.Core.Utils
         // -----------------------------------------------------------------------------
         // Defaults
         // -----------------------------------------------------------------------------
-
-        public static readonly TextureResourceId TextureResourceId_Default
-            = new(EffectRules.Core.TextureResourceId_Default);
         
         public static readonly Vector4 Core_ParticleTextureUV_Default = new(
             EffectRules.Core.TextureResourceUV_X_Default,

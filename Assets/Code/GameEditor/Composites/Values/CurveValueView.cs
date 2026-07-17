@@ -55,6 +55,10 @@ namespace BH.GameEditor.Composites.Values
 
             _preWrap = new DropdownField("Pre Wrap", new List<string>(WrapChoices), 0);
             _postWrap = new DropdownField("Post Wrap", new List<string>(WrapChoices), 0);
+            _preWrap.AddToClassList("dropdown1");
+            _postWrap.AddToClassList("dropdown1");
+            _preWrap.StretchWidth();
+            _postWrap.StretchWidth();
             Add(_preWrap);
             Add(_postWrap);
 
