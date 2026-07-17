@@ -34,6 +34,7 @@ namespace BH.Services.GameEditor.Timelines
         private readonly KeybindingsService _keybindings;
 
         private readonly FrameLinesDrawer _frameLinesDrawer;
+        private readonly LaneLinesDrawer _laneLinesDrawer;
         private readonly TimelineItemsDrawer _itemsDrawer;
         private readonly FrameTextDrawer _frameTextDrawer;
         private readonly LaneTextDrawer _laneTextDrawer;
@@ -69,6 +70,7 @@ namespace BH.Services.GameEditor.Timelines
             _keybindings = keybindings;
 
             _frameLinesDrawer = new FrameLinesDrawer(settings.FrameLinesDrawerConfig);
+            _laneLinesDrawer = new LaneLinesDrawer(settings.LaneLinesDrawerConfig);
             _itemsDrawer = new TimelineItemsDrawer(settings.TimelineItemsDrawerConfig, this);
             _frameTextDrawer = new FrameTextDrawer(settings.FrameTextDrawerConfig);
             _laneTextDrawer = new LaneTextDrawer(settings.LaneTextDrawerConfig, this);
@@ -80,10 +82,11 @@ namespace BH.Services.GameEditor.Timelines
             base.InitializeImpl();
             
             // Registration order = z-order of layers within each container:
-            //   main (_view):        FrameLines < Items < TimeArrow.line   (arrow line drawn ON TOP of clips)
+            //   main (_view):        FrameLines < LaneLines < Items < TimeArrow.line   (arrow line drawn ON TOP of clips)
             //   ruler (_viewHorizontal): FrameText < TimeArrow.handle      (arrow handle drawn ON TOP of frame labels)
             // TimeArrow satisfies both constraints by being registered last.
             RegisterDrawer(_frameLinesDrawer);
+            RegisterDrawer(_laneLinesDrawer);
             RegisterDrawer(_itemsDrawer);
             RegisterDrawer(_frameTextDrawer);
             RegisterDrawer(_laneTextDrawer);

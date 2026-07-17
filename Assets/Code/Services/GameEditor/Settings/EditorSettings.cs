@@ -41,6 +41,8 @@ namespace BH.Services.GameEditor.Settings
         [field: SerializeField] public FrameLinesDrawer.Config FrameLinesDrawerConfig { get; private set; } = FrameLinesDrawer.Config.Default;
         [field: SerializeField] public FrameTextDrawer.Config FrameTextDrawerConfig { get; private set; } = FrameTextDrawer.Config.Default;
         [field: SerializeField] public LaneTextDrawer.Config LaneTextDrawerConfig { get; private set; } = LaneTextDrawer.Config.Default;
+        // Boundaries: one line at every Layer row's edge (including the two outer edges) - separates rows in GlobalTimelineView.
+        [field: SerializeField] public LaneLinesDrawer.Config LaneLinesDrawerConfig { get; private set; } = LaneLinesDrawer.Config.DefaultBoundaries;
         [field: SerializeField] public TimelineItemsDrawer.Config TimelineItemsDrawerConfig { get; private set; } = TimelineItemsDrawer.Config.Default;
         [field: SerializeField] public TimeArrowDrawer.Config TimeArrowDrawerConfig { get; private set; } = TimeArrowDrawer.Config.Default;
 
@@ -49,6 +51,8 @@ namespace BH.Services.GameEditor.Settings
         // something a keyframe can be dragged between, so dragging a point only ever changes Frame.
         [field: SerializeField] public TimelineItemsDrawer.Config LocalTimelineItemsDrawerConfig { get; private set; } = new(null, 20f, 16f, 200f, 32, false);
         [field: SerializeField] public LaneTextDrawer.Config LocalLaneTextDrawerConfig { get; private set; } = new(null, 16f, 200f, 16);
+        // Centered: one line through the middle of each field track row in LocalTimelineView.
+        [field: SerializeField] public LaneLinesDrawer.Config LocalLaneLinesDrawerConfig { get; private set; } = new(16f, 200f, 16, LaneLinesDrawer.LineMode.Centered);
 
         [field: Header("Timeline Loop")]
         [field: SerializeField] public bool GlobalTimeLoop { get; private set; } = true;
