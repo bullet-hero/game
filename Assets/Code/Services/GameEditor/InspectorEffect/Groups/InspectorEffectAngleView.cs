@@ -1,0 +1,232 @@
+using System;
+using System.Collections.Generic;
+using BH.Core.Extensions;
+using BH.Core.Models.States;
+using BH.GameEditor;
+using BH.GameEditor.Composites.Values;
+using BH.GameEditor.Operations.Objects;
+using BH.GameEditor.Services;
+using BH.SDK.Models.Enum.Effects;
+using BH.SDK.Models.Interfaces.Values;
+using BH.SDK.Models.Objects;
+using BH.SDK.Models.Values;
+using BH.Services.GameEditor.Inspector.Contextual;
+using BH.Services.GameEditor.Settings;
+using BH.Services.GameEditor.Utils;
+using BH.Services.Shared;
+using BH.Shared.Extensions;
+using UniRx;
+using UnityEngine.UIElements;
+
+namespace BH.Services.GameEditor.InspectorEffect.Groups
+{
+    /// <summary>
+    /// EffectObject.EffectAngle group - EffectAngleType dropdown (Value/CurvesOverLife/
+    /// CurvesBySpeed/RandomUniform/RandomPerComponent) swaps which generic slot fields are shown,
+    /// mirroring EffectAngleState's own Show* mapping. Curve opens the shared modal
+    /// CurveEditorView (Inspector/Contextual/) rather than embedding a curve editor inline in the
+    /// foldout. See InspectorEffectView (tab root) for the Bind/Unbind lifecycle this is driven by.
+    /// </summary>
+    public class InspectorEffectAngleView : IDisposable
+    {
+        private static readonly List<string> TypeChoices = new()
+        {
+            nameof(EffectAngleType.Value), nameof(EffectAngleType.CurvesOverLife), nameof(EffectAngleType.CurvesBySpeed),
+            nameof(EffectAngleType.RandomUniform), nameof(EffectAngleType.RandomPerComponent),
+        };
+
+        private readonly LevelEditor _editor;
+        private readonly OperationPool _operationPool;
+        private readonly GameData _gameData;
+        private readonly CurveEditorView _curveEditor;
+
+        private readonly Foldout _foldout;
+        private readonly DropdownField _typeDropdown;
+
+        private readonly VisualElement _curveRow;
+        private readonly Label _curveSummary;
+        private readonly Button _curveEdit;
+        private readonly VisualElement _speedRangeRow;
+        private readonly Vector2ValueView _speedRangeView;
+        private readonly VisualElement _angleARow;
+        private readonly Label _angleALabel;
+        private readonly FloatValueView _angleAView;
+        private readonly VisualElement _angleBRow;
+        private readonly FloatValueView _angleBView;
+
+        private readonly CompositeDisposable _disposables = new(8);
+
+        private CurveValue _curve = new();
+        private IVector2 _speedRange = new Vector2Value(0f, 0f);
+        private IFloat _angleA = new FloatValue(0f);
+        private IFloat _angleB = new FloatValue(0f);
+        private EffectAngleType _currentType;
+
+        private EffectObject _object;
+        public bool IsBind => _object != null;
+
+        public InspectorEffectAngleView(VisualElement root, EditorSettings settings,
+            LevelEditor editor, OperationPool operationPool, GameData gameData, CurveEditorView curveEditor)
+        {
+            _editor = editor;
+            _operationPool = operationPool;
+            _gameData = gameData;
+            _curveEditor = curveEditor;
+
+            _foldout = root.Q<Foldout>("effect-angle-foldout");
+
+            _typeDropdown = new DropdownField("Type", new List<string>(TypeChoices), 0);
+            _typeDropdown.AddToClassList("dropdown1");
+            _foldout.Add(_typeDropdown);
+
+            _curveRow = new VisualElement { style = { flexGrow = 1, flexDirection = FlexDirection.Row } };
+            _curveRow.AddToClassList("inspector-fields");
+            _curveSummary = new Label { style = { flexGrow = 1 } };
+            _curveSummary.AddToClassList("text1");
+            _curveEdit = new Button(OnCurveEditClicked) { text = "Edit Curve..." };
+            _curveEdit.AddToClassList("btn1");
+            _curveRow.Add(_curveSummary);
+            _curveRow.Add(_curveEdit);
+            _foldout.Add(_curveRow);
+
+            var speedRangeRow = CreateVector2Row("Speed Range", settings, _foldout);
+            _speedRangeRow = speedRangeRow.row; _speedRangeView = speedRangeRow.view;
+            var angleARow = CreateFloatRow("Angle", settings, _foldout);
+            _angleARow = angleARow.row; _angleALabel = angleARow.label; _angleAView = angleARow.view;
+            var angleBRow = CreateFloatRow("Angle B", settings, _foldout);
+            _angleBRow = angleBRow.row; _angleBView = angleBRow.view;
+
+            _typeDropdown.SubscribeCallbackValue(OnTypeChanged).AddTo(_disposables);
+            _speedRangeView.ValueChanged.Subscribe(value => { _speedRange = value; Commit(); }).AddTo(_disposables);
+            _angleAView.ValueChanged.Subscribe(value => { _angleA = value; Commit(); }).AddTo(_disposables);
+            _angleBView.ValueChanged.Subscribe(value => { _angleB = value; Commit(); }).AddTo(_disposables);
+
+            _foldout.style.display = DisplayStyle.None;
+        }
+
+        private static (VisualElement row, Label label, FloatValueView view) CreateFloatRow(string label, EditorSettings settings, VisualElement parent)
+        {
+            var row = new VisualElement { style = { flexGrow = 1 } };
+            row.AddToClassList("inspector-fields");
+            var labelElement = new Label(label);
+            labelElement.AddToClassList("text1");
+            row.Add(labelElement);
+            var view = new FloatValueView(settings.FloatValueViewTemplate, settings.DirtyFieldDelay) { style = { flexGrow = 1 } };
+            row.Add(view);
+            parent.Add(row);
+            return (row, labelElement, view);
+        }
+        private static (VisualElement row, Vector2ValueView view) CreateVector2Row(string label, EditorSettings settings, VisualElement parent)
+        {
+            var row = new VisualElement { style = { flexGrow = 1 } };
+            row.AddToClassList("inspector-fields");
+            var labelElement = new Label(label);
+            labelElement.AddToClassList("text1");
+            row.Add(labelElement);
+            var view = new Vector2ValueView(settings.Vector2ValueViewTemplate, settings.DirtyFieldDelay) { style = { flexGrow = 1 } };
+            row.Add(view);
+            parent.Add(row);
+            return (row, view);
+        }
+
+        public void Bind(EffectObject obj)
+        {
+            _object = obj;
+            _foldout.style.display = DisplayStyle.Flex;
+            Refresh();
+        }
+        public void Refresh()
+        {
+            if (!IsBind) return;
+
+            var state = new EffectAngleState(_object.EffectAngle);
+            _currentType = state.type;
+            _curve = state.curve.ToCurveValue();
+            _speedRange = state.speedRange.ToIVector2();
+            _angleA = state.angleA.ToIFloat();
+            _angleB = state.angleB.ToIFloat();
+
+            _typeDropdown.SetValueWithoutNotify(_currentType.ToString());
+            RefreshCurveSummary();
+            _speedRangeView.Bind(_speedRange);
+            _angleAView.Bind(_angleA);
+            _angleBView.Bind(_angleB);
+
+            UpdateLabels();
+            UpdateVisibility();
+        }
+        public void Unbind()
+        {
+            if (!IsBind) return;
+            _object = null;
+            _foldout.style.display = DisplayStyle.None;
+            _speedRangeView.Unbind();
+            _angleAView.Unbind();
+            _angleBView.Unbind();
+        }
+
+        private void RefreshCurveSummary() => _curveSummary.text = $"{_curve.KeyFrames.Count} key(s)";
+
+        private static bool ShowCurve(EffectAngleType type) => type is EffectAngleType.CurvesOverLife or EffectAngleType.CurvesBySpeed;
+        private static bool ShowSpeedRange(EffectAngleType type) => type == EffectAngleType.CurvesBySpeed;
+        private static bool ShowAngleA(EffectAngleType type) => type is EffectAngleType.Value or EffectAngleType.RandomUniform or EffectAngleType.RandomPerComponent;
+        private static bool ShowAngleB(EffectAngleType type) => type is EffectAngleType.RandomUniform or EffectAngleType.RandomPerComponent;
+
+        private void UpdateLabels()
+        {
+            _angleALabel.text = _currentType == EffectAngleType.Value ? "Angle" : "Angle A";
+        }
+        private void UpdateVisibility()
+        {
+            _curveRow.style.display = ShowCurve(_currentType) ? DisplayStyle.Flex : DisplayStyle.None;
+            _speedRangeRow.style.display = ShowSpeedRange(_currentType) ? DisplayStyle.Flex : DisplayStyle.None;
+            _angleARow.style.display = ShowAngleA(_currentType) ? DisplayStyle.Flex : DisplayStyle.None;
+            _angleBRow.style.display = ShowAngleB(_currentType) ? DisplayStyle.Flex : DisplayStyle.None;
+        }
+
+        private void OnTypeChanged(ChangeEvent<string> evt)
+        {
+            if (!IsBind) return;
+            _currentType = (EffectAngleType)Enum.Parse(typeof(EffectAngleType), evt.newValue);
+            UpdateLabels();
+            UpdateVisibility();
+            Commit();
+        }
+        private void OnCurveEditClicked()
+        {
+            if (!IsBind) return;
+            _curveEditor.Open("Angle Curve", _curve, value =>
+            {
+                _curve = value;
+                RefreshCurveSummary();
+                Commit();
+            });
+        }
+
+        private void Commit()
+        {
+            if (!IsBind) return;
+
+            var state = new EffectAngleState
+            {
+                type = _currentType,
+                curve = new CurveState(_curve),
+                speedRange = new Vector2State(_speedRange),
+                angleA = new FloatState(_angleA),
+                angleB = new FloatState(_angleB),
+            };
+
+            var operation = _operationPool.Get<OpLevelObjectEffectAngle>();
+            operation.Init(_object.ObjectId, state.ToIEffectAngle());
+            _editor.Execute(operation, _gameData);
+        }
+
+        public void Dispose()
+        {
+            _disposables.Dispose();
+            _speedRangeView.Dispose();
+            _angleAView.Dispose();
+            _angleBView.Dispose();
+        }
+    }
+}

@@ -1,0 +1,207 @@
+using System;
+using System.Collections.Generic;
+using System.Threading;
+using BH.SDK.Models.Enum.Values;
+using BH.SDK.Models.Interfaces.Values;
+using BH.SDK.Models.Values;
+using BH.Shared.Async;
+using BH.Shared.Extensions;
+using Cysharp.Threading.Tasks;
+using UniRx;
+using UnityEngine.UIElements;
+
+namespace BH.GameEditor.Composites.Values
+{
+    /// <summary> IValueView&lt;IVector3&gt; - Value (X/Y/Z) / RandomRect (Min/Max) / RandomRectStep (+Step) / RandomCircle (Center/Radius). </summary>
+    public class Vector3ValueView : VisualElement, IValueView<IVector3>
+    {
+        private static readonly List<string> TypeChoices = new()
+        {
+            nameof(VectorType.Value), nameof(VectorType.RandomRect),
+            nameof(VectorType.RandomRectStep), nameof(VectorType.RandomCircle),
+        };
+
+        private readonly DropdownField _type;
+        private readonly VisualElement _panelValue;
+        private readonly VisualElement _panelRect;
+        private readonly VisualElement _panelRectStep;
+        private readonly VisualElement _panelCircle;
+
+        private readonly FloatField _valueX, _valueY, _valueZ;
+        private readonly FloatField _rectMinX, _rectMinY, _rectMinZ, _rectMaxX, _rectMaxY, _rectMaxZ;
+        private readonly FloatField _rectStepMinX, _rectStepMinY, _rectStepMinZ, _rectStepMaxX, _rectStepMaxY, _rectStepMaxZ, _rectStepStep;
+        private readonly FloatField _circleX, _circleY, _circleZ, _circleRadius;
+
+        private readonly AsyncRunner<ChangeEvent<float>> _fieldRunner;
+        private readonly CompositeDisposable _disposables = new(16);
+        private readonly Subject<IVector3> _valueChanged = new();
+        public IObservable<IVector3> ValueChanged => _valueChanged;
+
+        private VectorType _currentType;
+
+        public bool IsBind { get; private set; }
+
+        public Vector3ValueView(VisualTreeAsset template, float dirtyFieldDelay)
+        {
+            if (template != null) template.CloneTree(this);
+
+            _type = this.Q<DropdownField>("value-type");
+            _panelValue = this.Q<VisualElement>("panel-value");
+            _panelRect = this.Q<VisualElement>("panel-randomrect");
+            _panelRectStep = this.Q<VisualElement>("panel-randomrectstep");
+            _panelCircle = this.Q<VisualElement>("panel-randomcircle");
+
+            _valueX = this.Q<FloatField>("value-x");
+            _valueY = this.Q<FloatField>("value-y");
+            _valueZ = this.Q<FloatField>("value-z");
+            _rectMinX = this.Q<FloatField>("rect-minx");
+            _rectMinY = this.Q<FloatField>("rect-miny");
+            _rectMinZ = this.Q<FloatField>("rect-minz");
+            _rectMaxX = this.Q<FloatField>("rect-maxx");
+            _rectMaxY = this.Q<FloatField>("rect-maxy");
+            _rectMaxZ = this.Q<FloatField>("rect-maxz");
+            _rectStepMinX = this.Q<FloatField>("rectstep-minx");
+            _rectStepMinY = this.Q<FloatField>("rectstep-miny");
+            _rectStepMinZ = this.Q<FloatField>("rectstep-minz");
+            _rectStepMaxX = this.Q<FloatField>("rectstep-maxx");
+            _rectStepMaxY = this.Q<FloatField>("rectstep-maxy");
+            _rectStepMaxZ = this.Q<FloatField>("rectstep-maxz");
+            _rectStepStep = this.Q<FloatField>("rectstep-step");
+            _circleX = this.Q<FloatField>("circle-x");
+            _circleY = this.Q<FloatField>("circle-y");
+            _circleZ = this.Q<FloatField>("circle-z");
+            _circleRadius = this.Q<FloatField>("circle-radius");
+
+            _type.choices = new List<string>(TypeChoices);
+
+            _fieldRunner = new AsyncRunner<ChangeEvent<float>>(OnFieldChanged, dirtyFieldDelay);
+            foreach (var field in AllFields())
+            {
+                field.isDelayed = true;
+                field.SubscribeCallbackValue(_fieldRunner.CallAsync).AddTo(_disposables);
+            }
+            _type.SubscribeCallbackValue(OnTypeChanged).AddTo(_disposables);
+        }
+
+        private IEnumerable<FloatField> AllFields()
+        {
+            yield return _valueX; yield return _valueY; yield return _valueZ;
+            yield return _rectMinX; yield return _rectMinY; yield return _rectMinZ;
+            yield return _rectMaxX; yield return _rectMaxY; yield return _rectMaxZ;
+            yield return _rectStepMinX; yield return _rectStepMinY; yield return _rectStepMinZ;
+            yield return _rectStepMaxX; yield return _rectStepMaxY; yield return _rectStepMaxZ; yield return _rectStepStep;
+            yield return _circleX; yield return _circleY; yield return _circleZ; yield return _circleRadius;
+        }
+
+        public void Bind(IVector3 value)
+        {
+            IsBind = true;
+            Refresh(value);
+        }
+        public void Unbind()
+        {
+            IsBind = false;
+        }
+
+        private void Refresh(IVector3 value)
+        {
+            _currentType = value.GetModelType();
+            _type.SetValueWithoutNotify(_currentType.ToString());
+            UpdatePanels();
+
+            switch (_currentType)
+            {
+                case VectorType.Value:
+                    var v = (Vector3Value)value;
+                    _valueX.SetValueWithoutNotify(v.X);
+                    _valueY.SetValueWithoutNotify(v.Y);
+                    _valueZ.SetValueWithoutNotify(v.Z);
+                    break;
+                case VectorType.RandomRect:
+                    var rect = (Vector3Rect)value;
+                    _rectMinX.SetValueWithoutNotify(rect.MinX);
+                    _rectMinY.SetValueWithoutNotify(rect.MinY);
+                    _rectMinZ.SetValueWithoutNotify(rect.MinZ);
+                    _rectMaxX.SetValueWithoutNotify(rect.MaxX);
+                    _rectMaxY.SetValueWithoutNotify(rect.MaxY);
+                    _rectMaxZ.SetValueWithoutNotify(rect.MaxZ);
+                    break;
+                case VectorType.RandomRectStep:
+                    var rectStep = (Vector3RectStep)value;
+                    _rectStepMinX.SetValueWithoutNotify(rectStep.MinX);
+                    _rectStepMinY.SetValueWithoutNotify(rectStep.MinY);
+                    _rectStepMinZ.SetValueWithoutNotify(rectStep.MinZ);
+                    _rectStepMaxX.SetValueWithoutNotify(rectStep.MaxX);
+                    _rectStepMaxY.SetValueWithoutNotify(rectStep.MaxY);
+                    _rectStepMaxZ.SetValueWithoutNotify(rectStep.MaxZ);
+                    _rectStepStep.SetValueWithoutNotify(rectStep.Step);
+                    break;
+                case VectorType.RandomCircle:
+                    var circle = (Vector3Circle)value;
+                    _circleX.SetValueWithoutNotify(circle.X);
+                    _circleY.SetValueWithoutNotify(circle.Y);
+                    _circleZ.SetValueWithoutNotify(circle.Z);
+                    _circleRadius.SetValueWithoutNotify(circle.Radius);
+                    break;
+            }
+        }
+        private void UpdatePanels()
+        {
+            _panelValue.style.display = _currentType == VectorType.Value ? DisplayStyle.Flex : DisplayStyle.None;
+            _panelRect.style.display = _currentType == VectorType.RandomRect ? DisplayStyle.Flex : DisplayStyle.None;
+            _panelRectStep.style.display = _currentType == VectorType.RandomRectStep ? DisplayStyle.Flex : DisplayStyle.None;
+            _panelCircle.style.display = _currentType == VectorType.RandomCircle ? DisplayStyle.Flex : DisplayStyle.None;
+        }
+
+        // Carries the current "primary" point over as a seed when switching variant, same
+        // philosophy as Vector2ValueView - don't reset to 0 and lose the author's place.
+        private void OnTypeChanged(ChangeEvent<string> evt)
+        {
+            if (!IsBind) return;
+
+            var newType = (VectorType)Enum.Parse(typeof(VectorType), evt.newValue);
+            var (seedX, seedY, seedZ) = _currentType switch
+            {
+                VectorType.Value => (_valueX.value, _valueY.value, _valueZ.value),
+                VectorType.RandomRect => (_rectMinX.value, _rectMinY.value, _rectMinZ.value),
+                VectorType.RandomRectStep => (_rectStepMinX.value, _rectStepMinY.value, _rectStepMinZ.value),
+                VectorType.RandomCircle => (_circleX.value, _circleY.value, _circleZ.value),
+                _ => (0f, 0f, 0f),
+            };
+            IVector3 newValue = newType switch
+            {
+                VectorType.Value => new Vector3Value(seedX, seedY, seedZ),
+                VectorType.RandomRect => new Vector3Rect(seedX, seedY, seedZ, seedX, seedY, seedZ),
+                VectorType.RandomRectStep => new Vector3RectStep(seedX, seedY, seedZ, seedX, seedY, seedZ, 0f),
+                VectorType.RandomCircle => new Vector3Circle(seedX, seedY, seedZ, 0f),
+                _ => new Vector3Value(seedX, seedY, seedZ),
+            };
+
+            Refresh(newValue);
+            _valueChanged.OnNext(newValue);
+        }
+
+        private UniTask OnFieldChanged(ChangeEvent<float> evt, CancellationToken token)
+        {
+            if (!IsBind) return UniTask.CompletedTask;
+
+            IVector3 value = _currentType switch
+            {
+                VectorType.Value => new Vector3Value(_valueX.value, _valueY.value, _valueZ.value),
+                VectorType.RandomRect => new Vector3Rect(_rectMinX.value, _rectMinY.value, _rectMinZ.value, _rectMaxX.value, _rectMaxY.value, _rectMaxZ.value),
+                VectorType.RandomRectStep => new Vector3RectStep(_rectStepMinX.value, _rectStepMinY.value, _rectStepMinZ.value, _rectStepMaxX.value, _rectStepMaxY.value, _rectStepMaxZ.value, _rectStepStep.value),
+                VectorType.RandomCircle => new Vector3Circle(_circleX.value, _circleY.value, _circleZ.value, _circleRadius.value),
+                _ => new Vector3Value(0f, 0f, 0f),
+            };
+            _valueChanged.OnNext(value);
+            return UniTask.CompletedTask;
+        }
+
+        public void Dispose()
+        {
+            _disposables.Dispose();
+            _fieldRunner.Dispose();
+            _valueChanged.Dispose();
+        }
+    }
+}

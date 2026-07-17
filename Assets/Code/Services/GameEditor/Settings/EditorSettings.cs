@@ -68,6 +68,7 @@ namespace BH.Services.GameEditor.Settings
         [field: SerializeField] public VisualTreeAsset Vector2FieldsTemplate { get; private set; }
         [field: SerializeField] public VisualTreeAsset FloatValueViewTemplate { get; private set; }
         [field: SerializeField] public VisualTreeAsset Vector2ValueViewTemplate { get; private set; }
+        [field: SerializeField] public VisualTreeAsset Vector3ValueViewTemplate { get; private set; }
         [field: SerializeField] public VisualTreeAsset ColorValueViewTemplate { get; private set; }
 
         [field: Header("World")]

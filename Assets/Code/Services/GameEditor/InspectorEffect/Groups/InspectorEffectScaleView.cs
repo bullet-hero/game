@@ -1,0 +1,245 @@
+using System;
+using System.Collections.Generic;
+using BH.Core.Extensions;
+using BH.Core.Models.States;
+using BH.GameEditor;
+using BH.GameEditor.Composites.Values;
+using BH.GameEditor.Operations.Objects;
+using BH.GameEditor.Services;
+using BH.SDK.Models.Enum.Effects;
+using BH.SDK.Models.Interfaces.Values;
+using BH.SDK.Models.Objects;
+using BH.SDK.Models.Values;
+using BH.Services.GameEditor.Inspector.Contextual;
+using BH.Services.GameEditor.Settings;
+using BH.Services.GameEditor.Utils;
+using BH.Services.Shared;
+using BH.Shared.Extensions;
+using UniRx;
+using UnityEngine.UIElements;
+
+namespace BH.Services.GameEditor.InspectorEffect.Groups
+{
+    /// <summary>
+    /// EffectObject.EffectScale group - EffectScaleType dropdown (Value/CurvesOverLife/
+    /// CurvesBySpeed/RandomUniform/RandomPerComponent) swaps which generic slot fields are shown,
+    /// mirroring EffectScaleState's own Show* mapping. Note scaleA is a reused slot: it means
+    /// "Scale" for Value, "Speed Range" for CurvesBySpeed, and "Scale A" for the two Random
+    /// variants - see EffectScaleState's own constructor for the same reuse. CurveX/CurveY each
+    /// open the shared modal CurveEditorView (Inspector/Contextual/) rather than embedding a
+    /// curve editor inline in the foldout. See InspectorEffectView (tab root) for the Bind/Unbind
+    /// lifecycle this is driven by.
+    /// </summary>
+    public class InspectorEffectScaleView : IDisposable
+    {
+        private static readonly List<string> TypeChoices = new()
+        {
+            nameof(EffectScaleType.Value), nameof(EffectScaleType.CurvesOverLife), nameof(EffectScaleType.CurvesBySpeed),
+            nameof(EffectScaleType.RandomUniform), nameof(EffectScaleType.RandomPerComponent),
+        };
+
+        private readonly LevelEditor _editor;
+        private readonly OperationPool _operationPool;
+        private readonly GameData _gameData;
+        private readonly CurveEditorView _curveEditor;
+
+        private readonly Foldout _foldout;
+        private readonly DropdownField _typeDropdown;
+
+        private readonly VisualElement _curveXRow;
+        private readonly Label _curveXSummary;
+        private readonly VisualElement _curveYRow;
+        private readonly Label _curveYSummary;
+        private readonly VisualElement _scaleARow;
+        private readonly Label _scaleALabel;
+        private readonly Vector2ValueView _scaleAView;
+        private readonly VisualElement _scaleBRow;
+        private readonly Vector2ValueView _scaleBView;
+
+        private readonly CompositeDisposable _disposables = new(8);
+
+        private CurveValue _curveX = new();
+        private CurveValue _curveY = new();
+        private IVector2 _scaleA = new Vector2Value(1f, 1f);
+        private IVector2 _scaleB = new Vector2Value(1f, 1f);
+        private EffectScaleType _currentType;
+
+        private EffectObject _object;
+        public bool IsBind => _object != null;
+
+        public InspectorEffectScaleView(VisualElement root, EditorSettings settings,
+            LevelEditor editor, OperationPool operationPool, GameData gameData, CurveEditorView curveEditor)
+        {
+            _editor = editor;
+            _operationPool = operationPool;
+            _gameData = gameData;
+            _curveEditor = curveEditor;
+
+            _foldout = root.Q<Foldout>("effect-scale-foldout");
+
+            _typeDropdown = new DropdownField("Type", new List<string>(TypeChoices), 0);
+            _typeDropdown.AddToClassList("dropdown1");
+            _foldout.Add(_typeDropdown);
+
+            var curveXRow = CreateCurveRow("Curve X", OnCurveXEditClicked, _foldout);
+            _curveXRow = curveXRow.row; _curveXSummary = curveXRow.summary;
+            var curveYRow = CreateCurveRow("Curve Y", OnCurveYEditClicked, _foldout);
+            _curveYRow = curveYRow.row; _curveYSummary = curveYRow.summary;
+
+            var scaleARow = CreateVector2Row("Scale", settings, _foldout);
+            _scaleARow = scaleARow.row; _scaleALabel = scaleARow.label; _scaleAView = scaleARow.view;
+            var scaleBRow = CreateVector2Row("Scale B", settings, _foldout);
+            _scaleBRow = scaleBRow.row; _scaleBView = scaleBRow.view;
+
+            _typeDropdown.SubscribeCallbackValue(OnTypeChanged).AddTo(_disposables);
+            _scaleAView.ValueChanged.Subscribe(value => { _scaleA = value; Commit(); }).AddTo(_disposables);
+            _scaleBView.ValueChanged.Subscribe(value => { _scaleB = value; Commit(); }).AddTo(_disposables);
+
+            _foldout.style.display = DisplayStyle.None;
+        }
+
+        private static (VisualElement row, Label summary) CreateCurveRow(string label, Action onEditClicked, VisualElement parent)
+        {
+            var row = new VisualElement { style = { flexGrow = 1, flexDirection = FlexDirection.Row } };
+            row.AddToClassList("inspector-fields");
+            var labelElement = new Label(label) { style = { width = 60 } };
+            labelElement.AddToClassList("text1");
+            var summary = new Label { style = { flexGrow = 1 } };
+            summary.AddToClassList("text1");
+            var edit = new Button(onEditClicked) { text = "Edit Curve..." };
+            edit.AddToClassList("btn1");
+            row.Add(labelElement);
+            row.Add(summary);
+            row.Add(edit);
+            parent.Add(row);
+            return (row, summary);
+        }
+        private static (VisualElement row, Label label, Vector2ValueView view) CreateVector2Row(string label, EditorSettings settings, VisualElement parent)
+        {
+            var row = new VisualElement { style = { flexGrow = 1 } };
+            row.AddToClassList("inspector-fields");
+            var labelElement = new Label(label);
+            labelElement.AddToClassList("text1");
+            row.Add(labelElement);
+            var view = new Vector2ValueView(settings.Vector2ValueViewTemplate, settings.DirtyFieldDelay) { style = { flexGrow = 1 } };
+            row.Add(view);
+            parent.Add(row);
+            return (row, labelElement, view);
+        }
+
+        public void Bind(EffectObject obj)
+        {
+            _object = obj;
+            _foldout.style.display = DisplayStyle.Flex;
+            Refresh();
+        }
+        public void Refresh()
+        {
+            if (!IsBind) return;
+
+            var state = new EffectScaleState(_object.EffectScale);
+            _currentType = state.type;
+            _curveX = state.curveX.ToCurveValue();
+            _curveY = state.curveY.ToCurveValue();
+            _scaleA = state.scaleA.ToIVector2();
+            _scaleB = state.scaleB.ToIVector2();
+
+            _typeDropdown.SetValueWithoutNotify(_currentType.ToString());
+            RefreshCurveSummaries();
+            _scaleAView.Bind(_scaleA);
+            _scaleBView.Bind(_scaleB);
+
+            UpdateLabels();
+            UpdateVisibility();
+        }
+        public void Unbind()
+        {
+            if (!IsBind) return;
+            _object = null;
+            _foldout.style.display = DisplayStyle.None;
+            _scaleAView.Unbind();
+            _scaleBView.Unbind();
+        }
+
+        private void RefreshCurveSummaries()
+        {
+            _curveXSummary.text = $"{_curveX.KeyFrames.Count} key(s)";
+            _curveYSummary.text = $"{_curveY.KeyFrames.Count} key(s)";
+        }
+
+        private static bool ShowCurve(EffectScaleType type) => type is EffectScaleType.CurvesOverLife or EffectScaleType.CurvesBySpeed;
+        private static bool ShowScaleA(EffectScaleType type) => type is EffectScaleType.Value or EffectScaleType.CurvesBySpeed or EffectScaleType.RandomUniform or EffectScaleType.RandomPerComponent;
+        private static bool ShowScaleB(EffectScaleType type) => type is EffectScaleType.RandomUniform or EffectScaleType.RandomPerComponent;
+
+        private void UpdateLabels()
+        {
+            _scaleALabel.text = _currentType switch
+            {
+                EffectScaleType.Value => "Scale",
+                EffectScaleType.CurvesBySpeed => "Speed Range",
+                _ => "Scale A",
+            };
+        }
+        private void UpdateVisibility()
+        {
+            _curveXRow.style.display = ShowCurve(_currentType) ? DisplayStyle.Flex : DisplayStyle.None;
+            _curveYRow.style.display = ShowCurve(_currentType) ? DisplayStyle.Flex : DisplayStyle.None;
+            _scaleARow.style.display = ShowScaleA(_currentType) ? DisplayStyle.Flex : DisplayStyle.None;
+            _scaleBRow.style.display = ShowScaleB(_currentType) ? DisplayStyle.Flex : DisplayStyle.None;
+        }
+
+        private void OnTypeChanged(ChangeEvent<string> evt)
+        {
+            if (!IsBind) return;
+            _currentType = (EffectScaleType)Enum.Parse(typeof(EffectScaleType), evt.newValue);
+            UpdateLabels();
+            UpdateVisibility();
+            Commit();
+        }
+        private void OnCurveXEditClicked()
+        {
+            if (!IsBind) return;
+            _curveEditor.Open("Scale Curve X", _curveX, value =>
+            {
+                _curveX = value;
+                RefreshCurveSummaries();
+                Commit();
+            });
+        }
+        private void OnCurveYEditClicked()
+        {
+            if (!IsBind) return;
+            _curveEditor.Open("Scale Curve Y", _curveY, value =>
+            {
+                _curveY = value;
+                RefreshCurveSummaries();
+                Commit();
+            });
+        }
+
+        private void Commit()
+        {
+            if (!IsBind) return;
+
+            var state = new EffectScaleState
+            {
+                type = _currentType,
+                curveX = new CurveState(_curveX),
+                curveY = new CurveState(_curveY),
+                scaleA = new Vector2State(_scaleA),
+                scaleB = new Vector2State(_scaleB),
+            };
+
+            var operation = _operationPool.Get<OpLevelObjectEffectScale>();
+            operation.Init(_object.ObjectId, state.ToIEffectScale());
+            _editor.Execute(operation, _gameData);
+        }
+
+        public void Dispose()
+        {
+            _disposables.Dispose();
+            _scaleAView.Dispose();
+            _scaleBView.Dispose();
+        }
+    }
+}

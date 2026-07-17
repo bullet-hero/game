@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Runtime.CompilerServices;
+using BH.Core.Models.States;
 using BH.Core.Utils;
 using BH.SDK.Models.Enum.Values;
 using BH.SDK.Models.Interfaces.Values;
@@ -306,6 +307,55 @@ namespace BH.Core.Extensions
                     
                     return point * distance;
                 }
+                default: throw new ArgumentOutOfRangeException();
+            }
+        }
+
+        // ==================== State -> Value (reverse of Vector2State/Vector3State/FloatState's
+        // own IVector2/IVector3/IFloat constructors) - needed wherever a non-keyframed *State
+        // field (EffectCoreState.lifetimeBounds, EffectForcesState.startGravityMin, ...) is
+        // round-tripped back into an editable SDK Value for the in-game level editor's inspector
+        // (Vector2ValueView/FloatValueView/Vector3ValueView bind to IVector2/IFloat/IVector3, not
+        // to the flat State structs directly). Unlike GetFloat/GetVector2/... above (which RESOLVE
+        // a tagged value into a single concrete number for gameplay), these PRESERVE the tag
+        // (Value/RandomRect[Step]/RandomCircle, Value/RandomMinMax[Step]) so editing doesn't
+        // collapse a RandomMinMax author intent down to a single baked number. ====================
+
+        public static IFloat ToIFloat(this FloatState state)
+        {
+            switch (state.GetStateType())
+            {
+                case FloatType.Value: return new FloatValue(state.GetValue());
+                case FloatType.RandomMinMax: return new FloatMinMax(state.GetValue(), state.GetValue2());
+                case FloatType.RandomMinMaxStep: return new FloatMinMaxStep(state.GetValue(), state.GetValue2(), state.GetAdditional());
+                default: throw new ArgumentOutOfRangeException();
+            }
+        }
+
+        public static IVector2 ToIVector2(this Vector2State state)
+        {
+            var value = state.GetValue();
+            var value2 = state.GetValue2();
+            switch (state.GetStateType())
+            {
+                case VectorType.Value: return new Vector2Value(value.x, value.y);
+                case VectorType.RandomRect: return new Vector2Rect(value.x, value.y, value2.x, value2.y);
+                case VectorType.RandomRectStep: return new Vector2RectStep(value.x, value.y, value2.x, value2.y, state.GetAdditional());
+                case VectorType.RandomCircle: return new Vector2Circle(value.x, value.y, state.GetAdditional());
+                default: throw new ArgumentOutOfRangeException();
+            }
+        }
+
+        public static IVector3 ToIVector3(this Vector3State state)
+        {
+            var value = state.GetValue();
+            var value2 = state.GetValue2();
+            switch (state.GetStateType())
+            {
+                case VectorType.Value: return new Vector3Value(value.x, value.y, value.z);
+                case VectorType.RandomRect: return new Vector3Rect(value.x, value.y, value.z, value2.x, value2.y, value2.z);
+                case VectorType.RandomRectStep: return new Vector3RectStep(value.x, value.y, value.z, value2.x, value2.y, value2.z, state.GetAdditional());
+                case VectorType.RandomCircle: return new Vector3Circle(value.x, value.y, value.z, state.GetAdditional());
                 default: throw new ArgumentOutOfRangeException();
             }
         }

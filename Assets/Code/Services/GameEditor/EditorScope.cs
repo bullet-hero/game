@@ -2,6 +2,7 @@
 using BH.GameEditor.Services;
 using BH.Services.GameEditor.Inspector;
 using BH.Services.GameEditor.Inspector.Contextual;
+using BH.Services.GameEditor.InspectorEffect;
 using BH.Services.GameEditor.InspectorKey;
 using BH.Services.GameEditor.Services;
 using BH.Services.GameEditor.Settings;
@@ -66,6 +67,7 @@ namespace BH.Services.GameEditor
             builder.RegisterViewUnmanaged<FrameHierarchyView>(root, "frame-hierarchy-tab");
             builder.RegisterViewUnmanaged<InspectorView>(root, "inspector-tab");
             builder.RegisterViewUnmanaged<InspectorKeyView>(root, "inspector-keyframe-tab");
+            builder.RegisterViewUnmanaged<InspectorEffectView>(root, "inspector-effect-tab");
             builder.RegisterViewUnmanaged<GlobalTimelineView>(root, "timeline-global-tab");
             builder.RegisterViewUnmanaged<LocalTimelineView>(root, "timeline-local-tab");
             builder.RegisterViewUnmanaged<ParentSelectorView>(root, "parent-selector-view");
@@ -73,6 +75,8 @@ namespace BH.Services.GameEditor
             builder.RegisterViewUnmanaged<ColliderSelectorView>(root, "collider-selector-view");
             builder.RegisterViewUnmanaged<EaseSelectorView>(root, "ease-selector-view");
             builder.RegisterViewUnmanaged<FontSelectorView>(root, "font-selector-view");
+            builder.RegisterViewUnmanaged<CurveEditorView>(root, "curve-editor-view");
+            builder.RegisterViewUnmanaged<GradientEditorView>(root, "gradient-editor-view");
             builder.RegisterViewUnmanaged<StringLocalizedEditorView>(root, "string-localized-editor-container");
             
             builder.RegisterView<EditorSettingsView>(root, "editor-settings-screen");

@@ -1,0 +1,42 @@
+<ui:UXML xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" noNamespaceSchemaLocation="../../../../UIElementsSchema/UIElements.xsd" editor-extension-mode="False">
+    <Style src="project://database/Assets/UI%20Toolkit/USS/Style.uss?fileID=7433441132597879392&amp;guid=43478bdec2f4eda43b9297ea2b8160d2&amp;type=3#Style"/>
+    <ui:VisualElement name="vector3-value-view-root" style="flex-grow: 1;">
+        <ui:DropdownField label="Type" name="value-type" class="dropdown1" style="flex-grow: 1; width: 100%; margin-top: 0; margin-right: 0; margin-bottom: 0; margin-left: 0;"/>
+        <ui:VisualElement name="panel-value" style="flex-grow: 1; flex-direction: row;">
+            <ui:FloatField label="X" name="value-x" class="field1" style="flex-grow: 1; flex-basis: 0;"/>
+            <ui:FloatField label="Y" name="value-y" class="field1" style="flex-grow: 1; flex-basis: 0;"/>
+            <ui:FloatField label="Z" name="value-z" class="field1" style="flex-grow: 1; flex-basis: 0;"/>
+        </ui:VisualElement>
+        <ui:VisualElement name="panel-randomrect" style="flex-grow: 1;">
+            <ui:VisualElement style="flex-grow: 1; flex-direction: row;">
+                <ui:FloatField label="Min X" name="rect-minx" class="field1" style="flex-grow: 1; flex-basis: 0;"/>
+                <ui:FloatField label="Min Y" name="rect-miny" class="field1" style="flex-grow: 1; flex-basis: 0;"/>
+                <ui:FloatField label="Min Z" name="rect-minz" class="field1" style="flex-grow: 1; flex-basis: 0;"/>
+            </ui:VisualElement>
+            <ui:VisualElement style="flex-grow: 1; flex-direction: row;">
+                <ui:FloatField label="Max X" name="rect-maxx" class="field1" style="flex-grow: 1; flex-basis: 0;"/>
+                <ui:FloatField label="Max Y" name="rect-maxy" class="field1" style="flex-grow: 1; flex-basis: 0;"/>
+                <ui:FloatField label="Max Z" name="rect-maxz" class="field1" style="flex-grow: 1; flex-basis: 0;"/>
+            </ui:VisualElement>
+        </ui:VisualElement>
+        <ui:VisualElement name="panel-randomrectstep" style="flex-grow: 1;">
+            <ui:VisualElement style="flex-grow: 1; flex-direction: row;">
+                <ui:FloatField label="Min X" name="rectstep-minx" class="field1" style="flex-grow: 1; flex-basis: 0;"/>
+                <ui:FloatField label="Min Y" name="rectstep-miny" class="field1" style="flex-grow: 1; flex-basis: 0;"/>
+                <ui:FloatField label="Min Z" name="rectstep-minz" class="field1" style="flex-grow: 1; flex-basis: 0;"/>
+            </ui:VisualElement>
+            <ui:VisualElement style="flex-grow: 1; flex-direction: row;">
+                <ui:FloatField label="Max X" name="rectstep-maxx" class="field1" style="flex-grow: 1; flex-basis: 0;"/>
+                <ui:FloatField label="Max Y" name="rectstep-maxy" class="field1" style="flex-grow: 1; flex-basis: 0;"/>
+                <ui:FloatField label="Max Z" name="rectstep-maxz" class="field1" style="flex-grow: 1; flex-basis: 0;"/>
+            </ui:VisualElement>
+            <ui:FloatField label="Step" name="rectstep-step" class="field1" style="flex-grow: 1;"/>
+        </ui:VisualElement>
+        <ui:VisualElement name="panel-randomcircle" style="flex-grow: 1; flex-direction: row;">
+            <ui:FloatField label="X" name="circle-x" class="field1" style="flex-grow: 1; flex-basis: 0;"/>
+            <ui:FloatField label="Y" name="circle-y" class="field1" style="flex-grow: 1; flex-basis: 0;"/>
+            <ui:FloatField label="Z" name="circle-z" class="field1" style="flex-grow: 1; flex-basis: 0;"/>
+            <ui:FloatField label="Radius" name="circle-radius" class="field1" style="flex-grow: 1; flex-basis: 0;"/>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

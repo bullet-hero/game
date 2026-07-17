@@ -1,5 +1,5 @@
 <ui:UXML xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" noNamespaceSchemaLocation="../../../UIElementsSchema/UIElements.xsd" editor-extension-mode="False">
-    <ui:Template name="StringLocalizedEditorViewTemplate" src="project://database/Assets/UI%20Toolkit/UXML/Editor/StringLocalizedEditorView.uxml?fileID=9197481963319205126&amp;guid=48d5bde1db866b44ebab673d25156bff&amp;type=3#StringLocalizedEditorView"/>
+    <ui:Template name="StringLocalizedEditorViewTemplate" src="project://database/Assets/UI%20Toolkit/UXML/Values/StringLocalizedEditorView.uxml?fileID=9197481963319205126&amp;guid=48d5bde1db866b44ebab673d25156bff&amp;type=3#StringLocalizedEditorView"/>
     <Style src="project://database/Assets/UI%20Toolkit/USS/Style.uss?fileID=7433441132597879392&amp;guid=43478bdec2f4eda43b9297ea2b8160d2&amp;type=3#Style"/>
     <Style src="project://database/Assets/UI%20Toolkit/UXML/Editor/EditorStyle.uss?fileID=7433441132597879392&amp;guid=1dbca10fdebe9ed4bbaf035252518ad3&amp;type=3#EditorStyle"/>
     <ui:VisualElement name="container" style="flex-grow: 1; flex-direction: row;">
@@ -116,7 +116,7 @@
             </ui:VisualElement>
             <ui:VisualElement name="bottom-panel" class="bg1" style="height: 50%; flex-grow: 1;">
                 <ui:TabView name="bottom-panel-tabview" tabindex="1" class="tabview1" style="flex-grow: 1; font-size: 30px;">
-                    <ui:Tab label="Local" name="timeline-local-tab" style="flex-grow: 1;">
+                    <ui:Tab label="Global" name="timeline-global-tab" tabindex="0" style="flex-grow: 1;">
                         <ui:VisualElement name="timeline-container" style="flex-grow: 1;">
                             <ui:VisualElement name="" style="flex-direction: row; height: 50px;">
                                 <ui:VisualElement name="timeline-context-buttons" class="bg3" style="width: 125px; height: 100%; flex-direction: row; justify-content: space-around;">
@@ -137,7 +137,7 @@
                             </ui:VisualElement>
                         </ui:VisualElement>
                     </ui:Tab>
-                    <ui:Tab label="Global" name="timeline-global-tab" tabindex="1" style="flex-grow: 1;">
+                    <ui:Tab label="Local" name="timeline-local-tab" tabindex="1" style="flex-grow: 1;">
                         <ui:VisualElement name="timeline-container" style="flex-grow: 1;">
                             <ui:VisualElement name="" style="flex-direction: row; height: 50px;">
                                 <ui:VisualElement name="timeline-context-buttons" class="bg3" style="width: 125px; height: 100%; flex-direction: row; justify-content: space-around;">
@@ -295,6 +295,91 @@
                         </ui:Foldout>
                     </ui:ScrollView>
                 </ui:Tab>
+                <ui:Tab label="Effect" name="inspector-effect-tab" tabindex="2" style="flex-grow: 1;">
+                    <ui:ScrollView class="scrollview1" style="flex-grow: 1; height: 100%;">
+                        <ui:VisualElement name="effect-core" style="flex-grow: 1;">
+                            <ui:VisualElement class="inspector-fields" style="flex-grow: 1; flex-direction: row;">
+                                <ui:Label text="id=12" name="brief-info" class="text1" style="flex-grow: 1; -unity-text-align: middle-left;"/>
+                                <ui:Button text="To Object" name="effect-to-object" class="btn1" style="font-size: 18px;"/>
+                            </ui:VisualElement>
+
+                            <ui:Foldout text="Config" name="effect-config-foldout" value="true" class="foldout1">
+                                <ui:Toggle label="Has Stop Frame" name="effect-config-has-stop-frame" class="toggle1 inspector-fields"/>
+                                <ui:IntegerField label="Stop Frame" value="10" name="effect-config-stop-frame" class="field1 inspector-fields"/>
+                            </ui:Foldout>
+
+                            <ui:Foldout text="Core" name="effect-core-foldout" value="true" class="foldout1">
+                                <ui:Toggle label="Render" name="effect-core-render" class="toggle1 inspector-fields"/>
+                                <ui:Toggle label="Loop" name="effect-core-loop" class="toggle1 inspector-fields"/>
+                                <ui:IntegerField label="Particle Count" value="0" name="effect-core-particle-count" class="field1 inspector-fields"/>
+                                <ui:VisualElement class="inspector-fields" style="flex-grow: 1;">
+                                    <ui:Label text="Lifetime Bounds" class="text1"/>
+                                    <ui:VisualElement name="effect-core-lifetime-bounds" style="flex-grow: 1;"/>
+                                </ui:VisualElement>
+                                <ui:VisualElement class="inspector-fields" style="flex-grow: 1;">
+                                    <ui:Label text="Particle Pivot" class="text1"/>
+                                    <ui:VisualElement name="effect-core-particle-pivot" style="flex-grow: 1;"/>
+                                </ui:VisualElement>
+                                <ui:VisualElement class="inspector-fields" style="flex-grow: 1; flex-direction: row;">
+                                    <ui:Button text="TextureId=1" name="effect-core-texture-id" class="btn1" style="flex-grow: 1; font-size: 20px;"/>
+                                    <ui:Image name="effect-core-texture-preview" source="project://database/Assets/Art/Sprites/UI/Bit.psd?fileID=2800000&amp;guid=ff3ed6911060b0c45b5360cdc998b354&amp;type=3#Bit" class="img1" style="aspect-ratio: 1; width: 50px; height: auto; -unity-background-image-tint-color: rgb(255, 255, 255);"/>
+                                </ui:VisualElement>
+                            </ui:Foldout>
+
+                            <ui:Foldout text="Forces" name="effect-forces-foldout" value="true" class="foldout1">
+                                <ui:VisualElement class="inspector-fields" style="flex-grow: 1;">
+                                    <ui:Label text="Start Gravity Min" class="text1"/>
+                                    <ui:VisualElement name="effect-forces-start-gravity-min" style="flex-grow: 1;"/>
+                                </ui:VisualElement>
+                                <ui:VisualElement class="inspector-fields" style="flex-grow: 1;">
+                                    <ui:Label text="Start Gravity Max" class="text1"/>
+                                    <ui:VisualElement name="effect-forces-start-gravity-max" style="flex-grow: 1;"/>
+                                </ui:VisualElement>
+                                <ui:VisualElement class="inspector-fields" style="flex-grow: 1;">
+                                    <ui:Label text="Start Velocity Min" class="text1"/>
+                                    <ui:VisualElement name="effect-forces-start-velocity-min" style="flex-grow: 1;"/>
+                                </ui:VisualElement>
+                                <ui:VisualElement class="inspector-fields" style="flex-grow: 1;">
+                                    <ui:Label text="Start Velocity Max" class="text1"/>
+                                    <ui:VisualElement name="effect-forces-start-velocity-max" style="flex-grow: 1;"/>
+                                </ui:VisualElement>
+                                <ui:VisualElement class="inspector-fields" style="flex-grow: 1;">
+                                    <ui:Label text="Start Angular Velocity Min" class="text1"/>
+                                    <ui:VisualElement name="effect-forces-start-angular-velocity-min" style="flex-grow: 1;"/>
+                                </ui:VisualElement>
+                                <ui:VisualElement class="inspector-fields" style="flex-grow: 1;">
+                                    <ui:Label text="Start Angular Velocity Max" class="text1"/>
+                                    <ui:VisualElement name="effect-forces-start-angular-velocity-max" style="flex-grow: 1;"/>
+                                </ui:VisualElement>
+                                <ui:VisualElement class="inspector-fields" style="flex-grow: 1;">
+                                    <ui:Label text="Linear Velocity" class="text1"/>
+                                    <ui:VisualElement name="effect-forces-linear-velocity" style="flex-grow: 1;"/>
+                                </ui:VisualElement>
+                                <ui:VisualElement class="inspector-fields" style="flex-grow: 1;">
+                                    <ui:Label text="Linear Force" class="text1"/>
+                                    <ui:VisualElement name="effect-forces-linear-force" style="flex-grow: 1;"/>
+                                </ui:VisualElement>
+                                <ui:VisualElement class="inspector-fields" style="flex-grow: 1;">
+                                    <ui:Label text="Orbital Velocity" class="text1"/>
+                                    <ui:VisualElement name="effect-forces-orbital-velocity" style="flex-grow: 1;"/>
+                                </ui:VisualElement>
+                                <ui:VisualElement class="inspector-fields" style="flex-grow: 1;">
+                                    <ui:Label text="Orbital Center Offset" class="text1"/>
+                                    <ui:VisualElement name="effect-forces-orbital-center-offset" style="flex-grow: 1;"/>
+                                </ui:VisualElement>
+                                <ui:VisualElement class="inspector-fields" style="flex-grow: 1;">
+                                    <ui:Label text="Velocity Speed" class="text1"/>
+                                    <ui:VisualElement name="effect-forces-velocity-speed" style="flex-grow: 1;"/>
+                                </ui:VisualElement>
+                            </ui:Foldout>
+
+                            <ui:Foldout text="Shape" name="effect-shape-foldout" value="true" class="foldout1"/>
+                            <ui:Foldout text="Angle" name="effect-angle-foldout" value="true" class="foldout1"/>
+                            <ui:Foldout text="Scale" name="effect-scale-foldout" value="true" class="foldout1"/>
+                            <ui:Foldout text="Color" name="effect-color-foldout" value="true" class="foldout1"/>
+                        </ui:VisualElement>
+                    </ui:ScrollView>
+                </ui:Tab>
             </ui:TabView>
             <ui:Button text="" name="right-panel-close" class="btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Clear.psd?fileID=2800000&amp;guid=486f41415993c214fb4679ddbb568b1d&amp;type=3#Clear&quot;); position: absolute; top: 0; right: 0; width: 40px; height: 40px;"/>
         </ui:VisualElement>
@@ -380,6 +465,38 @@
                     <ui:VisualElement name="font-selector-gamedefined-list"/>
                     <ui:Label text="User-defined" class="text1" style="font-size: 24px; margin-top: 8px;"/>
                     <ui:VisualElement name="font-selector-userdefined-list"/>
+                </ui:ScrollView>
+            </ui:VisualElement>
+            <ui:VisualElement name="buttons" style="height: 12%; flex-direction: row; justify-content: center; align-items: center;">
+                <ui:Button text="Cancel" name="cancel" class="btn1" style="font-size: 30px;"/>
+            </ui:VisualElement>
+            <ui:Button text="" name="close" class="btn-icon1" style="position: absolute; top: 5px; right: 5px; width: 50px; aspect-ratio: 1; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Clear.psd?fileID=2800000&amp;guid=486f41415993c214fb4679ddbb568b1d&amp;type=3#Clear&quot;);"/>
+        </ui:VisualElement>
+    </ui:VisualElement>
+    <ui:VisualElement name="curve-editor-view" style="flex-grow: 1; position: absolute; top: -2px; left: 0; right: 0; bottom: 3px; background-color: rgba(0, 0, 0, 0.2); display: none;">
+        <ui:VisualElement name="window" class="background bg1" style="position: absolute; top: 15%; right: 30%; bottom: 15%; left: 30%;">
+            <ui:VisualElement name="top" style="height: 10%; flex-direction: row;">
+                <ui:Label text="Curve" name="curve-editor-title" class="text1" style="flex-grow: 1; flex-shrink: 1; font-size: 36px; -unity-text-align: middle-center;"/>
+            </ui:VisualElement>
+            <ui:VisualElement name="content" style="flex-grow: 1; padding-top: 4px; padding-right: 12px; padding-bottom: 4px; padding-left: 12px;">
+                <ui:ScrollView class="scrollview1" style="flex-grow: 1;">
+                    <ui:VisualElement name="curve-editor-content" style="flex-grow: 1;"/>
+                </ui:ScrollView>
+            </ui:VisualElement>
+            <ui:VisualElement name="buttons" style="height: 12%; flex-direction: row; justify-content: center; align-items: center;">
+                <ui:Button text="Cancel" name="cancel" class="btn1" style="font-size: 30px;"/>
+            </ui:VisualElement>
+            <ui:Button text="" name="close" class="btn-icon1" style="position: absolute; top: 5px; right: 5px; width: 50px; aspect-ratio: 1; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Clear.psd?fileID=2800000&amp;guid=486f41415993c214fb4679ddbb568b1d&amp;type=3#Clear&quot;);"/>
+        </ui:VisualElement>
+    </ui:VisualElement>
+    <ui:VisualElement name="gradient-editor-view" style="flex-grow: 1; position: absolute; top: -2px; left: 0; right: 0; bottom: 3px; background-color: rgba(0, 0, 0, 0.2); display: none;">
+        <ui:VisualElement name="window" class="background bg1" style="position: absolute; top: 15%; right: 30%; bottom: 15%; left: 30%;">
+            <ui:VisualElement name="top" style="height: 10%; flex-direction: row;">
+                <ui:Label text="Gradient" name="gradient-editor-title" class="text1" style="flex-grow: 1; flex-shrink: 1; font-size: 36px; -unity-text-align: middle-center;"/>
+            </ui:VisualElement>
+            <ui:VisualElement name="content" style="flex-grow: 1; padding-top: 4px; padding-right: 12px; padding-bottom: 4px; padding-left: 12px;">
+                <ui:ScrollView class="scrollview1" style="flex-grow: 1;">
+                    <ui:VisualElement name="gradient-editor-content" style="flex-grow: 1;"/>
                 </ui:ScrollView>
             </ui:VisualElement>
             <ui:VisualElement name="buttons" style="height: 12%; flex-direction: row; justify-content: center; align-items: center;">

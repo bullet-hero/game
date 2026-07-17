@@ -1,0 +1,320 @@
+using System;
+using System.Collections.Generic;
+using BH.Core.Extensions;
+using BH.Core.Models.States;
+using BH.GameEditor;
+using BH.GameEditor.Composites.Values;
+using BH.GameEditor.Operations.Objects;
+using BH.GameEditor.Services;
+using BH.SDK.Models.Enum.Effects;
+using BH.SDK.Models.Interfaces.Values;
+using BH.SDK.Models.Objects;
+using BH.SDK.Models.Values;
+using BH.Services.GameEditor.Settings;
+using BH.Services.GameEditor.Utils;
+using BH.Services.Shared;
+using BH.Shared.Extensions;
+using UniRx;
+using UnityEngine.UIElements;
+
+namespace BH.Services.GameEditor.InspectorEffect.Groups
+{
+    /// <summary>
+    /// EffectObject.EffectShape group - EffectShapeType dropdown (Point/Circle/Rectangle/Line/
+    /// Cone/Torus) swaps which generic slot fields are shown, mirroring EffectShapeState's own
+    /// Show*/label-per-type mapping exactly (see that struct's constructor). Circle/Line/Cone/
+    /// Torus additionally show a nested Spread sub-editor (its own EffectShapeSpreadType
+    /// dropdown). Every change (type or any field) reconstructs an EffectShapeState from the
+    /// current cached slot values and converts it back to a whole IEffectShape via
+    /// EffectShapeState.ToIEffectShape() - see InspectorEffectView (tab root) for the Bind/Unbind
+    /// lifecycle this is driven by.
+    /// </summary>
+    public class InspectorEffectShapeView : IDisposable
+    {
+        private static readonly List<string> ShapeChoices = new()
+        {
+            nameof(EffectShapeType.Point), nameof(EffectShapeType.Circle), nameof(EffectShapeType.Rectangle),
+            nameof(EffectShapeType.Line), nameof(EffectShapeType.Cone), nameof(EffectShapeType.Torus),
+        };
+        private static readonly List<string> SpreadChoices = new()
+        {
+            nameof(EffectShapeSpreadType.Random), nameof(EffectShapeSpreadType.Loop),
+            nameof(EffectShapeSpreadType.PingPong), nameof(EffectShapeSpreadType.Sine),
+        };
+
+        private readonly LevelEditor _editor;
+        private readonly OperationPool _operationPool;
+        private readonly GameData _gameData;
+
+        private readonly Foldout _foldout;
+        private readonly DropdownField _typeDropdown;
+
+        private readonly VisualElement _value1Row;
+        private readonly Label _value1Label;
+        private readonly FloatValueView _value1View;
+        private readonly VisualElement _value2Row;
+        private readonly Label _value2Label;
+        private readonly FloatValueView _value2View;
+        private readonly VisualElement _arcRow;
+        private readonly FloatValueView _arcView;
+        private readonly VisualElement _heightRow;
+        private readonly FloatValueView _heightView;
+        private readonly VisualElement _vector1Row;
+        private readonly Label _vector1Label;
+        private readonly Vector2ValueView _vector1View;
+        private readonly VisualElement _vector2Row;
+        private readonly Vector2ValueView _vector2View;
+
+        private readonly VisualElement _spreadPanel;
+        private readonly DropdownField _spreadTypeDropdown;
+        private readonly VisualElement _spreadRow;
+        private readonly FloatValueView _spreadView;
+        private readonly VisualElement _speedRow;
+        private readonly FloatValueView _speedView;
+
+        private readonly CompositeDisposable _disposables = new(16);
+
+        // Cache of the currently-edited slot values - reconstructed into an EffectShapeState
+        // (then converted to a whole IEffectShape) on every change, since a single-field edit
+        // still needs every other current slot value to build a complete object.
+        private IFloat _value1 = new FloatValue(0f);
+        private IFloat _value2 = new FloatValue(0f);
+        private IFloat _arc = new FloatValue(0f);
+        private IFloat _height = new FloatValue(0f);
+        private IVector2 _vector1 = new Vector2Value(0f, 0f);
+        private IVector2 _vector2 = new Vector2Value(0f, 0f);
+        private IFloat _spreadSpread = new FloatValue(0f);
+        private IFloat _spreadSpeed = new FloatValue(0f);
+        private EffectShapeType _currentType;
+        private EffectShapeSpreadType _currentSpreadType;
+
+        private EffectObject _object;
+        public bool IsBind => _object != null;
+
+        public InspectorEffectShapeView(VisualElement root, EditorSettings settings,
+            LevelEditor editor, OperationPool operationPool, GameData gameData)
+        {
+            _editor = editor;
+            _operationPool = operationPool;
+            _gameData = gameData;
+
+            _foldout = root.Q<Foldout>("effect-shape-foldout");
+
+            _typeDropdown = new DropdownField("Type", new List<string>(ShapeChoices), 0);
+            _typeDropdown.AddToClassList("dropdown1");
+            _foldout.Add(_typeDropdown);
+
+            var value1Row = CreateFloatRow("Radius", settings, _foldout);
+            _value1Row = value1Row.row; _value1Label = value1Row.label; _value1View = value1Row.view;
+            var value2Row = CreateFloatRow("Thickness", settings, _foldout);
+            _value2Row = value2Row.row; _value2Label = value2Row.label; _value2View = value2Row.view;
+            var arcRow = CreateFloatRow("Arc", settings, _foldout);
+            _arcRow = arcRow.row; _arcView = arcRow.view;
+            var heightRow = CreateFloatRow("Height", settings, _foldout);
+            _heightRow = heightRow.row; _heightView = heightRow.view;
+            var vector1Row = CreateVector2Row("Size", settings, _foldout);
+            _vector1Row = vector1Row.row; _vector1Label = vector1Row.label; _vector1View = vector1Row.view;
+            var vector2Row = CreateVector2Row("End", settings, _foldout);
+            _vector2Row = vector2Row.row; _vector2View = vector2Row.view;
+
+            _spreadPanel = new VisualElement { style = { flexGrow = 1 } };
+            _foldout.Add(_spreadPanel);
+            var spreadHeader = new Label("Spread");
+            spreadHeader.AddToClassList("text1");
+            _spreadPanel.Add(spreadHeader);
+            _spreadTypeDropdown = new DropdownField("Spread Type", new List<string>(SpreadChoices), 0);
+            _spreadTypeDropdown.AddToClassList("dropdown1");
+            _spreadPanel.Add(_spreadTypeDropdown);
+            var spreadRow = CreateFloatRow("Spread", settings, _spreadPanel);
+            _spreadRow = spreadRow.row; _spreadView = spreadRow.view;
+            var speedRow = CreateFloatRow("Speed", settings, _spreadPanel);
+            _speedRow = speedRow.row; _speedView = speedRow.view;
+
+            _typeDropdown.SubscribeCallbackValue(OnTypeChanged).AddTo(_disposables);
+            _spreadTypeDropdown.SubscribeCallbackValue(OnSpreadTypeChanged).AddTo(_disposables);
+            _value1View.ValueChanged.Subscribe(value => { _value1 = value; Commit(); }).AddTo(_disposables);
+            _value2View.ValueChanged.Subscribe(value => { _value2 = value; Commit(); }).AddTo(_disposables);
+            _arcView.ValueChanged.Subscribe(value => { _arc = value; Commit(); }).AddTo(_disposables);
+            _heightView.ValueChanged.Subscribe(value => { _height = value; Commit(); }).AddTo(_disposables);
+            _vector1View.ValueChanged.Subscribe(value => { _vector1 = value; Commit(); }).AddTo(_disposables);
+            _vector2View.ValueChanged.Subscribe(value => { _vector2 = value; Commit(); }).AddTo(_disposables);
+            _spreadView.ValueChanged.Subscribe(value => { _spreadSpread = value; Commit(); }).AddTo(_disposables);
+            _speedView.ValueChanged.Subscribe(value => { _spreadSpeed = value; Commit(); }).AddTo(_disposables);
+
+            _foldout.style.display = DisplayStyle.None;
+        }
+
+        private static (VisualElement row, Label label, FloatValueView view) CreateFloatRow(string label, EditorSettings settings, VisualElement parent)
+        {
+            var row = new VisualElement { style = { flexGrow = 1 } };
+            row.AddToClassList("inspector-fields");
+            var labelElement = new Label(label);
+            labelElement.AddToClassList("text1");
+            row.Add(labelElement);
+            var view = new FloatValueView(settings.FloatValueViewTemplate, settings.DirtyFieldDelay) { style = { flexGrow = 1 } };
+            row.Add(view);
+            parent.Add(row);
+            return (row, labelElement, view);
+        }
+        private static (VisualElement row, Label label, Vector2ValueView view) CreateVector2Row(string label, EditorSettings settings, VisualElement parent)
+        {
+            var row = new VisualElement { style = { flexGrow = 1 } };
+            row.AddToClassList("inspector-fields");
+            var labelElement = new Label(label);
+            labelElement.AddToClassList("text1");
+            row.Add(labelElement);
+            var view = new Vector2ValueView(settings.Vector2ValueViewTemplate, settings.DirtyFieldDelay) { style = { flexGrow = 1 } };
+            row.Add(view);
+            parent.Add(row);
+            return (row, labelElement, view);
+        }
+
+        public void Bind(EffectObject obj)
+        {
+            _object = obj;
+            _foldout.style.display = DisplayStyle.Flex;
+            Refresh();
+        }
+        public void Refresh()
+        {
+            if (!IsBind) return;
+
+            var state = new EffectShapeState(_object.EffectShape);
+            _currentType = state.type;
+            _value1 = state.value1.ToIFloat();
+            _value2 = state.value2.ToIFloat();
+            _arc = state.arc.ToIFloat();
+            _height = state.height.ToIFloat();
+            _vector1 = state.vector1.ToIVector2();
+            _vector2 = state.vector2.ToIVector2();
+            _currentSpreadType = state.spread.type;
+            _spreadSpread = state.spread.spread.ToIFloat();
+            _spreadSpeed = state.spread.speed.ToIFloat();
+
+            _typeDropdown.SetValueWithoutNotify(_currentType.ToString());
+            _spreadTypeDropdown.SetValueWithoutNotify(_currentSpreadType.ToString());
+
+            _value1View.Bind(_value1);
+            _value2View.Bind(_value2);
+            _arcView.Bind(_arc);
+            _heightView.Bind(_height);
+            _vector1View.Bind(_vector1);
+            _vector2View.Bind(_vector2);
+            _spreadView.Bind(_spreadSpread);
+            _speedView.Bind(_spreadSpeed);
+
+            UpdateLabels();
+            UpdateVisibility();
+        }
+        public void Unbind()
+        {
+            if (!IsBind) return;
+            _object = null;
+            _foldout.style.display = DisplayStyle.None;
+            _value1View.Unbind();
+            _value2View.Unbind();
+            _arcView.Unbind();
+            _heightView.Unbind();
+            _vector1View.Unbind();
+            _vector2View.Unbind();
+            _spreadView.Unbind();
+            _speedView.Unbind();
+        }
+
+        private static bool ShowValue1(EffectShapeType type) => type is EffectShapeType.Circle or EffectShapeType.Cone or EffectShapeType.Torus;
+        private static bool ShowValue2(EffectShapeType type) => type is EffectShapeType.Circle or EffectShapeType.Cone or EffectShapeType.Torus;
+        private static bool ShowArc(EffectShapeType type) => type is EffectShapeType.Circle or EffectShapeType.Cone or EffectShapeType.Torus;
+        private static bool ShowHeight(EffectShapeType type) => type == EffectShapeType.Cone;
+        private static bool ShowVector1(EffectShapeType type) => type is EffectShapeType.Rectangle or EffectShapeType.Line;
+        private static bool ShowVector2(EffectShapeType type) => type == EffectShapeType.Line;
+        private static bool ShowSpread(EffectShapeType type) => type is EffectShapeType.Circle or EffectShapeType.Line or EffectShapeType.Cone or EffectShapeType.Torus;
+        private static bool ShowSpreadSpread(EffectShapeSpreadType type) => type is EffectShapeSpreadType.Random or EffectShapeSpreadType.Loop or EffectShapeSpreadType.PingPong;
+        private static bool ShowSpreadSpeed(EffectShapeSpreadType type) => type is EffectShapeSpreadType.Loop or EffectShapeSpreadType.PingPong;
+
+        private void UpdateLabels()
+        {
+            _value1Label.text = _currentType switch
+            {
+                EffectShapeType.Circle => "Radius",
+                EffectShapeType.Cone => "Top Radius",
+                EffectShapeType.Torus => "Radius Minor",
+                _ => "Value 1",
+            };
+            _value2Label.text = _currentType switch
+            {
+                EffectShapeType.Circle => "Thickness",
+                EffectShapeType.Cone => "Base Radius",
+                EffectShapeType.Torus => "Radius Major",
+                _ => "Value 2",
+            };
+            _vector1Label.text = _currentType == EffectShapeType.Rectangle ? "Size" : "Start";
+        }
+        private void UpdateVisibility()
+        {
+            _value1Row.style.display = ShowValue1(_currentType) ? DisplayStyle.Flex : DisplayStyle.None;
+            _value2Row.style.display = ShowValue2(_currentType) ? DisplayStyle.Flex : DisplayStyle.None;
+            _arcRow.style.display = ShowArc(_currentType) ? DisplayStyle.Flex : DisplayStyle.None;
+            _heightRow.style.display = ShowHeight(_currentType) ? DisplayStyle.Flex : DisplayStyle.None;
+            _vector1Row.style.display = ShowVector1(_currentType) ? DisplayStyle.Flex : DisplayStyle.None;
+            _vector2Row.style.display = ShowVector2(_currentType) ? DisplayStyle.Flex : DisplayStyle.None;
+            _spreadPanel.style.display = ShowSpread(_currentType) ? DisplayStyle.Flex : DisplayStyle.None;
+            _spreadRow.style.display = ShowSpreadSpread(_currentSpreadType) ? DisplayStyle.Flex : DisplayStyle.None;
+            _speedRow.style.display = ShowSpreadSpeed(_currentSpreadType) ? DisplayStyle.Flex : DisplayStyle.None;
+        }
+
+        private void OnTypeChanged(ChangeEvent<string> evt)
+        {
+            if (!IsBind) return;
+            _currentType = (EffectShapeType)Enum.Parse(typeof(EffectShapeType), evt.newValue);
+            UpdateLabels();
+            UpdateVisibility();
+            Commit();
+        }
+        private void OnSpreadTypeChanged(ChangeEvent<string> evt)
+        {
+            if (!IsBind) return;
+            _currentSpreadType = (EffectShapeSpreadType)Enum.Parse(typeof(EffectShapeSpreadType), evt.newValue);
+            UpdateVisibility();
+            Commit();
+        }
+
+        private void Commit()
+        {
+            if (!IsBind) return;
+
+            var state = new EffectShapeState
+            {
+                type = _currentType,
+                value1 = new FloatState(_value1),
+                value2 = new FloatState(_value2),
+                arc = new FloatState(_arc),
+                height = new FloatState(_height),
+                vector1 = new Vector2State(_vector1),
+                vector2 = new Vector2State(_vector2),
+                spread = new EffectShapeSpreadState
+                {
+                    type = _currentSpreadType,
+                    spread = new FloatState(_spreadSpread),
+                    speed = new FloatState(_spreadSpeed),
+                },
+            };
+
+            var operation = _operationPool.Get<OpLevelObjectEffectShape>();
+            operation.Init(_object.ObjectId, state.ToIEffectShape());
+            _editor.Execute(operation, _gameData);
+        }
+
+        public void Dispose()
+        {
+            _disposables.Dispose();
+            _value1View.Dispose();
+            _value2View.Dispose();
+            _arcView.Dispose();
+            _heightView.Dispose();
+            _vector1View.Dispose();
+            _vector2View.Dispose();
+            _spreadView.Dispose();
+            _speedView.Dispose();
+        }
+    }
+}

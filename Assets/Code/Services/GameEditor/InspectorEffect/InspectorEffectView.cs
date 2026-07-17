@@ -1,0 +1,165 @@
+using BH.Core;
+using BH.Core.Services;
+using BH.GameEditor;
+using BH.GameEditor.Base;
+using BH.GameEditor.Services;
+using BH.SDK.Models.Enum;
+using BH.SDK.Models.Objects;
+using BH.SDK.Models.Primitives;
+using BH.Services.GameEditor.Inspector.Contextual;
+using BH.Services.GameEditor.InspectorEffect.Groups;
+using BH.Services.GameEditor.Services;
+using BH.Services.GameEditor.Settings;
+using BH.Services.Shared;
+using BH.Shared.Extensions;
+using SimpleUITK;
+using UniRx;
+using UnityEngine.UIElements;
+
+namespace BH.Services.GameEditor.InspectorEffect
+{
+    /// <summary>
+    /// Root of the full effect parameter editor (inspector-effect-tab) - Bind/Unbind pattern like
+    /// InspectorView/InspectorKeyView, but driven directly by SelectionService and only ever binds
+    /// while the current selection resolves to an EffectObject. Every group is its own
+    /// simultaneously-visible child view/Foldout (unlike InspectorKeyView's exactly-one-active-
+    /// track routing) - Config/Core/Forces so far; Shape/Angle/Scale/Color are a much larger,
+    /// separate polymorphic pass (see InspectorEffect/Groups/* for the shared shape to extend).
+    /// "To Object" mirrors InspectorObjectEffectView's own "Parameters" button (Inspector/, the
+    /// small duplicate-params box in the Object tab), going the other way - both just call
+    /// EditorPanelsService.SetRightPanelTab.
+    /// </summary>
+    public class InspectorEffectView : View
+    {
+        private readonly GameData _gameData;
+        private readonly SelectionService _selection;
+        private readonly LevelEditor _editor;
+        private readonly EditorPanelsService _panels;
+
+        private readonly VisualElement _core;
+        private readonly Label _briefInfo;
+        private readonly Button _toObject;
+
+        private readonly InspectorEffectConfigView _configView;
+        private readonly InspectorEffectCoreView _coreView;
+        private readonly InspectorEffectForcesView _forcesView;
+        private readonly InspectorEffectShapeView _shapeView;
+        private readonly InspectorEffectAngleView _angleView;
+        private readonly InspectorEffectScaleView _scaleView;
+        private readonly InspectorEffectColorView _colorView;
+
+        private readonly CompositeDisposable _disposables = new(8);
+
+        private ObjectId _boundObjectId = ObjectId.Null;
+        private bool IsBound => _boundObjectId.IsValid();
+
+        public InspectorEffectView(GameData gameData, SelectionService selection, LevelEditor editor,
+            OperationPool operationPool, EditorSettings settings, EditorPanelsService panels,
+            RegistryManager registryManager, TextureSelectorView textureSelector,
+            CurveEditorView curveEditor, GradientEditorView gradientEditor, VisualElement root) : base(root)
+        {
+            _gameData = gameData;
+            _selection = selection;
+            _editor = editor;
+            _panels = panels;
+
+            _core = root.Q<VisualElement>("effect-core");
+            _core.style.display = DisplayStyle.None; // hidden until Bind() - nothing selected yet
+            _briefInfo = root.Q<Label>("brief-info");
+            _toObject = root.Q<Button>("effect-to-object");
+
+            _configView = new InspectorEffectConfigView(root, settings, editor, operationPool, gameData);
+            _coreView = new InspectorEffectCoreView(root, settings, registryManager, textureSelector, editor, operationPool, gameData);
+            _forcesView = new InspectorEffectForcesView(root, settings, editor, operationPool, gameData);
+            _shapeView = new InspectorEffectShapeView(root, settings, editor, operationPool, gameData);
+            _angleView = new InspectorEffectAngleView(root, settings, editor, operationPool, gameData, curveEditor);
+            _scaleView = new InspectorEffectScaleView(root, settings, editor, operationPool, gameData, curveEditor);
+            _colorView = new InspectorEffectColorView(root, settings, editor, operationPool, gameData, gradientEditor);
+        }
+
+        protected override void InitializeImpl()
+        {
+            base.InitializeImpl();
+
+            _selection.OnAdd.Subscribe(OnSelectionAdd).AddTo(_disposables);
+            _selection.OnRemove.Subscribe(OnSelectionRemove).AddTo(_disposables);
+            _editor.AnyApplied.Subscribe(OnOperationApplied).AddTo(_disposables);
+            _toObject.SubscribeCallback<ClickEvent>(OnToObjectClicked).AddTo(_disposables);
+        }
+        protected override void DisposeImpl()
+        {
+            base.DisposeImpl();
+            _disposables.Dispose();
+            _configView.Dispose();
+            _coreView.Dispose();
+            _forcesView.Dispose();
+            _shapeView.Dispose();
+            _angleView.Dispose();
+            _scaleView.Dispose();
+            _colorView.Dispose();
+        }
+
+        private void OnSelectionAdd(ObjectId objectId)
+        {
+            if (_gameData.Level == null || !_gameData.LevelState.Initialized) return;
+            if (_gameData.LevelState.Instances.ObjectTypes[objectId] != ObjectType.EffectObject) return;
+            if (!_gameData.Level.Game.Objects.TryGetValue(objectId, out var obj)) return;
+
+            UnbindCurrent();
+            _boundObjectId = objectId;
+            var effectObject = (EffectObject)obj;
+
+            _core.style.display = DisplayStyle.Flex;
+            RefreshBriefInfo(effectObject);
+
+            _configView.Bind(effectObject);
+            _coreView.Bind(effectObject);
+            _forcesView.Bind(effectObject);
+            _shapeView.Bind(effectObject);
+            _angleView.Bind(effectObject);
+            _scaleView.Bind(effectObject);
+            _colorView.Bind(effectObject);
+        }
+        private void OnSelectionRemove(ObjectId objectId)
+        {
+            if (_boundObjectId != objectId) return;
+            UnbindCurrent();
+        }
+        private void UnbindCurrent()
+        {
+            if (!IsBound) return;
+            _boundObjectId = ObjectId.Null;
+            _core.style.display = DisplayStyle.None;
+            _briefInfo.text = string.Empty;
+
+            _configView.Unbind();
+            _coreView.Unbind();
+            _forcesView.Unbind();
+            _shapeView.Unbind();
+            _angleView.Unbind();
+            _scaleView.Unbind();
+            _colorView.Unbind();
+        }
+
+        // Any edit (including from InspectorObjectEffectView's own quick-params box, or Undo/Redo)
+        // must refresh every field here too - both views act on the very same EffectObject.
+        private void OnOperationApplied(LevelEditorOperation operation)
+        {
+            if (!IsBound) return;
+            if (!_gameData.Level.Game.Objects.TryGetValue(_boundObjectId, out var obj)) return;
+
+            RefreshBriefInfo((EffectObject)obj);
+            _configView.Refresh();
+            _coreView.Refresh();
+            _forcesView.Refresh();
+            _shapeView.Refresh();
+            _angleView.Refresh();
+            _scaleView.Refresh();
+            _colorView.Refresh();
+        }
+
+        private void RefreshBriefInfo(EffectObject obj) => _briefInfo.text = $"{obj.Name} (id={obj.ObjectId.value})";
+
+        private void OnToObjectClicked(ClickEvent evt) => _panels.SetRightPanelTab(RightPanelTab.Object);
+    }
+}

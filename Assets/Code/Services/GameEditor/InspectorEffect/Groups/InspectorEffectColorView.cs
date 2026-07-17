@@ -1,0 +1,233 @@
+using System;
+using System.Collections.Generic;
+using BH.Core.Extensions;
+using BH.Core.Models.States;
+using BH.GameEditor;
+using BH.GameEditor.Composites.Values;
+using BH.GameEditor.Operations.Objects;
+using BH.GameEditor.Services;
+using BH.SDK.Models.Enum.Effects;
+using BH.SDK.Models.Interfaces.Values;
+using BH.SDK.Models.Objects;
+using BH.SDK.Models.Values;
+using BH.Services.GameEditor.Inspector.Contextual;
+using BH.Services.GameEditor.Settings;
+using BH.Services.GameEditor.Utils;
+using BH.Services.Shared;
+using BH.Shared.Extensions;
+using UniRx;
+using UnityEngine.UIElements;
+
+namespace BH.Services.GameEditor.InspectorEffect.Groups
+{
+    /// <summary>
+    /// EffectObject.EffectColor group - EffectColorType dropdown (Value/GradientOverLife/
+    /// GradientBySpeed/RandomUniform/RandomPerComponent/GradientRandom) swaps which generic slot
+    /// fields are shown, mirroring EffectColorState's own Show* mapping. Gradient opens the
+    /// shared modal GradientEditorView (Inspector/Contextual/) rather than embedding a gradient
+    /// editor inline in the foldout. colorA/colorB reuse the existing ColorValueView (IColor is
+    /// already Value/ThemeRef/RandomMinMax polymorphic, same composite as everywhere else). See
+    /// InspectorEffectView (tab root) for the Bind/Unbind lifecycle this is driven by.
+    /// </summary>
+    public class InspectorEffectColorView : IDisposable
+    {
+        private static readonly List<string> TypeChoices = new()
+        {
+            nameof(EffectColorType.Value), nameof(EffectColorType.GradientOverLife), nameof(EffectColorType.GradientBySpeed),
+            nameof(EffectColorType.RandomUniform), nameof(EffectColorType.RandomPerComponent), nameof(EffectColorType.GradientRandom),
+        };
+
+        private readonly LevelEditor _editor;
+        private readonly OperationPool _operationPool;
+        private readonly GameData _gameData;
+        private readonly GradientEditorView _gradientEditor;
+
+        private readonly Foldout _foldout;
+        private readonly DropdownField _typeDropdown;
+
+        private readonly VisualElement _gradientRow;
+        private readonly Label _gradientSummary;
+        private readonly VisualElement _colorARow;
+        private readonly Label _colorALabel;
+        private readonly ColorValueView _colorAView;
+        private readonly VisualElement _colorBRow;
+        private readonly ColorValueView _colorBView;
+        private readonly VisualElement _speedRangeRow;
+        private readonly Vector2ValueView _speedRangeView;
+
+        private readonly CompositeDisposable _disposables = new(8);
+
+        private GradientValue _gradient = new();
+        private IColor _colorA = new ColorValue(1f, 1f, 1f, 1f);
+        private IColor _colorB = new ColorValue(1f, 1f, 1f, 1f);
+        private IVector2 _speedRange = new Vector2Value(0f, 0f);
+        private EffectColorType _currentType;
+
+        private EffectObject _object;
+        public bool IsBind => _object != null;
+
+        public InspectorEffectColorView(VisualElement root, EditorSettings settings,
+            LevelEditor editor, OperationPool operationPool, GameData gameData, GradientEditorView gradientEditor)
+        {
+            _editor = editor;
+            _operationPool = operationPool;
+            _gameData = gameData;
+            _gradientEditor = gradientEditor;
+
+            _foldout = root.Q<Foldout>("effect-color-foldout");
+
+            _typeDropdown = new DropdownField("Type", new List<string>(TypeChoices), 0);
+            _typeDropdown.AddToClassList("dropdown1");
+            _foldout.Add(_typeDropdown);
+
+            _gradientRow = new VisualElement { style = { flexGrow = 1, flexDirection = FlexDirection.Row } };
+            _gradientRow.AddToClassList("inspector-fields");
+            _gradientSummary = new Label { style = { flexGrow = 1 } };
+            _gradientSummary.AddToClassList("text1");
+            var gradientEdit = new Button(OnGradientEditClicked) { text = "Edit Gradient..." };
+            gradientEdit.AddToClassList("btn1");
+            _gradientRow.Add(_gradientSummary);
+            _gradientRow.Add(gradientEdit);
+            _foldout.Add(_gradientRow);
+
+            var colorARow = CreateColorRow("Color", settings, _foldout);
+            _colorARow = colorARow.row; _colorALabel = colorARow.label; _colorAView = colorARow.view;
+            var colorBRow = CreateColorRow("Color B", settings, _foldout);
+            _colorBRow = colorBRow.row; _colorBView = colorBRow.view;
+            var speedRangeRow = CreateVector2Row("Speed Range", settings, _foldout);
+            _speedRangeRow = speedRangeRow.row; _speedRangeView = speedRangeRow.view;
+
+            _typeDropdown.SubscribeCallbackValue(OnTypeChanged).AddTo(_disposables);
+            _colorAView.ValueChanged.Subscribe(value => { _colorA = value; Commit(); }).AddTo(_disposables);
+            _colorBView.ValueChanged.Subscribe(value => { _colorB = value; Commit(); }).AddTo(_disposables);
+            _speedRangeView.ValueChanged.Subscribe(value => { _speedRange = value; Commit(); }).AddTo(_disposables);
+
+            _foldout.style.display = DisplayStyle.None;
+        }
+
+        private static (VisualElement row, Label label, ColorValueView view) CreateColorRow(string label, EditorSettings settings, VisualElement parent)
+        {
+            var row = new VisualElement { style = { flexGrow = 1 } };
+            row.AddToClassList("inspector-fields");
+            var labelElement = new Label(label);
+            labelElement.AddToClassList("text1");
+            row.Add(labelElement);
+            var view = new ColorValueView(settings.ColorValueViewTemplate, settings.DirtyFieldDelay) { style = { flexGrow = 1 } };
+            row.Add(view);
+            parent.Add(row);
+            return (row, labelElement, view);
+        }
+        private static (VisualElement row, Vector2ValueView view) CreateVector2Row(string label, EditorSettings settings, VisualElement parent)
+        {
+            var row = new VisualElement { style = { flexGrow = 1 } };
+            row.AddToClassList("inspector-fields");
+            var labelElement = new Label(label);
+            labelElement.AddToClassList("text1");
+            row.Add(labelElement);
+            var view = new Vector2ValueView(settings.Vector2ValueViewTemplate, settings.DirtyFieldDelay) { style = { flexGrow = 1 } };
+            row.Add(view);
+            parent.Add(row);
+            return (row, view);
+        }
+
+        public void Bind(EffectObject obj)
+        {
+            _object = obj;
+            _foldout.style.display = DisplayStyle.Flex;
+            Refresh();
+        }
+        public void Refresh()
+        {
+            if (!IsBind) return;
+
+            var state = new EffectColorState(_object.EffectColor);
+            _currentType = state.type;
+            _gradient = state.gradient.ToGradientValue();
+            _colorA = state.colorA.ToIColor();
+            _colorB = state.colorB.ToIColor();
+            _speedRange = state.speedRange.ToIVector2();
+
+            _typeDropdown.SetValueWithoutNotify(_currentType.ToString());
+            RefreshGradientSummary();
+            _colorAView.Bind(_colorA);
+            _colorBView.Bind(_colorB);
+            _speedRangeView.Bind(_speedRange);
+
+            UpdateLabels();
+            UpdateVisibility();
+        }
+        public void Unbind()
+        {
+            if (!IsBind) return;
+            _object = null;
+            _foldout.style.display = DisplayStyle.None;
+            _colorAView.Unbind();
+            _colorBView.Unbind();
+            _speedRangeView.Unbind();
+        }
+
+        private void RefreshGradientSummary() => _gradientSummary.text = $"{_gradient.ColorKeys.Count} color, {_gradient.AlphaKeys.Count} alpha";
+
+        private static bool ShowGradient(EffectColorType type) => type is EffectColorType.GradientOverLife or EffectColorType.GradientBySpeed or EffectColorType.GradientRandom;
+        private static bool ShowColorA(EffectColorType type) => type is EffectColorType.Value or EffectColorType.RandomUniform or EffectColorType.RandomPerComponent;
+        private static bool ShowColorB(EffectColorType type) => type is EffectColorType.RandomUniform or EffectColorType.RandomPerComponent;
+        private static bool ShowSpeedRange(EffectColorType type) => type == EffectColorType.GradientBySpeed;
+
+        private void UpdateLabels()
+        {
+            _colorALabel.text = _currentType == EffectColorType.Value ? "Color" : "Color A";
+        }
+        private void UpdateVisibility()
+        {
+            _gradientRow.style.display = ShowGradient(_currentType) ? DisplayStyle.Flex : DisplayStyle.None;
+            _colorARow.style.display = ShowColorA(_currentType) ? DisplayStyle.Flex : DisplayStyle.None;
+            _colorBRow.style.display = ShowColorB(_currentType) ? DisplayStyle.Flex : DisplayStyle.None;
+            _speedRangeRow.style.display = ShowSpeedRange(_currentType) ? DisplayStyle.Flex : DisplayStyle.None;
+        }
+
+        private void OnTypeChanged(ChangeEvent<string> evt)
+        {
+            if (!IsBind) return;
+            _currentType = (EffectColorType)Enum.Parse(typeof(EffectColorType), evt.newValue);
+            UpdateLabels();
+            UpdateVisibility();
+            Commit();
+        }
+        private void OnGradientEditClicked()
+        {
+            if (!IsBind) return;
+            _gradientEditor.Open("Color Gradient", _gradient, value =>
+            {
+                _gradient = value;
+                RefreshGradientSummary();
+                Commit();
+            });
+        }
+
+        private void Commit()
+        {
+            if (!IsBind) return;
+
+            var state = new EffectColorState
+            {
+                type = _currentType,
+                gradient = new GradientState(_gradient),
+                colorA = new Color4State(_colorA),
+                colorB = new Color4State(_colorB),
+                speedRange = new Vector2State(_speedRange),
+            };
+
+            var operation = _operationPool.Get<OpLevelObjectEffectColor>();
+            operation.Init(_object.ObjectId, state.ToIEffectColor());
+            _editor.Execute(operation, _gameData);
+        }
+
+        public void Dispose()
+        {
+            _disposables.Dispose();
+            _colorAView.Dispose();
+            _colorBView.Dispose();
+            _speedRangeView.Dispose();
+        }
+    }
+}

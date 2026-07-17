@@ -16,7 +16,7 @@ using VContainer.Unity;
 namespace BH.Services.GameEditor.Services
 {
     public enum LeftPanelTab { Hierarchy = 0, Console = 1 }
-    public enum RightPanelTab { Object = 0, Keyframe = 1 }
+    public enum RightPanelTab { Object = 0, Keyframe = 1, Effect = 2 }
     public enum BottomPanelTab { Local = 0, Global = 1, Audio = 2, Events = 3 }
 
     /// <summary>

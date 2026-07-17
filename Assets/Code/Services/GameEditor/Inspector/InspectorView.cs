@@ -25,14 +25,14 @@ namespace BH.Services.GameEditor.Inspector
 
         private readonly InspectorRectView _rectView;
         private readonly InspectorTextureView _textureView;
-        private readonly InspectorEffectView _effectView;
+        private readonly InspectorObjectEffectView _effectView;
         private readonly InspectorTextView _textView;
 
         public InspectorView(GameData gameData, SelectionService selection, LevelEditor editor,
             OperationPool operationPool, EditorSettings editorSettings, ParentSelectorView parentSelectorView,
             TextureSelectorView textureSelectorView, ColliderSelectorView colliderSelectorView,
             StringLocalizedEditorView stringLocalizedEditorView, FontSelectorView fontSelectorView,
-            RegistryManager registryManager, GameResources gameResources,
+            RegistryManager registryManager, GameResources gameResources, EditorPanelsService panels,
             VisualElement root) : base(root)
         {
             _gameData = gameData;
@@ -42,7 +42,8 @@ namespace BH.Services.GameEditor.Inspector
             _rectView = new InspectorRectView(editor, operationPool, editorSettings, gameData, selection, parentSelectorView, root);
             _textureView = new InspectorTextureView(editor, operationPool, editorSettings, gameData, registryManager,
                 gameResources, textureSelectorView, colliderSelectorView, root);
-            _effectView = new InspectorEffectView(editor, operationPool, editorSettings, gameData, root);
+            _effectView = new InspectorObjectEffectView(editor, operationPool, editorSettings, gameData,
+                registryManager, textureSelectorView, panels, root);
             _textView = new InspectorTextView(editor, operationPool, editorSettings, gameData,
                 stringLocalizedEditorView, fontSelectorView, root);
         }
