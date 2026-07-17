@@ -1,0 +1,147 @@
+using System;
+using System.Collections.Generic;
+using BH.SDK.Models.Enum.Values;
+using BH.SDK.Models.Interfaces.Values;
+using BH.SDK.Models.Values;
+using BH.SDK.Rules;
+using BH.Shared.Extensions;
+using UniRx;
+using UnityEngine.UIElements;
+
+namespace BH.GameEditor.Composites.Values
+{
+    /// <summary>
+    /// IValueView&lt;IString&gt; - Value (single text field) / Localized. Unlike FloatValueView/
+    /// Vector2ValueView/ColorValueView, Localized isn't edited inline (its list of language/text
+    /// pairs is unbounded) - it only shows a summary and a button, and EditLocalizedRequested is
+    /// the owner's cue to open an actual modal editor (StringLocalizedEditorView, Services.GameEditor)
+    /// and feed edited results back through Bind. Also unlike the other Value views, this one
+    /// doesn't own/clone its own VisualTreeAsset template - it's used in exactly one place
+    /// (InspectorTextView's Text foldout), so it just queries pre-existing named elements off the
+    /// shared root, the same way BaseInspectorObjectView's own views do.
+    /// </summary>
+    public class StringValueView : IValueView<IString>
+    {
+        private static readonly List<string> TypeChoices = new()
+        {
+            nameof(StringType.Value), nameof(StringType.Localized),
+        };
+
+        private readonly DropdownField _type;
+        private readonly TextField _valueSingle;
+        private readonly VisualElement _panelLocalized;
+        private readonly Label _localizedSummary;
+        private readonly Button _localizedEdit;
+
+        private readonly CompositeDisposable _disposables = new(4);
+        private readonly Subject<IString> _valueChanged = new();
+        private readonly Subject<Unit> _editLocalizedRequested = new();
+        public IObservable<IString> ValueChanged => _valueChanged;
+
+        /// <summary> Fires when the user clicks "Edit Localized Text..." - the owner opens the actual modal editor and pushes results back through Bind/Execute; this view never opens it itself (Composites is Operation/DI-agnostic, see IValueView). </summary>
+        public IObservable<Unit> EditLocalizedRequested => _editLocalizedRequested;
+
+        private StringType _currentType;
+        private IString _current;
+
+        public bool IsBind { get; private set; }
+
+        public StringValueView(VisualElement root)
+        {
+            _type = root.Q<DropdownField>("inspector-text-type");
+            _valueSingle = root.Q<TextField>("inspector-text-single");
+            _panelLocalized = root.Q<VisualElement>("inspector-text-localized-panel");
+            _localizedSummary = root.Q<Label>("inspector-text-localized-summary");
+            _localizedEdit = root.Q<Button>("inspector-text-localized-edit");
+
+            _type.choices = new List<string>(TypeChoices);
+            _valueSingle.isDelayed = true;
+
+            _valueSingle.SubscribeCallbackValue(OnFieldChanged).AddTo(_disposables);
+            _type.SubscribeCallbackValue(OnTypeChanged).AddTo(_disposables);
+            _localizedEdit.SubscribeCallback<ClickEvent>(OnEditLocalizedClicked).AddTo(_disposables);
+        }
+
+        public void Bind(IString value)
+        {
+            IsBind = true;
+            Refresh(value);
+        }
+        public void Unbind() => IsBind = false;
+
+        private void Refresh(IString value)
+        {
+            _current = value;
+            _currentType = value.GetModelType();
+            _type.SetValueWithoutNotify(_currentType.ToString());
+            UpdatePanels();
+
+            switch (_currentType)
+            {
+                case StringType.Value:
+                    _valueSingle.SetValueWithoutNotify(((StringValue)value).Value);
+                    break;
+                case StringType.Localized:
+                    _localizedSummary.text = BuildSummary((StringLocalized)value);
+                    break;
+            }
+        }
+        private void UpdatePanels()
+        {
+            _valueSingle.style.display = _currentType == StringType.Value ? DisplayStyle.Flex : DisplayStyle.None;
+            _panelLocalized.style.display = _currentType == StringType.Localized ? DisplayStyle.Flex : DisplayStyle.None;
+        }
+
+        private static string BuildSummary(StringLocalized localized)
+        {
+            if (localized.Strings.Count == 0) return "No languages yet";
+
+            var codes = string.Join(", ", localized.Strings.ConvertAll(entry
+                => string.IsNullOrEmpty(entry.LanguageCode) ? "?" : entry.LanguageCode));
+            return $"{localized.Strings.Count} language(s): {codes}";
+        }
+
+        // Switching variant carries the current text over as a seed (Value="Hello" -> Localized
+        // gets one DefaultLanguageCode entry with that same text, and back), mirroring
+        // FloatValueView's dropdown-switch behaviour, so the author doesn't lose their text.
+        private void OnTypeChanged(ChangeEvent<string> evt)
+        {
+            if (!IsBind) return;
+
+            var newType = (StringType)Enum.Parse(typeof(StringType), evt.newValue);
+            if (newType == _currentType) return;
+
+            var seed = _currentType == StringType.Localized ? FirstValueOrEmpty((StringLocalized)_current) : _valueSingle.value;
+            IString newValue = newType switch
+            {
+                StringType.Value => new StringValue(seed),
+                StringType.Localized => new StringLocalized(new StringLanguage(ValueRules.DefaultLanguageCode, seed)),
+                _ => new StringValue(seed),
+            };
+
+            Refresh(newValue);
+            _valueChanged.OnNext(newValue);
+        }
+        private static string FirstValueOrEmpty(StringLocalized localized)
+            => localized.Strings.Count > 0 ? localized.Strings[0].Value : string.Empty;
+
+        private void OnFieldChanged(ChangeEvent<string> evt)
+        {
+            if (!IsBind || _currentType != StringType.Value) return;
+            IString value = new StringValue(_valueSingle.value);
+            _valueChanged.OnNext(value);
+        }
+        private void OnEditLocalizedClicked(ClickEvent evt)
+        {
+            if (!IsBind) return;
+            _editLocalizedRequested.OnNext(Unit.Default);
+        }
+
+        public void Dispose()
+        {
+            _disposables.Dispose();
+            _valueChanged.Dispose();
+            _editLocalizedRequested.Dispose();
+        }
+    }
+}

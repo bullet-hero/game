@@ -418,7 +418,13 @@ namespace BH.Services.GameEditor.Timelines
 
             var framerate = _gameData.Level.Settings.Framerate;
             var globalFrame = (int)math.round(_playData.timeLevel * framerate);
-            var frame = math.clamp(FrameUtils.ToLocalFrame(globalFrame, _boundObject.StartFrame), 0, GetBoundDurationFrames());
+            // ToLocalFrame asserts its RESULT (frame - startFrame) isn't negative, so the global
+            // playhead has to be clamped up to the object's own StartFrame BEFORE the subtraction
+            // whenever the playhead sits earlier than this object's clip - clamping the local
+            // frame afterwards (as done below for the upper bound) is too late, it would still
+            // throw first. Mirrors OnArrowFrameChanged's pre-clamp for the opposite conversion.
+            var clampedGlobalFrame = math.max(globalFrame, _boundObject.StartFrame);
+            var frame = math.clamp(FrameUtils.ToLocalFrame(clampedGlobalFrame, _boundObject.StartFrame), 0, GetBoundDurationFrames());
             if (frame == _timeArrowDrawer.CurrentFrame) return;
 
             _timeArrowDrawer.SetFrame(frame);

@@ -45,14 +45,37 @@ namespace BH.Services.GameEditor.Models
             builder.RemoveInframeTexture(ObjectId, ref levelState);
         }
 
+        // Both current callers (InframeSelectionService/InframeCameraRectService) only ever draw
+        // axis-aligned segments (horizontal or vertical). RectTransform2D.Apply composes a child's
+        // `scale` onto its parent's along the CHILD's OWN pre-rotation local axes ("size.x" always
+        // scales by "scale.x", regardless of the child's own baked-in rotation) - so a segment
+        // rotated +/-90 deg to represent a vertical line would have its length axis (visually
+        // running along the parent's Y) scaled by the parent's X scale instead, shearing the strip
+        // under any non-uniform parent Scale. Keeping rotation at 0 and swapping which axis carries
+        // "length" vs "thickness" instead avoids that mismatch entirely - the fallback below (kept
+        // for a hypothetical genuinely-diagonal caller) still uses the old rotated-strip approach,
+        // which remains exact only for uniform parent Scale.
         public static RectTransform2D BuildTransform(float2 pointA, float2 pointB, float thickness, float layer)
         {
             var delta = pointB - pointA;
-            var length = math.length(delta);
-            var angle = math.atan2(delta.y, delta.x);
             var center = (pointA + pointB) * 0.5f;
 
-            return new RectTransform2D(center, layer, angle, new float2(length, thickness),
+            if (math.abs(delta.y) < 1e-5f)
+            {
+                var length = math.abs(delta.x);
+                return new RectTransform2D(center, layer, 0f, new float2(length, thickness),
+                    defaults.scale, defaults.anchor_min, defaults.anchor_max, defaults.pivot);
+            }
+            if (math.abs(delta.x) < 1e-5f)
+            {
+                var length = math.abs(delta.y);
+                return new RectTransform2D(center, layer, 0f, new float2(thickness, length),
+                    defaults.scale, defaults.anchor_min, defaults.anchor_max, defaults.pivot);
+            }
+
+            var diagonalLength = math.length(delta);
+            var angle = math.atan2(delta.y, delta.x);
+            return new RectTransform2D(center, layer, angle, new float2(diagonalLength, thickness),
                 defaults.scale, defaults.anchor_min, defaults.anchor_max, defaults.pivot);
         }
     }

@@ -1,63 +1,112 @@
-﻿using BH.GameEditor;
+using BH.GameEditor;
+using BH.GameEditor.Composites.Values;
+using BH.GameEditor.Operations.Objects;
 using BH.GameEditor.Services;
+using BH.SDK.Models.Enum.Text;
+using BH.SDK.Models.Interfaces.Values;
 using BH.SDK.Models.Objects;
+using BH.Services.GameEditor.Inspector.Contextual;
 using BH.Services.GameEditor.Settings;
+using BH.Services.GameEditor.Utils;
 using BH.Services.Shared;
+using BH.Shared.Extensions;
+using UniRx;
 using UnityEngine.UIElements;
 
 namespace BH.Services.GameEditor.Inspector
 {
     public class InspectorTextView : BaseInspectorObjectView<TextObject>
     {
+        private readonly StringLocalizedEditorView _localizedEditor;
+        private readonly TextAlignmentGridWrapper _alignment;
+
         private readonly Foldout _foldout;
 
-        private readonly TextField _text;
-        private readonly Button _fontId;
+        private readonly StringValueView _text;
+        private readonly Button _fontId; // TODO
         private readonly Toggle _wordWrap;
 
-        private readonly Button _alignmentLT;
-        private readonly Button _alignmentCT;
-        private readonly Button _alignmentRT;
-        private readonly Button _alignmentLM;
-        private readonly Button _alignmentCM;
-        private readonly Button _alignmentRM;
-        private readonly Button _alignmentLB;
-        private readonly Button _alignmentCB;
-        private readonly Button _alignmentRB;
-
         public InspectorTextView(LevelEditor editor, OperationPool operationPool,
-            EditorSettings editorSettings, GameData gameData, VisualElement root)
-            : base(editor, operationPool, editorSettings, gameData, root)
+            EditorSettings editorSettings, GameData gameData, StringLocalizedEditorView localizedEditor,
+            VisualElement root) : base(editor, operationPool, editorSettings, gameData, root)
         {
+            _localizedEditor = localizedEditor;
+
             _foldout = root.Q<Foldout>("inspector-text-foldout");
-            
-            _text = root.Q<TextField>("inspector-text");
+
+            _text = new StringValueView(root);
             _fontId = root.Q<Button>("inspector-font-id");
             _wordWrap = root.Q<Toggle>("inspector-word-wrap");
-            
-            _alignmentLT = root.Q<Button>("inspector-alignment-LT");
-            _alignmentCT = root.Q<Button>("inspector-alignment-CT");
-            _alignmentRT = root.Q<Button>("inspector-alignment-RT");
-            _alignmentLM = root.Q<Button>("inspector-alignment-LM");
-            _alignmentCM = root.Q<Button>("inspector-alignment-CM");
-            _alignmentRM = root.Q<Button>("inspector-alignment-RM");
-            _alignmentLB = root.Q<Button>("inspector-alignment-LB");
-            _alignmentCB = root.Q<Button>("inspector-alignment-CB");
-            _alignmentRB = root.Q<Button>("inspector-alignment-RB");
+
+            _alignment = new TextAlignmentGridWrapper();
+            _alignment.Add(root.Q<Button>("inspector-alignment-LT"), TextObjectHorizontalAlignment.Left, TextObjectVerticalAlignment.Top);
+            _alignment.Add(root.Q<Button>("inspector-alignment-CT"), TextObjectHorizontalAlignment.Center, TextObjectVerticalAlignment.Top);
+            _alignment.Add(root.Q<Button>("inspector-alignment-RT"), TextObjectHorizontalAlignment.Right, TextObjectVerticalAlignment.Top);
+            _alignment.Add(root.Q<Button>("inspector-alignment-LM"), TextObjectHorizontalAlignment.Left, TextObjectVerticalAlignment.Middle);
+            _alignment.Add(root.Q<Button>("inspector-alignment-CM"), TextObjectHorizontalAlignment.Center, TextObjectVerticalAlignment.Middle);
+            _alignment.Add(root.Q<Button>("inspector-alignment-RM"), TextObjectHorizontalAlignment.Right, TextObjectVerticalAlignment.Middle);
+            _alignment.Add(root.Q<Button>("inspector-alignment-LB"), TextObjectHorizontalAlignment.Left, TextObjectVerticalAlignment.Bottom);
+            _alignment.Add(root.Q<Button>("inspector-alignment-CB"), TextObjectHorizontalAlignment.Center, TextObjectVerticalAlignment.Bottom);
+            _alignment.Add(root.Q<Button>("inspector-alignment-RB"), TextObjectHorizontalAlignment.Right, TextObjectVerticalAlignment.Bottom);
 
             Hide();
         }
 
         protected override void BindImpl()
         {
-            
+            RefreshFields();
+
+            _text.ValueChanged.Subscribe(OnTextChanged).AddTo(BindDisposables);
+            _text.EditLocalizedRequested.Subscribe(_ => OnEditLocalizedRequested()).AddTo(BindDisposables);
+            _wordWrap.SubscribeCallbackValue(OnWordWrapChanged).AddTo(BindDisposables);
+            _alignment.Picked.Subscribe(OnAlignmentPicked).AddTo(BindDisposables);
+
+            // Keeps every field in sync after Undo/Redo (or any other operation touching this same
+            // object), same as InspectorRectView's OnOperationApplied - re-Binding/re-SetCurrent is
+            // safe/cheap, none of these guard against being refreshed while already bound.
+            Editor.AnyApplied.Subscribe(_ => RefreshFields()).AddTo(BindDisposables);
         }
         protected override void UnbindImpl()
         {
-            
+            _text.Unbind();
+        }
+        protected override void DisposeImpl()
+        {
+            base.DisposeImpl();
+            _alignment.Dispose();
         }
 
         protected override void ShowImpl() => _foldout.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.Flex);
         protected override void HideImpl() => _foldout.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
+
+        private void RefreshFields()
+        {
+            _text.Bind(Object.Text);
+            _wordWrap.SetValueWithoutNotify(Object.WordWrap);
+            _alignment.SetCurrent(Object.HorizontalAlignment, Object.VerticalAlignment);
+        }
+
+        private void OnTextChanged(IString value)
+        {
+            var operation = OperationPool.Get<OpLevelObjectText>();
+            operation.Init(Object.ObjectId, value);
+            Editor.Execute(operation, GameData);
+        }
+        private void OnEditLocalizedRequested()
+        {
+            _localizedEditor.Open(Object.Text, OnTextChanged);
+        }
+        private void OnWordWrapChanged(ChangeEvent<bool> evt)
+        {
+            var operation = OperationPool.Get<OpLevelObjectWordWrap>();
+            operation.Init(Object.ObjectId, evt.newValue);
+            Editor.Execute(operation, GameData);
+        }
+        private void OnAlignmentPicked((TextObjectHorizontalAlignment horizontal, TextObjectVerticalAlignment vertical) alignment)
+        {
+            var operation = OperationPool.Get<OpLevelObjectAlignment>();
+            operation.Init(Object.ObjectId, alignment.horizontal, alignment.vertical);
+            Editor.Execute(operation, GameData);
+        }
     }
 }

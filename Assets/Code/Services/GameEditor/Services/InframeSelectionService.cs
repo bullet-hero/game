@@ -6,7 +6,6 @@ using BH.Services.GameEditor.Models;
 using BH.Services.GameEditor.Settings;
 using BH.Services.Root.Utils;
 using BH.Services.Shared;
-using BH.Shared;
 using UniRx;
 using Unity.Mathematics;
 
@@ -43,14 +42,30 @@ namespace BH.Services.GameEditor.Services
 
         protected override void Create(ref LevelState levelState)
         {
-            // NOTE: lines are intentionally NOT created here (see Reconcile) - Create(ref
-            // LevelState) doesn't receive LevelFrameState, so there is no way yet to know which
-            // selected objects actually exist in the current frame. These subscriptions just keep
-            // the service reacting to selection changes between ticks; Reconcile() re-evaluates
-            // the FULL selection every tick regardless.
+            // OnAdd stays a no-op here (see Reconcile): building a border needs the newly
+            // selected object's current frame data (LevelFrameState), which isn't necessarily
+            // valid/consistent to read from an arbitrary OnAdd callsite, so creation is deferred
+            // to the next Tick()'s Reconcile pass.
+            //
+            // OnRemove is handled immediately instead, because destroying an EXISTING border never
+            // needs frame data, and waiting for our own next Tick() here specifically breaks
+            // Delete: DeleteSelectionService deselects and deletes the object synchronously from
+            // an input callback that runs before PlayerService.Tick() simulates this frame. If we
+            // only noticed the deselection on our own next Tick(), this frame's LevelFrameState
+            // would already have been built from a LevelState that still had the border's line
+            // objects in it (destroyed too late to be excluded), leaving the border rendered for
+            // one extra frame after the object itself is already gone.
             _selection.OnAdd.Subscribe(_ => { }).AddTo(_disposables);
-            _selection.OnRemove.Subscribe(_ => { }).AddTo(_disposables);
+            _selection.OnRemove.Subscribe(OnDeselected).AddTo(_disposables);
         }
+
+        private void OnDeselected(ObjectId objectId)
+        {
+            if (!_lines.TryGetValue(objectId, out var lines)) return;
+            DestroyLines(lines, ref GameData.LevelState);
+            _lines.Remove(objectId);
+        }
+
         protected override void Destroy(ref LevelState levelState)
         {
             foreach (var lines in _lines.Values)
@@ -63,7 +78,7 @@ namespace BH.Services.GameEditor.Services
             Reconcile(ref levelState, ref levelFrameState);
 
             foreach (var pair in _lines)
-                UpdateLines(pair.Key, pair.Value, ref levelState);
+                UpdateLines(pair.Key, pair.Value, ref levelState, ref levelFrameState);
         }
 
         private void Reconcile(ref LevelState levelState, ref LevelFrameState levelFrameState)
@@ -95,18 +110,19 @@ namespace BH.Services.GameEditor.Services
                 if (!_framePresentIds.Contains(objectId)) continue;
 
                 var lines = new List<MarchingLineChildrenHandle>();
-                CreateLines(objectId, lines, ref levelState);
+                CreateLines(objectId, lines, ref levelState, ref levelFrameState);
                 _lines.Add(objectId, lines);
             }
         }
 
-        private void CreateLines(ObjectId objectId, List<MarchingLineChildrenHandle> lines, ref LevelState levelState)
+        private void CreateLines(ObjectId objectId, List<MarchingLineChildrenHandle> lines,
+            ref LevelState levelState, ref LevelFrameState levelFrameState)
         {
             var thickness = _settings.InframeSelectionLineThickness;
             var step = _settings.InframeSelectionLineStepLength;
 
             _endpointBuffer.Clear();
-            CollectEndpoints(objectId, thickness, ref levelState, _endpointBuffer);
+            CollectEndpoints(objectId, thickness, ref levelFrameState, _endpointBuffer);
 
             var colorA = _settings.MarchingLineColorA;
             var colorB = _settings.MarchingLineColorB;
@@ -118,17 +134,18 @@ namespace BH.Services.GameEditor.Services
             }
         }
 
-        // Recomputes the current shape every tick (object size may animate while selected). The
-        // rect border is always 4 edges, so the endpoint count only differs from the existing
-        // lines if the object's Size became unavailable (CollectEndpoints returns none) - handled
-        // as a full rebuild; otherwise just push new endpoints into the existing lines.
-        private void UpdateLines(ObjectId objectId, List<MarchingLineChildrenHandle> lines, ref LevelState levelState)
+        // Recomputes the current shape every tick (object size may animate while selected).
+        // CollectEndpoints always returns exactly 4 endpoints, so this diff only ever triggers
+        // right after a fresh Create (lines.Count == 0) - otherwise just push new endpoints into
+        // the existing lines.
+        private void UpdateLines(ObjectId objectId, List<MarchingLineChildrenHandle> lines,
+            ref LevelState levelState, ref LevelFrameState levelFrameState)
         {
             var thickness = _settings.InframeSelectionLineThickness;
             var step = _settings.InframeSelectionLineStepLength;
 
             _endpointBuffer.Clear();
-            CollectEndpoints(objectId, thickness, ref levelState, _endpointBuffer);
+            CollectEndpoints(objectId, thickness, ref levelFrameState, _endpointBuffer);
 
             var colorA = _settings.MarchingLineColorA;
             var colorB = _settings.MarchingLineColorB;
@@ -164,14 +181,20 @@ namespace BH.Services.GameEditor.Services
             lines.Clear();
         }
 
-        private static void CollectEndpoints(ObjectId objectId, float thickness, ref LevelState levelState,
+        // Reads the object's already frame-resolved Size straight out of LevelFrameState instead
+        // of the raw keyframe list - a `slice[0]` read would only ever reflect the FIRST keyframe's
+        // value (as BuildInstancesJob's FrameMath.GetGlobalFloat2 evaluate does per-frame/time), so
+        // the border would stay frozen whenever an object has more than one Size keyframe or the
+        // edited keyframe isn't index 0. GlobalTransforms (not Local) is used so the border also
+        // tracks correctly for an object whose OWN Size is anchor-stretched by ITS parent - Apply()
+        // will use this exact same GlobalTransforms.size value as `parent.size` when composing our
+        // line children onto this object later this same tick.
+        private static void CollectEndpoints(ObjectId objectId, float thickness, ref LevelFrameState levelFrameState,
             List<(float2, float2)> buffer)
         {
-            if (!levelState.Instances.Sizes.TryGetSlice(objectId, out var sizeSlice)) return;
-
-            // An object with zero Size keyframes is valid data (see BH.Shared.defaults) - fall
-            // back the same way FrameMath.GetGlobalFloat2 does, instead of treating it as "no size".
-            var size = sizeSlice.Length == 0 ? defaults.size : sizeSlice[0].GetValue();
+            // Reconcile() only calls this for ids already confirmed present in the current frame.
+            var frameIndex = levelFrameState.FrameIds.Id2Index[objectId];
+            var size = levelFrameState.FrameInstances.GlobalTransforms[frameIndex].size;
 
             var half = size * 0.5f;
             // `outer` pushes each edge's own endpoints a full `thickness` past the object's actual

@@ -410,6 +410,12 @@
     background-color: var(--color-btn-background-hovered);
     -unity-background-image-tint-color: var(--color-foreground2);
 }
+.btn-icon1:checked {
+    transition-duration: var(--transition-duration);
+    color: var(--color-foreground1);
+    background-color: var(--color-btn-background-hovered);
+    -unity-background-image-tint-color: var(--color-btn-background-focused);
+}
 
 /* ============================================================
    btngroup

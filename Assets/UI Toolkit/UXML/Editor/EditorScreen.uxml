@@ -1,4 +1,5 @@
 <ui:UXML xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" noNamespaceSchemaLocation="../../../UIElementsSchema/UIElements.xsd" editor-extension-mode="False">
+    <ui:Template name="StringLocalizedEditorViewTemplate" src="project://database/Assets/UI%20Toolkit/UXML/Editor/StringLocalizedEditorView.uxml?fileID=9197481963319205126&amp;guid=48d5bde1db866b44ebab673d25156bff&amp;type=3#StringLocalizedEditorView"/>
     <Style src="project://database/Assets/UI%20Toolkit/USS/Style.uss?fileID=7433441132597879392&amp;guid=43478bdec2f4eda43b9297ea2b8160d2&amp;type=3#Style"/>
     <Style src="project://database/Assets/UI%20Toolkit/UXML/Editor/EditorStyle.uss?fileID=7433441132597879392&amp;guid=1dbca10fdebe9ed4bbaf035252518ad3&amp;type=3#EditorStyle"/>
     <ui:VisualElement name="container" style="flex-grow: 1; flex-direction: row;">
@@ -214,11 +215,18 @@
                             <ui:Button text="Parameters" name="inspector-effect-parameters" class="btn1" style="flex-grow: 1; font-size: 20px;"/>
                         </ui:Foldout>
                         <ui:Foldout text="Text" name="inspector-text-foldout" value="true" class="foldout1">
-                            <ui:TextField placeholder-text="Enter text..." name="inspector-text" multiline="true" class="searchfield1 inspector-fields"/>
+                            <ui:VisualElement name="inspector-text-value" class="inspector-fields" style="flex-grow: 1;">
+                                <ui:DropdownField index="0" choices="Value,Localized" name="inspector-text-type" class="dropdown1" style="flex-grow: 1;"/>
+                                <ui:TextField placeholder-text="Enter text..." name="inspector-text-single" multiline="true" class="searchfield1"/>
+                                <ui:VisualElement name="inspector-text-localized-panel" style="flex-direction: row; align-items: center; display: none;">
+                                    <ui:Label text="No languages yet" name="inspector-text-localized-summary" class="text1" style="flex-grow: 1; flex-shrink: 1;"/>
+                                    <ui:Button text="Edit Localized Text..." name="inspector-text-localized-edit" class="btn1" style="font-size: 18px;"/>
+                                </ui:VisualElement>
+                            </ui:VisualElement>
                             <ui:VisualElement class="inspector-fields" style="flex-grow: 1; flex-direction: row;">
                                 <ui:Button text="FontId=0" name="inspector-texture-id" class="btn1" style="flex-grow: 1; font-size: 20px; -unity-font-definition: url(&quot;project://database/Assets/Art/Fonts/Sources/Pacifico-Regular.ttf?fileID=12800000&amp;guid=161573220c5fbfb4d986880f33503b0a&amp;type=3#Pacifico-Regular&quot;);"/>
                             </ui:VisualElement>
-                            <ui:Toggle label="Word Wrap" name="inspector-text-word-wrap" class="toggle1 inspector-fields"/>
+                            <ui:Toggle label="Word Wrap" name="inspector-word-wrap" class="toggle1 inspector-fields"/>
                             <ui:VisualElement class="inspector-fields" style="flex-grow: 1; flex-direction: row;">
                                 <ui:Label text="Text Alignment" class="text1" style="flex-grow: 1;"/>
                                 <ui:VisualElement>
@@ -361,5 +369,5 @@
             <ui:Button text="" name="close" class="btn-icon1" style="position: absolute; top: 5px; right: 5px; width: 50px; aspect-ratio: 1; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Clear.psd?fileID=2800000&amp;guid=486f41415993c214fb4679ddbb568b1d&amp;type=3#Clear&quot;);"/>
         </ui:VisualElement>
     </ui:VisualElement>
-    <ui:Label text="Label"/>
+    <ui:Instance template="StringLocalizedEditorViewTemplate" name="string-localized-editor-view" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: none;"/>
 </ui:UXML>

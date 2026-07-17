@@ -4,6 +4,7 @@ using BH.Core.Extensions;
 using BH.Core.Models.Instances;
 using BH.Core.Models.KeyStates;
 using BH.Core.Services;
+using BH.SDK.Models.Enum.Text;
 using BH.SDK.Models.Objects;
 using BH.SDK.Models.Primitives;
 using BH.Shared.Collections;
@@ -43,6 +44,23 @@ namespace BH.Core.Models.Groups
             var colorState = Color4KeyState.GetValue(color);
             ClrStates.Add(objectId, colorState);
             FontSizeStates.Add(objectId, fontSize);
+        }
+        /// <summary> Overwrites an existing object's runtime-resolved display text (e.g. after editing TextObject.Text in the editor) - use Add/AddInframe when the object doesn't have an entry yet. </summary>
+        public void SetText(ObjectId objectId, string text) => Texts[objectId] = text.TruncateToFixedString<FixedString512Bytes>();
+        /// <summary> Overwrites an existing object's cached WordWrap (TextInstance is a read-modify-write value struct, not a reference). </summary>
+        public void SetWordWrap(ObjectId objectId, bool wordWrap)
+        {
+            var instance = TextInstances[objectId];
+            instance.WordWrap = wordWrap;
+            TextInstances[objectId] = instance;
+        }
+        /// <summary> Overwrites an existing object's cached Horizontal/Vertical alignment together (TextInstance is a read-modify-write value struct, not a reference). </summary>
+        public void SetAlignment(ObjectId objectId, TextObjectHorizontalAlignment horizontal, TextObjectVerticalAlignment vertical)
+        {
+            var instance = TextInstances[objectId];
+            instance.HorizontalAlignment = horizontal;
+            instance.VerticalAlignment = vertical;
+            TextInstances[objectId] = instance;
         }
         public void Remove(ObjectId objectId)
         {

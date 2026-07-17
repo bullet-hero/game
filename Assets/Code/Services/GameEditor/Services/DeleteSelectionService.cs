@@ -96,14 +96,21 @@ namespace BH.Services.GameEditor.Services
         {
             if (_objectSelection.SelectedCount == 0) return false;
 
+            // Deselect BEFORE executing the deletes, not after: LevelEditor.Execute fires
+            // AnyApplied synchronously per operation, which SelectionService.ReaffirmSelection
+            // listens to and re-emits OnAdd for every id still in SelectedIds - if deselection
+            // happened last, the first delete in this loop would re-affirm a selection that
+            // includes objects Execute just removed from LevelState, and e.g. InspectorView.OnAdd
+            // would index LevelState.Instances.ObjectTypes[objectId] for an id that no longer exists.
             using var objectIds = _objectSelection.SelectedIds.ToNativeArray(Allocator.Temp);
+            _objectSelection.DeselectAll();
+
             foreach (var objectId in objectIds)
             {
                 var operation = _operationPool.Get<OpLevelDeleteObject>();
                 operation.Init(objectId);
                 _editor.Execute(operation, _gameData);
             }
-            _objectSelection.DeselectAll();
             return true;
         }
     }

@@ -103,15 +103,13 @@ namespace BH.Core.Extensions
                 }
                 case StringType.Localized:
                 {
+                    // TODO: match Application.systemLanguage (or a user-selected locale) once
+                    // Unity Localization package integration lands - until then, fall back to the
+                    // first authored entry (matching neither locale nor Unity Localization) rather
+                    // than throwing, so a level/object with a Localized text doesn't crash on load
+                    // just because full locale resolution isn't implemented yet.
                     var localizedValue = (StringLocalized)value;
-                    throw new NotImplementedException("First implement Unity Localization package");
-                    /*var language = Application.systemLanguage;
-                    foreach (var stringLanguage in localizedValue.Strings)
-                    {
-                        if (stringLanguage.Language == language)
-                            return stringLanguage.value;
-                    }
-                    return string.Empty;*/
+                    return localizedValue.Strings.Count > 0 ? localizedValue.Strings[0].Value : string.Empty;
                 }
                 default:
                     throw new ArgumentOutOfRangeException();
