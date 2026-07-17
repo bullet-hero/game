@@ -1,56 +1,24 @@
-﻿Global rewriting
-- [ ] add full integration for Level into LevelState via LevelStateBuilder
-- [ ] rewrite jobs as a absolute prepass: it calculates ALL states into LevelFrameData without rendering
-  - [x] redefine parent system for Instances, TextureInstances, EffectInstances and etc...
-  - [x] move parent as a separate jobs prepass
-  - [x] understand how implement transform with rect support
-    - [x] may define size and scale as a separate values
-    - [x] watch how it works in Unity Canvas 
-  - [x] write tests for this
-- [x] add collision detection jobs prepass
-- [x] rendering separate states using several renderers ()
-  - [x] TexturesRenderer
-  - [x] EffectsRenderer
-  - [x] TextsRenderer
-
-
-Tests
-- [x] add color updating (through material)
-- [x] analyze GC allocations, where it happens
-- [x] add culling for camera (automatically works)
-- [x] remove all LODS
-- [x] try add 2D shadows (won't use it)
-- [x] test on Android via Development build, measure performance (limit is 5k)
-- [x] create custom SRP for game (not necessary, URP is perfect and too hard too replace)
-
-- [x] add parenting for demo (and update demo generation)
-- [x] make ParticleSystem for game based on VFXGraph
-    - https://github.com/Unity-Technologies/VisualEffectGraph-Samples
-    - [x] make them 2D
-      - Ok with it, works everywhere
-    - [x] make them player-predictable
-      - Really great work only with Simulate() function, see VisualEffectControlTrackMixerBehaviour
-    - [x] make them layer-independend (like text, different components, pool)
-      - Best solution: pool GO with VisualEffect on each, it solves all problems
-    - [x] make collision detection for particles works
-      - YES, after 3 days, I finally understand how to do it with 
-async request to 1 element GraphicsBuffer and custom HLSL code for counting events inside GPU 
-    - [x] make universal effect for everything (like ParticleSystem)
-- [x] add per object effects (glowing, border shifting, RGB shifting)
-  - In PA I don't found it, just complex PostProcessing effects
-- [x] add text objects (with fonts and etc)
-  - wait UniTextWorld from here https://github.com/LightSideMeowshop/UniText/issues/24
-    - and wait ECS support too, it's a unique opportunity for him
-    - apparently can't use it, v2.0.0 is free only for free projects
-  - [x] don't forget about pooling text objects
-- [x] inspect optimization (on mobile)
-  - to target 60 fps: 50 quads, 10 effects and all easy post processing effects
-  - to target 30 fps: 1500 quads, 150 effects and all easy post processing effects
-  - hard post-effects is not recommended for phones, they are to heavy
-  - quads is more heavy than effects (but I still will not transfer game to clear shaders)
-
-- [ ] add full runtime SVG support
+﻿- [ ] add full runtime SVG support
 - [ ] fix issues for UniversalVFX
   - [ ] seeded random for component, in reverse it reseed every frame
   - [ ] check on performance how fast I can change parameters (still demo)
   - [ ] check on transform compatibility, I think in backward it brokes
+
+- [ ] inspect shaders (again), potencial performance issue on phones -
+GPU-bound at ~1000 quads via Unlit2D.shader even with batch group + existing optimizations applied
+  - [ ] profile on real device (Xcode GPU frame capture / Android GPU Inspector / RenderDoc)
+to confirm whether the bottleneck is overdraw/fillrate, ALU, or bandwidth - do this before any of the below
+  - likely culprit: overdraw from alpha-blended overlapping quads, not draw call count -
+custom SRP/custom renderer would NOT fix this, since fragment shading cost is independent of the render path
+  - Unlit2D.shader's `_SrcBlend`/`_DstBlend`/`_ZWrite` are plain material properties, not DOTS-instanced -
+render state (Blend/ZWrite) is fixed per material/batch, so alpha==1 on an instance does not make the GPU treat
+it as opaque; no early-Z / TBDR hidden-surface removal benefit without splitting into a separate opaque-mode batch
+  - current shader defaults (`_SrcBlend=1`/`_DstBlend=0`/`_ZWrite=1`) look like straight opaque blend already -
+no `CustomEditor`/ShaderGUI found wiring `_Surface` to these; check whether the transparent blend values
+(5/10 per the comment) are ever actually applied anywhere
+  - if profiling confirms overdraw-bound and TBDR hidden-surface removal would help on target mobile chips:
+consider bucketing instances into opaque vs transparent batches (alpha==1 vs alpha<1) in the job pipeline as an
+extra sort key alongside the existing material/texture batching key - note this adds complexity since alpha can
+change over time via keyframes (instance may need to move between batches at runtime)
+  - custom SRP: not worth it on its own - post-processing templates, VFX Graph and UniText integration
+would all need reimplementing; only reconsider if profiling shows a pipeline-level bottleneck that URP itself can't address

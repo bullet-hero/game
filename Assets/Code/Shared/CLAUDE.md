@@ -1,0 +1,245 @@
+# CLAUDE.md — Assets/Code/Shared
+
+This file is scoped to the `Shared` asmdef — the bottom layer of the dependency stack (rootNamespace
+`BH`, everything lives directly under `BH.Shared` or a sub-namespace). It has **no dependents below
+it** — engine-light, cross-cutting utilities only: math/collections/spatial primitives, logging, a
+generic FSM, and Unity-adjacent extension methods. `Core`, `GamePlayer`, `GameEditor`, and every
+`Services.*` assembly depend on this one, directly or transitively.
+
+Read root `CLAUDE.md` first for project-wide rules (only `.cs`/`.md` edits, no `.asmdef` creation,
+English-only comments, empty keyframe collections are valid data, etc.) — this file only adds
+folder-local context.
+
+## What lives at the namespace root (no subfolder)
+
+Small, frequently-`using`'d types that don't warrant their own folder — all under `BH.Shared`
+directly (files are lowercase to mirror `Unity.Mathematics` naming, e.g. `float2`/`int2`):
+
+- **`BHMath.cs`** — `static partial class BHMath`, the project's math helper library on top of
+  `Unity.Mathematics.math` (rotation, lerp/clamp variants, angle math in both radians and degrees,
+  `Approximately` overloads with/without epsilon). `long2`/`long3`/`long4`/`ulong2`/`ulong3`/`ulong4`
+  each add a `BHMath` partial with constructors/hash/shuffle — same generated shape as Unity's own
+  `int2`/`uint2`/etc, just extended to 64-bit (Unity.Mathematics doesn't ship long/ulong vector
+  types). Don't hand-edit the swizzle/operator boilerplate in these files if regenerating.
+- **`alignment.cs`** — named `float2` presets for anchor/pivot points (`center_middle`,
+  `left_bottom`, ...), from `(0,0)` to `(1,1)`.
+- **`defaults.cs`** — the canonical fallback values (`position`, `size`, `rotation`, `color`, `uv`,
+  ...) for when a per-object keyframe collection is empty. **This is the single source of truth**
+  referenced by root CLAUDE.md's "empty keyframe collections are valid data" note — any code reading
+  a zero-length keyframe slice directly must fall back to the matching `defaults.xxx` field.
+- **`color.cs`** / **`color2.cs`** — `float4`/`(float4,float4)` named-color presets (CSS-style color
+  table plus a few project-specific ones like `softRed`/`softBlue`/`yellowNice`). Purely constant
+  lookup tables, safe to skim past.
+- **`constants.cs`** — currently just `jobInnerBatchCount` (mirrors `CollectionHelper.CacheLineSize`)
+  for sizing `IJobParallelFor` batches consistently across `GamePlayer` jobs.
+- **`FastNoise.cs`** — vendored third-party noise library (MIT, Jordan Peck) ported to
+  `Unity.Mathematics`. Treat as a black box; don't restructure, only consume `GetNoise`/fractal
+  variants.
+- **`FpsCounter.cs`** — plain interval-averaged FPS counter (`Update()` each frame, reads `FPS`).
+- **`InstanceIdManager.cs`** — `IDisposable` allocator for reusable positive `int` instance ids
+  (`NativeBitArray` + free-list `NativeQueue<int>`), grow-only `Resize`. `0` is always invalid/unset.
+  Used wherever GamePlayer/GameEditor need a stable small-int id instead of an `ObjectId`/GUID.
+
+## `Async/`
+
+- **`AsyncRunner`** / **`AsyncRunner<T1..T4>`** — debounce/cancel-and-restart wrapper around a
+  `Func<..., CancellationToken, UniTask>`. `CallAsync()`/`CallTaskAsync()` cancel any in-flight call
+  first, then optionally wait `delay` seconds before invoking — this is the standard pattern for
+  "debounced text field commit" across `Services.*` (see `EditorSettings.DirtyFieldDelay` usage in
+  `Services.GameEditor`). `OperationCanceledException` from the cancel is swallowed intentionally.
+
+## `Collections/`
+
+Custom collections, split between managed (`BiDictionary`, `CircularBuffer`, `TimelineElementPool`)
+and native/Burst-friendly (`NativeBlockAllocator`, `NativeFlattenedList`, `NativeListedHashMap`,
+`NativePool`, `TimelineSegmentTree`, `BitMask64`, `FixedBitArray8/16/32/64`).
+
+- **`NativeFlattenedList<T>`** — the foundational one; a "jagged list for Jobs" (one flat
+  `NativeList<T>` + a `NativeList<SubList>` of offset/length/capacity per sub-list) that avoids
+  nested native containers. `AddSubList`/`Resize`/`RemoveListAt` grow/shrink individual sub-lists in
+  place; `Defragment()` compacts after enough invalid (removed) sub-lists accumulate — see
+  `DefragmentRatio`/`DefragmentElementsRatio` (root CLAUDE.md references this type's
+  "empty is valid data" pattern via `TryGetSlice`).
+- **`NativeListedHashMap<TKey, TValue>`** — `NativeHashMap<TKey, int> + NativeFlattenedList<TValue>`
+  composed together: a key maps to one variable-length value list. This is the actual backing type
+  for `RectInstancesGroup`'s per-field keyframe slices (`Positions`, `Rotations`, ...) mentioned in
+  root CLAUDE.md.
+- **`NativeBlockAllocator<T>`** — free-list allocator over one flat `NativeList<T>`
+  (FirstFit/BestFit/WorstFit), hands back a `SegmentHandle` (never a raw pointer/slice) specifically
+  so growing the backing list can't invalidate anything a caller is holding.
+- **`SegmentHandle`** — bare `(Offset, Length)` struct, the currency `NativeBlockAllocator` deals in;
+  dereference via the *owning* allocator's `GetSlice`/`Get`/`Set`, never store a pointer yourself.
+- **`NativePool<T, TPolicy>`** — `UnityEngine.Pool.ObjectPool<T>`-equivalent for `unmanaged` types;
+  takes a `struct TPolicy : INativePoolPolicy<T>` (Create/OnGet/OnRelease/OnDestroy) instead of 4
+  delegates, since delegates can't live in Burst-compiled/native code. `DefaultPolicy<T>` is the
+  no-op policy for plain recyclable values.
+- **`TimelineSegmentTree`** — spatial index for timeline items (`(Id, StartX, Width, Lane)`), one
+  sorted-by-`StartX` sub-list per lane inside a `NativeFlattenedList`. `Query(viewport, results)`
+  does a lane-range scan + binary search per lane; the same `BinarySearchFirstGreater` is reused by
+  both `Add` (insertion point) and `Query` (cutoff) to keep insert/search order-invariants in sync.
+  Backs both `GlobalTimelineView`/`LocalTimelineView` in `Services.GameEditor`.
+- **`TimelineElementPool<T>`** (`VisualElement` pool) — UI Toolkit-specific pool where "release" is
+  `display:none` and "rent" is `display:flex`, never actual `Add`/`Remove` from the hierarchy (those
+  are expensive layout/style operations in UI Toolkit) — the element is added to its parent exactly
+  once, in the factory passed to the constructor.
+- **`BitMask64`** — a 64-bit `IEnumerable<bool>` where the top 2 bits (`AllowMultipleIndex`=62,
+  `AllowEmptyIndex`=63) are selection-policy *flags*, not data — the low 62 bits are the actual
+  bitset. Setting a bit auto-corrects to satisfy `allowMultiple`/`allowEmpty`. `GetDisableMask`/
+  `GetEnableMask` compute prev→next diffs and deliberately bypass that auto-correction (a diff isn't
+  itself a valid "selection state", so forcing it through the same invariants would corrupt it).
+- **`FixedBitArray8/16/32/64`** — plain fixed-width bitsets (`byte`/`ushort`/`uint`/`ulong`-backed),
+  no selection-policy flags (unlike `BitMask64`) — just `Get`/`Set`/`And`/`Or`/`Xor`/`Not` and an
+  `EnumerateTrue`/`EnumerateFalse` iterator pair. Pick the smallest one that fits your bit count.
+- **`BiDictionary<TFirst, TSecond>`** — strict 1:1 bidirectional dictionary (`Add` throws on either
+  side already existing; `TryAdd` for the non-throwing form).
+- **`CircularBuffer<T>`** — fixed-capacity ring buffer supporting *both* queue (`Enqueue` overwrites
+  oldest on overflow) and stack (`Push`/`Pop`, `Assert`s instead of overwriting) semantics on the
+  same backing array — pick whichever pair of methods matches your use case, don't mix them on one
+  instance.
+
+## `Extensions/`
+
+Static extension methods, grouped by target type. All are `[MethodImpl(AggressiveInlining)]` where
+trivial.
+
+- **`MathExtensions.cs`** — the biggest file in this folder by far: a full N×M conversion matrix
+  (`ToInt2/3/4`, `ToUInt2/3/4`, `ToFloat2/3/4`, `ToVector2/3/4`, `ToVector2Int/3Int`, ...) across
+  every vector-ish type the project touches (`int2/3/4`, `uint2/3/4`, `float2/3/4`, `Vector2/3/4`,
+  `Vector2Int/3Int`, `long2/3/4`, `ulong2/3/4`, `double2/3/4`, `Color`). If a conversion you need
+  isn't here, it's almost certainly missing by omission, not by design — add it following the
+  existing per-type `#region` pattern rather than doing an inline cast at the call site.
+- **`ColorExtensions.cs`** — `ToHex()` for `float4`/`Color` (omits alpha channel from the hex string
+  when alpha is opaque).
+- **`FixedStringExtensions.cs`** — UTF8/UTF16 conversion helpers for Unity's `FixedStringNBytes`
+  (`INativeList<byte>, IUTF8Bytes` generic constraint) — `TruncateToFixedString<T>` silently
+  truncates and logs a warning via `BHLogger` on overflow rather than throwing.
+- **`NativeCollectionsExtensions.cs`** — `NativeArray<T>.Fill(value)`, and `GetUnsafeRef`/
+  `GetUnsafeReadOnlyRef` to get a `ref T`/`ref readonly T` directly out of a `NativeReference<T>`
+  instead of round-tripping through `.Value`.
+- **`UIElementsExtensions.cs`** — `IDisposable`-returning `SubscribeCallback`/`SubscribeValueChanged`
+  wrappers around UI Toolkit's `RegisterCallback`/`Scroller.valueChanged` (UniRx `Disposable.Create`
+  for the unsubscribe) — the standard way `Services.*` views wire up UI Toolkit events so they can be
+  disposed alongside everything else, instead of raw `+=`/`-=` pairs. Also `Scroller.GetProgress()`
+  (normalizes `value` into the scroller's `[lowValue, highValue]` range).
+- **`UnityValuesExtensions.cs`** — small `Rect` helpers: `Random()` (uniform point in rect),
+  `Unlerp()` (world point → normalized `[0,1]` within the rect).
+
+## `Logging/`
+
+- **`BHLogger`** — **use this instead of `Debug.Log`/`Debug.LogWarning`/`Debug.LogError` everywhere**
+  (per root CLAUDE.md convention). Prefixes every message with `[TypeName]:` — `TypeName` comes from
+  `[CallerMemberName]` by default, or pass `memberNameManual` / the `Log<T>(...)` generic overload to
+  override it explicitly. In `UNITY_EDITOR` the prefix is rich-text-colored per type name (via
+  `ColorNameCache`, stable random color per name) and newlines are preserved; outside the Editor
+  (Android/server), newlines are collapsed to spaces because Android LogCat doesn't handle them, and
+  no rich text is emitted (unsupported outside the Editor). Also has `StringBuilder`-taking overloads
+  to avoid an intermediate `.ToString()` allocation at call sites that already build one.
+- **`ColorNameCache`** — deterministic-but-random `Color32`/hex-string per string key (hashed, RGB
+  channels floored to `MinLightColor`+ so it stays legible on a dark log background), cached by hash.
+- **`RichTextColorize`** — `string % RichTextColorize.Red` operator sugar for wrapping text in a UGUI
+  rich-text `<color>` tag; also `AutoColorize(text)` which auto-wraps `[bracketed]` and `*single-star*`
+  spans in two different default colors (used for structured log message formatting).
+
+## `Spatial/`
+
+Uniform-grid spatial hashing, in 32-bit (`uint`-cell) and 64-bit (`ulong`-cell) flavors, and 2/3/4-D
+voxel space wrappers over them.
+
+- **`SpatialUtils.WorldToCell32/64`** — world-space float(s) → unsigned integer cell coordinate(s),
+  `Assert`s the result doesn't overflow the target type's range (catches "world bounds too large for
+  cell size" misconfiguration early instead of silently wrapping).
+- **`SpatialHash32`/`SpatialHash64`** — thin `IEquatable` wrapper around a single `uint`/`ulong`
+  hash value (usable directly as a `NativeHashMap`/`NativeParallelMultiHashMap` key).
+- **`VoxelSpace2_32`/`VoxelSpace3_32`/`VoxelSpace4_32`** (and the `_64` variants) — precompute
+  `InvCellSize`/`Min`/`Space` (cell counts per axis) from a `(cellSize, min, max)` AABB, then
+  `IndexCellHash(cell)`/`IndexPointHash(worldPos)` produce a `SpatialHash32/64` via a row-major
+  `y*Space.x+x`-style flattening (extended to 3/4 dimensions accordingly). All dimension/bit-width
+  combinations follow the exact same shape — read one (`VoxelSpace2_32`) to understand all six.
+
+## `States/`
+
+A minimal generic FSM, deliberately Unity-`MonoBehaviour`-agnostic (plain C# classes).
+
+- **`IState`** (`Enter`/`Exit`) is the only required contract; **`IStateTickable`**/
+  **`IStateFixedTickable`** are opt-in per-state (implement only if a state needs per-frame/
+  per-fixed-frame work — the state machine itself doesn't call `Tick`/`FixedTick` automatically,
+  the *owner* of the machine is expected to route its own Update/FixedUpdate into
+  `CurrentState as IStateTickable`).
+- **`State`** — abstract base implementing `IState` with no-op `Enter`/`Exit` and a `StateMachine`
+  back-reference (set by `StateMachine.Create<T>`/`Add<T>`, not by the state itself).
+- **`StateMachine`** — register states via `Add<TState>()` (creates + registers) or `Add(instance)`,
+  transition via `Enter<TState>()`/`TryEnter<TState>()` (the `Try` variant returns `false` instead of
+  `Debug.LogError`-ing on an unregistered state or a same-state re-entry attempt). `LogActions`
+  (protected, default `false`) opts a subclass into `Debug.Log` transition tracing.
+
+## `Transforms/`
+
+Two independent local-transform structs used across `Core`/`GamePlayer`/`GameEditor` for 2D
+positioning math without touching Unity's own `Transform`/`RectTransform` per-frame (those are
+applied only at the render boundary via `ApplyTo`).
+
+- **`Transform2D`** (`[StructLayout(Explicit)]`, exactly 32 bytes — `position, layer, rotation,
+  scale`, no size/pivot/anchors) — the lightweight one, used for objects with a fixed "center is the
+  origin" pivot (e.g. particle/bullet instances). `TRS()` builds a `float4x4`; `Apply(parent)`
+  composes local→parent in place (scale, then rotate, then translate — standard TRS order).
+- **`RectTransform2D`** — the full one, mirrors Unity's `RectTransform` model (`size`, `anchorMin/
+  Max`, `pivot`, plus `position/layer/rotation/scale`) for UI-rect-shaped objects. `Apply(parent)`
+  does full anchor-relative composition (parent's `anchorMin/anchorMax` stretch `size`, `pivot`
+  positions the local origin within that stretched rect) — read this method's comments before
+  touching anchor/pivot math elsewhere, it's the canonical implementation other code should match
+  rather than re-derive. `ApplyTo(...)` has overloads for `Transform`, `RectTransform`,
+  `TransformHandle`, `TransformAccess`, and `Camera` (the `Camera` overload also handles
+  aspect-preserving orthographic-size fitting via `setAspect`).
+- Both types have a `(Transform, invertLayer)` / `(RectTransform, invertLayer)` constructor for
+  reading a value back out of an existing Unity component (`invertLayer` flips Z sign — Unity's `+Z`
+  is "away from camera" but this project's `layer` convention is "+layer is towards camera" /
+  higher-drawn, matching `defaults.layer` = 0 = baseline).
+
+## `Utils/`
+
+Static helper classes, one concern per file.
+
+- **`FrameUtils`** — the canonical frame↔time conversion (`ToFrame`/`ToTime`, always `Math.Floor`,
+  never `Round` — "easier to use [the result] for indexing arrays"), plus clamping
+  (`ClampFrame`/`ClampTime`/`ClampFramerate`/`ClampSpeed`), local/global frame conversion
+  (`ToLocalFrame`/`ToGlobalFrame`), and lerp (`LerpFrame` floors to a discrete frame, `LerpTime`
+  does not — time is continuous). All frame/time inputs are validated via `BH.SDK.Rules.FrameRules`
+  asserts. `ToTimeText`/`ToSpeedText` are hand-rolled zero-allocation formatters (no
+  `string.Format`/interpolation) backed by a shared `StringBuilder` — not thread-safe, UI-thread-only.
+- **`ColorUtils`** — `InverseRGBA`/`InverseRGB`/`InverseA` on `float4`/`float4x4` (per-channel
+  `1-x`, with `float4x4` treated as 4 packed colors, one per column — see `defaults.color4x4`).
+- **`TriangleUtils.GetClosestPointOnTriangle`** — barycentric-coordinate point-in-triangle test with
+  closest-edge fallback; used by collider preview/selection code that needs "closest point on this
+  shape" rather than a strict boolean hit test.
+- **`ReflectionUtils`** — `AppDomain`-wide type/instance discovery (`GetImplementations<T>()`,
+  `GetUniqueInstances<T>()`). `AllTypes` is computed once, statically, at class-load — expensive, so
+  don't call this from a hot path or per-frame code; it's meant for one-time registry bootstrapping.
+- **`FactoryGo`** — `GameObject`/`Component` creation helpers in world-space (`CreateContainer`/
+  `CreateComponent`) and local-space (`CreateLocalContainer`/`CreateLocalComponent`) flavors, both
+  with the same cascading-overload shape (name/position/rotation/parent, any subset omitted).
+- **`ObjectPoolFactory`** — thin factory wrappers around `UnityEngine.Pool.ObjectPool<T>` for the
+  common cases: `CreateDefault<T>` (plain `new()`/custom factory), `CreateComponentOnlyCreate`
+  (Instantiate-only, no enable/disable), `CreateComponentToggleGo` (also toggles
+  `gameObject.SetActive` on get/release), `CreateComponentToggleGoAndDestroy` (+ destroys the
+  GameObject when the pool itself is cleared/over capacity). All wire `collectionCheck` to
+  `DebugUtils.IsDebug()` so double-release detection is free in Editor/dev builds and skipped in
+  release.
+- **`DebugUtils.IsDebug()`** — single source of truth for "are we in a build configuration where
+  extra validation is worth its cost" (Editor, dev build, or `DEBUG`/`UNITY_ASSERTIONS` defined) —
+  prefer this over ad-hoc `#if UNITY_EDITOR` checks when the intent is specifically "debug-grade
+  validation," not "Editor-only behavior."
+- **`EnumUtils`** — `int`-based bitflag helpers (`Contains`/`Add`/`Remove`/`And`/`Or`) for flag enums
+  stored/manipulated as raw `int` (e.g. in Burst jobs where a real `[Flags] enum` bitwise op would
+  need a cast anyway).
+- **`UnsafeUtils`** — `NativeArray`/`NativeSlice` equality helpers: raw `MemCmp` byte-equality
+  overloads (fastest, requires `T` to have no padding-sensitive `Equals` semantics) and
+  generic-comparer overloads (`IEqualityComparer<T>` per-element, for when byte-equality isn't
+  correct — e.g. a struct with float NaN-sensitive fields).
+
+## `Tests/`
+
+`Shared.Tests.asmdef`, EditMode/NUnit, `[InternalsVisibleTo("Shared.Tests")]` is declared in
+`AssemblyInfo.cs` (so tests can reach `internal` members, e.g. `NativeFlattenedList.Data`/`SubLists`,
+`NativeBlockAllocator.FreeBlocks`, `TimelineSegmentTree.Items`). One test file per production type
+(`NativeFlattenedListTests`, `BHMathTests`, `StateMachineTests`, ...) — when adding a new
+type/extension class to this folder, add its test file here following that 1:1 naming convention.

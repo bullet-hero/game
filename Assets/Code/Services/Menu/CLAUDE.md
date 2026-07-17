@@ -1,0 +1,78 @@
+# CLAUDE.md — Assets/Code/Services/Menu
+
+This file is scoped to `Services.Menu` (asmdef), the VContainer scope + UI Toolkit screens for the
+**main menu / start screen** (start menu, levels browser, level details, exit-game confirmation,
+animated background). Depends on `Core`, `GamePlayer` (background rendering via `LevelPlayer`/
+`LevelStateBuilder`, camera default transform), `Services.Shared`, `Services.Root`, `Shared`. Does
+NOT depend on `GameEditor`/`Services.GameEditor` — this is the smallest of the three screen scopes.
+
+Read root `CLAUDE.md` first for project-wide rules (only `.cs`/`.md` edits, no `.asmdef` creation,
+English-only comments, UIToolkit `.uxml` yes/`.uss` no, empty keyframe collections are valid data,
+etc.) — this file only adds folder-local context.
+
+## Composition root
+
+- `MenuScope.cs` — the `RootChildLifetimeScope` for this screen. Registers `KeybindingsService`,
+  `BackgroundShapesService`, `MenuCameraService`, `MenuEntryPoint` as singletons, plus the settings
+  ScriptableObjects (`BackgroundShapesService.Settings`, `MenuSettings`) via `RegisterInstance`.
+  `ConfigureUI` wires every view via `RegisterView` — all five views in this folder are managed
+  (visibility owned by `ViewManager`), there is no `ViewsUnmanaged` split like `Services.GameEditor`
+  has, because this screen has no nested/tab UI.
+- `MenuEntryPoint.cs` — `IStartable`. Applies `LevelPlayerSettings.DefaultCameraTransform` to the
+  scene camera, then shows `StartMenuView`. `MenuCameraService` (in `Services/`) does the exact same
+  camera-transform reset and also runs on `Start()` — both exist because `LevelView`/`Game` playback
+  can move the camera, so the reset needs to happen again whenever this scope is re-entered, not just
+  once at entry-point start; don't remove either without checking the other still covers its case.
+
+## Files (all of them — this folder is small)
+
+- **`Views/StartMenuView.cs`** — the landing screen: Story/Levels/Multiplayer/Editor/Settings
+  buttons. `Story`/`Multiplayer` click handlers are empty stubs (features not built yet). `Editor`
+  calls `_scopeManager.Load("Editor")` directly (a scope swap, not a `Manager.Show`) since the
+  in-game editor is a different `LifetimeScope`, not another view in this scope.
+- **`Views/LevelsView.cs`** — the level browser. Backed by `LevelsCache`/`LevelsExplorer` (both live
+  in `Services.Root.Services`, shared/cached across scopes — this view only renders them, it doesn't
+  own the fetch logic). Uses UI Toolkit `ListView` with `MenuSettings.LevelPreviewTemplate` as the
+  per-row template. `_search` field's `SearchTextChanged` handler is currently a stub
+  (`Debug.Log` only — not wired to actually filter `_listView`). Implements `ITickable` only to drive
+  `LoadingImageView.Tick()` (a spinner) while visible.
+- **`Views/LevelView.cs`** — level details/play-setup screen (logo, name, description, life-count/
+  speed options, checkpoints/auto-level toggles). Reads/writes `GameData.MetaInfo`/`SetPlayerInfo`.
+  `Play` commits the configured `LevelPlayerInfo` to `GameData` then calls
+  `_scopeManager.Load("Game")` — this is the only path into gameplay from the menu.
+- **`Views/ExitGameView.cs`** — quit confirmation modal, constructed with `ManagedMode.View`
+  explicitly passed (not the default) — check `View`'s base constructor if adding a similarly modal
+  view elsewhere in this folder. `Quit` awaits `UniTask.DelayFrame(3)` before quitting; comment in
+  source explains this works around an Android swapchain-update bug — don't remove the delay.
+- **`Services/MenuCameraService.cs`** — see MenuEntryPoint note above; trivial, one-shot camera reset.
+- **`Services/BackgroundShapesService.cs`** — spawns `_settings.length` random rotating textured
+  rects as decorative background (parented to `ObjectId.Camera` via `_builder.AddInframeTexture`,
+  so they render/move with the menu camera). Subclasses `BaseInframeService`
+  (`Services.Root.Utils`) — same base class `Services.GameEditor`'s selection/camera-bounds overlays
+  use — implements `Create`/`Update`/`Destroy` against `LevelState`/`LevelFrameState`, with the
+  actual per-shape rotation done in a Burst `IJobParallelFor`. `Transform`/rotation math here follows
+  the same `defaults.xxx`-fallback convention documented in root CLAUDE.md, even though every shape
+  here always sets an explicit transform (no empty-keyframe case in practice, but the type still
+  flows through `RectTransform2D`/`FrameMath`-adjacent code).
+- **`MenuSettings.cs`** — single-field `ScriptableObject` (`LevelPreviewTemplate` — the row template
+  `LevelsView` instantiates per list item). Registered once in `MenuScope`.
+- **`MenuEntryPoint.cs`** — see Composition root above.
+- **`MenuScope.cs`** — see Composition root above.
+
+## Conventions specific to this folder
+
+- **View → Manager navigation**: in-scope navigation between the four `View`s
+  (`StartMenuView`/`LevelsView`/`LevelView`/`ExitGameView`) always goes through
+  `Manager.Show<T>()`/`Manager.Back()`/`Hide()` — never construct or reference a sibling view
+  directly. Cross-scope navigation (into the in-game editor or into gameplay) instead calls
+  `ScopeManager.Load("Editor"|"Game")` (`Services.Root.Services`), bypassing `ViewManager` entirely
+  since it's swapping the whole `LifetimeScope`, not a view within this one.
+- **Cancel/Escape binding**: any view that should close on Cancel (`StartMenuView` opens
+  `ExitGameView`, `LevelsView`/`ExitGameView` close themselves) subscribes
+  `_keybindings.SubscribeCancel(...)` in `ShowImpl` and disposes it in `HideImpl` — never subscribed
+  for the view's whole lifetime, only while actually visible. Follow this pattern for any new
+  cancel-sensitive view added here.
+- **`GameData` is the only cross-screen state carrier** used in this folder — `LevelsView` sets
+  `GameData.MetaInfo` on selection, `LevelView` reads it back and later calls
+  `GameData.SetPlayerInfo(...)` before handing off to the `Game` scope. Don't invent a
+  parallel channel for menu → game handoff data.

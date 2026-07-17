@@ -1,0 +1,265 @@
+# CLAUDE.md — Assets/Code/Core
+
+This file is scoped to `Core` (asmdef), the engine-agnostic domain layer: level runtime state,
+resource loading, and math/data helpers shared by `GamePlayer` and every `Services.*` assembly.
+Depends only on `Shared` (no dependents below it in the layer stack besides `Shared` itself, and
+the `BulletHeroSDK` submodule for save-format models). `GamePlayer`, `GameEditor`, and all
+`Services.*` assemblies depend on `Core` — nothing in `Core` may depend upward on them.
+
+Read root `CLAUDE.md` first for project-wide rules (only `.cs`/`.md` edits, no `.asmdef` creation,
+English-only comments, empty keyframe collections are valid data, etc.) — this file only adds
+folder-local context.
+
+## Mental model: two parallel data shapes
+
+Almost everything in `Core` exists to convert between two shapes of the same data:
+
+1. **SDK model** (`BH.SDK.Models.*`, from the `BulletHeroSDK` submodule) — the serialized,
+   managed-class, human-editable level format (`Level`, `RectObject`/`TextureObject`/`EffectObject`/
+   `TextObject`, `LevelTrack`, keyframe/value types like `FloatKey`, `Vector2Value`, `FloatMinMax`).
+   Values can be constants, `RandomMinMax[Step]`, or `RandomCircle` (see `IFloat`/`IInt`/`IVector2`
+   etc. in the SDK) — resolved *once* when loaded, via `LevelValuesExtensions`/`LevelStateValuesExtensions`
+   (`GetFloat`/`GetVector2`/... using `UnityEngine.Random`).
+2. **Runtime state** (`Core.Models.*`) — flat, `unmanaged`, DOTS/Burst-friendly structs held in
+   `NativeCollections` inside `LevelState`. Values keep their "random" tag alive as a `*KeyState`
+   (`FloatKeyState`, `Float2KeyState`, ...) so `GamePlayer`'s per-frame jobs can re-roll
+   noise-seeded randomness every frame via `StateValuesExtensions.GetFloat/GetFloat2/...(ref FastNoise, frame)`
+   instead of freezing it once at load — this is why `Core`'s conversion constructors
+   (`FloatKeyState(FloatKey, framerate)`, `Float2KeyState(...)`, ...) exist per-field, not as one
+   generic mapper.
+
+`LevelStateBuilder` (`Assets/Code/Core/LevelStateBuilder.cs`) is the single place that walks a
+freshly-loaded SDK `Level` and populates a `LevelState` with all of the above — read it first when
+touching level load/save or the runtime data model, it's the map of which SDK type feeds which
+`Core.Models.Groups.*` field.
+
+## Layer map (folders)
+
+- **(root)** — `GameResources` (ScriptableObject: mesh/material/VFX/audio/text prefabs, texture
+  atlas + preset counts, per-category preset arrays), `ResourceSettings` (ScriptableObject: every
+  `NativeCollection` capacity used to construct `LevelState`/registries/pools — read this before
+  changing any group's initial capacity), `LevelState` (the root runtime struct, see below),
+  `LevelStateBuilder` (SDK `Level` → `LevelState` conversion, see above).
+- **Services/** — DI singletons doing IO, resource lifecycle, and prefab resolution (see "Central
+  services" below).
+- **Services/Loaders/** — `IResourceLoader` implementations, one per `ResourceUriType`
+  (`FileResourceLoader` = local disk/`file://`, `WebResourceLoader` = `http(s)://`,
+  `AddressableResourceLoader` = Addressables key). All return `object` (boxed
+  `Texture2D`/`AudioClip`/`UniTextFont`/`byte[]`/`string`) so `ResourceManager` can stay
+  type-erased; `ResourceManager.Get*` unboxes.
+- **Services/Registries/** — in-memory id ↔ engine-object lookup tables (see "Registries" below).
+- **Models/** — the runtime data model (see below).
+- **Models/Groups/** — the `LevelState` sub-structs, one per data domain (see "Groups" below).
+- **Models/Instances/** — small per-object runtime-only structs cached alongside keyframe data
+  (`RectInstance`'s cached frame/time range, `AudioInstance`, `EffectInstance`'s spawn-time flag,
+  `TextInstance`, `AudioEffectsInstance`).
+- **Models/KeyStates/** — the `*KeyState` structs: SDK keyframe + resolved-but-still-tagged value,
+  `[StructLayout(LayoutKind.Sequential, Size = ByteSize)]` with a byte-accounted comment on top of
+  each (`FloatKeyState`, `Float2/3/4KeyState`, `Color4KeyState`, `Color4X4KeyState`, `IntKeyState`,
+  `BoolKeyState`, `ShakeState`, `ThemeState`). Every one carries `frame`/`time`/`ease` (via
+  `IKeyframeState`) plus a `type` tag (`IFloatState`/`IVector2State`/... via `StateValuesExtensions`
+  dispatch) so the same struct can represent `Value`, `RandomMinMax[Step]`, or `RandomCircle`.
+- **Models/States/** — non-keyframed value structs: `FloatState`/`IntState`/`Vector2-4State`
+  (single-frame version of the KeyStates, used for inspector "current value" fields and effect
+  configs), `Color4State`/`Color4X4State` (4-corner texture coloring, `ColorType.ThemeRef` reads
+  `ThemeMatrix`), `CurveState`/`GradientState`/`CurveKeyState`/`GradientColorKeyState`/
+  `GradientAlphaKeyState` (fixed-capacity inline curve/gradient storage, converted to/from
+  `AnimationCurve`/`Gradient` via `StateValuesExtensions.Initialize`), `ScreenLimitState` (aspect
+  clamp for the game camera), `TriangleColliderState` (one collision triangle), `AlignmentState`.
+- **Models/States/Effects/** — the 7 `EffectXxxState` structs (`EffectConfigState`, `EffectCoreState`,
+  `EffectForcesState`, `EffectShapeState`, `EffectAngleState`, `EffectScaleState`, `EffectColorState`)
+  — together they mirror every VFX Graph exposed property in `EffectGameStatic.UserProperties`;
+  changing one requires updating both sides (`GamePlayer`'s job that pushes them to the VFX
+  graph reads `EffectGameStatic.Index_*`).
+- **Models/States/Audio/** — one struct per FMOD-less Unity `AudioMixerGroup` effect type
+  (`AudioLowpassState`, `AudioHighpassState`, `AudioEchoState`, `AudioReverbState`,
+  `AudioChorusState`, `AudioPitchShifterState`, `AudioDistortionState`, `AudioFlangeState`,
+  `AudioCompressorState`, `AudioNormalizeState`, `AudioParamEQState`) — field order/naming mirrors
+  `AudioGameStatic`'s mixer parameter name constants.
+- **Models/Interfaces/** — the `unmanaged`-constraint interfaces every `*KeyState`/`*State`
+  implements (`IFloatState`, `IIntState`, `IVector2/3/4State`, `IColor4State`, `IColor4X4State`,
+  `IKeyframeState`, `IInstanceState`, `ICompositeColliderShape`). Always constrain generic helpers
+  as `where T : unmanaged, IXxxState` (see `StateValuesExtensions`) — this is what lets
+  `GetFloat<T>`/`GetFloat2<T>`/... dispatch without boxing.
+- **Models/Primitives/** — `ResourceId` (runtime-only load-session id, `0` = null/undefined, not
+  persisted — distinct from the SDK's persisted `TypedResourceId`), `FrameIndex` (a *render-buffer*
+  index, not a stable id; index `0` is reserved for the camera slot on rect instances only).
+- **Models/Components/** — `IComponentData`/`IEnableableComponent` ECS tag/value components for
+  `Entities.Graphics` (`TextureInstanceIndexComponent`, `URPMaterialPropertyColorBL/BR/TL/TR`,
+  `URPMaterialPropertyBaseMapUV`) — construct these via `Utils/ComponentUtils.CreateXxx`, don't
+  build them inline in jobs.
+- **Models/Scriptables/** — author-configured `ScriptableObject` presets consumed by `GameResources`:
+  `FontResourceScriptable`/`AudioResourceScriptable` (game-defined resource + its `*ResourceId`),
+  `CompositeColliderShapeScriptable` (pre-triangulated collider shape, built in the Unity Editor via
+  `CompositeShapeUtils` from `Unity.U2D.Physics.PhysicsComposer`, not at runtime), `EasePresetScriptable`
+  (one baked preview curve per `EaseType`, regenerated via its `[Button("Regenerate")]` whenever
+  `Utils/Easings.Get` changes — see its own doc comment).
+- **Utils/** — static math/helper classes (see "Utils quick index" below).
+- **Extensions/** — static extension methods operating across the two data shapes (see "Mental
+  model" above and "Extensions quick index" below).
+
+## `LevelState` and the Groups pattern
+
+`LevelState` (`Assets/Code/Core/LevelState.cs`) is the root runtime struct — one instance lives for
+the whole app session (constructed once in `RootScope`/wherever `LevelPlayer` is composed) and is
+mutated in place as levels open/close. It's a flat bag of `Group` sub-structs, each an independent
+`IDisposable` wrapper around one or more `NativeCollections`:
+
+- `Settings` (`SettingsGroup`) — `Framerate` + the per-level `FastNoise` seed (reseeded every
+  `Set`/`SetDefault`, i.e. every level load).
+- `Ids` (`IdsGroup`) — `Frame2Id`/`Audio2Id` (`NativeQuickIntervalTree`, from the vendored
+  `vertoker.UnityIntervalTree` package, keyed by frame range for spawn/despawn queries),
+  `Id2ParentId` (hierarchy), `InframeIds` (objects created live in the editor, not from the level
+  file — see below).
+- `Instances`/`TextureInstances`/`EffectInstances`/`TextInstances` — one group per `ObjectType`,
+  each holding that type's keyframed fields as `NativeListedHashMap<ObjectId, TKeyState>` (from
+  `BH.Shared.Collections` — a hashmap of *variable-length* keyframe lists per id) plus non-keyframed
+  per-object fields as plain `NativeHashMap<ObjectId, T>`. `RectInstancesGroup` is the base set every
+  object type shares (Position/Rotation/Scale/Size/Anchors/Pivot); the other three groups hold only
+  their type's *extra* fields (`TextureInstancesGroup` = texture/collider/color/UV,
+  `EffectInstancesGroup` = the 7 `EffectXxxState`s, `TextInstancesGroup` = text/color/font size).
+- `Camera`/`Player`/`Themes` — level-global (not per-object) keyframe timelines, plain
+  `NativeList<TKeyState>` since there's only one camera/player/theme-set per level.
+  `CameraGroup` additionally holds `ScreenLimit` (non-keyframed aspect clamp).
+- `Audio` (`AudioGroup`) — one `AudioInstance` + optional `AudioEffectsInstance` per `AudioId`, plus
+  keyframed volume/stereo-pan.
+- `Colliders` (`ColliderGroup`) — `NativeListedHashMap<ColliderId, TriangleColliderState>`, shared
+  by both game-defined (`GameResources.CompositeShapes`) and level-defined
+  (`srcLevel.Resources.CompositeShapes`) composite collider shapes — see `LevelStateBuilder.AddColliders`.
+
+**Every Group follows the same shape**: a constructor taking capacities that allocates every
+`NativeCollection` with `Allocator.Persistent`, an `Add`/`AddDefault` (+ `AddInframe` where
+applicable) that populates it from an SDK source object, a `Remove`/`Clear`, and a `Dispose` that
+disposes every field. Copy this shape exactly for any new group — don't add a group-specific
+disposal pattern.
+
+**"Inframe" objects** are objects created live by the in-game level editor (not loaded from the
+level file) — see `AddInframeXxx`/`RemoveInframeXxx` on `LevelStateBuilder` and the matching
+`AddInframe` overloads on each Group. Their ids come from a separate negative-range counter
+(`LevelStateInframePool`, `ObjectId.MaxInframeValue` downward) so they never collide with
+file-persisted ids, and they get exactly one keyframe per field (frame 0) instead of a full
+keyframe list — see `ObjectId.IsInframe()`.
+
+## Registries (`Services/Registries/`)
+
+Registries are the in-memory id → live-engine-object lookup tables, separate from `LevelState`'s
+per-object keyframe data:
+
+- `ResourceRegistry` — generic `ResourceId → (uri, ResourceType, boxed object)` map; owned by
+  `ResourceManager`, not meant to be used directly by anything else.
+- `TextureRegistry` — `TextureResourceId ↔ BatchMaterialID` (the `Entities.Graphics`
+  `EntitiesGraphicsSystem.RegisterMaterial` handle) + cached `Texture`/UV. This is the only registry
+  that talks to ECS directly — `Register` clones `GameResources.TextureMaterial`, sets
+  `mainTextureScale`/`mainTextureOffset` from the UV rect, and registers it as a batch material.
+- `FontRegistry`/`AudioRegistry` — plain bidirectional `FontResourceId ↔ UniTextFont` /
+  `AudioResourceId ↔ AudioClip` maps, no ECS involvement.
+
+`RegistryManager` is the DI-facing service wrapping all three: `RegisterGameDefined`/
+`UnregisterGameDefined` handle `GameResources`' built-in presets (loaded once, live for the whole
+app session — see its own comment on why these bypass Addressables). `LoadUserDefined`/
+`UnloadUserDefined` handle a level's full resource set on open/close. `AddUserTexture`/`RemoveUserTexture`
+(+ Font/Audio variants) are the **incremental single-resource** counterparts used when the in-game
+editor adds/removes one resource on an already-open level — callers must keep the level model's
+persisted `LevelResources` lists in sync themselves (see the doc comment above `LoadUserDefined`);
+`TextureInstancesGroup.AddTexture`/`RemoveTexture` is the matching incremental counterpart on the
+`LevelState` side (see `OpLevelAddTextureResource` in `GameEditor` for the full flow).
+
+## Resource loading pipeline
+
+`ResourceManager.Load(uri, ResourceUriType, ResourceType, context, token)` is the single entry
+point for loading anything — it dispatches to one of `FileResourceLoader`/`WebResourceLoader`/
+`AddressableResourceLoader` by `ResourceUriType` (`LevelPath` resolves relative to
+`PersistentData/Levels/<context.IdentifierDirectory>/`, `AbsolutePath`/`DirectUrl`/`AddressableKey`
+are self-explanatory), stores the loaded object in `ResourceRegistry` under a fresh `ResourceId`,
+and returns that id (`ResourceId.Null` = load failed — always check before use). `Unload(resourceId)`
+is the only teardown path and routes back through the same loader + `ResourceUtils.DestroyResource`.
+`RegistryManager` is the only caller that should ever touch `ResourceManager` directly — everything
+else goes through `RegistryManager`'s typed `Get*`/`AddUser*`/`RemoveUser*` API.
+
+`FileLoaderService` (JSON load/save via `SerializationService` + `WebRequestUtils`, `DebounceSave`
+uses one process-wide shared `CancellationTokenSource` so overlapping debounced saves collapse into
+one write) and `LevelLoaderService` (meta/level file read+write, level directory create/delete) sit
+one layer above `ResourceManager`/`FileLoaderService` and are what `Services.*` screens actually call
+for level open/save/delete — see their SDK-facing `Level`/`LevelMeta`/`LevelMetaInfo` return types.
+
+## Other central services
+
+- `PrefabsResolver` — resolves the SDK's prefab-instance/modification graph
+  (`GameLevel.PrefabObjects` → concrete `RectObject`s) into a flat `Dictionary<ObjectId, RectObject>`
+  before `LevelStateBuilder.AddObjects` ingests them, recursively (nested prefabs, up to
+  `ResourceSettings.Prefabs_MaxInheritanceLevel`). Every intermediate collection is pooled
+  (`UnityEngine.Pool.ObjectPool`, sized from `ResourceSettings.Prefabs_*` capacities) — always pair
+  `ResolvePrefabs` with `Release` (see `LevelStateBuilder.AddObjects`'s `finally`-less but
+  same-method `Release` call) or pooled dictionaries/objects leak.
+- `FontCharacterCache` — collects the distinct-character set actually used by every `TextObject` per
+  `FontResourceId`, into one shared fixed `char[] Buffer` sliced by `GetOffset`/`GetLength` — this is
+  what lets `GamePlayer`'s text rendering glyph-atlas step avoid re-scanning full strings per frame.
+  `LevelStateBuilder.AddObject`/`TextInstancesGroup.AddDefault` populate it at level load; it is
+  **not** updated by the `AddInframe` path (inframe text objects skip it — see that call site's
+  comment) — an editor-created text object's glyphs must already be covered by the level's own
+  text/font set, or by explicitly calling `FontCharacterCache.Add` yourself.
+- `LevelStateInframePool` — issues/recycles the negative-range `ObjectId`s used by inframe objects
+  (see "Inframe objects" above); `Get`/`Return` are the only entry points, never construct an
+  inframe `ObjectId` by hand.
+
+## Conventions specific to this folder
+
+- **Groups own `NativeCollections`, always `Allocator.Persistent`, always disposed in `Dispose()`**
+  — see "Groups pattern" above. Never allocate a group's collections with `Allocator.Temp`/`TempJob`;
+  they outlive single frames/jobs.
+- **`*KeyState` vs `*State`**: a `KeyState` carries `frame`/`time`/`ease` (`IKeyframeState`) and lives
+  in a `NativeListedHashMap` (one *list* per object, for animated fields); a plain `State` has no
+  frame/time and lives in a `NativeHashMap` (one *value* per object/id, for non-animated config like
+  `EffectCoreState` or `ScreenLimitState`). Don't reach for a `KeyState` where a `State` will do.
+- **Resolving a tagged value never bypasses `StateValuesExtensions`/`LevelStateValuesExtensions`.**
+  `StateValuesExtensions.GetFloat/GetFloat2/GetFloat3/GetFloat4/GetInt/GetColor4/GetColor4X4<T>(ref
+  FastNoise, frame)` is the noise-seeded per-frame resolver used at runtime (`Core.Models.KeyStates`,
+  called from `GamePlayer` jobs); `LevelStateValuesExtensions.GetFloat/GetVector2/...(this IFloat/...)`
+  is the one-shot `UnityEngine.Random`-based resolver used when first converting an SDK value into a
+  `*KeyState`/`*State` at load time (`LevelStateBuilder`'s call chain). Never call `UnityEngine.Random`
+  directly on a per-frame path — it isn't deterministic/replayable the way `FastNoise` is.
+  `StateValuesEquatable` provides matching `EqualsXxx`/`GetHashCodeXxx<T>` — use these instead of
+  hand-rolling equality for any `*State` used as a dictionary key or dirty-check.
+  `EqualsColor4X4`/`GetHashCodeColor4X4` compare all four corners element-by-element — an 8-corner
+  gradient rect that's visually identical but stored with two different valid `ColorType`
+  encodings per corner (e.g. `Value` vs. a degenerate `RandomMinMax` with equal min/max) is
+  correctly treated as unequal.
+- **`[StructLayout(LayoutKind.Sequential, Size = ByteSize)]` + a byte-accounting comment is the norm**
+  for every `*KeyState`/`*State` struct (see `FloatKeyState`, `EffectCoreState`,
+  `ScreenLimitState`). When adding a new field to one of these, recompute `ByteSize` and update the
+  comment — these structs are stored in bulk inside `NativeCollections` and their layout is
+  performance-sensitive (cache-line packing), not just documentation.
+- **`ResourceId` (runtime, `Core.Models.Primitives`) is not the SDK's `TypedResourceId`
+  (persisted).** `ResourceId` is a load-session-scoped cheap lookup key minted by `ResourceRegistry`,
+  reset every app run; never serialize it or compare it across sessions. The `TextureResourceId`/
+  `FontResourceId`/`AudioResourceId` (SDK, persisted) are what levels actually reference —
+  `RegistryManager`'s `_textureId2Id`/`_fontId2Id`/`_audioId2Id` maps are the bridge between the two.
+- **Effect/Audio `*State` structs mirror an external index table 1:1** — `EffectGameStatic.UserProperties`
+  (VFX Graph exposed properties) and `AudioGameStatic.Properties` (`AudioMixerGroup` exposed
+  parameters) are the ground truth for field order/naming in `Models/States/Effects/*` and
+  `Models/States/Audio/*` respectively; if you add/reorder a field in one, the matching `Index_*`
+  constant and `GamePlayer` job that pushes it to the mixer/VFX graph must move in lockstep.
+- **Registries vs. Groups**: a Registry maps an id to a *live engine object/handle* (`Texture`,
+  `AudioClip`, `BatchMaterialID`) and is rebuilt on load; a Group holds *keyframe/config data* that
+  gets simulated per frame. Don't put engine object references inside a Group's `NativeCollections`
+  (they must stay `unmanaged`/Burst-compatible) — route through the appropriate Registry instead.
+
+## Files that punch above their size (read before extending)
+
+- `LevelStateBuilder.cs` — the SDK `Level` → `LevelState` conversion map; read this first for "which
+  SDK type feeds which `Core.Models.Groups.*` field", and to add support for a new object/data type.
+- `LevelState.cs` — the root runtime struct; short, but its constructor/`Dispose` pairing is the
+  template every Group and every future group addition must match exactly.
+- `Extensions/StateValuesExtensions.cs` — the noise-seeded per-frame resolver for every tagged value
+  type (`Value`/`RandomMinMax[Step]`/`RandomCircle`); the one file that defines what "resolving a
+  keyframe" actually means at runtime.
+- `Extensions/StateValuesEquatable.cs` — generic `Equals`/`GetHashCode` for every tagged `*State`
+  type; needed anywhere a `*State` is dirty-checked or used as a key (undo/redo diffing, inspector
+  change detection).
+- `Services/RegistryManager.cs` — resource lifecycle for the three registries plus the incremental
+  single-resource add/remove API the in-game editor's `LevelResourcesService` depends on; read the
+  comment above `LoadUserDefined` before touching level-open/close resource flow.
+- `Services/PrefabsResolver.cs` — recursive prefab resolution with pooled intermediate collections;
+  the `Get`/`Release` pooling discipline here is easy to leak if extended carelessly.
+- `Utils/EffectGameStatic.cs` / `Utils/AudioGameStatic.cs` — the shader-property-ID / mixer-parameter
+  index tables that `Models/States/Effects/*` and `Models/States/Audio/*` must stay in lockstep with.

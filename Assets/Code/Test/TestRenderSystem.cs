@@ -144,10 +144,10 @@ namespace Test
                 // var trs = float4x4.Translate(Transforms[index].Position3D);
                 
                 // v1 - 15 ms
-                var trs = Transforms[index].GetRootMatrix();
+                // var trs = Transforms[index].GetRootMatrix();
                 
                 // v2 - 130 ms
-                /*var transform = new RectTransform2D()
+                var transform = new RectTransform2D()
                 {
                     // position = random.NextFloat2(-4f, 4f),
                     position = defaults.position,
@@ -168,7 +168,7 @@ namespace Test
                     anchorMax = defaults.anchor_max,
                     pivot = defaults.pivot,
                 };
-                var trs = transform.GetRootMatrix();*/
+                var trs = transform.GetRootMatrix();
                 
                 // active on both v1 and v2
                 Ecb.SetComponent(index, entity, new LocalToWorld { Value = trs });

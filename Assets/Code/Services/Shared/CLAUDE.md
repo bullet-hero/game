@@ -1,0 +1,147 @@
+# CLAUDE.md — Assets/Code/Services/Shared
+
+This file is scoped to `Services.Shared` (asmdef), the grab-bag of DI singletons, UI Toolkit views,
+and static helpers used by **more than one** screen assembly (`Services.Game`, `Services.Menu`,
+`Services.GameEditor`). It depends on `Core`, `GamePlayer` (`LevelPlayer`, `CollisionResult`), `Shared`
+— it does NOT depend on `GameEditor`/`Services.GameEditor`/`Services.Game`/`Services.Menu`; nothing
+here should reference a specific screen's domain logic.
+
+Read root `CLAUDE.md` first for project-wide rules (only `.cs`/`.md` edits, no `.asmdef` creation,
+English-only comments, UIToolkit `.uxml` yes/`.uss` no, empty keyframe collections are valid data,
+etc.) — this file only adds folder-local context.
+
+This is a small, low-churn assembly. Its whole job is to hold the things that would otherwise be
+copy-pasted across `Services.Game`/`Services.Menu`/`Services.GameEditor` — either genuinely shared
+*state* (`GameData`) or shared *plumbing* (input actions, settings UI, small UI Toolkit wrapper
+classes). Nothing here owns a `RootChildLifetimeScope` of its own — every type is consumed by another
+screen's `*Scope.cs`.
+
+## Registration pattern — most types here are per-scope, not root singletons
+
+Unlike `Services.Root`'s types (true app-wide singletons registered once in `RootScope`), most classes
+in this folder are registered **independently by each consuming screen's own scope** — each screen
+gets its own instance:
+
+- `KeybindingsService` and `GameCycleService` — registered via `builder.Register<T>(Lifetime.Singleton)`
+  in `GameScope`, `MenuScope`, and (for `KeybindingsService` only) `EditorScope` separately. There is
+  no single shared instance across screens; each screen's copy resolves the same static
+  `InputSystem.actions` global underneath, so behavior is consistent, but don't assume injecting
+  `KeybindingsService`/`GameCycleService` in one screen gives you the same object instance another
+  screen sees.
+- `SettingsView` — registered via `builder.RegisterView<SettingsView>(root, "settings-screen")` in
+  every screen that has a settings button (`Game`, `Menu`, `GameEditor` all register their own).
+- `GameSettings` (the `ScriptableObject`) — each consuming `*Scope` declares its own
+  `[SerializeField] GameSettings` and does `builder.RegisterInstance(_gameSettings)`; these are meant
+  to point at the same underlying asset in the Editor, but that's an Editor-authoring convention, not
+  something this assembly enforces in code.
+- **`GameData` is the one true exception** — constructed once (`new GameData()`) and registered as a
+  singleton instance in `RootScope` (`Assets/Code/Services/Root/RootScope.cs`), then injected
+  everywhere via VContainer's parent-scope resolution. Treat `GameData` as the actual cross-screen
+  shared state; treat everything else in this folder as "shared *code*, per-screen *instance*."
+
+## Files (grouped by what they do)
+
+- **`GameData.cs`** — the root aggregate for "what level/settings/player state is currently loaded":
+  `Settings` (`UserSettings`, pulled/pushed via `PullSettings`/`SettingsChanged` +
+  `OnSettingsChanged` event — note this is a plain C# `event`, not a UniRx `Subject`, unlike the rest
+  of the codebase's convention), `MetaInfo`/`ResourceContext` (which level's resources are active),
+  `PlayerInfo` (life count/speed/immortality for the level about to play), `Level`/`LevelState`
+  (the loaded SDK level + its runtime state). Each concern has its own `Assert*`/`Set*`/`Clear*` triad
+  — call `AssertX()` before reading a field you expect to already be populated, rather than
+  null-checking ad hoc. `AssertAll`/`ClearAll` only cover Level/PlayerInfo/Meta, not `Settings` or
+  `LevelState` (those are never "unset").
+- **`GameSettings.cs`** — tiny gameplay-tuning `ScriptableObject` (currently just `DamageTimeout`).
+  Not to be confused with `GameData.Settings` (`UserSettings`, the persisted player-facing options) —
+  this is designer-facing/build-time tuning, that is player-facing/save-file data.
+- **`GameCycleService.cs`** — life/damage/death state machine for whichever screen owns gameplay
+  simulation (`Services.Game` today). Subscribes to `LevelPlayer.OverlapDetectionProvider.IsCollided`;
+  exposes `GameAlive`/`GameDamage`/`GameDeath` as UniRx `Subject`s (this one *does* follow the
+  project's event convention). `DamageTimeout` is a debounce window (`GameSettings.DamageTimeout`)
+  during which further collisions are ignored — check `DamageTimeout`/`LifeCount <= 0` before assuming
+  every `IsCollided` tick produces a `GameDamage` emission.
+- **`KeybindingsService.cs`** — thin wrapper around the generated Input System `InputActionAsset`
+  (`InputSystem.actions.FindAction("...")`), one `InputAction` field per named action
+  (Move/Look/Action/Interact/Space/Previous/Next/Shift/Control/Delete/Cancel) plus `SubscribeXxx`
+  helpers that return an `IDisposable` unsubscribe handle. `MoveDirection`/`LookDirection` return the
+  *normalized* `Vector2` read each call — don't cache these across frames if the stick could move.
+  Action names here must exactly match action map entries in the Input System asset; if you need a
+  new bindable action, add it to the asset first, then add the matching field/`SubscribeXxx` pair here
+  following the existing naming.
+- **`Views/SettingsView.cs`** — the shared full-screen Settings UI, reused as-is by every screen (see
+  registration pattern above). Wraps `Utils/SettingsValues` (below) for the actual field bindings;
+  debounces any-field-changed via `AsyncRunner` (`BH.Shared.Async`) and persists through
+  `FileLoaderService.DebounceSave` before calling `GameData.SettingsChanged()`. `Reset()` restores
+  `GameData.Settings` defaults and re-pushes into the UI — if you add a new setting, make sure
+  `UserSettings.Reset()` (SDK-side) covers it too, or Reset silently leaves it unchanged.
+- **`Utils/SettingsValues.cs`** — the field-by-field UI↔`GameData.Settings` binding for
+  `SettingsView`, one `<Category>_<Field>` pair (queried by matching `kebab-case` element name) per
+  setting, each with a matching `_Changed` handler and a line in both `Push()` (data→UI) and `Pull()`
+  (UI→data, currently unused by `SettingsView` itself but kept for completeness/other callers).
+  **This file is 100% boilerplate-by-design** — when `UserSettings` gains a new field, add the
+  matching triad (field declaration + `Q<T>("kebab-case-name")` + `_Changed` handler +
+  `Register()`/`Push()`/`Pull()` lines) rather than trying to generalize/reflect over it; the flat
+  repetition is what keeps each setting's UI wiring greppable and independently debuggable.
+- **`Utils/UIUtils.cs`** — static math ported from Unity's own drag-field internals (int/float drag
+  sensitivity curves, `NiceDelta` axis-locking for click-drag, decimal rounding/clamping helpers).
+  Only consumed today by `Services.GameEditor`'s `FrameLabelField`/`SpeedLabelField` (custom
+  `IValueField<T>` drag-to-scrub labels) — kept here instead of in `GameEditor` because it's
+  screen-agnostic and could be reused by any future drag-numeric-field control.
+- **`Utils/InputSystemExtensions.cs`** — `SubscribeStarted`/`SubscribeCanceled`/`SubscribePerformed`
+  extension methods on `InputAction`, each returning an `IDisposable` that unhooks the handler
+  (`Disposable.Create`). `KeybindingsService.SubscribeImpl` is built on `SubscribePerformed`; reach for
+  the `Started`/`Canceled` variants directly when you need press/release edges instead of the
+  "performed" event.
+- **`Utils/ScopeExtensions.cs`** — `RegisterView`/`RegisterViewUnmanaged` VContainer extensions (query
+  `root.Q(name)`, throw `ArgumentNullException` if the UXML element is missing, then register the view
+  type with that element as a constructor parameter). This is the mechanism every `*Scope.cs` in the
+  project uses to wire a UI Toolkit view class to its root element — see root CLAUDE.md's Composition
+  root section for the managed (`RegisterView`) vs. unmanaged (`RegisterViewUnmanaged`) distinction.
+  Throwing on a missing element name is intentional/desired: it turns a silent null-ref later into an
+  immediate, readable startup failure pointing at the wrong UXML name.
+- **`UI/ToggleImageButtonWrapper.cs`** — wraps a `Button` + two `Texture2D`s (enabled/disabled) into a
+  boolean toggle: `Value` is a `ReactiveProperty<bool>`, clicking flips it, `SetValue` swaps
+  `backgroundImage` and the `:checked` pseudo-state. Used standalone (`new`, not DI) wherever a screen
+  needs one image-swap toggle button (e.g. `EditorView`'s play/pause button) — not registered in any
+  scope.
+- **`UI/ButtonMaskGroupWrapper.cs`** — the multi-button "which of these N buttons are currently
+  active" state holder, backed by `BH.Shared.Collections.BitMask64` (so it can track well beyond the
+  8-ish buttons a naive bool array would comfortably manage). `Add(...)` has three overloads: bind to
+  a `View`'s `Show`/`Hide`, bind to a same-named sibling `VisualElement` by name, or bind with no
+  auto-behavior (caller supplies `onEnable`/`onDisable`). Diffs old vs. new mask via
+  `BitMask64.GetEnableMask`/`GetDisableMask` on every click so only the buttons whose state actually
+  flipped get their `Enable()`/`Disable()` called — currently only consumed by `Services.GameEditor`
+  (`EditorCreateLevelView`'s preset picker, `EditorSettingsView`/`LevelSettingsView`'s tab groups) but
+  lives here as screen-agnostic UI plumbing, same reasoning as `UIUtils`.
+- **`ViewsUnmanaged/LoadingImageView.cs`** — the three-dot pulsing loading indicator (`ITickable`,
+  drives per-circle `opacity` via `BHMath.PingPong01` with a phase offset per dot). Used by both
+  `Services.Menu` (`LevelsView`) and `Services.GameEditor` (`EditorLevelsView`) — any future level-list
+  screen that needs a loading state should reuse this rather than re-implementing the pulse.
+- **`ViewsUnmanaged/PlayerLifeOptionsView.cs`** / **`PlayerSpeedOptionsView.cs`** — paired
+  slider+preset-toggle-group controls for picking life count (0/1/3/5-or-custom) and playback speed
+  (0.5/1.0/2.0/3.0-or-custom) before starting a level. Both follow the same shape: options group and
+  slider are kept in sync in both directions (`OptionsChanged`/`SliderChanged`), and any value outside
+  the fixed presets falls into a `default:`/custom bucket highlighted in the last toggle option. Only
+  consumed by `Services.Menu`'s `LevelView` (level-detail screen) today; if `Services.GameEditor` or
+  `Services.Game` ever need the same "choose lives/speed" control, reuse these rather than duplicating
+  the sync logic.
+
+## Conventions specific to this folder
+
+- **This assembly has no `Tests/` directory yet.** Per root CLAUDE.md's Testing section, the
+  non-Unity-touching pieces here worth testing first are `Utils/UIUtils.cs` (pure math) and
+  `GameData`'s `Assert*`/`Set*`/`Clear*` triads — create `Assets/Code/Services/Shared/Tests/` and the
+  test file even without a `Services.Shared.Tests.asmdef`, and ask the author to add that asmdef
+  (Rule 5), rather than skipping the test.
+- **UniRx `Subject` vs. plain C# `event`**: `GameCycleService` follows the project-wide UniRx
+  convention; `GameData.OnSettingsChanged` is a plain `event Action<UserSettings>` and is the one
+  deliberate exception in this folder — match whichever pattern the file you're editing already uses,
+  don't silently "fix" `GameData` to UniRx as a drive-by change.
+- **Manually-`new`'d helpers vs. DI-registered services**: `ToggleImageButtonWrapper`,
+  `ButtonMaskGroupWrapper`, `PlayerLifeOptionsView`, `PlayerSpeedOptionsView`, `LoadingImageView` are
+  all constructed directly (`new X(...)`) by the parent `View` that owns them, not resolved through
+  VContainer — they're view-local UI composition helpers, not services. Only `SettingsView` (and the
+  handful of files in `Services/Root`) are registered through a `*Scope.cs`.
+- **`SettingsValues`' flat one-field-per-line style is intentional** (see above) — resist the urge to
+  collapse it into a reflection-driven or dictionary-driven loop; every other file in this folder that
+  touches `UserSettings` fields (`SettingsView`, any future settings-adjacent view) should match this
+  same explicit style rather than introducing a second pattern for the same job.

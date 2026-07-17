@@ -1,0 +1,210 @@
+# CLAUDE.md — Assets/Code/GamePlayer
+
+This file is scoped to `GamePlayer` (asmdef, `allowUnsafeCode: true`), the runtime **level-playback
+/simulation engine**. It depends on `Core`, `Shared`, the SDK, and the vendored
+`vertoker.UnityIntervalTree`/`vertoker.CollisionDetection2D` packages. Heavily Unity Jobs + Burst +
+DOTS (`Unity.Entities`). Not touched by `GameEditor` (the editing-domain asmdef) — that one only
+depends on `Core`/`Shared`; this folder is consumed by `Services.Game` (playback) and
+`Services.GameEditor` (in-editor preview simulation) but does not depend on either.
+
+Read root `CLAUDE.md` first for project-wide rules (only `.cs`/`.md` edits, no `.asmdef` creation,
+English-only comments, empty keyframe collections are valid data, `BH_USE_BURST` gating, etc.) —
+this file only adds folder-local context.
+
+## Composition root
+
+- `LevelPlayer.cs` — the entry point of this folder. Owns and wires `LevelFrameState`,
+  `LevelFrameStateBuilder`, and every `Providers/*`. Single per-frame API: `Simulate(ref LevelState
+  state, FrameData data)`. `ClearLevel()` resets text cache + audio; `Dispose()` tears down every
+  provider + `LevelFrameState`'s `Allocator.Persistent` native containers.
+- `LevelPlayerSettings.cs` — `ScriptableObject` tunables: `MaxFrameInstances` (2048 default — the
+  hard cap every `LevelFrameState`/provider native array is sized to), `MaxFrameTracks` (16, audio
+  track cap), `MaxChildInherit` (16, parent-chain depth cap for `BuildInstancesParentingJob`'s
+  `stackalloc`), `CameraHeight`.
+
+## Per-frame pipeline (read this before touching any Build/Render job)
+
+`LevelPlayer.Simulate` does two steps:
+
+**Step 1 — Build** (`LevelFrameStateBuilder.Build`, all on `Unity.Jobs`, `.Complete()`d before
+returning):
+1. Phase A, four independent jobs combined via `JobHandle.CombineDependencies`:
+   `BuildIdsJob` (which ids are alive this frame, from the `Frame2Id`/`Audio2Id` interval trees),
+   `BuildThemeJob`, `BuildCameraJob`, `BuildPlayerJob`.
+2. Phase B, gated by `FrameIds.HasIds`/`HasAudioIds`: `BuildAudioJob` (per audio track) and
+   `BuildInstancesJob` (per frame instance) run in parallel when both id sets are present, else
+   whichever one applies runs alone.
+3. Phase C: `BuildInstancesParentingJob` runs after `BuildInstancesJob` (needs its local
+   transforms) — walks each instance's parent chain and writes global transforms/visibility, and as
+   a phone-perf special case also writes `TextureMatrices`/`TextureVisibles` inline.
+   `// TODO found a way to parallelize jobs` marks this as intentionally conservative sequencing —
+   don't reorder without re-checking the data dependencies above.
+
+**Step 2 — Apply** (main thread, against the now-populated `LevelFrameState`):
+`_effectsProvider.Apply` → `_textsProvider.Apply` → `_audioProvider.Apply` (only when
+time/speed/play actually changed) → `OverlapDetectionProvider.ForceUpdateData` (only when
+`FramePlayerData.Collision` is set). **Textures have no apply call here** — texture rendering is
+driven separately every `PresentationSystemGroup` tick by the DOTS `RenderInstancesSystem`, which
+reads `LevelFrameState.FrameTextureInstances`/`FrameIds` directly via a reference stashed by
+`TexturesProvider`.
+
+- `LevelFrameState.cs` — the per-frame "blackboard": fixed-capacity native containers sized once
+  from `LevelPlayerSettings`, reused every frame (no per-frame allocation). Composed of the five
+  `Models/Groups/*FrameGroup` structs plus `FramePlayerData`/`FrameTheme`. Every Build job writes
+  into it; every Provider reads from it.
+- `LevelFrameStateBuilder.cs` — the scheduler above; not a job itself.
+
+## Layer map (folders)
+
+- **Jobs/** — the Build chain (see pipeline above) plus render/collision jobs. Every job struct is
+  wrapped `#if BH_USE_BURST [BurstCompile(FloatPrecision.Low, FloatMode.Fast,
+  OptimizeFor.Performance)] #endif` — copy this attribute verbatim for any new job. Two files have
+  it **commented out**, not just gated: `BuildInstancesJob` (`// TODO fix bug with visual effects,
+  it disable by itself because burst compiler (see EffectMath.SetEffect)`) and
+  `RenderTextureInstancesChunkJob` (no reason given) — check before assuming Burst is live there.
+- **Models/** — plain data types: root-level (`AABB2D`, `CircleCollisionData`, `CollisionResult`,
+  `LevelPlayerInfo`, `PlayerFrameData`, `TextFrameData`), `Audio/` (`AudioProperties`,
+  `TrackTimeControl`), `Effects/` (`EffectCommandBuffer`, `EffectControlData`, `EffectProperties`,
+  `EffectTimeData`), `Groups/` (the six per-object-type frame buffers — see below).
+- **Providers/** — main-thread-owned pools/bridges that turn `LevelFrameState` into actual
+  Unity objects (`AudioSource`, `VisualEffect`, `UniTextWorld`, ECS entities). See "Central
+  services" below.
+- **Utils/** — static math/helpers consumed by the Jobs (`FrameMath`, `LevelPlayerMath`,
+  `AudioMath`, `EffectMath`, `CollisionUtils`, `NameUtils`).
+- **Tests/** — `GamePlayer.Tests.asmdef`, EditMode/NUnit. Currently only
+  `LevelPlayerMathTests` (covers `LevelPlayerMath.FindMatchIndexes`) — everything else in this
+  folder (jobs, providers) is untested at this layer, since Burst/Jobs/DOTS mostly need
+  PlayMode/integration coverage instead. Per root CLAUDE.md's Testing priority, new plain-data/math
+  additions to `Models/`/`Utils/` should get tests here first.
+- **PostProcessing/** — currently just a `README.md` design spec (PA→URP volume parameter mapping
+  notes: Bloom/Chroma/Vignette/Lens Distortion/Film Grain/Color Curves/Digital Glitch/Background
+  Gradient/LGG/SMH/White Balance/Motion Blur/Analog Glitch). No implementation yet.
+
+## Central services (Providers/ — read these before touching the Apply step)
+
+- **`TexturesProvider`** — sets up the DOTS side: instantiates `MaxFrameInstances` render entities
+  from one prototype entity, tags each with a `TextureInstanceIndexComponent` (dense index), then
+  hands the entity array + a `LevelFrameState` reference to `RenderInstancesSystem.Init`. Read this
+  together with `RenderInstancesSystem` — it's the bridge from job-based simulation into DOTS
+  presentation.
+- **`RenderInstancesSystem`** — the only `ISystem` in the folder
+  (`[UpdateInGroup(typeof(PresentationSystemGroup))]`); everything else in this folder schedules
+  `Unity.Jobs` by hand and `.Complete()`s synchronously, this one runs automatically every ECS frame
+  once `Init` has been called. Silently no-ops until then. Owns an `EntityQuery` over
+  `TextureInstanceIndexComponent` and schedules `RenderTextureInstancesChunkJob` each tick — the
+  only one of the three `RenderTextureInstances*Job` variants actually wired into production;
+  `RenderTextureInstancesEntityJob`/`RenderTextureInstancesParallelJob` are earlier perf experiments
+  (their comments record benchmark numbers) left in the codebase, not dead-obviously but worth
+  confirming with the author before extending either.
+- **`EffectsProvider`** — the VFX Graph analog of `TexturesProvider`: fixed pool of
+  `MaxFrameInstances` VFX GameObjects. `Apply` pipeline: `SetEffectsActive` → schedule
+  `RenderEffectTransformsJob` over the active `TransformAccessArray` → `UpdateProperties` (push
+  changed `EffectProperties`; only re-pushes *all* properties when the pool slot's effect identity
+  changed, otherwise only the incremental `EffectUpdateMasks` dirty bits — an important perf
+  invariant) → schedule `RenderEffectSimulateJob` (builds an `EffectCommandBuffer` per effect) →
+  `Simulate` (main-thread `VisualEffect.Simulate`/`Reinit`/`SendEvent` playback).
+- **`AudioProvider`** — mirrors `FrameAudio` onto a fixed pool of `AudioSource`s +
+  `AudioMixer`/`AudioMixerGroup`. Uses `TrackTimeControl` per track to detect when the real
+  `AudioSource.time` has drifted from predicted game time and needs a hard re-seek — scrubbing,
+  pausing, or speed changes desync Unity's own audio clock from the simulation clock, so this is
+  never skipped even though it's the one provider whose `Apply` is conditionally skipped upstream.
+- **`OverlapDetectionProvider`** — player-vs-texture collision entry point,
+  `IObservable<CollisionResult> IsCollided`. Also exposes three **static** helpers used elsewhere in
+  the codebase for ad-hoc queries outside the per-frame gameplay path: `CollideTextures(point,
+  radius, ...)`, `CollideTextures(point, ...)` (no radius), `CollideAll(point, ...)` (AABB-contains
+  across *all* instances, not just textures — used for in-editor picking).
+- **`TextsProvider`** vs **`TextCharacterCache`** — easy to conflate. `TextsProvider` renders
+  per-frame `TextObject` instances (pool sized `MaxFrameInstances`, 254-char cap per text since the
+  SDK model is UTF-8 but Unity text is UTF-16), driven every `Simulate`. `TextCharacterCache` is the
+  font **glyph atlas warm-up cache** (keyed by `FontResourceId`), driven directly by `LevelPlayer`
+  at construction/`ClearLevel` — not part of the per-frame pipeline.
+- **`EffectPropertyPool<T>`** — tiny generic pool reusing `AnimationCurve`/`Gradient` instances
+  instead of allocating one per effect-property assignment (VFX curve/gradient overrides need actual
+  objects, not blittable data).
+
+## `Models/Groups/*FrameGroup` pattern
+
+All six share one shape: `struct : IDisposable`, constructed with a capacity int that allocates
+every field as `NativeArray<T>(count, Allocator.Persistent)` (or `NativeHashMap`/`NativeReference`),
+disposed field-by-field. They are structure-of-arrays per-object-type frame buffers, indexed by a
+**type-local dense index**, not by `ObjectId` or frame index directly.
+
+- **`IdsFrameGroup`** — the hub. `Counts` (indexed by `RectIndex`/`TextureIndex`/`EffectIndex`/
+  `TextIndex`/`AudioTrackIndex` constants, exposed as `InstanceCount`/`TextureInstanceCount`/...),
+  `Id2Index`/`ParentFrameIndexes`, and the bidirectional `Index2X`/`XIndex2Index` maps translating
+  global frame index ↔ each type's dense index space. `HasIds`/`HasAudioIds` gate the builder's
+  job-scheduling branch (see pipeline above).
+- **`InstancesFrameGroup`** — local/global visible masks + `RectTransform2D` transforms.
+  `CameraTransform`/`CameraVisible` are indexer properties onto the reserved `FrameIndex.Camera`
+  slot. Local and Global are deliberately separate arrays, not in-place updated
+  (`// 2 array, 2 jobs, parenting requires precalculation in 1 job`).
+- **`TextureInstancesFrameGroup`** / **`EffectInstancesFrameGroup`** / **`TextInstancesFrameGroup`**
+  / **`AudioFrameGroup`** — per-type payload, each consumed by its matching `Providers/*`.
+  `AudioFrameGroup` is sized by `MaxFrameTracks`, the other four by `MaxFrameInstances`.
+
+## Conventions specific to this folder
+
+- **Empty keyframe collections are valid data** (see root CLAUDE.md) — every `FrameMath.Get*`/
+  `GetGlobal*` starts with `if (states.Length == 0) return fallbackValue;`, falling back to
+  `defaults.*` (`BH.Core.Utils`). Any new code reading a keyframe slice directly must replicate this,
+  not assume ≥1 keyframe.
+- **`FrameMath`** has two parallel families: "Local" (`GetBool/GetFloat/GetFloat2/.../GetTheme`)
+  evaluates a `NativeList<TKeyState>` against absolute frame/time — used for camera/player/theme.
+  "Global" (`GetGlobalInt/Float/.../GetGlobalUV`) evaluates a `NativeSlice<TKeyState>` (a per-instance
+  slice of a shared array) against the instance's **local** frame/time via
+  `FrameUtils.ToLocalFrame`/`ToGlobalFrame` — used for every per-`ObjectId` component track in
+  `BuildInstancesJob`. Both families share the same shape:
+  `LevelPlayerMath.FindMatchIndexes` → single-keyframe evaluate vs. two-keyframe `GetLerpT` +
+  `lerp`. A new keyframe-typed property needs a new `Get*`/`GetGlobal*` pair added here.
+- **`LevelPlayerMath.FindMatchIndexes`** is the one index-resolution primitive every `FrameMath.Get*`
+  builds on — currently a linear scan (`// TODO make version for binary search (there is guarantee
+  for keyframes in sorted way)`). Has a regression test documenting a past bug where the
+  exact-match branch could overwrite both indexes incorrectly — read
+  `LevelPlayerMathTests.FindMatchIndexes_FrameBeforeAllKeyframes_TwoElements_ClampsToClosestUpper`
+  before touching this function.
+- **`[StructLayout(LayoutKind.Explicit)]` + `[FieldOffset]` + unsafe `GetData<T>`** packs
+  heterogeneous per-effect/per-audio-slot properties into one fixed-size blittable struct addressable
+  by a runtime property index (`AudioProperties`, `EffectProperties`) — this is how
+  `AudioMath.SetMixer`/`EffectMath.SetEffect` push arbitrary property types onto
+  `AudioMixer`/`VisualEffect` without per-property boilerplate. `EffectProperties` additionally needs
+  `Data2Property`/`Property2Data` indirection because field declaration order is packed by size
+  (128/16/8/4/1-byte groups) while the logical property index order (from the SDK's
+  `EffectGameStatic`) differs. **A new effect property must be added in three places**: this struct
+  (offset), `EffectMath.GetEffect*` (population), and the SDK's `EffectGameStatic` (index).
+- **`FixedBitArray64` dirty/active mask pattern** recurs in `AudioProvider`/`EffectsProvider`:
+  `disableMask = prevMask & ~nextMask`, reset those, then `SetOverrides` for `nextMask` — always
+  reset-before-set, and skip entirely when `enableMask.None()`. `AudioMath`/`EffectMath`'s
+  `GetAudioX`/`GetEffectX` helpers compute these masks via an approximately-equal "is this
+  non-default" check per sub-property, so only overridden params get pushed downstream.
+- **Count-driven pool pattern** (not id-driven) repeats verbatim across `AudioProvider`,
+  `EffectsProvider`, `TextsProvider`, `TextCharacterCache`: pre-instantiate a fixed pool of
+  `MaxFrameInstances`/`MaxFrameTracks` GameObjects under one root `Transform`, then each frame
+  `SetXActive(count)` grows/shrinks by enabling from the low end / disabling from the high end
+  (never mid-pool holes).
+- **Native allocator convention**: `Allocator.Persistent` for anything living across frames (all
+  `Groups/*`, provider-owned arrays), `Allocator.TempJob` for short-lived per-call scratch
+  (`OverlapDetectionProvider`'s result references), `Allocator.Temp` only inside tests /
+  `CollisionUtils.GetAABB`'s 4-corner scratch. `[NativeDisableParallelForRestriction]` appears
+  wherever a job writes into a type-local dense index different from its `Execute(int index)` loop
+  index (e.g. `BuildInstancesJob` writing `ColliderIds[textureIndex]` while looping `index`).
+- **`struct` vs `class`**: `struct` for anything crossing into Burst/job land or stored in a
+  `NativeArray` (models, groups, jobs); `class` reserved for main-thread-only orchestration/provider
+  code (`LevelPlayer`, `LevelFrameStateBuilder`, all of `Providers/*` except `RenderInstancesSystem`).
+
+## Files that punch above their size (read before extending)
+
+- `Utils/FrameMath.cs` — the keyframe-evaluation engine every Build job depends on; understand the
+  Local/Global split and the empty-collection fallback before touching any Build job.
+- `LevelFrameStateBuilder.cs` + `LevelFrameState.cs` — the entire per-frame dependency graph; read
+  together (see pipeline section above).
+- `Models/Effects/EffectProperties.cs` + `Utils/EffectMath.cs` — the packed-struct/property-index/
+  mask machinery; any new effect parameter touches both (plus the SDK's `EffectGameStatic`).
+- `Jobs/BuildInstancesJob.cs` — the single largest Build job (transform resolution + all three
+  `ObjectType` branches); also the one with Burst compilation commented out due to an unresolved VFX
+  bug.
+- `Jobs/BuildInstancesParentingJob.cs` — small file, but the `stackalloc` parent-chain walk plus the
+  inlined texture-matrix phone-perf optimization is easy to misread as dead code if skimmed.
+- `Providers/EffectsProvider.cs` — five-step `Apply` mixing jobs and main-thread VFX calls; the
+  "effect identity changed" vs. "dirty mask only" distinction in `UpdateProperties` is easy to miss.
+- `Providers/TexturesProvider.cs` + `Providers/RenderInstancesSystem.cs` — the job-based-simulation
+  → DOTS-presentation bridge; read as a pair.

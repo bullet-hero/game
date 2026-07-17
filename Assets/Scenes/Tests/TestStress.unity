@@ -165,8 +165,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Test.TestRender
   EntityCount: 5000
   Mesh: {fileID: 10210, guid: 0000000000000000e000000000000000, type: 0}
-  Material: {fileID: 2100000, guid: 847f1879912592146958b6e056fe583b, type: 2}
-  Textures: []
+  Material: {fileID: 2100000, guid: dd664b3a3f53ad64c87bde4e99cf36de, type: 2}
+  Textures:
+  - {fileID: 2800000, guid: 8b7499c74bc9eba4a941a930811df7b2, type: 3}
+  - {fileID: 2800000, guid: ceb01f74f3a301d4d9c9781d8181e75a, type: 3}
   SpeedRotate:
     x: 0.1
     y: 0.5
