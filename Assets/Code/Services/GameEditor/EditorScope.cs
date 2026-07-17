@@ -72,7 +72,8 @@ namespace BH.Services.GameEditor
             builder.RegisterViewUnmanaged<TextureSelectorView>(root, "texture-selector-view");
             builder.RegisterViewUnmanaged<ColliderSelectorView>(root, "collider-selector-view");
             builder.RegisterViewUnmanaged<EaseSelectorView>(root, "ease-selector-view");
-            builder.RegisterViewUnmanaged<StringLocalizedEditorView>(root, "string-localized-editor-view");
+            builder.RegisterViewUnmanaged<FontSelectorView>(root, "font-selector-view");
+            builder.RegisterViewUnmanaged<StringLocalizedEditorView>(root, "string-localized-editor-container");
             
             builder.RegisterView<EditorSettingsView>(root, "editor-settings-screen");
             builder.RegisterViewUnmanaged<EditorLevelsView>(root, "open-level-view");

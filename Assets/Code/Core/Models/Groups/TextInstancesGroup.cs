@@ -7,6 +7,7 @@ using BH.Core.Services;
 using BH.SDK.Models.Enum.Text;
 using BH.SDK.Models.Objects;
 using BH.SDK.Models.Primitives;
+using BH.SDK.Models.Primitives.Resources;
 using BH.Shared.Collections;
 using BH.Shared.Extensions;
 using Unity.Collections;
@@ -60,6 +61,13 @@ namespace BH.Core.Models.Groups
             var instance = TextInstances[objectId];
             instance.HorizontalAlignment = horizontal;
             instance.VerticalAlignment = vertical;
+            TextInstances[objectId] = instance;
+        }
+        /// <summary> Overwrites an existing object's cached FontResourceId (TextInstance is a read-modify-write value struct, not a reference) - doesn't touch FontCharacterCache, same accepted scope as SetText not re-warming glyphs for newly-typed characters. </summary>
+        public void SetFontResourceId(ObjectId objectId, FontResourceId fontResourceId)
+        {
+            var instance = TextInstances[objectId];
+            instance.FontResourceId = fontResourceId;
             TextInstances[objectId] = instance;
         }
         public void Remove(ObjectId objectId)

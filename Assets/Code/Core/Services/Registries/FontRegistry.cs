@@ -11,6 +11,8 @@ namespace BH.Core.Services.Registries
         
         public FontResourceId GetFontResourceId(UniTextFont font) => _font2Id[font];
         public UniTextFont GetFont(FontResourceId fontResourceId) => _id2Font[fontResourceId];
+        /// <summary> Safe variant of GetFont - a user-defined font whose resource failed to load never gets registered (see RegistryManager.LoadFontsAsync), so callers that iterate LevelResources.Fonts directly can't assume every declared id is present. </summary>
+        public bool TryGetFont(FontResourceId fontResourceId, out UniTextFont font) => _id2Font.TryGetValue(fontResourceId, out font);
         
         public IEnumerable<UniTextFont> Fonts => _font2Id.Keys;
         public IEnumerable<FontResourceId> FontResourceId => _font2Id.Values;

@@ -79,6 +79,7 @@ namespace BH.Services.GameEditor.Views
             InspectorView inspectorView, InspectorKeyView inspectorKeyView,
             ParentSelectorView parentSelectorView, TextureSelectorView textureSelectorView,
             ColliderSelectorView colliderSelectorView, EaseSelectorView easeSelectorView,
+            FontSelectorView fontSelectorView, StringLocalizedEditorView stringLocalizedEditorView,
             SelectionService selection, KeybindingsService keybindings,
             GameData gameData, PlayerService playerService, PlayData playData,
             EditorService editorService, LevelEditor editor, UserLogger logger,
@@ -139,6 +140,8 @@ namespace BH.Services.GameEditor.Views
             AddChild(textureSelectorView);
             AddChild(colliderSelectorView);
             AddChild(easeSelectorView);
+            AddChild(fontSelectorView);
+            AddChild(stringLocalizedEditorView);
 
             _disposables = new CompositeDisposable(32);
         }

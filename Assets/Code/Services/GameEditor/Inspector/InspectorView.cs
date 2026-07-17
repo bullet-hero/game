@@ -31,7 +31,7 @@ namespace BH.Services.GameEditor.Inspector
         public InspectorView(GameData gameData, SelectionService selection, LevelEditor editor,
             OperationPool operationPool, EditorSettings editorSettings, ParentSelectorView parentSelectorView,
             TextureSelectorView textureSelectorView, ColliderSelectorView colliderSelectorView,
-            StringLocalizedEditorView stringLocalizedEditorView,
+            StringLocalizedEditorView stringLocalizedEditorView, FontSelectorView fontSelectorView,
             RegistryManager registryManager, GameResources gameResources,
             VisualElement root) : base(root)
         {
@@ -43,7 +43,8 @@ namespace BH.Services.GameEditor.Inspector
             _textureView = new InspectorTextureView(editor, operationPool, editorSettings, gameData, registryManager,
                 gameResources, textureSelectorView, colliderSelectorView, root);
             _effectView = new InspectorEffectView(editor, operationPool, editorSettings, gameData, root);
-            _textView = new InspectorTextView(editor, operationPool, editorSettings, gameData, stringLocalizedEditorView, root);
+            _textView = new InspectorTextView(editor, operationPool, editorSettings, gameData,
+                stringLocalizedEditorView, fontSelectorView, root);
         }
 
         protected override void InitializeImpl()

@@ -44,7 +44,12 @@ namespace BH.Core.Services.Registries
             _descriptors.Clear();
         }
         
+        public ResourceDescriptor GetDescriptor(ResourceId resourceId) => _descriptors[resourceId];
+        
         public object Get(ResourceId resourceId) => _descriptors[resourceId].Object;
+        public string GetUri(ResourceId resourceId) => _descriptors[resourceId].Uri;
+        public ResourceUriType GetUriType(ResourceId resourceId) => _descriptors[resourceId].UriType;
+        public ResourceType GetType(ResourceId resourceId) => _descriptors[resourceId].Type;
     }
 
     public struct ResourceDescriptor

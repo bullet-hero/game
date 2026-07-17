@@ -156,5 +156,10 @@ namespace BH.Core.Services
         public Texture2D GetTexture(ResourceId resourceId) => (Texture2D)_registry.Get(resourceId);
         public AudioClip GetAudio(ResourceId resourceId) => (AudioClip)_registry.Get(resourceId);
         public UniTextFont GetFont(ResourceId resourceId) => (UniTextFont)_registry.Get(resourceId);
+        
+        public ResourceDescriptor GetDescriptor(ResourceId resourceId) => _registry.GetDescriptor(resourceId);
+        public string GetUri(ResourceId resourceId) => _registry.GetUri(resourceId);
+        public ResourceUriType GetUriType(ResourceId resourceId) => _registry.GetUriType(resourceId);
+        public ResourceType GetType(ResourceId resourceId) => _registry.GetType(resourceId);
     }
 }

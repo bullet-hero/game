@@ -5,6 +5,7 @@ using BH.GameEditor.Services;
 using BH.SDK.Models.Enum.Text;
 using BH.SDK.Models.Interfaces.Values;
 using BH.SDK.Models.Objects;
+using BH.SDK.Models.Primitives.Resources;
 using BH.Services.GameEditor.Inspector.Contextual;
 using BH.Services.GameEditor.Settings;
 using BH.Services.GameEditor.Utils;
@@ -18,19 +19,21 @@ namespace BH.Services.GameEditor.Inspector
     public class InspectorTextView : BaseInspectorObjectView<TextObject>
     {
         private readonly StringLocalizedEditorView _localizedEditor;
+        private readonly FontSelectorView _fontSelector;
         private readonly TextAlignmentGridWrapper _alignment;
 
         private readonly Foldout _foldout;
 
         private readonly StringValueView _text;
-        private readonly Button _fontId; // TODO
+        private readonly Button _fontId;
         private readonly Toggle _wordWrap;
 
         public InspectorTextView(LevelEditor editor, OperationPool operationPool,
             EditorSettings editorSettings, GameData gameData, StringLocalizedEditorView localizedEditor,
-            VisualElement root) : base(editor, operationPool, editorSettings, gameData, root)
+            FontSelectorView fontSelector, VisualElement root) : base(editor, operationPool, editorSettings, gameData, root)
         {
             _localizedEditor = localizedEditor;
+            _fontSelector = fontSelector;
 
             _foldout = root.Q<Foldout>("inspector-text-foldout");
 
@@ -58,6 +61,7 @@ namespace BH.Services.GameEditor.Inspector
 
             _text.ValueChanged.Subscribe(OnTextChanged).AddTo(BindDisposables);
             _text.EditLocalizedRequested.Subscribe(_ => OnEditLocalizedRequested()).AddTo(BindDisposables);
+            _fontId.SubscribeCallback<ClickEvent>(OnFontIdClicked).AddTo(BindDisposables);
             _wordWrap.SubscribeCallbackValue(OnWordWrapChanged).AddTo(BindDisposables);
             _alignment.Picked.Subscribe(OnAlignmentPicked).AddTo(BindDisposables);
 
@@ -82,6 +86,7 @@ namespace BH.Services.GameEditor.Inspector
         private void RefreshFields()
         {
             _text.Bind(Object.Text);
+            _fontId.text = Object.FontResourceId.ToString();
             _wordWrap.SetValueWithoutNotify(Object.WordWrap);
             _alignment.SetCurrent(Object.HorizontalAlignment, Object.VerticalAlignment);
         }
@@ -95,6 +100,18 @@ namespace BH.Services.GameEditor.Inspector
         private void OnEditLocalizedRequested()
         {
             _localizedEditor.Open(Object.Text, OnTextChanged);
+        }
+        private void OnFontIdClicked(ClickEvent evt)
+        {
+            _fontSelector.Open(Object.FontResourceId, OnFontPicked);
+        }
+        private void OnFontPicked(FontResourceId fontResourceId)
+        {
+            if (fontResourceId == Object.FontResourceId) return;
+
+            var operation = OperationPool.Get<OpLevelObjectFontId>();
+            operation.Init(Object.ObjectId, fontResourceId);
+            Editor.Execute(operation, GameData);
         }
         private void OnWordWrapChanged(ChangeEvent<bool> evt)
         {
