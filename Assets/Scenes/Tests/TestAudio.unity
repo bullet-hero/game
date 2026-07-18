@@ -148,9 +148,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6fc8f5cc29b14e26b481a295d5dd1667, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Test.TestResourceLoading
-  uri: TestResources/0_Square.png
-  uriType: 1
-  type: 2
+  uri: TestResources/Spear of Justice.mp3
+  uriType: 5
+  type: 3
+  resourceSettings: {fileID: 11400000, guid: 792cb68e21d12cb48a8214fc00524d12, type: 2}
   source: {fileID: 895169596}
   spriteRenderer: {fileID: 1084689142}
   text: {fileID: 744415334}
@@ -411,15 +412,13 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   text: cool
+  font: {fileID: 0}
   fontStack: {fileID: 11400000, guid: 2969485968278d44ebc75ffb13f70649, type: 2}
   fontSize: 1
-  baseDirection: 2
   wordWrap: 1
+  padding: {x: 0, y: 0, z: 0, w: 0}
   horizontalAlignment: 1
   verticalAlignment: 2
-  overEdge: 0
-  underEdge: 0
-  leadingDistribution: 0
   autoSize: 1
   minFontSize: 0.01
   maxFontSize: 3.1
@@ -427,6 +426,7 @@ MonoBehaviour:
     items: []
   stylePresets:
     items: []
+  useGlobalStylePreset: 1
   renderMode: 0
   highlighter:
     rid: 1416050276442833186
@@ -468,7 +468,7 @@ AudioSource:
   m_GameObject: {fileID: 895169595}
   m_Enabled: 1
   serializedVersion: 4
-  OutputAudioMixerGroup: {fileID: 0}
+  OutputAudioMixerGroup: {fileID: 24300002, guid: 089c68775ed38f941902d7aefd1e9108, type: 2}
   m_audioClip: {fileID: 0}
   m_Resource: {fileID: 0}
   m_PlayOnAwake: 0
@@ -741,7 +741,7 @@ GameObject:
   m_IsActive: 1
 --- !u!212 &1084689142
 SpriteRenderer:
-  serializedVersion: 2
+  serializedVersion: 3
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
@@ -798,6 +798,7 @@ SpriteRenderer:
   m_SpriteTileMode: 0
   m_WasSpriteAssigned: 0
   m_SpriteSortPoint: 0
+  m_BlendShapeWeights: []
 --- !u!4 &1084689143
 Transform:
   m_ObjectHideFlags: 0

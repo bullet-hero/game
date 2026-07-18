@@ -1,5 +1,6 @@
 ﻿using BH.Core.Models;
 using BH.Core.Models.Groups;
+using BH.GamePlayer.Models.Audio;
 using BH.GamePlayer.Models.Groups;
 using BH.GamePlayer.Utils;
 using BH.SDK.Models.Primitives;
@@ -33,7 +34,7 @@ namespace BH.GamePlayer.Jobs
             var localTime = FrameUtils.ToLocalTime(Data.Time, audioInstance.StartTime);
             var localEndTime = FrameUtils.ToLocalTime(audioInstance.EndTime, audioInstance.StartTime);
             localTime = math.clamp(localTime, 0, localEndTime);
-            localTime = audioInstance.OffsetLocalTime + localTime;
+            localTime = audioInstance.OffsetTime + localTime;
             // Debug.Log($"Local time: {localTime}, id: {audioId}, index: {audioIndex}," +
                       // $"time: {Data.Time}, start: {audioInstance.startTime}, end: {audioInstance.endTime}");
             
@@ -49,9 +50,23 @@ namespace BH.GamePlayer.Jobs
             FrameAudio.Volumes[audioIndex] = volume;
             FrameAudio.StereoPans[audioIndex] = stereoPan;
 
-            if (Audio.EffectInstances.TryGetValue(audioId, out var effectInstance))
+            if (audioInstance.ActiveEffects)
             {
-                AudioMath.GetAudio(ref effectInstance, out var properties, out var mask);
+                var properties = new AudioProperties();
+                var mask = FixedBitArray64.ConstNone;
+            
+                AudioMath.GetAudioLowpass(ref Audio.LowpassEffects.GetUnsafeRefValue(audioId), ref properties, ref mask);
+                AudioMath.GetAudioHighpass(ref Audio.HighpassEffects.GetUnsafeRefValue(audioId), ref properties, ref mask);
+                AudioMath.GetAudioEcho(ref Audio.EchoEffects.GetUnsafeRefValue(audioId), ref properties, ref mask);
+                AudioMath.GetAudioReverb(ref Audio.ReverbEffects.GetUnsafeRefValue(audioId), ref properties, ref mask);
+                AudioMath.GetAudioChorus(ref Audio.ChorusEffects.GetUnsafeRefValue(audioId), ref properties, ref mask);
+                AudioMath.GetAudioPitchShifter(ref Audio.PitchShifterEffects.GetUnsafeRefValue(audioId), ref properties, ref mask);
+                AudioMath.GetAudioDistortion(ref Audio.DistortionEffects.GetUnsafeRefValue(audioId), ref properties, ref mask);
+                AudioMath.GetAudioFlange(ref Audio.FlangeEffects.GetUnsafeRefValue(audioId), ref properties, ref mask);
+                AudioMath.GetAudioCompressor(ref Audio.CompressorEffects.GetUnsafeRefValue(audioId), ref properties, ref mask);
+                AudioMath.GetAudioNormalize(ref Audio.NormalizeEffects.GetUnsafeRefValue(audioId), ref properties, ref mask);
+                AudioMath.GetAudioParamEQ(ref Audio.ParamEQEffects.GetUnsafeRefValue(audioId), ref properties, ref mask);
+                
                 FrameAudio.AudioProperties[audioIndex] = properties;
                 FrameAudio.AudioMasks[audioIndex] = mask;
             }

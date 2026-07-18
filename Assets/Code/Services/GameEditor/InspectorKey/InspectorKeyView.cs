@@ -1,12 +1,14 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using System.Threading;
 using BH.Core;
 using BH.Core.Models.Scriptables;
 using BH.GameEditor;
 using BH.GameEditor.Base;
 using BH.GameEditor.Services;
+using BH.SDK.Models.Audio;
 using BH.SDK.Models.Enum;
 using BH.SDK.Models.Objects;
+using BH.SDK.Models.Primitives;
 using BH.SDK.Rules;
 using BH.Services.GameEditor.Inspector.Contextual;
 using BH.Services.GameEditor.InspectorKey.Tracks;
@@ -30,8 +32,9 @@ namespace BH.Services.GameEditor.InspectorKey
     /// Root of the keyframe inspector (inspector-keyframe-tab) - Bind/Unbind pattern like
     /// InspectorView, but driven by KeySelectionService/KeyId instead of SelectionService/ObjectId.
     /// The "keyframe-core" wrapper (base fields) is hidden until a key is selected (mirrors
-    /// BaseInspectorObjectView's Hide/Show); once bound, routes to exactly one of 10 child track
-    /// views (Assets/Code/Services/GameEditor/InspectorKey/Tracks/*.cs) matching KeyId.Track -
+    /// BaseInspectorObjectView's Hide/Show); once bound, routes to exactly one of 10 RectObject
+    /// track views OR one of 2 audio (LevelTrack) track views (Assets/Code/Services/GameEditor/
+    /// InspectorKey/Tracks/*.cs) matching KeyId.Track, picking the dictionary by KeyId.IsAudioKey -
     /// each track view hides its own Foldout except while it's the one currently bound.
     /// </summary>
     public class InspectorKeyView : View
@@ -52,10 +55,12 @@ namespace BH.Services.GameEditor.InspectorKey
 
         private readonly AsyncRunner<ChangeEvent<int>> _frameChangedRunner;
         private readonly Dictionary<KeyTrack, IInspectorKeyTrackView> _trackViews;
+        private readonly Dictionary<KeyTrack, IInspectorAudioKeyTrackView> _audioTrackViews;
         private readonly CompositeDisposable _disposables = new(8);
 
         private KeyId? _boundKey;
         private RectObject _boundObject;
+        private LevelTrack _boundAudioTrack;
 
         public InspectorKeyView(GameData gameData, GameResources gameResources, KeySelectionService keySelection, LevelEditor editor,
             OperationPool operationPool, EaseSelectorView easeSelector, EditorSettings settings, VisualElement root) : base(root)
@@ -96,6 +101,11 @@ namespace BH.Services.GameEditor.InspectorKey
                 { KeyTrack.UV, new InspectorKeyUVView(root, settings, editor, operationPool, gameData) },
                 { KeyTrack.FontSize, new InspectorKeyFontSizeView(root, settings, editor, operationPool, gameData) },
             };
+            _audioTrackViews = new Dictionary<KeyTrack, IInspectorAudioKeyTrackView>
+            {
+                { KeyTrack.Volume, new InspectorKeyVolumeView(root, settings, editor, operationPool, gameData) },
+                { KeyTrack.StereoPan, new InspectorKeyStereoPanView(root, settings, editor, operationPool, gameData) },
+            };
         }
 
         protected override void InitializeImpl()
@@ -117,12 +127,32 @@ namespace BH.Services.GameEditor.InspectorKey
             _frameChangedRunner.Dispose();
             foreach (var trackView in _trackViews.Values)
                 trackView.Dispose();
+            foreach (var trackView in _audioTrackViews.Values)
+                trackView.Dispose();
         }
 
         private void OnKeyAdd(KeyId key)
         {
-            if (key.IsEventKey) return; // event-domain keys have no RectObject/track data to bind here
-            if (_gameData.Level == null || !_gameData.Level.Game.Objects.TryGetValue(key.ObjectId, out var obj)) return;
+            if (key.IsEventKey) return; // event-domain keys have no RectObject/LevelTrack data to bind here
+            if (_gameData.Level == null) return;
+
+            if (key.IsAudioKey)
+            {
+                var track = FindTrack(key.AsAudioId);
+                if (track == null) return;
+
+                UnbindCurrent();
+                _boundKey = key;
+                _boundAudioTrack = track;
+
+                _core.style.display = DisplayStyle.Flex;
+                RefreshBaseFields();
+                if (_audioTrackViews.TryGetValue((KeyTrack)key.Track, out var audioTrackView))
+                    audioTrackView.Bind(track, key.Frame);
+                return;
+            }
+
+            if (!_gameData.Level.Game.Objects.TryGetValue(key.AsObjectId, out var obj)) return;
 
             UnbindCurrent();
             _boundKey = key;
@@ -142,11 +172,19 @@ namespace BH.Services.GameEditor.InspectorKey
         {
             if (_boundKey == null) return;
 
-            if (_trackViews.TryGetValue((KeyTrack)_boundKey.Value.Track, out var trackView))
+            if (_boundKey.Value.IsAudioKey)
+            {
+                if (_audioTrackViews.TryGetValue((KeyTrack)_boundKey.Value.Track, out var audioTrackView))
+                    audioTrackView.Unbind();
+            }
+            else if (_trackViews.TryGetValue((KeyTrack)_boundKey.Value.Track, out var trackView))
+            {
                 trackView.Unbind();
+            }
 
             _boundKey = null;
             _boundObject = null;
+            _boundAudioTrack = null;
             _briefInfo.text = string.Empty;
             _easePreview.SetPoints(System.Array.Empty<Vector2>());
             _core.style.display = DisplayStyle.None;
@@ -154,15 +192,37 @@ namespace BH.Services.GameEditor.InspectorKey
 
         private void OnOperationApplied(LevelEditorOperation operation)
         {
-            if (_boundKey != null) RefreshBaseFields();
+            if (_boundKey == null) return;
+
+            // The bound audio track is a live reference into Level.Audio.Tracks - if this
+            // operation deleted it, re-resolve (and bail if it's gone) instead of refreshing
+            // against a stale/removed instance.
+            if (_boundKey.Value.IsAudioKey)
+            {
+                var track = FindTrack(_boundKey.Value.AsAudioId);
+                if (track == null) { UnbindCurrent(); return; }
+                _boundAudioTrack = track;
+            }
+
+            RefreshBaseFields();
         }
 
         private void RefreshBaseFields()
         {
             if (_boundKey == null) return;
-
             var key = _boundKey.Value;
-            _briefInfo.text = $"id={key.ObjectId.value}, track={(KeyTrack)key.Track}, global-frame={_boundObject.StartFrame + key.Frame}";
+
+            if (key.IsAudioKey)
+            {
+                _briefInfo.text = $"audioId={key.AsAudioId.value}, track={(KeyTrack)key.Track}, global-frame={_boundAudioTrack.StartFrame + key.Frame}";
+                _frameField.SetValueWithoutNotify(key.Frame);
+
+                if (_audioTrackViews.TryGetValue((KeyTrack)key.Track, out var audioTrackView))
+                    RefreshEasePreview(audioTrackView.CurrentEase);
+                return;
+            }
+
+            _briefInfo.text = $"id={key.AsObjectId.value}, track={(KeyTrack)key.Track}, global-frame={_boundObject.StartFrame + key.Frame}";
             _frameField.SetValueWithoutNotify(key.Frame);
 
             if (_trackViews.TryGetValue((KeyTrack)key.Track, out var trackView))
@@ -180,6 +240,16 @@ namespace BH.Services.GameEditor.InspectorKey
             _easePreview.SetPoints(System.Array.Empty<Vector2>()); // no matching preset asset assigned yet
         }
 
+        private LevelTrack FindTrack(AudioId audioId)
+        {
+            if (_gameData.Level == null) return null;
+            var tracks = _gameData.Level.Audio.Tracks;
+            for (var i = 0; i < tracks.Count; i++)
+                if (tracks[i].AudioId == audioId)
+                    return tracks[i];
+            return null;
+        }
+
         // Reuses the existing STRUCTURAL Move operation (Assets/Code/GameEditor/Operations/Keyframes)
         // - editing the frame moves where the keyframe sits, it doesn't touch its payload/Ease.
         // Reads _frameField.value (the live field), NOT evt.newValue - ChangeEvent<T> is pooled by
@@ -191,6 +261,31 @@ namespace BH.Services.GameEditor.InspectorKey
             if (_boundKey == null) return UniTask.CompletedTask;
             var key = _boundKey.Value;
 
+            if (key.IsAudioKey)
+            {
+                var audioDuration = Mathf.Max(_boundAudioTrack.EndFrame - _boundAudioTrack.StartFrame, FrameRules.MinFrameLength);
+                var newAudioFrame = Mathf.Clamp(_frameField.value, FrameRules.MinFrame, audioDuration);
+                if (newAudioFrame == key.Frame)
+                {
+                    _frameField.SetValueWithoutNotify(key.Frame);
+                    return UniTask.CompletedTask;
+                }
+
+                var audioOperation = (IAudioKeyframeOperation)_operationPool.Get(AudioKeyOperationTypes.GetStructural((KeyTrack)key.Track));
+                audioOperation.InitMove(key.AsAudioId, key.Frame, newAudioFrame);
+                _editor.Execute((LevelEditorOperation)audioOperation, _gameData);
+
+                if (audioOperation.MoveSkipped)
+                {
+                    _frameField.SetValueWithoutNotify(key.Frame);
+                    return UniTask.CompletedTask;
+                }
+
+                _keySelection.Deselect(key);
+                _keySelection.Select(new KeyId(key.AsAudioId, key.Track, newAudioFrame));
+                return UniTask.CompletedTask;
+            }
+
             var duration = Mathf.Max(_boundObject.EndFrame - _boundObject.StartFrame, FrameRules.MinFrameLength);
             var newFrame = Mathf.Clamp(_frameField.value, FrameRules.MinFrame, duration);
             if (newFrame == key.Frame)
@@ -200,7 +295,7 @@ namespace BH.Services.GameEditor.InspectorKey
             }
 
             var operation = (IKeyframeOperation)_operationPool.Get(KeyOperationTypes.GetStructural((KeyTrack)key.Track, _boundObject));
-            operation.InitMove(key.ObjectId, key.Frame, newFrame);
+            operation.InitMove(key.AsObjectId, key.Frame, newFrame);
             _editor.Execute((LevelEditorOperation)operation, _gameData);
 
             // Target frame already held a different keyframe on this track - the operation
@@ -215,7 +310,7 @@ namespace BH.Services.GameEditor.InspectorKey
             // KeyId is (ObjectId, Track, Frame) - moving the frame changes identity, so re-select
             // the moved key (this also re-binds via OnKeyRemove/OnKeyAdd above).
             _keySelection.Deselect(key);
-            _keySelection.Select(new KeyId(key.ObjectId, key.Track, newFrame));
+            _keySelection.Select(new KeyId(key.AsObjectId, key.Track, newFrame));
             return UniTask.CompletedTask;
         }
 
@@ -224,8 +319,18 @@ namespace BH.Services.GameEditor.InspectorKey
             if (_boundKey == null) return;
             var key = _boundKey.Value;
 
+            if (key.IsAudioKey)
+            {
+                var audioOperation = (IAudioKeyframeOperation)_operationPool.Get(AudioKeyOperationTypes.GetStructural((KeyTrack)key.Track));
+                audioOperation.InitRemove(key.AsAudioId, key.Frame);
+                _editor.Execute((LevelEditorOperation)audioOperation, _gameData);
+
+                _keySelection.Deselect(key);
+                return;
+            }
+
             var operation = (IKeyframeOperation)_operationPool.Get(KeyOperationTypes.GetStructural((KeyTrack)key.Track, _boundObject));
-            operation.InitRemove(key.ObjectId, key.Frame);
+            operation.InitRemove(key.AsObjectId, key.Frame);
             _editor.Execute((LevelEditorOperation)operation, _gameData);
 
             _keySelection.Deselect(key);
@@ -234,9 +339,17 @@ namespace BH.Services.GameEditor.InspectorKey
         private void OnEaseClicked(ClickEvent evt)
         {
             if (_boundKey == null) return;
-            var track = (KeyTrack)_boundKey.Value.Track;
-            if (!_trackViews.TryGetValue(track, out var trackView)) return;
+            var key = _boundKey.Value;
+            var track = (KeyTrack)key.Track;
 
+            if (key.IsAudioKey)
+            {
+                if (!_audioTrackViews.TryGetValue(track, out var audioTrackView)) return;
+                _easeSelector.Open(audioTrackView.CurrentEase, ease => audioTrackView.SetEase(ease));
+                return;
+            }
+
+            if (!_trackViews.TryGetValue(track, out var trackView)) return;
             _easeSelector.Open(trackView.CurrentEase, ease => trackView.SetEase(ease));
         }
     }

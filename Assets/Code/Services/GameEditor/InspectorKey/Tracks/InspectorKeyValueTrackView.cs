@@ -130,7 +130,11 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
         protected abstract TValue ExtractValue(TKeyframe keyframe);
         protected abstract TKeyframe BuildKeyframe(TValue value, int frame, EaseType ease);
 
-        public void Dispose()
+        // Virtual so InspectorKeyRotationView can add its own CircularAngleView subscription
+        // cleanup on top - IInspectorKeyTrackView.Dispose() calls go through this interface-typed
+        // method (InspectorKeyView holds leaves as IInspectorKeyTrackView), so a plain `new`
+        // override wouldn't be reachable there; this has to be virtual for override to dispatch.
+        public virtual void Dispose()
         {
             _disposables.Dispose();
             ValueView.Dispose();

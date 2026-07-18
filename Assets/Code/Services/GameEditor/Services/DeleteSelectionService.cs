@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Linq;
 using BH.GameEditor;
 using BH.GameEditor.Base;
@@ -91,10 +91,19 @@ namespace BH.Services.GameEditor.Services
             foreach (var key in keys)
             {
                 if (key.IsEventKey) continue; // TODO events timeline - no event keyframe data to delete yet
-                if (!_gameData.Level.Game.Objects.TryGetValue(key.ObjectId, out var obj)) continue;
+
+                if (key.IsAudioKey)
+                {
+                    var audioOperation = (IAudioKeyframeOperation)_operationPool.Get(AudioKeyOperationTypes.GetStructural((KeyTrack)key.Track));
+                    audioOperation.InitRemove(key.AsAudioId, key.Frame);
+                    _editor.Execute((LevelEditorOperation)audioOperation, _gameData);
+                    continue;
+                }
+
+                if (!_gameData.Level.Game.Objects.TryGetValue(key.AsObjectId, out var obj)) continue;
 
                 var operation = (IKeyframeOperation)_operationPool.Get(KeyOperationTypes.GetStructural((KeyTrack)key.Track, obj));
-                operation.InitRemove(key.ObjectId, key.Frame);
+                operation.InitRemove(key.AsObjectId, key.Frame);
                 _editor.Execute((LevelEditorOperation)operation, _gameData);
             }
             _keySelection.DeselectAll();

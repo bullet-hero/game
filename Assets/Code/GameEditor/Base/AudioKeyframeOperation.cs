@@ -1,0 +1,241 @@
+using System.Collections.Generic;
+using BH.Core;
+using BH.Core.Models.Interfaces;
+using BH.SDK.Models;
+using BH.SDK.Models.Audio;
+using BH.SDK.Models.Interfaces;
+using BH.SDK.Models.Primitives;
+using BH.Shared.Collections;
+
+namespace BH.GameEditor.Base
+{
+    /// <summary>
+    /// Non-generic surface of AudioKeyframeOperation&lt;,&gt; - lets callers (LocalTimelineView)
+    /// Init whichever concrete OpKeyXxx an audio track maps to without needing its exact closed
+    /// generic type, only its System.Type (for OperationPool.Get(Type)) and this interface.
+    /// Mirrors IKeyframeOperation's role for the RectObject/ObjectId hierarchy.
+    /// </summary>
+    public interface IAudioKeyframeOperation
+    {
+        void InitAdd(AudioId audioId, int frame);
+        void InitRemove(AudioId audioId, int frame);
+        void InitMove(AudioId audioId, int sourceFrame, int targetFrame);
+        bool MoveSkipped { get; }
+    }
+
+    /// <summary>
+    /// LevelTrack (audio) counterpart of KeyframeOperation&lt;TObject, TKeyframe, TKeyState&gt; -
+    /// same sorted-list Add/Remove/Move logic (see that class's own doc comment for the full
+    /// rationale, especially the InsertState comment about NativeFlattenedList.SetRange's append
+    /// semantics), just keyed by AudioId instead of ObjectId and with no TObject type param -
+    /// unlike RectObject, LevelTrack has no subtypes, so there's only ever one shape
+    /// (Volumes/StereoPans), no per-object-type branching needed. TKeyframe/TKeyState are still
+    /// generic (not hardcoded to FloatKey/FloatKeyState) to mirror the RectObject hierarchy shape
+    /// even though today's only two leaves (Volume, StereoPan) both happen to use FloatKey.
+    /// </summary>
+    public abstract class AudioKeyframeOperation<TKeyframe, TKeyState> : LevelEditorOperation, IAudioKeyframeOperation
+        where TKeyframe : class, IKeyframe
+        where TKeyState : unmanaged, IKeyframeState
+    {
+        public AudioId AudioId;
+        public KeyframeAction Action;
+        /// <summary> Add/Remove: target frame. Move: the NEW frame. </summary>
+        public int Frame;
+        /// <summary> Move only: the OLD frame. </summary>
+        public int SourceFrame;
+
+        private TKeyframe _removedCache;
+        private bool _moveSkipped;
+        public bool MoveSkipped => _moveSkipped;
+
+        public void InitAdd(AudioId audioId, int frame)
+        {
+            AudioId = audioId;
+            Action = KeyframeAction.Add;
+            Frame = frame;
+            SourceFrame = 0;
+        }
+        public void InitRemove(AudioId audioId, int frame)
+        {
+            AudioId = audioId;
+            Action = KeyframeAction.Remove;
+            Frame = frame;
+            SourceFrame = 0;
+        }
+        public void InitMove(AudioId audioId, int sourceFrame, int targetFrame)
+        {
+            AudioId = audioId;
+            Action = KeyframeAction.Move;
+            SourceFrame = sourceFrame;
+            Frame = targetFrame;
+        }
+
+        public override void Reset()
+        {
+            AudioId = AudioId.Null;
+            Action = default;
+            Frame = 0;
+            SourceFrame = 0;
+            _removedCache = null;
+            _moveSkipped = false;
+        }
+
+        public override string OperationNameKey => Action switch
+        {
+            KeyframeAction.Add => "op_keyframe_add",
+            KeyframeAction.Remove => "op_keyframe_remove",
+            KeyframeAction.Move => "op_keyframe_move",
+            _ => "op_keyframe_add",
+        };
+
+        public override void Redo(Level level, LevelMeta meta, ref LevelState levelState)
+        {
+            var track = FindTrack(level, AudioId);
+            var framerate = level.Settings.Framerate;
+
+            switch (Action)
+            {
+                case KeyframeAction.Add:
+                    InsertKeyframe(track, framerate, Frame, BuildNewKeyframe(track, Frame), ref levelState);
+                    break;
+                case KeyframeAction.Remove:
+                    _removedCache = RemoveKeyframe(track, Frame, ref levelState);
+                    break;
+                case KeyframeAction.Move:
+                {
+                    _moveSkipped = SourceFrame != Frame && FindIndexByFrame(GetKeyframes(track), Frame) >= 0;
+                    if (_moveSkipped) break;
+
+                    var moved = RemoveKeyframe(track, SourceFrame, ref levelState);
+                    moved.Frame = Frame;
+                    InsertKeyframe(track, framerate, Frame, moved, ref levelState);
+                    break;
+                }
+            }
+        }
+        public override void Undo(Level level, LevelMeta meta, ref LevelState levelState)
+        {
+            var track = FindTrack(level, AudioId);
+            var framerate = level.Settings.Framerate;
+
+            switch (Action)
+            {
+                case KeyframeAction.Add:
+                    RemoveKeyframe(track, Frame, ref levelState);
+                    break;
+                case KeyframeAction.Remove:
+                    InsertKeyframe(track, framerate, Frame, _removedCache, ref levelState);
+                    break;
+                case KeyframeAction.Move:
+                {
+                    if (_moveSkipped) break;
+
+                    var moved = RemoveKeyframe(track, Frame, ref levelState);
+                    moved.Frame = SourceFrame;
+                    InsertKeyframe(track, framerate, SourceFrame, moved, ref levelState);
+                    break;
+                }
+            }
+        }
+
+        // ==================== shared sorted List<TKeyframe> + native group primitives ====================
+        // Identical to KeyframeOperation<,,>'s own copies - see that class for the detailed
+        // rationale behind InsertState's manual shift (NOT group.SetSlice/SetRange).
+
+        private void InsertKeyframe(LevelTrack track, int framerate, int frame, TKeyframe keyframe, ref LevelState levelState)
+        {
+            var list = GetKeyframes(track);
+            var index = FindInsertIndex(list, frame);
+            list.Insert(index, keyframe);
+            InsertState(ref levelState, index, ToState(keyframe, framerate));
+        }
+        private TKeyframe RemoveKeyframe(LevelTrack track, int frame, ref LevelState levelState)
+        {
+            var list = GetKeyframes(track);
+            var index = FindIndexByFrame(list, frame);
+            var removed = list[index];
+            list.RemoveAt(index);
+            RemoveState(ref levelState, index);
+            return removed;
+        }
+
+        private void InsertState(ref LevelState levelState, int index, TKeyState state)
+        {
+            var group = GetGroup(ref levelState);
+            if (!group.ContainsKey(AudioId))
+                group.AddRange(AudioId);
+
+            group.Add(AudioId, state);
+            group.TryGetLength(AudioId, out var length);
+            var lastIndex = length - 1;
+            if (index == lastIndex) return;
+
+            var moving = group.GetElement(AudioId, lastIndex);
+            for (var i = lastIndex; i > index; i--)
+                group.SetElement(AudioId, i, group.GetElement(AudioId, i - 1));
+            group.SetElement(AudioId, index, moving);
+        }
+        private void RemoveState(ref LevelState levelState, int index)
+        {
+            var group = GetGroup(ref levelState);
+            group.RemoveAt(AudioId, index);
+        }
+
+        protected static int FindIndexByFrame(List<TKeyframe> list, int frame)
+        {
+            var lo = 0;
+            var hi = list.Count - 1;
+            while (lo <= hi)
+            {
+                var mid = (lo + hi) / 2;
+                var midFrame = list[mid].Frame;
+                if (midFrame == frame) return mid;
+                if (midFrame < frame) lo = mid + 1;
+                else hi = mid - 1;
+            }
+            return -1;
+        }
+        protected static int FindInsertIndex(List<TKeyframe> list, int frame)
+        {
+            var lo = 0;
+            var hi = list.Count;
+            while (lo < hi)
+            {
+                var mid = (lo + hi) / 2;
+                if (list[mid].Frame < frame) lo = mid + 1;
+                else hi = mid;
+            }
+            return lo;
+        }
+        /// <summary> Closest existing keyframe to `frame` by |Frame - frame|, or null if `list` is empty. </summary>
+        protected static TKeyframe FindNearest(List<TKeyframe> list, int frame)
+        {
+            if (list.Count == 0) return null;
+
+            var insertIndex = FindInsertIndex(list, frame);
+            if (insertIndex == 0) return list[0];
+            if (insertIndex == list.Count) return list[^1];
+
+            var before = list[insertIndex - 1];
+            var after = list[insertIndex];
+            return frame - before.Frame <= after.Frame - frame ? before : after;
+        }
+
+        protected static LevelTrack FindTrack(Level level, AudioId audioId)
+        {
+            var tracks = level.Audio.Tracks;
+            for (var i = 0; i < tracks.Count; i++)
+                if (tracks[i].AudioId == audioId)
+                    return tracks[i];
+            return null;
+        }
+
+        // ==================== leaf glue ====================
+
+        protected abstract List<TKeyframe> GetKeyframes(LevelTrack track);
+        protected abstract NativeListedHashMap<AudioId, TKeyState> GetGroup(ref LevelState levelState);
+        protected abstract TKeyState ToState(TKeyframe keyframe, int framerate);
+        /// <summary> New keyframe's value = nearest existing neighbor's value, or an AudioRules default if the track is empty. </summary>
+        protected abstract TKeyframe BuildNewKeyframe(LevelTrack track, int frame);
+    }
+}

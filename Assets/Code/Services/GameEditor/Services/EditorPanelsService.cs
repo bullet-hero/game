@@ -5,6 +5,8 @@ using BH.Services.GameEditor.Views;
 using BH.Services.Root.Models;
 using BH.Services.Shared;
 using BH.Shared.Extensions;
+using BH.SDK.Models.Audio;
+using BH.SDK.Models.Interfaces;
 using BH.SDK.Models.Objects;
 using BH.SDK.Models.Primitives;
 using UniRx;
@@ -16,7 +18,7 @@ using VContainer.Unity;
 namespace BH.Services.GameEditor.Services
 {
     public enum LeftPanelTab { Hierarchy = 0, Console = 1 }
-    public enum RightPanelTab { Object = 0, Keyframe = 1, Effect = 2 }
+    public enum RightPanelTab { Object = 0, Keyframe = 1, Effect = 2, Audio = 3 }
     public enum BottomPanelTab { Global = 0, Local = 1, Audio = 2, Events = 3 }
 
     /// <summary>
@@ -46,6 +48,7 @@ namespace BH.Services.GameEditor.Services
         private readonly EditorSettings _editorSettings;
         private readonly SelectionService _objectSelection;
         private readonly KeySelectionService _keySelection;
+        private readonly AudioSelectionService _audioSelection;
         private readonly LevelSettingsView _levelSettingsView;
         private readonly EditorSettingsView _editorSettingsView;
 
@@ -88,7 +91,7 @@ namespace BH.Services.GameEditor.Services
         public bool IsGlobalTimelineActive => BottomPanelOpen.Value && BottomTab.Value == BottomPanelTab.Global;
 
         public EditorPanelsService(GameData gameData, PlayData playData, EditorSettings editorSettings,
-            SelectionService objectSelection, KeySelectionService keySelection,
+            SelectionService objectSelection, KeySelectionService keySelection, AudioSelectionService audioSelection,
             LevelSettingsView levelSettingsView, EditorSettingsView editorSettingsView, VisualElement root)
         {
             _gameData = gameData;
@@ -96,6 +99,7 @@ namespace BH.Services.GameEditor.Services
             _editorSettings = editorSettings;
             _objectSelection = objectSelection;
             _keySelection = keySelection;
+            _audioSelection = audioSelection;
             _levelSettingsView = levelSettingsView;
             _editorSettingsView = editorSettingsView;
 
@@ -127,10 +131,13 @@ namespace BH.Services.GameEditor.Services
             // Tab focus: selecting something opens the matching inspector tab; deselecting does
             // nothing (switching tabs away from whatever you were just looking at on every
             // deselect would be disorienting, not helpful - see task instructions). Only a
-            // genuinely NEW object id switches the tab - see _knownSelectedObjects.
+            // genuinely NEW object id switches the tab - see _knownSelectedObjects. AudioSelectionService
+            // has no ReaffirmSelection of its own (unlike SelectionService), so its OnAdd never
+            // fires for anything but a genuine new selection - no dedup set needed for it.
             _objectSelection.OnAdd.Subscribe(OnObjectSelectionAdd).AddTo(_disposables);
             _objectSelection.OnRemove.Subscribe(id => _knownSelectedObjects.Remove(id)).AddTo(_disposables);
             _keySelection.OnAdd.Subscribe(_ => SetRightPanelTab(RightPanelTab.Keyframe)).AddTo(_disposables);
+            _audioSelection.OnAdd.Subscribe(_ => SetRightPanelTab(RightPanelTab.Audio)).AddTo(_disposables);
         }
         private void OnObjectSelectionAdd(ObjectId objectId)
         {
@@ -210,9 +217,10 @@ namespace BH.Services.GameEditor.Services
 
         // Writes into PlayData, read back by PlayerService.ApplyLoop() (BH.Services.Root, a lower
         // layer that can't depend on GameEditor types directly - PlayData is the shared handoff
-        // point both layers already touch). Local loop only engages with exactly one object
-        // selected (an unambiguous "the object the author is looking at on the Local timeline");
-        // any other selection count falls back to the whole-level Global range.
+        // point both layers already touch). Local loop only engages with exactly one object OR
+        // exactly one audio track selected (an unambiguous "the thing the author is looking at on
+        // the Local timeline" - see LocalTimelineView's own IFrameBounds-based binding); any other
+        // selection count/combination falls back to the whole-level Global range.
         private void UpdateLoopRange()
         {
             if (_gameData.Level == null)
@@ -221,12 +229,12 @@ namespace BH.Services.GameEditor.Services
                 return;
             }
 
-            if (IsLocalTimelineActive && TryGetSingleSelectedObject(out var obj))
+            if (IsLocalTimelineActive && TryGetSingleSelectedBounds(out var bounds))
             {
                 _playData.loopRangeActive = true;
                 _playData.loopWraps = _editorSettings.LocalTimeLoop;
-                _playData.loopStartFrame = obj.StartFrame;
-                _playData.loopEndFrame = obj.EndFrame;
+                _playData.loopStartFrame = bounds.StartFrame;
+                _playData.loopEndFrame = bounds.EndFrame;
                 return;
             }
 
@@ -235,6 +243,21 @@ namespace BH.Services.GameEditor.Services
             _playData.loopStartFrame = 0;
             _playData.loopEndFrame = _gameData.Level.Settings.FrameLength;
         }
+        private bool TryGetSingleSelectedBounds(out IFrameBounds bounds)
+        {
+            if (TryGetSingleSelectedObject(out var obj))
+            {
+                bounds = obj;
+                return true;
+            }
+            if (TryGetSingleSelectedAudioTrack(out var track))
+            {
+                bounds = track;
+                return true;
+            }
+            bounds = null;
+            return false;
+        }
         private bool TryGetSingleSelectedObject(out RectObject obj)
         {
             obj = null;
@@ -242,6 +265,23 @@ namespace BH.Services.GameEditor.Services
 
             using var ids = _objectSelection.SelectedIds.ToNativeArray(Allocator.Temp);
             return _gameData.Level.Game.Objects.TryGetValue(ids[0], out obj);
+        }
+        private bool TryGetSingleSelectedAudioTrack(out LevelTrack track)
+        {
+            track = null;
+            if (_audioSelection.SelectedCount != 1) return false;
+
+            AudioId audioId = default;
+            foreach (var id in _audioSelection.SelectedIds) { audioId = id; break; }
+
+            var tracks = _gameData.Level.Audio.Tracks;
+            for (var i = 0; i < tracks.Count; i++)
+            {
+                if (tracks[i].AudioId != audioId) continue;
+                track = tracks[i];
+                return true;
+            }
+            return false;
         }
 
         private struct Panel

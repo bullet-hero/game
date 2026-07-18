@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: cf9548bffcdf4dc081b3d55a0ee3f90a, type: 3}
   m_Name: EditorSettings
   m_EditorClassIdentifier: Services.GameEditor::BH.Services.GameEditor.GameEditorSettings
-  <DirtyFieldDelay>k__BackingField: 0
+  <DirtyFieldDelay>k__BackingField: 0.05
   <LevelPreviewTemplate>k__BackingField: {fileID: 9197481963319205126, guid: 0f1424347d3342c42bcc882dfb589ea4, type: 3}
   <LeftWidthPercent>k__BackingField: 25
   <RightWidthPercent>k__BackingField: 40
@@ -122,6 +122,8 @@ MonoBehaviour:
   <Vector2ValueViewTemplate>k__BackingField: {fileID: 9197481963319205126, guid: 721096b5a4e267c45be137b2ea9b2af1, type: 3}
   <Vector3ValueViewTemplate>k__BackingField: {fileID: 9197481963319205126, guid: 66c2abd0750025f4490f103cf9d31240, type: 3}
   <ColorValueViewTemplate>k__BackingField: {fileID: 9197481963319205126, guid: 9b004e302425d8342b786020fc763e22, type: 3}
+  <AudioEffectSliderTemplate>k__BackingField: {fileID: 9197481963319205126, guid: 384be6cbe3d0753409bbdad4bb5e0a97, type: 3}
+  <AudioEffectToggleTemplate>k__BackingField: {fileID: 9197481963319205126, guid: ff433a616fd15734886162bbf81e6de1, type: 3}
   <MarchingLineColorA>k__BackingField:
     x: 0
     y: 0

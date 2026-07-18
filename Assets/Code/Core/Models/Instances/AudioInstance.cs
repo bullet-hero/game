@@ -12,8 +12,9 @@ namespace BH.Core.Models.Instances
         public int EndFrame;
         public float StartTime;
         public float EndTime;
-        public float OffsetLocalTime;
+        public float OffsetTime;
         public AudioResourceId AudioResourceId;
+        public bool ActiveEffects;
         
         public AudioInstance(LevelTrack value, int framerate)
         {
@@ -21,8 +22,9 @@ namespace BH.Core.Models.Instances
             EndFrame = value.EndFrame;
             StartTime = FrameUtils.ToTime(value.StartFrame, framerate);
             EndTime = FrameUtils.ToTime(value.EndFrame, framerate);
-            OffsetLocalTime = value.OffsetTime;
+            OffsetTime = value.OffsetTime;
             AudioResourceId = value.AudioResourceId;
+            ActiveEffects = value.Effects.Active;
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]

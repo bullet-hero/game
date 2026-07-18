@@ -7,6 +7,7 @@ using BH.SDK.Models.Primitives;
 using BH.SDK.Rules;
 using BH.Services.GameEditor.Inspector;
 using BH.Services.GameEditor.Inspector.Contextual;
+using BH.Services.GameEditor.InspectorAudio;
 using BH.Services.GameEditor.InspectorEffect;
 using BH.Services.GameEditor.InspectorKey;
 using BH.Services.GameEditor.Services;
@@ -81,7 +82,9 @@ namespace BH.Services.GameEditor.Views
             NotificationView notificationView, FrameHierarchyView frameHierarchyView,
             GlobalTimelineView globalTimelineView, LocalTimelineView localTimelineView, AudioTimelineView audioTimelineView,
             InspectorView inspectorView, InspectorKeyView inspectorKeyView, InspectorEffectView inspectorEffectView,
+            InspectorAudioView inspectorAudioView,
             ParentSelectorView parentSelectorView, TextureSelectorView textureSelectorView,
+            AudioSelectorView audioSelectorView,
             ColliderSelectorView colliderSelectorView, EaseSelectorView easeSelectorView,
             FontSelectorView fontSelectorView, StringLocalizedEditorView stringLocalizedEditorView,
             CurveEditorView curveEditorView, GradientEditorView gradientEditorView,
@@ -143,8 +146,10 @@ namespace BH.Services.GameEditor.Views
             AddChild(inspectorView);
             AddChild(inspectorKeyView);
             AddChild(inspectorEffectView);
+            AddChild(inspectorAudioView);
 
             AddChild(parentSelectorView);
+            AddChild(audioSelectorView);
             AddChild(textureSelectorView);
             AddChild(colliderSelectorView);
             AddChild(easeSelectorView);

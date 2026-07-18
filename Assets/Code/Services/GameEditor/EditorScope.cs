@@ -2,6 +2,7 @@
 using BH.GameEditor.Services;
 using BH.Services.GameEditor.Inspector;
 using BH.Services.GameEditor.Inspector.Contextual;
+using BH.Services.GameEditor.InspectorAudio;
 using BH.Services.GameEditor.InspectorEffect;
 using BH.Services.GameEditor.InspectorKey;
 using BH.Services.GameEditor.Services;
@@ -69,11 +70,13 @@ namespace BH.Services.GameEditor
             builder.RegisterViewUnmanaged<InspectorView>(root, "inspector-tab");
             builder.RegisterViewUnmanaged<InspectorKeyView>(root, "inspector-keyframe-tab");
             builder.RegisterViewUnmanaged<InspectorEffectView>(root, "inspector-effect-tab");
+            builder.RegisterViewUnmanaged<InspectorAudioView>(root, "inspector-audio-tab");
             builder.RegisterViewUnmanaged<GlobalTimelineView>(root, "timeline-global-tab");
             builder.RegisterViewUnmanaged<LocalTimelineView>(root, "timeline-local-tab");
             builder.RegisterViewUnmanaged<AudioTimelineView>(root, "timeline-audio-tab");
             builder.RegisterViewUnmanaged<ParentSelectorView>(root, "parent-selector-view");
             builder.RegisterViewUnmanaged<TextureSelectorView>(root, "texture-selector-view");
+            builder.RegisterViewUnmanaged<AudioSelectorView>(root, "audio-selector-view");
             builder.RegisterViewUnmanaged<ColliderSelectorView>(root, "collider-selector-view");
             builder.RegisterViewUnmanaged<EaseSelectorView>(root, "ease-selector-view");
             builder.RegisterViewUnmanaged<FontSelectorView>(root, "font-selector-view");

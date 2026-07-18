@@ -317,6 +317,12 @@
                         <ui:Foldout text="FontSize" name="keyframe-fontsize-foldout" value="true" class="foldout1">
                             <ui:Label text="FontSize" name="dummy-text" class="text1"/>
                         </ui:Foldout>
+                        <ui:Foldout text="Volume" name="keyframe-volume-foldout" value="true" class="foldout1">
+                            <ui:Label text="Volume" name="dummy-text" class="text1"/>
+                        </ui:Foldout>
+                        <ui:Foldout text="Stereo Pan" name="keyframe-stereopan-foldout" value="true" class="foldout1">
+                            <ui:Label text="Stereo Pan" name="dummy-text" class="text1"/>
+                        </ui:Foldout>
                     </ui:ScrollView>
                 </ui:Tab>
                 <ui:Tab label="Effect" name="inspector-effect-tab" tabindex="2" style="flex-grow: 1;">
@@ -400,28 +406,45 @@
                         </ui:VisualElement>
                     </ui:ScrollView>
                 </ui:Tab>
-                <ui:Tab label="Audio" name="inspector-audio-tab" style="flex-grow: 1;">
+                <ui:Tab label="Audio" name="inspector-audio-tab" tabindex="3" style="flex-grow: 1;">
                     <ui:ScrollView class="scrollview1" style="flex-grow: 1; height: 100%;">
-                        <ui:VisualElement class="inspector-fields" style="flex-grow: 1; flex-direction: row;">
-                            <ui:Label text="id=12" name="brief-info" class="text1 inspector-fields" style="flex-grow: 1;"/>
-                            <ui:Button name="inspector-delete" class="btn-check-dangerous1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Delete%20Object.psd?fileID=2800000&amp;guid=e72503cbd40a5dd4c87389d439c1ebff&amp;type=3#Delete Object&quot;); aspect-ratio: 1; align-self: center; height: 100%; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px;"/>
+                        <ui:VisualElement name="audio-core" style="flex-grow: 1;">
+                            <ui:VisualElement class="inspector-fields" style="flex-grow: 1; flex-direction: row;">
+                                <ui:Label text="id=12" name="brief-info" class="text1 inspector-fields" style="flex-grow: 1;"/>
+                                <ui:Button name="inspector-delete" class="btn-check-dangerous1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Delete%20Object.psd?fileID=2800000&amp;guid=e72503cbd40a5dd4c87389d439c1ebff&amp;type=3#Delete Object&quot;); aspect-ratio: 1; align-self: center; height: 100%; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px;"/>
+                            </ui:VisualElement>
+                            <ui:TextField placeholder-text="Enter name..." name="inspector-name" class="searchfield1 inspector-fields"/>
+                            <ui:VisualElement class="inspector-fields" style="flex-grow: 1; flex-direction: row;">
+                                <ui:IntegerField label="Start" value="42" name="inspector-start-frame" class="field1" style="flex-grow: 1;"/>
+                            </ui:VisualElement>
+                            <ui:VisualElement name="" class="inspector-fields" style="flex-grow: 1; flex-direction: row;">
+                                <ui:IntegerField label="End" value="42" name="inspector-end-frame" class="field1" style="flex-grow: 1;"/>
+                            </ui:VisualElement>
+                            <ui:VisualElement name="" class="inspector-fields" style="flex-grow: 1; flex-direction: row;">
+                                <ui:FloatField label="Offset" value="42.2" name="inspector-offset-time" class="field1" style="flex-grow: 1;"/>
+                            </ui:VisualElement>
+                            <ui:VisualElement name="" class="inspector-fields" style="flex-grow: 1; flex-direction: row;">
+                                <ui:IntegerField label="Layer" value="42" name="inspector-layer" class="field1" style="flex-grow: 1;"/>
+                            </ui:VisualElement>
+                            <ui:VisualElement class="inspector-fields" style="flex-grow: 1; flex-direction: row;">
+                                <ui:Button text="AudioResourceId=0" name="inspector-audio-id" class="btn1" style="flex-grow: 1; font-size: 20px;"/>
+                                <ui:Button text="" name="inspector-audio-preview-play" class="btn-icon1" style="aspect-ratio: 1; height: 100%;"/>
+                            </ui:VisualElement>
+                            <ui:VisualElement class="inspector-fields" style="flex-grow: 1; flex-direction: row;">
+                                <ui:Toggle label="Effects Active" name="inspector-audio-effects-active" class="toggle1" style="flex-grow: 1;"/>
+                            </ui:VisualElement>
                         </ui:VisualElement>
-                        <ui:TextField placeholder-text="Enter name..." name="inspector-name" class="searchfield1 inspector-fields"/>
-                        <ui:VisualElement class="inspector-fields" style="flex-grow: 1; flex-direction: row;">
-                            <ui:IntegerField label="Start" value="42" name="inspector-start-frame" class="field1" style="flex-grow: 1;"/>
-                        </ui:VisualElement>
-                        <ui:VisualElement name="" class="inspector-fields" style="flex-grow: 1; flex-direction: row;">
-                            <ui:IntegerField label="End" value="42" name="inspector-end-frame" class="field1" style="flex-grow: 1;"/>
-                        </ui:VisualElement>
-                        <ui:VisualElement name="" class="inspector-fields" style="flex-grow: 1; flex-direction: row;">
-                            <ui:FloatField label="Offset" value="42.2" name="inspector-offset-time" class="field1" style="flex-grow: 1;"/>
-                        </ui:VisualElement>
-                        <ui:VisualElement name="" class="inspector-fields" style="flex-grow: 1; flex-direction: row;">
-                            <ui:IntegerField label="Layer" value="42" name="inspector-layer" class="field1" style="flex-grow: 1;"/>
-                        </ui:VisualElement>
-                        <ui:VisualElement class="inspector-fields" style="flex-grow: 1; flex-direction: row;">
-                            <ui:Button text="AudioResourceId=0" name="inspector-audio-id" class="btn1" style="flex-grow: 1; font-size: 20px;"/>
-                        </ui:VisualElement>
+                        <ui:Foldout text="Lowpass" name="audio-effect-lowpass-foldout" value="false" class="foldout1"/>
+                        <ui:Foldout text="Highpass" name="audio-effect-highpass-foldout" value="false" class="foldout1"/>
+                        <ui:Foldout text="Echo" name="audio-effect-echo-foldout" value="false" class="foldout1"/>
+                        <ui:Foldout text="Reverb" name="audio-effect-reverb-foldout" value="false" class="foldout1"/>
+                        <ui:Foldout text="Chorus" name="audio-effect-chorus-foldout" value="false" class="foldout1"/>
+                        <ui:Foldout text="Pitch Shifter" name="audio-effect-pitchshifter-foldout" value="false" class="foldout1"/>
+                        <ui:Foldout text="Distortion" name="audio-effect-distortion-foldout" value="false" class="foldout1"/>
+                        <ui:Foldout text="Flange" name="audio-effect-flange-foldout" value="false" class="foldout1"/>
+                        <ui:Foldout text="Compressor" name="audio-effect-compressor-foldout" value="false" class="foldout1"/>
+                        <ui:Foldout text="Normalize" name="audio-effect-normalize-foldout" value="false" class="foldout1"/>
+                        <ui:Foldout text="Param EQ" name="audio-effect-parameq-foldout" value="false" class="foldout1"/>
                     </ui:ScrollView>
                 </ui:Tab>
             </ui:TabView>
@@ -455,6 +478,25 @@
                     <ui:VisualElement name="texture-selector-gamedefined-grid" style="flex-direction: row; flex-wrap: wrap;"/>
                     <ui:Label text="User-defined" class="text1" style="font-size: 24px; margin-top: 8px;"/>
                     <ui:VisualElement name="texture-selector-userdefined-grid" style="flex-direction: row; flex-wrap: wrap;"/>
+                </ui:ScrollView>
+            </ui:VisualElement>
+            <ui:VisualElement name="buttons" style="height: 12%; flex-direction: row; justify-content: center; align-items: center;">
+                <ui:Button text="Cancel" name="cancel" class="btn1" style="font-size: 30px;"/>
+            </ui:VisualElement>
+            <ui:Button text="" name="close" class="btn-icon1" style="position: absolute; top: 5px; right: 5px; width: 50px; aspect-ratio: 1; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Clear.psd?fileID=2800000&amp;guid=486f41415993c214fb4679ddbb568b1d&amp;type=3#Clear&quot;);"/>
+        </ui:VisualElement>
+    </ui:VisualElement>
+    <ui:VisualElement name="audio-selector-view" style="flex-grow: 1; position: absolute; top: -2px; left: 0; right: 0; bottom: 3px; background-color: rgba(0, 0, 0, 0.2); display: none;">
+        <ui:VisualElement name="window" class="background bg1" style="position: absolute; top: 15%; right: 30%; bottom: 15%; left: 30%;">
+            <ui:VisualElement name="top" style="height: 10%; flex-direction: row;">
+                <ui:Label text="Select Audio" class="text1" style="flex-grow: 1; flex-shrink: 1; font-size: 36px; -unity-text-align: middle-center;"/>
+            </ui:VisualElement>
+            <ui:VisualElement name="content" style="flex-grow: 1; padding-top: 4px; padding-right: 12px; padding-bottom: 4px; padding-left: 12px;">
+                <ui:ScrollView class="scrollview1" style="flex-grow: 1;">
+                    <ui:Label text="Game-defined" class="text1" style="font-size: 24px;"/>
+                    <ui:VisualElement name="audio-selector-gamedefined-list" style="flex-grow: 1;"/>
+                    <ui:Label text="User-defined" class="text1" style="font-size: 24px; margin-top: 8px;"/>
+                    <ui:VisualElement name="audio-selector-userdefined-list" style="flex-grow: 1;"/>
                 </ui:ScrollView>
             </ui:VisualElement>
             <ui:VisualElement name="buttons" style="height: 12%; flex-direction: row; justify-content: center; align-items: center;">

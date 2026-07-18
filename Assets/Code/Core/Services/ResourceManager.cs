@@ -103,6 +103,19 @@ namespace BH.Core.Services
                     BHLogger.Log<ResourceManager>($"Load resourceId: {resourceId}, type: {type}, uriType: {uriType}, uri: {uri}");
                     return resourceId;
                 }
+                case ResourceUriType.StreamingAssets:
+                {
+                    var absolutePath = string.IsNullOrEmpty(context.IdentifierDirectory)
+                        ? PathUtils.GetPath(BasePathType.StreamingAssets, uri)
+                        : PathUtils.GetPath(BasePathType.StreamingAssets, context.IdentifierDirectory, uri);
+                    
+                    var obj = await _fileLoader.Load(absolutePath, type, token);
+                    if (obj == null) return ResourceId.Null;
+                    
+                    var resourceId = _registry.Add(uri, uriType, type, obj);
+                    BHLogger.Log<ResourceManager>($"Load resourceId: {resourceId}, type: {type}, uriType: {uriType}, uri: {uri}");
+                    return resourceId;
+                }
                 default: throw new ArgumentOutOfRangeException();
             }
         }
@@ -128,6 +141,7 @@ namespace BH.Core.Services
                 }
                 case ResourceUriType.LevelPath:
                 case ResourceUriType.AbsolutePath:
+                case ResourceUriType.StreamingAssets:
                 {
                     _fileLoader.Unload(descriptor);
                     break;
@@ -142,8 +156,7 @@ namespace BH.Core.Services
                     _addressableLoader.Unload(descriptor);
                     break;
                 }
-                default:
-                    throw new ArgumentOutOfRangeException();
+                default: throw new ArgumentOutOfRangeException();
             }
 
             ResourceUtils.DestroyResource(descriptor);

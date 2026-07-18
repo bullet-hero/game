@@ -54,5 +54,51 @@ namespace BH.Services.GameEditor.Tests
 
             Assert.AreEqual(byInt, byTrack);
         }
+
+        [Test]
+        public void IsAudioKey_TrueOnlyForNonNullAudioId()
+        {
+            var audioKey = new KeyId(new AudioId(3), (int)KeyTrack.Volume, 10);
+            var objectKey = new KeyId(new ObjectId(5), (int)KeyTrack.Position, 10);
+            var eventKey = KeyId.Event((int)KeyTrack.Position, 10);
+
+            Assert.IsTrue(audioKey.IsAudioKey);
+            Assert.IsFalse(objectKey.IsAudioKey);
+            Assert.IsFalse(eventKey.IsAudioKey);
+
+            Assert.IsFalse(audioKey.IsEventKey);
+        }
+
+        [Test]
+        public void Equals_DistinguishesObjectAndAudioKeysWithSameTrackAndFrame()
+        {
+            // ObjectId(1) and AudioId(1) both have .value == 1 - Equals must not conflate them.
+            var objectKey = new KeyId(new ObjectId(1), 2, 3);
+            var audioKey = new KeyId(new AudioId(1), 2, 3);
+
+            Assert.AreNotEqual(objectKey, audioKey);
+        }
+
+        [Test]
+        public void Type_MatchesTheConstructorUsed()
+        {
+            var objectKey = new KeyId(new ObjectId(1), 0, 0);
+            var audioKey = new KeyId(new AudioId(1), 0, 0);
+            var eventKey = KeyId.Event(0, 0);
+
+            Assert.AreEqual(KeyIdType.Object, objectKey.Type);
+            Assert.AreEqual(KeyIdType.Audio, audioKey.Type);
+            Assert.AreEqual(KeyIdType.Event, eventKey.Type);
+        }
+
+        [Test]
+        public void AsObjectId_AsAudioId_RoundTripTheOriginalId()
+        {
+            var objectKey = new KeyId(new ObjectId(7), 0, 0);
+            var audioKey = new KeyId(new AudioId(9), 0, 0);
+
+            Assert.AreEqual(new ObjectId(7), objectKey.AsObjectId);
+            Assert.AreEqual(new AudioId(9), audioKey.AsAudioId);
+        }
     }
 }
