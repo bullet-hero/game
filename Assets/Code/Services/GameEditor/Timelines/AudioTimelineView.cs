@@ -1,0 +1,291 @@
+using System.Collections.Generic;
+using BH.Core;
+using BH.GameEditor;
+using BH.GameEditor.Operations.Audio;
+using BH.GameEditor.Services;
+using BH.SDK.Models;
+using BH.SDK.Models.Audio;
+using BH.SDK.Models.Primitives;
+using BH.SDK.Rules;
+using BH.Services.GameEditor.Services;
+using BH.Services.GameEditor.Settings;
+using BH.Services.GameEditor.Timelines.Drawers;
+using BH.Services.GameEditor.Timelines.Utils;
+using BH.Services.GameEditor.Utils;
+using BH.Services.Root.Models;
+using BH.Services.Root.Services;
+using BH.Services.Shared;
+using BH.Shared.Collections;
+using UniRx;
+using Unity.Mathematics;
+using UnityEngine.UIElements;
+
+namespace BH.Services.GameEditor.Timelines
+{
+    /// <summary>
+    /// Timeline for LevelTrack (audio clips), one lane per AudioLayer - structurally the same
+    /// idea as GlobalTimelineView (one clip per item, lane = layer, drag-to-move), just keyed by
+    /// AudioId/LevelTrack instead of ObjectId/RectObject, and driven by its own AudioSelectionService
+    /// instead of SelectionService. Reuses every EditorSettings drawer config GlobalTimelineView
+    /// uses (FrameLinesDrawerConfig/LaneLinesDrawerConfig/TimelineItemsDrawerConfig/
+    /// FrameTextDrawerConfig/LaneTextDrawerConfig/TimeArrowDrawerConfig) for an identical look.
+    /// No Inspector reads AudioId selection yet - that's a follow-up.
+    /// </summary>
+    public class AudioTimelineView : BaseTimelineView, ITimelineItemsSource, ITimelineLaneSource
+    {
+        private readonly GameData _gameData;
+        private readonly PlayData _playData;
+        private readonly AudioSelectionService _selection;
+        private readonly LevelEditor _levelEditor;
+        private readonly OperationPool _operationPool;
+        private readonly PlayerService _playerService;
+        private readonly KeybindingsService _keybindings;
+
+        private readonly FrameLinesDrawer _frameLinesDrawer;
+        private readonly LaneLinesDrawer _laneLinesDrawer;
+        private readonly TimelineItemsDrawer _itemsDrawer;
+        private readonly FrameTextDrawer _frameTextDrawer;
+        private readonly LaneTextDrawer _laneTextDrawer;
+        private readonly TimeArrowDrawer _timeArrowDrawer;
+
+        // Same "id doubles as timelineId" simplification GlobalTimelineView uses - see its own
+        // field comments for why _bindings/_audioIdToTimelineId still go through BindItem.
+        private readonly Dictionary<int, TimelineItem> _items = new();
+        private readonly TimelineBindings<AudioId> _bindings = new();
+        private readonly Dictionary<AudioId, int> _audioIdToTimelineId = new();
+
+        private int _dataVersion;
+
+        /// <summary> Current playhead frame. See TimeArrowDrawer.CurrentFrame/SetFrame. </summary>
+        public int CurrentFrame => _timeArrowDrawer.CurrentFrame;
+        public void SetCurrentFrame(int frame) => _timeArrowDrawer.SetFrame(frame);
+
+        public AudioTimelineView(GameData gameData, PlayData playData, AudioSelectionService selection,
+            EditorSettings settings, KeybindingsService keybindings,
+            LevelEditor levelEditor, OperationPool operationPool, PlayerService playerService, VisualElement root)
+            : base(keybindings, settings.TimelineConfig, root)
+        {
+            _gameData = gameData;
+            _playData = playData;
+            _selection = selection;
+            _levelEditor = levelEditor;
+            _operationPool = operationPool;
+            _playerService = playerService;
+            _keybindings = keybindings;
+
+            _frameLinesDrawer = new FrameLinesDrawer(settings.FrameLinesDrawerConfig);
+            _laneLinesDrawer = new LaneLinesDrawer(settings.LaneLinesDrawerConfig);
+            _itemsDrawer = new TimelineItemsDrawer(settings.TimelineItemsDrawerConfig, this);
+            _frameTextDrawer = new FrameTextDrawer(settings.FrameTextDrawerConfig);
+            _laneTextDrawer = new LaneTextDrawer(settings.LaneTextDrawerConfig, this);
+            _timeArrowDrawer = new TimeArrowDrawer(settings.TimeArrowDrawerConfig, 0);
+        }
+
+        protected override void InitializeImpl()
+        {
+            base.InitializeImpl();
+
+            RegisterDrawer(_frameLinesDrawer);
+            RegisterDrawer(_laneLinesDrawer);
+            RegisterDrawer(_itemsDrawer);
+            RegisterDrawer(_frameTextDrawer);
+            RegisterDrawer(_laneTextDrawer);
+            RegisterDrawer(_timeArrowDrawer);
+            SetTimeArrow(_timeArrowDrawer);
+
+            _bindings.AddTo(Disposables);
+            _bindings.OnChanged.Subscribe(_ => MarkDirty()).AddTo(Disposables);
+
+            SetupSelection();
+            SetupTimeArrowSync();
+
+            _playerService.LevelInitialized.Subscribe(_ => RebuildFromLevelState()).AddTo(Disposables);
+            _levelEditor.AnyApplied.Subscribe(_ => RebuildFromLevelState()).AddTo(Disposables);
+
+            RebuildFromLevelState(); // in case a level is already loaded by the time this view initializes
+        }
+
+        // ==================== Real data ====================
+
+        /// <summary>
+        /// Full rebuild of the timeline's items/lanes from Level.Audio.Tracks. Same "full rebuild,
+        /// not a diff" policy as GlobalTimelineView.RebuildFromLevelState, triggered on level load
+        /// and on every OperationBuffer change.
+        /// </summary>
+        private void RebuildFromLevelState()
+        {
+            if (_gameData.Level == null || !_gameData.LevelState.Initialized) return;
+
+            ClearTimeline();
+            _items.Clear();
+            _bindings.Clear();
+            _audioIdToTimelineId.Clear();
+
+            foreach (var track in _gameData.Level.Audio.Tracks)
+            {
+                if (!track.AudioId.IsValid()) continue;
+
+                var duration = math.max(track.EndFrame - track.StartFrame, 1);
+
+                var audioIdValue = track.AudioId.value;
+                var item = new TimelineItem(audioIdValue, track.StartFrame, duration, track.AudioLayer);
+                _items[audioIdValue] = item;
+                AddTimelineItem(item);
+
+                BindItem(audioIdValue, track.AudioId);
+            }
+
+            // Unlike GlobalTimelineView's Layer (ValueRules range roughly [-1000, 1000], sparse -
+            // only expand to fit real content), AudioLayer is a small FIXED range (AudioRules:
+            // MaxFrameCount = 16 concurrent tracks, [MinAudioLayer, MaxAudioLayer] = [0, 15]) - so
+            // all 16 lanes are always shown regardless of how many tracks currently use them,
+            // rather than starting from ConfigData.defaultMinLane/defaultMaxLane (-10/10, tuned
+            // for the much wider Layer range) and clamping down, which used to cut it to 11 lanes.
+            SetSizeHorizontal(_gameData.Level.Settings.FrameLength);
+            SetLaneRange(AudioRules.MinAudioLayer, AudioRules.MaxFrameCount);
+            _timeArrowDrawer.MaxFrame = _gameData.Level.Settings.FrameLength;
+
+            unchecked { _dataVersion++; }
+        }
+
+        // ==================== Selection ====================
+
+        private void SetupSelection()
+        {
+            _itemsDrawer.ItemClicked.Subscribe(OnTimelineItemClicked).AddTo(Disposables);
+            _itemsDrawer.EmptyAreaClicked.Subscribe(_ => _selection.DeselectAll()).AddTo(Disposables);
+            _itemsDrawer.ItemsDragged.Subscribe(OnItemsDragged).AddTo(Disposables);
+            _selection.OnAdd.Subscribe(OnSelectionAdd).AddTo(Disposables);
+            _selection.OnRemove.Subscribe(OnSelectionRemove).AddTo(Disposables);
+        }
+
+        private void OnTimelineItemClicked(int id)
+        {
+            if (!_bindings.TryGet(id, out var audioId)) return;
+
+            if (_keybindings.ShiftAction.IsPressed())
+            {
+                _selection.ToggleSelect(audioId);
+            }
+            else
+            {
+                _selection.DeselectAll();
+                _selection.Select(audioId);
+            }
+        }
+        private void OnSelectionAdd(AudioId audioId)
+        {
+            if (_audioIdToTimelineId.TryGetValue(audioId, out var id))
+                _itemsDrawer.SetItemSelected(id, true);
+        }
+        private void OnSelectionRemove(AudioId audioId)
+        {
+            if (_audioIdToTimelineId.TryGetValue(audioId, out var id))
+                _itemsDrawer.SetItemSelected(id, false);
+        }
+
+        // Drag-to-move: one OpLevelAudioTrackMove per dragged track (same "N clips need N undos"
+        // tradeoff OpLevelObjectMove accepts - no batch/transaction operation exists yet). Delta
+        // is clamped independently per track against level bounds (frame [0, FrameLength], layer
+        // [MinAudioLayer, MaxAudioLayer]) so a track already near an edge just stops there.
+        private void OnItemsDragged((int[] ids, int deltaFrame, int deltaLane) drag)
+        {
+            if (_gameData.Level == null) return;
+            var frameLength = _gameData.Level.Settings.FrameLength;
+
+            foreach (var id in drag.ids)
+            {
+                if (!_bindings.TryGet(id, out var audioId)) continue;
+                var track = FindTrack(_gameData.Level, audioId);
+                if (track == null) continue;
+
+                var currentStart = track.StartFrame;
+                var currentEnd = track.EndFrame;
+                var currentLayer = track.AudioLayer;
+
+                var deltaFrame = drag.deltaFrame;
+                var deltaLane = drag.deltaLane;
+
+                var newStart = currentStart + deltaFrame;
+                if (newStart < FrameRules.MinFrame) deltaFrame -= newStart - FrameRules.MinFrame;
+                var newEnd = currentEnd + deltaFrame;
+                if (newEnd > frameLength) deltaFrame -= newEnd - frameLength;
+
+                var newLayer = currentLayer + deltaLane;
+                if (newLayer < AudioRules.MinAudioLayer) deltaLane -= newLayer - AudioRules.MinAudioLayer;
+                newLayer = currentLayer + deltaLane;
+                if (newLayer > AudioRules.MaxAudioLayer) deltaLane -= newLayer - AudioRules.MaxAudioLayer;
+
+                if (deltaFrame == 0 && deltaLane == 0) continue;
+
+                var operation = _operationPool.Get<OpLevelAudioTrackMove>();
+                operation.Init(audioId, deltaFrame, deltaLane);
+                _levelEditor.Execute(operation, _gameData);
+            }
+        }
+
+        private static LevelTrack FindTrack(Level level, AudioId audioId)
+        {
+            var tracks = level.Audio.Tracks;
+            for (var i = 0; i < tracks.Count; i++)
+                if (tracks[i].AudioId == audioId)
+                    return tracks[i];
+            return null;
+        }
+
+        // ==================== Time cursor <-> PlayData (same pattern as GlobalTimelineView) ====================
+
+        private const int TimeSyncIntervalMs = 33;
+
+        private void SetupTimeArrowSync()
+        {
+            _timeArrowDrawer.CurrentFrameChanged.Subscribe(OnArrowFrameChanged).AddTo(Disposables);
+
+            var scheduled = Root.schedule.Execute(SyncArrowFromPlayData).Every(TimeSyncIntervalMs);
+            Disposable.Create(() => scheduled.Pause()).AddTo(Disposables);
+
+            SyncArrowFromPlayData();
+        }
+
+        private void OnArrowFrameChanged(int frame)
+        {
+            if (_gameData.Level == null) return;
+
+            var framerate = _gameData.Level.Settings.Framerate;
+            _playData.timeLevel = frame / (float)framerate;
+        }
+        private void SyncArrowFromPlayData()
+        {
+            if (_gameData.Level == null) return;
+
+            var framerate = _gameData.Level.Settings.Framerate;
+            var frame = (int)math.round(_playData.timeLevel * framerate);
+            if (frame == _timeArrowDrawer.CurrentFrame) return;
+
+            _timeArrowDrawer.SetFrame(frame);
+        }
+
+        // ==================== ITimelineItemsSource ====================
+
+        int ITimelineItemsSource.Version => unchecked(_dataVersion + _bindings.Version);
+
+        bool ITimelineItemsSource.TryGetItem(int id, out TimelineItem item) => _items.TryGetValue(id, out item);
+
+        string ITimelineItemsSource.GetItemText(int id)
+        {
+            return _bindings.TryGet(id, out var audioId) ? $"Track {audioId.value}" : id.ToString();
+        }
+
+        // ==================== ITimelineLaneSource ====================
+
+        int ITimelineLaneSource.Version => _dataVersion;
+
+        string ITimelineLaneSource.GetLaneText(int lane) => $"Layer {lane}";
+
+        private void BindItem(int id, AudioId audioId)
+        {
+            _bindings.Bind(id, audioId);
+            _audioIdToTimelineId[audioId] = id;
+        }
+    }
+}

@@ -5,6 +5,7 @@ using BH.Core.Models.KeyStates;
 using BH.SDK.Models.Audio;
 using BH.SDK.Models.Primitives;
 using BH.Shared.Collections;
+using BH.Shared.Utils;
 using Unity.Collections;
 
 namespace BH.Core.Models.Groups
@@ -41,6 +42,16 @@ namespace BH.Core.Models.Groups
             VolumeStates.Clear();
             StereoPanStates.Clear();
             EffectInstances.Clear();
+        }
+        
+        public void SetFrameRange(AudioId audioId, int startFrame, int endFrame, int framerate)
+        {
+            var instance = Instances[audioId];
+            instance.StartFrame = startFrame;
+            instance.EndFrame = endFrame;
+            instance.StartTime = FrameUtils.ToTime(startFrame, framerate);
+            instance.EndTime = FrameUtils.ToTime(endFrame, framerate);
+            Instances[audioId] = instance;
         }
         
         public AudioGroup(int audioCapacity, int keyframesCapacity)

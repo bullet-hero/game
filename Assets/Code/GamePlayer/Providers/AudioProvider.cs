@@ -146,6 +146,8 @@ namespace BH.GamePlayer.Providers
             for (var trackIndex = 0; trackIndex < _currentCount; trackIndex++)
             {
                 var source = _sources[trackIndex];
+                if (!source.clip) continue;
+                
                 if (!IsValidLocalTime(ref state, source, trackIndex))
                 {
                     Pause(source, trackIndex);

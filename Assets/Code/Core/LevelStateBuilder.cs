@@ -6,6 +6,7 @@ using BH.Core.Models.KeyStates;
 using BH.Core.Models.States;
 using BH.Core.Services;
 using BH.SDK.Models;
+using BH.SDK.Models.Audio;
 using BH.SDK.Models.Enum;
 using BH.SDK.Models.Objects;
 using BH.SDK.Models.Primitives;
@@ -49,7 +50,7 @@ namespace BH.Core
             
             levelState.TextureInstances.AddTextures(srcLevel.Resources, _registryManager.Textures);
             AddObjects(srcLevel, ref levelState, framerate);
-            AddAudio(srcLevel, ref levelState.Audio, ref levelState.Ids, framerate);
+            AddAudio(srcLevel, ref levelState, framerate);
             AddColliders(srcLevel, ref levelState.Colliders);
         }
         public void RemoveLevel(Level srcLevel, ref LevelState levelState)
@@ -176,8 +177,19 @@ namespace BH.Core
             levelState.Ids.RemoveDefault(objectId);
         }
         
+        public void AddAudioTrack(LevelTrack track, ref LevelState levelState, int framerate)
+        {
+            levelState.Ids.AddAudio(track.AudioId, track.StartFrame, track.EndFrame);
+            levelState.Audio.Add(track, framerate);
+        }
+        public void RemoveAudioTrack(AudioId audioId, ref LevelState levelState)
+        {
+            levelState.Ids.RemoveAudio(audioId);
+            levelState.Audio.Remove(audioId);
+        }
+
         // Private
-        
+
         private void AddObjects(Level srcLevel, ref LevelState levelState, int framerate)
         {
             // Objects
@@ -199,14 +211,11 @@ namespace BH.Core
                 RemoveObject(objectId, ref levelState);
         }
         
-        private void AddAudio(Level srcLevel, ref AudioGroup audioGroup, ref IdsGroup idsGroup, int framerate)
+        private void AddAudio(Level srcLevel, ref LevelState levelState, int framerate)
         {
             foreach (var track in srcLevel.Audio.Tracks)
-            {
-                idsGroup.AddAudio(track.AudioId, track.StartFrame, track.EndFrame);
-                audioGroup.Add(track, framerate);
-            }
-            idsGroup.RebuildAudios();
+                AddAudioTrack(track, ref levelState, framerate);
+            levelState.Ids.RebuildAudios();
         }
         private void RemoveAudio(ref AudioGroup audioGroup, ref IdsGroup idsGroup)
         {

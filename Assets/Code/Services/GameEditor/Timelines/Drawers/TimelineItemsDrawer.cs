@@ -206,13 +206,7 @@ namespace BH.Services.GameEditor.Timelines.Drawers
         private void OnViewClicked(BaseTimelineView.TimelineClickEvent e)
         {
             if (e.Area != BaseTimelineView.TimelineArea.Main) return;
-
-            var frameWidth = _config.pixelsPerFrame * _view.Scale;
-            var laneHeight = _config.laneHeight * _view.Scale;
-            if (frameWidth < 1e-3f || laneHeight < 1e-3f) return;
-
-            var frame = e.ContentPosition.x / frameWidth;
-            var lane = (int)math.floor(e.ContentPosition.y / laneHeight) + _view.MinLane;
+            if (!TryContentToFrameLane(e.ContentPosition, out var frame, out var lane)) return;
 
             _view.QueryTimeline(new TimelineViewport(frame, lane, 0f, 1), _queryResults);
             if (_queryResults.Length == 0)
@@ -223,6 +217,30 @@ namespace BH.Services.GameEditor.Timelines.Drawers
             }
 
             _itemClicked.OnNext(_queryResults[0]);
+        }
+
+        /// <summary>
+        /// Converts a content-pixel position (BaseTimelineView.TimelineClickEvent.ContentPosition
+        /// / BaseTimelineView.ContextMenuClickPosition, Main area) into this drawer's own
+        /// (frame, lane) domain units, using its own Config (pixelsPerFrame/laneHeight) and the
+        /// view's current Scale/MinLane — the same conversion OnViewClicked uses for empty-area
+        /// clicks. Exposed so a context-menu action (e.g. "create object here") can resolve the
+        /// saved click position into a frame/lane without duplicating this math.
+        /// </summary>
+        public bool TryContentToFrameLane(float2 contentPosition, out float frame, out int lane)
+        {
+            var frameWidth = _config.pixelsPerFrame * _view.Scale;
+            var laneHeight = _config.laneHeight * _view.Scale;
+            if (frameWidth < 1e-3f || laneHeight < 1e-3f)
+            {
+                frame = 0f;
+                lane = 0;
+                return false;
+            }
+
+            frame = contentPosition.x / frameWidth;
+            lane = (int)math.floor(contentPosition.y / laneHeight) + _view.MinLane;
+            return true;
         }
 
         #region Drag (move selected items)

@@ -45,6 +45,7 @@ namespace BH.Services.GameEditor
             builder.Register<InframeSelectionService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<SelectionService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<KeySelectionService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
+            builder.Register<AudioSelectionService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<DeleteSelectionService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<ObjectSearchService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<LevelResourcesService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
@@ -70,6 +71,7 @@ namespace BH.Services.GameEditor
             builder.RegisterViewUnmanaged<InspectorEffectView>(root, "inspector-effect-tab");
             builder.RegisterViewUnmanaged<GlobalTimelineView>(root, "timeline-global-tab");
             builder.RegisterViewUnmanaged<LocalTimelineView>(root, "timeline-local-tab");
+            builder.RegisterViewUnmanaged<AudioTimelineView>(root, "timeline-audio-tab");
             builder.RegisterViewUnmanaged<ParentSelectorView>(root, "parent-selector-view");
             builder.RegisterViewUnmanaged<TextureSelectorView>(root, "texture-selector-view");
             builder.RegisterViewUnmanaged<ColliderSelectorView>(root, "collider-selector-view");

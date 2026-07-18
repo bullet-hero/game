@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using BH.Core;
 using BH.GameEditor;
+using BH.GameEditor.Operations;
 using BH.GameEditor.Operations.Objects;
 using BH.GameEditor.Services;
 using BH.SDK.Models.Primitives;
@@ -17,6 +18,7 @@ using BH.Services.Shared;
 using BH.Shared.Collections;
 using BH.Shared.Utils;
 using UniRx;
+using Unity.Collections;
 using Unity.Mathematics;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -98,6 +100,7 @@ namespace BH.Services.GameEditor.Timelines
 
             SetupSelection();
             SetupTimeArrowSync();
+            SetupContextMenu();
 
             // === (real data) === rebuild whenever the level is (re)loaded, and whenever any
             // edit lands in the undo/redo buffer (covers Add/Undo/Redo — anything that could
@@ -236,6 +239,74 @@ namespace BH.Services.GameEditor.Timelines
                 operation.Init(objectId, deltaFrame, deltaLane);
                 _levelEditor.Execute(operation, _gameData);
             }
+        }
+
+        // ==================== Context menu (right-click -> create object here) ====================
+
+        // Same 4 object types + same "current single selection becomes the parent" rule as the
+        // toolbar's add-texture/add-effect/add-text/add-rect buttons (EditorView.OnAddXxx/
+        // GetSelectedParentId) - these are the timeline-native equivalent, seeded from the
+        // right-click's (frame, layer) instead of always the current playhead frame / DefaultLayer.
+        // input-panel's own buttons are intentionally left in place, not removed.
+        private void SetupContextMenu()
+        {
+            AddContextMenuButton("Add Rect", OnAddRectFromContext);
+            AddContextMenuButton("Add Texture", OnAddTextureFromContext);
+            AddContextMenuButton("Add Effect", OnAddEffectFromContext);
+            AddContextMenuButton("Add Text", OnAddTextFromContext);
+        }
+
+        private void OnAddRectFromContext()
+        {
+            if (!TryGetContextFrameLayer(out var frame, out var layer)) return;
+            var operation = _operationPool.Get<OpLevelCreateRectObject>();
+            operation.Init(frame, layer, GetSelectedParentId());
+            _levelEditor.Execute(operation, _gameData);
+        }
+        private void OnAddTextureFromContext()
+        {
+            if (!TryGetContextFrameLayer(out var frame, out var layer)) return;
+            var operation = _operationPool.Get<OpLevelCreateTextureObject>();
+            operation.Init(frame, layer, GetSelectedParentId());
+            _levelEditor.Execute(operation, _gameData);
+        }
+        private void OnAddEffectFromContext()
+        {
+            if (!TryGetContextFrameLayer(out var frame, out var layer)) return;
+            var operation = _operationPool.Get<OpLevelCreateEffectObject>();
+            operation.Init(frame, layer, GetSelectedParentId());
+            _levelEditor.Execute(operation, _gameData);
+        }
+        private void OnAddTextFromContext()
+        {
+            if (!TryGetContextFrameLayer(out var frame, out var layer)) return;
+            var operation = _operationPool.Get<OpLevelCreateTextObject>();
+            operation.Init(frame, layer, GetSelectedParentId());
+            _levelEditor.Execute(operation, _gameData);
+        }
+
+        // Resolves the last right-click's saved content position (BaseTimelineView.
+        // ContextMenuClickPosition) into a level-bounds-clamped (frame, layer) pair via this
+        // view's own TimelineItemsDrawer config - see TimelineItemsDrawer.TryContentToFrameLane.
+        private bool TryGetContextFrameLayer(out int frame, out int layer)
+        {
+            frame = 0;
+            layer = ValueRules.DefaultLayer;
+            if (_gameData.Level == null) return false;
+            if (!_itemsDrawer.TryContentToFrameLane(ContextMenuClickPosition, out var frameFloat, out var lane)) return false;
+
+            frame = Mathf.Clamp(Mathf.RoundToInt(frameFloat), FrameRules.MinFrame, _gameData.Level.Settings.FrameLength);
+            layer = math.clamp(lane, ValueRules.MinLayer, ValueRules.MaxLayer);
+            return true;
+        }
+
+        // Only unambiguous with exactly one object selected - mirrors EditorView.GetSelectedParentId.
+        private ObjectId GetSelectedParentId()
+        {
+            if (_selection.SelectedCount != 1) return ObjectId.Null;
+
+            using var ids = _selection.SelectedIds.ToNativeArray(Allocator.Temp);
+            return ids[0];
         }
 
         // ==================== Time cursor <-> PlayData ====================

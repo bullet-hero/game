@@ -3,6 +3,7 @@ using System.Linq;
 using BH.GameEditor;
 using BH.GameEditor.Base;
 using BH.GameEditor.Operations;
+using BH.GameEditor.Operations.Audio;
 using BH.GameEditor.Services;
 using BH.Services.GameEditor.Models;
 using BH.Services.GameEditor.Utils;
@@ -21,18 +22,22 @@ namespace BH.Services.GameEditor.Services
     /// narrower edit) - only when nothing keyframe-shaped is selected does Delete fall back to the
     /// selected object(s) themselves.
     ///
-    /// Extension point for future domains (events timeline, audio timeline): each domain gets its
-    /// own TryDeleteXxx() returning whether it consumed the press, tried in priority order from
-    /// TryDeleteSelectedKeyframes() (also already covers a future events timeline - KeyId.IsEventKey
-    /// keys are skipped today only because there's no event data to delete yet, not because the
-    /// domain isn't modeled) down to TryDeleteSelectedObjects(). Add a new TryDeleteXxx() and call
-    /// it in the appropriate priority slot in OnDeletePerformed.
+    /// Extension point for future domains (events timeline): each domain gets its own TryDeleteXxx()
+    /// returning whether it consumed the press. TryDeleteSelectedKeyframes() (also already covers a
+    /// future events timeline - KeyId.IsEventKey keys are skipped today only because there's no
+    /// event data to delete yet, not because the domain isn't modeled) takes priority and returns
+    /// early since it's mutually exclusive with object selection (SelectionService/KeySelectionService
+    /// enforce that - see KeySelectionService's own doc comment). TryDeleteSelectedObjects() and
+    /// TryDeleteSelectedAudioTracks() are NOT mutually exclusive with each other (SelectionService
+    /// and AudioSelectionService are independent selection sets on different tabs), so both always
+    /// run rather than short-circuiting on the first hit.
     /// </summary>
     public class DeleteSelectionService : IInitializable, IDisposable
     {
         private readonly KeybindingsService _keybindings;
         private readonly KeySelectionService _keySelection;
         private readonly SelectionService _objectSelection;
+        private readonly AudioSelectionService _audioSelection;
         private readonly GameData _gameData;
         private readonly LevelEditor _editor;
         private readonly OperationPool _operationPool;
@@ -41,12 +46,13 @@ namespace BH.Services.GameEditor.Services
         private readonly CompositeDisposable _disposables = new(1);
 
         public DeleteSelectionService(KeybindingsService keybindings, KeySelectionService keySelection,
-            SelectionService objectSelection, GameData gameData, LevelEditor editor, OperationPool operationPool,
-            UIDocument document)
+            SelectionService objectSelection, AudioSelectionService audioSelection, GameData gameData,
+            LevelEditor editor, OperationPool operationPool, UIDocument document)
         {
             _keybindings = keybindings;
             _keySelection = keySelection;
             _objectSelection = objectSelection;
+            _audioSelection = audioSelection;
             _gameData = gameData;
             _editor = editor;
             _operationPool = operationPool;
@@ -70,7 +76,10 @@ namespace BH.Services.GameEditor.Services
             if (UIFocusUtils.IsEditingText(_document.rootVisualElement)) return;
 
             if (TryDeleteSelectedKeyframes()) return;
-            _ = TryDeleteSelectedObjects();
+
+            var deletedObjects = TryDeleteSelectedObjects();
+            var deletedAudioTracks = TryDeleteSelectedAudioTracks();
+            _ = deletedObjects || deletedAudioTracks;
         }
 
         private bool TryDeleteSelectedKeyframes()
@@ -109,6 +118,25 @@ namespace BH.Services.GameEditor.Services
             {
                 var operation = _operationPool.Get<OpLevelDeleteObject>();
                 operation.Init(objectId);
+                _editor.Execute(operation, _gameData);
+            }
+            return true;
+        }
+
+        private bool TryDeleteSelectedAudioTracks()
+        {
+            if (_audioSelection.SelectedCount == 0) return false;
+
+            // Same deselect-before-execute ordering as TryDeleteSelectedObjects, and same reason -
+            // AudioSelectionService has no ReaffirmSelection of its own yet, but snapshotting
+            // before mutating the live selection set while iterating is the safe default regardless.
+            var audioIds = _audioSelection.SelectedIds.ToArray();
+            _audioSelection.DeselectAll();
+
+            foreach (var audioId in audioIds)
+            {
+                var operation = _operationPool.Get<OpLevelDeleteAudioTrack>();
+                operation.Init(audioId);
                 _editor.Execute(operation, _gameData);
             }
             return true;

@@ -1,8 +1,10 @@
 using BH.GameEditor;
 using BH.GameEditor.Operations;
+using BH.GameEditor.Operations.Audio;
 using BH.GameEditor.Services;
 using BH.GamePlayer;
 using BH.SDK.Models.Primitives;
+using BH.SDK.Rules;
 using BH.Services.GameEditor.Inspector;
 using BH.Services.GameEditor.Inspector.Contextual;
 using BH.Services.GameEditor.InspectorEffect;
@@ -61,6 +63,7 @@ namespace BH.Services.GameEditor.Views
         private readonly Button _addEffect;
         private readonly Button _addText;
         private readonly Button _addRect;
+        private readonly Button _addAudio;
 
         private readonly FrameLabelField _frameLabelField;
         private readonly SpeedLabelField _speedLabelField;
@@ -76,7 +79,7 @@ namespace BH.Services.GameEditor.Views
 
         public EditorView(LogView logView, EditorInputCameraView editorInputCameraView,
             NotificationView notificationView, FrameHierarchyView frameHierarchyView,
-            GlobalTimelineView globalTimelineView, LocalTimelineView localTimelineView,
+            GlobalTimelineView globalTimelineView, LocalTimelineView localTimelineView, AudioTimelineView audioTimelineView,
             InspectorView inspectorView, InspectorKeyView inspectorKeyView, InspectorEffectView inspectorEffectView,
             ParentSelectorView parentSelectorView, TextureSelectorView textureSelectorView,
             ColliderSelectorView colliderSelectorView, EaseSelectorView easeSelectorView,
@@ -117,6 +120,7 @@ namespace BH.Services.GameEditor.Views
             _addEffect = root.Q<Button>("add-effect");
             _addText = root.Q<Button>("add-text");
             _addRect = root.Q<Button>("add-rect");
+            _addAudio = root.Q<Button>("add-audio");
 
             _playButton = new ToggleImageButtonWrapper(root.Q<Button>("toggle-play"), _editorSettings.PlayEnable, _editorSettings.PlayDisable);
             _timelineProgress = root.Q<Slider>("timeline-progress");
@@ -134,6 +138,7 @@ namespace BH.Services.GameEditor.Views
 
             AddChild(globalTimelineView);
             AddChild(localTimelineView);
+            AddChild(audioTimelineView);
 
             AddChild(inspectorView);
             AddChild(inspectorKeyView);
@@ -171,6 +176,7 @@ namespace BH.Services.GameEditor.Views
             _addEffect.SubscribeCallback<ClickEvent>(OnAddEffect).AddTo(_disposables);
             _addText.SubscribeCallback<ClickEvent>(OnAddText).AddTo(_disposables);
             _addRect.SubscribeCallback<ClickEvent>(OnAddRect).AddTo(_disposables);
+            _addAudio.SubscribeCallback<ClickEvent>(OnAddAudio).AddTo(_disposables);
 
             _frameLabelField.Initialize();
             _disposables.Add(_frameLabelField);
@@ -298,6 +304,12 @@ namespace BH.Services.GameEditor.Views
         {
             var operation = _operationPool.Get<OpLevelCreateRectObject>();
             operation.Init(_playData.frameLevel, GetSelectedParentId());
+            _editor.Execute(operation, _gameData);
+        }
+        private void OnAddAudio(ClickEvent evt)
+        {
+            var operation = _operationPool.Get<OpLevelCreateAudioTrack>();
+            operation.Init(_playData.frameLevel, AudioRules.MinAudioLayer);
             _editor.Execute(operation, _gameData);
         }
 

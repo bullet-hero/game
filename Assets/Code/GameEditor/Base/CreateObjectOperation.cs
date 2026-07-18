@@ -12,25 +12,37 @@ namespace BH.GameEditor.Base
     public abstract class CreateObjectOperation<TObject> : LevelEditorOperation where TObject : RectObject, new()
     {
         private int _startFrame;
+        private int _layer;
         private ObjectId _parentId;
-        
+
         private OperationValueCached<TObject> _objectCache;
-        
+
         public const float SecondsExists = 1f;
-        
+
         public void Init(int startFrame)
         {
             _startFrame = startFrame;
+            _layer = ValueRules.DefaultLayer;
             _parentId = ObjectId.Null;
         }
         public void Init(int startFrame, ObjectId parentId)
         {
             _startFrame = startFrame;
+            _layer = ValueRules.DefaultLayer;
+            _parentId = parentId;
+        }
+        // Used by right-click-to-create (see BaseTimelineView's context menu) - places the new
+        // object directly on the lane the user right-clicked, instead of always DefaultLayer.
+        public void Init(int startFrame, int layer, ObjectId parentId)
+        {
+            _startFrame = startFrame;
+            _layer = layer;
             _parentId = parentId;
         }
         public override void Reset()
         {
             _startFrame = 0;
+            _layer = ValueRules.DefaultLayer;
             _parentId = ObjectId.Null;
             _objectCache.Reset();
         }
@@ -62,6 +74,7 @@ namespace BH.GameEditor.Base
                     Name = $"{NewObjectNamePrefix}_{objectId.value}",
                     StartFrame = startFrame,
                     EndFrame = endFrame,
+                    Layer = _layer,
                 };
                 UpdateCreatedObject(obj);
             }

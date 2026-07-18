@@ -21,7 +21,7 @@ namespace BH.Core.Models.Instances
             EndFrame = value.EndFrame;
             StartTime = FrameUtils.ToTime(value.StartFrame, framerate);
             EndTime = FrameUtils.ToTime(value.EndFrame, framerate);
-            OffsetLocalTime = value.OffsetLocalTime;
+            OffsetLocalTime = value.OffsetTime;
             AudioResourceId = value.AudioResourceId;
         }
 

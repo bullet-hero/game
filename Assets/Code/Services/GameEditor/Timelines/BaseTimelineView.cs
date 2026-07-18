@@ -89,7 +89,9 @@ namespace BH.Services.GameEditor.Timelines
 
             _onClicked.AddTo(Disposables);
             _horizontalAreaScrubbed.AddTo(Disposables);
-            
+
+            InitializeContextMenu();
+
             base.InitializeImpl();
             return;
             
@@ -178,6 +180,7 @@ namespace BH.Services.GameEditor.Timelines
 
         private void OnDown(PointerDownEvent e, TimelineArea area)
         {
+            if (e.button != 0) return; // left button only - right button is the context menu, see ContextClickEvent handling below
             if (_activeArea != TimelineArea.None) return;
             _activeArea = area;
 
@@ -221,6 +224,121 @@ namespace BH.Services.GameEditor.Timelines
             var position = e.localPosition.ToFloat2();
             var click = BHMath.Approximately(position, _startPosition);
             if (click) RaiseClicked(area, position);
+        }
+
+        #endregion
+
+        #region Context Menu (right-click)
+
+        private VisualElement _contextMenuBackdrop;
+        private VisualElement _contextMenu;
+        private int _contextClickPointerId = -1;
+        private float2 _contextClickStartPosition;
+
+        /// <summary>
+        /// Content-pixel position (same space as TimelineClickEvent.ContentPosition, Main area
+        /// only) of the right-click that last opened the context menu — saved so a menu action
+        /// can create something exactly where the user right-clicked. BaseTimelineView itself
+        /// doesn't know pixelsPerFrame/laneHeight (that's TimelineItemsDrawer.Config, per
+        /// concrete view) — concrete views convert this to frame/lane themselves, e.g. via
+        /// TimelineItemsDrawer.ContentToFrameLane.
+        /// </summary>
+        public float2 ContextMenuClickPosition { get; private set; }
+
+        private void InitializeContextMenu()
+        {
+            // Full-Root backdrop, not just over _view - escapes ScrollView clipping (the menu
+            // itself is a child of the backdrop, both added directly to Root) and doubles as the
+            // "click outside closes the menu" catcher (see OnContextMenuBackdropDown).
+            _contextMenuBackdrop = new VisualElement { name = "timeline-context-menu-backdrop" };
+            _contextMenuBackdrop.style.position = new StyleEnum<Position>(Position.Absolute);
+            _contextMenuBackdrop.style.left = 0f;
+            _contextMenuBackdrop.style.top = 0f;
+            _contextMenuBackdrop.style.right = 0f;
+            _contextMenuBackdrop.style.bottom = 0f;
+            _contextMenuBackdrop.style.display = DisplayStyle.None;
+            Root.Add(_contextMenuBackdrop);
+
+            _contextMenu = new VisualElement { name = "timeline-context-menu" };
+            _contextMenu.AddToClassList("container1");
+            _contextMenu.style.position = new StyleEnum<Position>(Position.Absolute);
+            _contextMenu.style.flexDirection = FlexDirection.Row;
+            _contextMenuBackdrop.Add(_contextMenu);
+
+            _contextMenuBackdrop.SubscribeCallback<PointerDownEvent>(OnContextMenuBackdropDown).AddTo(Disposables);
+
+            // Right-click detection deliberately does NOT use ContextClickEvent (MouseEventBase
+            // family) - that event is unreliable/inconsistent across runtime UI Toolkit panels.
+            // PointerDownEvent/PointerUpEvent (the same family OnDown/OnUp already use for the
+            // left-button pan/click gesture, see e.button != 0 guard in OnDown) fire reliably for
+            // every button, so button 1 (right) is tracked here the same way button 0 is tracked
+            // there: down starts tracking, up within a small distance = a click, not a drag.
+            _view.SubscribeCallback<PointerDownEvent>(OnMainContextPointerDown).AddTo(Disposables);
+            _view.SubscribeCallback<PointerUpEvent>(OnMainContextPointerUp).AddTo(Disposables);
+        }
+
+        private void OnMainContextPointerDown(PointerDownEvent e)
+        {
+            if (e.button != 1) return;
+            if (_contextClickPointerId != -1) return;
+
+            _contextClickPointerId = e.pointerId;
+            _contextClickStartPosition = e.localPosition.ToFloat2();
+        }
+        private void OnMainContextPointerUp(PointerUpEvent e)
+        {
+            if (e.pointerId != _contextClickPointerId) return;
+            _contextClickPointerId = -1;
+
+            var position = e.localPosition.ToFloat2();
+            if (!BHMath.Approximately(position, _contextClickStartPosition)) return; // dragged, not a click
+
+            var scrollerOffset = new float2(_view.horizontalScroller.value, _view.verticalScroller.value);
+            ContextMenuClickPosition = scrollerOffset + position;
+
+            var menuPosition = Root.WorldToLocal(e.position).ToFloat2();
+            ShowContextMenu(menuPosition);
+        }
+
+        // Only a click landing directly on the backdrop (empty space, not the menu or one of its
+        // buttons — those are descendants, so e.target there is the button/menu, not the
+        // backdrop) dismisses the menu. Checked on PointerDown (not ClickEvent) so a button press
+        // still sees the menu in place when its own ClickEvent fires on release.
+        private void OnContextMenuBackdropDown(PointerDownEvent e)
+        {
+            if (e.target != _contextMenuBackdrop) return;
+            HideContextMenu();
+        }
+
+        private void ShowContextMenu(float2 rootLocalPosition)
+        {
+            _contextMenu.style.left = rootLocalPosition.x;
+            _contextMenu.style.top = rootLocalPosition.y;
+            _contextMenuBackdrop.style.display = DisplayStyle.Flex;
+        }
+
+        public void HideContextMenu()
+        {
+            _contextMenuBackdrop.style.display = DisplayStyle.None;
+        }
+
+        /// <summary>
+        /// Adds one button to the context menu — concrete views populate this once (e.g. in
+        /// their own constructor/InitializeImpl), not per-click; the same set of buttons is
+        /// reused for every right-click, only ContextMenuClickPosition changes. The menu auto-
+        /// hides after invoking onClick, same as the Contextual pickers' Pick() convention.
+        /// </summary>
+        public Button AddContextMenuButton(string text, Action onClick)
+        {
+            var button = new Button { text = text };
+            button.AddToClassList("btn1");
+            button.SubscribeCallback<ClickEvent>(_ =>
+            {
+                HideContextMenu();
+                onClick();
+            }).AddTo(Disposables);
+            _contextMenu.Add(button);
+            return button;
         }
 
         #endregion

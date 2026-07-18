@@ -1,0 +1,75 @@
+using BH.Core;
+using BH.GameEditor.Base;
+using BH.GameEditor.Values;
+using BH.SDK.Models;
+using BH.SDK.Models.Audio;
+using BH.SDK.Models.Primitives.Resources;
+using BH.SDK.Rules;
+using BH.Shared.Utils;
+using Unity.Mathematics;
+
+namespace BH.GameEditor.Operations.Audio
+{
+    /// <summary>
+    /// Creates a new blank LevelTrack (AudioResourceId.Null, no sound assigned yet - same
+    /// "structurally valid but content-empty" convention as CreateObjectOperation's leaves, e.g.
+    /// OpLevelCreateTextureObject leaves TextureResourceId to its own default). Not a
+    /// CreateObjectOperation&lt;TObject&gt; - LevelTrack isn't a RectObject (no ObjectId/parenting),
+    /// and its persisted storage is Level.Audio.Tracks (a List, not a Dictionary), so Undo removes
+    /// by value (List.Remove) rather than by key.
+    /// </summary>
+    public class OpLevelCreateAudioTrack : LevelEditorOperation
+    {
+        public override string OperationNameKey => "op_level_create_audio_track";
+
+        public const float SecondsExists = 1f;
+
+        private int _startFrame;
+        private int _layer;
+
+        private OperationValueCached<LevelTrack> _trackCache;
+
+        public void Init(int startFrame, int layer)
+        {
+            _startFrame = startFrame;
+            _layer = layer;
+        }
+        public override void Reset()
+        {
+            _startFrame = 0;
+            _layer = AudioRules.MinAudioLayer;
+            _trackCache.Reset();
+        }
+
+        public override void Redo(Level level, LevelMeta meta, ref LevelState levelState)
+        {
+            var framerate = level.Settings.Framerate;
+
+            LevelTrack track;
+            if (_trackCache.Initialized)
+            {
+                track = _trackCache.Get();
+            }
+            else
+            {
+                var frameLength = FrameUtils.ToFrame(SecondsExists, framerate);
+                var endFrame = math.min(level.Settings.FrameLength, _startFrame + frameLength);
+                var startFrame = math.max(_startFrame, endFrame - frameLength);
+                var audioId = level.Settings.GetNextAudioId();
+
+                track = new LevelTrack(audioId, startFrame, endFrame, 0f,
+                    _layer, string.Empty, AudioResourceId.Null, new LevelTrackEffects());
+            }
+
+            _trackCache.Set(track);
+            level.Audio.Tracks.Add(track);
+            StateBuilder.AddAudioTrack(track, ref levelState, framerate);
+        }
+        public override void Undo(Level level, LevelMeta meta, ref LevelState levelState)
+        {
+            var track = _trackCache.Get();
+            level.Audio.Tracks.Remove(track);
+            StateBuilder.RemoveAudioTrack(track.AudioId, ref levelState);
+        }
+    }
+}
