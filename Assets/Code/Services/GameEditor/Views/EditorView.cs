@@ -47,6 +47,7 @@ namespace BH.Services.GameEditor.Views
         private readonly OperationBuffer _operationBuffer;
         private readonly OperationPool _operationPool;
         private readonly EditorSettings _editorSettings;
+        private readonly EditorAudioMuteService _audioMute;
 
         private readonly Button _settingsLevel;
         private readonly Button _settingsEditor;
@@ -58,6 +59,7 @@ namespace BH.Services.GameEditor.Views
         private readonly Button _copy;
         private readonly Button _paste;
         private readonly Button _camera;
+        private readonly Button _mute;
         private readonly Button _search;
 
         private readonly Button _addTexture;
@@ -69,6 +71,7 @@ namespace BH.Services.GameEditor.Views
         private readonly FrameLabelField _frameLabelField;
         private readonly SpeedLabelField _speedLabelField;
         private readonly ToggleImageButtonWrapper _playButton;
+        private readonly ToggleImageButtonWrapper _muteButton;
         private readonly Slider _timelineProgress;
 
         private readonly EditorInputCameraView _editorInputCameraView;
@@ -92,7 +95,7 @@ namespace BH.Services.GameEditor.Views
             GameData gameData, PlayerService playerService, PlayData playData,
             EditorService editorService, LevelEditor editor, UserLogger logger,
             LevelPlayer player, OperationBuffer operationBuffer, OperationPool operationPool,
-            EditorSettings editorSettings, VisualElement root) : base(root)
+            EditorSettings editorSettings, EditorAudioMuteService audioMute, VisualElement root) : base(root)
         {
             _gameData = gameData;
             _playerService = playerService;
@@ -104,6 +107,7 @@ namespace BH.Services.GameEditor.Views
             _operationBuffer = operationBuffer;
             _operationPool = operationPool;
             _editorSettings = editorSettings;
+            _audioMute = audioMute;
             _selection = selection;
             _keybindings = keybindings;
 
@@ -117,6 +121,7 @@ namespace BH.Services.GameEditor.Views
             _copy = root.Q<Button>("copy");
             _paste = root.Q<Button>("paste");
             _camera = root.Q<Button>("camera");
+            _mute = root.Q<Button>("editor-mute");
             _search = root.Q<Button>("search");
 
             _addTexture = root.Q<Button>("add-texture");
@@ -126,6 +131,7 @@ namespace BH.Services.GameEditor.Views
             _addAudio = root.Q<Button>("add-audio");
 
             _playButton = new ToggleImageButtonWrapper(root.Q<Button>("toggle-play"), _editorSettings.PlayEnable, _editorSettings.PlayDisable);
+            _muteButton = new ToggleImageButtonWrapper(_mute, _editorSettings.EditorMuteEnable, _editorSettings.EditorMuteDisable);
             _timelineProgress = root.Q<Slider>("timeline-progress");
             _frameLabelField = new FrameLabelField(root.Q<Label>("time-label"), playerService);
             _speedLabelField = new SpeedLabelField(root.Q<Label>("speed-label"),
@@ -193,6 +199,9 @@ namespace BH.Services.GameEditor.Views
 
             _playButton.Register().AddTo(_disposables);
             _playButton.Value.Subscribe(SetPlay).AddTo(_disposables);
+            _muteButton.Register().AddTo(_disposables);
+            _muteButton.Value.Value = _audioMute.Muted;
+            _muteButton.Value.Subscribe(_audioMute.SetMuted).AddTo(_disposables);
             _timelineProgress.SubscribeCallbackValue(SetTimelineProgress).AddTo(_disposables);
 
             _operationBuffer.BufferUpdated.Subscribe(_ => UpdateUndoRedoDirty()).AddTo(_disposables);

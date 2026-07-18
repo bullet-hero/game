@@ -197,12 +197,12 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
         private void OnCurveEditClicked()
         {
             if (!IsBind) return;
-            _curveEditor.Open("Angle Curve", _curve, value =>
+            _curveEditor.Open("Angle Curve", _curve).Subscribe(value =>
             {
                 _curve = value;
                 RefreshCurveSummary();
                 Commit();
-            });
+            }).AddTo(_disposables);
         }
 
         private void Commit()

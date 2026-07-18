@@ -119,13 +119,20 @@ namespace BH.GamePlayer.Providers
                 // Debug.Log($"set clip to index {trackIndex}, prev: {prevResourceId}, next: {nextResourceId}");
             }
         }
+        // Editor-only override: forces every track silent regardless of its own keyframed volume,
+        // without touching FrameAudio.Volumes itself (so nothing needs to be restored/re-simulated
+        // when unmuted - the next UpdateProperties call just reads the real volume again). Set by
+        // Services.GameEditor's EditorAudioMuteService, which also resets this to false on its own
+        // Dispose so the mute can never leak past the level editor's own lifetime.
+        public bool Muted { get; set; }
+
         private void UpdateProperties(ref LevelFrameState state, FrameData data)
         {
             for (var trackIndex = 0; trackIndex < _currentCount; trackIndex++)
             {
                 var source = _sources[trackIndex];
                 source.pitch = data.Speed;
-                source.volume = state.FrameAudio.Volumes[trackIndex];
+                source.volume = GetVolume(trackIndex, ref state);
                 source.panStereo = state.FrameAudio.StereoPans[trackIndex];
                 
                 var mixer = _mixers[trackIndex];
@@ -193,6 +200,9 @@ namespace BH.GamePlayer.Providers
         }
 
         // Utils
+
+        private float GetVolume(int trackIndex, ref LevelFrameState state) =>
+            Muted ? 0f : state.FrameAudio.Volumes[trackIndex];
 
         private void SetOverrides(AudioMixer mixer, ref AudioProperties properties, FixedBitArray64 enableMask)
         {

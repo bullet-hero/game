@@ -52,6 +52,13 @@ namespace BH.GamePlayer
         
         public void ForceRefreshEffects() => _effectsProvider.ForceRefreshAll();
 
+        /// <summary> Forces every audio track silent regardless of its own keyframed volume - see AudioProvider.Muted. </summary>
+        public bool AudioMuted
+        {
+            get => _audioProvider.Muted;
+            set => _audioProvider.Muted = value;
+        }
+
         public void Simulate(ref LevelState state, FrameData data)
         {
             // Step 1 - build frame

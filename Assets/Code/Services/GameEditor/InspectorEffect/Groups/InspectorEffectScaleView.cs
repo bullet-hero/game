@@ -83,9 +83,9 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
             _typeDropdown.StretchWidth();
             _foldout.Add(_typeDropdown);
 
-            var curveXRow = CreateCurveRow("Curve X", OnCurveXEditClicked, _foldout);
+            var curveXRow = CreateCurveRow(OnCurveXEditClicked, _foldout);
             _curveXRow = curveXRow.row; _curveXSummary = curveXRow.summary;
-            var curveYRow = CreateCurveRow("Curve Y", OnCurveYEditClicked, _foldout);
+            var curveYRow = CreateCurveRow(OnCurveYEditClicked, _foldout);
             _curveYRow = curveYRow.row; _curveYSummary = curveYRow.summary;
 
             var scaleARow = CreateVector2Row("Scale", settings, _foldout);
@@ -100,17 +100,19 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
             _foldout.style.display = DisplayStyle.None;
         }
 
-        private static (VisualElement row, Label summary) CreateCurveRow(string label, Action onEditClicked, VisualElement parent)
+        // Same 2-child row shape InspectorEffectAngleView's single curve row uses (summary label +
+        // Edit button) - an earlier 3-child version (a fixed-width "Curve X"/"Curve Y" Label
+        // plus the summary plus the button) squeezed the summary label too narrow on the right
+        // panel's default width and clipped its "N key(s)" text; the X/Y distinction is folded
+        // into the summary text itself instead (see RefreshCurveSummaries).
+        private static (VisualElement row, Label summary) CreateCurveRow(Action onEditClicked, VisualElement parent)
         {
             var row = new VisualElement { style = { flexGrow = 1, flexDirection = FlexDirection.Row } };
             row.AddToClassList("inspector-fields");
-            var labelElement = new Label(label) { style = { width = 60 } };
-            labelElement.AddToClassList("text1");
             var summary = new Label { style = { flexGrow = 1 } };
             summary.AddToClassList("text1");
             var edit = new Button(onEditClicked) { text = "Edit Curve..." };
             edit.AddToClassList("btn1");
-            row.Add(labelElement);
             row.Add(summary);
             row.Add(edit);
             parent.Add(row);
@@ -165,8 +167,8 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
 
         private void RefreshCurveSummaries()
         {
-            _curveXSummary.text = $"{_curveX.KeyFrames.Count} key(s)";
-            _curveYSummary.text = $"{_curveY.KeyFrames.Count} key(s)";
+            _curveXSummary.text = $"Curve X: {_curveX.KeyFrames.Count} key(s)";
+            _curveYSummary.text = $"Curve Y: {_curveY.KeyFrames.Count} key(s)";
         }
 
         private static bool ShowCurve(EffectScaleType type) => type is EffectScaleType.CurvesOverLife or EffectScaleType.CurvesBySpeed;
@@ -201,22 +203,22 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
         private void OnCurveXEditClicked()
         {
             if (!IsBind) return;
-            _curveEditor.Open("Scale Curve X", _curveX, value =>
+            _curveEditor.Open("Scale Curve X", _curveX).Subscribe(value =>
             {
                 _curveX = value;
                 RefreshCurveSummaries();
                 Commit();
-            });
+            }).AddTo(_disposables);
         }
         private void OnCurveYEditClicked()
         {
             if (!IsBind) return;
-            _curveEditor.Open("Scale Curve Y", _curveY, value =>
+            _curveEditor.Open("Scale Curve Y", _curveY).Subscribe(value =>
             {
                 _curveY = value;
                 RefreshCurveSummaries();
                 Commit();
-            });
+            }).AddTo(_disposables);
         }
 
         private void Commit()

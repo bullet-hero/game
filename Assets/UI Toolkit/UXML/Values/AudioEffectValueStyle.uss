@@ -1,0 +1,27 @@
+/* Sibling stylesheet for AudioEffectSliderView.uxml/AudioEffectToggleView.uxml (root CLAUDE.md
+   rule 6 - Style.uss itself can't be edited). Style.uss's own .slider1 rule leaves
+   .unity-base-slider__input empty (no width/background/color set at all), so a Slider's
+   show-input-field value box renders with no visible size/text - this gives it an explicit size
+   and the same input-field look Style.uss already uses for .searchfield1's
+   .unity-text-field__input. */
+
+.audio-effect-slider .unity-base-slider__input {
+    min-width: 56px;
+    width: 56px;
+    flex-shrink: 0;
+    flex-grow: 0;
+}
+.audio-effect-slider .unity-base-slider__input .unity-text-field__input {
+    background-color: var(--color-background2);
+    color: var(--color-foreground2);
+    border-color: var(--color-field-border);
+    border-radius: 4px;
+    margin: 0;
+    padding: 2px 4px;
+}
+.audio-effect-slider:enabled:hover .unity-base-slider__input .unity-text-field__input {
+    border-color: var(--color-foreground1);
+}
+.audio-effect-slider:enabled:focus .unity-base-slider__input .unity-text-field__input {
+    border-color: var(--color-field-foreground);
+}

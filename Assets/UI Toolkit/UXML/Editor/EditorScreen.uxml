@@ -2,7 +2,8 @@
     <ui:Template name="StringLocalizedEditorViewTemplate" src="project://database/Assets/UI%20Toolkit/UXML/Values/StringLocalizedEditorView.uxml?fileID=9197481963319205126&amp;guid=48d5bde1db866b44ebab673d25156bff&amp;type=3#StringLocalizedEditorView"/>
     <Style src="project://database/Assets/UI%20Toolkit/USS/Style.uss?fileID=7433441132597879392&amp;guid=43478bdec2f4eda43b9297ea2b8160d2&amp;type=3#Style"/>
     <Style src="project://database/Assets/UI%20Toolkit/UXML/Editor/EditorStyle.uss?fileID=7433441132597879392&amp;guid=1dbca10fdebe9ed4bbaf035252518ad3&amp;type=3#EditorStyle"/>
-    <ui:VisualElement name="container" style="flex-grow: 1; flex-direction: row;">
+    <ui:VisualElement name="input-camera" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0;"/>
+    <ui:VisualElement name="container" picking-mode="Ignore" style="flex-grow: 1; flex-direction: row;">
         <ui:VisualElement name="left-panel" class="bg1" style="flex-grow: 1; width: 25%;">
             <ui:TabView name="left-panel-tabview" class="tabview1" style="flex-grow: 1; font-size: 30px;">
                 <ui:Tab label="Hierarchy" name="frame-hierarchy-tab" style="flex-grow: 1;">
@@ -30,14 +31,14 @@
             </ui:TabView>
             <ui:Button text="" name="left-panel-close" class="btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Clear.psd?fileID=2800000&amp;guid=486f41415993c214fb4679ddbb568b1d&amp;type=3#Clear&quot;); position: absolute; top: 0; right: 0; height: 40px;"/>
         </ui:VisualElement>
-        <ui:VisualElement name="container-panel" style="flex-grow: 1; width: 35%;">
-            <ui:VisualElement name="preview-panel" style="height: 50%; flex-grow: 1;">
-                <ui:VisualElement name="background-panel" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0;">
-                    <ui:VisualElement name="bottom-background-panel" style="position: absolute; bottom: 0; align-self: center; flex-direction: column-reverse; left: 0; right: 0; top: 0;">
-                        <ui:VisualElement name="timeline-panel-placeholder" style="align-self: center; flex-direction: row-reverse; height: 60px; background-color: rgb(26, 26, 26); width: 100%;"/>
+        <ui:VisualElement name="container-panel" picking-mode="Ignore" style="flex-grow: 1; width: 35%;">
+            <ui:VisualElement name="preview-panel" picking-mode="Ignore" style="height: 50%; flex-grow: 1;">
+                <ui:VisualElement name="background-panel" picking-mode="Ignore" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0;">
+                    <ui:VisualElement name="bottom-background-panel" picking-mode="Ignore" style="position: absolute; bottom: 0; align-self: center; flex-direction: column-reverse; left: 0; right: 0; top: 0;">
+                        <ui:VisualElement name="timeline-panel-placeholder" picking-mode="Ignore" style="align-self: center; flex-direction: row-reverse; height: 60px; background-color: rgb(26, 26, 26); width: 100%;"/>
                     </ui:VisualElement>
                 </ui:VisualElement>
-                <ui:VisualElement name="input-panel" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0;">
+                <ui:VisualElement name="input-panel" picking-mode="Ignore" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0;">
                     <ui:VisualElement name="bottom-input-panel" style="position: absolute; bottom: 0; align-self: center; flex-direction: column-reverse; left: 0; right: 0; top: auto;">
                         <ui:VisualElement name="timeline-panel" style="align-self: center; flex-direction: row-reverse; height: 60px; background-color: rgb(26, 26, 26); width: 100%;">
                             <ui:Button text="" name="bottom-panel-open" class="btn1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Up.psd?fileID=2800000&amp;guid=d8079c22f35f7204a97af219dc95610e&amp;type=3#Up&quot;); width: 50px; height: 50px; align-self: center;"/>
@@ -74,6 +75,7 @@
                             </ui:VisualElement>
                             <ui:VisualElement name="" class="container1" style="flex-direction: row;">
                                 <ui:Button name="camera" class="btn-icon1" style="height: 50px; width: 50px; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/ObjectCamera.psd?fileID=2800000&amp;guid=aa4c8646edea3964d9e91492ed667875&amp;type=3#ObjectCamera&quot;);"/>
+                                <ui:Button name="editor-mute" class="btn-icon1" style="height: 50px; width: 50px; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Sound.psd?fileID=2800000&amp;guid=14556eed78a935746b7ff55001a2be1b&amp;type=3#Sound&quot;);"/>
                             </ui:VisualElement>
                         </ui:VisualElement>
                         <ui:VisualElement name="" style="flex-grow: 1; flex-direction: row;">
@@ -413,7 +415,7 @@
                                 <ui:Label text="id=12" name="brief-info" class="text1 inspector-fields" style="flex-grow: 1;"/>
                                 <ui:Button name="inspector-delete" class="btn-check-dangerous1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Delete%20Object.psd?fileID=2800000&amp;guid=e72503cbd40a5dd4c87389d439c1ebff&amp;type=3#Delete Object&quot;); aspect-ratio: 1; align-self: center; height: 100%; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px;"/>
                             </ui:VisualElement>
-                            <ui:TextField placeholder-text="Enter name..." name="inspector-name" class="searchfield1 inspector-fields"/>
+                            <ui:TextField placeholder-text="Enter name..." name="inspector-audio-name" class="searchfield1 inspector-fields"/>
                             <ui:VisualElement class="inspector-fields" style="flex-grow: 1; flex-direction: row;">
                                 <ui:IntegerField label="Start" value="42" name="inspector-start-frame" class="field1" style="flex-grow: 1;"/>
                             </ui:VisualElement>
@@ -428,7 +430,7 @@
                             </ui:VisualElement>
                             <ui:VisualElement class="inspector-fields" style="flex-grow: 1; flex-direction: row;">
                                 <ui:Button text="AudioResourceId=0" name="inspector-audio-id" class="btn1" style="flex-grow: 1; font-size: 20px;"/>
-                                <ui:Button text="" name="inspector-audio-preview-play" class="btn-icon1" style="aspect-ratio: 1; height: 100%;"/>
+                                <ui:Button text="" name="inspector-audio-preview-play" class="btn-icon1" style="aspect-ratio: 1; height: 100%; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Play.psd?fileID=2800000&amp;guid=8ff545ee24587674598fe20e69dbc25e&amp;type=3#Play&quot;);"/>
                             </ui:VisualElement>
                             <ui:VisualElement class="inspector-fields" style="flex-grow: 1; flex-direction: row;">
                                 <ui:Toggle label="Effects Active" name="inspector-audio-effects-active" class="toggle1" style="flex-grow: 1;"/>
@@ -565,9 +567,7 @@
                 <ui:Label text="Curve" name="curve-editor-title" class="text1" style="flex-grow: 1; flex-shrink: 1; font-size: 36px; -unity-text-align: middle-center;"/>
             </ui:VisualElement>
             <ui:VisualElement name="content" style="flex-grow: 1; padding-top: 4px; padding-right: 12px; padding-bottom: 4px; padding-left: 12px;">
-                <ui:ScrollView class="scrollview1" style="flex-grow: 1;">
-                    <ui:VisualElement name="curve-editor-content" style="flex-grow: 1;"/>
-                </ui:ScrollView>
+                <ui:VisualElement name="curve-editor-content" style="flex-grow: 1;"/>
             </ui:VisualElement>
             <ui:VisualElement name="buttons" style="height: 12%; flex-direction: row; justify-content: center; align-items: center;">
                 <ui:Button text="Cancel" name="cancel" class="btn1" style="font-size: 30px;"/>
@@ -581,9 +581,7 @@
                 <ui:Label text="Gradient" name="gradient-editor-title" class="text1" style="flex-grow: 1; flex-shrink: 1; font-size: 36px; -unity-text-align: middle-center;"/>
             </ui:VisualElement>
             <ui:VisualElement name="content" style="flex-grow: 1; padding-top: 4px; padding-right: 12px; padding-bottom: 4px; padding-left: 12px;">
-                <ui:ScrollView class="scrollview1" style="flex-grow: 1;">
-                    <ui:VisualElement name="gradient-editor-content" style="flex-grow: 1;"/>
-                </ui:ScrollView>
+                <ui:VisualElement name="gradient-editor-content" style="flex-grow: 1;"/>
             </ui:VisualElement>
             <ui:VisualElement name="buttons" style="height: 12%; flex-direction: row; justify-content: center; align-items: center;">
                 <ui:Button text="Cancel" name="cancel" class="btn1" style="font-size: 30px;"/>

@@ -53,6 +53,7 @@ namespace BH.Services.GameEditor
             builder.Register<LevelCollidersService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<FileSystemService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<EditorAudioService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
+            builder.Register<EditorAudioMuteService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<EditorService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
 
             builder.Register<EditorEntryPoint>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
@@ -64,7 +65,7 @@ namespace BH.Services.GameEditor
             
             builder.RegisterView<EditorView>(root, "editor-screen");
             builder.RegisterViewUnmanaged<LogView>(root, "console-tab");
-            builder.RegisterViewUnmanaged<EditorInputCameraView>(root, "input-panel");
+            builder.RegisterViewUnmanaged<EditorInputCameraView>(root, "input-camera");
             builder.RegisterViewUnmanaged<NotificationView>(root, "console-panel");
             builder.RegisterViewUnmanaged<FrameHierarchyView>(root, "frame-hierarchy-tab");
             builder.RegisterViewUnmanaged<InspectorView>(root, "inspector-tab");

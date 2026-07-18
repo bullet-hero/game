@@ -48,6 +48,7 @@ namespace BH.Services.GameEditor.InspectorAudio
         private readonly VisualElement _core;
         private readonly Label _briefInfo;
         private readonly Button _delete;
+        private readonly TextField _name;
         private readonly IntegerField _startFrame;
         private readonly IntegerField _endFrame;
         private readonly FloatField _offsetTime;
@@ -68,6 +69,7 @@ namespace BH.Services.GameEditor.InspectorAudio
         private readonly InspectorAudioNormalizeView _normalizeView;
         private readonly InspectorAudioParamEQView _paramEQView;
 
+        private readonly AsyncRunner<ChangeEvent<string>> _nameRunner;
         private readonly AsyncRunner<ChangeEvent<int>> _startFrameRunner;
         private readonly AsyncRunner<ChangeEvent<int>> _endFrameRunner;
         private readonly AsyncRunner<ChangeEvent<float>> _offsetTimeRunner;
@@ -100,6 +102,7 @@ namespace BH.Services.GameEditor.InspectorAudio
             _core.style.display = DisplayStyle.None; // hidden until Bind() - nothing selected yet
             _briefInfo = root.Q<Label>("brief-info");
             _delete = root.Q<Button>("inspector-delete");
+            _name = root.Q<TextField>("inspector-audio-name");
             _startFrame = root.Q<IntegerField>("inspector-start-frame");
             _endFrame = root.Q<IntegerField>("inspector-end-frame");
             _offsetTime = root.Q<FloatField>("inspector-offset-time");
@@ -108,11 +111,13 @@ namespace BH.Services.GameEditor.InspectorAudio
             _previewPlay = root.Q<Button>("inspector-audio-preview-play");
             _effectsActive = root.Q<Toggle>("inspector-audio-effects-active");
 
+            _name.isDelayed = true;
             _startFrame.isDelayed = true;
             _endFrame.isDelayed = true;
             _offsetTime.isDelayed = true;
             _layer.isDelayed = true;
 
+            _nameRunner = new AsyncRunner<ChangeEvent<string>>(OnNameChanged, editorSettings.DirtyFieldDelay);
             _startFrameRunner = new AsyncRunner<ChangeEvent<int>>(OnStartFrameChanged, editorSettings.DirtyFieldDelay);
             _endFrameRunner = new AsyncRunner<ChangeEvent<int>>(OnEndFrameChanged, editorSettings.DirtyFieldDelay);
             _offsetTimeRunner = new AsyncRunner<ChangeEvent<float>>(OnOffsetTimeChanged, editorSettings.DirtyFieldDelay);
@@ -140,6 +145,7 @@ namespace BH.Services.GameEditor.InspectorAudio
             _editor.AnyApplied.Subscribe(OnOperationApplied).AddTo(_disposables);
 
             _delete.SubscribeCallback<ClickEvent>(OnDeleteClicked).AddTo(_disposables);
+            _name.SubscribeCallbackValue(_nameRunner.CallAsync).AddTo(_disposables);
             _startFrame.SubscribeCallbackValue(_startFrameRunner.CallAsync).AddTo(_disposables);
             _endFrame.SubscribeCallbackValue(_endFrameRunner.CallAsync).AddTo(_disposables);
             _offsetTime.SubscribeCallbackValue(_offsetTimeRunner.CallAsync).AddTo(_disposables);
@@ -241,6 +247,7 @@ namespace BH.Services.GameEditor.InspectorAudio
         private void RefreshFields(LevelTrack track)
         {
             _briefInfo.text = $"AudioId={track.AudioId.value}";
+            _name.SetValueWithoutNotify(track.Name);
             _startFrame.SetValueWithoutNotify(track.StartFrame);
             _endFrame.SetValueWithoutNotify(track.EndFrame);
             _offsetTime.SetValueWithoutNotify(track.OffsetTime);
@@ -275,6 +282,13 @@ namespace BH.Services.GameEditor.InspectorAudio
             _selection.Deselect(audioId);
         }
 
+        private UniTask OnNameChanged(ChangeEvent<string> evt, CancellationToken token)
+        {
+            var operation = _operationPool.Get<OpLevelAudioTrackName>();
+            operation.Init(_boundAudioId, _name.value);
+            _editor.Execute(operation, _gameData);
+            return UniTask.CompletedTask;
+        }
         private UniTask OnStartFrameChanged(ChangeEvent<int> evt, CancellationToken token)
         {
             var operation = _operationPool.Get<OpLevelAudioTrackStartFrame>();

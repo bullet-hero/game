@@ -1,38 +1,110 @@
 using System;
-using BH.GameEditor.Composites.Values;
+using System.Collections.Generic;
+using BH.GameEditor.Composites;
+using BH.SDK.Models.Enum.Values;
 using BH.SDK.Models.Values;
+using BH.SDK.Rules;
+using BH.Services.GameEditor.Settings;
+using BH.Services.GameEditor.ViewsUnmanaged.Resources;
 using BH.Shared.Extensions;
 using SimpleUITK;
 using UniRx;
+using UnityEngine;
 using UnityEngine.UIElements;
 
 namespace BH.Services.GameEditor.Inspector.Contextual
 {
     /// <summary>
-    /// Modal editor for a GradientValue (Add/Remove Time/RGBA color-key rows and Time/Alpha
-    /// alpha-key rows, each capped at ValueRules.MaxGradientKeys - see GradientValueView, the
-    /// actual editing UI this just wraps). Same shape as StringLocalizedEditorView/
-    /// CurveEditorView: live-applies on every row edit/add/remove via onChanged rather than a
-    /// single "pick once" callback - Cancel/Close both just hide, there's nothing to revert.
+    /// Modal editor for a GradientValue - hosts a draggable GradientEditCanvas (a bar with
+    /// independent color/alpha stops, the actual Painter2D graph/interaction) plus a numeric
+    /// detail panel that switches between a Time+RGB row (color stop selected - RGB only, not
+    /// RGBA, since Gradient evaluation never reads a color key's own alpha) and a Time+Alpha row
+    /// (alpha stop selected), and the Mode/Color Space dropdowns. Same shape as
+    /// CurveEditorView: Open(...) returns an IObservable that live-emits a brand-new GradientValue
+    /// on every drag/add/remove/field edit - Cancel/Close both just hide (OnCompleted), there's
+    /// nothing to revert since every edit already committed.
     /// </summary>
     public class GradientEditorView : View
     {
+        private static readonly List<string> ModeChoices = new()
+        {
+            nameof(GradientInterpolationMode.Blend), nameof(GradientInterpolationMode.Fixed), nameof(GradientInterpolationMode.PerceptualBlend),
+        };
+        private static readonly List<string> ColorSpaceChoices = new()
+        {
+            nameof(GradientColorSpace.Gamma), nameof(GradientColorSpace.Linear),
+        };
+
         private readonly Label _title;
-        private readonly GradientValueView _gradientValueView;
+        private readonly GradientEditCanvas _canvas;
+
+        private readonly VisualElement _colorDetailRow;
+        private readonly FloatField _colorTimeField;
+        private readonly Vector3Field _colorField;
+        private readonly VisualElement _alphaDetailRow;
+        private readonly FloatField _alphaTimeField;
+        private readonly FloatField _alphaValueField;
+
+        private readonly Button _addColorKey;
+        private readonly Button _addAlphaKey;
+        private readonly Button _removeKey;
+        private readonly DropdownField _mode;
+        private readonly DropdownField _colorSpace;
         private readonly Button _cancel;
         private readonly Button _close;
 
-        private readonly CompositeDisposable _disposables = new(4);
-        private Action<GradientValue> _onChanged;
+        private readonly CompositeDisposable _disposables = new(8);
+        private Subject<GradientValue> _valueChanged;
 
-        public GradientEditorView(VisualElement root) : base(root)
+        public GradientEditorView(EditorSettings editorSettings, VisualElement root) : base(root)
         {
             _title = Root.Q<Label>("gradient-editor-title");
             _cancel = Root.Q<Button>("cancel");
             _close = Root.Q<Button>("close");
 
-            _gradientValueView = new GradientValueView { style = { flexGrow = 1 } };
-            Root.Q<VisualElement>("gradient-editor-content").Add(_gradientValueView);
+            var content = Root.Q<VisualElement>("gradient-editor-content");
+
+            _canvas = new GradientEditCanvas(editorSettings) { style = { flexGrow = 1, minHeight = 120 } };
+            content.Add(_canvas);
+
+            _colorDetailRow = new VisualElement { style = { flexDirection = FlexDirection.Row } };
+            _colorTimeField = new FloatField("Time") { isDelayed = true, style = { flexGrow = 1, flexBasis = 0 } };
+            _colorField = new Vector3Field("RGB") { isDelayed = true, style = { flexGrow = 1, flexBasis = 0 } };
+            _colorTimeField.AddToClassList("field1");
+            _colorField.AddToClassList("field1");
+            _colorDetailRow.Add(_colorTimeField);
+            _colorDetailRow.Add(_colorField);
+            content.Add(_colorDetailRow);
+
+            _alphaDetailRow = new VisualElement { style = { flexDirection = FlexDirection.Row } };
+            _alphaTimeField = new FloatField("Time") { isDelayed = true, style = { flexGrow = 1, flexBasis = 0 } };
+            _alphaValueField = new FloatField("Alpha") { isDelayed = true, style = { flexGrow = 1, flexBasis = 0 } };
+            _alphaTimeField.AddToClassList("field1");
+            _alphaValueField.AddToClassList("field1");
+            _alphaDetailRow.Add(_alphaTimeField);
+            _alphaDetailRow.Add(_alphaValueField);
+            content.Add(_alphaDetailRow);
+
+            var buttonRow = new VisualElement { style = { flexDirection = FlexDirection.Row } };
+            _addColorKey = new Button(OnAddColorClicked) { text = "Add Color Key" };
+            _addColorKey.AddToClassList("btn1");
+            _addAlphaKey = new Button(OnAddAlphaClicked) { text = "Add Alpha Key" };
+            _addAlphaKey.AddToClassList("btn1");
+            _removeKey = new Button(OnRemoveClicked) { text = "Remove Key" };
+            _removeKey.AddToClassList("btn-check-dangerous1");
+            buttonRow.Add(_addColorKey);
+            buttonRow.Add(_addAlphaKey);
+            buttonRow.Add(_removeKey);
+            content.Add(buttonRow);
+
+            _mode = new DropdownField("Mode", new List<string>(ModeChoices), 0);
+            _colorSpace = new DropdownField("Color Space", new List<string>(ColorSpaceChoices), 0);
+            _mode.AddToClassList("dropdown1");
+            _colorSpace.AddToClassList("dropdown1");
+            _mode.StretchWidth();
+            _colorSpace.StretchWidth();
+            content.Add(_mode);
+            content.Add(_colorSpace);
         }
 
         protected override void InitializeImpl()
@@ -40,28 +112,106 @@ namespace BH.Services.GameEditor.Inspector.Contextual
             base.InitializeImpl();
             _cancel.SubscribeCallback<ClickEvent>(OnCloseClicked).AddTo(_disposables);
             _close.SubscribeCallback<ClickEvent>(OnCloseClicked).AddTo(_disposables);
-            _gradientValueView.ValueChanged.Subscribe(value => _onChanged?.Invoke(value)).AddTo(_disposables);
+            _canvas.SelectionChanged.Subscribe(_ => RefreshDetailFields()).AddTo(_disposables);
+            _canvas.Changed.Subscribe(_ => OnCanvasChanged()).AddTo(_disposables);
+            _colorTimeField.SubscribeCallbackValue<float>(_ => OnColorDetailChanged()).AddTo(_disposables);
+            _colorField.SubscribeCallbackValue<Vector3>(_ => OnColorDetailChanged()).AddTo(_disposables);
+            _alphaTimeField.SubscribeCallbackValue<float>(_ => OnAlphaDetailChanged()).AddTo(_disposables);
+            _alphaValueField.SubscribeCallbackValue<float>(_ => OnAlphaDetailChanged()).AddTo(_disposables);
+            _mode.SubscribeCallbackValue(OnEnumChanged).AddTo(_disposables);
+            _colorSpace.SubscribeCallbackValue(OnEnumChanged).AddTo(_disposables);
         }
         protected override void DisposeImpl()
         {
             base.DisposeImpl();
             _disposables.Dispose();
-            _gradientValueView.Dispose();
+            _valueChanged?.Dispose();
+            _canvas.Dispose();
         }
         protected override void HideImpl()
         {
             base.HideImpl();
-            _onChanged = null;
-            _gradientValueView.Unbind();
+            _valueChanged?.OnCompleted();
+            _valueChanged = null;
+            _canvas.ClearCanvas();
         }
 
-        /// <summary> Opens the editor for a GradientValue, invoking onChanged with a brand-new GradientValue after every row edit/add/remove until Cancel/Close. </summary>
-        public void Open(string title, GradientValue current, Action<GradientValue> onChanged)
+        /// <summary>
+        /// Opens the editor for a GradientValue, returning an IObservable that emits a brand-new
+        /// GradientValue after every drag/add/remove/field edit until Cancel/Close (OnCompleted)
+        /// or until a subsequent Open call supersedes this one. Subscribe fresh on every call to
+        /// Open, same as CurveEditorView.
+        /// </summary>
+        public IObservable<GradientValue> Open(string title, GradientValue current)
         {
+            _valueChanged?.OnCompleted();
+            _valueChanged = new Subject<GradientValue>();
+
             _title.text = title;
-            _onChanged = onChanged;
-            _gradientValueView.Bind(current);
+            _canvas.SetValue(current);
+            _mode.SetValueWithoutNotify(current.Mode.ToString());
+            _colorSpace.SetValueWithoutNotify(current.ColorSpace.ToString());
+            RefreshDetailFields();
             Show();
+
+            return _valueChanged;
+        }
+
+        private void OnAddColorClicked() => _canvas.AddColorKey();
+        private void OnAddAlphaClicked() => _canvas.AddAlphaKey();
+        private void OnRemoveClicked() => _canvas.RemoveSelected();
+
+        private void OnColorDetailChanged()
+        {
+            var c = Clamp01(_colorField.value);
+            // A is unused by Gradient evaluation (see GradientEditCanvas.OnGenerateVisualContent's
+            // comment) - always written as 1 rather than carried forward from whatever the model
+            // happened to hold, since nothing meaningful reads it back.
+            _canvas.SetSelectedColor(_colorTimeField.value, new ColorValue(c.x, c.y, c.z, 1f));
+        }
+        private void OnAlphaDetailChanged()
+        {
+            _canvas.SetSelectedAlpha(_alphaTimeField.value, Mathf.Clamp01(_alphaValueField.value));
+        }
+        private void OnEnumChanged(ChangeEvent<string> evt) => Commit();
+        private void OnCanvasChanged()
+        {
+            RefreshDetailFields();
+            Commit();
+        }
+
+        private void RefreshDetailFields()
+        {
+            var kind = _canvas.SelectedKind;
+            _colorDetailRow.style.display = kind == GradientEditCanvas.StopKind.Color ? DisplayStyle.Flex : DisplayStyle.None;
+            _alphaDetailRow.style.display = kind == GradientEditCanvas.StopKind.Alpha ? DisplayStyle.Flex : DisplayStyle.None;
+            _removeKey.SetEnabled(kind != GradientEditCanvas.StopKind.None);
+            _addColorKey.SetEnabled(_canvas.ColorCount < ValueRules.MaxGradientKeys);
+            _addAlphaKey.SetEnabled(_canvas.AlphaCount < ValueRules.MaxGradientKeys);
+
+            switch (kind)
+            {
+                case GradientEditCanvas.StopKind.Color:
+                    var colorKey = _canvas.SelectedColorKey;
+                    _colorTimeField.SetValueWithoutNotify(colorKey.Time);
+                    _colorField.SetValueWithoutNotify(new Vector3(colorKey.ColorHDR.R, colorKey.ColorHDR.G, colorKey.ColorHDR.B));
+                    break;
+                case GradientEditCanvas.StopKind.Alpha:
+                    var alphaKey = _canvas.SelectedAlphaKey;
+                    _alphaTimeField.SetValueWithoutNotify(alphaKey.Time);
+                    _alphaValueField.SetValueWithoutNotify(alphaKey.Alpha);
+                    break;
+            }
+        }
+
+        private static Vector3 Clamp01(Vector3 value) => new(
+            Mathf.Clamp01(value.x), Mathf.Clamp01(value.y), Mathf.Clamp01(value.z));
+
+        private void Commit()
+        {
+            var mode = (GradientInterpolationMode)Enum.Parse(typeof(GradientInterpolationMode), _mode.value);
+            var colorSpace = (GradientColorSpace)Enum.Parse(typeof(GradientColorSpace), _colorSpace.value);
+            _valueChanged?.OnNext(new GradientValue(_canvas.CopyColorKeys(), _canvas.CopyAlphaKeys(), mode, colorSpace));
         }
 
         private void OnCloseClicked(ClickEvent evt) => Hide();

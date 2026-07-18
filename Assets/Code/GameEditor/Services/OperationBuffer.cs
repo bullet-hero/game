@@ -54,9 +54,18 @@ namespace BH.GameEditor.Services
             }
             
             if (_bufferUndo.IsFull)
+            {
                 _bufferUndo.Dequeue(); // remove most oldest element
+                // Once the ring buffer is full, Count is pinned at Length across every future
+                // Add (dequeue then push nets to the same Count) - IsDirty's UndoCount !=
+                // _dirtyUndoCountCached comparison can never see a change again this way, so
+                // every edit past capacity would silently read as "not dirty" forever. Evicting
+                // an entry means the save checkpoint's position can no longer be trusted via
+                // Count alone, so treat it the same as the redo-branch-changed case above.
+                _dirtyBranchChanged = true;
+            }
             _bufferUndo.Push(operation);
-            
+
             _bufferUpdated.OnNext(Unit.Default);
         }
         

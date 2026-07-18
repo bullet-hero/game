@@ -22,6 +22,10 @@ namespace BH.Services.GameEditor.Settings
         [field: SerializeField] public float BottomHeightPercent { get; private set; } = 50f;
         [field: SerializeField] public Texture2D PlayEnable { get; private set; }
         [field: SerializeField] public Texture2D PlayDisable { get; private set; }
+        // Shown when EditorAudioMuteService.Muted is true/false respectively - see the
+        // "editor-mute" button in EditorView.
+        [field: SerializeField] public Texture2D EditorMuteEnable { get; private set; }
+        [field: SerializeField] public Texture2D EditorMuteDisable { get; private set; }
         [field: SerializeField] public VisualTreeAsset ConsoleMessageTemplate { get; private set; }
         [field: SerializeField] public VisualTreeAsset ParentSelectorItemTemplate { get; private set; }
         [field: SerializeField] public VisualTreeAsset LevelResourceItemTemplate { get; private set; }
@@ -110,5 +114,17 @@ namespace BH.Services.GameEditor.Settings
             new(0.35f, 0.9f, 0.35f, 1f), // Point2 — green
             new(0.35f, 0.55f, 1f, 1f),   // Point3 — blue
         };
+
+        [field: Header("Curve/Gradient Editor")]
+        // CurveEditCanvas (key point handles) and GradientEditCanvas (color/alpha stop handles)
+        // share this color pair — both are the same "draggable point on a Painter2D canvas" shape.
+        [field: SerializeField] public float CurvePointHandleRadius { get; private set; } = 6f;
+        [field: SerializeField] public Color CurvePointColor { get; private set; } = new(0.6f, 0.6f, 0.6f, 1f);
+        [field: SerializeField] public Color CurveSelectedPointColor { get; private set; } = new(1f, 0.85f, 0.2f, 1f);
+        [field: SerializeField] public Color CurveLineColor { get; private set; } = new(0.35f, 0.75f, 1f, 1f);
+        [field: SerializeField] public float CurveLineWidth { get; private set; } = 2f;
+
+        [field: SerializeField] public float GradientBarHeight { get; private set; } = 40f;
+        [field: SerializeField] public float GradientStopHandleRadius { get; private set; } = 6f;
     }
 }

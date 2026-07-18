@@ -26,6 +26,7 @@ namespace BH.Services.GameEditor.Timelines
         
         private readonly Button _focusMarker;
         private readonly Button _reset;
+        private IVisualElementScheduledItem _focusMarkerFollow;
 
         private readonly KeybindingsService _keybindings;
         public readonly Config ConfigData;
@@ -85,6 +86,9 @@ namespace BH.Services.GameEditor.Timelines
             _view.contentViewport.SubscribeCallback<GeometryChangedEvent>(OnViewportGeometryChanged).AddTo(Disposables);
             
             _focusMarker.SubscribeCallback<ClickEvent>(OnFocusMarker).AddTo(Disposables);
+            _focusMarker.SubscribeCallback<PointerDownEvent>(OnFocusMarkerPointerDown).AddTo(Disposables);
+            _focusMarker.SubscribeCallback<PointerUpEvent>(OnFocusMarkerPointerUp).AddTo(Disposables);
+            _focusMarker.SubscribeCallback<PointerLeaveEvent>(OnFocusMarkerPointerLeave).AddTo(Disposables);
             _reset.SubscribeCallback<ClickEvent>(OnReset).AddTo(Disposables);
 
             _onClicked.AddTo(Disposables);
@@ -94,14 +98,19 @@ namespace BH.Services.GameEditor.Timelines
 
             base.InitializeImpl();
             return;
-            
+
             void OnFocusMarker(ClickEvent _) => OnFocusMarkerClicked();
             void OnReset(ClickEvent _) => OnResetClicked();
+            void OnFocusMarkerPointerDown(PointerDownEvent _) => StartFocusMarkerFollow();
+            void OnFocusMarkerPointerUp(PointerUpEvent _) => StopFocusMarkerFollow();
+            void OnFocusMarkerPointerLeave(PointerLeaveEvent _) => StopFocusMarkerFollow();
         }
         protected override void DisposeImpl()
         {
             base.DisposeImpl();
-            
+
+            StopFocusMarkerFollow();
+
             for (var i = 0; i < _drawers.Count; i++)
                 _drawers[i].Dispose();
             _drawers.Clear();
@@ -536,6 +545,32 @@ namespace BH.Services.GameEditor.Timelines
         }
 
         /// <summary>
+        /// Holding "focus marker" (instead of a plain click/tap) keeps the view centered on the
+        /// arrow every frame - e.g. scrubbing/playing while held keeps the playhead in view
+        /// without repeated clicking. StartingIn(delay) means the FIRST FollowMarker call only
+        /// fires after ConfigData.focusMarkerHoldDelay - a short tap never engages this at all,
+        /// it just runs the existing single-shot OnFocusMarkerClicked via the ClickEvent handler.
+        /// Every(0) then repeats as fast as the panel itself updates (effectively every frame)
+        /// until StopFocusMarkerFollow pauses it.
+        /// </summary>
+        private void StartFocusMarkerFollow()
+        {
+            _focusMarkerFollow?.Pause();
+            var delayMs = (long)(ConfigData.focusMarkerHoldDelay * 1000);
+            _focusMarkerFollow = _focusMarker.schedule.Execute(FollowMarker).StartingIn(delayMs).Every(0);
+        }
+        private void StopFocusMarkerFollow()
+        {
+            _focusMarkerFollow?.Pause();
+            _focusMarkerFollow = null;
+        }
+        private void FollowMarker()
+        {
+            if (_timeArrow == null) return;
+            Focus(_timeArrow.CurrentFrame);
+        }
+
+        /// <summary>
         /// Дефолтное поведение кнопки "reset" — сброс масштаба к 1. Virtual, чтобы
         /// GlobalTimelineView мог дополнить своим через override + base.Reset()
         /// (например, заодно сбросить прокрутку или тестовые данные).
@@ -838,6 +873,12 @@ namespace BH.Services.GameEditor.Timelines
             /// <summary> === (new) === Same as defaultMinLane, but the ceiling. </summary>
             public int defaultMaxLane;
 
+            /// <summary> Seconds the "focus marker" button must be held before it starts
+            /// continuously re-centering the view on the time arrow every frame (see
+            /// BaseTimelineView.OnFocusMarkerPointerDown) - a tap shorter than this just runs the
+            /// existing single Focus() via its ClickEvent handler. </summary>
+            public float focusMarkerHoldDelay;
+
             public Config(float minScale, float maxScale,
                 float zoomWheelSensitivity, float panWheelSensitivity,
                 float pixelsPerFrame, float laneHeight)
@@ -850,6 +891,7 @@ namespace BH.Services.GameEditor.Timelines
                 this.laneHeight = laneHeight;
                 defaultMinLane = -10;
                 defaultMaxLane = 10;
+                focusMarkerHoldDelay = 0.5f;
             }
 
             public static Config Default => new()
@@ -862,6 +904,7 @@ namespace BH.Services.GameEditor.Timelines
                 laneHeight = 24f,
                 defaultMinLane = -10,
                 defaultMaxLane = 10,
+                focusMarkerHoldDelay = 0.5f,
             };
         }
     }

@@ -93,12 +93,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             var entry = _pool.Get();
             Start(entry, e.pointerId, e.position);
             _entries.Add(e.pointerId, entry);
-
-            // === (fix #1) === без захвата PointerMoveEvent/PointerUpEvent перестают доставляться
-            // Root, как только палец физически выходит за его границы — на мобильном это обычное
-            // дело при разведении двух пальцев в стороны (в отличие от мыши на десктопе, где курсор
-            // почти всегда остаётся в пределах окна). Каждый pointerId захватывается независимо —
-            // оба пальца могут быть захвачены одним и тем же Root одновременно без конфликта.
+            
             Root.CapturePointer(e.pointerId);
             
             _cameraStart = _camera.transform.position.ToFloat2();
@@ -107,12 +102,6 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
 
         private void OnPointerMove(PointerMoveEvent e)
         {
-            // === (fix #2) === ЗДЕСЬ был баг, из-за которого pinch не мог сработать в принципе:
-            // раньше тут стояло `if (_entries.Count >= MaxPointers) return;` — то есть метод выходил
-            // ИМЕННО в тот момент, когда на экране оказывались оба пальца (_entries.Count == 2 ==
-            // MaxPointers), то есть ровно тогда, когда pinch-ветка ниже единственный раз должна
-            // была сработать. TryGetValue ниже и так корректно игнорирует любой untracked pointerId,
-            // отдельная проверка на Count тут была лишней и одновременно неверной.
             if (!_entries.TryGetValue(e.pointerId, out var entry))
             {
                 // BHLogger.LogWarning($"OnPointerMove, PointerId {e.pointerId} not in entries");

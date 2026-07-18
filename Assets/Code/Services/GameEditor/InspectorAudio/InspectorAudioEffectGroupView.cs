@@ -92,7 +92,7 @@ namespace BH.Services.GameEditor.InspectorAudio
             _foldout.text = title;
 
             _enabledToggle = CreateToggle(settings.AudioEffectToggleTemplate, "Enabled", _foldout);
-            _enabledToggle.SubscribeCallbackValue<bool>(_ => OnFieldChanged()).AddTo(_disposables);
+            _enabledToggle.SubscribeCallbackValue<bool>(OnEnabledToggled).AddTo(_disposables);
 
             _mixLevelSlider = CreateSlider(settings.AudioEffectSliderTemplate, "Mix Level",
                 AudioRules.MixLevel_Disabled, AudioRules.MixLevel_Enabled, _foldout);
@@ -159,31 +159,36 @@ namespace BH.Services.GameEditor.InspectorAudio
             _foldout.style.display = DisplayStyle.None;
         }
 
+        // Only fires on a genuine user click of the Enabled toggle, never on a slider drag (see
+        // OnFieldChanged). MixLevel_Disabled itself doesn't count as "active"
+        // (AudioRules.IsActiveMixLevel is a strict >), so if the slider is still sitting at the
+        // floor (e.g. a fresh effect, whose MixLevel defaults to MixLevel_Disabled) when the
+        // toggle flips on, committing the slider's value as-is would silently no-op - the next
+        // Refresh() would immediately read it back as still-inactive and snap the toggle back
+        // off. Bump it up to MixLevel_Enabled here so flipping the toggle on always actually
+        // turns the effect on - deliberately NOT done in OnFieldChanged itself, or dragging the
+        // slider down to exactly -80 by hand would get silently forced back to 0 too.
+        private void OnEnabledToggled(ChangeEvent<bool> evt)
+        {
+            if (evt.newValue && !AudioRules.IsActiveMixLevel(_mixLevelSlider.value))
+                _mixLevelSlider.SetValueWithoutNotify(AudioRules.MixLevel_Enabled);
+            OnFieldChanged();
+        }
+
         private void OnFieldChanged()
         {
             if (!IsBind) return;
 
             var enabled = _enabledToggle.value;
             _mixLevelSlider.SetEnabled(enabled);
-            if (enabled)
-            {
-                // MixLevel_Disabled itself doesn't count as "active" (AudioRules.IsActiveMixLevel
-                // is a strict >), so if the slider is still sitting at the floor (e.g. a fresh
-                // effect, whose MixLevel defaults to MixLevel_Disabled) when the toggle flips on,
-                // committing the slider's value as-is would silently no-op - the next Refresh()
-                // would immediately read it back as still-inactive and snap the toggle back off.
-                // Snap up to MixLevel_Enabled instead so flipping the toggle on always actually
-                // turns the effect on.
-                var slider = Mathf.Clamp(_mixLevelSlider.value, AudioRules.MixLevel_Disabled, AudioRules.MixLevel_Enabled);
-                _current.MixLevel = AudioRules.IsActiveMixLevel(slider) ? slider : AudioRules.MixLevel_Enabled;
-                _mixLevelSlider.SetValueWithoutNotify(_current.MixLevel);
-            }
-            else
-            {
-                // Off always forces MixLevel_Disabled, ignoring wherever the slider currently sits -
-                // its position is kept (not reset) so turning back on restores that same level.
-                _current.MixLevel = AudioRules.MixLevel_Disabled;
-            }
+            // Off always forces MixLevel_Disabled, ignoring wherever the slider currently sits -
+            // its position is kept (not reset) so turning back on restores that same level. On
+            // commits the slider's own value as-is, including exactly MixLevel_Disabled if the
+            // author deliberately dragged it there - see OnEnabledToggled for the one case that
+            // needs to steer away from that value instead of committing it.
+            _current.MixLevel = enabled
+                ? Mathf.Clamp(_mixLevelSlider.value, AudioRules.MixLevel_Disabled, AudioRules.MixLevel_Enabled)
+                : AudioRules.MixLevel_Disabled;
 
             for (var i = 0; i < _specs.Length; i++)
             {

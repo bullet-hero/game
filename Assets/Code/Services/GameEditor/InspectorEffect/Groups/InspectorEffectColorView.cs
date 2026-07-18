@@ -198,12 +198,12 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
         private void OnGradientEditClicked()
         {
             if (!IsBind) return;
-            _gradientEditor.Open("Color Gradient", _gradient, value =>
+            _gradientEditor.Open("Color Gradient", _gradient).Subscribe(value =>
             {
                 _gradient = value;
                 RefreshGradientSummary();
                 Commit();
-            });
+            }).AddTo(_disposables);
         }
 
         private void Commit()
