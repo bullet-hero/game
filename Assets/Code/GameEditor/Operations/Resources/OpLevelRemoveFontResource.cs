@@ -30,17 +30,15 @@ namespace BH.GameEditor.Operations.Resources
 
         public override void Redo(Level level, LevelMeta meta, ref LevelState levelState)
         {
-            var index = level.Resources.Fonts.FindIndex(r => r.FontResourceId == _fontResourceId);
-            if (index < 0) return;
+            if (!level.Resources.Fonts.TryGetValue(_fontResourceId, out _cachedResource)) return;
 
-            _cachedResource = level.Resources.Fonts[index];
-            level.Resources.Fonts.RemoveAt(index);
+            level.Resources.Fonts.Remove(_fontResourceId);
             _registryManager.RemoveUserFont(_cachedResource.FontResourceId);
         }
         public override void Undo(Level level, LevelMeta meta, ref LevelState levelState)
         {
             if (_cachedResource == null) return;
-            level.Resources.Fonts.Add(_cachedResource);
+            level.Resources.Fonts.Add(_fontResourceId, _cachedResource);
         }
     }
 }

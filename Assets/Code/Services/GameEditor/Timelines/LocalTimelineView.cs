@@ -264,11 +264,7 @@ namespace BH.Services.GameEditor.Timelines
         private LevelTrack FindAudioTrack(AudioId audioId)
         {
             if (_gameData.Level == null) return null;
-            var tracks = _gameData.Level.Audio.Tracks;
-            for (var i = 0; i < tracks.Count; i++)
-                if (tracks[i].AudioId == audioId)
-                    return tracks[i];
-            return null;
+            return _gameData.Level.Audio.Tracks.GetValueOrDefault(audioId);
         }
 
         /// <summary> [0, EndFrame - StartFrame] вЂ” the bound thing's own local duration (via IFrameBounds), clamped to at least 1 frame. </summary>

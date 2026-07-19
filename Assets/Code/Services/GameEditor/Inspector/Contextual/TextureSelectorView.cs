@@ -95,7 +95,7 @@ namespace BH.Services.GameEditor.Inspector.Contextual
                 _gameDefinedGrid.Add(CreateCell(GameResources.GetTextureResourceId(textureResourceIndex)));
 
             if (_gameData.ValidLevel)
-                foreach (var resource in _gameData.Level.Resources.Textures)
+                foreach (var resource in _gameData.Level.Resources.Textures.Values)
                     _userDefinedGrid.Add(CreateCell(resource.TextureResourceId));
         }
 

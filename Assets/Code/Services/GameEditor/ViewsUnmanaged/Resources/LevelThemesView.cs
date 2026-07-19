@@ -1,0 +1,117 @@
+using System;
+using System.Collections.Generic;
+using BH.SDK.Models.Values;
+using BH.Services.GameEditor.Services;
+using BH.Services.GameEditor.Settings;
+using BH.Services.Shared;
+using BH.Shared.Extensions;
+using SimpleUITK;
+using UniRx;
+using UnityEngine.UIElements;
+
+namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
+{
+    /// <summary>
+    /// Lists the current level's Themes (Level.Resources.Themes / LevelState.Themes.Matrices). Same
+    /// shape as LevelCollidersView - no file/URI/browse/reimport concept, themes are pure
+    /// in-editor-authored data - so this is a standalone View; Add/Edit both hand off to
+    /// ThemeEditorView, Remove goes straight through LevelThemesService.
+    /// </summary>
+    public class LevelThemesView : View
+    {
+        private readonly GameData _gameData;
+        private readonly LevelThemesService _themesService;
+        private readonly ThemeEditorView _editor;
+        private readonly EditorSettings _editorSettings;
+
+        private readonly ListView _list;
+        private readonly Button _add;
+
+        // Level.Resources.Themes is a Dictionary<ThemeId,Theme> (unordered, not IList) - ListView needs
+        // an IList itemsSource, so this is a rebuilt-on-Refresh snapshot, same role as
+        // LevelCollidersView's direct list reference but materialized instead of aliased.
+        private readonly List<Theme> _themes = new();
+
+        private readonly CompositeDisposable _disposables = new(8);
+
+        public LevelThemesView(GameData gameData, LevelThemesService themesService,
+            ThemeEditorView editor, EditorSettings editorSettings, VisualElement root) : base(root)
+        {
+            _gameData = gameData;
+            _themesService = themesService;
+            _editor = editor;
+            _editorSettings = editorSettings;
+
+            _list = Root.Q<ListView>("resources-themes-list");
+            _add = Root.Q<Button>("resources-themes-add");
+
+            _list.itemsSource = _themes;
+            _list.makeItem = MakeItem;
+            _list.bindItem = BindItem;
+            _list.selectionType = SelectionType.None;
+        }
+
+        protected override void InitializeImpl()
+        {
+            base.InitializeImpl();
+            _add.SubscribeCallback<ClickEvent>(OnAddClicked).AddTo(_disposables);
+        }
+        protected override void DisposeImpl()
+        {
+            base.DisposeImpl();
+            _disposables.Dispose();
+        }
+        protected override void ShowImpl()
+        {
+            base.ShowImpl();
+            Refresh();
+        }
+
+        private void Refresh()
+        {
+            _themes.Clear();
+            if (_gameData.ValidLevel)
+                _themes.AddRange(_gameData.Level.Resources.Themes.Values);
+
+            _list.RefreshItems();
+        }
+
+        // Same "wire once in MakeItem, repoint via ItemState in BindItem" pattern as
+        // LevelCollidersView - avoids stacking click handlers on pooled/reused rows. The row
+        // itself is the "open editor" button; remove stops propagation so it doesn't also open it.
+        private VisualElement MakeItem()
+        {
+            var element = _editorSettings.LevelThemeItemTemplate.Instantiate();
+            var state = new ItemState();
+            element.userData = state;
+            element.RegisterCallback<ClickEvent>(_ => state.OnEdit?.Invoke());
+            element.Q<Button>("remove").RegisterCallback<ClickEvent>(evt =>
+            {
+                evt.StopPropagation();
+                state.OnRemove?.Invoke();
+            });
+            return element;
+        }
+        private sealed class ItemState
+        {
+            public Action OnEdit;
+            public Action OnRemove;
+        }
+        private void BindItem(VisualElement element, int index)
+        {
+            var theme = _themes[index];
+            var name = string.IsNullOrEmpty(theme.Name) ? "(unnamed)" : theme.Name;
+            element.Q<Label>("name").text = $"{name} ({theme.ThemeId.value})";
+
+            var state = (ItemState)element.userData;
+            state.OnEdit = () => _editor.OpenExisting(theme.ThemeId, theme.Name, theme.Matrix, Refresh);
+            state.OnRemove = () =>
+            {
+                _themesService.RemoveTheme(theme.ThemeId);
+                Refresh();
+            };
+        }
+
+        private void OnAddClicked(ClickEvent evt) => _editor.OpenNew(Refresh);
+    }
+}

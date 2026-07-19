@@ -8,10 +8,8 @@ namespace BH.GameEditor.Operations.Audio
 {
     /// <summary>
     /// Deletes one LevelTrack by AudioId - the audio-domain counterpart of OpLevelDeleteObject.
-    /// Not keyed by a Dictionary like RectObject (Level.Audio.Tracks is a List), so Redo finds the
-    /// track by linear scan (same helper shape as OpLevelAudioTrackMove.FindTrack) instead of an
-    /// indexer lookup; Undo just re-adds the cached instance, list position doesn't matter since
-    /// nothing indexes Tracks by position.
+    /// Level.Audio.Tracks is a Dictionary&lt;AudioId, LevelTrack&gt;, so Redo/Undo just add/remove
+    /// by key, same as OpLevelDeleteObject on Level.Game.Objects.
     /// </summary>
     public class OpLevelDeleteAudioTrack : LevelEditorOperation
     {
@@ -30,23 +28,14 @@ namespace BH.GameEditor.Operations.Audio
 
         public override void Redo(Level level, LevelMeta meta, ref LevelState levelState)
         {
-            _cachedTrack = FindTrack(level, AudioId);
-            level.Audio.Tracks.Remove(_cachedTrack);
+            _cachedTrack = level.Audio.Tracks[AudioId];
+            level.Audio.Tracks.Remove(AudioId);
             StateBuilder.RemoveAudioTrack(AudioId, ref levelState);
         }
         public override void Undo(Level level, LevelMeta meta, ref LevelState levelState)
         {
-            level.Audio.Tracks.Add(_cachedTrack);
+            level.Audio.Tracks.Add(AudioId, _cachedTrack);
             StateBuilder.AddAudioTrack(_cachedTrack, ref levelState, level.Settings.Framerate);
-        }
-
-        private static LevelTrack FindTrack(Level level, AudioId audioId)
-        {
-            var tracks = level.Audio.Tracks;
-            for (var i = 0; i < tracks.Count; i++)
-                if (tracks[i].AudioId == audioId)
-                    return tracks[i];
-            return null;
         }
     }
 }

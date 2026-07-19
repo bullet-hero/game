@@ -272,15 +272,15 @@ namespace BH.GamePlayer.Utils
             if (lowestIndex == highestIndex) // 1 element case
             {
                 var instance = themesGroup.Keyframes.GetValueAtIndex(lowestIndex);
-                return themesGroup.Matrices[instance.themeIndex];
+                return themesGroup.Matrices[instance.themeId];
             }
 
             // 2 elements case
             var startInstance = themesGroup.Keyframes.GetValueAtIndex(lowestIndex);
             var endInstance = themesGroup.Keyframes.GetValueAtIndex(highestIndex);
 
-            var startValue = themesGroup.Matrices[startInstance.themeIndex];
-            var endValue = themesGroup.Matrices[endInstance.themeIndex];
+            var startValue = themesGroup.Matrices[startInstance.themeId];
+            var endValue = themesGroup.Matrices[endInstance.themeId];
             
             var t = GetLerpT(time, startInstance.time, endInstance.time, endInstance.ease);
             return ThemeMatrix.lerp(startValue, endValue, t);
@@ -328,6 +328,29 @@ namespace BH.GamePlayer.Utils
             var t = GetLerpT(time, startInstance.time, endInstance.time, endInstance.ease);
             var instance2 = ShakeState.lerp(startInstance, endInstance, t);
             return instance2.GetShake(ref noise, frame);
+        }
+        
+        public static float GetScreenLimit(int frame, float time, ref NativeSortedList<int, ScreenLimitKeyState> states)
+        {
+            if (states.Length == 0) return CameraMath.GetRealAspect(); // default value - real aspect
+            
+            LevelPlayerMath.FindBoundIndexesSorted(ref states, frame, out var lowestIndex, out var highestIndex);
+
+            if (lowestIndex == highestIndex) // 1 element case
+            {
+                var instance = states.GetValueAtIndex(lowestIndex);
+                return instance.GetGameAspect();
+            }
+
+            // 2 elements case
+            var startInstance = states.GetValueAtIndex(lowestIndex);
+            var endInstance = states.GetValueAtIndex(highestIndex);
+            
+            var startValue = startInstance.GetGameAspect();
+            var endValue = endInstance.GetGameAspect();
+            
+            var t = GetLerpT(time, startInstance.time, endInstance.time, endInstance.ease);
+            return math.lerp(startValue, endValue, t);
         }
         
         // --------------------------------------------------------------------------------------------------

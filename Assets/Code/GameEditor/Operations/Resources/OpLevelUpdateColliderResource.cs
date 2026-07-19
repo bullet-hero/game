@@ -37,8 +37,7 @@ namespace BH.GameEditor.Operations.Resources
 
         public override void Redo(Level level, LevelMeta meta, ref LevelState levelState)
         {
-            var collider = level.Resources.CompositeShapes.Find(collider => collider.ColliderId == _colliderId);
-            if (collider == null) return;
+            if (!level.Resources.CompositeShapes.TryGetValue(_colliderId, out var collider)) return;
 
             _cachedOldColliderName = collider.ColliderName;
             _cachedOldTriangles = collider.Triangles;
@@ -50,8 +49,7 @@ namespace BH.GameEditor.Operations.Resources
         {
             if (_cachedOldTriangles == null) return;
 
-            var collider = level.Resources.CompositeShapes.Find(c => c.ColliderId == _colliderId);
-            if (collider == null) return;
+            if (!level.Resources.CompositeShapes.TryGetValue(_colliderId, out var collider)) return;
 
             collider.ColliderName = _cachedOldColliderName;
             collider.Triangles = _cachedOldTriangles;

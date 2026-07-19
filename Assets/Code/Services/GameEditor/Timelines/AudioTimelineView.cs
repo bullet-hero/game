@@ -163,7 +163,7 @@ namespace BH.Services.GameEditor.Timelines
             _bindings.Clear();
             _audioIdToTimelineId.Clear();
 
-            foreach (var track in _gameData.Level.Audio.Tracks)
+            foreach (var track in _gameData.Level.Audio.Tracks.Values)
             {
                 if (!track.AudioId.IsValid()) continue;
 
@@ -266,14 +266,7 @@ namespace BH.Services.GameEditor.Timelines
             }
         }
 
-        private static LevelTrack FindTrack(Level level, AudioId audioId)
-        {
-            var tracks = level.Audio.Tracks;
-            for (var i = 0; i < tracks.Count; i++)
-                if (tracks[i].AudioId == audioId)
-                    return tracks[i];
-            return null;
-        }
+        private static LevelTrack FindTrack(Level level, AudioId audioId) => level.Audio.Tracks.GetValueOrDefault(audioId);
 
         // ==================== Waveform background (TimelineItemsDrawer's item-content refresh hook) ====================
 

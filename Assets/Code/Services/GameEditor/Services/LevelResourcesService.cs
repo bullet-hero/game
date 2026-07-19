@@ -57,7 +57,7 @@ namespace BH.Services.GameEditor.Services
             if (uri == null) return false;
 
             var resources = _gameData.Level.Resources;
-            var textureResourceId = NextUserResourceId(resources.Textures.Select(resource => resource.TextureResourceId));
+            var textureResourceId = NextUserResourceId(resources.Textures.Keys);
             var resource = new TextureResource(textureResourceId, new List<ResourceKey> { new(uriType, uri) });
 
             if (!await _registryManager.AddUserTexture(resource, _gameData.ResourceContext, token))
@@ -76,8 +76,7 @@ namespace BH.Services.GameEditor.Services
         }
         public async UniTask<bool> ReimportTexture(TextureResourceId textureResourceId, CancellationToken token = default)
         {
-            var resource = _gameData.Level.Resources.Textures.Find(resource => resource.TextureResourceId == textureResourceId);
-            if (resource == null) return false;
+            if (!_gameData.Level.Resources.Textures.TryGetValue(textureResourceId, out var resource)) return false;
 
             _registryManager.RemoveUserTexture(textureResourceId);
             return await _registryManager.AddUserTexture(resource, _gameData.ResourceContext, token);
@@ -89,7 +88,7 @@ namespace BH.Services.GameEditor.Services
             if (uri == null) return false;
 
             var resources = _gameData.Level.Resources;
-            var fontResourceId = NextUserResourceId(resources.Fonts.Select(resource => resource.FontResourceId));
+            var fontResourceId = NextUserResourceId(resources.Fonts.Keys);
             var resource = new FontResource(fontResourceId, new List<ResourceKey> { new(uriType, uri) });
 
             if (!await _registryManager.AddUserFont(resource, _gameData.ResourceContext, token))
@@ -108,8 +107,7 @@ namespace BH.Services.GameEditor.Services
         }
         public async UniTask<bool> ReimportFont(FontResourceId fontResourceId, CancellationToken token = default)
         {
-            var resource = _gameData.Level.Resources.Fonts.Find(resource => resource.FontResourceId == fontResourceId);
-            if (resource == null) return false;
+            if (!_gameData.Level.Resources.Fonts.TryGetValue(fontResourceId, out var resource)) return false;
 
             _registryManager.RemoveUserFont(fontResourceId);
             return await _registryManager.AddUserFont(resource, _gameData.ResourceContext, token);
@@ -121,7 +119,7 @@ namespace BH.Services.GameEditor.Services
             if (uri == null) return false;
 
             var resources = _gameData.Level.Resources;
-            var audioResourceId = NextUserResourceId(resources.Audios.Select(resource => resource.AudioResourceId));
+            var audioResourceId = NextUserResourceId(resources.Audios.Keys);
             var resource = new AudioResource(audioResourceId, new List<ResourceKey> { new(uriType, uri) });
 
             if (!await _registryManager.AddUserAudio(resource, _gameData.ResourceContext, token))
@@ -140,8 +138,7 @@ namespace BH.Services.GameEditor.Services
         }
         public async UniTask<bool> ReimportAudio(AudioResourceId audioResourceId, CancellationToken token = default)
         {
-            var resource = _gameData.Level.Resources.Audios.Find(resource => resource.AudioResourceId == audioResourceId);
-            if (resource == null) return false;
+            if (!_gameData.Level.Resources.Audios.TryGetValue(audioResourceId, out var resource)) return false;
 
             _registryManager.RemoveUserAudio(audioResourceId);
             return await _registryManager.AddUserAudio(resource, _gameData.ResourceContext, token);

@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading;
 using BH.Core.Extensions;
 using BH.Core.Models;
@@ -104,11 +105,11 @@ namespace BH.Core.Services
         }
         public void UnloadUserDefined(LevelResources resources)
         {
-            foreach (var textureResource in resources.Textures)
+            foreach (var textureResource in resources.Textures.Values)
                 RemoveUserTexture(textureResource.TextureResourceId);
-            foreach (var fontResource in resources.Fonts)
+            foreach (var fontResource in resources.Fonts.Values)
                 RemoveUserFont(fontResource.FontResourceId);
-            foreach (var audioResource in resources.Audios)
+            foreach (var audioResource in resources.Audios.Values)
                 RemoveUserAudio(audioResource.AudioResourceId);
         }
 
@@ -197,19 +198,17 @@ namespace BH.Core.Services
             _id2TypedId.Clear();
         }
 
-        private async UniTask LoadTexturesAsync(List<TextureResource> textureResources,
+        private async UniTask LoadTexturesAsync(Dictionary<TextureResourceId, TextureResource> textureResources,
             ResourceContext context, CancellationToken token = new())
         {
-            var tasks = textureResources
-                .Select(resource => LoadResourceAsync(resource, context, token));
-            var resourceIds = await UniTask.WhenAll(tasks);
+            var tasks = textureResources.Values.Select(async resource =>
+                (resource, resourceId: await LoadResourceAsync(resource, context, token)));
+            var results = await UniTask.WhenAll(tasks);
 
-            for (var i = 0; i < textureResources.Count; i++)
+            foreach (var (textureResource, resourceId) in results)
             {
-                var resourceId = resourceIds[i];
                 if (resourceId == ResourceId.Null) continue;
 
-                var textureResource = textureResources[i];
                 var textureResourceUV = textureResource.TextureResourceUV.ToFloat4();
                 var texture = _resourceManager.GetTexture(resourceId);
 
@@ -218,38 +217,32 @@ namespace BH.Core.Services
             }
         }
 
-        private async UniTask LoadFontsAsync(List<FontResource> fontResources,
+        private async UniTask LoadFontsAsync(Dictionary<FontResourceId, FontResource> fontResources,
             ResourceContext context, CancellationToken token = new())
         {
-            var tasks = fontResources
-                .Select(resource => LoadResourceAsync(resource, context, token));
-            var resourceIds = await UniTask.WhenAll(tasks);
+            var tasks = fontResources.Values.Select(async resource =>
+                (resource, resourceId: await LoadResourceAsync(resource, context, token)));
+            var results = await UniTask.WhenAll(tasks);
 
-            for (var i = 0; i < fontResources.Count; i++)
+            foreach (var (fontResource, resourceId) in results)
             {
-                var resourceId = resourceIds[i];
                 if (resourceId == ResourceId.Null) continue;
-
-                var fontResource = fontResources[i];
 
                 Track(resourceId, fontResource.FontResourceId, _fontId2Id);
                 Fonts.Register(fontResource.FontResourceId, _resourceManager.GetFont(resourceId));
             }
         }
 
-        private async UniTask LoadAudiosAsync(List<AudioResource> audioResources,
+        private async UniTask LoadAudiosAsync(Dictionary<AudioResourceId, AudioResource> audioResources,
             ResourceContext context, CancellationToken token = new())
         {
-            var tasks = audioResources
-                .Select(resource => LoadResourceAsync(resource, context, token));
-            var resourceIds = await UniTask.WhenAll(tasks);
+            var tasks = audioResources.Values.Select(async resource =>
+                (resource, resourceId: await LoadResourceAsync(resource, context, token)));
+            var results = await UniTask.WhenAll(tasks);
 
-            for (var i = 0; i < audioResources.Count; i++)
+            foreach (var (audioResource, resourceId) in results)
             {
-                var resourceId = resourceIds[i];
                 if (resourceId == ResourceId.Null) continue;
-
-                var audioResource = audioResources[i];
 
                 Track(resourceId, audioResource.AudioResourceId, _audioId2Id);
                 Audios.Register(audioResource.AudioResourceId, _resourceManager.GetAudio(resourceId));

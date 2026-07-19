@@ -31,7 +31,7 @@ namespace BH.GamePlayer.Jobs
             var pivot = FrameMath.GetFloat2(Data.Frame, Data.Time, ref Camera.Pivots, ref Settings.Noise, defaults.pivot);
             var shake = FrameMath.GetShake(Data.Frame, Data.Time, ref Camera.Shakes, ref Settings.Noise, defaults.shake);
             
-            var targetAspect = Camera.ScreenLimit.GetGameAspect();
+            var targetAspect = FrameMath.GetScreenLimit(Data.Frame, Data.Time, ref Camera.ScreenLimits);
             var screenSize = CameraMath.CalculateTargetRect(CameraHeight, RealAspect, targetAspect, zoom);
             
             FrameInstances.CameraTransform = new RectTransform2D(position + shake, defaults.layer, rotation,

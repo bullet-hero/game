@@ -15,8 +15,8 @@ namespace BH.GameEditor.Operations.Audio
     /// "structurally valid but content-empty" convention as CreateObjectOperation's leaves, e.g.
     /// OpLevelCreateTextureObject leaves TextureResourceId to its own default). Not a
     /// CreateObjectOperation&lt;TObject&gt; - LevelTrack isn't a RectObject (no ObjectId/parenting),
-    /// and its persisted storage is Level.Audio.Tracks (a List, not a Dictionary), so Undo removes
-    /// by value (List.Remove) rather than by key.
+    /// and its persisted storage is Level.Audio.Tracks (a Dictionary&lt;AudioId, LevelTrack&gt;),
+    /// so Redo/Undo add/remove by key like any other resource dictionary.
     /// </summary>
     public class OpLevelCreateAudioTrack : LevelEditorOperation
     {
@@ -62,13 +62,13 @@ namespace BH.GameEditor.Operations.Audio
             }
 
             _trackCache.Set(track);
-            level.Audio.Tracks.Add(track);
+            level.Audio.Tracks.Add(track.AudioId, track);
             StateBuilder.AddAudioTrack(track, ref levelState, framerate);
         }
         public override void Undo(Level level, LevelMeta meta, ref LevelState levelState)
         {
             var track = _trackCache.Get();
-            level.Audio.Tracks.Remove(track);
+            level.Audio.Tracks.Remove(track.AudioId);
             StateBuilder.RemoveAudioTrack(track.AudioId, ref levelState);
         }
     }

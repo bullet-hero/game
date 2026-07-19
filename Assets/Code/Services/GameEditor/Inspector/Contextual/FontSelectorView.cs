@@ -90,7 +90,7 @@ namespace BH.Services.GameEditor.Inspector.Contextual
                 _gameDefinedList.Add(CreateRow(preset.FontResourceId));
 
             if (_gameData.ValidLevel)
-                foreach (var resource in _gameData.Level.Resources.Fonts)
+                foreach (var resource in _gameData.Level.Resources.Fonts.Values)
                     _userDefinedList.Add(CreateRow(resource.FontResourceId));
         }
 

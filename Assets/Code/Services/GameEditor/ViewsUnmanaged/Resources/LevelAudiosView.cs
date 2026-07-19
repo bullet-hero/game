@@ -5,6 +5,7 @@ using System.Threading;
 using BH.Core.Services;
 using BH.SDK.Models.Enum.Resources;
 using BH.SDK.Models.Primitives.Resources;
+using BH.SDK.Models.Resources;
 using BH.Services.GameEditor.Services;
 using BH.Services.GameEditor.Settings;
 using BH.Services.Shared;
@@ -26,6 +27,10 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         // same "toggled on/off" convention this project already uses for e.g. VisibleEnable/
         // VisibleDisable — there's no separate two-bar pause glyph in the sprite library.
         private readonly Dictionary<VisualElement, AudioSource> _playing = new();
+
+        // See LevelTexturesView's _resources field comment - same reason (Dictionary itemsSource
+        // snapshot for ListView).
+        private readonly List<AudioResource> _resources = new();
 
         private IDisposable _finishedSubscription;
 
@@ -55,12 +60,16 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         protected override string BrowseTitle => "Select Audio";
         protected override string BrowseExtensions => "wav,mp3,ogg";
 
-        protected override IList GetResources() => GameData.Level.Resources.Audios;
-        protected override AudioResourceId GetResourceIdAt(int index)
-            => GameData.Level.Resources.Audios[index].AudioResourceId;
+        protected override IList GetResources()
+        {
+            _resources.Clear();
+            _resources.AddRange(GameData.Level.Resources.Audios.Values);
+            return _resources;
+        }
+        protected override AudioResourceId GetResourceIdAt(int index) => _resources[index].AudioResourceId;
         protected override string GetResourceUriAt(int index)
         {
-            var sources = GameData.Level.Resources.Audios[index].Sources;
+            var sources = _resources[index].Sources;
             return sources.Count > 0 ? sources[0].Uri : string.Empty;
         }
 

@@ -59,7 +59,7 @@ namespace BH.Services.GameEditor.Services
         private ColliderId NextUserColliderId()
         {
             var min = ColliderId.MaxUserDefinedValue + 1; // one above -1, i.e. 0
-            foreach (var collider in _gameData.Level.Resources.CompositeShapes)
+            foreach (var collider in _gameData.Level.Resources.CompositeShapes.Values)
                 if (collider.ColliderId.value < min) min = collider.ColliderId.value;
             return new ColliderId(min - 1);
         }

@@ -30,17 +30,15 @@ namespace BH.GameEditor.Operations.Resources
 
         public override void Redo(Level level, LevelMeta meta, ref LevelState levelState)
         {
-            var index = level.Resources.Audios.FindIndex(resource => resource.AudioResourceId == _audioResourceId);
-            if (index < 0) return;
+            if (!level.Resources.Audios.TryGetValue(_audioResourceId, out _cachedResource)) return;
 
-            _cachedResource = level.Resources.Audios[index];
-            level.Resources.Audios.RemoveAt(index);
+            level.Resources.Audios.Remove(_audioResourceId);
             _registryManager.RemoveUserAudio(_cachedResource.AudioResourceId);
         }
         public override void Undo(Level level, LevelMeta meta, ref LevelState levelState)
         {
             if (_cachedResource == null) return;
-            level.Resources.Audios.Add(_cachedResource);
+            level.Resources.Audios.Add(_audioResourceId, _cachedResource);
         }
     }
 }

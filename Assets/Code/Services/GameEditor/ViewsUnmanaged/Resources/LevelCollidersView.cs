@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using BH.SDK.Models.Values;
 using BH.Services.GameEditor.Services;
 using BH.Services.GameEditor.Settings;
 using BH.Services.Shared;
@@ -24,6 +26,11 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
 
         private readonly ListView _list;
         private readonly Button _add;
+
+        // Level.Resources.CompositeShapes is a Dictionary<ColliderId,CompositeCollider> (unordered,
+        // not IList) - ListView needs an IList itemsSource, so this is a snapshot rebuilt in
+        // Refresh() and read positionally in BindItem - same approach as LevelThemesView.
+        private readonly List<CompositeCollider> _colliders = new();
 
         private readonly CompositeDisposable _disposables = new(8);
 
@@ -62,7 +69,9 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         private void Refresh()
         {
             if (!_gameData.ValidLevel) return;
-            _list.itemsSource = _gameData.Level.Resources.CompositeShapes;
+            _colliders.Clear();
+            _colliders.AddRange(_gameData.Level.Resources.CompositeShapes.Values);
+            _list.itemsSource = _colliders;
             _list.RefreshItems();
         }
 
@@ -89,7 +98,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         }
         private void BindItem(VisualElement element, int index)
         {
-            var collider = _gameData.Level.Resources.CompositeShapes[index];
+            var collider = _colliders[index];
             var name = string.IsNullOrEmpty(collider.ColliderName) ? "(unnamed)" : collider.ColliderName;
             element.Q<Label>("name").text = $"{name} ({collider.ColliderId}): {collider.Triangles.Count} triangles";
 

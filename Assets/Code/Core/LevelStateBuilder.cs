@@ -44,8 +44,8 @@ namespace BH.Core
             var framerate = srcLevel.Settings.Framerate;
             
             levelState.Settings.Set(srcLevel.Settings);
-            levelState.Themes.Add(srcLevel.Game.Themes, srcLevel.Game.Events.Themes, framerate);
-            levelState.Camera.Add(srcLevel.Game.CameraEvents, srcLevel.Settings.ScreenLimit, framerate);
+            levelState.Themes.Add(srcLevel.Resources.Themes, srcLevel.Game.Events.Themes, framerate);
+            levelState.Camera.Add(srcLevel.Game.CameraEvents, srcLevel.Game.Events.ScreenLimits, framerate);
             levelState.Player.Add(srcLevel.Game.PlayerEvents, framerate);
             
             levelState.TextureInstances.AddTextures(srcLevel.Resources, _registryManager.Textures);
@@ -197,7 +197,7 @@ namespace BH.Core
                 AddObject(obj, ref levelState, framerate);
             
             // Prefab objects
-            var prefabObjects = _prefabsResolver.ResolvePrefabs(srcLevel.Game);
+            var prefabObjects = _prefabsResolver.ResolvePrefabs(srcLevel);
             foreach (var prefabObject in prefabObjects.Values)
                 AddObject(prefabObject, ref levelState, framerate);
             _prefabsResolver.Release(prefabObjects);
@@ -213,7 +213,7 @@ namespace BH.Core
         
         private void AddAudio(Level srcLevel, ref LevelState levelState, int framerate)
         {
-            foreach (var track in srcLevel.Audio.Tracks)
+            foreach (var track in srcLevel.Audio.Tracks.Values)
                 AddAudioTrack(track, ref levelState, framerate);
             levelState.Ids.RebuildAudios();
         }
@@ -230,10 +230,10 @@ namespace BH.Core
                 colliderGroup.Add(compositeShape.ColliderId, compositeShape.Triangles, compositeShape.Triangles.Count);
             }
 
-            foreach (var compositeShape in srcLevel.Resources.CompositeShapes)
+            foreach (var compositeShape in srcLevel.Resources.CompositeShapes.Values)
             {
-                var compositeShapeState = 
-                    compositeShape.Triangles.Select(shape => new TriangleColliderState(shape));
+                var compositeShapeState = compositeShape
+                    .Triangles.Select(shape => new TriangleColliderState(shape));
                 
                 colliderGroup.Add(compositeShape.ColliderId, compositeShapeState, compositeShape.Triangles.Count);
             }

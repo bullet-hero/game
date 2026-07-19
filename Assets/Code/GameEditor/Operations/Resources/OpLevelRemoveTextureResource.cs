@@ -30,11 +30,9 @@ namespace BH.GameEditor.Operations.Resources
 
         public override void Redo(Level level, LevelMeta meta, ref LevelState levelState)
         {
-            var index = level.Resources.Textures.FindIndex(resource => resource.TextureResourceId == _textureResourceId);
-            if (index < 0) return;
+            if (!level.Resources.Textures.TryGetValue(_textureResourceId, out _cachedResource)) return;
 
-            _cachedResource = level.Resources.Textures[index];
-            level.Resources.Textures.RemoveAt(index);
+            level.Resources.Textures.Remove(_textureResourceId);
             _registryManager.RemoveUserTexture(_cachedResource.TextureResourceId); // covers both first Redo and redo-after-undo
             levelState.TextureInstances.RemoveTexture(_cachedResource.TextureResourceId);
         }
@@ -42,7 +40,7 @@ namespace BH.GameEditor.Operations.Resources
         {
             if (_cachedResource == null) return;
 
-            level.Resources.Textures.Add(_cachedResource);
+            level.Resources.Textures.Add(_textureResourceId, _cachedResource);
             // NOTE: does not reload into RegistryManager — reloading is async and Undo must stay
             // synchronous. Use Reimport to actually get it back into memory after undoing this.
         }

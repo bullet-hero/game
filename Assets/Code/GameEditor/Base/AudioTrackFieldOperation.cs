@@ -10,9 +10,8 @@ namespace BH.GameEditor.Base
     /// LevelTrack counterpart of EditObjectOperation&lt;TValue, TObject&gt; - same
     /// ActiveLevel/ActiveState dual-target shape (a field that only lives on the SDK model, e.g.
     /// AudioLayer, overrides ActiveLevel only; one with a runtime mirror, e.g. an effect group,
-    /// overrides both). Level.Audio.Tracks is a List, not a Dictionary keyed by AudioId like
-    /// Level.Game.Objects, so the object lookup here is FindTrack's linear scan instead of an
-    /// indexer.
+    /// overrides both). Level.Audio.Tracks is a Dictionary&lt;AudioId, LevelTrack&gt;, so the
+    /// lookup is a plain indexer, same as Level.Game.Objects.
     /// </summary>
     public abstract class AudioTrackFieldOperation<TValue> : LevelEditorOperation
     {
@@ -49,14 +48,14 @@ namespace BH.GameEditor.Base
 
         public void Redo(Level level)
         {
-            var track = FindTrack(level, AudioId);
+            var track = level.Audio.Tracks[AudioId];
             var value = GetValue(track);
             _cachedValueLevel.Set(value); // save
             SetValue(track, Value);
         }
         public void Undo(Level level)
         {
-            var track = FindTrack(level, AudioId);
+            var track = level.Audio.Tracks[AudioId];
             SetValue(track, _cachedValueLevel.Get()); // return
         }
 
@@ -78,14 +77,5 @@ namespace BH.GameEditor.Base
         public virtual bool ActiveState => false;
         protected virtual TValue GetValue(ref LevelState levelState) => throw new NotImplementedOperation();
         protected virtual void SetValue(ref LevelState levelState, TValue value) => throw new NotImplementedOperation();
-
-        protected static LevelTrack FindTrack(Level level, AudioId audioId)
-        {
-            var tracks = level.Audio.Tracks;
-            for (var i = 0; i < tracks.Count; i++)
-                if (tracks[i].AudioId == audioId)
-                    return tracks[i];
-            return null;
-        }
     }
 }

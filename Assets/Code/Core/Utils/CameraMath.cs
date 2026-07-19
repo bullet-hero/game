@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Runtime.CompilerServices;
+using BH.Core.Models.Interfaces;
 using BH.Core.Models.States;
 using BH.SDK.Models.Enum.Values;
 using BH.Shared;
@@ -71,9 +72,10 @@ namespace BH.Core.Utils
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static float GetRealAspect() => Screen.width / (float)Screen.height;
         
-        public static float GetGameAspect(this ScreenLimitState state)
+        public static float GetGameAspect<TScreenLimitState>(this TScreenLimitState state)
+            where TScreenLimitState : unmanaged, IScreenLimitState
         {
-            switch (state.type)
+            switch (state.GetStateType())
             {
                 case ScreenLimitType.None:
                 {
@@ -81,12 +83,12 @@ namespace BH.Core.Utils
                 }
                 case ScreenLimitType.Fixed:
                 {
-                    return state.value1;
+                    return state.GetValue1();
                 }
                 case ScreenLimitType.Bounds:
                 {
                     var aspect = GetRealAspect();
-                    aspect = math.clamp(aspect, state.value1, state.value2);
+                    aspect = math.clamp(aspect, state.GetValue1(), state.GetValue2());
                     return aspect;
                 }
                 default: throw new ArgumentOutOfRangeException();

@@ -19,14 +19,14 @@ namespace BH.GameEditor.Operations.Resources
 
         public override void Redo(Level level, LevelMeta meta, ref LevelState levelState)
         {
-            level.Resources.CompositeShapes.Add(_collider);
+            level.Resources.CompositeShapes.Add(_collider.ColliderId, _collider);
 
             var triangles = _collider.Triangles.Select(t => new TriangleColliderState(t));
             levelState.Colliders.Add(_collider.ColliderId, triangles, _collider.Triangles.Count);
         }
         public override void Undo(Level level, LevelMeta meta, ref LevelState levelState)
         {
-            level.Resources.CompositeShapes.Remove(_collider);
+            level.Resources.CompositeShapes.Remove(_collider.ColliderId);
             levelState.Colliders.Remove(_collider.ColliderId);
         }
     }

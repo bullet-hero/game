@@ -1,7 +1,9 @@
 using System.Collections;
+using System.Collections.Generic;
 using System.Threading;
 using BH.SDK.Models.Enum.Resources;
 using BH.SDK.Models.Primitives.Resources;
+using BH.SDK.Models.Resources;
 using BH.Services.GameEditor.Services;
 using BH.Services.GameEditor.Settings;
 using BH.Services.Shared;
@@ -12,6 +14,10 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
 {
     public class LevelFontsView : BaseLevelResourceView<FontResourceId>
     {
+        // See LevelTexturesView's _resources field comment - same reason (Dictionary itemsSource
+        // snapshot for ListView).
+        private readonly List<FontResource> _resources = new();
+
         public LevelFontsView(GameData gameData, LevelResourcesService resourcesService,
             FileSystemService fileSystem, EditorSettings editorSettings, VisualElement root)
             : base(gameData, resourcesService, fileSystem, editorSettings,
@@ -23,12 +29,16 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         protected override string BrowseTitle => "Select Font";
         protected override string BrowseExtensions => "ttf,otf";
 
-        protected override IList GetResources() => GameData.Level.Resources.Fonts;
-        protected override FontResourceId GetResourceIdAt(int index)
-            => GameData.Level.Resources.Fonts[index].FontResourceId;
+        protected override IList GetResources()
+        {
+            _resources.Clear();
+            _resources.AddRange(GameData.Level.Resources.Fonts.Values);
+            return _resources;
+        }
+        protected override FontResourceId GetResourceIdAt(int index) => _resources[index].FontResourceId;
         protected override string GetResourceUriAt(int index)
         {
-            var sources = GameData.Level.Resources.Fonts[index].Sources;
+            var sources = _resources[index].Sources;
             return sources.Count > 0 ? sources[0].Uri : string.Empty;
         }
 

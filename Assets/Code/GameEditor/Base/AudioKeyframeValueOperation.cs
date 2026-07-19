@@ -59,7 +59,7 @@ namespace BH.GameEditor.Base
 
         private void Apply(TKeyframe keyframe, Level level, ref LevelState levelState)
         {
-            var track = FindTrack(level, AudioId);
+            var track = level.Audio.Tracks[AudioId];
             var list = GetKeyframes(track);
             var index = FindIndexByFrame(list, Frame);
 
@@ -81,15 +81,6 @@ namespace BH.GameEditor.Base
                 else hi = mid - 1;
             }
             return -1;
-        }
-
-        private static LevelTrack FindTrack(Level level, AudioId audioId)
-        {
-            var tracks = level.Audio.Tracks;
-            for (var i = 0; i < tracks.Count; i++)
-                if (tracks[i].AudioId == audioId)
-                    return tracks[i];
-            return null;
         }
 
         protected abstract List<TKeyframe> GetKeyframes(LevelTrack track);

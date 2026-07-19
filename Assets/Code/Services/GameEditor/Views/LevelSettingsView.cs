@@ -34,13 +34,16 @@ namespace BH.Services.GameEditor.Views
         private readonly LevelAudiosView _audiosView;
         private readonly LevelCollidersView _collidersView;
         private readonly CompositeColliderEditorView _colliderEditorView;
+        private readonly LevelThemesView _themesView;
+        private readonly ThemeEditorView _themeEditorView;
         private readonly LevelDangerousView _dangerousView;
 
         private readonly CompositeDisposable _disposables;
 
         public LevelSettingsView(LevelMetadataView metadataView, LevelTexturesView texturesView,
             LevelFontsView fontsView, LevelAudiosView audiosView, LevelCollidersView collidersView,
-            CompositeColliderEditorView colliderEditorView, LevelDangerousView dangerousView,
+            CompositeColliderEditorView colliderEditorView, LevelThemesView themesView,
+            ThemeEditorView themeEditorView, LevelDangerousView dangerousView,
             EditorService editor, KeybindingsService keybindings,
             ScopeManager scopeManager, VisualElement root) : base(root)
         {
@@ -56,6 +59,8 @@ namespace BH.Services.GameEditor.Views
             _audiosView = audiosView;
             _collidersView = collidersView;
             _colliderEditorView = colliderEditorView;
+            _themesView = themesView;
+            _themeEditorView = themeEditorView;
             _dangerousView = dangerousView;
 
             AddChild(_metadataView);
@@ -64,6 +69,8 @@ namespace BH.Services.GameEditor.Views
             AddChild(_audiosView);
             AddChild(_collidersView);
             AddChild(_colliderEditorView);
+            AddChild(_themesView);
+            AddChild(_themeEditorView);
             AddChild(_dangerousView);
             
             var mask = new BitMask64(false, true);
@@ -85,6 +92,7 @@ namespace BH.Services.GameEditor.Views
             _buttonGroupWrapper.Add(Root, "fonts", _fontsView);
             _buttonGroupWrapper.Add(Root, "audios", _audiosView);
             _buttonGroupWrapper.Add(Root, "colliders", _collidersView);
+            _buttonGroupWrapper.Add(Root, "themes", _themesView);
             _buttonGroupWrapper.Add(Root, "dangerous-zone", _dangerousView);
             _buttonGroupWrapper.AddTo(_disposables);
         }

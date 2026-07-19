@@ -62,9 +62,10 @@ namespace BH.Core.Models.Groups
 
         public void AddTextures(LevelResources levelResources, TextureRegistry textureRegistry)
         {
-            foreach (var textureResource in levelResources.Textures)
-                AddTexture(textureResource.TextureResourceId, textureRegistry);
+            foreach (var textureResourceId in levelResources.Textures.Keys)
+                AddTexture(textureResourceId, textureRegistry);
         }
+        
         // Incremental single-resource variant for a texture resource added to an already-open
         // level (AddTextures above only runs at level open) — see OpLevelAddTextureResource,
         // which must keep this in sync with RegistryManager.AddUserTexture, or later frames throw
@@ -90,8 +91,8 @@ namespace BH.Core.Models.Groups
         }
         public void RemoveTextures(LevelResources levelResources)
         {
-            foreach (var textureResource in levelResources.Textures)
-                RemoveTexture(textureResource.TextureResourceId);
+            foreach (var textureResourceId in levelResources.Textures.Keys)
+                RemoveTexture(textureResourceId);
         }
         // Incremental single-resource counterpart to AddTexture above.
         public void RemoveTexture(TextureResourceId textureResourceId)

@@ -61,7 +61,7 @@ namespace BH.Services.Game.Services
         // TODO maybe it updates, but data is wrong and somehow camera and Update receive different CameraTransform
         protected override void Update(ref LevelState levelState, ref LevelFrameState levelFrameState)
         {
-            var targetAspect = levelState.Camera.ScreenLimit.GetGameAspect();
+            var targetAspect = levelFrameState.FrameInstances.CameraTransform.Aspect;
             var realAspect = CameraMath.GetRealAspect();
             var cameraTransform = levelFrameState.FrameInstances.CameraTransform;
 

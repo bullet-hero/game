@@ -1,4 +1,5 @@
-﻿using System.Threading;
+﻿using System.Collections.Generic;
+using System.Threading;
 using BH.Core;
 using BH.Core.Services;
 using BH.GameEditor;
@@ -256,17 +257,9 @@ namespace BH.Services.GameEditor.InspectorAudio
             _effectsActive.SetValueWithoutNotify(track.Effects.Active);
         }
 
-        // Level.Audio.Tracks is a List, not a Dictionary keyed by AudioId - same linear-scan
-        // helper shape as OpLevelAudioTrackMove.FindTrack, duplicated here since this is a
-        // different assembly (Services.GameEditor, not GameEditor).
         private LevelTrack FindTrack(AudioId audioId)
         {
-            if (_gameData.Level == null) return null;
-            var tracks = _gameData.Level.Audio.Tracks;
-            for (var i = 0; i < tracks.Count; i++)
-                if (tracks[i].AudioId == audioId)
-                    return tracks[i];
-            return null;
+            return _gameData.Level?.Audio.Tracks.GetValueOrDefault(audioId);
         }
 
         // ==================== Field edits ====================

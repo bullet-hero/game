@@ -1,5 +1,7 @@
 ﻿using System;
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
+using BH.Core.Models.Interfaces;
 using BH.SDK.Models.Enum.Values;
 using BH.SDK.Models.Interfaces.Values;
 using BH.SDK.Models.Values;
@@ -9,7 +11,7 @@ namespace BH.Core.Models.States
 {
     [Serializable]
     [StructLayout(LayoutKind.Sequential, Size = ByteSize)]
-    public struct ScreenLimitState
+    public struct ScreenLimitState : IScreenLimitState
     {
         // size = 16 bytes, elements size = 9 bytes, padding = 7 bytes
         public const int ByteSize = 16;
@@ -47,5 +49,14 @@ namespace BH.Core.Models.States
                     throw new ArgumentOutOfRangeException();
             }
         }
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public ScreenLimitType GetStateType() => type;
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public float GetValue1() => value1;
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public float GetValue2() => value2;
     }
 }

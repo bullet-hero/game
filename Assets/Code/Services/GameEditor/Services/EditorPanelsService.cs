@@ -274,14 +274,7 @@ namespace BH.Services.GameEditor.Services
             AudioId audioId = default;
             foreach (var id in _audioSelection.SelectedIds) { audioId = id; break; }
 
-            var tracks = _gameData.Level.Audio.Tracks;
-            for (var i = 0; i < tracks.Count; i++)
-            {
-                if (tracks[i].AudioId != audioId) continue;
-                track = tracks[i];
-                return true;
-            }
-            return false;
+            return _gameData.Level.Audio.Tracks.TryGetValue(audioId, out track);
         }
 
         private struct Panel

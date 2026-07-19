@@ -1,10 +1,12 @@
 ﻿using System;
 using System.Collections.Generic;
+using BH.SDK.Models;
 using BH.SDK.Models.Enum;
 using BH.SDK.Models.Game;
 using BH.SDK.Models.Interfaces;
 using BH.SDK.Models.Objects;
 using BH.SDK.Models.Primitives;
+using BH.SDK.Models.Resources;
 using BH.SDK.Utils;
 using BH.Shared.Utils;
 using UnityEngine.Pool;
@@ -21,7 +23,7 @@ namespace BH.Core.Services
         private readonly ObjectPool<Dictionary<ObjectId, RectObject>> _results;
         private readonly ObjectPool<Dictionary<ObjectId, ObjectId>> _resolveIds;
         private readonly ObjectPool<Dictionary<ObjectId, Modification>> _resolveModifications;
-        private readonly ObjectPool<Dictionary<Guid, Prefab>> _resolvePrefabs;
+        private readonly ObjectPool<Dictionary<PrefabId, Prefab>> _resolvePrefabs;
 
         public PrefabsResolver(ResourceSettings resourceSettings)
         {
@@ -46,25 +48,25 @@ namespace BH.Core.Services
                 resourceSettings.Prefabs_MaxInheritanceLevel);
             
             _resolvePrefabs = ObjectPoolFactory.CreateDefault(
-                () => new Dictionary<Guid, Prefab>(resourceSettings.Prefabs_ResolvePrefabsPoolCapacity),
+                () => new Dictionary<PrefabId, Prefab>(resourceSettings.Prefabs_ResolvePrefabsPoolCapacity),
                 null, dict => dict.Clear(), null, one);
         }
 
-        public Dictionary<ObjectId, RectObject> ResolvePrefabs(GameLevel srcGame)
+        public Dictionary<ObjectId, RectObject> ResolvePrefabs(Level level)
         {
             var objects = _results.Get();
             var prefabs = _resolvePrefabs.Get();
-            foreach (var prefab in srcGame.Prefabs)
-                prefabs.Add(prefab.PrefabGuid, prefab);
+            foreach (var prefab in level.Resources.Prefabs.Values)
+                prefabs.Add(prefab.PrefabId, prefab);
 
             // No process for srcGame.Objects because it works by default without prefab system
-            ResolveRecursivePrefabs(objects, srcGame, prefabs);
+            ResolveRecursivePrefabs(objects, level.Game, prefabs);
             
             _resolvePrefabs.Release(prefabs);
             return objects;
         }
         private void ResolveRecursivePrefabs(Dictionary<ObjectId, RectObject> objects,
-            IObjectScope objectScope, Dictionary<Guid, Prefab> prefabs)
+            IObjectScope objectScope, Dictionary<PrefabId, Prefab> prefabs)
         {
             foreach (var prefabObject in objectScope.PrefabObjects)
             {
@@ -76,7 +78,7 @@ namespace BH.Core.Services
                 foreach (var modification in prefabObject.Modifications)
                     nextModifications.Add(modification.ObjectId, modification);
                 
-                var prefab = prefabs[prefabObject.PrefabGuid];
+                var prefab = prefabs[prefabObject.PrefabId];
                 ResolveRecursiveScope(objects, prefab, prefabs, nextIds, nextModifications);
                 
                 _resolveIds.Release(nextIds);
@@ -84,7 +86,7 @@ namespace BH.Core.Services
             }
         }
         private void ResolveRecursiveScope(Dictionary<ObjectId, RectObject> objects, IObjectScope objectScope,
-            Dictionary<Guid, Prefab> prefabs, Dictionary<ObjectId, ObjectId> ids, Dictionary<ObjectId, Modification> modifications)
+            Dictionary<PrefabId, Prefab> prefabs, Dictionary<ObjectId, ObjectId> ids, Dictionary<ObjectId, Modification> modifications)
         {
             ResolveRecursivePrefabs(objects, objectScope, prefabs);
 

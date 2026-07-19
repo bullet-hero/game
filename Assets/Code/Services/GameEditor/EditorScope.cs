@@ -51,6 +51,7 @@ namespace BH.Services.GameEditor
             builder.Register<ObjectSearchService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<LevelResourcesService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<LevelCollidersService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
+            builder.Register<LevelThemesService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<FileSystemService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<EditorAudioService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<EditorAudioMuteService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
@@ -96,6 +97,8 @@ namespace BH.Services.GameEditor
             builder.RegisterViewUnmanaged<LevelAudiosView>(root, "audios-view");
             builder.RegisterViewUnmanaged<CompositeColliderEditorView>(root, "collider-editor-view");
             builder.RegisterViewUnmanaged<LevelCollidersView>(root, "colliders-view");
+            builder.RegisterViewUnmanaged<ThemeEditorView>(root, "theme-editor-view");
+            builder.RegisterViewUnmanaged<LevelThemesView>(root, "themes-view");
             builder.RegisterViewUnmanaged<LevelDangerousView>(root, "dangerous-view");
             
             builder.RegisterView<SettingsView>(root, "settings-screen");

@@ -27,11 +27,11 @@ namespace BH.GameEditor.Operations.Resources
 
         public override void Redo(Level level, LevelMeta meta, ref LevelState levelState)
         {
-            level.Resources.Fonts.Add(_resource);
+            level.Resources.Fonts.Add(_resource.FontResourceId, _resource);
         }
         public override void Undo(Level level, LevelMeta meta, ref LevelState levelState)
         {
-            level.Resources.Fonts.Remove(_resource);
+            level.Resources.Fonts.Remove(_resource.FontResourceId);
             _registryManager.RemoveUserFont(_resource.FontResourceId);
         }
     }

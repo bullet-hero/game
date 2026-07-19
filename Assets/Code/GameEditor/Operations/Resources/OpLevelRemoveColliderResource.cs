@@ -25,18 +25,16 @@ namespace BH.GameEditor.Operations.Resources
 
         public override void Redo(Level level, LevelMeta meta, ref LevelState levelState)
         {
-            var index = level.Resources.CompositeShapes.FindIndex(c => c.ColliderId == _colliderId);
-            if (index < 0) return;
+            if (!level.Resources.CompositeShapes.TryGetValue(_colliderId, out _cachedCollider)) return;
 
-            _cachedCollider = level.Resources.CompositeShapes[index];
-            level.Resources.CompositeShapes.RemoveAt(index);
+            level.Resources.CompositeShapes.Remove(_colliderId);
             levelState.Colliders.Remove(_cachedCollider.ColliderId);
         }
         public override void Undo(Level level, LevelMeta meta, ref LevelState levelState)
         {
             if (_cachedCollider == null) return;
 
-            level.Resources.CompositeShapes.Add(_cachedCollider);
+            level.Resources.CompositeShapes.Add(_cachedCollider.ColliderId, _cachedCollider);
             var triangles = _cachedCollider.Triangles
                 .Select(triangle => new TriangleColliderState(triangle));
             levelState.Colliders.Add(_cachedCollider.ColliderId, triangles, _cachedCollider.Triangles.Count);

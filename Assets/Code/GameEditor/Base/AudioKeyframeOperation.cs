@@ -90,7 +90,7 @@ namespace BH.GameEditor.Base
 
         public override void Redo(Level level, LevelMeta meta, ref LevelState levelState)
         {
-            var track = FindTrack(level, AudioId);
+            var track = level.Audio.Tracks[AudioId];
             var framerate = level.Settings.Framerate;
 
             switch (Action)
@@ -115,7 +115,7 @@ namespace BH.GameEditor.Base
         }
         public override void Undo(Level level, LevelMeta meta, ref LevelState levelState)
         {
-            var track = FindTrack(level, AudioId);
+            var track = level.Audio.Tracks[AudioId];
             var framerate = level.Settings.Framerate;
 
             switch (Action)
@@ -219,15 +219,6 @@ namespace BH.GameEditor.Base
             var before = list[insertIndex - 1];
             var after = list[insertIndex];
             return frame - before.Frame <= after.Frame - frame ? before : after;
-        }
-
-        protected static LevelTrack FindTrack(Level level, AudioId audioId)
-        {
-            var tracks = level.Audio.Tracks;
-            for (var i = 0; i < tracks.Count; i++)
-                if (tracks[i].AudioId == audioId)
-                    return tracks[i];
-            return null;
         }
 
         // ==================== leaf glue ====================

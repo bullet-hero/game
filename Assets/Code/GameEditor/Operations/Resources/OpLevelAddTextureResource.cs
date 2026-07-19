@@ -35,12 +35,12 @@ namespace BH.GameEditor.Operations.Resources
             // throws a NativeHashMap KeyNotPresent on the next frame). A Redo after an Undo
             // (re-adding) does NOT reload it into memory — use the Reimport button to recover if
             // that specific sequence happens.
-            level.Resources.Textures.Add(_resource);
+            level.Resources.Textures.Add(_resource.TextureResourceId, _resource);
             levelState.TextureInstances.AddTexture(_resource.TextureResourceId, _registryManager.Textures);
         }
         public override void Undo(Level level, LevelMeta meta, ref LevelState levelState)
         {
-            level.Resources.Textures.Remove(_resource);
+            level.Resources.Textures.Remove(_resource.TextureResourceId);
             _registryManager.RemoveUserTexture(_resource.TextureResourceId); // always synchronous, safe here
             levelState.TextureInstances.RemoveTexture(_resource.TextureResourceId);
         }

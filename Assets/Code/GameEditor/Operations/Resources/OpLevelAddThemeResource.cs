@@ -1,0 +1,29 @@
+using BH.Core;
+using BH.Core.Models;
+using BH.GameEditor.Base;
+using BH.SDK.Models;
+using BH.SDK.Models.Values;
+
+namespace BH.GameEditor.Operations.Resources
+{
+    public class OpLevelAddThemeResource : LevelEditorOperation
+    {
+        public override string OperationNameKey => "op_level_add_theme_resource";
+
+        private Theme _theme;
+
+        public void Init(Theme theme) => _theme = theme;
+        public override void Reset() => _theme = null;
+
+        public override void Redo(Level level, LevelMeta meta, ref LevelState levelState)
+        {
+            level.Resources.Themes.Add(_theme.ThemeId, _theme);
+            levelState.Themes.Matrices.Add(_theme.ThemeId, new ThemeMatrix(_theme));
+        }
+        public override void Undo(Level level, LevelMeta meta, ref LevelState levelState)
+        {
+            level.Resources.Themes.Remove(_theme.ThemeId);
+            levelState.Themes.Matrices.Remove(_theme.ThemeId);
+        }
+    }
+}

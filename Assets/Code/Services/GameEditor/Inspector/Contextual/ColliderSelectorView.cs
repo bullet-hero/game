@@ -90,7 +90,7 @@ namespace BH.Services.GameEditor.Inspector.Contextual
 
             if (_gameData.ValidLevel)
             {
-                foreach (var collider in _gameData.Level.Resources.CompositeShapes)
+                foreach (var collider in _gameData.Level.Resources.CompositeShapes.Values)
                     _userDefinedGrid.Add(CreateCell(collider.ColliderId));
             }
         }

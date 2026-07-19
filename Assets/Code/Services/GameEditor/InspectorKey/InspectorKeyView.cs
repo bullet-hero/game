@@ -243,11 +243,7 @@ namespace BH.Services.GameEditor.InspectorKey
         private LevelTrack FindTrack(AudioId audioId)
         {
             if (_gameData.Level == null) return null;
-            var tracks = _gameData.Level.Audio.Tracks;
-            for (var i = 0; i < tracks.Count; i++)
-                if (tracks[i].AudioId == audioId)
-                    return tracks[i];
-            return null;
+            return _gameData.Level.Audio.Tracks.GetValueOrDefault(audioId);
         }
 
         // Reuses the existing STRUCTURAL Move operation (Assets/Code/GameEditor/Operations/Keyframes)

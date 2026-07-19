@@ -44,7 +44,7 @@ namespace BH.GameEditor.Operations.Audio
 
         public override void Redo(Level level, LevelMeta meta, ref LevelState levelState)
         {
-            var track = FindTrack(level, AudioId);
+            var track = level.Audio.Tracks[AudioId];
             _prevStart = track.StartFrame;
             _prevEnd = track.EndFrame;
             _prevLayer = track.AudioLayer;
@@ -57,7 +57,7 @@ namespace BH.GameEditor.Operations.Audio
         }
         public override void Undo(Level level, LevelMeta meta, ref LevelState levelState)
         {
-            var track = FindTrack(level, AudioId);
+            var track = level.Audio.Tracks[AudioId];
             track.StartFrame = _prevStart;
             track.EndFrame = _prevEnd;
             track.AudioLayer = _prevLayer;
@@ -70,15 +70,6 @@ namespace BH.GameEditor.Operations.Audio
             levelState.Ids.Audio2Id.Remove(AudioId);
             levelState.Ids.Audio2Id.Add(startFrame, endFrame, AudioId);
             levelState.Audio.SetFrameRange(AudioId, startFrame, endFrame, framerate);
-        }
-
-        private static LevelTrack FindTrack(Level level, AudioId audioId)
-        {
-            var tracks = level.Audio.Tracks;
-            for (var i = 0; i < tracks.Count; i++)
-                if (tracks[i].AudioId == audioId)
-                    return tracks[i];
-            return null;
         }
     }
 }

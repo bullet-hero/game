@@ -98,7 +98,7 @@ namespace BH.Services.GameEditor.Inspector.Contextual
                 _gameDefinedList.Add(CreateRow(preset.AudioResourceId));
 
             if (_gameData.ValidLevel)
-                foreach (var resource in _gameData.Level.Resources.Audios)
+                foreach (var resource in _gameData.Level.Resources.Audios.Values)
                     _userDefinedList.Add(CreateRow(resource.AudioResourceId));
         }
 

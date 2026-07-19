@@ -27,11 +27,11 @@ namespace BH.GameEditor.Operations.Resources
 
         public override void Redo(Level level, LevelMeta meta, ref LevelState levelState)
         {
-            level.Resources.Audios.Add(_resource);
+            level.Resources.Audios.Add(_resource.AudioResourceId, _resource);
         }
         public override void Undo(Level level, LevelMeta meta, ref LevelState levelState)
         {
-            level.Resources.Audios.Remove(_resource);
+            level.Resources.Audios.Remove(_resource.AudioResourceId);
             _registryManager.RemoveUserAudio(_resource.AudioResourceId);
         }
     }

@@ -4,6 +4,7 @@ using System.Runtime.InteropServices;
 using BH.Core.Models.Interfaces;
 using BH.SDK.Models.Enum;
 using BH.SDK.Models.Events;
+using BH.SDK.Models.Primitives;
 using BH.Shared.Utils;
 using UnityEngine.Serialization;
 
@@ -16,8 +17,8 @@ namespace BH.Core.Models.KeyStates
         // size = 16 bytes, elements size = 13 bytes, padding = 3 bytes
         public const int ByteSize = 16;
 
-        [FormerlySerializedAs("ThemeIndex")]
-        public int themeIndex; // 4 bytes
+        [FormerlySerializedAs("ThemeId")]
+        public ThemeId themeId; // 4 bytes
         [FormerlySerializedAs("Frame")]
         public int frame; // 4 bytes
         [FormerlySerializedAs("Time")]
@@ -31,7 +32,7 @@ namespace BH.Core.Models.KeyStates
             time = FrameUtils.ToTime(frame, framerate);
             ease = theme.Ease;
             
-            themeIndex = theme.ThemeIndex;
+            themeId = theme.ThemeId;
         }
         
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
