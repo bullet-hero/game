@@ -6,6 +6,7 @@ using BH.Core.Models.KeyStates;
 using BH.Core.Utils;
 using BH.SDK.Models.Enum;
 using BH.Shared;
+using BH.Shared.Collections;
 using BH.Shared.Utils;
 using Unity.Collections;
 using Unity.Mathematics;
@@ -25,11 +26,21 @@ namespace BH.GamePlayer.Utils
             if (states.Length == 0) return fallbackValue;
             
             var slice = new NativeSlice<BoolKeyState>(states.AsArray());
-            LevelPlayerMath.FindMatchIndexes(ref slice, frame, out var lowestIndex, out _);
+            LevelPlayerMath.FindBoundIndexes(ref slice, frame, out var lowestIndex, out _);
             
             // if 1 element case - use lowest anyway
             // if 2 element case - use Floor for bool, which means - always lowest
             return slice[lowestIndex].value;
+        }
+        public static bool GetBool(int frame, ref NativeSortedList<int, BoolKeyState> states, bool fallbackValue)
+        {
+            if (states.Length == 0) return fallbackValue;
+            
+            LevelPlayerMath.FindBoundIndexesSorted(ref states, frame, out var lowestIndex, out _);
+
+            // if 1 element case - use lowest anyway
+            // if 2 element case - use Floor for bool, which means - always lowest
+            return states.GetValueAtIndex(lowestIndex).value;
         }
         
         public static int GetInt(int frame, float time, ref NativeList<IntKeyState> states,
@@ -38,7 +49,7 @@ namespace BH.GamePlayer.Utils
             if (states.Length == 0) return fallbackValue;
             
             var slice = new NativeSlice<IntKeyState>(states.AsArray());
-            LevelPlayerMath.FindMatchIndexes(ref slice, frame, out var lowestIndex, out var highestIndex);
+            LevelPlayerMath.FindBoundIndexes(ref slice, frame, out var lowestIndex, out var highestIndex);
 
             if (lowestIndex == highestIndex) // 1 element case
             {
@@ -63,7 +74,7 @@ namespace BH.GamePlayer.Utils
             if (states.Length == 0) return fallbackValue;
             
             var slice = new NativeSlice<FloatKeyState>(states.AsArray());
-            LevelPlayerMath.FindMatchIndexes(ref slice, frame, out var lowestIndex, out var highestIndex);
+            LevelPlayerMath.FindBoundIndexes(ref slice, frame, out var lowestIndex, out var highestIndex);
 
             if (lowestIndex == highestIndex) // 1 element case
             {
@@ -81,6 +92,29 @@ namespace BH.GamePlayer.Utils
             var t = GetLerpT(time, startInstance.time, endInstance.time, endInstance.ease);
             return math.lerp(startValue, endValue, t);
         }
+        public static float GetFloat(int frame, float time, ref NativeSortedList<int, FloatKeyState> states,
+            ref FastNoise noise, float fallbackValue)
+        {
+            if (states.Length == 0) return fallbackValue;
+            
+            LevelPlayerMath.FindBoundIndexesSorted(ref states, frame, out var lowestIndex, out var highestIndex);
+
+            if (lowestIndex == highestIndex) // 1 element case
+            {
+                var instance = states.GetValueAtIndex(lowestIndex);
+                return instance.GetFloat(ref noise, instance.frame);
+            }
+
+            // 2 elements case
+            var startInstance = states.GetValueAtIndex(lowestIndex);
+            var endInstance = states.GetValueAtIndex(highestIndex);
+            
+            var startValue = startInstance.GetFloat(ref noise, startInstance.frame);
+            var endValue = endInstance.GetFloat(ref noise, endInstance.frame);
+            
+            var t = GetLerpT(time, startInstance.time, endInstance.time, endInstance.ease);
+            return math.lerp(startValue, endValue, t);
+        }
         
         public static float2 GetFloat2(int frame, float time, ref NativeList<Float2KeyState> states,
             ref FastNoise noise, float2 fallbackValue)
@@ -88,7 +122,7 @@ namespace BH.GamePlayer.Utils
             if (states.Length == 0) return fallbackValue;
             
             var slice = new NativeSlice<Float2KeyState>(states.AsArray());
-            LevelPlayerMath.FindMatchIndexes(ref slice, frame, out var lowestIndex, out var highestIndex);
+            LevelPlayerMath.FindBoundIndexes(ref slice, frame, out var lowestIndex, out var highestIndex);
 
             if (lowestIndex == highestIndex) // 1 element case
             {
@@ -106,6 +140,29 @@ namespace BH.GamePlayer.Utils
             var t = GetLerpT(time, startInstance.time, endInstance.time, endInstance.ease);
             return math.lerp(startValue, endValue, t);
         }
+        public static float2 GetFloat2(int frame, float time, ref NativeSortedList<int, Float2KeyState> states,
+            ref FastNoise noise, float2 fallbackValue)
+        {
+            if (states.Length == 0) return fallbackValue;
+            
+            LevelPlayerMath.FindBoundIndexesSorted(ref states, frame, out var lowestIndex, out var highestIndex);
+
+            if (lowestIndex == highestIndex) // 1 element case
+            {
+                var instance = states.GetValueAtIndex(lowestIndex);
+                return instance.GetFloat2(ref noise, instance.frame);
+            }
+
+            // 2 elements case
+            var startInstance = states.GetValueAtIndex(lowestIndex);
+            var endInstance = states.GetValueAtIndex(highestIndex);
+            
+            var startValue = startInstance.GetFloat2(ref noise, startInstance.frame);
+            var endValue = endInstance.GetFloat2(ref noise, endInstance.frame);
+            
+            var t = GetLerpT(time, startInstance.time, endInstance.time, endInstance.ease);
+            return math.lerp(startValue, endValue, t);
+        }
         
         public static float3 GetFloat3(int frame, float time, ref NativeList<Float3KeyState> states,
             ref FastNoise noise, float3 fallbackValue)
@@ -113,7 +170,7 @@ namespace BH.GamePlayer.Utils
             if (states.Length == 0) return fallbackValue;
             
             var slice = new NativeSlice<Float3KeyState>(states.AsArray());
-            LevelPlayerMath.FindMatchIndexes(ref slice, frame, out var lowestIndex, out var highestIndex);
+            LevelPlayerMath.FindBoundIndexes(ref slice, frame, out var lowestIndex, out var highestIndex);
 
             if (lowestIndex == highestIndex) // 1 element case
             {
@@ -138,7 +195,7 @@ namespace BH.GamePlayer.Utils
             if (states.Length == 0) return fallbackValue;
             
             var slice = new NativeSlice<Float4KeyState>(states.AsArray());
-            LevelPlayerMath.FindMatchIndexes(ref slice, frame, out var lowestIndex, out var highestIndex);
+            LevelPlayerMath.FindBoundIndexes(ref slice, frame, out var lowestIndex, out var highestIndex);
 
             if (lowestIndex == highestIndex) // 1 element case
             {
@@ -163,7 +220,7 @@ namespace BH.GamePlayer.Utils
             if (states.Length == 0) return fallbackValue;
             
             var slice = new NativeSlice<Color4KeyState>(states.AsArray());
-            LevelPlayerMath.FindMatchIndexes(ref slice, frame, out var lowestIndex, out var highestIndex);
+            LevelPlayerMath.FindBoundIndexes(ref slice, frame, out var lowestIndex, out var highestIndex);
 
             if (lowestIndex == highestIndex) // 1 element case
             {
@@ -188,7 +245,7 @@ namespace BH.GamePlayer.Utils
             if (states.Length == 0) return fallbackValue;
             
             var slice = new NativeSlice<Color4X4KeyState>(states.AsArray());
-            LevelPlayerMath.FindMatchIndexes(ref slice, frame, out var lowestIndex, out var highestIndex);
+            LevelPlayerMath.FindBoundIndexes(ref slice, frame, out var lowestIndex, out var highestIndex);
 
             if (lowestIndex == highestIndex) // 1 element case
             {
@@ -210,18 +267,17 @@ namespace BH.GamePlayer.Utils
         public static ThemeMatrix GetTheme(int frame, float time, ref ThemesGroup themesGroup)
         {
             if (themesGroup.Keyframes.Length == 0) return ThemeMatrix.Default;
-            var slice = new NativeSlice<ThemeState>(themesGroup.Keyframes.AsArray());
-            LevelPlayerMath.FindMatchIndexes(ref slice, frame, out var lowestIndex, out var highestIndex);
+            LevelPlayerMath.FindBoundIndexesSorted(ref themesGroup.Keyframes, frame, out var lowestIndex, out var highestIndex);
 
             if (lowestIndex == highestIndex) // 1 element case
             {
-                var instance = slice[lowestIndex];
+                var instance = themesGroup.Keyframes.GetValueAtIndex(lowestIndex);
                 return themesGroup.Matrices[instance.themeIndex];
             }
-            
+
             // 2 elements case
-            var startInstance = slice[lowestIndex];
-            var endInstance = slice[highestIndex];
+            var startInstance = themesGroup.Keyframes.GetValueAtIndex(lowestIndex);
+            var endInstance = themesGroup.Keyframes.GetValueAtIndex(highestIndex);
 
             var startValue = themesGroup.Matrices[startInstance.themeIndex];
             var endValue = themesGroup.Matrices[endInstance.themeIndex];
@@ -236,7 +292,7 @@ namespace BH.GamePlayer.Utils
             if (states.Length == 0) return fallbackValue;
             
             var slice = new NativeSlice<ShakeState>(states.AsArray());
-            LevelPlayerMath.FindMatchIndexes(ref slice, frame, out var lowestIndex, out var highestIndex);
+            LevelPlayerMath.FindBoundIndexes(ref slice, frame, out var lowestIndex, out var highestIndex);
 
             if (lowestIndex == highestIndex) // 1 element case
             {
@@ -247,6 +303,27 @@ namespace BH.GamePlayer.Utils
             // 2 elements case
             var startInstance = slice[lowestIndex];
             var endInstance = slice[highestIndex];
+            
+            var t = GetLerpT(time, startInstance.time, endInstance.time, endInstance.ease);
+            var instance2 = ShakeState.lerp(startInstance, endInstance, t);
+            return instance2.GetShake(ref noise, frame);
+        }
+        public static float2 GetShake(int frame, float time, ref NativeSortedList<int, ShakeState> states,
+            ref FastNoise noise, float2 fallbackValue)
+        {
+            if (states.Length == 0) return fallbackValue;
+            
+            LevelPlayerMath.FindBoundIndexesSorted(ref states, frame, out var lowestIndex, out var highestIndex);
+
+            if (lowestIndex == highestIndex) // 1 element case
+            {
+                var instance = states.GetValueAtIndex(lowestIndex);
+                return instance.GetShake(ref noise, frame);
+            }
+
+            // 2 elements case
+            var startInstance = states.GetValueAtIndex(lowestIndex);
+            var endInstance = states.GetValueAtIndex(highestIndex);
             
             var t = GetLerpT(time, startInstance.time, endInstance.time, endInstance.ease);
             var instance2 = ShakeState.lerp(startInstance, endInstance, t);
@@ -264,7 +341,7 @@ namespace BH.GamePlayer.Utils
             if (slice.Length == 0) return fallbackValue;
             
             var localFrame = FrameUtils.ToLocalFrame(frame, instance.GetStartFrame());
-            LevelPlayerMath.FindMatchIndexes(ref slice, localFrame, out var lowestIndex, out var highestIndex);
+            LevelPlayerMath.FindBoundIndexes(ref slice, localFrame, out var lowestIndex, out var highestIndex);
 
             if (lowestIndex == highestIndex) // 1 element case
             {
@@ -297,7 +374,7 @@ namespace BH.GamePlayer.Utils
             if (slice.Length == 0) return fallbackValue;
             
             var localFrame = FrameUtils.ToLocalFrame(frame, instance.GetStartFrame());
-            LevelPlayerMath.FindMatchIndexes(ref slice, localFrame, out var lowestIndex, out var highestIndex);
+            LevelPlayerMath.FindBoundIndexes(ref slice, localFrame, out var lowestIndex, out var highestIndex);
 
             if (lowestIndex == highestIndex) // 1 element case
             {
@@ -330,7 +407,7 @@ namespace BH.GamePlayer.Utils
             if (slice.Length == 0) return fallbackValue;
             
             var localFrame = FrameUtils.ToLocalFrame(frame, instance.GetStartFrame());
-            LevelPlayerMath.FindMatchIndexes(ref slice, localFrame, out var lowestIndex, out var highestIndex);
+            LevelPlayerMath.FindBoundIndexes(ref slice, localFrame, out var lowestIndex, out var highestIndex);
 
             if (lowestIndex == highestIndex) // 1 element case
             {
@@ -363,7 +440,7 @@ namespace BH.GamePlayer.Utils
             if (slice.Length == 0) return fallbackValue;
             
             var localFrame = FrameUtils.ToLocalFrame(frame, instance.GetStartFrame());
-            LevelPlayerMath.FindMatchIndexes(ref slice, localFrame, out var lowestIndex, out var highestIndex);
+            LevelPlayerMath.FindBoundIndexes(ref slice, localFrame, out var lowestIndex, out var highestIndex);
 
             if (lowestIndex == highestIndex) // 1 element case
             {
@@ -396,7 +473,7 @@ namespace BH.GamePlayer.Utils
             if (slice.Length == 0) return fallbackValue;
             
             var localFrame = FrameUtils.ToLocalFrame(frame, instance.GetStartFrame());
-            LevelPlayerMath.FindMatchIndexes(ref slice, localFrame, out var lowestIndex, out var highestIndex);
+            LevelPlayerMath.FindBoundIndexes(ref slice, localFrame, out var lowestIndex, out var highestIndex);
 
             if (lowestIndex == highestIndex) // 1 element case
             {
@@ -429,7 +506,7 @@ namespace BH.GamePlayer.Utils
             if (slice.Length == 0) return fallbackValue;
             
             var localFrame = FrameUtils.ToLocalFrame(frame, instance.GetStartFrame());
-            LevelPlayerMath.FindMatchIndexes(ref slice, localFrame, out var lowestIndex, out var highestIndex);
+            LevelPlayerMath.FindBoundIndexes(ref slice, localFrame, out var lowestIndex, out var highestIndex);
 
             if (lowestIndex == highestIndex) // 1 element case
             {
@@ -462,7 +539,7 @@ namespace BH.GamePlayer.Utils
             if (slice.Length == 0) return fallbackValue;
             
             var localFrame = FrameUtils.ToLocalFrame(frame, instance.GetStartFrame());
-            LevelPlayerMath.FindMatchIndexes(ref slice, localFrame, out var lowestIndex, out var highestIndex);
+            LevelPlayerMath.FindBoundIndexes(ref slice, localFrame, out var lowestIndex, out var highestIndex);
 
             if (lowestIndex == highestIndex) // 1 element case
             {
@@ -495,7 +572,7 @@ namespace BH.GamePlayer.Utils
             if (slice.Length == 0) return fallbackValue;
             
             var localFrame = FrameUtils.ToLocalFrame(frame, instance.GetStartFrame());
-            LevelPlayerMath.FindMatchIndexes(ref slice, localFrame, out var lowestIndex, out var highestIndex);
+            LevelPlayerMath.FindBoundIndexes(ref slice, localFrame, out var lowestIndex, out var highestIndex);
 
             if (lowestIndex == highestIndex) // 1 element case
             {

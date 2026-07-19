@@ -7,6 +7,7 @@ using BH.SDK.Models.Primitives;
 using BH.SDK.Rules;
 using BH.Shared;
 using BH.Shared.Collections;
+using Shared.Unity.Collections;
 using Unity.Collections;
 using Unity.Jobs;
 using Unity.Mathematics;

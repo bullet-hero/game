@@ -1,8 +1,9 @@
 ﻿using System;
+using Unity.Collections;
 using Unity.Collections.LowLevel.Unsafe;
 using UnityEngine.Assertions;
 
-namespace Unity.Collections
+namespace Shared.Unity.Collections
 {
     public static unsafe class UnsafeCollectionsExtensions
     {

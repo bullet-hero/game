@@ -1,4 +1,6 @@
-﻿using BH.Core.Models.Interfaces;
+﻿using System;
+using BH.Core.Models.Interfaces;
+using BH.Shared.Collections;
 using Unity.Collections;
 using Unity.Collections.LowLevel.Unsafe;
 using UnityEngine;
@@ -8,8 +10,7 @@ namespace BH.GamePlayer.Utils
 {
     public static class LevelPlayerMath
     {
-        // TODO make version for binary search (there is guarantee for keyframes in sorted way)
-        public static void FindMatchIndexes<TComponent>(ref NativeSlice<TComponent> slice, int frame,
+        public static void FindBoundIndexes<TComponent>(ref NativeSlice<TComponent> slice, int frame,
             out int lowestIndex, out int highestIndex) where TComponent : unmanaged, IKeyframeState
         {
             if (slice.Length == 1)
@@ -59,6 +60,45 @@ namespace BH.GamePlayer.Utils
             
             // Case for 2 points, do nothing in this case
             Assert.IsTrue(lowestIndex != -1 && highestIndex != -1, "Both bounds indexes must be initialized");
+        }
+
+        /// <summary> Binary-search counterpart of FindBoundIndexes above, specialized for a
+        /// NativeSortedList (guaranteed sorted by construction, unlike the general NativeSlice case
+        /// above) - O(log n) via LowerBound instead of a linear scan. Same output contract: the two
+        /// bracketing indexes to interpolate around `key` (equal to each other on an exact match, or
+        /// when `key` falls outside the stored range). Requires list.Length &gt; 0 - per root
+        /// CLAUDE.md's "empty keyframe collections are valid data" convention, the caller must check
+        /// Length == 0 and use a fallback value BEFORE calling this. </summary>
+        public static void FindBoundIndexesSorted<TKey, TValue>(ref NativeSortedList<TKey, TValue> list, TKey key,
+            out int lowestIndex, out int highestIndex)
+            where TKey : unmanaged, IComparable<TKey> where TValue : unmanaged
+        {
+            Assert.IsTrue(list.Length > 0, "NativeSortedList is empty - FindBoundIndexesSorted requires at least one entry.");
+
+            var index = list.LowerBound(key);
+            if (index < list.Length && list.GetKeyAtIndex(index).CompareTo(key) == 0) // exact match
+            {
+                lowestIndex = index;
+                highestIndex = index;
+                return;
+            }
+            if (index == 0) // key below everything stored - only an upper bound exists
+            {
+                lowestIndex = highestIndex = 0;
+                return;
+            }
+            if (index == list.Length) // key above everything stored - only a lower bound exists
+            {
+                lowestIndex = highestIndex = list.Length - 1;
+                return;
+            }
+
+            // Case for 2 points - by construction (0 < index < list.Length, guaranteed by the two
+            // branches above) both indexes are always valid here; mirrors the defensive check in
+            // FindBoundIndexes above, adapted since there's no -1 sentinel in the binary-search path.
+            lowestIndex = index - 1;
+            highestIndex = index;
+            Assert.IsTrue(lowestIndex >= 0 && highestIndex < list.Length, "Both bounds indexes must be within range");
         }
     }
 }

@@ -44,7 +44,7 @@ namespace BH.Services.GameEditor.Timelines.Utils
         }
 
         /// <summary> No resource assigned, or its clip/peaks aren't available - draws nothing. </summary>
-        public void Clear()
+        public void ClearWaveform()
         {
             if (_peaks == null) return;
             _peaks = null;

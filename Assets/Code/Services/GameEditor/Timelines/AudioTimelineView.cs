@@ -298,7 +298,7 @@ namespace BH.Services.GameEditor.Timelines
 
             if (_gameData.Level == null || !_bindings.TryGet(id, out var audioId))
             {
-                waveform.Clear();
+                waveform.ClearWaveform();
                 return;
             }
 
@@ -307,7 +307,7 @@ namespace BH.Services.GameEditor.Timelines
                 !_registryManager.Audios.TryGetClip(track.AudioResourceId, out var clip) ||
                 !_waveformCache.TryGetPeaks(clip, out var peaks))
             {
-                waveform.Clear();
+                waveform.ClearWaveform();
                 return;
             }
 
@@ -318,7 +318,7 @@ namespace BH.Services.GameEditor.Timelines
             var validEndFrame = math.min(trackFrames, (clip.length - track.OffsetTime) * framerate);
             if (validStartFrame >= validEndFrame)
             {
-                waveform.Clear();
+                waveform.ClearWaveform();
                 return;
             }
 

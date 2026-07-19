@@ -1,8 +1,14 @@
+using System;
+using System.Linq;
 using BH.Core.Models.KeyStates;
 using BH.GamePlayer.Utils;
 using BH.SDK.Models.Enum;
+using BH.Shared.Collections;
 using NUnit.Framework;
 using Unity.Collections;
+using UnityEngine.Assertions;
+using Assert = NUnit.Framework.Assert;
+using AssertionException = NUnit.Framework.AssertionException;
 
 namespace BH.GamePlayer.Tests
 {
@@ -18,7 +24,7 @@ namespace BH.GamePlayer.Tests
             using var array = new NativeArray<FloatKeyState>(new[] { At(15) }, Allocator.Temp);
             var slice = new NativeSlice<FloatKeyState>(array);
 
-            LevelPlayerMath.FindMatchIndexes(ref slice, 100, out var lowest, out var highest);
+            LevelPlayerMath.FindBoundIndexes(ref slice, 100, out var lowest, out var highest);
 
             Assert.AreEqual(0, lowest);
             Assert.AreEqual(0, highest);
@@ -32,7 +38,7 @@ namespace BH.GamePlayer.Tests
             using var array = new NativeArray<FloatKeyState>(new[] { At(10), At(20), At(30) }, Allocator.Temp);
             var slice = new NativeSlice<FloatKeyState>(array);
 
-            LevelPlayerMath.FindMatchIndexes(ref slice, 10, out var lowest, out var highest);
+            LevelPlayerMath.FindBoundIndexes(ref slice, 10, out var lowest, out var highest);
 
             Assert.AreEqual(0, lowest);
             Assert.AreEqual(0, highest);
@@ -44,7 +50,7 @@ namespace BH.GamePlayer.Tests
             using var array = new NativeArray<FloatKeyState>(new[] { At(10), At(20), At(30) }, Allocator.Temp);
             var slice = new NativeSlice<FloatKeyState>(array);
 
-            LevelPlayerMath.FindMatchIndexes(ref slice, 30, out var lowest, out var highest);
+            LevelPlayerMath.FindBoundIndexes(ref slice, 30, out var lowest, out var highest);
 
             Assert.AreEqual(2, lowest);
             Assert.AreEqual(2, highest);
@@ -56,7 +62,7 @@ namespace BH.GamePlayer.Tests
             using var array = new NativeArray<FloatKeyState>(new[] { At(10), At(20), At(30) }, Allocator.Temp);
             var slice = new NativeSlice<FloatKeyState>(array);
 
-            LevelPlayerMath.FindMatchIndexes(ref slice, 20, out var lowest, out var highest);
+            LevelPlayerMath.FindBoundIndexes(ref slice, 20, out var lowest, out var highest);
 
             Assert.AreEqual(1, lowest);
             Assert.AreEqual(1, highest);
@@ -73,7 +79,7 @@ namespace BH.GamePlayer.Tests
             using var array = new NativeArray<FloatKeyState>(new[] { At(15), At(30) }, Allocator.Temp);
             var slice = new NativeSlice<FloatKeyState>(array);
 
-            LevelPlayerMath.FindMatchIndexes(ref slice, 10, out var lowest, out var highest);
+            LevelPlayerMath.FindBoundIndexes(ref slice, 10, out var lowest, out var highest);
 
             Assert.AreEqual(0, lowest);
             Assert.AreEqual(0, highest);
@@ -85,7 +91,7 @@ namespace BH.GamePlayer.Tests
             using var array = new NativeArray<FloatKeyState>(new[] { At(15), At(30), At(45), At(60) }, Allocator.Temp);
             var slice = new NativeSlice<FloatKeyState>(array);
 
-            LevelPlayerMath.FindMatchIndexes(ref slice, 1, out var lowest, out var highest);
+            LevelPlayerMath.FindBoundIndexes(ref slice, 1, out var lowest, out var highest);
 
             Assert.AreEqual(0, lowest);
             Assert.AreEqual(0, highest);
@@ -99,7 +105,7 @@ namespace BH.GamePlayer.Tests
             using var array = new NativeArray<FloatKeyState>(new[] { At(15), At(30) }, Allocator.Temp);
             var slice = new NativeSlice<FloatKeyState>(array);
 
-            LevelPlayerMath.FindMatchIndexes(ref slice, 100, out var lowest, out var highest);
+            LevelPlayerMath.FindBoundIndexes(ref slice, 100, out var lowest, out var highest);
 
             Assert.AreEqual(1, lowest);
             Assert.AreEqual(1, highest);
@@ -113,7 +119,7 @@ namespace BH.GamePlayer.Tests
             using var array = new NativeArray<FloatKeyState>(new[] { At(15), At(30) }, Allocator.Temp);
             var slice = new NativeSlice<FloatKeyState>(array);
 
-            LevelPlayerMath.FindMatchIndexes(ref slice, 20, out var lowest, out var highest);
+            LevelPlayerMath.FindBoundIndexes(ref slice, 20, out var lowest, out var highest);
 
             Assert.AreEqual(0, lowest);
             Assert.AreEqual(1, highest);
@@ -125,10 +131,193 @@ namespace BH.GamePlayer.Tests
             using var array = new NativeArray<FloatKeyState>(new[] { At(0), At(10), At(20), At(30) }, Allocator.Temp);
             var slice = new NativeSlice<FloatKeyState>(array);
 
-            LevelPlayerMath.FindMatchIndexes(ref slice, 15, out var lowest, out var highest);
+            LevelPlayerMath.FindBoundIndexes(ref slice, 15, out var lowest, out var highest);
 
             Assert.AreEqual(1, lowest);
             Assert.AreEqual(2, highest);
+        }
+
+        // ==================== FindBoundIndexesSorted (NativeSortedList binary-search counterpart) ====================
+
+        [Test]
+        public void FindBoundIndexesSorted_SingleEntry_ReturnsZeroForBoth()
+        {
+            var list = new NativeSortedList<int, int>(Allocator.Temp);
+            list.Add(15, 0);
+
+            LevelPlayerMath.FindBoundIndexesSorted(ref list, 100, out var lowest, out var highest);
+
+            Assert.AreEqual(0, lowest);
+            Assert.AreEqual(0, highest);
+
+            list.Dispose();
+        }
+
+        [Test]
+        public void FindBoundIndexesSorted_ExactMatchOnFirst_ReturnsSameIndexForBoth()
+        {
+            var list = new NativeSortedList<int, int>(Allocator.Temp);
+            foreach (var k in new[] { 10, 20, 30 })
+                list.Add(k, 0);
+
+            LevelPlayerMath.FindBoundIndexesSorted(ref list, 10, out var lowest, out var highest);
+
+            Assert.AreEqual(0, lowest);
+            Assert.AreEqual(0, highest);
+
+            list.Dispose();
+        }
+
+        [Test]
+        public void FindBoundIndexesSorted_ExactMatchOnLast_ReturnsSameIndexForBoth()
+        {
+            var list = new NativeSortedList<int, int>(Allocator.Temp);
+            foreach (var k in new[] { 10, 20, 30 })
+                list.Add(k, 0);
+
+            LevelPlayerMath.FindBoundIndexesSorted(ref list, 30, out var lowest, out var highest);
+
+            Assert.AreEqual(2, lowest);
+            Assert.AreEqual(2, highest);
+
+            list.Dispose();
+        }
+
+        [Test]
+        public void FindBoundIndexesSorted_ExactMatchInMiddle_ReturnsSameIndexForBoth()
+        {
+            var list = new NativeSortedList<int, int>(Allocator.Temp);
+            foreach (var k in new[] { 10, 20, 30 })
+                list.Add(k, 0);
+
+            LevelPlayerMath.FindBoundIndexesSorted(ref list, 20, out var lowest, out var highest);
+
+            Assert.AreEqual(1, lowest);
+            Assert.AreEqual(1, highest);
+
+            list.Dispose();
+        }
+
+        [Test]
+        public void FindBoundIndexesSorted_KeyBeforeAll_ClampsToFirst()
+        {
+            var list = new NativeSortedList<int, int>(Allocator.Temp);
+            foreach (var k in new[] { 15, 30, 45, 60 })
+                list.Add(k, 0);
+
+            LevelPlayerMath.FindBoundIndexesSorted(ref list, 1, out var lowest, out var highest);
+
+            Assert.AreEqual(0, lowest);
+            Assert.AreEqual(0, highest);
+
+            list.Dispose();
+        }
+
+        [Test]
+        public void FindBoundIndexesSorted_KeyAfterAll_ClampsToLast()
+        {
+            var list = new NativeSortedList<int, int>(Allocator.Temp);
+            foreach (var k in new[] { 15, 30 })
+                list.Add(k, 0);
+
+            LevelPlayerMath.FindBoundIndexesSorted(ref list, 100, out var lowest, out var highest);
+
+            Assert.AreEqual(1, lowest);
+            Assert.AreEqual(1, highest);
+
+            list.Dispose();
+        }
+
+        [Test]
+        public void FindBoundIndexesSorted_KeyBetweenTwoEntries_ReturnsSurroundingIndexes()
+        {
+            var list = new NativeSortedList<int, int>(Allocator.Temp);
+            foreach (var k in new[] { 15, 30 })
+                list.Add(k, 0);
+
+            LevelPlayerMath.FindBoundIndexesSorted(ref list, 20, out var lowest, out var highest);
+
+            Assert.AreEqual(0, lowest);
+            Assert.AreEqual(1, highest);
+
+            list.Dispose();
+        }
+
+        [Test]
+        public void FindBoundIndexesSorted_KeyBetweenMiddleEntries_ReturnsClosestSurroundingIndexes()
+        {
+            var list = new NativeSortedList<int, int>(Allocator.Temp);
+            foreach (var k in new[] { 0, 10, 20, 30 })
+                list.Add(k, 0);
+
+            LevelPlayerMath.FindBoundIndexesSorted(ref list, 15, out var lowest, out var highest);
+
+            Assert.AreEqual(1, lowest);
+            Assert.AreEqual(2, highest);
+
+            list.Dispose();
+        }
+
+        [Test]
+        public void FindBoundIndexesSorted_OnEmptyList_ThrowsAssertion()
+        {
+            var list = new NativeSortedList<int, int>(Allocator.Temp);
+
+            Assert.Throws<UnityEngine.Assertions.AssertionException>(() =>
+                LevelPlayerMath.FindBoundIndexesSorted(ref list, 1, out _, out _));
+
+            list.Dispose();
+        }
+
+        [Test]
+        public void FindBoundIndexesSorted_RandomQueries_MatchesLinearScanReference()
+        {
+            // Один и тот же контракт, что и у линейного FindBoundIndexes выше - сверяем
+            // бинарно-поисковую реализацию с "тупым" линейным сканом на случайных данных.
+            const int entryCount = 50;
+            const int queriesPerRun = 200;
+
+            var list = new NativeSortedList<int, int>(Allocator.Temp);
+            var random = new Random(54321);
+
+            var keys = Enumerable.Range(0, entryCount).Select(i => i * 2).ToArray(); // 0,2,4,...
+            foreach (var k in keys)
+                list.Add(k, k * 100);
+
+            for (var q = 0; q < queriesPerRun; q++)
+            {
+                var query = random.Next(-5, entryCount * 2 + 5);
+
+                LevelPlayerMath.FindBoundIndexesSorted(ref list, query, out var lowest, out var highest);
+                LinearFindBoundIndexes(keys, query, out var expectedLowest, out var expectedHighest);
+
+                Assert.AreEqual(expectedLowest, lowest, $"query {query}: lowest mismatch");
+                Assert.AreEqual(expectedHighest, highest, $"query {query}: highest mismatch");
+            }
+
+            list.Dispose();
+        }
+
+        // Прямой перенос семантики FindBoundIndexes (линейный скан) для сверки в тесте.
+        private static void LinearFindBoundIndexes(int[] sortedKeys, int query, out int lowestIndex, out int highestIndex)
+        {
+            lowestIndex = -1;
+            highestIndex = -1;
+            for (var i = 0; i < sortedKeys.Length; i++)
+            {
+                var k = sortedKeys[i];
+                if (k == query)
+                {
+                    lowestIndex = i;
+                    highestIndex = i;
+                    return;
+                }
+                if (k < query) lowestIndex = i;
+                else if (highestIndex == -1) highestIndex = i;
+            }
+
+            if (highestIndex == -1) highestIndex = lowestIndex;
+            if (lowestIndex == -1) lowestIndex = highestIndex;
         }
     }
 }
