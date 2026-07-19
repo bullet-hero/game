@@ -538,6 +538,21 @@ namespace BH.Services.GameEditor.Timelines
             SetHorizontal(contentX - viewportWidth * 0.5f);
         }
 
+        /// <summary>
+        /// Scrolls the main viewport so the given lane is vertically centered (the lane's own
+        /// middle, not its top edge) - the vertical counterpart to Focus(frame). Doesn't need a
+        /// TimeArrow (a lane isn't tied to the time cursor), only ConfigData.laneHeight.
+        /// </summary>
+        public void FocusLane(int lane)
+        {
+            var laneHeight = ConfigData.laneHeight * _scale;
+            var contentY = (lane - MinLane) * laneHeight + laneHeight * 0.5f;
+            var viewportHeight = _view.contentViewport.layout.height;
+            if (float.IsNaN(viewportHeight)) viewportHeight = 0f; // layout ещё не посчитан — прижмёмся к верхнему краю
+
+            SetVertical(contentY - viewportHeight * 0.5f);
+        }
+
         private void OnFocusMarkerClicked()
         {
             if (_timeArrow == null) return;

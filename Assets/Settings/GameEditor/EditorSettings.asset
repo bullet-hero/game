@@ -55,6 +55,7 @@ MonoBehaviour:
     laneHeight: 24
     defaultMinLane: -10
     defaultMaxLane: 10
+    focusMarkerHoldDelay: 0.5
   <FrameLinesDrawerConfig>k__BackingField:
     pixelsPerFrame: 20
     minLineSpacingPx: 60
@@ -96,6 +97,8 @@ MonoBehaviour:
     lineColor: {r: 1, g: 0.25, b: 0.2, a: 0.9}
     handleSizePx: 14
     handleColor: {r: 1, g: 0.25, b: 0.2, a: 1}
+  <AudioLaneHeight>k__BackingField: 64
+  <AudioWaveformColor>k__BackingField: {r: 0.740566, g: 0.8293198, b: 1, a: 0.19607843}
   <LocalTimelineItemsDrawerConfig>k__BackingField:
     template: {fileID: 9197481963319205126, guid: e27bfcffa6d24344ba0df7a78370f0ce, type: 3}
     pixelsPerFrame: 20

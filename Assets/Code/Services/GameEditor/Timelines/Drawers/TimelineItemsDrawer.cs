@@ -82,10 +82,18 @@ namespace BH.Services.GameEditor.Timelines.Drawers
         private bool _dragging;
         private float2 _dragStartContent;
 
-        public TimelineItemsDrawer(Config config, ITimelineItemsSource source)
+        // Optional: invoked whenever an item's Content slot (see ItemElement.Content, "timeline-item-content"
+        // in TimelineItem.uxml) needs its custom-painted content refreshed - same trigger as the label text
+        // refresh (isNew || sourceChanged), since both represent "this element now stands for different/changed
+        // data". Null for timelines that don't need per-item custom content (e.g. GlobalTimelineView);
+        // AudioTimelineView is the current sole user, for its waveform overlay.
+        private readonly Action<VisualElement, int> _onItemContentRefresh;
+
+        public TimelineItemsDrawer(Config config, ITimelineItemsSource source, Action<VisualElement, int> onItemContentRefresh = null)
         {
             _config = config;
             _source = source;
+            _onItemContentRefresh = onItemContentRefresh;
         }
 
         public void Initialize(BaseTimelineView view)
@@ -177,6 +185,9 @@ namespace BH.Services.GameEditor.Timelines.Drawers
                     var text = _source.GetItemText(id);
                     if (element.Text.text != text) // don't trigger text regeneration without actual change
                         element.Text.text = text;
+
+                    if (element.Content != null)
+                        _onItemContentRefresh?.Invoke(element.Content, id);
                 }
             }
         }
@@ -373,6 +384,15 @@ namespace BH.Services.GameEditor.Timelines.Drawers
             /// </summary>
             public readonly VisualElement Container;
 
+            /// <summary>
+            /// Optional "timeline-item-content" slot from the template (null if the template doesn't
+            /// have one, e.g. LocalTimelineView's point marker) - sits behind Text in the visual tree,
+            /// so anything drawn here (see TimelineItemsDrawer._onItemContentRefresh) reads as
+            /// background content under the label. Owned/populated entirely by the callback; this
+            /// drawer never adds children to it itself.
+            /// </summary>
+            public readonly VisualElement Content;
+
             public ItemElement(VisualTreeAsset template)
             {
                 // "timeline-item" carries the :hover USS rule — applied here regardless of
@@ -396,6 +416,7 @@ namespace BH.Services.GameEditor.Timelines.Drawers
                     template.CloneTree(this);
                     Text = this.Q<Label>("timeline-item-label");
                     Container = this.Q<VisualElement>("timeline-item-container");
+                    Content = this.Q<VisualElement>("timeline-item-content");
                 }
 
                 // Covers both "no template at all" AND "template doesn't have a

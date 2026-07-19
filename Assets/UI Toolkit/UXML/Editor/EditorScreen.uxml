@@ -44,11 +44,11 @@
                             <ui:Button text="" name="bottom-panel-open" class="btn1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Up.psd?fileID=2800000&amp;guid=d8079c22f35f7204a97af219dc95610e&amp;type=3#Up&quot;); width: 50px; height: 50px; align-self: center;"/>
                             <ui:Button text="" name="toggle-play" class="btn-check1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Play.psd?fileID=2800000&amp;guid=8ff545ee24587674598fe20e69dbc25e&amp;type=3#Play&quot;); width: 50px; height: 50px; align-self: center; background-size: 70% auto;"/>
                             <ui:VisualElement name="time-panel" class="container1" style="width: 180px; margin-top: 4px; margin-right: 4px; margin-bottom: 4px; margin-left: 4px;">
-                                <ui:Label text="00:00.00" name="time-label" class="text1" style="-unity-text-align: middle-center; font-size: 40px; -unity-text-generator: advanced; -unity-text-auto-size: best-fit 10px 40px; position: absolute; top: 0; left: 0; right: 0; bottom: 0; -unity-font-definition: url(&quot;project://database/Assets/Art/Fonts/Sources/RobotoMono-VariableFont_wght.ttf?fileID=12800000&amp;guid=ea156ba2358ef7a45a69c86febcdd61e&amp;type=3#RobotoMono-VariableFont_wght&quot;); padding-top: 1px;"/>
+                                <ui:Label text="00:00.00" name="time-label" class="text1" style="-unity-text-align: middle-center; font-size: 40px; -unity-text-generator: advanced; -unity-text-auto-size: best-fit 10px 40px; position: absolute; top: 0; left: 0; right: 0; bottom: 0; -unity-font-definition: url(&quot;project://database/Assets/Art/Fonts/Sources/JetBrainsMono-VariableFont_wght.ttf?fileID=12800000&amp;guid=b49ff5330a798fd48970a0c65bb3767f&amp;type=3#JetBrainsMono-VariableFont_wght&quot;); padding-top: 1px;"/>
                             </ui:VisualElement>
                             <ui:VisualElement name="speed-panel" class="container1" style="width: 200px; flex-direction: row; margin-top: 4px; margin-right: 4px; margin-bottom: 4px; margin-left: 4px;">
                                 <ui:Button text="" name="left-speed-move" class="btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Left.psd?fileID=2800000&amp;guid=eb1a60394d3bedb4a9c3781381983de4&amp;type=3#Left&quot;); background-size: 100% auto; height: 100%;"/>
-                                <ui:Label text="+0.00" name="speed-label" class="text1" style="-unity-text-align: middle-center; font-size: 40px; -unity-text-generator: advanced; -unity-text-auto-size: best-fit 10px 40px; -unity-font-definition: url(&quot;project://database/Assets/Art/Fonts/Sources/RobotoMono-VariableFont_wght.ttf?fileID=12800000&amp;guid=ea156ba2358ef7a45a69c86febcdd61e&amp;type=3#RobotoMono-VariableFont_wght&quot;); padding-top: 1px; flex-shrink: 1; flex-grow: 1;"/>
+                                <ui:Label text="+0.00" name="speed-label" class="text1" style="-unity-text-align: middle-center; font-size: 40px; -unity-text-generator: advanced; -unity-text-auto-size: best-fit 10px 40px; -unity-font-definition: url(&quot;project://database/Assets/Art/Fonts/Sources/JetBrainsMono-VariableFont_wght.ttf?fileID=12800000&amp;guid=b49ff5330a798fd48970a0c65bb3767f&amp;type=3#JetBrainsMono-VariableFont_wght&quot;); padding-top: 1px; flex-shrink: 1; flex-grow: 1;"/>
                                 <ui:Button text="" name="right-speed-move" class="btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Right.psd?fileID=2800000&amp;guid=589744d5a2a36f54497ffa4b5ad3908b&amp;type=3#Right&quot;); width: 40px; height: 100%; background-size: 100% auto;"/>
                             </ui:VisualElement>
                             <ui:Slider value="0.15" high-value="1" name="timeline-progress" fill="true" class="slider-progressbar1" style="flex-grow: 1; margin-left: 12px; margin-right: 12px;"/>
@@ -146,7 +146,7 @@
                         </ui:VisualElement>
                     </ui:Tab>
                     <ui:Tab label="Local" name="timeline-local-tab" tabindex="1" style="flex-grow: 1;">
-                        <ui:VisualElement name="timeline-container" style="flex-grow: 1;">
+                        <ui:VisualElement name="local-timeline-content" style="flex-grow: 1;">
                             <ui:VisualElement name="" style="flex-direction: row; height: 50px;">
                                 <ui:VisualElement name="timeline-context-buttons" class="bg3" style="width: 125px; height: 100%; flex-direction: row; justify-content: space-around;">
                                     <ui:Button text="" name="timeline-focus-marker" class="btn-check1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Marker2.psd?fileID=2800000&amp;guid=0affa8d48723a1b46b6552310808d1c8&amp;type=3#Marker2&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; aspect-ratio: 1; height: 100%; background-size: 70% 70%; display: flex;"/>
@@ -165,6 +165,7 @@
                                 </ui:ScrollView>
                             </ui:VisualElement>
                         </ui:VisualElement>
+                        <ui:Label text="Select something" name="local-timeline-placeholder" class="text1" style="flex-grow: 1; -unity-text-align: middle-center; display: none;"/>
                     </ui:Tab>
                     <ui:Tab label="Audio" name="timeline-audio-tab" tabindex="2" style="flex-grow: 1;">
                         <ui:VisualElement name="timeline-container" style="flex-grow: 1;">

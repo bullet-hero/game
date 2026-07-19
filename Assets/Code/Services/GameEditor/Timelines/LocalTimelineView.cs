@@ -102,6 +102,11 @@ namespace BH.Services.GameEditor.Timelines
         private bool IsAudioBound => _boundAudioId.IsValid();
         private bool IsBound => _boundObjectId.IsValid() || IsAudioBound;
 
+        // "local-timeline-content" wraps the whole toolbar+scrollviews block (see EditorScreen.uxml's
+        // "Local" tab) - swapped out for _placeholder whenever nothing is bound, see UpdateBoundVisibility.
+        private readonly VisualElement _content;
+        private readonly VisualElement _placeholder;
+
         /// <summary> Current playhead frame. See TimeArrowDrawer.CurrentFrame/SetFrame. </summary>
         public int CurrentFrame => _timeArrowDrawer.CurrentFrame;
         public void SetCurrentFrame(int frame) => _timeArrowDrawer.SetFrame(frame);
@@ -128,6 +133,9 @@ namespace BH.Services.GameEditor.Timelines
             _frameTextDrawer = new FrameTextDrawer(settings.FrameTextDrawerConfig);
             _laneTextDrawer = new LaneTextDrawer(settings.LocalLaneTextDrawerConfig, this);
             _timeArrowDrawer = new TimeArrowDrawer(settings.TimeArrowDrawerConfig, 0);
+
+            _content = Root.Q<VisualElement>("local-timeline-content");
+            _placeholder = Root.Q<VisualElement>("local-timeline-placeholder");
         }
 
         protected override void InitializeImpl()
@@ -150,6 +158,14 @@ namespace BH.Services.GameEditor.Timelines
             SetupTimeArrowSync();
 
             SetLaneRange(0, 1); // placeholder until an object/audio track is bound
+            UpdateBoundVisibility(); // nothing bound yet at startup - show the placeholder, not an empty timeline
+        }
+
+        /// <summary> Swaps the whole timeline (toolbar + scrollviews) for a "Select something" placeholder while nothing is bound. </summary>
+        private void UpdateBoundVisibility()
+        {
+            _content.style.display = IsBound ? DisplayStyle.Flex : DisplayStyle.None;
+            _placeholder.style.display = IsBound ? DisplayStyle.None : DisplayStyle.Flex;
         }
 
         // ==================== Bind / Unbind (single selected object OR audio track) ====================
@@ -186,6 +202,7 @@ namespace BH.Services.GameEditor.Timelines
 
             SetLaneRange(0, _activeTracks.Length);
             RebuildTracks();
+            UpdateBoundVisibility();
         }
         private void OnObjectDeselected(ObjectId objectId)
         {
@@ -210,6 +227,7 @@ namespace BH.Services.GameEditor.Timelines
 
             SetLaneRange(0, _activeTracks.Length);
             RebuildTracks();
+            UpdateBoundVisibility();
         }
         private void OnAudioTrackDeselected(AudioId audioId)
         {
@@ -233,6 +251,7 @@ namespace BH.Services.GameEditor.Timelines
 
             SetLaneRange(0, 1);
             _timeArrowDrawer.MaxFrame = 0;
+            UpdateBoundVisibility();
         }
 
         private static KeyTrack[] GetTracksFor(RectObject obj) => obj switch

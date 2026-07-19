@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using BH.Core;
+using BH.Core.Services;
 using BH.GameEditor;
 using BH.GameEditor.Operations.Audio;
 using BH.GameEditor.Services;
@@ -18,6 +19,7 @@ using BH.Services.Shared;
 using BH.Shared.Collections;
 using UniRx;
 using Unity.Mathematics;
+using UnityEngine;
 using UnityEngine.UIElements;
 
 namespace BH.Services.GameEditor.Timelines
@@ -36,6 +38,8 @@ namespace BH.Services.GameEditor.Timelines
         private readonly GameData _gameData;
         private readonly PlayData _playData;
         private readonly AudioSelectionService _selection;
+        private readonly EditorSettings _settings;
+        private readonly RegistryManager _registryManager;
         private readonly LevelEditor _levelEditor;
         private readonly OperationPool _operationPool;
         private readonly PlayerService _playerService;
@@ -47,6 +51,12 @@ namespace BH.Services.GameEditor.Timelines
         private readonly FrameTextDrawer _frameTextDrawer;
         private readonly LaneTextDrawer _laneTextDrawer;
         private readonly TimeArrowDrawer _timeArrowDrawer;
+
+        // Waveform backgrounds - see DrawWaveform (wired as TimelineItemsDrawer's item-content
+        // refresh hook) and AudioWaveformElement (the actual Painter2D content). Cleared on every
+        // level load (LevelInitialized, in InitializeImpl below), not on every AnyApplied - a
+        // clip's samples don't change from ordinary edits, only from swapping/loading a level.
+        private readonly AudioWaveformCache _waveformCache = new();
 
         // Same "id doubles as timelineId" simplification GlobalTimelineView uses - see its own
         // field comments for why _bindings/_audioIdToTimelineId still go through BindItem.
@@ -61,24 +71,52 @@ namespace BH.Services.GameEditor.Timelines
         public void SetCurrentFrame(int frame) => _timeArrowDrawer.SetFrame(frame);
 
         public AudioTimelineView(GameData gameData, PlayData playData, AudioSelectionService selection,
-            EditorSettings settings, KeybindingsService keybindings,
+            EditorSettings settings, KeybindingsService keybindings, RegistryManager registryManager,
             LevelEditor levelEditor, OperationPool operationPool, PlayerService playerService, VisualElement root)
-            : base(keybindings, settings.TimelineConfig, root)
+            : base(keybindings, BuildLaneHeightConfig(settings.TimelineConfig, settings.AudioLaneHeight), root)
         {
             _gameData = gameData;
             _playData = playData;
             _selection = selection;
+            _settings = settings;
+            _registryManager = registryManager;
             _levelEditor = levelEditor;
             _operationPool = operationPool;
             _playerService = playerService;
             _keybindings = keybindings;
 
             _frameLinesDrawer = new FrameLinesDrawer(settings.FrameLinesDrawerConfig);
-            _laneLinesDrawer = new LaneLinesDrawer(settings.LaneLinesDrawerConfig);
-            _itemsDrawer = new TimelineItemsDrawer(settings.TimelineItemsDrawerConfig, this);
+            _laneLinesDrawer = new LaneLinesDrawer(BuildLaneHeightConfig(settings.LaneLinesDrawerConfig, settings.AudioLaneHeight));
+            _itemsDrawer = new TimelineItemsDrawer(BuildLaneHeightConfig(settings.TimelineItemsDrawerConfig, settings.AudioLaneHeight), this, DrawWaveform);
             _frameTextDrawer = new FrameTextDrawer(settings.FrameTextDrawerConfig);
-            _laneTextDrawer = new LaneTextDrawer(settings.LaneTextDrawerConfig, this);
+            _laneTextDrawer = new LaneTextDrawer(BuildLaneHeightConfig(settings.LaneTextDrawerConfig, settings.AudioLaneHeight), this);
             _timeArrowDrawer = new TimeArrowDrawer(settings.TimeArrowDrawerConfig, 0);
+        }
+
+        // Audio lanes are taller than the shared Timeline section's default (EditorSettings.AudioLaneHeight,
+        // to fit a waveform) - every laneHeight-bearing Config is a plain struct, so a full copy with just
+        // that one field overridden keeps the base view's own content sizing (ConfigData.laneHeight) and
+        // every drawer that positions things per-lane in agreement, instead of only some of them knowing
+        // about the taller lane (which would desync scroll content height from what's actually drawn).
+        private static Config BuildLaneHeightConfig(Config config, float laneHeight)
+        {
+            config.laneHeight = laneHeight;
+            return config;
+        }
+        private static TimelineItemsDrawer.Config BuildLaneHeightConfig(TimelineItemsDrawer.Config config, float laneHeight)
+        {
+            config.laneHeight = laneHeight;
+            return config;
+        }
+        private static LaneLinesDrawer.Config BuildLaneHeightConfig(LaneLinesDrawer.Config config, float laneHeight)
+        {
+            config.laneHeight = laneHeight;
+            return config;
+        }
+        private static LaneTextDrawer.Config BuildLaneHeightConfig(LaneTextDrawer.Config config, float laneHeight)
+        {
+            config.laneHeight = laneHeight;
+            return config;
         }
 
         protected override void InitializeImpl()
@@ -99,7 +137,11 @@ namespace BH.Services.GameEditor.Timelines
             SetupSelection();
             SetupTimeArrowSync();
 
-            _playerService.LevelInitialized.Subscribe(_ => RebuildFromLevelState()).AddTo(Disposables);
+            _playerService.LevelInitialized.Subscribe(_ =>
+            {
+                _waveformCache.Clear(); // a newly loaded level's AudioClips are different objects - stale entries would just leak
+                RebuildFromLevelState();
+            }).AddTo(Disposables);
             _levelEditor.AnyApplied.Subscribe(_ => RebuildFromLevelState()).AddTo(Disposables);
 
             RebuildFromLevelState(); // in case a level is already loaded by the time this view initializes
@@ -233,6 +275,61 @@ namespace BH.Services.GameEditor.Timelines
             return null;
         }
 
+        // ==================== Waveform background (TimelineItemsDrawer's item-content refresh hook) ====================
+
+        /// <summary>
+        /// Fills in a clip's waveform, respecting LevelTrack.OffsetTime and the clip's own length -
+        /// see LevelTrack.OffsetTime's doc comment: at frame f (relative to the track's StartFrame),
+        /// the clip is playing back its OffsetTime + f/framerate second. That's only valid while it
+        /// sits inside [0, clip.length] - a negative OffsetTime means playback doesn't reach frame 0
+        /// of the clip until some frames into the track (silence before that, nothing drawn), and if
+        /// the clip runs out before the track's own EndFrame, nothing is drawn past that either.
+        /// Draws nothing (Clear) if the track has no resource, the resource's clip can't be found, or
+        /// the clip's samples can't be read (see AudioWaveformCache.TryGetPeaks).
+        /// </summary>
+        private void DrawWaveform(VisualElement content, int id)
+        {
+            var waveform = content.Q<AudioWaveformElement>();
+            if (waveform == null)
+            {
+                waveform = new AudioWaveformElement();
+                content.Add(waveform);
+            }
+
+            if (_gameData.Level == null || !_bindings.TryGet(id, out var audioId))
+            {
+                waveform.Clear();
+                return;
+            }
+
+            var track = FindTrack(_gameData.Level, audioId);
+            if (track == null || !track.AudioResourceId.IsValid() ||
+                !_registryManager.Audios.TryGetClip(track.AudioResourceId, out var clip) ||
+                !_waveformCache.TryGetPeaks(clip, out var peaks))
+            {
+                waveform.Clear();
+                return;
+            }
+
+            var framerate = _gameData.Level.Settings.Framerate;
+            var trackFrames = (float)math.max(track.EndFrame - track.StartFrame, 1);
+
+            var validStartFrame = math.max(0f, -track.OffsetTime * framerate);
+            var validEndFrame = math.min(trackFrames, (clip.length - track.OffsetTime) * framerate);
+            if (validStartFrame >= validEndFrame)
+            {
+                waveform.Clear();
+                return;
+            }
+
+            var startFrac = validStartFrame / trackFrames;
+            var endFrac = validEndFrame / trackFrames;
+            var startClipTime = track.OffsetTime + validStartFrame / framerate;
+            var endClipTime = track.OffsetTime + validEndFrame / framerate;
+
+            waveform.SetData(peaks, startFrac, endFrac, startClipTime, endClipTime, _settings.AudioWaveformColor);
+        }
+
         // ==================== Time cursor <-> PlayData (same pattern as GlobalTimelineView) ====================
 
         private const int TimeSyncIntervalMs = 33;
@@ -273,7 +370,10 @@ namespace BH.Services.GameEditor.Timelines
 
         string ITimelineItemsSource.GetItemText(int id)
         {
-            return _bindings.TryGet(id, out var audioId) ? $"Track {audioId.value}" : id.ToString();
+            if (!_bindings.TryGet(id, out var audioId)) return id.ToString();
+
+            var track = _gameData.Level != null ? FindTrack(_gameData.Level, audioId) : null;
+            return !string.IsNullOrEmpty(track?.Name) ? track.Name : $"Track_{audioId.value}";
         }
 
         // ==================== ITimelineLaneSource ====================

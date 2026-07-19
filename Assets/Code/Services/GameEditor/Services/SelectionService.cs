@@ -32,12 +32,23 @@ namespace BH.Services.GameEditor.Services
         public NativeHashSet<ObjectId> SelectedIds;
         private readonly Subject<ObjectId> _onAdd = new();
         private readonly Subject<ObjectId> _onRemove = new();
+        private readonly Subject<ObjectId> _onSceneSelected = new();
         private readonly CompositeDisposable _disposables;
 
         public int SelectedCount => SelectedIds.Count;
 
         public IObservable<ObjectId> OnAdd => _onAdd;
         public IObservable<ObjectId> OnRemove => _onRemove;
+
+        /// <summary>
+        /// Fires only when a click on the actual scene/world (Process, below) results in newly
+        /// selecting an object - unlike OnAdd (every selection source: timeline clip click,
+        /// FrameHierarchy, Inspector pickers, ...), this is for listeners that should react
+        /// specifically to "the author clicked the object in the scene" (e.g. GlobalTimelineView
+        /// auto-focusing that object's Layer row - clicking the object's own clip in the timeline
+        /// already shows it, so that path deliberately does NOT fire this).
+        /// </summary>
+        public IObservable<ObjectId> OnSceneSelected => _onSceneSelected;
 
         public SelectionService(LevelPlayer player, PlayerService playerService,
             PlayData playData, GameData gameData, ResourceSettings resource, LevelEditor levelEditor)
@@ -175,6 +186,7 @@ namespace BH.Services.GameEditor.Services
                 if (!multipleSelection)
                     DeselectAll();
                 Select(result.ObjectId);
+                _onSceneSelected.OnNext(result.ObjectId);
             }
             else if (!multipleSelection)
                 Deselect(result.ObjectId);

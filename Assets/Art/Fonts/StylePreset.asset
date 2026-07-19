@@ -18,69 +18,90 @@ MonoBehaviour:
         rid: 9170964346327531917
       rule:
         rid: 9170964346327531918
+      defaultParameter: 
     - modifier:
         rid: 9170964346327531919
       rule:
         rid: 9170964346327531920
+      defaultParameter: 
     - modifier:
         rid: 9170964346327531935
       rule:
         rid: 9170964346327531936
+      defaultParameter: 
     - modifier:
         rid: 9170964346327531937
       rule:
         rid: 9170964346327531938
+      defaultParameter: 
     - modifier:
         rid: 9170964346327531921
       rule:
         rid: 9170964346327531922
+      defaultParameter: 
     - modifier:
         rid: 9170964346327531923
       rule:
         rid: 9170964346327531924
+      defaultParameter: 
     - modifier:
         rid: 9170964346327531925
       rule:
         rid: 9170964346327531926
+      defaultParameter: 
     - modifier:
         rid: 9170964346327531927
       rule:
         rid: 9170964346327531928
+      defaultParameter: 
     - modifier:
         rid: 9170964346327531929
       rule:
         rid: 9170964346327531930
+      defaultParameter: 
     - modifier:
         rid: 9170964346327531948
       rule:
         rid: 9170964346327531950
+      defaultParameter: 
     - modifier:
         rid: 9170964346327531951
       rule:
         rid: 9170964346327531953
+      defaultParameter: 
     - modifier:
         rid: 9170964346327531931
       rule:
         rid: 9170964346327531932
+      defaultParameter: 
     - modifier:
         rid: 9170964346327531933
       rule:
         rid: 9170964346327531934
+      defaultParameter: 
     - modifier:
         rid: 9170964346327531939
       rule:
         rid: 9170964346327531940
+      defaultParameter: 
     - modifier:
         rid: 9170964346327531945
       rule:
         rid: 9170964346327531946
+      defaultParameter: 
     - modifier:
         rid: 9170964346327531943
       rule:
         rid: 9170964346327531944
+      defaultParameter: 
   references:
     version: 2
     RefIds:
+    - rid: -2
+      type: {class: , ns: , asm: }
+    - rid: 1713738843345649754
+      type: {class: GlobalSettingsGradientProvider, ns: LightSide, asm: LightSide.UniText}
+      data: 
     - rid: 9170964346327531917
       type: {class: BoldModifier, ns: LightSide, asm: LightSide.UniText}
       data: 
@@ -131,7 +152,9 @@ MonoBehaviour:
         defaultParameter: 
     - rid: 9170964346327531929
       type: {class: GradientModifier, ns: LightSide, asm: LightSide.UniText}
-      data: 
+      data:
+        provider:
+          rid: 1713738843345649754
     - rid: 9170964346327531930
       type: {class: TagRule, ns: LightSide, asm: LightSide.UniText}
       data:
@@ -206,6 +229,8 @@ MonoBehaviour:
       type: {class: OutlineModifier, ns: LightSide, asm: LightSide.UniText}
       data:
         fixedPixelSize: 0
+        provider:
+          rid: -2
     - rid: 9170964346327531953
       type: {class: TagRule, ns: LightSide, asm: LightSide.UniText}
       data:

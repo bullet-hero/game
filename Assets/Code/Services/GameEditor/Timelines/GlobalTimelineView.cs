@@ -178,6 +178,7 @@ namespace BH.Services.GameEditor.Timelines
             _itemsDrawer.ItemsDragged.Subscribe(OnItemsDragged).AddTo(Disposables);
             _selection.OnAdd.Subscribe(OnSelectionAdd).AddTo(Disposables);
             _selection.OnRemove.Subscribe(OnSelectionRemove).AddTo(Disposables);
+            _selection.OnSceneSelected.Subscribe(OnSceneObjectSelected).AddTo(Disposables);
         }
 
         private void OnTimelineItemClicked(int id)
@@ -198,6 +199,16 @@ namespace BH.Services.GameEditor.Timelines
         {
             if (_objectIdToTimelineId.TryGetValue(objectId, out var id))
                 _itemsDrawer.SetItemSelected(id, true);
+        }
+
+        // Vertically centers the object's Layer row - only for a selection made by clicking the
+        // object in the actual scene (SelectionService.OnSceneSelected), not from clicking its
+        // clip in this timeline, FrameHierarchy, Inspector pickers, etc. - see OnSceneSelected's
+        // own doc comment for why those other sources deliberately don't trigger this.
+        private void OnSceneObjectSelected(ObjectId objectId)
+        {
+            if (_gameData.Level != null && _gameData.Level.Game.Objects.TryGetValue(objectId, out var obj))
+                FocusLane(obj.Layer);
         }
         private void OnSelectionRemove(ObjectId objectId)
         {

@@ -50,6 +50,15 @@ namespace BH.Services.GameEditor.Settings
         [field: SerializeField] public TimelineItemsDrawer.Config TimelineItemsDrawerConfig { get; private set; } = TimelineItemsDrawer.Config.Default;
         [field: SerializeField] public TimeArrowDrawer.Config TimeArrowDrawerConfig { get; private set; } = TimeArrowDrawer.Config.Default;
 
+        [field: Header("Audio Timeline")]
+        // Taller than the shared Timeline section's laneHeight (24f) so a waveform has room to
+        // read - AudioTimelineView builds its own copy of every laneHeight-bearing Config
+        // (TimelineConfig/TimelineItemsDrawerConfig/LaneLinesDrawerConfig/LaneTextDrawerConfig)
+        // from this single value, so scroll content sizing and every drawer stay in agreement.
+        [field: SerializeField] public float AudioLaneHeight { get; private set; } = 64f;
+        // Waveform fill color, drawn over a clip's own background - AudioWaveformElement.
+        [field: SerializeField] public Color AudioWaveformColor { get; private set; } = new(0.85f, 0.9f, 1f, 0.5f);
+
         [field: Header("Local Timeline")]
         // allowVerticalDrag: false - lanes here are field tracks (Position/Rotation/...), not
         // something a keyframe can be dragged between, so dragging a point only ever changes Frame.

@@ -1,6 +1,6 @@
 <ui:UXML xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" noNamespaceSchemaLocation="../../../../UIElementsSchema/UIElements.xsd" editor-extension-mode="False">
     <Style src="project://database/Assets/UI%20Toolkit/USS/Style.uss?fileID=7433441132597879392&amp;guid=43478bdec2f4eda43b9297ea2b8160d2&amp;type=3#Style"/>
-    <Style src="project://database/Assets/UI%20Toolkit/UXML/Menu/Levels/LevelViewStyle.uss?fileID=7433441132597879392&amp;guid=7a3826b17642a154ab3f14efdbaadfd0&amp;type=3#LevelViewStyle"/>
+    <Style src="project://database/Assets/UI%20Toolkit/UXML/Levels/LevelViewStyle.uss?fileID=7433441132597879392&amp;guid=7a3826b17642a154ab3f14efdbaadfd0&amp;type=3#LevelViewStyle"/>
     <ui:VisualElement name="container" style="flex-grow: 1; top: 10%; right: 10%; bottom: 10%; left: 10%; flex-direction: row; position: absolute;">
         <ui:VisualElement name="player" class="bg1" style="width: 30%; padding-top: 10px; padding-right: 10px; padding-bottom: 10px; padding-left: 10px;">
             <ui:VisualElement name="buttons" style="flex-direction: row;">
