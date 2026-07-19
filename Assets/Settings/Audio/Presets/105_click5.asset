@@ -1,0 +1,18 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 158cd93e63094c07a0840e10969bdef2, type: 3}
+  m_Name: 105_click5
+  m_EditorClassIdentifier: Core::BH.Core.Models.Scriptables.AudioResourceScriptable
+  <AudioResourceId>k__BackingField:
+    value: 105
+  <Clip>k__BackingField: {fileID: 8300000, guid: b5efeb3ef683ad9439644244302ae2c0, type: 3}
+  <Group>k__BackingField: {fileID: 11400000, guid: 2e989ba350d2b2f489ba46310347a21e, type: 2}

@@ -313,6 +313,10 @@ MonoBehaviour:
     frameLevel: 0
     levelInitialized: 0
     initialized: 0
+    loopRangeActive: 0
+    loopWraps: 0
+    loopStartFrame: 0
+    loopEndFrame: 0
   _serializationSettings:
     formatting: 1
     typeNameHandling: 0

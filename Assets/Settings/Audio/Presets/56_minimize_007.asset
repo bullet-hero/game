@@ -1,0 +1,18 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 158cd93e63094c07a0840e10969bdef2, type: 3}
+  m_Name: 56_minimize_007
+  m_EditorClassIdentifier: Core::BH.Core.Models.Scriptables.AudioResourceScriptable
+  <AudioResourceId>k__BackingField:
+    value: 56
+  <Clip>k__BackingField: {fileID: 8300000, guid: f85cdad3fc60b5444927dad244d19f9c, type: 3}
+  <Group>k__BackingField: {fileID: 11400000, guid: 0f153b43097c0564cba11e67bc624e82, type: 2}
