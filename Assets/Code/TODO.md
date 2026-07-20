@@ -22,3 +22,9 @@ extra sort key alongside the existing material/texture batching key - note this 
 change over time via keyframes (instance may need to move between batches at runtime)
   - custom SRP: not worth it on its own - post-processing templates, VFX Graph and UniText integration
 would all need reimplementing; only reconsider if profiling shows a pipeline-level bottleneck that URP itself can't address
+
+- Integrate useful packages
+  - https://github.com/Cysharp/MemoryPack
+  - https://github.com/Cysharp/ZLinq
+  - https://github.com/Cysharp/ZString
+  - https://github.com/Cysharp/MagicOnion

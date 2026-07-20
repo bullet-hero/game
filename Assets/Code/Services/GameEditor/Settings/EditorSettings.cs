@@ -68,6 +68,26 @@ namespace BH.Services.GameEditor.Settings
         // Centered: one line through the middle of each field track row in LocalTimelineView.
         [field: SerializeField] public LaneLinesDrawer.Config LocalLaneLinesDrawerConfig { get; private set; } = new(16f, 200f, 16, LaneLinesDrawer.LineMode.Centered);
 
+        [field: Header("Events Timeline")]
+        // Own BaseTimelineView.Config (not the shared TimelineConfig) so ConfigData.laneHeight
+        // always matches the drawer configs below - EventsTimelineView has far more lanes
+        // (every GameEvents/CameraEvents/PostProcessingEvents/PlayerEvents track, plus one
+        // group-header/spacer lane per group) than Global/Local, so a smaller laneHeight keeps
+        // the whole set reasonably scannable.
+        [field: SerializeField] public BaseTimelineView.Config EventsTimelineConfig { get; private set; } = new(0.1f, 4f, 0.01f, 10f, 20f, 18f);
+        // allowVerticalDrag: false - lanes here are level-global tracks (CameraPosition/Marker/
+        // Bloom/...), not something a keyframe can be dragged between, so dragging a point only
+        // ever changes Frame (via the OpXxx family in LevelKeyOperationTypes, same idea as
+        // LocalTimelineItemsDrawerConfig for object-bound tracks).
+        [field: SerializeField] public TimelineItemsDrawer.Config EventsTimelineItemsDrawerConfig { get; private set; } = new(null, 20f, 18f, 200f, 64, false, true);
+        // headerTemplate should be assigned to TimelineLaneGroupText.uxml in the Inspector - a
+        // visually distinct (bigger/brighter) Label for the group-header/spacer lane's name,
+        // pooled separately from the regular per-track template (see LaneTextDrawer.Config).
+        [field: SerializeField] public LaneTextDrawer.Config EventsLaneTextDrawerConfig { get; private set; } = new(null, null, 18f, 200f, 32);
+        // Centered: one line through the middle of each track row - group-header/spacer rows get
+        // no line at all (LaneLinesDrawer skips any lane EventsTimelineView.IsHeaderLane reports true for).
+        [field: SerializeField] public LaneLinesDrawer.Config EventsLaneLinesDrawerConfig { get; private set; } = new(18f, 200f, 32, LaneLinesDrawer.LineMode.Centered);
+
         [field: Header("Timeline Loop")]
         [field: SerializeField] public bool GlobalTimeLoop { get; private set; } = true;
         [field: SerializeField] public bool LocalTimeLoop { get; private set; } = true;

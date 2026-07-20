@@ -76,6 +76,7 @@ namespace BH.Services.GameEditor
             builder.RegisterViewUnmanaged<GlobalTimelineView>(root, "timeline-global-tab");
             builder.RegisterViewUnmanaged<LocalTimelineView>(root, "timeline-local-tab");
             builder.RegisterViewUnmanaged<AudioTimelineView>(root, "timeline-audio-tab");
+            builder.RegisterViewUnmanaged<EventsTimelineView>(root, "timeline-events-tab");
             builder.RegisterViewUnmanaged<ParentSelectorView>(root, "parent-selector-view");
             builder.RegisterViewUnmanaged<TextureSelectorView>(root, "texture-selector-view");
             builder.RegisterViewUnmanaged<AudioSelectorView>(root, "audio-selector-view");

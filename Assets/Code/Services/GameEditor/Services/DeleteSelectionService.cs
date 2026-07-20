@@ -22,12 +22,12 @@ namespace BH.Services.GameEditor.Services
     /// narrower edit) - only when nothing keyframe-shaped is selected does Delete fall back to the
     /// selected object(s) themselves.
     ///
-    /// Extension point for future domains (events timeline): each domain gets its own TryDeleteXxx()
-    /// returning whether it consumed the press. TryDeleteSelectedKeyframes() (also already covers a
-    /// future events timeline - KeyId.IsEventKey keys are skipped today only because there's no
-    /// event data to delete yet, not because the domain isn't modeled) takes priority and returns
-    /// early since it's mutually exclusive with object selection (SelectionService/KeySelectionService
-    /// enforce that - see KeySelectionService's own doc comment). TryDeleteSelectedObjects() and
+    /// Extension point for future domains: each domain gets its own TryDeleteXxx() returning
+    /// whether it consumed the press. TryDeleteSelectedKeyframes() covers all three KeyId domains
+    /// (object/audio/event, the last via LevelKeyOperationTypes - see EventsTimelineView) and takes
+    /// priority, returning early since it's mutually exclusive with object selection
+    /// (SelectionService/KeySelectionService enforce that - see KeySelectionService's own doc
+    /// comment). TryDeleteSelectedObjects() and
     /// TryDeleteSelectedAudioTracks() are NOT mutually exclusive with each other (SelectionService
     /// and AudioSelectionService are independent selection sets on different tabs), so both always
     /// run rather than short-circuiting on the first hit.
@@ -90,7 +90,13 @@ namespace BH.Services.GameEditor.Services
 
             foreach (var key in keys)
             {
-                if (key.IsEventKey) continue; // TODO events timeline - no event keyframe data to delete yet
+                if (key.IsEventKey)
+                {
+                    var levelOperation = (ILevelKeyframeOperation)_operationPool.Get(LevelKeyOperationTypes.GetStructural((KeyTrack)key.Track));
+                    levelOperation.InitRemove(key.Frame);
+                    _editor.Execute((LevelEditorOperation)levelOperation, _gameData);
+                    continue;
+                }
 
                 if (key.IsAudioKey)
                 {

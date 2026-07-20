@@ -83,7 +83,8 @@ namespace BH.Services.GameEditor.Views
 
         public EditorView(LogView logView, EditorInputCameraView editorInputCameraView,
             NotificationView notificationView, FrameHierarchyView frameHierarchyView,
-            GlobalTimelineView globalTimelineView, LocalTimelineView localTimelineView, AudioTimelineView audioTimelineView,
+            GlobalTimelineView globalTimelineView, LocalTimelineView localTimelineView,
+            AudioTimelineView audioTimelineView, EventsTimelineView eventsTimelineView,
             InspectorView inspectorView, InspectorKeyView inspectorKeyView, InspectorEffectView inspectorEffectView,
             InspectorAudioView inspectorAudioView,
             ParentSelectorView parentSelectorView, TextureSelectorView textureSelectorView,
@@ -148,6 +149,7 @@ namespace BH.Services.GameEditor.Views
             AddChild(globalTimelineView);
             AddChild(localTimelineView);
             AddChild(audioTimelineView);
+            AddChild(eventsTimelineView);
 
             AddChild(inspectorView);
             AddChild(inspectorKeyView);

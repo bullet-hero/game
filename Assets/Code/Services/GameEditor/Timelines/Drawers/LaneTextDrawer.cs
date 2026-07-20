@@ -29,8 +29,16 @@ namespace BH.Services.GameEditor.Timelines.Drawers
         private BaseTimelineView _view;
         private VisualElement _layer;
         private TimelineElementPool<Label> _pool;
+        // Only ever created when Config.headerTemplate is set (EventsTimelineView) - every other
+        // caller has no header lanes (ITimelineLaneSource.IsHeaderLane defaults to false) and never
+        // touches this pool.
+        private TimelineElementPool<Label> _headerPool;
 
-        private readonly Dictionary<int, Label> _active = new(); // lane -> living Label
+        // Value tracks which pool a given lane's Label came from, so Release below returns it to
+        // the right one - a lane's header-ness is stable for the lifetime of the source (Events'
+        // group layout doesn't change at runtime), but pooled Labels are still reused across
+        // different lane indices over time as the viewport scrolls.
+        private readonly Dictionary<int, (Label label, bool isHeader)> _active = new();
         private readonly HashSet<int> _needed = new();
         private readonly List<int> _releaseBuffer = new();
 
@@ -47,7 +55,9 @@ namespace BH.Services.GameEditor.Timelines.Drawers
         {
             _view = view;
             _layer = view.CreateVerticalLayer("timeline-lane-text-layer");
-            _pool = new TimelineElementPool<Label>(CreateLabel, _config.warmupCount);
+            _pool = new TimelineElementPool<Label>(() => CreateLabel(false), _config.warmupCount);
+            if (_config.headerTemplate != null)
+                _headerPool = new TimelineElementPool<Label>(() => CreateLabel(true), _config.headerWarmupCount);
         }
 
         public void Draw(in TimelineDrawContext context)
@@ -82,19 +92,24 @@ namespace BH.Services.GameEditor.Timelines.Drawers
                     _releaseBuffer.Add(kv.Key);
             foreach (var lane in _releaseBuffer)
             {
-                _pool.Release(_active[lane]);
+                var (label, isHeader) = _active[lane];
+                PoolFor(isHeader).Release(label);
                 _active.Remove(lane);
             }
 
             // 2) rent missing + positioning
             foreach (var lane in _needed)
             {
-                var isNew = !_active.TryGetValue(lane, out var label);
+                var isHeaderLane = _source.IsHeaderLane(lane);
+                var isNew = !_active.TryGetValue(lane, out var entry);
+                // A lane's header-ness never changes at runtime (see _active's own doc comment),
+                // so isNew is the only case that needs a (re)rent here.
                 if (isNew)
                 {
-                    label = _pool.Rent();
-                    _active.Add(lane, label);
+                    entry = (PoolFor(isHeaderLane).Rent(), isHeaderLane);
+                    _active.Add(lane, entry);
                 }
+                var label = entry.label;
 
                 label.style.translate = new Translate(0f, (lane - _view.MinLane) * laneHeight);
 
@@ -111,16 +126,20 @@ namespace BH.Services.GameEditor.Timelines.Drawers
             }
         }
 
+        private TimelineElementPool<Label> PoolFor(bool isHeader) => isHeader && _headerPool != null ? _headerPool : _pool;
+
         public void Dispose()
         {
             _active.Clear();
         }
 
-        private Label CreateLabel()
+        private Label CreateLabel(bool isHeader)
         {
+            var template = isHeader ? _config.headerTemplate : _config.template;
+
             Label label = null;
-            if (_config.template != null)
-                label = _config.template.Instantiate().Q<Label>();
+            if (template != null)
+                label = template.Instantiate().Q<Label>();
             label ??= new Label();
 
             label.pickingMode = PickingMode.Ignore;         // don't intercept PointerDown/Move on ScrollView
@@ -142,35 +161,64 @@ namespace BH.Services.GameEditor.Timelines.Drawers
         {
             /// <summary> Optional UXML template; expects a Label inside. null = plain new Label(). </summary>
             public VisualTreeAsset template;
+            /// <summary> Optional UXML template for lanes where ITimelineLaneSource.IsHeaderLane is
+            /// true (see EventsTimelineView's group-header lanes) - a visually distinct Label
+            /// (different size/color) pooled separately from the regular per-track template. null
+            /// (the default for every constructor below except the one that takes it explicitly) =
+            /// header lanes fall back to the regular template, same as every other timeline that
+            /// has no header lanes at all. </summary>
+            public VisualTreeAsset headerTemplate;
             /// <summary> Height of one lane in pixels at Scale = 1. Must match TimelineItemsDrawer. </summary>
             public float laneHeight;
             /// <summary> Overscan beyond viewport bounds in px. </summary>
             public float overscanPx;
-            /// <summary> Pool warmup count. </summary>
+            /// <summary> Pool warmup count (regular, per-track lanes). </summary>
             public int warmupCount;
+            /// <summary> Pool warmup count for headerTemplate - kept separate and small since a
+            /// level typically has few group-header lanes on screen at once. Unused while
+            /// headerTemplate is null. </summary>
+            public int headerWarmupCount;
 
             public Config(VisualTreeAsset template)
             {
                 this.template = template;
+                headerTemplate = null;
                 laneHeight = 24f;
                 overscanPx = 200f;
                 warmupCount = 32;
+                headerWarmupCount = 4;
             }
             public Config(VisualTreeAsset template,
                 float laneHeight, float overscanPx, int warmupCount)
             {
                 this.template = template;
+                headerTemplate = null;
                 this.laneHeight = laneHeight;
                 this.overscanPx = overscanPx;
                 this.warmupCount = warmupCount;
+                headerWarmupCount = 4;
             }
-        
+            /// <summary> Overload for timelines with group-header lanes (see EventsTimelineView) -
+            /// the only one that sets headerTemplate to something other than null. </summary>
+            public Config(VisualTreeAsset template, VisualTreeAsset headerTemplate,
+                float laneHeight, float overscanPx, int warmupCount, int headerWarmupCount = 4)
+            {
+                this.template = template;
+                this.headerTemplate = headerTemplate;
+                this.laneHeight = laneHeight;
+                this.overscanPx = overscanPx;
+                this.warmupCount = warmupCount;
+                this.headerWarmupCount = headerWarmupCount;
+            }
+
             public static Config Default => new()
             {
                 template = null,
+                headerTemplate = null,
                 laneHeight = 24f,
                 overscanPx = 200f,
                 warmupCount = 32,
+                headerWarmupCount = 4,
             };
         }
     }

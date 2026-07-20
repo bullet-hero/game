@@ -720,7 +720,40 @@ namespace BH.Services.GameEditor.Timelines
                 _drawers[i].Draw(in context);
         }
 
-        private void OnViewportGeometryChanged(GeometryChangedEvent e) => MarkDirty();
+        private void OnViewportGeometryChanged(GeometryChangedEvent e)
+        {
+            SyncGutters();
+            MarkDirty();
+        }
+
+        /// <summary>
+        /// Keeps _viewHorizontal's (frame ruler) and _viewVertical's (lane labels) own content
+        /// viewport width/height in lockstep with _view's (the only one of the three ScrollViews
+        /// that actually shows scrollers - see EditorScreen.uxml's horizontal-scroller-visibility=
+        /// "Hidden"/vertical-scroller-visibility="Hidden" on the other two). A Hidden scroller
+        /// reserves ZERO layout space, so without this, _viewHorizontal ends up exactly
+        /// _view.verticalScroller's width WIDER than _view's real content viewport whenever that
+        /// scroller is showing (content taller than the main viewport), and _viewVertical ends up
+        /// exactly _view.horizontalScroller's height TALLER whenever that one is showing - frame
+        /// ticks/lane labels drift out of alignment with the actual timeline content the further
+        /// you scroll/zoom. Mirrors the reservation with real padding on the two side views
+        /// instead, measured directly off _view's own scroller elements so it stays correct
+        /// regardless of scrollbar width/theme/DPI, and self-corrects to 0 the moment a scroller
+        /// hides again (Auto visibility).
+        /// </summary>
+        private void SyncGutters()
+        {
+            var verticalGutter = _view.verticalScroller.resolvedStyle.display == DisplayStyle.Flex
+                ? _view.verticalScroller.resolvedStyle.width : 0f;
+            var horizontalGutter = _view.horizontalScroller.resolvedStyle.display == DisplayStyle.Flex
+                ? _view.horizontalScroller.resolvedStyle.height : 0f;
+
+            if (float.IsNaN(verticalGutter)) verticalGutter = 0f;
+            if (float.IsNaN(horizontalGutter)) horizontalGutter = 0f;
+
+            _viewHorizontal.style.paddingRight = verticalGutter;
+            _viewVertical.style.paddingBottom = horizontalGutter;
+        }
 
         /// <summary>
         /// Создаёт слой внутри главного контейнера (_container). Слой растянут на весь

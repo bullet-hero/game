@@ -5,7 +5,8 @@ namespace BH.Services.GameEditor.Models
 {
     /// <summary>
     /// Which kind of owner a KeyId refers to. Event has no owning id at all (Id is always 0 for
-    /// it) - a future events timeline.
+    /// it) - EventsTimelineView's level-global tracks (CameraEvents/GameEvents/
+    /// PostProcessingEvents/PlayerEvents, see LevelKeyOperationTypes).
     /// </summary>
     public enum KeyIdType : byte
     {

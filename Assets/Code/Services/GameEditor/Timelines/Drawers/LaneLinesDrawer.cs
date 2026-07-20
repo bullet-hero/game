@@ -26,6 +26,7 @@ namespace BH.Services.GameEditor.Timelines.Drawers
         public enum LineMode { Centered, Boundaries }
 
         private readonly Config _config;
+        private readonly ITimelineLaneSource _laneSource;
 
         private BaseTimelineView _view;
         private VisualElement _layer;
@@ -37,9 +38,14 @@ namespace BH.Services.GameEditor.Timelines.Drawers
 
         private float _lastContentWidth = -1f; // we touch width only when it actually changes (invalidates layout)
 
-        public LaneLinesDrawer(Config config)
+        /// <summary> laneSource: optional - when given, ITimelineLaneSource.IsHeaderLane(lane)
+        /// suppresses the line for that lane entirely (see EventsTimelineView's group-header
+        /// lanes). Global/Local/AudioTimelineView pass null - every lane gets a line, same as
+        /// before this parameter existed. </summary>
+        public LaneLinesDrawer(Config config, ITimelineLaneSource laneSource = null)
         {
             _config = config;
+            _laneSource = laneSource;
         }
 
         public void Initialize(BaseTimelineView view)
@@ -69,7 +75,10 @@ namespace BH.Services.GameEditor.Timelines.Drawers
 
             _needed.Clear();
             for (var lane = firstVisible; lane <= lastVisible; lane++)
+            {
+                if (_laneSource != null && _laneSource.IsHeaderLane(lane)) continue; // no line through a header/spacer lane
                 _needed.Add(lane);
+            }
 
             // 1) return to pool everything that left the viewport or fell outside the new range
             _releaseBuffer.Clear();

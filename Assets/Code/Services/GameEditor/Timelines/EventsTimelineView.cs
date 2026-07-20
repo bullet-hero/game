@@ -1,7 +1,497 @@
-﻿namespace BH.Services.GameEditor.Timelines
+using System;
+using System.Collections.Generic;
+using BH.GameEditor;
+using BH.GameEditor.Base;
+using BH.GameEditor.Services;
+using BH.SDK.Rules;
+using BH.Services.GameEditor.Models;
+using BH.Services.GameEditor.Services;
+using BH.Services.GameEditor.Settings;
+using BH.Services.GameEditor.Timelines.Drawers;
+using BH.Services.GameEditor.Timelines.Utils;
+using BH.Services.GameEditor.Utils;
+using BH.Services.Root.Models;
+using BH.Services.Root.Services;
+using BH.Services.Shared;
+using BH.Shared.Collections;
+using UniRx;
+using Unity.Mathematics;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace BH.Services.GameEditor.Timelines
 {
-    public class EventsTimelineView
+    /// <summary>
+    /// Level-wide overview/editor of every non-object keyframe timeline: all of GameEvents (Markers -
+    /// read straight off the SDK Level, it's editor-only and never makes it into LevelState -
+    /// Checkpoints/ScreenLimits/Backgrounds/Themes), CameraEvents (Position/Rotation/Zoom/Pivot/
+    /// Shake), PostProcessingEvents (every key list) and PlayerEvents (Visible/Control/Collision).
+    /// Same point-marker visual language as LocalTimelineView (one narrow clip per keyframe,
+    /// PointWidthFrames wide), but frames here are always GLOBAL level frames (nothing is bound to
+    /// a single object) and there's no per-track value editing (that's InspectorKeyView's job for
+    /// object tracks - no level-global counterpart exists yet) - only structural Add/Remove/Move,
+    /// via the same ILevelKeyframeOperation family every LevelKeyOperationTypes entry implements
+    /// (horizontal drag only - see EditorSettings.EventsTimelineItemsDrawerConfig).
+    ///
+    /// Rows are grouped (Game/Camera/PostProcessing/Player Events); each group gets one extra
+    /// "header" lane with no items - a spacer row showing just that group's name (ITimelineLaneSource
+    /// .IsHeaderLane), rendered via LaneTextDrawer's separate headerTemplate (bigger/brighter Label,
+    /// see EditorSettings.EventsLaneTextDrawerConfig) and with no LaneLinesDrawer center line
+    /// through it (LaneLinesDrawer skips any lane IsHeaderLane reports true for). Purely a visual
+    /// grouping aid - no collapse/expand, every track lane is always shown.
+    /// </summary>
+    public class EventsTimelineView : BaseTimelineView, ITimelineItemsSource, ITimelineLaneSource
     {
-        
+        // Visual width of a point marker, in frame-units - see LocalTimelineView.PointWidthFrames.
+        private const float PointWidthFrames = 1f;
+
+        private readonly struct GroupDef
+        {
+            public readonly string Name;
+            public readonly KeyTrack[] Tracks;
+            public GroupDef(string name, KeyTrack[] tracks)
+            {
+                Name = name;
+                Tracks = tracks;
+            }
+        }
+
+        private static readonly GroupDef[] Groups =
+        {
+            new("Game Events", new[]
+            {
+                KeyTrack.Marker, KeyTrack.Checkpoint, KeyTrack.ScreenLimit,
+                KeyTrack.Background, KeyTrack.Theme,
+            }),
+            new("Camera Events", new[]
+            {
+                KeyTrack.CameraPosition, KeyTrack.CameraRotation, KeyTrack.CameraZoom,
+                KeyTrack.CameraPivot, KeyTrack.CameraShake,
+            }),
+            new("Post Processing Events", new[]
+            {
+                KeyTrack.Bloom, KeyTrack.Chromatic, KeyTrack.Vignette, KeyTrack.Lens,
+                KeyTrack.Grain, KeyTrack.MotionBlur, KeyTrack.ColorCurves,
+                KeyTrack.LiftGammaGain, KeyTrack.ShadowsMidtonesHighlights,
+                KeyTrack.WhiteBalance, KeyTrack.AnalogGlitch, KeyTrack.DigitalGlitch,
+            }),
+            new("Player Events", new[]
+            {
+                KeyTrack.PlayerVisible, KeyTrack.PlayerControl, KeyTrack.PlayerCollision,
+            }),
+        };
+
+        // One entry per lane, rebuilt on every level (re)load - Track == null marks a
+        // group-header/spacer row.
+        private readonly struct LaneInfo
+        {
+            public readonly int GroupIndex;
+            public readonly KeyTrack? Track;
+            public LaneInfo(int groupIndex, KeyTrack? track)
+            {
+                GroupIndex = groupIndex;
+                Track = track;
+            }
+            public bool IsHeader => Track == null;
+        }
+
+        private readonly GameData _gameData;
+        private readonly PlayData _playData;
+        private readonly KeySelectionService _keySelection;
+        private readonly LevelEditor _levelEditor;
+        private readonly OperationPool _operationPool;
+        private readonly PlayerService _playerService;
+        private readonly KeybindingsService _keybindings;
+
+        private readonly FrameLinesDrawer _frameLinesDrawer;
+        private readonly LaneLinesDrawer _laneLinesDrawer;
+        private readonly TimelineItemsDrawer _itemsDrawer;
+        private readonly FrameTextDrawer _frameTextDrawer;
+        private readonly LaneTextDrawer _laneTextDrawer;
+        private readonly TimeArrowDrawer _timeArrowDrawer;
+
+        private readonly Dictionary<int, TimelineItem> _items = new();
+        private readonly TimelineBindings<KeyId> _bindings = new();
+        private readonly Dictionary<KeyId, int> _keyIdToTimelineId = new();
+        private readonly List<LaneInfo> _lanes = new();
+        private readonly List<int> _frameBuffer = new();
+
+        private int _dataVersion;
+
+        /// <summary> Current playhead frame. See TimeArrowDrawer.CurrentFrame/SetFrame. </summary>
+        public int CurrentFrame => _timeArrowDrawer.CurrentFrame;
+        public void SetCurrentFrame(int frame) => _timeArrowDrawer.SetFrame(frame);
+
+        public EventsTimelineView(GameData gameData, PlayData playData, KeySelectionService keySelection,
+            EditorSettings settings, KeybindingsService keybindings, LevelEditor levelEditor,
+            OperationPool operationPool, PlayerService playerService, VisualElement root)
+            : base(keybindings, settings.EventsTimelineConfig, root)
+        {
+            _gameData = gameData;
+            _playData = playData;
+            _keySelection = keySelection;
+            _levelEditor = levelEditor;
+            _operationPool = operationPool;
+            _playerService = playerService;
+            _keybindings = keybindings;
+
+            _frameLinesDrawer = new FrameLinesDrawer(settings.FrameLinesDrawerConfig);
+            // `this` as ITimelineLaneSource - lets LaneLinesDrawer skip the center line on header/spacer lanes.
+            _laneLinesDrawer = new LaneLinesDrawer(settings.EventsLaneLinesDrawerConfig, this);
+            _itemsDrawer = new TimelineItemsDrawer(settings.EventsTimelineItemsDrawerConfig, this);
+            _frameTextDrawer = new FrameTextDrawer(settings.FrameTextDrawerConfig);
+            _laneTextDrawer = new LaneTextDrawer(settings.EventsLaneTextDrawerConfig, this);
+            _timeArrowDrawer = new TimeArrowDrawer(settings.TimeArrowDrawerConfig, 0);
+        }
+
+        protected override void InitializeImpl()
+        {
+            base.InitializeImpl();
+
+            // Same registration order (= z-order) as GlobalTimelineView/LocalTimelineView.
+            RegisterDrawer(_frameLinesDrawer);
+            RegisterDrawer(_laneLinesDrawer);
+            RegisterDrawer(_itemsDrawer);
+            RegisterDrawer(_frameTextDrawer);
+            RegisterDrawer(_laneTextDrawer);
+            RegisterDrawer(_timeArrowDrawer);
+            SetTimeArrow(_timeArrowDrawer);
+
+            _bindings.AddTo(Disposables);
+            _bindings.OnChanged.Subscribe(_ => MarkDirty()).AddTo(Disposables);
+
+            SetupKeyCrud();
+            SetupKeySelection();
+
+            SetupTimeArrowSync();
+
+            _playerService.LevelInitialized.Subscribe(_ => RebuildAll()).AddTo(Disposables);
+            _levelEditor.AnyApplied.Subscribe(_ => RebuildAll()).AddTo(Disposables);
+
+            RebuildAll(); // in case a level is already loaded by the time this view initializes
+        }
+
+        // ==================== Rebuild (lane layout + one TimelineItem per existing keyframe) ====================
+
+        private void RebuildAll()
+        {
+            if (_gameData.Level == null || !_gameData.LevelState.Initialized) return;
+
+            RebuildLaneLayout();
+
+            ClearTimeline();
+            _items.Clear();
+            _bindings.Clear();
+            _keyIdToTimelineId.Clear();
+
+            SetLaneRange(0, _lanes.Count);
+            SetSizeHorizontal(_gameData.Level.Settings.FrameLength);
+            _timeArrowDrawer.MaxFrame = _gameData.Level.Settings.FrameLength;
+
+            var nextId = 0;
+            for (var lane = 0; lane < _lanes.Count; lane++)
+            {
+                var info = _lanes[lane];
+                if (info.IsHeader) continue; // spacer/group-header row - no items
+
+                var track = info.Track.Value;
+                CollectFrames(track, _frameBuffer);
+                foreach (var frame in _frameBuffer)
+                {
+                    var id = nextId++;
+                    var item = new TimelineItem(id, frame - PointWidthFrames * 0.5f, PointWidthFrames, lane);
+                    var keyId = KeyId.Event((int)track, frame);
+                    _items[id] = item;
+                    AddTimelineItem(item);
+                    BindItem(id, keyId);
+
+                    // Same ephemeral-id resync as LocalTimelineView.RebuildTracks - ids are
+                    // regenerated from scratch on every rebuild, so a stale :checked left over from
+                    // a differently-numbered id must be explicitly resynced against KeySelectionService.
+                    _itemsDrawer.SetItemSelected(id, _keySelection.IsSelected(keyId));
+                }
+            }
+
+            unchecked { _dataVersion++; }
+        }
+
+        private void RebuildLaneLayout()
+        {
+            _lanes.Clear();
+            for (var g = 0; g < Groups.Length; g++)
+            {
+                _lanes.Add(new LaneInfo(g, null)); // header/spacer row for this group
+
+                var tracks = Groups[g].Tracks;
+                for (var t = 0; t < tracks.Length; t++)
+                    _lanes.Add(new LaneInfo(g, tracks[t]));
+            }
+        }
+
+        private void CollectFrames(KeyTrack track, List<int> buffer)
+        {
+            buffer.Clear();
+            ref var levelState = ref _gameData.LevelState;
+
+            switch (track)
+            {
+                case KeyTrack.Marker:
+                    // Editor-only data (see GameEvents.Markers doc comment) - not converted into
+                    // LevelState, read straight off the SDK level.
+                    foreach (var marker in _gameData.Level.Game.Events.Markers)
+                        buffer.Add(marker.Frame);
+                    break;
+                case KeyTrack.Checkpoint: CollectKeys(levelState.Player.Checkpoints, buffer); break;
+                case KeyTrack.ScreenLimit: CollectKeys(levelState.Camera.ScreenLimits, buffer); break;
+                case KeyTrack.Background: CollectKeys(levelState.Camera.Backgrounds, buffer); break;
+                case KeyTrack.Theme: CollectKeys(levelState.Themes.Keyframes, buffer); break;
+
+                case KeyTrack.CameraPosition: CollectKeys(levelState.Camera.Positions, buffer); break;
+                case KeyTrack.CameraRotation: CollectKeys(levelState.Camera.Rotations, buffer); break;
+                case KeyTrack.CameraZoom: CollectKeys(levelState.Camera.Zooms, buffer); break;
+                case KeyTrack.CameraPivot: CollectKeys(levelState.Camera.Pivots, buffer); break;
+                case KeyTrack.CameraShake: CollectKeys(levelState.Camera.Shakes, buffer); break;
+
+                case KeyTrack.Bloom: CollectKeys(levelState.PostProcessing.Blooms, buffer); break;
+                case KeyTrack.Chromatic: CollectKeys(levelState.PostProcessing.Chromatics, buffer); break;
+                case KeyTrack.Vignette: CollectKeys(levelState.PostProcessing.Vignettes, buffer); break;
+                case KeyTrack.Lens: CollectKeys(levelState.PostProcessing.Lenses, buffer); break;
+                case KeyTrack.Grain: CollectKeys(levelState.PostProcessing.Grains, buffer); break;
+                case KeyTrack.MotionBlur: CollectKeys(levelState.PostProcessing.MotionBlurs, buffer); break;
+                case KeyTrack.ColorCurves: CollectKeys(levelState.PostProcessing.ColorCurveses, buffer); break;
+                case KeyTrack.LiftGammaGain: CollectKeys(levelState.PostProcessing.LiftGammaGains, buffer); break;
+                case KeyTrack.ShadowsMidtonesHighlights: CollectKeys(levelState.PostProcessing.ShadowsMidtonesHighlightses, buffer); break;
+                case KeyTrack.WhiteBalance: CollectKeys(levelState.PostProcessing.WhiteBalances, buffer); break;
+                case KeyTrack.AnalogGlitch: CollectKeys(levelState.PostProcessing.AnalogGlitches, buffer); break;
+                case KeyTrack.DigitalGlitch: CollectKeys(levelState.PostProcessing.DigitalGlitches, buffer); break;
+
+                case KeyTrack.PlayerVisible: CollectKeys(levelState.Player.Visibles, buffer); break;
+                case KeyTrack.PlayerControl: CollectKeys(levelState.Player.Controls, buffer); break;
+                case KeyTrack.PlayerCollision: CollectKeys(levelState.Player.Collisions, buffer); break;
+
+                default: throw new ArgumentOutOfRangeException(nameof(track), track, null);
+            }
+        }
+
+        private static void CollectKeys<TValue>(NativeSortedList<int, TValue> list, List<int> buffer)
+            where TValue : unmanaged
+        {
+            for (var i = 0; i < list.Length; i++)
+                buffer.Add(list.GetKeyAtIndex(i));
+        }
+
+        private void BindItem(int id, KeyId keyId)
+        {
+            _bindings.Bind(id, keyId);
+            _keyIdToTimelineId[keyId] = id;
+        }
+
+        private static string GetTrackDisplayName(KeyTrack track) => track switch
+        {
+            KeyTrack.Marker => "Marker",
+            KeyTrack.Checkpoint => "Checkpoint",
+            KeyTrack.ScreenLimit => "Screen Limit",
+            KeyTrack.Background => "Background",
+            KeyTrack.Theme => "Theme",
+
+            KeyTrack.CameraPosition => "Position",
+            KeyTrack.CameraRotation => "Rotation",
+            KeyTrack.CameraZoom => "Zoom",
+            KeyTrack.CameraPivot => "Pivot",
+            KeyTrack.CameraShake => "Shake",
+
+            KeyTrack.Bloom => "Bloom",
+            KeyTrack.Chromatic => "Chromatic Aberration",
+            KeyTrack.Vignette => "Vignette",
+            KeyTrack.Lens => "Lens Distortion",
+            KeyTrack.Grain => "Film Grain",
+            KeyTrack.MotionBlur => "Motion Blur",
+            KeyTrack.ColorCurves => "Color Curves",
+            KeyTrack.LiftGammaGain => "Lift Gamma Gain",
+            KeyTrack.ShadowsMidtonesHighlights => "Shadows Midtones Highlights",
+            KeyTrack.WhiteBalance => "White Balance",
+            KeyTrack.AnalogGlitch => "Analog Glitch",
+            KeyTrack.DigitalGlitch => "Digital Glitch",
+
+            KeyTrack.PlayerVisible => "Visible",
+            KeyTrack.PlayerControl => "Control",
+            KeyTrack.PlayerCollision => "Collision",
+
+            _ => track.ToString(),
+        };
+
+        // ==================== Keyframe selection (KeySelectionService, event-domain keys) ====================
+
+        private void SetupKeySelection()
+        {
+            _keySelection.OnAdd.Subscribe(OnKeySelectionAdd).AddTo(Disposables);
+            _keySelection.OnRemove.Subscribe(OnKeySelectionRemove).AddTo(Disposables);
+        }
+        private void OnKeySelectionAdd(KeyId key)
+        {
+            if (_keyIdToTimelineId.TryGetValue(key, out var id))
+                _itemsDrawer.SetItemSelected(id, true);
+        }
+        private void OnKeySelectionRemove(KeyId key)
+        {
+            if (_keyIdToTimelineId.TryGetValue(key, out var id))
+                _itemsDrawer.SetItemSelected(id, false);
+        }
+
+        // ==================== Keyframe CRUD (structural Add/Remove/Move via LevelKeyOperationTypes) ====================
+
+        private void SetupKeyCrud()
+        {
+            _itemsDrawer.ItemClicked.Subscribe(OnPointClicked).AddTo(Disposables);
+            _itemsDrawer.EmptyAreaClicked.Subscribe(OnEmptyLaneClicked).AddTo(Disposables);
+            _itemsDrawer.ItemRightClicked.Subscribe(OnPointRightClicked).AddTo(Disposables);
+            _itemsDrawer.ItemsDragged.Subscribe(OnItemsDragged).AddTo(Disposables);
+        }
+
+        private void OnPointClicked(int id)
+        {
+            if (!_bindings.TryGet(id, out var keyId)) return;
+
+            if (_keybindings.ShiftAction.IsPressed())
+            {
+                _keySelection.ToggleSelect(keyId);
+            }
+            else if (_keySelection.IsSelected(keyId))
+            {
+                // Clicking the already-selected key again deselects it instead of re-selecting
+                // the same thing (a no-op plain DeselectAll+Select wouldn't visibly toggle off).
+                _keySelection.Deselect(keyId);
+            }
+            else
+            {
+                _keySelection.DeselectAll();
+                _keySelection.Select(keyId);
+            }
+        }
+        private void OnPointRightClicked(int id)
+        {
+            if (!_bindings.TryGet(id, out var keyId)) return;
+
+            ExecuteRemove((KeyTrack)keyId.Track, keyId.Frame);
+            _keySelection.Deselect(keyId);
+        }
+        // Click on empty lane space -> add a new keyframe at that (frame, track), then select it.
+        private void OnEmptyLaneClicked((float frame, int lane) click)
+        {
+            if (_gameData.Level == null) return;
+            if (click.lane < 0 || click.lane >= _lanes.Count) return;
+
+            var info = _lanes[click.lane];
+            if (info.IsHeader) return;
+
+            var track = info.Track.Value;
+            var frame = Mathf.Clamp(Mathf.RoundToInt(click.frame), FrameRules.MinFrame, _gameData.Level.Settings.FrameLength - 1);
+            var keyId = KeyId.Event((int)track, frame);
+
+            if (_keyIdToTimelineId.ContainsKey(keyId)) return; // already a key there
+
+            ExecuteAdd(track, frame);
+
+            _keySelection.DeselectAll();
+            _keySelection.Select(keyId);
+        }
+
+        // Vertical drag is disabled at the drawer level (EditorSettings.EventsTimelineItemsDrawerConfig
+        // .allowVerticalDrag = false) - lanes here are level-global tracks, not something a keyframe
+        // can move between - so drag.deltaLane is always 0 here and only Frame ever needs applying.
+        private void OnItemsDragged((int[] ids, int deltaFrame, int deltaLane) drag)
+        {
+            if (_gameData.Level == null || drag.deltaFrame == 0) return;
+            var maxFrame = _gameData.Level.Settings.FrameLength - 1;
+
+            foreach (var id in drag.ids)
+            {
+                if (!_bindings.TryGet(id, out var keyId)) continue;
+
+                var newFrame = Mathf.Clamp(keyId.Frame + drag.deltaFrame, FrameRules.MinFrame, maxFrame);
+                if (newFrame == keyId.Frame) continue;
+
+                var track = (KeyTrack)keyId.Track;
+                var operation = (ILevelKeyframeOperation)_operationPool.Get(LevelKeyOperationTypes.GetStructural(track));
+                operation.InitMove(keyId.Frame, newFrame);
+                _levelEditor.Execute((LevelEditorOperation)operation, _gameData);
+
+                // KeyId is (track, frame) here - moving the frame changes identity, so re-select
+                // the moved key at its new KeyId (mirrors LocalTimelineView.OnItemsDragged).
+                if (operation.MoveSkipped) continue;
+                _keySelection.Deselect(keyId);
+                _keySelection.Select(KeyId.Event(keyId.Track, newFrame));
+            }
+        }
+
+        private void ExecuteAdd(KeyTrack track, int frame)
+        {
+            // A fresh Theme keyframe needs an existing ThemeId to seed from (OpGameKeyTheme falls
+            // back to ThemeId.Null otherwise, which isn't a registered key in LevelState.Themes.
+            // Matrices) - refuse the add outright while the level has no themes at all, same guard
+            // OpGameKeyTheme's own doc comment expects the caller to enforce.
+            if (track == KeyTrack.Theme && _gameData.Level.Resources.Themes.Count == 0) return;
+
+            var operation = _operationPool.Get(LevelKeyOperationTypes.GetStructural(track));
+            ((ILevelKeyframeOperation)operation).InitAdd(frame);
+            _levelEditor.Execute(operation, _gameData);
+        }
+        private void ExecuteRemove(KeyTrack track, int frame)
+        {
+            var operation = _operationPool.Get(LevelKeyOperationTypes.GetStructural(track));
+            ((ILevelKeyframeOperation)operation).InitRemove(frame);
+            _levelEditor.Execute(operation, _gameData);
+        }
+
+        // ==================== Time cursor <-> PlayData (same pattern as GlobalTimelineView - frames here are always global) ====================
+
+        private const int TimeSyncIntervalMs = 33;
+
+        private void SetupTimeArrowSync()
+        {
+            _timeArrowDrawer.CurrentFrameChanged.Subscribe(OnArrowFrameChanged).AddTo(Disposables);
+
+            var scheduled = Root.schedule.Execute(SyncArrowFromPlayData).Every(TimeSyncIntervalMs);
+            Disposable.Create(() => scheduled.Pause()).AddTo(Disposables);
+
+            SyncArrowFromPlayData();
+        }
+
+        private void OnArrowFrameChanged(int frame)
+        {
+            if (_gameData.Level == null) return;
+
+            var framerate = _gameData.Level.Settings.Framerate;
+            _playData.timeLevel = frame / (float)framerate;
+        }
+        private void SyncArrowFromPlayData()
+        {
+            if (_gameData.Level == null) return;
+
+            var framerate = _gameData.Level.Settings.Framerate;
+            var frame = (int)math.round(_playData.timeLevel * framerate);
+            if (frame == _timeArrowDrawer.CurrentFrame) return;
+
+            _timeArrowDrawer.SetFrame(frame);
+        }
+
+        // ==================== ITimelineItemsSource ====================
+
+        int ITimelineItemsSource.Version => unchecked(_dataVersion + _bindings.Version);
+        bool ITimelineItemsSource.TryGetItem(int id, out TimelineItem item) => _items.TryGetValue(id, out item);
+        string ITimelineItemsSource.GetItemText(int id) => string.Empty; // points don't show inline text, same as LocalTimelineView
+
+        // ==================== ITimelineLaneSource ====================
+
+        int ITimelineLaneSource.Version => _dataVersion;
+
+        string ITimelineLaneSource.GetLaneText(int lane)
+        {
+            if (lane < 0 || lane >= _lanes.Count) return string.Empty;
+
+            var info = _lanes[lane];
+            return info.IsHeader ? Groups[info.GroupIndex].Name : GetTrackDisplayName(info.Track.Value);
+        }
+        bool ITimelineLaneSource.IsHeaderLane(int lane) => lane >= 0 && lane < _lanes.Count && _lanes[lane].IsHeader;
     }
 }

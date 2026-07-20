@@ -17,7 +17,8 @@ namespace BH.Services.GameEditor.Services
     /// A KeyId is exactly one of: object-domain (KeyId.Type == Object - a keyframe on the
     /// currently selected RectObject's track), audio-domain (KeyId.Type == Audio - a keyframe on
     /// the currently selected LevelTrack's Volume/StereoPan), or event-domain (KeyId.Type == Event
-    /// - a future events timeline). All three are mutually exclusive by design:
+    /// - one of EventsTimelineView's level-global tracks, see KeyId.Event). All three are mutually
+    /// exclusive by design:
     ///  - deselecting the active object/audio track (SelectionService/AudioSelectionService's
     ///    OnRemove) deselects every key that belonged to it;
     ///  - selecting an object deselects every currently selected event key AND audio key;
