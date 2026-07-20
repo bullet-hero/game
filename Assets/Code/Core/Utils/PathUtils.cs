@@ -1,6 +1,7 @@
 ﻿using System;
 using System.IO;
 using BH.SDK.Models;
+using BH.SDK.Models.Primitives;
 using UnityEngine;
 
 namespace BH.Core.Utils
@@ -20,10 +21,10 @@ namespace BH.Core.Utils
             var path = GetPath(BasePathType.PersistentData, FileNames.LevelDirectory);
             return new DirectoryInfo(path);
         }
-        public static DirectoryInfo GetLevelDirectoryInfo(Guid levelGuid)
+        public static DirectoryInfo GetLevelDirectoryInfo(LevelId levelId)
         {
             var directoryPath = GetPath(BasePathType.PersistentData, FileNames.LevelDirectory);
-            directoryPath = Path.Combine(directoryPath, levelGuid.ToString());
+            directoryPath = Path.Combine(directoryPath, levelId.value.ToString());
             return new DirectoryInfo(directoryPath);
         }
         

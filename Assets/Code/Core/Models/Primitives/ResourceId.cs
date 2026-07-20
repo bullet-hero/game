@@ -14,6 +14,10 @@ namespace BH.Core.Models.Primitives
         {
             this.value = value;
         }
+        public void Reset()
+        {
+            value = NullValue;
+        }
 
         // Runtime-only temporary identifier, not saved to the level file (unlike SDK's TypedResourceId).
         // Exists in (0, int.MaxValue), can't be negative, 0 is undefined (means null).

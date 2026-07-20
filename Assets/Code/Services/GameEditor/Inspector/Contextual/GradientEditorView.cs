@@ -194,7 +194,7 @@ namespace BH.Services.GameEditor.Inspector.Contextual
                 case GradientEditCanvas.StopKind.Color:
                     var colorKey = _canvas.SelectedColorKey;
                     _colorTimeField.SetValueWithoutNotify(colorKey.Time);
-                    _colorField.SetValueWithoutNotify(new Vector3(colorKey.ColorHDR.R, colorKey.ColorHDR.G, colorKey.ColorHDR.B));
+                    _colorField.SetValueWithoutNotify(new Vector3(colorKey.Color.R, colorKey.Color.G, colorKey.Color.B));
                     break;
                 case GradientEditCanvas.StopKind.Alpha:
                     var alphaKey = _canvas.SelectedAlphaKey;

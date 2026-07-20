@@ -94,7 +94,7 @@ namespace BH.Services.GameEditor.Services
             if (_playData.levelInitialized)
                 DisposeLevel();
             
-            var newDirectory = PathUtils.GetLevelDirectoryInfo(meta.LevelGuid);
+            var newDirectory = PathUtils.GetLevelDirectoryInfo(meta.LevelId);
             var metaInfo = new LevelMetaInfo(newDirectory, meta);
             
             _gameData.SetMeta(metaInfo);

@@ -31,7 +31,7 @@ namespace BH.Core.Models.States
         public GradientColorKeyState(GradientColorKeyValue value)
         {
             time = value.Time;
-            colorHDR = value.ColorHDR.ToFloat4();
+            colorHDR = value.Color.ToFloat4();
         }
         public GradientColorKeyState(float time, float4 colorHDR)
         {

@@ -57,8 +57,8 @@ namespace BH.GameEditor.Operations.Audio
                 var startFrame = math.max(_startFrame, endFrame - frameLength);
                 var audioId = level.Settings.GetNextAudioId();
 
-                track = new LevelTrack(audioId, startFrame, endFrame, 0f,
-                    _layer, string.Empty, AudioResourceId.Null, new LevelTrackEffects());
+                track = new LevelTrack(audioId, AudioResourceId.Null, startFrame, endFrame,
+                    AudioRules.OffsetTimeDefault, _layer, string.Empty, new LevelTrackEffects());
             }
 
             _trackCache.Set(track);

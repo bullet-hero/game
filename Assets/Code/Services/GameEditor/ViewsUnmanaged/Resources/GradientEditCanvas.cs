@@ -149,7 +149,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
 
             var key = _colorKeys[_selectedIndex];
             key.Time = time;
-            key.ColorHDR = color;
+            key.Color = color;
 
             _changed.OnNext(Unit.Default);
             MarkDirtyRepaint();
@@ -199,7 +199,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         private ColorValue EvaluateColor(float time)
         {
             if (_colorKeys.Count == 0) return ColorValue.white;
-            if (_colorKeys.Count == 1) return _colorKeys[0].ColorHDR.Copy();
+            if (_colorKeys.Count == 1) return _colorKeys[0].Color.Copy();
 
             for (var i = 0; i < _colorKeys.Count - 1; i++)
             {
@@ -209,12 +209,12 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
                 var dt = b.Time - a.Time;
                 var t = dt > 0f ? Mathf.Clamp01((time - a.Time) / dt) : 0f;
                 return new ColorValue(
-                    Mathf.Lerp(a.ColorHDR.R, b.ColorHDR.R, t),
-                    Mathf.Lerp(a.ColorHDR.G, b.ColorHDR.G, t),
-                    Mathf.Lerp(a.ColorHDR.B, b.ColorHDR.B, t),
-                    Mathf.Lerp(a.ColorHDR.A, b.ColorHDR.A, t));
+                    Mathf.Lerp(a.Color.R, b.Color.R, t),
+                    Mathf.Lerp(a.Color.G, b.Color.G, t),
+                    Mathf.Lerp(a.Color.B, b.Color.B, t),
+                    Mathf.Lerp(a.Color.A, b.Color.A, t));
             }
-            return _colorKeys[^1].ColorHDR.Copy();
+            return _colorKeys[^1].Color.Copy();
         }
         private float EvaluateAlpha(float time)
         {

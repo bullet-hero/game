@@ -83,7 +83,7 @@ namespace BH.Core.Extensions
         public static GradientAlphaKey ToGradientAlphaKey(this GradientAlphaKeyValue value)
             => new(value.Alpha, value.Time);
         public static GradientColorKey ToGradientColorKey(this GradientColorKeyValue value)
-            => new(value.ColorHDR.ToColor(), value.Time);
+            => new(value.Color.ToColor(), value.Time);
 
         public static CurveKeyframeValue ToCurveKeyValue(this Keyframe value)
         {
