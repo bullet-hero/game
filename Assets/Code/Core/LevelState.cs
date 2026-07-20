@@ -22,6 +22,7 @@ namespace BH.Core
         
         // Other
         public AudioGroup Audio;
+        public PostProcessingGroup PostProcessing;
         public ColliderGroup Colliders;
 
         public bool Initialized { get; internal set; }
@@ -42,10 +43,10 @@ namespace BH.Core
             TextInstances = new TextInstancesGroup(settings.TextInstancesCapacity, settings.InstanceKeysCapacity);
             
             Audio = new AudioGroup(settings.AudioCapacity, settings.InstanceKeysCapacity);
+            PostProcessing = new PostProcessingGroup(settings.PostProcessingCapacity);
             Colliders = new ColliderGroup(settings.CompositeShapeCapacity, settings.ShapeKeysCapacity);
             Initialized = true;
         }
-
         public void Dispose()
         {
             Initialized = false;
@@ -60,6 +61,7 @@ namespace BH.Core
             TextInstances.Dispose();
             
             Audio.Dispose();
+            PostProcessing.Dispose();
             Colliders.Dispose();
         }
     }

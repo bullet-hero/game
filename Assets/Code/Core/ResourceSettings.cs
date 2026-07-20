@@ -45,6 +45,7 @@ namespace BH.Core
         
         [field: SerializeField] public int CompositeShapeCapacity { get; private set; } = 16;
         [field: SerializeField] public int ShapeKeysCapacity { get; private set; } = 16;
+        [field: SerializeField] public int PostProcessingCapacity { get; private set; } = 4;
         
         [field: Header("Prefab Values")]
         [field: SerializeField] public int Prefabs_PoolCapacity { get; private set; } = 1024;

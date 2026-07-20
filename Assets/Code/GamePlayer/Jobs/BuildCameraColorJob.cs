@@ -1,0 +1,32 @@
+﻿using BH.Core.Models;
+using BH.Core.Models.Groups;
+using BH.GamePlayer.Utils;
+using BH.Shared;
+using BH.Shared.Extensions;
+using Unity.Collections;
+using Unity.Jobs;
+using Unity.Mathematics;
+
+namespace BH.GamePlayer.Jobs
+{
+#if BH_USE_BURST
+    [Unity.Burst.BurstCompile(Unity.Burst.FloatPrecision.Low, Unity.Burst.FloatMode.Fast, OptimizeFor = Unity.Burst.OptimizeFor.Performance)]
+#endif
+    public struct BuildCameraColorJob : IJob
+    {
+        [ReadOnly] public FrameData Data;
+        [ReadOnly] public CameraGroup Camera;
+        [ReadOnly] public FastNoise Noise;
+        [ReadOnly] public NativeReference<ThemeMatrix> FrameTheme;
+        
+        public NativeReference<float4> FrameBackground;
+        
+        public void Execute()
+        {
+            ref var themeThemeRef = ref FrameTheme.GetUnsafeReadOnlyRef();
+
+            FrameBackground.Value = FrameMath.GetColor4(Data.Frame, Data.Time,
+                ref Camera.Backgrounds, ref Noise, ref themeThemeRef, color.black);
+        }
+    }
+}

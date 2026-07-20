@@ -2,7 +2,10 @@
 using BH.Core.Models;
 using BH.GamePlayer.Models;
 using BH.GamePlayer.Models.Groups;
+using BH.GamePlayer.Models.PostProcessing;
+using BH.Shared;
 using Unity.Collections;
+using Unity.Mathematics;
 
 namespace BH.GamePlayer
 {
@@ -20,6 +23,8 @@ namespace BH.GamePlayer
         
         [ReadOnly] public NativeReference<PlayerFrameData> FramePlayerData;
         [ReadOnly] public NativeReference<ThemeMatrix> FrameTheme;
+        [ReadOnly] public NativeReference<float4> FrameBackground;
+        [ReadOnly] public NativeReference<PostProcessingFrameState> FramePostProcessing;
         
         public LevelFrameState(LevelPlayerSettings playerSettings)
         {
@@ -35,6 +40,8 @@ namespace BH.GamePlayer
             
             FramePlayerData = new NativeReference<PlayerFrameData>(PlayerFrameData.Default, Allocator.Persistent);
             FrameTheme = new NativeReference<ThemeMatrix>(ThemeMatrix.Default, Allocator.Persistent);
+            FrameBackground = new NativeReference<float4>(color.black, Allocator.Persistent);
+            FramePostProcessing = new NativeReference<PostProcessingFrameState>(PostProcessingFrameState.Default, Allocator.Persistent);
         }
         public void Dispose()
         {
@@ -44,9 +51,11 @@ namespace BH.GamePlayer
             FrameEffectInstances.Dispose();
             FrameTextInstances.Dispose();
             FrameAudio.Dispose();
-            
+
             FramePlayerData.Dispose();
             FrameTheme.Dispose();
+            FrameBackground.Dispose();
+            FramePostProcessing.Dispose();
         }
     }
 }

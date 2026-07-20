@@ -45,8 +45,9 @@ namespace BH.Core
             
             levelState.Settings.Set(srcLevel.Settings);
             levelState.Themes.Add(srcLevel.Resources.Themes, srcLevel.Game.Events.Themes, framerate);
-            levelState.Camera.Add(srcLevel.Game.CameraEvents, srcLevel.Game.Events.ScreenLimits, framerate);
-            levelState.Player.Add(srcLevel.Game.PlayerEvents, framerate);
+            levelState.Camera.Add(srcLevel.Game.CameraEvents, srcLevel.Game.Events, framerate);
+            levelState.Player.Add(srcLevel.Game.PlayerEvents, srcLevel.Game.Events.Checkpoints, framerate);
+            levelState.PostProcessing.Add(srcLevel.Game.PostProcessingEvents, framerate);
             
             levelState.TextureInstances.AddTextures(srcLevel.Resources, _registryManager.Textures);
             AddObjects(srcLevel, ref levelState, framerate);
@@ -63,6 +64,7 @@ namespace BH.Core
             RemoveObjects(ref levelState);
             levelState.TextureInstances.RemoveTextures(srcLevel.Resources);
             
+            levelState.PostProcessing.Clear();
             levelState.Player.Clear();
             levelState.Camera.Clear();
             levelState.Themes.Clear();

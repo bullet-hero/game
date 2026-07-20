@@ -61,11 +61,18 @@ namespace BH.Services.GameEditor.InspectorAudio
             }
         }
 
+        // Placeholder until this hooks into the real localization system - keep both strings here
+        // (not inlined into the interpolation below) so they're the single spot to swap for a
+        // localized lookup later.
+        private static readonly string EnabledOnLabel = "on";
+        private static readonly string EnabledOffLabel = "off";
+
         private readonly LevelEditor _editor;
         private readonly OperationPool _operationPool;
         private readonly GameData _gameData;
         private readonly Func<LevelTrackEffects, TValue> _getGroup;
         private readonly FieldSpec[] _specs;
+        private readonly string _title;
 
         private readonly Foldout _foldout;
         private readonly Toggle _enabledToggle;
@@ -88,8 +95,9 @@ namespace BH.Services.GameEditor.InspectorAudio
             _getGroup = getGroup;
             _specs = specs;
 
+            _title = title;
             _foldout = root.Q<Foldout>(foldoutName);
-            _foldout.text = title;
+            SetFoldoutText(false);
 
             _enabledToggle = CreateToggle(settings.AudioEffectToggleTemplate, "Enabled", _foldout);
             _enabledToggle.SubscribeCallbackValue<bool>(OnEnabledToggled).AddTo(_disposables);
@@ -147,10 +155,13 @@ namespace BH.Services.GameEditor.InspectorAudio
             _enabledToggle.SetValueWithoutNotify(enabled);
             _mixLevelSlider.SetValueWithoutNotify(_current.MixLevel);
             _mixLevelSlider.SetEnabled(enabled);
+            SetFoldoutText(enabled);
 
             for (var i = 0; i < _specs.Length; i++)
                 _fields[i].SetValueWithoutNotify(_specs[i].Get(_current));
         }
+        private void SetFoldoutText(bool enabled) =>
+            _foldout.text = $"{_title} ({(enabled ? EnabledOnLabel : EnabledOffLabel)})";
         public void Unbind()
         {
             if (!IsBind) return;

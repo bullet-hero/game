@@ -123,7 +123,6 @@ namespace BH.GamePlayer.Jobs
             LocalTransforms[index] = transform;
             LocalVisibleMasks[index] = visible;
             
-            // Yes, very bad code, but if use it only in readonly, it's kinda safe
             ref var themeThemeRef = ref FrameTheme.GetUnsafeReadOnlyRef();
             
             switch (objectType)

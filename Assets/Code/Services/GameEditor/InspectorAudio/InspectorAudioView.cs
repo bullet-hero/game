@@ -144,6 +144,7 @@ namespace BH.Services.GameEditor.InspectorAudio
             _selection.OnAdd.Subscribe(OnSelectionAdd).AddTo(_disposables);
             _selection.OnRemove.Subscribe(OnSelectionRemove).AddTo(_disposables);
             _editor.AnyApplied.Subscribe(OnOperationApplied).AddTo(_disposables);
+            _editorAudio.Finished.Subscribe(OnAudioFinished).AddTo(_disposables);
 
             _delete.SubscribeCallback<ClickEvent>(OnDeleteClicked).AddTo(_disposables);
             _name.SubscribeCallbackValue(_nameRunner.CallAsync).AddTo(_disposables);
@@ -370,6 +371,17 @@ namespace BH.Services.GameEditor.InspectorAudio
         {
             if (_previewSource == null) return;
             _editorAudio.Stop(_previewSource);
+            _previewSource = null;
+            SetPreviewIcon(false);
+        }
+        // Reflects a source that finished playing on its own (EditorAudioService already released
+        // it back to the pool) back onto the preview button - same reason LevelAudiosView/
+        // AudioSelectorView subscribe to Finished: without this, _previewSource stays non-null
+        // pointing at a released AudioSource, so the next click hits the Pause/Resume branch and
+        // calls Resume() on a released source instead of starting playback again.
+        private void OnAudioFinished(AudioSource source)
+        {
+            if (_previewSource != source) return;
             _previewSource = null;
             SetPreviewIcon(false);
         }

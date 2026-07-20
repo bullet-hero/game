@@ -23,5 +23,8 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 736a6a96ac2720f47b1fba78f6e49281, type: 2}
   - {fileID: 11400000, guid: 22be78d230a449b40904bf52fdbff1c6, type: 2}
   - {fileID: 11400000, guid: b7ccae768687ce6439066dd02131f90f, type: 2}
+  - {fileID: 11400000, guid: 04c51326ba4421d4db050a38b5016e9f, type: 2}
+  - {fileID: 11400000, guid: 03f41a21bccfc1544b03ae4e85732e24, type: 2}
+  - {fileID: 11400000, guid: 90fcb21f05f59d946b863942c1b40c36, type: 2}
   _definitions:
   - {fileID: 5897886265953266890, guid: 955d0fd1c8dfb7345ae01cb6c55300e3, type: 3}

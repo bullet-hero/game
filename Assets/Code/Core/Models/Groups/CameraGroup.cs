@@ -10,17 +10,22 @@ namespace BH.Core.Models.Groups
 {
     public struct CameraGroup : IDisposable
     {
+        public NativeSortedList<int, Color4KeyState> Backgrounds;
         public NativeSortedList<int, ScreenLimitKeyState> ScreenLimits;
+        
         public NativeSortedList<int, Float2KeyState> Positions;
         public NativeSortedList<int, FloatKeyState> Rotations;
         public NativeSortedList<int, FloatKeyState> Zooms;
         public NativeSortedList<int, Float2KeyState> Pivots;
         public NativeSortedList<int, ShakeState> Shakes;
 
-        public void Add(CameraEvents cameraEvents, List<ScreenLimitKey> screenLimits, int framerate)
+        public void Add(CameraEvents cameraEvents, GameEvents gameEvents, int framerate)
         {
-            foreach (var screenLimit in screenLimits)
+            foreach (var background in gameEvents.Backgrounds)
+                Backgrounds.Add(background.Frame, new Color4KeyState(background, framerate));
+            foreach (var screenLimit in gameEvents.ScreenLimits)
                 ScreenLimits.Add(screenLimit.Frame, new ScreenLimitKeyState(screenLimit, framerate));
+            
             foreach (var posKey in cameraEvents.Positions)
                 Positions.Add(posKey.Frame, new Float2KeyState(posKey, framerate));
             foreach (var rotKey in cameraEvents.Rotations)
@@ -34,7 +39,9 @@ namespace BH.Core.Models.Groups
         }
         public void Clear()
         {
+            Backgrounds.Clear();
             ScreenLimits.Clear();
+            
             Positions.Clear();
             Rotations.Clear();
             Zooms.Clear();
@@ -44,7 +51,9 @@ namespace BH.Core.Models.Groups
 
         public CameraGroup(int keyframesCapacity)
         {
+            Backgrounds = new NativeSortedList<int, Color4KeyState>(keyframesCapacity, Allocator.Persistent);
             ScreenLimits = new NativeSortedList<int, ScreenLimitKeyState>(keyframesCapacity, Allocator.Persistent);
+            
             Positions = new NativeSortedList<int, Float2KeyState>(keyframesCapacity, Allocator.Persistent);
             Rotations = new NativeSortedList<int, FloatKeyState>(keyframesCapacity, Allocator.Persistent);
             Zooms = new NativeSortedList<int, FloatKeyState>(keyframesCapacity, Allocator.Persistent);
@@ -53,7 +62,9 @@ namespace BH.Core.Models.Groups
         }
         public void Dispose()
         {
+            Backgrounds.Dispose();
             ScreenLimits.Dispose();
+            
             Positions.Dispose();
             Rotations.Dispose();
             Zooms.Dispose();

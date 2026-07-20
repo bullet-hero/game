@@ -238,6 +238,29 @@ namespace BH.GamePlayer.Utils
             var t = GetLerpT(time, startInstance.time, endInstance.time, endInstance.ease);
             return math.lerp(startValue, endValue, t);
         }
+        public static float4 GetColor4(int frame, float time, ref NativeSortedList<int, Color4KeyState> states,
+            ref FastNoise noise, ref ThemeMatrix themeMatrix, float4 fallbackValue)
+        {
+            if (states.Length == 0) return fallbackValue;
+            
+            LevelPlayerMath.FindBoundIndexesSorted(ref states, frame, out var lowestIndex, out var highestIndex);
+
+            if (lowestIndex == highestIndex) // 1 element case
+            {
+                var instance = states[lowestIndex];
+                return instance.GetColor4(ref noise, ref themeMatrix, frame);
+            }
+            
+            // 2 elements case
+            var startInstance = states[lowestIndex];
+            var endInstance = states[highestIndex];
+            
+            var startValue = startInstance.GetColor4(ref noise, ref themeMatrix, frame);
+            var endValue = endInstance.GetColor4(ref noise, ref themeMatrix, frame);
+            
+            var t = GetLerpT(time, startInstance.time, endInstance.time, endInstance.ease);
+            return math.lerp(startValue, endValue, t);
+        }
         
         public static float4x4 GetColor4X4(int frame, float time, ref NativeList<Color4X4KeyState> states,
             ref FastNoise noise, ref ThemeMatrix themeMatrix, float4x4 fallbackValue)
@@ -621,7 +644,7 @@ namespace BH.GamePlayer.Utils
             return math.lerp(startValue, endValue, t);
         }
         
-        private static float GetLerpT(float time, float startTime,
+        internal static float GetLerpT(float time, float startTime,
             float startStateTime, float endStateTime, EaseType endEase)
         {
             time = FrameUtils.ToLocalTime(time, startTime);
@@ -631,7 +654,7 @@ namespace BH.GamePlayer.Utils
             t = Easings.Get(t, endEase); // take ease from end
             return t;
         }
-        private static float GetLerpT(float time, float startStateTime, float endStateTime, EaseType endEase)
+        internal static float GetLerpT(float time, float startStateTime, float endStateTime, EaseType endEase)
         {
             // rather use time-based lerp than frame-based lerp, it's more matched with client fps
             var t = (time - startStateTime) / (endStateTime - startStateTime);
