@@ -40,7 +40,7 @@ namespace BH.Services.GameEditor.Timelines
     /// through it (LaneLinesDrawer skips any lane IsHeaderLane reports true for). Purely a visual
     /// grouping aid - no collapse/expand, every track lane is always shown.
     /// </summary>
-    public class EventsTimelineView : BaseTimelineView, ITimelineItemsSource, ITimelineLaneSource
+    public class EventsTimelineView : BaseTimelineView, ITimelineItemsSource, ITimelineLaneSource, ITimelineKeyNavigation
     {
         // Visual width of a point marker, in frame-units - see LocalTimelineView.PointWidthFrames.
         private const float PointWidthFrames = 1f;
@@ -493,5 +493,47 @@ namespace BH.Services.GameEditor.Timelines
             return info.IsHeader ? Groups[info.GroupIndex].Name : GetTrackDisplayName(info.Track.Value);
         }
         bool ITimelineLaneSource.IsHeaderLane(int lane) => lane >= 0 && lane < _lanes.Count && _lanes[lane].IsHeader;
+
+        // ==================== ITimelineKeyNavigation (InspectorKeyView's prev/next keyframe buttons) ====================
+
+        public bool TryGetNeighborKey(KeyId current, int direction, out KeyId neighbor)
+        {
+            neighbor = default;
+            if (!_keyIdToTimelineId.TryGetValue(current, out var currentId) || !_items.TryGetValue(currentId, out var currentItem))
+                return false;
+
+            var currentFrame = currentItem.StartX + PointWidthFrames * 0.5f;
+            var found = false;
+            var bestFrame = 0f;
+            var bestKeyId = default(KeyId);
+
+            foreach (var pair in _items)
+            {
+                if (pair.Key == currentId || pair.Value.Lane != currentItem.Lane) continue;
+                if (!_bindings.TryGet(pair.Key, out var keyId)) continue;
+
+                var frame = pair.Value.StartX + PointWidthFrames * 0.5f;
+                if (direction < 0 ? frame >= currentFrame : frame <= currentFrame) continue;
+
+                if (!found || (direction < 0 ? frame > bestFrame : frame < bestFrame))
+                {
+                    found = true;
+                    bestFrame = frame;
+                    bestKeyId = keyId;
+                }
+            }
+
+            if (found) neighbor = bestKeyId;
+            return found;
+        }
+
+        public bool TryFocusKey(KeyId key)
+        {
+            if (!_keyIdToTimelineId.TryGetValue(key, out var id) || !_items.TryGetValue(id, out var item)) return false;
+
+            Focus(Mathf.RoundToInt(item.StartX + PointWidthFrames * 0.5f));
+            FocusLane(item.Lane);
+            return true;
+        }
     }
 }

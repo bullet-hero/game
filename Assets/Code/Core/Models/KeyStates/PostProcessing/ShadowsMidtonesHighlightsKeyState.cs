@@ -38,11 +38,11 @@ namespace BH.Core.Models.KeyStates.PostProcessing
             active = shadowsMidtonesHighlightsKey.Active;
 
             shadows = shadowsMidtonesHighlightsKey.Shadows;
-            shadowsColor = new Color4State(shadowsMidtonesHighlightsKey.ShadowsColor);
+            shadowsColor = new Color4State(shadowsMidtonesHighlightsKey.ShadowsColor4);
             midtones = shadowsMidtonesHighlightsKey.Midtones;
-            midtonesColor = new Color4State(shadowsMidtonesHighlightsKey.MidtonesColor);
+            midtonesColor = new Color4State(shadowsMidtonesHighlightsKey.MidtonesColor4);
             highlights = shadowsMidtonesHighlightsKey.Highlights;
-            highlightsColor = new Color4State(shadowsMidtonesHighlightsKey.HighlightsColor);
+            highlightsColor = new Color4State(shadowsMidtonesHighlightsKey.HighlightsColor4);
             shadowLimits = new Vector2State(shadowsMidtonesHighlightsKey.ShadowLimits);
             highlightLimits = new Vector2State(shadowsMidtonesHighlightsKey.HighlightLimits);
         }

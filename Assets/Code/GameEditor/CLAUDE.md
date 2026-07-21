@@ -128,7 +128,7 @@ custom state bookkeeping the bases don't model:
 - **`Composites/`** — typed field-editing widgets for the SDK's polymorphic `IFloat`/`IVector2`/
   `IColor` "Value" interfaces (each has Value/RandomMinMax/... variants selected by a
   `DropdownField`). `IValueView<TValue>` is the contract (`Bind`/`Unbind`/`ValueChanged`
-  `IObservable<TValue>`); `FloatValueView`/`Vector2ValueView`/`ColorValueView` are the concrete
+  `IObservable<TValue>`); `FloatValueView`/`Vector2ValueView`/`Color4ValueView`/`Color3ValueView` are the concrete
   leaves, `Vector2Fields` a smaller reusable "X/Y pair" building block used both inside
   `Vector2ValueView` and directly by UV editing (concrete `Vector2Value`, no dropdown needed).
   Deliberately **Operation-agnostic** — they only ever emit a brand-new `TValue` on change; the

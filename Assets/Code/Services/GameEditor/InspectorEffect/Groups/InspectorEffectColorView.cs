@@ -26,7 +26,7 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
     /// GradientBySpeed/RandomUniform/RandomPerComponent/GradientRandom) swaps which generic slot
     /// fields are shown, mirroring EffectColorState's own Show* mapping. Gradient opens the
     /// shared modal GradientEditorView (Inspector/Contextual/) rather than embedding a gradient
-    /// editor inline in the foldout. colorA/colorB reuse the existing ColorValueView (IColor is
+    /// editor inline in the foldout. colorA/colorB reuse the existing Color4ValueView (IColor is
     /// already Value/ThemeRef/RandomMinMax polymorphic, same composite as everywhere else). See
     /// InspectorEffectView (tab root) for the Bind/Unbind lifecycle this is driven by.
     /// </summary>
@@ -50,17 +50,17 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
         private readonly Label _gradientSummary;
         private readonly VisualElement _colorARow;
         private readonly Label _colorALabel;
-        private readonly ColorValueView _colorAView;
+        private readonly Color4ValueView _colorAView;
         private readonly VisualElement _colorBRow;
-        private readonly ColorValueView _colorBView;
+        private readonly Color4ValueView _colorBView;
         private readonly VisualElement _speedRangeRow;
         private readonly Vector2ValueView _speedRangeView;
 
         private readonly CompositeDisposable _disposables = new(8);
 
         private GradientValue _gradient = new();
-        private IColor _colorA = new ColorValue(1f, 1f, 1f, 1f);
-        private IColor _colorB = new ColorValue(1f, 1f, 1f, 1f);
+        private IColor4 _color4A = new Color4Value(1f, 1f, 1f, 1f);
+        private IColor4 _color4B = new Color4Value(1f, 1f, 1f, 1f);
         private IVector2 _speedRange = new Vector2Value(0f, 0f);
         private EffectColorType _currentType;
 
@@ -100,21 +100,21 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
             _speedRangeRow = speedRangeRow.row; _speedRangeView = speedRangeRow.view;
 
             _typeDropdown.SubscribeCallbackValue(OnTypeChanged).AddTo(_disposables);
-            _colorAView.ValueChanged.Subscribe(value => { _colorA = value; Commit(); }).AddTo(_disposables);
-            _colorBView.ValueChanged.Subscribe(value => { _colorB = value; Commit(); }).AddTo(_disposables);
+            _colorAView.ValueChanged.Subscribe(value => { _color4A = value; Commit(); }).AddTo(_disposables);
+            _colorBView.ValueChanged.Subscribe(value => { _color4B = value; Commit(); }).AddTo(_disposables);
             _speedRangeView.ValueChanged.Subscribe(value => { _speedRange = value; Commit(); }).AddTo(_disposables);
 
             _foldout.style.display = DisplayStyle.None;
         }
 
-        private static (VisualElement row, Label label, ColorValueView view) CreateColorRow(string label, EditorSettings settings, VisualElement parent)
+        private static (VisualElement row, Label label, Color4ValueView view) CreateColorRow(string label, EditorSettings settings, VisualElement parent)
         {
             var row = new VisualElement { style = { flexGrow = 1 } };
             row.AddToClassList("inspector-fields");
             var labelElement = new Label(label);
             labelElement.AddToClassList("text1");
             row.Add(labelElement);
-            var view = new ColorValueView(settings.ColorValueViewTemplate, settings.DirtyFieldDelay) { style = { flexGrow = 1 } };
+            var view = new Color4ValueView(settings.Color4ValueViewTemplate, settings.ColorWheelViewTemplate, settings.DirtyFieldDelay) { style = { flexGrow = 1 } };
             row.Add(view);
             parent.Add(row);
             return (row, labelElement, view);
@@ -145,14 +145,14 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
             var state = new EffectColorState(_object.EffectColor);
             _currentType = state.type;
             _gradient = state.gradient.ToGradientValue();
-            _colorA = state.colorA.ToIColor();
-            _colorB = state.colorB.ToIColor();
+            _color4A = state.colorA.ToIColor();
+            _color4B = state.colorB.ToIColor();
             _speedRange = state.speedRange.ToIVector2();
 
             _typeDropdown.SetValueWithoutNotify(_currentType.ToString());
             RefreshGradientSummary();
-            _colorAView.Bind(_colorA);
-            _colorBView.Bind(_colorB);
+            _colorAView.Bind(_color4A);
+            _colorBView.Bind(_color4B);
             _speedRangeView.Bind(_speedRange);
 
             UpdateLabels();
@@ -214,8 +214,8 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
             {
                 type = _currentType,
                 gradient = new GradientState(_gradient),
-                colorA = new Color4State(_colorA),
-                colorB = new Color4State(_colorB),
+                colorA = new Color4State(_color4A),
+                colorB = new Color4State(_color4B),
                 speedRange = new Vector2State(_speedRange),
             };
 

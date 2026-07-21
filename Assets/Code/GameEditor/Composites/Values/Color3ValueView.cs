@@ -15,13 +15,15 @@ using UnityEngine.UIElements;
 namespace BH.GameEditor.Composites.Values
 {
     /// <summary>
-    /// IValueView&lt;IColor&gt; - Value (RGBA) / ThemeRef (theme index) / RandomMinMax (2x RGBA).
+    /// IValueView&lt;IColor3&gt; - Value (RGB) / ThemeRef (theme index) / RandomMinMax (2x RGB).
     /// UnityEngine.UIElements has no runtime color picker (ColorField only exists in the
     /// Editor-only UnityEditor.UIElements, unusable here since this UI runs in the actual game,
-    /// not a Unity Editor window) - RGBA is edited as 4 plain floats via Vector4Field instead
-    /// (x=R, y=G, z=B, w=A), clamped to [0,1] on every change.
+    /// not a Unity Editor window) - every RGB field (Value's single color, RandomMinMax's Min/Max)
+    /// is a ColorWheelView (includeAlpha: false - alpha is not part of IColor3, always implicitly 1)
+    /// instead of a plain Vector3Field; each wheel bundles its own R/G/B sliders alongside the
+    /// hue-ring/SV-square, so no separate numeric field exists next to it.
     /// </summary>
-    public class ColorValueView : VisualElement, IValueView<IColor>
+    public class Color3ValueView : VisualElement, IValueView<IColor3>
     {
         private static readonly List<string> TypeChoices = new()
         {
@@ -33,22 +35,21 @@ namespace BH.GameEditor.Composites.Values
         private readonly VisualElement _panelThemeRef;
         private readonly VisualElement _panelMinMax;
 
-        private readonly Vector4Field _valueColor;
         private readonly IntegerField _themeIndex;
-        private readonly Vector4Field _minMaxMin;
-        private readonly Vector4Field _minMaxMax;
+        private readonly ColorWheelView _wheelValue;
+        private readonly ColorWheelView _wheelMin;
+        private readonly ColorWheelView _wheelMax;
 
-        private readonly AsyncRunner<ChangeEvent<Vector4>> _colorRunner;
         private readonly AsyncRunner<ChangeEvent<int>> _intRunner;
         private readonly CompositeDisposable _disposables = new(8);
-        private readonly Subject<IColor> _valueChanged = new();
-        public IObservable<IColor> ValueChanged => _valueChanged;
+        private readonly Subject<IColor3> _valueChanged = new();
+        public IObservable<IColor3> ValueChanged => _valueChanged;
 
         private ColorType _currentType;
 
         public bool IsBind { get; private set; }
 
-        public ColorValueView(VisualTreeAsset template, float dirtyFieldDelay)
+        public Color3ValueView(VisualTreeAsset template, VisualTreeAsset wheelTemplate, float dirtyFieldDelay)
         {
             if (template != null) template.CloneTree(this);
 
@@ -56,25 +57,29 @@ namespace BH.GameEditor.Composites.Values
             _panelValue = this.Q<VisualElement>("panel-value");
             _panelThemeRef = this.Q<VisualElement>("panel-themeref");
             _panelMinMax = this.Q<VisualElement>("panel-randomminmax");
-
-            _valueColor = this.Q<Vector4Field>("value-color");
             _themeIndex = this.Q<IntegerField>("themeref-index");
-            _minMaxMin = this.Q<Vector4Field>("minmax-min");
-            _minMaxMax = this.Q<Vector4Field>("minmax-max");
 
             _type.choices = new List<string>(TypeChoices);
             _themeIndex.isDelayed = true;
 
-            _colorRunner = new AsyncRunner<ChangeEvent<Vector4>>(OnColorFieldChanged, dirtyFieldDelay);
+            _wheelValue = new ColorWheelView(wheelTemplate, includeAlpha: false);
+            this.Q<VisualElement>("wheel-container")?.Add(_wheelValue);
+            _wheelValue.ColorChanged.Subscribe(OnWheelValueChanged).AddTo(_disposables);
+
+            _wheelMin = new ColorWheelView(wheelTemplate, includeAlpha: false);
+            this.Q<VisualElement>("wheel-container-min")?.Add(_wheelMin);
+            _wheelMin.ColorChanged.Subscribe(_ => OnMinMaxChanged()).AddTo(_disposables);
+
+            _wheelMax = new ColorWheelView(wheelTemplate, includeAlpha: false);
+            this.Q<VisualElement>("wheel-container-max")?.Add(_wheelMax);
+            _wheelMax.ColorChanged.Subscribe(_ => OnMinMaxChanged()).AddTo(_disposables);
+
             _intRunner = new AsyncRunner<ChangeEvent<int>>(OnThemeIndexChanged, dirtyFieldDelay);
-            _valueColor.SubscribeCallbackValue(_colorRunner.CallAsync).AddTo(_disposables);
-            _minMaxMin.SubscribeCallbackValue(_colorRunner.CallAsync).AddTo(_disposables);
-            _minMaxMax.SubscribeCallbackValue(_colorRunner.CallAsync).AddTo(_disposables);
             _themeIndex.SubscribeCallbackValue(_intRunner.CallAsync).AddTo(_disposables);
             _type.SubscribeCallbackValue(OnTypeChanged).AddTo(_disposables);
         }
 
-        public void Bind(IColor value)
+        public void Bind(IColor3 value)
         {
             IsBind = true;
             Refresh(value);
@@ -84,7 +89,7 @@ namespace BH.GameEditor.Composites.Values
             IsBind = false;
         }
 
-        private void Refresh(IColor value)
+        private void Refresh(IColor3 value)
         {
             _currentType = value.GetModelType();
             _type.SetValueWithoutNotify(_currentType.ToString());
@@ -93,15 +98,16 @@ namespace BH.GameEditor.Composites.Values
             switch (_currentType)
             {
                 case ColorType.Value:
-                    _valueColor.SetValueWithoutNotify(ToVector4((ColorValue)value));
+                    var colorValue = (Color3Value)value;
+                    _wheelValue.SetColor(new Color(colorValue.R, colorValue.G, colorValue.B));
                     break;
                 case ColorType.ThemeRef:
-                    _themeIndex.SetValueWithoutNotify(((ColorThemeRef)value).ThemeColorIndex);
+                    _themeIndex.SetValueWithoutNotify(((Color3ThemeRef)value).ThemeColorIndex);
                     break;
                 case ColorType.RandomMinMax:
-                    var minMax = (ColorMinMax)value;
-                    _minMaxMin.SetValueWithoutNotify(new Vector4(minMax.MinR, minMax.MinG, minMax.MinB, minMax.MinA));
-                    _minMaxMax.SetValueWithoutNotify(new Vector4(minMax.MaxR, minMax.MaxG, minMax.MaxB, minMax.MaxA));
+                    var minMax = (Color3MinMax)value;
+                    _wheelMin.SetColor(new Color(minMax.MinR, minMax.MinG, minMax.MinB));
+                    _wheelMax.SetColor(new Color(minMax.MaxR, minMax.MaxG, minMax.MaxB));
                     break;
             }
         }
@@ -112,10 +118,6 @@ namespace BH.GameEditor.Composites.Values
             _panelMinMax.style.display = _currentType == ColorType.RandomMinMax ? DisplayStyle.Flex : DisplayStyle.None;
         }
 
-        private static Vector4 ToVector4(ColorValue value) => new(value.R, value.G, value.B, value.A);
-        private static Vector4 Clamp01(Vector4 value) => new(
-            Mathf.Clamp01(value.x), Mathf.Clamp01(value.y), Mathf.Clamp01(value.z), Mathf.Clamp01(value.w));
-
         // Carries the current "primary" color over as a seed when switching variant, same
         // philosophy as FloatValueView/Vector2ValueView.
         private void OnTypeChanged(ChangeEvent<string> evt)
@@ -125,40 +127,36 @@ namespace BH.GameEditor.Composites.Values
             var newType = (ColorType)Enum.Parse(typeof(ColorType), evt.newValue);
             var seed = _currentType switch
             {
-                ColorType.Value => _valueColor.value,
-                ColorType.RandomMinMax => _minMaxMin.value,
-                _ => Vector4.one,
+                ColorType.Value => _wheelValue.CurrentColor,
+                ColorType.RandomMinMax => _wheelMin.CurrentColor,
+                _ => Color.white,
             };
-            IColor newValue = newType switch
+            IColor3 newValue = newType switch
             {
-                ColorType.Value => new ColorValue(seed.x, seed.y, seed.z, seed.w),
-                ColorType.ThemeRef => new ColorThemeRef(ValueRules.MinThemeIndex),
-                ColorType.RandomMinMax => new ColorMinMax(seed.x, seed.y, seed.z, seed.w, seed.x, seed.y, seed.z, seed.w),
-                _ => new ColorValue(seed.x, seed.y, seed.z, seed.w),
+                ColorType.Value => new Color3Value(seed.r, seed.g, seed.b),
+                ColorType.ThemeRef => new Color3ThemeRef(ValueRules.MinThemeIndex),
+                ColorType.RandomMinMax => new Color3MinMax(seed.r, seed.g, seed.b, seed.r, seed.g, seed.b),
+                _ => new Color3Value(seed.r, seed.g, seed.b),
             };
 
             Refresh(newValue);
             _valueChanged.OnNext(newValue);
         }
 
-        private UniTask OnColorFieldChanged(ChangeEvent<Vector4> evt, CancellationToken token)
+        private void OnWheelValueChanged(Color color)
         {
-            if (!IsBind || _currentType == ColorType.ThemeRef) return UniTask.CompletedTask;
-
-            var min = Clamp01(_minMaxMin.value);
-            var max = Clamp01(_minMaxMax.value);
-            var single = Clamp01(_valueColor.value);
-            _minMaxMin.SetValueWithoutNotify(min);
-            _minMaxMax.SetValueWithoutNotify(max);
-            _valueColor.SetValueWithoutNotify(single);
-
-            IColor value = _currentType == ColorType.RandomMinMax
-                ? new ColorMinMax(min.x, min.y, min.z, min.w, max.x, max.y, max.z, max.w)
-                : new ColorValue(single.x, single.y, single.z, single.w);
-
-            _valueChanged.OnNext(value);
-            return UniTask.CompletedTask;
+            if (!IsBind || _currentType != ColorType.Value) return;
+            _valueChanged.OnNext(new Color3Value(color.r, color.g, color.b));
         }
+        private void OnMinMaxChanged()
+        {
+            if (!IsBind || _currentType != ColorType.RandomMinMax) return;
+
+            var min = _wheelMin.CurrentColor;
+            var max = _wheelMax.CurrentColor;
+            _valueChanged.OnNext(new Color3MinMax(min.r, min.g, min.b, max.r, max.g, max.b));
+        }
+
         private UniTask OnThemeIndexChanged(ChangeEvent<int> evt, CancellationToken token)
         {
             if (!IsBind || _currentType != ColorType.ThemeRef) return UniTask.CompletedTask;
@@ -168,15 +166,17 @@ namespace BH.GameEditor.Composites.Values
             // debounce delay would read stale/reset data.
             var clamped = Mathf.Clamp(_themeIndex.value, ValueRules.MinThemeIndex, ValueRules.MaxThemeIndex);
             _themeIndex.SetValueWithoutNotify(clamped);
-            _valueChanged.OnNext(new ColorThemeRef(clamped));
+            _valueChanged.OnNext(new Color3ThemeRef(clamped));
             return UniTask.CompletedTask;
         }
 
         public void Dispose()
         {
             _disposables.Dispose();
-            _colorRunner.Dispose();
             _intRunner.Dispose();
+            _wheelValue.Dispose();
+            _wheelMin.Dispose();
+            _wheelMax.Dispose();
             _valueChanged.Dispose();
         }
     }

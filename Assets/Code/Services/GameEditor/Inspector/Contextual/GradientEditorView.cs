@@ -167,7 +167,7 @@ namespace BH.Services.GameEditor.Inspector.Contextual
             // A is unused by Gradient evaluation (see GradientEditCanvas.OnGenerateVisualContent's
             // comment) - always written as 1 rather than carried forward from whatever the model
             // happened to hold, since nothing meaningful reads it back.
-            _canvas.SetSelectedColor(_colorTimeField.value, new ColorValue(c.x, c.y, c.z, 1f));
+            _canvas.SetSelectedColor(_colorTimeField.value, new Color4Value(c.x, c.y, c.z, 1f));
         }
         private void OnAlphaDetailChanged()
         {
@@ -194,7 +194,7 @@ namespace BH.Services.GameEditor.Inspector.Contextual
                 case GradientEditCanvas.StopKind.Color:
                     var colorKey = _canvas.SelectedColorKey;
                     _colorTimeField.SetValueWithoutNotify(colorKey.Time);
-                    _colorField.SetValueWithoutNotify(new Vector3(colorKey.Color.R, colorKey.Color.G, colorKey.Color.B));
+                    _colorField.SetValueWithoutNotify(new Vector3(colorKey.Color4.R, colorKey.Color4.G, colorKey.Color4.B));
                     break;
                 case GradientEditCanvas.StopKind.Alpha:
                     var alphaKey = _canvas.SelectedAlphaKey;

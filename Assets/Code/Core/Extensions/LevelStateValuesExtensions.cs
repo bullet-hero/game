@@ -74,17 +74,31 @@ namespace BH.Core.Extensions
         
         
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static float4 ToFloat4(this ColorValue value) => new(value.R, value.G, value.B, value.A);
-        
+        public static float4 ToFloat4(this Color4Value value) => new(value.R, value.G, value.B, value.A);
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static Color ToColor(this ColorValue value) => new(value.R, value.G, value.B, value.A);
-        
+        public static Color ToColor(this Color4Value value) => new(value.R, value.G, value.B, value.A);
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static float4 MinToFloat4(this ColorMinMax value) => new(value.MinR, value.MinG, value.MinB, value.MinA);
-        
+        public static float4 MinToFloat4(this Color4MinMax value) => new(value.MinR, value.MinG, value.MinB, value.MinA);
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static float4 MaxToFloat4(this ColorMinMax value) => new(value.MaxR, value.MaxG, value.MaxB, value.MaxA);
-        
+        public static float4 MaxToFloat4(this Color4MinMax value) => new(value.MaxR, value.MaxG, value.MaxB, value.MaxA);
+
+
+        // alpha is not stored: any IColor3 is implicitly fully opaque (alpha = 1)
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static float3 ToFloat3(this Color3Value value) => new(value.R, value.G, value.B);
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static Color ToColor(this Color3Value value) => new(value.R, value.G, value.B, 1f);
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static float3 MinToFloat3(this Color3MinMax value) => new(value.MinR, value.MinG, value.MinB);
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static float3 MaxToFloat3(this Color3MinMax value) => new(value.MaxR, value.MaxG, value.MaxB);
+
         
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static float2 IntensityToFloat2(this ShakeKey value) => new(value.IntensityX * value.Intensity, value.IntensityY * value.Intensity);

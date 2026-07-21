@@ -1,0 +1,28 @@
+using System.Collections.Generic;
+using BH.GameEditor;
+using BH.GameEditor.Composites.Values;
+using BH.GameEditor.Operations.LevelKeyframeValues;
+using BH.GameEditor.Services;
+using BH.SDK.Models;
+using BH.SDK.Models.Enum;
+using BH.SDK.Models.Interfaces.Values;
+using BH.SDK.Models.Keyframes;
+using BH.Services.GameEditor.Settings;
+using BH.Services.Shared;
+using UnityEngine.UIElements;
+
+namespace BH.Services.GameEditor.InspectorKey.Tracks
+{
+    public class InspectorEventKeyCameraPivotView : InspectorEventKeyValueTrackView<IVector2, AlignmentKey, Vector2ValueView>
+    {
+        public InspectorEventKeyCameraPivotView(VisualElement root, EditorSettings settings,
+            LevelEditor editor, OperationPool operationPool, GameData gameData)
+            : base(root, "keyframe-camerapivot-foldout",
+                new Vector2ValueView(settings.Vector2ValueViewTemplate, settings.DirtyFieldDelay),
+                typeof(OpCameraKeyPivotValue), editor, operationPool, gameData) { }
+
+        protected override List<AlignmentKey> GetKeyframes(Level level) => level.Game.CameraEvents.Pivots;
+        protected override IVector2 ExtractValue(AlignmentKey keyframe) => keyframe.Value;
+        protected override AlignmentKey BuildKeyframe(IVector2 value, int frame, EaseType ease) => new(value, frame, ease);
+    }
+}

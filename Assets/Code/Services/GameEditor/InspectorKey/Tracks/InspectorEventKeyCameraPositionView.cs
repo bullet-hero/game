@@ -1,0 +1,28 @@
+using System.Collections.Generic;
+using BH.GameEditor;
+using BH.GameEditor.Composites.Values;
+using BH.GameEditor.Operations.LevelKeyframeValues;
+using BH.GameEditor.Services;
+using BH.SDK.Models;
+using BH.SDK.Models.Enum;
+using BH.SDK.Models.Interfaces.Values;
+using BH.SDK.Models.Keyframes;
+using BH.Services.GameEditor.Settings;
+using BH.Services.Shared;
+using UnityEngine.UIElements;
+
+namespace BH.Services.GameEditor.InspectorKey.Tracks
+{
+    public class InspectorEventKeyCameraPositionView : InspectorEventKeyValueTrackView<IVector2, PosKey, Vector2ValueView>
+    {
+        public InspectorEventKeyCameraPositionView(VisualElement root, EditorSettings settings,
+            LevelEditor editor, OperationPool operationPool, GameData gameData)
+            : base(root, "keyframe-cameraposition-foldout",
+                new Vector2ValueView(settings.Vector2ValueViewTemplate, settings.DirtyFieldDelay),
+                typeof(OpCameraKeyPositionValue), editor, operationPool, gameData) { }
+
+        protected override List<PosKey> GetKeyframes(Level level) => level.Game.CameraEvents.Positions;
+        protected override IVector2 ExtractValue(PosKey keyframe) => keyframe.Pos;
+        protected override PosKey BuildKeyframe(IVector2 value, int frame, EaseType ease) => new(value, frame, ease);
+    }
+}

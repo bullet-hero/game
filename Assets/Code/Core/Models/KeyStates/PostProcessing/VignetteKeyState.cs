@@ -34,7 +34,7 @@ namespace BH.Core.Models.KeyStates.PostProcessing
             ease = vignetteKey.Ease;
             active = vignetteKey.Active;
 
-            color = new Color4State(vignetteKey.Color);
+            color = new Color4State(vignetteKey.Color4);
             center = new Vector2State(vignetteKey.Center);
             intensity = vignetteKey.Intensity;
             smoothness = vignetteKey.Smoothness;

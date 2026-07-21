@@ -267,6 +267,33 @@ namespace BH.Core.Extensions
         }
         
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        private static float4 GetColor3Impl(ColorType type, float3 value1, float3 value2, int additional,
+            ref FastNoise noise, ref ThemeMatrix themeMatrix, int frame)
+        {
+            switch (type)
+            {
+                case ColorType.Value:
+                {
+                    return new float4(value1.x, value1.y, value1.z, 1f);
+                }
+                case ColorType.ThemeRef:
+                {
+                    return themeMatrix[additional];
+                }
+                case ColorType.RandomMinMax:
+                {
+                    var rt = BHMath.Redistribute_m11_01(noise.GetWhiteNoise_XPlus(frame, value1.x, value2.x));
+                    var gt = BHMath.Redistribute_m11_01(noise.GetWhiteNoise_YPlus(frame, value1.y, value2.y));
+                    var bt = BHMath.Redistribute_m11_01(noise.GetWhiteNoise_XMinus(frame, value1.z, value2.z));
+                    var r = math.lerp(value1.x, value2.x, rt);
+                    var g = math.lerp(value1.y, value2.y, gt);
+                    var b = math.lerp(value1.z, value2.z, bt);
+                    return new float4(r, g, b, 1f);
+                }
+                default: throw new ArgumentOutOfRangeException();
+            }
+        }
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         private static float4 GetColor4Impl(ColorType type, float4 value1, float4 value2, int additional,
             ref FastNoise noise, ref ThemeMatrix themeMatrix, int frame)
         {
@@ -294,6 +321,13 @@ namespace BH.Core.Extensions
                 }
                 default: throw new ArgumentOutOfRangeException();
             }
+        }
+        
+        public static float4 GetColor3<T>(this T state, ref FastNoise noise, ref ThemeMatrix themeMatrix, int frame)
+            where T : unmanaged, IColor3State
+        {
+            return GetColor3Impl(state.GetStateType(), state.GetValue(), state.GetValue2(),
+                state.GetAdditional(), ref noise, ref themeMatrix, frame);
         }
         public static float4 GetColor4<T>(this T state, ref FastNoise noise, ref ThemeMatrix themeMatrix, int frame)
             where T : unmanaged, IColor4State

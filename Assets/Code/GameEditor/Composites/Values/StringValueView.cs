@@ -12,7 +12,7 @@ namespace BH.GameEditor.Composites.Values
 {
     /// <summary>
     /// IValueView&lt;IString&gt; - Value (single text field) / Localized. Unlike FloatValueView/
-    /// Vector2ValueView/ColorValueView, Localized isn't edited inline (its list of language/text
+    /// Vector2ValueView/Color4ValueView/Color3ValueView, Localized isn't edited inline (its list of language/text
     /// pairs is unbounded) - it only shows a summary and a button, and EditLocalizedRequested is
     /// the owner's cue to open an actual modal editor (StringLocalizedEditorView, Services.GameEditor)
     /// and feed edited results back through Bind. Also unlike the other Value views, this one

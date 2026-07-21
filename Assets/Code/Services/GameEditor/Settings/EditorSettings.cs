@@ -4,6 +4,7 @@ using BH.Services.GameEditor.Timelines.Utils;
 using BH.Shared;
 using Unity.Mathematics;
 using UnityEngine;
+using UnityEngine.Serialization;
 using UnityEngine.UIElements;
 
 namespace BH.Services.GameEditor.Settings
@@ -103,7 +104,10 @@ namespace BH.Services.GameEditor.Settings
         [field: SerializeField] public VisualTreeAsset FloatValueViewTemplate { get; private set; }
         [field: SerializeField] public VisualTreeAsset Vector2ValueViewTemplate { get; private set; }
         [field: SerializeField] public VisualTreeAsset Vector3ValueViewTemplate { get; private set; }
-        [field: SerializeField] public VisualTreeAsset ColorValueViewTemplate { get; private set; }
+        [field: FormerlySerializedAs("<ColorValueViewTemplate>k__BackingField")]
+        [field: SerializeField] public VisualTreeAsset Color4ValueViewTemplate { get; private set; }
+        [field: SerializeField] public VisualTreeAsset Color3ValueViewTemplate { get; private set; }
+        [field: SerializeField] public VisualTreeAsset ColorWheelViewTemplate { get; private set; }
         [field: SerializeField] public VisualTreeAsset AudioEffectSliderTemplate { get; private set; }
         [field: SerializeField] public VisualTreeAsset AudioEffectToggleTemplate { get; private set; }
 

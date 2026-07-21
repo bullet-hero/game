@@ -13,7 +13,7 @@ namespace BH.Core.Extensions
         public static Vector2Value ToVector2Value(this Vector2 value) => new(value.x, value.y);
         public static Vector3Value ToVector3Value(this Vector3 value) => new(value.x, value.y, value.z);
         public static Vector4Value ToVector4Value(this Vector4 value) => new(value.x, value.y, value.z, value.w);
-        public static ColorValue ToColorValue(this Color value) => new(value.r, value.g, value.b, value.a);
+        public static Color4Value ToColorValue(this Color value) => new(value.r, value.g, value.b, value.a);
 
         public static GradientValue ToGradientValue(this Gradient value)
         {
@@ -83,7 +83,7 @@ namespace BH.Core.Extensions
         public static GradientAlphaKey ToGradientAlphaKey(this GradientAlphaKeyValue value)
             => new(value.Alpha, value.Time);
         public static GradientColorKey ToGradientColorKey(this GradientColorKeyValue value)
-            => new(value.Color.ToColor(), value.Time);
+            => new(value.Color4.ToColor(), value.Time);
 
         public static CurveKeyframeValue ToCurveKeyValue(this Keyframe value)
         {

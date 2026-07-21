@@ -22,7 +22,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
     /// atomic op on Save" philosophy as CompositeColliderEditorView.
     ///
     /// RGBA is edited as a Vector4Field (x=R,y=G,z=B,w=A), not a ColorField - see the comment on
-    /// ColorValueView for why (ColorField is Editor-only, unusable in this in-game runtime UI).
+    /// Color4ValueView for why (ColorField is Editor-only, unusable in this in-game runtime UI).
     /// </summary>
     public class ThemeEditorView : View
     {
@@ -42,7 +42,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         private readonly CompositeDisposable _disposables = new(8);
 
         private ThemeId _themeId;
-        private ColorValue[] _matrix;
+        private Color4Value[] _matrix;
         private int _selectedIndex;
         private Action _onSaved;
 
@@ -91,8 +91,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         public void OpenNew(Action onSaved = null)
         {
             _themeId = ThemeId.Null;
-            _matrix = new ColorValue[ValueRules.ThemeCount];
-            for (var i = 0; i < _matrix.Length; i++) _matrix[i] = ColorValue.white;
+            _matrix = new Color4Value[ValueRules.ThemeCount];
+            for (var i = 0; i < _matrix.Length; i++) _matrix[i] = Color4Value.white;
             _onSaved = onSaved;
             _selectedIndex = -1;
 
@@ -102,7 +102,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             Show();
         }
         /// <summary> Opens the editor pre-loaded with an existing theme's name/matrix (deep-copied - nothing here touches the level until Save). </summary>
-        public void OpenExisting(ThemeId themeId, string name, ColorValue[] matrix, Action onSaved = null)
+        public void OpenExisting(ThemeId themeId, string name, Color4Value[] matrix, Action onSaved = null)
         {
             _themeId = themeId;
             _matrix = matrix.Select(c => c.Copy()).ToArray();
@@ -159,8 +159,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
                 _colorField.SetValueWithoutNotify(ToVector4(_matrix[_selectedIndex]));
         }
 
-        private static Color ToColor(ColorValue value) => new(value.R, value.G, value.B, value.A);
-        private static Vector4 ToVector4(ColorValue value) => new(value.R, value.G, value.B, value.A);
+        private static Color ToColor(Color4Value value) => new(value.R, value.G, value.B, value.A);
+        private static Vector4 ToVector4(Color4Value value) => new(value.R, value.G, value.B, value.A);
         private static Vector4 Clamp01(Vector4 value) => new(
             Mathf.Clamp01(value.x), Mathf.Clamp01(value.y), Mathf.Clamp01(value.z), Mathf.Clamp01(value.w));
 
@@ -171,7 +171,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             var clamped = Clamp01(_colorField.value);
             _colorField.SetValueWithoutNotify(clamped);
 
-            _matrix[_selectedIndex] = new ColorValue(clamped.x, clamped.y, clamped.z, clamped.w);
+            _matrix[_selectedIndex] = new Color4Value(clamped.x, clamped.y, clamped.z, clamped.w);
             _cells[_selectedIndex].style.backgroundColor = new Color(clamped.x, clamped.y, clamped.z, clamped.w);
         }
 

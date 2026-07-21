@@ -1,6 +1,7 @@
 ﻿using BH.GamePlayer;
 using BH.Services.Root.Models;
 using BH.Services.Root.Services;
+using BH.Shared.Extensions;
 using UnityEngine;
 using VContainer.Unity;
 
@@ -30,11 +31,9 @@ namespace BH.Services.GameEditor.Services
         }
         public void Tick()
         {
-            if (_playData.levelInitialized)
-            {
-                // TODO change condition for playing in editor
-                // _player.LevelFrameState.FrameInstances.CameraTransform.ApplyTo(_camera);
-            }
+            // _player.LevelFrameState.FrameInstances.CameraTransform.ApplyTo(_camera);
+            _camera.backgroundColor = _playData.levelInitialized
+                ? _player.LevelFrameState.FrameBackground.Value.ToColor() : Color.black;
         }
     }
 }

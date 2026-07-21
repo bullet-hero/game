@@ -13,11 +13,11 @@ namespace BH.GameEditor.Operations.Resources
 
         private ThemeId _themeId;
         private string _newName;
-        private ColorValue[] _newMatrix;
+        private Color4Value[] _newMatrix;
         private string _cachedOldName;
-        private ColorValue[] _cachedOldMatrix;
+        private Color4Value[] _cachedOldMatrix;
 
-        public void Init(ThemeId themeId, string newName, ColorValue[] newMatrix)
+        public void Init(ThemeId themeId, string newName, Color4Value[] newMatrix)
         {
             _themeId = themeId;
             _newName = newName;

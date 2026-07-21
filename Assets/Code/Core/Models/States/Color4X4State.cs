@@ -56,29 +56,29 @@ namespace BH.Core.Models.States
 
         public static readonly Color4X4State Default = GetValue(color.white);
         
-        public Color4X4State(IColor colorBL, IColor colorBR, IColor colorTL, IColor colorTR)
+        public Color4X4State(IColor4 color4BL, IColor4 color4BR, IColor4 color4TL, IColor4 color4TR)
         {
-            typeBL = colorBL.GetModelType();
-            typeBR = colorBR.GetModelType();
-            typeTL = colorTL.GetModelType();
-            typeTR = colorTR.GetModelType();
+            typeBL = color4BL.GetModelType();
+            typeBR = color4BR.GetModelType();
+            typeTL = color4TL.GetModelType();
+            typeTR = color4TR.GetModelType();
             
             switch (typeBL)
             {
                 case ColorType.Value:
-                    var colorValue = (ColorValue)colorBL;
+                    var colorValue = (Color4Value)color4BL;
                     valueBL1 = colorValue.ToFloat4();
                     valueBL2 = new float4();
                     additionalBL = 0;
                     break;
                 case ColorType.ThemeRef:
-                    var colorThemeRef = (ColorThemeRef)colorBL;
+                    var colorThemeRef = (Color4ThemeRef)color4BL;
                     valueBL1 = new float4();
                     valueBL2 = new float4();
                     additionalBL = colorThemeRef.ThemeColorIndex;
                     break;
                 case ColorType.RandomMinMax:
-                    var colorRandomMinMax = (ColorMinMax)colorBL;
+                    var colorRandomMinMax = (Color4MinMax)color4BL;
                     valueBL1 = colorRandomMinMax.MinToFloat4();
                     valueBL2 = colorRandomMinMax.MaxToFloat4();
                     additionalBL = 0;
@@ -89,19 +89,19 @@ namespace BH.Core.Models.States
             switch (typeBR)
             {
                 case ColorType.Value:
-                    var colorValue = (ColorValue)colorBR;
+                    var colorValue = (Color4Value)color4BR;
                     valueBR1 = colorValue.ToFloat4();
                     valueBR2 = new float4();
                     additionalBR = 0;
                     break;
                 case ColorType.ThemeRef:
-                    var colorThemeRef = (ColorThemeRef)colorBR;
+                    var colorThemeRef = (Color4ThemeRef)color4BR;
                     valueBR1 = new float4();
                     valueBR2 = new float4();
                     additionalBR = colorThemeRef.ThemeColorIndex;
                     break;
                 case ColorType.RandomMinMax:
-                    var colorRandomMinMax = (ColorMinMax)colorBR;
+                    var colorRandomMinMax = (Color4MinMax)color4BR;
                     valueBR1 = colorRandomMinMax.MinToFloat4();
                     valueBR2 = colorRandomMinMax.MaxToFloat4();
                     additionalBR = 0;
@@ -112,19 +112,19 @@ namespace BH.Core.Models.States
             switch (typeTL)
             {
                 case ColorType.Value:
-                    var colorValue = (ColorValue)colorTL;
+                    var colorValue = (Color4Value)color4TL;
                     valueTL1 = colorValue.ToFloat4();
                     valueTL2 = new float4();
                     additionalTL = 0;
                     break;
                 case ColorType.ThemeRef:
-                    var colorThemeRef = (ColorThemeRef)colorTL;
+                    var colorThemeRef = (Color4ThemeRef)color4TL;
                     valueTL1 = new float4();
                     valueTL2 = new float4();
                     additionalTL = colorThemeRef.ThemeColorIndex;
                     break;
                 case ColorType.RandomMinMax:
-                    var colorRandomMinMax = (ColorMinMax)colorTL;
+                    var colorRandomMinMax = (Color4MinMax)color4TL;
                     valueTL1 = colorRandomMinMax.MinToFloat4();
                     valueTL2 = colorRandomMinMax.MaxToFloat4();
                     additionalTL = 0;
@@ -135,19 +135,19 @@ namespace BH.Core.Models.States
             switch (typeTR)
             {
                 case ColorType.Value:
-                    var colorValue = (ColorValue)colorTR;
+                    var colorValue = (Color4Value)color4TR;
                     valueTR1 = colorValue.ToFloat4();
                     valueTR2 = new float4();
                     additionalTR = 0;
                     break;
                 case ColorType.ThemeRef:
-                    var colorThemeRef = (ColorThemeRef)colorTR;
+                    var colorThemeRef = (Color4ThemeRef)color4TR;
                     valueTR1 = new float4();
                     valueTR2 = new float4();
                     additionalTR = colorThemeRef.ThemeColorIndex;
                     break;
                 case ColorType.RandomMinMax:
-                    var colorRandomMinMax = (ColorMinMax)colorTR;
+                    var colorRandomMinMax = (Color4MinMax)color4TR;
                     valueTR1 = colorRandomMinMax.MinToFloat4();
                     valueTR2 = colorRandomMinMax.MaxToFloat4();
                     additionalTR = 0;

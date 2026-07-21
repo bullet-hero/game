@@ -300,7 +300,10 @@
                         <ui:VisualElement name="keyframe-core" style="flex-grow: 1;">
                             <ui:Label text="id=12, global-frame=115" name="brief-info" class="text1 inspector-fields"/>
                             <ui:VisualElement class="inspector-fields" style="flex-grow: 1; flex-direction: row;">
-                                <ui:DropdownField index="-1" choices="" name="keyframe-type" class="dropdown1" style="flex-grow: 1; margin-top: 0; margin-right: 0; margin-bottom: 0; margin-left: 0; padding-top: 1px; padding-right: 1px; padding-bottom: 1px; padding-left: 1px;"/>
+                                <ui:VisualElement style="flex-grow: 1; flex-direction: row;">
+                                    <ui:Button text="Previous (15)" name="keyframe-prev" class="btn1" style="flex-grow: 1;"/>
+                                    <ui:Button text="Next (66)" name="keyframe-next" class="btn1" style="flex-grow: 1;"/>
+                                </ui:VisualElement>
                                 <ui:Button name="keyframe-delete" class="btn-check-dangerous1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Delete%20Object.psd?fileID=2800000&amp;guid=e72503cbd40a5dd4c87389d439c1ebff&amp;type=3#Delete Object&quot;); aspect-ratio: 1; align-self: center; height: 100%; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px;"/>
                             </ui:VisualElement>
                             <ui:VisualElement class="inspector-fields" style="flex-grow: 1; flex-direction: row;">
@@ -343,6 +346,81 @@
                         </ui:Foldout>
                         <ui:Foldout text="Stereo Pan" name="keyframe-stereopan-foldout" value="true" class="foldout1">
                             <ui:Label text="Stereo Pan" name="dummy-text" class="text1"/>
+                        </ui:Foldout>
+                        <ui:Foldout text="Camera Position" name="keyframe-cameraposition-foldout" value="true" class="foldout1">
+                            <ui:Label text="Camera Position" name="dummy-text" class="text1"/>
+                        </ui:Foldout>
+                        <ui:Foldout text="Camera Rotation" name="keyframe-camerarotation-foldout" value="true" class="foldout1">
+                            <ui:Label text="Camera Rotation" name="dummy-text" class="text1"/>
+                        </ui:Foldout>
+                        <ui:Foldout text="Camera Zoom" name="keyframe-camerazoom-foldout" value="true" class="foldout1">
+                            <ui:Label text="Camera Zoom" name="dummy-text" class="text1"/>
+                        </ui:Foldout>
+                        <ui:Foldout text="Camera Pivot" name="keyframe-camerapivot-foldout" value="true" class="foldout1">
+                            <ui:Label text="Camera Pivot" name="dummy-text" class="text1"/>
+                        </ui:Foldout>
+                        <ui:Foldout text="Camera Shake" name="keyframe-camerashake-foldout" value="true" class="foldout1">
+                            <ui:Label text="Camera Shake" name="dummy-text" class="text1"/>
+                        </ui:Foldout>
+                        <ui:Foldout text="Marker" name="keyframe-marker-foldout" value="true" class="foldout1">
+                            <ui:Label text="Marker" name="dummy-text" class="text1"/>
+                        </ui:Foldout>
+                        <ui:Foldout text="Checkpoint" name="keyframe-checkpoint-foldout" value="true" class="foldout1">
+                            <ui:Label text="Checkpoint" name="dummy-text" class="text1"/>
+                        </ui:Foldout>
+                        <ui:Foldout text="Screen Limit" name="keyframe-screenlimit-foldout" value="true" class="foldout1">
+                            <ui:Label text="Screen Limit" name="dummy-text" class="text1"/>
+                        </ui:Foldout>
+                        <ui:Foldout text="Background" name="keyframe-background-foldout" value="true" class="foldout1">
+                            <ui:Label text="Background" name="dummy-text" class="text1"/>
+                        </ui:Foldout>
+                        <ui:Foldout text="Theme" name="keyframe-theme-foldout" value="true" class="foldout1">
+                            <ui:Label text="Theme" name="dummy-text" class="text1"/>
+                        </ui:Foldout>
+                        <ui:Foldout text="Bloom" name="keyframe-bloom-foldout" value="true" class="foldout1">
+                            <ui:Label text="Bloom" name="dummy-text" class="text1"/>
+                        </ui:Foldout>
+                        <ui:Foldout text="Chromatic Aberration" name="keyframe-chromatic-foldout" value="true" class="foldout1">
+                            <ui:Label text="Chromatic Aberration" name="dummy-text" class="text1"/>
+                        </ui:Foldout>
+                        <ui:Foldout text="Vignette" name="keyframe-vignette-foldout" value="true" class="foldout1">
+                            <ui:Label text="Vignette" name="dummy-text" class="text1"/>
+                        </ui:Foldout>
+                        <ui:Foldout text="Lens Distortion" name="keyframe-lens-foldout" value="true" class="foldout1">
+                            <ui:Label text="Lens Distortion" name="dummy-text" class="text1"/>
+                        </ui:Foldout>
+                        <ui:Foldout text="Film Grain" name="keyframe-grain-foldout" value="true" class="foldout1">
+                            <ui:Label text="Film Grain" name="dummy-text" class="text1"/>
+                        </ui:Foldout>
+                        <ui:Foldout text="Motion Blur" name="keyframe-motionblur-foldout" value="true" class="foldout1">
+                            <ui:Label text="Motion Blur" name="dummy-text" class="text1"/>
+                        </ui:Foldout>
+                        <ui:Foldout text="Color Curves" name="keyframe-colorcurves-foldout" value="true" class="foldout1">
+                            <ui:Label text="Color Curves" name="dummy-text" class="text1"/>
+                        </ui:Foldout>
+                        <ui:Foldout text="Lift Gamma Gain" name="keyframe-liftgammagain-foldout" value="true" class="foldout1">
+                            <ui:Label text="Lift Gamma Gain" name="dummy-text" class="text1"/>
+                        </ui:Foldout>
+                        <ui:Foldout text="Shadows Midtones Highlights" name="keyframe-shadowsmidtoneshighlights-foldout" value="true" class="foldout1">
+                            <ui:Label text="Shadows Midtones Highlights" name="dummy-text" class="text1"/>
+                        </ui:Foldout>
+                        <ui:Foldout text="White Balance" name="keyframe-whitebalance-foldout" value="true" class="foldout1">
+                            <ui:Label text="White Balance" name="dummy-text" class="text1"/>
+                        </ui:Foldout>
+                        <ui:Foldout text="Analog Glitch" name="keyframe-analogglitch-foldout" value="true" class="foldout1">
+                            <ui:Label text="Analog Glitch" name="dummy-text" class="text1"/>
+                        </ui:Foldout>
+                        <ui:Foldout text="Digital Glitch" name="keyframe-digitalglitch-foldout" value="true" class="foldout1">
+                            <ui:Label text="Digital Glitch" name="dummy-text" class="text1"/>
+                        </ui:Foldout>
+                        <ui:Foldout text="Player Visible" name="keyframe-playervisible-foldout" value="true" class="foldout1">
+                            <ui:Label text="Player Visible" name="dummy-text" class="text1"/>
+                        </ui:Foldout>
+                        <ui:Foldout text="Player Control" name="keyframe-playercontrol-foldout" value="true" class="foldout1">
+                            <ui:Label text="Player Control" name="dummy-text" class="text1"/>
+                        </ui:Foldout>
+                        <ui:Foldout text="Player Collision" name="keyframe-playercollision-foldout" value="true" class="foldout1">
+                            <ui:Label text="Player Collision" name="dummy-text" class="text1"/>
                         </ui:Foldout>
                     </ui:ScrollView>
                 </ui:Tab>

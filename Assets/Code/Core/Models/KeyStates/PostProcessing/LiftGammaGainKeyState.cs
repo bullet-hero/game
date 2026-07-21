@@ -36,11 +36,11 @@ namespace BH.Core.Models.KeyStates.PostProcessing
             active = liftGammaGainKey.Active;
 
             lift = liftGammaGainKey.Lift;
-            liftColor = new Color4State(liftGammaGainKey.LiftColor);
+            liftColor = new Color4State(liftGammaGainKey.LiftColor4);
             gamma = liftGammaGainKey.Gamma;
-            gammaColor = new Color4State(liftGammaGainKey.GammaColor);
+            gammaColor = new Color4State(liftGammaGainKey.GammaColor4);
             gain = liftGammaGainKey.Gain;
-            gainColor = new Color4State(liftGammaGainKey.GainColor);
+            gainColor = new Color4State(liftGammaGainKey.GainColor4);
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]

@@ -30,26 +30,26 @@ namespace BH.Core.Models.States
 
         public static readonly Color4State Default = GetValue(color.white);
         
-        public Color4State(IColor value)
+        public Color4State(IColor4 value)
         {
             type = value.GetModelType();
             
             switch (type)
             {
                 case ColorType.Value:
-                    var colorValue = (ColorValue)value;
+                    var colorValue = (Color4Value)value;
                     value1 = colorValue.ToFloat4();
                     value2 = new float4();
                     additional = 0;
                     break;
                 case ColorType.ThemeRef:
-                    var themeRef = (ColorThemeRef)value;
+                    var themeRef = (Color4ThemeRef)value;
                     value1 = new float4();
                     value2 = new float4();
                     additional = themeRef.ThemeColorIndex;
                     break;
                 case ColorType.RandomMinMax:
-                    var randomMinMax = (ColorMinMax)value;
+                    var randomMinMax = (Color4MinMax)value;
                     value1 = randomMinMax.MinToFloat4();
                     value2 = randomMinMax.MaxToFloat4();
                     additional = 0;

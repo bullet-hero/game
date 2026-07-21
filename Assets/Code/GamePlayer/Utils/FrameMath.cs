@@ -214,6 +214,54 @@ namespace BH.GamePlayer.Utils
             return math.lerp(startValue, endValue, t);
         }
         
+        public static float4 GetColor3(int frame, float time, ref NativeList<Color3KeyState> states,
+            ref FastNoise noise, ref ThemeMatrix themeMatrix, float4 fallbackValue)
+        {
+            if (states.Length == 0) return fallbackValue;
+            
+            var slice = new NativeSlice<Color3KeyState>(states.AsArray());
+            LevelPlayerMath.FindBoundIndexes(ref slice, frame, out var lowestIndex, out var highestIndex);
+
+            if (lowestIndex == highestIndex) // 1 element case
+            {
+                var instance = slice[lowestIndex];
+                return instance.GetColor3(ref noise, ref themeMatrix, frame);
+            }
+            
+            // 2 elements case
+            var startInstance = slice[lowestIndex];
+            var endInstance = slice[highestIndex];
+            
+            var startValue = startInstance.GetColor3(ref noise, ref themeMatrix, frame);
+            var endValue = endInstance.GetColor3(ref noise, ref themeMatrix, frame);
+            
+            var t = GetLerpT(time, startInstance.time, endInstance.time, endInstance.ease);
+            return math.lerp(startValue, endValue, t);
+        }
+        public static float4 GetColor3(int frame, float time, ref NativeSortedList<int, Color3KeyState> states,
+            ref FastNoise noise, ref ThemeMatrix themeMatrix, float4 fallbackValue)
+        {
+            if (states.Length == 0) return fallbackValue;
+            
+            LevelPlayerMath.FindBoundIndexesSorted(ref states, frame, out var lowestIndex, out var highestIndex);
+
+            if (lowestIndex == highestIndex) // 1 element case
+            {
+                var instance = states.GetValueAtIndex(lowestIndex);
+                return instance.GetColor3(ref noise, ref themeMatrix, frame);
+            }
+
+            // 2 elements case
+            var startInstance = states.GetValueAtIndex(lowestIndex);
+            var endInstance = states.GetValueAtIndex(highestIndex);
+
+            var startValue = startInstance.GetColor3(ref noise, ref themeMatrix, frame);
+            var endValue = endInstance.GetColor3(ref noise, ref themeMatrix, frame);
+
+            var t = GetLerpT(time, startInstance.time, endInstance.time, endInstance.ease);
+            return math.lerp(startValue, endValue, t);
+        }
+        
         public static float4 GetColor4(int frame, float time, ref NativeList<Color4KeyState> states,
             ref FastNoise noise, ref ThemeMatrix themeMatrix, float4 fallbackValue)
         {
@@ -247,21 +295,21 @@ namespace BH.GamePlayer.Utils
 
             if (lowestIndex == highestIndex) // 1 element case
             {
-                var instance = states[lowestIndex];
+                var instance = states.GetValueAtIndex(lowestIndex);
                 return instance.GetColor4(ref noise, ref themeMatrix, frame);
             }
-            
+
             // 2 elements case
-            var startInstance = states[lowestIndex];
-            var endInstance = states[highestIndex];
-            
+            var startInstance = states.GetValueAtIndex(lowestIndex);
+            var endInstance = states.GetValueAtIndex(highestIndex);
+
             var startValue = startInstance.GetColor4(ref noise, ref themeMatrix, frame);
             var endValue = endInstance.GetColor4(ref noise, ref themeMatrix, frame);
-            
+
             var t = GetLerpT(time, startInstance.time, endInstance.time, endInstance.ease);
             return math.lerp(startValue, endValue, t);
         }
-        
+
         public static float4x4 GetColor4X4(int frame, float time, ref NativeList<Color4X4KeyState> states,
             ref FastNoise noise, ref ThemeMatrix themeMatrix, float4x4 fallbackValue)
         {

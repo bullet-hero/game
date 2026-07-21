@@ -71,7 +71,7 @@ namespace BH.Core.Models.States
                 case EffectColorType.Value:
                     var valueValue = (EffectColorValue)value;
                     gradient = GradientState.Default;
-                    colorA = new Color4State(valueValue.Color);
+                    colorA = new Color4State(valueValue.Color4);
                     colorB = Color4State.Default;
                     speedRange = Vector2State.Default;
                     break;
@@ -92,15 +92,15 @@ namespace BH.Core.Models.States
                 case EffectColorType.RandomUniform:
                     var randomUniformValue = (EffectColorRandomUniform)value;
                     gradient = GradientState.Default;
-                    colorA = new Color4State(randomUniformValue.ColorA);
-                    colorB = new Color4State(randomUniformValue.ColorB);
+                    colorA = new Color4State(randomUniformValue.Color4A);
+                    colorB = new Color4State(randomUniformValue.Color4B);
                     speedRange = Vector2State.Default;
                     break;
                 case EffectColorType.RandomPerComponent:
                     var randomPerComponentValue = (EffectColorRandomPerComponent)value;
                     gradient = GradientState.Default;
-                    colorA = new Color4State(randomPerComponentValue.ColorA);
-                    colorB = new Color4State(randomPerComponentValue.ColorB);
+                    colorA = new Color4State(randomPerComponentValue.Color4A);
+                    colorB = new Color4State(randomPerComponentValue.Color4B);
                     speedRange = Vector2State.Default;
                     break;
                 case EffectColorType.GradientRandom:

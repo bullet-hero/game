@@ -24,7 +24,7 @@ namespace BH.GameEditor.Operations.Keyframes
             var nearest = FindNearest(obj.Colors, frame);
             var value = nearest != null
                 ? nearest.Value.Copy()
-                : new ColorValue(defaults.color.x, defaults.color.y, defaults.color.z, defaults.color.w);
+                : new Color4Value(defaults.color.x, defaults.color.y, defaults.color.z, defaults.color.w);
             return new Color4Key(value, frame, FrameRules.DefaultEase);
         }
     }

@@ -10,7 +10,7 @@ namespace BH.Core.Models.Groups
 {
     public struct CameraGroup : IDisposable
     {
-        public NativeSortedList<int, Color4KeyState> Backgrounds;
+        public NativeSortedList<int, Color3KeyState> Backgrounds;
         public NativeSortedList<int, ScreenLimitKeyState> ScreenLimits;
         
         public NativeSortedList<int, Float2KeyState> Positions;
@@ -22,7 +22,7 @@ namespace BH.Core.Models.Groups
         public void Add(CameraEvents cameraEvents, GameEvents gameEvents, int framerate)
         {
             foreach (var background in gameEvents.Backgrounds)
-                Backgrounds.Add(background.Frame, new Color4KeyState(background, framerate));
+                Backgrounds.Add(background.Frame, new Color3KeyState(background, framerate));
             foreach (var screenLimit in gameEvents.ScreenLimits)
                 ScreenLimits.Add(screenLimit.Frame, new ScreenLimitKeyState(screenLimit, framerate));
             
@@ -51,7 +51,7 @@ namespace BH.Core.Models.Groups
 
         public CameraGroup(int keyframesCapacity)
         {
-            Backgrounds = new NativeSortedList<int, Color4KeyState>(keyframesCapacity, Allocator.Persistent);
+            Backgrounds = new NativeSortedList<int, Color3KeyState>(keyframesCapacity, Allocator.Persistent);
             ScreenLimits = new NativeSortedList<int, ScreenLimitKeyState>(keyframesCapacity, Allocator.Persistent);
             
             Positions = new NativeSortedList<int, Float2KeyState>(keyframesCapacity, Allocator.Persistent);

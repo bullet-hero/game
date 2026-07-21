@@ -25,7 +25,7 @@ namespace BH.GamePlayer.Jobs
         {
             ref var themeThemeRef = ref FrameTheme.GetUnsafeReadOnlyRef();
 
-            FrameBackground.Value = FrameMath.GetColor4(Data.Frame, Data.Time,
+            FrameBackground.Value = FrameMath.GetColor3(Data.Frame, Data.Time,
                 ref Camera.Backgrounds, ref Noise, ref themeThemeRef, color.black);
         }
     }

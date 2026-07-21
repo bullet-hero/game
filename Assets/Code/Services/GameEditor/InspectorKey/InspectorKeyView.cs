@@ -4,17 +4,23 @@ using BH.Core;
 using BH.Core.Models.Scriptables;
 using BH.GameEditor;
 using BH.GameEditor.Base;
+using BH.GameEditor.Operations.LevelKeyframeValues;
 using BH.GameEditor.Services;
+using BH.SDK.Models;
 using BH.SDK.Models.Audio;
 using BH.SDK.Models.Enum;
+using BH.SDK.Models.Keyframes;
 using BH.SDK.Models.Objects;
 using BH.SDK.Models.Primitives;
 using BH.SDK.Rules;
 using BH.Services.GameEditor.Inspector.Contextual;
 using BH.Services.GameEditor.InspectorKey.Tracks;
+using BH.Services.GameEditor.InspectorKey.Tracks.PostProcessing;
 using BH.Services.GameEditor.Models;
 using BH.Services.GameEditor.Services;
 using BH.Services.GameEditor.Settings;
+using BH.Services.GameEditor.Timelines;
+using BH.Services.GameEditor.Timelines.Utils;
 using BH.Services.GameEditor.Utils;
 using BH.Services.GameEditor.ViewsUnmanaged.Resources;
 using BH.Services.Shared;
@@ -45,17 +51,22 @@ namespace BH.Services.GameEditor.InspectorKey
         private readonly LevelEditor _editor;
         private readonly OperationPool _operationPool;
         private readonly EaseSelectorView _easeSelector;
+        private readonly LocalTimelineView _localTimeline;
+        private readonly EventsTimelineView _eventsTimeline;
 
         private readonly VisualElement _core;
         private readonly Label _briefInfo;
         private readonly IntegerField _frameField;
         private readonly Button _delete;
         private readonly Button _ease;
+        private readonly Button _prev;
+        private readonly Button _next;
         private readonly EasePreviewCanvas _easePreview;
 
         private readonly AsyncRunner<ChangeEvent<int>> _frameChangedRunner;
         private readonly Dictionary<KeyTrack, IInspectorKeyTrackView> _trackViews;
         private readonly Dictionary<KeyTrack, IInspectorAudioKeyTrackView> _audioTrackViews;
+        private readonly Dictionary<KeyTrack, IInspectorEventKeyTrackView> _eventTrackViews;
         private readonly CompositeDisposable _disposables = new(8);
 
         private KeyId? _boundKey;
@@ -63,7 +74,8 @@ namespace BH.Services.GameEditor.InspectorKey
         private LevelTrack _boundAudioTrack;
 
         public InspectorKeyView(GameData gameData, GameResources gameResources, KeySelectionService keySelection, LevelEditor editor,
-            OperationPool operationPool, EaseSelectorView easeSelector, EditorSettings settings, VisualElement root) : base(root)
+            OperationPool operationPool, EaseSelectorView easeSelector, LocalTimelineView localTimeline, EventsTimelineView eventsTimeline,
+            EditorSettings settings, VisualElement root) : base(root)
         {
             _gameData = gameData;
             _gameResources = gameResources;
@@ -71,6 +83,8 @@ namespace BH.Services.GameEditor.InspectorKey
             _editor = editor;
             _operationPool = operationPool;
             _easeSelector = easeSelector;
+            _localTimeline = localTimeline;
+            _eventsTimeline = eventsTimeline;
 
             _core = root.Q<VisualElement>("keyframe-core");
             _core.style.display = DisplayStyle.None; // hidden until Bind() - nothing selected yet
@@ -78,6 +92,8 @@ namespace BH.Services.GameEditor.InspectorKey
             _frameField = root.Q<IntegerField>("keyframe-frame");
             _delete = root.Q<Button>("keyframe-delete");
             _ease = root.Q<Button>("keyframe-ease");
+            _prev = root.Q<Button>("keyframe-prev");
+            _next = root.Q<Button>("keyframe-next");
             _frameField.isDelayed = true;
 
             // The button only had a click handler to OPEN the picker - nothing ever showed which
@@ -106,6 +122,40 @@ namespace BH.Services.GameEditor.InspectorKey
                 { KeyTrack.Volume, new InspectorKeyVolumeView(root, settings, editor, operationPool, gameData) },
                 { KeyTrack.StereoPan, new InspectorKeyStereoPanView(root, settings, editor, operationPool, gameData) },
             };
+            _eventTrackViews = new Dictionary<KeyTrack, IInspectorEventKeyTrackView>
+            {
+                { KeyTrack.CameraPosition, new InspectorEventKeyCameraPositionView(root, settings, editor, operationPool, gameData) },
+                { KeyTrack.CameraRotation, new InspectorEventKeyCameraRotationView(root, settings, editor, operationPool, gameData) },
+                { KeyTrack.CameraZoom, new InspectorEventKeyCameraZoomView(root, settings, editor, operationPool, gameData) },
+                { KeyTrack.CameraPivot, new InspectorEventKeyCameraPivotView(root, settings, editor, operationPool, gameData) },
+                { KeyTrack.CameraShake, new InspectorEventKeyCameraShakeView(root, settings, editor, operationPool, gameData) },
+
+                { KeyTrack.Marker, new InspectorEventKeyMarkerView(root, settings, editor, operationPool, gameData) },
+                { KeyTrack.Checkpoint, new InspectorEventKeyCheckpointView(root, settings, editor, operationPool, gameData) },
+                { KeyTrack.ScreenLimit, new InspectorEventKeyScreenLimitView(root, settings, editor, operationPool, gameData) },
+                { KeyTrack.Background, new InspectorEventKeyBackgroundView(root, settings, editor, operationPool, gameData) },
+                { KeyTrack.Theme, new InspectorEventKeyThemeView(root, settings, editor, operationPool, gameData) },
+
+                { KeyTrack.Bloom, new InspectorEventKeyBloomView(root, settings, editor, operationPool, gameData) },
+                { KeyTrack.Chromatic, new InspectorEventKeyChromaticView(root, settings, editor, operationPool, gameData) },
+                { KeyTrack.Vignette, new InspectorEventKeyVignetteView(root, settings, editor, operationPool, gameData) },
+                { KeyTrack.Lens, new InspectorEventKeyLensView(root, settings, editor, operationPool, gameData) },
+                { KeyTrack.Grain, new InspectorEventKeyGrainView(root, settings, editor, operationPool, gameData) },
+                { KeyTrack.MotionBlur, new InspectorEventKeyMotionBlurView(root, settings, editor, operationPool, gameData) },
+                { KeyTrack.ColorCurves, new InspectorEventKeyColorCurvesView(root, settings, editor, operationPool, gameData) },
+                { KeyTrack.LiftGammaGain, new InspectorEventKeyLiftGammaGainView(root, settings, editor, operationPool, gameData) },
+                { KeyTrack.ShadowsMidtonesHighlights, new InspectorEventKeyShadowsMidtonesHighlightsView(root, settings, editor, operationPool, gameData) },
+                { KeyTrack.WhiteBalance, new InspectorEventKeyWhiteBalanceView(root, settings, editor, operationPool, gameData) },
+                { KeyTrack.AnalogGlitch, new InspectorEventKeyAnalogGlitchView(root, settings, editor, operationPool, gameData) },
+                { KeyTrack.DigitalGlitch, new InspectorEventKeyDigitalGlitchView(root, settings, editor, operationPool, gameData) },
+
+                { KeyTrack.PlayerVisible, new InspectorEventKeyBoolTrackView(root, "keyframe-playervisible-foldout", "Visible",
+                    level => level.Game.PlayerEvents.Visibles, typeof(OpPlayerKeyVisibleValue), editor, operationPool, gameData) },
+                { KeyTrack.PlayerControl, new InspectorEventKeyBoolTrackView(root, "keyframe-playercontrol-foldout", "Control",
+                    level => level.Game.PlayerEvents.Controls, typeof(OpPlayerKeyControlValue), editor, operationPool, gameData) },
+                { KeyTrack.PlayerCollision, new InspectorEventKeyBoolTrackView(root, "keyframe-playercollision-foldout", "Collision",
+                    level => level.Game.PlayerEvents.Collisions, typeof(OpPlayerKeyCollisionValue), editor, operationPool, gameData) },
+            };
         }
 
         protected override void InitializeImpl()
@@ -118,7 +168,11 @@ namespace BH.Services.GameEditor.InspectorKey
 
             _delete.SubscribeCallback<ClickEvent>(OnDeleteClicked).AddTo(_disposables);
             _ease.SubscribeCallback<ClickEvent>(OnEaseClicked).AddTo(_disposables);
+            _prev.SubscribeCallback<ClickEvent>(OnPrevClicked).AddTo(_disposables);
+            _next.SubscribeCallback<ClickEvent>(OnNextClicked).AddTo(_disposables);
             _frameField.SubscribeCallbackValue(_frameChangedRunner.CallAsync).AddTo(_disposables);
+
+            RefreshNavigation(); // nothing selected yet - replaces the UXML placeholder text/enabled state
         }
         protected override void DisposeImpl()
         {
@@ -129,12 +183,25 @@ namespace BH.Services.GameEditor.InspectorKey
                 trackView.Dispose();
             foreach (var trackView in _audioTrackViews.Values)
                 trackView.Dispose();
+            foreach (var trackView in _eventTrackViews.Values)
+                trackView.Dispose();
         }
 
         private void OnKeyAdd(KeyId key)
         {
-            if (key.IsEventKey) return; // event-domain keys have no RectObject/LevelTrack data to bind here
             if (_gameData.Level == null) return;
+
+            if (key.IsEventKey)
+            {
+                UnbindCurrent();
+                _boundKey = key;
+
+                _core.style.display = DisplayStyle.Flex;
+                RefreshBaseFields();
+                if (_eventTrackViews.TryGetValue((KeyTrack)key.Track, out var eventTrackView))
+                    eventTrackView.Bind(key.Frame);
+                return;
+            }
 
             if (key.IsAudioKey)
             {
@@ -172,7 +239,12 @@ namespace BH.Services.GameEditor.InspectorKey
         {
             if (_boundKey == null) return;
 
-            if (_boundKey.Value.IsAudioKey)
+            if (_boundKey.Value.IsEventKey)
+            {
+                if (_eventTrackViews.TryGetValue((KeyTrack)_boundKey.Value.Track, out var eventTrackView))
+                    eventTrackView.Unbind();
+            }
+            else if (_boundKey.Value.IsAudioKey)
             {
                 if (_audioTrackViews.TryGetValue((KeyTrack)_boundKey.Value.Track, out var audioTrackView))
                     audioTrackView.Unbind();
@@ -188,6 +260,7 @@ namespace BH.Services.GameEditor.InspectorKey
             _briefInfo.text = string.Empty;
             _easePreview.SetPoints(System.Array.Empty<Vector2>());
             _core.style.display = DisplayStyle.None;
+            RefreshNavigation();
         }
 
         private void OnOperationApplied(LevelEditorOperation operation)
@@ -212,21 +285,90 @@ namespace BH.Services.GameEditor.InspectorKey
             if (_boundKey == null) return;
             var key = _boundKey.Value;
 
+            if (key.IsEventKey)
+            {
+                _briefInfo.text = $"event, track={(KeyTrack)key.Track}, frame={key.Frame}";
+                _frameField.SetValueWithoutNotify(key.Frame);
+
+                if (_eventTrackViews.TryGetValue((KeyTrack)key.Track, out var eventTrackView))
+                {
+                    _ease.SetEnabled(eventTrackView.HasEase);
+                    if (eventTrackView.HasEase) RefreshEasePreview(eventTrackView.CurrentEase);
+                    else _easePreview.SetPoints(System.Array.Empty<Vector2>());
+                }
+                RefreshNavigation();
+                return;
+            }
+
             if (key.IsAudioKey)
             {
                 _briefInfo.text = $"audioId={key.AsAudioId.value}, track={(KeyTrack)key.Track}, global-frame={_boundAudioTrack.StartFrame + key.Frame}";
                 _frameField.SetValueWithoutNotify(key.Frame);
 
+                _ease.SetEnabled(true);
                 if (_audioTrackViews.TryGetValue((KeyTrack)key.Track, out var audioTrackView))
                     RefreshEasePreview(audioTrackView.CurrentEase);
+                RefreshNavigation();
                 return;
             }
 
             _briefInfo.text = $"id={key.AsObjectId.value}, track={(KeyTrack)key.Track}, global-frame={_boundObject.StartFrame + key.Frame}";
             _frameField.SetValueWithoutNotify(key.Frame);
 
+            _ease.SetEnabled(true);
             if (_trackViews.TryGetValue((KeyTrack)key.Track, out var trackView))
                 RefreshEasePreview(trackView.CurrentEase);
+            RefreshNavigation();
+        }
+
+        // ==================== Prev/Next keyframe navigation (keyframe-prev/keyframe-next buttons) ====================
+
+        // Every domain (object/audio -> LocalTimelineView, event -> EventsTimelineView) already
+        // maintains its own KeyId <-> (frame, lane) picture for whatever it currently shows - see
+        // ITimelineKeyNavigation - so navigation here never needs its own copy of "sorted frames
+        // per track", just picks which of the two timelines is relevant to the bound key's domain.
+        private ITimelineKeyNavigation ResolveTimeline(KeyId key) => key.IsEventKey ? _eventsTimeline : _localTimeline;
+
+        private void RefreshNavigation()
+        {
+            if (_boundKey == null)
+            {
+                SetNavButton(_prev, false, null, "◀ Prev");
+                SetNavButton(_next, false, null, "Next ▶");
+                return;
+            }
+
+            var key = _boundKey.Value;
+            var timeline = ResolveTimeline(key);
+
+            var hasPrev = timeline.TryGetNeighborKey(key, -1, out var prevKey);
+            var hasNext = timeline.TryGetNeighborKey(key, 1, out var nextKey);
+
+            SetNavButton(_prev, hasPrev, hasPrev ? prevKey.Frame : null, "◀ Prev");
+            SetNavButton(_next, hasNext, hasNext ? nextKey.Frame : null, "Next ▶");
+        }
+
+        private static void SetNavButton(Button button, bool enabled, int? targetFrame, string baseText)
+        {
+            button.SetEnabled(enabled);
+            button.text = enabled && targetFrame.HasValue ? $"{baseText} ({targetFrame.Value})" : baseText;
+        }
+
+        private void OnPrevClicked(ClickEvent evt) => NavigateTo(-1);
+        private void OnNextClicked(ClickEvent evt) => NavigateTo(1);
+
+        private void NavigateTo(int direction)
+        {
+            if (_boundKey == null) return;
+            var key = _boundKey.Value;
+            var timeline = ResolveTimeline(key);
+            if (!timeline.TryGetNeighborKey(key, direction, out var neighbor)) return;
+
+            // Re-selecting rebinds everything (OnKeyRemove/OnKeyAdd -> RefreshBaseFields ->
+            // RefreshNavigation), same pattern OnFrameChanged's own re-select already follows.
+            _keySelection.Deselect(key);
+            _keySelection.Select(neighbor);
+            timeline.TryFocusKey(neighbor);
         }
 
         private void RefreshEasePreview(EaseType ease)
@@ -256,6 +398,32 @@ namespace BH.Services.GameEditor.InspectorKey
         {
             if (_boundKey == null) return UniTask.CompletedTask;
             var key = _boundKey.Value;
+
+            if (key.IsEventKey)
+            {
+                var track = (KeyTrack)key.Track;
+                var maxFrame = _gameData.Level.Settings.FrameLength - 1;
+                var newEventFrame = Mathf.Clamp(_frameField.value, FrameRules.MinFrame, maxFrame);
+                if (newEventFrame == key.Frame)
+                {
+                    _frameField.SetValueWithoutNotify(key.Frame);
+                    return UniTask.CompletedTask;
+                }
+
+                var eventOperation = (ILevelKeyframeOperation)_operationPool.Get(LevelKeyOperationTypes.GetStructural(track));
+                eventOperation.InitMove(key.Frame, newEventFrame);
+                _editor.Execute((LevelEditorOperation)eventOperation, _gameData);
+
+                if (eventOperation.MoveSkipped)
+                {
+                    _frameField.SetValueWithoutNotify(key.Frame);
+                    return UniTask.CompletedTask;
+                }
+
+                _keySelection.Deselect(key);
+                _keySelection.Select(KeyId.Event((int)track, newEventFrame));
+                return UniTask.CompletedTask;
+            }
 
             if (key.IsAudioKey)
             {
@@ -315,6 +483,16 @@ namespace BH.Services.GameEditor.InspectorKey
             if (_boundKey == null) return;
             var key = _boundKey.Value;
 
+            if (key.IsEventKey)
+            {
+                var eventOperation = (ILevelKeyframeOperation)_operationPool.Get(LevelKeyOperationTypes.GetStructural((KeyTrack)key.Track));
+                eventOperation.InitRemove(key.Frame);
+                _editor.Execute((LevelEditorOperation)eventOperation, _gameData);
+
+                _keySelection.Deselect(key);
+                return;
+            }
+
             if (key.IsAudioKey)
             {
                 var audioOperation = (IAudioKeyframeOperation)_operationPool.Get(AudioKeyOperationTypes.GetStructural((KeyTrack)key.Track));
@@ -337,6 +515,13 @@ namespace BH.Services.GameEditor.InspectorKey
             if (_boundKey == null) return;
             var key = _boundKey.Value;
             var track = (KeyTrack)key.Track;
+
+            if (key.IsEventKey)
+            {
+                if (!_eventTrackViews.TryGetValue(track, out var eventTrackView) || !eventTrackView.HasEase) return;
+                _easeSelector.Open(eventTrackView.CurrentEase, ease => eventTrackView.SetEase(ease));
+                return;
+            }
 
             if (key.IsAudioKey)
             {

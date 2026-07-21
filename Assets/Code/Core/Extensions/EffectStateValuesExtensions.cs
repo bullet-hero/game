@@ -124,19 +124,19 @@ namespace BH.Core.Extensions
             }
         }
 
-        public static IColor ToIColor(this Color4State state)
+        public static IColor4 ToIColor(this Color4State state)
         {
             switch (state.GetStateType())
             {
                 case ColorType.Value:
                     var v = state.GetValue();
-                    return new ColorValue(v.x, v.y, v.z, v.w);
+                    return new Color4Value(v.x, v.y, v.z, v.w);
                 case ColorType.ThemeRef:
-                    return new ColorThemeRef(state.GetAdditional());
+                    return new Color4ThemeRef(state.GetAdditional());
                 case ColorType.RandomMinMax:
                     var min = state.GetValue();
                     var max = state.GetValue2();
-                    return new ColorMinMax(min.x, min.y, min.z, min.w, max.x, max.y, max.z, max.w);
+                    return new Color4MinMax(min.x, min.y, min.z, min.w, max.x, max.y, max.z, max.w);
                 default:
                     throw new ArgumentOutOfRangeException();
             }
@@ -161,7 +161,7 @@ namespace BH.Core.Extensions
             {
                 var key = state.GetColor(i);
                 var color = key.colorHDR;
-                colorKeys.Add(new GradientColorKeyValue(new ColorValue(color.x, color.y, color.z, color.w), key.time));
+                colorKeys.Add(new GradientColorKeyValue(new Color4Value(color.x, color.y, color.z, color.w), key.time));
             }
             var alphaKeys = new List<GradientAlphaKeyValue>(state.AlphaLength);
             for (var i = 0; i < state.AlphaLength; i++)

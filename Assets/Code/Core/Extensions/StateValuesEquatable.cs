@@ -187,6 +187,33 @@ namespace BH.Core.Extensions
             };
         }
         
+        public static bool EqualsColor3<T>(ref T self, ref T other) where T : unmanaged, IColor3State
+        {
+            var selfType = self.GetStateType();
+            if (selfType != other.GetStateType()) return false;
+
+            return selfType switch
+            {
+                ColorType.Value => self.GetValue().Equals(other.GetValue()),
+                ColorType.ThemeRef => self.GetAdditional().Equals(other.GetAdditional()),
+                ColorType.RandomMinMax => self.GetValue().Equals(other.GetValue()) &&
+                                          self.GetValue2().Equals(other.GetValue2()),
+                _ => throw new ArgumentOutOfRangeException()
+            };
+        }
+
+        public static int GetHashCodeColor3<T>(ref T self) where T : unmanaged, IColor3State
+        {
+            var selfType = self.GetStateType();
+            return selfType switch
+            {
+                ColorType.Value => HashCode.Combine(selfType, self.GetValue()),
+                ColorType.ThemeRef => HashCode.Combine(selfType, self.GetAdditional()),
+                ColorType.RandomMinMax => HashCode.Combine(selfType, self.GetValue(), self.GetValue2()),
+                _ => throw new ArgumentOutOfRangeException()
+            };
+        }
+
         public static bool EqualsColor4X4<T>(ref T self, ref T other) where T : unmanaged, IColor4X4State
         {
             var selfType1 = self.GetStateTypeBL();

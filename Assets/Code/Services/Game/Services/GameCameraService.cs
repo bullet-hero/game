@@ -26,7 +26,7 @@ namespace BH.Services.Game.Services
                 _player.LevelFrameState.FrameInstances.CameraTransform.ApplyTo(_camera);
                 _camera.backgroundColor = _player.LevelFrameState.FrameBackground.Value.ToColor();
             }
-            // else _camera.backgroundColor = Color.black;
+            else _camera.backgroundColor = Color.black;
         }
     }
 }

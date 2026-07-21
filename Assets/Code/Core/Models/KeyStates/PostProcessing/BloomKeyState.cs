@@ -34,7 +34,7 @@ namespace BH.Core.Models.KeyStates.PostProcessing
 
             intensity = bloomKey.Intensity;
             scatter = bloomKey.Scatter;
-            color = new Color4State(bloomKey.Color);
+            color = new Color4State(bloomKey.Color4);
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]

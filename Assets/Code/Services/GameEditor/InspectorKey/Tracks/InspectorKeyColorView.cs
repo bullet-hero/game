@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 using BH.GameEditor;
 using BH.GameEditor.Composites.Values;
@@ -30,29 +29,23 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
     /// of {TextObject, TextureObject} is ever bound at a time anyway (a given ObjectId is only
     /// ever one concrete type), so one class owning the Foldout outright is simpler and correct.
     ///
-    /// Also owns the top-level "keyframe-type" DropdownField (Color4X4KeyType switch) - it lives
-    /// outside the foldout in EditorScreen.uxml, so it's queried from the same tab root and shown
-    /// only while a TextureObject's Color key is bound.
+    /// The shape (Color4X4KeyType) shown for a TextureObject's Color key is derived purely from
+    /// the bound keyframe's own GetModelType() - there's no more author-facing switch for it (the
+    /// old "keyframe-type" DropdownField was removed from EditorScreen.uxml in favor of the
+    /// keyframe-prev/keyframe-next navigation buttons; see InspectorKeyView).
     /// </summary>
     public class InspectorKeyColorView : IInspectorKeyTrackView
     {
-        private static readonly List<string> ShapeChoices = new()
-        {
-            nameof(Color4X4KeyType.Value), nameof(Color4X4KeyType.Horizontal),
-            nameof(Color4X4KeyType.Vertical), nameof(Color4X4KeyType.BariCentrical),
-        };
-
         private enum Mode { None, Text, Texture }
 
         private readonly Foldout _foldout;
-        private readonly DropdownField _shapeDropdown;
-        private readonly ColorValueView[] _colorViews;
+        private readonly Color4ValueView[] _colorViews;
         private readonly LevelEditor _editor;
         private readonly OperationPool _operationPool;
         private readonly GameData _gameData;
         private readonly CompositeDisposable _disposables = new(8);
 
-        private readonly IColor[] _cornerColors = new IColor[4];
+        private readonly IColor4[] _cornerColors = new IColor4[4];
 
         private Mode _mode = Mode.None;
         private ObjectId _objectId;
@@ -69,18 +62,15 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
             _foldout = root.Q<Foldout>("keyframe-color-foldout");
             _foldout.Clear();
             _foldout.style.display = DisplayStyle.None; // hidden until Bind() - only the selected key's track shows
-            _shapeDropdown = root.Q<DropdownField>("keyframe-type");
-            _shapeDropdown.choices = new List<string>(ShapeChoices);
-            _shapeDropdown.style.display = DisplayStyle.None;
 
             _editor = editor;
             _operationPool = operationPool;
             _gameData = gameData;
 
-            _colorViews = new ColorValueView[4];
+            _colorViews = new Color4ValueView[4];
             for (var i = 0; i < 4; i++)
             {
-                var view = new ColorValueView(settings.ColorValueViewTemplate, settings.DirtyFieldDelay);
+                var view = new Color4ValueView(settings.Color4ValueViewTemplate, settings.ColorWheelViewTemplate, settings.DirtyFieldDelay);
                 view.style.flexGrow = 1; // stretch to the Foldout's full width (VisualElements don't grow by default)
                 _colorViews[i] = view;
                 _foldout.Add(view);
@@ -88,8 +78,6 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
                 var cornerIndex = i;
                 view.ValueChanged.Subscribe(value => OnColorChanged(cornerIndex, value)).AddTo(_disposables);
             }
-
-            _shapeDropdown.SubscribeCallbackValue(OnShapeChanged).AddTo(_disposables);
         }
 
         public void Bind(RectObject obj, int frame)
@@ -111,7 +99,6 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
             _ease = keyframe.Ease;
 
             _foldout.style.display = DisplayStyle.Flex;
-            _shapeDropdown.style.display = DisplayStyle.None;
             ShowCorners(1);
             _cornerColors[0] = keyframe.Value;
             _colorViews[0].Bind(keyframe.Value);
@@ -130,8 +117,6 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
             _currentShape = keyframe.GetModelType();
 
             _foldout.style.display = DisplayStyle.Flex;
-            _shapeDropdown.style.display = DisplayStyle.Flex;
-            _shapeDropdown.SetValueWithoutNotify(_currentShape.ToString());
             ApplyShape(keyframe);
         }
         public void Unbind()
@@ -142,7 +127,6 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
             foreach (var view in _colorViews)
                 view.Unbind();
             _foldout.style.display = DisplayStyle.None;
-            _shapeDropdown.style.display = DisplayStyle.None;
         }
 
         private void ApplyShape(IColor4X4Key keyframe)
@@ -160,31 +144,31 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
                 {
                     var horizontal = (ColorHorizontalKey)keyframe;
                     ShowCorners(2);
-                    Bind(0, horizontal.ColorLeft);
-                    Bind(1, horizontal.ColorRight);
+                    Bind(0, horizontal.Color4Left);
+                    Bind(1, horizontal.Color4Right);
                     break;
                 }
                 case Color4X4KeyType.Vertical:
                 {
                     var vertical = (ColorVerticalKey)keyframe;
                     ShowCorners(2);
-                    Bind(0, vertical.ColorBottom);
-                    Bind(1, vertical.ColorTop);
+                    Bind(0, vertical.Color4Bottom);
+                    Bind(1, vertical.Color4Top);
                     break;
                 }
                 case Color4X4KeyType.BariCentrical:
                 {
                     var bariCentric = (Color4X4Key)keyframe;
                     ShowCorners(4);
-                    Bind(0, bariCentric.ColorBL);
-                    Bind(1, bariCentric.ColorBR);
-                    Bind(2, bariCentric.ColorTL);
-                    Bind(3, bariCentric.ColorTR);
+                    Bind(0, bariCentric.Color4BL);
+                    Bind(1, bariCentric.Color4BR);
+                    Bind(2, bariCentric.Color4TL);
+                    Bind(3, bariCentric.Color4TR);
                     break;
                 }
             }
 
-            void Bind(int corner, IColor value)
+            void Bind(int corner, IColor4 value)
             {
                 _cornerColors[corner] = value;
                 _colorViews[corner].Bind(value);
@@ -194,30 +178,6 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
         {
             for (var i = 0; i < _colorViews.Length; i++)
                 _colorViews[i].style.display = i < count ? DisplayStyle.Flex : DisplayStyle.None;
-        }
-
-        // Switching the Color4X4KeyType shape carries corner[0]'s current color over as a seed
-        // for every newly-shown corner, same "don't lose the author's place" philosophy as the
-        // generic Value views' own type dropdowns.
-        private void OnShapeChanged(ChangeEvent<string> evt)
-        {
-            if (_mode != Mode.Texture) return;
-
-            var newShape = (Color4X4KeyType)Enum.Parse(typeof(Color4X4KeyType), evt.newValue);
-            var seed = _cornerColors[0] ?? new ColorValue(1f, 1f, 1f, 1f);
-            _currentShape = newShape;
-
-            IColor4X4Key keyframe = newShape switch
-            {
-                Color4X4KeyType.Value => new Color4Key(seed, _frame, _ease),
-                Color4X4KeyType.Horizontal => new ColorHorizontalKey(seed, _frame, _ease),
-                Color4X4KeyType.Vertical => new ColorVerticalKey(seed, _frame, _ease),
-                Color4X4KeyType.BariCentrical => new Color4X4Key(seed, _frame, _ease),
-                _ => new Color4Key(seed, _frame, _ease),
-            };
-
-            ApplyShape(keyframe);
-            ExecuteTexture(keyframe);
         }
 
         /// <summary> Re-executes the currently bound corner(s) under a new Ease (InspectorKeyView's Ease picker button). </summary>
@@ -234,7 +194,7 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
             ExecuteTexture(BuildTextureKeyframeFromCorners());
         }
 
-        private void OnColorChanged(int cornerIndex, IColor value)
+        private void OnColorChanged(int cornerIndex, IColor4 value)
         {
             _cornerColors[cornerIndex] = value;
             if (!IsBind) return;
@@ -256,7 +216,7 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
             _ => new Color4Key(_cornerColors[0], _frame, _ease),
         };
 
-        private void ExecuteText(IColor value)
+        private void ExecuteText(IColor4 value)
         {
             var keyframe = new Color4Key(value, _frame, _ease);
             var operation = _operationPool.Get<OpKeyTextColorValue>();

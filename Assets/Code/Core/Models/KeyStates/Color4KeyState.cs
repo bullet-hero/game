@@ -44,7 +44,7 @@ namespace BH.Core.Models.KeyStates
         public Color4KeyState(Color4Key value, int framerate)
             : this(value.Value, value.Frame, FrameUtils.ToTime(value.Frame, framerate), value.Ease) { }
         
-        public Color4KeyState(IColor value, int frame, float time, EaseType ease)
+        public Color4KeyState(IColor4 value, int frame, float time, EaseType ease)
         {
             this.frame = frame;
             this.time = time;
@@ -54,19 +54,19 @@ namespace BH.Core.Models.KeyStates
             switch (type)
             {
                 case ColorType.Value:
-                    var valueValue = (ColorValue)value;
+                    var valueValue = (Color4Value)value;
                     this.value = valueValue.ToFloat4();
                     value2 = new float4();
                     additional = 0;
                     break;
                 case ColorType.ThemeRef:
-                    var themeRef = (ColorThemeRef)value;
+                    var themeRef = (Color4ThemeRef)value;
                     this.value = new float4();
                     value2 = new float4();
                     additional = themeRef.ThemeColorIndex;
                     break;
                 case ColorType.RandomMinMax:
-                    var randomMinMax = (ColorMinMax)value;
+                    var randomMinMax = (Color4MinMax)value;
                     this.value = randomMinMax.MinToFloat4();
                     value2 = randomMinMax.MaxToFloat4();
                     additional = 0;

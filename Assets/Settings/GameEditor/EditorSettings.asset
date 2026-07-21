@@ -101,7 +101,7 @@ MonoBehaviour:
     handleSizePx: 14
     handleColor: {r: 1, g: 0.25, b: 0.2, a: 1}
   <AudioLaneHeight>k__BackingField: 64
-  <AudioWaveformColor>k__BackingField: {r: 0.740566, g: 0.8293198, b: 1, a: 0.19607843}
+  <AudioWaveformColor>k__BackingField: {r: 1, g: 1, b: 1, a: 1}
   <LocalTimelineItemsDrawerConfig>k__BackingField:
     template: {fileID: 9197481963319205126, guid: e27bfcffa6d24344ba0df7a78370f0ce, type: 3}
     pixelsPerFrame: 20
@@ -163,7 +163,9 @@ MonoBehaviour:
   <FloatValueViewTemplate>k__BackingField: {fileID: 9197481963319205126, guid: baec4258b89bc6c42a8db0bf66067244, type: 3}
   <Vector2ValueViewTemplate>k__BackingField: {fileID: 9197481963319205126, guid: 721096b5a4e267c45be137b2ea9b2af1, type: 3}
   <Vector3ValueViewTemplate>k__BackingField: {fileID: 9197481963319205126, guid: 66c2abd0750025f4490f103cf9d31240, type: 3}
-  <ColorValueViewTemplate>k__BackingField: {fileID: 9197481963319205126, guid: 9b004e302425d8342b786020fc763e22, type: 3}
+  <Color4ValueViewTemplate>k__BackingField: {fileID: 9197481963319205126, guid: e40b1fcd793131244bb0ebae418dd421, type: 3}
+  <Color3ValueViewTemplate>k__BackingField: {fileID: 9197481963319205126, guid: 87ea6ffcadb0a0f4a8701bd524d99701, type: 3}
+  <ColorWheelViewTemplate>k__BackingField: {fileID: 9197481963319205126, guid: 9be05b378de713b498dbafc01cb9ba60, type: 3}
   <AudioEffectSliderTemplate>k__BackingField: {fileID: 9197481963319205126, guid: 384be6cbe3d0753409bbdad4bb5e0a97, type: 3}
   <AudioEffectToggleTemplate>k__BackingField: {fileID: 9197481963319205126, guid: ff433a616fd15734886162bbf81e6de1, type: 3}
   <MarchingLineColorA>k__BackingField:

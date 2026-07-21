@@ -27,7 +27,7 @@ namespace BH.Services.GameEditor.Services
         }
 
         /// <summary> Creates a brand new theme from the given name/matrix, returning its freshly allocated id. </summary>
-        public ThemeId AddTheme(string name, ColorValue[] matrix)
+        public ThemeId AddTheme(string name, Color4Value[] matrix)
         {
             var themeId = NextUserThemeId();
             var theme = new Theme(themeId, name, matrix);
@@ -38,7 +38,7 @@ namespace BH.Services.GameEditor.Services
             return themeId;
         }
         /// <summary> Replaces an existing theme's name/matrix in place (same id). </summary>
-        public void UpdateTheme(ThemeId themeId, string name, ColorValue[] matrix)
+        public void UpdateTheme(ThemeId themeId, string name, Color4Value[] matrix)
         {
             var operation = _operationPool.Get<OpLevelUpdateThemeResource>();
             operation.Init(themeId, name, matrix);

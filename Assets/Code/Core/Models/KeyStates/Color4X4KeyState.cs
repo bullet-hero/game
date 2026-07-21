@@ -91,37 +91,37 @@ namespace BH.Core.Models.KeyStates
                 {
                     var colorHorizontalKey = (ColorHorizontalKey)color;
                     
-                    SetColorImpl(ref typeBL, ref valueBL1, ref valueBL2, ref additionalBL, colorHorizontalKey.ColorLeft);
-                    SetColorImpl(ref typeBR, ref valueBR1, ref valueBR2, ref additionalBR, colorHorizontalKey.ColorRight);
-                    SetColorImpl(ref typeTL, ref valueTL1, ref valueTL2, ref additionalTL, colorHorizontalKey.ColorLeft);
-                    SetColorImpl(ref typeTR, ref valueTR1, ref valueTR2, ref additionalTR, colorHorizontalKey.ColorRight);
+                    SetColorImpl(ref typeBL, ref valueBL1, ref valueBL2, ref additionalBL, colorHorizontalKey.Color4Left);
+                    SetColorImpl(ref typeBR, ref valueBR1, ref valueBR2, ref additionalBR, colorHorizontalKey.Color4Right);
+                    SetColorImpl(ref typeTL, ref valueTL1, ref valueTL2, ref additionalTL, colorHorizontalKey.Color4Left);
+                    SetColorImpl(ref typeTR, ref valueTR1, ref valueTR2, ref additionalTR, colorHorizontalKey.Color4Right);
                     break;
                 }
                 case Color4X4KeyType.Vertical:
                 {
                     var colorVerticalKey = (ColorVerticalKey)color;
                     
-                    SetColorImpl(ref typeBL, ref valueBL1, ref valueBL2, ref additionalBL, colorVerticalKey.ColorBottom);
-                    SetColorImpl(ref typeBR, ref valueBR1, ref valueBR2, ref additionalBR, colorVerticalKey.ColorBottom);
-                    SetColorImpl(ref typeTL, ref valueTL1, ref valueTL2, ref additionalTL, colorVerticalKey.ColorTop);
-                    SetColorImpl(ref typeTR, ref valueTR1, ref valueTR2, ref additionalTR, colorVerticalKey.ColorTop);
+                    SetColorImpl(ref typeBL, ref valueBL1, ref valueBL2, ref additionalBL, colorVerticalKey.Color4Bottom);
+                    SetColorImpl(ref typeBR, ref valueBR1, ref valueBR2, ref additionalBR, colorVerticalKey.Color4Bottom);
+                    SetColorImpl(ref typeTL, ref valueTL1, ref valueTL2, ref additionalTL, colorVerticalKey.Color4Top);
+                    SetColorImpl(ref typeTR, ref valueTR1, ref valueTR2, ref additionalTR, colorVerticalKey.Color4Top);
                     break;
                 }
                 case Color4X4KeyType.BariCentrical:
                 {
                     var color4X4Key = (Color4X4Key)color;
                     
-                    SetColorImpl(ref typeBL, ref valueBL1, ref valueBL2, ref additionalBL, color4X4Key.ColorBL);
-                    SetColorImpl(ref typeBR, ref valueBR1, ref valueBR2, ref additionalBR, color4X4Key.ColorBR);
-                    SetColorImpl(ref typeTL, ref valueTL1, ref valueTL2, ref additionalTL, color4X4Key.ColorTL);
-                    SetColorImpl(ref typeTR, ref valueTR1, ref valueTR2, ref additionalTR, color4X4Key.ColorTR);
+                    SetColorImpl(ref typeBL, ref valueBL1, ref valueBL2, ref additionalBL, color4X4Key.Color4BL);
+                    SetColorImpl(ref typeBR, ref valueBR1, ref valueBR2, ref additionalBR, color4X4Key.Color4BR);
+                    SetColorImpl(ref typeTL, ref valueTL1, ref valueTL2, ref additionalTL, color4X4Key.Color4TL);
+                    SetColorImpl(ref typeTR, ref valueTR1, ref valueTR2, ref additionalTR, color4X4Key.Color4TR);
                     break;
                 }
                 default: throw new ArgumentOutOfRangeException();
             }
         }
         
-        public Color4X4KeyState(IColor colorBL, IColor colorBR, IColor colorTL, IColor colorTR,
+        public Color4X4KeyState(IColor4 color4BL, IColor4 color4BR, IColor4 color4TL, IColor4 color4TR,
             int frame, float time, EaseType ease)
         {
             this = default;
@@ -130,33 +130,33 @@ namespace BH.Core.Models.KeyStates
             this.time = time;
             this.ease = ease;
             
-            SetColorImpl(ref typeBL, ref valueBL1, ref valueBL2, ref additionalBL, colorBL);
-            SetColorImpl(ref typeBR, ref valueBR1, ref valueBR2, ref additionalBR, colorBR);
-            SetColorImpl(ref typeTL, ref valueTL1, ref valueTL2, ref additionalTL, colorTL);
-            SetColorImpl(ref typeTR, ref valueTR1, ref valueTR2, ref additionalTR, colorTR);
+            SetColorImpl(ref typeBL, ref valueBL1, ref valueBL2, ref additionalBL, color4BL);
+            SetColorImpl(ref typeBR, ref valueBR1, ref valueBR2, ref additionalBR, color4BR);
+            SetColorImpl(ref typeTL, ref valueTL1, ref valueTL2, ref additionalTL, color4TL);
+            SetColorImpl(ref typeTR, ref valueTR1, ref valueTR2, ref additionalTR, color4TR);
         }
 
         // ReSharper disable once RedundantAssignment
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        private static void SetColorImpl(ref ColorType type, ref float4 value1, ref float4 value2, ref int additional, IColor color)
+        private static void SetColorImpl(ref ColorType type, ref float4 value1, ref float4 value2, ref int additional, IColor4 color4)
         {
-            type = color.GetModelType();
+            type = color4.GetModelType();
             switch (type)
             {
                 case ColorType.Value:
-                    var colorValue = (ColorValue)color;
+                    var colorValue = (Color4Value)color4;
                     value1 = colorValue.ToFloat4();
                     value2 = new float4();
                     additional = 0;
                     break;
                 case ColorType.ThemeRef:
-                    var colorThemeRef = (ColorThemeRef)color;
+                    var colorThemeRef = (Color4ThemeRef)color4;
                     value1 = new float4();
                     value2 = new float4();
                     additional = colorThemeRef.ThemeColorIndex;
                     break;
                 case ColorType.RandomMinMax:
-                    var colorRandomMinMax = (ColorMinMax)color;
+                    var colorRandomMinMax = (Color4MinMax)color4;
                     value1 = colorRandomMinMax.MinToFloat4();
                     value2 = colorRandomMinMax.MaxToFloat4();
                     additional = 0;

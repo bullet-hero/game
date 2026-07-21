@@ -1,0 +1,29 @@
+using System;
+using BH.SDK.Models.Enum;
+
+namespace BH.Services.GameEditor.InspectorKey.Tracks
+{
+    /// <summary>
+    /// Event-domain (level-global, no owning ObjectId/AudioId) counterpart of
+    /// IInspectorKeyTrackView/IInspectorAudioKeyTrackView - lets InspectorKeyView hold all 25 event
+    /// tracks (CameraEvents/GameEvents/PostProcessingEvents/PlayerEvents, see
+    /// LevelKeyOperationTypes/LevelKeyValueOperationTypes for the full list) in a single Dictionary.
+    /// Bind(frame) alone (no owner) since these tracks are one List&lt;TKeyframe&gt; per level.
+    /// </summary>
+    public interface IInspectorEventKeyTrackView : IDisposable
+    {
+        void Bind(int frame);
+        void Unbind();
+
+        /// <summary> False for the 5 tracks whose keyframe type has no Ease (Marker, Checkpoint,
+        /// PlayerVisible, PlayerControl, PlayerCollision - none of them implement IKeyframe, only
+        /// IFrame) - InspectorKeyView hides/disables the Ease button whenever this is false. </summary>
+        bool HasEase { get; }
+        /// <summary> Ease of the currently bound keyframe - only meaningful while HasEase is true. </summary>
+        EaseType CurrentEase { get; }
+        /// <summary> Re-executes the bound keyframe's value-edit operation with the same value but a
+        /// new Ease (InspectorKeyView's Ease picker button) - safe to call even when HasEase is
+        /// false (no-op), callers should still prefer to guard on HasEase first. </summary>
+        void SetEase(EaseType ease);
+    }
+}

@@ -27,7 +27,7 @@ namespace BH.GameEditor.Operations.Keyframes
             // vertical/bari-centric), just with the OLD frame - overwrite Frame/Ease afterwards.
             var result = nearest != null
                 ? nearest.Copy()
-                : new Color4Key(new ColorValue(defaults.color.x, defaults.color.y, defaults.color.z, defaults.color.w), frame, FrameRules.DefaultEase);
+                : new Color4Key(new Color4Value(defaults.color.x, defaults.color.y, defaults.color.z, defaults.color.w), frame, FrameRules.DefaultEase);
             result.Frame = frame;
             result.Ease = FrameRules.DefaultEase;
             return result;

@@ -142,14 +142,14 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         }
 
         /// <summary> Sets the selected color stop's Time/RGBA directly (from the numeric detail fields) - RGBA already expected clamped [0,1] by the caller, matching ValueRules.MinColor/MaxColor. No-op if a color stop isn't selected. </summary>
-        public void SetSelectedColor(float time, ColorValue color)
+        public void SetSelectedColor(float time, Color4Value color4)
         {
             if (_selectedKind != StopKind.Color) return;
             time = ClampStopTime(_selectedIndex, _colorKeys.Count, i => _colorKeys[i].Time, time);
 
             var key = _colorKeys[_selectedIndex];
             key.Time = time;
-            key.Color = color;
+            key.Color4 = color4;
 
             _changed.OnNext(Unit.Default);
             MarkDirtyRepaint();
@@ -196,10 +196,10 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         // PerceptualBlend) isn't distinguished here - this is a preview-quality approximation
         // (plain linear blend), same "no exact runtime match required" situation the row-list UI
         // this replaces was already in (it had no preview at all).
-        private ColorValue EvaluateColor(float time)
+        private Color4Value EvaluateColor(float time)
         {
-            if (_colorKeys.Count == 0) return ColorValue.white;
-            if (_colorKeys.Count == 1) return _colorKeys[0].Color.Copy();
+            if (_colorKeys.Count == 0) return Color4Value.white;
+            if (_colorKeys.Count == 1) return _colorKeys[0].Color4.Copy();
 
             for (var i = 0; i < _colorKeys.Count - 1; i++)
             {
@@ -208,13 +208,13 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
                 var b = _colorKeys[i + 1];
                 var dt = b.Time - a.Time;
                 var t = dt > 0f ? Mathf.Clamp01((time - a.Time) / dt) : 0f;
-                return new ColorValue(
-                    Mathf.Lerp(a.Color.R, b.Color.R, t),
-                    Mathf.Lerp(a.Color.G, b.Color.G, t),
-                    Mathf.Lerp(a.Color.B, b.Color.B, t),
-                    Mathf.Lerp(a.Color.A, b.Color.A, t));
+                return new Color4Value(
+                    Mathf.Lerp(a.Color4.R, b.Color4.R, t),
+                    Mathf.Lerp(a.Color4.G, b.Color4.G, t),
+                    Mathf.Lerp(a.Color4.B, b.Color4.B, t),
+                    Mathf.Lerp(a.Color4.A, b.Color4.A, t));
             }
-            return _colorKeys[^1].Color.Copy();
+            return _colorKeys[^1].Color4.Copy();
         }
         private float EvaluateAlpha(float time)
         {
