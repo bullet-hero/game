@@ -42,7 +42,7 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks.PostProcessing
         public EaseType CurrentEase => _ease;
 
         public InspectorEventKeyLiftGammaGainView(VisualElement root, EditorSettings settings,
-            LevelEditor editor, OperationPool operationPool, GameData gameData)
+            LevelEditor editor, OperationPool operationPool, GameData gameData, IThemeRefPicker themeRefPicker)
         {
             _foldout = root.Q<Foldout>("keyframe-liftgammagain-foldout");
             _foldout.Clear();
@@ -52,13 +52,13 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks.PostProcessing
             _active.AddToClassList("toggle1");
             _lift = new Toggle("Lift");
             _lift.AddToClassList("toggle1");
-            _liftColor = new Color4ValueView(settings.Color4ValueViewTemplate, settings.ColorWheelViewTemplate, settings.DirtyFieldDelay) { style = { flexGrow = 1 } };
+            _liftColor = new Color4ValueView(settings.Color4ValueViewTemplate, settings.ColorWheelViewTemplate, themeRefPicker) { style = { flexGrow = 1 } };
             _gamma = new Toggle("Gamma");
             _gamma.AddToClassList("toggle1");
-            _gammaColor = new Color4ValueView(settings.Color4ValueViewTemplate, settings.ColorWheelViewTemplate, settings.DirtyFieldDelay) { style = { flexGrow = 1 } };
+            _gammaColor = new Color4ValueView(settings.Color4ValueViewTemplate, settings.ColorWheelViewTemplate, themeRefPicker) { style = { flexGrow = 1 } };
             _gain = new Toggle("Gain");
             _gain.AddToClassList("toggle1");
-            _gainColor = new Color4ValueView(settings.Color4ValueViewTemplate, settings.ColorWheelViewTemplate, settings.DirtyFieldDelay) { style = { flexGrow = 1 } };
+            _gainColor = new Color4ValueView(settings.Color4ValueViewTemplate, settings.ColorWheelViewTemplate, themeRefPicker) { style = { flexGrow = 1 } };
             _foldout.Add(_active);
             _foldout.Add(_lift);
             _foldout.Add(_liftColor);
@@ -96,10 +96,14 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks.PostProcessing
             _foldout.style.display = DisplayStyle.Flex;
             _active.SetValueWithoutNotify(keyframe.Active);
             _lift.SetValueWithoutNotify(keyframe.Lift);
+            // PostProcessingEvents is level-global - frame is already global
+            _liftColor.SetGlobalFrame(frame);
             _liftColor.Bind(keyframe.LiftColor4);
             _gamma.SetValueWithoutNotify(keyframe.Gamma);
+            _gammaColor.SetGlobalFrame(frame);
             _gammaColor.Bind(keyframe.GammaColor4);
             _gain.SetValueWithoutNotify(keyframe.Gain);
+            _gainColor.SetGlobalFrame(frame);
             _gainColor.Bind(keyframe.GainColor4);
         }
         public void Unbind()

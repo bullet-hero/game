@@ -46,7 +46,7 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks.PostProcessing
         public EaseType CurrentEase => _ease;
 
         public InspectorEventKeyShadowsMidtonesHighlightsView(VisualElement root, EditorSettings settings,
-            LevelEditor editor, OperationPool operationPool, GameData gameData)
+            LevelEditor editor, OperationPool operationPool, GameData gameData, IThemeRefPicker themeRefPicker)
         {
             _foldout = root.Q<Foldout>("keyframe-shadowsmidtoneshighlights-foldout");
             _foldout.Clear();
@@ -56,13 +56,13 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks.PostProcessing
             _active.AddToClassList("toggle1");
             _shadows = new Toggle("Shadows");
             _shadows.AddToClassList("toggle1");
-            _shadowsColor = new Color4ValueView(settings.Color4ValueViewTemplate, settings.ColorWheelViewTemplate, settings.DirtyFieldDelay) { style = { flexGrow = 1 } };
+            _shadowsColor = new Color4ValueView(settings.Color4ValueViewTemplate, settings.ColorWheelViewTemplate, themeRefPicker) { style = { flexGrow = 1 } };
             _midtones = new Toggle("Midtones");
             _midtones.AddToClassList("toggle1");
-            _midtonesColor = new Color4ValueView(settings.Color4ValueViewTemplate, settings.ColorWheelViewTemplate, settings.DirtyFieldDelay) { style = { flexGrow = 1 } };
+            _midtonesColor = new Color4ValueView(settings.Color4ValueViewTemplate, settings.ColorWheelViewTemplate, themeRefPicker) { style = { flexGrow = 1 } };
             _highlights = new Toggle("Highlights");
             _highlights.AddToClassList("toggle1");
-            _highlightsColor = new Color4ValueView(settings.Color4ValueViewTemplate, settings.ColorWheelViewTemplate, settings.DirtyFieldDelay) { style = { flexGrow = 1 } };
+            _highlightsColor = new Color4ValueView(settings.Color4ValueViewTemplate, settings.ColorWheelViewTemplate, themeRefPicker) { style = { flexGrow = 1 } };
             _shadowLimits = new Vector2ValueView(settings.Vector2ValueViewTemplate, settings.DirtyFieldDelay) { style = { flexGrow = 1 } };
             _highlightLimits = new Vector2ValueView(settings.Vector2ValueViewTemplate, settings.DirtyFieldDelay) { style = { flexGrow = 1 } };
             _foldout.Add(_active);
@@ -108,10 +108,14 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks.PostProcessing
             _foldout.style.display = DisplayStyle.Flex;
             _active.SetValueWithoutNotify(keyframe.Active);
             _shadows.SetValueWithoutNotify(keyframe.Shadows);
+            // PostProcessingEvents is level-global - frame is already global
+            _shadowsColor.SetGlobalFrame(frame);
             _shadowsColor.Bind(keyframe.ShadowsColor4);
             _midtones.SetValueWithoutNotify(keyframe.Midtones);
+            _midtonesColor.SetGlobalFrame(frame);
             _midtonesColor.Bind(keyframe.MidtonesColor4);
             _highlights.SetValueWithoutNotify(keyframe.Highlights);
+            _highlightsColor.SetGlobalFrame(frame);
             _highlightsColor.Bind(keyframe.HighlightsColor4);
             _shadowLimits.Bind(keyframe.ShadowLimits);
             _highlightLimits.Bind(keyframe.HighlightLimits);

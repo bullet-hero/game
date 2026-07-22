@@ -56,7 +56,8 @@ namespace BH.Services.GameEditor.InspectorEffect
         public InspectorEffectView(GameData gameData, SelectionService selection, LevelEditor editor,
             OperationPool operationPool, EditorSettings settings, EditorPanelsService panels,
             RegistryManager registryManager, TextureSelectorView textureSelector,
-            CurveEditorView curveEditor, GradientEditorView gradientEditor, VisualElement root) : base(root)
+            CurveEditorView curveEditor, GradientEditorView gradientEditor, ThemeRefSelectorView themeRefSelector,
+            VisualElement root) : base(root)
         {
             _gameData = gameData;
             _selection = selection;
@@ -74,7 +75,7 @@ namespace BH.Services.GameEditor.InspectorEffect
             _shapeView = new InspectorEffectShapeView(root, settings, editor, operationPool, gameData);
             _angleView = new InspectorEffectAngleView(root, settings, editor, operationPool, gameData, curveEditor);
             _scaleView = new InspectorEffectScaleView(root, settings, editor, operationPool, gameData, curveEditor);
-            _colorView = new InspectorEffectColorView(root, settings, editor, operationPool, gameData, gradientEditor);
+            _colorView = new InspectorEffectColorView(root, settings, editor, operationPool, gameData, gradientEditor, themeRefSelector);
         }
 
         protected override void InitializeImpl()

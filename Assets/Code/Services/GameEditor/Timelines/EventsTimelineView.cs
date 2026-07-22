@@ -102,6 +102,7 @@ namespace BH.Services.GameEditor.Timelines
         private readonly OperationPool _operationPool;
         private readonly PlayerService _playerService;
         private readonly KeybindingsService _keybindings;
+        private readonly UserLogger _logger;
 
         private readonly FrameLinesDrawer _frameLinesDrawer;
         private readonly LaneLinesDrawer _laneLinesDrawer;
@@ -124,7 +125,7 @@ namespace BH.Services.GameEditor.Timelines
 
         public EventsTimelineView(GameData gameData, PlayData playData, KeySelectionService keySelection,
             EditorSettings settings, KeybindingsService keybindings, LevelEditor levelEditor,
-            OperationPool operationPool, PlayerService playerService, VisualElement root)
+            OperationPool operationPool, PlayerService playerService, UserLogger logger, VisualElement root)
             : base(keybindings, settings.EventsTimelineConfig, root)
         {
             _gameData = gameData;
@@ -134,6 +135,7 @@ namespace BH.Services.GameEditor.Timelines
             _operationPool = operationPool;
             _playerService = playerService;
             _keybindings = keybindings;
+            _logger = logger;
 
             _frameLinesDrawer = new FrameLinesDrawer(settings.FrameLinesDrawerConfig);
             // `this` as ITimelineLaneSource - lets LaneLinesDrawer skip the center line on header/spacer lanes.
@@ -390,7 +392,13 @@ namespace BH.Services.GameEditor.Timelines
 
             if (_keyIdToTimelineId.ContainsKey(keyId)) return; // already a key there
 
-            ExecuteAdd(track, frame);
+            // ExecuteAdd can refuse the add outright (e.g. Theme with no themes registered) - only
+            // select the new key if a keyframe was actually created, otherwise KeySelectionService/
+            // InspectorKeyView would bind to a KeyId with nothing behind it (InspectorKeyView.OnKeyAdd
+            // sets _boundKey unconditionally for event keys), and a subsequent Delete on that phantom
+            // selection would try to remove a frame that was never inserted - see
+            // LevelKeyframeOperation.RemoveKeyframe's list[index] with index == -1.
+            if (!ExecuteAdd(track, frame)) return;
 
             _keySelection.DeselectAll();
             _keySelection.Select(keyId);
@@ -424,17 +432,24 @@ namespace BH.Services.GameEditor.Timelines
             }
         }
 
-        private void ExecuteAdd(KeyTrack track, int frame)
+        /// <summary> True if a keyframe was actually inserted - callers must not select/act on
+        /// `keyId` when this returns false (see OnEmptyLaneClicked's comment). </summary>
+        private bool ExecuteAdd(KeyTrack track, int frame)
         {
             // A fresh Theme keyframe needs an existing ThemeId to seed from (OpGameKeyTheme falls
             // back to ThemeId.Null otherwise, which isn't a registered key in LevelState.Themes.
             // Matrices) - refuse the add outright while the level has no themes at all, same guard
             // OpGameKeyTheme's own doc comment expects the caller to enforce.
-            if (track == KeyTrack.Theme && _gameData.Level.Resources.Themes.Count == 0) return;
+            if (track == KeyTrack.Theme && _gameData.Level.Resources.Themes.Count == 0)
+            {
+                _logger.Warn("Can't add a Theme keyframe - the level has no themes yet. Add one in Level Settings > Resources > Themes first.");
+                return false;
+            }
 
             var operation = _operationPool.Get(LevelKeyOperationTypes.GetStructural(track));
             ((ILevelKeyframeOperation)operation).InitAdd(frame);
             _levelEditor.Execute(operation, _gameData);
+            return true;
         }
         private void ExecuteRemove(KeyTrack track, int frame)
         {

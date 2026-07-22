@@ -44,7 +44,7 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks.PostProcessing
         public EaseType CurrentEase => _ease;
 
         public InspectorEventKeyVignetteView(VisualElement root, EditorSettings settings,
-            LevelEditor editor, OperationPool operationPool, GameData gameData)
+            LevelEditor editor, OperationPool operationPool, GameData gameData, IThemeRefPicker themeRefPicker)
         {
             _foldout = root.Q<Foldout>("keyframe-vignette-foldout");
             _foldout.Clear();
@@ -52,7 +52,7 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks.PostProcessing
 
             _active = new Toggle("Active");
             _active.AddToClassList("toggle1");
-            _color = new Color4ValueView(settings.Color4ValueViewTemplate, settings.ColorWheelViewTemplate, settings.DirtyFieldDelay) { style = { flexGrow = 1 } };
+            _color = new Color4ValueView(settings.Color4ValueViewTemplate, settings.ColorWheelViewTemplate, themeRefPicker) { style = { flexGrow = 1 } };
             _center = new Vector2ValueView(settings.Vector2ValueViewTemplate, settings.DirtyFieldDelay) { style = { flexGrow = 1 } };
             _intensity = new FloatField("Intensity") { isDelayed = true };
             _intensity.AddToClassList("field1");
@@ -94,6 +94,7 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks.PostProcessing
             IsBind = true;
             _foldout.style.display = DisplayStyle.Flex;
             _active.SetValueWithoutNotify(keyframe.Active);
+            _color.SetGlobalFrame(frame); // PostProcessingEvents is level-global - frame is already global
             _color.Bind(keyframe.Color4);
             _center.Bind(keyframe.Center);
             _intensity.SetValueWithoutNotify(keyframe.Intensity);

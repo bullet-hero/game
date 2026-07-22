@@ -50,6 +50,7 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
         private Mode _mode = Mode.None;
         private ObjectId _objectId;
         private int _frame;
+        private int _globalFrame;
         private EaseType _ease;
         private Color4X4KeyType _currentShape;
 
@@ -57,7 +58,7 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
         public EaseType CurrentEase => _ease;
 
         public InspectorKeyColorView(VisualElement root, EditorSettings settings,
-            LevelEditor editor, OperationPool operationPool, GameData gameData)
+            LevelEditor editor, OperationPool operationPool, GameData gameData, IThemeRefPicker themeRefPicker)
         {
             _foldout = root.Q<Foldout>("keyframe-color-foldout");
             _foldout.Clear();
@@ -70,7 +71,7 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
             _colorViews = new Color4ValueView[4];
             for (var i = 0; i < 4; i++)
             {
-                var view = new Color4ValueView(settings.Color4ValueViewTemplate, settings.ColorWheelViewTemplate, settings.DirtyFieldDelay);
+                var view = new Color4ValueView(settings.Color4ValueViewTemplate, settings.ColorWheelViewTemplate, themeRefPicker);
                 view.style.flexGrow = 1; // stretch to the Foldout's full width (VisualElements don't grow by default)
                 _colorViews[i] = view;
                 _foldout.Add(view);
@@ -96,11 +97,16 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
             _mode = Mode.Text;
             _objectId = obj.ObjectId;
             _frame = frame;
+            // ThemeKeyframe.Frame is always GLOBAL (Theme is a level-wide GameEvents track, not
+            // per-object) - this track's own frame is LOCAL to obj, so it must be converted before
+            // any bound Color4ValueView can resolve/pick a ThemeRef correctly (see IThemeRefAware).
+            _globalFrame = obj.StartFrame + frame;
             _ease = keyframe.Ease;
 
             _foldout.style.display = DisplayStyle.Flex;
             ShowCorners(1);
             _cornerColors[0] = keyframe.Value;
+            _colorViews[0].SetGlobalFrame(_globalFrame);
             _colorViews[0].Bind(keyframe.Value);
         }
         private void BindTexture(RectObject obj, int frame)
@@ -113,6 +119,7 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
             _mode = Mode.Texture;
             _objectId = obj.ObjectId;
             _frame = frame;
+            _globalFrame = obj.StartFrame + frame;
             _ease = keyframe.Ease;
             _currentShape = keyframe.GetModelType();
 
@@ -171,6 +178,7 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
             void Bind(int corner, IColor4 value)
             {
                 _cornerColors[corner] = value;
+                _colorViews[corner].SetGlobalFrame(_globalFrame);
                 _colorViews[corner].Bind(value);
             }
         }

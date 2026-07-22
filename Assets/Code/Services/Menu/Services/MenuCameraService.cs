@@ -18,6 +18,7 @@ namespace BH.Services.Menu.Services
         public void Start()
         {
             _playerSettings.DefaultCameraTransform.ApplyTo(_camera);
+            _camera.backgroundColor = Color.black;
         }
     }
 }

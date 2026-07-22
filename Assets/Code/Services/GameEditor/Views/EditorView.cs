@@ -90,6 +90,7 @@ namespace BH.Services.GameEditor.Views
             ParentSelectorView parentSelectorView, TextureSelectorView textureSelectorView,
             AudioSelectorView audioSelectorView,
             ColliderSelectorView colliderSelectorView, EaseSelectorView easeSelectorView,
+            ThemeSelectorView themeSelectorView, ThemeRefSelectorView themeRefSelectorView,
             FontSelectorView fontSelectorView, StringLocalizedEditorView stringLocalizedEditorView,
             CurveEditorView curveEditorView, GradientEditorView gradientEditorView,
             SelectionService selection, KeybindingsService keybindings,
@@ -161,6 +162,8 @@ namespace BH.Services.GameEditor.Views
             AddChild(textureSelectorView);
             AddChild(colliderSelectorView);
             AddChild(easeSelectorView);
+            AddChild(themeSelectorView);
+            AddChild(themeRefSelectorView);
             AddChild(fontSelectorView);
             AddChild(curveEditorView);
             AddChild(gradientEditorView);

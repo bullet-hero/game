@@ -68,7 +68,8 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
         public bool IsBind => _object != null;
 
         public InspectorEffectColorView(VisualElement root, EditorSettings settings,
-            LevelEditor editor, OperationPool operationPool, GameData gameData, GradientEditorView gradientEditor)
+            LevelEditor editor, OperationPool operationPool, GameData gameData, GradientEditorView gradientEditor,
+            IThemeRefPicker themeRefPicker)
         {
             _editor = editor;
             _operationPool = operationPool;
@@ -92,9 +93,9 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
             _gradientRow.Add(gradientEdit);
             _foldout.Add(_gradientRow);
 
-            var colorARow = CreateColorRow("Color", settings, _foldout);
+            var colorARow = CreateColorRow("Color", settings, _foldout, themeRefPicker);
             _colorARow = colorARow.row; _colorALabel = colorARow.label; _colorAView = colorARow.view;
-            var colorBRow = CreateColorRow("Color B", settings, _foldout);
+            var colorBRow = CreateColorRow("Color B", settings, _foldout, themeRefPicker);
             _colorBRow = colorBRow.row; _colorBView = colorBRow.view;
             var speedRangeRow = CreateVector2Row("Speed Range", settings, _foldout);
             _speedRangeRow = speedRangeRow.row; _speedRangeView = speedRangeRow.view;
@@ -107,14 +108,14 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
             _foldout.style.display = DisplayStyle.None;
         }
 
-        private static (VisualElement row, Label label, Color4ValueView view) CreateColorRow(string label, EditorSettings settings, VisualElement parent)
+        private static (VisualElement row, Label label, Color4ValueView view) CreateColorRow(string label, EditorSettings settings, VisualElement parent, IThemeRefPicker themeRefPicker)
         {
             var row = new VisualElement { style = { flexGrow = 1 } };
             row.AddToClassList("inspector-fields");
             var labelElement = new Label(label);
             labelElement.AddToClassList("text1");
             row.Add(labelElement);
-            var view = new Color4ValueView(settings.Color4ValueViewTemplate, settings.ColorWheelViewTemplate, settings.DirtyFieldDelay) { style = { flexGrow = 1 } };
+            var view = new Color4ValueView(settings.Color4ValueViewTemplate, settings.ColorWheelViewTemplate, themeRefPicker) { style = { flexGrow = 1 } };
             row.Add(view);
             parent.Add(row);
             return (row, labelElement, view);
@@ -151,7 +152,11 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
 
             _typeDropdown.SetValueWithoutNotify(_currentType.ToString());
             RefreshGradientSummary();
+            // EffectColor isn't keyframed at all (one static config per object, no Theme-timeline
+            // frame of its own) - StartFrame is the closest meaningful "where this applies" point.
+            _colorAView.SetGlobalFrame(_object.StartFrame);
             _colorAView.Bind(_color4A);
+            _colorBView.SetGlobalFrame(_object.StartFrame);
             _colorBView.Bind(_color4B);
             _speedRangeView.Bind(_speedRange);
 

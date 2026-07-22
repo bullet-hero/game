@@ -1,42 +1,43 @@
 using System.Collections.Generic;
-using System.Threading;
+using BH.Core;
 using BH.GameEditor;
 using BH.GameEditor.Operations.LevelKeyframeValues;
 using BH.GameEditor.Services;
-using BH.SDK.Models;
 using BH.SDK.Models.Enum;
 using BH.SDK.Models.Events;
 using BH.SDK.Models.Primitives;
-using BH.SDK.Rules;
+using BH.Services.GameEditor.Inspector.Contextual;
 using BH.Services.GameEditor.Settings;
 using BH.Services.GameEditor.Utils;
 using BH.Services.Shared;
-using BH.Shared.Async;
 using BH.Shared.Extensions;
-using Cysharp.Threading.Tasks;
 using UniRx;
-using UnityEngine;
 using UnityEngine.UIElements;
 
 namespace BH.Services.GameEditor.InspectorKey.Tracks
 {
     /// <summary>
-    /// Hand-rolled leaf for GameEvents.Themes - ThemeKeyframe.ThemeId is edited as a plain
-    /// IntegerField index, same convention Color4ValueView/Color3ValueView already use for their ColorThemeRef panel
-    /// (no dedicated modal picker for theme references anywhere in this codebase yet).
+    /// Hand-rolled leaf for GameEvents.Themes - ThemeKeyframe.ThemeId picks a whole Theme entry
+    /// (Level.Resources.Themes), NOT an index into one theme's own 64-color matrix (that's
+    /// Color4ThemeRef.ThemeColorIndex, a completely different concept edited by Color4ValueView's
+    /// ColorThemeRef panel) - so this is a Button + ThemeSelectorView modal picker, same
+    /// Button-opens-grid-modal shape InspectorTextureView uses for TextureResourceId/ColliderId,
+    /// not a bounded IntegerField.
     /// </summary>
     public class InspectorEventKeyThemeView : IInspectorEventKeyTrackView
     {
         private readonly Foldout _foldout;
-        private readonly IntegerField _themeIndex;
+        private readonly Button _themeButton;
 
         private readonly LevelEditor _editor;
         private readonly OperationPool _operationPool;
         private readonly GameData _gameData;
-        private readonly AsyncRunner<ChangeEvent<int>> _fieldRunner;
-        private readonly CompositeDisposable _disposables = new(2);
+        private readonly GameResources _gameResources;
+        private readonly ThemeSelectorView _themeSelector;
+        private readonly CompositeDisposable _disposables = new(1);
 
         private int _frame;
+        private ThemeId _themeId;
         private EaseType _ease;
 
         public bool IsBind { get; private set; }
@@ -44,22 +45,25 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
         public EaseType CurrentEase => _ease;
 
         public InspectorEventKeyThemeView(VisualElement root, EditorSettings settings,
-            LevelEditor editor, OperationPool operationPool, GameData gameData)
+            LevelEditor editor, OperationPool operationPool, GameData gameData, GameResources gameResources,
+            ThemeSelectorView themeSelector)
         {
             _foldout = root.Q<Foldout>("keyframe-theme-foldout");
             _foldout.Clear();
             _foldout.style.display = DisplayStyle.None;
 
-            _themeIndex = new IntegerField("Theme Index") { isDelayed = true };
-            _themeIndex.AddToClassList("field1");
-            _foldout.Add(_themeIndex);
+            _themeButton = new Button { text = "(none)" };
+            _themeButton.AddToClassList("btn1");
+            _themeButton.style.fontSize = 20;
+            _foldout.Add(_themeButton);
 
             _editor = editor;
             _operationPool = operationPool;
             _gameData = gameData;
+            _gameResources = gameResources;
+            _themeSelector = themeSelector;
 
-            _fieldRunner = new AsyncRunner<ChangeEvent<int>>(OnFieldChanged, settings.DirtyFieldDelay);
-            _themeIndex.SubscribeCallbackValue(_fieldRunner.CallAsync).AddTo(_disposables);
+            _themeButton.SubscribeCallback<ClickEvent>(OnThemeButtonClicked).AddTo(_disposables);
         }
 
         public void Bind(int frame)
@@ -70,10 +74,11 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
 
             var keyframe = list[index];
             _frame = frame;
+            _themeId = keyframe.ThemeId;
             _ease = keyframe.Ease;
             IsBind = true;
             _foldout.style.display = DisplayStyle.Flex;
-            _themeIndex.SetValueWithoutNotify(keyframe.ThemeId.value);
+            RefreshButtonText();
         }
         public void Unbind()
         {
@@ -89,20 +94,43 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
             Execute();
         }
 
-        private UniTask OnFieldChanged(ChangeEvent<int> evt, CancellationToken token)
+        private void RefreshButtonText()
         {
-            if (!IsBind) return UniTask.CompletedTask;
-
-            // Reads _themeIndex.value (live field), NOT evt.newValue - same reasoning Color4ValueView's
-            // own ColorThemeRef panel follows (ChangeEvent<T> is pooled/reset by dispatch-end).
-            var clamped = Mathf.Clamp(_themeIndex.value, ValueRules.MinThemeIndex, ValueRules.MaxThemeIndex);
-            _themeIndex.SetValueWithoutNotify(clamped);
-            Execute();
-            return UniTask.CompletedTask;
+            // Existence is decided by LevelState.Themes.Matrices (ThemeDisplayUtils.Exists) - the
+            // one universal store of every currently-loaded theme (game- and user-defined alike),
+            // not by whether a display name happens to resolve. ThemeId can also be dangling (its
+            // Theme resource was removed while still referenced by this keyframe - see
+            // OpLevelRemoveThemeResource, which doesn't guard against that) - show the raw id
+            // instead of crashing on a missing lookup.
+            if (ThemeDisplayUtils.Exists(_gameData, _themeId))
+            {
+                ThemeDisplayUtils.TryGetName(_gameData, _gameResources, _themeId, out var name);
+                var label = string.IsNullOrEmpty(name) ? "(unnamed)" : name;
+                _themeButton.text = $"{label} ({_themeId.value})";
+            }
+            else
+            {
+                _themeButton.text = _themeId.IsEnabled() ? $"{_themeId.value} (not found)" : "(none)";
+            }
         }
+
+        private void OnThemeButtonClicked(ClickEvent evt)
+        {
+            if (!IsBind) return;
+            _themeSelector.Open(_themeId, OnThemePicked);
+        }
+        private void OnThemePicked(ThemeId themeId)
+        {
+            if (!IsBind || themeId == _themeId) return;
+
+            _themeId = themeId;
+            RefreshButtonText();
+            Execute();
+        }
+
         private void Execute()
         {
-            var keyframe = new ThemeKeyframe(new ThemeId(_themeIndex.value), _frame, _ease);
+            var keyframe = new ThemeKeyframe(_themeId, _frame, _ease);
             var operation = _operationPool.Get<OpGameKeyThemeValue>();
             operation.Init(_frame, keyframe);
             _editor.Execute(operation, _gameData);
@@ -126,7 +154,6 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
         public void Dispose()
         {
             _disposables.Dispose();
-            _fieldRunner.Dispose();
         }
     }
 }

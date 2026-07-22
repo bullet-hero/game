@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using BH.GameEditor;
 using BH.GameEditor.Base;
 using BH.GameEditor.Composites;
+using BH.GameEditor.Composites.Values;
 using BH.GameEditor.Services;
 using BH.SDK.Models;
 using BH.SDK.Models.Enum;
@@ -75,6 +76,11 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
             IsBind = true;
             Foldout.style.display = DisplayStyle.Flex;
             ValueView.Bind(_currentValue);
+
+            // Frame here is already GLOBAL (level-global event track, no owning object) - see
+            // IThemeRefAware. ValueView isn't always a color view (CameraPosition/Rotation/Zoom/
+            // Pivot use Vector2/float-ish views), hence the type test instead of a hard dependency.
+            if (ValueView is IThemeRefAware themeRefAware) themeRefAware.SetGlobalFrame(frame);
         }
         public void Unbind()
         {

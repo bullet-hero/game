@@ -1,13 +1,10 @@
 using System;
 using System.Collections.Generic;
-using System.Threading;
 using BH.SDK.Models.Enum.Values;
 using BH.SDK.Models.Interfaces.Values;
 using BH.SDK.Models.Values;
 using BH.SDK.Rules;
-using BH.Shared.Async;
 using BH.Shared.Extensions;
-using Cysharp.Threading.Tasks;
 using UniRx;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -22,8 +19,12 @@ namespace BH.GameEditor.Composites.Values
     /// is a ColorWheelView (includeAlpha: false - alpha is not part of IColor3, always implicitly 1)
     /// instead of a plain Vector3Field; each wheel bundles its own R/G/B sliders alongside the
     /// hue-ring/SV-square, so no separate numeric field exists next to it.
+    ///
+    /// ThemeRef's index is a Button (text = index) + a preview square of the resolved color, not a
+    /// bounded IntegerField - clicking opens the picker via the injected IThemeRefPicker (see that
+    /// interface's doc comment for why it exists instead of a direct Services.GameEditor reference).
     /// </summary>
-    public class Color3ValueView : VisualElement, IValueView<IColor3>
+    public class Color3ValueView : VisualElement, IValueView<IColor3>, IThemeRefAware
     {
         private static readonly List<string> TypeChoices = new()
         {
@@ -35,21 +36,24 @@ namespace BH.GameEditor.Composites.Values
         private readonly VisualElement _panelThemeRef;
         private readonly VisualElement _panelMinMax;
 
-        private readonly IntegerField _themeIndex;
+        private readonly Button _themeButton;
+        private readonly VisualElement _themeSwatch;
+        private readonly IThemeRefPicker _themeRefPicker;
         private readonly ColorWheelView _wheelValue;
         private readonly ColorWheelView _wheelMin;
         private readonly ColorWheelView _wheelMax;
 
-        private readonly AsyncRunner<ChangeEvent<int>> _intRunner;
         private readonly CompositeDisposable _disposables = new(8);
         private readonly Subject<IColor3> _valueChanged = new();
         public IObservable<IColor3> ValueChanged => _valueChanged;
 
         private ColorType _currentType;
+        private int _themeIndexValue;
+        private int _globalFrame;
 
         public bool IsBind { get; private set; }
 
-        public Color3ValueView(VisualTreeAsset template, VisualTreeAsset wheelTemplate, float dirtyFieldDelay)
+        public Color3ValueView(VisualTreeAsset template, VisualTreeAsset wheelTemplate, IThemeRefPicker themeRefPicker)
         {
             if (template != null) template.CloneTree(this);
 
@@ -57,10 +61,11 @@ namespace BH.GameEditor.Composites.Values
             _panelValue = this.Q<VisualElement>("panel-value");
             _panelThemeRef = this.Q<VisualElement>("panel-themeref");
             _panelMinMax = this.Q<VisualElement>("panel-randomminmax");
-            _themeIndex = this.Q<IntegerField>("themeref-index");
+            _themeButton = this.Q<Button>("themeref-button");
+            _themeSwatch = this.Q<VisualElement>("themeref-swatch");
+            _themeRefPicker = themeRefPicker;
 
             _type.choices = new List<string>(TypeChoices);
-            _themeIndex.isDelayed = true;
 
             _wheelValue = new ColorWheelView(wheelTemplate, includeAlpha: false);
             this.Q<VisualElement>("wheel-container")?.Add(_wheelValue);
@@ -74,8 +79,7 @@ namespace BH.GameEditor.Composites.Values
             this.Q<VisualElement>("wheel-container-max")?.Add(_wheelMax);
             _wheelMax.ColorChanged.Subscribe(_ => OnMinMaxChanged()).AddTo(_disposables);
 
-            _intRunner = new AsyncRunner<ChangeEvent<int>>(OnThemeIndexChanged, dirtyFieldDelay);
-            _themeIndex.SubscribeCallbackValue(_intRunner.CallAsync).AddTo(_disposables);
+            _themeButton.SubscribeCallback<ClickEvent>(OnThemeButtonClicked).AddTo(_disposables);
             _type.SubscribeCallbackValue(OnTypeChanged).AddTo(_disposables);
         }
 
@@ -87,6 +91,16 @@ namespace BH.GameEditor.Composites.Values
         public void Unbind()
         {
             IsBind = false;
+        }
+
+        /// <summary> The GLOBAL frame of whatever keyframe this view is currently bound to - see
+        /// IThemeRefAware. Callers must set this (directly, or already-converted from a local frame
+        /// for per-object tracks) alongside/before Bind whenever the bound value could be a
+        /// ThemeRef. </summary>
+        public void SetGlobalFrame(int globalFrame)
+        {
+            _globalFrame = globalFrame;
+            if (IsBind && _currentType == ColorType.ThemeRef) RefreshThemeRefDisplay();
         }
 
         private void Refresh(IColor3 value)
@@ -102,7 +116,8 @@ namespace BH.GameEditor.Composites.Values
                     _wheelValue.SetColor(new Color(colorValue.R, colorValue.G, colorValue.B));
                     break;
                 case ColorType.ThemeRef:
-                    _themeIndex.SetValueWithoutNotify(((Color3ThemeRef)value).ThemeColorIndex);
+                    _themeIndexValue = ((Color3ThemeRef)value).ThemeColorIndex;
+                    RefreshThemeRefDisplay();
                     break;
                 case ColorType.RandomMinMax:
                     var minMax = (Color3MinMax)value;
@@ -116,6 +131,17 @@ namespace BH.GameEditor.Composites.Values
             _panelValue.style.display = _currentType == ColorType.Value ? DisplayStyle.Flex : DisplayStyle.None;
             _panelThemeRef.style.display = _currentType == ColorType.ThemeRef ? DisplayStyle.Flex : DisplayStyle.None;
             _panelMinMax.style.display = _currentType == ColorType.RandomMinMax ? DisplayStyle.Flex : DisplayStyle.None;
+        }
+
+        private void RefreshThemeRefDisplay()
+        {
+            _themeButton.text = _themeIndexValue.ToString();
+
+            // Color3's ThemeRef still resolves against the full RGBA theme matrix (Color3ThemeRef
+            // just drops A when the value is consumed - see StateValuesExtensions) - the preview
+            // swatch shows the same resolved color a Color4ThemeRef at this index would.
+            var color = _themeRefPicker.ResolveColor(_globalFrame, _themeIndexValue);
+            _themeSwatch.style.backgroundColor = color.HasValue ? new StyleColor(color.Value) : new StyleColor(StyleKeyword.Null);
         }
 
         // Carries the current "primary" color over as a seed when switching variant, same
@@ -157,23 +183,24 @@ namespace BH.GameEditor.Composites.Values
             _valueChanged.OnNext(new Color3MinMax(min.r, min.g, min.b, max.r, max.g, max.b));
         }
 
-        private UniTask OnThemeIndexChanged(ChangeEvent<int> evt, CancellationToken token)
+        private void OnThemeButtonClicked(ClickEvent evt)
         {
-            if (!IsBind || _currentType != ColorType.ThemeRef) return UniTask.CompletedTask;
+            if (!IsBind || _currentType != ColorType.ThemeRef) return;
+            _themeRefPicker.Open(_globalFrame, _themeIndexValue, OnThemeIndexPicked);
+        }
+        private void OnThemeIndexPicked(int index)
+        {
+            if (!IsBind || _currentType != ColorType.ThemeRef) return;
 
-            // Reads _themeIndex.value (live field), NOT evt.newValue - ChangeEvent<T> is pooled by
-            // UI Toolkit and reset once dispatch finishes, so evt.newValue after the AsyncRunner's
-            // debounce delay would read stale/reset data.
-            var clamped = Mathf.Clamp(_themeIndex.value, ValueRules.MinThemeIndex, ValueRules.MaxThemeIndex);
-            _themeIndex.SetValueWithoutNotify(clamped);
+            var clamped = Mathf.Clamp(index, ValueRules.MinThemeIndex, ValueRules.MaxThemeIndex);
+            _themeIndexValue = clamped;
+            RefreshThemeRefDisplay();
             _valueChanged.OnNext(new Color3ThemeRef(clamped));
-            return UniTask.CompletedTask;
         }
 
         public void Dispose()
         {
             _disposables.Dispose();
-            _intRunner.Dispose();
             _wheelValue.Dispose();
             _wheelMin.Dispose();
             _wheelMax.Dispose();

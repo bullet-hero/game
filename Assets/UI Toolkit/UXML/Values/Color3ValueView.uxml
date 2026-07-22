@@ -6,8 +6,9 @@
             <ui:VisualElement name="panel-value" style="flex-grow: 1; position: absolute; width: 100%;">
                 <ui:VisualElement name="wheel-container" style="flex-grow: 1;"/>
             </ui:VisualElement>
-            <ui:VisualElement name="panel-themeref" style="flex-grow: 1; position: absolute; width: 100%;">
-                <ui:IntegerField label="Theme Index" name="themeref-index" class="field1" style="flex-grow: 1;"/>
+            <ui:VisualElement name="panel-themeref" style="flex-grow: 1; position: absolute; width: 100%; flex-direction: row; align-items: center;">
+                <ui:Button text="0" name="themeref-button" class="btn1" style="flex-grow: 1; font-size: 20px;"/>
+                <ui:VisualElement name="themeref-swatch" class="img1" style="width: 32px; height: 32px; margin-left: 4px;"/>
             </ui:VisualElement>
             <ui:VisualElement name="panel-randomminmax" style="flex-grow: 1; position: absolute; width: 100%;">
                 <ui:Label text="Min" class="text1"/>

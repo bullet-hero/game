@@ -23,6 +23,15 @@ namespace BH.GameEditor.Composites.Values
     /// Emits a single ColorChanged(Color) on every wheel drag or R/G/B/Alpha slider edit -
     /// Color3ValueView ignores .a (includeAlpha:false keeps it pinned to 1), Color4ValueView uses
     /// the full RGBA.
+    ///
+    /// Two constructors, two ways of getting the "wheel-canvas"/"wheel-r/g/b/a" markup this class
+    /// wires behavior onto: the (VisualTreeAsset, bool) ctor clones its own template into itself
+    /// (Color3ValueView/Color4ValueView's usage - this instance IS the on-screen element, gets
+    /// Add()ed by the caller); the (VisualElement, bool) ctor instead binds onto markup that's
+    /// already elsewhere in the tree (e.g. ThemeEditorView's `theme-editor-wheel-container`, which
+    /// gets its content from a UXML &lt;ui:Instance template="ColorWheelView"&gt; rather than a
+    /// runtime CloneTree) - in that mode this instance is a pure behavior controller and is never
+    /// itself added anywhere.
     /// </summary>
     public class ColorWheelView : VisualElement, IDisposable
     {
@@ -36,11 +45,12 @@ namespace BH.GameEditor.Composites.Values
         private enum DragMode { None, Ring, Square }
 
         private readonly bool _includeAlpha;
-        private readonly VisualElement _canvas;
-        private readonly Slider _rSlider;
-        private readonly Slider _gSlider;
-        private readonly Slider _bSlider;
-        private readonly Slider _alphaSlider;
+        private VisualElement _root;
+        private VisualElement _canvas;
+        private Slider _rSlider;
+        private Slider _gSlider;
+        private Slider _bSlider;
+        private Slider _alphaSlider;
         private readonly CompositeDisposable _disposables = new(4);
         private readonly Subject<Color> _colorChanged = new();
         public IObservable<Color> ColorChanged => _colorChanged;
@@ -56,12 +66,29 @@ namespace BH.GameEditor.Composites.Values
         {
             _includeAlpha = includeAlpha;
             if (template != null) template.CloneTree(this);
+            Bind(this);
+        }
 
-            _canvas = this.Q<VisualElement>("wheel-canvas");
-            _rSlider = this.Q<Slider>("wheel-r");
-            _gSlider = this.Q<Slider>("wheel-g");
-            _bSlider = this.Q<Slider>("wheel-b");
-            _alphaSlider = this.Q<Slider>("wheel-a");
+        /// <summary> Binds to markup that already exists elsewhere in the tree - e.g. a UXML
+        /// &lt;ui:Instance template="ColorWheelView"&gt; of this view's own template, cloned directly
+        /// into some other view's layout - instead of cloning a fresh copy into itself. This instance
+        /// is a pure behavior controller in that case (drag/mesh/slider-sync wiring only) and is never
+        /// itself added to the visual tree; `root` (or one of its descendants) is what's actually
+        /// on-screen. </summary>
+        public ColorWheelView(VisualElement root, bool includeAlpha)
+        {
+            _includeAlpha = includeAlpha;
+            Bind(root);
+        }
+
+        private void Bind(VisualElement root)
+        {
+            _root = root;
+            _canvas = root.Q<VisualElement>("wheel-canvas");
+            _rSlider = root.Q<Slider>("wheel-r");
+            _gSlider = root.Q<Slider>("wheel-g");
+            _bSlider = root.Q<Slider>("wheel-b");
+            _alphaSlider = root.Q<Slider>("wheel-a");
 
             _canvas.pickingMode = PickingMode.Position;
             _canvas.generateVisualContent += OnGenerateVisualContent;
@@ -73,14 +100,21 @@ namespace BH.GameEditor.Composites.Values
             _gSlider.SubscribeCallbackValue(OnRgbSliderChanged).AddTo(_disposables);
             _bSlider.SubscribeCallbackValue(OnRgbSliderChanged).AddTo(_disposables);
 
-            var alphaRow = this.Q<VisualElement>("a");
-            if (alphaRow != null) alphaRow.style.display = includeAlpha ? DisplayStyle.Flex : DisplayStyle.None;
+            var alphaRow = root.Q<VisualElement>("a");
+            if (alphaRow != null) alphaRow.style.display = _includeAlpha ? DisplayStyle.Flex : DisplayStyle.None;
 
             if (_alphaSlider != null)
                 _alphaSlider.SubscribeCallbackValue(OnAlphaChanged).AddTo(_disposables);
 
             UpdateSlidersFromHsv();
         }
+
+        /// <summary> Enables/disables the actual bound markup (`_root` - `this` itself in the
+        /// clone-template constructor, or the external root passed to the bind constructor). Named
+        /// distinctly from VisualElement.SetEnabled (not overridden - that method isn't virtual)
+        /// since in bind mode `this` is never added to the visual tree, so the inherited SetEnabled
+        /// would silently do nothing there. </summary>
+        public void SetWheelEnabled(bool enabled) => _root.SetEnabled(enabled);
 
         /// <summary> Syncs the wheel/sliders from an external color change without notifying. </summary>
         public void SetColor(Color color)

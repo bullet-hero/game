@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using BH.GameEditor.Composites.Values;
 using BH.SDK.Models.Primitives;
 using BH.SDK.Models.Values;
 using BH.SDK.Rules;
@@ -17,12 +18,9 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
     /// Modal editor for a single Theme's 8x8 (ValueRules.ThemeCount) color grid - opened fresh/empty
     /// to author a brand new theme, or pre-loaded (on a deep-copied working array) to edit an
     /// existing one. Clicking a cell only selects it (shows its index, loads its color into the
-    /// value field below the grid) - nothing becomes a LevelEditorOperation until Save, which is
+    /// wheel below the grid) - nothing becomes a LevelEditorOperation until Save, which is
     /// the one and only point this talks to LevelThemesService, same "local working copy, one
     /// atomic op on Save" philosophy as CompositeColliderEditorView.
-    ///
-    /// RGBA is edited as a Vector4Field (x=R,y=G,z=B,w=A), not a ColorField - see the comment on
-    /// Color4ValueView for why (ColorField is Editor-only, unusable in this in-game runtime UI).
     /// </summary>
     public class ThemeEditorView : View
     {
@@ -33,7 +31,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         private readonly TextField _nameField;
         private readonly Label _themeIdLabel;
         private readonly Label _selectedIndexLabel;
-        private readonly Vector4Field _colorField;
+        private readonly ColorWheelView _colorWheel;
         private readonly Button _save;
         private readonly Button _cancel;
         private readonly Button _close;
@@ -55,10 +53,15 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             _nameField = Root.Q<TextField>("theme-editor-name");
             _themeIdLabel = Root.Q<Label>("theme-editor-theme-id");
             _selectedIndexLabel = Root.Q<Label>("theme-editor-color-index");
-            _colorField = Root.Q<Vector4Field>("theme-editor-color");
             _save = Root.Q<Button>("save");
             _cancel = Root.Q<Button>("cancel");
             _close = Root.Q<Button>("close");
+
+            // theme-editor-wheel-container's content comes from a UXML <ui:Instance
+            // template="ColorWheelView"/> (not a runtime CloneTree), so this binds onto the
+            // already-cloned markup instead of creating/adding another one - see ColorWheelView's
+            // (VisualElement, bool) constructor.
+            _colorWheel = new ColorWheelView(Root.Q<VisualElement>("theme-editor-wheel-container"), includeAlpha: true);
 
             for (var i = 0; i < ValueRules.ThemeCount; i++)
                 _cells[i] = CreateCell(i);
@@ -70,12 +73,13 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             _save.SubscribeCallback<ClickEvent>(OnSaveClicked).AddTo(_disposables);
             _cancel.SubscribeCallback<ClickEvent>(OnCancelClicked).AddTo(_disposables);
             _close.SubscribeCallback<ClickEvent>(OnCancelClicked).AddTo(_disposables);
-            _colorField.SubscribeCallbackValue(OnColorFieldChanged).AddTo(_disposables);
+            _colorWheel.ColorChanged.Subscribe(OnColorWheelChanged).AddTo(_disposables);
         }
         protected override void DisposeImpl()
         {
             base.DisposeImpl();
             _disposables.Dispose();
+            _colorWheel.Dispose();
         }
         protected override void HideImpl()
         {
@@ -153,26 +157,20 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             var hasSelection = _selectedIndex >= 0;
             _selectedIndexLabel.text = hasSelection ? $"Color: {_selectedIndex}" : "Color: —";
             _themeIdLabel.text = _themeId.IsEnabled() ? $"Theme Id: {_themeId.value}" : "Theme Id: (new)";
-            _colorField.SetEnabled(hasSelection);
 
+            _colorWheel.SetWheelEnabled(hasSelection);
             if (hasSelection)
-                _colorField.SetValueWithoutNotify(ToVector4(_matrix[_selectedIndex]));
+                _colorWheel.SetColor(ToColor(_matrix[_selectedIndex]));
         }
 
         private static Color ToColor(Color4Value value) => new(value.R, value.G, value.B, value.A);
-        private static Vector4 ToVector4(Color4Value value) => new(value.R, value.G, value.B, value.A);
-        private static Vector4 Clamp01(Vector4 value) => new(
-            Mathf.Clamp01(value.x), Mathf.Clamp01(value.y), Mathf.Clamp01(value.z), Mathf.Clamp01(value.w));
 
-        private void OnColorFieldChanged(ChangeEvent<Vector4> evt)
+        private void OnColorWheelChanged(Color color)
         {
             if (_selectedIndex < 0) return;
 
-            var clamped = Clamp01(_colorField.value);
-            _colorField.SetValueWithoutNotify(clamped);
-
-            _matrix[_selectedIndex] = new Color4Value(clamped.x, clamped.y, clamped.z, clamped.w);
-            _cells[_selectedIndex].style.backgroundColor = new Color(clamped.x, clamped.y, clamped.z, clamped.w);
+            _matrix[_selectedIndex] = new Color4Value(color.r, color.g, color.b, color.a);
+            _cells[_selectedIndex].style.backgroundColor = color;
         }
 
         private void OnSaveClicked(ClickEvent evt)

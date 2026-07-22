@@ -81,6 +81,8 @@ namespace BH.Services.GameEditor
             builder.RegisterViewUnmanaged<TextureSelectorView>(root, "texture-selector-view");
             builder.RegisterViewUnmanaged<AudioSelectorView>(root, "audio-selector-view");
             builder.RegisterViewUnmanaged<ColliderSelectorView>(root, "collider-selector-view");
+            builder.RegisterViewUnmanaged<ThemeSelectorView>(root, "theme-selector-view");
+            builder.RegisterViewUnmanaged<ThemeRefSelectorView>(root, "theme-ref-selector-view");
             builder.RegisterViewUnmanaged<EaseSelectorView>(root, "ease-selector-view");
             builder.RegisterViewUnmanaged<FontSelectorView>(root, "font-selector-view");
             builder.RegisterViewUnmanaged<CurveEditorView>(root, "curve-editor-view");

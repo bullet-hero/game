@@ -1,4 +1,5 @@
 <ui:UXML xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" noNamespaceSchemaLocation="../../../../UIElementsSchema/UIElements.xsd" editor-extension-mode="False">
+    <ui:Template name="ColorWheelView" src="project://database/Assets/UI%20Toolkit/UXML/Values/ColorWheelView.uxml?fileID=9197481963319205126&amp;guid=9be05b378de713b498dbafc01cb9ba60&amp;type=3#ColorWheelView"/>
     <Style src="project://database/Assets/UI%20Toolkit/USS/Style.uss?fileID=7433441132597879392&amp;guid=43478bdec2f4eda43b9297ea2b8160d2&amp;type=3#Style"/>
     <Style src="project://database/Assets/UI%20Toolkit/UXML/Editor/LevelSettingsStyle.uss?fileID=7433441132597879392&amp;guid=5eb9b8b7e49ca994ca60807863355fc6&amp;type=3#LevelSettingsStyle"/>
     <ui:VisualElement name="container" class="bg1" style="flex-grow: 1; flex-direction: row;">
@@ -139,7 +140,7 @@
         </ui:VisualElement>
     </ui:VisualElement>
     <ui:VisualElement name="theme-editor-view" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background-color: rgba(0, 0, 0, 0.2); display: none;">
-        <ui:VisualElement name="window" class="background bg1" style="position: absolute; top: 10%; right: 15%; bottom: 10%; left: 15%;">
+        <ui:VisualElement name="window" class="background bg1" style="position: absolute; top: 0; right: 15%; bottom: 0%; left: 15%;">
             <ui:VisualElement name="top" style="height: 8%; flex-direction: row;">
                 <ui:Label text="Theme Editor" class="text1" style="flex-grow: 1; flex-shrink: 1; font-size: 36px; -unity-text-align: middle-center;"/>
             </ui:VisualElement>
@@ -149,7 +150,9 @@
                     <ui:TextField label="Name" placeholder-text="Enter name..." name="theme-editor-name" class="field1" style="margin-bottom: 8px; font-size: 30px;"/>
                     <ui:Label text="Theme Id: (new)" name="theme-editor-theme-id" class="text1" style="margin-bottom: 8px;"/>
                     <ui:Label text="Color: —" name="theme-editor-color-index" class="text1" style="margin-bottom: 8px;"/>
-                    <ui:Vector4Field label="Color" name="theme-editor-color" class="field1" style="font-size: 24px;"/>
+                    <ui:VisualElement name="theme-editor-wheel-container" style="flex-grow: 1;">
+                        <ui:Instance template="ColorWheelView" style="flex-grow: 1;"/>
+                    </ui:VisualElement>
                 </ui:VisualElement>
             </ui:VisualElement>
             <ui:VisualElement name="buttons" style="height: 10%; flex-direction: row; justify-content: center; align-items: center;">

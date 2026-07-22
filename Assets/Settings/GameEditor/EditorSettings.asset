@@ -141,7 +141,7 @@ MonoBehaviour:
     overscanPx: 200
     warmupCount: 64
     allowVerticalDrag: 0
-    allowHorizontalDrag: 0
+    allowHorizontalDrag: 1
   <EventsLaneTextDrawerConfig>k__BackingField:
     template: {fileID: 9197481963319205126, guid: ce1ac9506cbbd5c43bb63e64c49b8d1e, type: 3}
     headerTemplate: {fileID: 0}

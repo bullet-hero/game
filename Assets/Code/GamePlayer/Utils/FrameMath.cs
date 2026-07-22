@@ -5,6 +5,7 @@ using BH.Core.Models.Interfaces;
 using BH.Core.Models.KeyStates;
 using BH.Core.Utils;
 using BH.SDK.Models.Enum;
+using BH.SDK.Models.Primitives;
 using BH.Shared;
 using BH.Shared.Collections;
 using BH.Shared.Utils;
@@ -343,19 +344,27 @@ namespace BH.GamePlayer.Utils
             if (lowestIndex == highestIndex) // 1 element case
             {
                 var instance = themesGroup.Keyframes.GetValueAtIndex(lowestIndex);
-                return themesGroup.Matrices[instance.themeId];
+                return GetMatrix(ref themesGroup, instance.themeId);
             }
 
             // 2 elements case
             var startInstance = themesGroup.Keyframes.GetValueAtIndex(lowestIndex);
             var endInstance = themesGroup.Keyframes.GetValueAtIndex(highestIndex);
 
-            var startValue = themesGroup.Matrices[startInstance.themeId];
-            var endValue = themesGroup.Matrices[endInstance.themeId];
-            
+            var startValue = GetMatrix(ref themesGroup, startInstance.themeId);
+            var endValue = GetMatrix(ref themesGroup, endInstance.themeId);
+
             var t = GetLerpT(time, startInstance.time, endInstance.time, endInstance.ease);
             return ThemeMatrix.lerp(startValue, endValue, t);
         }
+
+        // A ThemeKeyframe can end up referencing a ThemeId no longer in Matrices (its Theme
+        // resource was removed from the level while a keyframe still pointed at it - see
+        // OpLevelRemoveThemeResource, which intentionally doesn't touch/cascade-delete keyframes
+        // that reference it) - fall back to ThemeMatrix.Default instead of the NativeHashMap
+        // indexer throwing KeyNotPresent, without ever rewriting the keyframe data itself.
+        private static ThemeMatrix GetMatrix(ref ThemesGroup themesGroup, ThemeId themeId) =>
+            themesGroup.Matrices.TryGetValue(themeId, out var matrix) ? matrix : ThemeMatrix.Default;
         
         public static float2 GetShake(int frame, float time, ref NativeList<ShakeState> states,
             ref FastNoise noise, float2 fallbackValue)

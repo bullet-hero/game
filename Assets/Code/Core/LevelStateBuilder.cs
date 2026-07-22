@@ -38,13 +38,14 @@ namespace BH.Core
         public void Create(ref LevelState levelState)
         {
             levelState = new LevelState(_resourceSettings, _gameResources, _registryManager.Textures);
+            levelState.Themes.AddGameDefined(_gameResources.ThemeMatrixPresets);
         }
         public void AddLevel(Level srcLevel, ref LevelState levelState)
         {
             var framerate = srcLevel.Settings.Framerate;
             
             levelState.Settings.Set(srcLevel.Settings);
-            levelState.Themes.Add(srcLevel.Resources.Themes, srcLevel.Game.Events.Themes, framerate);
+            levelState.Themes.AddUserDefined(srcLevel.Resources.Themes, srcLevel.Game.Events.Themes, framerate);
             levelState.Camera.Add(srcLevel.Game.CameraEvents, srcLevel.Game.Events, framerate);
             levelState.Player.Add(srcLevel.Game.PlayerEvents, srcLevel.Game.Events.Checkpoints, framerate);
             levelState.PostProcessing.Add(srcLevel.Game.PostProcessingEvents, framerate);
@@ -67,7 +68,7 @@ namespace BH.Core
             levelState.PostProcessing.Clear();
             levelState.Player.Clear();
             levelState.Camera.Clear();
-            levelState.Themes.Clear();
+            levelState.Themes.RemoveUserDefined(srcLevel.Resources.Themes);
             levelState.Settings.SetDefault();
         }
 

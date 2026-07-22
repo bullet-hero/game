@@ -51,6 +51,7 @@ namespace BH.Services.GameEditor.InspectorKey
         private readonly LevelEditor _editor;
         private readonly OperationPool _operationPool;
         private readonly EaseSelectorView _easeSelector;
+        private readonly ThemeSelectorView _themeSelector;
         private readonly LocalTimelineView _localTimeline;
         private readonly EventsTimelineView _eventsTimeline;
 
@@ -74,7 +75,8 @@ namespace BH.Services.GameEditor.InspectorKey
         private LevelTrack _boundAudioTrack;
 
         public InspectorKeyView(GameData gameData, GameResources gameResources, KeySelectionService keySelection, LevelEditor editor,
-            OperationPool operationPool, EaseSelectorView easeSelector, LocalTimelineView localTimeline, EventsTimelineView eventsTimeline,
+            OperationPool operationPool, EaseSelectorView easeSelector, ThemeSelectorView themeSelector,
+            ThemeRefSelectorView themeRefSelector, LocalTimelineView localTimeline, EventsTimelineView eventsTimeline,
             EditorSettings settings, VisualElement root) : base(root)
         {
             _gameData = gameData;
@@ -83,6 +85,7 @@ namespace BH.Services.GameEditor.InspectorKey
             _editor = editor;
             _operationPool = operationPool;
             _easeSelector = easeSelector;
+            _themeSelector = themeSelector;
             _localTimeline = localTimeline;
             _eventsTimeline = eventsTimeline;
 
@@ -113,7 +116,7 @@ namespace BH.Services.GameEditor.InspectorKey
                 { KeyTrack.AnchorMin, new InspectorKeyAnchorMinView(root, settings, editor, operationPool, gameData) },
                 { KeyTrack.AnchorMax, new InspectorKeyAnchorMaxView(root, settings, editor, operationPool, gameData) },
                 { KeyTrack.Pivot, new InspectorKeyPivotView(root, settings, editor, operationPool, gameData) },
-                { KeyTrack.Color, new InspectorKeyColorView(root, settings, editor, operationPool, gameData) },
+                { KeyTrack.Color, new InspectorKeyColorView(root, settings, editor, operationPool, gameData, themeRefSelector) },
                 { KeyTrack.UV, new InspectorKeyUVView(root, settings, editor, operationPool, gameData) },
                 { KeyTrack.FontSize, new InspectorKeyFontSizeView(root, settings, editor, operationPool, gameData) },
             };
@@ -131,20 +134,20 @@ namespace BH.Services.GameEditor.InspectorKey
                 { KeyTrack.CameraShake, new InspectorEventKeyCameraShakeView(root, settings, editor, operationPool, gameData) },
 
                 { KeyTrack.Marker, new InspectorEventKeyMarkerView(root, settings, editor, operationPool, gameData) },
-                { KeyTrack.Checkpoint, new InspectorEventKeyCheckpointView(root, settings, editor, operationPool, gameData) },
+                { KeyTrack.Checkpoint, new InspectorEventKeyCheckpointView(root, settings, editor, operationPool, gameData, themeRefSelector) },
                 { KeyTrack.ScreenLimit, new InspectorEventKeyScreenLimitView(root, settings, editor, operationPool, gameData) },
-                { KeyTrack.Background, new InspectorEventKeyBackgroundView(root, settings, editor, operationPool, gameData) },
-                { KeyTrack.Theme, new InspectorEventKeyThemeView(root, settings, editor, operationPool, gameData) },
+                { KeyTrack.Background, new InspectorEventKeyBackgroundView(root, settings, editor, operationPool, gameData, themeRefSelector) },
+                { KeyTrack.Theme, new InspectorEventKeyThemeView(root, settings, editor, operationPool, gameData, gameResources, themeSelector) },
 
-                { KeyTrack.Bloom, new InspectorEventKeyBloomView(root, settings, editor, operationPool, gameData) },
+                { KeyTrack.Bloom, new InspectorEventKeyBloomView(root, settings, editor, operationPool, gameData, themeRefSelector) },
                 { KeyTrack.Chromatic, new InspectorEventKeyChromaticView(root, settings, editor, operationPool, gameData) },
-                { KeyTrack.Vignette, new InspectorEventKeyVignetteView(root, settings, editor, operationPool, gameData) },
+                { KeyTrack.Vignette, new InspectorEventKeyVignetteView(root, settings, editor, operationPool, gameData, themeRefSelector) },
                 { KeyTrack.Lens, new InspectorEventKeyLensView(root, settings, editor, operationPool, gameData) },
                 { KeyTrack.Grain, new InspectorEventKeyGrainView(root, settings, editor, operationPool, gameData) },
                 { KeyTrack.MotionBlur, new InspectorEventKeyMotionBlurView(root, settings, editor, operationPool, gameData) },
                 { KeyTrack.ColorCurves, new InspectorEventKeyColorCurvesView(root, settings, editor, operationPool, gameData) },
-                { KeyTrack.LiftGammaGain, new InspectorEventKeyLiftGammaGainView(root, settings, editor, operationPool, gameData) },
-                { KeyTrack.ShadowsMidtonesHighlights, new InspectorEventKeyShadowsMidtonesHighlightsView(root, settings, editor, operationPool, gameData) },
+                { KeyTrack.LiftGammaGain, new InspectorEventKeyLiftGammaGainView(root, settings, editor, operationPool, gameData, themeRefSelector) },
+                { KeyTrack.ShadowsMidtonesHighlights, new InspectorEventKeyShadowsMidtonesHighlightsView(root, settings, editor, operationPool, gameData, themeRefSelector) },
                 { KeyTrack.WhiteBalance, new InspectorEventKeyWhiteBalanceView(root, settings, editor, operationPool, gameData) },
                 { KeyTrack.AnalogGlitch, new InspectorEventKeyAnalogGlitchView(root, settings, editor, operationPool, gameData) },
                 { KeyTrack.DigitalGlitch, new InspectorEventKeyDigitalGlitchView(root, settings, editor, operationPool, gameData) },

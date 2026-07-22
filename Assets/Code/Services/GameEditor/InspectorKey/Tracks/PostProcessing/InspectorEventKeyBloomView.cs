@@ -41,7 +41,7 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks.PostProcessing
         public EaseType CurrentEase => _ease;
 
         public InspectorEventKeyBloomView(VisualElement root, EditorSettings settings,
-            LevelEditor editor, OperationPool operationPool, GameData gameData)
+            LevelEditor editor, OperationPool operationPool, GameData gameData, IThemeRefPicker themeRefPicker)
         {
             _foldout = root.Q<Foldout>("keyframe-bloom-foldout");
             _foldout.Clear();
@@ -53,7 +53,7 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks.PostProcessing
             _intensity.AddToClassList("field1");
             _scatter = new FloatField("Scatter") { isDelayed = true };
             _scatter.AddToClassList("field1");
-            _color = new Color4ValueView(settings.Color4ValueViewTemplate, settings.ColorWheelViewTemplate, settings.DirtyFieldDelay) { style = { flexGrow = 1 } };
+            _color = new Color4ValueView(settings.Color4ValueViewTemplate, settings.ColorWheelViewTemplate, themeRefPicker) { style = { flexGrow = 1 } };
             _foldout.Add(_active);
             _foldout.Add(_intensity);
             _foldout.Add(_scatter);
@@ -85,6 +85,7 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks.PostProcessing
             _active.SetValueWithoutNotify(keyframe.Active);
             _intensity.SetValueWithoutNotify(keyframe.Intensity);
             _scatter.SetValueWithoutNotify(keyframe.Scatter);
+            _color.SetGlobalFrame(frame); // PostProcessingEvents is level-global - frame is already global
             _color.Bind(keyframe.Color4);
         }
         public void Unbind()

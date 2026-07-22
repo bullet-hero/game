@@ -2,8 +2,8 @@
     <Style src="project://database/Assets/UI%20Toolkit/USS/Style.uss?fileID=7433441132597879392&amp;guid=43478bdec2f4eda43b9297ea2b8160d2&amp;type=3#Style"/>
     <Style src="project://database/Assets/UI%20Toolkit/UXML/Values/ValuesStyle.uss?fileID=7433441132597879392&amp;guid=8057eb8b8425b3441a1e833dd2e63524&amp;type=3#ValuesStyle"/>
     <ui:VisualElement name="wheel-root" style="flex-grow: 1;">
-        <ui:VisualElement name="wheel-canvas" style="width: 50%; align-self: center; margin-top: 4px; margin-bottom: 4px; aspect-ratio: 1;"/>
-        <ui:VisualElement style="flex-grow: 1; max-height: 250px;">
+        <ui:VisualElement name="wheel-canvas" style="align-self: center; margin-top: 4px; margin-bottom: 4px; aspect-ratio: 1; flex-grow: 1; max-height: 70%;"/>
+        <ui:VisualElement name="" style="flex-grow: 1; max-height: 250px;">
             <ui:VisualElement name="r" style="flex-grow: 1; flex-direction: row; min-height: 40px; margin-top: 4px; margin-right: 4px; margin-bottom: 4px; margin-left: 4px;">
                 <ui:Label text="R" name="text-r" class="text1" style="-unity-text-align: middle-center; width: 40px; margin-top: 0; margin-right: 0; margin-bottom: 0; margin-left: 0; padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0;"/>
                 <ui:Slider label="" name="wheel-r" low-value="0" high-value="1" show-input-field="true" class="slider1 value-float-slider" style="flex-grow: 1; margin-top: 0; margin-right: 0; margin-bottom: 0; margin-left: 0;"/>

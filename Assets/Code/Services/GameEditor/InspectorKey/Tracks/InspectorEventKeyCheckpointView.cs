@@ -44,7 +44,7 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
         public EaseType CurrentEase => EaseType.Linear;
 
         public InspectorEventKeyCheckpointView(VisualElement root, EditorSettings settings,
-            LevelEditor editor, OperationPool operationPool, GameData gameData)
+            LevelEditor editor, OperationPool operationPool, GameData gameData, IThemeRefPicker themeRefPicker)
         {
             _foldout = root.Q<Foldout>("keyframe-checkpoint-foldout");
             _foldout.Clear();
@@ -54,7 +54,7 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
             _name.AddToClassList("field1");
             _active = new Toggle("Active");
             _active.AddToClassList("toggle1");
-            _color = new Color4ValueView(settings.Color4ValueViewTemplate, settings.ColorWheelViewTemplate, settings.DirtyFieldDelay) { style = { flexGrow = 1 } };
+            _color = new Color4ValueView(settings.Color4ValueViewTemplate, settings.ColorWheelViewTemplate, themeRefPicker) { style = { flexGrow = 1 } };
             _foldout.Add(_name);
             _foldout.Add(_active);
             _foldout.Add(_color);
@@ -82,6 +82,7 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
             _foldout.style.display = DisplayStyle.Flex;
             _name.SetValueWithoutNotify(keyframe.Name);
             _active.SetValueWithoutNotify(keyframe.Active);
+            _color.SetGlobalFrame(frame); // GameEvents.Checkpoints is level-global - frame is already global
             _color.Bind(keyframe.Color4);
         }
         public void Unbind()

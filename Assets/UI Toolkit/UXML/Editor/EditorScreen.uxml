@@ -623,6 +623,54 @@
             <ui:Button text="" name="close" class="btn-icon1" style="position: absolute; top: 5px; right: 5px; width: 50px; aspect-ratio: 1; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Clear.psd?fileID=2800000&amp;guid=486f41415993c214fb4679ddbb568b1d&amp;type=3#Clear&quot;);"/>
         </ui:VisualElement>
     </ui:VisualElement>
+    <ui:VisualElement name="theme-selector-view" style="flex-grow: 1; position: absolute; top: -2px; left: 0; right: 0; bottom: 3px; background-color: rgba(0, 0, 0, 0.2); display: none;">
+        <ui:VisualElement name="window" class="background bg1" style="position: absolute; top: 15%; right: 30%; bottom: 15%; left: 30%;">
+            <ui:VisualElement name="top" style="height: 10%; flex-direction: row;">
+                <ui:Label text="Select Theme" class="text1" style="flex-grow: 1; flex-shrink: 1; font-size: 36px; -unity-text-align: middle-center;"/>
+            </ui:VisualElement>
+            <ui:VisualElement name="content" style="flex-grow: 1; padding-top: 4px; padding-right: 12px; padding-bottom: 4px; padding-left: 12px;">
+                <ui:ScrollView class="scrollview1" style="flex-grow: 1;">
+                    <ui:Label text="Game-defined" class="text1" style="font-size: 24px;"/>
+                    <ui:VisualElement name="theme-selector-gamedefined-grid" style="flex-direction: row; flex-wrap: wrap;"/>
+                    <ui:Label text="User-defined" class="text1" style="font-size: 24px; margin-top: 8px;"/>
+                    <ui:VisualElement name="theme-selector-userdefined-grid" style="flex-direction: row; flex-wrap: wrap;"/>
+                </ui:ScrollView>
+            </ui:VisualElement>
+            <ui:VisualElement name="buttons" style="height: 12%; flex-direction: row; justify-content: center; align-items: center;">
+                <ui:Button text="Cancel" name="cancel" class="btn1" style="font-size: 30px;"/>
+            </ui:VisualElement>
+            <ui:Button text="" name="close" class="btn-icon1" style="position: absolute; top: 5px; right: 5px; width: 50px; aspect-ratio: 1; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Clear.psd?fileID=2800000&amp;guid=486f41415993c214fb4679ddbb568b1d&amp;type=3#Clear&quot;);"/>
+        </ui:VisualElement>
+    </ui:VisualElement>
+    <ui:VisualElement name="theme-ref-selector-view" style="flex-grow: 1; position: absolute; top: -2px; left: 0; right: 0; bottom: 3px; background-color: rgba(0, 0, 0, 0.2); display: none;">
+        <ui:VisualElement name="window" class="background bg1" style="position: absolute; top: 10%; right: 15%; bottom: 10%; left: 15%;">
+            <ui:VisualElement name="top" style="height: 8%; flex-direction: row;">
+                <ui:Label text="Select Theme Color" class="text1" style="flex-grow: 1; flex-shrink: 1; font-size: 36px; -unity-text-align: middle-center;"/>
+            </ui:VisualElement>
+            <ui:VisualElement name="content" style="flex-grow: 1; flex-direction: row; padding-top: 4px; padding-right: 12px; padding-bottom: 4px; padding-left: 12px;">
+                <ui:VisualElement name="theme-ref-selector-grid" style="width: 360px; height: 360px; flex-direction: row; flex-wrap: wrap; align-content: flex-start; align-self: center;"/>
+                <ui:VisualElement style="width: 280px; flex-grow: 1; padding-top: 8px; padding-right: 8px; padding-bottom: 8px; padding-left: 8px;">
+                    <ui:VisualElement style="flex-direction: row;">
+                        <ui:VisualElement name="theme-ref-prev-panel" style="flex-grow: 1; align-items: center; padding-right: 4px;">
+                            <ui:Label text="None prev" name="theme-ref-prev-theme" class="text1" style="margin-bottom: 4px; -unity-text-align: middle-center; white-space: normal;"/>
+                            <ui:VisualElement name="theme-ref-prev-swatch" class="img1" style="width: 48px; height: 48px; display: none;"/>
+                        </ui:VisualElement>
+                        <ui:VisualElement name="theme-ref-next-panel" style="flex-grow: 1; align-items: center; padding-left: 4px;">
+                            <ui:Label text="None next" name="theme-ref-next-theme" class="text1" style="margin-bottom: 4px; -unity-text-align: middle-center; white-space: normal;"/>
+                            <ui:VisualElement name="theme-ref-next-swatch" class="img1" style="width: 48px; height: 48px; display: none;"/>
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+                    <ui:Label text="Index: —" name="theme-ref-index-label" class="text1" style="margin-top: 16px; margin-bottom: 8px; -unity-text-align: middle-center;"/>
+                    <ui:VisualElement name="theme-ref-current-swatch" class="img1" style="width: 64px; height: 64px; align-self: center;"/>
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:VisualElement name="buttons" style="height: 10%; flex-direction: row; justify-content: center; align-items: center;">
+                <ui:Button text="Save" name="save" class="btn1"/>
+                <ui:Button text="Cancel" name="cancel" class="btn1"/>
+            </ui:VisualElement>
+            <ui:Button text="" name="close" class="btn-icon1" style="position: absolute; top: 5px; right: 5px; width: 50px; aspect-ratio: 1; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Clear.psd?fileID=2800000&amp;guid=486f41415993c214fb4679ddbb568b1d&amp;type=3#Clear&quot;);"/>
+        </ui:VisualElement>
+    </ui:VisualElement>
     <ui:VisualElement name="ease-selector-view" style="flex-grow: 1; position: absolute; top: -2px; left: 0; right: 0; bottom: 3px; background-color: rgba(0, 0, 0, 0.2); display: none;">
         <ui:VisualElement name="window" class="background bg1" style="position: absolute; top: 15%; right: 30%; bottom: 15%; left: 30%;">
             <ui:VisualElement name="top" style="height: 10%; flex-direction: row;">
