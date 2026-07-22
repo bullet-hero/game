@@ -458,16 +458,29 @@
       "dependencies": {},
       "hash": "6e6972730ce316fab2408f20e7a160aec070e48b"
     },
-    "media.lightside.unitext": {
-      "version": "2.12.12",
-      "depth": 0,
+    "media.lightside.core": {
+      "version": "1.0.2",
+      "depth": 1,
       "source": "registry",
       "dependencies": {
         "com.unity.burst": "1.6.0",
         "com.unity.ugui": "1.0.0",
+        "com.unity.modules.ui": "1.0.0",
+        "com.unity.nuget.newtonsoft-json": "3.2.2"
+      },
+      "url": "https://registry.lightside.media/t/lst_yOU4q247UTU3rWeWjJNB12HSmI2gaIeg/pre"
+    },
+    "media.lightside.unitext": {
+      "version": "3.0.0-pre.4",
+      "depth": 0,
+      "source": "registry",
+      "dependencies": {
+        "media.lightside.core": "1.0.2",
+        "com.unity.burst": "1.6.0",
+        "com.unity.ugui": "1.0.0",
         "com.unity.modules.ui": "1.0.0"
       },
-      "url": "https://registry.lightside.media"
+      "url": "https://registry.lightside.media/t/lst_yOU4q247UTU3rWeWjJNB12HSmI2gaIeg/pre"
     },
     "com.unity.modules.accessibility": {
       "version": "1.0.0",

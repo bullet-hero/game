@@ -173,20 +173,12 @@ MonoBehaviour:
     items: []
   useGlobalStylePreset: 1
   renderMode: 0
-  highlighter:
-    rid: 9170964476786377118
   sortingOrder: 0
   sortingLayerID: 0
   raycastTarget: 1
   references:
     version: 2
     RefIds:
-    - rid: 9170964476786377118
-      type: {class: DefaultTextHighlighter, ns: LightSide, asm: LightSide.UniText}
-      data:
-        clickColor: {r: 0.2, g: 0.5, b: 1, a: 0.6}
-        fadeDuration: 0.25
-        hoverColor: {r: 0.2, g: 0.5, b: 1, a: 0.1}
 --- !u!224 &6479560
 RectTransform:
   m_ObjectHideFlags: 0
@@ -875,20 +867,12 @@ MonoBehaviour:
     items: []
   useGlobalStylePreset: 1
   renderMode: 0
-  highlighter:
-    rid: 9170964476786377119
   sortingOrder: 0
   sortingLayerID: 0
   raycastTarget: 1
   references:
     version: 2
     RefIds:
-    - rid: 9170964476786377119
-      type: {class: DefaultTextHighlighter, ns: LightSide, asm: LightSide.UniText}
-      data:
-        clickColor: {r: 0.2, g: 0.5, b: 1, a: 0.6}
-        fadeDuration: 0.25
-        hoverColor: {r: 0.2, g: 0.5, b: 1, a: 0.1}
 --- !u!224 &1510702775
 RectTransform:
   m_ObjectHideFlags: 0

@@ -12,20 +12,35 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c1f8983beb12bb84796c28939f4596ab, type: 3}
   m_Name: UniTextSettings
   m_EditorClassIdentifier: 
-  gradients: {fileID: 11400000, guid: a3a60476a47afa14ab51db91200ade5d, type: 2}
+  paints: {fileID: 11400000, guid: ea89d2c1609b3284d9b31164e88c502b, type: 2}
   globalStylePreset: {fileID: 11400000, guid: 36bf9c20bdb4fd144bf69fd8bb866d18, type: 2}
   systemFont: {fileID: 11400000, guid: 9675d07db041e044b8f6306fb0c53991, type: 2}
   systemFontDisabled: 0
   emojiDisabled: 0
   requiredShaders:
   - {fileID: 4800000, guid: 567890678a2f1414aa440979beca4f4f, type: 3}
-  - {fileID: 4800000, guid: b7fa399c17d86b5419ba01bb3f7e7ac8, type: 3}
   - {fileID: 4800000, guid: 16b648530a7c6024892dc64ceae434fb, type: 3}
+  - {fileID: 4800000, guid: ced7fa7465780b943a78d42718518e18, type: 3}
+  - {fileID: 4800000, guid: c108c980333655c469293ae994e2afc8, type: 3}
+  includeLitShaders: 1
   textPrefab: {fileID: 7347632301909959781, guid: 3357c46ae609379439e5e538d3cb34b9, type: 3}
   worldTextPrefab: {fileID: 9001889984876896436, guid: 1a4f28a2f78e5fc4e84653e2d2551f02, type: 3}
   buttonPrefab: {fileID: 1641471697769085268, guid: a915cb75c4e8b804cbe48dc84241cd20, type: 3}
+  selectableTextPrefab: {fileID: 5101000000000000001, guid: e5bd41a19f0b4726b66dce5d94580fb7, type: 3}
+  editableTextPrefab: {fileID: 5201000000000000001, guid: 3f898de98f0f4f05adad6728882eb5bf, type: 3}
+  inputFieldPrefab: {fileID: 6741274880356977373, guid: 0f909df3837544743b43b7efc961b14e, type: 3}
   dictionaries:
     items: []
+  caretBlinkTimeout: 0
+  caretBlinkInterval: 0.5
+  undoCoalesceTimeout: 0.5
+  undoMemoryLimit: 1048576
+  longPressDuration: 0.5
+  dragSlop: 10
+  multiTapWindow: 0.3
+  multiTapSlop: 100
+  multiClickInterval: 0.5
+  multiClickSlop: 8
   language: 
   lineHeightMode: 2
   lineHeightScale: 1.4

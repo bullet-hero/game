@@ -100,7 +100,7 @@ MonoBehaviour:
     - rid: -2
       type: {class: , ns: , asm: }
     - rid: 1713738843345649754
-      type: {class: GlobalSettingsGradientProvider, ns: LightSide, asm: LightSide.UniText}
+      type: {class: GlobalSettingsPaintProvider, ns: LightSide, asm: LightSide.UniText}
       data: 
     - rid: 9170964346327531917
       type: {class: BoldModifier, ns: LightSide, asm: LightSide.UniText}
@@ -151,7 +151,7 @@ MonoBehaviour:
         tagName: color
         defaultParameter: 
     - rid: 9170964346327531929
-      type: {class: GradientModifier, ns: LightSide, asm: LightSide.UniText}
+      type: {class: FillModifier, ns: LightSide, asm: LightSide.UniText}
       data:
         provider:
           rid: 1713738843345649754
@@ -226,7 +226,7 @@ MonoBehaviour:
         tagName: shadow
         defaultParameter: 
     - rid: 9170964346327531951
-      type: {class: OutlineModifier, ns: LightSide, asm: LightSide.UniText}
+      type: {class: StrokeModifier, ns: LightSide, asm: LightSide.UniText}
       data:
         fixedPixelSize: 0
         provider:
