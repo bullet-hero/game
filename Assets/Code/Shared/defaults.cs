@@ -1,5 +1,7 @@
 ﻿// ReSharper disable InconsistentNaming
 
+using BH.SDK.Rules;
+using BH.Shared.Transforms;
 using Unity.Mathematics;
 
 namespace BH.Shared
@@ -20,11 +22,11 @@ namespace BH.Shared
         public static readonly float scaleUniform = 1f;
         public static readonly float2 size = new(1f, 1f);
         
+        public static readonly float cameraZoom = ValueRules.DefaultZoom;
         public static readonly float2 anchor_min = alignment.center_middle;
         public static readonly float2 anchor_max = alignment.center_middle;
         public static readonly float2 pivot = alignment.center_middle;
         
-        public static readonly float zoom = 1f;
         public static readonly float4 color = Shared.color.white;
         public static readonly (float4, float4) color2 = (color, color);
         public static readonly float4x4 color4x4 = new(color, color, color, color);

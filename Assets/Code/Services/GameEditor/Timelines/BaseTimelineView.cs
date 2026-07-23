@@ -86,9 +86,9 @@ namespace BH.Services.GameEditor.Timelines
             _view.contentViewport.SubscribeCallback<GeometryChangedEvent>(OnViewportGeometryChanged).AddTo(Disposables);
             
             _focusMarker.SubscribeCallback<ClickEvent>(OnFocusMarker).AddTo(Disposables);
-            _focusMarker.SubscribeCallback<PointerDownEvent>(OnFocusMarkerPointerDown).AddTo(Disposables);
-            _focusMarker.SubscribeCallback<PointerUpEvent>(OnFocusMarkerPointerUp).AddTo(Disposables);
-            _focusMarker.SubscribeCallback<PointerLeaveEvent>(OnFocusMarkerPointerLeave).AddTo(Disposables);
+            _focusMarker.SubscribeCallback<PointerDownEvent>(OnFocusMarkerPointerDown, TrickleDown.TrickleDown).AddTo(Disposables);
+            _focusMarker.SubscribeCallback<PointerUpEvent>(OnFocusMarkerPointerUp, TrickleDown.TrickleDown).AddTo(Disposables);
+            _focusMarker.SubscribeCallback<PointerCaptureOutEvent>(OnFocusMarkerPointerCaptureOut).AddTo(Disposables);
             _reset.SubscribeCallback<ClickEvent>(OnReset).AddTo(Disposables);
 
             _onClicked.AddTo(Disposables);
@@ -103,7 +103,7 @@ namespace BH.Services.GameEditor.Timelines
             void OnReset(ClickEvent _) => OnResetClicked();
             void OnFocusMarkerPointerDown(PointerDownEvent _) => StartFocusMarkerFollow();
             void OnFocusMarkerPointerUp(PointerUpEvent _) => StopFocusMarkerFollow();
-            void OnFocusMarkerPointerLeave(PointerLeaveEvent _) => StopFocusMarkerFollow();
+            void OnFocusMarkerPointerCaptureOut(PointerCaptureOutEvent _) => StopFocusMarkerFollow();
         }
         protected override void DisposeImpl()
         {
@@ -572,7 +572,7 @@ namespace BH.Services.GameEditor.Timelines
         {
             _focusMarkerFollow?.Pause();
             var delayMs = (long)(ConfigData.focusMarkerHoldDelay * 1000);
-            _focusMarkerFollow = _focusMarker.schedule.Execute(FollowMarker).StartingIn(delayMs).Every(0);
+            _focusMarkerFollow = _focusMarker.schedule.Execute(FollowMarker).StartingIn(delayMs).Every(1);
         }
         private void StopFocusMarkerFollow()
         {

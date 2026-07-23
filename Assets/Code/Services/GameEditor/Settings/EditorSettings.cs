@@ -27,6 +27,10 @@ namespace BH.Services.GameEditor.Settings
         // "editor-mute" button in EditorView.
         [field: SerializeField] public Texture2D EditorMuteEnable { get; private set; }
         [field: SerializeField] public Texture2D EditorMuteDisable { get; private set; }
+        // Shown when EditorPanelsService.PanelsMinimized is true/false respectively - see the
+        // "editor-minimize-panels" button in EditorView.
+        [field: SerializeField] public Texture2D PanelsMinimizeEnable { get; private set; }
+        [field: SerializeField] public Texture2D PanelsMinimizeDisable { get; private set; }
         [field: SerializeField] public VisualTreeAsset ConsoleMessageTemplate { get; private set; }
         [field: SerializeField] public VisualTreeAsset ParentSelectorItemTemplate { get; private set; }
         [field: SerializeField] public VisualTreeAsset LevelResourceItemTemplate { get; private set; }
@@ -103,6 +107,7 @@ namespace BH.Services.GameEditor.Settings
         [field: SerializeField] public VisualTreeAsset Vector2FieldsTemplate { get; private set; }
         [field: SerializeField] public VisualTreeAsset FloatValueViewTemplate { get; private set; }
         [field: SerializeField] public VisualTreeAsset Vector2ValueViewTemplate { get; private set; }
+        [field: SerializeField] public VisualTreeAsset AlignmentValueViewTemplate { get; private set; }
         [field: SerializeField] public VisualTreeAsset Vector3ValueViewTemplate { get; private set; }
         [field: FormerlySerializedAs("<ColorValueViewTemplate>k__BackingField")]
         [field: SerializeField] public VisualTreeAsset Color4ValueViewTemplate { get; private set; }

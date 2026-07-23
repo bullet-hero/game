@@ -4,7 +4,7 @@ using BH.Core.Models.Interfaces;
 using BH.Core.Models.States;
 using BH.SDK.Models.Enum.Values;
 using BH.Shared;
-using BH.Shared.Utils;
+using BH.Shared.Transforms;
 using Unity.Mathematics;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -13,6 +13,10 @@ namespace BH.Core.Utils
 {
     public static class CameraMath
     {
+        public static float2 DefaultCameraSize => new(defaults.cameraZoom * GetRealAspect(), defaults.cameraZoom);
+        public static RectTransform2D DefaultCameraTransform => new(defaults.position, defaults.layer, defaults.rotation,
+            DefaultCameraSize, defaults.scale, defaults.anchor_min, defaults.anchor_max, defaults.pivot);
+        
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static float2 GetCameraSize(this Camera camera)
         {
@@ -50,14 +54,13 @@ namespace BH.Core.Utils
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static float2 CalculateTargetRect(float realHeight, float realAspect, float targetAspect, float zoom)
+        public static float2 CalculateTargetRect(float realAspect, float targetAspect, float zoom)
         {
             if (targetAspect <= realAspect)
-                return math.float2(realHeight * targetAspect, realHeight) * zoom;
+                return math.float2(targetAspect * zoom, zoom);
             
-            var cameraWidth = realHeight * realAspect;
             // x * aspect / aspect * realAspect => x * realAspect, y => y * realAspect / aspect
-            return math.float2(cameraWidth, cameraWidth / targetAspect) * zoom;
+            return math.float2(realAspect * zoom, realAspect / targetAspect * zoom);
         }
         
         [MethodImpl(MethodImplOptions.AggressiveInlining)]

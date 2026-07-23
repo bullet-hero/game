@@ -1,4 +1,5 @@
-﻿using BH.GamePlayer;
+﻿using BH.Core.Utils;
+using BH.GamePlayer;
 using BH.Services.Root.Models;
 using BH.Services.Root.Services;
 using BH.Shared.Extensions;
@@ -27,7 +28,7 @@ namespace BH.Services.GameEditor.Services
 
         public void Start()
         {
-            _playerSettings.DefaultCameraTransform.ApplyTo(_camera);
+            CameraMath.DefaultCameraTransform.ApplyTo(_camera);
         }
         public void Tick()
         {

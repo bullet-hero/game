@@ -42,6 +42,7 @@
                     <ui:VisualElement name="bottom-input-panel" style="position: absolute; bottom: 0; align-self: center; flex-direction: column-reverse; left: 0; right: 0; top: auto;">
                         <ui:VisualElement name="timeline-panel" style="align-self: center; flex-direction: row-reverse; height: 60px; background-color: rgb(26, 26, 26); width: 100%;">
                             <ui:Button text="" name="bottom-panel-open" class="btn1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Up.psd?fileID=2800000&amp;guid=d8079c22f35f7204a97af219dc95610e&amp;type=3#Up&quot;); width: 50px; height: 50px; align-self: center;"/>
+                            <ui:Button text="" name="bottom-panel-close" class="btn1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Down.psd?fileID=2800000&amp;guid=445457406fcb87a4a96fd31c94d46d89&amp;type=3#Down&quot;); width: 50px; height: 50px; align-self: center;"/>
                             <ui:Button text="" name="toggle-play" class="btn-check1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Play.psd?fileID=2800000&amp;guid=8ff545ee24587674598fe20e69dbc25e&amp;type=3#Play&quot;); width: 50px; height: 50px; align-self: center; background-size: 70% auto;"/>
                             <ui:VisualElement name="time-panel" class="container1" style="width: 180px; margin-top: 4px; margin-right: 4px; margin-bottom: 4px; margin-left: 4px;">
                                 <ui:Label text="00:00.00" name="time-label" class="text1" style="-unity-text-align: middle-center; font-size: 40px; -unity-text-generator: advanced; -unity-text-auto-size: best-fit 10px 40px; position: absolute; top: 0; left: 0; right: 0; bottom: 0; -unity-font-definition: url(&quot;project://database/Assets/Art/Fonts/Sources/JetBrainsMono-VariableFont_wght.ttf?fileID=12800000&amp;guid=b49ff5330a798fd48970a0c65bb3767f&amp;type=3#JetBrainsMono-VariableFont_wght&quot;); padding-top: 1px;"/>
@@ -76,6 +77,7 @@
                             <ui:VisualElement name="" class="container1" style="flex-direction: row;">
                                 <ui:Button name="camera" class="btn-icon1" style="height: 50px; width: 50px; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/ObjectCamera.psd?fileID=2800000&amp;guid=aa4c8646edea3964d9e91492ed667875&amp;type=3#ObjectCamera&quot;);"/>
                                 <ui:Button name="editor-mute" class="btn-icon1" style="height: 50px; width: 50px; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Sound.psd?fileID=2800000&amp;guid=14556eed78a935746b7ff55001a2be1b&amp;type=3#Sound&quot;);"/>
+                                <ui:Button name="editor-minimize-panels" class="btn-icon1" style="height: 50px; width: 50px;"/>
                             </ui:VisualElement>
                         </ui:VisualElement>
                         <ui:VisualElement name="" style="flex-grow: 1; flex-direction: row;">
@@ -210,7 +212,6 @@
                         </ui:VisualElement>
                     </ui:Tab>
                 </ui:TabView>
-                <ui:Button text="" name="bottom-panel-close" class="btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Clear.psd?fileID=2800000&amp;guid=486f41415993c214fb4679ddbb568b1d&amp;type=3#Clear&quot;); position: absolute; top: 0; right: 0; width: 40px; height: 40px;"/>
             </ui:VisualElement>
         </ui:VisualElement>
         <ui:VisualElement name="right-panel" class="bg1" style="flex-grow: 1; width: 40%;">
@@ -661,6 +662,7 @@
                         </ui:VisualElement>
                     </ui:VisualElement>
                     <ui:Label text="Index: —" name="theme-ref-index-label" class="text1" style="margin-top: 16px; margin-bottom: 8px; -unity-text-align: middle-center;"/>
+                    <ui:IntegerField label="Index" name="theme-ref-index-field" class="field1" style="width: 100%; margin-bottom: 8px;"/>
                     <ui:VisualElement name="theme-ref-current-swatch" class="img1" style="width: 64px; height: 64px; align-self: center;"/>
                 </ui:VisualElement>
             </ui:VisualElement>

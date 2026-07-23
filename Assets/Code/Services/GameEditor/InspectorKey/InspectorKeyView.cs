@@ -266,20 +266,41 @@ namespace BH.Services.GameEditor.InspectorKey
             RefreshNavigation();
         }
 
+        // Undo/Redo (and any other Execute) routes through AnyApplied same as a fresh edit - the
+        // currently bound track leaf must be re-Bind()'ed here or its displayed value goes stale
+        // whenever the operation that changed it wasn't the leaf's own edit (e.g. an Undo reverting
+        // a value this view never itself pushed). Every leaf's Bind is safe/cheap to call again
+        // while already bound (same reasoning InspectorRectView's OnOperationApplied documents).
         private void OnOperationApplied(LevelEditorOperation operation)
         {
             if (_boundKey == null) return;
+            var key = _boundKey.Value;
+
+            if (key.IsEventKey)
+            {
+                if (_eventTrackViews.TryGetValue((KeyTrack)key.Track, out var eventTrackView))
+                    eventTrackView.Bind(key.Frame);
+                RefreshBaseFields();
+                return;
+            }
 
             // The bound audio track is a live reference into Level.Audio.Tracks - if this
             // operation deleted it, re-resolve (and bail if it's gone) instead of refreshing
             // against a stale/removed instance.
-            if (_boundKey.Value.IsAudioKey)
+            if (key.IsAudioKey)
             {
-                var track = FindTrack(_boundKey.Value.AsAudioId);
+                var track = FindTrack(key.AsAudioId);
                 if (track == null) { UnbindCurrent(); return; }
                 _boundAudioTrack = track;
+
+                if (_audioTrackViews.TryGetValue((KeyTrack)key.Track, out var audioTrackView))
+                    audioTrackView.Bind(track, key.Frame);
+                RefreshBaseFields();
+                return;
             }
 
+            if (_trackViews.TryGetValue((KeyTrack)key.Track, out var trackView))
+                trackView.Bind(_boundObject, key.Frame);
             RefreshBaseFields();
         }
 

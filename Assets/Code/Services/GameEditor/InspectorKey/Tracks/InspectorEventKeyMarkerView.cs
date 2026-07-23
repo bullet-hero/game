@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Threading;
 using BH.GameEditor;
+using BH.GameEditor.Composites.Values;
 using BH.GameEditor.Operations.LevelKeyframeValues;
 using BH.GameEditor.Services;
 using BH.SDK.Models;
@@ -24,9 +25,9 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
     /// and never makes it into LevelState at all (see OpGameKeyMarker/OpGameKeyMarkerValue's own
     /// doc comments) so this reads/writes level.Game.Events.Markers directly, not via a TKeyState
     /// group. Marker.Color is a concrete ColorValue (not the polymorphic IColor most other Color
-    /// fields use), so this edits it as a plain clamped-[0,1] Vector4Field (RGBA) instead of the
-    /// full Color4ValueView composite - same "concrete field, no type dropdown" reasoning as
-    /// InspectorKeyUVView's Vector2Fields.
+    /// fields use), so this edits it via a standalone ColorWheelView (same wheel Color4ValueView
+    /// wraps) instead of the full Color4ValueView composite - same "concrete field, no type
+    /// dropdown" reasoning as InspectorKeyUVView's Vector2Fields.
     /// </summary>
     public class InspectorEventKeyMarkerView : IInspectorEventKeyTrackView
     {
@@ -34,13 +35,13 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
         private readonly TextField _name;
         private readonly Label _descriptionLabel;
         private readonly TextField _description;
-        private readonly Vector4Field _color;
+        private readonly Label _colorLabel;
+        private readonly ColorWheelView _color;
 
         private readonly LevelEditor _editor;
         private readonly OperationPool _operationPool;
         private readonly GameData _gameData;
         private readonly AsyncRunner<ChangeEvent<string>> _textRunner;
-        private readonly AsyncRunner<ChangeEvent<Vector4>> _colorRunner;
         private readonly CompositeDisposable _disposables = new(6);
 
         private int _frame;
@@ -72,12 +73,14 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
             };
             _description.AddToClassList("field-description1");
 
-            _color = new Vector4Field("Color");
-            _color.AddToClassList("field1");
+            _colorLabel = new Label("Color");
+            _colorLabel.AddToClassList("text1");
+            _color = new ColorWheelView(settings.ColorWheelViewTemplate, includeAlpha: true);
 
             _foldout.Add(_name);
             _foldout.Add(_descriptionLabel);
             _foldout.Add(_description);
+            _foldout.Add(_colorLabel);
             _foldout.Add(_color);
 
             _editor = editor;
@@ -85,10 +88,9 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
             _gameData = gameData;
 
             _textRunner = new AsyncRunner<ChangeEvent<string>>(OnTextChanged, settings.DirtyFieldDelay);
-            _colorRunner = new AsyncRunner<ChangeEvent<Vector4>>(OnColorFieldChanged, settings.DirtyFieldDelay);
             _name.SubscribeCallbackValue(_textRunner.CallAsync).AddTo(_disposables);
             _description.SubscribeCallbackValue(_textRunner.CallAsync).AddTo(_disposables);
-            _color.SubscribeCallbackValue(_colorRunner.CallAsync).AddTo(_disposables);
+            _color.ColorChanged.Subscribe(OnColorChanged).AddTo(_disposables);
         }
 
         public void Bind(int frame)
@@ -104,7 +106,7 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
             _foldout.style.display = DisplayStyle.Flex;
             _name.SetValueWithoutNotify(keyframe.Name);
             _description.SetValueWithoutNotify(keyframe.Description);
-            _color.SetValueWithoutNotify(ToVector4(keyframe.Color4));
+            _color.SetColor(new Color(keyframe.Color4.R, keyframe.Color4.G, keyframe.Color4.B, keyframe.Color4.A));
         }
         public void Unbind()
         {
@@ -116,19 +118,12 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
         // Marker has no Ease - no-op, guarded by InspectorKeyView checking HasEase before calling this.
         public void SetEase(EaseType ease) { }
 
-        private static Vector4 ToVector4(Color4Value value) => new(value.R, value.G, value.B, value.A);
-        private static Vector4 Clamp01(Vector4 value) => new(
-            Mathf.Clamp01(value.x), Mathf.Clamp01(value.y), Mathf.Clamp01(value.z), Mathf.Clamp01(value.w));
-
-        private UniTask OnColorFieldChanged(ChangeEvent<Vector4> evt, CancellationToken token)
+        private void OnColorChanged(Color color)
         {
-            if (!IsBind) return UniTask.CompletedTask;
+            if (!IsBind) return;
 
-            var clamped = Clamp01(_color.value);
-            _color.SetValueWithoutNotify(clamped);
-            _currentColor4 = new Color4Value(clamped.x, clamped.y, clamped.z, clamped.w);
+            _currentColor4 = new Color4Value(color.r, color.g, color.b, color.a);
             Execute();
-            return UniTask.CompletedTask;
         }
         private UniTask OnTextChanged(ChangeEvent<string> evt, CancellationToken token)
         {
@@ -163,7 +158,7 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
         {
             _disposables.Dispose();
             _textRunner.Dispose();
-            _colorRunner.Dispose();
+            _color.Dispose();
         }
     }
 }

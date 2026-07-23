@@ -133,7 +133,6 @@ namespace BH.GamePlayer
                 Data = data,
                 Camera = camera,
                 Settings = settings,
-                CameraHeight = _playerSettings.CameraHeight,
                 FrameInstances = frameInstances,
                 RealAspect = CameraMath.GetRealAspect(),
             };

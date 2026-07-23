@@ -6,15 +6,16 @@ using UnityEngine.UIElements;
 namespace BH.Services.GameEditor.InspectorKey.Tracks
 {
     /// <summary>
-    /// Read-only square indicator: a circle outline with an arrow pointing at an angle, same
-    /// normalized-square + Painter2D polyline pattern as EasePreviewCanvas/ColliderPreviewCanvas
+    /// Read-only square indicator: a circle outline with one or more arrows pointing at an angle,
+    /// same normalized-square + Painter2D polyline pattern as EasePreviewCanvas/ColliderPreviewCanvas
     /// (Assets/Code/Services/GameEditor/ViewsUnmanaged/Resources/*.cs). Not tied to
     /// InspectorKeyRotationView specifically - SetAngle takes any IFloat (Value/RandomMinMax/
-    /// RandomMinMaxStep, same variants AngleUnits.Scale switches on) and resolves a single
-    /// representative angle to draw (Value's own scalar, or the RandomMinMax[Step] midpoint),
-    /// so any future angle-shaped field can reuse this view as-is. Input is always RADIANS - this
-    /// is a geometric indicator, unit-agnostic; display-unit conversion (see AngleUnits) is a
-    /// UI-boundary concern for the caller, same as the rest of the rotation editing pipeline.
+    /// RandomMinMaxStep, same variants AngleUnits.Scale switches on). FloatValue draws a single
+    /// arrow (its own scalar); FloatMinMax/FloatMinMaxStep draw three - Min, Max, and the midpoint
+    /// as the "currently displayed" representative value - so any future angle-shaped field can
+    /// reuse this view as-is. Input is always RADIANS - this is a geometric indicator, unit-agnostic;
+    /// display-unit conversion (see AngleUnits) is a UI-boundary concern for the caller, same as the
+    /// rest of the rotation editing pipeline.
     /// </summary>
     public class CircularAngleView : VisualElement
     {
@@ -23,9 +24,14 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
         private const float ArrowHeadWidth = 6f;
 
         private static readonly Color CircleColor = new(0.6f, 0.6f, 0.6f, 1f);
-        private static readonly Color ArrowColor = new(1f, 0.85f, 0.2f, 1f);
+        private static readonly Color CurrentArrowColor = new(1f, 0.85f, 0.2f, 1f);
+        private static readonly Color MinArrowColor = new(0.3f, 0.85f, 1f, 1f);
+        private static readonly Color MaxArrowColor = new(1f, 0.35f, 0.4f, 1f);
 
-        private float _angleRadians;
+        private float _currentRadians;
+        private float _minRadians;
+        private float _maxRadians;
+        private bool _hasRange;
 
         public CircularAngleView()
         {
@@ -33,12 +39,37 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
             generateVisualContent += OnGenerateVisualContent;
         }
 
-        /// <summary> Resolves a representative angle (radians) from any IFloat variant and redraws. </summary>
-        public void SetAngle(IFloat angleRadians) => SetAngleRadians(GetRepresentative(angleRadians));
+        /// <summary> Resolves the arrow(s) to draw from any IFloat variant and redraws - a single
+        /// current-value arrow for FloatValue, or three (Min/Max/midpoint) for FloatMinMax[Step]. </summary>
+        public void SetAngle(IFloat angleRadians)
+        {
+            switch (angleRadians)
+            {
+                case FloatMinMax v:
+                    SetAngleRange(v.Min, v.Max);
+                    break;
+                case FloatMinMaxStep v:
+                    SetAngleRange(v.Min, v.Max);
+                    break;
+                default:
+                    SetAngleRadians(GetRepresentative(angleRadians));
+                    break;
+            }
+        }
 
         public void SetAngleRadians(float radians)
         {
-            _angleRadians = radians;
+            _hasRange = false;
+            _currentRadians = radians;
+            MarkDirtyRepaint();
+        }
+
+        public void SetAngleRange(float minRadians, float maxRadians)
+        {
+            _hasRange = true;
+            _minRadians = minRadians;
+            _maxRadians = maxRadians;
+            _currentRadians = (minRadians + maxRadians) * 0.5f;
             MarkDirtyRepaint();
         }
 
@@ -74,12 +105,22 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
             }
             painter.Stroke();
 
-            // Arrow - radians measured counter-clockwise from +X, screen Y grows downward so sin flips.
-            var direction = new Vector2(Mathf.Cos(_angleRadians), -Mathf.Sin(_angleRadians));
+            if (_hasRange)
+            {
+                DrawArrow(painter, center, radius, _minRadians, MinArrowColor);
+                DrawArrow(painter, center, radius, _maxRadians, MaxArrowColor);
+            }
+            DrawArrow(painter, center, radius, _currentRadians, CurrentArrowColor);
+        }
+
+        // Radians measured counter-clockwise from +X, screen Y grows downward so sin flips.
+        private static void DrawArrow(Painter2D painter, Vector2 center, float radius, float angleRadians, Color color)
+        {
+            var direction = new Vector2(Mathf.Cos(angleRadians), -Mathf.Sin(angleRadians));
             var tip = center + direction * radius;
             var shaftEnd = center + direction * Mathf.Max(radius - ArrowHeadLength, 0f);
 
-            painter.strokeColor = ArrowColor;
+            painter.strokeColor = color;
             painter.lineWidth = 3f;
             painter.BeginPath();
             painter.MoveTo(center);
@@ -90,7 +131,7 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
             var headBaseA = shaftEnd + normal * (ArrowHeadWidth * 0.5f);
             var headBaseB = shaftEnd - normal * (ArrowHeadWidth * 0.5f);
 
-            painter.fillColor = ArrowColor;
+            painter.fillColor = color;
             painter.BeginPath();
             painter.MoveTo(tip);
             painter.LineTo(headBaseA);

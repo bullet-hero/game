@@ -31,6 +31,7 @@ namespace BH.Core.Models.Groups
         {
             foreach (var themeId in themes.Keys)
                 Matrices.Remove(themeId);
+            Keyframes.Clear();
         }
         public void Clear()
         {

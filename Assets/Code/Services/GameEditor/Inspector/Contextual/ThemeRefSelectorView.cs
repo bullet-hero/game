@@ -43,6 +43,7 @@ namespace BH.Services.GameEditor.Inspector.Contextual
         private readonly Label _nextThemeLabel;
         private readonly VisualElement _nextSwatch;
         private readonly Label _indexLabel;
+        private readonly IntegerField _indexField;
         private readonly VisualElement _currentSwatch;
         private readonly Button _save;
         private readonly Button _cancel;
@@ -67,6 +68,7 @@ namespace BH.Services.GameEditor.Inspector.Contextual
             _nextThemeLabel = Root.Q<Label>("theme-ref-next-theme");
             _nextSwatch = Root.Q<VisualElement>("theme-ref-next-swatch");
             _indexLabel = Root.Q<Label>("theme-ref-index-label");
+            _indexField = Root.Q<IntegerField>("theme-ref-index-field");
             _currentSwatch = Root.Q<VisualElement>("theme-ref-current-swatch");
             _save = Root.Q<Button>("save");
             _cancel = Root.Q<Button>("cancel");
@@ -82,6 +84,7 @@ namespace BH.Services.GameEditor.Inspector.Contextual
             _save.SubscribeCallback<ClickEvent>(OnSaveClicked).AddTo(_disposables);
             _cancel.SubscribeCallback<ClickEvent>(OnCancelClicked).AddTo(_disposables);
             _close.SubscribeCallback<ClickEvent>(OnCancelClicked).AddTo(_disposables);
+            _indexField.SubscribeCallbackValue(OnIndexFieldChanged).AddTo(_disposables);
         }
         protected override void DisposeImpl()
         {
@@ -146,6 +149,15 @@ namespace BH.Services.GameEditor.Inspector.Contextual
             RefreshSelection();
         }
 
+        // The IntegerField is a second way to pick the same index the grid cells select - typing a
+        // value here must move the grid's own selection/highlight in lockstep, same as clicking a cell.
+        private void OnIndexFieldChanged(ChangeEvent<int> evt)
+        {
+            var clamped = Mathf.Clamp(evt.newValue, ValueRules.MinThemeIndex, ValueRules.MaxThemeIndex);
+            _selectedIndex = clamped;
+            RefreshSelection();
+        }
+
         private void RefreshSelection()
         {
             for (var i = 0; i < ValueRules.ThemeCount; i++)
@@ -157,6 +169,7 @@ namespace BH.Services.GameEditor.Inspector.Contextual
             }
 
             _indexLabel.text = $"Index: {_selectedIndex}";
+            _indexField.SetValueWithoutNotify(_selectedIndex);
             SetSwatch(_currentSwatch, ResolveColor(_globalFrame, _selectedIndex));
 
             if (!_gameData.ValidLevel)

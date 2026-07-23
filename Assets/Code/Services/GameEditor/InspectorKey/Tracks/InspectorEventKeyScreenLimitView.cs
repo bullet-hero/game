@@ -67,6 +67,7 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
             _type = new DropdownField("Type") { choices = new List<string>(TypeChoices) };
             _type.AddToClassList("dropdown1");
             _type.style.flexGrow = 1;
+            _type.style.width = new StyleLength(new Length(100f, LengthUnit.Percent));
             _panelFixed = new VisualElement();
             _fixedWidth = new IntegerField("Width") { isDelayed = true };
             _fixedWidth.AddToClassList("field1");

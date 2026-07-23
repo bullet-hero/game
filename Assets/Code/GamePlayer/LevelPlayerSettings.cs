@@ -1,8 +1,4 @@
-﻿using BH.Core.Utils;
-using BH.Shared;
-using BH.Shared.Transforms;
-using Unity.Mathematics;
-using UnityEngine;
+﻿using UnityEngine;
 
 namespace BH.GamePlayer
 {
@@ -10,16 +6,10 @@ namespace BH.GamePlayer
         fileName = nameof(LevelPlayerSettings))]
     public class LevelPlayerSettings : ScriptableObject
     {
-        [field: Header("Values")]
-        [field: SerializeField] public float CameraHeight { get; private set; } = 10f;
-        
-        public float2 DefaultCameraSize => new(CameraHeight * CameraMath.GetRealAspect(), CameraHeight);
-        public RectTransform2D DefaultCameraTransform => new(defaults.position, defaults.layer, defaults.rotation,
-            DefaultCameraSize, defaults.scale, defaults.anchor_min, defaults.anchor_max, defaults.pivot);
-        
-        /// <summary> Max instances in frame </summary>
         [field: Header("Limits")]
-        [field: SerializeField] public int MaxFrameInstances { get; private set; } = 2048;
+        [field: SerializeField]
+        public int MaxFrameInstances { get; private set; } = 2048;
+
         [field: SerializeField] public int MaxFrameTracks { get; private set; } = 16;
         [field: SerializeField] public int MaxChildInherit { get; private set; } = 16;
     }

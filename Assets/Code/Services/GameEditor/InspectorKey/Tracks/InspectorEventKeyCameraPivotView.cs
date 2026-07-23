@@ -13,12 +13,12 @@ using UnityEngine.UIElements;
 
 namespace BH.Services.GameEditor.InspectorKey.Tracks
 {
-    public class InspectorEventKeyCameraPivotView : InspectorEventKeyValueTrackView<IVector2, AlignmentKey, Vector2ValueView>
+    public class InspectorEventKeyCameraPivotView : InspectorEventKeyValueTrackView<IVector2, AlignmentKey, AlignmentValueView>
     {
         public InspectorEventKeyCameraPivotView(VisualElement root, EditorSettings settings,
             LevelEditor editor, OperationPool operationPool, GameData gameData)
             : base(root, "keyframe-camerapivot-foldout",
-                new Vector2ValueView(settings.Vector2ValueViewTemplate, settings.DirtyFieldDelay),
+                new AlignmentValueView(settings.AlignmentValueViewTemplate, settings.Vector2ValueViewTemplate, settings.DirtyFieldDelay),
                 typeof(OpCameraKeyPivotValue), editor, operationPool, gameData) { }
 
         protected override List<AlignmentKey> GetKeyframes(Level level) => level.Game.CameraEvents.Pivots;
