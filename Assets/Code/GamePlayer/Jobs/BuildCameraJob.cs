@@ -1,6 +1,5 @@
 ﻿using BH.Core.Models;
 using BH.Core.Models.Groups;
-using BH.Core.Utils;
 using BH.GamePlayer.Models.Groups;
 using BH.GamePlayer.Utils;
 using BH.Shared;
@@ -18,10 +17,9 @@ namespace BH.GamePlayer.Jobs
         public FrameData Data;
         public CameraGroup Camera;
         public SettingsGroup Settings;
-        public float RealAspect;
-        
+
         public InstancesFrameGroup FrameInstances;
-        
+
         public void Execute()
         {
             var position = FrameMath.GetFloat2(Data.Frame, Data.Time, ref Camera.Positions, ref Settings.Noise, defaults.position);
@@ -31,8 +29,8 @@ namespace BH.GamePlayer.Jobs
             var shake = FrameMath.GetShake(Data.Frame, Data.Time, ref Camera.Shakes, ref Settings.Noise, defaults.shake);
             
             var targetAspect = FrameMath.GetScreenLimit(Data.Frame, Data.Time, ref Camera.ScreenLimits);
-            var screenSize = CameraMath.CalculateTargetRect(RealAspect, targetAspect, zoom);
-            
+            var screenSize = new float2(targetAspect * zoom, zoom);
+
             FrameInstances.CameraTransform = new RectTransform2D(position + shake, defaults.layer, rotation,
                 screenSize, defaults.scale, defaults.anchor_min, defaults.anchor_max, pivot);
             FrameInstances.CameraVisible = true;

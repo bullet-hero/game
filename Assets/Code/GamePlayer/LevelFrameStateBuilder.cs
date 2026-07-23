@@ -2,7 +2,6 @@
 using BH.Core;
 using BH.Core.Models;
 using BH.Core.Models.Groups;
-using BH.Core.Utils;
 using BH.GamePlayer.Jobs;
 using BH.GamePlayer.Models;
 using BH.GamePlayer.Models.Groups;
@@ -134,7 +133,6 @@ namespace BH.GamePlayer
                 Camera = camera,
                 Settings = settings,
                 FrameInstances = frameInstances,
-                RealAspect = CameraMath.GetRealAspect(),
             };
             var handle = job.Schedule();
             return handle;

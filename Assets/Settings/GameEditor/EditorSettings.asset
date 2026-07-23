@@ -21,6 +21,8 @@ MonoBehaviour:
   <PlayDisable>k__BackingField: {fileID: 2800000, guid: 8ff545ee24587674598fe20e69dbc25e, type: 3}
   <EditorMuteEnable>k__BackingField: {fileID: 2800000, guid: 5bc82deb064683c48a82cec749489611, type: 3}
   <EditorMuteDisable>k__BackingField: {fileID: 2800000, guid: 14556eed78a935746b7ff55001a2be1b, type: 3}
+  <PanelsMinimizeEnable>k__BackingField: {fileID: 0}
+  <PanelsMinimizeDisable>k__BackingField: {fileID: 0}
   <ConsoleMessageTemplate>k__BackingField: {fileID: 9197481963319205126, guid: cf636d686ecc839418013d473965a1a6, type: 3}
   <ParentSelectorItemTemplate>k__BackingField: {fileID: 9197481963319205126, guid: f9e4b1104ff5975459fdeed787262fdd, type: 3}
   <LevelResourceItemTemplate>k__BackingField: {fileID: 9197481963319205126, guid: b82a892d7d2af7144ba242c3fc43a5c9, type: 3}
@@ -162,6 +164,7 @@ MonoBehaviour:
   <Vector2FieldsTemplate>k__BackingField: {fileID: 9197481963319205126, guid: fd2b59dee7686e14989e85fc30c1fe8d, type: 3}
   <FloatValueViewTemplate>k__BackingField: {fileID: 9197481963319205126, guid: baec4258b89bc6c42a8db0bf66067244, type: 3}
   <Vector2ValueViewTemplate>k__BackingField: {fileID: 9197481963319205126, guid: 721096b5a4e267c45be137b2ea9b2af1, type: 3}
+  <AlignmentValueViewTemplate>k__BackingField: {fileID: 9197481963319205126, guid: 8ae7a08e4a3a7f144b0de48f9ff1c1c7, type: 3}
   <Vector3ValueViewTemplate>k__BackingField: {fileID: 9197481963319205126, guid: 66c2abd0750025f4490f103cf9d31240, type: 3}
   <Color4ValueViewTemplate>k__BackingField: {fileID: 9197481963319205126, guid: e40b1fcd793131244bb0ebae418dd421, type: 3}
   <Color3ValueViewTemplate>k__BackingField: {fileID: 9197481963319205126, guid: 87ea6ffcadb0a0f4a8701bd524d99701, type: 3}
