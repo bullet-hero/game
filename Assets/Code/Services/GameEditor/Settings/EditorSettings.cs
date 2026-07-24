@@ -27,10 +27,6 @@ namespace BH.Services.GameEditor.Settings
         // "editor-mute" button in EditorView.
         [field: SerializeField] public Texture2D EditorMuteEnable { get; private set; }
         [field: SerializeField] public Texture2D EditorMuteDisable { get; private set; }
-        // Shown when EditorPanelsService.PanelsMinimized is true/false respectively - see the
-        // "editor-minimize-panels" button in EditorView.
-        [field: SerializeField] public Texture2D PanelsMinimizeEnable { get; private set; }
-        [field: SerializeField] public Texture2D PanelsMinimizeDisable { get; private set; }
         [field: SerializeField] public VisualTreeAsset ConsoleMessageTemplate { get; private set; }
         [field: SerializeField] public VisualTreeAsset ParentSelectorItemTemplate { get; private set; }
         [field: SerializeField] public VisualTreeAsset LevelResourceItemTemplate { get; private set; }

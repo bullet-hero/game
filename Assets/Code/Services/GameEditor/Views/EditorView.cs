@@ -48,6 +48,8 @@ namespace BH.Services.GameEditor.Views
         private readonly OperationPool _operationPool;
         private readonly EditorSettings _editorSettings;
         private readonly EditorAudioMuteService _audioMute;
+        private readonly EditorAvatarService _editorAvatar;
+        private readonly EditorPostProcessingService _editorPostProcessing;
         private readonly EditorPanelsService _panels;
 
         private readonly Button _settingsLevel;
@@ -63,6 +65,8 @@ namespace BH.Services.GameEditor.Views
         private readonly Button _mute;
         private readonly Button _minimizePanels;
         private readonly Button _search;
+        private readonly Button _playerActive;
+        private readonly Button _postProcessingActive;
 
         private readonly Button _addTexture;
         private readonly Button _addEffect;
@@ -99,7 +103,8 @@ namespace BH.Services.GameEditor.Views
             GameData gameData, PlayerService playerService, PlayData playData,
             EditorService editorService, LevelEditor editor, UserLogger logger,
             LevelPlayer player, OperationBuffer operationBuffer, OperationPool operationPool,
-            EditorSettings editorSettings, EditorAudioMuteService audioMute, EditorPanelsService panels, VisualElement root) : base(root)
+            EditorSettings editorSettings, EditorAudioMuteService audioMute, EditorAvatarService editorAvatar,
+            EditorPostProcessingService editorPostProcessing, EditorPanelsService panels, VisualElement root) : base(root)
         {
             _gameData = gameData;
             _playerService = playerService;
@@ -112,6 +117,8 @@ namespace BH.Services.GameEditor.Views
             _operationPool = operationPool;
             _editorSettings = editorSettings;
             _audioMute = audioMute;
+            _editorAvatar = editorAvatar;
+            _editorPostProcessing = editorPostProcessing;
             _panels = panels;
             _selection = selection;
             _keybindings = keybindings;
@@ -129,6 +136,8 @@ namespace BH.Services.GameEditor.Views
             _mute = root.Q<Button>("editor-mute");
             _minimizePanels = root.Q<Button>("editor-minimize-panels");
             _search = root.Q<Button>("search");
+            _playerActive = root.Q<Button>("editor-player-active");
+            _postProcessingActive = root.Q<Button>("editor-postprocessing-active");
 
             _addTexture = root.Q<Button>("add-texture");
             _addEffect = root.Q<Button>("add-effect");
@@ -211,8 +220,11 @@ namespace BH.Services.GameEditor.Views
             _muteButton.Register().AddTo(_disposables);
             _muteButton.Value.Value = _audioMute.Muted;
             _muteButton.Value.Subscribe(_audioMute.SetMuted).AddTo(_disposables);
+            _playerActive.SetCheckedPseudoState(_editorAvatar.Active);
+            _playerActive.SubscribeCallback<ClickEvent>(OnPlayerActiveClicked).AddTo(_disposables);
+            _postProcessingActive.SetCheckedPseudoState(_editorPostProcessing.Active);
+            _postProcessingActive.SubscribeCallback<ClickEvent>(OnPostProcessingActiveClicked).AddTo(_disposables);
             _minimizePanels.SubscribeCallback<ClickEvent>(OnMinimizePanelsClicked).AddTo(_disposables);
-            _panels.PanelsMinimized.Subscribe(RefreshMinimizePanelsIcon).AddTo(_disposables);
             _timelineProgress.SubscribeCallbackValue(SetTimelineProgress).AddTo(_disposables);
 
             _operationBuffer.BufferUpdated.Subscribe(_ => UpdateUndoRedoDirty()).AddTo(_disposables);
@@ -307,12 +319,22 @@ namespace BH.Services.GameEditor.Views
             _logger.Debug($"TODO Search");
         }
         private void OnMinimizePanelsClicked(ClickEvent evt) => _panels.ToggleMinimizeAllPanels();
-        private void RefreshMinimizePanelsIcon(bool minimized)
+
+        // Style-only toggle (no icon swap) - the ":checked" highlight comes from the shared
+        // "btn-icon1:checked" rule in Style.uss.
+        private void OnPlayerActiveClicked(ClickEvent evt)
         {
-            _minimizePanels.SetCheckedPseudoState(minimized);
-            _minimizePanels.style.backgroundImage = minimized
-                ? new StyleBackground(_editorSettings.PanelsMinimizeEnable)
-                : new StyleBackground(_editorSettings.PanelsMinimizeDisable);
+            var active = !_editorAvatar.Active;
+            _editorAvatar.SetActive(active);
+            _playerActive.SetCheckedPseudoState(active);
+        }
+
+        // Style-only toggle (no icon swap), same shape as OnPlayerActiveClicked.
+        private void OnPostProcessingActiveClicked(ClickEvent evt)
+        {
+            var active = !_editorPostProcessing.Active;
+            _editorPostProcessing.SetActive(active);
+            _postProcessingActive.SetCheckedPseudoState(active);
         }
 
         private void OnAddTexture(ClickEvent evt)

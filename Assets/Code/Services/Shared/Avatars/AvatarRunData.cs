@@ -3,7 +3,7 @@ using BH.Shared;
 using Unity.Mathematics;
 using UnityEngine;
 
-namespace BH.Services.Game.Models
+namespace BH.Services.Shared.Avatars
 {
     [Serializable]
     public struct AvatarRunData

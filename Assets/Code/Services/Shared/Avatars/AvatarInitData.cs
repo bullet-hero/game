@@ -3,7 +3,7 @@ using BH.Core.Models.States;
 using BH.Shared.Transforms;
 using UnityEngine;
 
-namespace BH.Services.Game.Models
+namespace BH.Services.Shared.Avatars
 {
     [Serializable]
     public struct AvatarInitData

@@ -77,7 +77,9 @@ namespace BH.Services.Shared
         }
 
         public LevelState LevelState;
-
+        
+        public TimeData PlayerTime;
+        
         public void AssertAll()
         {
             AssertMeta();

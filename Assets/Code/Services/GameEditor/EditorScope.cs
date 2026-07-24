@@ -26,14 +26,17 @@ namespace BH.Services.GameEditor
         [SerializeField] private EditorSettings _editorSettings;
         [SerializeField] private LevelEditorSettings _levelEditorSettings;
         [SerializeField] private CameraDragViewportSettings _cameraDragViewportSettings;
-        
+        [SerializeField] private GameSettings _gameSettings;
+
         protected override void ConfigureChild(IContainerBuilder builder, UIDocument document)
         {
             builder.RegisterInstance(_editorSettings);
             builder.RegisterInstance(_levelEditorSettings);
             builder.RegisterInstance(_cameraDragViewportSettings);
-            
+            builder.RegisterInstance(_gameSettings);
+
             builder.Register<KeybindingsService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
+            builder.Register<GameCycleService>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
             builder.Register<OperationPool>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<OperationBuffer>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<LevelEditor>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
@@ -55,6 +58,7 @@ namespace BH.Services.GameEditor
             builder.Register<FileSystemService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<EditorAudioService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<EditorAudioMuteService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
+            builder.Register<EditorPostProcessingService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<EditorService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
 
             builder.Register<EditorEntryPoint>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
@@ -112,6 +116,13 @@ namespace BH.Services.GameEditor
             var editorScreenElement = root.Q<VisualElement>("editor-screen");
             builder.Register<EditorPanelsService>(Lifetime.Singleton)
                 .WithParameter(editorScreenElement).AsImplementedInterfaces().AsSelf();
+
+            // EditorAvatarService gates avatar input on this element having UI Toolkit focus
+            // (see UIFocusUtils.IsFocusInside) - registered here rather than ConfigureChild since
+            // it needs the queried VisualElement, same reasoning as EditorPanelsService above.
+            var inputPanelElement = root.Q<VisualElement>("input-panel");
+            builder.Register<EditorAvatarService>(Lifetime.Singleton)
+                .WithParameter(inputPanelElement).AsImplementedInterfaces().AsSelf();
         }
     }
 }

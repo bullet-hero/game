@@ -8,7 +8,6 @@ using BH.Core.Services;
 using BH.Core.Utils;
 using BH.SDK.Models.Primitives;
 using BH.SDK.Models.Primitives.Resources;
-using BH.SDK.Rules;
 using BH.Shared;
 using BH.Shared.Collections;
 using BH.Shared.Extensions;
@@ -16,7 +15,7 @@ using Unity.Collections;
 using Unity.Mathematics;
 using UnityEngine;
 
-namespace BH.Services.Game.Models
+namespace BH.Services.Shared.Avatars
 {
     [Serializable]
     public struct AvatarData

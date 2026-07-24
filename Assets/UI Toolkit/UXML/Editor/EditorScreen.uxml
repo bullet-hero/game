@@ -70,17 +70,19 @@
                             <ui:VisualElement name="" class="container1" style="flex-grow: 1; flex-direction: row;">
                                 <ui:Button name="save" class="btn-icon1" style="height: 50px; width: 50px; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Save.psd?fileID=2800000&amp;guid=86115c59d5b3f674f845c3ae577efa24&amp;type=3#Save&quot;);"/>
                             </ui:VisualElement>
-                            <ui:VisualElement name="" class="container1" style="flex-grow: 1; flex-direction: row;">
-                                <ui:Button name="copy" class="btn-icon1" style="height: 50px; width: 50px; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Content%20Copy.psd?fileID=2800000&amp;guid=60ee49e7240d6e24bbfd21db73815fb6&amp;type=3#Content Copy&quot;);"/>
-                                <ui:Button name="paste" class="btn-icon1" style="height: 50px; width: 50px; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Content%20Paste.psd?fileID=2800000&amp;guid=19eb65a0a08495445b41f9acfa7d04f8&amp;type=3#Content Paste&quot;);"/>
-                            </ui:VisualElement>
                             <ui:VisualElement name="" class="container1" style="flex-direction: row;">
                                 <ui:Button name="camera" class="btn-icon1" style="height: 50px; width: 50px; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/ObjectCamera.psd?fileID=2800000&amp;guid=aa4c8646edea3964d9e91492ed667875&amp;type=3#ObjectCamera&quot;);"/>
                                 <ui:Button name="editor-mute" class="btn-icon1" style="height: 50px; width: 50px; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Sound.psd?fileID=2800000&amp;guid=14556eed78a935746b7ff55001a2be1b&amp;type=3#Sound&quot;);"/>
-                                <ui:Button name="editor-minimize-panels" class="btn-icon1" style="height: 50px; width: 50px;"/>
+                                <ui:Button name="editor-minimize-panels" class="btn-icon1" style="height: 50px; width: 50px; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Minimize.psd?fileID=2800000&amp;guid=7cc0d185f022d8e449206291e3d1ab40&amp;type=3#Minimize&quot;);"/>
+                                <ui:Button name="editor-player-active" class="btn-icon1" style="height: 50px; width: 50px; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/ObjectPlayer.psd?fileID=2800000&amp;guid=7d8b19274e134654f876eda18390f2a1&amp;type=3#ObjectPlayer&quot;);"/>
+                                <ui:Button name="editor-postprocessing-active" class="btn-icon1" style="height: 50px; width: 50px; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/PostProcessing.psd?fileID=2800000&amp;guid=65802d473814aeb4c878222d3acc3be0&amp;type=3#PostProcessing&quot;);"/>
                             </ui:VisualElement>
                         </ui:VisualElement>
                         <ui:VisualElement name="" style="flex-grow: 1; flex-direction: row;">
+                            <ui:VisualElement name="" class="container1" style="flex-grow: 0; flex-direction: row;">
+                                <ui:Button name="copy" class="btn-icon1" style="height: 50px; width: 50px; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Content%20Copy.psd?fileID=2800000&amp;guid=60ee49e7240d6e24bbfd21db73815fb6&amp;type=3#Content Copy&quot;);"/>
+                                <ui:Button name="paste" class="btn-icon1" style="height: 50px; width: 50px; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Content%20Paste.psd?fileID=2800000&amp;guid=19eb65a0a08495445b41f9acfa7d04f8&amp;type=3#Content Paste&quot;);"/>
+                            </ui:VisualElement>
                             <ui:VisualElement name="" class="container1" style="flex-grow: 0; flex-direction: row;">
                                 <ui:Button name="add-texture" class="btn-icon1" style="height: 50px; width: 50px; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Plus.psd?fileID=2800000&amp;guid=c169cfbbbe557d54a8e4f66af273fb42&amp;type=3#Plus&quot;);">
                                     <ui:VisualElement class="front3" style="flex-grow: 1; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/ObjectTexture.psd?fileID=2800000&amp;guid=66c57aa3683ab4a409dd45b0e380e7e5&amp;type=3#ObjectTexture&quot;); background-position-x: left 0; background-position-y: bottom 0; background-size: 40% 40%;"/>

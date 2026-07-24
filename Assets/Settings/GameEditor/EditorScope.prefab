@@ -53,3 +53,4 @@ MonoBehaviour:
   _editorSettings: {fileID: 11400000, guid: 532d7b12f4d105944a714f9dbbcaf606, type: 2}
   _levelEditorSettings: {fileID: 11400000, guid: 2c9d6d8420821ae4497542be05be24da, type: 2}
   _cameraDragViewportSettings: {fileID: 11400000, guid: fa97b644850829b4a93bf4f42144d8c5, type: 2}
+  _gameSettings: {fileID: 11400000, guid: ea97428a0b92d51438f1f1db7df9e974, type: 2}

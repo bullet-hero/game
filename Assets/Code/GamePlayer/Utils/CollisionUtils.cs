@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Runtime.CompilerServices;
 using BH.Core.Models.States;
 using BH.GamePlayer.Models;
 using BH.Shared;
@@ -78,6 +79,28 @@ namespace BH.GamePlayer.Utils
                 point2 = (triangle.point2 * transform.scale).RotateVectorFast(sin, cos) + transform.position,
                 point3 = (triangle.point3 * transform.scale).RotateVectorFast(sin, cos) + transform.position
             };
+        }
+        
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static float2 ClampCircleInRect(float2 position, float radius, RectTransform2D rect)
+        {
+            var center = rect.GetCenterPoint();
+            var offset = position - center;
+
+            math.sincos(-rect.rotation, out var sinInv, out var cosInv);
+            var localOffset = offset.RotateVectorFast(sinInv, cosInv) / rect.scale;
+
+            var absScale = math.abs(rect.scale);
+            var minAbsScale = math.min(absScale.x, absScale.y);
+            var localRadius = radius / minAbsScale;
+
+            var bound = math.max(rect.HalfSize - localRadius, float2.zero);
+            var clampedLocal = math.clamp(localOffset, -bound, bound);
+
+            math.sincos(rect.rotation, out var sin, out var cos);
+            var clampedOffset = (clampedLocal * rect.scale).RotateVectorFast(sin, cos);
+
+            return center + clampedOffset;
         }
     }
 }

@@ -1,27 +1,23 @@
-﻿using System.ComponentModel;
+﻿using System;
 using System.Runtime.CompilerServices;
 using BH.Core.Models;
 using BH.GamePlayer;
 using BH.GamePlayer.Models;
-using BH.Services.Game.Models;
-using BH.Services.Game.Services;
-using BH.Services.Root;
-using BH.Services.Root.Services;
-using BH.Services.Shared;
 using BH.Shared;
-using BH.Shared.Utils;
+using NaughtyAttributes;
 using Unity.Mathematics;
+using UnityEngine;
 using Random = UnityEngine.Random;
 
-namespace BH.Services.Game.Utils
+namespace BH.Services.Shared.Avatars
 {
     public class AvatarController
     {
         private readonly AvatarSettings _avatarSettings;
+        private readonly GameData _gameData;
         private readonly LevelPlayer _player;
-        private readonly PlayerService _playerService;
         private readonly GameCycleService _gameCycleService;
-        private readonly AvatarService.Settings _settings;
+        private readonly Settings _settings;
         
         private bool _customEmote;
         private AvatarEmote _emote;
@@ -41,12 +37,12 @@ namespace BH.Services.Game.Utils
         private TimePoint _stopTime;
         private TimePoint _blinkTime;
         
-        public AvatarController(AvatarSettings avatarSettings, LevelPlayer player,
-            PlayerService playerService, GameCycleService gameCycleService)
+        public AvatarController(AvatarSettings avatarSettings, GameData gameData,
+            LevelPlayer player, GameCycleService gameCycleService)
         {
             _avatarSettings = avatarSettings;
+            _gameData = gameData;
             _player = player;
-            _playerService = playerService;
             _gameCycleService = gameCycleService;
             _settings = avatarSettings.ControllerSettings;
             
@@ -78,7 +74,7 @@ namespace BH.Services.Game.Utils
         
         public void Damage(CollisionResult collisionResult)
         {
-            _damageTime = new TimePoint(_playerService.PlayerTime);
+            _damageTime = new TimePoint(_gameData.PlayerTime);
             RunData.damageEffectPosition = RunData.avatarPosition;
             
             var direction = RunData.avatarPosition - collisionResult.CollisionPoint;
@@ -89,12 +85,12 @@ namespace BH.Services.Game.Utils
         }
         public void Blink()
         {
-            _blinkTime = new TimePoint(_playerService.PlayerTime);
+            _blinkTime = new TimePoint(_gameData.PlayerTime);
             // BHLogger.Log<AvatarService>($"Manual blink, time: {_blinkTime}");
         }
         public void Dash(float2 direction)
         {
-            var time = _playerService.PlayerTime;
+            var time = _gameData.PlayerTime;
             if (_dashTime.InCooldown(time, _settings.dashCooldown))
                 return;
             
@@ -107,7 +103,7 @@ namespace BH.Services.Game.Utils
         // TODO add shattered effect for player health via future universal texture shader, feature mask
         public void UpdateAvatar(float2 direction)
         {
-            var time = _playerService.PlayerTime;
+            var time = _gameData.PlayerTime;
             if (!_player.LevelFrameState.FramePlayerData.Value.Controls)
                 direction = float2.zero;
             var length = math.length(direction);
@@ -329,6 +325,58 @@ namespace BH.Services.Game.Utils
             {
                 return timeActive >= deltaTime && deltaTime >= 0;
             }
+        }
+        
+        [Serializable]
+        public class Settings
+        {
+            [AllowNesting, EnumFlags]
+            public AvatarShowMask showMask = (AvatarShowMask)int.MaxValue;
+            public float avatarScale = 0.5f;
+            public float collisionScale = 0.5f;
+            [Header("Body")]
+            public float moveSpeed = 10f;
+            public float dashSpeed = 50f;
+            public float rotateLerpSpeed = 0.3f;
+            public float dashTime = 0.2f;
+            public float dashCooldown = 0.5f;
+            [Header("Health")]
+            public float deadUpperEyelid = 0.4f;
+            public float deadLowerEyelid = 0.3f;
+            [Header("Squish")]
+            public float moveSquish = 0.15f;
+            public float dashSquish = 0.35f;
+            public float squishLerpSpeed = 0.15f;
+            public float timeSquish = 0.3f;
+            public float squishDecay = 0.01f;
+            public float squishFreq = 11f;
+            [Header("Eyes")]
+            public float2 eyesMagnitude = new(0.175f, 0.2f);
+            public float2 eyesSquishX = new(0.2f, 0.1f);
+            public float2 eyesSquishY = new(0.1f, 0.2f);
+            public float eyesMoveLerpSpeed = 0.25f;
+            public float eyesScaleLerpSpeed = 0.25f;
+            [Header("Eyelids")]
+            public float2 randomTimeBlink = new(3f, 5f);
+            public float blinkTime = 0.2f;
+            [Header("Hands")]
+            public float2 leftHandPosition = new(-0.25f, 0.55f);
+            public float2 rightHandPosition = new(-0.25f, -0.55f);
+            public float handsLerpSpeed = 0.1f;
+            [Header("Shadows")]
+            public float2 backgroundShadowOffset = new(0.1f, -0.1f);
+            [Header("Effects")]
+            public float2 moveEffectStartVelocityMin = new(-2f, 2f);
+            public float2 moveEffectStartVelocityMax = new(-4f, -2f);
+            public float dashEffectTime = 0.4f;
+            public float2 dashEffectStartVelocityMin = new(-2f, 2f);
+            public float2 dashEffectStartVelocityMax = new(-4f, -2f);
+            public float damageEffectTime = 0.1f;
+            [Header("Emotes")]
+            public float emoteEyelidsLerpSpeed = 0.1f;
+            [Header("Collision")]
+            public float knockoutSpeed = 2f;
+            public float damageTime = 0.3f;
         }
     }
 }

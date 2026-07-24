@@ -43,5 +43,43 @@ namespace BH.Services.GameEditor.Utils
             }
             return false;
         }
+
+        /// <summary> True if the current UI Toolkit focus is on the given container itself or on
+        /// one of its descendants - walks up from the focused element for the same reason as
+        /// IsEditingText/IsUsingSlider. </summary>
+        public static bool IsFocusInside(VisualElement container)
+        {
+            var focused = container?.panel?.focusController?.focusedElement as VisualElement;
+
+            while (focused != null)
+            {
+                if (focused == container) return true;
+                focused = focused.parent;
+            }
+            return false;
+        }
+
+        /// <summary> True if the current UI Toolkit focus is inside a slider/scrollbar that
+        /// consumes raw keyboard input (arrow keys, ...) itself - walks up from the focused
+        /// element for the same reason as IsEditingText (focus can land on an inner sub-element,
+        /// e.g. a Scroller's drag container, not the Slider/ScrollView itself). </summary>
+        public static bool IsUsingSlider(VisualElement root)
+        {
+            var focused = root?.panel?.focusController?.focusedElement as VisualElement;
+
+            while (focused != null)
+            {
+                switch (focused)
+                {
+                    case Slider:
+                    case SliderInt:
+                    case Scroller:
+                    case ScrollView:
+                        return true;
+                }
+                focused = focused.parent;
+            }
+            return false;
+        }
     }
 }

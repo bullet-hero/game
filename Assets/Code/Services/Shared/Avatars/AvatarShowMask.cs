@@ -1,6 +1,6 @@
 ﻿using System;
 
-namespace BH.Services.Game.Models
+namespace BH.Services.Shared.Avatars
 {
     [Flags]
     public enum AvatarShowMask

@@ -63,6 +63,15 @@ namespace BH.GamePlayer
             set => _audioProvider.Muted = value;
         }
 
+        /// <summary> Forces post-processing off regardless of the level's own Active keyframe - see
+        /// PostProcessingProvider.ForceDisabled. True (the default) means post-processing follows the
+        /// level's own data as normal. </summary>
+        public bool PostProcessingActive
+        {
+            get => !_postProcessingProvider.ForceDisabled;
+            set => _postProcessingProvider.ForceDisabled = !value;
+        }
+
         public void Simulate(ref LevelState state, FrameData data)
         {
             // Step 1 - build frame

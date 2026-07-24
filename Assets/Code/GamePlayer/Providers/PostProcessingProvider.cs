@@ -47,6 +47,12 @@ namespace BH.GamePlayer.Providers
             set => _volume.weight = value ? 1f : 0f;
         }
 
+        /// <summary> Forces the whole stack off regardless of the level's own FramePostProcessing.Active
+        /// keyframe - mirrors AudioProvider.Muted (LevelPlayer.AudioMuted's backing field). Apply()
+        /// re-evaluates Enabled every frame from level data, so this override must be re-applied there
+        /// too rather than just set once via Enabled. </summary>
+        public bool ForceDisabled { get; set; }
+
         public PostProcessingProvider(Volume volume)
         {
             _volume = volume;
@@ -77,7 +83,7 @@ namespace BH.GamePlayer.Providers
         {
             var data = state.FramePostProcessing.Value;
 
-            Enabled = data.Active;
+            Enabled = !ForceDisabled && data.Active;
 
             ApplyBloom(data.Bloom);
             ApplyChromaticAberration(data.ChromaticAberration);

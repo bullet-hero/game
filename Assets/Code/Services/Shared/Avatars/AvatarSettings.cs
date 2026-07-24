@@ -1,7 +1,6 @@
-﻿using BH.Services.Game.Services;
-using UnityEngine;
+﻿using UnityEngine;
 
-namespace BH.Services.Game.Models
+namespace BH.Services.Shared.Avatars
 {
     [CreateAssetMenu(menuName = "Game/Settings/" + nameof(AvatarSettings),
         fileName = nameof(AvatarSettings))]
@@ -10,7 +9,7 @@ namespace BH.Services.Game.Models
         [field: SerializeField] public AvatarInitData InitData { get; private set; } = AvatarInitData.Default;
         [field: SerializeField] public AvatarSkinState FallbackSkin { get; private set; } = AvatarSkinState.Default;
         
-        [field: SerializeField] public AvatarService.Settings ControllerSettings { get; private set; } = new();
+        [field: SerializeField] public AvatarController.Settings ControllerSettings { get; private set; } = new();
         [field: SerializeField] public AvatarEmote FallbackEmote { get; private set; } = AvatarEmote.Default;
         [field: SerializeField] public AvatarRunData DefaultRunData { get; private set; } = AvatarRunData.Default;
     }

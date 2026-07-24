@@ -1,9 +1,7 @@
 ﻿using System;
 using BH.Shared;
-using BH.Shared.Utils;
-using Unity.Mathematics;
 
-namespace BH.Services.Game.Models
+namespace BH.Services.Shared.Avatars
 {
     [Serializable]
     public struct AvatarEmote

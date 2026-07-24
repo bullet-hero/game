@@ -5,6 +5,7 @@ using BH.SDK.Serialization;
 using BH.Services.Root.Models;
 using BH.Services.Root.Services;
 using BH.Services.Shared;
+using BH.Services.Shared.Avatars;
 using SimpleUITK;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -28,6 +29,7 @@ namespace BH.Services.Root
         [SerializeField] private ScopeManagerSettings _scopeManagerSettings;
         [SerializeField] private ResourceSettings _resourceSettings;
         [SerializeField] private GameResources _gameResources;
+        [SerializeField] private AvatarSettings _avatarSettings;
         
         protected override void Configure(IContainerBuilder builder)
         {
@@ -43,6 +45,7 @@ namespace BH.Services.Root
             builder.RegisterInstance(_scopeManagerSettings);
             builder.RegisterInstance(_resourceSettings);
             builder.RegisterInstance(_gameResources);
+            builder.RegisterInstance(_avatarSettings);
             
             builder.Register<CompatibilityService>(Lifetime.Singleton).AsSelf();
             builder.Register<SerializationService>(Lifetime.Singleton).AsSelf();
@@ -59,6 +62,7 @@ namespace BH.Services.Root
             builder.Register<LevelStateBuilder>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
             builder.Register<LevelPlayer>(Lifetime.Singleton).WithParameter(gameData.Settings).AsSelf().AsImplementedInterfaces();
             builder.Register<PlayerService>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
+            builder.Register<InframeAvatarService>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
             
             builder.Register<LevelsCache>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<LevelsExplorer>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();

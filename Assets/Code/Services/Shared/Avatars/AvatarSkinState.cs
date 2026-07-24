@@ -2,7 +2,7 @@
 using BH.SDK.Models.Primitives.Resources;
 using Unity.Mathematics;
 
-namespace BH.Services.Game.Models
+namespace BH.Services.Shared.Avatars
 {
     [Serializable]
     public struct AvatarSkinState

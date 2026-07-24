@@ -28,8 +28,6 @@ namespace BH.Services.Root.Services
         private readonly FontCharacterCache _fontCharacterCache;
         private readonly LevelStateBuilder _levelStateBuilder;
 
-        public TimeData PlayerTime;
-
         public bool IsInitialized { get; private set; }
         public bool IsStarted { get; private set; }
         public bool AllowInput => IsInitialized && IsStarted && _data.playInframe;
@@ -128,12 +126,12 @@ namespace BH.Services.Root.Services
                 _levelTimeSimulated.OnNext(_data);
                 var frameChanged = ProcessFrame();
 
-                _player.Simulate(ref _gameData.LevelState, PlayerUtils.CreateData(_data, PlayerTime, ref _gameData.LevelState));
+                _player.Simulate(ref _gameData.LevelState, PlayerUtils.CreateData(_data, _gameData.PlayerTime, ref _gameData.LevelState));
                 _levelSimulated.OnNext(frameChanged);
             }
             else
             {
-                _player.Simulate(ref _gameData.LevelState, PlayerUtils.CreateData(_data, PlayerTime));
+                _player.Simulate(ref _gameData.LevelState, PlayerUtils.CreateData(_data, _gameData.PlayerTime));
             }
         }
         
@@ -247,7 +245,7 @@ namespace BH.Services.Root.Services
             if (_data.playInframe)
             {
                 _data.timeInframe += deltaTime;
-                PlayerTime = new TimeData(_data.timeInframe, deltaTime);
+                _gameData.PlayerTime = new TimeData(_data.timeInframe, deltaTime);
             }
         }
         
