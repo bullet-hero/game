@@ -47,7 +47,6 @@ namespace BH.Services.Root
             builder.RegisterInstance(_gameResources);
             builder.RegisterInstance(_avatarSettings);
             
-            builder.Register<CompatibilityService>(Lifetime.Singleton).AsSelf();
             builder.Register<SerializationService>(Lifetime.Singleton).AsSelf();
             
             builder.Register<FileLoaderService>(Lifetime.Singleton).AsSelf();

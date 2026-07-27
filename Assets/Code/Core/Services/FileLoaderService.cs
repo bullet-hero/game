@@ -2,7 +2,6 @@
 using System.IO;
 using System.Threading;
 using BH.Core.Utils;
-using BH.SDK.Models.Interfaces.SaveData;
 using BH.SDK.Serialization;
 using BH.Shared.Logging;
 using Cysharp.Threading.Tasks;
@@ -18,7 +17,7 @@ namespace BH.Core.Services
             _serializationService = serializationService;
         }
 
-        public async UniTask<TValue> Load<TValue>(BasePathType pathType, string path, CancellationToken token = default) where TValue : IData
+        public async UniTask<TValue> Load<TValue>(BasePathType pathType, string path, CancellationToken token = default)
         {
             var uri = PathUtils.GetPath(pathType, path);
             
@@ -39,7 +38,7 @@ namespace BH.Core.Services
         }
         
         public async UniTask Save<TValue>(BasePathType pathType, string path, TValue value,
-            CancellationToken token = new()) where TValue : IData
+            CancellationToken token = new())
         {
             var uri = PathUtils.GetPath(pathType, path);
             var text = _serializationService.SerializeData(value);
@@ -51,7 +50,7 @@ namespace BH.Core.Services
         private static CancellationTokenSource debounceSharedTokenSource = new();
         
         public async UniTask DebounceSave<TValue>(BasePathType pathType, string path, TValue value,
-            float delay = 0.5f, CancellationToken token = default) where TValue : IData
+            float delay = 0.5f, CancellationToken token = default)
         {
             try
             {
