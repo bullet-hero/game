@@ -2,11 +2,11 @@
     "packages": [
         {
             "name": "media.lightside.unitext",
-            "version": "3.0.0-pre.4"
+            "version": "3.0.0-pre.6"
         },
         {
             "name": "media.lightside.core",
-            "version": "1.0.2"
+            "version": "1.0.3"
         }
     ],
     "completedMigrations": [

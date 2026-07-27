@@ -14,6 +14,13 @@
       "dependencies": {},
       "hash": "c46e45b61398d3c0ef4cff38c0f81ce40cf6d877"
     },
+    "com.github-glitchenzo.nugetforunity": {
+      "version": "4.5.0",
+      "depth": 0,
+      "source": "registry",
+      "dependencies": {},
+      "url": "https://package.openupm.com"
+    },
     "com.neuecc.unirx": {
       "version": "https://github.com/neuecc/UniRx.git?path=Assets/Plugins/UniRx/Scripts",
       "depth": 0,
@@ -459,7 +466,7 @@
       "hash": "6e6972730ce316fab2408f20e7a160aec070e48b"
     },
     "media.lightside.core": {
-      "version": "1.0.2",
+      "version": "1.0.3",
       "depth": 1,
       "source": "registry",
       "dependencies": {
@@ -471,11 +478,11 @@
       "url": "https://registry.lightside.media/t/lst_yOU4q247UTU3rWeWjJNB12HSmI2gaIeg/pre"
     },
     "media.lightside.unitext": {
-      "version": "3.0.0-pre.4",
+      "version": "3.0.0-pre.6",
       "depth": 0,
       "source": "registry",
       "dependencies": {
-        "media.lightside.core": "1.0.2",
+        "media.lightside.core": "1.0.3",
         "com.unity.burst": "1.6.0",
         "com.unity.ugui": "1.0.0",
         "com.unity.modules.ui": "1.0.0"
