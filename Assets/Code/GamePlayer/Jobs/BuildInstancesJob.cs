@@ -2,6 +2,7 @@
 using BH.Core.Models;
 using BH.Core.Models.Groups;
 using BH.Core.Models.Primitives;
+using BH.Core.Models.States;
 using BH.GamePlayer.Models;
 using BH.GamePlayer.Models.Effects;
 using BH.GamePlayer.Models.Groups;
@@ -152,7 +153,13 @@ namespace BH.GamePlayer.Jobs
                 {
                     var effectIndex = Index2EffectIndex[index];
                     var effectInstance = EffectInstances.Instances[id];
-                    var effectState = EffectInstances.States[effectInstance.EffectId];
+                    // EffectId.Null (or any id not yet/no longer registered, e.g. a freshly created
+                    // EffectObject with no effect resource assigned yet) is valid, not missing data -
+                    // same "empty is a fallback, not an error" convention as FrameMath's keyframe
+                    // slices (see root CLAUDE.md) - falls back to EffectState.Default instead of
+                    // throwing on NativeHashMap's missing-key indexer.
+                    if (!EffectInstances.States.TryGetValue(effectInstance.EffectId, out var effectState))
+                        effectState = EffectState.Default;
 
                     var localTime = effectInstance.UseSpawnRealTime
                         ? FrameUtils.ToLocalTime(FrameData.TimeData.Time, effectInstance.SpawnRealTime) // for inframe
