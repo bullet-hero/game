@@ -227,8 +227,8 @@ namespace BH.Services.GameEditor.Views
             _minimizePanels.SubscribeCallback<ClickEvent>(OnMinimizePanelsClicked).AddTo(_disposables);
             _timelineProgress.SubscribeCallbackValue(SetTimelineProgress).AddTo(_disposables);
 
-            _operationBuffer.BufferUpdated.Subscribe(_ => UpdateUndoRedoDirty()).AddTo(_disposables);
-            UpdateUndoRedoDirty();
+            _operationBuffer.BufferUpdated.Subscribe(_ => UpdateUndoRedo()).AddTo(_disposables);
+            UpdateUndoRedo();
 
             _keybindings.SubscribeSpace(OnSpacePerformed).AddTo(_disposables);
             return;
@@ -379,11 +379,10 @@ namespace BH.Services.GameEditor.Views
             return ids[0];
         }
 
-        private void UpdateUndoRedoDirty()
+        private void UpdateUndoRedo()
         {
             _undo.SetEnabled(_operationBuffer.CanUndo);
             _redo.SetEnabled(_operationBuffer.CanRedo);
-            _save.SetEnabled(_operationBuffer.IsDirty);
         }
     }
 }

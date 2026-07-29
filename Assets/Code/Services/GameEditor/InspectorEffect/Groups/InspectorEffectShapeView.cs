@@ -111,7 +111,7 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
             var value1Row = CreateFloatRow("Radius", settings, _foldout);
             _value1Row = value1Row.row; _value1Label = value1Row.label; _value1View = value1Row.view;
             var value2Row = CreateFloatRow("Thickness", settings, _foldout);
-            _value2Row = value2Row.row; _value2View = value2Row.view;
+            _value2Row = value2Row.row; _value2Label = value2Row.label; _value2View = value2Row.view;
             var arcRow = CreateFloatRow("Arc", settings, _foldout);
             _arcRow = arcRow.row; _arcView = arcRow.view;
             var heightRow = CreateFloatRow("Height", settings, _foldout);
