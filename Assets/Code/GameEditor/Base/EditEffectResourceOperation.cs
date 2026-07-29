@@ -65,6 +65,12 @@ namespace BH.GameEditor.Base
         protected virtual TValue GetValue(EffectData effectData) => throw new NotImplementedOperation();
         protected virtual void SetValue(EffectData effectData, TValue value) => throw new NotImplementedOperation();
 
+        // Applies Value directly to a standalone EffectData, bypassing Level/LevelState/undo
+        // entirely - used by InspectorEffect/Groups/* in "deferred" mode (a local draft EffectData
+        // owned by EffectEditorView, committed as a single OpLevelUpdateEffectResource on Save)
+        // instead of executing this operation against the real level.
+        public void ApplyTo(EffectData effectData) => SetValue(effectData, Value);
+
         public void Redo(ref LevelState levelState)
         {
             var value = GetValue(ref levelState);

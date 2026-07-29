@@ -191,6 +191,7 @@
             <ui:VisualElement name="content" style="flex-grow: 1; padding-top: 4px; padding-right: 12px; padding-bottom: 4px; padding-left: 12px;">
                 <ui:ScrollView class="scrollview1" style="flex-grow: 1; height: 100%;">
                     <ui:Label text="Effect Id: (new)" name="effect-editor-effect-id" class="text1" style="margin-bottom: 8px;"/>
+                    <ui:TextField label="Name" placeholder-text="Enter name..." name="effect-editor-name" class="field1" style="margin-bottom: 8px; font-size: 30px;"/>
                     <ui:Foldout text="Config" name="effect-config-foldout" value="true" class="foldout1">
                         <ui:Toggle label="Has Stop Frame" name="effect-config-has-stop-frame" class="toggle1 inspector-fields"/>
                         <ui:IntegerField label="Stop Frame" value="10" name="effect-config-stop-frame" class="field1 inspector-fields"/>
@@ -263,6 +264,10 @@
                     <ui:Foldout text="Scale" name="effect-scale-foldout" value="false" class="foldout1"/>
                     <ui:Foldout text="Color" name="effect-color-foldout" value="false" class="foldout1"/>
                 </ui:ScrollView>
+            </ui:VisualElement>
+            <ui:VisualElement name="buttons" style="height: 10%; flex-direction: row; justify-content: center; align-items: center;">
+                <ui:Button text="Save" name="save" class="btn1"/>
+                <ui:Button text="Cancel" name="cancel" class="btn1"/>
             </ui:VisualElement>
             <ui:Button text="" name="close" class="btn-icon1" style="position: absolute; top: 5px; right: 5px; width: 50px; aspect-ratio: 1; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Clear.psd?fileID=2800000&amp;guid=486f41415993c214fb4679ddbb568b1d&amp;type=3#Clear&quot;);"/>
         </ui:VisualElement>

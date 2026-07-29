@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using BH.Core.Extensions;
 using BH.Core.Models.States;
 using BH.GameEditor;
+using BH.GameEditor.Base;
 using BH.GameEditor.Composites;
 using BH.GameEditor.Composites.Values;
 using BH.GameEditor.Operations.Objects;
@@ -67,6 +68,7 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
         private EffectColorType _currentType;
 
         private EffectId _effectId = EffectId.Null;
+        private EffectData _draft;
         public bool IsBind { get; private set; }
 
         public InspectorEffectColorView(VisualElement root, EditorSettings settings,
@@ -137,13 +139,19 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
 
         private bool TryGetEffectData(out EffectData effectData)
         {
+            if (_draft != null)
+            {
+                effectData = _draft;
+                return true;
+            }
             effectData = null;
             return _gameData.ValidLevel && _gameData.Level.Resources.Effects.TryGetValue(_effectId, out effectData);
         }
 
-        public void Bind(EffectId effectId)
+        public void Bind(EffectId effectId, EffectData draft = null)
         {
             _effectId = effectId;
+            _draft = draft;
             IsBind = true;
             _foldout.style.display = DisplayStyle.Flex;
             Refresh();
@@ -184,6 +192,7 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
             if (!IsBind) return;
             IsBind = false;
             _effectId = EffectId.Null;
+            _draft = null;
             _foldout.style.display = DisplayStyle.None;
             _colorAView.Unbind();
             _colorBView.Unbind();
@@ -243,7 +252,20 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
 
             var operation = _operationPool.Get<OpLevelObjectEffectColor>();
             operation.Init(_effectId, state.ToIEffectColor());
-            _editor.Execute(operation, _gameData);
+            ExecuteOrApply(operation);
+        }
+
+        private void ExecuteOrApply<TValue>(EditEffectResourceOperation<TValue> operation)
+        {
+            if (_draft != null)
+            {
+                operation.ApplyTo(_draft);
+                _operationPool.Release(operation);
+            }
+            else
+            {
+                _editor.Execute(operation, _gameData);
+            }
         }
 
         public void Dispose()

@@ -2,6 +2,7 @@ using System;
 using System.Threading;
 using BH.Core.Services;
 using BH.GameEditor;
+using BH.GameEditor.Base;
 using BH.GameEditor.Composites.Values;
 using BH.GameEditor.Operations.Objects;
 using BH.GameEditor.Services;
@@ -54,6 +55,7 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
         private readonly CompositeDisposable _disposables = new(8);
 
         private EffectId _effectId = EffectId.Null;
+        private EffectData _draft;
         public bool IsBind { get; private set; }
 
         public InspectorEffectCoreView(VisualElement root, EditorSettings settings, RegistryManager registryManager,
@@ -93,13 +95,19 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
 
         private bool TryGetEffectData(out EffectData effectData)
         {
+            if (_draft != null)
+            {
+                effectData = _draft;
+                return true;
+            }
             effectData = null;
             return _gameData.ValidLevel && _gameData.Level.Resources.Effects.TryGetValue(_effectId, out effectData);
         }
 
-        public void Bind(EffectId effectId)
+        public void Bind(EffectId effectId, EffectData draft = null)
         {
             _effectId = effectId;
+            _draft = draft;
             IsBind = true;
             _foldout.style.display = DisplayStyle.Flex;
             Refresh();
@@ -138,6 +146,7 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
             if (!IsBind) return;
             IsBind = false;
             _effectId = EffectId.Null;
+            _draft = null;
             _foldout.style.display = DisplayStyle.None;
             _lifetimeBounds.Unbind();
             _particlePivot.Unbind();
@@ -148,14 +157,14 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
             if (!IsBind) return;
             var operation = _operationPool.Get<OpLevelObjectEffectRender>();
             operation.Init(_effectId, evt.newValue);
-            _editor.Execute(operation, _gameData);
+            ExecuteOrApply(operation);
         }
         private void OnLoopChanged(ChangeEvent<bool> evt)
         {
             if (!IsBind) return;
             var operation = _operationPool.Get<OpLevelObjectEffectLoop>();
             operation.Init(_effectId, evt.newValue);
-            _editor.Execute(operation, _gameData);
+            ExecuteOrApply(operation);
         }
         private UniTask OnParticleCountChanged(ChangeEvent<int> evt, CancellationToken token)
         {
@@ -170,7 +179,7 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
 
             var operation = _operationPool.Get<OpLevelObjectEffectParticleCount>();
             operation.Init(_effectId, value);
-            _editor.Execute(operation, _gameData);
+            ExecuteOrApply(operation);
             return UniTask.CompletedTask;
         }
         private void OnLifetimeBoundsChanged(IVector2 value)
@@ -178,14 +187,14 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
             if (!IsBind) return;
             var operation = _operationPool.Get<OpLevelObjectEffectLifetimeBounds>();
             operation.Init(_effectId, value);
-            _editor.Execute(operation, _gameData);
+            ExecuteOrApply(operation);
         }
         private void OnParticlePivotChanged(IVector2 value)
         {
             if (!IsBind) return;
             var operation = _operationPool.Get<OpLevelObjectEffectParticlePivot>();
             operation.Init(_effectId, value);
-            _editor.Execute(operation, _gameData);
+            ExecuteOrApply(operation);
         }
         private void OnTextureIdClicked(ClickEvent evt)
         {
@@ -197,9 +206,32 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
             if (!IsBind || !TryGetEffectData(out var effectData) || textureResourceId == effectData.Core.TextureResourceId) return;
 
             var uv = _registryManager.Textures.Indexes.TryGetValue(textureResourceId, out var entry) ? entry.Item3 : default;
+
+            // Bespoke LevelEditorOperation (not EditEffectResourceOperation<TValue>, see its own
+            // comment) - no ApplyTo to reuse, so deferred mode just writes both fields on the draft
+            // directly, same net effect as the operation's own Redo.
+            if (_draft != null)
+            {
+                effectData.Core.TextureResourceId = textureResourceId;
+                return;
+            }
+
             var operation = _operationPool.Get<OpLevelObjectEffectTextureResourceId>();
             operation.Init(_effectId, textureResourceId, uv);
             _editor.Execute(operation, _gameData);
+        }
+
+        private void ExecuteOrApply<TValue>(EditEffectResourceOperation<TValue> operation)
+        {
+            if (_draft != null)
+            {
+                operation.ApplyTo(_draft);
+                _operationPool.Release(operation);
+            }
+            else
+            {
+                _editor.Execute(operation, _gameData);
+            }
         }
 
         public void Dispose()

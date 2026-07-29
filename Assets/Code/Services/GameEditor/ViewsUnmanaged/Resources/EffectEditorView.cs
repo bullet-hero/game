@@ -1,10 +1,11 @@
 using BH.Core.Services;
 using BH.GameEditor;
-using BH.GameEditor.Base;
 using BH.GameEditor.Services;
+using BH.SDK.Models.Data;
 using BH.SDK.Models.Primitives;
 using BH.Services.GameEditor.Inspector.Contextual;
 using BH.Services.GameEditor.InspectorEffect.Groups;
+using BH.Services.GameEditor.Services;
 using BH.Services.GameEditor.Settings;
 using BH.Services.Shared;
 using BH.Shared.Extensions;
@@ -15,22 +16,29 @@ using UnityEngine.UIElements;
 namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
 {
     /// <summary>
-    /// Modal editor for a single Effect resource's full field set - unlike ThemeEditorView's
-    /// hand-rolled grid-with-local-copy, this reuses the exact same
-    /// InspectorEffectConfig/Core/Forces/Shape/Angle/Scale/ColorView classes the Object
-    /// Inspector's "Effect" tab uses (InspectorEffectView), instantiated a second time against
-    /// this modal's own UXML root. Every field commit still goes straight through
-    /// OpLevelObjectEffectXxx (EffectId-keyed) with its own undo step, live, the same as the
-    /// Inspector - so there is nothing to locally draft/discard here, unlike Theme's single
-    /// atomic Save. Open() only ever binds an EffectId that already exists in
-    /// Level.Resources.Effects - LevelEffectsView creates the resource via
-    /// LevelEffectsService.AddEffect first, then opens this already bound to the new id.
+    /// Modal editor for a single Effect resource's full field set - "local working copy, one
+    /// atomic op on Save" (same philosophy as ThemeEditorView/CompositeColliderEditorView), unlike
+    /// the docked Inspector's "Effect" tab (InspectorEffectView), which still edits the same
+    /// InspectorEffectConfig/Core/Forces/Shape/Angle/Scale/ColorView group classes live,
+    /// field-by-field. Open() clones the current EffectData into a private draft and rebinds every
+    /// group view to it via their deferred-mode Bind(effectId, draft) overload - see each group
+    /// view's own ExecuteOrApply/TryGetEffectData for how that redirects field edits away from
+    /// _editor.Execute and onto the draft in place. Save hands the finished draft to
+    /// LevelEffectsService.UpdateEffect (one OpLevelUpdateEffectResource, one undo step); Cancel/
+    /// Close/losing focus just discards it - nothing here ever touches the level until Save.
+    /// Open() only ever binds an EffectId that already exists in Level.Resources.Effects -
+    /// LevelEffectsView creates the resource via LevelEffectsService.AddEffect first, then opens
+    /// this already bound to the new id.
     /// </summary>
     public class EffectEditorView : View
     {
-        private readonly LevelEditor _editor;
+        private readonly GameData _gameData;
+        private readonly LevelEffectsService _effectsService;
 
         private readonly Label _effectIdLabel;
+        private readonly TextField _nameField;
+        private readonly Button _save;
+        private readonly Button _cancel;
         private readonly Button _close;
 
         private readonly InspectorEffectConfigView _configView;
@@ -41,17 +49,24 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         private readonly InspectorEffectScaleView _scaleView;
         private readonly InspectorEffectColorView _colorView;
 
-        private readonly CompositeDisposable _disposables = new(4);
+        private readonly CompositeDisposable _disposables = new(6);
         private EffectId _effectId = EffectId.Null;
+        private EffectData _draft;
         private bool IsBound => _effectId != EffectId.Null;
 
         public EffectEditorView(GameData gameData, LevelEditor editor, OperationPool operationPool, EditorSettings settings,
-            RegistryManager registryManager, TextureSelectorView textureSelector, CurveEditorView curveEditor,
-            GradientEditorView gradientEditor, ThemeRefSelectorView themeRefSelector, VisualElement root) : base(root)
+            LevelEffectsService effectsService, RegistryManager registryManager, TextureSelectorView textureSelector,
+            CurveEditorView curveEditor, GradientEditorView gradientEditor, ThemeRefSelectorView themeRefSelector,
+            VisualElement root) : base(root)
         {
-            _editor = editor;
+            _gameData = gameData;
+            _effectsService = effectsService;
 
             _effectIdLabel = Root.Q<Label>("effect-editor-effect-id");
+            _nameField = Root.Q<TextField>("effect-editor-name");
+            _nameField.isDelayed = true;
+            _save = Root.Q<Button>("save");
+            _cancel = Root.Q<Button>("cancel");
             _close = Root.Q<Button>("close");
 
             _configView = new InspectorEffectConfigView(root, settings, editor, operationPool, gameData);
@@ -66,8 +81,10 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         protected override void InitializeImpl()
         {
             base.InitializeImpl();
-            _close.SubscribeCallback<ClickEvent>(OnCloseClicked).AddTo(_disposables);
-            _editor.AnyApplied.Subscribe(OnOperationApplied).AddTo(_disposables);
+            _nameField.SubscribeCallbackValue(OnNameChanged).AddTo(_disposables);
+            _save.SubscribeCallback<ClickEvent>(OnSaveClicked).AddTo(_disposables);
+            _cancel.SubscribeCallback<ClickEvent>(OnCancelClicked).AddTo(_disposables);
+            _close.SubscribeCallback<ClickEvent>(OnCancelClicked).AddTo(_disposables);
         }
         protected override void DisposeImpl()
         {
@@ -87,19 +104,23 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             UnbindCurrent();
         }
 
-        /// <summary> Opens the modal bound to an already-existing effect resource. </summary>
+        /// <summary> Opens the modal on a fresh draft copy of an already-existing effect resource. </summary>
         public void Open(EffectId effectId)
         {
-            _effectId = effectId;
-            _effectIdLabel.text = $"Effect Id: {effectId.value}";
+            if (!_gameData.ValidLevel || !_gameData.Level.Resources.Effects.TryGetValue(effectId, out var effectData)) return;
 
-            _configView.Bind(effectId);
-            _coreView.Bind(effectId);
-            _forcesView.Bind(effectId);
-            _shapeView.Bind(effectId);
-            _angleView.Bind(effectId);
-            _scaleView.Bind(effectId);
-            _colorView.Bind(effectId);
+            _effectId = effectId;
+            _draft = effectData.Copy();
+            _effectIdLabel.text = $"Effect Id: {effectId.value}";
+            _nameField.SetValueWithoutNotify(_draft.Name);
+
+            _configView.Bind(effectId, _draft);
+            _coreView.Bind(effectId, _draft);
+            _forcesView.Bind(effectId, _draft);
+            _shapeView.Bind(effectId, _draft);
+            _angleView.Bind(effectId, _draft);
+            _scaleView.Bind(effectId, _draft);
+            _colorView.Bind(effectId, _draft);
 
             Show();
         }
@@ -108,6 +129,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         {
             if (!IsBound) return;
             _effectId = EffectId.Null;
+            _draft = null;
 
             _configView.Unbind();
             _coreView.Unbind();
@@ -118,18 +140,17 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             _colorView.Unbind();
         }
 
-        private void OnOperationApplied(LevelEditorOperation operation)
+        private void OnNameChanged(ChangeEvent<string> evt)
         {
             if (!IsBound) return;
-            _configView.Refresh();
-            _coreView.Refresh();
-            _forcesView.Refresh();
-            _shapeView.Refresh();
-            _angleView.Refresh();
-            _scaleView.Refresh();
-            _colorView.Refresh();
+            _draft.Name = evt.newValue;
         }
-
-        private void OnCloseClicked(ClickEvent evt) => Hide();
+        private void OnSaveClicked(ClickEvent evt)
+        {
+            if (IsBound)
+                _effectsService.UpdateEffect(_effectId, _draft);
+            Hide();
+        }
+        private void OnCancelClicked(ClickEvent evt) => Hide();
     }
 }

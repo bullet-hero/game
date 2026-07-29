@@ -9,12 +9,13 @@ using BH.Services.Shared;
 namespace BH.Services.GameEditor.Services
 {
     /// <summary>
-    /// Add/remove an Effect resource on the currently open level. Same shape as LevelThemesService
-    /// - effects are pure in-editor-authored data, no file/URI/async load step, just operation
-    /// dispatch + id allocation. Unlike LevelThemesService there is no UpdateEffect: per-field
-    /// edits already go through the OpLevelObjectEffectXxx operations (EffectId-keyed, reused by
-    /// both InspectorEffect and EffectEditorView), each with its own undo step, so there's nothing
-    /// left to atomically replace here.
+    /// Add/remove/update an Effect resource on the currently open level. Same shape as
+    /// LevelThemesService - effects are pure in-editor-authored data, no file/URI/async load step,
+    /// just operation dispatch + id allocation. UpdateEffect is EffectEditorView's atomic Save
+    /// (a locally-edited draft EffectData replacing the real one in one undo step) - the docked
+    /// Inspector's "Effect" tab (InspectorEffectView) still edits live, field-by-field, through the
+    /// OpLevelObjectEffectXxx operations (EffectId-keyed, reused by both InspectorEffect and
+    /// EffectEditorView's InspectorEffect/Groups/* views via their deferred mode).
     /// </summary>
     public class LevelEffectsService
     {
@@ -44,6 +45,13 @@ namespace BH.Services.GameEditor.Services
         {
             var operation = _operationPool.Get<OpLevelRemoveEffectResource>();
             operation.Init(effectId);
+            _levelEditor.Execute(operation, _gameData);
+        }
+        /// <summary> Replaces an existing effect's whole data (name + every field group) in one atomic undo step. </summary>
+        public void UpdateEffect(EffectId effectId, EffectData newData)
+        {
+            var operation = _operationPool.Get<OpLevelUpdateEffectResource>();
+            operation.Init(effectId, newData);
             _levelEditor.Execute(operation, _gameData);
         }
     }

@@ -1,6 +1,7 @@
 using System;
 using System.Threading;
 using BH.GameEditor;
+using BH.GameEditor.Base;
 using BH.GameEditor.Operations.Objects;
 using BH.GameEditor.Services;
 using BH.SDK.Models.Data;
@@ -23,6 +24,9 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
     /// effect editor (inspector-effect-tab). Bound by EffectId (resolved to EffectData via
     /// Level.Resources.Effects) rather than EffectObject. See InspectorEffectView (tab root) for
     /// the Bind/Unbind lifecycle this is driven by.
+    /// Deferred mode (Bind's optional draft param, non-null when opened from EffectEditorView):
+    /// field edits apply directly to the caller-owned draft EffectData instead of executing an
+    /// OpLevelObjectEffectXxx operation - see ExecuteOrApply.
     /// </summary>
     public class InspectorEffectConfigView : IDisposable
     {
@@ -38,6 +42,7 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
         private readonly CompositeDisposable _disposables = new(4);
 
         private EffectId _effectId = EffectId.Null;
+        private EffectData _draft;
         public bool IsBind { get; private set; }
 
         public InspectorEffectConfigView(VisualElement root, EditorSettings settings,
@@ -62,13 +67,19 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
 
         private bool TryGetEffectData(out EffectData effectData)
         {
+            if (_draft != null)
+            {
+                effectData = _draft;
+                return true;
+            }
             effectData = null;
             return _gameData.ValidLevel && _gameData.Level.Resources.Effects.TryGetValue(_effectId, out effectData);
         }
 
-        public void Bind(EffectId effectId)
+        public void Bind(EffectId effectId, EffectData draft = null)
         {
             _effectId = effectId;
+            _draft = draft;
             IsBind = true;
             _foldout.style.display = DisplayStyle.Flex;
             Refresh();
@@ -92,6 +103,7 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
             if (!IsBind) return;
             IsBind = false;
             _effectId = EffectId.Null;
+            _draft = null;
             _foldout.style.display = DisplayStyle.None;
         }
 
@@ -101,7 +113,7 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
 
             var operation = _operationPool.Get<OpLevelObjectEffectHasStopLocalFrame>();
             operation.Init(_effectId, evt.newValue);
-            _editor.Execute(operation, _gameData);
+            ExecuteOrApply(operation);
         }
 
         private UniTask OnStopFrameChanged(ChangeEvent<int> evt, CancellationToken token)
@@ -115,10 +127,34 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
                 return UniTask.CompletedTask;
             }
 
+            // Bespoke LevelEditorOperation (not EditEffectResourceOperation<int>, see its own
+            // comment - the runtime side needs Level.Settings.Framerate to convert frame->time) -
+            // no ApplyTo to reuse, so deferred mode just writes the field on the draft directly,
+            // same net effect as the operation's own Redo (minus the LevelState time conversion,
+            // which EffectEditorView's atomic Save rebuilds from scratch anyway).
+            if (_draft != null)
+            {
+                effectData.StopLocalFrame = value;
+                return UniTask.CompletedTask;
+            }
+
             var operation = _operationPool.Get<OpLevelObjectEffectStopLocalFrame>();
             operation.Init(_effectId, value);
             _editor.Execute(operation, _gameData);
             return UniTask.CompletedTask;
+        }
+
+        private void ExecuteOrApply<TValue>(EditEffectResourceOperation<TValue> operation)
+        {
+            if (_draft != null)
+            {
+                operation.ApplyTo(_draft);
+                _operationPool.Release(operation);
+            }
+            else
+            {
+                _editor.Execute(operation, _gameData);
+            }
         }
 
         public void Dispose()
