@@ -1,6 +1,7 @@
 ﻿using System;
 using BH.GamePlayer.Models.Effects;
 using BH.Shared.Collections;
+using BH.Shared.Primitives;
 using Unity.Collections;
 
 namespace BH.GamePlayer.Models.Groups

@@ -145,21 +145,20 @@ namespace BH.GamePlayer.Utils
             effect.ResetOverride(userProperty.ShaderID);
         }
         
-        public static void GetEffect(int frame, ref EffectCoreState coreState, ref EffectForcesState forcesState,
-            ref EffectShapeState shapeState, ref EffectColorState colorState, ref EffectScaleState scaleState, ref EffectAngleState angleState,
+        public static void GetEffect(int frame, ref EffectState effectState,
             ref FastNoise noise, ref ThemeMatrix themeMatrix, out EffectProperties properties)
         {
             properties = new EffectProperties();
             
-            GetEffectCore(frame, ref properties, ref coreState, ref noise);
-            GetEffectForces(frame, ref properties, ref forcesState, ref noise);
+            GetEffectCore(frame, ref properties, ref effectState.core, ref noise);
+            GetEffectForces(frame, ref properties, ref effectState.forces, ref noise);
             
-            GetEffectShape(frame, ref properties, ref shapeState, ref noise);
-            GetEffectShapeSpread(frame, ref properties, ref shapeState.spread, ref noise);
+            GetEffectShape(frame, ref properties, ref effectState.shape, ref noise);
+            GetEffectShapeSpread(frame, ref properties, ref effectState.shape.spread, ref noise);
             
-            GetEffectColor(frame, ref properties, ref colorState, ref noise, ref themeMatrix);
-            GetEffectScale(frame, ref properties, ref scaleState, ref noise);
-            GetEffectAngle(frame, ref properties, ref angleState, ref noise);
+            GetEffectColor(frame, ref properties, ref effectState.color, ref noise, ref themeMatrix);
+            GetEffectScale(frame, ref properties, ref effectState.scale, ref noise);
+            GetEffectAngle(frame, ref properties, ref effectState.angle, ref noise);
         }
 
         private static void GetEffectCore(int frame, ref EffectProperties properties,

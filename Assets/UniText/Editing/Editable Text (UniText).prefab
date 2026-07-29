@@ -99,21 +99,45 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 22327851aa2916949b07f9d7a33d0f72, type: 3}
   m_Name: 
   m_EditorClassIdentifier: LightSide.UniText::LightSide.UniTextSelectable
-  selectionStyle:
+  selectionHighlight:
+    provider:
+      rid: 1713739026647483729
     paint:
       kind: 1
       color:
         serializedVersion: 2
         rgba: 1728020531
       swatch: 
+    geometryMapping: 2
+    paintMapping: 0
+    shape: 0
+    fit: 0
+    angle: NaN
+    scale: NaN
+    paintOffset: {x: NaN, y: NaN}
     height: 0
-    padding: {x: 0, y: 0}
-    cornerRadius: 0
-    boxBreak: 0
-    mergeThreshold: -1
+    padding:
+      value: {x: 0, y: 0}
+      unit: 2
+    cornerRadius:
+      value: 0
+      unit: 2
+    mergeThreshold:
+      value: -1
+      unit: 2
+    order: 0
+    tint:
+      serializedVersion: 2
+      rgba: 4294967295
   selectionHandles: {fileID: 169224010249758145, guid: 950131bcf4d81a14f85e2ed9ae38ee42, type: 3}
   magnifier: {fileID: 0}
   contextMenu: {fileID: 5908307679084167090, guid: 0a611fc55084c6049a7bf7794b596adf, type: 3}
+  references:
+    version: 2
+    RefIds:
+    - rid: 1713739026647483729
+      type: {class: GlobalSettingsPaintProvider, ns: LightSide, asm: LightSide.UniText}
+      data: 
 --- !u!114 &5201000000000000006
 MonoBehaviour:
   m_ObjectHideFlags: 0

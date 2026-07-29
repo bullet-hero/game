@@ -3,6 +3,7 @@ using BH.Core.Models.States;
 using BH.Core.Utils;
 using BH.SDK.Models.Primitives.Resources;
 using BH.Shared.Collections;
+using BH.Shared.Primitives;
 using UnityEngine;
 
 // ReSharper disable InconsistentNaming

@@ -8,10 +8,10 @@ using BH.Shared.Collections;
 
 namespace BH.GameEditor.Operations.LevelKeyframeValues
 {
-    public class OpGameKeyThemeValue : LevelKeyframeValueOperation<ThemeKeyframe, ThemeState>
+    public class OpGameKeyThemeValue : LevelKeyframeValueOperation<ThemeKeyframe, ThemeKeyState>
     {
         protected override List<ThemeKeyframe> GetKeyframes(Level level) => level.Game.Events.Themes;
-        protected override NativeSortedList<int, ThemeState> GetGroup(ref LevelState levelState) => levelState.Themes.Keyframes;
-        protected override ThemeState ToState(ThemeKeyframe keyframe, int framerate) => new(keyframe, framerate);
+        protected override NativeSortedList<int, ThemeKeyState> GetGroup(ref LevelState levelState) => levelState.Themes.Keyframes;
+        protected override ThemeKeyState ToState(ThemeKeyframe keyframe, int framerate) => new(keyframe, framerate);
     }
 }

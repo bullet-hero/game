@@ -1,6 +1,7 @@
 using BH.GameEditor;
 using BH.GameEditor.Operations.Resources;
 using BH.GameEditor.Services;
+using BH.SDK.Models.Data;
 using BH.SDK.Models.Primitives;
 using BH.SDK.Models.Values;
 using BH.Services.GameEditor.Utils;
@@ -29,8 +30,8 @@ namespace BH.Services.GameEditor.Services
         /// <summary> Creates a brand new theme from the given name/matrix, returning its freshly allocated id. </summary>
         public ThemeId AddTheme(string name, Color4Value[] matrix)
         {
-            var themeId = NextUserThemeId();
-            var theme = new Theme(themeId, name, matrix);
+            var themeId = ThemeId.NewGuid();
+            var theme = new ThemeData(themeId, name, matrix);
 
             var operation = _operationPool.Get<OpLevelAddThemeResource>();
             operation.Init(theme);
@@ -49,17 +50,6 @@ namespace BH.Services.GameEditor.Services
             var operation = _operationPool.Get<OpLevelRemoveThemeResource>();
             operation.Init(themeId);
             _levelEditor.Execute(operation, _gameData);
-        }
-
-        // User theme ids must be negative (ThemeId.MaxUserDefinedValue = -1 is the least-negative
-        // legal value) - allocate the next free one below whatever's already used, same scheme as
-        // LevelCollidersService.NextUserColliderId.
-        private ThemeId NextUserThemeId()
-        {
-            var min = ThemeId.MaxUserDefinedValue + 1; // one above -1, i.e. 0
-            foreach (var themeId in _gameData.Level.Resources.Themes.Keys)
-                if (themeId.value < min) min = themeId.value;
-            return new ThemeId(min - 1);
         }
     }
 }

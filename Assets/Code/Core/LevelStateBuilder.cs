@@ -7,11 +7,13 @@ using BH.Core.Models.States;
 using BH.Core.Services;
 using BH.SDK.Models;
 using BH.SDK.Models.Audio;
+using BH.SDK.Models.Data;
 using BH.SDK.Models.Enum;
 using BH.SDK.Models.Objects;
 using BH.SDK.Models.Primitives;
 using BH.SDK.Models.Primitives.Resources;
 using BH.Shared.Collections;
+using BH.Shared.Primitives;
 using BH.Shared.Transforms;
 using Unity.Mathematics;
 
@@ -39,18 +41,22 @@ namespace BH.Core
         {
             levelState = new LevelState(_resourceSettings, _gameResources, _registryManager.Textures);
             levelState.Themes.AddGameDefined(_gameResources.ThemeMatrixPresets);
+            levelState.EffectInstances.AddGameDefined(_gameResources.EffectDataPresets);
         }
         public void AddLevel(Level srcLevel, ref LevelState levelState)
         {
             var framerate = srcLevel.Settings.Framerate;
+            var textureRegistry = _registryManager.Textures;
             
             levelState.Settings.Set(srcLevel.Settings);
-            levelState.Themes.AddUserDefined(srcLevel.Resources.Themes, srcLevel.Game.Events.Themes, framerate);
             levelState.Camera.Add(srcLevel.Game.CameraEvents, srcLevel.Game.Events, framerate);
             levelState.Player.Add(srcLevel.Game.PlayerEvents, srcLevel.Game.Events.Checkpoints, framerate);
             levelState.PostProcessing.Add(srcLevel.Game.PostProcessingEvents, framerate);
             
-            levelState.TextureInstances.AddTextures(srcLevel.Resources, _registryManager.Textures);
+            levelState.Themes.AddUserDefined(srcLevel.Resources.Themes, srcLevel.Game.Events.Themes, framerate);
+            levelState.TextureInstances.AddUserDefined(srcLevel.Resources, textureRegistry);
+            levelState.EffectInstances.AddUserDefined(srcLevel.Resources, textureRegistry, framerate);
+            
             AddObjects(srcLevel, ref levelState, framerate);
             AddAudio(srcLevel, ref levelState, framerate);
             AddColliders(srcLevel, ref levelState.Colliders);
@@ -63,12 +69,14 @@ namespace BH.Core
             RemoveColliders(ref levelState.Colliders);
             RemoveAudio(ref levelState.Audio, ref levelState.Ids);
             RemoveObjects(ref levelState);
-            levelState.TextureInstances.RemoveTextures(srcLevel.Resources);
+            
+            levelState.EffectInstances.RemoveUserDefined(srcLevel.Resources);
+            levelState.TextureInstances.RemoveUserDefined(srcLevel.Resources);
+            levelState.Themes.RemoveUserDefined(srcLevel.Resources.Themes);
             
             levelState.PostProcessing.Clear();
             levelState.Player.Clear();
             levelState.Camera.Clear();
-            levelState.Themes.RemoveUserDefined(srcLevel.Resources.Themes);
             levelState.Settings.SetDefault();
         }
 
@@ -94,12 +102,15 @@ namespace BH.Core
             levelState.TextureInstances.AddInframe(objectId, textureResourceId, colors);
         }
         
-        public void AddInframeEffect(ObjectId objectId, ObjectId parentObjectId, bool visible, FixedBitArray64 dirtyMask,
+        public void AddInframeEffect(ObjectId objectId, ObjectId parentObjectId, EffectId effectId, bool visible, FixedBitArray64 dirtyMask,
             EffectState effectState, RectTransform2D transform, TimeData timeData, ref LevelState levelState)
         {
             levelState.Ids.AddInframe(objectId, parentObjectId);
             levelState.Instances.AddInframe(objectId, ObjectType.EffectObject, visible, transform);
-            levelState.EffectInstances.AddInframe(objectId, EffectInstance.GetInframe(timeData), dirtyMask, effectState);
+
+            var instance = EffectInstance.GetInframe(effectId, dirtyMask, timeData);
+            levelState.EffectInstances.AddState(effectId, effectState);
+            levelState.EffectInstances.AddInstance(objectId, instance);
         }
         
         public void AddInframeText(ObjectId objectId, ObjectId parentObjectId, bool visible, TextInstance textInstance, 
@@ -121,11 +132,13 @@ namespace BH.Core
             levelState.Instances.Remove(objectId);
             levelState.TextureInstances.Remove(objectId);
         }
-        public void RemoveInframeEffect(ObjectId objectId, ref LevelState levelState)
+        public void RemoveInframeEffect(ObjectId objectId, EffectId effectId, ref LevelState levelState)
         {
             levelState.Ids.RemoveInframe(objectId);
             levelState.Instances.Remove(objectId);
-            levelState.EffectInstances.Remove(objectId);
+            
+            levelState.EffectInstances.RemoveState(effectId);
+            levelState.EffectInstances.RemoveInstance(objectId);
         }
         public void RemoveInframeText(ObjectId objectId, ref LevelState levelState)
         {
@@ -145,7 +158,7 @@ namespace BH.Core
                     break;
                 case EffectObject effectObject:
                     levelState.Instances.AddDefault(effectObject, ObjectType.EffectObject, framerate);
-                    levelState.EffectInstances.Add(effectObject, _registryManager.Textures, framerate);
+                    levelState.EffectInstances.AddInstance(effectObject);
                     break;
                 case TextObject textObject:
                     levelState.Instances.AddDefault(textObject, ObjectType.TextObject, framerate);
@@ -166,7 +179,7 @@ namespace BH.Core
                     break;
                 case ObjectType.EffectObject:
                     levelState.Instances.Remove(objectId);
-                    levelState.EffectInstances.Remove(objectId);
+                    levelState.EffectInstances.RemoveInstance(objectId);
                     break;
                 case ObjectType.TextObject:
                     levelState.Instances.Remove(objectId);
@@ -180,6 +193,20 @@ namespace BH.Core
             levelState.Ids.RemoveDefault(objectId);
         }
         
+        // Resource-level Add/Remove for a single EffectData (see EffectInstancesGroup - EffectState
+        // is a shared resource keyed by EffectId, not per-ObjectId data), used by
+        // OpLevelAddEffectResource/OpLevelRemoveEffectResource (Level Settings' effect manager)
+        // instead of the AddObject/RemoveObject path, which only ever touches per-ObjectId
+        // Instances.
+        public void AddEffectResource(EffectId effectId, EffectData effectData, ref LevelState levelState, int framerate)
+        {
+            levelState.EffectInstances.AddState(effectId, effectData, _registryManager.Textures, framerate);
+        }
+        public void RemoveEffectResource(EffectId effectId, ref LevelState levelState)
+        {
+            levelState.EffectInstances.RemoveState(effectId);
+        }
+
         public void AddAudioTrack(LevelTrack track, ref LevelState levelState, int framerate)
         {
             levelState.Ids.AddAudio(track.AudioId, track.StartFrame, track.EndFrame);

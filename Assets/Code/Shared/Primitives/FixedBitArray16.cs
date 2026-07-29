@@ -2,13 +2,15 @@
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
+using UnityEngine;
 
-namespace BH.Shared.Collections
+namespace BH.Shared.Primitives
 {
+    [Serializable]
     [StructLayout(LayoutKind.Sequential, Size = ByteSize)]
     public struct FixedBitArray16 : IEquatable<FixedBitArray16>
     {
-        private ushort _data;
+        [SerializeField] private ushort _data;
         
         public const int ByteSize = 1;
         public const int Length = ByteSize * 8;

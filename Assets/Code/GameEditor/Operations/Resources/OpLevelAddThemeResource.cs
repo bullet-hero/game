@@ -2,6 +2,7 @@ using BH.Core;
 using BH.Core.Models;
 using BH.GameEditor.Base;
 using BH.SDK.Models;
+using BH.SDK.Models.Data;
 using BH.SDK.Models.Values;
 
 namespace BH.GameEditor.Operations.Resources
@@ -10,9 +11,9 @@ namespace BH.GameEditor.Operations.Resources
     {
         public override string OperationNameKey => "op_level_add_theme_resource";
 
-        private Theme _theme;
+        private ThemeData _theme;
 
-        public void Init(Theme theme) => _theme = theme;
+        public void Init(ThemeData theme) => _theme = theme;
         public override void Reset() => _theme = null;
 
         public override void Redo(Level level, LevelMeta meta, ref LevelState levelState)

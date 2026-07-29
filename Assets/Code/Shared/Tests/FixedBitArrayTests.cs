@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Linq;
 using BH.Shared.Collections;
+using BH.Shared.Primitives;
 using NUnit.Framework;
 
 namespace BH.Shared.Tests

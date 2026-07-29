@@ -2,6 +2,7 @@
 using BH.Core.Models.Groups;
 using BH.Core.Models.Instances;
 using BH.Core.Services;
+using BH.Core.Services.Pools;
 using BH.GamePlayer;
 using BH.SDK.Models.Primitives;
 using BH.SDK.Models.Primitives.Resources;
@@ -23,7 +24,7 @@ namespace BH.Services.Menu.Services
         private readonly Settings _settings;
         private readonly GameResources _resources;
         private readonly LevelStateBuilder _builder;
-        private readonly LevelStateInframePool _inframePool;
+        private readonly InframeObjectIdPool _inframeObjectIdPool;
         
         private Unity.Mathematics.Random _random;
         private NativeArray<ObjectId> _ids;
@@ -31,12 +32,12 @@ namespace BH.Services.Menu.Services
         private NativeArray<Entry> _entries;
         
         public BackgroundShapesService(Settings settings, GameResources resources, GameData gameData,
-            LevelPlayer player, LevelStateBuilder builder, LevelStateInframePool inframePool) : base(gameData, player)
+            LevelPlayer player, LevelStateBuilder builder, InframeObjectIdPool inframeObjectIdPool) : base(gameData, player)
         {
             _settings = settings;
             _resources = resources;
             _builder = builder;
-            _inframePool = inframePool;
+            _inframeObjectIdPool = inframeObjectIdPool;
 
             var seed = UnityEngine.Random.Range(int.MinValue, int.MaxValue);
             _random = new Unity.Mathematics.Random(unchecked((uint)seed));
@@ -57,7 +58,7 @@ namespace BH.Services.Menu.Services
         {
             for (var i = 0; i < _settings.length; i++)
             {
-                var id = _inframePool.Get();
+                var id = _inframeObjectIdPool.Get();
                 
                 var entry = new Entry
                 {
@@ -109,7 +110,7 @@ namespace BH.Services.Menu.Services
             {
                 var id = _ids[i];
                 _builder.RemoveInframeTexture(id, ref levelState);
-                _inframePool.Return(id);
+                _inframeObjectIdPool.Return(id);
             }
         }
         protected override void Update(ref LevelState levelState, ref LevelFrameState levelFrameState)

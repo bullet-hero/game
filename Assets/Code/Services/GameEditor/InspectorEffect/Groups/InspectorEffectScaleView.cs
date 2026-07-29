@@ -7,9 +7,10 @@ using BH.GameEditor.Composites;
 using BH.GameEditor.Composites.Values;
 using BH.GameEditor.Operations.Objects;
 using BH.GameEditor.Services;
+using BH.SDK.Models.Data;
 using BH.SDK.Models.Enum.Effects;
 using BH.SDK.Models.Interfaces.Values;
-using BH.SDK.Models.Objects;
+using BH.SDK.Models.Primitives;
 using BH.SDK.Models.Values;
 using BH.Services.GameEditor.Inspector.Contextual;
 using BH.Services.GameEditor.Settings;
@@ -22,14 +23,15 @@ using UnityEngine.UIElements;
 namespace BH.Services.GameEditor.InspectorEffect.Groups
 {
     /// <summary>
-    /// EffectObject.EffectScale group - EffectScaleType dropdown (Value/CurvesOverLife/
+    /// EffectData.Scale group - EffectScaleType dropdown (Value/CurvesOverLife/
     /// CurvesBySpeed/RandomUniform/RandomPerComponent) swaps which generic slot fields are shown,
     /// mirroring EffectScaleState's own Show* mapping. Note scaleA is a reused slot: it means
     /// "Scale" for Value, "Speed Range" for CurvesBySpeed, and "Scale A" for the two Random
     /// variants - see EffectScaleState's own constructor for the same reuse. CurveX/CurveY each
     /// open the shared modal CurveEditorView (Inspector/Contextual/) rather than embedding a
-    /// curve editor inline in the foldout. See InspectorEffectView (tab root) for the Bind/Unbind
-    /// lifecycle this is driven by.
+    /// curve editor inline in the foldout. Bound by EffectId (resolved to EffectData via
+    /// Level.Resources.Effects) rather than EffectObject - see InspectorEffectView (tab root)
+    /// for the Bind/Unbind lifecycle this is driven by.
     /// </summary>
     public class InspectorEffectScaleView : IDisposable
     {
@@ -65,8 +67,8 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
         private IVector2 _scaleB = new Vector2Value(1f, 1f);
         private EffectScaleType _currentType;
 
-        private EffectObject _object;
-        public bool IsBind => _object != null;
+        private EffectId _effectId = EffectId.Null;
+        public bool IsBind { get; private set; }
 
         public InspectorEffectScaleView(VisualElement root, EditorSettings settings,
             LevelEditor editor, OperationPool operationPool, GameData gameData, CurveEditorView curveEditor)
@@ -131,17 +133,30 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
             return (row, labelElement, view);
         }
 
-        public void Bind(EffectObject obj)
+        private bool TryGetEffectData(out EffectData effectData)
         {
-            _object = obj;
+            effectData = null;
+            return _gameData.ValidLevel && _gameData.Level.Resources.Effects.TryGetValue(_effectId, out effectData);
+        }
+
+        public void Bind(EffectId effectId)
+        {
+            _effectId = effectId;
+            IsBind = true;
             _foldout.style.display = DisplayStyle.Flex;
             Refresh();
         }
         public void Refresh()
         {
             if (!IsBind) return;
+            if (!TryGetEffectData(out var effectData))
+            {
+                _foldout.SetEnabled(false);
+                return;
+            }
+            _foldout.SetEnabled(true);
 
-            var state = new EffectScaleState(_object.EffectScale);
+            var state = new EffectScaleState(effectData.Scale);
             _currentType = state.type;
             _curveX = state.curveX.ToCurveValue();
             _curveY = state.curveY.ToCurveValue();
@@ -159,7 +174,8 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
         public void Unbind()
         {
             if (!IsBind) return;
-            _object = null;
+            IsBind = false;
+            _effectId = EffectId.Null;
             _foldout.style.display = DisplayStyle.None;
             _scaleAView.Unbind();
             _scaleBView.Unbind();
@@ -235,7 +251,7 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
             };
 
             var operation = _operationPool.Get<OpLevelObjectEffectScale>();
-            operation.Init(_object.ObjectId, state.ToIEffectScale());
+            operation.Init(_effectId, state.ToIEffectScale());
             _editor.Execute(operation, _gameData);
         }
 

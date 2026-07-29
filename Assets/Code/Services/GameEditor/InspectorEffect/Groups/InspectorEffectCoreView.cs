@@ -5,8 +5,9 @@ using BH.GameEditor;
 using BH.GameEditor.Composites.Values;
 using BH.GameEditor.Operations.Objects;
 using BH.GameEditor.Services;
+using BH.SDK.Models.Data;
 using BH.SDK.Models.Interfaces.Values;
-using BH.SDK.Models.Objects;
+using BH.SDK.Models.Primitives;
 using BH.SDK.Models.Primitives.Resources;
 using BH.SDK.Rules;
 using BH.Services.GameEditor.Inspector.Contextual;
@@ -23,20 +24,22 @@ using UnityEngine.UIElements;
 namespace BH.Services.GameEditor.InspectorEffect.Groups
 {
     /// <summary>
-    /// EffectObject.Core group - Render/Loop/ParticleCount/LifetimeBounds/ParticlePivot/
+    /// EffectData.Core group - Render/Loop/ParticleCount/LifetimeBounds/ParticlePivot/
     /// TextureResourceId. LifetimeBounds and ParticlePivot are plain IVector2 on the SDK side
     /// (ParticlePivot via the Alignment wrapper) so they reuse Vector2ValueView unmodified, same
     /// as Position/Scale/etc. keyframes. TextureResourceId mirrors InspectorTextureView's own
-    /// texture-id button + preview. See InspectorEffectView (tab root) for the Bind/Unbind
+    /// texture-id button + preview. Bound by EffectId (resolved to EffectData via
+    /// Level.Resources.Effects) rather than EffectObject - EffectData is a shared resource, not
+    /// per-object-instance data - see InspectorEffectView (tab root) for the Bind/Unbind
     /// lifecycle this is driven by.
     /// </summary>
     public class InspectorEffectCoreView : IDisposable
     {
+        private readonly GameData _gameData;
         private readonly RegistryManager _registryManager;
         private readonly TextureSelectorView _textureSelector;
         private readonly LevelEditor _editor;
         private readonly OperationPool _operationPool;
-        private readonly GameData _gameData;
 
         private readonly Foldout _foldout;
         private readonly Toggle _render;
@@ -50,17 +53,17 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
         private readonly AsyncRunner<ChangeEvent<int>> _particleCountRunner;
         private readonly CompositeDisposable _disposables = new(8);
 
-        private EffectObject _object;
-        public bool IsBind => _object != null;
+        private EffectId _effectId = EffectId.Null;
+        public bool IsBind { get; private set; }
 
         public InspectorEffectCoreView(VisualElement root, EditorSettings settings, RegistryManager registryManager,
             TextureSelectorView textureSelector, LevelEditor editor, OperationPool operationPool, GameData gameData)
         {
+            _gameData = gameData;
             _registryManager = registryManager;
             _textureSelector = textureSelector;
             _editor = editor;
             _operationPool = operationPool;
-            _gameData = gameData;
 
             _foldout = root.Q<Foldout>("effect-core-foldout");
             _render = root.Q<Toggle>("effect-core-render");
@@ -88,24 +91,37 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
             _foldout.style.display = DisplayStyle.None;
         }
 
-        public void Bind(EffectObject obj)
+        private bool TryGetEffectData(out EffectData effectData)
         {
-            _object = obj;
+            effectData = null;
+            return _gameData.ValidLevel && _gameData.Level.Resources.Effects.TryGetValue(_effectId, out effectData);
+        }
+
+        public void Bind(EffectId effectId)
+        {
+            _effectId = effectId;
+            IsBind = true;
             _foldout.style.display = DisplayStyle.Flex;
             Refresh();
         }
         public void Refresh()
         {
             if (!IsBind) return;
+            if (!TryGetEffectData(out var effectData))
+            {
+                _foldout.SetEnabled(false);
+                return;
+            }
+            _foldout.SetEnabled(true);
 
-            _render.SetValueWithoutNotify(_object.Core.Render);
-            _loop.SetValueWithoutNotify(_object.Core.Loop);
-            _particleCount.SetValueWithoutNotify((int)_object.Core.ParticleCount);
-            _lifetimeBounds.Bind(_object.Core.LifetimeBounds);
-            _particlePivot.Bind(_object.Core.ParticlePivot.Value);
+            _render.SetValueWithoutNotify(effectData.Core.Render);
+            _loop.SetValueWithoutNotify(effectData.Core.Loop);
+            _particleCount.SetValueWithoutNotify((int)effectData.Core.ParticleCount);
+            _lifetimeBounds.Bind(effectData.Core.LifetimeBounds);
+            _particlePivot.Bind(effectData.Core.ParticlePivot.Value);
 
-            _textureId.text = $"TextureId={_object.Core.TextureResourceId.value}";
-            if (_registryManager.Textures.Indexes.TryGetValue(_object.Core.TextureResourceId, out var entry))
+            _textureId.text = $"TextureId={effectData.Core.TextureResourceId.value}";
+            if (_registryManager.Textures.Indexes.TryGetValue(effectData.Core.TextureResourceId, out var entry))
             {
                 var uv = entry.Item3;
                 _texturePreview.image = null;
@@ -120,7 +136,8 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
         public void Unbind()
         {
             if (!IsBind) return;
-            _object = null;
+            IsBind = false;
+            _effectId = EffectId.Null;
             _foldout.style.display = DisplayStyle.None;
             _lifetimeBounds.Unbind();
             _particlePivot.Unbind();
@@ -130,29 +147,29 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
         {
             if (!IsBind) return;
             var operation = _operationPool.Get<OpLevelObjectEffectRender>();
-            operation.Init(_object.ObjectId, evt.newValue);
+            operation.Init(_effectId, evt.newValue);
             _editor.Execute(operation, _gameData);
         }
         private void OnLoopChanged(ChangeEvent<bool> evt)
         {
             if (!IsBind) return;
             var operation = _operationPool.Get<OpLevelObjectEffectLoop>();
-            operation.Init(_object.ObjectId, evt.newValue);
+            operation.Init(_effectId, evt.newValue);
             _editor.Execute(operation, _gameData);
         }
         private UniTask OnParticleCountChanged(ChangeEvent<int> evt, CancellationToken token)
         {
-            if (!IsBind) return UniTask.CompletedTask;
+            if (!IsBind || !TryGetEffectData(out var effectData)) return UniTask.CompletedTask;
 
             var value = (uint)Mathf.Clamp(_particleCount.value, (int)EffectRules.Core.ParticleCount_Min, (int)EffectRules.Core.ParticleCount_Max);
-            if (value == _object.Core.ParticleCount)
+            if (value == effectData.Core.ParticleCount)
             {
                 _particleCount.SetValueWithoutNotify((int)value);
                 return UniTask.CompletedTask;
             }
 
             var operation = _operationPool.Get<OpLevelObjectEffectParticleCount>();
-            operation.Init(_object.ObjectId, value);
+            operation.Init(_effectId, value);
             _editor.Execute(operation, _gameData);
             return UniTask.CompletedTask;
         }
@@ -160,28 +177,28 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
         {
             if (!IsBind) return;
             var operation = _operationPool.Get<OpLevelObjectEffectLifetimeBounds>();
-            operation.Init(_object.ObjectId, value);
+            operation.Init(_effectId, value);
             _editor.Execute(operation, _gameData);
         }
         private void OnParticlePivotChanged(IVector2 value)
         {
             if (!IsBind) return;
             var operation = _operationPool.Get<OpLevelObjectEffectParticlePivot>();
-            operation.Init(_object.ObjectId, value);
+            operation.Init(_effectId, value);
             _editor.Execute(operation, _gameData);
         }
         private void OnTextureIdClicked(ClickEvent evt)
         {
-            if (!IsBind) return;
-            _textureSelector.Open(_object.Core.TextureResourceId, OnTexturePicked);
+            if (!IsBind || !TryGetEffectData(out var effectData)) return;
+            _textureSelector.Open(effectData.Core.TextureResourceId, OnTexturePicked);
         }
         private void OnTexturePicked(TextureResourceId textureResourceId)
         {
-            if (!IsBind || textureResourceId == _object.Core.TextureResourceId) return;
+            if (!IsBind || !TryGetEffectData(out var effectData) || textureResourceId == effectData.Core.TextureResourceId) return;
 
             var uv = _registryManager.Textures.Indexes.TryGetValue(textureResourceId, out var entry) ? entry.Item3 : default;
             var operation = _operationPool.Get<OpLevelObjectEffectTextureResourceId>();
-            operation.Init(_object.ObjectId, textureResourceId, uv);
+            operation.Init(_effectId, textureResourceId, uv);
             _editor.Execute(operation, _gameData);
         }
 

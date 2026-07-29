@@ -466,7 +466,7 @@
       "hash": "6e6972730ce316fab2408f20e7a160aec070e48b"
     },
     "media.lightside.core": {
-      "version": "1.0.3",
+      "version": "1.0.8",
       "depth": 1,
       "source": "registry",
       "dependencies": {
@@ -478,11 +478,11 @@
       "url": "https://registry.lightside.media/t/lst_yOU4q247UTU3rWeWjJNB12HSmI2gaIeg/pre"
     },
     "media.lightside.unitext": {
-      "version": "3.0.0-pre.6",
+      "version": "3.0.0-pre.10",
       "depth": 0,
       "source": "registry",
       "dependencies": {
-        "media.lightside.core": "1.0.3",
+        "media.lightside.core": "1.0.8",
         "com.unity.burst": "1.6.0",
         "com.unity.ugui": "1.0.0",
         "com.unity.modules.ui": "1.0.0"

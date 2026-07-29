@@ -60,25 +60,12 @@ namespace BH.Core.Models.Groups
             UVStates.Remove(objectId);
         }
 
-        public void AddTextures(LevelResources levelResources, TextureRegistry textureRegistry)
+        public void AddUserDefined(LevelResources levelResources, TextureRegistry textureRegistry)
         {
             foreach (var textureResourceId in levelResources.Textures.Keys)
                 AddTexture(textureResourceId, textureRegistry);
         }
-        
-        // Incremental single-resource variant for a texture resource added to an already-open
-        // level (AddTextures above only runs at level open) — see OpLevelAddTextureResource,
-        // which must keep this in sync with RegistryManager.AddUserTexture, or later frames throw
-        // a NativeHashMap KeyNotPresent trying to render an object using the new texture. No-ops
-        // if the id isn't actually registered yet (e.g. a Redo-after-Undo that skipped reloading
-        // it into RegistryManager — see OpLevelAddTextureResource's own comment).
-        public void AddTexture(TextureResourceId textureResourceId, TextureRegistry textureRegistry)
-        {
-            if (!textureRegistry.Indexes.TryGetValue(textureResourceId, out var entry)) return;
-            ResourceId2MaterialId.Add(textureResourceId, (int)entry.Item1.value);
-            ResourceId2DefaultUV.Add(textureResourceId, entry.Item3);
-        }
-        public void AddTextures(GameResources gameResources, TextureRegistry textureRegistry)
+        public void AddGameDefined(GameResources gameResources, TextureRegistry textureRegistry)
         {
             for (var textureResourceIndex = 0; textureResourceIndex < gameResources.TexturePresetsCount; textureResourceIndex++)
             {
@@ -89,18 +76,12 @@ namespace BH.Core.Models.Groups
                 ResourceId2DefaultUV.Add(textureResourceId, defaultUV);
             }
         }
-        public void RemoveTextures(LevelResources levelResources)
+        public void RemoveUserDefined(LevelResources levelResources)
         {
             foreach (var textureResourceId in levelResources.Textures.Keys)
                 RemoveTexture(textureResourceId);
         }
-        // Incremental single-resource counterpart to AddTexture above.
-        public void RemoveTexture(TextureResourceId textureResourceId)
-        {
-            ResourceId2MaterialId.Remove(textureResourceId);
-            ResourceId2DefaultUV.Remove(textureResourceId);
-        }
-        public void RemoveTextures(GameResources gameResources)
+        public void RemoveGameDefined(GameResources gameResources)
         {
             for (var textureResourceIndex = 0; textureResourceIndex < gameResources.TexturePresetsCount; textureResourceIndex++)
             {
@@ -113,6 +94,19 @@ namespace BH.Core.Models.Groups
         {
             ResourceId2MaterialId.Clear();
             ResourceId2DefaultUV.Clear();
+        }
+        
+        public void AddTexture(TextureResourceId textureResourceId, TextureRegistry textureRegistry)
+        {
+            if (!textureRegistry.Indexes.TryGetValue(textureResourceId, out var entry)) return;
+            ResourceId2MaterialId.Add(textureResourceId, (int)entry.Item1.value);
+            ResourceId2DefaultUV.Add(textureResourceId, entry.Item3);
+        }
+        // Incremental single-resource counterpart to AddTexture above.
+        public void RemoveTexture(TextureResourceId textureResourceId)
+        {
+            ResourceId2MaterialId.Remove(textureResourceId);
+            ResourceId2DefaultUV.Remove(textureResourceId);
         }
 
         public TextureInstancesGroup(int instancesCapacity, int keyframesCapacity, int texturePresetsCount)

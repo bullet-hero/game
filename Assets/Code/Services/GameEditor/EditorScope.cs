@@ -55,6 +55,7 @@ namespace BH.Services.GameEditor
             builder.Register<LevelResourcesService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<LevelCollidersService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<LevelThemesService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
+            builder.Register<LevelEffectsService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<FileSystemService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<EditorAudioService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<EditorAudioMuteService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
@@ -86,6 +87,7 @@ namespace BH.Services.GameEditor
             builder.RegisterViewUnmanaged<AudioSelectorView>(root, "audio-selector-view");
             builder.RegisterViewUnmanaged<ColliderSelectorView>(root, "collider-selector-view");
             builder.RegisterViewUnmanaged<ThemeSelectorView>(root, "theme-selector-view");
+            builder.RegisterViewUnmanaged<EffectSelectorView>(root, "effect-selector-view");
             builder.RegisterViewUnmanaged<ThemeRefSelectorView>(root, "theme-ref-selector-view");
             builder.RegisterViewUnmanaged<EaseSelectorView>(root, "ease-selector-view");
             builder.RegisterViewUnmanaged<FontSelectorView>(root, "font-selector-view");
@@ -106,6 +108,8 @@ namespace BH.Services.GameEditor
             builder.RegisterViewUnmanaged<LevelCollidersView>(root, "colliders-view");
             builder.RegisterViewUnmanaged<ThemeEditorView>(root, "theme-editor-view");
             builder.RegisterViewUnmanaged<LevelThemesView>(root, "themes-view");
+            builder.RegisterViewUnmanaged<EffectEditorView>(root, "effect-editor-view");
+            builder.RegisterViewUnmanaged<LevelEffectsView>(root, "effects-view");
             builder.RegisterViewUnmanaged<LevelDangerousView>(root, "dangerous-view");
             
             builder.RegisterView<SettingsView>(root, "settings-screen");

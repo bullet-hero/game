@@ -1,5 +1,7 @@
 ﻿using System;
+using BH.SDK.Models.Data;
 using BH.SDK.Models.Objects;
+using BH.SDK.Models.Values;
 using BH.SDK.Rules;
 using BH.Shared.Utils;
 using UnityEngine.Serialization;
@@ -20,10 +22,10 @@ namespace BH.Core.Models.States
             hasStopLocalTime = EffectRules.HasStopLocalFrame_Default,
         };
         
-        public EffectConfigState(EffectObject effectObject, int framerate)
+        public EffectConfigState(EffectData effectData, int framerate)
         {
-            hasStopLocalTime = effectObject.HasStopLocalFrame;
-            stopLocalTime = FrameUtils.ToTime(effectObject.StopLocalFrame, framerate);
+            hasStopLocalTime = effectData.HasStopLocalFrame;
+            stopLocalTime = FrameUtils.ToTime(effectData.StopLocalFrame, framerate);
         }
     }
 }

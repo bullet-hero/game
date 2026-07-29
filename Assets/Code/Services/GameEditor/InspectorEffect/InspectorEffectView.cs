@@ -113,13 +113,13 @@ namespace BH.Services.GameEditor.InspectorEffect
             _core.style.display = DisplayStyle.Flex;
             RefreshBriefInfo(effectObject);
 
-            _configView.Bind(effectObject);
-            _coreView.Bind(effectObject);
-            _forcesView.Bind(effectObject);
-            _shapeView.Bind(effectObject);
-            _angleView.Bind(effectObject);
-            _scaleView.Bind(effectObject);
-            _colorView.Bind(effectObject);
+            _configView.Bind(effectObject.EffectId);
+            _coreView.Bind(effectObject.EffectId);
+            _forcesView.Bind(effectObject.EffectId);
+            _shapeView.Bind(effectObject.EffectId);
+            _angleView.Bind(effectObject.EffectId);
+            _scaleView.Bind(effectObject.EffectId);
+            _colorView.Bind(effectObject.EffectId);
         }
         private void OnSelectionRemove(ObjectId objectId)
         {

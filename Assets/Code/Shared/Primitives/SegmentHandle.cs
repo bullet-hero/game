@@ -1,6 +1,6 @@
 using System;
 
-namespace BH.Shared.Collections
+namespace BH.Shared.Primitives
 {
     // Bare (offset, length) reference into some external buffer - modeled after NativeSlice /
     // ArraySegment but reduced to just the two numbers. Carries no pointer and does no

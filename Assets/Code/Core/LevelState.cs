@@ -38,7 +38,7 @@ namespace BH.Core
             Instances = new RectInstancesGroup(settings.InstancesCapacity, settings.InstanceKeysCapacity);
             TextureInstances = new TextureInstancesGroup(settings.TextureInstancesCapacity,
                 settings.InstanceKeysCapacity, resources.TexturePresetsCount);
-            TextureInstances.AddTextures(resources, textureRegistry);
+            TextureInstances.AddGameDefined(resources, textureRegistry);
             EffectInstances = new EffectInstancesGroup(settings.EffectInstancesCapacity);
             TextInstances = new TextInstancesGroup(settings.TextInstancesCapacity, settings.InstanceKeysCapacity);
             

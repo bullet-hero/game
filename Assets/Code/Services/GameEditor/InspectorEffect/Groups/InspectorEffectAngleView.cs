@@ -7,9 +7,10 @@ using BH.GameEditor.Composites;
 using BH.GameEditor.Composites.Values;
 using BH.GameEditor.Operations.Objects;
 using BH.GameEditor.Services;
+using BH.SDK.Models.Data;
 using BH.SDK.Models.Enum.Effects;
 using BH.SDK.Models.Interfaces.Values;
-using BH.SDK.Models.Objects;
+using BH.SDK.Models.Primitives;
 using BH.SDK.Models.Values;
 using BH.Services.GameEditor.Inspector.Contextual;
 using BH.Services.GameEditor.Settings;
@@ -22,11 +23,13 @@ using UnityEngine.UIElements;
 namespace BH.Services.GameEditor.InspectorEffect.Groups
 {
     /// <summary>
-    /// EffectObject.EffectAngle group - EffectAngleType dropdown (Value/CurvesOverLife/
+    /// EffectData.Angle group - EffectAngleType dropdown (Value/CurvesOverLife/
     /// CurvesBySpeed/RandomUniform/RandomPerComponent) swaps which generic slot fields are shown,
     /// mirroring EffectAngleState's own Show* mapping. Curve opens the shared modal
     /// CurveEditorView (Inspector/Contextual/) rather than embedding a curve editor inline in the
-    /// foldout. See InspectorEffectView (tab root) for the Bind/Unbind lifecycle this is driven by.
+    /// foldout. Bound by EffectId (resolved to EffectData via Level.Resources.Effects) rather
+    /// than EffectObject - see InspectorEffectView (tab root) for the Bind/Unbind lifecycle this
+    /// is driven by.
     /// </summary>
     public class InspectorEffectAngleView : IDisposable
     {
@@ -63,8 +66,8 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
         private IFloat _angleB = new FloatValue(0f);
         private EffectAngleType _currentType;
 
-        private EffectObject _object;
-        public bool IsBind => _object != null;
+        private EffectId _effectId = EffectId.Null;
+        public bool IsBind { get; private set; }
 
         public InspectorEffectAngleView(VisualElement root, EditorSettings settings,
             LevelEditor editor, OperationPool operationPool, GameData gameData, CurveEditorView curveEditor)
@@ -131,17 +134,30 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
             return (row, view);
         }
 
-        public void Bind(EffectObject obj)
+        private bool TryGetEffectData(out EffectData effectData)
         {
-            _object = obj;
+            effectData = null;
+            return _gameData.ValidLevel && _gameData.Level.Resources.Effects.TryGetValue(_effectId, out effectData);
+        }
+
+        public void Bind(EffectId effectId)
+        {
+            _effectId = effectId;
+            IsBind = true;
             _foldout.style.display = DisplayStyle.Flex;
             Refresh();
         }
         public void Refresh()
         {
             if (!IsBind) return;
+            if (!TryGetEffectData(out var effectData))
+            {
+                _foldout.SetEnabled(false);
+                return;
+            }
+            _foldout.SetEnabled(true);
 
-            var state = new EffectAngleState(_object.EffectAngle);
+            var state = new EffectAngleState(effectData.Angle);
             _currentType = state.type;
             _curve = state.curve.ToCurveValue();
             _speedRange = state.speedRange.ToIVector2();
@@ -160,7 +176,8 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
         public void Unbind()
         {
             if (!IsBind) return;
-            _object = null;
+            IsBind = false;
+            _effectId = EffectId.Null;
             _foldout.style.display = DisplayStyle.None;
             _speedRangeView.Unbind();
             _angleAView.Unbind();
@@ -219,7 +236,7 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
             };
 
             var operation = _operationPool.Get<OpLevelObjectEffectAngle>();
-            operation.Init(_object.ObjectId, state.ToIEffectAngle());
+            operation.Init(_effectId, state.ToIEffectAngle());
             _editor.Execute(operation, _gameData);
         }
 

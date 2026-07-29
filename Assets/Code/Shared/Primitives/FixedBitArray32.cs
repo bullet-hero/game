@@ -2,26 +2,28 @@
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
+using UnityEngine;
 
-namespace BH.Shared.Collections
+namespace BH.Shared.Primitives
 {
+    [Serializable]
     [StructLayout(LayoutKind.Sequential, Size = ByteSize)]
-    public struct FixedBitArray64 : IEquatable<FixedBitArray64>
+    public struct FixedBitArray32 : IEquatable<FixedBitArray32>
     {
-        private ulong _data;
+        [SerializeField] private uint _data;
         
-        public const int ByteSize = 8;
+        public const int ByteSize = 4;
         public const int Length = ByteSize * 8;
 
-        private const ulong ConstAllValue = ulong.MaxValue;
-        private const ulong ConstOneValue = 1UL;
-        private const ulong ConstNoneValue = ulong.MinValue;
+        private const uint ConstAllValue = uint.MaxValue;
+        private const uint ConstOneValue = 1U;
+        private const uint ConstNoneValue = uint.MinValue;
         
-        public static readonly FixedBitArray64 ConstAll = new(ConstAllValue);
-        public static readonly FixedBitArray64 ConstOne = new(ConstOneValue);
-        public static readonly FixedBitArray64 ConstNone = new(ConstNoneValue);
+        public static readonly FixedBitArray32 ConstAll = new(ConstAllValue);
+        public static readonly FixedBitArray32 ConstOne = new(ConstOneValue);
+        public static readonly FixedBitArray32 ConstNone = new(ConstNoneValue);
         
-        public ulong Value
+        public uint Value
         {
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
             get => _data;
@@ -29,13 +31,13 @@ namespace BH.Shared.Collections
             set => _data = value;
         }
 
-        public FixedBitArray64(ulong data)
+        public FixedBitArray32(uint data)
         {
             _data = data;
         }
         
-        public static implicit operator ulong(FixedBitArray64 mask) => mask.Value;
-        public static implicit operator FixedBitArray64(ulong value) => new(value);
+        public static implicit operator uint(FixedBitArray32 mask) => mask.Value;
+        public static implicit operator FixedBitArray32(uint value) => new(value);
         
         public bool this[int index]
         {
@@ -103,50 +105,47 @@ namespace BH.Shared.Collections
         
         
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public void And(FixedBitArray64 other) => _data &= other._data;
+        public void And(FixedBitArray32 other) => _data &= other._data;
         
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public void Or(FixedBitArray64 other) => _data |= other._data;
+        public void Or(FixedBitArray32 other) => _data |= other._data;
         
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public void Xor(FixedBitArray64 other) => _data ^= other._data;
+        public void Xor(FixedBitArray32 other) => _data ^= other._data;
         
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void Not() => _data = ~_data;
 
         
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public bool Equals(FixedBitArray64 other) => _data == other._data;
+        public bool Equals(FixedBitArray32 other) => _data == other._data;
         
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public override bool Equals(object obj) => obj is FixedBitArray64 other && Equals(other);
+        public override bool Equals(object obj) => obj is FixedBitArray32 other && Equals(other);
         
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public override int GetHashCode() => _data.GetHashCode();
         
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool operator ==(FixedBitArray64 a, FixedBitArray64 b) => a._data == b._data;
+        public static bool operator ==(FixedBitArray32 a, FixedBitArray32 b) => a._data == b._data;
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool operator !=(FixedBitArray64 a, FixedBitArray64 b) => a._data != b._data;
+        public static bool operator !=(FixedBitArray32 a, FixedBitArray32 b) => a._data != b._data;
         
         
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static FixedBitArray64 operator & (FixedBitArray64 a, FixedBitArray64 b) => new(a.Value & b.Value);
+        public static FixedBitArray32 operator & (FixedBitArray32 a, FixedBitArray32 b) => new(a.Value & b.Value);
         
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static FixedBitArray64 operator | (FixedBitArray64 a, FixedBitArray64 b) => new(a.Value | b.Value);
+        public static FixedBitArray32 operator | (FixedBitArray32 a, FixedBitArray32 b) => new(a.Value | b.Value);
         
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static FixedBitArray64 operator ^ (FixedBitArray64 a, FixedBitArray64 b) => new(a.Value ^ b.Value);
+        public static FixedBitArray32 operator ^ (FixedBitArray32 a, FixedBitArray32 b) => new(a.Value ^ b.Value);
         
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static FixedBitArray64 operator ~ (FixedBitArray64 a) => new(~a.Value);
+        public static FixedBitArray32 operator ~ (FixedBitArray32 a) => new(~a.Value);
 
         
-        // Единая реализация через Get(bitIndex) вместо "сдвигай, пока не станет 0" —
-        // прежняя версия EnumerateFalse использовала условие остановки EnumerateTrue
-        // без инверсии и возвращала неполный/пустой результат.
         public IEnumerable<int> EnumerateTrue()
         {
             for (var bitIndex = 0; bitIndex < Length; bitIndex++)
@@ -164,18 +163,18 @@ namespace BH.Shared.Collections
         
         public struct Enumerator
         {
-            private FixedBitArray64 _value;
+            private FixedBitArray32 _value;
             private int _index;
         
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
-            public Enumerator(FixedBitArray64 value)
+            public Enumerator(FixedBitArray32 value)
             {
                 _value = value;
                 _index = -1;
             }
         
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
-            public bool MoveNext() => ++_index < Length;
+            public bool MoveNext() => ++_index < Length; // было _index++ (пост-инкремент) — лишняя итерация с CurrentIndex == Length
         
             public bool CurrentBit
             {

@@ -4,13 +4,15 @@ using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using Unity.Mathematics;
+using UnityEngine;
 
-namespace BH.Shared.Collections
+namespace BH.Shared.Primitives
 {
+    [Serializable]
     [StructLayout(LayoutKind.Sequential, Size = ByteSize)]
     public struct BitMask64 : IEnumerable<bool>
     {
-        private ulong _data;
+        [SerializeField] private ulong _data;
         
         public const int ByteSize = 8;
         public const int Length = 62;

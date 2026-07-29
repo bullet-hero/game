@@ -1,6 +1,7 @@
 using System;
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
+using BH.Shared.Primitives;
 using Unity.Collections;
 using Unity.Mathematics;
 

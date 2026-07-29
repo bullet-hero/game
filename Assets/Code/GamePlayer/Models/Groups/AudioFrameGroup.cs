@@ -2,6 +2,7 @@
 using BH.GamePlayer.Models.Audio;
 using BH.SDK.Models.Primitives.Resources;
 using BH.Shared.Collections;
+using BH.Shared.Primitives;
 using Unity.Collections;
 
 namespace BH.GamePlayer.Models.Groups

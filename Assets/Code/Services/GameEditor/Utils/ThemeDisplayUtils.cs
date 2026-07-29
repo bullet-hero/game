@@ -29,15 +29,11 @@ namespace BH.Services.GameEditor.Utils
             name = null;
             if (!themeId.IsEnabled()) return false;
 
-            if (themeId.IsGameDefined())
+            foreach (var preset in gameResources.ThemeMatrixPresets)
             {
-                foreach (var preset in gameResources.ThemeMatrixPresets)
-                {
-                    if (preset.ThemeId != themeId) continue;
-                    name = preset.name;
-                    return true;
-                }
-                return false;
+                if (preset.ThemeId != themeId) continue;
+                name = preset.name;
+                return true;
             }
 
             if (gameData.ValidLevel && gameData.Level.Resources.Themes.TryGetValue(themeId, out var theme))

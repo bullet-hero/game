@@ -1,5 +1,6 @@
 ﻿using BH.Core;
 using BH.Core.Services;
+using BH.Core.Services.Pools;
 using BH.GamePlayer;
 using BH.SDK.Serialization;
 using BH.Services.Root.Models;
@@ -51,7 +52,8 @@ namespace BH.Services.Root
             
             builder.Register<FileLoaderService>(Lifetime.Singleton).AsSelf();
             builder.Register<LevelLoaderService>(Lifetime.Singleton).AsSelf();
-            builder.Register<LevelStateInframePool>(Lifetime.Singleton).AsSelf();
+            builder.Register<InframeObjectIdPool>(Lifetime.Singleton).AsSelf();
+            builder.Register<InframeEffectIdPool>(Lifetime.Singleton).AsSelf();
             builder.Register<PrefabsResolver>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
             builder.Register<ResourceManager>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
             builder.Register<RegistryManager>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();

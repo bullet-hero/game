@@ -1,4 +1,5 @@
 using BH.Shared.Collections;
+using BH.Shared.Primitives;
 
 namespace BH.Services.GameEditor.Models
 {

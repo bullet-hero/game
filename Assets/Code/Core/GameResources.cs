@@ -69,5 +69,8 @@ namespace BH.Core
         
         [SerializeField] private ThemeMatrixPresetScriptable[] _themeMatrixPresets = Array.Empty<ThemeMatrixPresetScriptable>();
         public IReadOnlyList<ThemeMatrixPresetScriptable> ThemeMatrixPresets => _themeMatrixPresets;
+        
+        [SerializeField] private EffectDataPresetScriptable[] _effectDataPresets = Array.Empty<EffectDataPresetScriptable>();
+        public IReadOnlyList<EffectDataPresetScriptable> EffectDataPresets => _effectDataPresets;
     }
 }

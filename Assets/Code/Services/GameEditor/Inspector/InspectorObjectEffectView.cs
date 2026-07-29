@@ -5,7 +5,9 @@ using BH.GameEditor;
 using BH.GameEditor.Base;
 using BH.GameEditor.Operations.Objects;
 using BH.GameEditor.Services;
+using BH.SDK.Models.Data;
 using BH.SDK.Models.Objects;
+using BH.SDK.Models.Primitives;
 using BH.SDK.Models.Primitives.Resources;
 using BH.SDK.Rules;
 using BH.Services.GameEditor.Inspector.Contextual;
@@ -26,15 +28,21 @@ namespace BH.Services.GameEditor.Inspector
     /// Small "at a glance" effect params box in the Object tab (inspector-effect-foldout) - the
     /// most commonly-tweaked fields only (stop time / particle count / texture), duplicating a
     /// subset of what the full InspectorEffectView (inspector-effect-tab) covers. "Parameters"
-    /// focuses the full tab; that tab's own "To Object" button returns here.
+    /// focuses the full tab; that tab's own "To Object" button returns here. Fields read/write
+    /// EffectData resolved via Object.EffectId (Level.Resources.Effects) - EffectData is a
+    /// shared resource, not this EffectObject's own data - the box disables itself when the id
+    /// doesn't resolve to anything editable (unset, or a game-defined preset).
     /// </summary>
     public class InspectorObjectEffectView : BaseInspectorObjectView<EffectObject>
     {
         private readonly RegistryManager _registryManager;
         private readonly TextureSelectorView _textureSelector;
+        private readonly EffectSelectorView _effectSelector;
         private readonly EditorPanelsService _panels;
 
         private readonly Foldout _foldout;
+
+        private readonly Button _effectId;
 
         private readonly Button _hasStopTime;
         private readonly IntegerField _stopTime;
@@ -50,14 +58,18 @@ namespace BH.Services.GameEditor.Inspector
 
         public InspectorObjectEffectView(LevelEditor editor, OperationPool operationPool,
             EditorSettings editorSettings, GameData gameData, RegistryManager registryManager,
-            TextureSelectorView textureSelector, EditorPanelsService panels, VisualElement root)
+            TextureSelectorView textureSelector, EffectSelectorView effectSelector,
+            EditorPanelsService panels, VisualElement root)
             : base(editor, operationPool, editorSettings, gameData, root)
         {
             _registryManager = registryManager;
             _textureSelector = textureSelector;
+            _effectSelector = effectSelector;
             _panels = panels;
 
             _foldout = root.Q<Foldout>("inspector-effect-foldout");
+
+            _effectId = root.Q<Button>("inspector-effect-effect-id");
 
             _hasStopTime = root.Q<Button>("inspector-effect-has-stop-time");
             _stopTime = root.Q<IntegerField>("inspector-effect-stop-time");
@@ -79,6 +91,7 @@ namespace BH.Services.GameEditor.Inspector
         protected override void BindImpl()
         {
             RefreshFields();
+            _effectId.SubscribeCallback<ClickEvent>(OnEffectIdClicked).AddTo(BindDisposables);
             _hasStopTime.SubscribeCallback<ClickEvent>(OnHasStopTimeClicked).AddTo(BindDisposables);
             _stopTime.SubscribeCallbackValue(_stopTimeRunner.CallAsync).AddTo(BindDisposables);
             _particleCount.SubscribeCallbackValue(_particleCountRunner.CallAsync).AddTo(BindDisposables);
@@ -92,16 +105,37 @@ namespace BH.Services.GameEditor.Inspector
 
         private void OnOperationApplied(LevelEditorOperation operation) => RefreshFields();
 
+        private bool TryGetEffectData(out EffectData effectData)
+        {
+            effectData = null;
+            return GameData.ValidLevel && GameData.Level.Resources.Effects.TryGetValue(Object.EffectId, out effectData);
+        }
+
         private void RefreshFields()
         {
-            _hasStopTime.SetCheckedPseudoState(Object.HasStopLocalFrame);
-            _stopTime.SetValueWithoutNotify(Object.StopLocalFrame);
-            _stopTime.SetEnabled(Object.HasStopLocalFrame);
+            _effectId.text = $"EffectId={Object.EffectId.value}";
 
-            _particleCount.SetValueWithoutNotify((int)Object.Core.ParticleCount);
+            if (!TryGetEffectData(out var effectData))
+            {
+                _hasStopTime.SetEnabled(false);
+                _stopTime.SetEnabled(false);
+                _particleCount.SetEnabled(false);
+                _textureId.SetEnabled(false);
+                return;
+            }
+            _hasStopTime.SetEnabled(true);
+            _stopTime.SetEnabled(true);
+            _particleCount.SetEnabled(true);
+            _textureId.SetEnabled(true);
 
-            _textureId.text = $"TextureId={Object.Core.TextureResourceId.value}";
-            if (_registryManager.Textures.Indexes.TryGetValue(Object.Core.TextureResourceId, out var entry))
+            _hasStopTime.SetCheckedPseudoState(effectData.HasStopLocalFrame);
+            _stopTime.SetValueWithoutNotify(effectData.StopLocalFrame);
+            _stopTime.SetEnabled(effectData.HasStopLocalFrame);
+
+            _particleCount.SetValueWithoutNotify((int)effectData.Core.ParticleCount);
+
+            _textureId.text = $"TextureId={effectData.Core.TextureResourceId.value}";
+            if (_registryManager.Textures.Indexes.TryGetValue(effectData.Core.TextureResourceId, out var entry))
             {
                 var uv = entry.Item3;
                 _texturePreview.image = null;
@@ -114,54 +148,71 @@ namespace BH.Services.GameEditor.Inspector
             }
         }
 
+        private void OnEffectIdClicked(ClickEvent evt) => _effectSelector.Open(Object.EffectId, OnEffectPicked);
+        private void OnEffectPicked(EffectId effectId)
+        {
+            if (effectId == Object.EffectId) return;
+
+            var operation = OperationPool.Get<OpLevelObjectEffectId>();
+            operation.Init(Object.ObjectId, effectId);
+            Editor.Execute(operation, GameData);
+        }
+
         private void OnHasStopTimeClicked(ClickEvent evt)
         {
+            if (!TryGetEffectData(out var effectData)) return;
+
             var operation = OperationPool.Get<OpLevelObjectEffectHasStopLocalFrame>();
-            operation.Init(Object.ObjectId, !Object.HasStopLocalFrame);
+            operation.Init(Object.EffectId, !effectData.HasStopLocalFrame);
             Editor.Execute(operation, GameData);
         }
 
         private UniTask OnStopTimeChanged(ChangeEvent<int> evt, CancellationToken token)
         {
+            if (!TryGetEffectData(out var effectData)) return UniTask.CompletedTask;
+
             var value = Mathf.Max(_stopTime.value, FrameRules.MinFrame);
-            if (value == Object.StopLocalFrame)
+            if (value == effectData.StopLocalFrame)
             {
                 _stopTime.SetValueWithoutNotify(value);
                 return UniTask.CompletedTask;
             }
 
             var operation = OperationPool.Get<OpLevelObjectEffectStopLocalFrame>();
-            operation.Init(Object.ObjectId, value);
+            operation.Init(Object.EffectId, value);
             Editor.Execute(operation, GameData);
             return UniTask.CompletedTask;
         }
 
         private UniTask OnParticleCountChanged(ChangeEvent<int> evt, CancellationToken token)
         {
+            if (!TryGetEffectData(out var effectData)) return UniTask.CompletedTask;
+
             var value = (uint)Mathf.Clamp(_particleCount.value, (int)EffectRules.Core.ParticleCount_Min, (int)EffectRules.Core.ParticleCount_Max);
-            if (value == Object.Core.ParticleCount)
+            if (value == effectData.Core.ParticleCount)
             {
                 _particleCount.SetValueWithoutNotify((int)value);
                 return UniTask.CompletedTask;
             }
 
             var operation = OperationPool.Get<OpLevelObjectEffectParticleCount>();
-            operation.Init(Object.ObjectId, value);
+            operation.Init(Object.EffectId, value);
             Editor.Execute(operation, GameData);
             return UniTask.CompletedTask;
         }
 
         private void OnTextureIdClicked(ClickEvent evt)
         {
-            _textureSelector.Open(Object.Core.TextureResourceId, OnTexturePicked);
+            if (!TryGetEffectData(out var effectData)) return;
+            _textureSelector.Open(effectData.Core.TextureResourceId, OnTexturePicked);
         }
         private void OnTexturePicked(TextureResourceId textureResourceId)
         {
-            if (textureResourceId == Object.Core.TextureResourceId) return;
+            if (!TryGetEffectData(out var effectData) || textureResourceId == effectData.Core.TextureResourceId) return;
 
             var uv = _registryManager.Textures.Indexes.TryGetValue(textureResourceId, out var entry) ? entry.Item3 : default;
             var operation = OperationPool.Get<OpLevelObjectEffectTextureResourceId>();
-            operation.Init(Object.ObjectId, textureResourceId, uv);
+            operation.Init(Object.EffectId, textureResourceId, uv);
             Editor.Execute(operation, GameData);
         }
 

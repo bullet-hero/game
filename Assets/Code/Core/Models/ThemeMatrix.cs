@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
+using BH.SDK.Models.Data;
 using BH.SDK.Models.Values;
 using BH.SDK.Rules;
 using BH.Shared;
@@ -86,7 +87,7 @@ namespace BH.Core.Models
         }
         
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public ThemeMatrix(Theme theme)
+        public ThemeMatrix(ThemeData theme)
         {
             for (var index = 0; index < Length; index++)
             {

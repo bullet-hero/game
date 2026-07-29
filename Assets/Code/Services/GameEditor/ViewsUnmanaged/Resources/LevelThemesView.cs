@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using BH.SDK.Models.Data;
 using BH.SDK.Models.Values;
 using BH.Services.GameEditor.Services;
 using BH.Services.GameEditor.Settings;
@@ -30,7 +31,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         // Level.Resources.Themes is a Dictionary<ThemeId,Theme> (unordered, not IList) - ListView needs
         // an IList itemsSource, so this is a rebuilt-on-Refresh snapshot, same role as
         // LevelCollidersView's direct list reference but materialized instead of aliased.
-        private readonly List<Theme> _themes = new();
+        private readonly List<ThemeData> _themes = new();
 
         private readonly CompositeDisposable _disposables = new(8);
 

@@ -12,7 +12,7 @@ namespace BH.Core.Models.KeyStates
 {
     [Serializable]
     [StructLayout(LayoutKind.Sequential, Size = ByteSize)]
-    public struct ThemeState : IKeyframeState
+    public struct ThemeKeyState : IKeyframeState
     {
         // size = 16 bytes, elements size = 13 bytes, padding = 3 bytes
         public const int ByteSize = 16;
@@ -26,7 +26,7 @@ namespace BH.Core.Models.KeyStates
         [FormerlySerializedAs("Ease")]
         public EaseType ease; // 1 byte
         
-        public ThemeState(ThemeKeyframe theme, int framerate)
+        public ThemeKeyState(ThemeKeyframe theme, int framerate)
         {
             frame = theme.Frame;
             time = FrameUtils.ToTime(frame, framerate);

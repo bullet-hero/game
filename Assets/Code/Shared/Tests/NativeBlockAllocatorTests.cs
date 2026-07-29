@@ -1,5 +1,6 @@
 using System;
 using BH.Shared.Collections;
+using BH.Shared.Primitives;
 using NUnit.Framework;
 using Unity.Collections;
 

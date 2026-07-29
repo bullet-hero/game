@@ -2,6 +2,7 @@ using BH.Core;
 using BH.Core.Models;
 using BH.GameEditor.Base;
 using BH.SDK.Models;
+using BH.SDK.Models.Data;
 using BH.SDK.Models.Primitives;
 using BH.SDK.Models.Values;
 
@@ -12,7 +13,7 @@ namespace BH.GameEditor.Operations.Resources
         public override string OperationNameKey => "op_level_remove_theme_resource";
 
         private ThemeId _themeId;
-        private Theme _cachedTheme;
+        private ThemeData _cachedTheme;
 
         public void Init(ThemeId themeId) => _themeId = themeId;
         public override void Reset()

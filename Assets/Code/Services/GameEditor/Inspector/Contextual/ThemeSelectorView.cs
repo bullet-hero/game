@@ -104,12 +104,12 @@ namespace BH.Services.GameEditor.Inspector.Contextual
                 var themeId = kv.Key;
                 var matrix = kv.Value;
 
-                if (themeId.IsGameDefined())
+                var gameDefinedName = FindGameDefinedName(themeId);
+                if (gameDefinedName != null)
                 {
-                    _gameDefinedGrid.Add(CreateCell(themeId, FindGameDefinedName(themeId), BuildMatrixPreview(matrix)));
+                    _gameDefinedGrid.Add(CreateCell(themeId, gameDefinedName, BuildMatrixPreview(matrix)));
                 }
-                else if (themeId.IsUserDefined() && _gameData.ValidLevel
-                         && _gameData.Level.Resources.Themes.TryGetValue(themeId, out var theme))
+                else if (_gameData.ValidLevel && _gameData.Level.Resources.Themes.TryGetValue(themeId, out var theme))
                 {
                     _userDefinedGrid.Add(CreateCell(themeId, theme.Name, BuildMatrixPreview(matrix)));
                 }

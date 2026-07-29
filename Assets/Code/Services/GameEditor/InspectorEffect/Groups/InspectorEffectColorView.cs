@@ -7,9 +7,10 @@ using BH.GameEditor.Composites;
 using BH.GameEditor.Composites.Values;
 using BH.GameEditor.Operations.Objects;
 using BH.GameEditor.Services;
+using BH.SDK.Models.Data;
 using BH.SDK.Models.Enum.Effects;
 using BH.SDK.Models.Interfaces.Values;
-using BH.SDK.Models.Objects;
+using BH.SDK.Models.Primitives;
 using BH.SDK.Models.Values;
 using BH.Services.GameEditor.Inspector.Contextual;
 using BH.Services.GameEditor.Settings;
@@ -22,13 +23,14 @@ using UnityEngine.UIElements;
 namespace BH.Services.GameEditor.InspectorEffect.Groups
 {
     /// <summary>
-    /// EffectObject.EffectColor group - EffectColorType dropdown (Value/GradientOverLife/
+    /// EffectData.Color group - EffectColorType dropdown (Value/GradientOverLife/
     /// GradientBySpeed/RandomUniform/RandomPerComponent/GradientRandom) swaps which generic slot
     /// fields are shown, mirroring EffectColorState's own Show* mapping. Gradient opens the
     /// shared modal GradientEditorView (Inspector/Contextual/) rather than embedding a gradient
     /// editor inline in the foldout. colorA/colorB reuse the existing Color4ValueView (IColor is
-    /// already Value/ThemeRef/RandomMinMax polymorphic, same composite as everywhere else). See
-    /// InspectorEffectView (tab root) for the Bind/Unbind lifecycle this is driven by.
+    /// already Value/ThemeRef/RandomMinMax polymorphic, same composite as everywhere else). Bound
+    /// by EffectId (resolved to EffectData via Level.Resources.Effects) rather than EffectObject
+    /// - see InspectorEffectView (tab root) for the Bind/Unbind lifecycle this is driven by.
     /// </summary>
     public class InspectorEffectColorView : IDisposable
     {
@@ -64,8 +66,8 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
         private IVector2 _speedRange = new Vector2Value(0f, 0f);
         private EffectColorType _currentType;
 
-        private EffectObject _object;
-        public bool IsBind => _object != null;
+        private EffectId _effectId = EffectId.Null;
+        public bool IsBind { get; private set; }
 
         public InspectorEffectColorView(VisualElement root, EditorSettings settings,
             LevelEditor editor, OperationPool operationPool, GameData gameData, GradientEditorView gradientEditor,
@@ -133,17 +135,30 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
             return (row, view);
         }
 
-        public void Bind(EffectObject obj)
+        private bool TryGetEffectData(out EffectData effectData)
         {
-            _object = obj;
+            effectData = null;
+            return _gameData.ValidLevel && _gameData.Level.Resources.Effects.TryGetValue(_effectId, out effectData);
+        }
+
+        public void Bind(EffectId effectId)
+        {
+            _effectId = effectId;
+            IsBind = true;
             _foldout.style.display = DisplayStyle.Flex;
             Refresh();
         }
         public void Refresh()
         {
             if (!IsBind) return;
+            if (!TryGetEffectData(out var effectData))
+            {
+                _foldout.SetEnabled(false);
+                return;
+            }
+            _foldout.SetEnabled(true);
 
-            var state = new EffectColorState(_object.EffectColor);
+            var state = new EffectColorState(effectData.Color);
             _currentType = state.type;
             _gradient = state.gradient.ToGradientValue();
             _color4A = state.colorA.ToIColor();
@@ -152,11 +167,12 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
 
             _typeDropdown.SetValueWithoutNotify(_currentType.ToString());
             RefreshGradientSummary();
-            // EffectColor isn't keyframed at all (one static config per object, no Theme-timeline
-            // frame of its own) - StartFrame is the closest meaningful "where this applies" point.
-            _colorAView.SetGlobalFrame(_object.StartFrame);
+            // EffectColor is a shared resource (EffectData), not one object's own config - there
+            // is no single meaningful "current frame" to preview a ThemeRef color at anymore, so
+            // this just previews at frame 0 rather than picking one arbitrary referencing object.
+            _colorAView.SetGlobalFrame(0);
             _colorAView.Bind(_color4A);
-            _colorBView.SetGlobalFrame(_object.StartFrame);
+            _colorBView.SetGlobalFrame(0);
             _colorBView.Bind(_color4B);
             _speedRangeView.Bind(_speedRange);
 
@@ -166,7 +182,8 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
         public void Unbind()
         {
             if (!IsBind) return;
-            _object = null;
+            IsBind = false;
+            _effectId = EffectId.Null;
             _foldout.style.display = DisplayStyle.None;
             _colorAView.Unbind();
             _colorBView.Unbind();
@@ -225,7 +242,7 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
             };
 
             var operation = _operationPool.Get<OpLevelObjectEffectColor>();
-            operation.Init(_object.ObjectId, state.ToIEffectColor());
+            operation.Init(_effectId, state.ToIEffectColor());
             _editor.Execute(operation, _gameData);
         }
 

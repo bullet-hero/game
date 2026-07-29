@@ -7,9 +7,10 @@ using BH.GameEditor.Composites;
 using BH.GameEditor.Composites.Values;
 using BH.GameEditor.Operations.Objects;
 using BH.GameEditor.Services;
+using BH.SDK.Models.Data;
 using BH.SDK.Models.Enum.Effects;
 using BH.SDK.Models.Interfaces.Values;
-using BH.SDK.Models.Objects;
+using BH.SDK.Models.Primitives;
 using BH.SDK.Models.Values;
 using BH.Services.GameEditor.Settings;
 using BH.Services.GameEditor.Utils;
@@ -21,14 +22,15 @@ using UnityEngine.UIElements;
 namespace BH.Services.GameEditor.InspectorEffect.Groups
 {
     /// <summary>
-    /// EffectObject.EffectShape group - EffectShapeType dropdown (Point/Circle/Rectangle/Line/
+    /// EffectData.Shape group - EffectShapeType dropdown (Point/Circle/Rectangle/Line/
     /// Cone/Torus) swaps which generic slot fields are shown, mirroring EffectShapeState's own
     /// Show*/label-per-type mapping exactly (see that struct's constructor). Circle/Line/Cone/
     /// Torus additionally show a nested Spread sub-editor (its own EffectShapeSpreadType
     /// dropdown). Every change (type or any field) reconstructs an EffectShapeState from the
     /// current cached slot values and converts it back to a whole IEffectShape via
-    /// EffectShapeState.ToIEffectShape() - see InspectorEffectView (tab root) for the Bind/Unbind
-    /// lifecycle this is driven by.
+    /// EffectShapeState.ToIEffectShape(). Bound by EffectId (resolved to EffectData via
+    /// Level.Resources.Effects) rather than EffectObject - see InspectorEffectView (tab root)
+    /// for the Bind/Unbind lifecycle this is driven by.
     /// </summary>
     public class InspectorEffectShapeView : IDisposable
     {
@@ -89,8 +91,8 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
         private EffectShapeType _currentType;
         private EffectShapeSpreadType _currentSpreadType;
 
-        private EffectObject _object;
-        public bool IsBind => _object != null;
+        private EffectId _effectId = EffectId.Null;
+        public bool IsBind { get; private set; }
 
         public InspectorEffectShapeView(VisualElement root, EditorSettings settings,
             LevelEditor editor, OperationPool operationPool, GameData gameData)
@@ -109,7 +111,7 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
             var value1Row = CreateFloatRow("Radius", settings, _foldout);
             _value1Row = value1Row.row; _value1Label = value1Row.label; _value1View = value1Row.view;
             var value2Row = CreateFloatRow("Thickness", settings, _foldout);
-            _value2Row = value2Row.row; _value2Label = value2Row.label; _value2View = value2Row.view;
+            _value2Row = value2Row.row; _value2View = value2Row.view;
             var arcRow = CreateFloatRow("Arc", settings, _foldout);
             _arcRow = arcRow.row; _arcView = arcRow.view;
             var heightRow = CreateFloatRow("Height", settings, _foldout);
@@ -172,17 +174,30 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
             return (row, labelElement, view);
         }
 
-        public void Bind(EffectObject obj)
+        private bool TryGetEffectData(out EffectData effectData)
         {
-            _object = obj;
+            effectData = null;
+            return _gameData.ValidLevel && _gameData.Level.Resources.Effects.TryGetValue(_effectId, out effectData);
+        }
+
+        public void Bind(EffectId effectId)
+        {
+            _effectId = effectId;
+            IsBind = true;
             _foldout.style.display = DisplayStyle.Flex;
             Refresh();
         }
         public void Refresh()
         {
             if (!IsBind) return;
+            if (!TryGetEffectData(out var effectData))
+            {
+                _foldout.SetEnabled(false);
+                return;
+            }
+            _foldout.SetEnabled(true);
 
-            var state = new EffectShapeState(_object.EffectShape);
+            var state = new EffectShapeState(effectData.Shape);
             _currentType = state.type;
             _value1 = state.value1.ToIFloat();
             _value2 = state.value2.ToIFloat();
@@ -212,7 +227,8 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
         public void Unbind()
         {
             if (!IsBind) return;
-            _object = null;
+            IsBind = false;
+            _effectId = EffectId.Null;
             _foldout.style.display = DisplayStyle.None;
             _value1View.Unbind();
             _value2View.Unbind();
@@ -303,7 +319,7 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
             };
 
             var operation = _operationPool.Get<OpLevelObjectEffectShape>();
-            operation.Init(_object.ObjectId, state.ToIEffectShape());
+            operation.Init(_effectId, state.ToIEffectShape());
             _editor.Execute(operation, _gameData);
         }
 

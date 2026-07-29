@@ -124,6 +124,17 @@ namespace BH.GamePlayer
             var handle = job.Schedule();
             return handle;
         }
+        private JobHandle BuildEffects(ref NativeReference<ThemeMatrix> frameTheme, ref ThemesGroup themes, FrameData data)
+        {
+            var job = new BuildThemeJob
+            {
+                Data = data,
+                Themes = themes,
+                OutputFrameTheme = frameTheme,
+            };
+            var handle = job.Schedule();
+            return handle;
+        }
         private JobHandle BuildCamera(ref InstancesFrameGroup frameInstances, ref CameraGroup camera, 
             ref SettingsGroup settings, FrameData data)
         {

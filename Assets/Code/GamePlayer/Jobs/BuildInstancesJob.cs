@@ -12,6 +12,7 @@ using BH.SDK.Rules;
 using BH.Shared;
 using BH.Shared.Collections;
 using BH.Shared.Extensions;
+using BH.Shared.Primitives;
 using BH.Shared.Transforms;
 using NUnit.Framework;
 using Unity.Collections;
@@ -150,30 +151,21 @@ namespace BH.GamePlayer.Jobs
                 case ObjectType.EffectObject:
                 {
                     var effectIndex = Index2EffectIndex[index];
-                    var effectInstance = EffectInstances.EffectInstances[id];
-                    var updateMask = EffectInstances.EffectUpdateMasks[id];
-                    var effectConfig = EffectInstances.EffectConfigStates[id];
-                    
-                    var effectCore = EffectInstances.EffectCoreStates[id];
-                    var effectForces = EffectInstances.EffectForcesStates[id];
-                    var effectShape = EffectInstances.EffectShapeStates[id];
-                    var effectColor = EffectInstances.EffectColorStates[id];
-                    var effectScale = EffectInstances.EffectScaleStates[id];
-                    var effectAngle = EffectInstances.EffectAngleStates[id];
+                    var effectInstance = EffectInstances.Instances[id];
+                    var effectState = EffectInstances.States[effectInstance.EffectId];
 
-                    var localTime = effectInstance.useSpawnRealTime
-                        ? FrameUtils.ToLocalTime(FrameData.TimeData.Time, effectInstance.spawnRealTime) // for inframe
+                    var localTime = effectInstance.UseSpawnRealTime
+                        ? FrameUtils.ToLocalTime(FrameData.TimeData.Time, effectInstance.SpawnRealTime) // for inframe
                         : FrameUtils.ToLocalTime(FrameData.Time, instance.startTime); // for default
-                    var data = new EffectControlData(localTime, effectConfig);
+                    var data = new EffectControlData(localTime, effectState.config);
                     FrameRules.AssertTime(localTime);
                     
-                    EffectMath.GetEffect(FrameData.Frame, ref effectCore, ref effectForces,
-                        ref effectShape, ref effectColor, ref effectScale, ref effectAngle, 
+                    EffectMath.GetEffect(FrameData.Frame, ref effectState,
                         ref Noise, ref themeThemeRef, out var properties);
                     
                     EffectData[effectIndex] = data;
                     EffectProperties[effectIndex] = properties;
-                    EffectUpdateMasks[effectIndex] = updateMask;
+                    EffectUpdateMasks[effectIndex] = effectInstance.UpdateMask;
                     
                     break;
                 }

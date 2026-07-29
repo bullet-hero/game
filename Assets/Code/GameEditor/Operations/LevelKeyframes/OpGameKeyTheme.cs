@@ -10,11 +10,11 @@ using BH.Shared.Collections;
 
 namespace BH.GameEditor.Operations.LevelKeyframes
 {
-    public class OpGameKeyTheme : LevelKeyframeOperation<ThemeKeyframe, ThemeState>
+    public class OpGameKeyTheme : LevelKeyframeOperation<ThemeKeyframe, ThemeKeyState>
     {
         protected override List<ThemeKeyframe> GetKeyframes(Level level) => level.Game.Events.Themes;
-        protected override NativeSortedList<int, ThemeState> GetGroup(ref LevelState levelState) => levelState.Themes.Keyframes;
-        protected override ThemeState ToState(ThemeKeyframe keyframe, int framerate) => new(keyframe, framerate);
+        protected override NativeSortedList<int, ThemeKeyState> GetGroup(ref LevelState levelState) => levelState.Themes.Keyframes;
+        protected override ThemeKeyState ToState(ThemeKeyframe keyframe, int framerate) => new(keyframe, framerate);
 
         // Deliberately always ThemeId.Null, not the base class's "seed from nearest neighbor"
         // default - a fresh Theme keyframe should read as explicitly unset rather than silently

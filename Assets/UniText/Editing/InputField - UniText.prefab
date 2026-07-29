@@ -35,10 +35,10 @@ RectTransform:
   m_Father: {fileID: 8546575313921829495}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
-  m_AnchorMax: {x: 0, y: 0}
+  m_AnchorMax: {x: 1, y: 1}
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 0, y: 0}
-  m_Pivot: {x: 0, y: 0}
+  m_Pivot: {x: 0, y: 1}
 --- !u!222 &6042305048186261094
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -99,21 +99,45 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 22327851aa2916949b07f9d7a33d0f72, type: 3}
   m_Name: 
   m_EditorClassIdentifier: LightSide.UniText::LightSide.UniTextSelectable
-  selectionStyle:
+  selectionHighlight:
+    provider:
+      rid: 9223372036851175807
     paint:
       kind: 1
       color:
         serializedVersion: 2
         rgba: 1728020531
       swatch: 
+    geometryMapping: 2
+    paintMapping: 0
+    shape: 0
+    fit: 0
+    angle: NaN
+    scale: NaN
+    paintOffset: {x: NaN, y: NaN}
     height: 0
-    padding: {x: 0, y: 0}
-    cornerRadius: 0
-    boxBreak: 0
-    mergeThreshold: -1
+    padding:
+      value: {x: 0, y: 0}
+      unit: 2
+    cornerRadius:
+      value: 0
+      unit: 2
+    mergeThreshold:
+      value: -1
+      unit: 2
+    order: 0
+    tint:
+      serializedVersion: 2
+      rgba: 4294967295
   selectionHandles: {fileID: 169224010249758145, guid: 950131bcf4d81a14f85e2ed9ae38ee42, type: 3}
   magnifier: {fileID: 0}
   contextMenu: {fileID: 5908307679084167090, guid: 0a611fc55084c6049a7bf7794b596adf, type: 3}
+  references:
+    version: 2
+    RefIds:
+    - rid: 9223372036851175807
+      type: {class: GlobalSettingsPaintProvider, ns: LightSide, asm: LightSide.UniText}
+      data: 
 --- !u!114 &5397774739449665950
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -131,6 +155,8 @@ MonoBehaviour:
   behaviors:
     items:
     - rid: 6670084341371502657
+    - rid: 9223372036854775807
+    - rid: 9223372036854775806
   behaviorPresets:
     items:
     - {fileID: 11400000, guid: 800ceab4cd331764aada70fc789ab723, type: 2}
@@ -145,6 +171,13 @@ MonoBehaviour:
         onlyWhenOverlapping: 1
         fallbackDuration: 0.25
         fallbackEasing: 2
+    - rid: 9223372036854775807
+      type: {class: PlaceholderDecorator, ns: LightSide, asm: LightSide.UniText}
+      data:
+        target: {fileID: 8792078771395366080}
+    - rid: 9223372036854775806
+      type: {class: DefocusOnCancelBehavior, ns: LightSide, asm: LightSide.UniText}
+      data:
 --- !u!1 &6741274880356977373
 GameObject:
   m_ObjectHideFlags: 0
@@ -157,7 +190,8 @@ GameObject:
   - component: {fileID: 6043404270538138478}
   - component: {fileID: 141804949173286338}
   - component: {fileID: 3945914271258012666}
-  - component: {fileID: 3162893282685229493}
+  - component: {fileID: 9223372036854775807}
+  - component: {fileID: 9223372036854775805}
   m_Layer: 5
   m_Name: InputField - UniText
   m_TagString: Untagged
@@ -238,30 +272,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.RectMask2D
   m_Padding: {x: 0, y: 0, z: 0, w: 0}
   m_Softness: {x: 0, y: 0}
---- !u!114 &3162893282685229493
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6741274880356977373}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ef56a43311727924f90db00586705ff6, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: LightSide.UniText::LightSide.UniTextInputField
-  editor: {fileID: 5397774739449665950}
-  decorators:
-    items:
-    - rid: 6670084397758939187
-  maxHeight: 200
-  references:
-    version: 2
-    RefIds:
-    - rid: 6670084397758939187
-      type: {class: PlaceholderDecorator, ns: LightSide, asm: LightSide.UniText}
-      data:
-        target: {fileID: 8792078771395366080}
 --- !u!1 &8299340245251374559
 GameObject:
   m_ObjectHideFlags: 0
@@ -273,6 +283,7 @@ GameObject:
   - component: {fileID: 4175716816219449192}
   - component: {fileID: 1385438846418876343}
   - component: {fileID: 8792078771395366080}
+  - component: {fileID: 9223372036854775806}
   m_Layer: 5
   m_Name: Placeholder
   m_TagString: Untagged
@@ -347,3 +358,73 @@ MonoBehaviour:
   references:
     version: 2
     RefIds: []
+--- !u!114 &9223372036854775807
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6741274880356977373}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 59f8146938fff824cb5fd77236b75775, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.VerticalLayoutGroup
+  m_Padding:
+    m_Left: 0
+    m_Right: 0
+    m_Top: 0
+    m_Bottom: 0
+  m_ChildAlignment: 0
+  m_Spacing: 0
+  m_ChildForceExpandWidth: 1
+  m_ChildForceExpandHeight: 1
+  m_ChildControlWidth: 1
+  m_ChildControlHeight: 1
+  m_ChildScaleWidth: 0
+  m_ChildScaleHeight: 0
+  m_ReverseArrangement: 0
+--- !u!114 &9223372036854775806
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8299340245251374559}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 306cc8c2b49d7114eaa3623786fc2126, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.LayoutElement
+  m_IgnoreLayout: 1
+  m_MinWidth: -1
+  m_MinHeight: -1
+  m_PreferredWidth: -1
+  m_PreferredHeight: -1
+  m_MaxWidth: -1
+  m_MaxHeight: -1
+  m_FlexibleWidth: -1
+  m_FlexibleHeight: -1
+  m_LayoutPriority: 1
+--- !u!114 &9223372036854775805
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6741274880356977373}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 306cc8c2b49d7114eaa3623786fc2126, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.LayoutElement
+  m_IgnoreLayout: 0
+  m_MinWidth: -1
+  m_MinHeight: -1
+  m_PreferredWidth: -1
+  m_PreferredHeight: -1
+  m_MaxWidth: -1
+  m_MaxHeight: 200
+  m_FlexibleWidth: -1
+  m_FlexibleHeight: -1
+  m_LayoutPriority: 1

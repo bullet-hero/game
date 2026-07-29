@@ -9,6 +9,7 @@ using BH.SDK.Models.Primitives.Resources;
 using BH.SDK.Models.SettingGroups.Graphics;
 using BH.SDK.Rules;
 using BH.Shared.Collections;
+using BH.Shared.Primitives;
 using Cysharp.Threading.Tasks;
 using Unity.Collections;
 using UnityEngine;

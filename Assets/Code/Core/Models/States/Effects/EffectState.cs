@@ -1,4 +1,8 @@
 ﻿using System;
+using BH.Core.Services.Registries;
+using BH.SDK.Models.Data;
+using BH.SDK.Models.Primitives;
+using BH.SDK.Models.Values;
 using UnityEngine.Serialization;
 
 namespace BH.Core.Models.States
@@ -31,5 +35,16 @@ namespace BH.Core.Models.States
             scale = EffectScaleState.Default,
             color = EffectColorState.Default,
         };
+
+        public EffectState(EffectData effectData, TextureRegistry textureRegistry, int framerate)
+        {
+            config = new EffectConfigState(effectData, framerate);
+            core = new EffectCoreState(effectData.Core, textureRegistry, framerate);
+            forces = new EffectForcesState(effectData.Forces);
+            shape = new EffectShapeState(effectData.Shape);
+            angle = new EffectAngleState(effectData.Angle);
+            scale = new EffectScaleState(effectData.Scale);
+            color = new EffectColorState(effectData.Color);
+        }
     }
 }

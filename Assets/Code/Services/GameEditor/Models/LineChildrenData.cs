@@ -2,6 +2,7 @@ using BH.Core;
 using BH.Core.Models.Instances;
 using BH.Core.Models.KeyStates;
 using BH.Core.Services;
+using BH.Core.Services.Pools;
 using BH.SDK.Models.Primitives;
 using BH.SDK.Models.Primitives.Resources;
 using BH.SDK.Rules;
@@ -16,13 +17,13 @@ namespace BH.Services.GameEditor.Models
     {
         public readonly ObjectId ObjectId;
 
-        public LineChildrenData(LevelStateInframePool inframePool)
+        public LineChildrenData(InframeObjectIdPool inframeObjectIdPool)
         {
-            ObjectId = inframePool.Get();
+            ObjectId = inframeObjectIdPool.Get();
         }
-        public void Dispose(LevelStateInframePool inframePool)
+        public void Dispose(InframeObjectIdPool inframeObjectIdPool)
         {
-            inframePool.Return(ObjectId);
+            inframeObjectIdPool.Return(ObjectId);
         }
 
         public void UpdateColor(float4 color, ref LevelState levelState)

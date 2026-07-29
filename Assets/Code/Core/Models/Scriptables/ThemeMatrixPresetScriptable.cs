@@ -2,7 +2,7 @@
 using BH.SDK.Models.Primitives;
 using BH.SDK.Rules;
 using BH.Shared;
-using NaughtyAttributes;
+using BH.Shared.Primitives;
 using Unity.Mathematics;
 using UnityEngine;
 
@@ -12,8 +12,10 @@ namespace BH.Core.Models.Scriptables
         fileName = nameof(ThemeMatrixPresetScriptable))]
     public class ThemeMatrixPresetScriptable : ScriptableObject
     {
-        [field: SerializeField] public ThemeId ThemeId { get; private set; }
+        [SerializeField] private SerializableGuid _guid = SerializableGuid.GetNewGuid();
         [field: SerializeField] public float4[] Matrix { get; private set; }
+
+        public ThemeId ThemeId => new(_guid);
 
         // [Button]
         private void ResetColors()

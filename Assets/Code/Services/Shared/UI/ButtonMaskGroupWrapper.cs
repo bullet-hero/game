@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using BH.Shared.Collections;
 using BH.Shared.Extensions;
+using BH.Shared.Primitives;
 using SimpleUITK;
 using UniRx;
 using UnityEngine;

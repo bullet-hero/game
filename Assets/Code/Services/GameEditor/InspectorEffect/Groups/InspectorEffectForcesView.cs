@@ -5,7 +5,8 @@ using BH.GameEditor.Base;
 using BH.GameEditor.Composites.Values;
 using BH.GameEditor.Operations.Objects;
 using BH.GameEditor.Services;
-using BH.SDK.Models.Objects;
+using BH.SDK.Models.Data;
+using BH.SDK.Models.Primitives;
 using BH.Services.GameEditor.Settings;
 using BH.Services.GameEditor.Utils;
 using BH.Services.Shared;
@@ -15,11 +16,12 @@ using UnityEngine.UIElements;
 namespace BH.Services.GameEditor.InspectorEffect.Groups
 {
     /// <summary>
-    /// EffectObject.Forces group - one row per field, each an existing IFloat/IVector2/IVector3
+    /// EffectData.Forces group - one row per field, each an existing IFloat/IVector2/IVector3
     /// "Value" composite (same FloatValueView/Vector2ValueView/Vector3ValueView used for
     /// Position/Scale/etc. keyframes) since every Forces field is already a plain polymorphic
-    /// Value on the SDK side - no bespoke widget needed. See InspectorEffectView (tab root) for
-    /// the Bind/Unbind lifecycle this is driven by.
+    /// Value on the SDK side - no bespoke widget needed. Bound by EffectId (resolved to
+    /// EffectData via Level.Resources.Effects) rather than EffectObject. See InspectorEffectView
+    /// (tab root) for the Bind/Unbind lifecycle this is driven by.
     /// </summary>
     public class InspectorEffectForcesView : IDisposable
     {
@@ -42,8 +44,8 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
         private readonly Vector3ValueView _orbitalCenterOffset;
         private readonly FloatValueView _velocitySpeed;
 
-        private EffectObject _object;
-        public bool IsBind => _object != null;
+        private EffectId _effectId = EffectId.Null;
+        public bool IsBind { get; private set; }
 
         public InspectorEffectForcesView(VisualElement root, EditorSettings settings,
             LevelEditor editor, OperationPool operationPool, GameData gameData)
@@ -94,36 +96,51 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
         private void Execute<TValue>(Type operationType, TValue value)
         {
             if (!IsBind) return;
-            var operation = (EditObjectOperation<TValue, EffectObject>)_operationPool.Get(operationType);
-            operation.Init(_object.ObjectId, value);
+            var operation = (EditEffectResourceOperation<TValue>)_operationPool.Get(operationType);
+            operation.Init(_effectId, value);
             _editor.Execute(operation, _gameData);
         }
 
-        public void Bind(EffectObject obj)
+        private bool TryGetEffectData(out EffectData effectData)
         {
-            _object = obj;
+            effectData = null;
+            return _gameData.ValidLevel && _gameData.Level.Resources.Effects.TryGetValue(_effectId, out effectData);
+        }
+
+        public void Bind(EffectId effectId)
+        {
+            _effectId = effectId;
+            IsBind = true;
             _foldout.style.display = DisplayStyle.Flex;
             Refresh();
         }
         public void Refresh()
         {
             if (!IsBind) return;
-            _startGravityMin.Bind(_object.Forces.StartGravityMin);
-            _startGravityMax.Bind(_object.Forces.StartGravityMax);
-            _startVelocityMin.Bind(_object.Forces.StartVelocityMin);
-            _startVelocityMax.Bind(_object.Forces.StartVelocityMax);
-            _startAngularVelocityMin.Bind(_object.Forces.StartAngularVelocityMin);
-            _startAngularVelocityMax.Bind(_object.Forces.StartAngularVelocityMax);
-            _linearVelocity.Bind(_object.Forces.LinearVelocity);
-            _linearForce.Bind(_object.Forces.LinearForce);
-            _orbitalVelocity.Bind(_object.Forces.OrbitalVelocity);
-            _orbitalCenterOffset.Bind(_object.Forces.OrbitalCenterOffset);
-            _velocitySpeed.Bind(_object.Forces.VelocitySpeed);
+            if (!TryGetEffectData(out var effectData))
+            {
+                _foldout.SetEnabled(false);
+                return;
+            }
+            _foldout.SetEnabled(true);
+
+            _startGravityMin.Bind(effectData.Forces.StartGravityMin);
+            _startGravityMax.Bind(effectData.Forces.StartGravityMax);
+            _startVelocityMin.Bind(effectData.Forces.StartVelocityMin);
+            _startVelocityMax.Bind(effectData.Forces.StartVelocityMax);
+            _startAngularVelocityMin.Bind(effectData.Forces.StartAngularVelocityMin);
+            _startAngularVelocityMax.Bind(effectData.Forces.StartAngularVelocityMax);
+            _linearVelocity.Bind(effectData.Forces.LinearVelocity);
+            _linearForce.Bind(effectData.Forces.LinearForce);
+            _orbitalVelocity.Bind(effectData.Forces.OrbitalVelocity);
+            _orbitalCenterOffset.Bind(effectData.Forces.OrbitalCenterOffset);
+            _velocitySpeed.Bind(effectData.Forces.VelocitySpeed);
         }
         public void Unbind()
         {
             if (!IsBind) return;
-            _object = null;
+            IsBind = false;
+            _effectId = EffectId.Null;
             _foldout.style.display = DisplayStyle.None;
             _startGravityMin.Unbind();
             _startGravityMax.Unbind();

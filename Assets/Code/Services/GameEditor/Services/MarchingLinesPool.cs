@@ -3,6 +3,7 @@ using BH.Core;
 using BH.Core.Models.Instances;
 using BH.Core.Models.KeyStates;
 using BH.Core.Services;
+using BH.Core.Services.Pools;
 using BH.SDK.Models.Primitives;
 using BH.SDK.Models.Primitives.Resources;
 using BH.SDK.Rules;
@@ -56,7 +57,7 @@ namespace BH.Services.GameEditor.Services
             public void OnDestroy(ref float value) { }
         }
 
-        private readonly LevelStateInframePool _inframePool;
+        private readonly InframeObjectIdPool _inframeObjectIdPool;
         private readonly LevelStateBuilder _builder;
         private readonly GameData _gameData;
         private readonly PlayData _playData;
@@ -65,10 +66,10 @@ namespace BH.Services.GameEditor.Services
         private NativeBlockAllocator<DashSlot> _dashes;
         private NativePool<float, LayerPolicy> _layers;
 
-        public MarchingLinesPool(LevelStateInframePool inframePool, LevelStateBuilder builder,
+        public MarchingLinesPool(InframeObjectIdPool inframeObjectIdPool, LevelStateBuilder builder,
             GameData gameData, PlayData playData, EditorSettings settings)
         {
-            _inframePool = inframePool;
+            _inframeObjectIdPool = inframeObjectIdPool;
             _builder = builder;
             _gameData = gameData;
             _playData = playData;
@@ -116,7 +117,7 @@ namespace BH.Services.GameEditor.Services
             {
                 var (a, b) = layout.GetSpan(i);
 
-                var objectId = _inframePool.Get();
+                var objectId = _inframeObjectIdPool.Get();
                 _dashes.Set(segment, i, new DashSlot
                     { ObjectId = objectId, DashIndex = i, ColorA = colorA, ColorB = colorB, Layer = layer });
 
@@ -166,7 +167,7 @@ namespace BH.Services.GameEditor.Services
             {
                 for (var i = shared; i < newCount; i++)
                 {
-                    var objectId = _inframePool.Get();
+                    var objectId = _inframeObjectIdPool.Get();
                     _dashes.Set(newSegment, i, new DashSlot
                         { ObjectId = objectId, DashIndex = i, ColorA = colorA, ColorB = colorB, Layer = layer });
 
@@ -181,7 +182,7 @@ namespace BH.Services.GameEditor.Services
                 {
                     var objectId = _dashes.Get(oldSegment, i).ObjectId;
                     _builder.RemoveInframeTexture(objectId, ref levelState);
-                    _inframePool.Return(objectId);
+                    _inframeObjectIdPool.Return(objectId);
                 }
             }
 
@@ -202,7 +203,7 @@ namespace BH.Services.GameEditor.Services
             {
                 var objectId = _dashes.Get(handle.Segment, i).ObjectId;
                 _builder.RemoveInframeTexture(objectId, ref levelState);
-                _inframePool.Return(objectId);
+                _inframeObjectIdPool.Return(objectId);
                 _dashes.Set(handle.Segment, i, default);
             }
 

@@ -11,6 +11,7 @@ using BH.Services.Shared;
 using BH.Services.Shared.UI;
 using BH.Shared.Collections;
 using BH.Shared.Extensions;
+using BH.Shared.Primitives;
 using SimpleUITK;
 using UniRx;
 using UnityEngine.InputSystem;
@@ -36,6 +37,8 @@ namespace BH.Services.GameEditor.Views
         private readonly CompositeColliderEditorView _colliderEditorView;
         private readonly LevelThemesView _themesView;
         private readonly ThemeEditorView _themeEditorView;
+        private readonly LevelEffectsView _effectsView;
+        private readonly EffectEditorView _effectEditorView;
         private readonly LevelDangerousView _dangerousView;
 
         private readonly CompositeDisposable _disposables;
@@ -43,7 +46,8 @@ namespace BH.Services.GameEditor.Views
         public LevelSettingsView(LevelMetadataView metadataView, LevelTexturesView texturesView,
             LevelFontsView fontsView, LevelAudiosView audiosView, LevelCollidersView collidersView,
             CompositeColliderEditorView colliderEditorView, LevelThemesView themesView,
-            ThemeEditorView themeEditorView, LevelDangerousView dangerousView,
+            ThemeEditorView themeEditorView, LevelEffectsView effectsView, EffectEditorView effectEditorView,
+            LevelDangerousView dangerousView,
             EditorService editor, KeybindingsService keybindings,
             ScopeManager scopeManager, VisualElement root) : base(root)
         {
@@ -61,6 +65,8 @@ namespace BH.Services.GameEditor.Views
             _colliderEditorView = colliderEditorView;
             _themesView = themesView;
             _themeEditorView = themeEditorView;
+            _effectsView = effectsView;
+            _effectEditorView = effectEditorView;
             _dangerousView = dangerousView;
 
             AddChild(_metadataView);
@@ -71,6 +77,8 @@ namespace BH.Services.GameEditor.Views
             AddChild(_colliderEditorView);
             AddChild(_themesView);
             AddChild(_themeEditorView);
+            AddChild(_effectsView);
+            AddChild(_effectEditorView);
             AddChild(_dangerousView);
             
             var mask = new BitMask64(false, true);
@@ -93,6 +101,7 @@ namespace BH.Services.GameEditor.Views
             _buttonGroupWrapper.Add(Root, "audios", _audiosView);
             _buttonGroupWrapper.Add(Root, "colliders", _collidersView);
             _buttonGroupWrapper.Add(Root, "themes", _themesView);
+            _buttonGroupWrapper.Add(Root, "effects", _effectsView);
             _buttonGroupWrapper.Add(Root, "dangerous-zone", _dangerousView);
             _buttonGroupWrapper.AddTo(_disposables);
         }

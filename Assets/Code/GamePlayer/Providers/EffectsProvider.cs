@@ -11,6 +11,7 @@ using BH.SDK.Models.Primitives;
 using BH.SDK.Models.SettingGroups;
 using BH.Shared;
 using BH.Shared.Collections;
+using BH.Shared.Primitives;
 using Unity.Collections;
 using Unity.Jobs;
 using UnityEngine;

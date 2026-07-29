@@ -31,6 +31,7 @@ namespace BH.Services.GameEditor.Inspector
         public InspectorView(GameData gameData, SelectionService selection, LevelEditor editor,
             OperationPool operationPool, EditorSettings editorSettings, ParentSelectorView parentSelectorView,
             TextureSelectorView textureSelectorView, ColliderSelectorView colliderSelectorView,
+            EffectSelectorView effectSelectorView,
             StringLocalizedEditorView stringLocalizedEditorView, FontSelectorView fontSelectorView,
             RegistryManager registryManager, GameResources gameResources, EditorPanelsService panels,
             VisualElement root) : base(root)
@@ -43,7 +44,7 @@ namespace BH.Services.GameEditor.Inspector
             _textureView = new InspectorTextureView(editor, operationPool, editorSettings, gameData, registryManager,
                 gameResources, textureSelectorView, colliderSelectorView, root);
             _effectView = new InspectorObjectEffectView(editor, operationPool, editorSettings, gameData,
-                registryManager, textureSelectorView, panels, root);
+                registryManager, textureSelectorView, effectSelectorView, panels, root);
             _textView = new InspectorTextView(editor, operationPool, editorSettings, gameData,
                 stringLocalizedEditorView, fontSelectorView, root);
         }
