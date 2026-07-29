@@ -24,9 +24,14 @@ namespace SimpleUITK
         
         [FormerlySerializedAs("logHideOnRegistry")]
         [SerializeField] private bool _logHideOnRegistry = true;
-        
+
+        [SerializeField] private bool _autoSorting = true;
+
         /// <summary> При регистрации экрана в менеджере - он закрывается </summary>
         public bool HideViewOnRegistry => _hideViewOnRegistry;
+
+        /// <summary> При показе managed-view вызывать BringToFront, поднимая его поверх остальных </summary>
+        public bool AutoSorting => _autoSorting;
         
         /// <summary> Выбрасывать ошибки через throw или сообщать о них через LogError? </summary>
         public bool ThrowException => _throwException;

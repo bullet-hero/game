@@ -234,10 +234,11 @@ namespace SimpleUITK
 		private void InternalShow(View view)
 		{
 			if (view.IsVisible) return;
-			
+
 			// Put in front of everyone, no other sorting needed
-			view.Root.BringToFront();
-			
+			if (Config.AutoSorting)
+				view.Root.BringToFront();
+
 			if (view.ManagedMode == ManagedMode.Window)
 			{
 				if (!StackIsEmpty)

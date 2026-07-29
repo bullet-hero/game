@@ -52,9 +52,24 @@
                 <ui:ScrollView name="parameters" class="scrollview1" style="flex-grow: 1;">
                     <ui:Label text="Parameters" class="text1"/>
                     <ui:Button text="Create Level" name="create-level" class="btn1"/>
-                    <ui:TextField label="Level name" placeholder-text="Enter name..." name="parameters-level-name" class="field1" style="font-size: 32px;"/>
+                    <ui:Label text="Level Name" class="text1"/>
+                    <ui:VisualElement name="parameters-level-name-value" class="inspector-fields" style="flex-grow: 1;">
+                        <ui:DropdownField index="0" choices="Value,Localized" name="inspector-text-type" class="dropdown1" style="flex-grow: 1; width: 100%; margin-top: 0; margin-right: 0; margin-bottom: 0; margin-left: 0; padding-top: 4px; padding-right: 4px; padding-bottom: 4px; padding-left: 4px;"/>
+                        <ui:TextField placeholder-text="Enter name..." name="inspector-text-single" class="searchfield1"/>
+                        <ui:VisualElement name="inspector-text-localized-panel" style="flex-direction: row; align-items: center; display: none;">
+                            <ui:Label text="No languages yet" name="inspector-text-localized-summary" class="text1" style="flex-grow: 1; flex-shrink: 1;"/>
+                            <ui:Button text="Edit Localized Text..." name="inspector-text-localized-edit" class="btn1" style="font-size: 18px;"/>
+                        </ui:VisualElement>
+                    </ui:VisualElement>
                     <ui:Label text="Level Description" class="text1"/>
-                    <ui:TextField label="" placeholder-text="Enter description..." name="parameters-level-description" value="" multiline="true" vertical-scroller-visibility="AlwaysVisible" class="field-description1" style="font-size: 32px; height: 200px;"/>
+                    <ui:VisualElement name="parameters-level-description-value" class="inspector-fields" style="flex-grow: 1;">
+                        <ui:DropdownField index="0" choices="Value,Localized" name="inspector-text-type" class="dropdown1" style="flex-grow: 1; width: 100%; margin-top: 0; margin-right: 0; margin-bottom: 0; margin-left: 0; padding-top: 4px; padding-right: 4px; padding-bottom: 4px; padding-left: 4px;"/>
+                        <ui:TextField placeholder-text="Enter description..." name="inspector-text-single" multiline="true" class="searchfield1" style="height: 150px;"/>
+                        <ui:VisualElement name="inspector-text-localized-panel" style="flex-direction: row; align-items: center; display: none;">
+                            <ui:Label text="No languages yet" name="inspector-text-localized-summary" class="text1" style="flex-grow: 1; flex-shrink: 1;"/>
+                            <ui:Button text="Edit Localized Text..." name="inspector-text-localized-edit" class="btn1" style="font-size: 18px;"/>
+                        </ui:VisualElement>
+                    </ui:VisualElement>
                 </ui:ScrollView>
             </ui:VisualElement>
             <ui:VisualElement name="community-view" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: none;">

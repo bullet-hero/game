@@ -376,6 +376,7 @@ MonoBehaviour:
     _logInitializeDispose: 0
     _logShowHide: 1
     _logHideOnRegistry: 0
+    _autoSorting: 0
   _camera: {fileID: 49322883}
   _volume: {fileID: 1275524678}
   _panelSettings: {fileID: 11400000, guid: 3be19a23238770e4aa403dc581adb9fd, type: 2}

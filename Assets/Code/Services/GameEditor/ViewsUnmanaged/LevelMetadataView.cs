@@ -1,14 +1,12 @@
-﻿using System.Threading;
 using BH.GameEditor;
+using BH.GameEditor.Base;
+using BH.GameEditor.Composites.Values;
 using BH.GameEditor.Operations;
 using BH.GameEditor.Services;
-using BH.SDK.Models.Values;
-using BH.Services.GameEditor.Settings;
+using BH.SDK.Models.Interfaces.Values;
+using BH.Services.GameEditor.Inspector.Contextual;
 using BH.Services.GameEditor.Utils;
 using BH.Services.Shared;
-using BH.Shared.Async;
-using BH.Shared.Extensions;
-using Cysharp.Threading.Tasks;
 using SimpleUITK;
 using UniRx;
 using UnityEngine.UIElements;
@@ -20,27 +18,23 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private readonly GameData _gameData;
         private readonly LevelEditor _levelEditor;
         private readonly OperationPool _operationPool;
+        private readonly StringLocalizedEditorView _localizedEditor;
 
-        private readonly TextField _levelNameField;
-        private readonly TextField _levelDescriptionField;
-
-        private readonly AsyncRunner<ChangeEvent<string>> _levelNameChangedRunner;
-        private readonly AsyncRunner<ChangeEvent<string>> _levelDescriptionChangedRunner;
+        private readonly StringValueView _levelName;
+        private readonly StringValueView _levelDescription;
 
         private readonly CompositeDisposable _disposables;
 
-        public LevelMetadataView(GameData gameData, EditorSettings editorSettings, LevelEditor levelEditor,
-            OperationPool operationPool, VisualElement root) : base(root)
+        public LevelMetadataView(GameData gameData, LevelEditor levelEditor, OperationPool operationPool,
+            StringLocalizedEditorView localizedEditor, VisualElement root) : base(root)
         {
             _gameData = gameData;
             _levelEditor = levelEditor;
             _operationPool = operationPool;
+            _localizedEditor = localizedEditor;
 
-            _levelNameField = root.Q<TextField>("metadata-level-name-field");
-            _levelDescriptionField = root.Q<TextField>("metadata-level-description-field");
-
-            _levelNameChangedRunner = new AsyncRunner<ChangeEvent<string>>(LevelNameUpdated, editorSettings.DirtyFieldDelay);
-            _levelDescriptionChangedRunner = new AsyncRunner<ChangeEvent<string>>(LevelDescriptionUpdated, editorSettings.DirtyFieldDelay);
+            _levelName = new StringValueView(root.Q<VisualElement>("metadata-level-name-value"));
+            _levelDescription = new StringValueView(root.Q<VisualElement>("metadata-level-description-value"));
 
             _disposables = new CompositeDisposable(4);
         }
@@ -49,33 +43,59 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         {
             base.InitializeImpl();
 
-            _levelNameField.SubscribeCallbackValue(_levelNameChangedRunner.CallAsync).AddTo(_disposables);
-            _levelDescriptionField.SubscribeCallbackValue(_levelDescriptionChangedRunner.CallAsync).AddTo(_disposables);
-
-            _levelNameChangedRunner.AddTo(_disposables);
-            _levelDescriptionChangedRunner.AddTo(_disposables);
+            _levelName.ValueChanged.Subscribe(OnLevelNameChanged).AddTo(_disposables);
+            _levelName.EditLocalizedRequested.Subscribe(NameRequested).AddTo(_disposables);
+            _levelDescription.ValueChanged.Subscribe(OnLevelDescriptionChanged).AddTo(_disposables);
+            _levelDescription.EditLocalizedRequested.Subscribe(DescriptionRequested).AddTo(_disposables);
+            
+            _levelEditor.AnyApplied.Subscribe(AnyApplied).AddTo(_disposables);
+            
+            return;
+            void NameRequested(Unit _) => OnEditLocalizedNameRequested();
+            void DescriptionRequested(Unit _) => OnEditLocalizedDescriptionRequested();
+            void AnyApplied(LevelEditorOperation _) => RefreshFields();
         }
         protected override void DisposeImpl()
         {
             base.DisposeImpl();
             _disposables.Dispose();
+            _levelName.Dispose();
+            _levelDescription.Dispose();
+        }
+        protected override void ShowImpl()
+        {
+            base.ShowImpl();
+            RefreshFields();
         }
 
-        // TODO make this work with IString and load data
-        
-        private UniTask LevelNameUpdated(ChangeEvent<string> evt, CancellationToken token)
+        private void RefreshFields()
+        {
+            if (!_gameData.ValidLevel) return;
+
+            var meta = _gameData.MetaInfo.Meta;
+            _levelName.Bind(meta.LevelName);
+            _levelDescription.Bind(meta.LevelDescription);
+        }
+
+        private void OnLevelNameChanged(IString value)
         {
             var operation = _operationPool.Get<OpMetaLevelName>();
-            operation.Init(new StringValue(evt.newValue));
+            operation.Init(value);
             _levelEditor.Execute(operation, _gameData);
-            return UniTask.CompletedTask;
         }
-        private UniTask LevelDescriptionUpdated(ChangeEvent<string> evt, CancellationToken token)
+        private void OnLevelDescriptionChanged(IString value)
         {
             var operation = _operationPool.Get<OpMetaLevelDescription>();
-            operation.Init(new StringValue(evt.newValue));
+            operation.Init(value);
             _levelEditor.Execute(operation, _gameData);
-            return UniTask.CompletedTask;
+        }
+        private void OnEditLocalizedNameRequested()
+        {
+            _localizedEditor.Open(_gameData.MetaInfo.Meta.LevelName, OnLevelNameChanged);
+        }
+        private void OnEditLocalizedDescriptionRequested()
+        {
+            _localizedEditor.Open(_gameData.MetaInfo.Meta.LevelDescription, OnLevelDescriptionChanged);
         }
     }
 }
