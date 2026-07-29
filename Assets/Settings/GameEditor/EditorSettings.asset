@@ -21,13 +21,12 @@ MonoBehaviour:
   <PlayDisable>k__BackingField: {fileID: 2800000, guid: 8ff545ee24587674598fe20e69dbc25e, type: 3}
   <EditorMuteEnable>k__BackingField: {fileID: 2800000, guid: 5bc82deb064683c48a82cec749489611, type: 3}
   <EditorMuteDisable>k__BackingField: {fileID: 2800000, guid: 14556eed78a935746b7ff55001a2be1b, type: 3}
-  <PanelsMinimizeEnable>k__BackingField: {fileID: 0}
-  <PanelsMinimizeDisable>k__BackingField: {fileID: 0}
   <ConsoleMessageTemplate>k__BackingField: {fileID: 9197481963319205126, guid: cf636d686ecc839418013d473965a1a6, type: 3}
   <ParentSelectorItemTemplate>k__BackingField: {fileID: 9197481963319205126, guid: f9e4b1104ff5975459fdeed787262fdd, type: 3}
   <LevelResourceItemTemplate>k__BackingField: {fileID: 9197481963319205126, guid: b82a892d7d2af7144ba242c3fc43a5c9, type: 3}
   <LevelColliderItemTemplate>k__BackingField: {fileID: 9197481963319205126, guid: 7a23a7584cb4b9e4fac0e185b33a6fde, type: 3}
   <LevelThemeItemTemplate>k__BackingField: {fileID: 9197481963319205126, guid: 7e31a62b706ea9b458dd110d8b019bb5, type: 3}
+  <LevelEffectItemTemplate>k__BackingField: {fileID: 9197481963319205126, guid: 6451d0ac8ec95c7439526aa56ed70537, type: 3}
   <ConsoleMessageExistTime>k__BackingField: 3
   <FrameHierarchyElementIcons>k__BackingField:
   - {fileID: 2800000, guid: 6dcd89d28d2e8034bae0e9c6b33a6b03, type: 3}
