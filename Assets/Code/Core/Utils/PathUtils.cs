@@ -2,6 +2,7 @@
 using System.IO;
 using BH.SDK.Models;
 using BH.SDK.Models.Primitives;
+using BH.Shared.Logging;
 using UnityEngine;
 
 namespace BH.Core.Utils
@@ -60,6 +61,47 @@ namespace BH.Core.Utils
                 BasePathType.Data => Path.Combine(Application.dataPath, path1, path2, path3),
                 _ => throw new ArgumentOutOfRangeException(nameof(basePathType), basePathType, null)
             };
+        }
+
+        // Windows/Mac/Linux (+ Editor) only - same platform gate as FileSystemService.IsSupported
+        // (Services.GameEditor), which delegates its own OpenFolder here. Lives in Core so
+        // Services.Shared (ErrorView's "Open Reports Folder") can use it too, without depending
+        // upward on Services.GameEditor.
+        public static bool CanOpenFolder
+        {
+            get
+            {
+#if UNITY_STANDALONE_WIN || UNITY_STANDALONE_OSX || UNITY_STANDALONE_LINUX || UNITY_EDITOR
+                return true;
+#else
+                return false;
+#endif
+            }
+        }
+
+        /// <summary> Reveals a folder in the OS file explorer (Explorer/Finder/xdg-open). </summary>
+        public static void OpenFolder(string path)
+        {
+            if (!CanOpenFolder)
+            {
+                BHLogger.LogWarning("No native folder access on this platform (Windows/Mac/Linux only).");
+                return;
+            }
+            if (string.IsNullOrEmpty(path) || !Directory.Exists(path))
+            {
+                BHLogger.LogWarning($"Can't open folder, doesn't exist: {path}");
+                return;
+            }
+
+#if UNITY_EDITOR
+            UnityEditor.EditorUtility.RevealInFinder(path);
+#elif UNITY_STANDALONE_WIN
+            System.Diagnostics.Process.Start("explorer.exe", $"\"{path}\"");
+#elif UNITY_STANDALONE_OSX
+            System.Diagnostics.Process.Start("open", $"\"{path}\"");
+#elif UNITY_STANDALONE_LINUX
+            System.Diagnostics.Process.Start("xdg-open", $"\"{path}\"");
+#endif
         }
     }
 }

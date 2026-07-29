@@ -1,9 +1,9 @@
 ﻿using BH.Services.Menu.Services;
 using BH.Services.Menu.Views;
 using BH.Services.Root.Utils;
+using BH.Services.Root.Views;
 using BH.Services.Shared;
 using BH.Services.Shared.Utils;
-using BH.Services.Shared.Views;
 using UnityEngine;
 using UnityEngine.UIElements;
 using VContainer;
@@ -35,6 +35,7 @@ namespace BH.Services.Menu
             builder.RegisterView<StartMenuView>(root, "start-menu-screen");
             builder.RegisterView<ExitGameView>(root, "exit-game-view");
             builder.RegisterView<SettingsView>(root, "settings-screen");
+            builder.RegisterView<ErrorView>(root, "error-screen");
             builder.RegisterView<LevelsView>(root, "levels-screen");
             builder.RegisterView<LevelView>(root, "level-view");
         }

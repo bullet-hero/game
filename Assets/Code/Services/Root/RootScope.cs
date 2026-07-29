@@ -34,6 +34,10 @@ namespace BH.Services.Root
         
         protected override void Configure(IContainerBuilder builder)
         {
+            // Registered first and eagerly (IInitializable) so its exception hooks are wired
+            // before anything else in this container gets a chance to initialize/start and throw.
+            builder.Register<ErrorReportService>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
+
             builder.RegisterInstance(_playData);
             builder.RegisterInstance(_serializationSettings);
             builder.RegisterInstance(_viewManagerConfig);

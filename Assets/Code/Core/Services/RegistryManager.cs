@@ -260,7 +260,10 @@ namespace BH.Core.Services
                 }
                 catch (Exception e)
                 {
-                    BHLogger.LogException<RegistryManager>(e);
+                    // LogError, not LogException - this is caught and handled (falls back to
+                    // ResourceId.Null below), not a crash; LogType.Exception is reserved for
+                    // ErrorReportService's crash screen (Services.Root.Services) to react to.
+                    BHLogger.LogError<RegistryManager>($"Failed to load resource '{key.Uri}': {e}");
                     return ResourceId.Null;
                 }
                 finally

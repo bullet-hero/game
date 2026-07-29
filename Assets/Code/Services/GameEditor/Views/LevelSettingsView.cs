@@ -24,9 +24,12 @@ namespace BH.Services.GameEditor.Views
         private readonly EditorService _editor;
         private readonly KeybindingsService _keybindings;
         private readonly ScopeManager _scopeManager;
-        
+        private readonly GameData _gameData;
+        private readonly FileSystemService _fileSystem;
+
         private readonly Button _close;
         private readonly Button _quit;
+        private readonly Button _openSaveFolder;
         private readonly ButtonMaskGroupWrapper _buttonGroupWrapper;
         
         private readonly LevelMetadataView _metadataView;
@@ -48,14 +51,17 @@ namespace BH.Services.GameEditor.Views
             CompositeColliderEditorView colliderEditorView, LevelThemesView themesView,
             ThemeEditorView themeEditorView, LevelEffectsView effectsView, EffectEditorView effectEditorView,
             LevelDangerousView dangerousView,
-            EditorService editor, KeybindingsService keybindings,
+            EditorService editor, KeybindingsService keybindings, GameData gameData, FileSystemService fileSystem,
             ScopeManager scopeManager, VisualElement root) : base(root)
         {
             _editor = editor;
             _keybindings = keybindings;
             _scopeManager = scopeManager;
+            _gameData = gameData;
+            _fileSystem = fileSystem;
             _close = Root.Q<Button>("close");
             _quit = Root.Q<Button>("quit");
+            _openSaveFolder = Root.Q<Button>("open-save-folder");
 
             _metadataView = metadataView;
             _texturesView = texturesView;
@@ -93,6 +99,7 @@ namespace BH.Services.GameEditor.Views
             base.InitializeImpl();
             _close.SubscribeCallback<ClickEvent>(Close).AddTo(_disposables);
             _quit.SubscribeCallback<ClickEvent>(Quit).AddTo(_disposables);
+            _openSaveFolder.SubscribeCallback<ClickEvent>(OnOpenSaveFolderClicked).AddTo(_disposables);
             
             _buttonGroupWrapper.Add(Root, "play", "play-view");
             _buttonGroupWrapper.Add(Root, "metadata", _metadataView);
@@ -135,6 +142,11 @@ namespace BH.Services.GameEditor.Views
         {
             await _editor.Save();
             _scopeManager.Load("Menu");
+        }
+        private void OnOpenSaveFolderClicked(ClickEvent evt)
+        {
+            if (!_gameData.ValidLevel) return;
+            _fileSystem.OpenFolder(_gameData.MetaInfo.LevelDirectory.FullName);
         }
     }
 }

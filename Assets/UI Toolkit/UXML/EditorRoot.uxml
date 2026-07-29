@@ -3,8 +3,10 @@
     <ui:Template name="EditorSettingsScreen" src="project://database/Assets/UI%20Toolkit/UXML/Editor/LevelSettingsScreen.uxml?fileID=9197481963319205126&amp;guid=c66162ec99762df44ba84eff64a58ced&amp;type=3#LevelSettingsScreen"/>
     <ui:Template name="LevelSettingsScreen" src="project://database/Assets/UI%20Toolkit/UXML/Editor/EditorSettingsScreen.uxml?fileID=9197481963319205126&amp;guid=05ac6519d494fb4438d32c9cb203b1f5&amp;type=3#EditorSettingsScreen"/>
     <ui:Template name="SettingsScreen" src="project://database/Assets/UI%20Toolkit/UXML/Root/SettingsScreen.uxml?fileID=9197481963319205126&amp;guid=94efc4eb51fa0ee41b456d2768ccf743&amp;type=3#SettingsScreen"/>
+    <ui:Template name="ErrorScreen" src="project://database/Assets/UI%20Toolkit/UXML/Root/ErrorScreen.uxml?fileID=9197481963319205126&amp;guid=fde02f0932c18de438de7fd3079568bb&amp;type=3#ErrorScreen"/>
     <ui:Instance template="EditorScreen" name="editor-screen" style="display: none; position: absolute; top: 0; left: 0; right: 0; bottom: 0;"/>
     <ui:Instance template="EditorSettingsScreen" name="level-settings-screen" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: none;"/>
     <ui:Instance template="LevelSettingsScreen" name="editor-settings-screen" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: none;"/>
     <ui:Instance template="SettingsScreen" name="settings-screen" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: none;"/>
+    <ui:Instance template="ErrorScreen" name="error-screen" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: none;"/>
 </ui:UXML>

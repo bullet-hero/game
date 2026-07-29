@@ -2,7 +2,7 @@
     "packages": [
         {
             "name": "media.lightside.unitext",
-            "version": "3.0.0-pre.10"
+            "version": "3.0.0-pre.11"
         },
         {
             "name": "media.lightside.core",

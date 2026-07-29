@@ -1,4 +1,5 @@
 <ui:UXML xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" noNamespaceSchemaLocation="../../../UIElementsSchema/UIElements.xsd" editor-extension-mode="False">
+    <ui:Template name="ErrorScreen" src="project://database/Assets/UI%20Toolkit/UXML/Root/ErrorScreen.uxml?fileID=9197481963319205126&amp;guid=fde02f0932c18de438de7fd3079568bb&amp;type=3#ErrorScreen"/>
     <ui:Template name="ExitGameScreen" src="project://database/Assets/UI%20Toolkit/UXML/Menu/ExitGameScreen.uxml?fileID=9197481963319205126&amp;guid=01931f9e2cc768447ad72538a9679768&amp;type=3#ExitGameScreen"/>
     <ui:Template name="LevelView" src="project://database/Assets/UI%20Toolkit/UXML/Levels/LevelView.uxml?fileID=9197481963319205126&amp;guid=049d3ef15867fad458198cf328785537&amp;type=3#LevelView"/>
     <ui:Template name="MenuScreen" src="project://database/Assets/UI%20Toolkit/UXML/Menu/StartMenuScreen.uxml?fileID=9197481963319205126&amp;guid=8dac2de5be9bf7a4697cf414f3286a03&amp;type=3#StartMenuScreen"/>
@@ -9,4 +10,5 @@
     <ui:Instance template="SettingsScreen" name="settings-screen" style="position: absolute; width: 100%; height: 100%; display: none;"/>
     <ui:Instance template="PlaylistsScreen" name="levels-screen" style="position: absolute; width: 100%; height: 100%; display: none;"/>
     <ui:Instance template="LevelView" name="level-view" style="position: absolute; top: 0%; right: 0%; bottom: 0%; left: 0%; display: none;"/>
+    <ui:Instance template="ErrorScreen" name="error-screen" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: none;"/>
 </ui:UXML>

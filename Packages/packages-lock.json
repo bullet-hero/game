@@ -478,7 +478,7 @@
       "url": "https://registry.lightside.media/t/lst_yOU4q247UTU3rWeWjJNB12HSmI2gaIeg/pre"
     },
     "media.lightside.unitext": {
-      "version": "3.0.0-pre.10",
+      "version": "3.0.0-pre.11",
       "depth": 0,
       "source": "registry",
       "dependencies": {

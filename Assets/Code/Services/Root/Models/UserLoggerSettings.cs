@@ -8,6 +8,11 @@ namespace BH.Services.Root.Models
     {
         [field: SerializeField] public int Capacity { get; private set; } = 1024;
 
+        // How many of the retained entries (out of Capacity) ErrorReportService embeds into a
+        // crash report - a cap, not a second buffer, so it can never exceed what's actually
+        // still in memory (a session with fewer than Capacity log lines yet just reports all of them).
+        [field: SerializeField] public int MaxReportEntries { get; private set; } = 200;
+
         [SerializeField] private Color[] _colors = new Color[6] {
             Color.dodgerBlue,
             Color.aliceBlue,

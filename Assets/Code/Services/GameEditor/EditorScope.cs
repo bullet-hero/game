@@ -12,9 +12,9 @@ using BH.Services.GameEditor.Views;
 using BH.Services.GameEditor.ViewsUnmanaged;
 using BH.Services.GameEditor.ViewsUnmanaged.Resources;
 using BH.Services.Root.Utils;
+using BH.Services.Root.Views;
 using BH.Services.Shared;
 using BH.Services.Shared.Utils;
-using BH.Services.Shared.Views;
 using UnityEngine;
 using UnityEngine.UIElements;
 using VContainer;
@@ -113,6 +113,7 @@ namespace BH.Services.GameEditor
             builder.RegisterViewUnmanaged<LevelDangerousView>(root, "dangerous-view");
             
             builder.RegisterView<SettingsView>(root, "settings-screen");
+            builder.RegisterView<ErrorView>(root, "error-screen");
 
             // Not a View itself (no Bind/Show/Hide lifecycle of its own) - just needs the same
             // scoped "editor-screen" element EditorView above already queries, to find the

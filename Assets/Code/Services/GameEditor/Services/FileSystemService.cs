@@ -1,4 +1,4 @@
-using System.IO;
+using BH.Core.Utils;
 using BH.Shared.Logging;
 using SFB;
 
@@ -43,28 +43,6 @@ namespace BH.Services.GameEditor.Services
         }
 
         /// <summary> Reveals a folder in the OS file explorer (Explorer/Finder/xdg-open). </summary>
-        public void OpenFolder(string path)
-        {
-            if (!IsSupported)
-            {
-                BHLogger.LogWarning<FileSystemService>("No native folder access on this platform (Windows/Mac/Linux only).");
-                return;
-            }
-            if (string.IsNullOrEmpty(path) || !Directory.Exists(path))
-            {
-                BHLogger.LogWarning<FileSystemService>($"Can't open folder, doesn't exist: {path}");
-                return;
-            }
-
-#if UNITY_EDITOR
-            UnityEditor.EditorUtility.RevealInFinder(path);
-#elif UNITY_STANDALONE_WIN
-            System.Diagnostics.Process.Start("explorer.exe", $"\"{path}\"");
-#elif UNITY_STANDALONE_OSX
-            System.Diagnostics.Process.Start("open", $"\"{path}\"");
-#elif UNITY_STANDALONE_LINUX
-            System.Diagnostics.Process.Start("xdg-open", $"\"{path}\"");
-#endif
-        }
+        public void OpenFolder(string path) => PathUtils.OpenFolder(path);
     }
 }

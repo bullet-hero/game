@@ -3,8 +3,8 @@ using System.Threading;
 using BH.Core.Services;
 using BH.Core.Utils;
 using BH.SDK.Models;
+using BH.Services.Shared;
 using BH.Services.Shared.Utils;
-using BH.Shared;
 using BH.Shared.Async;
 using BH.Shared.Extensions;
 using Cysharp.Threading.Tasks;
@@ -13,7 +13,7 @@ using UniRx;
 using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
 
-namespace BH.Services.Shared.Views
+namespace BH.Services.Root.Views
 {
     public class SettingsView : View
     {

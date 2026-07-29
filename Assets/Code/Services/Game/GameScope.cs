@@ -2,9 +2,9 @@
 using BH.Services.Game.Views;
 using BH.Services.Root.Services;
 using BH.Services.Root.Utils;
+using BH.Services.Root.Views;
 using BH.Services.Shared;
 using BH.Services.Shared.Utils;
-using BH.Services.Shared.Views;
 using UnityEngine;
 using UnityEngine.UIElements;
 using VContainer;
@@ -38,6 +38,7 @@ namespace BH.Services.Game
             builder.RegisterView<GamePauseView>(root, "game-pause-view");
             builder.RegisterView<GameResultView>(root, "game-result-screen");
             builder.RegisterView<SettingsView>(root, "settings-screen");
+            builder.RegisterView<ErrorView>(root, "error-screen");
         }
     }
 }
