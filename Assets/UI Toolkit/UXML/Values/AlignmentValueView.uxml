@@ -3,24 +3,8 @@
     <ui:VisualElement name="alignment-value-view-root" style="flex-grow: 1;">
         <ui:VisualElement name="vector2-container" style="flex-grow: 1;"/>
         <ui:Label text="Presets" class="text1" style="margin-top: 8px;"/>
-        <ui:VisualElement name="alignment-presets-3x3" style="flex-grow: 1;">
-            <ui:VisualElement style="flex-grow: 1; flex-direction: row;">
-                <ui:Button name="alignment-preset-LT" class="btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Anchor_1%20Left_Top.psd?fileID=2800000&amp;guid=0fbb6cbf7fca9da4ba90c743a4832ee9&amp;type=3#Anchor_1 Left_Top&quot;); flex-grow: 1; aspect-ratio: 1;"/>
-                <ui:Button name="alignment-preset-CT" class="btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Anchor_2%20Center_Top.psd?fileID=2800000&amp;guid=8b3b9eae8773bfc4c9fff9fca6d9b28f&amp;type=3#Anchor_2 Center_Top&quot;); flex-grow: 1; aspect-ratio: 1;"/>
-                <ui:Button name="alignment-preset-RT" class="btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Anchor_3%20Right_Top.psd?fileID=2800000&amp;guid=e50e389e52775f249b5f36bd0db7add2&amp;type=3#Anchor_3 Right_Top&quot;); flex-grow: 1; aspect-ratio: 1;"/>
-            </ui:VisualElement>
-            <ui:VisualElement style="flex-grow: 1; flex-direction: row;">
-                <ui:Button name="alignment-preset-LM" class="btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Anchor_4%20Left_Middle.psd?fileID=2800000&amp;guid=300a32c6fb53e774eaf16a8bb025f82e&amp;type=3#Anchor_4 Left_Middle&quot;); flex-grow: 1; aspect-ratio: 1;"/>
-                <ui:Button name="alignment-preset-CM" class="btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Anchor_5%20Center_Middle.psd?fileID=2800000&amp;guid=966173fe0a84eb34284cf61b2d371bb0&amp;type=3#Anchor_5 Center_Middle&quot;); flex-grow: 1; aspect-ratio: 1;"/>
-                <ui:Button name="alignment-preset-RM" class="btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Anchor_6%20Right_Middle.psd?fileID=2800000&amp;guid=ed0abb03e87397348afbbc462f29f77a&amp;type=3#Anchor_6 Right_Middle&quot;); flex-grow: 1; aspect-ratio: 1;"/>
-            </ui:VisualElement>
-            <ui:VisualElement style="flex-grow: 1; flex-direction: row;">
-                <ui:Button name="alignment-preset-LB" class="btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Anchor_7%20Left_Bottom.psd?fileID=2800000&amp;guid=8540e05291f791048a2b51cf26648e84&amp;type=3#Anchor_7 Left_Bottom&quot;); flex-grow: 1; aspect-ratio: 1;"/>
-                <ui:Button name="alignment-preset-CB" class="btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Anchor_8%20Center_Bottom.psd?fileID=2800000&amp;guid=0066bd30be6b4494ca6400f986e5beb8&amp;type=3#Anchor_8 Center_Bottom&quot;); flex-grow: 1; aspect-ratio: 1;"/>
-                <ui:Button name="alignment-preset-RB" class="btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Anchor_9%20Right_Bottom.psd?fileID=2800000&amp;guid=4933e4dff54690b40a41fd8ce26337dc&amp;type=3#Anchor_9 Right_Bottom&quot;); flex-grow: 1; aspect-ratio: 1;"/>
-            </ui:VisualElement>
-        </ui:VisualElement>
-        <!-- Reserved for future custom presets (author-added later) - intentionally empty. -->
-        <ui:VisualElement name="alignment-presets-extra" style="flex-grow: 1; margin-top: 4px;"/>
+        <!-- AlignmentPresetsView.cs mounts its own (compact, non-stretching) template here - see
+             that class/its own .uxml for why the preset grid is no longer built inline in this file. -->
+        <ui:VisualElement name="alignment-presets-container"/>
     </ui:VisualElement>
 </ui:UXML>

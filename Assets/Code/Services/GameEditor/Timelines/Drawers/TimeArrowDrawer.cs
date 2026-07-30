@@ -95,7 +95,9 @@ namespace BH.Services.GameEditor.Timelines.Drawers
             if (frameWidth < 1e-3f) return;
             _cachedFrameWidth = frameWidth;
 
-            var x = CurrentFrame * frameWidth;
+            // +StartPadFrames shifts from real frame space into content-local pixel space, same as
+            // TimelineItemsDrawer - keeps the handle from half-clipping past the left edge at frame 0.
+            var x = (CurrentFrame + _view.StartPadFrames) * frameWidth;
 
             _line.style.translate = new Translate(x, 0f);
             var contentHeight = context.ContentSize.y;
@@ -124,7 +126,7 @@ namespace BH.Services.GameEditor.Timelines.Drawers
         // единая точка правды, единое событие CurrentFrameChanged для обоих путей.
         private void OnHorizontalAreaScrubbed(float contentX)
         {
-            var frame = (int)math.round(contentX / _cachedFrameWidth);
+            var frame = (int)math.round(contentX / _cachedFrameWidth) - _view.StartPadFrames;
             SetFrame(frame);
         }
 

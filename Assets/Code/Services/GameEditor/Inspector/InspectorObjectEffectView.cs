@@ -43,6 +43,7 @@ namespace BH.Services.GameEditor.Inspector
         private readonly Foldout _foldout;
 
         private readonly Button _effectId;
+        private readonly TextField _nameField;
 
         private readonly Button _hasStopTime;
         private readonly IntegerField _stopTime;
@@ -70,6 +71,8 @@ namespace BH.Services.GameEditor.Inspector
             _foldout = root.Q<Foldout>("inspector-effect-foldout");
 
             _effectId = root.Q<Button>("inspector-effect-effect-id");
+            _nameField = root.Q<TextField>("inspector-effect-name");
+            _nameField.isDelayed = true;
 
             _hasStopTime = root.Q<Button>("inspector-effect-has-stop-time");
             _stopTime = root.Q<IntegerField>("inspector-effect-stop-time");
@@ -92,6 +95,7 @@ namespace BH.Services.GameEditor.Inspector
         {
             RefreshFields();
             _effectId.SubscribeCallback<ClickEvent>(OnEffectIdClicked).AddTo(BindDisposables);
+            _nameField.SubscribeCallbackValue(OnNameChanged).AddTo(BindDisposables);
             _hasStopTime.SubscribeCallback<ClickEvent>(OnHasStopTimeClicked).AddTo(BindDisposables);
             _stopTime.SubscribeCallbackValue(_stopTimeRunner.CallAsync).AddTo(BindDisposables);
             _particleCount.SubscribeCallbackValue(_particleCountRunner.CallAsync).AddTo(BindDisposables);
@@ -117,16 +121,20 @@ namespace BH.Services.GameEditor.Inspector
 
             if (!TryGetEffectData(out var effectData))
             {
+                _nameField.SetEnabled(false);
                 _hasStopTime.SetEnabled(false);
                 _stopTime.SetEnabled(false);
                 _particleCount.SetEnabled(false);
                 _textureId.SetEnabled(false);
                 return;
             }
+            _nameField.SetEnabled(true);
             _hasStopTime.SetEnabled(true);
             _stopTime.SetEnabled(true);
             _particleCount.SetEnabled(true);
             _textureId.SetEnabled(true);
+
+            _nameField.SetValueWithoutNotify(effectData.Name);
 
             _hasStopTime.SetCheckedPseudoState(effectData.HasStopLocalFrame);
             _stopTime.SetValueWithoutNotify(effectData.StopLocalFrame);
@@ -155,6 +163,15 @@ namespace BH.Services.GameEditor.Inspector
 
             var operation = OperationPool.Get<OpLevelObjectEffectId>();
             operation.Init(Object.ObjectId, effectId);
+            Editor.Execute(operation, GameData);
+        }
+
+        private void OnNameChanged(ChangeEvent<string> evt)
+        {
+            if (!TryGetEffectData(out var effectData) || evt.newValue == effectData.Name) return;
+
+            var operation = OperationPool.Get<OpLevelObjectEffectName>();
+            operation.Init(Object.EffectId, evt.newValue);
             Editor.Execute(operation, GameData);
         }
 

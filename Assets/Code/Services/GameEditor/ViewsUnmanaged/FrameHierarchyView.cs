@@ -54,7 +54,15 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private readonly Dictionary<ObjectId, Bind> _childrenRegistry;
         private readonly ObjectPool<List<ItemData>> _childrenPool;
         private readonly CompositeDisposable _disposables;
-        
+
+        // Guards OnSelectedIndexesChanged against its own programmatic TreeView mutations below
+        // (OnAdd/OnRemove/OnFocusOut) - TreeView.AddToSelectionById/RemoveFromSelectionById/
+        // ClearSelection all raise selectedIndicesChanged synchronously same as a real user click,
+        // so without this a SelectionService-driven update would loop straight back into
+        // _selection.Select/Deselect and re-trigger itself. Only a genuine click inside this
+        // TreeView (which never sets this flag) should ever push a change back to SelectionService.
+        private bool _suppressSelectionSync;
+
         public FrameHierarchyView(PlayerService playerService, LevelPlayer player, SelectionService selection,
             GameData gameData, PlayData playData, UserLogger logger, OperationPool operationPool, LevelEditor editor,
             LevelPlayerSettings playerSettings, EditorSettings editorSettings, VisualElement root) : base(root)
@@ -161,6 +169,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         }
         private void OnSelectedIndexesChanged(IEnumerable<int> indexes) // one click, selection
         {
+            if (_suppressSelectionSync) return;
+
             var select = indexes.Select(idx => _treeView.GetItemDataForIndex<Entry>(idx).ObjectId);
             var newIds = new HashSet<ObjectId>(select);
             
@@ -206,7 +216,9 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         {
             base.HideImpl();
             CloseWindowOptions();
+            _suppressSelectionSync = true;
             _treeView.ClearSelection();
+            _suppressSelectionSync = false;
         }
 
         private void OnAdd(ObjectId objectId)
@@ -216,12 +228,16 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             // part of the CURRENTLY simulated frame's hierarchy (e.g. selected from Timeline,
             // where an object can be selected outside the frame range shown here right now).
             if (!_childrenRegistry.TryGetValue(objectId, out var bind)) return;
+            _suppressSelectionSync = true;
             _treeView.AddToSelectionById(bind.Data.id);
+            _suppressSelectionSync = false;
         }
         private void OnRemove(ObjectId objectId)
         {
             if (!_childrenRegistry.TryGetValue(objectId, out var bind)) return;
+            _suppressSelectionSync = true;
             _treeView.RemoveFromSelectionById(bind.Data.id);
+            _suppressSelectionSync = false;
         }
 
         private void ToggleWindowOptions(ClickEvent evt)
@@ -234,7 +250,16 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private void OpenWindowOptions() => _optionsWindow.style.display = DisplayStyle.Flex;
         private void CloseWindowOptions() => _optionsWindow.style.display = DisplayStyle.None;
         private void OnRenderInframesUpdated(ClickEvent evt) => ForceUpdateFrame();
-        private void OnFocusOut(FocusOutEvent evt) => _treeView.ClearSelection();
+        // Only visually clears the TreeView's own highlight when focus moves elsewhere - must NOT
+        // flow back into SelectionService.Deselect (see _suppressSelectionSync), otherwise clicking
+        // ANY unrelated UI (an Inspector field, a preset button, ...) would silently deselect
+        // whatever object/keyframe is currently selected everywhere else in the editor.
+        private void OnFocusOut(FocusOutEvent evt)
+        {
+            _suppressSelectionSync = true;
+            _treeView.ClearSelection();
+            _suppressSelectionSync = false;
+        }
 
         private void ForceUpdateFrame() => UpdateFrame(true);
         private void UpdateFrame(bool frameChanged)
@@ -250,8 +275,37 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             
             UpdateFramePrePass();
             UpdateFramePass();
+
+            // SetRootItems rebuilds the TreeView's row identities from scratch every simulated
+            // frame (this runs on basically every edit, not just structural ones) - the TreeView
+            // resets ITS OWN selection state as a side effect, firing selectedIndicesChanged([])
+            // once. Without suppressing, that one empty-selection notification cascades into
+            // OnSelectedIndexesChanged deselecting whatever is actually selected in
+            // SelectionService - reproducibly on the very next resimulate after a fresh selection
+            // (e.g. right after adding the first Size keyframe on a Text object), never again
+            // afterwards (the TreeView's selection is already empty by then, so no further change
+            // to notify). Suppress the cascade, then explicitly resync the TreeView's visual
+            // selection FROM SelectionService (see OnAdd) since the rebuild just wiped it.
+            _suppressSelectionSync = true;
             _treeView.SetRootItems(_treeSource);
             _treeView.RefreshItems();
+            _suppressSelectionSync = false;
+
+            ResyncTreeSelection();
+        }
+
+        private void ResyncTreeSelection()
+        {
+            using var selectedIds = _selection.SelectedIds.ToNativeArray(Allocator.Temp);
+            if (selectedIds.Length == 0) return;
+
+            _suppressSelectionSync = true;
+            foreach (var objectId in selectedIds)
+            {
+                if (_childrenRegistry.TryGetValue(objectId, out var bind))
+                    _treeView.AddToSelectionById(bind.Data.id);
+            }
+            _suppressSelectionSync = false;
         }
 
         private void UpdateFramePrePass()

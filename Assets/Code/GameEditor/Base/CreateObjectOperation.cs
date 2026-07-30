@@ -1,4 +1,5 @@
-﻿using BH.Core;
+﻿using System.Collections.Generic;
+using BH.Core;
 using BH.GameEditor.Values;
 using BH.SDK.Models;
 using BH.SDK.Models.Objects;
@@ -12,7 +13,7 @@ namespace BH.GameEditor.Base
     public abstract class CreateObjectOperation<TObject> : LevelEditorOperation where TObject : RectObject, new()
     {
         private int _startFrame;
-        private int _layer;
+        private int _requestedLayer;
         private ObjectId _parentId;
 
         private OperationValueCached<TObject> _objectCache;
@@ -22,31 +23,33 @@ namespace BH.GameEditor.Base
         public void Init(int startFrame)
         {
             _startFrame = startFrame;
-            _layer = ValueRules.DefaultLayer;
+            _requestedLayer = ValueRules.DefaultLayer;
             _parentId = ObjectId.Null;
         }
         public void Init(int startFrame, ObjectId parentId)
         {
             _startFrame = startFrame;
-            _layer = ValueRules.DefaultLayer;
+            _requestedLayer = ValueRules.DefaultLayer;
             _parentId = parentId;
         }
-        // Used by right-click-to-create (see BaseTimelineView's context menu) - places the new
-        // object directly on the lane the user right-clicked, instead of always DefaultLayer.
+        // Used by right-click-to-create (see BaseTimelineView's context menu) - seeds the search
+        // from the lane the user right-clicked instead of DefaultLayer, same FindFirstFreeLayer
+        // logic as the other overloads - if that exact lane is already occupied, the object still
+        // lands on the nearest free one at or above it instead of overlapping.
         public void Init(int startFrame, int layer, ObjectId parentId)
         {
             _startFrame = startFrame;
-            _layer = layer;
+            _requestedLayer = layer;
             _parentId = parentId;
         }
         public override void Reset()
         {
             _startFrame = 0;
-            _layer = ValueRules.DefaultLayer;
+            _requestedLayer = ValueRules.DefaultLayer;
             _parentId = ObjectId.Null;
             _objectCache.Reset();
         }
-        
+
         protected abstract string NewObjectNamePrefix { get; }
 
         public override void Redo(Level level, LevelMeta meta, ref LevelState levelState)
@@ -66,6 +69,7 @@ namespace BH.GameEditor.Base
                 var endFrame = math.min(level.Settings.FrameLength, _startFrame + frameLength);
                 var startFrame = math.max(_startFrame, endFrame - frameLength);
                 var objectId = level.Settings.GetNextObjectId();
+                var layer = FindFirstFreeLayer(level, _requestedLayer);
 
                 obj = new TObject
                 {
@@ -74,7 +78,7 @@ namespace BH.GameEditor.Base
                     Name = $"{NewObjectNamePrefix}_{objectId.value}",
                     StartFrame = startFrame,
                     EndFrame = endFrame,
-                    Layer = _layer,
+                    Layer = layer,
                 };
                 UpdateCreatedObject(obj);
             }
@@ -83,11 +87,27 @@ namespace BH.GameEditor.Base
             level.Game.Objects.Add(obj.ObjectId, obj);
             StateBuilder.AddObject(obj, ref levelState, framerate);
         }
+
         public override void Undo(Level level, LevelMeta meta, ref LevelState levelState)
         {
             var obj = _objectCache.Get();
             level.Game.Objects.Remove(obj.ObjectId);
             StateBuilder.RemoveObject(obj.ObjectId, ref levelState);
+        }
+
+        // Smallest Layer value >= startLayer not already used by any object currently in the
+        // level - toolbar/hierarchy-created objects search from DefaultLayer; timeline
+        // right-click-to-create searches from the clicked lane, so an already-occupied lane
+        // doesn't overlap the new object onto an existing one.
+        private static int FindFirstFreeLayer(Level level, int startLayer)
+        {
+            var usedLayers = new HashSet<int>();
+            foreach (var obj in level.Game.Objects.Values)
+                usedLayers.Add(obj.Layer);
+
+            var layer = startLayer;
+            while (usedLayers.Contains(layer)) layer++;
+            return layer;
         }
 
         protected abstract void UpdateCreatedObject(TObject obj);

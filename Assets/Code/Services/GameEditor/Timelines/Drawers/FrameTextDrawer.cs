@@ -26,6 +26,7 @@ namespace BH.Services.GameEditor.Timelines.Drawers
     {
         private Config _config;
 
+        private BaseTimelineView _view;
         private VisualElement _layer;
         private TimelineElementPool<Label> _pool;
 
@@ -45,14 +46,16 @@ namespace BH.Services.GameEditor.Timelines.Drawers
 
         public void Initialize(BaseTimelineView view)
         {
+            _view = view;
             _layer = view.CreateHorizontalLayer("timeline-frame-text-layer");
             _pool = new TimelineElementPool<Label>(CreateLabel, _config.warmupCount);
         }
 
         public void Draw(in TimelineDrawContext context)
         {
+            var startPad = _view.StartPadFrames;
             if (!TimelineRulerMath.TryGetVisibleRange(in context, _config.pixelsPerFrame,
-                    _config.minLabelSpacingPx, _config.overscanPx,
+                    _config.minLabelSpacingPx, _config.overscanPx, startPad,
                     out var first, out var last, out var step, out var frameWidth))
                 return;
 
@@ -72,6 +75,9 @@ namespace BH.Services.GameEditor.Timelines.Drawers
             }
 
             // 2) rent missing ones, position all needed
+            // "frame" here is REAL (TryGetVisibleRange already snaps in real-frame space) - the
+            // label text needs no adjustment, only the rendered position shifts by +startPad into
+            // content-local pixel space.
             foreach (var frame in _needed)
             {
                 if (!_active.TryGetValue(frame, out var label))
@@ -82,7 +88,7 @@ namespace BH.Services.GameEditor.Timelines.Drawers
                 }
 
                 // translate, not left: doesn't invalidate layout, only transform changes
-                label.style.translate = new Translate(frame * frameWidth, 0f);
+                label.style.translate = new Translate((frame + startPad) * frameWidth, 0f);
             }
         }
 

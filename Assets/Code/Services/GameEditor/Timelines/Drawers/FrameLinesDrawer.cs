@@ -44,8 +44,9 @@ namespace BH.Services.GameEditor.Timelines.Drawers
 
         public void Draw(in TimelineDrawContext context)
         {
+            var startPad = _view.StartPadFrames;
             if (!TimelineRulerMath.TryGetVisibleRange(in context, _config.pixelsPerFrame,
-                    _config.minLineSpacingPx, _config.overscanPx,
+                    _config.minLineSpacingPx, _config.overscanPx, startPad,
                     out var first, out var last, out var step, out var frameWidth))
                 return;
 
@@ -77,7 +78,9 @@ namespace BH.Services.GameEditor.Timelines.Drawers
                     _active.Add(frame, line);
                 }
 
-                line.style.translate = new Translate(frame * frameWidth, 0f);
+                // frame is REAL (TryGetVisibleRange already snaps in real-frame space) - +startPad
+                // shifts into content-local pixel space for rendering.
+                line.style.translate = new Translate((frame + startPad) * frameWidth, 0f);
 
                 // height = full content height; changes only on zoom/resize — we touch it then
                 if (isNew || heightChanged)

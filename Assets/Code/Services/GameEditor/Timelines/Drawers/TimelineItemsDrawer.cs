@@ -122,8 +122,11 @@ namespace BH.Services.GameEditor.Timelines.Drawers
             var laneHeight = _config.laneHeight * context.Scale;
             if (frameWidth < 1e-3f || laneHeight < 1e-3f) return;
 
-            // 1) pixel viewport -> viewport in tree units (frames / lanes)
-            var startFrame = (context.ViewportPosition.x - _config.overscanPx) / frameWidth;
+            var startPad = _view.StartPadFrames;
+
+            // 1) pixel viewport -> viewport in tree units (frames / lanes) - REAL frame space,
+            // since the spatial tree is keyed by real frames and knows nothing about StartPadFrames.
+            var startFrame = (context.ViewportPosition.x - _config.overscanPx) / frameWidth - startPad;
             var widthFrames = (context.ViewportSize.x + _config.overscanPx * 2f) / frameWidth;
             var startLane = (int)math.floor((context.ViewportPosition.y - _config.overscanPx) / laneHeight) + _view.MinLane;
             var laneCount = (int)math.ceil((context.ViewportSize.y + _config.overscanPx * 2f) / laneHeight) + 1;
@@ -170,8 +173,9 @@ namespace BH.Services.GameEditor.Timelines.Drawers
                 }
                 element.CurrentId = id; // kept in sync every Draw so the drag handlers below always know their current id
 
-                // Position — every Draw, cheap (transform, layout not touched)
-                element.style.translate = new Translate(item.StartX * frameWidth, (item.Lane - _view.MinLane) * laneHeight);
+                // Position — every Draw, cheap (transform, layout not touched). +startPad shifts
+                // from real frame space into content-local pixel space (see BaseTimelineView.StartPadFrames).
+                element.style.translate = new Translate((item.StartX + startPad) * frameWidth, (item.Lane - _view.MinLane) * laneHeight);
 
                 // width/height/text INVALIDATE layout — we touch only when there is a reason:
                 // new rental, zoom or data version change (geometry/text/bindings mutation)
@@ -249,7 +253,7 @@ namespace BH.Services.GameEditor.Timelines.Drawers
                 return false;
             }
 
-            frame = contentPosition.x / frameWidth;
+            frame = contentPosition.x / frameWidth - _view.StartPadFrames;
             lane = (int)math.floor(contentPosition.y / laneHeight) + _view.MinLane;
             return true;
         }
@@ -299,7 +303,7 @@ namespace BH.Services.GameEditor.Timelines.Drawers
                 if (!_active.TryGetValue(id, out var activeElement)) continue;
                 if (!_source.TryGetItem(id, out var item)) continue;
 
-                var baseX = item.StartX * frameWidth;
+                var baseX = (item.StartX + _view.StartPadFrames) * frameWidth;
                 var baseY = (item.Lane - _view.MinLane) * laneHeight;
                 activeElement.style.translate = new Translate(baseX + deltaX, baseY + deltaY);
             }

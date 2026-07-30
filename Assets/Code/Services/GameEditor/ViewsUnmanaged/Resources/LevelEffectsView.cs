@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using BH.GameEditor;
 using BH.SDK.Models.Data;
 using BH.Services.GameEditor.Services;
 using BH.Services.GameEditor.Settings;
@@ -21,6 +22,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
     public class LevelEffectsView : View
     {
         private readonly GameData _gameData;
+        private readonly LevelEditor _levelEditor;
         private readonly LevelEffectsService _effectsService;
         private readonly EffectEditorView _editor;
 
@@ -36,10 +38,11 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
 
         private readonly EditorSettings _editorSettings;
 
-        public LevelEffectsView(GameData gameData, LevelEffectsService effectsService,
+        public LevelEffectsView(GameData gameData, LevelEditor levelEditor, LevelEffectsService effectsService,
             EffectEditorView editor, EditorSettings editorSettings, VisualElement root) : base(root)
         {
             _gameData = gameData;
+            _levelEditor = levelEditor;
             _effectsService = effectsService;
             _editor = editor;
             _editorSettings = editorSettings;
@@ -57,6 +60,10 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         {
             base.InitializeImpl();
             _add.SubscribeCallback<ClickEvent>(OnAddClicked).AddTo(_disposables);
+            // EffectEditorView's Save (OpLevelUpdateEffectResource) fires this like any other
+            // operation - refresh so a renamed effect's row updates immediately instead of only on
+            // the next ShowImpl (switching tabs away from and back to this one).
+            _levelEditor.AnyApplied.Subscribe(_ => Refresh()).AddTo(_disposables);
         }
         protected override void DisposeImpl()
         {

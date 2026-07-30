@@ -45,6 +45,13 @@ namespace BH.Services.GameEditor.Settings
 
         [field: Header("Timeline")]
         [field: SerializeField] public BaseTimelineView.Config TimelineConfig { get; private set; } = BaseTimelineView.Config.Default;
+        // GlobalTimelineView's Layer-range floor/ceiling shown before real level data arrives (and
+        // the floor/ceiling real data still expands to fit, see GlobalTimelineView.
+        // RebuildFromLevelState) - separate from TimelineConfig.defaultMinLane/defaultMaxLane
+        // (that struct's own generic scratch bounds, still used as-is by other lane-based
+        // timelines like EventsTimelineConfig, whose lanes aren't Layer values at all).
+        [field: SerializeField] public int DefaultMinLayer { get; private set; } = 0;
+        [field: SerializeField] public int DefaultMaxLayer { get; private set; } = 10;
         [field: SerializeField] public FrameLinesDrawer.Config FrameLinesDrawerConfig { get; private set; } = FrameLinesDrawer.Config.Default;
         [field: SerializeField] public FrameTextDrawer.Config FrameTextDrawerConfig { get; private set; } = FrameTextDrawer.Config.Default;
         [field: SerializeField] public LaneTextDrawer.Config LaneTextDrawerConfig { get; private set; } = LaneTextDrawer.Config.Default;
@@ -105,6 +112,7 @@ namespace BH.Services.GameEditor.Settings
         [field: SerializeField] public VisualTreeAsset FloatValueViewTemplate { get; private set; }
         [field: SerializeField] public VisualTreeAsset Vector2ValueViewTemplate { get; private set; }
         [field: SerializeField] public VisualTreeAsset AlignmentValueViewTemplate { get; private set; }
+        [field: SerializeField] public VisualTreeAsset AlignmentPresetsViewTemplate { get; private set; }
         [field: SerializeField] public VisualTreeAsset Vector3ValueViewTemplate { get; private set; }
         [field: FormerlySerializedAs("<ColorValueViewTemplate>k__BackingField")]
         [field: SerializeField] public VisualTreeAsset Color4ValueViewTemplate { get; private set; }

@@ -65,5 +65,26 @@ namespace BH.Shared
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
             get => new(1.0f, 1.0f);
         }
+        
+        public static float2 equilateral3
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get => new(0.5f, 0.355570f); // 1f / cos(-30°) / 2f = 0.577350269189625764
+        }
+        public static float2 equilateral5
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get => new(0.5f, 0.449739f); // 1f / cos(18°) / 2f = 0.525731112119133606
+        }
+        public static float2 equilateral7
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get => new(0.5f, 0.474765f); // 1f / cos((90-360/7*2)°) / 2f = 0.512858431636276949
+        }
+        public static float2 equilateral9
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get => new(0.5f, 0.484907f); // 1f / cos((90-360/9*2)°) / 2f = 0.507713305942872492
+        }
     }
 }

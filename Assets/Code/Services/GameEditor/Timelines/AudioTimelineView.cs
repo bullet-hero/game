@@ -183,7 +183,10 @@ namespace BH.Services.GameEditor.Timelines
             // all 16 lanes are always shown regardless of how many tracks currently use them,
             // rather than starting from ConfigData.defaultMinLane/defaultMaxLane (-10/10, tuned
             // for the much wider Layer range) and clamping down, which used to cut it to 11 lanes.
-            SetSizeHorizontal(_gameData.Level.Settings.FrameLength);
+            // StartPadFrames=1 mirrors the pre-existing end-of-timeline "grid but no addable
+            // content" slack (see BaseTimelineView.StartPadFrames) so the time-arrow handle isn't
+            // half-clipped when parked exactly on frame 0.
+            SetSizeHorizontal(_gameData.Level.Settings.FrameLength, startPadFrames: 1);
             SetLaneRange(AudioRules.MinAudioLayer, AudioRules.MaxFrameCount);
             _timeArrowDrawer.MaxFrame = _gameData.Level.Settings.FrameLength;
 

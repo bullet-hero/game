@@ -17,6 +17,7 @@ using BH.Shared.Async;
 using BH.Shared.Extensions;
 using Cysharp.Threading.Tasks;
 using UniRx;
+using UnityEngine;
 using UnityEngine.UIElements;
 
 namespace BH.Services.GameEditor.Inspector
@@ -175,18 +176,37 @@ namespace BH.Services.GameEditor.Inspector
             Editor.Execute(operation, GameData);
             return UniTask.CompletedTask;
         }
+        // Clamped so the object always keeps at least FrameRules.MinFrameLength (1 frame) of
+        // lifetime and never starts before FrameRules.MinFrame (0) - going past the level's own
+        // FrameLength on the other end is intentionally allowed/not clamped here.
         private UniTask OnStartFrameChanged(ChangeEvent<int> evt, CancellationToken token)
         {
+            var newStart = Mathf.Clamp(_startFrame.value, FrameRules.MinFrame, Object.EndFrame - FrameRules.MinFrameLength);
+            if (newStart == Object.StartFrame)
+            {
+                _startFrame.SetValueWithoutNotify(newStart);
+                return UniTask.CompletedTask;
+            }
+
             var operation = OperationPool.Get<OpLevelObjectStartFrame>();
-            operation.Init(Object.ObjectId, _startFrame.value);
+            operation.Init(Object.ObjectId, newStart);
             Editor.Execute(operation, GameData);
+            _startFrame.SetValueWithoutNotify(newStart);
             return UniTask.CompletedTask;
         }
         private UniTask OnEndFrameChanged(ChangeEvent<int> evt, CancellationToken token)
         {
+            var newEnd = Mathf.Max(_endFrame.value, Object.StartFrame + FrameRules.MinFrameLength);
+            if (newEnd == Object.EndFrame)
+            {
+                _endFrame.SetValueWithoutNotify(newEnd);
+                return UniTask.CompletedTask;
+            }
+
             var operation = OperationPool.Get<OpLevelObjectEndFrame>();
-            operation.Init(Object.ObjectId, _endFrame.value);
+            operation.Init(Object.ObjectId, newEnd);
             Editor.Execute(operation, GameData);
+            _endFrame.SetValueWithoutNotify(newEnd);
             return UniTask.CompletedTask;
         }
         private UniTask OnLayerChanged(ChangeEvent<int> evt, CancellationToken token)

@@ -30,6 +30,7 @@ namespace BH.Services.GameEditor.Timelines
         private readonly GameData _gameData;
         private readonly PlayData _playData;
         private readonly SelectionService _selection;
+        private readonly EditorSettings _editorSettings;
         private readonly LevelEditor _levelEditor;
         private readonly OperationPool _operationPool;
         private readonly PlayerService _playerService;
@@ -66,6 +67,7 @@ namespace BH.Services.GameEditor.Timelines
             _gameData = gameData;
             _playData = playData;
             _selection = selection;
+            _editorSettings = settings;
             _levelEditor = levelEditor;
             _operationPool = operationPool;
             _playerService = playerService;
@@ -105,10 +107,19 @@ namespace BH.Services.GameEditor.Timelines
             // === (real data) === rebuild whenever the level is (re)loaded, and whenever any
             // edit lands in the undo/redo buffer (covers Add/Undo/Redo — anything that could
             // change frame ranges, layers, or which objects exist at all).
-            _playerService.LevelInitialized.Subscribe(_ => RebuildFromLevelState()).AddTo(Disposables);
+            // Only a freshly-(re)loaded level also resets the horizontal scroll to frame 0 - every
+            // AnyApplied edit still rebuilds, but must NOT yank the view back to the start on every
+            // undo/redo. Vertical scroll is left alone entirely (see EditorSettings' lane defaults
+            // now starting at 0 - scroll 0 already shows Layer 0 at the top with no extra call needed).
+            _playerService.LevelInitialized.Subscribe(_ =>
+            {
+                RebuildFromLevelState();
+                Focus(0);
+            }).AddTo(Disposables);
             _levelEditor.AnyApplied.Subscribe(_ => RebuildFromLevelState()).AddTo(Disposables);
 
             RebuildFromLevelState(); // in case a level is already loaded by the time this view initializes
+            Focus(0);
         }
 
         // ==================== Real data (point 1 & 2) ====================
@@ -129,8 +140,8 @@ namespace BH.Services.GameEditor.Timelines
             _bindings.Clear();
             _objectIdToTimelineId.Clear();
 
-            var minLane = ConfigData.defaultMinLane;
-            var maxLane = ConfigData.defaultMaxLane;
+            var minLane = _editorSettings.DefaultMinLayer;
+            var maxLane = _editorSettings.DefaultMaxLayer;
             
             foreach (var pair in _gameData.Level.Game.Objects)
             {
@@ -158,7 +169,10 @@ namespace BH.Services.GameEditor.Timelines
             minLane = math.max(minLane, ValueRules.MinLayer);
             maxLane = math.min(maxLane, ValueRules.MaxLayer) + 1;
 
-            SetSizeHorizontal(_gameData.Level.Settings.FrameLength);
+            // StartPadFrames=1 mirrors the pre-existing end-of-timeline "grid but no addable
+            // content" slack (see BaseTimelineView.StartPadFrames) so the time-arrow handle isn't
+            // half-clipped when parked exactly on frame 0.
+            SetSizeHorizontal(_gameData.Level.Settings.FrameLength, startPadFrames: 1);
             SetLaneRange(minLane, maxLane);
             _timeArrowDrawer.MaxFrame = _gameData.Level.Settings.FrameLength;
 
@@ -219,12 +233,12 @@ namespace BH.Services.GameEditor.Timelines
         // Drag-to-move: commits one OpLevelObjectMove per dragged object (so N simultaneously
         // dragged clips need N undos to fully revert — no batch/transaction operation exists
         // yet, see OpLevelObjectMove). The requested delta is clamped independently per object
-        // against level bounds (frame [0, FrameLength], layer [MinLayer, MaxLayer]) so an object
-        // already near an edge just stops there instead of the whole group refusing to move.
+        // against level bounds (frame [0, +inf) - the upper FrameLength bound is intentionally
+        // not enforced, layer [MinLayer, MaxLayer]) so an object already near an edge just stops
+        // there instead of the whole group refusing to move.
         private void OnItemsDragged((int[] ids, int deltaFrame, int deltaLane) drag)
         {
             if (_gameData.Level == null) return;
-            var frameLength = _gameData.Level.Settings.FrameLength;
 
             foreach (var id in drag.ids)
             {
@@ -234,10 +248,10 @@ namespace BH.Services.GameEditor.Timelines
                 var deltaFrame = drag.deltaFrame;
                 var deltaLane = drag.deltaLane;
 
+                // Only the lower bound (can't start before frame 0) is enforced - dragging past
+                // the level's own FrameLength on the other end is intentionally allowed.
                 var newStart = obj.StartFrame + deltaFrame;
                 if (newStart < FrameRules.MinFrame) deltaFrame -= newStart - FrameRules.MinFrame;
-                var newEnd = obj.EndFrame + deltaFrame;
-                if (newEnd > frameLength) deltaFrame -= newEnd - frameLength;
 
                 var newLayer = obj.Layer + deltaLane;
                 if (newLayer < ValueRules.MinLayer) deltaLane -= newLayer - ValueRules.MinLayer;

@@ -36,7 +36,16 @@ namespace BH.Services.GameEditor.Inspector
 
         public void Bind(TObject obj)
         {
-            if (IsBind) return;
+            if (IsBind)
+            {
+                if (Object == obj) return; // already showing this exact object - no-op
+
+                // Was bound to a DIFFERENT object with no Unbind() in between - switch cleanly
+                // instead of silently no-op'ing (the old bug: a stale IsBind left the foldout
+                // showing/wired to whatever was bound first and never updated for later selections).
+                UnbindImpl();
+                BindDisposables.Clear();
+            }
             Object = obj;
             Show();
             BindImpl();

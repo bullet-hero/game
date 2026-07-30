@@ -2,6 +2,7 @@ using BH.Core;
 using BH.Core.Services;
 using BH.GameEditor;
 using BH.GameEditor.Base;
+using BH.GameEditor.Operations.Objects;
 using BH.GameEditor.Services;
 using BH.SDK.Models.Enum;
 using BH.SDK.Models.Objects;
@@ -10,6 +11,7 @@ using BH.Services.GameEditor.Inspector.Contextual;
 using BH.Services.GameEditor.InspectorEffect.Groups;
 using BH.Services.GameEditor.Services;
 using BH.Services.GameEditor.Settings;
+using BH.Services.GameEditor.Utils;
 using BH.Services.Shared;
 using BH.Shared.Extensions;
 using SimpleUITK;
@@ -34,10 +36,12 @@ namespace BH.Services.GameEditor.InspectorEffect
         private readonly GameData _gameData;
         private readonly SelectionService _selection;
         private readonly LevelEditor _editor;
+        private readonly OperationPool _operationPool;
         private readonly EditorPanelsService _panels;
 
         private readonly VisualElement _core;
         private readonly Label _briefInfo;
+        private readonly TextField _nameField;
         private readonly Button _toObject;
 
         private readonly InspectorEffectConfigView _configView;
@@ -62,11 +66,14 @@ namespace BH.Services.GameEditor.InspectorEffect
             _gameData = gameData;
             _selection = selection;
             _editor = editor;
+            _operationPool = operationPool;
             _panels = panels;
 
             _core = root.Q<VisualElement>("effect-core");
             _core.style.display = DisplayStyle.None; // hidden until Bind() - nothing selected yet
             _briefInfo = root.Q<Label>("brief-info");
+            _nameField = root.Q<TextField>("effect-name");
+            _nameField.isDelayed = true;
             _toObject = root.Q<Button>("effect-to-object");
 
             _configView = new InspectorEffectConfigView(root, settings, editor, operationPool, gameData);
@@ -86,6 +93,7 @@ namespace BH.Services.GameEditor.InspectorEffect
             _selection.OnRemove.Subscribe(OnSelectionRemove).AddTo(_disposables);
             _editor.AnyApplied.Subscribe(OnOperationApplied).AddTo(_disposables);
             _toObject.SubscribeCallback<ClickEvent>(OnToObjectClicked).AddTo(_disposables);
+            _nameField.SubscribeCallbackValue(OnNameChanged).AddTo(_disposables);
         }
         protected override void DisposeImpl()
         {
@@ -112,6 +120,7 @@ namespace BH.Services.GameEditor.InspectorEffect
 
             _core.style.display = DisplayStyle.Flex;
             RefreshBriefInfo(effectObject);
+            RefreshName(effectObject);
 
             _configView.Bind(effectObject.EffectId);
             _coreView.Bind(effectObject.EffectId);
@@ -132,6 +141,7 @@ namespace BH.Services.GameEditor.InspectorEffect
             _boundObjectId = ObjectId.Null;
             _core.style.display = DisplayStyle.None;
             _briefInfo.text = string.Empty;
+            _nameField.SetValueWithoutNotify(string.Empty);
 
             _configView.Unbind();
             _coreView.Unbind();
@@ -149,7 +159,9 @@ namespace BH.Services.GameEditor.InspectorEffect
             if (!IsBound) return;
             if (!_gameData.Level.Game.Objects.TryGetValue(_boundObjectId, out var obj)) return;
 
-            RefreshBriefInfo((EffectObject)obj);
+            var effectObject = (EffectObject)obj;
+            RefreshBriefInfo(effectObject);
+            RefreshName(effectObject);
             _configView.Refresh();
             _coreView.Refresh();
             _forcesView.Refresh();
@@ -160,6 +172,25 @@ namespace BH.Services.GameEditor.InspectorEffect
         }
 
         private void RefreshBriefInfo(EffectObject obj) => _briefInfo.text = $"{obj.Name} (id={obj.ObjectId.value})";
+
+        private void RefreshName(EffectObject obj)
+        {
+            var hasEffectData = _gameData.Level.Resources.Effects.TryGetValue(obj.EffectId, out var effectData);
+            _nameField.SetEnabled(hasEffectData);
+            _nameField.SetValueWithoutNotify(hasEffectData ? effectData.Name : string.Empty);
+        }
+        private void OnNameChanged(ChangeEvent<string> evt)
+        {
+            if (!IsBound) return;
+            if (!_gameData.Level.Game.Objects.TryGetValue(_boundObjectId, out var obj)) return;
+
+            var effectObject = (EffectObject)obj;
+            if (!_gameData.Level.Resources.Effects.TryGetValue(effectObject.EffectId, out var effectData) || evt.newValue == effectData.Name) return;
+
+            var operation = _operationPool.Get<OpLevelObjectEffectName>();
+            operation.Init(effectObject.EffectId, evt.newValue);
+            _editor.Execute(operation, _gameData);
+        }
 
         private void OnToObjectClicked(ClickEvent evt) => _panels.SetRightPanelTab(RightPanelTab.Object);
     }

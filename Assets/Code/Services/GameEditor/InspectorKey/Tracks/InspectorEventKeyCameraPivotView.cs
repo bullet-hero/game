@@ -18,7 +18,7 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
         public InspectorEventKeyCameraPivotView(VisualElement root, EditorSettings settings,
             LevelEditor editor, OperationPool operationPool, GameData gameData)
             : base(root, "keyframe-camerapivot-foldout",
-                new AlignmentValueView(settings.AlignmentValueViewTemplate, settings.Vector2ValueViewTemplate, settings.DirtyFieldDelay),
+                new AlignmentValueView(settings.AlignmentValueViewTemplate, settings.Vector2ValueViewTemplate, settings.AlignmentPresetsViewTemplate, settings.DirtyFieldDelay),
                 typeof(OpCameraKeyPivotValue), editor, operationPool, gameData) { }
 
         protected override List<AlignmentKey> GetKeyframes(Level level) => level.Game.CameraEvents.Pivots;

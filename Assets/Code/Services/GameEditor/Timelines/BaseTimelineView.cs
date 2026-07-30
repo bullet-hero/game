@@ -454,16 +454,35 @@ namespace BH.Services.GameEditor.Timelines
             SetVertical(_viewVertical.verticalScroller.value);
         }
 
+        // Guards against a feedback loop: _viewHorizontal/_viewVertical are hidden-scrollbar
+        // ScrollViews whose own [lowValue, highValue] range isn't guaranteed to match _view's
+        // exactly (see SyncGutters - _viewVertical gets an extra paddingBottom reservation _view
+        // doesn't have, shifting its effective viewport height). Assigning the SAME raw value to
+        // both can get silently re-clamped by the side view's own (slightly different) range,
+        // which fires its valueChanged callback (View{Horizontal,Vertical}_OnScroller*) right back
+        // into SetHorizontal/SetVertical with that re-clamped value - corrupting _view's own,
+        // correctly-clamped value with it. Reproduced specifically by dragging THROUGH the
+        // vertical-only view (its own valueChanged round-trips into _view's scroller). One flag per
+        // axis so a diagonal drag (both axes updating in the same OnMove) doesn't block itself.
+        private bool _updatingHorizontal;
+        private bool _updatingVertical;
+
         private void SetHorizontal(float value)
         {
+            if (_updatingHorizontal) return;
+            _updatingHorizontal = true;
             _view.horizontalScroller.value = value;
             _viewHorizontal.horizontalScroller.value = value;
+            _updatingHorizontal = false;
             MarkDirty();
         }
         private void SetVertical(float value)
         {
+            if (_updatingVertical) return;
+            _updatingVertical = true;
             _view.verticalScroller.value = value;
             _viewVertical.verticalScroller.value = value;
+            _updatingVertical = false;
             MarkDirty();
         }
         
@@ -531,7 +550,7 @@ namespace BH.Services.GameEditor.Timelines
         {
             if (_timeArrow == null) return;
 
-            var contentX = frame * _timeArrow.PixelsPerFrame * _scale;
+            var contentX = (frame + StartPadFrames) * _timeArrow.PixelsPerFrame * _scale;
             var viewportWidth = _view.contentViewport.layout.width;
             if (float.IsNaN(viewportWidth)) viewportWidth = 0f; // layout ещё не посчитан — прижмёмся к левому краю
 
@@ -612,10 +631,25 @@ namespace BH.Services.GameEditor.Timelines
         public int MinLane { get; private set; }
         /// <summary> Exclusive upper bound of the currently shown lane range (last real lane is MaxLane - 1). </summary>
         public int MaxLane { get; private set; }
-        
-        public void SetSizeHorizontal(int value)
+
+        /// <summary>
+        /// Extra scrollable frames reserved BEFORE real frame 0 - grid lines/labels/the time-arrow
+        /// handle are drawn into this space same as the (pre-existing, per-view) padding after the
+        /// last real frame, but nothing can actually be added there (concrete views still clamp
+        /// their own click-to-add frame math to [FrameRules.MinFrame, ...]). Exists so a
+        /// point/handle centered exactly ON frame 0 isn't half-clipped by the ScrollView's own
+        /// left edge, and so "fit all frames" zoom doesn't need a sliver of horizontal scrollbar
+        /// just to reveal that overhang. See TimelineItemsDrawer/TimeArrowDrawer/FrameTextDrawer -
+        /// every frame-&gt;pixel conversion adds this, every pixel-&gt;frame conversion subtracts it;
+        /// FrameLinesDrawer needs no change since it only ever positions relative to content-local
+        /// pixels already widened to include this pad.
+        /// </summary>
+        public int StartPadFrames { get; private set; }
+
+        public void SetSizeHorizontal(int value, int startPadFrames = 0)
         {
-            _sizeDelta.x = value * ConfigData.pixelsPerFrame;
+            StartPadFrames = startPadFrames;
+            _sizeDelta.x = (value + startPadFrames) * ConfigData.pixelsPerFrame;
             UpdateContainers();
         }
 

@@ -18,7 +18,7 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
         public InspectorKeyPivotView(VisualElement root, EditorSettings settings,
             LevelEditor editor, OperationPool operationPool, GameData gameData)
             : base(root, "keyframe-pivot-foldout",
-                new AlignmentValueView(settings.AlignmentValueViewTemplate, settings.Vector2ValueViewTemplate, settings.DirtyFieldDelay),
+                new AlignmentValueView(settings.AlignmentValueViewTemplate, settings.Vector2ValueViewTemplate, settings.AlignmentPresetsViewTemplate, settings.DirtyFieldDelay),
                 typeof(OpKeyPivotValue), editor, operationPool, gameData) { }
 
         protected override List<AlignmentKey> GetKeyframes(RectObject obj) => obj.Pivots;

@@ -285,19 +285,19 @@ namespace BH.Services.GameEditor.Timelines
                 return;
             }
 
-            // +PointWidthFrames of scroll-content padding, NOT reflected in _timeArrowDrawer.MaxFrame
-            // or anywhere else (grid lines, frame labels, arrow all stay exactly [0, duration]) - a
-            // point is drawn centered on its frame (StartX = Frame - PointWidthFrames/2, see below),
-            // so a point sitting exactly at frame 0 or at the last frame visually overhangs past the
-            // scroll content's own [0, duration] bounds by half a point width. Without this padding,
-            // at "fit all frames" zoom the content width lands EXACTLY on the viewport width - a
-            // razor's-edge case where the ScrollView's own "does this need a scrollbar" boundary
-            // jitters a pixel or two on relayout, and that same x=0 boundary is also exactly where
-            // the frame-0 point gets clipped - so the jitter reads as the point flickering in/out of
-            // view. Padding the content width unambiguously past the viewport makes that boundary
-            // decision stable; the frame-0/last-frame point still renders half-clipped at the edge
-            // (by design, not a bug), just without the flicker.
-            SetSizeHorizontal(GetBoundDurationFrames() + Mathf.CeilToInt(PointWidthFrames));
+            // +PointWidthFrames of scroll-content padding at the end, NOT reflected in
+            // _timeArrowDrawer.MaxFrame (grid lines/labels/arrow still only ever show real frames
+            // up to duration) - a point is drawn centered on its frame (StartX = Frame -
+            // PointWidthFrames/2, see below), so a point sitting exactly at the last frame visually
+            // overhangs past the scroll content's own [0, duration] bounds by half a point width.
+            // Without this padding, at "fit all frames" zoom the content width lands EXACTLY on the
+            // viewport width - a razor's-edge case where the ScrollView's own "does this need a
+            // scrollbar" boundary jitters a pixel or two on relayout. The SAME padding is mirrored
+            // BEFORE frame 0 via startPadFrames (BaseTimelineView.StartPadFrames) - that one also
+            // properly un-clips a point sitting exactly on frame 0 (TimelineItemsDrawer/
+            // TimeArrowDrawer both draw into that space), not just avoid scrollbar jitter.
+            SetSizeHorizontal(GetBoundDurationFrames() + Mathf.CeilToInt(PointWidthFrames),
+                startPadFrames: Mathf.CeilToInt(PointWidthFrames));
             _timeArrowDrawer.MaxFrame = GetBoundDurationFrames();
 
             var nextId = 0;

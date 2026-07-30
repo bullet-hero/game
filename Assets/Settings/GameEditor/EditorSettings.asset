@@ -58,6 +58,8 @@ MonoBehaviour:
     defaultMinLane: -10
     defaultMaxLane: 10
     focusMarkerHoldDelay: 0.5
+  <DefaultMinLayer>k__BackingField: 0
+  <DefaultMaxLayer>k__BackingField: 10
   <FrameLinesDrawerConfig>k__BackingField:
     pixelsPerFrame: 20
     minLineSpacingPx: 60
@@ -164,6 +166,7 @@ MonoBehaviour:
   <FloatValueViewTemplate>k__BackingField: {fileID: 9197481963319205126, guid: baec4258b89bc6c42a8db0bf66067244, type: 3}
   <Vector2ValueViewTemplate>k__BackingField: {fileID: 9197481963319205126, guid: 721096b5a4e267c45be137b2ea9b2af1, type: 3}
   <AlignmentValueViewTemplate>k__BackingField: {fileID: 9197481963319205126, guid: 8ae7a08e4a3a7f144b0de48f9ff1c1c7, type: 3}
+  <AlignmentPresetsViewTemplate>k__BackingField: {fileID: 9197481963319205126, guid: 79333a72efd0ed545ac2cf29747c285c, type: 3}
   <Vector3ValueViewTemplate>k__BackingField: {fileID: 9197481963319205126, guid: 66c2abd0750025f4490f103cf9d31240, type: 3}
   <Color4ValueViewTemplate>k__BackingField: {fileID: 9197481963319205126, guid: e40b1fcd793131244bb0ebae418dd421, type: 3}
   <Color3ValueViewTemplate>k__BackingField: {fileID: 9197481963319205126, guid: 87ea6ffcadb0a0f4a8701bd524d99701, type: 3}

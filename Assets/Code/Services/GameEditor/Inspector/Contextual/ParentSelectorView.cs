@@ -29,6 +29,7 @@ namespace BH.Services.GameEditor.Inspector.Contextual
 
         private readonly TextField _search;
         private readonly Button _noParent;
+        private readonly Button _cameraParent;
         private readonly ListView _listView;
         private readonly Button _cancel;
         private readonly Button _close;
@@ -48,6 +49,7 @@ namespace BH.Services.GameEditor.Inspector.Contextual
 
             _search = Root.Q<TextField>("search");
             _noParent = Root.Q<Button>("no-parent");
+            _cameraParent = Root.Q<Button>("camera-parent");
             _listView = Root.Q<ListView>("content-list");
             _cancel = Root.Q<Button>("cancel");
             _close = Root.Q<Button>("close");
@@ -64,6 +66,7 @@ namespace BH.Services.GameEditor.Inspector.Contextual
             base.InitializeImpl();
             _search.SubscribeCallbackValue(OnSearchChanged).AddTo(_disposables);
             _noParent.SubscribeCallback<ClickEvent>(OnNoParentClicked).AddTo(_disposables);
+            _cameraParent.SubscribeCallback<ClickEvent>(OnCameraParentClicked).AddTo(_disposables);
             _cancel.SubscribeCallback<ClickEvent>(OnCancelClicked).AddTo(_disposables);
             _close.SubscribeCallback<ClickEvent>(OnCancelClicked).AddTo(_disposables);
         }
@@ -122,6 +125,10 @@ namespace BH.Services.GameEditor.Inspector.Contextual
                 Pick(entry.ObjectId);
         }
         private void OnNoParentClicked(ClickEvent evt) => Pick(ObjectId.Null);
+        // The camera is a reserved slot (ObjectId.Camera), not a regular authored object, so it
+        // never shows up in the searchable list (ObjectSearchService only knows about
+        // Level.Game.Objects entries) - always exists, so it's offered as its own fixed option.
+        private void OnCameraParentClicked(ClickEvent evt) => Pick(ObjectId.Camera);
         private void OnCancelClicked(ClickEvent evt) => Hide();
 
         private void Pick(ObjectId parentObjectId)
