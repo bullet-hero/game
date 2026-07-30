@@ -107,8 +107,10 @@ namespace BH.Services.GameEditor
             builder.RegisterViewUnmanaged<CompositeColliderEditorView>(root, "collider-editor-view");
             builder.RegisterViewUnmanaged<LevelCollidersView>(root, "colliders-view");
             builder.RegisterViewUnmanaged<ThemeEditorView>(root, "theme-editor-view");
+            builder.RegisterViewUnmanaged<ThemeLibraryBrowserView>(root, "theme-library-browser-view");
             builder.RegisterViewUnmanaged<LevelThemesView>(root, "themes-view");
             builder.RegisterViewUnmanaged<EffectEditorView>(root, "effect-editor-view");
+            builder.RegisterViewUnmanaged<EffectLibraryBrowserView>(root, "effect-library-browser-view");
             builder.RegisterViewUnmanaged<LevelEffectsView>(root, "effects-view");
             builder.RegisterViewUnmanaged<LevelDangerousView>(root, "dangerous-view");
             

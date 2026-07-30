@@ -5,6 +5,7 @@ using BH.SDK.Generators;
 using BH.SDK.Models;
 using BH.SDK.Models.Interfaces.Values;
 using BH.SDK.Models.Values;
+using BH.SDK.Serialization.Serializers;
 using BH.Services.GameEditor.Inspector.Contextual;
 using BH.Services.GameEditor.Services;
 using BH.Services.GameEditor.Views;
@@ -30,6 +31,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private readonly Button _createLevel;
         private readonly StringValueView _levelName;
         private readonly StringValueView _levelDescription;
+        private readonly DropdownField _levelFormat;
+        private readonly DropdownField _metadataFormat;
 
         private readonly AsyncRunner<ClickEvent> _createLevelRunner;
 
@@ -54,6 +57,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _createLevel = root.Q<Button>("create-level");
             _levelName = new StringValueView(root.Q<VisualElement>("parameters-level-name-value"));
             _levelDescription = new StringValueView(root.Q<VisualElement>("parameters-level-description-value"));
+            _levelFormat = root.Q<DropdownField>("create-level-format");
+            _metadataFormat = root.Q<DropdownField>("create-metadata-format");
 
             _createLevelRunner = new AsyncRunner<ClickEvent>(OnCreateLevel);
 
@@ -91,9 +96,14 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         {
             var mask = _presetGroupWrapper.Mask;
             Create(mask, out var level, out var meta);
-            await _editorService.CreateLevelAsync(level, meta, token);
+            var levelFormat = ParseFormat(_levelFormat.value);
+            var metaFormat = ParseFormat(_metadataFormat.value);
+            await _editorService.CreateLevelAsync(level, meta, levelFormat, metaFormat, token);
             _manager.Hide<EditorSettingsView>();
         }
+
+        private static SerializationType ParseFormat(string value) =>
+            value == "Bson" ? SerializationType.Bson : SerializationType.Json;
 
         private readonly EmptyLevelGenerator _emptyLevelGenerator = new();
         private readonly TestLevelGenerator _testLevelGenerator = new();

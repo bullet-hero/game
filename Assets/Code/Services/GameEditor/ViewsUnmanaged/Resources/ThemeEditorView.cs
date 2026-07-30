@@ -35,11 +35,16 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         private readonly Button _save;
         private readonly Button _cancel;
         private readonly Button _close;
+        private readonly Button _regenerateId;
 
         private readonly VisualElement[] _cells = new VisualElement[ValueRules.ThemeCount];
         private readonly CompositeDisposable _disposables = new(8);
 
         private ThemeId _themeId;
+        // The id this editor was originally opened with (Null for a brand new theme) - if
+        // _themeId no longer matches this on Save, Regenerate Id was used and the save must
+        // remove-then-add under the new id instead of a plain in-place update.
+        private ThemeId _originalThemeId;
         private Color4Value[] _matrix;
         private int _selectedIndex;
         private Action _onSaved;
@@ -56,6 +61,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             _save = Root.Q<Button>("save");
             _cancel = Root.Q<Button>("cancel");
             _close = Root.Q<Button>("close");
+            _regenerateId = Root.Q<Button>("theme-editor-regenerate-id");
 
             // theme-editor-wheel-container's content comes from a UXML <ui:Instance
             // template="ColorWheelView"/> (not a runtime CloneTree), so this binds onto the
@@ -73,6 +79,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             _save.SubscribeCallback<ClickEvent>(OnSaveClicked).AddTo(_disposables);
             _cancel.SubscribeCallback<ClickEvent>(OnCancelClicked).AddTo(_disposables);
             _close.SubscribeCallback<ClickEvent>(OnCancelClicked).AddTo(_disposables);
+            _regenerateId.SubscribeCallback<ClickEvent>(OnRegenerateIdClicked).AddTo(_disposables);
             _colorWheel.ColorChanged.Subscribe(OnColorWheelChanged).AddTo(_disposables);
         }
         protected override void DisposeImpl()
@@ -85,6 +92,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         {
             base.HideImpl();
             _themeId = ThemeId.Null;
+            _originalThemeId = ThemeId.Null;
             _matrix = null;
             _selectedIndex = -1;
             _onSaved = null;
@@ -95,6 +103,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         public void OpenNew(Action onSaved = null)
         {
             _themeId = ThemeId.Null;
+            _originalThemeId = ThemeId.Null;
             _matrix = new Color4Value[ValueRules.ThemeCount];
             for (var i = 0; i < _matrix.Length; i++) _matrix[i] = Color4Value.white;
             _onSaved = onSaved;
@@ -109,6 +118,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         public void OpenExisting(ThemeId themeId, string name, Color4Value[] matrix, Action onSaved = null)
         {
             _themeId = themeId;
+            _originalThemeId = themeId;
             _matrix = matrix.Select(c => c.Copy()).ToArray();
             _onSaved = onSaved;
             _selectedIndex = -1;
@@ -157,6 +167,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             var hasSelection = _selectedIndex >= 0;
             _selectedIndexLabel.text = hasSelection ? $"Color: {_selectedIndex}" : "Color: —";
             _themeIdLabel.text = _themeId.IsEnabled() ? $"Theme Id: {_themeId.value}" : "Theme Id: (new)";
+            _regenerateId.style.display = _originalThemeId.IsEnabled() ? DisplayStyle.Flex : DisplayStyle.None;
 
             _colorWheel.SetWheelEnabled(hasSelection);
             if (hasSelection)
@@ -178,7 +189,9 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             var name = _nameField.value;
             var matrix = _matrix.Select(c => c.Copy()).ToArray();
 
-            if (_themeId.IsEnabled())
+            if (_originalThemeId.IsEnabled() && _originalThemeId != _themeId)
+                _themesService.ReplaceThemeId(_originalThemeId, _themeId, name, matrix);
+            else if (_themeId.IsEnabled())
                 _themesService.UpdateTheme(_themeId, name, matrix);
             else
                 _themesService.AddTheme(name, matrix);
@@ -188,5 +201,13 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             callback?.Invoke();
         }
         private void OnCancelClicked(ClickEvent evt) => Hide();
+        // Only changes the local draft id - nothing in Level.Resources.Themes is touched until
+        // Save, matching this editor's "local working copy" philosophy (see class doc comment).
+        private void OnRegenerateIdClicked(ClickEvent evt)
+        {
+            if (!_originalThemeId.IsEnabled()) return;
+            _themeId = ThemeId.NewGuid();
+            RefreshSelection();
+        }
     }
 }

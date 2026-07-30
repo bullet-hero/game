@@ -71,6 +71,8 @@ namespace BH.Services.Root
             
             builder.Register<LevelsCache>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<LevelsExplorer>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
+            builder.Register<ThemeLibraryService>(Lifetime.Singleton).AsSelf();
+            builder.Register<EffectLibraryService>(Lifetime.Singleton).AsSelf();
             
             builder.Register<ViewManager>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<UserLogger>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();

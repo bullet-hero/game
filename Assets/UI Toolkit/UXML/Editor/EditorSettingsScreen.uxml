@@ -4,21 +4,20 @@
     <Style src="project://database/Assets/UI%20Toolkit/UXML/Editor/EditorSettingsStyle.uss?fileID=7433441132597879392&amp;guid=c354999133b6e704e811be1b6f9119e2&amp;type=3#EditorSettingsStyle"/>
     <ui:VisualElement name="container" class="bg1" style="flex-grow: 1; flex-direction: row;">
         <ui:VisualElement name="buttons" style="width: 20%;">
-            <ui:Label text="Editor Settings" class="text1" style="-unity-text-align: middle-center; -unity-text-auto-size: best-fit 10px 30px; -unity-text-generator: advanced;"/>
-            <ui:Button text="Home" name="home" class="btn-check1"/>
-            <ui:Button text="Open Level" name="open-level" class="btn-check1"/>
-            <ui:Button text="Create Level" name="create-level" class="btn-check1"/>
-            <ui:VisualElement name="border-horizontal1" class="border-horizontal1">
-                <ui:VisualElement name="border-line-horizontal4" class="border-line-horizontal1"/>
-            </ui:VisualElement>
-            <ui:Button text="Community" name="community" class="btn-check1"/>
-            <ui:Button text="Guidelines" name="guidelines" class="btn-check1"/>
-            <ui:VisualElement name="bottom-container" style="position: absolute; left: 0; right: 0; bottom: 0; flex-direction: column;">
-                <ui:Button text="Close" name="close" class="btn1"/>
+            <ui:ScrollView vertical-scroller-visibility="Auto" class="scrollview1" style="flex-grow: 1;">
+                <ui:Label text="Editor Settings" class="text1" style="-unity-text-align: middle-center; -unity-text-auto-size: best-fit 10px 30px; -unity-text-generator: advanced;"/>
+                <ui:Button text="Home" name="home" class="btn-check1"/>
+                <ui:Button text="Open Level" name="open-level" class="btn-check1"/>
+                <ui:Button text="Create Level" name="create-level" class="btn-check1"/>
                 <ui:VisualElement name="border-horizontal1" class="border-horizontal1">
                     <ui:VisualElement name="border-line-horizontal4" class="border-line-horizontal1"/>
                 </ui:VisualElement>
-                <ui:Button text="Quit" name="quit" class="btn1"/>
+                <ui:Button text="Community" name="community" class="btn-check1"/>
+                <ui:Button text="Guidelines" name="guidelines" class="btn-check1"/>
+            </ui:ScrollView>
+            <ui:VisualElement name="bottom-container" style="position: absolute; left: 0; right: 0; bottom: 0; flex-direction: column;">
+                <ui:Button text="Quit" name="quit" class="btn-dangerous1"/>
+                <ui:Button text="Close" name="close" class="btn1"/>
             </ui:VisualElement>
         </ui:VisualElement>
         <ui:VisualElement name="container" style="flex-grow: 1;">
@@ -43,7 +42,7 @@
                 </ui:VisualElement>
                 <ui:VisualElement name="footer" style="height: 10%;"/>
             </ui:VisualElement>
-            <ui:VisualElement name="create-level-view" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: none; flex-direction: row;">
+            <ui:VisualElement name="create-level-view" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: flex; flex-direction: row;">
                 <ui:VisualElement name="buttons" style="min-width: 20%;">
                     <ui:Label text="Level Presets" class="text1" style="-unity-text-align: middle-center;"/>
                     <ui:Button text="Empty" name="preset-btn-empty" class="btn-check1"/>
@@ -69,6 +68,14 @@
                             <ui:Label text="No languages yet" name="inspector-text-localized-summary" class="text1" style="flex-grow: 1; flex-shrink: 1;"/>
                             <ui:Button text="Edit Localized Text..." name="inspector-text-localized-edit" class="btn1" style="font-size: 18px;"/>
                         </ui:VisualElement>
+                    </ui:VisualElement>
+                    <ui:VisualElement style="flex-direction: row; width: 100%;">
+                        <ui:Label text="&quot;level&quot; File Format" class="text1" style="width: 50%;"/>
+                        <ui:DropdownField index="0" choices="Json,Bson" name="create-level-format" class="dropdown1" style="flex-grow: 1;"/>
+                    </ui:VisualElement>
+                    <ui:VisualElement style="flex-direction: row; width: 100%;">
+                        <ui:Label text="&quot;metadata&quot; File Format" name="" class="text1" style="width: 50%;"/>
+                        <ui:DropdownField index="0" choices="Json,Bson" name="create-metadata-format" class="dropdown1" style="flex-grow: 1;"/>
                     </ui:VisualElement>
                 </ui:ScrollView>
             </ui:VisualElement>

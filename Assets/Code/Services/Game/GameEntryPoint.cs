@@ -39,7 +39,7 @@ namespace BH.Services.Game
             
             // TODO bug Android, crash after first render of player 
             
-            var level = await _levelLoader.LoadLevel(_gameData.MetaInfo.LevelDirectory, token);
+            var (level, _) = await _levelLoader.LoadLevel(_gameData.MetaInfo.LevelDirectory, token);
             _gameData.SetLevel(level);
 
             await _playerService.InitLevel(token);

@@ -9,6 +9,7 @@ using BH.GameEditor.Services;
 using BH.GamePlayer.Models;
 using BH.SDK.Models;
 using BH.SDK.Rules;
+using BH.SDK.Serialization.Serializers;
 using BH.Services.Root.Models;
 using BH.Services.Root.Services;
 using BH.Services.Shared;
@@ -80,27 +81,29 @@ namespace BH.Services.GameEditor.Services
         {
             if (_playData.levelInitialized)
                 DisposeLevel();
-            
-            var level = await _levelLoader.LoadLevel(info.LevelDirectory, token);
-            
-            _gameData.SetMeta(info);
+
+            var (level, levelFormat) = await _levelLoader.LoadLevel(info.LevelDirectory, token);
+
+            _gameData.SetMeta(info.WithLevelFormat(levelFormat));
             _gameData.SetPlayerInfo(LevelPlayerInfo.Default);
             _gameData.SetLevel(level);
-            
+
             await _playerService.InitLevel(token);
         }
-        public async UniTask CreateLevelAsync(Level level, LevelMeta meta, CancellationToken token = new())
+        public async UniTask CreateLevelAsync(Level level, LevelMeta meta,
+            SerializationType levelFormat = SerializationType.Json, SerializationType metaFormat = SerializationType.Json,
+            CancellationToken token = new())
         {
             if (_playData.levelInitialized)
                 DisposeLevel();
-            
+
             var newDirectory = PathUtils.GetLevelDirectoryInfo(meta.LevelId);
-            var metaInfo = new LevelMetaInfo(newDirectory, meta);
-            
+            var metaInfo = new LevelMetaInfo(newDirectory, meta, levelFormat, metaFormat);
+
             _gameData.SetMeta(metaInfo);
             _gameData.SetPlayerInfo(LevelPlayerInfo.Default);
             _gameData.SetLevel(level);
-            
+
             await _playerService.InitLevel(token);
         }
 
@@ -119,9 +122,9 @@ namespace BH.Services.GameEditor.Services
 
             var levelDirectory = _gameData.MetaInfo.LevelDirectory;
             _levelLoader.ValidateLevelDirectory(levelDirectory);
-            await _levelLoader.SaveMetaInfo(levelDirectory, _gameData.MetaInfo.Meta);
-            await _levelLoader.SaveLevel(levelDirectory, _gameData.Level);
-            
+            await _levelLoader.SaveMetaInfo(levelDirectory, _gameData.MetaInfo.Meta, _gameData.MetaInfo.MetaFormat);
+            await _levelLoader.SaveLevel(levelDirectory, _gameData.Level, _gameData.MetaInfo.LevelFormat);
+
             _logger.Info("Level saved");
         }
         public async UniTask Delete()

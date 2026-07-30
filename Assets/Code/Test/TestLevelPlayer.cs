@@ -35,8 +35,8 @@ namespace Test
             var level = CreateLevelInstance();
             var data = serialization.SerializeData(level);
             Debug.Log(data);
-            File.WriteAllText(Path.Combine(Application.persistentDataPath, 
-                FileNames.LevelDirectory, "test", FileNames.LevelFileName), data);
+            File.WriteAllText(Path.Combine(Application.persistentDataPath,
+                FileNames.LevelDirectory, "test", FileNames.LevelFileBaseName + ".json"), data);
         }
         [Button]
         public void GenerateMetadata()
@@ -45,8 +45,8 @@ namespace Test
             var level = CreateLevelMetaInstance();
             var data = serialization.SerializeData(level);
             Debug.Log(data);
-            File.WriteAllText(Path.Combine(Application.persistentDataPath, 
-                FileNames.LevelDirectory, "test", FileNames.MetadataFileName), data);
+            File.WriteAllText(Path.Combine(Application.persistentDataPath,
+                FileNames.LevelDirectory, "test", FileNames.MetadataFileBaseName + ".json"), data);
         }
         [Button]
         public void GenerateEmptyLevel()
@@ -55,8 +55,8 @@ namespace Test
             var level = CreateEmptyLevelInstance();
             var data = serialization.SerializeData(level);
             Debug.Log(data);
-            File.WriteAllText(Path.Combine(Application.persistentDataPath, 
-                FileNames.LevelDirectory, "test", FileNames.LevelFileName), data);
+            File.WriteAllText(Path.Combine(Application.persistentDataPath,
+                FileNames.LevelDirectory, "test", FileNames.LevelFileBaseName + ".json"), data);
         }
         [Button]
         public void GenerateEmptyMetadata()
@@ -65,8 +65,8 @@ namespace Test
             var level = CreateEmptyLevelMetaInstance();
             var data = serialization.SerializeData(level);
             Debug.Log(data);
-            File.WriteAllText(Path.Combine(Application.persistentDataPath, 
-                FileNames.LevelDirectory, "test", FileNames.MetadataFileName), data);
+            File.WriteAllText(Path.Combine(Application.persistentDataPath,
+                FileNames.LevelDirectory, "test", FileNames.MetadataFileBaseName + ".json"), data);
         }
 
         private LevelMeta CreateLevelMetaInstance()

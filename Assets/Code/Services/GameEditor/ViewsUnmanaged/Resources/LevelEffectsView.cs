@@ -2,8 +2,11 @@ using System;
 using System.Collections.Generic;
 using BH.GameEditor;
 using BH.SDK.Models.Data;
+using BH.SDK.Models.Primitives;
+using BH.SDK.Serialization.Serializers;
 using BH.Services.GameEditor.Services;
 using BH.Services.GameEditor.Settings;
+using BH.Services.Root.Services;
 using BH.Services.Shared;
 using BH.Shared.Extensions;
 using SimpleUITK;
@@ -25,9 +28,12 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         private readonly LevelEditor _levelEditor;
         private readonly LevelEffectsService _effectsService;
         private readonly EffectEditorView _editor;
+        private readonly EffectLibraryBrowserView _libraryBrowser;
+        private readonly UserLogger _logger;
 
         private readonly ListView _list;
         private readonly Button _add;
+        private readonly Button _import;
 
         // Level.Resources.Effects is a Dictionary<EffectId,EffectData> (unordered, not IList) -
         // ListView needs an IList itemsSource, so this is a rebuilt-on-Refresh snapshot, same
@@ -39,16 +45,20 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         private readonly EditorSettings _editorSettings;
 
         public LevelEffectsView(GameData gameData, LevelEditor levelEditor, LevelEffectsService effectsService,
-            EffectEditorView editor, EditorSettings editorSettings, VisualElement root) : base(root)
+            EffectEditorView editor, EffectLibraryBrowserView libraryBrowser, EditorSettings editorSettings,
+            UserLogger logger, VisualElement root) : base(root)
         {
             _gameData = gameData;
             _levelEditor = levelEditor;
             _effectsService = effectsService;
             _editor = editor;
+            _libraryBrowser = libraryBrowser;
             _editorSettings = editorSettings;
+            _logger = logger;
 
             _list = Root.Q<ListView>("resources-effects-list");
             _add = Root.Q<Button>("resources-effects-add");
+            _import = Root.Q<Button>("resources-effects-import");
 
             _list.itemsSource = _effects;
             _list.makeItem = MakeItem;
@@ -60,6 +70,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         {
             base.InitializeImpl();
             _add.SubscribeCallback<ClickEvent>(OnAddClicked).AddTo(_disposables);
+            _import.SubscribeCallback<ClickEvent>(OnImportClicked).AddTo(_disposables);
             // EffectEditorView's Save (OpLevelUpdateEffectResource) fires this like any other
             // operation - refresh so a renamed effect's row updates immediately instead of only on
             // the next ShowImpl (switching tabs away from and back to this one).
@@ -94,6 +105,12 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             var state = new ItemState();
             element.userData = state;
             element.RegisterCallback<ClickEvent>(_ => state.OnEdit?.Invoke());
+            var exportFormat = element.Q<DropdownField>("export-format");
+            element.Q<Button>("export").RegisterCallback<ClickEvent>(evt =>
+            {
+                evt.StopPropagation();
+                state.OnExport?.Invoke(exportFormat.value);
+            });
             element.Q<Button>("remove").RegisterCallback<ClickEvent>(evt =>
             {
                 evt.StopPropagation();
@@ -104,6 +121,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         private sealed class ItemState
         {
             public Action OnEdit;
+            public Action<string> OnExport;
             public Action OnRemove;
         }
         private void BindItem(VisualElement element, int index)
@@ -114,6 +132,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
 
             var state = (ItemState)element.userData;
             state.OnEdit = () => _editor.Open(effectData.EffectId);
+            state.OnExport = format => ExportEffect(effectData.EffectId, format);
             state.OnRemove = () =>
             {
                 _effectsService.RemoveEffect(effectData.EffectId);
@@ -126,6 +145,21 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             var effectId = _effectsService.AddEffect("New Effect");
             Refresh();
             _editor.Open(effectId);
+        }
+        private void OnImportClicked(ClickEvent evt) => _libraryBrowser.Open(Refresh);
+
+        private async void ExportEffect(EffectId effectId, string formatValue)
+        {
+            var format = formatValue == "Bson" ? SerializationType.Bson : SerializationType.Json;
+            try
+            {
+                await _effectsService.ExportToLibrary(effectId, format);
+                _logger.Info("Effect exported to the device library.");
+            }
+            catch (InvalidOperationException e)
+            {
+                _logger.Error(e.Message);
+            }
         }
     }
 }

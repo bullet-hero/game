@@ -53,7 +53,7 @@
                             </ui:VisualElement>
                             <ui:Slider value="0.15" high-value="1" name="timeline-progress" fill="true" class="slider-progressbar1" style="flex-grow: 1; margin-left: 12px; margin-right: 12px;"/>
                         </ui:VisualElement>
-                        <ui:VisualElement name="console-panel" style="flex-grow: 1; width: 40%; flex-direction: column;"/>
+                        <ui:VisualElement name="console-panel" style="flex-grow: 1; width: 100%; flex-direction: column;"/>
                     </ui:VisualElement>
                     <ui:VisualElement style="flex-grow: 1; position: absolute; left: 0;">
                         <ui:VisualElement name="" style="flex-grow: 1; flex-direction: row;">
@@ -70,11 +70,11 @@
                                 <ui:Button name="save" class="btn-icon1" style="height: 50px; width: 50px; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Save.psd?fileID=2800000&amp;guid=86115c59d5b3f674f845c3ae577efa24&amp;type=3#Save&quot;);"/>
                             </ui:VisualElement>
                             <ui:VisualElement name="" class="container1" style="flex-direction: row;">
+                                <ui:Button name="editor-minimize-panels" class="btn-icon1" style="height: 50px; width: 50px; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Minimize.psd?fileID=2800000&amp;guid=7cc0d185f022d8e449206291e3d1ab40&amp;type=3#Minimize&quot;);"/>
                                 <ui:Button name="camera" class="btn-icon1" style="height: 50px; width: 50px; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/ObjectCamera.psd?fileID=2800000&amp;guid=aa4c8646edea3964d9e91492ed667875&amp;type=3#ObjectCamera&quot;);"/>
                                 <ui:Button name="editor-mute" class="btn-icon1" style="height: 50px; width: 50px; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Sound.psd?fileID=2800000&amp;guid=14556eed78a935746b7ff55001a2be1b&amp;type=3#Sound&quot;);"/>
-                                <ui:Button name="editor-minimize-panels" class="btn-icon1" style="height: 50px; width: 50px; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Minimize.psd?fileID=2800000&amp;guid=7cc0d185f022d8e449206291e3d1ab40&amp;type=3#Minimize&quot;);"/>
-                                <ui:Button name="editor-player-active" class="btn-icon1" style="height: 50px; width: 50px; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/ObjectPlayer.psd?fileID=2800000&amp;guid=7d8b19274e134654f876eda18390f2a1&amp;type=3#ObjectPlayer&quot;);"/>
                                 <ui:Button name="editor-postprocessing-active" class="btn-icon1" style="height: 50px; width: 50px; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/PostProcessing.psd?fileID=2800000&amp;guid=65802d473814aeb4c878222d3acc3be0&amp;type=3#PostProcessing&quot;);"/>
+                                <ui:Button name="editor-player-active" class="btn-icon1" style="height: 50px; width: 50px; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/ObjectPlayer.psd?fileID=2800000&amp;guid=7d8b19274e134654f876eda18390f2a1&amp;type=3#ObjectPlayer&quot;);"/>
                             </ui:VisualElement>
                         </ui:VisualElement>
                         <ui:VisualElement name="" style="flex-grow: 1; flex-direction: row;">
@@ -579,10 +579,12 @@
             </ui:VisualElement>
             <ui:VisualElement name="content" style="flex-grow: 1; padding-top: 4px; padding-right: 12px; padding-bottom: 4px; padding-left: 12px;">
                 <ui:ScrollView class="scrollview1" style="flex-grow: 1;">
-                    <ui:Label text="Game-defined" class="text1" style="font-size: 24px;"/>
-                    <ui:VisualElement name="texture-selector-gamedefined-grid" style="flex-direction: row; flex-wrap: wrap;"/>
-                    <ui:Label text="User-defined" class="text1" style="font-size: 24px; margin-top: 8px;"/>
-                    <ui:VisualElement name="texture-selector-userdefined-grid" style="flex-direction: row; flex-wrap: wrap;"/>
+                    <ui:Foldout text="Game-defined" value="true" class="foldout1">
+                        <ui:VisualElement name="texture-selector-gamedefined-grid" style="flex-direction: row; flex-wrap: wrap;"/>
+                    </ui:Foldout>
+                    <ui:Foldout text="User-defined" value="true" class="foldout1" style="margin-top: 8px;">
+                        <ui:VisualElement name="texture-selector-userdefined-grid" style="flex-direction: row; flex-wrap: wrap;"/>
+                    </ui:Foldout>
                 </ui:ScrollView>
             </ui:VisualElement>
             <ui:VisualElement name="buttons" style="height: 12%; flex-direction: row; justify-content: center; align-items: center;">
@@ -598,10 +600,12 @@
             </ui:VisualElement>
             <ui:VisualElement name="content" style="flex-grow: 1; padding-top: 4px; padding-right: 12px; padding-bottom: 4px; padding-left: 12px;">
                 <ui:ScrollView class="scrollview1" style="flex-grow: 1;">
-                    <ui:Label text="Game-defined" class="text1" style="font-size: 24px;"/>
-                    <ui:VisualElement name="audio-selector-gamedefined-list" style="flex-grow: 1;"/>
-                    <ui:Label text="User-defined" class="text1" style="font-size: 24px; margin-top: 8px;"/>
-                    <ui:VisualElement name="audio-selector-userdefined-list" style="flex-grow: 1;"/>
+                    <ui:Foldout text="Game-defined" value="true" class="foldout1">
+                        <ui:VisualElement name="audio-selector-gamedefined-list" style="flex-grow: 1;"/>
+                    </ui:Foldout>
+                    <ui:Foldout text="User-defined" value="true" class="foldout1" style="margin-top: 8px;">
+                        <ui:VisualElement name="audio-selector-userdefined-list" style="flex-grow: 1;"/>
+                    </ui:Foldout>
                 </ui:ScrollView>
             </ui:VisualElement>
             <ui:VisualElement name="buttons" style="height: 12%; flex-direction: row; justify-content: center; align-items: center;">
@@ -617,10 +621,12 @@
             </ui:VisualElement>
             <ui:VisualElement name="content" style="flex-grow: 1; padding-top: 4px; padding-right: 12px; padding-bottom: 4px; padding-left: 12px;">
                 <ui:ScrollView class="scrollview1" style="flex-grow: 1;">
-                    <ui:Label text="Game-defined" class="text1" style="font-size: 24px;"/>
-                    <ui:VisualElement name="collider-selector-gamedefined-grid" style="flex-direction: row; flex-wrap: wrap;"/>
-                    <ui:Label text="User-defined" class="text1" style="font-size: 24px; margin-top: 8px;"/>
-                    <ui:VisualElement name="collider-selector-userdefined-grid" style="flex-direction: row; flex-wrap: wrap;"/>
+                    <ui:Foldout text="Game-defined" value="true" class="foldout1">
+                        <ui:VisualElement name="collider-selector-gamedefined-grid" style="flex-direction: row; flex-wrap: wrap;"/>
+                    </ui:Foldout>
+                    <ui:Foldout text="User-defined" value="true" class="foldout1" style="margin-top: 8px;">
+                        <ui:VisualElement name="collider-selector-userdefined-grid" style="flex-direction: row; flex-wrap: wrap;"/>
+                    </ui:Foldout>
                 </ui:ScrollView>
             </ui:VisualElement>
             <ui:VisualElement name="buttons" style="height: 12%; flex-direction: row; justify-content: center; align-items: center;">
@@ -636,10 +642,12 @@
             </ui:VisualElement>
             <ui:VisualElement name="content" style="flex-grow: 1; padding-top: 4px; padding-right: 12px; padding-bottom: 4px; padding-left: 12px;">
                 <ui:ScrollView class="scrollview1" style="flex-grow: 1;">
-                    <ui:Label text="Game-defined" class="text1" style="font-size: 24px;"/>
-                    <ui:VisualElement name="theme-selector-gamedefined-grid" style="flex-direction: row; flex-wrap: wrap;"/>
-                    <ui:Label text="User-defined" class="text1" style="font-size: 24px; margin-top: 8px;"/>
-                    <ui:VisualElement name="theme-selector-userdefined-grid" style="flex-direction: row; flex-wrap: wrap;"/>
+                    <ui:Foldout text="Game-defined" value="true" class="foldout1">
+                        <ui:VisualElement name="theme-selector-gamedefined-grid" style="flex-direction: column;"/>
+                    </ui:Foldout>
+                    <ui:Foldout text="User-defined" value="true" class="foldout1" style="margin-top: 8px;">
+                        <ui:VisualElement name="theme-selector-userdefined-grid" style="flex-direction: column;"/>
+                    </ui:Foldout>
                 </ui:ScrollView>
             </ui:VisualElement>
             <ui:VisualElement name="buttons" style="height: 12%; flex-direction: row; justify-content: center; align-items: center;">
@@ -655,10 +663,12 @@
             </ui:VisualElement>
             <ui:VisualElement name="content" style="flex-grow: 1; padding-top: 4px; padding-right: 12px; padding-bottom: 4px; padding-left: 12px;">
                 <ui:ScrollView class="scrollview1" style="flex-grow: 1;">
-                    <ui:Label text="Game-defined" class="text1" style="font-size: 24px;"/>
-                    <ui:VisualElement name="effect-selector-gamedefined-grid" style="flex-direction: column;"/>
-                    <ui:Label text="User-defined" class="text1" style="font-size: 24px; margin-top: 8px;"/>
-                    <ui:VisualElement name="effect-selector-userdefined-grid" style="flex-direction: column;"/>
+                    <ui:Foldout text="Game-defined" value="true" class="foldout1">
+                        <ui:VisualElement name="effect-selector-gamedefined-grid" style="flex-direction: column;"/>
+                    </ui:Foldout>
+                    <ui:Foldout text="User-defined" value="true" class="foldout1" style="margin-top: 8px;">
+                        <ui:VisualElement name="effect-selector-userdefined-grid" style="flex-direction: column;"/>
+                    </ui:Foldout>
                 </ui:ScrollView>
             </ui:VisualElement>
             <ui:VisualElement name="buttons" style="height: 12%; flex-direction: row; justify-content: center; align-items: center;">
@@ -721,10 +731,12 @@
             </ui:VisualElement>
             <ui:VisualElement name="content" style="flex-grow: 1; padding-top: 4px; padding-right: 12px; padding-bottom: 4px; padding-left: 12px;">
                 <ui:ScrollView class="scrollview1" style="flex-grow: 1;">
-                    <ui:Label text="Game-defined" class="text1" style="font-size: 24px;"/>
-                    <ui:VisualElement name="font-selector-gamedefined-list"/>
-                    <ui:Label text="User-defined" class="text1" style="font-size: 24px; margin-top: 8px;"/>
-                    <ui:VisualElement name="font-selector-userdefined-list"/>
+                    <ui:Foldout text="Game-defined" value="true" class="foldout1">
+                        <ui:VisualElement name="font-selector-gamedefined-list"/>
+                    </ui:Foldout>
+                    <ui:Foldout text="User-defined" value="true" class="foldout1" style="margin-top: 8px;">
+                        <ui:VisualElement name="font-selector-userdefined-list"/>
+                    </ui:Foldout>
                 </ui:ScrollView>
             </ui:VisualElement>
             <ui:VisualElement name="buttons" style="height: 12%; flex-direction: row; justify-content: center; align-items: center;">

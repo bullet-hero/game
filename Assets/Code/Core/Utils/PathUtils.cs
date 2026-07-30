@@ -2,6 +2,7 @@
 using System.IO;
 using BH.SDK.Models;
 using BH.SDK.Models.Primitives;
+using BH.SDK.Serialization.Serializers;
 using BH.Shared.Logging;
 using UnityEngine;
 
@@ -17,6 +18,13 @@ namespace BH.Core.Utils
     
     public static class PathUtils
     {
+        // The root of every persisted save (levels/, resources/) - what "Open Save Folder" should
+        // reveal, as opposed to GetLevelDirectoryInfo() which is scoped to just the levels/ subfolder.
+        public static DirectoryInfo GetSaveRootDirectoryInfo()
+        {
+            return new DirectoryInfo(Application.persistentDataPath);
+        }
+
         public static DirectoryInfo GetLevelDirectoryInfo()
         {
             var path = GetPath(BasePathType.PersistentData, FileNames.LevelDirectory);
@@ -28,7 +36,33 @@ namespace BH.Core.Utils
             directoryPath = Path.Combine(directoryPath, levelId.value.ToString());
             return new DirectoryInfo(directoryPath);
         }
-        
+
+        public static DirectoryInfo GetThemesDirectoryInfo()
+        {
+            var path = GetPath(BasePathType.PersistentData, FileNames.ResourcesDirectory, FileNames.ThemesDirectory);
+            return new DirectoryInfo(path);
+        }
+        public static DirectoryInfo GetEffectsDirectoryInfo()
+        {
+            var path = GetPath(BasePathType.PersistentData, FileNames.ResourcesDirectory, FileNames.EffectsDirectory);
+            return new DirectoryInfo(path);
+        }
+
+        // Resolves a base file name (no extension, e.g. "level"/"metadata"/a GUID) to whichever
+        // serialized variant actually exists on disk, trying .json first (the default format) then
+        // .bson - this is the "resolved at load time, not stored in the model" format-detection this
+        // project uses for level/metadata/theme/effect files instead of a persisted format field.
+        public static (FileInfo File, SerializationType Format)? FindDataFile(DirectoryInfo directory, string baseFileName)
+        {
+            var jsonFile = new FileInfo(Path.Combine(directory.FullName, baseFileName + SerializationType.Json.ToFileExtension()));
+            if (jsonFile.Exists) return (jsonFile, SerializationType.Json);
+
+            var bsonFile = new FileInfo(Path.Combine(directory.FullName, baseFileName + SerializationType.Bson.ToFileExtension()));
+            if (bsonFile.Exists) return (bsonFile, SerializationType.Bson);
+
+            return null;
+        }
+
         public static string GetPath(BasePathType basePathType, string path)
         {
             return basePathType switch

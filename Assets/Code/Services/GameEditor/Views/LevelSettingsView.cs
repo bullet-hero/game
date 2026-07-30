@@ -1,5 +1,6 @@
 ﻿using System;
 using BH.Core.Services;
+using BH.Core.Utils;
 using BH.GameEditor;
 using BH.GameEditor.Services;
 using BH.Services.GameEditor.Services;
@@ -24,7 +25,6 @@ namespace BH.Services.GameEditor.Views
         private readonly EditorService _editor;
         private readonly KeybindingsService _keybindings;
         private readonly ScopeManager _scopeManager;
-        private readonly GameData _gameData;
         private readonly FileSystemService _fileSystem;
 
         private readonly Button _close;
@@ -40,8 +40,10 @@ namespace BH.Services.GameEditor.Views
         private readonly CompositeColliderEditorView _colliderEditorView;
         private readonly LevelThemesView _themesView;
         private readonly ThemeEditorView _themeEditorView;
+        private readonly ThemeLibraryBrowserView _themeLibraryBrowserView;
         private readonly LevelEffectsView _effectsView;
         private readonly EffectEditorView _effectEditorView;
+        private readonly EffectLibraryBrowserView _effectLibraryBrowserView;
         private readonly LevelDangerousView _dangerousView;
 
         private readonly CompositeDisposable _disposables;
@@ -49,15 +51,15 @@ namespace BH.Services.GameEditor.Views
         public LevelSettingsView(LevelMetadataView metadataView, LevelTexturesView texturesView,
             LevelFontsView fontsView, LevelAudiosView audiosView, LevelCollidersView collidersView,
             CompositeColliderEditorView colliderEditorView, LevelThemesView themesView,
-            ThemeEditorView themeEditorView, LevelEffectsView effectsView, EffectEditorView effectEditorView,
+            ThemeEditorView themeEditorView, ThemeLibraryBrowserView themeLibraryBrowserView,
+            LevelEffectsView effectsView, EffectEditorView effectEditorView, EffectLibraryBrowserView effectLibraryBrowserView,
             LevelDangerousView dangerousView,
-            EditorService editor, KeybindingsService keybindings, GameData gameData, FileSystemService fileSystem,
+            EditorService editor, KeybindingsService keybindings, FileSystemService fileSystem,
             ScopeManager scopeManager, VisualElement root) : base(root)
         {
             _editor = editor;
             _keybindings = keybindings;
             _scopeManager = scopeManager;
-            _gameData = gameData;
             _fileSystem = fileSystem;
             _close = Root.Q<Button>("close");
             _quit = Root.Q<Button>("quit");
@@ -71,8 +73,10 @@ namespace BH.Services.GameEditor.Views
             _colliderEditorView = colliderEditorView;
             _themesView = themesView;
             _themeEditorView = themeEditorView;
+            _themeLibraryBrowserView = themeLibraryBrowserView;
             _effectsView = effectsView;
             _effectEditorView = effectEditorView;
+            _effectLibraryBrowserView = effectLibraryBrowserView;
             _dangerousView = dangerousView;
 
             AddChild(_metadataView);
@@ -83,8 +87,10 @@ namespace BH.Services.GameEditor.Views
             AddChild(_colliderEditorView);
             AddChild(_themesView);
             AddChild(_themeEditorView);
+            AddChild(_themeLibraryBrowserView);
             AddChild(_effectsView);
             AddChild(_effectEditorView);
+            AddChild(_effectLibraryBrowserView);
             AddChild(_dangerousView);
             
             var mask = new BitMask64(false, true);
@@ -145,8 +151,7 @@ namespace BH.Services.GameEditor.Views
         }
         private void OnOpenSaveFolderClicked(ClickEvent evt)
         {
-            if (!_gameData.ValidLevel) return;
-            _fileSystem.OpenFolder(_gameData.MetaInfo.LevelDirectory.FullName);
+            _fileSystem.OpenFolder(PathUtils.GetSaveRootDirectoryInfo().FullName);
         }
     }
 }

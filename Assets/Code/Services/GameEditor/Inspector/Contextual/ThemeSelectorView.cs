@@ -14,8 +14,10 @@ using UnityEngine.UIElements;
 namespace BH.Services.GameEditor.Inspector.Contextual
 {
     /// <summary>
-    /// Modal Theme picker - mirrors TextureSelectorView/ColliderSelectorView's Game-defined/
-    /// User-defined grid split, but sourced from GameData.LevelState.Themes.Matrices (the runtime
+    /// Modal Theme picker - mirrors EffectSelectorView's Game-defined/User-defined full-width-row
+    /// split (readable name/id text, not a grid of cramped cells - a matrix preview grid needs
+    /// real screen space to read as colors rather than noise, and this list can hold many themes),
+    /// but sourced from GameData.LevelState.Themes.Matrices (the runtime
     /// NativeHashMap&lt;ThemeId, ThemeMatrix&gt; both AddGameDefined and AddUserDefined feed into -
     /// see ThemesGroup) rather than cross-referencing GameResources/Level.Resources.Themes
     /// separately, so a listed entry always matches what would actually render. Bucketed by
@@ -25,12 +27,10 @@ namespace BH.Services.GameEditor.Inspector.Contextual
     /// rather than floating on its own or living under User-defined. Names come from
     /// GameResources.ThemeMatrixPresets (matched by ThemeId) for game-defined entries and
     /// Level.Resources.Themes for user-defined ones - Matrices itself carries no names (unmanaged).
-    /// Each cell stacks a square preview above a "name (ThemeId)" label, instead of the
-    /// corner-overlay id label every other selector uses - the author asked for the label to sit
-    /// below the preview here, not on top of it. A real theme's preview is an NxN grid of its
-    /// ThemeMatrix (same per-cell VisualElement.style.backgroundColor technique ThemeEditorView's
-    /// own editing grid uses, just smaller and non-interactive); the Null entry's preview is a
-    /// plain white square, matching ThemeMatrix.Default (what picking Null actually renders as).
+    /// Each row keeps a small non-interactive matrix-preview swatch to the left of the name/id
+    /// label, same NxN-grid-of-colors technique ThemeEditorView's own editing grid uses, just small
+    /// enough to sit inline; the Null entry's preview is a plain white square, matching
+    /// ThemeMatrix.Default (what picking Null actually renders as).
     /// </summary>
     public class ThemeSelectorView : View
     {
@@ -125,32 +125,38 @@ namespace BH.Services.GameEditor.Inspector.Contextual
 
         private VisualElement CreateCell(ThemeId themeId, string name, VisualElement preview)
         {
-            var cell = new VisualElement();
-            cell.style.width = 84;
-            cell.style.marginTop = 2;
-            cell.style.marginRight = 2;
-            cell.style.marginBottom = 2;
-            cell.style.marginLeft = 2;
-            cell.style.alignItems = Align.Center;
+            var row = new VisualElement();
+            row.AddToClassList("container1");
+            row.style.flexGrow = 1;
+            row.style.flexDirection = FlexDirection.Row;
+            row.style.alignItems = Align.Center;
+            row.style.marginTop = 2;
+            row.style.marginBottom = 2;
+            row.style.paddingTop = 4;
+            row.style.paddingBottom = 4;
+            row.style.paddingLeft = 8;
+            row.style.paddingRight = 8;
+            if (themeId == _currentThemeId)
+                row.SetBorderColor(_editorSettings.SelectorCurrentColor, _editorSettings.SelectorCurrentBorderWidth);
 
             preview.AddToClassList("img1");
-            preview.style.width = 64;
-            preview.style.height = 64;
-            if (themeId == _currentThemeId)
-                preview.SetBorderColor(_editorSettings.SelectorCurrentColor, _editorSettings.SelectorCurrentBorderWidth);
-            cell.Add(preview);
+            preview.style.width = 32;
+            preview.style.height = 32;
+            preview.style.flexShrink = 0;
+            preview.style.marginRight = 8;
+            row.Add(preview);
 
             var label = string.IsNullOrEmpty(name) ? "(unnamed)" : name;
             var nameLabel = new Label($"{label} ({themeId.value})") { pickingMode = PickingMode.Ignore };
             nameLabel.AddToClassList("text1");
-            nameLabel.style.fontSize = 12;
-            nameLabel.style.marginTop = 2;
+            nameLabel.style.flexGrow = 1;
+            nameLabel.style.fontSize = 18;
             nameLabel.style.whiteSpace = WhiteSpace.Normal;
-            nameLabel.style.unityTextAlign = TextAnchor.UpperCenter;
-            cell.Add(nameLabel);
+            nameLabel.style.unityTextAlign = TextAnchor.MiddleLeft;
+            row.Add(nameLabel);
 
-            cell.RegisterCallback<ClickEvent>(_ => Pick(themeId));
-            return cell;
+            row.RegisterCallback<ClickEvent>(_ => Pick(themeId));
+            return row;
         }
 
         private static VisualElement BuildMatrixPreview(ThemeMatrix matrix)

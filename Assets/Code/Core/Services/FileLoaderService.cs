@@ -1,8 +1,11 @@
 ﻿using System;
 using System.IO;
+using System.Reflection;
 using System.Threading;
 using BH.Core.Utils;
 using BH.SDK.Serialization;
+using BH.SDK.Serialization.Serializers;
+using BH.SDK.Versions;
 using BH.Shared.Logging;
 using Cysharp.Threading.Tasks;
 
@@ -46,6 +49,49 @@ namespace BH.Core.Services
             BHLogger.Log($"Save {typeof(TValue).Name} at {uri}", null, nameof(FileLoaderService));
         }
         
+        // Envelope (versioned, format-agnostic) read/write - used for anything that needs Bson
+        // support and/or migration, unlike Load/Save above which are JSON-only plain text. TValue
+        // must carry a [DataVersion] attribute (every aggregate root - Level, LevelMeta, ThemeData,
+        // EffectData, ... - already does); this is the first real caller of
+        // IDataSerializer.SerializeEnvelope/DeserializeEnvelope in the app, wiring up serializer
+        // machinery that previously only existed in the SDK unused by Core.
+        public async UniTask<(TValue Value, SerializationType Format)> LoadEnvelope<TValue>(
+            DirectoryInfo directory, string baseFileName, CancellationToken token = default)
+        {
+            var resolved = PathUtils.FindDataFile(directory, baseFileName);
+            if (resolved == null) return (default, SerializationType.Json);
+
+            var (file, format) = resolved.Value;
+            try
+            {
+                var bytes = await File.ReadAllBytesAsync(file.FullName, token);
+                var serializer = _serializationService.GetDataSerializer(format);
+                var envelope = serializer.DeserializeEnvelope(bytes, typeof(TValue));
+                BHLogger.Log($"Load {typeof(TValue).Name} at {file.FullName}", null, nameof(FileLoaderService));
+                return (envelope.GetPayload<TValue>(), format);
+            }
+            catch (Exception e)
+            {
+                BHLogger.LogError($"Exception while loading envelope at {file.FullName} ({e})", null, nameof(FileLoaderService));
+                return (default, format);
+            }
+        }
+
+        public async UniTask SaveEnvelope<TValue>(DirectoryInfo directory, string baseFileName, TValue value,
+            SerializationType format, CancellationToken token = default)
+        {
+            var attribute = typeof(TValue).GetCustomAttribute<DataVersionAttribute>();
+            if (attribute == null)
+                throw new InvalidOperationException($"{typeof(TValue).Name} has no [DataVersion] attribute, can't be saved as an envelope.");
+
+            var serializer = _serializationService.GetDataSerializer(format);
+            var bytes = serializer.SerializeEnvelope(attribute.Domain, new EnvelopeData(attribute.Version, value));
+
+            var fileName = Path.Combine(directory.FullName, baseFileName + format.ToFileExtension());
+            await File.WriteAllBytesAsync(fileName, bytes, token);
+            BHLogger.Log($"Save {typeof(TValue).Name} at {fileName}", null, nameof(FileLoaderService));
+        }
+
         // Shared for ALL functions because disk write resource is limited
         private static CancellationTokenSource debounceSharedTokenSource = new();
         

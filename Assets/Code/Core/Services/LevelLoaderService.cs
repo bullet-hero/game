@@ -6,6 +6,7 @@ using BH.Core.Utils;
 using BH.SDK.Models;
 using BH.SDK.Models.Enum.Resources;
 using BH.SDK.Rules;
+using BH.SDK.Serialization.Serializers;
 using Cysharp.Threading.Tasks;
 
 namespace BH.Core.Services
@@ -23,34 +24,25 @@ namespace BH.Core.Services
         
         public async UniTask<LevelMetaInfo> LoadMetaInfo(DirectoryInfo levelDirectory, CancellationToken token = new())
         {
-            var fileName = Path.Combine(levelDirectory.FullName, FileNames.MetadataFileName);
-            var fileInfo = new FileInfo(fileName);
-            if (!fileInfo.Exists) return default;
-
-            var meta = await _fileLoader.Load<LevelMeta>(BasePathType.None, fileInfo.FullName, token);
+            var (meta, metaFormat) = await _fileLoader.LoadEnvelope<LevelMeta>(levelDirectory, FileNames.MetadataFileBaseName, token);
             if (meta == null) return default;
-            
+
             var resourceId = await _resourceManager.Load(meta.LevelLogo.Uri,
                 meta.LevelLogo.UriType, ResourceType.Texture, ResourceUtils.CreateContext(levelDirectory), token);
-            
+
             if (resourceId == ResourceId.Null)
-                return new LevelMetaInfo(levelDirectory, meta);
+                return new LevelMetaInfo(levelDirectory, meta, metaFormat: metaFormat);
             var logo = _resourceManager.GetTexture(resourceId);
-            return new LevelMetaInfo(levelDirectory, meta, logo, resourceId);
+            return new LevelMetaInfo(levelDirectory, meta, logo, resourceId, metaFormat: metaFormat);
         }
         public void UnloadMetaInfo(LevelMetaInfo metaInfo)
         {
             _resourceManager.Unload(metaInfo.LogoResourceId);
         }
-        
-        public async UniTask<Level> LoadLevel(DirectoryInfo levelDirectory, CancellationToken token)
+
+        public async UniTask<(Level Level, SerializationType Format)> LoadLevel(DirectoryInfo levelDirectory, CancellationToken token)
         {
-            var fileName = Path.Combine(levelDirectory.FullName, FileNames.LevelFileName);
-            var fileInfo = new FileInfo(fileName);
-            if (!fileInfo.Exists) return null;
-            
-            var level = await _fileLoader.Load<Level>(BasePathType.None, fileInfo.FullName, token);
-            return level;
+            return await _fileLoader.LoadEnvelope<Level>(levelDirectory, FileNames.LevelFileBaseName, token);
         }
 
         public void ValidateLevelDirectory(DirectoryInfo levelDirectory)
@@ -58,19 +50,15 @@ namespace BH.Core.Services
             if (levelDirectory.Exists) return;
             levelDirectory.Create();
         }
-        public async UniTask SaveMetaInfo(DirectoryInfo levelDirectory, LevelMeta meta, CancellationToken token = new())
+        public async UniTask SaveMetaInfo(DirectoryInfo levelDirectory, LevelMeta meta,
+            SerializationType format = SerializationType.Json, CancellationToken token = new())
         {
-            var fileName = Path.Combine(levelDirectory.FullName, FileNames.MetadataFileName);
-            var fileInfo = new FileInfo(fileName);
-            
-            await _fileLoader.Save(BasePathType.None, fileInfo.FullName, meta, token);
+            await _fileLoader.SaveEnvelope(levelDirectory, FileNames.MetadataFileBaseName, meta, format, token);
         }
-        public async UniTask SaveLevel(DirectoryInfo levelDirectory, Level level, CancellationToken token = new())
+        public async UniTask SaveLevel(DirectoryInfo levelDirectory, Level level,
+            SerializationType format = SerializationType.Json, CancellationToken token = new())
         {
-            var fileName = Path.Combine(levelDirectory.FullName, FileNames.LevelFileName);
-            var fileInfo = new FileInfo(fileName);
-            
-            await _fileLoader.Save(BasePathType.None, fileInfo.FullName, level, token);
+            await _fileLoader.SaveEnvelope(levelDirectory, FileNames.LevelFileBaseName, level, format, token);
         }
 
         public async UniTask DeleteLevel(DirectoryInfo levelDirectory)

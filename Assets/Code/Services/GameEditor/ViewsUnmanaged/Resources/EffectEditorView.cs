@@ -40,6 +40,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         private readonly Button _save;
         private readonly Button _cancel;
         private readonly Button _close;
+        private readonly Button _regenerateId;
 
         private readonly InspectorEffectConfigView _configView;
         private readonly InspectorEffectCoreView _coreView;
@@ -68,6 +69,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             _save = Root.Q<Button>("save");
             _cancel = Root.Q<Button>("cancel");
             _close = Root.Q<Button>("close");
+            _regenerateId = Root.Q<Button>("effect-editor-regenerate-id");
 
             _configView = new InspectorEffectConfigView(root, settings, editor, operationPool, gameData);
             _coreView = new InspectorEffectCoreView(root, settings, registryManager, textureSelector, editor, operationPool, gameData);
@@ -85,6 +87,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             _save.SubscribeCallback<ClickEvent>(OnSaveClicked).AddTo(_disposables);
             _cancel.SubscribeCallback<ClickEvent>(OnCancelClicked).AddTo(_disposables);
             _close.SubscribeCallback<ClickEvent>(OnCancelClicked).AddTo(_disposables);
+            _regenerateId.SubscribeCallback<ClickEvent>(OnRegenerateIdClicked).AddTo(_disposables);
         }
         protected override void DisposeImpl()
         {
@@ -112,6 +115,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             _effectId = effectId;
             _draft = effectData.Copy();
             _effectIdLabel.text = $"Effect Id: {effectId.value}";
+            _regenerateId.style.display = DisplayStyle.Flex;
             _nameField.SetValueWithoutNotify(_draft.Name);
 
             _configView.Bind(effectId, _draft);
@@ -148,9 +152,22 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         private void OnSaveClicked(ClickEvent evt)
         {
             if (IsBound)
-                _effectsService.UpdateEffect(_effectId, _draft);
+            {
+                if (_draft.EffectId != _effectId)
+                    _effectsService.ReplaceEffectId(_effectId, _draft);
+                else
+                    _effectsService.UpdateEffect(_effectId, _draft);
+            }
             Hide();
         }
         private void OnCancelClicked(ClickEvent evt) => Hide();
+        // Only changes the local draft's id - nothing in Level.Resources.Effects is touched until
+        // Save, matching this editor's "local working copy" philosophy (see class doc comment).
+        private void OnRegenerateIdClicked(ClickEvent evt)
+        {
+            if (!IsBound) return;
+            _draft.EffectId = EffectId.NewGuid();
+            _effectIdLabel.text = $"Effect Id: {_draft.EffectId.value} (was {_effectId.value})";
+        }
     }
 }
