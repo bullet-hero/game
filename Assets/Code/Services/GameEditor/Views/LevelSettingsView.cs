@@ -38,6 +38,7 @@ namespace BH.Services.GameEditor.Views
         private readonly LevelAudiosView _audiosView;
         private readonly LevelCollidersView _collidersView;
         private readonly CompositeColliderEditorView _colliderEditorView;
+        private readonly ColliderLibraryBrowserView _colliderLibraryBrowserView;
         private readonly LevelThemesView _themesView;
         private readonly ThemeEditorView _themeEditorView;
         private readonly ThemeLibraryBrowserView _themeLibraryBrowserView;
@@ -50,7 +51,8 @@ namespace BH.Services.GameEditor.Views
 
         public LevelSettingsView(LevelMetadataView metadataView, LevelTexturesView texturesView,
             LevelFontsView fontsView, LevelAudiosView audiosView, LevelCollidersView collidersView,
-            CompositeColliderEditorView colliderEditorView, LevelThemesView themesView,
+            CompositeColliderEditorView colliderEditorView, ColliderLibraryBrowserView colliderLibraryBrowserView,
+            LevelThemesView themesView,
             ThemeEditorView themeEditorView, ThemeLibraryBrowserView themeLibraryBrowserView,
             LevelEffectsView effectsView, EffectEditorView effectEditorView, EffectLibraryBrowserView effectLibraryBrowserView,
             LevelDangerousView dangerousView,
@@ -71,6 +73,7 @@ namespace BH.Services.GameEditor.Views
             _audiosView = audiosView;
             _collidersView = collidersView;
             _colliderEditorView = colliderEditorView;
+            _colliderLibraryBrowserView = colliderLibraryBrowserView;
             _themesView = themesView;
             _themeEditorView = themeEditorView;
             _themeLibraryBrowserView = themeLibraryBrowserView;
@@ -85,6 +88,7 @@ namespace BH.Services.GameEditor.Views
             AddChild(_audiosView);
             AddChild(_collidersView);
             AddChild(_colliderEditorView);
+            AddChild(_colliderLibraryBrowserView);
             AddChild(_themesView);
             AddChild(_themeEditorView);
             AddChild(_themeLibraryBrowserView);

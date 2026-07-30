@@ -29,6 +29,7 @@ MonoBehaviour:
   <LevelEffectItemTemplate>k__BackingField: {fileID: 9197481963319205126, guid: 6451d0ac8ec95c7439526aa56ed70537, type: 3}
   <ThemeLibraryItemTemplate>k__BackingField: {fileID: 9197481963319205126, guid: 978713371d59a7047b939f1afb2246fb, type: 3}
   <EffectLibraryItemTemplate>k__BackingField: {fileID: 9197481963319205126, guid: fef6f69d577af9a45b5a03b26eed23e8, type: 3}
+  <ColliderLibraryItemTemplate>k__BackingField: {fileID: 9197481963319205126, guid: 6edb8b109c0d5074e8bfcfc9a18f3085, type: 3}
   <ConsoleMessageExistTime>k__BackingField: 3
   <FrameHierarchyElementIcons>k__BackingField:
   - {fileID: 2800000, guid: 6dcd89d28d2e8034bae0e9c6b33a6b03, type: 3}

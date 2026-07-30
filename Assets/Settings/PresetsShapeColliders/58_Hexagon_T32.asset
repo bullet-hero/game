@@ -12,8 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 36cf4ff675eb4502a4fcf0c864d0932a, type: 3}
   m_Name: 58_Hexagon_T32
   m_EditorClassIdentifier: Core::Core.Models.Scriptables.CompositeColliderShape
-  <ColliderId>k__BackingField:
-    value: 58
+  _guid:
+    m_SerializedGuid: 3ec388b9-6c19-4496-af2b-0bde793ced75
   <VisualPivot>k__BackingField:
     x: 0.5
     y: 0.5

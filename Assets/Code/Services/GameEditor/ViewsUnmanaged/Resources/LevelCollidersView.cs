@@ -1,8 +1,12 @@
 using System;
 using System.Collections.Generic;
+using BH.SDK.Models.Data;
+using BH.SDK.Models.Primitives;
 using BH.SDK.Models.Values;
+using BH.SDK.Serialization.Serializers;
 using BH.Services.GameEditor.Services;
 using BH.Services.GameEditor.Settings;
+using BH.Services.Root.Services;
 using BH.Services.Shared;
 using BH.Shared.Extensions;
 using SimpleUITK;
@@ -15,17 +19,22 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
     /// Lists the current level's CompositeColliders. Doesn't fit BaseLevelResourceView (no
     /// file/URI/browse/reimport concept — colliders are pure in-editor-authored data) so it's a
     /// standalone View; Add/Edit both hand off to CompositeColliderEditorView, Remove goes
-    /// straight through LevelCollidersService.
+    /// straight through LevelCollidersService. Import/Export bridge to the device-wide
+    /// ColliderLibraryService via ColliderLibraryBrowserView, same shape as LevelThemesView/
+    /// LevelEffectsView.
     /// </summary>
     public class LevelCollidersView : View
     {
         private readonly GameData _gameData;
         private readonly LevelCollidersService _collidersService;
         private readonly CompositeColliderEditorView _editor;
+        private readonly ColliderLibraryBrowserView _libraryBrowser;
         private readonly EditorSettings _editorSettings;
+        private readonly UserLogger _logger;
 
         private readonly ListView _list;
         private readonly Button _add;
+        private readonly Button _import;
 
         // Level.Resources.CompositeShapes is a Dictionary<ColliderId,CompositeCollider> (unordered,
         // not IList) - ListView needs an IList itemsSource, so this is a snapshot rebuilt in
@@ -35,15 +44,19 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         private readonly CompositeDisposable _disposables = new(8);
 
         public LevelCollidersView(GameData gameData, LevelCollidersService collidersService,
-            CompositeColliderEditorView editor, EditorSettings editorSettings, VisualElement root) : base(root)
+            CompositeColliderEditorView editor, ColliderLibraryBrowserView libraryBrowser, EditorSettings editorSettings,
+            UserLogger logger, VisualElement root) : base(root)
         {
             _gameData = gameData;
             _collidersService = collidersService;
             _editor = editor;
+            _libraryBrowser = libraryBrowser;
             _editorSettings = editorSettings;
+            _logger = logger;
 
             _list = Root.Q<ListView>("resources-colliders-list");
             _add = Root.Q<Button>("resources-colliders-add");
+            _import = Root.Q<Button>("resources-colliders-import");
 
             _list.makeItem = MakeItem;
             _list.bindItem = BindItem;
@@ -54,6 +67,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         {
             base.InitializeImpl();
             _add.SubscribeCallback<ClickEvent>(OnAddClicked).AddTo(_disposables);
+            _import.SubscribeCallback<ClickEvent>(OnImportClicked).AddTo(_disposables);
         }
         protected override void DisposeImpl()
         {
@@ -84,6 +98,12 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             var state = new ItemState();
             element.userData = state;
             element.RegisterCallback<ClickEvent>(_ => state.OnEdit?.Invoke());
+            var exportFormat = element.Q<DropdownField>("export-format");
+            element.Q<Button>("export").RegisterCallback<ClickEvent>(evt =>
+            {
+                evt.StopPropagation();
+                state.OnExport?.Invoke(exportFormat.value);
+            });
             element.Q<Button>("remove").RegisterCallback<ClickEvent>(evt =>
             {
                 evt.StopPropagation();
@@ -94,16 +114,18 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         private sealed class ItemState
         {
             public Action OnEdit;
+            public Action<string> OnExport;
             public Action OnRemove;
         }
         private void BindItem(VisualElement element, int index)
         {
             var collider = _colliders[index];
             var name = string.IsNullOrEmpty(collider.ColliderName) ? "(unnamed)" : collider.ColliderName;
-            element.Q<Label>("name").text = $"{name} ({collider.ColliderId}): {collider.Triangles.Count} triangles";
+            element.Q<Label>("name").text = $"{name} ({collider.ColliderId.value}): {collider.Triangles.Count} triangles";
 
             var state = (ItemState)element.userData;
             state.OnEdit = () => _editor.OpenExisting(collider.ColliderId, collider.ColliderName, collider.Triangles, Refresh);
+            state.OnExport = format => ExportCollider(collider.ColliderId, format);
             state.OnRemove = () =>
             {
                 _collidersService.RemoveCollider(collider.ColliderId);
@@ -112,5 +134,20 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         }
 
         private void OnAddClicked(ClickEvent evt) => _editor.OpenNew(Refresh);
+        private void OnImportClicked(ClickEvent evt) => _libraryBrowser.Open(Refresh);
+
+        private async void ExportCollider(ColliderId colliderId, string formatValue)
+        {
+            var format = formatValue == "Bson" ? SerializationType.Bson : SerializationType.Json;
+            try
+            {
+                await _collidersService.ExportToLibrary(colliderId, format);
+                _logger.Info("Collider exported to the device library.");
+            }
+            catch (InvalidOperationException e)
+            {
+                _logger.Error(e.Message);
+            }
+        }
     }
 }

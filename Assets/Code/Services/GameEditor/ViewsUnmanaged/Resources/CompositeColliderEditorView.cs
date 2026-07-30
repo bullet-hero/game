@@ -126,7 +126,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         {
             _colliderId = ColliderId.Null;
             _onSaved = onSaved;
-            _colliderNameField.SetValueWithoutNotify(string.Empty);
+            _colliderNameField.SetValueWithoutNotify("New Collider");
             _canvas.SetTriangles(Enumerable.Empty<TriangleCollider>());
             RefreshSelectedTriangleFields();
             Show();

@@ -12,8 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 36cf4ff675eb4502a4fcf0c864d0932a, type: 3}
   m_Name: 3_Triangle
   m_EditorClassIdentifier: Core::Core.Models.Scriptables.CompositeColliderShape
-  <ColliderId>k__BackingField:
-    value: 3
+  _guid:
+    m_SerializedGuid: 505bc2e1-ccdd-4401-9c63-ea66ba47e770
   <VisualPivot>k__BackingField:
     x: 0.5
     y: 0.35557

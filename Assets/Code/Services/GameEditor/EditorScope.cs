@@ -105,6 +105,7 @@ namespace BH.Services.GameEditor
             builder.RegisterViewUnmanaged<LevelFontsView>(root, "fonts-view");
             builder.RegisterViewUnmanaged<LevelAudiosView>(root, "audios-view");
             builder.RegisterViewUnmanaged<CompositeColliderEditorView>(root, "collider-editor-view");
+            builder.RegisterViewUnmanaged<ColliderLibraryBrowserView>(root, "collider-library-browser-view");
             builder.RegisterViewUnmanaged<LevelCollidersView>(root, "colliders-view");
             builder.RegisterViewUnmanaged<ThemeEditorView>(root, "theme-editor-view");
             builder.RegisterViewUnmanaged<ThemeLibraryBrowserView>(root, "theme-library-browser-view");

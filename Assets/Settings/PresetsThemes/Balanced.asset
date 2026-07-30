@@ -12,8 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 98646e3f84824994844a9df229aa12a9, type: 3}
   m_Name: Balanced
   m_EditorClassIdentifier: Core::BH.Core.Models.Scriptables.ThemeMatrixPresetScriptable
-  <ThemeId>k__BackingField:
-    value: 1
+  _guid:
+    m_SerializedGuid: e3482490-3d7b-482c-aca3-5b2ffd948309
   <Matrix>k__BackingField:
   - x: 0
     y: 0

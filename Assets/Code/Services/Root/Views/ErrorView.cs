@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using BH.Core.Utils;
+using BH.SDK.Models;
 using BH.Services.Root.Models;
 using BH.Services.Root.Services;
 using BH.Services.Shared;
@@ -106,7 +107,7 @@ namespace BH.Services.Root.Views
         }
         private void SaveToFile(ClickEvent e)
         {
-            var directory = PathUtils.GetPath(BasePathType.PersistentData, ReportsDirectory);
+            var directory = PathUtils.GetPath(BasePathType.PersistentData, FileNames.ReportsDirectory);
             Directory.CreateDirectory(directory);
 
             var fileName = $"report_{_current.Time:yyyyMMdd_HHmmss}.txt";
@@ -117,11 +118,9 @@ namespace BH.Services.Root.Views
         }
         private void OpenReportsFolder(ClickEvent e)
         {
-            var directory = PathUtils.GetPath(BasePathType.PersistentData, ReportsDirectory);
+            var directory = PathUtils.GetPath(BasePathType.PersistentData, FileNames.ReportsDirectory);
             Directory.CreateDirectory(directory);
             PathUtils.OpenFolder(directory);
         }
-
-        private const string ReportsDirectory = "Reports";
     }
 }

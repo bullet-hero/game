@@ -12,7 +12,7 @@ namespace BH.Core.Models.Scriptables
         fileName = nameof(ThemeMatrixPresetScriptable))]
     public class ThemeMatrixPresetScriptable : ScriptableObject
     {
-        [SerializeField] private SerializableGuid _guid = SerializableGuid.GetNewGuid();
+        [SerializeField] private SerializableGuid _guid = new();
         [field: SerializeField] public float4[] Matrix { get; private set; }
 
         public ThemeId ThemeId => new(_guid);

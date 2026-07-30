@@ -109,7 +109,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             _onSaved = onSaved;
             _selectedIndex = -1;
 
-            _nameField.SetValueWithoutNotify(string.Empty);
+            _nameField.SetValueWithoutNotify("New Theme");
             RebuildGrid();
             RefreshSelection();
             Show();

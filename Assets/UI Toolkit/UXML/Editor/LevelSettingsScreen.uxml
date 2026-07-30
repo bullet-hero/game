@@ -92,7 +92,10 @@
             <ui:VisualElement name="colliders-view" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: none;">
                 <ui:Label text="Colliders" class="text1"/>
                 <ui:ListView name="resources-colliders-list" fixed-item-height="44" class="scrollview1" style="flex-grow: 1;"/>
-                <ui:Button text="Create" name="resources-colliders-add" class="btn1" style="margin-top: 4px;"/>
+                <ui:VisualElement style="flex-direction: row; margin-top: 4px;">
+                    <ui:Button text="Create" name="resources-colliders-add" class="btn1" style="flex-grow: 1;"/>
+                    <ui:Button text="Import" name="resources-colliders-import" class="btn1" style="flex-grow: 1;"/>
+                </ui:VisualElement>
             </ui:VisualElement>
             <ui:VisualElement name="themes-view" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: none;">
                 <ui:Label text="Themes" class="text1"/>
@@ -310,6 +313,19 @@
                 <ui:Label text="Effect Library" class="text1" style="flex-grow: 1; flex-shrink: 1; font-size: 36px; -unity-text-align: middle-center;"/>
             </ui:VisualElement>
             <ui:ListView name="effect-library-browser-list" fixed-item-height="44" class="scrollview1" style="flex-grow: 1; margin-top: 4px; margin-right: 12px; margin-bottom: 4px; margin-left: 12px;"/>
+            <ui:VisualElement name="buttons" style="height: 10%; flex-direction: row; justify-content: center; align-items: center;">
+                <ui:Button text="Refresh" name="refresh" class="btn1"/>
+                <ui:Button text="Cancel" name="cancel" class="btn1"/>
+            </ui:VisualElement>
+            <ui:Button text="" name="close" class="btn-icon1" style="position: absolute; top: 5px; right: 5px; width: 50px; aspect-ratio: 1; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Clear.psd?fileID=2800000&amp;guid=486f41415993c214fb4679ddbb568b1d&amp;type=3#Clear&quot;);"/>
+        </ui:VisualElement>
+    </ui:VisualElement>
+    <ui:VisualElement name="collider-library-browser-view" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background-color: rgba(0, 0, 0, 0.2); display: none;">
+        <ui:VisualElement name="window" class="background bg1" style="position: absolute; top: 0; right: 15%; bottom: 0%; left: 15%;">
+            <ui:VisualElement name="top" style="height: 8%; flex-direction: row;">
+                <ui:Label text="Collider Library" class="text1" style="flex-grow: 1; flex-shrink: 1; font-size: 36px; -unity-text-align: middle-center;"/>
+            </ui:VisualElement>
+            <ui:ListView name="collider-library-browser-list" fixed-item-height="44" class="scrollview1" style="flex-grow: 1; margin-top: 4px; margin-right: 12px; margin-bottom: 4px; margin-left: 12px;"/>
             <ui:VisualElement name="buttons" style="height: 10%; flex-direction: row; justify-content: center; align-items: center;">
                 <ui:Button text="Refresh" name="refresh" class="btn1"/>
                 <ui:Button text="Cancel" name="cancel" class="btn1"/>

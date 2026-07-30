@@ -9,7 +9,7 @@ namespace BH.Core.Models.Scriptables
         fileName = nameof(EffectDataPresetScriptable))]
     public class EffectDataPresetScriptable : ScriptableObject
     {
-        [SerializeField] private SerializableGuid _guid = SerializableGuid.GetNewGuid();
+        [SerializeField] private SerializableGuid _guid = new();
         [field: SerializeField] public EffectState State { get; private set; } = EffectState.Default;
 
         public EffectId EffectId => new(_guid);

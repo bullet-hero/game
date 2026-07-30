@@ -36,9 +36,13 @@ namespace BH.Services.GameEditor.Inspector
         private readonly ColliderPreviewCanvas _collisionPreview;
 
         // Remembers the last enabled ColliderId while collision is toggled off, so re-enabling
-        // restores it instead of always falling back to Square. Reset on every (re)bind since a
+        // restores it instead of always falling back to Null. Reset on every (re)bind since a
         // freshly bound object's disabled ColliderId doesn't carry any prior "was enabled" value.
-        private ColliderId _cachedColliderId = ColliderId.Square;
+        // Unlike the old int-based ColliderId, there's no compile-time-stable "default shape" id to
+        // fall back to anymore (game-defined shapes each get their own author-assigned Guid) - an
+        // object enabling collision with nothing cached still needs an explicit pick via the
+        // collider selector.
+        private ColliderId _cachedColliderId = ColliderId.Null;
 
         public InspectorTextureView(LevelEditor editor, OperationPool operationPool, EditorSettings editorSettings,
             GameData gameData, RegistryManager registryManager, GameResources gameResources,
@@ -69,9 +73,10 @@ namespace BH.Services.GameEditor.Inspector
 
         protected override void BindImpl()
         {
-            // Seed from the bound object's own collider when it's already enabled; otherwise fall
-            // back to Square so clicking "enable" on an object that starts disabled isn't a no-op.
-            _cachedColliderId = Object.ColliderId.IsEnabled() ? Object.ColliderId : ColliderId.Square;
+            // Seed from the bound object's own collider when it's already enabled; otherwise there's
+            // nothing to fall back to (see field doc comment) - enabling collision on such an object
+            // still requires picking a shape via the collider selector.
+            _cachedColliderId = Object.ColliderId.IsEnabled() ? Object.ColliderId : ColliderId.Null;
             RefreshFields();
             _textureId.SubscribeCallback<ClickEvent>(OnTextureIdClicked).AddTo(BindDisposables);
             _collisionActive.SubscribeCallback<ClickEvent>(OnCollisionActiveClicked).AddTo(BindDisposables);
@@ -107,7 +112,7 @@ namespace BH.Services.GameEditor.Inspector
 
             _collisionActive.style.backgroundImage = Object.ColliderId.IsEnabled()
                 ? EditorSettings.CollisionEnable : EditorSettings.CollisionDisable;
-            _collisionId.text = Object.ColliderId.ToString();
+            _collisionId.text = ColliderPreviewUtils.GetDisplayName(_gameResources, GameData, Object.ColliderId);
             _collisionPreview.SetTriangles(ColliderPreviewUtils.GetTriangles(_gameResources, GameData, Object.ColliderId));
         }
 

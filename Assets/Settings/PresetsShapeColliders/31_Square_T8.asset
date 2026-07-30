@@ -12,8 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 36cf4ff675eb4502a4fcf0c864d0932a, type: 3}
   m_Name: 31_Square_T8
   m_EditorClassIdentifier: Core::Core.Models.Scriptables.CompositeColliderShape
-  <ColliderId>k__BackingField:
-    value: 31
+  _guid:
+    m_SerializedGuid: 382dfd28-4990-4618-bebd-d7682711ff80
   <VisualPivot>k__BackingField:
     x: 0.5
     y: 0.5

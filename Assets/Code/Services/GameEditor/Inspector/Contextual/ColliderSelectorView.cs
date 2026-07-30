@@ -15,11 +15,11 @@ namespace BH.Services.GameEditor.Inspector.Contextual
 {
     /// <summary>
     /// Modal collider-shape picker — mirrors TextureSelectorView's grid/game-defined+user-defined
-    /// split and cell layout exactly (same square cells, same id-corner label), but each cell shows
-    /// the collider's actual triangles via ColliderPreviewCanvas instead of an Image. Necessary
-    /// because base colliders implement custom collision shapes for the base textures
-    /// (colliderId == textureId by convention) — a texture-based preview here would show the wrong
-    /// shape for every collider whose triangles don't match its paired texture's silhouette.
+    /// split, but each cell shows the collider's actual triangles via ColliderPreviewCanvas instead
+    /// of an Image, with a resolved display name below it (ColliderId is a Guid since the int-based
+    /// "colliderId == textureId by convention" shortcut no longer applies - see
+    /// ColliderPreviewUtils.GetDisplayName - a raw id string wouldn't fit/read in a corner badge the
+    /// way TextureSelectorView's short numeric ids do).
     /// </summary>
     public class ColliderSelectorView : View
     {
@@ -98,35 +98,35 @@ namespace BH.Services.GameEditor.Inspector.Contextual
         private VisualElement CreateCell(ColliderId colliderId)
         {
             var cell = new VisualElement();
-            cell.AddToClassList("img1");
-            cell.style.width = 64;
-            cell.style.height = 64;
+            cell.style.width = 84;
             cell.style.marginTop = 2;
             cell.style.marginRight = 2;
             cell.style.marginBottom = 2;
             cell.style.marginLeft = 2;
-            cell.style.position = Position.Relative;
+            cell.style.alignItems = Align.Center;
+
+            var previewContainer = new VisualElement();
+            previewContainer.AddToClassList("img1");
+            previewContainer.style.width = 64;
+            previewContainer.style.height = 64;
             if (colliderId == _currentColliderId)
-                cell.SetBorderColor(_editorSettings.SelectorCurrentColor, _editorSettings.SelectorCurrentBorderWidth);
+                previewContainer.SetBorderColor(_editorSettings.SelectorCurrentColor, _editorSettings.SelectorCurrentBorderWidth);
 
             var preview = new ColliderPreviewCanvas(_editorSettings);
             preview.style.width = Length.Percent(100);
             preview.style.height = Length.Percent(100);
             preview.SetTriangles(ColliderPreviewUtils.GetTriangles(_gameResources, _gameData, colliderId));
-            cell.Add(preview);
+            previewContainer.Add(preview);
+            cell.Add(previewContainer);
 
-            // Plain id number in a corner — identifies the collider without covering it.
-            var idLabel = new Label(colliderId.value.ToString()) { pickingMode = PickingMode.Ignore };
-            idLabel.AddToClassList("text1");
-            idLabel.style.position = Position.Absolute;
-            idLabel.style.right = 2;
-            idLabel.style.bottom = 2;
-            idLabel.style.fontSize = 12;
-            idLabel.style.color = Color.white;
-            idLabel.style.backgroundColor = new Color(0f, 0f, 0f, 0.55f);
-            idLabel.style.paddingLeft = 2;
-            idLabel.style.paddingRight = 2;
-            cell.Add(idLabel);
+            var name = ColliderPreviewUtils.GetDisplayName(_gameResources, _gameData, colliderId);
+            var nameLabel = new Label(name) { pickingMode = PickingMode.Ignore };
+            nameLabel.AddToClassList("text1");
+            nameLabel.style.fontSize = 12;
+            nameLabel.style.marginTop = 2;
+            nameLabel.style.whiteSpace = WhiteSpace.Normal;
+            nameLabel.style.unityTextAlign = TextAnchor.UpperCenter;
+            cell.Add(nameLabel);
 
             cell.RegisterCallback<ClickEvent>(_ => Pick(colliderId));
             return cell;
