@@ -36,20 +36,39 @@ namespace BH.Services.Game
         {
             _playerService.LevelStarted.Subscribe(_ => _levelService.Start()).AddTo(_disposables);
             _levelService.GameDeath.Subscribe(_ => _playerService.Stop()).AddTo(_disposables);
-            
-            // TODO bug Android, crash after first render of player 
-            
-            var (level, _) = await _levelLoader.LoadLevel(_gameData.MetaInfo.LevelDirectory, token);
-            _gameData.SetLevel(level);
 
-            await _playerService.InitLevel(token);
+            // TODO bug Android, crash after first render of player
+
+            if (_gameData.IsEditorRoundTrip && _gameData.ValidLevel)
+            {
+                // Editor -> Game round trip: level is already loaded (EditorService skipped
+                // DisposeLevel on the way out) - skip the redundant disk reload/registry reload.
+                _playerService.ResumeExistingLevel(_gameData.PlayerInfo);
+            }
+            else
+            {
+                var (level, _) = await _levelLoader.LoadLevel(_gameData.MetaInfo.LevelDirectory, token);
+                _gameData.SetLevel(level);
+
+                await _playerService.InitLevel(token);
+            }
             _viewManager.Show<GameView>();
         }
         public void Dispose()
         {
-            _playerService.DisposeLevel();
-            _gameData.ClearLevel();
-            
+            if (_gameData.IsEditorRoundTrip)
+            {
+                // Stop() still fires LevelStopped -> GameAvatarService.OnLevelStopped() so this
+                // session's avatar is cleaned up, but keeps GameData.Level/LevelState loaded for
+                // EditorEntryPoint's resume path (see GamePauseView/GameResultView "back to editor").
+                _playerService.Stop();
+            }
+            else
+            {
+                _playerService.DisposeLevel();
+                _gameData.ClearLevel();
+            }
+
             _disposables.Dispose();
         }
     }

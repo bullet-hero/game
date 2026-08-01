@@ -1,6 +1,6 @@
 ﻿using System;
 using BH.Services.Shared;
-using Cysharp.Threading.Tasks;
+using BH.Services.Shared.Utils;
 using SimpleUITK;
 using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
@@ -61,12 +61,7 @@ namespace BH.Services.Menu.Views
         }
         private async void Quit(ClickEvent e)
         {
-            await UniTask.DelayFrame(3); // for fix error on Android, need some time to update swapchains (buggy Unity)
-#if UNITY_EDITOR
-            UnityEditor.EditorApplication.isPlaying = false;
-#else
-            UnityEngine.Application.Quit();
-#endif
+            await ApplicationUtils.QuitAsync();
         }
     }
 }

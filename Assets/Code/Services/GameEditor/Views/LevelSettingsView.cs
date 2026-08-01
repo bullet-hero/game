@@ -31,7 +31,8 @@ namespace BH.Services.GameEditor.Views
         private readonly Button _quit;
         private readonly Button _openSaveFolder;
         private readonly ButtonMaskGroupWrapper _buttonGroupWrapper;
-        
+
+        private readonly EditorLevelView _levelView;
         private readonly LevelMetadataView _metadataView;
         private readonly LevelTexturesView _texturesView;
         private readonly LevelFontsView _fontsView;
@@ -49,7 +50,7 @@ namespace BH.Services.GameEditor.Views
 
         private readonly CompositeDisposable _disposables;
 
-        public LevelSettingsView(LevelMetadataView metadataView, LevelTexturesView texturesView,
+        public LevelSettingsView(EditorLevelView levelView, LevelMetadataView metadataView, LevelTexturesView texturesView,
             LevelFontsView fontsView, LevelAudiosView audiosView, LevelCollidersView collidersView,
             CompositeColliderEditorView colliderEditorView, ColliderLibraryBrowserView colliderLibraryBrowserView,
             LevelThemesView themesView,
@@ -67,6 +68,7 @@ namespace BH.Services.GameEditor.Views
             _quit = Root.Q<Button>("quit");
             _openSaveFolder = Root.Q<Button>("open-save-folder");
 
+            _levelView = levelView;
             _metadataView = metadataView;
             _texturesView = texturesView;
             _fontsView = fontsView;
@@ -82,6 +84,7 @@ namespace BH.Services.GameEditor.Views
             _effectLibraryBrowserView = effectLibraryBrowserView;
             _dangerousView = dangerousView;
 
+            AddChild(_levelView);
             AddChild(_metadataView);
             AddChild(_texturesView);
             AddChild(_fontsView);
@@ -111,7 +114,7 @@ namespace BH.Services.GameEditor.Views
             _quit.SubscribeCallback<ClickEvent>(Quit).AddTo(_disposables);
             _openSaveFolder.SubscribeCallback<ClickEvent>(OnOpenSaveFolderClicked).AddTo(_disposables);
             
-            _buttonGroupWrapper.Add(Root, "play", "play-view");
+            _buttonGroupWrapper.Add(Root, "play", _levelView);
             _buttonGroupWrapper.Add(Root, "metadata", _metadataView);
             _buttonGroupWrapper.Add(Root, "textures", _texturesView);
             _buttonGroupWrapper.Add(Root, "fonts", _fontsView);

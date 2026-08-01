@@ -48,8 +48,15 @@ namespace BH.Services.GameEditor.Services
         public void Initialize()
         {
             _playerService.LevelTimeSimulated.Subscribe(OnTimeSimulated).AddTo(_disposables);
-            _disposables.Add(Disposable.Create(_playerService.DisposeLevel));
-            
+            _disposables.Add(Disposable.Create(() =>
+            {
+                // Editor -> Game round trip (EditorLevelView's Play button, see
+                // GameData.IsEditorRoundTrip): leave LevelState/registries loaded for
+                // GameEntryPoint/EditorEntryPoint to reuse instead of disposing here.
+                if (_gameData.IsEditorRoundTrip) return;
+                _playerService.DisposeLevel();
+            }));
+
             _editor.UndoApplied.Subscribe(EditorUpdated).AddTo(_disposables);
             _editor.RedoApplied.Subscribe(EditorUpdated).AddTo(_disposables);
         }

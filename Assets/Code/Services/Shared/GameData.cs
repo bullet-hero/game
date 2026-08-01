@@ -44,7 +44,13 @@ namespace BH.Services.Shared
         }
         
         public LevelPlayerInfo PlayerInfo { get; private set; }
-        
+
+        // True while a Game session was launched from EditorLevelView's Play button and hasn't
+        // been consumed yet (cleared before leaving to Menu/exiting - see GamePauseView/
+        // GameResultView) - the signal EditorService/GameEntryPoint/EditorEntryPoint use to skip
+        // the redundant disk reload + registry reload/unload on the Editor <-> Game round trip.
+        public bool IsEditorRoundTrip => PlayerInfo.Initialized && PlayerInfo.LaunchSource == LaunchSource.Editor;
+
         public void AssertPlayerInfo()
         {
             if (!PlayerInfo.Initialized)

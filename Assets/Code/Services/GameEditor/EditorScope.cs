@@ -100,6 +100,7 @@ namespace BH.Services.GameEditor
             builder.RegisterViewUnmanaged<EditorCreateLevelView>(root, "create-level-view");
             
             builder.RegisterView<LevelSettingsView>(root, "level-settings-screen");
+            builder.RegisterViewUnmanaged<EditorLevelView>(root, "play-view");
             builder.RegisterViewUnmanaged<LevelMetadataView>(root, "metadata-view");
             builder.RegisterViewUnmanaged<LevelTexturesView>(root, "textures-view");
             builder.RegisterViewUnmanaged<LevelFontsView>(root, "fonts-view");

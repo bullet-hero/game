@@ -96,12 +96,7 @@ namespace BH.Services.Root.Services
             Restart();
             _data.levelInitialized = true;
 
-            // A stale loop range from a previous GameEditor session must never leak into a fresh
-            // level load (Menu/Game never set these fields themselves) - see PlayData.loopRangeActive.
-            _data.loopRangeActive = false;
-            _data.loopWraps = true;
-            _data.loopStartFrame = 0;
-            _data.loopEndFrame = 0;
+            ResetLoopRange();
         }
         public void DisposeLevel()
         {
@@ -139,6 +134,29 @@ namespace BH.Services.Root.Services
         {
             _data.speedModifier = playerInfo.Speed;
         }
+
+        // A stale loop range from a previous GameEditor session must never leak into a fresh
+        // level load or into the Editor -> Game round trip (Menu/Game never set these fields
+        // themselves) - see PlayData.loopRangeActive.
+        private void ResetLoopRange()
+        {
+            _data.loopRangeActive = false;
+            _data.loopWraps = true;
+            _data.loopStartFrame = 0;
+            _data.loopEndFrame = 0;
+        }
+
+        // Editor -> Game round trip fast path (see GameData.IsEditorRoundTrip): the level is
+        // already loaded/added into LevelState (EditorService skipped DisposeLevel on the way
+        // out) - just apply the chosen player options and (re)start playback instead of a
+        // redundant disk reload + registry reload that InitLevel would otherwise do.
+        public void ResumeExistingLevel(LevelPlayerInfo playerInfo)
+        {
+            Apply(playerInfo);
+            ResetLoopRange();
+            Restart();
+        }
+
         public void Restart()
         {
             Stop();

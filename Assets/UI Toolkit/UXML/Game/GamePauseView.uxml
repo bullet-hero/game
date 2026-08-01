@@ -25,11 +25,9 @@
                     <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(7232837644288)"/>
                 </Bindings>
             </ui:Button>
-            <ui:Button text="Exit" name="exit" class="btn1">
-                <Bindings>
-                    <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(7289259421696)"/>
-                </Bindings>
-            </ui:Button>
+            <ui:Button text="Back to Menu" name="back-to-menu" class="btn1"/>
+            <ui:Button text="Back to Editor" name="back-to-editor" class="btn1"/>
+            <ui:Button text="Exit Game" name="exit-game" class="btn1"/>
         </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>

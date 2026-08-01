@@ -92,7 +92,7 @@ namespace BH.Services.Menu.Views
         private void Play(ClickEvent e)
         {
             _gameData.SetPlayerInfo(new LevelPlayerInfo(_checkpointsToggle.value,
-                _autoLevelToggle.value, _lifeOptionsView.LifeCount, _speedOptionsView.Speed));
+                _autoLevelToggle.value, _lifeOptionsView.LifeCount, _speedOptionsView.Speed, LaunchSource.Menu));
             _scopeManager.Load("Game");
         }
     }

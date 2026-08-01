@@ -38,7 +38,7 @@ namespace BH.Services.Root.Services
 
         public int CreateAvatar()
         {
-            var avatarId = _avatarCounter++;
+            var avatarId = unchecked(_avatarCounter++);
             
             var avatarData = new AvatarData();
             avatarData.TakeIds(_inframeObjectIdPool, _inframeEffectIdPool);

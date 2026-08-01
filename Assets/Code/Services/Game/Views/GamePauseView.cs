@@ -1,8 +1,10 @@
 ﻿using System;
+using BH.GamePlayer.Models;
 using BH.Services.Root;
 using BH.Services.Root.Services;
 using BH.Services.Root.Views;
 using BH.Services.Shared;
+using BH.Services.Shared.Utils;
 using SimpleUITK;
 using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
@@ -15,14 +17,16 @@ namespace BH.Services.Game.Views
         private readonly PlayerService _service;
         private readonly KeybindingsService _keybindings;
         private readonly ScopeManager _scopeManager;
-        
+
         private readonly Label _pauseTitle;
         private readonly Button _close;
         private readonly Button _continue;
         private readonly Button _restart;
         private readonly Button _settings;
-        private readonly Button _exit;
-        
+        private readonly Button _backToMenu;
+        private readonly Button _backToEditor;
+        private readonly Button _exitGame;
+
         public GamePauseView(GameData gameData, PlayerService service, KeybindingsService keybindings,
             ScopeManager scopeManager, VisualElement root) : base(root, ManagedMode.View)
         {
@@ -30,13 +34,15 @@ namespace BH.Services.Game.Views
             _service = service;
             _keybindings = keybindings;
             _scopeManager = scopeManager;
-            
+
             _pauseTitle = root.Q<Label>("pause-title");
             _close = root.Q<Button>("close");
             _continue = root.Q<Button>("continue");
             _restart = root.Q<Button>("restart");
             _settings = root.Q<Button>("settings");
-            _exit = root.Q<Button>("exit");
+            _backToMenu = root.Q<Button>("back-to-menu");
+            _backToEditor = root.Q<Button>("back-to-editor");
+            _exitGame = root.Q<Button>("exit-game");
         }
 
         protected override void InitializeImpl()
@@ -46,7 +52,9 @@ namespace BH.Services.Game.Views
             _continue.RegisterCallback<ClickEvent>(Continue);
             _restart.RegisterCallback<ClickEvent>(Restart);
             _settings.RegisterCallback<ClickEvent>(Settings);
-            _exit.RegisterCallback<ClickEvent>(Exit);
+            _backToMenu.RegisterCallback<ClickEvent>(BackToMenu);
+            _backToEditor.RegisterCallback<ClickEvent>(BackToEditor);
+            _exitGame.RegisterCallback<ClickEvent>(ExitGame);
         }
         protected override void DisposeImpl()
         {
@@ -55,14 +63,21 @@ namespace BH.Services.Game.Views
             _continue.UnregisterCallback<ClickEvent>(Continue);
             _restart.UnregisterCallback<ClickEvent>(Restart);
             _settings.UnregisterCallback<ClickEvent>(Settings);
-            _exit.UnregisterCallback<ClickEvent>(Exit);
+            _backToMenu.UnregisterCallback<ClickEvent>(BackToMenu);
+            _backToEditor.UnregisterCallback<ClickEvent>(BackToEditor);
+            _exitGame.UnregisterCallback<ClickEvent>(ExitGame);
         }
-        
+
         private IDisposable _cancelDisposable;
         protected override void ShowImpl()
         {
             base.ShowImpl();
             _cancelDisposable = _keybindings.SubscribeCancel(Close);
+            
+            var source = _gameData.PlayerInfo.Initialized ? _gameData.PlayerInfo.LaunchSource : LaunchSource.Unknown;
+            _backToMenu.style.display = source == LaunchSource.Menu ? DisplayStyle.Flex : DisplayStyle.None;
+            _backToEditor.style.display = source == LaunchSource.Editor ? DisplayStyle.Flex : DisplayStyle.None;
+            _exitGame.style.display = source == LaunchSource.Unknown ? DisplayStyle.Flex : DisplayStyle.None;
         }
         protected override void HideImpl()
         {
@@ -89,9 +104,21 @@ namespace BH.Services.Game.Views
         {
             Manager.Show<SettingsView>();
         }
-        private void Exit(ClickEvent e)
+        private void BackToMenu(ClickEvent e)
         {
+            _gameData.ClearPlayerInfo();
             _scopeManager.Load("Menu");
+        }
+        private void BackToEditor(ClickEvent e)
+        {
+            // PlayerInfo.LaunchSource must stay Editor here - EditorEntryPoint reads it to resume
+            // the same level straight into EditorView instead of showing the level picker.
+            _scopeManager.Load("Editor");
+        }
+        private async void ExitGame(ClickEvent e)
+        {
+            _gameData.ClearPlayerInfo();
+            await ApplicationUtils.QuitAsync();
         }
     }
 }

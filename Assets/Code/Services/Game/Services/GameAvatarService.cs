@@ -14,8 +14,9 @@ namespace BH.Services.Game.Services
         private readonly AvatarSettings _settings;
         private readonly GameCycleService _gameCycleService;
         private readonly AvatarController _controller;
-        
-        private int _avatarId;
+
+        private int _avatarId = -1;
+        private bool HasAvatar => _avatarId >= 0;
 
         public GameAvatarService(AvatarSettings settings, PlayerService playerService,
             GameData gameData, KeybindingsService keybindings, GameCycleService gameCycleService,
@@ -42,10 +43,14 @@ namespace BH.Services.Game.Services
         protected override void OnLevelStopped()
         {
             Player.OverlapDetectionProvider.UpdateOverlap(float2.zero, 0f);
+            if (!HasAvatar) return;
             InframeAvatar.DestroyAvatar(_avatarId);
+            _avatarId = -1;
         }
         protected override void OnLevelSimulated(bool frameChanged)
         {
+            if (!HasAvatar) return;
+
             _controller.UpdateAvatar(GetDirection());
             
             var radius = _controller.RunData.avatarScale * _settings.ControllerSettings.collisionScale;

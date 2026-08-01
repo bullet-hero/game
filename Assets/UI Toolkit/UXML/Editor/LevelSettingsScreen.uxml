@@ -37,6 +37,33 @@
         <ui:VisualElement name="container" style="flex-grow: 1;">
             <ui:VisualElement name="play-view" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: none;">
                 <ui:Label text="Play" class="text1"/>
+                <ui:ScrollView vertical-scroller-visibility="Auto" class="scrollview1" style="flex-grow: 1;">
+                    <ui:VisualElement name="life-options" style="flex-grow: 0;">
+                        <ui:Label text="Lifes" name="life-text" class="text1" style="font-size: 14px;"/>
+                        <ui:ToggleButtonGroup label="" name="life-options" value="0010" class="btngroup1">
+                            <ui:Button name="zen-option" text="Zen" style="width: 25%;"/>
+                            <ui:Button name="one-option" text="One Life" style="width: 25%;"/>
+                            <ui:Button name="three-option" text="Three Lifes" style="width: 25%;"/>
+                            <ui:Button name="custom-option" text="Custom" style="width: 25%;"/>
+                        </ui:ToggleButtonGroup>
+                        <ui:SliderInt label="1" value="1" high-value="16" name="life-slider" class="slider1" style="flex-direction: row-reverse;"/>
+                    </ui:VisualElement>
+                    <ui:VisualElement name="speed-options" style="flex-grow: 0;">
+                        <ui:Label text="Speed" name="speed-text" class="text1" style="font-size: 14px;"/>
+                        <ui:ToggleButtonGroup label="" name="speed-options" value="0010" class="btngroup1">
+                            <ui:Button name="half-option" text="0.5" style="width: 25%;"/>
+                            <ui:Button name="one-option" text="1.0" style="width: 25%;"/>
+                            <ui:Button name="two-option" text="2.0" style="width: 25%;"/>
+                            <ui:Button name="custom-option" text="Custom" style="width: 25%;"/>
+                        </ui:ToggleButtonGroup>
+                        <ui:Slider label="1.00" value="1" high-value="3" name="speed-slider" class="slider1" style="flex-direction: row-reverse;"/>
+                    </ui:VisualElement>
+                    <ui:VisualElement name="bool-options" style="flex-grow: 0;">
+                        <ui:Toggle text="Checkpoints" name="checkpoints-toggle" class="toggle1"/>
+                        <ui:Toggle text="Auto Level (Bot)" name="auto-level-toggle" class="toggle1"/>
+                    </ui:VisualElement>
+                    <ui:Button text="Play" name="play" class="btn1" style="margin-top: 8px;"/>
+                </ui:ScrollView>
             </ui:VisualElement>
             <ui:VisualElement name="metadata-view" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: none;">
                 <ui:Label text="Metadata" class="text1"/>
