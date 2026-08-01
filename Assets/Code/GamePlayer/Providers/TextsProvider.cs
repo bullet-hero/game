@@ -54,6 +54,10 @@ namespace BH.GamePlayer.Providers
             SetTextsActive(state.FrameIds.TextInstanceCount);
             Update(ref state);
         }
+
+        // Force every currently-active text instance disabled/reset immediately - see
+        // LevelPlayer.ClearFrame. The next Apply() re-enables whatever the current frame needs.
+        public void Clear() => SetTextsActive(0);
         
         // Steps
         

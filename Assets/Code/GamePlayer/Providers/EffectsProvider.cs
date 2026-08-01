@@ -100,6 +100,11 @@ namespace BH.GamePlayer.Providers
             for (var effectIndex = 0; effectIndex < _currentCount; effectIndex++)
                 _effectIds[effectIndex] = ObjectId.Null;
         }
+
+        // Force every currently-active VFX instance disabled/reset immediately - see
+        // LevelPlayer.ClearFrame. The next Apply() re-enables/reconfigures whatever the current
+        // frame actually needs, same as a normal count decrease.
+        public void Clear() => SetEffectsActive(0);
         
         // Steps
         

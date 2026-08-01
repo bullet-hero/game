@@ -63,6 +63,13 @@ namespace BH.GamePlayer.Providers
             _entities.Dispose();
         }
 
+        // Force zero textures to render immediately - see LevelPlayer.ClearFrame.
+        // RenderInstancesSystem reads FrameIds.TextureInstanceCount fresh every
+        // PresentationSystemGroup tick (no cached state of its own), so zeroing it here hides
+        // whatever was on screen; the next LevelFrameStateBuilder.Build recomputes it from the
+        // real simulated frame as usual.
+        public void Clear(ref LevelFrameState state) => state.FrameIds.TextureInstanceCount = 0;
+
         private Entity CreatePrototypeEntity()
         {
             var desc = new RenderMeshDescription(ShadowCastingMode.Off);

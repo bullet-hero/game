@@ -52,8 +52,15 @@ namespace BH.Services.GameEditor.Services
             {
                 // Editor -> Game round trip (EditorLevelView's Play button, see
                 // GameData.IsEditorRoundTrip): leave LevelState/registries loaded for
-                // GameEntryPoint/EditorEntryPoint to reuse instead of disposing here.
-                if (_gameData.IsEditorRoundTrip) return;
+                // GameEntryPoint/EditorEntryPoint to reuse instead of disposing here, but still
+                // force audio/effects/textures/texts to their empty state immediately (Stop()
+                // alone only flips flags and would otherwise let a frame or two of stale
+                // audio/visuals bleed into Game scope).
+                if (_gameData.IsEditorRoundTrip)
+                {
+                    _playerService.ClearFrame();
+                    return;
+                }
                 _playerService.DisposeLevel();
             }));
 

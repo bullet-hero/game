@@ -157,6 +157,9 @@ namespace BH.Services.Root.Services
             Restart();
         }
 
+        // See LevelPlayer.ClearFrame - forwarded here so callers only need PlayerService.
+        public void ClearFrame() => _player.ClearFrame();
+
         public void Restart()
         {
             Stop();

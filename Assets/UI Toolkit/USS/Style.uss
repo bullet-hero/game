@@ -49,6 +49,7 @@
     --size-checkbox-min-height: 36px;
     --size-dropdown-min-height: 40px;
     --size-slider-min-height: 40px;
+    --size-slider-min-width: 60px;
     --size-tracker-min-height: 24px;
     --size-tracker-margin-top: -12px;
     --size-bg-min-height: 70px;
@@ -821,16 +822,15 @@
 .slider1 .unity-base-slider__label {
     transition-duration: var(--transition-duration);
     color: var(--color-foreground1);
+    width: var(--size-slider-min-width);
+    -unity-text-align: middle-center;
+    min-width: auto;
 }
 .slider1:enabled:hover .unity-base-slider__label {
     transition-duration: var(--transition-duration);
     color: var(--color-foreground2);
 }
 .slider1:enabled:focus .unity-base-slider__label {
-    transition-duration: var(--transition-duration);
-    color: var(--color-foreground2);
-}
-.slider1:enabled:hover .unity-base-slider__label {
     transition-duration: var(--transition-duration);
     color: var(--color-foreground2);
 }

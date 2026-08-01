@@ -100,5 +100,20 @@ namespace BH.GamePlayer
             TextCharacterCache.ClearCache();
             _audioProvider.Clear();
         }
+
+        // Force every transient per-frame provider (audio/effects/textures/texts) to its empty
+        // state immediately, without tearing down TextCharacterCache or LevelState/registries (see
+        // ClearLevel) - used by the Editor <-> Game round trip fast path
+        // (GameData.IsEditorRoundTrip), where PlayerService.Stop() alone only flips playLevel/
+        // playInframe and waits for the next Simulate to catch up, letting whatever was
+        // playing/rendering bleed a frame or more into the new scope. The next Simulate/Apply
+        // repopulates everything from the real current frame as usual.
+        public void ClearFrame()
+        {
+            _audioProvider.Clear();
+            _effectsProvider.Clear();
+            _texturesProvider.Clear(ref LevelFrameState);
+            _textsProvider.Clear();
+        }
     }
 }
