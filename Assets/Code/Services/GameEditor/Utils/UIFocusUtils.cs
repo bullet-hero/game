@@ -81,5 +81,25 @@ namespace BH.Services.GameEditor.Utils
             }
             return false;
         }
+
+        /// <summary> Registers a capture-phase guard on <paramref name="root"/> that swallows
+        /// NavigationMoveEvent (the arrow-key/Tab/gamepad-stick focus-switching event UI Toolkit's
+        /// runtime panel generates by default) before it reaches any focusable element or the
+        /// panel's built-in focus-switch handling - disabling keyboard/gamepad focus navigation
+        /// for the whole subtree under root, while leaving mouse-click focus and everything else
+        /// (typing in a focused TextField, etc.) untouched. </summary>
+        public static void DisableFocusNavigation(VisualElement root)
+        {
+            root.RegisterCallback<NavigationMoveEvent>(OnNavigationMove, TrickleDown.TrickleDown);
+        }
+
+        private static void OnNavigationMove(NavigationMoveEvent e)
+        {
+            e.StopPropagation();
+            ((VisualElement)e.currentTarget).focusController?.IgnoreEvent(e);
+#pragma warning disable CS0618 // Type or member is obsolete
+            e.PreventDefault();
+#pragma warning restore CS0618 // Type or member is obsolete
+        }
     }
 }

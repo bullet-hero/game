@@ -28,6 +28,8 @@ namespace BH.Services.GameEditor.Services
         public bool Active { get; private set; }
         public bool HasAvatar => _avatarId >= 0;
 
+        public const bool ActiveDefault = true;
+
         // Only accept avatar input while UI Toolkit focus is on the "input-panel" viewport itself
         // (or one of its descendants) - otherwise WASD/Space/Shift typed while focus is on an
         // inspector field, hierarchy tree, etc. would also move/dash the preview avatar.
@@ -49,6 +51,7 @@ namespace BH.Services.GameEditor.Services
             base.Initialize();
 
             _gameCycleService.GameDamage.Subscribe(OnDamage).AddTo(Disposables);
+            SetActive(ActiveDefault); // from start in must be active
         }
 
         // The preview avatar should react to damage (blink/knockback) same as in-game, but must

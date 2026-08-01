@@ -222,7 +222,7 @@ namespace BH.Services.GameEditor.Views
             _muteButton.Register().AddTo(_disposables);
             _muteButton.Value.Value = _audioMute.Muted;
             _muteButton.Value.Subscribe(_audioMute.SetMuted).AddTo(_disposables);
-            _playerActive.SetCheckedPseudoState(_editorAvatar.Active);
+            _playerActive.SetCheckedPseudoState(EditorAvatarService.ActiveDefault);
             _playerActive.SubscribeCallback<ClickEvent>(OnPlayerActiveClicked).AddTo(_disposables);
             _postProcessingActive.SetCheckedPseudoState(_editorPostProcessing.Active);
             _postProcessingActive.SubscribeCallback<ClickEvent>(OnPostProcessingActiveClicked).AddTo(_disposables);

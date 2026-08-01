@@ -8,6 +8,7 @@ using BH.Services.GameEditor.InspectorKey;
 using BH.Services.GameEditor.Services;
 using BH.Services.GameEditor.Settings;
 using BH.Services.GameEditor.Timelines;
+using BH.Services.GameEditor.Utils;
 using BH.Services.GameEditor.Views;
 using BH.Services.GameEditor.ViewsUnmanaged;
 using BH.Services.GameEditor.ViewsUnmanaged.Resources;
@@ -68,7 +69,11 @@ namespace BH.Services.GameEditor
         private static void ConfigureUI(IContainerBuilder builder, UIDocument document)
         {
             var root = document.rootVisualElement;
-            
+
+            // Disables UI Toolkit's built-in arrow-key/Tab/gamepad focus-ring navigation across
+            // the whole editor UI - see UIFocusUtils.DisableFocusNavigation.
+            UIFocusUtils.DisableFocusNavigation(root);
+
             builder.RegisterView<EditorView>(root, "editor-screen");
             builder.RegisterViewUnmanaged<LogView>(root, "console-tab");
             builder.RegisterViewUnmanaged<EditorInputCameraView>(root, "input-camera");
