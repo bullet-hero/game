@@ -31,16 +31,21 @@ namespace BH.GameEditor.Operations.Objects
 
         public override void Redo(Level level, LevelMeta meta, ref LevelState levelState)
         {
-            var obj = (TextureObject)level.Game.Objects[ObjectId];
+            var scope = TargetScope ?? level.Game;
+            var obj = (TextureObject)scope.Objects[ObjectId];
             _cachedValue = obj.ColliderId;
             obj.ColliderId = _value;
-            ApplyState(obj, ref levelState);
+            // An object inside a Prefab template has no LevelState entry of its own to touch - see
+            // KeyframeOperation's matching comment; the change reaches the canvas via
+            // PrefabMaterializer.Resync instead (see EditorExtensions).
+            if (scope == level.Game) ApplyState(obj, ref levelState);
         }
         public override void Undo(Level level, LevelMeta meta, ref LevelState levelState)
         {
-            var obj = (TextureObject)level.Game.Objects[ObjectId];
+            var scope = TargetScope ?? level.Game;
+            var obj = (TextureObject)scope.Objects[ObjectId];
             obj.ColliderId = _cachedValue;
-            ApplyState(obj, ref levelState);
+            if (scope == level.Game) ApplyState(obj, ref levelState);
         }
 
         private static void ApplyState(TextureObject obj, ref LevelState levelState)

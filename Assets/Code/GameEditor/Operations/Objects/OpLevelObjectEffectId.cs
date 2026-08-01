@@ -32,16 +32,21 @@ namespace BH.GameEditor.Operations.Objects
 
         public override void Redo(Level level, LevelMeta meta, ref LevelState levelState)
         {
-            var obj = (EffectObject)level.Game.Objects[ObjectId];
+            var scope = TargetScope ?? level.Game;
+            var obj = (EffectObject)scope.Objects[ObjectId];
             _cachedValue = obj.EffectId;
             obj.EffectId = _value;
-            ApplyState(obj, ref levelState);
+            // An object inside a Prefab template has no LevelState entry of its own to touch - see
+            // KeyframeOperation's matching comment; the change reaches the canvas via
+            // PrefabMaterializer.Resync instead (see EditorExtensions).
+            if (scope == level.Game) ApplyState(obj, ref levelState);
         }
         public override void Undo(Level level, LevelMeta meta, ref LevelState levelState)
         {
-            var obj = (EffectObject)level.Game.Objects[ObjectId];
+            var scope = TargetScope ?? level.Game;
+            var obj = (EffectObject)scope.Objects[ObjectId];
             obj.EffectId = _cachedValue;
-            ApplyState(obj, ref levelState);
+            if (scope == level.Game) ApplyState(obj, ref levelState);
         }
 
         private static void ApplyState(EffectObject obj, ref LevelState levelState)

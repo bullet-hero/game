@@ -136,7 +136,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             
             EventCallback<ClickEvent> clickHandler = _ =>
             {
-                var visible = _gameData.Level.Game.Objects[objectId].Visible;
+                var visible = _gameData.ActiveObjectScope.Objects[objectId].Visible;
                 var operation = _operationPool.Get<OpLevelObjectVisible>();
                 operation.Init(objectId, !visible);
                 _editor.Execute(operation, _gameData);
@@ -147,7 +147,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             
             {
                 visibleButton.style.display = DisplayStyle.Flex;
-                var visible = _gameData.Level.Game.Objects[objectId].Visible;
+                var visible = _gameData.ActiveObjectScope.Objects[objectId].Visible;
                 visibleButton.style.backgroundImage = visible
                     ? _editorSettings.VisibleEnable : _editorSettings.VisibleDisable;
             }
@@ -396,14 +396,18 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         TextureObject = 1,
         EffectObject = 2,
         TextObject = 3,
-        
+
         Inframe = 4,
         TextureInframe = 5,
         EffectInframe = 6,
         TextInframe = 7,
-        
+
         Camera = 8,
         Player = 9,
+
+        // A placement is always a real, persisted object (never created via the Inframe pool - see
+        // BH.Core.Services.PrefabMaterializer) so there is no PrefabInframe counterpart.
+        PrefabObject = 10,
     }
     
     public readonly struct FrameHierarchyEntry
@@ -429,6 +433,9 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
                     ObjectType.TextureObject => FrameHierarchyType.TextureInframe,
                     ObjectType.EffectObject => FrameHierarchyType.EffectInframe,
                     ObjectType.TextObject => FrameHierarchyType.TextInframe,
+                    // No PrefabInframe - see the enum's own comment. Falls back to the plain
+                    // (non-inframe) row in the unexpected case this is ever hit.
+                    ObjectType.PrefabObject => FrameHierarchyType.PrefabObject,
                     _ => throw new ArgumentOutOfRangeException(nameof(type), type, null)
                 };
             }
@@ -438,6 +445,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
                 ObjectType.TextureObject => FrameHierarchyType.TextureObject,
                 ObjectType.EffectObject => FrameHierarchyType.EffectObject,
                 ObjectType.TextObject => FrameHierarchyType.TextObject,
+                ObjectType.PrefabObject => FrameHierarchyType.PrefabObject,
                 _ => throw new ArgumentOutOfRangeException(nameof(type), type, null)
             };
         }
@@ -449,6 +457,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
                 ObjectType.TextureObject => FrameHierarchyType.TextureObject,
                 ObjectType.EffectObject => FrameHierarchyType.EffectObject,
                 ObjectType.TextObject => FrameHierarchyType.TextObject,
+                ObjectType.PrefabObject => FrameHierarchyType.PrefabObject,
                 _ => throw new ArgumentOutOfRangeException(nameof(type), type, null)
             };
         }
@@ -460,6 +469,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
                 ObjectType.TextureObject => FrameHierarchyType.TextureInframe,
                 ObjectType.EffectObject => FrameHierarchyType.EffectInframe,
                 ObjectType.TextObject => FrameHierarchyType.TextInframe,
+                ObjectType.PrefabObject => FrameHierarchyType.PrefabObject,
                 _ => throw new ArgumentOutOfRangeException(nameof(type), type, null)
             };
         }

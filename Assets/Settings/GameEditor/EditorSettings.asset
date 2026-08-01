@@ -30,6 +30,8 @@ MonoBehaviour:
   <ThemeLibraryItemTemplate>k__BackingField: {fileID: 9197481963319205126, guid: 978713371d59a7047b939f1afb2246fb, type: 3}
   <EffectLibraryItemTemplate>k__BackingField: {fileID: 9197481963319205126, guid: fef6f69d577af9a45b5a03b26eed23e8, type: 3}
   <ColliderLibraryItemTemplate>k__BackingField: {fileID: 9197481963319205126, guid: 6edb8b109c0d5074e8bfcfc9a18f3085, type: 3}
+  <LevelPrefabItemTemplate>k__BackingField: {fileID: 9197481963319205126, guid: 3adee58c3cc2c7841becc131a1b9ec63, type: 3}
+  <PrefabLibraryItemTemplate>k__BackingField: {fileID: 9197481963319205126, guid: a73ad40d69290f24d9731f2646f58b5f, type: 3}
   <ConsoleMessageExistTime>k__BackingField: 3
   <FrameHierarchyElementIcons>k__BackingField:
   - {fileID: 2800000, guid: 6dcd89d28d2e8034bae0e9c6b33a6b03, type: 3}
@@ -51,6 +53,7 @@ MonoBehaviour:
   - {fileID: 2800000, guid: 1baa8a1b4e4f1944a97d1024416eaca2, type: 3}
   - {fileID: 2800000, guid: aa4c8646edea3964d9e91492ed667875, type: 3}
   - {fileID: 2800000, guid: 7d8b19274e134654f876eda18390f2a1, type: 3}
+  - {fileID: 2800000, guid: c29a0981aa119f04685581e66bc1cfb9, type: 3}
   <TimelineConfig>k__BackingField:
     minScale: 0.1
     maxScale: 4
@@ -106,6 +109,7 @@ MonoBehaviour:
     lineColor: {r: 1, g: 0.25, b: 0.2, a: 0.9}
     handleSizePx: 14
     handleColor: {r: 1, g: 0.25, b: 0.2, a: 1}
+  <PrefabItemTintColor>k__BackingField: {r: 0.55, g: 0.35, b: 0.85, a: 0.85}
   <AudioLaneHeight>k__BackingField: 64
   <AudioWaveformColor>k__BackingField: {r: 1, g: 1, b: 1, a: 1}
   <LocalTimelineItemsDrawerConfig>k__BackingField:

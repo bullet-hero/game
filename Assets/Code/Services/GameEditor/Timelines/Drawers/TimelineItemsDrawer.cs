@@ -192,6 +192,13 @@ namespace BH.Services.GameEditor.Timelines.Drawers
 
                     if (element.Content != null)
                         _onItemContentRefresh?.Invoke(element.Content, id);
+
+                    // Inline override on top of the template's own USS background - StyleKeyword.Null
+                    // reverts to whatever the template/USS would otherwise apply (no tint).
+                    var tint = _source.GetItemTint(id);
+                    element.Container.style.backgroundColor = tint.HasValue
+                        ? new StyleColor(tint.Value)
+                        : new StyleColor(StyleKeyword.Null);
                 }
             }
         }

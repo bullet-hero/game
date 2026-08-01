@@ -25,16 +25,14 @@ namespace BH.Core
         private readonly ResourceSettings _resourceSettings;
         private readonly RegistryManager _registryManager;
         private readonly FontCharacterCache _fontCharacterCache;
-        private readonly PrefabsResolver _prefabsResolver;
 
         public LevelStateBuilder(GameResources gameResources, ResourceSettings resourceSettings,
-            RegistryManager registryManager, FontCharacterCache fontCharacterCache, PrefabsResolver prefabsResolver)
+            RegistryManager registryManager, FontCharacterCache fontCharacterCache)
         {
             _gameResources = gameResources;
             _resourceSettings = resourceSettings;
             _registryManager = registryManager;
             _fontCharacterCache = fontCharacterCache;
-            _prefabsResolver = prefabsResolver;
         }
 
         public void Create(ref LevelState levelState)
@@ -164,6 +162,12 @@ namespace BH.Core
                     levelState.Instances.AddDefault(textObject, ObjectType.TextObject, framerate);
                     levelState.TextInstances.AddDefault(textObject, framerate, _fontCharacterCache);
                     break;
+                case PrefabObject prefabObject:
+                    // Pure transform anchor for its already-materialized subtree, same as the bare
+                    // RectObject case - see BH.Core.Services.PrefabMaterializer for how its children
+                    // are created/kept in sync (never resolved at load time).
+                    levelState.Instances.AddDefault(prefabObject, ObjectType.PrefabObject, framerate);
+                    break;
                 default:
                     levelState.Instances.AddDefault(obj, ObjectType.RectObject, framerate);
                     break;
@@ -186,6 +190,7 @@ namespace BH.Core
                     levelState.TextInstances.Remove(objectId);
                     break;
                 case ObjectType.RectObject:
+                case ObjectType.PrefabObject:
                 default:
                     levelState.Instances.Remove(objectId);
                     break;
@@ -222,16 +227,12 @@ namespace BH.Core
 
         private void AddObjects(Level srcLevel, ref LevelState levelState, int framerate)
         {
-            // Objects
+            // Placed PrefabObject instances are already fully materialized, permanent objects
+            // living directly in srcLevel.Game.Objects (see BH.Core.Services.PrefabMaterializer) -
+            // there is nothing prefab-specific left to resolve at load time.
             foreach (var obj in srcLevel.Game.Objects.Values)
                 AddObject(obj, ref levelState, framerate);
-            
-            // Prefab objects
-            var prefabObjects = _prefabsResolver.ResolvePrefabs(srcLevel);
-            foreach (var prefabObject in prefabObjects.Values)
-                AddObject(prefabObject, ref levelState, framerate);
-            _prefabsResolver.Release(prefabObjects);
-            
+
             levelState.Ids.RebuildObjects();
         }
         private void RemoveObjects(ref LevelState levelState)

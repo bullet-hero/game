@@ -205,8 +205,9 @@ namespace BH.GamePlayer.Jobs
                     break;
                 }
                 case ObjectType.RectObject:
+                case ObjectType.PrefabObject:
                 {
-                    // Do nothing
+                    // Do nothing - a placement is a pure transform anchor, same as a bare RectObject.
                     break;
                 }
                 default: throw new ArgumentOutOfRangeException();

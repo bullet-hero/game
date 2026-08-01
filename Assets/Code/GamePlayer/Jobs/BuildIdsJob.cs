@@ -80,7 +80,8 @@ namespace BH.GamePlayer.Jobs
                         textIndex++;
                         break;
                     case ObjectType.RectObject:
-                        // Do nothing
+                    case ObjectType.PrefabObject:
+                        // Do nothing - a placement is a pure transform anchor, same as a bare RectObject.
                         break;
                     default: throw new ArgumentOutOfRangeException();
                 }

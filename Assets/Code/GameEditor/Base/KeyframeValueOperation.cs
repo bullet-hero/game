@@ -66,13 +66,18 @@ namespace BH.GameEditor.Base
 
         private void Apply(TKeyframe keyframe, Level level, ref LevelState levelState)
         {
-            var obj = (TObject)level.Game.Objects[ObjectId];
+            var scope = TargetScope ?? level.Game;
+            var obj = (TObject)scope.Objects[ObjectId];
             var list = GetKeyframes(obj);
             var index = FindIndexByFrame(list, Frame);
 
             _previousKeyframe = list[index];
             list[index] = keyframe;
-            GetGroup(ref levelState).SetElement(ObjectId, index, ToState(keyframe, level.Settings.Framerate));
+            // A keyframe edit inside a Prefab template has no LevelState entry of its own to touch -
+            // see KeyframeOperation's matching comment; the change reaches the canvas via
+            // PrefabMaterializer.Resync instead (see EditorExtensions).
+            if (scope == level.Game)
+                GetGroup(ref levelState).SetElement(ObjectId, index, ToState(keyframe, level.Settings.Framerate));
         }
 
         private static int FindIndexByFrame(List<TKeyframe> list, int frame)

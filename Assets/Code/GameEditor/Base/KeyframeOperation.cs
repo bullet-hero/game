@@ -100,16 +100,21 @@ namespace BH.GameEditor.Base
 
         public override void Redo(Level level, LevelMeta meta, ref LevelState levelState)
         {
-            var obj = (TObject)level.Game.Objects[ObjectId];
+            var scope = TargetScope ?? level.Game;
+            var obj = (TObject)scope.Objects[ObjectId];
             var framerate = level.Settings.Framerate;
+            // A keyframe edit inside a Prefab template has no LevelState entry of its own to touch
+            // (only a placement's MATERIALIZED copy is ever added to LevelState) - the change reaches
+            // the canvas via PrefabMaterializer.Resync instead (see EditorExtensions).
+            var syncLevelState = scope == level.Game;
 
             switch (Action)
             {
                 case KeyframeAction.Add:
-                    InsertKeyframe(obj, framerate, Frame, BuildNewKeyframe(obj, Frame), ref levelState);
+                    InsertKeyframe(obj, framerate, Frame, BuildNewKeyframe(obj, Frame), syncLevelState, ref levelState);
                     break;
                 case KeyframeAction.Remove:
-                    _removedCache = RemoveKeyframe(obj, Frame, ref levelState);
+                    _removedCache = RemoveKeyframe(obj, Frame, syncLevelState, ref levelState);
                     break;
                 case KeyframeAction.Move:
                 {
@@ -121,33 +126,35 @@ namespace BH.GameEditor.Base
                     _moveSkipped = SourceFrame != Frame && FindIndexByFrame(GetKeyframes(obj), Frame) >= 0;
                     if (_moveSkipped) break;
 
-                    var moved = RemoveKeyframe(obj, SourceFrame, ref levelState);
+                    var moved = RemoveKeyframe(obj, SourceFrame, syncLevelState, ref levelState);
                     moved.Frame = Frame;
-                    InsertKeyframe(obj, framerate, Frame, moved, ref levelState);
+                    InsertKeyframe(obj, framerate, Frame, moved, syncLevelState, ref levelState);
                     break;
                 }
             }
         }
         public override void Undo(Level level, LevelMeta meta, ref LevelState levelState)
         {
-            var obj = (TObject)level.Game.Objects[ObjectId];
+            var scope = TargetScope ?? level.Game;
+            var obj = (TObject)scope.Objects[ObjectId];
             var framerate = level.Settings.Framerate;
+            var syncLevelState = scope == level.Game;
 
             switch (Action)
             {
                 case KeyframeAction.Add:
-                    RemoveKeyframe(obj, Frame, ref levelState);
+                    RemoveKeyframe(obj, Frame, syncLevelState, ref levelState);
                     break;
                 case KeyframeAction.Remove:
-                    InsertKeyframe(obj, framerate, Frame, _removedCache, ref levelState);
+                    InsertKeyframe(obj, framerate, Frame, _removedCache, syncLevelState, ref levelState);
                     break;
                 case KeyframeAction.Move:
                 {
                     if (_moveSkipped) break; // Redo never moved anything - mirror that no-op here
 
-                    var moved = RemoveKeyframe(obj, Frame, ref levelState);
+                    var moved = RemoveKeyframe(obj, Frame, syncLevelState, ref levelState);
                     moved.Frame = SourceFrame;
-                    InsertKeyframe(obj, framerate, SourceFrame, moved, ref levelState);
+                    InsertKeyframe(obj, framerate, SourceFrame, moved, syncLevelState, ref levelState);
                     break;
                 }
             }
@@ -155,20 +162,20 @@ namespace BH.GameEditor.Base
 
         // ==================== shared sorted List<TKeyframe> + native group primitives ====================
 
-        private void InsertKeyframe(TObject obj, int framerate, int frame, TKeyframe keyframe, ref LevelState levelState)
+        private void InsertKeyframe(TObject obj, int framerate, int frame, TKeyframe keyframe, bool syncLevelState, ref LevelState levelState)
         {
             var list = GetKeyframes(obj);
             var index = FindInsertIndex(list, frame);
             list.Insert(index, keyframe);
-            InsertState(ref levelState, index, ToState(keyframe, framerate));
+            if (syncLevelState) InsertState(ref levelState, index, ToState(keyframe, framerate));
         }
-        private TKeyframe RemoveKeyframe(TObject obj, int frame, ref LevelState levelState)
+        private TKeyframe RemoveKeyframe(TObject obj, int frame, bool syncLevelState, ref LevelState levelState)
         {
             var list = GetKeyframes(obj);
             var index = FindIndexByFrame(list, frame);
             var removed = list[index];
             list.RemoveAt(index);
-            RemoveState(ref levelState, index);
+            if (syncLevelState) RemoveState(ref levelState, index);
             return removed;
         }
 

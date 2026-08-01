@@ -191,7 +191,7 @@ namespace BH.Services.GameEditor.Timelines
 
         private void OnObjectSelected(ObjectId objectId)
         {
-            if (_gameData.Level == null || !_gameData.Level.Game.Objects.TryGetValue(objectId, out var obj)) return;
+            if (_gameData.Level == null || !_gameData.ActiveObjectScope.Objects.TryGetValue(objectId, out var obj)) return;
 
             _audioSelection.DeselectAll(); // mutual exclusion - only one domain's tracks shown at once
 

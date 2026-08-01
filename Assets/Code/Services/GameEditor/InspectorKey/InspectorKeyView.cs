@@ -222,7 +222,7 @@ namespace BH.Services.GameEditor.InspectorKey
                 return;
             }
 
-            if (!_gameData.Level.Game.Objects.TryGetValue(key.AsObjectId, out var obj)) return;
+            if (!_gameData.ActiveObjectScope.Objects.TryGetValue(key.AsObjectId, out var obj)) return;
 
             UnbindCurrent();
             _boundKey = key;

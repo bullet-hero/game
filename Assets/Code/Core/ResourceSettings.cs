@@ -48,11 +48,9 @@ namespace BH.Core
         [field: SerializeField] public int PostProcessingCapacity { get; private set; } = 4;
         
         [field: Header("Prefab Values")]
-        [field: SerializeField] public int Prefabs_PoolCapacity { get; private set; } = 1024;
+        // Bounds nested-prefab recursion depth for both PrefabMaterializer.Resync's outward
+        // propagation and its cycle check - materialization has no per-level-load object pools to
+        // size anymore (see PrefabMaterializer's own doc comment: it only runs at edit time).
         [field: SerializeField] public int Prefabs_MaxInheritanceLevel { get; private set; } = 8;
-        [field: SerializeField] public int Prefabs_ResultsPoolCapacity { get; private set; } = 1024;
-        [field: SerializeField] public int Prefabs_ResolveIdsPoolCapacity { get; private set; } = 1024;
-        [field: SerializeField] public int Prefabs_ResolveModificationsPoolCapacity { get; private set; } = 1024;
-        [field: SerializeField] public int Prefabs_ResolvePrefabsPoolCapacity { get; private set; } = 32;
     }
 }

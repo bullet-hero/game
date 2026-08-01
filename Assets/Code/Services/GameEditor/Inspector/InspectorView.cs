@@ -27,11 +27,13 @@ namespace BH.Services.GameEditor.Inspector
         private readonly InspectorTextureView _textureView;
         private readonly InspectorObjectEffectView _effectView;
         private readonly InspectorTextView _textView;
+        private readonly InspectorPrefabView _prefabView;
 
         public InspectorView(GameData gameData, SelectionService selection, LevelEditor editor,
             OperationPool operationPool, EditorSettings editorSettings, ParentSelectorView parentSelectorView,
             TextureSelectorView textureSelectorView, ColliderSelectorView colliderSelectorView,
-            EffectSelectorView effectSelectorView,
+            EffectSelectorView effectSelectorView, PrefabSelectorView prefabSelectorView,
+            PrefabModeService prefabModeService,
             StringLocalizedEditorView stringLocalizedEditorView, FontSelectorView fontSelectorView,
             RegistryManager registryManager, GameResources gameResources, EditorPanelsService panels,
             VisualElement root) : base(root)
@@ -47,6 +49,8 @@ namespace BH.Services.GameEditor.Inspector
                 registryManager, textureSelectorView, effectSelectorView, panels, root);
             _textView = new InspectorTextView(editor, operationPool, editorSettings, gameData,
                 stringLocalizedEditorView, fontSelectorView, root);
+            _prefabView = new InspectorPrefabView(editor, operationPool, editorSettings, gameData,
+                prefabSelectorView, prefabModeService, root);
         }
 
         protected override void InitializeImpl()
@@ -54,16 +58,18 @@ namespace BH.Services.GameEditor.Inspector
             base.InitializeImpl();
             _selection.OnAdd.Subscribe(OnAdd).AddTo(_disposables);
             _selection.OnRemove.Subscribe(OnRemove).AddTo(_disposables);
-            
+
             _rectView.Initialize();
             _textureView.Initialize();
             _effectView.Initialize();
             _textView.Initialize();
+            _prefabView.Initialize();
 
             _rectView.AddTo(_disposables);
             _textureView.AddTo(_disposables);
             _effectView.AddTo(_disposables);
             _textView.AddTo(_disposables);
+            _prefabView.AddTo(_disposables);
         }
         protected override void DisposeImpl()
         {
@@ -73,8 +79,20 @@ namespace BH.Services.GameEditor.Inspector
 
         private void OnAdd(ObjectId objectId)
         {
-            var objectType = _gameData.LevelState.Instances.ObjectTypes[objectId];
-            var obj = _gameData.Level.Game.Objects[objectId];
+            // TryGetValue, not the indexer: while in Prefab Mode (ActiveObjectScope == a Prefab
+            // template), a raw 3D-canvas click still resolves against whatever is actually
+            // RENDERED - i.e. a real, level-scoped materialized object (see PrefabMaterializer) -
+            // never a template-only inner id, since those have no independent visual identity of
+            // their own. Such a click's id genuinely doesn't exist in the current scope; ignore it
+            // rather than crash. Selecting a template's own inner objects only ever happens through
+            // PrefabTimelineView, whose clip ids are already correctly scoped.
+            if (!_gameData.ActiveObjectScope.Objects.TryGetValue(objectId, out var obj)) return;
+
+            // Read the type off the model directly, not LevelState.Instances.ObjectTypes - an inner
+            // template object selected while in Prefab Mode has no LevelState entry at all (see
+            // BH.Core.Services.PrefabMaterializer's own doc comment on why materialization is
+            // edit-time only).
+            var objectType = obj.GetModelType();
 
             switch (objectType)
             {
@@ -101,6 +119,12 @@ namespace BH.Services.GameEditor.Inspector
                     _textView.Bind((TextObject)obj);
                     break;
                 }
+                case ObjectType.PrefabObject:
+                {
+                    _rectView.Bind(obj);
+                    _prefabView.Bind((PrefabObject)obj);
+                    break;
+                }
                 default: throw new ArgumentOutOfRangeException();
             }
         }
@@ -109,6 +133,7 @@ namespace BH.Services.GameEditor.Inspector
             _textView.Unbind();
             _effectView.Unbind();
             _textureView.Unbind();
+            _prefabView.Unbind();
             _rectView.Unbind();
         }
     }

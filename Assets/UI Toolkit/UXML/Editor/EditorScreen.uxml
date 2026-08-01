@@ -212,6 +212,31 @@
                             </ui:VisualElement>
                         </ui:VisualElement>
                     </ui:Tab>
+                    <ui:Tab label="Prefab" name="timeline-prefab-tab" tabindex="4" style="flex-grow: 1;">
+                        <ui:VisualElement name="timeline-container" style="flex-grow: 1;">
+                            <ui:VisualElement name="prefab-timeline-breadcrumb" class="bg3" style="height: 32px; flex-direction: row; align-items: center; padding-left: 8px; padding-right: 8px;">
+                                <ui:Label text="Editing Prefab '...'" name="prefab-timeline-title" class="text1" style="flex-grow: 1; flex-shrink: 1; font-size: 18px;"/>
+                                <ui:Button text="Save &amp; Close" name="prefab-timeline-close" class="btn1" style="font-size: 16px;"/>
+                            </ui:VisualElement>
+                            <ui:VisualElement name="" style="flex-direction: row; height: 50px;">
+                                <ui:VisualElement name="timeline-context-buttons" class="bg3" style="width: 125px; height: 100%; flex-direction: row; justify-content: space-around;">
+                                    <ui:Button text="" name="timeline-focus-marker" class="btn-check1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Marker2.psd?fileID=2800000&amp;guid=0affa8d48723a1b46b6552310808d1c8&amp;type=3#Marker2&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; aspect-ratio: 1; height: 100%; background-size: 70% 70%; display: flex;"/>
+                                    <ui:Button text="" name="timeline-reset" class="btn-check1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/UI/Restart.psd?fileID=2800000&amp;guid=68c8365577bc3104db7d0d21d634e811&amp;type=3#Restart&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; aspect-ratio: 1; height: 100%; background-size: 70% 70%; display: flex;"/>
+                                </ui:VisualElement>
+                                <ui:ScrollView mode="Horizontal" name="timeline-horizontal-view" horizontal-scroller-visibility="Hidden" vertical-scroller-visibility="Hidden" class="scrollview1" style="height: 100%; flex-grow: 1;">
+                                    <ui:VisualElement name="timeline-horizontal-container" class="bg2" style="width: 1500px;"/>
+                                </ui:ScrollView>
+                            </ui:VisualElement>
+                            <ui:VisualElement style="flex-grow: 1; flex-direction: row;">
+                                <ui:ScrollView name="timeline-vertical-view" horizontal-scroller-visibility="Hidden" vertical-scroller-visibility="Hidden" class="scrollview1" style="width: 125px;">
+                                    <ui:VisualElement name="timeline-vertical-container" style="height: 1000px;"/>
+                                </ui:ScrollView>
+                                <ui:ScrollView mode="VerticalAndHorizontal" name="timeline-view" class="scrollview1" style="flex-grow: 1;">
+                                    <ui:VisualElement name="timeline-container" style="width: 1500px; height: 1000px;"/>
+                                </ui:ScrollView>
+                            </ui:VisualElement>
+                        </ui:VisualElement>
+                    </ui:Tab>
                 </ui:TabView>
             </ui:VisualElement>
         </ui:VisualElement>
@@ -296,6 +321,16 @@
                                     </ui:VisualElement>
                                 </ui:VisualElement>
                             </ui:VisualElement>
+                        </ui:Foldout>
+                        <ui:Foldout text="Prefab" name="inspector-prefab-foldout" value="true" class="foldout1">
+                            <ui:VisualElement class="inspector-fields" style="flex-grow: 1; flex-direction: row;">
+                                <ui:Button text="(none)" name="inspector-prefab-id" class="btn1" style="flex-grow: 1; font-size: 20px;"/>
+                            </ui:VisualElement>
+                            <ui:Button text="Edit Prefab" name="inspector-prefab-edit" class="btn1 inspector-fields" style="font-size: 18px;"/>
+                            <ui:Label text="Object Ids" class="text1" style="margin-top: 6px; -unity-font-style: bold;"/>
+                            <ui:VisualElement name="inspector-prefab-object-ids" style="flex-direction: column;"/>
+                            <ui:Label text="Modifications" class="text1" style="margin-top: 6px; -unity-font-style: bold;"/>
+                            <ui:VisualElement name="inspector-prefab-modifications" style="flex-direction: column;"/>
                         </ui:Foldout>
                     </ui:ScrollView>
                 </ui:Tab>
@@ -563,7 +598,8 @@
             <ui:VisualElement name="content" style="flex-grow: 1; padding-top: 4px; padding-right: 12px; padding-bottom: 4px; padding-left: 12px;">
                 <ui:TextField placeholder-text="Search..." name="search" class="searchfield1" style="font-size: 26px;"/>
                 <ui:Button text="No Parent" name="no-parent" class="btn1" style="font-size: 22px; margin-top: 4px; margin-bottom: 4px;"/>
-                <ui:Button text="Camera" name="camera-parent" class="btn1" style="font-size: 22px; margin-top: 4px; margin-bottom: 4px;"/>
+                <ui:Button text="Prefab Root" name="prefab-root-parent" class="btn1" style="font-size: 22px; margin-bottom: 4px; display: none;"/>
+                <ui:Button text="Camera" name="camera-parent" class="btn1" style="font-size: 22px; margin-bottom: 4px;"/>
                 <ui:ListView name="content-list" fixed-item-height="48" selection-type="Single" class="scrollview1" style="flex-grow: 1;"/>
             </ui:VisualElement>
             <ui:VisualElement name="buttons" style="height: 12%; flex-direction: row; justify-content: center; align-items: center;">
@@ -627,6 +663,22 @@
                     <ui:Foldout text="User-defined" value="true" class="foldout1" style="margin-top: 8px;">
                         <ui:VisualElement name="collider-selector-userdefined-grid" style="flex-direction: row; flex-wrap: wrap;"/>
                     </ui:Foldout>
+                </ui:ScrollView>
+            </ui:VisualElement>
+            <ui:VisualElement name="buttons" style="height: 12%; flex-direction: row; justify-content: center; align-items: center;">
+                <ui:Button text="Cancel" name="cancel" class="btn1" style="font-size: 30px;"/>
+            </ui:VisualElement>
+            <ui:Button text="" name="close" class="btn-icon1" style="position: absolute; top: 5px; right: 5px; width: 50px; aspect-ratio: 1; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Clear.psd?fileID=2800000&amp;guid=486f41415993c214fb4679ddbb568b1d&amp;type=3#Clear&quot;);"/>
+        </ui:VisualElement>
+    </ui:VisualElement>
+    <ui:VisualElement name="prefab-selector-view" style="flex-grow: 1; position: absolute; top: -2px; left: 0; right: 0; bottom: 3px; background-color: rgba(0, 0, 0, 0.2); display: none;">
+        <ui:VisualElement name="window" class="background bg1" style="position: absolute; top: 15%; right: 30%; bottom: 15%; left: 30%;">
+            <ui:VisualElement name="top" style="height: 10%; flex-direction: row;">
+                <ui:Label text="Select Prefab" class="text1" style="flex-grow: 1; flex-shrink: 1; font-size: 36px; -unity-text-align: middle-center;"/>
+            </ui:VisualElement>
+            <ui:VisualElement name="content" style="flex-grow: 1; padding-top: 4px; padding-right: 12px; padding-bottom: 4px; padding-left: 12px;">
+                <ui:ScrollView class="scrollview1" style="flex-grow: 1;">
+                    <ui:VisualElement name="prefab-selector-grid" style="flex-direction: row; flex-wrap: wrap;"/>
                 </ui:ScrollView>
             </ui:VisualElement>
             <ui:VisualElement name="buttons" style="height: 12%; flex-direction: row; justify-content: center; align-items: center;">

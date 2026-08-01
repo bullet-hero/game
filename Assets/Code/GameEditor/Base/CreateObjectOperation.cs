@@ -2,6 +2,7 @@
 using BH.Core;
 using BH.GameEditor.Values;
 using BH.SDK.Models;
+using BH.SDK.Models.Interfaces;
 using BH.SDK.Models.Objects;
 using BH.SDK.Models.Primitives;
 using BH.SDK.Rules;
@@ -55,6 +56,7 @@ namespace BH.GameEditor.Base
         public override void Redo(Level level, LevelMeta meta, ref LevelState levelState)
         {
             var framerate = level.Settings.Framerate;
+            var scope = TargetScope ?? level.Game;
 
             TObject obj;
             if (_objectCache.Initialized)
@@ -68,8 +70,8 @@ namespace BH.GameEditor.Base
 
                 var endFrame = math.min(level.Settings.FrameLength, _startFrame + frameLength);
                 var startFrame = math.max(_startFrame, endFrame - frameLength);
-                var objectId = level.Settings.GetNextObjectId();
-                var layer = FindFirstFreeLayer(level, _requestedLayer);
+                var objectId = (TargetCounter ?? level.Settings).GetNextObjectId();
+                var layer = FindFirstFreeLayer(scope, _requestedLayer);
 
                 obj = new TObject
                 {
@@ -84,25 +86,28 @@ namespace BH.GameEditor.Base
             }
 
             _objectCache.Set(obj);
-            level.Game.Objects.Add(obj.ObjectId, obj);
-            StateBuilder.AddObject(obj, ref levelState, framerate);
+            scope.Objects.Add(obj.ObjectId, obj);
+            // Only a level-hosted creation needs live LevelState - one nested inside a Prefab
+            // template gets picked up by PrefabMaterializer.Resync instead (see EditorExtensions).
+            if (scope == level.Game) StateBuilder.AddObject(obj, ref levelState, framerate);
         }
 
         public override void Undo(Level level, LevelMeta meta, ref LevelState levelState)
         {
             var obj = _objectCache.Get();
-            level.Game.Objects.Remove(obj.ObjectId);
-            StateBuilder.RemoveObject(obj.ObjectId, ref levelState);
+            var scope = TargetScope ?? level.Game;
+            scope.Objects.Remove(obj.ObjectId);
+            if (scope == level.Game) StateBuilder.RemoveObject(obj.ObjectId, ref levelState);
         }
 
-        // Smallest Layer value >= startLayer not already used by any object currently in the
-        // level - toolbar/hierarchy-created objects search from DefaultLayer; timeline
-        // right-click-to-create searches from the clicked lane, so an already-occupied lane
-        // doesn't overlap the new object onto an existing one.
-        private static int FindFirstFreeLayer(Level level, int startLayer)
+        // Smallest Layer value >= startLayer not already used by any object currently in scope -
+        // toolbar/hierarchy-created objects search from DefaultLayer; timeline right-click-to-create
+        // searches from the clicked lane, so an already-occupied lane doesn't overlap the new
+        // object onto an existing one.
+        private static int FindFirstFreeLayer(IObjectScope scope, int startLayer)
         {
             var usedLayers = new HashSet<int>();
-            foreach (var obj in level.Game.Objects.Values)
+            foreach (var obj in scope.Objects.Values)
                 usedLayers.Add(obj.Layer);
 
             var layer = startLayer;

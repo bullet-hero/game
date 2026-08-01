@@ -43,7 +43,8 @@ namespace BH.GameEditor.Operations.Objects
 
         public override void Redo(Level level, LevelMeta meta, ref LevelState levelState)
         {
-            var obj = level.Game.Objects[ObjectId];
+            var scope = TargetScope ?? level.Game;
+            var obj = scope.Objects[ObjectId];
             _prevStart = obj.StartFrame;
             _prevEnd = obj.EndFrame;
             _prevLayer = obj.Layer;
@@ -52,16 +53,22 @@ namespace BH.GameEditor.Operations.Objects
             obj.EndFrame = _prevEnd + DeltaFrame;
             obj.Layer = _prevLayer + DeltaLayer;
 
-            Apply(ref levelState, obj.StartFrame, obj.EndFrame, obj.Layer, level.Settings.Framerate);
+            // A moved object inside a Prefab template has no LevelState entry of its own to touch -
+            // see KeyframeOperation's matching comment; the change reaches the canvas via
+            // PrefabMaterializer.Resync instead (see EditorExtensions).
+            if (scope == level.Game)
+                Apply(ref levelState, obj.StartFrame, obj.EndFrame, obj.Layer, level.Settings.Framerate);
         }
         public override void Undo(Level level, LevelMeta meta, ref LevelState levelState)
         {
-            var obj = level.Game.Objects[ObjectId];
+            var scope = TargetScope ?? level.Game;
+            var obj = scope.Objects[ObjectId];
             obj.StartFrame = _prevStart;
             obj.EndFrame = _prevEnd;
             obj.Layer = _prevLayer;
 
-            Apply(ref levelState, _prevStart, _prevEnd, _prevLayer, level.Settings.Framerate);
+            if (scope == level.Game)
+                Apply(ref levelState, _prevStart, _prevEnd, _prevLayer, level.Settings.Framerate);
         }
 
         private void Apply(ref LevelState levelState, int startFrame, int endFrame, int layer, int framerate)

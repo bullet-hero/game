@@ -111,8 +111,12 @@ namespace BH.Services.GameEditor.InspectorEffect
         private void OnSelectionAdd(ObjectId objectId)
         {
             if (_gameData.Level == null || !_gameData.LevelState.Initialized) return;
-            if (_gameData.LevelState.Instances.ObjectTypes[objectId] != ObjectType.EffectObject) return;
-            if (!_gameData.Level.Game.Objects.TryGetValue(objectId, out var obj)) return;
+            // Read the type off the model directly, not LevelState.Instances.ObjectTypes - an inner
+            // template object selected while in Prefab Mode has no LevelState entry at all (see
+            // BH.Core.Services.PrefabMaterializer's own doc comment on why materialization is
+            // edit-time only) - same reasoning as InspectorView.OnAdd.
+            if (!_gameData.ActiveObjectScope.Objects.TryGetValue(objectId, out var obj)) return;
+            if (obj.GetModelType() != ObjectType.EffectObject) return;
 
             UnbindCurrent();
             _boundObjectId = objectId;
@@ -157,7 +161,7 @@ namespace BH.Services.GameEditor.InspectorEffect
         private void OnOperationApplied(LevelEditorOperation operation)
         {
             if (!IsBound) return;
-            if (!_gameData.Level.Game.Objects.TryGetValue(_boundObjectId, out var obj)) return;
+            if (!_gameData.ActiveObjectScope.Objects.TryGetValue(_boundObjectId, out var obj)) return;
 
             var effectObject = (EffectObject)obj;
             RefreshBriefInfo(effectObject);
@@ -182,7 +186,7 @@ namespace BH.Services.GameEditor.InspectorEffect
         private void OnNameChanged(ChangeEvent<string> evt)
         {
             if (!IsBound) return;
-            if (!_gameData.Level.Game.Objects.TryGetValue(_boundObjectId, out var obj)) return;
+            if (!_gameData.ActiveObjectScope.Objects.TryGetValue(_boundObjectId, out var obj)) return;
 
             var effectObject = (EffectObject)obj;
             if (!_gameData.Level.Resources.Effects.TryGetValue(effectObject.EffectId, out var effectData) || evt.newValue == effectData.Name) return;

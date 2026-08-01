@@ -2,6 +2,7 @@
 using BH.Core;
 using BH.GameEditor.Values;
 using BH.SDK.Models;
+using BH.SDK.Models.Interfaces;
 using BH.SDK.Models.Objects;
 using BH.SDK.Models.Primitives;
 using BH.SDK.Rules;
@@ -36,24 +37,28 @@ namespace BH.GameEditor.Base
         public override void Redo(Level level, LevelMeta meta, ref LevelState levelState)
         {
             if (ActiveLevel) Redo(level);
-            if (ActiveState) Redo(ref levelState);
+            // A side-channel LevelState write (e.g. OpLevelObjectColliderId's TextureInstances.Colliders)
+            // is keyed by ObjectId in the level's own LevelState - an inner template id scoped to a
+            // Prefab has no entry there at all (only a placement's materialized copy does). Skip it;
+            // PrefabMaterializer.Resync (see EditorExtensions) propagates the change instead.
+            if (ActiveState && (TargetScope ?? level.Game) == level.Game) Redo(ref levelState);
         }
         public override void Undo(Level level, LevelMeta meta, ref LevelState levelState)
         {
             if (ActiveLevel) Undo(level);
-            if (ActiveState) Undo(ref levelState);
+            if (ActiveState && (TargetScope ?? level.Game) == level.Game) Undo(ref levelState);
         }
         
         public void Redo(Level level)
         {
-            var obj = (TObject)level.Game.Objects[ObjectId];
+            var obj = (TObject)(TargetScope ?? level.Game).Objects[ObjectId];
             var value = GetValue(obj);
             _cachedValueLevel.Set(value); // save
             SetValue(obj, Value);
         }
         public void Undo(Level level)
         {
-            var obj = (TObject)level.Game.Objects[ObjectId];
+            var obj = (TObject)(TargetScope ?? level.Game).Objects[ObjectId];
             SetValue(obj, _cachedValueLevel.Get()); // return
         }
 

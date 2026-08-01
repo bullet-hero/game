@@ -36,6 +36,13 @@ namespace BH.Services.GameEditor.Settings
         [field: SerializeField] public VisualTreeAsset ThemeLibraryItemTemplate { get; private set; }
         [field: SerializeField] public VisualTreeAsset EffectLibraryItemTemplate { get; private set; }
         [field: SerializeField] public VisualTreeAsset ColliderLibraryItemTemplate { get; private set; }
+        // NEW fields - null until the author assigns Assets/UI Toolkit/UXML/Utils/LevelPrefabItem.uxml
+        // and PrefabLibraryItem.uxml to these two slots in the Inspector (a brand-new SerializeField
+        // on an already-serialized asset picks up this C# default of null, not a resized-array
+        // situation like ObjectTypeLogos - but a null VisualTreeAsset still needs to be assigned
+        // manually, ListView.MakeItem would otherwise instantiate nothing).
+        [field: SerializeField] public VisualTreeAsset LevelPrefabItemTemplate { get; private set; }
+        [field: SerializeField] public VisualTreeAsset PrefabLibraryItemTemplate { get; private set; }
         [field: SerializeField] public float ConsoleMessageExistTime { get; private set; } = 3f;
         
         [field: SerializeField] public Texture[] FrameHierarchyElementIcons { get; private set; } = new Texture[4];
@@ -44,7 +51,12 @@ namespace BH.Services.GameEditor.Settings
         [field: SerializeField] public Texture2D CollisionEnable { get; private set; }
         [field: SerializeField] public Texture2D CollisionDisable { get; private set; }
         
-        [field: SerializeField] public Texture2D[] ObjectTypeLogos { get; private set; } = new Texture2D[10]; // FrameHierarchyType
+        // FrameHierarchyType - IMPORTANT: bumped from 10 to 11 (added PrefabObject) - an ALREADY
+        // SERIALIZED EditorSettings.asset keeps its old 10-element array until the author manually
+        // resizes it to 11 in the Inspector and assigns a logo for the new PrefabObject slot, or
+        // FrameHierarchyView throws IndexOutOfRangeException the moment a PrefabObject placement
+        // appears in a level.
+        [field: SerializeField] public Texture2D[] ObjectTypeLogos { get; private set; } = new Texture2D[11];
 
         [field: Header("Timeline")]
         [field: SerializeField] public BaseTimelineView.Config TimelineConfig { get; private set; } = BaseTimelineView.Config.Default;
@@ -62,6 +74,10 @@ namespace BH.Services.GameEditor.Settings
         [field: SerializeField] public LaneLinesDrawer.Config LaneLinesDrawerConfig { get; private set; } = LaneLinesDrawer.Config.DefaultBoundaries;
         [field: SerializeField] public TimelineItemsDrawer.Config TimelineItemsDrawerConfig { get; private set; } = TimelineItemsDrawer.Config.Default;
         [field: SerializeField] public TimeArrowDrawer.Config TimeArrowDrawerConfig { get; private set; } = TimeArrowDrawer.Config.Default;
+        // GlobalTimelineView clip tint for an object that came from a placed PrefabObject instance
+        // (the placement itself, or one of its materialized children) - see GlobalTimelineView.
+        // RebuildFromLevelState/ITimelineItemsSource.GetItemTint.
+        [field: SerializeField] public Color PrefabItemTintColor { get; private set; } = new(0.55f, 0.35f, 0.85f, 0.85f);
 
         [field: Header("Audio Timeline")]
         // Taller than the shared Timeline section's laneHeight (24f) so a waveform has room to

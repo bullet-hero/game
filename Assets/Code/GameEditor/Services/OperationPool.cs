@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using BH.Core;
+using BH.Core.Services;
 using BH.GameEditor.Base;
 using BH.Shared.Utils;
 using UnityEngine.Assertions;
@@ -12,18 +13,21 @@ namespace BH.GameEditor.Services
     public class OperationPool : IDisposable
     {
         private readonly LevelStateBuilder _builder;
+        private readonly PrefabMaterializer _prefabMaterializer;
         private readonly Dictionary<Type, ObjectPool<LevelEditorOperation>> _pools;
-        
+
         private static readonly Type[] OperationTypes;
 
         static OperationPool()
         {
             OperationTypes = ReflectionUtils.GetImplementations<LevelEditorOperation>().ToArray();
         }
-        public OperationPool(LevelEditorSettings levelEditorSettings, LevelStateBuilder builder)
+        public OperationPool(LevelEditorSettings levelEditorSettings, LevelStateBuilder builder,
+            PrefabMaterializer prefabMaterializer)
         {
             _builder = builder ?? throw new ArgumentNullException(nameof(builder));
-            
+            _prefabMaterializer = prefabMaterializer ?? throw new ArgumentNullException(nameof(prefabMaterializer));
+
             _pools = new Dictionary<Type, ObjectPool<LevelEditorOperation>>(OperationTypes.Length);
             foreach (var type in OperationTypes)
             {
@@ -58,7 +62,7 @@ namespace BH.GameEditor.Services
             LevelEditorOperation OnCreate()
             {
                 var operation = (LevelEditorOperation)Activator.CreateInstance(type);
-                operation.Construct(_builder);
+                operation.Construct(_builder, _prefabMaterializer);
                 return operation;
             }
 

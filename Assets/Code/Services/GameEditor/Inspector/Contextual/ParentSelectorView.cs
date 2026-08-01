@@ -29,6 +29,7 @@ namespace BH.Services.GameEditor.Inspector.Contextual
 
         private readonly TextField _search;
         private readonly Button _noParent;
+        private readonly Button _prefabRootParent;
         private readonly Button _cameraParent;
         private readonly ListView _listView;
         private readonly Button _cancel;
@@ -49,6 +50,7 @@ namespace BH.Services.GameEditor.Inspector.Contextual
 
             _search = Root.Q<TextField>("search");
             _noParent = Root.Q<Button>("no-parent");
+            _prefabRootParent = Root.Q<Button>("prefab-root-parent");
             _cameraParent = Root.Q<Button>("camera-parent");
             _listView = Root.Q<ListView>("content-list");
             _cancel = Root.Q<Button>("cancel");
@@ -66,6 +68,7 @@ namespace BH.Services.GameEditor.Inspector.Contextual
             base.InitializeImpl();
             _search.SubscribeCallbackValue(OnSearchChanged).AddTo(_disposables);
             _noParent.SubscribeCallback<ClickEvent>(OnNoParentClicked).AddTo(_disposables);
+            _prefabRootParent.SubscribeCallback<ClickEvent>(OnPrefabRootParentClicked).AddTo(_disposables);
             _cameraParent.SubscribeCallback<ClickEvent>(OnCameraParentClicked).AddTo(_disposables);
             _cancel.SubscribeCallback<ClickEvent>(OnCancelClicked).AddTo(_disposables);
             _close.SubscribeCallback<ClickEvent>(OnCancelClicked).AddTo(_disposables);
@@ -84,15 +87,23 @@ namespace BH.Services.GameEditor.Inspector.Contextual
             _search.SetValueWithoutNotify(string.Empty);
         }
 
-        /// <summary> Opens the picker for objectId (excluded from the list along with its own descendants — see ObjectSearchService.IsSameOrDescendant), invoking onPicked with the chosen parent id ("No Parent" -> IdRules.NullObjectId) once, or never if cancelled/closed. </summary>
+        /// <summary> Opens the picker for objectId (excluded from the list along with its own descendants — see ObjectSearchService.IsSameOrDescendant), invoking onPicked with the chosen parent id ("No Parent"/"Prefab Root" -> ObjectId.Null/ObjectId.PrefabRoot, both of which resolve identically once materialized - see PrefabMaterializer.RemapParents) once, or never if cancelled/closed. </summary>
         public void Open(ObjectId objectId, Action<ObjectId> onPicked)
         {
             _currentObjectId = objectId;
             _onPicked = onPicked;
             _search.SetValueWithoutNotify(string.Empty);
 
-            var child = _gameData.Level.Game.Objects[objectId];
+            var child = _gameData.ActiveObjectScope.Objects[objectId];
             _noParent.text = $"No Parent (object is {child.StartFrame}-{child.EndFrame})";
+
+            // Prefab Root only makes sense inside a Prefab template (see ObjectId.PrefabRoot's own
+            // doc comment); Camera is a level-global reserved object with no meaning inside one -
+            // the author explicitly asked for these to be mutually exclusive, not just "both work,
+            // pick either" (see root CLAUDE.md's Prefab-system plan / this request's own wording).
+            var inPrefabMode = _gameData.ActivePrefabId != null;
+            _prefabRootParent.style.display = inPrefabMode ? DisplayStyle.Flex : DisplayStyle.None;
+            _cameraParent.style.display = inPrefabMode ? DisplayStyle.None : DisplayStyle.Flex;
 
             Refresh(string.Empty).Forget();
             Show();
@@ -125,9 +136,13 @@ namespace BH.Services.GameEditor.Inspector.Contextual
                 Pick(entry.ObjectId);
         }
         private void OnNoParentClicked(ClickEvent evt) => Pick(ObjectId.Null);
+        // Explicit alias for "attach to this placement's root" - resolves identically to No Parent
+        // once materialized (see PrefabMaterializer.RemapParents), only shown in Prefab Mode.
+        private void OnPrefabRootParentClicked(ClickEvent evt) => Pick(ObjectId.PrefabRoot);
         // The camera is a reserved slot (ObjectId.Camera), not a regular authored object, so it
         // never shows up in the searchable list (ObjectSearchService only knows about
-        // Level.Game.Objects entries) - always exists, so it's offered as its own fixed option.
+        // ActiveObjectScope.Objects entries) - always exists at level scope, so it's offered as its
+        // own fixed option there (hidden entirely in Prefab Mode - see Open()).
         private void OnCameraParentClicked(ClickEvent evt) => Pick(ObjectId.Camera);
         private void OnCancelClicked(ClickEvent evt) => Hide();
 

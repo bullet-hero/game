@@ -106,7 +106,7 @@ namespace BH.Services.GameEditor.Services
                     continue;
                 }
 
-                if (!_gameData.Level.Game.Objects.TryGetValue(key.AsObjectId, out var obj)) continue;
+                if (!_gameData.ActiveObjectScope.Objects.TryGetValue(key.AsObjectId, out var obj)) continue;
 
                 var operation = (IKeyframeOperation)_operationPool.Get(KeyOperationTypes.GetStructural((KeyTrack)key.Track, obj));
                 operation.InitRemove(key.AsObjectId, key.Frame);

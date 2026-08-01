@@ -58,7 +58,7 @@ namespace BH.Services.Root
             builder.Register<LevelLoaderService>(Lifetime.Singleton).AsSelf();
             builder.Register<InframeObjectIdPool>(Lifetime.Singleton).AsSelf();
             builder.Register<InframeEffectIdPool>(Lifetime.Singleton).AsSelf();
-            builder.Register<PrefabsResolver>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
+            builder.Register<PrefabMaterializer>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
             builder.Register<ResourceManager>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
             builder.Register<RegistryManager>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
             builder.Register<FontCharacterCache>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
@@ -74,6 +74,7 @@ namespace BH.Services.Root
             builder.Register<ThemeLibraryService>(Lifetime.Singleton).AsSelf();
             builder.Register<EffectLibraryService>(Lifetime.Singleton).AsSelf();
             builder.Register<ColliderLibraryService>(Lifetime.Singleton).AsSelf();
+            builder.Register<PrefabLibraryService>(Lifetime.Singleton).AsSelf();
             
             builder.Register<ViewManager>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<UserLogger>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();

@@ -52,6 +52,11 @@ namespace BH.Core.Utils
             var path = GetPath(BasePathType.PersistentData, FileNames.ResourcesDirectory, FileNames.CollidersDirectory);
             return new DirectoryInfo(path);
         }
+        public static DirectoryInfo GetPrefabsDirectoryInfo()
+        {
+            var path = GetPath(BasePathType.PersistentData, FileNames.ResourcesDirectory, FileNames.PrefabsDirectory);
+            return new DirectoryInfo(path);
+        }
 
         // Resolves a base file name (no extension, e.g. "level"/"metadata"/a GUID) to whichever
         // serialized variant actually exists on disk, trying .json first (the default format) then

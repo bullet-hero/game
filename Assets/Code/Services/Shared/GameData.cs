@@ -4,6 +4,8 @@ using BH.Core.Models;
 using BH.Core.Utils;
 using BH.GamePlayer.Models;
 using BH.SDK.Models;
+using BH.SDK.Models.Interfaces;
+using BH.SDK.Models.Primitives;
 
 namespace BH.Services.Shared
 {
@@ -76,10 +78,30 @@ namespace BH.Services.Shared
         public void SetLevel(Level level)
         {
             Level = level;
+            ResetActiveScope();
         }
         public void ClearLevel()
         {
             Level = null;
+            ResetActiveScope();
+        }
+
+        // Which object dictionary editor operations currently target - Level.Game by default, or a
+        // Prefab's own template while Prefab Mode is editing its content (see
+        // Services.GameEditor's PrefabModeService/EditorExtensions). ActivePrefabId is null exactly
+        // when ActiveObjectScope == Level.Game.
+        public IObjectScope ActiveObjectScope { get; private set; }
+        public PrefabId? ActivePrefabId { get; private set; }
+
+        public void SetActiveScope(IObjectScope scope, PrefabId prefabId)
+        {
+            ActiveObjectScope = scope;
+            ActivePrefabId = prefabId;
+        }
+        public void ResetActiveScope()
+        {
+            ActiveObjectScope = Level?.Game;
+            ActivePrefabId = null;
         }
 
         public LevelState LevelState;

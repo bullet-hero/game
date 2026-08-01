@@ -5,6 +5,7 @@ using BH.GameEditor;
 using BH.GameEditor.Operations;
 using BH.GameEditor.Operations.Objects;
 using BH.GameEditor.Services;
+using BH.SDK.Models.Objects;
 using BH.SDK.Models.Primitives;
 using BH.SDK.Rules;
 using BH.Services.GameEditor.Services;
@@ -52,6 +53,11 @@ namespace BH.Services.GameEditor.Timelines
         private readonly Dictionary<int, TimelineItem> _items = new();
         private readonly TimelineBindings<ObjectId> _bindings = new();
         private readonly Dictionary<ObjectId, int> _objectIdToTimelineId = new();
+
+        // Every object that came from a placed PrefabObject instance - the placement itself, or one
+        // of its materialized children (see BH.Core.Services.PrefabMaterializer) - rebuilt alongside
+        // everything else in RebuildFromLevelState, consumed by GetItemTint.
+        private readonly HashSet<ObjectId> _prefabTaggedIds = new();
 
         private int _dataVersion;
         
@@ -139,10 +145,22 @@ namespace BH.Services.GameEditor.Timelines
             _items.Clear();
             _bindings.Clear();
             _objectIdToTimelineId.Clear();
+            _prefabTaggedIds.Clear();
 
             var minLane = _editorSettings.DefaultMinLayer;
             var maxLane = _editorSettings.DefaultMaxLayer;
-            
+
+            // Prefab-sourced tagging (see GetItemTint): a placement's own id, plus every id it
+            // materialized (its ObjectIds.Values) - collected in its own pass since a placement can
+            // be discovered before or after the children it tags, in dictionary iteration order.
+            foreach (var obj in _gameData.Level.Game.Objects.Values)
+            {
+                if (obj is not PrefabObject placement) continue;
+                _prefabTaggedIds.Add(placement.ObjectId);
+                foreach (var outerId in placement.ObjectIds.Values)
+                    _prefabTaggedIds.Add(outerId);
+            }
+
             foreach (var pair in _gameData.Level.Game.Objects)
             {
                 var obj = pair.Value;
@@ -150,7 +168,7 @@ namespace BH.Services.GameEditor.Timelines
                 // user objects only — camera/local-player/inframes aren't written via AddDefault anyway
 
                 var duration = math.max(obj.EndFrame - obj.StartFrame, 1);
-                
+
                 minLane = math.min(minLane, obj.Layer);
                 maxLane = math.max(maxLane, obj.Layer);
 
@@ -279,12 +297,22 @@ namespace BH.Services.GameEditor.Timelines
             AddContextMenuButton("Add Texture", OnAddTextureFromContext);
             AddContextMenuButton("Add Effect", OnAddEffectFromContext);
             AddContextMenuButton("Add Text", OnAddTextFromContext);
+            AddContextMenuButton("Add Prefab", OnAddPrefabFromContext);
         }
 
         private void OnAddRectFromContext()
         {
             if (!TryGetContextFrameLayer(out var frame, out var layer)) return;
             var operation = _operationPool.Get<OpLevelCreateRectObject>();
+            operation.Init(frame, layer, GetSelectedParentId());
+            _levelEditor.Execute(operation, _gameData);
+        }
+        // Created empty (PrefabId.Null) - pick which Prefab it references afterward via the
+        // Inspector's PrefabSelectorView (see InspectorPrefabView/OpLevelObjectPrefabId).
+        private void OnAddPrefabFromContext()
+        {
+            if (!TryGetContextFrameLayer(out var frame, out var layer)) return;
+            var operation = _operationPool.Get<OpLevelCreatePrefabObject>();
             operation.Init(frame, layer, GetSelectedParentId());
             _levelEditor.Execute(operation, _gameData);
         }
@@ -382,6 +410,13 @@ namespace BH.Services.GameEditor.Timelines
         {
             return _gameData.Level.Game.Objects.TryGetValue(objectId, out var obj)
                 ? $"{obj.Name} ({obj.ObjectId.value})" : $"Object {objectId.value}";
+        }
+
+        Color? ITimelineItemsSource.GetItemTint(int id)
+        {
+            return _bindings.TryGet(id, out var objectId) && _prefabTaggedIds.Contains(objectId)
+                ? _editorSettings.PrefabItemTintColor
+                : null;
         }
 
         // ==================== ITimelineLaneSource ====================

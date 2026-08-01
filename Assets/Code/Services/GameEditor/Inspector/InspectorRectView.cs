@@ -152,10 +152,11 @@ namespace BH.Services.GameEditor.Inspector
         {
             var parentId = Object.ParentObjectId;
             if (parentId == ObjectId.Null) return "No Parent";
+            if (parentId == ObjectId.PrefabRoot) return "Prefab Root";
             if (parentId == ObjectId.Camera) return "Camera";
             if (parentId == ObjectId.LocalPlayer) return "Local Player";
 
-            return GameData.Level.Game.Objects.TryGetValue(parentId, out var parentObj)
+            return GameData.ActiveObjectScope.Objects.TryGetValue(parentId, out var parentObj)
                 ? $"{parentObj.Name} ({parentObj.ObjectId})" : $"Parent {parentId}";
         }
         private void OnDeleteClicked(ClickEvent evt)

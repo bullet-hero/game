@@ -34,27 +34,38 @@ namespace BH.GameEditor.Operations
 
         public override void Redo(Level level, LevelMeta meta, ref LevelState levelState)
         {
+            var scope = TargetScope ?? level.Game;
+            var syncLevelState = scope == level.Game;
+
             if (_cachedNewObject == null)
             {
-                _cachedOldObject = level.Game.Objects[ObjectId];
+                _cachedOldObject = scope.Objects[ObjectId];
+                // A PrefabObject placement carries a materialized subtree (see PrefabMaterializer) a
+                // generic type swap has no way to correctly tear down/recreate - never a valid target
+                // or source of this op (no UI should ever offer it either way).
+                if (_cachedOldObject is PrefabObject)
+                    throw new InvalidOperationException("Cannot change the type of a PrefabObject placement.");
 
                 _cachedNewObject = CreateObject(_targetType);
                 _cachedNewObject.Update(_cachedOldObject);
             }
 
-            level.Game.Objects.Remove(ObjectId);
-            StateBuilder.RemoveObject(ObjectId, ref levelState);
+            scope.Objects.Remove(ObjectId);
+            if (syncLevelState) StateBuilder.RemoveObject(ObjectId, ref levelState);
 
-            level.Game.Objects.Add(_cachedNewObject.ObjectId, _cachedNewObject);
-            StateBuilder.AddObject(_cachedNewObject, ref levelState, level.Settings.Framerate);
+            scope.Objects.Add(_cachedNewObject.ObjectId, _cachedNewObject);
+            if (syncLevelState) StateBuilder.AddObject(_cachedNewObject, ref levelState, level.Settings.Framerate);
         }
         public override void Undo(Level level, LevelMeta meta, ref LevelState levelState)
         {
-            level.Game.Objects.Remove(ObjectId);
-            StateBuilder.RemoveObject(ObjectId, ref levelState);
+            var scope = TargetScope ?? level.Game;
+            var syncLevelState = scope == level.Game;
 
-            level.Game.Objects.Add(_cachedOldObject.ObjectId, _cachedOldObject);
-            StateBuilder.AddObject(_cachedOldObject, ref levelState, level.Settings.Framerate);
+            scope.Objects.Remove(ObjectId);
+            if (syncLevelState) StateBuilder.RemoveObject(ObjectId, ref levelState);
+
+            scope.Objects.Add(_cachedOldObject.ObjectId, _cachedOldObject);
+            if (syncLevelState) StateBuilder.AddObject(_cachedOldObject, ref levelState, level.Settings.Framerate);
         }
 
         private static RectObject CreateObject(ObjectType type) => type switch

@@ -16,7 +16,7 @@ etc.) — this file only adds folder-local context.
   is the scope every child scope is created *from*). Registers every app-wide singleton via
   `builder.Register<T>(Lifetime.Singleton)`: `SerializationService`/`CompatibilityService`,
   `FileLoaderService`/`LevelLoaderService`/`LevelStateBuilder`/`LevelStateInframePool`/
-  `PrefabsResolver`/`ResourceManager`/`RegistryManager`/`FontCharacterCache` (all `BH.Core.Services`),
+  `PrefabMaterializer`/`ResourceManager`/`RegistryManager`/`FontCharacterCache` (all `BH.Core.Services`),
   `LevelPlayer`/`PlayerService` (the simulation driver), `LevelsCache`/`LevelsExplorer`,
   `ViewManager`/`UserLogger`, the single `GameData` instance (`RegisterInstance`, shared app-wide
   mutable state), `ScopeManager`, `SettingsApplier`, `RootEntryPoint`. Also holds the serialized

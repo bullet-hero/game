@@ -184,13 +184,17 @@ for level open/save/delete — see their SDK-facing `Level`/`LevelMeta`/`LevelMe
 
 ## Other central services
 
-- `PrefabsResolver` — resolves the SDK's prefab-instance/modification graph
-  (`GameLevel.PrefabObjects` → concrete `RectObject`s) into a flat `Dictionary<ObjectId, RectObject>`
-  before `LevelStateBuilder.AddObjects` ingests them, recursively (nested prefabs, up to
-  `ResourceSettings.Prefabs_MaxInheritanceLevel`). Every intermediate collection is pooled
-  (`UnityEngine.Pool.ObjectPool`, sized from `ResourceSettings.Prefabs_*` capacities) — always pair
-  `ResolvePrefabs` with `Release` (see `LevelStateBuilder.AddObjects`'s `finally`-less but
-  same-method `Release` call) or pooled dictionaries/objects leak.
+- `PrefabMaterializer` — placing (or editing) a prefab instance writes real, permanent,
+  positively-id'd copies of the referenced `Prefab` template's objects directly into the hosting
+  scope's own `Objects` dictionary (a level's `GameLevel`, or another `Prefab`'s own template if the
+  placement is nested), minted from that scope's own `IObjectIdCounter`. A materialized child is
+  therefore an entirely ordinary object by the time a level loads — there is **no load-time
+  resolution step** (`LevelStateBuilder` never calls this service). `MaterializePlacement`/
+  `DestroyPlacement` are called by `GameEditor`'s `OpLevelObjectPrefabId` when a placement's
+  `PrefabId` changes; `Resync` is called after any edit lands inside a prefab template (see
+  `Services.GameEditor`'s `EditorExtensions` hook) and recursively propagates the change to every
+  placement of that template anywhere in the level, including nested inside other prefab templates,
+  up to `ResourceSettings.Prefabs_MaxInheritanceLevel`.
 - `FontCharacterCache` — collects the distinct-character set actually used by every `TextObject` per
   `FontResourceId`, into one shared fixed `char[] Buffer` sliced by `GetOffset`/`GetLength` — this is
   what lets `GamePlayer`'s text rendering glyph-atlas step avoid re-scanning full strings per frame.
@@ -259,7 +263,7 @@ for level open/save/delete — see their SDK-facing `Level`/`LevelMeta`/`LevelMe
 - `Services/RegistryManager.cs` — resource lifecycle for the three registries plus the incremental
   single-resource add/remove API the in-game editor's `LevelResourcesService` depends on; read the
   comment above `LoadUserDefined` before touching level-open/close resource flow.
-- `Services/PrefabsResolver.cs` — recursive prefab resolution with pooled intermediate collections;
-  the `Get`/`Release` pooling discipline here is easy to leak if extended carelessly.
+- `Services/PrefabMaterializer.cs` — the edit-time prefab placement/sync engine (materialize, destroy,
+  recursive resync, cycle check); read its own doc comment before extending.
 - `Utils/EffectGameStatic.cs` / `Utils/AudioGameStatic.cs` — the shader-property-ID / mixer-parameter
   index tables that `Models/States/Effects/*` and `Models/States/Audio/*` must stay in lockstep with.

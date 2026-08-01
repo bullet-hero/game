@@ -57,11 +57,14 @@ namespace BH.Services.GameEditor
             builder.Register<LevelCollidersService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<LevelThemesService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<LevelEffectsService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
+            builder.Register<LevelPrefabsService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<FileSystemService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<EditorAudioService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<EditorAudioMuteService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<EditorPostProcessingService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<EditorService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
+            builder.Register<PrefabResyncService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
+            builder.Register<PrefabModeService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
 
             builder.Register<EditorEntryPoint>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
         }
@@ -87,10 +90,12 @@ namespace BH.Services.GameEditor
             builder.RegisterViewUnmanaged<LocalTimelineView>(root, "timeline-local-tab");
             builder.RegisterViewUnmanaged<AudioTimelineView>(root, "timeline-audio-tab");
             builder.RegisterViewUnmanaged<EventsTimelineView>(root, "timeline-events-tab");
+            builder.RegisterViewUnmanaged<PrefabTimelineView>(root, "timeline-prefab-tab");
             builder.RegisterViewUnmanaged<ParentSelectorView>(root, "parent-selector-view");
             builder.RegisterViewUnmanaged<TextureSelectorView>(root, "texture-selector-view");
             builder.RegisterViewUnmanaged<AudioSelectorView>(root, "audio-selector-view");
             builder.RegisterViewUnmanaged<ColliderSelectorView>(root, "collider-selector-view");
+            builder.RegisterViewUnmanaged<PrefabSelectorView>(root, "prefab-selector-view");
             builder.RegisterViewUnmanaged<ThemeSelectorView>(root, "theme-selector-view");
             builder.RegisterViewUnmanaged<EffectSelectorView>(root, "effect-selector-view");
             builder.RegisterViewUnmanaged<ThemeRefSelectorView>(root, "theme-ref-selector-view");
@@ -119,6 +124,8 @@ namespace BH.Services.GameEditor
             builder.RegisterViewUnmanaged<EffectEditorView>(root, "effect-editor-view");
             builder.RegisterViewUnmanaged<EffectLibraryBrowserView>(root, "effect-library-browser-view");
             builder.RegisterViewUnmanaged<LevelEffectsView>(root, "effects-view");
+            builder.RegisterViewUnmanaged<PrefabLibraryBrowserView>(root, "prefab-library-browser-view");
+            builder.RegisterViewUnmanaged<LevelPrefabsView>(root, "prefabs-view");
             builder.RegisterViewUnmanaged<LevelDangerousView>(root, "dangerous-view");
             
             builder.RegisterView<SettingsView>(root, "settings-screen");
