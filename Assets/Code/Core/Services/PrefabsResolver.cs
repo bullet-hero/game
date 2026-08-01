@@ -74,7 +74,7 @@ namespace BH.Core.Services
                 var nextModifications = _resolveModifications.Get();
                 
                 foreach (var modification in prefabObject.ObjectIds)
-                    nextIds.Add(modification.PrevObjectId, modification.NextObjectId);
+                    nextIds.Add(modification.Key, modification.Value);
                 foreach (var modification in prefabObject.Modifications)
                     nextModifications.Add(modification.ObjectId, modification);
                 
