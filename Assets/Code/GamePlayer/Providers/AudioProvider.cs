@@ -84,6 +84,20 @@ namespace BH.GamePlayer.Providers
             if (!_resourceIds.IsCreated) return;
             SetSourcesActive(0);
         }
+
+        // The per-track "prev == next resourceId" check in UpdateContent only detects a track
+        // switching to a DIFFERENT resource - it can't detect the same AudioResourceId now
+        // pointing at a different AudioClip instance (e.g. after LevelResourcesService.ReimportAudio
+        // destroys the old clip and registers a fresh one under the same id). Called right after a
+        // successful reimport to reassign any track currently playing that resource onto the new clip.
+        public void RefreshClip(AudioResourceId audioResourceId)
+        {
+            for (var trackIndex = 0; trackIndex < _resourceIds.Length; trackIndex++)
+            {
+                if (_resourceIds[trackIndex] != audioResourceId) continue;
+                _sources[trackIndex].clip = _audioRegistry.GetClip(audioResourceId);
+            }
+        }
         
         // Steps
         

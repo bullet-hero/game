@@ -4,6 +4,7 @@ using BH.Core.Models;
 using BH.Core.Services;
 using BH.GamePlayer.Providers;
 using BH.SDK.Models;
+using BH.SDK.Models.Primitives.Resources;
 using BH.Shared;
 using BH.Shared.Utils;
 using UnityEngine.Rendering;
@@ -55,6 +56,11 @@ namespace BH.GamePlayer
         }
         
         public void ForceRefreshEffects() => _effectsProvider.ForceRefreshAll();
+
+        /// <summary> See AudioProvider.RefreshClip - call after LevelResourcesService.ReimportAudio. </summary>
+        public void RefreshAudioClip(AudioResourceId audioResourceId) => _audioProvider.RefreshClip(audioResourceId);
+        /// <summary> See TextsProvider.RefreshFont - call after LevelResourcesService.ReimportFont. </summary>
+        public void RefreshFont(FontResourceId fontResourceId) => _textsProvider.RefreshFont(fontResourceId);
 
         /// <summary> Forces every audio track silent regardless of its own keyframed volume - see AudioProvider.Muted. </summary>
         public bool AudioMuted

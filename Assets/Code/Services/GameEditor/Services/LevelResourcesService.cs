@@ -8,6 +8,7 @@ using BH.Core.Utils;
 using BH.GameEditor;
 using BH.GameEditor.Operations.Resources;
 using BH.GameEditor.Services;
+using BH.GamePlayer;
 using BH.SDK.Models;
 using BH.SDK.Models.Enum.Resources;
 using BH.SDK.Models.Interfaces.Primitives;
@@ -41,14 +42,16 @@ namespace BH.Services.GameEditor.Services
         private readonly RegistryManager _registryManager;
         private readonly LevelEditor _levelEditor;
         private readonly OperationPool _operationPool;
+        private readonly LevelPlayer _levelPlayer;
 
         public LevelResourcesService(GameData gameData, RegistryManager registryManager,
-            LevelEditor levelEditor, OperationPool operationPool)
+            LevelEditor levelEditor, OperationPool operationPool, LevelPlayer levelPlayer)
         {
             _gameData = gameData;
             _registryManager = registryManager;
             _levelEditor = levelEditor;
             _operationPool = operationPool;
+            _levelPlayer = levelPlayer;
         }
 
         public async UniTask<bool> AddTexture(ResourceUriType uriType, string uri, CancellationToken token = default)
@@ -79,7 +82,16 @@ namespace BH.Services.GameEditor.Services
             if (!_gameData.Level.Resources.Textures.TryGetValue(textureResourceId, out var resource)) return false;
 
             _registryManager.RemoveUserTexture(textureResourceId);
-            return await _registryManager.AddUserTexture(resource, _gameData.ResourceContext, token);
+            _gameData.LevelState.TextureInstances.RemoveTexture(textureResourceId);
+            if (!await _registryManager.AddUserTexture(resource, _gameData.ResourceContext, token)) return false;
+
+            // RemoveUserTexture/AddUserTexture re-register the resource under a fresh
+            // BatchMaterialID (same TextureResourceId, different underlying Material) - without
+            // re-syncing ResourceId2MaterialId/ResourceId2DefaultUV here, BuildInstancesJob would
+            // keep reading the now-unregistered material id every frame (see TextureRegistry.Register
+            // and TextureInstancesGroup's own doc comment).
+            _gameData.LevelState.TextureInstances.AddTexture(textureResourceId, _registryManager.Textures);
+            return true;
         }
 
         public async UniTask<bool> AddFont(ResourceUriType uriType, string uri, CancellationToken token = default)
@@ -110,7 +122,12 @@ namespace BH.Services.GameEditor.Services
             if (!_gameData.Level.Resources.Fonts.TryGetValue(fontResourceId, out var resource)) return false;
 
             _registryManager.RemoveUserFont(fontResourceId);
-            return await _registryManager.AddUserFont(resource, _gameData.ResourceContext, token);
+            if (!await _registryManager.AddUserFont(resource, _gameData.ResourceContext, token)) return false;
+
+            // Same FontResourceId now points at a freshly loaded UniTextFont instance - any text
+            // instance still holding the old (destroyed) one needs to be pointed at the new one.
+            _levelPlayer.RefreshFont(fontResourceId);
+            return true;
         }
 
         public async UniTask<bool> AddAudio(ResourceUriType uriType, string uri, CancellationToken token = default)
@@ -141,7 +158,12 @@ namespace BH.Services.GameEditor.Services
             if (!_gameData.Level.Resources.Audios.TryGetValue(audioResourceId, out var resource)) return false;
 
             _registryManager.RemoveUserAudio(audioResourceId);
-            return await _registryManager.AddUserAudio(resource, _gameData.ResourceContext, token);
+            if (!await _registryManager.AddUserAudio(resource, _gameData.ResourceContext, token)) return false;
+
+            // Same AudioResourceId now points at a freshly loaded AudioClip instance - any track
+            // still holding the old (destroyed) one needs to be pointed at the new one.
+            _levelPlayer.RefreshAudioClip(audioResourceId);
+            return true;
         }
 
         // User resource ids must be negative (TypedResourceId.MaxUserDefinedValue = -1 is the

@@ -58,6 +58,20 @@ namespace BH.GamePlayer.Providers
         // Force every currently-active text instance disabled/reset immediately - see
         // LevelPlayer.ClearFrame. The next Apply() re-enables whatever the current frame needs.
         public void Clear() => SetTextsActive(0);
+
+        // The per-text "prev == next resourceId" check in Update only detects a text switching to
+        // a DIFFERENT font - it can't detect the same FontResourceId now pointing at a different
+        // UniTextFont instance (e.g. after LevelResourcesService.ReimportFont destroys the old font
+        // asset and registers a fresh one under the same id). Called right after a successful
+        // reimport to reassign any text instance currently showing that font onto the new asset.
+        public void RefreshFont(FontResourceId fontResourceId)
+        {
+            for (var textIndex = 0; textIndex < _resourceIds.Length; textIndex++)
+            {
+                if (_resourceIds[textIndex] != fontResourceId) continue;
+                _texts[textIndex].Font = _fontRegistry.GetFont(fontResourceId);
+            }
+        }
         
         // Steps
         
