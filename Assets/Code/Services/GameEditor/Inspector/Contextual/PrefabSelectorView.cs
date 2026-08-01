@@ -74,10 +74,43 @@ namespace BH.Services.GameEditor.Inspector.Contextual
         private void Rebuild()
         {
             _grid.Clear();
+            _grid.Add(CreateNoneCell());
             if (!_gameData.ValidLevel) return;
 
             foreach (var prefab in _gameData.Level.Resources.Prefabs.Values)
                 _grid.Add(CreateCell(prefab));
+        }
+
+        // Explicit "clear the PrefabId" option - mirrors ParentSelectorView's "No Parent" cell.
+        private VisualElement CreateNoneCell()
+        {
+            var cell = new VisualElement();
+            cell.style.width = 120;
+            cell.style.marginTop = 2;
+            cell.style.marginRight = 2;
+            cell.style.marginBottom = 2;
+            cell.style.marginLeft = 2;
+            cell.style.alignItems = Align.Center;
+
+            var container = new VisualElement();
+            container.AddToClassList("img1");
+            container.style.width = Length.Percent(100);
+            container.style.paddingTop = 8;
+            container.style.paddingBottom = 8;
+            container.style.alignItems = Align.Center;
+            if (_currentPrefabId == PrefabId.Null)
+                container.SetBorderColor(_editorSettings.SelectorCurrentColor, _editorSettings.SelectorCurrentBorderWidth);
+
+            var nameLabel = new Label("None") { pickingMode = PickingMode.Ignore };
+            nameLabel.AddToClassList("text1");
+            nameLabel.style.fontSize = 16;
+            nameLabel.style.whiteSpace = WhiteSpace.Normal;
+            nameLabel.style.unityTextAlign = TextAnchor.UpperCenter;
+            container.Add(nameLabel);
+
+            cell.Add(container);
+            cell.RegisterCallback<ClickEvent>(_ => Pick(PrefabId.Null));
+            return cell;
         }
 
         private VisualElement CreateCell(Prefab prefab)

@@ -9,11 +9,12 @@ namespace BH.GameEditor.Operations.Objects
     // Custom LevelEditorOperation (not EditObjectOperation<ColliderId, TextureObject>) because
     // applying the new ColliderId also needs to update levelState.TextureInstances.Colliders in
     // lockstep with the model's own ColliderId field - see ApplyState below.
-    public class OpLevelObjectColliderId : LevelEditorOperation
+    public class OpLevelObjectColliderId : LevelEditorOperation, IObjectTargetedOperation
     {
         public override string OperationNameKey => "op_level_object_collider_id";
 
         public ObjectId ObjectId { get; private set; } = ObjectId.Null;
+        ObjectId IObjectTargetedOperation.TargetObjectId => ObjectId;
         private ColliderId _value;
         private ColliderId _cachedValue;
 

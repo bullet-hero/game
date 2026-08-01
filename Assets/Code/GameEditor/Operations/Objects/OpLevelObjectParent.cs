@@ -9,11 +9,12 @@ using Unity.Mathematics;
 
 namespace BH.GameEditor.Operations.Objects
 {
-    public class OpLevelObjectParent : LevelEditorOperation
+    public class OpLevelObjectParent : LevelEditorOperation, IObjectTargetedOperation
     {
         public override string OperationNameKey => "op_level_object_parent";
 
         public ObjectId ObjectId { get; private set; } = ObjectId.Null;
+        ObjectId IObjectTargetedOperation.TargetObjectId => ObjectId;
 
         private ObjectId _newParentId;
         private ObjectId _cachedOldParentId;

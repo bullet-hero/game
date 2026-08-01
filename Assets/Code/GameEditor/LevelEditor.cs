@@ -3,6 +3,7 @@ using BH.Core;
 using BH.GameEditor.Base;
 using BH.GameEditor.Services;
 using BH.SDK.Models;
+using BH.SDK.Models.Objects;
 using BH.Shared.Logging;
 using UniRx;
 
@@ -37,6 +38,7 @@ namespace BH.GameEditor
         {
             _operationBuffer.Add(operation);
             operation.Redo(level, meta, ref levelState);
+            ResyncIfPrefabScoped(operation, level, ref levelState);
             BHLogger.Log<LevelEditor>($"Execute {operation.OperationNameKey}");
             _redoApplied.OnNext(operation);
             _anyApplied.OnNext(operation);
@@ -45,6 +47,7 @@ namespace BH.GameEditor
         {
             if (!_operationBuffer.TryRedo(out var operation)) return null;
             operation.Redo(level, meta, ref levelState);
+            ResyncIfPrefabScoped(operation, level, ref levelState);
             _redoApplied.OnNext(operation);
             _anyApplied.OnNext(operation);
             return operation;
@@ -53,9 +56,37 @@ namespace BH.GameEditor
         {
             if (!_operationBuffer.TryUndo(out var operation)) return null;
             operation.Undo(level, meta, ref levelState);
+            ResyncIfPrefabScoped(operation, level, ref levelState);
             _undoApplied.OnNext(operation);
             _anyApplied.OnNext(operation);
             return operation;
+        }
+
+        // Two distinct, non-exclusive cases - BEFORE UndoApplied/RedoApplied/AnyApplied fire, not
+        // via a separate reactive subscriber to those same events (UniRx Subject subscriber order
+        // across independent services - GlobalTimelineView, PrefabTimelineView, LocalTimelineView,
+        // ... - is not guaranteed, so a reactive resync could run after another AnyApplied listener
+        // already rebuilt off stale/incomplete materialized data). Resync is a pure function of a
+        // template's current content, so both cases also correctly cover Undo.
+        private static void ResyncIfPrefabScoped(LevelEditorOperation operation, Level level, ref LevelState levelState)
+        {
+            // 1. The edit landed INSIDE a Prefab template (TargetScope pinned to that Prefab - see
+            //    LevelEditorOperation.TargetScope's own doc comment) - fan out to every placement
+            //    referencing it.
+            if (operation.TargetScope is Prefab editedTemplate)
+                operation.PrefabMaterializer.Resync(editedTemplate.PrefabId, level, ref levelState);
+
+            // 2. The edit changed a PLACEMENT's OWN fields directly (dragging it in
+            //    GlobalTimelineView, editing it via Inspector while its root row is selected in
+            //    Prefab Mode - see IObjectTargetedOperation/EditorExtensions.Execute's host-scope
+            //    redirect) - its own materialization anchor (PrefabMaterializer.
+            //    ApplyPlacementFrameOffset reads placement.StartFrame) just moved, so its
+            //    materialized children need refreshing even though nothing inside the referenced
+            //    template itself changed.
+            if (operation is IObjectTargetedOperation targeted
+                && (operation.TargetScope ?? level.Game).Objects.TryGetValue(targeted.TargetObjectId, out var obj)
+                && obj is PrefabObject placement)
+                operation.PrefabMaterializer.Resync(placement.PrefabId, level, ref levelState);
         }
         public void Clear()
         {

@@ -88,11 +88,16 @@ namespace BH.Services.GameEditor.Services
             for (var i = 0; i < frameIds.InstanceCount; i++)
                 _framePresentIds.Add(frameIds.Ids[i]);
 
-            // drop overlays for objects that got deselected OR fell out of the current frame
+            // drop overlays for objects that got deselected OR fell out of the current frame -
+            // _lines stays keyed by the RAW selected id (matching _selection's own OnAdd/OnRemove
+            // events), translated to its LevelState-space id (see GameData.TryResolveFrameId) only
+            // for the frame-presence check itself.
             _toRemoveBuffer.Clear();
             foreach (var objectId in _lines.Keys)
             {
-                if (!_selection.IsSelected(objectId) || !_framePresentIds.Contains(objectId))
+                if (!_selection.IsSelected(objectId)
+                    || !GameData.TryResolveFrameId(objectId, out var frameId)
+                    || !_framePresentIds.Contains(frameId))
                     _toRemoveBuffer.Add(objectId);
             }
             foreach (var objectId in _toRemoveBuffer)
@@ -107,29 +112,30 @@ namespace BH.Services.GameEditor.Services
             {
                 var objectId = enumerator.Current;
                 if (_lines.ContainsKey(objectId)) continue;
-                if (!_framePresentIds.Contains(objectId)) continue;
+                if (!GameData.TryResolveFrameId(objectId, out var frameId)) continue;
+                if (!_framePresentIds.Contains(frameId)) continue;
 
                 var lines = new List<MarchingLineChildrenHandle>();
-                CreateLines(objectId, lines, ref levelState, ref levelFrameState);
+                CreateLines(frameId, lines, ref levelState, ref levelFrameState);
                 _lines.Add(objectId, lines);
             }
         }
 
-        private void CreateLines(ObjectId objectId, List<MarchingLineChildrenHandle> lines,
+        private void CreateLines(ObjectId frameId, List<MarchingLineChildrenHandle> lines,
             ref LevelState levelState, ref LevelFrameState levelFrameState)
         {
             var thickness = _settings.InframeSelectionLineThickness;
             var step = _settings.InframeSelectionLineStepLength;
 
             _endpointBuffer.Clear();
-            CollectEndpoints(objectId, thickness, ref levelFrameState, _endpointBuffer);
+            CollectEndpoints(frameId, thickness, ref levelFrameState, _endpointBuffer);
 
             var colorA = _settings.MarchingLineColorA;
             var colorB = _settings.MarchingLineColorB;
 
             foreach (var (pointA, pointB) in _endpointBuffer)
             {
-                var handle = _pool.Create(objectId, pointA, pointB, thickness, step, colorA, colorB, ref levelState);
+                var handle = _pool.Create(frameId, pointA, pointB, thickness, step, colorA, colorB, ref levelState);
                 lines.Add(handle);
             }
         }
@@ -137,15 +143,20 @@ namespace BH.Services.GameEditor.Services
         // Recomputes the current shape every tick (object size may animate while selected).
         // CollectEndpoints always returns exactly 4 endpoints, so this diff only ever triggers
         // right after a fresh Create (lines.Count == 0) - otherwise just push new endpoints into
-        // the existing lines.
+        // the existing lines. objectId here is the RAW selected/_lines key - translated to its
+        // LevelState-space id before any LevelState/LevelFrameState-touching call (see
+        // GameData.TryResolveFrameId) - Reconcile already guarantees a translation exists for every
+        // id still present in _lines at this point.
         private void UpdateLines(ObjectId objectId, List<MarchingLineChildrenHandle> lines,
             ref LevelState levelState, ref LevelFrameState levelFrameState)
         {
+            if (!GameData.TryResolveFrameId(objectId, out var frameId)) return;
+
             var thickness = _settings.InframeSelectionLineThickness;
             var step = _settings.InframeSelectionLineStepLength;
 
             _endpointBuffer.Clear();
-            CollectEndpoints(objectId, thickness, ref levelFrameState, _endpointBuffer);
+            CollectEndpoints(frameId, thickness, ref levelFrameState, _endpointBuffer);
 
             var colorA = _settings.MarchingLineColorA;
             var colorB = _settings.MarchingLineColorB;
@@ -156,7 +167,7 @@ namespace BH.Services.GameEditor.Services
                 lines.Clear();
                 foreach (var (pointA, pointB) in _endpointBuffer)
                 {
-                    var handle = _pool.Create(objectId, pointA, pointB, thickness, step, colorA, colorB, ref levelState);
+                    var handle = _pool.Create(frameId, pointA, pointB, thickness, step, colorA, colorB, ref levelState);
                     lines.Add(handle);
                 }
                 return;
@@ -166,7 +177,7 @@ namespace BH.Services.GameEditor.Services
             {
                 var (pointA, pointB) = _endpointBuffer[i];
                 var handle = lines[i];
-                _pool.UpdateTransform(ref handle, objectId, pointA, pointB, thickness, step, colorA, colorB, ref levelState);
+                _pool.UpdateTransform(ref handle, frameId, pointA, pointB, thickness, step, colorA, colorB, ref levelState);
                 lines[i] = handle;
             }
         }

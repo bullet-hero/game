@@ -8,11 +8,12 @@ using BH.SDK.Rules;
 
 namespace BH.GameEditor.Operations
 {
-    public class OpLevelDeleteObject : LevelEditorOperation
+    public class OpLevelDeleteObject : LevelEditorOperation, IObjectTargetedOperation
     {
         public override string OperationNameKey => "op_level_delete_object";
 
         public ObjectId ObjectId { get; private set; } = ObjectId.Null;
+        ObjectId IObjectTargetedOperation.TargetObjectId => ObjectId;
 
         private RectObject _cachedObject;
 
@@ -23,6 +24,16 @@ namespace BH.GameEditor.Operations
         private Dictionary<ObjectId, ObjectId> _cachedObjectIds;
         private Dictionary<ObjectId, RectObject> _cachedChildren;
 
+        // Only populated when _cachedObject is itself a MATERIALIZED CHILD of some placement
+        // (ordinary object, deleted directly - not the placement itself, see the PrefabObject
+        // branch above) - deleting it must also drop the owning placement's own
+        // ObjectIds[_owningInnerId] entry, or the next PrefabMaterializer.Resync of that placement
+        // (e.g. deleting the SAME inner object from within Prefab Mode afterward) finds a stale
+        // mapping pointing at an outer id that's already gone, and either crashes or silently
+        // no-ops depending on which cleanup path runs (see ResyncPlacement's ContainsKey guards).
+        private PrefabObject _owningPlacement;
+        private ObjectId _owningInnerId;
+
         public void Init(ObjectId objectId) => ObjectId = objectId;
         public override void Reset()
         {
@@ -30,6 +41,8 @@ namespace BH.GameEditor.Operations
             _cachedObject = null;
             _cachedObjectIds = null;
             _cachedChildren = null;
+            _owningPlacement = null;
+            _owningInnerId = ObjectId.Null;
         }
 
         public override void Redo(Level level, LevelMeta meta, ref LevelState levelState)
@@ -48,6 +61,22 @@ namespace BH.GameEditor.Operations
                     _cachedChildren[outerId] = scope.Objects[outerId];
 
                 PrefabMaterializer.DestroyPlacement(placement, scope, syncLevelState, ref levelState);
+            }
+            else
+            {
+                _owningPlacement = null;
+                _owningInnerId = ObjectId.Null;
+                if (BH.Core.Services.PrefabMaterializer.TryFindOwningPlacement(scope, ObjectId, out var owner))
+                {
+                    foreach (var pair in owner.ObjectIds)
+                    {
+                        if (pair.Value != ObjectId) continue;
+                        _owningPlacement = owner;
+                        _owningInnerId = pair.Key;
+                        owner.ObjectIds.Remove(pair.Key);
+                        break;
+                    }
+                }
             }
 
             if (syncLevelState) StateBuilder.RemoveObject(ObjectId, ref levelState);
@@ -69,6 +98,10 @@ namespace BH.GameEditor.Operations
                 }
                 foreach (var pair in _cachedObjectIds)
                     placement.ObjectIds[pair.Key] = pair.Value;
+            }
+            else if (_owningPlacement != null)
+            {
+                _owningPlacement.ObjectIds[_owningInnerId] = ObjectId;
             }
 
             if (syncLevelState) StateBuilder.AddObject(_cachedObject, ref levelState, framerate);

@@ -227,14 +227,23 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             // KeyNotFoundException whenever SelectionService selected an objectId that isn't
             // part of the CURRENTLY simulated frame's hierarchy (e.g. selected from Timeline,
             // where an object can be selected outside the frame range shown here right now).
-            if (!_childrenRegistry.TryGetValue(objectId, out var bind)) return;
+            //
+            // objectId can also be a Prefab template's own inner id (selected via
+            // PrefabTimelineView's content rows) - ids are only unique within their own scope (see
+            // ObjectId's own doc comment), so it's translated through GameData.TryResolveFrameId to
+            // the LEVEL-scope id _childrenRegistry is actually keyed by first, or an inner id that
+            // numerically coincides with an unrelated level object's id would highlight that wrong
+            // tree node instead.
+            if (!_gameData.TryResolveFrameId(objectId, out var frameId)) return;
+            if (!_childrenRegistry.TryGetValue(frameId, out var bind)) return;
             _suppressSelectionSync = true;
             _treeView.AddToSelectionById(bind.Data.id);
             _suppressSelectionSync = false;
         }
         private void OnRemove(ObjectId objectId)
         {
-            if (!_childrenRegistry.TryGetValue(objectId, out var bind)) return;
+            if (!_gameData.TryResolveFrameId(objectId, out var frameId)) return;
+            if (!_childrenRegistry.TryGetValue(frameId, out var bind)) return;
             _suppressSelectionSync = true;
             _treeView.RemoveFromSelectionById(bind.Data.id);
             _suppressSelectionSync = false;

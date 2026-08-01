@@ -5,6 +5,7 @@ using BH.Core.Utils;
 using BH.GamePlayer.Models;
 using BH.SDK.Models;
 using BH.SDK.Models.Interfaces;
+using BH.SDK.Models.Objects;
 using BH.SDK.Models.Primitives;
 
 namespace BH.Services.Shared
@@ -93,15 +94,58 @@ namespace BH.Services.Shared
         public IObjectScope ActiveObjectScope { get; private set; }
         public PrefabId? ActivePrefabId { get; private set; }
 
-        public void SetActiveScope(IObjectScope scope, PrefabId prefabId)
+        // The placement Prefab Mode was entered through, and the scope/counter that actually hosts
+        // IT (the level, or an outer prefab if nested) - NOT ActiveObjectScope, which is the
+        // template being edited. Lets scope-aware readers (InspectorView) resolve the placement
+        // itself correctly, and lets EditorExtensions.Execute redirect an edit targeting the
+        // placement's own id to its real host instead of ActiveObjectScope (see
+        // IObjectTargetedOperation) - selecting/editing the placement (e.g. via PrefabTimelineView's
+        // root row) must work "as if at the level" even while its own content is being edited.
+        // Null outside Prefab Mode.
+        public PrefabObject ActivePlacement { get; private set; }
+        public IObjectScope ActivePlacementHostScope { get; private set; }
+        public IObjectIdCounter ActivePlacementHostCounter { get; private set; }
+
+        public void SetActiveScope(Prefab prefab, PrefabObject placement, IObjectScope hostScope, IObjectIdCounter hostCounter)
         {
-            ActiveObjectScope = scope;
-            ActivePrefabId = prefabId;
+            ActiveObjectScope = prefab;
+            ActivePrefabId = prefab.PrefabId;
+            ActivePlacement = placement;
+            ActivePlacementHostScope = hostScope;
+            ActivePlacementHostCounter = hostCounter;
         }
         public void ResetActiveScope()
         {
             ActiveObjectScope = Level?.Game;
             ActivePrefabId = null;
+            ActivePlacement = null;
+            ActivePlacementHostScope = null;
+            ActivePlacementHostCounter = null;
+        }
+
+        // ObjectId is only unique WITHIN its own scope (see ObjectId's own doc comment) - a
+        // Prefab template's own counter and the level's own counter both start from the same base
+        // value, so a template's inner id can numerically coincide with an unrelated LEVEL object's
+        // id. LevelState/LevelFrameState are always keyed by LEVEL (materialized/outer) ids only -
+        // never by a template's raw inner ids (see PrefabMaterializer's own doc comment) - so any
+        // consumer that looks up a SELECTED id against LevelState/LevelFrameState (selection
+        // outlines, hover highlights, ...) MUST translate through this first instead of using the
+        // selected id directly, or it risks resolving to a completely unrelated level object that
+        // merely happens to share the same numeric id.
+        public bool TryResolveFrameId(ObjectId selectedId, out ObjectId frameId)
+        {
+            if (ActivePrefabId == null || (ActivePlacement != null && selectedId == ActivePlacement.ObjectId))
+            {
+                frameId = selectedId;
+                return true;
+            }
+            if (ActivePlacement != null && ActivePlacement.ObjectIds.TryGetValue(selectedId, out var outerId))
+            {
+                frameId = outerId;
+                return true;
+            }
+            frameId = ObjectId.Null;
+            return false;
         }
 
         public LevelState LevelState;

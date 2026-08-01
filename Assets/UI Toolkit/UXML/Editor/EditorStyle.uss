@@ -52,3 +52,22 @@
     margin: 2px 6px 2px 6px;
     padding: 0 0 0 0;
 }
+
+/* Prefab bottom-panel tab - highlighted with a distinct color (violet, not the default tab
+   underline blue) whenever it's the checked/active tab, so it reads at a glance as "you're
+   editing a Prefab's own content" rather than blending in with Global/Local/Audio/Events. */
+#timeline-prefab-tab .unity-tab__header:enabled:checked .unity-tab__header-underline {
+    transition-duration: var(--transition-duration);
+    background-color: rgb(168, 85, 247);
+}
+#timeline-prefab-tab .unity-tab__header:enabled:checked .unity-tab__header-label {
+    color: rgb(216, 180, 254);
+}
+
+/* input-panel's Prefab Mode status button - same violet accent as the Prefab tab, so it's
+   immediately recognizable as "you're inside a prefab's own content" wherever it shows up. */
+#prefab-mode-status:enabled:checked {
+    transition-duration: var(--transition-duration);
+    background-color: rgb(88, 28, 135);
+    color: rgb(216, 180, 254);
+}

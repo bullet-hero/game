@@ -1,4 +1,5 @@
 using System;
+using BH.SDK.Models.Interfaces;
 using BH.SDK.Models.Objects;
 using BH.Services.Shared;
 using UniRx;
@@ -10,7 +11,7 @@ namespace BH.Services.GameEditor.Services
     /// PrefabObject instance (see root CLAUDE.md's Prefab-system plan). Does NOT build a synthetic
     /// Level or an isolated undo stack - it just repoints GameData.ActiveObjectScope/ActivePrefabId
     /// at the referenced Prefab (already wired everywhere edits/reads need it - see
-    /// LevelEditorOperation.TargetScope, EditorExtensions, InspectorView, PrefabResyncService), so
+    /// LevelEditorOperation.TargetScope, EditorExtensions, InspectorView, LevelEditor.ResyncIfPrefabScoped), so
     /// every existing operation/view keeps working unmodified. Selection is cleared on both Enter
     /// and Exit rather than saved/restored - an id selected in one scope is meaningless in the
     /// other (see SelectionService), and clearing is simpler than snapshotting for no real UX loss.
@@ -59,12 +60,20 @@ namespace BH.Services.GameEditor.Services
 
             var prefab = _gameData.Level.Resources.Prefabs[placement.PrefabId];
 
+            // The placement's own host - whatever scope/counter is active RIGHT NOW, since that's
+            // where the placement was selected from (see GameData.ActivePlacementHostScope's own
+            // comment). Mirrors EditorExtensions.Execute's own TargetCounter resolution.
+            var hostScope = _gameData.ActiveObjectScope;
+            var hostCounter = _gameData.ActivePrefabId == null
+                ? (IObjectIdCounter)_gameData.Level.Settings
+                : (IObjectIdCounter)_gameData.ActiveObjectScope;
+
             _selection.DeselectAll();
             _keySelection.DeselectAll();
 
             ActivePlacement = placement;
             ActivePrefab = prefab;
-            _gameData.SetActiveScope(prefab, placement.PrefabId);
+            _gameData.SetActiveScope(prefab, placement, hostScope, hostCounter);
             IsActive = true;
 
             _panels.SetBottomPanelTab(BottomPanelTab.Prefab);

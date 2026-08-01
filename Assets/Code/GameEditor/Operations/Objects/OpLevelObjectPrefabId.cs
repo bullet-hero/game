@@ -13,11 +13,12 @@ namespace BH.GameEditor.Operations.Objects
     // assignment - materialize only), X -> Y (destroy X's subtree, materialize Y's), X -> null
     // (destroy only). Not an EditObjectOperation<PrefabId, PrefabObject> because none of those
     // transitions is a plain field swap.
-    public class OpLevelObjectPrefabId : LevelEditorOperation
+    public class OpLevelObjectPrefabId : LevelEditorOperation, IObjectTargetedOperation
     {
         public override string OperationNameKey => "op_level_object_prefab_id";
 
         public ObjectId ObjectId { get; private set; } = ObjectId.Null;
+        ObjectId IObjectTargetedOperation.TargetObjectId => ObjectId;
         private PrefabId _value;
         private PrefabId _cachedValue;
 

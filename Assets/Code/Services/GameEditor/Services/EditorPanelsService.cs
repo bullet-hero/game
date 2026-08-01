@@ -99,6 +99,7 @@ namespace BH.Services.GameEditor.Services
 
         public bool IsLocalTimelineActive => BottomPanelOpen.Value && BottomTab.Value == BottomPanelTab.Local;
         public bool IsGlobalTimelineActive => BottomPanelOpen.Value && BottomTab.Value == BottomPanelTab.Global;
+        public bool IsPrefabTimelineActive => BottomPanelOpen.Value && BottomTab.Value == BottomPanelTab.Prefab;
 
         public EditorPanelsService(GameData gameData, PlayData playData, EditorSettings editorSettings,
             SelectionService objectSelection, KeySelectionService keySelection, AudioSelectionService audioSelection,
@@ -313,7 +314,11 @@ namespace BH.Services.GameEditor.Services
             if (_objectSelection.SelectedCount != 1) return false;
 
             using var ids = _objectSelection.SelectedIds.ToNativeArray(Allocator.Temp);
-            return _gameData.Level.Game.Objects.TryGetValue(ids[0], out obj);
+            // ActiveObjectScope, not the hardcoded level - while Prefab Mode is active, the
+            // selected id is one of the TEMPLATE's own inner ids (see ObjectId's own doc comment:
+            // ids are only unique within their own scope), which can numerically coincide with an
+            // unrelated Level.Game object's id.
+            return _gameData.ActiveObjectScope.Objects.TryGetValue(ids[0], out obj);
         }
         private bool TryGetSingleSelectedAudioTrack(out LevelTrack track)
         {

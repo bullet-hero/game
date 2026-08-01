@@ -26,6 +26,7 @@ using BH.Shared.Utils;
 using SimpleUITK;
 using UniRx;
 using Unity.Collections;
+using Unity.Mathematics;
 using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
 using VContainer.Unity;
@@ -51,6 +52,7 @@ namespace BH.Services.GameEditor.Views
         private readonly EditorAvatarService _editorAvatar;
         private readonly EditorPostProcessingService _editorPostProcessing;
         private readonly EditorPanelsService _panels;
+        private readonly PrefabModeService _prefabModeService;
 
         private readonly Button _settingsLevel;
         private readonly Button _settingsEditor;
@@ -72,7 +74,9 @@ namespace BH.Services.GameEditor.Views
         private readonly Button _addEffect;
         private readonly Button _addText;
         private readonly Button _addRect;
+        private readonly Button _addPrefab;
         private readonly Button _addAudio;
+        private readonly Button _prefabModeStatus;
 
         private readonly FrameLabelField _frameLabelField;
         private readonly SpeedLabelField _speedLabelField;
@@ -98,7 +102,7 @@ namespace BH.Services.GameEditor.Views
             AudioSelectorView audioSelectorView,
             ColliderSelectorView colliderSelectorView, EaseSelectorView easeSelectorView,
             ThemeSelectorView themeSelectorView, ThemeRefSelectorView themeRefSelectorView,
-            EffectSelectorView effectSelectorView,
+            EffectSelectorView effectSelectorView, PrefabSelectorView prefabSelectorView,
             FontSelectorView fontSelectorView, StringLocalizedEditorView stringLocalizedEditorView,
             CurveEditorView curveEditorView, GradientEditorView gradientEditorView,
             SelectionService selection, KeybindingsService keybindings,
@@ -106,7 +110,8 @@ namespace BH.Services.GameEditor.Views
             EditorService editorService, LevelEditor editor, UserLogger logger,
             LevelPlayer player, OperationBuffer operationBuffer, OperationPool operationPool,
             EditorSettings editorSettings, EditorAudioMuteService audioMute, EditorAvatarService editorAvatar,
-            EditorPostProcessingService editorPostProcessing, EditorPanelsService panels, VisualElement root) : base(root)
+            EditorPostProcessingService editorPostProcessing, EditorPanelsService panels,
+            PrefabModeService prefabModeService, VisualElement root) : base(root)
         {
             _gameData = gameData;
             _playerService = playerService;
@@ -122,6 +127,7 @@ namespace BH.Services.GameEditor.Views
             _editorAvatar = editorAvatar;
             _editorPostProcessing = editorPostProcessing;
             _panels = panels;
+            _prefabModeService = prefabModeService;
             _selection = selection;
             _keybindings = keybindings;
 
@@ -145,7 +151,9 @@ namespace BH.Services.GameEditor.Views
             _addEffect = root.Q<Button>("add-effect");
             _addText = root.Q<Button>("add-text");
             _addRect = root.Q<Button>("add-rect");
+            _addPrefab = root.Q<Button>("add-prefab");
             _addAudio = root.Q<Button>("add-audio");
+            _prefabModeStatus = root.Q<Button>("prefab-mode-status");
 
             _playButton = new ToggleImageButtonWrapper(root.Q<Button>("toggle-play"), _editorSettings.PlayEnable, _editorSettings.PlayDisable);
             _muteButton = new ToggleImageButtonWrapper(_mute, _editorSettings.EditorMuteEnable, _editorSettings.EditorMuteDisable);
@@ -181,6 +189,7 @@ namespace BH.Services.GameEditor.Views
             AddChild(themeSelectorView);
             AddChild(themeRefSelectorView);
             AddChild(effectSelectorView);
+            AddChild(prefabSelectorView);
             AddChild(fontSelectorView);
             AddChild(curveEditorView);
             AddChild(gradientEditorView);
@@ -209,7 +218,12 @@ namespace BH.Services.GameEditor.Views
             _addEffect.SubscribeCallback<ClickEvent>(OnAddEffect).AddTo(_disposables);
             _addText.SubscribeCallback<ClickEvent>(OnAddText).AddTo(_disposables);
             _addRect.SubscribeCallback<ClickEvent>(OnAddRect).AddTo(_disposables);
+            _addPrefab.SubscribeCallback<ClickEvent>(OnAddPrefab).AddTo(_disposables);
             _addAudio.SubscribeCallback<ClickEvent>(OnAddAudio).AddTo(_disposables);
+
+            _prefabModeStatus.SubscribeCallback<ClickEvent>(OnPrefabModeStatusClicked).AddTo(_disposables);
+            _prefabModeService.ModeChanged.Subscribe(_ => RefreshPrefabModeStatus()).AddTo(_disposables);
+            RefreshPrefabModeStatus();
 
             _frameLabelField.Initialize();
             _disposables.Add(_frameLabelField);
@@ -341,29 +355,77 @@ namespace BH.Services.GameEditor.Views
             _postProcessingActive.SetCheckedPseudoState(active);
         }
 
+        // Always-visible status indicator, not a toggle button - shows at a glance whether Prefab
+        // Mode is active and (if so) which prefab, and doubles as a convenience "exit" shortcut
+        // from the main toolbar so the author doesn't have to switch to the Prefab tab just to
+        // close it. Disabled (nothing to click) while inactive.
+        private void RefreshPrefabModeStatus()
+        {
+            var active = _prefabModeService.IsActive;
+            _prefabModeStatus.SetEnabled(active);
+            _prefabModeStatus.SetCheckedPseudoState(active);
+
+            if (!active)
+            {
+                _prefabModeStatus.text = "Not editing a Prefab";
+                return;
+            }
+
+            var prefab = _prefabModeService.ActivePrefab;
+            _prefabModeStatus.text = $"Editing Prefab '{(string.IsNullOrEmpty(prefab.Name) ? prefab.PrefabId.ToString() : prefab.Name)}'";
+        }
+        private void OnPrefabModeStatusClicked(ClickEvent evt)
+        {
+            _prefabModeService.ExitPrefabMode();
+        }
+
         private void OnAddTexture(ClickEvent evt)
         {
             var operation = _operationPool.Get<OpLevelCreateTextureObject>();
-            operation.Init(_playData.frameLevel, GetSelectedParentId());
+            operation.Init(GetCreateFrame(), GetSelectedParentId());
             _editor.Execute(operation, _gameData);
         }
         private void OnAddEffect(ClickEvent evt)
         {
             var operation = _operationPool.Get<OpLevelCreateEffectObject>();
-            operation.Init(_playData.frameLevel, GetSelectedParentId());
+            operation.Init(GetCreateFrame(), GetSelectedParentId());
             _editor.Execute(operation, _gameData);
         }
         private void OnAddText(ClickEvent evt)
         {
             var operation = _operationPool.Get<OpLevelCreateTextObject>();
-            operation.Init(_playData.frameLevel, GetSelectedParentId());
+            operation.Init(GetCreateFrame(), GetSelectedParentId());
             _editor.Execute(operation, _gameData);
         }
         private void OnAddRect(ClickEvent evt)
         {
             var operation = _operationPool.Get<OpLevelCreateRectObject>();
-            operation.Init(_playData.frameLevel, GetSelectedParentId());
+            operation.Init(GetCreateFrame(), GetSelectedParentId());
             _editor.Execute(operation, _gameData);
+        }
+        // Created empty (PrefabId.Null) - the author picks the target Prefab afterward via the
+        // Inspector's PrefabSelectorView (see InspectorPrefabView/OpLevelObjectPrefabId).
+        private void OnAddPrefab(ClickEvent evt)
+        {
+            var operation = _operationPool.Get<OpLevelCreatePrefabObject>();
+            operation.Init(GetCreateFrame(), GetSelectedParentId());
+            _editor.Execute(operation, _gameData);
+        }
+
+        // The playhead's frame, converted to LOCAL (relative to the active placement) when the
+        // Prefab tab is the one currently selected AND Prefab Mode is actually active - otherwise
+        // the ordinary GLOBAL level frame, same as always. Objects created while looking at a
+        // prefab's own timeline must land INSIDE that prefab (see PrefabMaterializer.
+        // ApplyPlacementFrameOffset's comment on the local/global frame convention), not at
+        // whatever huge absolute frame the level's playhead happens to be sitting at.
+        private int GetCreateFrame()
+        {
+            if (!_panels.IsPrefabTimelineActive || _prefabModeService.ActivePlacement is not { } placement)
+                return _playData.frameLevel;
+
+            var duration = math.max(placement.EndFrame - placement.StartFrame, 1);
+            var clampedGlobalFrame = math.max(_playData.frameLevel, placement.StartFrame);
+            return math.clamp(FrameUtils.ToLocalFrame(clampedGlobalFrame, placement.StartFrame), 0, duration);
         }
         private void OnAddAudio(ClickEvent evt)
         {

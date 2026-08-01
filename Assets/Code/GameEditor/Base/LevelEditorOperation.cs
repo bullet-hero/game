@@ -32,8 +32,7 @@ namespace BH.GameEditor.Base
             StateBuilder = builder;
             PrefabMaterializer = prefabMaterializer;
         }
-
-        public virtual bool AffectLevelData => true; // TODO implement it like it should
+        
         public abstract string OperationNameKey { get; }
 
         public virtual void Reset()

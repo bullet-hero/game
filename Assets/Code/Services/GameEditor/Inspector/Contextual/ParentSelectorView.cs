@@ -90,11 +90,17 @@ namespace BH.Services.GameEditor.Inspector.Contextual
         /// <summary> Opens the picker for objectId (excluded from the list along with its own descendants — see ObjectSearchService.IsSameOrDescendant), invoking onPicked with the chosen parent id ("No Parent"/"Prefab Root" -> ObjectId.Null/ObjectId.PrefabRoot, both of which resolve identically once materialized - see PrefabMaterializer.RemapParents) once, or never if cancelled/closed. </summary>
         public void Open(ObjectId objectId, Action<ObjectId> onPicked)
         {
+            // Defensive: a caller could pass an id that doesn't live in ActiveObjectScope (e.g. the
+            // active placement itself, which lives in its own host scope - see
+            // GameData.ActivePlacement's own comment) - InspectorRectView already disables its
+            // "parent" button for that specific case, but this guard keeps Open() itself safe for
+            // any future caller too, instead of throwing KeyNotFoundException.
+            if (!_gameData.ActiveObjectScope.Objects.TryGetValue(objectId, out var child)) return;
+
             _currentObjectId = objectId;
             _onPicked = onPicked;
             _search.SetValueWithoutNotify(string.Empty);
 
-            var child = _gameData.ActiveObjectScope.Objects[objectId];
             _noParent.text = $"No Parent (object is {child.StartFrame}-{child.EndFrame})";
 
             // Prefab Root only makes sense inside a Prefab template (see ObjectId.PrefabRoot's own

@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using BH.Core.Services;
 using BH.GameEditor;
 using BH.GameEditor.Base;
 using BH.GameEditor.Services;
@@ -69,6 +70,7 @@ namespace BH.Services.GameEditor.Timelines
         private readonly KeySelectionService _keySelection;
         private readonly SelectionService _selection;
         private readonly AudioSelectionService _audioSelection;
+        private readonly EditorSettings _editorSettings;
         private readonly LevelEditor _levelEditor;
         private readonly OperationPool _operationPool;
         private readonly PlayData _playData;
@@ -98,6 +100,13 @@ namespace BH.Services.GameEditor.Timelines
         private IFrameBounds _boundBounds;
         private KeyTrack[] _activeTracks = Array.Empty<KeyTrack>();
         private int _dataVersion;
+        // True whenever the bound object's keyframes "belong to" a prefab - either it's genuinely
+        // template-scoped (editing its content inside Prefab Mode - see GameData.ActivePrefabId),
+        // or it's a materialized child of some placement viewed normally (see
+        // PrefabMaterializer.TryFindOwningPlacement). Drives GetItemTint, mirroring
+        // GlobalTimelineView's own prefab-sourced clip tinting. Never true for audio (Prefab scope
+        // only ever holds RectObject-derived objects).
+        private bool _boundIsPrefabRelated;
 
         private bool IsAudioBound => _boundAudioId.IsValid();
         private bool IsBound => _boundObjectId.IsValid() || IsAudioBound;
@@ -121,6 +130,7 @@ namespace BH.Services.GameEditor.Timelines
             _keySelection = keySelection;
             _selection = selection;
             _audioSelection = audioSelection;
+            _editorSettings = settings;
             _levelEditor = levelEditor;
             _operationPool = operationPool;
             _playData = playData;
@@ -191,7 +201,20 @@ namespace BH.Services.GameEditor.Timelines
 
         private void OnObjectSelected(ObjectId objectId)
         {
-            if (_gameData.Level == null || !_gameData.ActiveObjectScope.Objects.TryGetValue(objectId, out var obj)) return;
+            if (_gameData.Level == null) return;
+
+            RectObject obj;
+            if (_gameData.ActivePlacement != null && objectId == _gameData.ActivePlacement.ObjectId)
+            {
+                // The root row in PrefabTimelineView selects the active placement itself - it lives
+                // in its own host scope (see GameData.ActivePlacement's own comment), never in
+                // ActiveObjectScope (the template currently being edited through it).
+                obj = _gameData.ActivePlacement;
+            }
+            else if (!_gameData.ActiveObjectScope.Objects.TryGetValue(objectId, out obj))
+            {
+                return;
+            }
 
             _audioSelection.DeselectAll(); // mutual exclusion - only one domain's tracks shown at once
 
@@ -199,6 +222,7 @@ namespace BH.Services.GameEditor.Timelines
             _boundObject = obj;
             _boundBounds = obj;
             _activeTracks = GetTracksFor(obj);
+            _boundIsPrefabRelated = ComputeIsPrefabRelated(objectId, obj);
 
             SetLaneRange(0, _activeTracks.Length);
             RebuildTracks();
@@ -213,6 +237,23 @@ namespace BH.Services.GameEditor.Timelines
             ClearBoundTracks();
         }
 
+        // "Belongs to a prefab" the same way GlobalTimelineView's own clip tinting means it (see
+        // that view's _prefabTaggedIds): either obj IS a placement (its own keyframes are shown
+        // here too, when its root row is selected via PrefabTimelineView), or the bound object is
+        // genuinely template-scoped (editing its content inside Prefab Mode, excluding the active
+        // placement's own row - a real level-scope object, see GameData.ActivePlacement's own
+        // comment), or it's a materialized child of some placement viewed normally.
+        private bool ComputeIsPrefabRelated(ObjectId objectId, RectObject obj)
+        {
+            if (obj is PrefabObject) return true;
+
+            if (_gameData.ActivePrefabId != null
+                && (_gameData.ActivePlacement == null || objectId != _gameData.ActivePlacement.ObjectId))
+                return true;
+
+            return PrefabMaterializer.TryFindOwningPlacement(_gameData.ActiveObjectScope, objectId, out _);
+        }
+
         private void OnAudioTrackSelected(AudioId audioId)
         {
             var track = FindAudioTrack(audioId);
@@ -224,6 +265,7 @@ namespace BH.Services.GameEditor.Timelines
             _boundAudioTrack = track;
             _boundBounds = track;
             _activeTracks = AudioTracks;
+            _boundIsPrefabRelated = false; // audio tracks are never prefab-scoped
 
             SetLaneRange(0, _activeTracks.Length);
             RebuildTracks();
@@ -242,6 +284,7 @@ namespace BH.Services.GameEditor.Timelines
         {
             _boundBounds = null;
             _activeTracks = Array.Empty<KeyTrack>();
+            _boundIsPrefabRelated = false;
 
             ClearTimeline();
             _items.Clear();
@@ -335,10 +378,10 @@ namespace BH.Services.GameEditor.Timelines
         private void CollectFramesForTrack(KeyTrack track, List<int> buffer)
         {
             buffer.Clear();
-            ref var levelState = ref _gameData.LevelState;
 
             if (IsAudioBound)
             {
+                ref var levelState = ref _gameData.LevelState;
                 switch (track)
                 {
                     case KeyTrack.Volume: CollectFrames(levelState.Audio.VolumeStates, _boundAudioId, buffer); break;
@@ -348,21 +391,37 @@ namespace BH.Services.GameEditor.Timelines
                 return;
             }
 
+            // A Prefab-scoped object (Prefab Mode) has no LevelState entry of its own - only a
+            // placement's MATERIALIZED copy is ever added to LevelState (see KeyframeOperation.
+            // Redo's syncLevelState comment) - read keyframe frames straight off the SDK model's own
+            // List<TKeyframe> fields instead, which every keyframe CRUD op keeps up to date
+            // regardless of scope. The active PLACEMENT itself is the exception - it's an ordinary
+            // object in its own (real) host scope, not template-scoped, so it DOES have a real
+            // LevelState entry under its own id.
+            var isTemplateScoped = _gameData.ActivePrefabId != null
+                && (_gameData.ActivePlacement == null || _boundObjectId != _gameData.ActivePlacement.ObjectId);
+            if (isTemplateScoped)
+            {
+                CollectFramesFromModel(track, buffer);
+                return;
+            }
+
+            ref var levelStateInstances = ref _gameData.LevelState;
             switch (track)
             {
-                case KeyTrack.Position: CollectFrames(levelState.Instances.Positions, _boundObjectId, buffer); break;
-                case KeyTrack.Rotation: CollectFrames(levelState.Instances.Rotations, _boundObjectId, buffer); break;
-                case KeyTrack.Scale: CollectFrames(levelState.Instances.Scales, _boundObjectId, buffer); break;
-                case KeyTrack.Size: CollectFrames(levelState.Instances.Sizes, _boundObjectId, buffer); break;
-                case KeyTrack.AnchorMin: CollectFrames(levelState.Instances.AnchorsMin, _boundObjectId, buffer); break;
-                case KeyTrack.AnchorMax: CollectFrames(levelState.Instances.AnchorsMax, _boundObjectId, buffer); break;
-                case KeyTrack.Pivot: CollectFrames(levelState.Instances.Pivots, _boundObjectId, buffer); break;
+                case KeyTrack.Position: CollectFrames(levelStateInstances.Instances.Positions, _boundObjectId, buffer); break;
+                case KeyTrack.Rotation: CollectFrames(levelStateInstances.Instances.Rotations, _boundObjectId, buffer); break;
+                case KeyTrack.Scale: CollectFrames(levelStateInstances.Instances.Scales, _boundObjectId, buffer); break;
+                case KeyTrack.Size: CollectFrames(levelStateInstances.Instances.Sizes, _boundObjectId, buffer); break;
+                case KeyTrack.AnchorMin: CollectFrames(levelStateInstances.Instances.AnchorsMin, _boundObjectId, buffer); break;
+                case KeyTrack.AnchorMax: CollectFrames(levelStateInstances.Instances.AnchorsMax, _boundObjectId, buffer); break;
+                case KeyTrack.Pivot: CollectFrames(levelStateInstances.Instances.Pivots, _boundObjectId, buffer); break;
                 case KeyTrack.Color:
-                    if (_boundObject is TextureObject) CollectFrames(levelState.TextureInstances.ColorStates, _boundObjectId, buffer);
-                    else CollectFrames(levelState.TextInstances.ClrStates, _boundObjectId, buffer);
+                    if (_boundObject is TextureObject) CollectFrames(levelStateInstances.TextureInstances.ColorStates, _boundObjectId, buffer);
+                    else CollectFrames(levelStateInstances.TextInstances.ClrStates, _boundObjectId, buffer);
                     break;
-                case KeyTrack.UV: CollectFrames(levelState.TextureInstances.UVStates, _boundObjectId, buffer); break;
-                case KeyTrack.FontSize: CollectFrames(levelState.TextInstances.FontSizeStates, _boundObjectId, buffer); break;
+                case KeyTrack.UV: CollectFrames(levelStateInstances.TextureInstances.UVStates, _boundObjectId, buffer); break;
+                case KeyTrack.FontSize: CollectFrames(levelStateInstances.TextInstances.FontSizeStates, _boundObjectId, buffer); break;
                 default: throw new ArgumentOutOfRangeException(nameof(track), track, null);
             }
         }
@@ -373,6 +432,36 @@ namespace BH.Services.GameEditor.Timelines
             if (!group.TryGetSlice(key, out var slice)) return;
             for (var i = 0; i < slice.Length; i++)
                 buffer.Add(slice[i].GetFrame());
+        }
+
+        private void CollectFramesFromModel(KeyTrack track, List<int> buffer)
+        {
+            switch (track)
+            {
+                case KeyTrack.Position: CollectFramesList(_boundObject.Positions, buffer); break;
+                case KeyTrack.Rotation: CollectFramesList(_boundObject.Rotations, buffer); break;
+                case KeyTrack.Scale: CollectFramesList(_boundObject.Scales, buffer); break;
+                case KeyTrack.Size: CollectFramesList(_boundObject.Sizes, buffer); break;
+                case KeyTrack.AnchorMin: CollectFramesList(_boundObject.AnchorsMin, buffer); break;
+                case KeyTrack.AnchorMax: CollectFramesList(_boundObject.AnchorsMax, buffer); break;
+                case KeyTrack.Pivot: CollectFramesList(_boundObject.Pivots, buffer); break;
+                case KeyTrack.Color:
+                    if (_boundObject is TextureObject texture) CollectFramesList(texture.Colors, buffer);
+                    else if (_boundObject is TextObject text) CollectFramesList(text.Colors, buffer);
+                    break;
+                case KeyTrack.UV:
+                    if (_boundObject is TextureObject textureUV) CollectFramesList(textureUV.UVs, buffer);
+                    break;
+                case KeyTrack.FontSize:
+                    if (_boundObject is TextObject textFont) CollectFramesList(textFont.FontSizes, buffer);
+                    break;
+                default: throw new ArgumentOutOfRangeException(nameof(track), track, null);
+            }
+        }
+        private static void CollectFramesList<TKeyframe>(List<TKeyframe> list, List<int> buffer) where TKeyframe : IFrame
+        {
+            foreach (var keyframe in list)
+                buffer.Add(keyframe.Frame);
         }
 
         private void BindItem(int id, KeyId keyId)
@@ -571,6 +660,7 @@ namespace BH.Services.GameEditor.Timelines
         int ITimelineItemsSource.Version => unchecked(_dataVersion + _bindings.Version);
         bool ITimelineItemsSource.TryGetItem(int id, out TimelineItem item) => _items.TryGetValue(id, out item);
         string ITimelineItemsSource.GetItemText(int id) => string.Empty; // points don't show inline text in this pass
+        Color? ITimelineItemsSource.GetItemTint(int id) => _boundIsPrefabRelated ? _editorSettings.PrefabItemTintColor : null;
 
         // ==================== ITimelineLaneSource ====================
 

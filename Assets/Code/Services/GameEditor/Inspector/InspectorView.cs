@@ -42,7 +42,7 @@ namespace BH.Services.GameEditor.Inspector
             _selection = selection;
             _disposables = new CompositeDisposable(8);
 
-            _rectView = new InspectorRectView(editor, operationPool, editorSettings, gameData, selection, parentSelectorView, root);
+            _rectView = new InspectorRectView(editor, operationPool, editorSettings, gameData, selection, parentSelectorView, prefabModeService, panels, root);
             _textureView = new InspectorTextureView(editor, operationPool, editorSettings, gameData, registryManager,
                 gameResources, textureSelectorView, colliderSelectorView, root);
             _effectView = new InspectorObjectEffectView(editor, operationPool, editorSettings, gameData,
@@ -79,6 +79,14 @@ namespace BH.Services.GameEditor.Inspector
 
         private void OnAdd(ObjectId objectId)
         {
+            RectObject obj;
+            if (_gameData.ActivePlacement != null && objectId == _gameData.ActivePlacement.ObjectId)
+            {
+                // The root row in PrefabTimelineView selects the active placement itself - it lives
+                // in its own host scope (see GameData.ActivePlacement's own comment), never in
+                // ActiveObjectScope (the template currently being edited through it).
+                obj = _gameData.ActivePlacement;
+            }
             // TryGetValue, not the indexer: while in Prefab Mode (ActiveObjectScope == a Prefab
             // template), a raw 3D-canvas click still resolves against whatever is actually
             // RENDERED - i.e. a real, level-scoped materialized object (see PrefabMaterializer) -
@@ -86,7 +94,10 @@ namespace BH.Services.GameEditor.Inspector
             // their own. Such a click's id genuinely doesn't exist in the current scope; ignore it
             // rather than crash. Selecting a template's own inner objects only ever happens through
             // PrefabTimelineView, whose clip ids are already correctly scoped.
-            if (!_gameData.ActiveObjectScope.Objects.TryGetValue(objectId, out var obj)) return;
+            else if (!_gameData.ActiveObjectScope.Objects.TryGetValue(objectId, out obj))
+            {
+                return;
+            }
 
             // Read the type off the model directly, not LevelState.Instances.ObjectTypes - an inner
             // template object selected while in Prefab Mode has no LevelState entry at all (see

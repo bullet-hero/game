@@ -8,11 +8,12 @@ using BH.SDK.Models.Primitives;
 
 namespace BH.GameEditor.Operations
 {
-    public class OpLevelChangeObjectType : LevelEditorOperation
+    public class OpLevelChangeObjectType : LevelEditorOperation, IObjectTargetedOperation
     {
         public override string OperationNameKey => "op_level_object_type";
 
         public ObjectId ObjectId { get; private set; } = ObjectId.Null;
+        ObjectId IObjectTargetedOperation.TargetObjectId => ObjectId;
 
         private ObjectType _targetType;
 

@@ -13,11 +13,13 @@ namespace BH.GameEditor.Operations.Objects
     /// 3 fields move together. Delta clamping (frame/layer bounds) happens in the caller before
     /// Init, same convention as the single-field ops.
     /// </summary>
-    public class OpLevelObjectMove : LevelEditorOperation
+    public class OpLevelObjectMove : LevelEditorOperation, IObjectTargetedOperation
     {
         public ObjectId ObjectId;
         public int DeltaFrame;
         public int DeltaLayer;
+
+        ObjectId IObjectTargetedOperation.TargetObjectId => ObjectId;
 
         private int _prevStart;
         private int _prevEnd;

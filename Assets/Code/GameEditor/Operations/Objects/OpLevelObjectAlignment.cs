@@ -13,11 +13,13 @@ namespace BH.GameEditor.Operations.Objects
     /// grid is a single visual choice, not two independently-editable fields - same reasoning as
     /// OpLevelObjectMove combining StartFrame/EndFrame/Layer.
     /// </summary>
-    public class OpLevelObjectAlignment : LevelEditorOperation
+    public class OpLevelObjectAlignment : LevelEditorOperation, IObjectTargetedOperation
     {
         public ObjectId ObjectId;
         public TextObjectHorizontalAlignment Horizontal;
         public TextObjectVerticalAlignment Vertical;
+
+        ObjectId IObjectTargetedOperation.TargetObjectId => ObjectId;
 
         private TextObjectHorizontalAlignment _prevHorizontal;
         private TextObjectVerticalAlignment _prevVertical;

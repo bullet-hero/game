@@ -42,12 +42,15 @@ namespace BH.Services.GameEditor.Services
         private readonly LevelEditor _editor;
         private readonly OperationPool _operationPool;
         private readonly UIDocument _document;
+        private readonly EditorPanelsService _panels;
+        private readonly PrefabModeService _prefabModeService;
 
         private readonly CompositeDisposable _disposables = new(1);
 
         public DeleteSelectionService(KeybindingsService keybindings, KeySelectionService keySelection,
             SelectionService objectSelection, AudioSelectionService audioSelection, GameData gameData,
-            LevelEditor editor, OperationPool operationPool, UIDocument document)
+            LevelEditor editor, OperationPool operationPool, UIDocument document,
+            EditorPanelsService panels, PrefabModeService prefabModeService)
         {
             _keybindings = keybindings;
             _keySelection = keySelection;
@@ -57,6 +60,8 @@ namespace BH.Services.GameEditor.Services
             _editor = editor;
             _operationPool = operationPool;
             _document = document;
+            _panels = panels;
+            _prefabModeService = prefabModeService;
         }
         public void Initialize()
         {
@@ -131,6 +136,21 @@ namespace BH.Services.GameEditor.Services
 
             foreach (var objectId in objectIds)
             {
+                var isActivePlacement = _gameData.ActivePlacement != null && objectId == _gameData.ActivePlacement.ObjectId;
+                if (isActivePlacement)
+                {
+                    // Deleting root FROM its own Prefab Timeline (the tab whose whole local
+                    // coordinate space it anchors) doesn't make sense - no-op instead, same as
+                    // InspectorRectView disables its Delete button for this exact selection.
+                    if (_panels.IsPrefabTimelineActive) continue;
+
+                    // Deleting the SAME placement from anywhere else (GlobalTimelineView, canvas,
+                    // Hierarchy, ...) is a normal, allowed delete - but leaving Prefab Mode pointed
+                    // at an object that's about to stop existing would leave PrefabTimelineView/the
+                    // Inspector's ActivePlacement binding dangling, so exit first.
+                    _prefabModeService.ExitPrefabMode();
+                }
+
                 var operation = _operationPool.Get<OpLevelDeleteObject>();
                 operation.Init(objectId);
                 _editor.Execute(operation, _gameData);

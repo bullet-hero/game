@@ -227,9 +227,15 @@ namespace BH.Services.GameEditor.Timelines
                 _selection.Select(objectId);
             }
         }
+        // objectId can be a Prefab template's own inner id (selected via PrefabTimelineView's
+        // content rows) - ids are only unique within their own scope (see ObjectId's own doc
+        // comment), so it must be translated through GameData.TryResolveFrameId to the LEVEL-scope
+        // id _objectIdToTimelineId is actually keyed by (this view only ever shows Level.Game.Objects'
+        // own clips) before lookup, or an inner id that numerically coincides with an unrelated
+        // level object's id would highlight that wrong clip instead.
         private void OnSelectionAdd(ObjectId objectId)
         {
-            if (_objectIdToTimelineId.TryGetValue(objectId, out var id))
+            if (_gameData.TryResolveFrameId(objectId, out var frameId) && _objectIdToTimelineId.TryGetValue(frameId, out var id))
                 _itemsDrawer.SetItemSelected(id, true);
         }
 
@@ -244,7 +250,7 @@ namespace BH.Services.GameEditor.Timelines
         }
         private void OnSelectionRemove(ObjectId objectId)
         {
-            if (_objectIdToTimelineId.TryGetValue(objectId, out var id))
+            if (_gameData.TryResolveFrameId(objectId, out var frameId) && _objectIdToTimelineId.TryGetValue(frameId, out var id))
                 _itemsDrawer.SetItemSelected(id, false);
         }
 

@@ -30,10 +30,14 @@ namespace BH.Services.GameEditor.Services
 
         public const bool ActiveDefault = true;
 
-        // Only accept avatar input while UI Toolkit focus is on the "input-panel" viewport itself
-        // (or one of its descendants) - otherwise WASD/Space/Shift typed while focus is on an
-        // inspector field, hierarchy tree, etc. would also move/dash the preview avatar.
-        protected override bool AllowInput => base.AllowInput && UIFocusUtils.IsFocusInside(_inputPanel);
+        // Block avatar input only while UI Toolkit focus is actually inside a text-accepting field
+        // (name field, a frame/layer IntegerField, ...) - otherwise WASD/Shift typed as characters
+        // there would also move/dash the preview avatar. Same deny-list pattern already used to
+        // guard raw InputSystem shortcuts elsewhere (see UIFocusUtils.IsEditingText's own doc
+        // comment for Delete/Space). Previously used an allow-list (focus strictly inside
+        // "input-panel"), which incorrectly blocked WASD whenever ANY other panel/element held
+        // focus - e.g. simply opening the right (Inspector) panel, with nothing being typed at all.
+        protected override bool AllowInput => base.AllowInput && !UIFocusUtils.IsEditingText(_inputPanel);
 
         public EditorAvatarService(AvatarSettings settings, PlayerService playerService,
             GameData gameData, KeybindingsService keybindings, GameCycleService gameCycleService,
@@ -73,6 +77,24 @@ namespace BH.Services.GameEditor.Services
             if (!IsLevelStarted) return;
             if (Active) CreateAvatar();
             else DestroyAvatar();
+        }
+
+        // Called explicitly by EditorService right before it disposes the level/leaves the editor
+        // scope (both a normal exit and an Editor -> Game round trip, which would otherwise leave
+        // this preview avatar's inframe entity alongside GameAvatarService's own). Not left to run
+        // reactively off PlayerService.LevelStopped alone: VContainer's dispose order across
+        // independently-registered scope singletons isn't guaranteed, so this service's own
+        // Dispose() (which unsubscribes LevelStopped, see BaseAvatarService) can run BEFORE
+        // PlayerService.DisposeLevel() fires it, leaking the avatar.
+        //
+        // Guarded on LevelState.Initialized: on a normal (non-round-trip) editor exit, root-scope
+        // teardown can already have disposed LevelState's own NativeCollections by the time this
+        // runs (VContainer dispose order across independent singletons, same caveat as above) -
+        // DestroyAvatar's removal calls would otherwise throw against already-disposed collections
+        // instead of just being a no-op (there's nothing left to clean up at that point anyway).
+        public void DestroyIfExists()
+        {
+            if (HasAvatar && GameData.LevelState.Initialized) DestroyAvatar();
         }
 
         protected override void OnLevelStarted()

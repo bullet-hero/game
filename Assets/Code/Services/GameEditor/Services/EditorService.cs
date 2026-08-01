@@ -28,11 +28,12 @@ namespace BH.Services.GameEditor.Services
         private readonly OperationBuffer _operationBuffer;
         private readonly PlayerService _playerService;
         private readonly UserLogger _logger;
+        private readonly EditorAvatarService _editorAvatar;
 
         private readonly CompositeDisposable _disposables;
 
         public EditorService(GameData gameData, LevelLoaderService levelLoader, PlayData playData, LevelEditor editor,
-            OperationBuffer operationBuffer, PlayerService playerService, UserLogger logger)
+            OperationBuffer operationBuffer, PlayerService playerService, UserLogger logger, EditorAvatarService editorAvatar)
         {
             _gameData = gameData;
             _levelLoader = levelLoader;
@@ -41,6 +42,7 @@ namespace BH.Services.GameEditor.Services
             _operationBuffer = operationBuffer;
             _playerService = playerService;
             _logger = logger;
+            _editorAvatar = editorAvatar;
 
             _disposables = new CompositeDisposable(4);
         }
@@ -50,12 +52,8 @@ namespace BH.Services.GameEditor.Services
             _playerService.LevelTimeSimulated.Subscribe(OnTimeSimulated).AddTo(_disposables);
             _disposables.Add(Disposable.Create(() =>
             {
-                // Editor -> Game round trip (EditorLevelView's Play button, see
-                // GameData.IsEditorRoundTrip): leave LevelState/registries loaded for
-                // GameEntryPoint/EditorEntryPoint to reuse instead of disposing here, but still
-                // force audio/effects/textures/texts to their empty state immediately (Stop()
-                // alone only flips flags and would otherwise let a frame or two of stale
-                // audio/visuals bleed into Game scope).
+                _editorAvatar.DestroyIfExists();
+                
                 if (_gameData.IsEditorRoundTrip)
                 {
                     _playerService.ClearFrame();

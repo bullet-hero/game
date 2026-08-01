@@ -12,14 +12,28 @@ namespace BH.Services.GameEditor.Utils
         // ActiveObjectScope/PrefabModeService) for the WHOLE lifetime of this operation, including
         // every later Undo/Redo replay from the undo stack - see LevelEditorOperation.TargetScope's
         // own doc comment for why this must only ever happen here, on the FIRST Execute, not on
-        // every Redo/Undo. PrefabResyncService reacts to the resulting LevelEditor.AnyApplied signal
-        // to fan the edit out to every other placement of the same prefab, if any.
+        // every Redo/Undo. LevelEditor itself resyncs every other placement of the same prefab
+        // synchronously off the resulting TargetScope, before AnyApplied fires - see
+        // LevelEditor.ResyncIfPrefabScoped.
         public static void Execute(this LevelEditor editor, LevelEditorOperation operation, GameData gameData)
         {
-            operation.TargetScope = gameData.ActiveObjectScope;
-            operation.TargetCounter = gameData.ActivePrefabId == null
-                ? gameData.Level.Settings
-                : (IObjectIdCounter)gameData.ActiveObjectScope;
+            // The placement itself lives in its own host scope, never in the template being edited
+            // through it - an edit targeting the active placement's own id (e.g. from Inspector,
+            // after selecting the root row in PrefabTimelineView - see GameData.ActivePlacement's own
+            // comment) must redirect there instead of following ActiveObjectScope like everything else.
+            if (gameData.ActivePlacement != null && operation is IObjectTargetedOperation targeted
+                && targeted.TargetObjectId == gameData.ActivePlacement.ObjectId)
+            {
+                operation.TargetScope = gameData.ActivePlacementHostScope;
+                operation.TargetCounter = gameData.ActivePlacementHostCounter;
+            }
+            else
+            {
+                operation.TargetScope = gameData.ActiveObjectScope;
+                operation.TargetCounter = gameData.ActivePrefabId == null
+                    ? gameData.Level.Settings
+                    : (IObjectIdCounter)gameData.ActiveObjectScope;
+            }
 
             editor.Execute(operation, gameData.Level, gameData.MetaInfo.Meta, ref gameData.LevelState);
         }

@@ -4,6 +4,7 @@ using BH.SDK.Models.Interfaces;
 using BH.SDK.Models.Objects;
 using BH.SDK.Models.Primitives;
 using BH.SDK.Utils;
+using BH.Shared.Utils;
 
 namespace BH.Core.Services
 {
@@ -36,6 +37,7 @@ namespace BH.Core.Services
             {
                 var outerObj = innerObj.Copy();
                 outerObj.ObjectId = hostCounter.GetNextObjectId();
+                ApplyPlacementFrameOffset(outerObj, placement.StartFrame);
                 hostScope.Objects.Add(outerObj.ObjectId, outerObj);
                 placement.ObjectIds[innerObj.ObjectId] = outerObj.ObjectId;
             }
@@ -56,7 +58,10 @@ namespace BH.Core.Services
             foreach (var outerId in placement.ObjectIds.Values)
             {
                 hostScope.Objects.Remove(outerId);
-                if (syncLevelState) _levelStateBuilder.RemoveObject(outerId, ref levelState);
+                // Defensive ContainsKey check - see ResyncPlacement's identical guard for why an
+                // outer id can legitimately have no LevelState entry yet.
+                if (syncLevelState && levelState.Instances.Instances.ContainsKey(outerId))
+                    _levelStateBuilder.RemoveObject(outerId, ref levelState);
             }
             placement.ObjectIds.Clear();
         }
@@ -123,6 +128,28 @@ namespace BH.Core.Services
             return result;
         }
 
+        // Finds the placement (if any) within scope whose ObjectIds contains childId as a VALUE -
+        // i.e. childId is one of that placement's own materialized copies. Used by the Inspector's
+        // "Open Parent Prefab" button (see InspectorRectView) to jump straight into editing the
+        // template that produced the selected object, without the author first having to locate and
+        // select the placement itself. O(placements * objects-per-placement) - fine for editor UI,
+        // not called from any hot path.
+        public static bool TryFindOwningPlacement(IObjectScope scope, ObjectId childId, out PrefabObject placement)
+        {
+            foreach (var obj in scope.Objects.Values)
+            {
+                if (obj is not PrefabObject candidate) continue;
+                foreach (var outerId in candidate.ObjectIds.Values)
+                {
+                    if (outerId != childId) continue;
+                    placement = candidate;
+                    return true;
+                }
+            }
+            placement = null;
+            return false;
+        }
+
         private void ResyncPlacement(PrefabObject placement, Prefab template, IObjectScope hostScope,
             IObjectIdCounter hostCounter, int framerate, bool syncLevelState, ref LevelState levelState)
         {
@@ -136,6 +163,7 @@ namespace BH.Core.Services
                     // regardless of concrete object type), preserving the stable outer id.
                     var refreshed = innerObj.Copy();
                     refreshed.ObjectId = outerId;
+                    ApplyPlacementFrameOffset(refreshed, placement.StartFrame);
                     hostScope.Objects[outerId] = refreshed;
                     changedOuterIds.Add(outerId);
                 }
@@ -144,6 +172,7 @@ namespace BH.Core.Services
                     // New inner object - mint a fresh, permanent outer id.
                     var outerObj = innerObj.Copy();
                     outerObj.ObjectId = hostCounter.GetNextObjectId();
+                    ApplyPlacementFrameOffset(outerObj, placement.StartFrame);
                     hostScope.Objects.Add(outerObj.ObjectId, outerObj);
                     placement.ObjectIds[innerObj.ObjectId] = outerObj.ObjectId;
                     changedOuterIds.Add(outerObj.ObjectId);
@@ -174,9 +203,16 @@ namespace BH.Core.Services
 
             if (!syncLevelState) return;
 
+            // Defensive ContainsKey check, mirroring changedOuterIds' own guard below: an outer id
+            // can legitimately have no LevelState entry yet (e.g. a placement whose materialized
+            // subtree was never fully synced - level load order, an earlier partial failure, or any
+            // other divergence between hostScope.Objects and LevelState) - removing a stale
+            // ObjectIds/hostScope.Objects entry must never crash on that, since there's simply
+            // nothing left to clean up in LevelState for it either way.
             if (removedOuterIds != null)
                 foreach (var outerId in removedOuterIds)
-                    _levelStateBuilder.RemoveObject(outerId, ref levelState);
+                    if (levelState.Instances.Instances.ContainsKey(outerId))
+                        _levelStateBuilder.RemoveObject(outerId, ref levelState);
 
             foreach (var outerId in changedOuterIds)
             {
@@ -184,6 +220,20 @@ namespace BH.Core.Services
                     _levelStateBuilder.RemoveObject(outerId, ref levelState);
                 _levelStateBuilder.AddObject(hostScope.Objects[outerId], ref levelState, framerate);
             }
+        }
+
+        // A template's own objects store StartFrame/EndFrame LOCAL to the prefab's own timeline (0 =
+        // the prefab's own start) - the exact same "local" relationship a keyframe's Frame has to
+        // its owning object's StartFrame (see FrameUtils.ToLocalFrame/ToGlobalFrame), and for the
+        // same reason: it's what makes one template placeable at multiple different StartFrames and
+        // still mean the same thing relative to each. Materialization is what resolves that into an
+        // absolute frame in the hosting scope's own timeline, by adding the placement's own
+        // StartFrame as the anchor - keyframes themselves need no such adjustment, they're already
+        // local to the (about-to-be-shifted) object's own StartFrame regardless of what it becomes.
+        private static void ApplyPlacementFrameOffset(RectObject outerObj, int placementStartFrame)
+        {
+            outerObj.StartFrame = FrameUtils.ToGlobalFrame(outerObj.StartFrame, placementStartFrame);
+            outerObj.EndFrame = FrameUtils.ToGlobalFrame(outerObj.EndFrame, placementStartFrame);
         }
 
         // An inner object whose ParentObjectId is unset (Null) OR explicitly ObjectId.PrefabRoot both

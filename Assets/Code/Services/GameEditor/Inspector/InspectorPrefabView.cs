@@ -29,6 +29,7 @@ namespace BH.Services.GameEditor.Inspector
         private readonly Foldout _foldout;
         private readonly Button _prefabId;
         private readonly Button _editPrefab;
+        private readonly Button _saveClosePrefab;
         private readonly VisualElement _objectIdsList;
         private readonly VisualElement _modificationsList;
 
@@ -42,6 +43,7 @@ namespace BH.Services.GameEditor.Inspector
             _foldout = root.Q<Foldout>("inspector-prefab-foldout");
             _prefabId = root.Q<Button>("inspector-prefab-id");
             _editPrefab = root.Q<Button>("inspector-prefab-edit");
+            _saveClosePrefab = root.Q<Button>("inspector-prefab-save-close");
             _objectIdsList = root.Q<VisualElement>("inspector-prefab-object-ids");
             _modificationsList = root.Q<VisualElement>("inspector-prefab-modifications");
 
@@ -53,7 +55,9 @@ namespace BH.Services.GameEditor.Inspector
             RefreshFields();
             _prefabId.SubscribeCallback<ClickEvent>(OnPrefabIdClicked).AddTo(BindDisposables);
             _editPrefab.SubscribeCallback<ClickEvent>(OnEditPrefabClicked).AddTo(BindDisposables);
+            _saveClosePrefab.SubscribeCallback<ClickEvent>(OnSaveClosePrefabClicked).AddTo(BindDisposables);
             Editor.AnyApplied.Subscribe(OnOperationApplied).AddTo(BindDisposables);
+            _prefabModeService.ModeChanged.Subscribe(_ => RefreshFields()).AddTo(BindDisposables);
         }
         protected override void UnbindImpl()
         {
@@ -68,8 +72,18 @@ namespace BH.Services.GameEditor.Inspector
 
             _prefabId.text = template != null
                 ? (string.IsNullOrEmpty(template.Name) ? Object.PrefabId.ToString() : template.Name)
-                : "(none)";
+                : "Select prefab object";
+
+            // Only one of the two is ever shown: "Edit Prefab" enters Prefab Mode for THIS
+            // placement; "Save & Close Prefab" exits it - showing while editing THIS placement
+            // specifically (edits are already committed live through the normal operation/undo
+            // system, "Save" here just names the action of closing back out, not a separate save
+            // step). Nested Prefab Mode isn't supported (see PrefabModeService.CanEnter), so "Edit
+            // Prefab" stays disabled (not hidden) while ANY OTHER placement is being edited.
+            var isEditingThis = _prefabModeService.IsActive && _prefabModeService.ActivePlacement.ObjectId == Object.ObjectId;
+            _editPrefab.style.display = isEditingThis ? DisplayStyle.None : DisplayStyle.Flex;
             _editPrefab.SetEnabled(template != null && !_prefabModeService.IsActive);
+            _saveClosePrefab.style.display = isEditingThis ? DisplayStyle.Flex : DisplayStyle.None;
 
             _objectIdsList.Clear();
             foreach (var pair in Object.ObjectIds)
@@ -105,6 +119,10 @@ namespace BH.Services.GameEditor.Inspector
         private void OnEditPrefabClicked(ClickEvent evt)
         {
             _prefabModeService.EnterPrefabMode(Object);
+        }
+        private void OnSaveClosePrefabClicked(ClickEvent evt)
+        {
+            _prefabModeService.ExitPrefabMode();
         }
         private void OnPrefabPicked(PrefabId prefabId)
         {

@@ -1,4 +1,5 @@
 using System.Threading;
+using BH.Core.Services;
 using BH.GameEditor;
 using BH.GameEditor.Base;
 using BH.GameEditor.Operations;
@@ -26,12 +27,16 @@ namespace BH.Services.GameEditor.Inspector
     {
         private readonly SelectionService _selection;
         private readonly ParentSelectorView _parentSelector;
+        private readonly PrefabModeService _prefabModeService;
+        private readonly EditorPanelsService _panels;
 
         private readonly Label _briefInfo;
 
         private readonly Button _visible;
+        private readonly Button _selectParent;
         private readonly Button _parent;
         private readonly Button _delete;
+        private readonly Button _openParentPrefab;
 
         private readonly DropdownField _objectType;
         private readonly TextField _objectName;
@@ -46,17 +51,22 @@ namespace BH.Services.GameEditor.Inspector
         private readonly AsyncRunner<ChangeEvent<int>> _layerChangedRunner;
 
         public InspectorRectView(LevelEditor editor, OperationPool operationPool, EditorSettings editorSettings,
-            GameData gameData, SelectionService selection, ParentSelectorView parentSelector, VisualElement root)
+            GameData gameData, SelectionService selection, ParentSelectorView parentSelector,
+            PrefabModeService prefabModeService, EditorPanelsService panels, VisualElement root)
             : base(editor, operationPool, editorSettings, gameData, root)
         {
             _selection = selection;
             _parentSelector = parentSelector;
+            _prefabModeService = prefabModeService;
+            _panels = panels;
 
             _briefInfo = root.Q<Label>("brief-info");
 
             _visible = root.Q<Button>("inspector-visible");
+            _selectParent = root.Q<Button>("inspector-select-parent");
             _parent = root.Q<Button>("inspector-parent-btn");
             _delete = root.Q<Button>("inspector-delete");
+            _openParentPrefab = root.Q<Button>("inspector-open-parent-prefab");
 
             _objectType = root.Q<DropdownField>("inspector-type");
             _objectName = root.Q<TextField>("inspector-name");
@@ -81,8 +91,10 @@ namespace BH.Services.GameEditor.Inspector
             RefreshFields();
 
             _visible.SubscribeCallback<ClickEvent>(OnVisibleClicked).AddTo(BindDisposables);
+            _selectParent.SubscribeCallback<ClickEvent>(OnSelectParentClicked).AddTo(BindDisposables);
             _parent.SubscribeCallback<ClickEvent>(OnParentClicked).AddTo(BindDisposables);
             _delete.SubscribeCallback<ClickEvent>(OnDeleteClicked).AddTo(BindDisposables);
+            _openParentPrefab.SubscribeCallback<ClickEvent>(OnOpenParentPrefabClicked).AddTo(BindDisposables);
 
             _objectType.SubscribeCallbackValue(OnObjectTypeChanged).AddTo(BindDisposables);
             _objectName.SubscribeCallbackValue(_nameChangedRunner.CallAsync).AddTo(BindDisposables);
@@ -107,12 +119,52 @@ namespace BH.Services.GameEditor.Inspector
             _briefInfo.text = $"id={Object.ObjectId.value} · pid={Object.ParentObjectId.value}";
             RefreshVisibleIcon();
             _parent.text = GetParentText();
+            _selectParent.SetEnabled(TryResolveSelectableParentId(out _));
 
+            // The placement's own row (see PrefabTimelineView/GameData.ActivePlacement) lives in
+            // its own host scope, never in ActiveObjectScope (the template being edited through
+            // it) - ParentSelectorView.Open indexes ActiveObjectScope.Objects directly and would
+            // throw KeyNotFoundException for it. Simplest correct behavior: just don't offer
+            // re-parenting for this selection at all, rather than teaching the picker about a
+            // second scope for a single edge case.
+            var isActivePlacement = GameData.ActivePlacement != null && Object.ObjectId == GameData.ActivePlacement.ObjectId;
+            _parent.SetEnabled(!isActivePlacement);
+            // Deleting root FROM its own Prefab Timeline (the tab whose whole local coordinate
+            // space it anchors) doesn't make sense - disabled there specifically. Deleting the
+            // same placement from anywhere else (a different tab happens to have it bound, e.g.
+            // right after Exiting Prefab Mode) is a normal, allowed delete - see
+            // DeleteSelectionService's identical Delete-key-path logic, including exiting Prefab
+            // Mode first when applicable.
+            _delete.SetEnabled(!isActivePlacement || !_panels.IsPrefabTimelineActive);
+
+            // A PrefabObject placement can't be swapped to/from another type via this generic
+            // dropdown (it needs a PrefabId at creation, and carries a materialized subtree - see
+            // OpLevelChangeObjectType's own guard) - shown, but disabled, rather than hidden, so its
+            // type is still visible at a glance.
+            var isPrefabObject = Object.GetModelType() == ObjectType.PrefabObject;
+            _objectType.SetEnabled(!isPrefabObject);
             _objectType.SetValueWithoutNotify(_objectType.choices[(int)Object.GetModelType()]);
             _objectName.SetValueWithoutNotify(Object.Name);
             _startFrame.SetValueWithoutNotify(Object.StartFrame);
             _endFrame.SetValueWithoutNotify(Object.EndFrame);
             _layer.SetValueWithoutNotify(Object.Layer);
+
+            RefreshOpenParentPrefab();
+        }
+
+        // Shown whenever the bound object is a MATERIALIZED CHILD of some prefab placement (its id
+        // appears as a value in that placement's own ObjectIds) - lets the author jump straight into
+        // editing the template that produced it, instead of first having to locate/select the
+        // placement itself. The placement's own row (see PrefabTimelineView) is never its own
+        // child, so this never fires for it.
+        private void RefreshOpenParentPrefab()
+        {
+            PrefabObject placement = null;
+            var found = GameData.ValidLevel
+                && PrefabMaterializer.TryFindOwningPlacement(GameData.ActiveObjectScope, Object.ObjectId, out placement);
+
+            _openParentPrefab.style.display = found ? DisplayStyle.Flex : DisplayStyle.None;
+            if (found) _openParentPrefab.SetEnabled(_prefabModeService.CanEnter(placement));
         }
 
         private void OnVisibleClicked(ClickEvent evt)
@@ -124,7 +176,13 @@ namespace BH.Services.GameEditor.Inspector
         }
         private void OnObjectTypeChanged(ChangeEvent<string> evt)
         {
+            // Defensive - the dropdown is disabled while bound to a PrefabObject (see RefreshFields)
+            // so this shouldn't normally fire, but never build an OpLevelChangeObjectType targeting
+            // PrefabObject either way (it doesn't support that type in either direction).
+            if (Object.GetModelType() == ObjectType.PrefabObject) return;
+
             var targetType = (ObjectType)_objectType.index;
+            if (targetType == ObjectType.PrefabObject) return;
             if (targetType == Object.GetModelType()) return;
 
             var objectId = Object.ObjectId;
@@ -139,6 +197,43 @@ namespace BH.Services.GameEditor.Inspector
         private void OnParentClicked(ClickEvent evt)
         {
             _parentSelector.Open(Object.ObjectId, OnParentPicked);
+        }
+        private void OnSelectParentClicked(ClickEvent evt)
+        {
+            if (!TryResolveSelectableParentId(out var parentId)) return;
+            _selection.DeselectAll();
+            _selection.Select(parentId);
+        }
+        // True (with the concrete id to select) when Object's ParentObjectId refers to something
+        // actually selectable - a real object, or (Null/PrefabRoot while inside a Prefab template)
+        // the active placement itself, since both resolve to it at materialization time (see
+        // PrefabMaterializer.RemapParents). Camera/LocalPlayer are reserved runtime-only slots with
+        // nothing to select in the editor; Null outside Prefab Mode genuinely means "no parent".
+        private bool TryResolveSelectableParentId(out ObjectId parentId)
+        {
+            var raw = Object.ParentObjectId;
+            if (raw == ObjectId.Null || raw == ObjectId.PrefabRoot)
+            {
+                if (GameData.ActivePlacement != null)
+                {
+                    parentId = GameData.ActivePlacement.ObjectId;
+                    return true;
+                }
+                parentId = ObjectId.Null;
+                return false;
+            }
+            if (raw == ObjectId.Camera || raw == ObjectId.LocalPlayer)
+            {
+                parentId = ObjectId.Null;
+                return false;
+            }
+            parentId = raw;
+            return true;
+        }
+        private void OnOpenParentPrefabClicked(ClickEvent evt)
+        {
+            if (!PrefabMaterializer.TryFindOwningPlacement(GameData.ActiveObjectScope, Object.ObjectId, out var placement)) return;
+            _prefabModeService.EnterPrefabMode(placement);
         }
         private void OnParentPicked(ObjectId newParentId)
         {
@@ -162,6 +257,13 @@ namespace BH.Services.GameEditor.Inspector
         private void OnDeleteClicked(ClickEvent evt)
         {
             var objectId = Object.ObjectId;
+
+            // Reachable only when _delete is actually enabled (see RefreshFields) - i.e. never for
+            // root while its own Prefab Timeline is active. Deleting it from elsewhere still needs
+            // Prefab Mode exited first, or PrefabTimelineView/GameData.ActivePlacement would keep
+            // pointing at an object that's about to stop existing.
+            if (GameData.ActivePlacement != null && objectId == GameData.ActivePlacement.ObjectId)
+                _prefabModeService.ExitPrefabMode();
 
             var operation = OperationPool.Get<OpLevelDeleteObject>();
             operation.Init(objectId);

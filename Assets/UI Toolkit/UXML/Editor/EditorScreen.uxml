@@ -95,6 +95,9 @@
                                 <ui:Button name="add-rect" class="btn-icon1" style="height: 50px; width: 50px; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Plus.psd?fileID=2800000&amp;guid=c169cfbbbe557d54a8e4f66af273fb42&amp;type=3#Plus&quot;);">
                                     <ui:VisualElement class="front3" style="flex-grow: 1; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/ObjectRect.psd?fileID=2800000&amp;guid=6dcd89d28d2e8034bae0e9c6b33a6b03&amp;type=3#ObjectRect&quot;); background-position-x: left 0; background-position-y: bottom 0; background-size: 40% 40%;"/>
                                 </ui:Button>
+                                <ui:Button name="add-prefab" class="btn-icon1" style="height: 50px; width: 50px; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Plus.psd?fileID=2800000&amp;guid=c169cfbbbe557d54a8e4f66af273fb42&amp;type=3#Plus&quot;);">
+                                    <ui:VisualElement class="front3" style="flex-grow: 1; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Threads.psd?fileID=2800000&amp;guid=c29a0981aa119f04685581e66bc1cfb9&amp;type=3#Threads&quot;); background-position-x: left 0; background-position-y: bottom 0; background-size: 40% 40%;"/>
+                                </ui:Button>
                             </ui:VisualElement>
                             <ui:VisualElement name="" class="container1" style="flex-grow: 0; flex-direction: row;">
                                 <ui:Button name="add-audio" class="btn-icon1" style="height: 50px; width: 50px; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Plus.psd?fileID=2800000&amp;guid=c169cfbbbe557d54a8e4f66af273fb42&amp;type=3#Plus&quot;);">
@@ -102,7 +105,9 @@
                                 </ui:Button>
                             </ui:VisualElement>
                         </ui:VisualElement>
-                        <ui:VisualElement name="" style="flex-grow: 1; flex-direction: row;"/>
+                        <ui:VisualElement name="" style="flex-grow: 1; flex-direction: row;">
+                            <ui:Button text="Not editing a Prefab" name="prefab-mode-status" class="btn1" style="height: 50px; font-size: 18px;"/>
+                        </ui:VisualElement>
                     </ui:VisualElement>
                     <ui:VisualElement style="flex-grow: 1; position: absolute; top: 0; right: 0;">
                         <ui:VisualElement name="" style="flex-grow: 1; flex-direction: row-reverse;">
@@ -215,7 +220,7 @@
                     <ui:Tab label="Prefab" name="timeline-prefab-tab" tabindex="4" style="flex-grow: 1;">
                         <ui:VisualElement name="timeline-container" style="flex-grow: 1;">
                             <ui:VisualElement name="prefab-timeline-breadcrumb" class="bg3" style="height: 32px; flex-direction: row; align-items: center; padding-left: 8px; padding-right: 8px;">
-                                <ui:Label text="Editing Prefab '...'" name="prefab-timeline-title" class="text1" style="flex-grow: 1; flex-shrink: 1; font-size: 18px;"/>
+                                <ui:Label text="Editing Prefab &apos;...&apos;" name="prefab-timeline-title" class="text1" style="flex-grow: 1; flex-shrink: 1; font-size: 18px;"/>
                                 <ui:Button text="Save &amp; Close" name="prefab-timeline-close" class="btn1" style="font-size: 16px;"/>
                             </ui:VisualElement>
                             <ui:VisualElement name="" style="flex-direction: row; height: 50px;">
@@ -236,6 +241,7 @@
                                 </ui:ScrollView>
                             </ui:VisualElement>
                         </ui:VisualElement>
+                        <ui:Label text="Not editing a Prefab" name="prefab-timeline-placeholder" class="text1" style="flex-grow: 1; -unity-text-align: middle-center; display: none;"/>
                     </ui:Tab>
                 </ui:TabView>
             </ui:VisualElement>
@@ -247,13 +253,15 @@
                         <ui:Label text="id=12, pid=0" name="brief-info" class="text1 inspector-fields"/>
                         <ui:VisualElement class="inspector-fields" style="flex-grow: 1; flex-direction: row;">
                             <ui:Button text="" name="inspector-visible" class="btn-check1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/StatusVisible.psd?fileID=2800000&amp;guid=387f904ec07b08348a0c3dbb37c2e2de&amp;type=3#StatusVisible&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; aspect-ratio: 1; height: 100%; background-size: 70% 70%; display: flex;"/>
+                            <ui:Button text="↑" name="inspector-select-parent" class="btn1" style="flex-shrink: 0; aspect-ratio: 1; height: 100%; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; font-size: 24px; -unity-text-align: middle-center;"/>
                             <ui:Button text="No Parent" name="inspector-parent-btn" class="btn1" style="flex-shrink: 1; flex-grow: 1; font-size: 20px;"/>
                         </ui:VisualElement>
                         <ui:VisualElement class="inspector-fields" style="flex-grow: 1; flex-direction: row;">
-                            <ui:DropdownField index="0" choices="Rect,Texture,Effect,Text" name="inspector-type" class="dropdown1" style="flex-grow: 1; margin-top: 0; margin-right: 0; margin-bottom: 0; margin-left: 0; padding-top: 1px; padding-right: 1px; padding-bottom: 1px; padding-left: 1px;"/>
+                            <ui:DropdownField index="0" choices="Rect,Texture,Effect,Text,Prefab" name="inspector-type" class="dropdown1" style="flex-grow: 1; margin-top: 0; margin-right: 0; margin-bottom: 0; margin-left: 0; padding-top: 1px; padding-right: 1px; padding-bottom: 1px; padding-left: 1px;"/>
                             <ui:Button name="inspector-delete" class="btn-check-dangerous1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Delete%20Object.psd?fileID=2800000&amp;guid=e72503cbd40a5dd4c87389d439c1ebff&amp;type=3#Delete Object&quot;); aspect-ratio: 1; align-self: center; height: 100%; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px;"/>
                         </ui:VisualElement>
                         <ui:TextField placeholder-text="Enter name..." name="inspector-name" class="searchfield1 inspector-fields"/>
+                        <ui:Button text="Open Parent Prefab" name="inspector-open-parent-prefab" class="btn1 inspector-fields" style="font-size: 20px; min-height: 50px;"/>
                         <ui:VisualElement class="inspector-fields" style="flex-grow: 1; flex-direction: row;">
                             <ui:IntegerField label="Start" value="42" name="inspector-start-frame" class="field1" style="flex-grow: 1;"/>
                         </ui:VisualElement>
@@ -324,9 +332,10 @@
                         </ui:Foldout>
                         <ui:Foldout text="Prefab" name="inspector-prefab-foldout" value="true" class="foldout1">
                             <ui:VisualElement class="inspector-fields" style="flex-grow: 1; flex-direction: row;">
-                                <ui:Button text="(none)" name="inspector-prefab-id" class="btn1" style="flex-grow: 1; font-size: 20px;"/>
+                                <ui:Button text="Select prefab object" name="inspector-prefab-id" class="btn1" style="flex-grow: 1; font-size: 20px;"/>
                             </ui:VisualElement>
-                            <ui:Button text="Edit Prefab" name="inspector-prefab-edit" class="btn1 inspector-fields" style="font-size: 18px;"/>
+                            <ui:Button text="Edit Prefab" name="inspector-prefab-edit" class="btn1 inspector-fields" style="font-size: 20px; min-height: 50px;"/>
+                            <ui:Button text="Save &amp; Close Prefab" name="inspector-prefab-save-close" class="btn1 inspector-fields" style="font-size: 20px; display: none; min-height: 50px;"/>
                             <ui:Label text="Object Ids" class="text1" style="margin-top: 6px; -unity-font-style: bold;"/>
                             <ui:VisualElement name="inspector-prefab-object-ids" style="flex-direction: column;"/>
                             <ui:Label text="Modifications" class="text1" style="margin-top: 6px; -unity-font-style: bold;"/>
