@@ -271,6 +271,9 @@
                         <ui:VisualElement name="" class="inspector-fields" style="flex-grow: 1; flex-direction: row;">
                             <ui:IntegerField label="Layer" value="42" name="inspector-layer" class="field1" style="flex-grow: 1;"/>
                         </ui:VisualElement>
+                        <ui:VisualElement name="" class="inspector-fields" style="flex-grow: 1; flex-direction: row;">
+                            <ui:IntegerField label="Global" value="42" name="inspector-global-layer" enabled="false" class="field1" style="flex-grow: 1;"/>
+                        </ui:VisualElement>
                         <ui:Foldout text="Texture" name="inspector-texture-foldout" value="true" class="foldout1">
                             <ui:VisualElement class="inspector-fields" style="flex-grow: 1; flex-direction: row;">
                                 <ui:Button text="TextureId=1" name="inspector-texture-id" class="btn1" style="flex-grow: 1; font-size: 20px;"/>

@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using BH.Core;
+using BH.Core.Utils;
 using BH.GameEditor;
 using BH.GameEditor.Operations;
 using BH.GameEditor.Operations.Objects;
@@ -38,6 +39,12 @@ namespace BH.Services.GameEditor.Timelines
     /// start, see PrefabMaterializer.ApplyPlacementFrameOffset's own comment), so item positions are
     /// used as-is; only the placement's OWN row (in absolute/host-scope coordinates) and the time
     /// arrow (driven by PlayData's absolute simulation clock) need converting.
+    ///
+    /// Layer is local to a RectObject's immediate parent everywhere in the project now (see
+    /// BH.Core.Utils.LayerMath), not baked/offset like Frame - a template's own top-level object
+    /// (no parent inside the template) naturally resolves to an effective layer equal to its own
+    /// raw Layer, i.e. "root = 0" falls out of LayerMath.GetGlobalLayer for free when the scope
+    /// passed in is the active Prefab template itself, with zero special-casing needed here.
     ///
     /// Reuses PlayData/PlayerService for its time arrow exactly like GlobalTimelineView, on purpose:
     /// materialized placements are already live, real LevelState objects (see PrefabMaterializer),
@@ -208,12 +215,16 @@ namespace BH.Services.GameEditor.Timelines
                 // Already local (0 = the prefab's own start) - see PrefabMaterializer.
                 // ApplyPlacementFrameOffset's comment - used as-is, no conversion needed here.
                 var duration = math.max(obj.EndFrame - obj.StartFrame, 1);
+                // Resolved WITHIN the template's own scope - a top-level object's parent chain
+                // terminates here (Null/PrefabRoot aren't keys in prefab.Objects), so "root = 0"
+                // falls out for free, see this type's header comment.
+                var globalLayer = LayerMath.GetGlobalLayer(obj, prefab);
 
-                minLane = math.min(minLane, obj.Layer);
-                maxLane = math.max(maxLane, obj.Layer);
+                minLane = math.min(minLane, globalLayer);
+                maxLane = math.max(maxLane, globalLayer);
 
                 var objectIdValue = obj.ObjectId.value;
-                var item = new TimelineItem(objectIdValue, obj.StartFrame, duration, obj.Layer);
+                var item = new TimelineItem(objectIdValue, obj.StartFrame, duration, globalLayer);
                 _items[objectIdValue] = item;
                 AddTimelineItem(item);
                 BindItem(objectIdValue, obj.ObjectId);
@@ -221,11 +232,13 @@ namespace BH.Services.GameEditor.Timelines
 
             // The placement's own row - context/bounds only, see PlacementRowId's own comment. It
             // lives in the host scope's ABSOLUTE coordinates (its own StartFrame IS the local-space
-            // anchor, by definition it always starts at local 0) and is shown at its own real Layer,
-            // not offset - a content object sharing that Layer will visually overlap it, same as it
-            // would in GlobalTimelineView for two ordinary objects on the same layer.
+            // anchor, by definition it always starts at local 0) and is shown at its own EFFECTIVE
+            // layer resolved in the HOST scope (it may itself have ancestors there) - a content
+            // object whose own effective layer (resolved within the template) coincides will
+            // visually overlap it, same as it would in GlobalTimelineView for two ordinary objects
+            // landing on the same effective layer.
             var placementDuration = math.max(placement.EndFrame - placement.StartFrame, 1);
-            var placementLane = placement.Layer;
+            var placementLane = LayerMath.GetGlobalLayer(placement, _gameData.Level.Game);
             _items[PlacementRowId] = new TimelineItem(PlacementRowId, 0, placementDuration, placementLane);
             AddTimelineItem(_items[PlacementRowId]);
             // _bindings only (int -> ObjectId, needed for click resolution) - NOT
@@ -341,48 +354,54 @@ namespace BH.Services.GameEditor.Timelines
 
         private void OnAddRectFromContext()
         {
-            if (!TryGetContextFrameLayer(out var frame, out var layer)) return;
+            if (!TryGetContextFrameLocalLayer(out var frame, out var layer, out var parentId)) return;
             var operation = _operationPool.Get<OpLevelCreateRectObject>();
-            operation.Init(frame, layer, GetSelectedParentId());
+            operation.Init(frame, layer, parentId);
             _levelEditor.Execute(operation, _gameData);
         }
         private void OnAddTextureFromContext()
         {
-            if (!TryGetContextFrameLayer(out var frame, out var layer)) return;
+            if (!TryGetContextFrameLocalLayer(out var frame, out var layer, out var parentId)) return;
             var operation = _operationPool.Get<OpLevelCreateTextureObject>();
-            operation.Init(frame, layer, GetSelectedParentId());
+            operation.Init(frame, layer, parentId);
             _levelEditor.Execute(operation, _gameData);
         }
         private void OnAddEffectFromContext()
         {
-            if (!TryGetContextFrameLayer(out var frame, out var layer)) return;
+            if (!TryGetContextFrameLocalLayer(out var frame, out var layer, out var parentId)) return;
             var operation = _operationPool.Get<OpLevelCreateEffectObject>();
-            operation.Init(frame, layer, GetSelectedParentId());
+            operation.Init(frame, layer, parentId);
             _levelEditor.Execute(operation, _gameData);
         }
         private void OnAddTextFromContext()
         {
-            if (!TryGetContextFrameLayer(out var frame, out var layer)) return;
+            if (!TryGetContextFrameLocalLayer(out var frame, out var layer, out var parentId)) return;
             var operation = _operationPool.Get<OpLevelCreateTextObject>();
-            operation.Init(frame, layer, GetSelectedParentId());
+            operation.Init(frame, layer, parentId);
             _levelEditor.Execute(operation, _gameData);
         }
         // Nested prefab placement - bounded by Prefabs_MaxInheritanceLevel and cycle-checked (see
         // PrefabSelectorView) once the author picks its PrefabId via the Inspector afterward.
         private void OnAddPrefabFromContext()
         {
-            if (!TryGetContextFrameLayer(out var frame, out var layer)) return;
+            if (!TryGetContextFrameLocalLayer(out var frame, out var layer, out var parentId)) return;
             var operation = _operationPool.Get<OpLevelCreatePrefabObject>();
-            operation.Init(frame, layer, GetSelectedParentId());
+            operation.Init(frame, layer, parentId);
             _levelEditor.Execute(operation, _gameData);
         }
 
-        private bool TryGetContextFrameLayer(out int frame, out int layer)
+        // The clicked lane is a GLOBAL/effective position resolved WITHIN the template's own scope
+        // (see this type's header comment) - clamped as a global value, then converted to local by
+        // subtracting the selected parent's own effective layer within that same scope, same
+        // approach as GlobalTimelineView.TryGetContextFrameLocalLayer.
+        private bool TryGetContextFrameLocalLayer(out int frame, out int layer, out ObjectId parentId)
         {
             frame = 0;
             layer = ValueRules.DefaultLayer;
+            parentId = ObjectId.Null;
             var placement = _prefabModeService.ActivePlacement;
-            if (placement == null) return false;
+            var prefab = _prefabModeService.ActivePrefab;
+            if (placement == null || prefab == null) return false;
             if (!_itemsDrawer.TryContentToFrameLane(ContextMenuClickPosition, out var frameFloat, out var lane)) return false;
 
             // New objects are created directly into the template (TargetScope == the Prefab), so
@@ -390,7 +409,10 @@ namespace BH.Services.GameEditor.Timelines
             // not the placement's own absolute StartFrame/EndFrame.
             var placementDuration = math.max(placement.EndFrame - placement.StartFrame, 1);
             frame = Mathf.Clamp(Mathf.RoundToInt(frameFloat), FrameRules.MinFrame, placementDuration);
-            layer = math.clamp(lane, ValueRules.MinLayer, ValueRules.MaxLayer);
+            var globalLayer = math.clamp(lane, ValueRules.MinLayer, ValueRules.MaxLayer);
+
+            parentId = GetSelectedParentId();
+            layer = globalLayer - LayerMath.GetGlobalLayer(parentId, prefab);
             return true;
         }
 

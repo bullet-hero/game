@@ -10,99 +10,106 @@ namespace BH.Shared.Tests
         [Test]
         public static void TestHierarchy1()
         {
-            var tr1 = new RectTransform2D(new float2(2, -4), 0, 0, new float2(2, 1), new float2(1, 1),
+            var tr1 = new RectTransform2D(new float2(2, -4), 10, 0, new float2(2, 1), new float2(1, 1),
                 new float2(-999, -999), new float2(-999, -999), new float2(0, 0.5f));
-            var tr2 = new RectTransform2D(new float2(-0.5f, 1), 0, 0, new float2(1, 1), new float2(2, 1),
+            var tr2 = new RectTransform2D(new float2(-0.5f, 1), 20, 0, new float2(1, 1), new float2(2, 1),
                 new float2(0, 0), new float2(0.5f, 1), new float2(0f, 0.5f));
-            var tr3 = new RectTransform2D(new float2(1.5f, 1), 0, 0, new float2(1, 1), new float2(1, 0.5f),
+            var tr3 = new RectTransform2D(new float2(1.5f, 1), 30, 0, new float2(1, 1), new float2(1, 0.5f),
                 new float2(0, 0.5f), new float2(0.5f, 1), new float2(1f, 0.5f));
-            
+
             tr2.Apply(tr1);
             Assert.AreEqual(new float2(1.5f, -3f), tr2.position);
             Assert.AreEqual(new float2(2f, 2f), tr2.size);
             Assert.AreEqual(new float2(2f, 1f), tr2.scale);
-            
+            Assert.AreEqual(30, tr2.layer);
+
             tr3.Apply(tr2);
             Assert.AreEqual(new float2(6.5f, -1.5f), tr3.position);
             Assert.AreEqual(new float2(2f, 2f), tr3.size);
             Assert.AreEqual(new float2(2f, 0.5f), tr3.scale);
+            Assert.AreEqual(60, tr3.layer);
         }
 
         [Test]
         public static void TestHierarchy2()
         {
-            var tr1 = new RectTransform2D(new float2(4, -4), 0, 0, new float2(1, 1), new float2(1, 1),
+            var tr1 = new RectTransform2D(new float2(4, -4), 10, 0, new float2(1, 1), new float2(1, 1),
                 new float2(-999, -999), new float2(-999, -999), new float2(0, 0.5f));
-            var tr2 = new RectTransform2D(new float2(1, 1), 0, 0, new float2(0.5f, 0.5f), new float2(2, 1),
+            var tr2 = new RectTransform2D(new float2(1, 1), 20, 0, new float2(0.5f, 0.5f), new float2(2, 1),
                 new float2(0, 0.5f), new float2(0.5f, 1), new float2(0.5f, 0.5f));
-            var tr3 = new RectTransform2D(new float2(0.5f, 1), 0, 0, new float2(1, 1), new float2(1, 0.5f),
+            var tr3 = new RectTransform2D(new float2(0.5f, 1), 30, 0, new float2(1, 1), new float2(1, 0.5f),
                 new float2(0, 0f), new float2(1, 1), new float2(0, 0));
-            
+
             tr2.Apply(tr1);
             Assert.AreEqual(new float2(5.25f, -2.75f), tr2.position);
             Assert.AreEqual(new float2(1f, 1f), tr2.size);
             Assert.AreEqual(new float2(2f, 1f), tr2.scale);
-            
+            Assert.AreEqual(30, tr2.layer);
+
             tr3.Apply(tr2);
             Assert.AreEqual(new float2(5.25f, -2.25f), tr3.position);
             Assert.AreEqual(new float2(2f, 2f), tr3.size);
             Assert.AreEqual(new float2(2f, 0.5f), tr3.scale);
+            Assert.AreEqual(60, tr3.layer);
         }
 
         [Test]
         public static void TestHierarchy3()
         {
-            var tr1 = new RectTransform2D(new float2(1, 1), 0, 0, new float2(1, 1), new float2(1, 1),
+            var tr1 = new RectTransform2D(new float2(1, 1), 10, 0, new float2(1, 1), new float2(1, 1),
                 new float2(-999, -999), new float2(-999, -999), new float2(0.5f, 0.5f));
-            var tr2 = new RectTransform2D(new float2(1, 1), 0, 0, new float2(1, 1), new float2(1, 1),
+            var tr2 = new RectTransform2D(new float2(1, 1), 20, 0, new float2(1, 1), new float2(1, 1),
                 new float2(0.5f, 0.5f), new float2(0.5f, 0.5f), new float2(0.5f, 0.5f));
-            var tr3 = new RectTransform2D(new float2(1, 1), 0, 0, new float2(1, 1), new float2(1, 1),
+            var tr3 = new RectTransform2D(new float2(1, 1), 30, 0, new float2(1, 1), new float2(1, 1),
                 new float2(0f, 0.5f), new float2(1f, 0.5f), new float2(0.5f, 0.5f));
-            
+
             tr2.Apply(tr1);
             tr3.Apply(tr2);
             Assert.AreEqual(new float2(3f, 3f), tr3.position);
             Assert.AreEqual(new float2(2f, 1f), tr3.size);
             Assert.AreEqual(new float2(1f, 1f), tr3.scale);
+            Assert.AreEqual(60, tr3.layer);
         }
 
         [Test]
         public static void TestHierarchy4()
         {
-            var tr1 = new RectTransform2D(new float2(0, 0), 0, 0, new float2(1, 1), new float2(1, 1),
+            var tr1 = new RectTransform2D(new float2(0, 0), 10, 0, new float2(1, 1), new float2(1, 1),
                 new float2(-999, -999), new float2(-999, -999), new float2(0.5f, 0.5f));
-            var tr2 = new RectTransform2D(new float2(1.5f, 1.5f), 0, 0, new float2(1, 1), new float2(1, 1),
+            var tr2 = new RectTransform2D(new float2(1.5f, 1.5f), 20, 0, new float2(1, 1), new float2(1, 1),
                 new float2(0f, 0f), new float2(1f, 1f), new float2(0.5f, 0.5f));
-            var tr3 = new RectTransform2D(new float2(2.5f, 2.5f), 0, 0, new float2(1, 1), new float2(1, 1),
+            var tr3 = new RectTransform2D(new float2(2.5f, 2.5f), 30, 0, new float2(1, 1), new float2(1, 1),
                 new float2(0f, 0f), new float2(1f, 1f), new float2(0.5f, 0.5f));
-            
+
             tr2.Apply(tr1);
             tr3.Apply(tr2);
             Assert.AreEqual(new float2(4f, 4f), tr3.position);
             Assert.AreEqual(new float2(3f, 3f), tr3.size);
             Assert.AreEqual(new float2(1f, 1f), tr3.scale);
+            Assert.AreEqual(60, tr3.layer);
         }
         
         [Test]
         public static void TestHierarchy5()
         {
-            var tr1 = new RectTransform2D(new float2(0, 0), 0, 0, new float2(1, 1), new float2(1, 1),
+            var tr1 = new RectTransform2D(new float2(0, 0), 10, 0, new float2(1, 1), new float2(1, 1),
                 new float2(-999, -999), new float2(-999, -999), new float2(0, 0));
-            var tr2 = new RectTransform2D(new float2(0, 0), 0, 0, new float2(0, 0), new float2(0.5f, 0.5f),
+            var tr2 = new RectTransform2D(new float2(0, 0), 20, 0, new float2(0, 0), new float2(0.5f, 0.5f),
                 new float2(0.25f, 0.25f), new float2(0.75f, 0.75f), new float2(0.5f, 0.5f));
-            
+
             tr2.Apply(tr1);
             Assert.AreEqual(new float2(0.5f, 0.5f), tr2.position);
             Assert.AreEqual(new float2(0.5f, 0.5f), tr2.size);
             Assert.AreEqual(new float2(0.5f, 0.5f), tr2.scale);
+            Assert.AreEqual(30, tr2.layer);
         }
         
         [Test]
         public static void TestHierarchy6_Rotation90_Parent()
         {
-            var tr1 = new RectTransform2D(new float2(0, 0), 0, math.radians(90), new float2(2, 2), new float2(1, 1),
+            var tr1 = new RectTransform2D(new float2(0, 0), 10, math.radians(90), new float2(2, 2), new float2(1, 1),
                 new float2(-999, -999), new float2(-999, -999), new float2(0.5f, 0.5f));
-            var tr2 = new RectTransform2D(new float2(1, 1), 0, 0, new float2(1, 1), new float2(1, 1),
+            var tr2 = new RectTransform2D(new float2(1, 1), 20, 0, new float2(1, 1), new float2(1, 1),
                 new float2(0, 0), new float2(0, 0), new float2(0.5f, 0.5f));
 
             tr2.Apply(tr1);
@@ -111,16 +118,17 @@ namespace BH.Shared.Tests
             Assert.AreEqual(new float2(1, 1), tr2.size);
             Assert.AreEqual(new float2(1, 1), tr2.scale);
             Assert.AreEqual(math.radians(90), tr2.rotation);
+            Assert.AreEqual(30, tr2.layer);
         }
 
         [Test]
         public static void TestHierarchy7_GrandchildWithRotations()
         {
-            var tr1 = new RectTransform2D(new float2(0, 0), 0, math.radians(90), new float2(2, 2), new float2(1, 1),
+            var tr1 = new RectTransform2D(new float2(0, 0), 10, math.radians(90), new float2(2, 2), new float2(1, 1),
                 new float2(-999, -999), new float2(-999, -999), new float2(0.5f, 0.5f));
-            var tr2 = new RectTransform2D(new float2(2, 0), 0, 0, new float2(1, 1), new float2(1, 1),
+            var tr2 = new RectTransform2D(new float2(2, 0), 20, 0, new float2(1, 1), new float2(1, 1),
                 new float2(0, 0), new float2(1, 1), new float2(0.5f, 0.5f));
-            var tr3 = new RectTransform2D(new float2(0, 1), 0, math.radians(-90), new float2(1, 1), new float2(2, 2),
+            var tr3 = new RectTransform2D(new float2(0, 1), 30, math.radians(-90), new float2(1, 1), new float2(2, 2),
                 new float2(0, 0), new float2(0, 0), new float2(0.5f, 0.5f));
 
             tr2.Apply(tr1);
@@ -130,6 +138,7 @@ namespace BH.Shared.Tests
             Assert.AreEqual(new float2(3, 3), tr2.size); // 1 + 2*(1) = 3
             Assert.AreEqual(new float2(1, 1), tr2.scale);
             Assert.AreEqual(math.radians(90), tr2.rotation);
+            Assert.AreEqual(30, tr2.layer);
 
             // tr3 by tr2: parent has rotation=90°, fullSize=(3,3), half=(1.5,1.5)
             // pivotParent=0.5 -> parentCenterPoint = tr2.position - 0 = (0,2)
@@ -144,18 +153,19 @@ namespace BH.Shared.Tests
             Assert.AreEqual(new float2(1, 1), tr3.size);
             Assert.AreEqual(new float2(2, 2), tr3.scale);
             Assert.AreEqual(0f, tr3.rotation);
+            Assert.AreEqual(60, tr3.layer);
         }
 
         [Test]
         public static void TestHierarchy8_DeepChainWithMixedAnchors()
         {
-            var root = new RectTransform2D(float2.zero, 0, 0, new float2(10, 10), new float2(1f, 1f),
+            var root = new RectTransform2D(float2.zero, 10, 0, new float2(10, 10), new float2(1f, 1f),
                 new float2(-999, -999), new float2(-999, -999), new float2(0.5f, 0.5f));
-            var child1 = new RectTransform2D(new float2(0, 0), 0, math.radians(90), new float2(1, 1), new float2(1, 1),
+            var child1 = new RectTransform2D(new float2(0, 0), 20, math.radians(90), new float2(1, 1), new float2(1, 1),
                 new float2(0, 0), new float2(1, 1), new float2(0.5f, 0.5f));
-            var child2 = new RectTransform2D(new float2(0, 0), 0, 0, new float2(1, 1), new float2(2, 2),
+            var child2 = new RectTransform2D(new float2(0, 0), 30, 0, new float2(1, 1), new float2(2, 2),
                 new float2(0.25f, 0.25f), new float2(0.75f, 0.75f), new float2(0.5f, 0.5f));
-            var child3 = new RectTransform2D(new float2(5, 5), 0, math.radians(-90), new float2(2, 2), new float2(1, 1),
+            var child3 = new RectTransform2D(new float2(5, 5), 40, math.radians(-90), new float2(2, 2), new float2(1, 1),
                 new float2(0, 0), new float2(0, 0), new float2(0, 0));
 
             child1.Apply(root);
@@ -166,6 +176,7 @@ namespace BH.Shared.Tests
             Assert.AreEqual(new float2(11, 11), child1.size);
             Assert.AreEqual(new float2(0, 0), child1.position);
             Assert.AreEqual(math.radians(90), child1.rotation);
+            Assert.AreEqual(30, child1.layer); // 20 + 10
 
             // child2: parent=child1 (rotation=90°, fullSize=(11,11), half=5.5)
             // parentCenterPoint = (0,0) (pivot 0.5)
@@ -179,6 +190,7 @@ namespace BH.Shared.Tests
             Assert.AreEqual(new float2(0, 0), child2.position);
             Assert.AreEqual(new float2(2, 2), child2.scale);
             Assert.AreEqual(math.radians(90), child2.rotation);
+            Assert.AreEqual(60, child2.layer); // 30 + 30
 
             // child3: parent=child2 (rotation=90°, fullSize=(13,13), half=6.5)
             // pivotParent=0.5 => parentCenterPoint = (0,0)
@@ -192,14 +204,15 @@ namespace BH.Shared.Tests
             Assert.AreEqual(new float2(2, 2), child3.size);
             Assert.AreEqual(new float2(2, 2), child3.scale);
             Assert.AreEqual(0f, child3.rotation);
+            Assert.AreEqual(100, child3.layer); // 40 + 60
         }
 
         [Test]
         public static void TestHierarchy9_NegativeScaleAndRotation180()
         {
-            var root = new RectTransform2D(new float2(5, 5), 0, math.radians(180), new float2(3, 3), new float2(1, 1),
+            var root = new RectTransform2D(new float2(5, 5), 10, math.radians(180), new float2(3, 3), new float2(1, 1),
                 new float2(-999, -999), new float2(-999, -999), new float2(0.5f, 0.5f));
-            var child = new RectTransform2D(new float2(1, 2), 0, 0, new float2(2, 2), new float2(-1, 1),
+            var child = new RectTransform2D(new float2(1, 2), 20, 0, new float2(2, 2), new float2(-1, 1),
                 new float2(0, 0), new float2(0.5f, 0.5f), new float2(0.5f, 0.5f));
 
             child.Apply(root);
@@ -217,18 +230,19 @@ namespace BH.Shared.Tests
             Assert.AreEqual(new float2(3.5f, 3.5f), child.size);
             Assert.AreEqual(new float2(-1, 1), child.scale);
             Assert.AreEqual(math.radians(180), child.rotation);
+            Assert.AreEqual(30, child.layer); // 20 + 10
         }
 
         [Test]
         public static void TestHierarchy10_FourLevelsWithZeroSizeChild()
         {
-            var l1 = new RectTransform2D(new float2(0, 0), 0, 0, new float2(4, 4), new float2(1, 1),
+            var l1 = new RectTransform2D(new float2(0, 0), 10, 0, new float2(4, 4), new float2(1, 1),
                 new float2(-999, -999), new float2(-999, -999), new float2(0.5f, 0.5f));
-            var l2 = new RectTransform2D(new float2(0, 0), 0, math.radians(90), new float2(0, 0), new float2(1, 1),
+            var l2 = new RectTransform2D(new float2(0, 0), 20, math.radians(90), new float2(0, 0), new float2(1, 1),
                 new float2(0, 0), new float2(1, 1), new float2(0.5f, 0.5f));
-            var l3 = new RectTransform2D(new float2(0, 0), 0, math.radians(-90), new float2(0, 0), new float2(1, 1),
+            var l3 = new RectTransform2D(new float2(0, 0), 30, math.radians(-90), new float2(0, 0), new float2(1, 1),
                 new float2(0, 0), new float2(1, 1), new float2(0.5f, 0.5f));
-            var l4 = new RectTransform2D(new float2(0, 0), 0, 0, new float2(2, 2), new float2(1, 1),
+            var l4 = new RectTransform2D(new float2(0, 0), 40, 0, new float2(2, 2), new float2(1, 1),
                 new float2(0, 0), new float2(0, 0), new float2(0.5f, 0.5f));
 
             l2.Apply(l1);
@@ -238,6 +252,7 @@ namespace BH.Shared.Tests
             // l2: size = 0 + 4*(1) = 4, rotation=90, position=(0,0)
             Assert.AreEqual(new float2(4, 4), l2.size);
             Assert.AreEqual(new float2(0, 0), l2.position);
+            Assert.AreEqual(30, l2.layer); // 20 + 10
             // l3: parent=l2 (fullSize=4, half=2, rotation=90°)
             // parentCenterPoint = (0,0)
             // anchorNorm=(0.5,0.5) -> anchorLocal=(0,0)
@@ -245,6 +260,7 @@ namespace BH.Shared.Tests
             // size = 0 + 4*1 = 4, rotation = -90+90=0
             Assert.AreEqual(new float2(4, 4), l3.size);
             Assert.AreEqual(0f, l3.rotation);
+            Assert.AreEqual(60, l3.layer); // 30 + 30
             // l4: parent=l3 (fullSize=4, rotation=0)
             // anchorNorm = 0, anchorLocal = lerp(-2,2,0)=(-2,-2), with rotation
             // selfOffset = (0,0)
@@ -252,6 +268,7 @@ namespace BH.Shared.Tests
             // size = 2 + 4*0 = 2
             Assert.AreEqual(new float2(-2, -2), l4.position);
             Assert.AreEqual(new float2(2, 2), l4.size);
+            Assert.AreEqual(100, l4.layer); // 40 + 60
         }
         
         private const float Tolerance = 0.0001f;

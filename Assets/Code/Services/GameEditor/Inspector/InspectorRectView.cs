@@ -1,5 +1,6 @@
 using System.Threading;
 using BH.Core.Services;
+using BH.Core.Utils;
 using BH.GameEditor;
 using BH.GameEditor.Base;
 using BH.GameEditor.Operations;
@@ -44,6 +45,7 @@ namespace BH.Services.GameEditor.Inspector
         private readonly IntegerField _startFrame;
         private readonly IntegerField _endFrame;
         private readonly IntegerField _layer;
+        private readonly IntegerField _globalLayer;
 
         private readonly AsyncRunner<ChangeEvent<string>> _nameChangedRunner;
         private readonly AsyncRunner<ChangeEvent<int>> _startFrameChangedRunner;
@@ -74,6 +76,7 @@ namespace BH.Services.GameEditor.Inspector
             _startFrame = root.Q<IntegerField>("inspector-start-frame");
             _endFrame = root.Q<IntegerField>("inspector-end-frame");
             _layer = root.Q<IntegerField>("inspector-layer");
+            _globalLayer = root.Q<IntegerField>("inspector-global-layer");
 
             _objectName.isDelayed = true;
             _startFrame.isDelayed = true;
@@ -148,6 +151,7 @@ namespace BH.Services.GameEditor.Inspector
             _startFrame.SetValueWithoutNotify(Object.StartFrame);
             _endFrame.SetValueWithoutNotify(Object.EndFrame);
             _layer.SetValueWithoutNotify(Object.Layer);
+            _globalLayer.SetValueWithoutNotify(LayerMath.GetGlobalLayer(Object, GameData.ActiveObjectScope));
 
             RefreshOpenParentPrefab();
         }

@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using BH.Core;
+using BH.Core.Utils;
 using BH.GameEditor;
 using BH.GameEditor.Operations;
 using BH.GameEditor.Operations.Objects;
@@ -168,12 +169,13 @@ namespace BH.Services.GameEditor.Timelines
                 // user objects only — camera/local-player/inframes aren't written via AddDefault anyway
 
                 var duration = math.max(obj.EndFrame - obj.StartFrame, 1);
+                var globalLayer = LayerMath.GetGlobalLayer(obj, _gameData.Level.Game);
 
-                minLane = math.min(minLane, obj.Layer);
-                maxLane = math.max(maxLane, obj.Layer);
+                minLane = math.min(minLane, globalLayer);
+                maxLane = math.max(maxLane, globalLayer);
 
                 var objectIdValue = obj.ObjectId.value;
-                var item = new TimelineItem(objectIdValue, obj.StartFrame, duration, obj.Layer);
+                var item = new TimelineItem(objectIdValue, obj.StartFrame, duration, globalLayer);
                 _items[objectIdValue] = item;
                 AddTimelineItem(item);
 
@@ -246,7 +248,7 @@ namespace BH.Services.GameEditor.Timelines
         private void OnSceneObjectSelected(ObjectId objectId)
         {
             if (_gameData.Level != null && _gameData.Level.Game.Objects.TryGetValue(objectId, out var obj))
-                FocusLane(obj.Layer);
+                FocusLane(LayerMath.GetGlobalLayer(obj, _gameData.Level.Game));
         }
         private void OnSelectionRemove(ObjectId objectId)
         {
@@ -308,54 +310,62 @@ namespace BH.Services.GameEditor.Timelines
 
         private void OnAddRectFromContext()
         {
-            if (!TryGetContextFrameLayer(out var frame, out var layer)) return;
+            if (!TryGetContextFrameLocalLayer(out var frame, out var layer, out var parentId)) return;
             var operation = _operationPool.Get<OpLevelCreateRectObject>();
-            operation.Init(frame, layer, GetSelectedParentId());
+            operation.Init(frame, layer, parentId);
             _levelEditor.Execute(operation, _gameData);
         }
         // Created empty (PrefabId.Null) - pick which Prefab it references afterward via the
         // Inspector's PrefabSelectorView (see InspectorPrefabView/OpLevelObjectPrefabId).
         private void OnAddPrefabFromContext()
         {
-            if (!TryGetContextFrameLayer(out var frame, out var layer)) return;
+            if (!TryGetContextFrameLocalLayer(out var frame, out var layer, out var parentId)) return;
             var operation = _operationPool.Get<OpLevelCreatePrefabObject>();
-            operation.Init(frame, layer, GetSelectedParentId());
+            operation.Init(frame, layer, parentId);
             _levelEditor.Execute(operation, _gameData);
         }
         private void OnAddTextureFromContext()
         {
-            if (!TryGetContextFrameLayer(out var frame, out var layer)) return;
+            if (!TryGetContextFrameLocalLayer(out var frame, out var layer, out var parentId)) return;
             var operation = _operationPool.Get<OpLevelCreateTextureObject>();
-            operation.Init(frame, layer, GetSelectedParentId());
+            operation.Init(frame, layer, parentId);
             _levelEditor.Execute(operation, _gameData);
         }
         private void OnAddEffectFromContext()
         {
-            if (!TryGetContextFrameLayer(out var frame, out var layer)) return;
+            if (!TryGetContextFrameLocalLayer(out var frame, out var layer, out var parentId)) return;
             var operation = _operationPool.Get<OpLevelCreateEffectObject>();
-            operation.Init(frame, layer, GetSelectedParentId());
+            operation.Init(frame, layer, parentId);
             _levelEditor.Execute(operation, _gameData);
         }
         private void OnAddTextFromContext()
         {
-            if (!TryGetContextFrameLayer(out var frame, out var layer)) return;
+            if (!TryGetContextFrameLocalLayer(out var frame, out var layer, out var parentId)) return;
             var operation = _operationPool.Get<OpLevelCreateTextObject>();
-            operation.Init(frame, layer, GetSelectedParentId());
+            operation.Init(frame, layer, parentId);
             _levelEditor.Execute(operation, _gameData);
         }
 
         // Resolves the last right-click's saved content position (BaseTimelineView.
-        // ContextMenuClickPosition) into a level-bounds-clamped (frame, layer) pair via this
-        // view's own TimelineItemsDrawer config - see TimelineItemsDrawer.TryContentToFrameLane.
-        private bool TryGetContextFrameLayer(out int frame, out int layer)
+        // ContextMenuClickPosition) into a level-bounds-clamped frame and a LOCAL layer (relative to
+        // GetSelectedParentId(), see LayerMath), via this view's own TimelineItemsDrawer config (see
+        // TimelineItemsDrawer.TryContentToFrameLane). The clicked lane is a GLOBAL/effective
+        // position (that's what the timeline displays) - it's clamped as a global value, then
+        // converted to local by subtracting the selected parent's own effective layer, so the new
+        // object visually lands where the author actually clicked regardless of its parent.
+        private bool TryGetContextFrameLocalLayer(out int frame, out int layer, out ObjectId parentId)
         {
             frame = 0;
             layer = ValueRules.DefaultLayer;
+            parentId = ObjectId.Null;
             if (_gameData.Level == null) return false;
             if (!_itemsDrawer.TryContentToFrameLane(ContextMenuClickPosition, out var frameFloat, out var lane)) return false;
 
             frame = Mathf.Clamp(Mathf.RoundToInt(frameFloat), FrameRules.MinFrame, _gameData.Level.Settings.FrameLength);
-            layer = math.clamp(lane, ValueRules.MinLayer, ValueRules.MaxLayer);
+            var globalLayer = math.clamp(lane, ValueRules.MinLayer, ValueRules.MaxLayer);
+
+            parentId = GetSelectedParentId();
+            layer = globalLayer - LayerMath.GetGlobalLayer(parentId, _gameData.Level.Game);
             return true;
         }
 

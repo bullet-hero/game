@@ -49,6 +49,10 @@ namespace BH.GameEditor.Operations.Objects
             var child = scope.Objects[ObjectId];
             _cachedOldParentId = child.ParentObjectId;
 
+            // Layer (like Position/Rotation/Scale) is local to the immediate parent everywhere
+            // (see BH.Core.Utils.LayerMath) and is deliberately left uncompensated here - the
+            // child's effective/global layer is allowed to jump on reparent, consistent with how
+            // the other transform fields already behave un-compensated in this same operation.
             child.ParentObjectId = _newParentId;
             // An object inside a Prefab template has no LevelState entry of its own to touch - see
             // KeyframeOperation's matching comment; the change reaches the canvas via

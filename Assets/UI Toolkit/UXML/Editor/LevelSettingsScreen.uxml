@@ -4,8 +4,8 @@
     <Style src="project://database/Assets/UI%20Toolkit/UXML/Editor/LevelSettingsStyle.uss?fileID=7433441132597879392&amp;guid=5eb9b8b7e49ca994ca60807863355fc6&amp;type=3#LevelSettingsStyle"/>
     <ui:VisualElement name="container" class="bg1" style="flex-grow: 1; flex-direction: row;">
         <ui:VisualElement name="buttons" style="width: 20%;">
+            <ui:Label text="Level Settings" class="text1" style="-unity-text-align: middle-center; -unity-text-auto-size: best-fit 10px 30px; -unity-text-generator: advanced;"/>
             <ui:ScrollView vertical-scroller-visibility="Auto" class="scrollview1" style="flex-grow: 1;">
-                <ui:Label text="Level Settings" class="text1" style="-unity-text-align: middle-center; -unity-text-auto-size: best-fit 10px 30px; -unity-text-generator: advanced;"/>
                 <ui:Button text="Play" name="play" class="btn-check1"/>
                 <ui:Button text="Metadata" name="metadata" class="btn-check1"/>
                 <ui:VisualElement name="border-horizontal1" class="border-horizontal1">
@@ -24,11 +24,11 @@
                 <ui:VisualElement name="border-horizontal1" class="border-horizontal1">
                     <ui:VisualElement name="border-line-horizontal4" class="border-line-horizontal1"/>
                 </ui:VisualElement>
+                <ui:Button text="Open Save Folder" name="open-save-folder" class="btn1"/>
                 <ui:Button text="Dangerous Zone" name="dangerous-zone" class="btn-check-dangerous1"/>
             </ui:ScrollView>
-            <ui:VisualElement name="bottom-container" style="position: absolute; left: 0; right: 0; bottom: 0; flex-direction: column;">
-                <ui:Button text="Open Save Folder" name="open-save-folder" class="btn1"/>
-                <ui:VisualElement name="border-horizontal1" class="border-horizontal1">
+            <ui:VisualElement name="bottom-container" style="flex-direction: column;">
+                <ui:VisualElement name="border-horizontal1" class="border-horizontal1" style="height: 100px;">
                     <ui:VisualElement name="border-line-horizontal4" class="border-line-horizontal1"/>
                 </ui:VisualElement>
                 <ui:Button text="Quit" name="quit" class="btn-dangerous1"/>

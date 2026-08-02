@@ -1,5 +1,6 @@
 ﻿using System.Collections.Generic;
 using BH.Core;
+using BH.Core.Utils;
 using BH.GameEditor.Values;
 using BH.SDK.Models;
 using BH.SDK.Models.Interfaces;
@@ -71,7 +72,7 @@ namespace BH.GameEditor.Base
                 var endFrame = math.min(level.Settings.FrameLength, _startFrame + frameLength);
                 var startFrame = math.max(_startFrame, endFrame - frameLength);
                 var objectId = (TargetCounter ?? level.Settings).GetNextObjectId();
-                var layer = FindFirstFreeLayer(scope, _requestedLayer);
+                var layer = FindFirstFreeLayer(scope, _requestedLayer, _parentId);
 
                 obj = new TObject
                 {
@@ -100,19 +101,26 @@ namespace BH.GameEditor.Base
             if (scope == level.Game) StateBuilder.RemoveObject(obj.ObjectId, ref levelState);
         }
 
-        // Smallest Layer value >= startLayer not already used by any object currently in scope -
-        // toolbar/hierarchy-created objects search from DefaultLayer; timeline right-click-to-create
-        // searches from the clicked lane, so an already-occupied lane doesn't overlap the new
-        // object onto an existing one.
-        private static int FindFirstFreeLayer(IObjectScope scope, int startLayer)
+        // Smallest LOCAL Layer value (relative to parentId) whose resulting EFFECTIVE (global)
+        // layer isn't already used by any object currently in scope - toolbar/hierarchy-created
+        // objects search from DefaultLayer; timeline right-click-to-create searches from the
+        // clicked lane, so an already-occupied lane doesn't overlap the new object onto an existing
+        // one. Layer is local-to-parent everywhere (see LayerMath), so collision must be checked on
+        // the composed/effective value - two objects under different parents can share the same
+        // local Layer without colliding, and can also collide despite different local Layers.
+        // protected (not private) so GameEditor.Tests can exercise it directly via a thin subclass
+        // wrapper, same pattern as KeyframeOperationTests exposing KeyframeOperation<,,>'s protected
+        // static helpers.
+        protected static int FindFirstFreeLayer(IObjectScope scope, int startLayer, ObjectId parentId)
         {
-            var usedLayers = new HashSet<int>();
+            var usedGlobalLayers = new HashSet<int>();
             foreach (var obj in scope.Objects.Values)
-                usedLayers.Add(obj.Layer);
+                usedGlobalLayers.Add(LayerMath.GetGlobalLayer(obj, scope));
 
-            var layer = startLayer;
-            while (usedLayers.Contains(layer)) layer++;
-            return layer;
+            var parentGlobalLayer = LayerMath.GetGlobalLayer(parentId, scope);
+            var globalLayer = parentGlobalLayer + startLayer;
+            while (usedGlobalLayers.Contains(globalLayer)) globalLayer++;
+            return globalLayer - parentGlobalLayer;
         }
 
         protected abstract void UpdateCreatedObject(TObject obj);
