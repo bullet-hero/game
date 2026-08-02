@@ -50,6 +50,15 @@ Only the author creates/adds `.asmdef` files (including new `*.Tests` assemblies
 ### 6. UI Toolkit: `.uxml` yes, `.uss` no
 Unlike other Unity assets (Rule 1), `.uxml` files can be edited directly — they're plain XML. Existing `.uss` stylesheets must not be edited (the shared `Assets/UI Toolkit/USS/Style.uss`/`DarkStyle.uss`/`LightStyle.uss` included). Every `.uxml` should reference the shared `Style.uss`. If a specific screen needs styling `Style.uss` doesn't cover, add a new sibling stylesheet named `<ScreenName>Style.uss` next to that `.uxml` (e.g. `EditorScreen.uxml` → `EditorStyle.uss`), matching the existing per-screen pattern under `Assets/UI Toolkit/UXML/*/`. Element/class names follow `kebab-case` (e.g. `editor-screen`, `console-tab`).
 
+### 7. No Unity access — never run or claim to run tests
+Claude has no access to the Unity Editor, `Unity.exe`, or any way to compile/run/play the project. Never run EditMode/PlayMode tests, never attempt to launch Unity in batch mode, and never claim to have "tested" or "verified" anything at runtime. Don't append disclaimers like "не могу протестировать" / "не могу запустить" to responses — this limitation is a standing fact, not something to restate every message. All verification is done by the author in the Editor (see Testing/Verification below).
+
+### 8. Response style: compressed shorthand
+Replies and reasoning to the author use dense telegraphic style, not full prose:
+- Drop pronouns, articles, connective filler; use maximally dense phrasing — explain further only if asked.
+- No politeness, apologies, or filler phrases ("вот ответ", "я думаю", "попробую", "конечно", "подожди").
+- Use abbreviations ("т.е.", "т.к.", "и т.д.", "и т.п.") instead of spelling things out.
+
 ## Architecture
 
 ### `Assets/Code`
@@ -145,13 +154,6 @@ Level format models, serialization, validation rules, and Roslyn source generato
   3. Services and operations (DI-dependent code — `Services.*`, `Core/Services`, `GameEditor` operations).
   4. Everything else.
 
-## Commands
+## Verification
 
-There is no CLI build/test wrapper — everything goes through the Unity Editor or `Unity.exe` batch mode.
-
-- **Run EditMode tests** (NUnit, e.g. `Assets/Code/Shared/Tests/*`, plugin `*.Tests` assemblies):
-  ```
-  <UnityEditor path> -batchmode -projectPath "C:\Projects\Unity\Bullet Hero" -runTests -testPlatform EditMode -testResults results.xml -quit
-  ```
-- Tests can also be run interactively via **Window > General > Test Runner** in the Editor.
-- There is no separate lint/format command; code style is enforced via ReSharper/Rider `.DotSettings` files checked in alongside each `.csproj`.
+Only the author verifies/runs anything (Rule 7 — no Unity access from Claude). Instead of testing, end each task with explicit, concrete steps the author can follow to check the result: which scene/screen to open, what to click, which EditMode test class to run via Window > General > Test Runner, what output/behavior confirms success. There is no separate lint/format command; code style is enforced via ReSharper/Rider `.DotSettings` files checked in alongside each `.csproj`.
