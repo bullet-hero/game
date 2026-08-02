@@ -14,9 +14,11 @@ this file only adds folder-local context.
 ## Composition root
 
 - `LevelPlayer.cs` — the entry point of this folder. Owns and wires `LevelFrameState`,
-  `LevelFrameStateBuilder`, and every `Providers/*`. Single per-frame API: `Simulate(ref LevelState
-  state, FrameData data)`. `ClearLevel()` resets text cache + audio; `Dispose()` tears down every
-  provider + `LevelFrameState`'s `Allocator.Persistent` native containers.
+  `LevelFrameStateBuilder`, and every `Providers/*` (including a `UnityEngine.Rendering.Volume`
+  constructor param feeding `PostProcessingProvider`, exposed as a `PostProcessingActive` get/set).
+  Single per-frame API: `Simulate(ref LevelState state, FrameData data)`. `ClearLevel()` resets text
+  cache + audio; `Dispose()` tears down every provider + `LevelFrameState`'s `Allocator.Persistent`
+  native containers.
 - `LevelPlayerSettings.cs` — `ScriptableObject` tunables: `MaxFrameInstances` (2048 default — the
   hard cap every `LevelFrameState`/provider native array is sized to), `MaxFrameTracks` (16, audio
   track cap), `MaxChildInherit` (16, parent-chain depth cap for `BuildInstancesParentingJob`'s
@@ -30,29 +32,47 @@ this file only adds folder-local context.
 returning):
 1. Phase A, four independent jobs combined via `JobHandle.CombineDependencies`:
    `BuildIdsJob` (which ids are alive this frame, from the `Frame2Id`/`Audio2Id` interval trees),
-   `BuildThemeJob`, `BuildCameraJob`, `BuildPlayerJob`.
-2. Phase B, gated by `FrameIds.HasIds`/`HasAudioIds`: `BuildAudioJob` (per audio track) and
-   `BuildInstancesJob` (per frame instance) run in parallel when both id sets are present, else
-   whichever one applies runs alone.
+   `BuildThemeJob` (resolves the active theme into `FrameTheme`, a `ThemeMatrix` — see "Theme-
+   referenced colors" below), `BuildCameraJob`, `BuildPlayerJob`.
+2. Phase B, gated by `FrameIds.HasIds`/`HasAudioIds`: `BuildCameraColorJob` (theme-aware level
+   background color → `FrameBackground`) and `BuildPostProcessingJob` (→ `FramePostProcessing`)
+   always run together whenever *either* id set is present, alongside `BuildAudioJob` (only if
+   `HasAudioIds`) and/or `BuildInstancesJob` (only if `HasIds`) — 4 jobs combined when both id sets
+   are present, 3 when only one is. **If neither id set is present, none of these four jobs run** —
+   `FrameBackground`/`FramePostProcessing` silently keep last frame's stale value on a fully-empty
+   frame (e.g. before any level content has started).
 3. Phase C: `BuildInstancesParentingJob` runs after `BuildInstancesJob` (needs its local
-   transforms) — walks each instance's parent chain and writes global transforms/visibility, and as
-   a phone-perf special case also writes `TextureMatrices`/`TextureVisibles` inline.
-   `// TODO found a way to parallelize jobs` marks this as intentionally conservative sequencing —
-   don't reorder without re-checking the data dependencies above.
+   transforms, so only when `HasIds`) — walks each instance's parent chain and writes global
+   transforms/visibility, and as a phone-perf special case also writes
+   `TextureMatrices`/`TextureVisibles` inline. `// TODO found a way to parallelize jobs` marks this
+   as intentionally conservative sequencing — don't reorder without re-checking the data
+   dependencies above.
 
 **Step 2 — Apply** (main thread, against the now-populated `LevelFrameState`):
-`_effectsProvider.Apply` → `_textsProvider.Apply` → `_audioProvider.Apply` (only when
-time/speed/play actually changed) → `OverlapDetectionProvider.ForceUpdateData` (only when
-`FramePlayerData.Collision` is set). **Textures have no apply call here** — texture rendering is
-driven separately every `PresentationSystemGroup` tick by the DOTS `RenderInstancesSystem`, which
-reads `LevelFrameState.FrameTextureInstances`/`FrameIds` directly via a reference stashed by
+`_effectsProvider.Apply` → `_textsProvider.Apply` → `_postProcessingProvider.Apply` →
+`_audioProvider.Apply` (only when time/speed/play actually changed) →
+`OverlapDetectionProvider.ForceUpdateData` (only when `FramePlayerData.Collision` is set).
+**Textures have no apply call here** — texture rendering is driven separately every
+`PresentationSystemGroup` tick by the DOTS `RenderInstancesSystem`, which reads
+`LevelFrameState.FrameTextureInstances`/`FrameIds` directly via a reference stashed by
 `TexturesProvider`.
 
 - `LevelFrameState.cs` — the per-frame "blackboard": fixed-capacity native containers sized once
-  from `LevelPlayerSettings`, reused every frame (no per-frame allocation). Composed of the five
-  `Models/Groups/*FrameGroup` structs plus `FramePlayerData`/`FrameTheme`. Every Build job writes
-  into it; every Provider reads from it.
+  from `LevelPlayerSettings`, reused every frame (no per-frame allocation). Composed of the six
+  `Models/Groups/*FrameGroup` structs plus `FramePlayerData`/`FrameTheme`/`FrameBackground`/
+  `FramePostProcessing` (the latter two `NativeReference<T>`, one value per frame, not per-object).
+  Every Build job writes into it; every Provider reads from it.
 - `LevelFrameStateBuilder.cs` — the scheduler above; not a job itself.
+
+## Theme-referenced colors (`ThemeMatrix`)
+
+`BuildThemeJob` resolves the level's currently-active theme into `FrameTheme`
+(`NativeReference<ThemeMatrix>`), which `BuildInstancesJob`, `BuildCameraColorJob`, and
+`BuildPostProcessingJob` all take as a `[ReadOnly]` dependency and pass into `FrameMath.GetColor3`/
+`GetColor4`/`GetColor4X4` (both Local and Global families) or `PostProcessingMath.Get*` — any
+`Color3KeyState`/`Color4KeyState`/`Color4X4KeyState` field can carry `ColorType.ThemeRef` instead of
+a literal value, resolved against this matrix by index. This is why all three jobs schedule after
+`BuildThemeJob` (Phase A) despite living in Phase B/C.
 
 ## Layer map (folders)
 
@@ -65,20 +85,27 @@ reads `LevelFrameState.FrameTextureInstances`/`FrameIds` directly via a referenc
 - **Models/** — plain data types: root-level (`AABB2D`, `CircleCollisionData`, `CollisionResult`,
   `LevelPlayerInfo`, `PlayerFrameData`, `TextFrameData`), `Audio/` (`AudioProperties`,
   `TrackTimeControl`), `Effects/` (`EffectCommandBuffer`, `EffectControlData`, `EffectProperties`,
-  `EffectTimeData`), `Groups/` (the six per-object-type frame buffers — see below).
+  `EffectTimeData`), `PostProcessing/` (`PostProcessingFrameState` — `LevelFrameState.
+  FramePostProcessing`'s payload — plus one `<Effect>FrameData` per URP volume effect, each with a
+  `Lerp` static method; bool/enum fields never blend, matching `FrameMath.GetBool`'s Floor
+  convention), `Groups/` (the six per-object-type frame buffers — see below).
 - **Providers/** — main-thread-owned pools/bridges that turn `LevelFrameState` into actual
   Unity objects (`AudioSource`, `VisualEffect`, `UniTextWorld`, ECS entities). See "Central
   services" below.
 - **Utils/** — static math/helpers consumed by the Jobs (`FrameMath`, `LevelPlayerMath`,
-  `AudioMath`, `EffectMath`, `CollisionUtils`, `NameUtils`).
+  `AudioMath`, `EffectMath`, `PostProcessingMath` — parallel to `EffectMath`/`AudioMath`, one `Get*`
+  per effect, theme-aware for Bloom/Vignette/LiftGammaGain/ShadowsMidtonesHighlights,
+  `CollisionUtils`, `NameUtils`).
 - **Tests/** — `GamePlayer.Tests.asmdef`, EditMode/NUnit. Currently only
   `LevelPlayerMathTests` (covers `LevelPlayerMath.FindMatchIndexes`) — everything else in this
   folder (jobs, providers) is untested at this layer, since Burst/Jobs/DOTS mostly need
   PlayMode/integration coverage instead. Per root CLAUDE.md's Testing priority, new plain-data/math
   additions to `Models/`/`Utils/` should get tests here first.
-- **PostProcessing/** — currently just a `README.md` design spec (PA→URP volume parameter mapping
-  notes: Bloom/Chroma/Vignette/Lens Distortion/Film Grain/Color Curves/Digital Glitch/Background
-  Gradient/LGG/SMH/White Balance/Motion Blur/Analog Glitch). No implementation yet.
+- **PostProcessing/** (top-level folder) — just the original `README.md` design spec (PA→URP volume
+  parameter mapping notes). **The implementation itself lives elsewhere in this assembly, not in
+  this folder**: `Models/PostProcessing/`, `Utils/PostProcessingMath.cs`,
+  `Jobs/BuildPostProcessingJob.cs`, `Providers/PostProcessingProvider.cs` — see the pipeline and
+  central-services sections. Don't take this folder's near-emptiness as "not implemented."
 
 ## Central services (Providers/ — read these before touching the Apply step)
 
@@ -108,6 +135,13 @@ reads `LevelFrameState.FrameTextureInstances`/`FrameIds` directly via a referenc
   `AudioSource.time` has drifted from predicted game time and needs a hard re-seek — scrubbing,
   pausing, or speed changes desync Unity's own audio clock from the simulation clock, so this is
   never skipped even though it's the one provider whose `Apply` is conditionally skipped upstream.
+- **`PostProcessingProvider`** — main-thread bridge from `FramePostProcessing` into a real
+  `UnityEngine.Rendering.Volume`/`VolumeProfile` (Bloom, ChromaticAberration, Vignette,
+  LensDistortion, FilmGrain, MotionBlur, ColorCurves, LiftGammaGain, ShadowsMidtonesHighlights,
+  WhiteBalance, plus `AnalogGlitchVolume`/`DigitalGlitchVolume` from the vendored `URPGlitch`
+  package — a plugin dependency not otherwise mentioned in this file). Force-overrides every
+  parameter once at construction, then only writes `.value` per frame thereafter. `Enabled` drives
+  `Volume.weight`; `ForceDisabled` mirrors `AudioProvider`'s mute flag / `LevelPlayer.PostProcessingActive`.
 - **`OverlapDetectionProvider`** — player-vs-texture collision entry point,
   `IObservable<CollisionResult> IsCollided`. Also exposes three **static** helpers used elsewhere in
   the codebase for ad-hoc queries outside the per-frame gameplay path: `CollideTextures(point,
@@ -208,3 +242,9 @@ disposed field-by-field. They are structure-of-arrays per-object-type frame buff
   "effect identity changed" vs. "dirty mask only" distinction in `UpdateProperties` is easy to miss.
 - `Providers/TexturesProvider.cs` + `Providers/RenderInstancesSystem.cs` — the job-based-simulation
   → DOTS-presentation bridge; read as a pair.
+- `Providers/PostProcessingProvider.cs` — Volume/VolumeProfile bridge; the `FilmGrainType` →
+  `FilmGrainLookup` off-by-one shim and `ColorCurves`' lazy `TextureCurve` rebuild-on-change are easy
+  to miss.
+- `Utils/PostProcessingMath.cs` + `Models/PostProcessing/*FrameData.cs` — parallel structure to
+  `EffectMath`/`EffectProperties`, one `Get*`/`Lerp` pair per effect; any new PostProcessing effect
+  touches both plus `PostProcessingProvider`.

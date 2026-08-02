@@ -23,13 +23,16 @@ in this folder are registered **independently by each consuming screen's own sco
 gets its own instance:
 
 - `KeybindingsService` and `GameCycleService` — registered via `builder.Register<T>(Lifetime.Singleton)`
-  in `GameScope`, `MenuScope`, and (for `KeybindingsService` only) `EditorScope` separately. There is
-  no single shared instance across screens; each screen's copy resolves the same static
-  `InputSystem.actions` global underneath, so behavior is consistent, but don't assume injecting
+  independently in `GameScope`, `MenuScope`, and `EditorScope`. There is no single shared instance
+  across screens; each screen's copy resolves the same static `InputSystem.actions` global
+  underneath, so behavior is consistent, but don't assume injecting
   `KeybindingsService`/`GameCycleService` in one screen gives you the same object instance another
   screen sees.
-- `SettingsView` — registered via `builder.RegisterView<SettingsView>(root, "settings-screen")` in
-  every screen that has a settings button (`Game`, `Menu`, `GameEditor` all register their own).
+- `SettingsView` (and `ErrorView`) — **now live in `Services.Root.Views`, not this folder** —
+  registered via `builder.RegisterView<T>(root, "...")` in every screen that has one (`Game`, `Menu`,
+  `GameEditor` all register their own `SettingsView`/`ErrorView` pair). Left as a pointer here since
+  `Utils/SettingsValues.cs` (this folder's actual `UserSettings` field-binding logic, see below) is
+  still what `SettingsView` wraps.
 - `GameSettings` (the `ScriptableObject`) — each consuming `*Scope` declares its own
   `[SerializeField] GameSettings` and does `builder.RegisterInstance(_gameSettings)`; these are meant
   to point at the same underlying asset in the Editor, but that's an Editor-authoring convention, not
@@ -45,11 +48,22 @@ gets its own instance:
   `Settings` (`UserSettings`, pulled/pushed via `PullSettings`/`SettingsChanged` +
   `OnSettingsChanged` event — note this is a plain C# `event`, not a UniRx `Subject`, unlike the rest
   of the codebase's convention), `MetaInfo`/`ResourceContext` (which level's resources are active),
-  `PlayerInfo` (life count/speed/immortality for the level about to play), `Level`/`LevelState`
-  (the loaded SDK level + its runtime state). Each concern has its own `Assert*`/`Set*`/`Clear*` triad
-  — call `AssertX()` before reading a field you expect to already be populated, rather than
-  null-checking ad hoc. `AssertAll`/`ClearAll` only cover Level/PlayerInfo/Meta, not `Settings` or
-  `LevelState` (those are never "unset").
+  `PlayerInfo` (life count/speed/immortality/`LaunchSource` for the level about to play), `Level`/
+  `LevelState` (the loaded SDK level + its runtime state). Each concern has its own
+  `Assert*`/`Set*`/`Clear*` triad — call `AssertX()` before reading a field you expect to already be
+  populated, rather than null-checking ad hoc. `AssertAll`/`ClearAll` only cover Level/PlayerInfo/Meta,
+  not `Settings` or `LevelState` (those are never "unset"). `SetLevel`/`ClearLevel` also call
+  `ResetActiveScope()` (see next).
+  - **Prefab Mode surface** (`GameEditor`'s `PrefabModeService` is the only writer, but the fields
+    live here since `LevelEditorOperation`/`EditorExtensions` need them regardless of screen):
+    `IsEditorRoundTrip` (bool — a Game session launched from the in-editor Play button, read by
+    `Services.Game`'s `GameEntryPoint` to skip a redundant disk/registry reload), `ActiveObjectScope`/
+    `ActivePrefabId`/`ActivePlacement`/`ActivePlacementHostScope`/`ActivePlacementHostCounter` +
+    `SetActiveScope(...)`/`ResetActiveScope()` (which `IObjectScope`/`IObjectIdCounter` operations
+    currently target — `level.Game`, or a `Prefab` template while in Prefab Mode; see `GameEditor`'s
+    CLAUDE.md "Prefab Mode / `TargetScope`" section), and `TryResolveFrameId(ObjectId, out ObjectId)`
+    (translates a selected id through a prefab template to its materialized level id, for anything
+    that needs to read `LevelState` off a selection that might be scoped inside a template).
 - **`GameSettings.cs`** — tiny gameplay-tuning `ScriptableObject` (currently just `DamageTimeout`).
   Not to be confused with `GameData.Settings` (`UserSettings`, the persisted player-facing options) —
   this is designer-facing/build-time tuning, that is player-facing/save-file data.
@@ -86,6 +100,23 @@ gets its own instance:
   Only consumed today by `Services.GameEditor`'s `FrameLabelField`/`SpeedLabelField` (custom
   `IValueField<T>` drag-to-scrub labels) — kept here instead of in `GameEditor` because it's
   screen-agnostic and could be reused by any future drag-numeric-field control.
+- **`Avatars/`** — the player-avatar rendering subsystem, moved here from `Services.Game` so both
+  `Services.Game` and `Services.GameEditor` (in-editor preview) can share it: `AvatarData` (struct
+  holding ~25 `ObjectId`/`EffectId` fields for the avatar's body/eyes/hands/texts;
+  `TakeIds`/`ReturnIds`/`Add`/`Remove`/`SetInitData`/`SetSkin`/`SetRun` build/mutate it against
+  `LevelStateBuilder`/`LevelState` — the only type here that touches `ObjectId`s/`LevelState`
+  directly), `AvatarSettings` (`ScriptableObject`: `InitData`, `FallbackSkin`, `ControllerSettings`,
+  `FallbackEmote`, `DefaultRunData` — now a single `RootScope`-level instance shared across screens,
+  not registered per-scope), `AvatarController` (pure C# per-frame physics/animation math — movement,
+  dash, blink, squish, emote blending), `AvatarEmote`/`AvatarInitData`/`AvatarRunData`/
+  `AvatarShowMask`/`AvatarSkinState` (the plain data models `AvatarController`/`AvatarData` operate
+  on — one-time layout, per-frame pose, visibility flags, cosmetics). The generic per-frame lifecycle
+  glue (`PlayerService` subscriptions, keybinding wiring) lives in `Services.Root`'s
+  `BaseAvatarService`; the live-avatar dictionary lives in `Services.Root`'s `InframeAvatarService`.
+- **`Utils/ApplicationUtils.cs`** — `QuitAsync()`, the Android swapchain-update-bug
+  `UniTask.DelayFrame(3)`-before-quit workaround, extracted here so both `Services.Menu`'s
+  `ExitGameView` and `Services.Game`'s `GamePauseView`/`GameResultView` "exit game" paths share one
+  implementation instead of duplicating the delay.
 - **`Utils/InputSystemExtensions.cs`** — `SubscribeStarted`/`SubscribeCanceled`/`SubscribePerformed`
   extension methods on `InputAction`, each returning an `IDisposable` that unhooks the handler
   (`Disposable.Create`). `KeybindingsService.SubscribeImpl` is built on `SubscribePerformed`; reach for

@@ -77,7 +77,7 @@ Each top-level folder is its own asmdef, layered bottom-up (rootNamespace `BH` e
 - Three concrete screens derive from it, each its own asmdef: `Services/Menu/MenuScope.cs`, `Services/Game/GameScope.cs`, `Services/GameEditor/EditorScope.cs`. Each registers its own services and UI Toolkit views via `builder.RegisterView<T>(root, "element-name")` / `RegisterViewUnmanaged<T>(...)` (from the vendored `SimpleUITK` plugin).
 - `Services/Root/Services/ScopeManager.cs` swaps the active child scope at runtime by key, using prefab bindings defined on a `ScopeManagerSettings` asset (`BootKey` + `Key -> LifetimeScope prefab` map). This is how the game transitions between Menu / Game / in-game Editor.
 - `Services/Shared` holds cross-screen singletons/views used by more than one scope (`GameData`, `GameSettings`, `GameCycleService`, `KeybindingsService`, shared `SettingsView`).
-- `Services/UnityEditor` is genuine **Unity Editor** tooling (`StyleGenerator`, `PlayerPrefsViewer`) — unrelated to the in-game level editor and small in scope.
+- `Services/UnityEditor` is genuine **Unity Editor** tooling (`StyleGenerator`, `PlayerPrefsViewer`, `AudioResourceGeneratorScriptable`, `ThemeMatrixPresetScriptableEditor`) — unrelated to the in-game level editor and small in scope. No `.asmdef` of its own; compiles into the default Editor assembly.
 
 ### In-game level editor vs. Unity Editor
 
@@ -87,9 +87,31 @@ This project has an in-game level authoring tool that is easy to confuse with Un
 
 ### Simulation pipeline
 
-Gameplay (`GamePlayer`) builds each frame's state via a chain of `IJobParallelFor`/DOTS jobs (`BuildInstancesJob`, `BuildAudioJob`, `BuildCameraJob`, `BuildPlayerJob`, `BuildThemeJob`, `RenderTextureInstances*Job`, collision jobs) driven off `FrameData`/`LevelFrameState`. Collision uses the vendored `vertoker.CollisionDetection2D` package; spatial/timeline queries use the vendored `vertoker.UnityIntervalTree` package.
+Gameplay (`GamePlayer`) builds each frame's state via a chain of `IJobParallelFor`/DOTS jobs (`BuildInstancesJob`, `BuildAudioJob`, `BuildCameraJob`, `BuildCameraColorJob`, `BuildPlayerJob`, `BuildThemeJob`, `BuildPostProcessingJob`, `RenderTextureInstances*Job`, collision jobs) driven off `FrameData`/`LevelFrameState`. Collision uses the vendored `vertoker.CollisionDetection2D` package; spatial/timeline queries use the vendored `vertoker.UnityIntervalTree` package. Colors can be theme-referenced (`ColorType.ThemeRef`, resolved against a per-level `ThemeMatrix`) instead of literal — `BuildThemeJob` resolves the active theme once per frame, `BuildInstancesJob`/`BuildCameraColorJob`/`BuildPostProcessingJob` all read it back.
 
 **Empty per-object keyframe collections are valid, not missing data.** An object's `Positions`/`Rotations`/`Scales`/`Sizes`/`AnchorsMin`/`AnchorsMax`/`Pivots` (each a `NativeListedHashMap<int, ...KeyState>` slice, one per field, on `RectInstancesGroup` etc.) can legitimately have zero keyframes — that just means the object uses the fallback in `BH.Shared.defaults` (`defaults.position`, `defaults.size`, ...) for that field. `FrameMath.GetGlobalFloat2`/`GetGlobalFloat`/etc. already implement this (`if (slice.Length == 0) return fallbackValue;`) — any other code that reads one of these slices directly (`TryGetSlice` + `slice[0]`) must apply the same `defaults.xxx` fallback explicitly instead of assuming at least one keyframe exists, skipping the object, or throwing on an empty slice.
+
+### Prefab system
+
+Levels support reusable **Prefabs**: a `Prefab` resource (`Level.Resources.Prefabs`) holds its own
+template `Objects`/`ObjectIdCounter`, and a `PrefabObject` placement instantiates one into a level
+(or into another `Prefab`'s own template, nested). Placement is *materialization*, not load-time
+resolution: `Core`'s `PrefabMaterializer` writes real, permanent, positively-id'd copies of the
+template's objects directly into the hosting scope's `Objects` dictionary the moment a placement's
+`PrefabId` is set (`GameEditor`'s `OpLevelObjectPrefabId`) — `LevelStateBuilder` never resolves
+placements at level-load time, so a materialized child is an entirely ordinary object by the time a
+level loads. Editing the template later re-propagates via `PrefabMaterializer.Resync` to every
+placement referencing it, including nested ones (up to `ResourceSettings.Prefabs_MaxInheritanceLevel`).
+
+The in-game editor exposes this as **Prefab Mode**: `Services.GameEditor`'s `PrefabModeService`
+repoints `GameData.ActiveObjectScope`/`ActivePrefabId` at a placement's referenced template (no
+synthetic `Level`/isolated undo stack) so every existing operation/view keeps working against
+whichever scope is currently active — see `GameEditor`'s own CLAUDE.md ("Prefab Mode /
+`TargetScope`" section) for how `LevelEditorOperation.TargetScope`/`TargetCounter` thread this
+through the operation/undo-redo layer, and `Services.GameEditor`'s CLAUDE.md for the UI side
+(`InspectorPrefabView`, `PrefabTimelineView`, `LevelPrefabsService`, the device-wide
+`PrefabLibraryService` in `Services.Root`). Nested Prefab Mode (editing a nested placement's own
+template while already inside another Prefab Mode session) isn't supported yet.
 
 ### Level data / SDK
 
@@ -98,7 +120,7 @@ Level format models, serialization, validation rules, and Roslyn source generato
 ### Third-party & vendored code
 
 - **Git submodules** (see `.gitmodules`): `Assets/Plugins/BulletHeroSDK`, `Assets/Plugins/UnityIntervalTree`, `Assets/Plugins/UnityCollisionDetection2D` — separate repos, all owned by the same author. Changes meant to be reusable belong upstream, not as local patches.
-- **Vendored (non-submodule) plugins**: `Assets/Plugins/SimpleUITK` (the `RegisterView`/`RegisterViewUnmanaged`/`ViewManager` helper used by every scope), `Assets/Plugins/URPGlitch`.
+- **Vendored (non-submodule) plugins**: `Assets/Plugins/SimpleUITK` (the `RegisterView`/`RegisterViewUnmanaged`/`ViewManager` helper used by every scope), `Assets/Plugins/URPGlitch` (backs the two Glitch post-processing effects, see `GamePlayer`'s `PostProcessingProvider`), `Assets/Plugins/StandaloneFileBrowser` (native OS file-picker, used by `Services.GameEditor`'s `FileSystemService`).
 - **Package manager deps** (`Packages/manifest.json`): VContainer (DI), UniTask, UniRx, NaughtyAttributes, UniText (`media.lightside.unitext`, via a custom scoped registry), Addressables, `Unity.Entities`/`Entities.Graphics`, Input System, URP, VFX Graph.
 - FMOD and HotReload csproj files exist at the repo root but are not currently wired into `Assets/Code` — don't assume they're active integrations.
 
@@ -112,7 +134,7 @@ Level format models, serialization, validation rules, and Roslyn source generato
 
 ## Testing
 
-- The only structured project-owned test assembly is `Assets/Code/Shared/Tests` (`Shared.Tests.asmdef`), EditMode/NUnit only (`defineConstraints: UNITY_INCLUDE_TESTS`).
+- Structured project-owned test assemblies exist per-layer, all EditMode/NUnit only (`defineConstraints: UNITY_INCLUDE_TESTS`): `Assets/Code/Shared/Tests` (`Shared.Tests.asmdef`), `Assets/Code/Core/Tests` (`Core.Tests.asmdef`), `Assets/Code/GamePlayer/Tests` (`GamePlayer.Tests.asmdef`), `Assets/Code/GameEditor/Tests` (`GameEditor.Tests.asmdef`), `Assets/Code/Services/GameEditor/Tests` (`Services.GameEditor.Tests.asmdef`). Other assemblies (`Services.Game`, `Services.Menu`, `Services.Shared`, `Services.Root`) don't have one yet — per Rule 5, write the test file in a local `Tests/` folder anyway and ask the author to add the `.asmdef`.
 - `Assets/Code/Test/` contains ad-hoc manual/PlayMode test scripts (no asmdef, compiled into the default assembly) — not an automated suite.
 - Submodule plugins ship their own tests (`BulletHeroSDK.Tests`, `vertoker.UnityIntervalTree.Tests`, `vertoker.CollisionDetection2D.Tests`).
 - **Goal**: most of the codebase should end up covered by tests. Whenever a change or new solution can reasonably be tested, write the tests in the corresponding assembly.

@@ -42,6 +42,30 @@ Most operations must keep both in sync in one atomic step (see `OpLevelObjectSta
 operation via `Construct`) is what actually builds/adds/removes `LevelState` entries for a whole
 object (`AddObject`/`RemoveObject`) — reach for it before hand-rolling native-collection writes.
 
+## Prefab Mode / `TargetScope`
+
+Every `LevelEditorOperation` also carries `TargetScope` (`IObjectScope`) and `TargetCounter`
+(`IObjectIdCounter`), pinning which object dictionary/id-counter it reads/writes: `level.Game` by
+default, or a `Prefab`'s own template while editing it in **Prefab Mode** (entered via
+`Services.GameEditor`'s `PrefabModeService`). `Services.GameEditor`'s `EditorExtensions.Execute` sets
+`TargetScope` once, right before an operation's first `Redo`, and it's replayed against that pinned
+scope for the operation's whole undo/redo lifetime — every operation base below (`EditObjectOperation`,
+`CreateObjectOperation`, `KeyframeOperation`, `KeyframeValueOperation`, and the `Audio*Operation`/
+`LevelKeyframeOperation` families) reads `TargetScope ?? level.Game` instead of `level.Game` directly.
+`LevelEditorOperation` is injected with a `PrefabMaterializer` (alongside `StateBuilder`) via
+`Construct` for this reason; `OperationPool`'s constructor takes the `PrefabMaterializer` it threads
+through, same as `StateBuilder`.
+
+Two consequences worth knowing before touching any operation base:
+- An edit whose `TargetScope` is a `Prefab` (made *inside* Prefab Mode, editing the template itself)
+  has no corresponding `LevelState` entry to write — only a placement's *materialized* copy does — so
+  `ActiveState` writes are skipped whenever `(TargetScope ?? level.Game) != level.Game`.
+- `LevelEditor.Execute`/`Redo`/`Undo` all call a private `ResyncIfPrefabScoped` before firing
+  `UndoApplied`/`RedoApplied`/`AnyApplied`: if the edit landed inside a Prefab template,
+  `PrefabMaterializer.Resync` fans it out to every placement referencing that template; if the edit
+  targeted a placement's own fields directly (e.g. dragging it), it resyncs that placement's own
+  materialized children instead. This is core undo/redo plumbing now, not an edge case.
+
 ## `Base/` — operation base classes (read before adding a new `OpXxx`)
 
 Pick the narrowest base that fits; only fall back to a bare `LevelEditorOperation` subclass when
@@ -59,9 +83,11 @@ none of these match (see "Direct `LevelEditorOperation`" below).
 - **`EditObjectOperation<TValue, TObject>`** — same idea as `UpdateValueOperation` but scoped to one
   `RectObject` by `ObjectId` (`ActiveLevel`/`ActiveState` only — no meta target). This is the
   workhorse for simple single-field object edits (`Operations/Objects/*` — Name, Visible, Layer,
-  ColliderId's siblings, StartFrame/EndFrame, TextureId). Both `UpdateValueOperation` and
-  `EditObjectOperation` cache the *previous* value in an `OperationValueCached<TValue>` on Redo so
-  Undo can restore it without re-deriving it.
+  ColliderId's siblings, StartFrame/EndFrame, TextureId). `ActiveState` writes are skipped whenever
+  the edit's `TargetScope` isn't `level.Game` — see "Prefab Mode / `TargetScope`" above; `Resync`
+  propagates the change to placements instead. Both `UpdateValueOperation` and `EditObjectOperation`
+  cache the *previous* value in an `OperationValueCached<TValue>` on Redo so Undo can restore it
+  without re-deriving it.
 - **`CreateObjectOperation<TObject>`** (`TObject : RectObject, new()`) — object creation. `Redo`
   builds a brand-new object with a fresh `ObjectId` only on the *first* call (cached afterward via
   `OperationValueCached<TObject>`, so redo-after-undo re-adds the exact same instance/id rather than
@@ -95,13 +121,18 @@ custom state bookkeeping the bases don't model:
   `StateBuilder.AddObject`/`RemoveObject`.
 - `OpLevelObjectColliderId` — needs `levelState.TextureInstances.Colliders` updated in lockstep with
   the model field; `EditObjectOperation` has no hook for a side-channel state write like that.
+- `OpLevelObjectPrefabId` — none of null→X / X→Y / X→null is a plain field swap: it calls
+  `PrefabMaterializer.MaterializePlacement`/`DestroyPlacement` to build/tear down the placement's
+  materialized subtree, so it can't be an `EditObjectOperation<PrefabId, PrefabObject>` (see its own
+  file-header comment).
 - `OpLevelObjectMove` — drag-gesture op: shifts `StartFrame`/`EndFrame`/`Layer` together in one undo
   step (three separate `EditObjectOperation`s would need three undo presses to revert one drag).
 - `OpLevelObjectParent` — reparenting can transitively stretch ancestor frame ranges to keep the
   invariant "a parent spans its child's full `[StartFrame, EndFrame]`"; caches every stretched
   ancestor's old range (parallel lists) so Undo reverts the whole chain atomically.
-- `Operations/Resources/*` — resource add/remove/update (textures/fonts/audio/colliders) via
-  `RegistryManager` (`Core.Services`). **Redo/Undo are asymmetric by design**: Add's first Redo
+- `Operations/Resources/*` — resource add/remove/update (textures/fonts/audio/colliders/effects/
+  themes/prefabs) via `RegistryManager` (`Core.Services`) or the matching `Level*Service`
+  (`Services.GameEditor`). **Redo/Undo are asymmetric by design**: Add's first Redo
   performs the actual (async-triggered-elsewhere, but already-completed-by-the-time-this-runs)
   registration; Undo only removes the persisted-list entry, it does **not** reload memory on a
   subsequent Redo — a redo-after-undo relies on the level's "Reimport" flow to actually get the
@@ -112,9 +143,16 @@ custom state bookkeeping the bases don't model:
 
 - Operation class names: `Op<Scope><Subject>[<Detail>]` — `OpLevel...` for level-model edits,
   `OpMeta...` for `LevelMeta`, `OpKey...` for structural keyframe ops, `OpKey...Value` for in-place
-  keyframe value edits. Matches folder placement (`Operations/Objects/`, `Operations/Keyframes/`,
-  `Operations/KeyframeValues/`, `Operations/Resources/`, loose files directly under `Operations/`
-  for level/meta-level ops with no more specific bucket).
+  keyframe value edits, `OpGameKey...`/`OpGameKey...Value` for level-global event-track keyframes
+  (Camera/PostProcessing/Player/most `GameEvents` tracks, e.g. `OpGameKeyTheme`). Matches folder
+  placement (`Operations/Objects/`, `Operations/Keyframes/`, `Operations/KeyframeValues/`,
+  `Operations/Resources/`, `Operations/Audio/` — `LevelTrack`/`AudioId`-scoped field and keyframe
+  edits, backed by `Base/AudioTrackFieldOperation`/`AudioKeyframeOperation`/
+  `AudioKeyframeValueOperation`, the level-track counterparts of `UpdateValueOperation`/
+  `KeyframeOperation`/`KeyframeValueOperation` — `Operations/LevelKeyframes/` +
+  `Operations/LevelKeyframeValues/` — backed by `Base/LevelKeyframeOperation`
+  (`ILevelKeyframeOperation` mirrors `IKeyframeOperation`'s non-generic surface), loose files
+  directly under `Operations/` for level/meta-level ops with no more specific bucket).
 - `OperationNameKey` — a localization-key-shaped string (`"op_level_object_name"`,
   `"op_game_create-rect-object"`) shown in editor UI/undo history; not a display string itself.
   Inconsistent `_`/`-` separators across existing files — match the nearest sibling file, don't
@@ -126,21 +164,37 @@ custom state bookkeeping the bases don't model:
 ## `Composites/` and `Values/`
 
 - **`Composites/`** — typed field-editing widgets for the SDK's polymorphic `IFloat`/`IVector2`/
-  `IColor` "Value" interfaces (each has Value/RandomMinMax/... variants selected by a
-  `DropdownField`). `IValueView<TValue>` is the contract (`Bind`/`Unbind`/`ValueChanged`
-  `IObservable<TValue>`); `FloatValueView`/`Vector2ValueView`/`Color4ValueView`/`Color3ValueView` are the concrete
-  leaves, `Vector2Fields` a smaller reusable "X/Y pair" building block used both inside
-  `Vector2ValueView` and directly by UV editing (concrete `Vector2Value`, no dropdown needed).
-  Deliberately **Operation-agnostic** — they only ever emit a brand-new `TValue` on change; the
-  owning `Services.GameEditor` view decides how to turn that into an `Execute(...)` call. This is
-  what lets one view be reused unmodified across every track sharing that value shape (e.g.
-  Rotation and FontSize both `IFloat`).
+  `IVector3`/`IString`/`IColor` "Value" interfaces (each has Value/RandomMinMax/... variants selected
+  by a `DropdownField`). `IValueView<TValue>` is the contract (`Bind`/`Unbind`/`ValueChanged`
+  `IObservable<TValue>`); concrete leaves are `FloatValueView`/`Vector2ValueView`/`Vector3ValueView`/
+  `StringValueView`/`Color3ValueView`/`Color4ValueView`/`AlignmentValueView` (Pivot/AnchorMin/
+  AnchorMax/CameraPivot — wraps `Vector2ValueView` + `AlignmentPresetsView`'s 13-cell preset grid).
+  `Vector2Fields` is a smaller reusable "X/Y pair" building block used both inside `Vector2ValueView`
+  and directly by UV editing (concrete `Vector2Value`, no dropdown needed); `ColorWheelView` (HSV
+  wheel + RGB/alpha sliders) is composed inside `Color3ValueView`/`Color4ValueView` but isn't itself
+  an `IValueView<T>`. Deliberately **Operation-agnostic** — they only ever emit a brand-new `TValue`
+  on change; the owning `Services.GameEditor` view decides how to turn that into an `Execute(...)`
+  call. This is what lets one view be reused unmodified across every track sharing that value shape
+  (e.g. Rotation and FontSize both `IFloat`).
   - Switching the dropdown variant carries the current scalar/point over as a seed instead of
     resetting to 0/default — preserves the author's place mid-edit. Copy this when adding a new
     variant to any of these.
   - `BaseCompositeField<TField>`/`FloatCompositeField`/`IField` are an older, mostly-stubbed
     parallel abstraction (`OnTypeChanged` still has a `// TODO operation` placeholder) — treat as
     legacy/in-progress, prefer the `IValueView<T>` family above for anything new.
+- **`Composites/Values/IThemeRefAware.cs` / `IThemeRefPicker.cs`** — the ThemeRef color-index
+  picker's `GameEditor`-side contract. `Color3ValueView`/`Color4ValueView` implement
+  `IThemeRefAware.SetGlobalFrame(int)` so a generic track-view base (which doesn't know its concrete
+  `TValueViewImpl`) can tell them which keyframe's *global* frame to resolve a theme color against,
+  via an `is IThemeRefAware` type-test rather than widening `IValueView<T>.Bind` for every non-color
+  view. `IThemeRefPicker` (`Open(globalFrame, currentIndex, onPicked)` /
+  `ResolveColor(globalFrame, index)`) is declared here, in the engine/UI-agnostic assembly, purely so
+  the real implementation (`ThemeRefSelectorView`, `Services.GameEditor` — needs `GameData`/
+  `EditorSettings`/the open `Level`) can be constructor-injected into `Color3ValueView`/
+  `Color4ValueView` instead of reached via a static/global lookup. Both frame args are always
+  **global** — a per-object color track must convert its local keyframe frame via
+  `obj.StartFrame + localFrame` first. (The older `Composites/Values/ThemeRefPickerBridge.cs` static
+  bridge this replaced has been deleted — don't reintroduce one.)
 - **`Values/OperationValueCached<T>`** — the tiny "was this Set yet" cache struct
   (`UpdateValueOperation`/`EditObjectOperation`/`CreateObjectOperation` all hold one or more of
   these). Not related to `Composites`/UI despite the folder split — this is pure operation-side
@@ -162,9 +216,9 @@ custom state bookkeeping the bases don't model:
 
 - `Tests/KeyframeOperationTests.cs` — EditMode tests for `KeyframeOperation<,,>`'s protected static
   sorted-list helpers (`FindIndexByFrame`/`FindInsertIndex`/`FindNearest`), exercised through a
-  minimal `PosKey`/`Float2KeyState` stand-in subclass. No `.asmdef` exists yet for this folder — per
-  root CLAUDE.md's Testing section, put new tests here anyway and ask the author to add
-  `GameEditor.Tests.asmdef`.
+  minimal `PosKey`/`Float2KeyState` stand-in subclass. `GameEditor.Tests.asmdef` now exists (a
+  structured test assembly alongside `Shared.Tests`/`Core.Tests` — see root CLAUDE.md's Testing
+  section).
 - Coverage priority per root CLAUDE.md: the sorted-list/native-collection helpers in `Base/` and any
   new plain math/data logic are the highest-value target here (no Unity dependency, pure logic) —
   concrete `OpXxx` leaves are mostly thin glue and lower priority unless they carry nontrivial logic

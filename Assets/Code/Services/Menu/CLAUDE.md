@@ -15,10 +15,11 @@ etc.) — this file only adds folder-local context.
 - `MenuScope.cs` — the `RootChildLifetimeScope` for this screen. Registers `KeybindingsService`,
   `BackgroundShapesService`, `MenuCameraService`, `MenuEntryPoint` as singletons, plus the settings
   ScriptableObjects (`BackgroundShapesService.Settings`, `MenuSettings`) via `RegisterInstance`.
-  `ConfigureUI` wires every view via `RegisterView` — all five views in this folder are managed
-  (visibility owned by `ViewManager`), there is no `ViewsUnmanaged` split like `Services.GameEditor`
-  has, because this screen has no nested/tab UI.
-- `MenuEntryPoint.cs` — `IStartable`. Applies `LevelPlayerSettings.DefaultCameraTransform` to the
+  `ConfigureUI` wires **six** views via `RegisterView` (all managed — visibility owned by
+  `ViewManager`, there is no `ViewsUnmanaged` split like `Services.GameEditor` has, because this
+  screen has no nested/tab UI): the four local views below, plus `SettingsView` and `ErrorView` —
+  both types now live in `BH.Services.Root.Views`, not in this folder or `Services.Shared`.
+- `MenuEntryPoint.cs` — `IStartable`. Applies `BH.Core.Utils.CameraMath.DefaultCameraTransform` to the
   scene camera, then shows `StartMenuView`. `MenuCameraService` (in `Services/`) does the exact same
   camera-transform reset and also runs on `Start()` — both exist because `LevelView`/`Game` playback
   can move the camera, so the reset needs to happen again whenever this scope is re-entered, not just
@@ -42,8 +43,10 @@ etc.) — this file only adds folder-local context.
   `_scopeManager.Load("Game")` — this is the only path into gameplay from the menu.
 - **`Views/ExitGameView.cs`** — quit confirmation modal, constructed with `ManagedMode.View`
   explicitly passed (not the default) — check `View`'s base constructor if adding a similarly modal
-  view elsewhere in this folder. `Quit` awaits `UniTask.DelayFrame(3)` before quitting; comment in
-  source explains this works around an Android swapchain-update bug — don't remove the delay.
+  view elsewhere in this folder. `Quit` now just calls `BH.Services.Shared.Utils.ApplicationUtils
+  .QuitAsync()` — the `UniTask.DelayFrame(3)` Android swapchain-update-bug workaround moved into
+  that shared helper (also used by `Services.Game`'s `GamePauseView` exit-game path), don't
+  reintroduce a local delay here.
 - **`Services/MenuCameraService.cs`** — see MenuEntryPoint note above; trivial, one-shot camera reset.
 - **`Services/BackgroundShapesService.cs`** — spawns `_settings.length` random rotating textured
   rects as decorative background (parented to `ObjectId.Camera` via `_builder.AddInframeTexture`,

@@ -1,6 +1,5 @@
 using BH.Core;
 using BH.GameEditor.Base;
-using BH.SDK.Models;
 using BH.SDK.Models.Objects;
 
 namespace BH.GameEditor.Operations.Objects
@@ -12,7 +11,6 @@ namespace BH.GameEditor.Operations.Objects
         public override bool ActiveLevel => true;
         protected override int GetValue(RectObject obj) => obj.Layer;
         protected override void SetValue(RectObject obj, int value) => obj.Layer = value;
-        protected override string ModificationPath => Names.Layer;
 
         public override bool ActiveState => true;
         protected override int GetValue(ref LevelState levelState)

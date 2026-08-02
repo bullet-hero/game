@@ -3,7 +3,6 @@ using BH.SDK.Models;
 using BH.SDK.Models.Interfaces;
 using BH.SDK.Models.Objects;
 using BH.SDK.Models.Primitives;
-using BH.SDK.Utils;
 using BH.Shared.Utils;
 
 namespace BH.Core.Services
@@ -43,7 +42,6 @@ namespace BH.Core.Services
             }
 
             RemapParents(placement, template, hostScope);
-            ApplyModifications(placement, hostScope);
 
             if (!syncLevelState) return;
             var framerate = level.Settings.Framerate;
@@ -199,7 +197,6 @@ namespace BH.Core.Services
             }
 
             RemapParents(placement, template, hostScope);
-            ApplyModifications(placement, hostScope);
 
             if (!syncLevelState) return;
 
@@ -257,16 +254,6 @@ namespace BH.Core.Services
                 outerObj.ParentObjectId = !innerParentId.IsValid() || innerParentId == ObjectId.PrefabRoot
                     ? placement.ObjectId
                     : placement.ObjectIds.GetValueOrDefault(innerParentId, innerParentId);
-            }
-        }
-
-        private static void ApplyModifications(PrefabObject placement, IObjectScope hostScope)
-        {
-            foreach (var pair in placement.Modifications)
-            {
-                if (!placement.ObjectIds.TryGetValue(pair.Key, out var outerId)) continue;
-                if (!hostScope.Objects.TryGetValue(outerId, out var outerObj)) continue;
-                outerObj.Apply(pair.Value);
             }
         }
 

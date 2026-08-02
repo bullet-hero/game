@@ -58,12 +58,6 @@ namespace BH.Services.Game
         {
             if (_gameData.IsEditorRoundTrip)
             {
-                // Stop() still fires LevelStopped -> GameAvatarService.OnLevelStopped() so this
-                // session's avatar is cleaned up, but keeps GameData.Level/LevelState loaded for
-                // EditorEntryPoint's resume path (see GamePauseView/GameResultView "back to editor").
-                // ClearFrame() forces audio/effects/textures/texts to their empty state
-                // immediately, since Stop() alone only flips playLevel/playInframe and would
-                // otherwise let a frame or two of stale audio/visuals bleed into Editor scope.
                 _playerService.Stop();
                 _playerService.ClearFrame();
             }

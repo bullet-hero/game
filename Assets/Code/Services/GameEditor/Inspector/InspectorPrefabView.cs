@@ -17,10 +17,8 @@ namespace BH.Services.GameEditor.Inspector
 {
     // Right-panel "Object" tab leaf for a placed PrefabObject instance - mirrors
     // InspectorTextureView's "id-reference button + selector popup" shape for PrefabId, plus a
-    // read-only listing of the placement's ObjectIds (inner -> materialized outer id) and
-    // Modifications (per-instance field overrides), per the author's explicit request - Modification
-    // values are shown via plain ToString(), no typed value renderer needed. Editing individual
-    // Modification entries is later/stretch work; "Edit Prefab" enters Prefab Mode (PrefabModeService).
+    // read-only listing of the placement's ObjectIds (inner -> materialized outer id).
+    // "Edit Prefab" enters Prefab Mode (PrefabModeService).
     public class InspectorPrefabView : BaseInspectorObjectView<PrefabObject>
     {
         private readonly PrefabSelectorView _prefabSelector;
@@ -31,7 +29,6 @@ namespace BH.Services.GameEditor.Inspector
         private readonly Button _editPrefab;
         private readonly Button _saveClosePrefab;
         private readonly VisualElement _objectIdsList;
-        private readonly VisualElement _modificationsList;
 
         public InspectorPrefabView(LevelEditor editor, OperationPool operationPool, EditorSettings editorSettings,
             GameData gameData, PrefabSelectorView prefabSelector, PrefabModeService prefabModeService, VisualElement root)
@@ -45,7 +42,6 @@ namespace BH.Services.GameEditor.Inspector
             _editPrefab = root.Q<Button>("inspector-prefab-edit");
             _saveClosePrefab = root.Q<Button>("inspector-prefab-save-close");
             _objectIdsList = root.Q<VisualElement>("inspector-prefab-object-ids");
-            _modificationsList = root.Q<VisualElement>("inspector-prefab-modifications");
 
             Hide();
         }
@@ -91,15 +87,6 @@ namespace BH.Services.GameEditor.Inspector
                 var innerName = template != null && template.Objects.TryGetValue(pair.Key, out var innerObj)
                     ? innerObj.Name : "?";
                 _objectIdsList.Add(CreateRow($"{innerName} ({pair.Key.value}) -> {pair.Value.value}"));
-            }
-
-            _modificationsList.Clear();
-            foreach (var pair in Object.Modifications)
-            {
-                var innerName = template != null && template.Objects.TryGetValue(pair.Key, out var innerObj)
-                    ? innerObj.Name : "?";
-                var mod = pair.Value;
-                _modificationsList.Add(CreateRow($"{innerName} ({pair.Key.value}) . {mod.Path} = {mod.Value}"));
             }
         }
 

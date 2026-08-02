@@ -1,6 +1,5 @@
 using BH.Core;
 using BH.GameEditor.Base;
-using BH.SDK.Models;
 using BH.SDK.Models.Objects;
 using BH.SDK.Models.Primitives.Resources;
 
@@ -13,7 +12,6 @@ namespace BH.GameEditor.Operations.Objects
         public override bool ActiveLevel => true;
         protected override FontResourceId GetValue(TextObject obj) => obj.FontResourceId;
         protected override void SetValue(TextObject obj, FontResourceId value) => obj.FontResourceId = value;
-        protected override string ModificationPath => Names.FontResourceId;
 
         public override bool ActiveState => true;
         protected override FontResourceId GetValue(ref LevelState levelState)

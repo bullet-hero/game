@@ -13,16 +13,24 @@ etc.) — this file only adds folder-local context.
 ## Composition root
 
 - `RootScope.cs` — the actual persistent root `LifetimeScope` (not a `RootChildLifetimeScope` — this
-  is the scope every child scope is created *from*). Registers every app-wide singleton via
-  `builder.Register<T>(Lifetime.Singleton)`: `SerializationService`/`CompatibilityService`,
-  `FileLoaderService`/`LevelLoaderService`/`LevelStateBuilder`/`LevelStateInframePool`/
-  `PrefabMaterializer`/`ResourceManager`/`RegistryManager`/`FontCharacterCache` (all `BH.Core.Services`),
-  `LevelPlayer`/`PlayerService` (the simulation driver), `LevelsCache`/`LevelsExplorer`,
-  `ViewManager`/`UserLogger`, the single `GameData` instance (`RegisterInstance`, shared app-wide
-  mutable state), `ScopeManager`, `SettingsApplier`, `RootEntryPoint`. Also holds the serialized
-  refs (`PlayData`, `SerializationSettings`, `ViewManagerConfig`, `Camera`, `PanelSettings`,
+  is the scope every child scope is created *from*). Registers `ErrorReportService` **first**,
+  deliberately — its exception hooks must be wired before any other container member's
+  `Initialize`/`Start` gets a chance to throw (see "Error reporting" below). Then every other
+  app-wide singleton via `builder.Register<T>(Lifetime.Singleton)`: `SerializationService`,
+  `FileLoaderService`/`LevelLoaderService`/`LevelStateBuilder`/`PrefabMaterializer`/
+  `ResourceManager`/`RegistryManager`/`FontCharacterCache` (all `BH.Core.Services`),
+  `InframeObjectIdPool`/`InframeEffectIdPool` (`BH.Core.Services.Pools` — replaced the old single
+  `LevelStateInframePool` class), `LevelPlayer`/`PlayerService` (the simulation driver),
+  `LevelsCache`/`LevelsExplorer`, `ThemeLibraryService`/`EffectLibraryService`/
+  `ColliderLibraryService`/`PrefabLibraryService` (device-wide resource libraries, see below),
+  `InframeAvatarService`, `ViewManager`/`UserLogger`, the single `GameData` instance
+  (`RegisterInstance`, shared app-wide mutable state — namespace `BH.Services.Shared`), `ScopeManager`,
+  `SettingsApplier`, `RootEntryPoint`. Also holds the serialized refs (`PlayData`,
+  `SerializationSettings`, `ViewManagerConfig`, `Camera`, `Volume`, `PanelSettings`,
   `UserLoggerSettings`, `LevelPlayerSettings`, `ScopeManagerSettings`, `ResourceSettings`,
-  `GameResources`) that get `RegisterInstance`d for everything downstream to inject.
+  `GameResources`, `AvatarSettings`) that get `RegisterInstance`d for everything downstream to
+  inject — `AvatarSettings` moved here from being registered per-scope in `Services.Game`, so every
+  screen now shares one instance.
 - `RootEntryPoint.cs` — `IAsyncStartable`: on boot, loads `UserSettings` from disk (creating a
   default file if missing) into `GameData.PullSettings`, calls `PlayerService.InitGame()`, sets
   `GameData.RootEnabled = true`, then `ScopeManager.Boot()` to load the first screen. `Dispose`
@@ -39,8 +47,47 @@ etc.) — this file only adds folder-local context.
   This is what makes tearing down a screen (e.g. `ScopeManager.Unload()`) clean up its whole UI tree
   without each screen having to do it manually.
 
+## Views/
+
+New folder, `Assets/Code/Services/Root/Views/` — two screens shared by every `Services.*` scope,
+moved here from `Services.Shared` (`SettingsView`) or introduced fresh (`ErrorView`):
+
+- `Views/SettingsView.cs` — the shared full-screen Settings UI. Registered per-screen exactly as
+  before (`builder.RegisterView<SettingsView>(root, "settings-screen")` in `GameScope`/`MenuScope`/
+  `EditorScope`), just relocated out of `Services.Shared` — its actual `UserSettings` field-binding
+  logic (`Utils/SettingsValues.cs`) still lives in `Services.Shared`.
+- `Views/ErrorView.cs` — crash/error overlay, shown via `ErrorReportService.OnError`; lets the player
+  copy/save a report or open the reports folder. Registered per-scope the same way as `SettingsView`
+  (one instance per screen, all fed by the single app-wide `ErrorReportService`).
+
 ## Central services (read these first)
 
+- `Services/ErrorReportService.cs` — app-wide crash/error catcher, registered **first** in
+  `RootScope` for eager exception-hook wiring (see Composition root above). Hooks three sources:
+  `Application.logMessageReceived` (`LogType.Exception`), `AppDomain.CurrentDomain
+  .UnhandledException` (marshalled onto the captured `SynchronizationContext` since it isn't
+  guaranteed main-thread), and `UniTaskScheduler.UnobservedTaskException`. Keeps its own rolling
+  `CircularBuffer<string>` of every log line since launch (capped by `UserLoggerSettings
+  .MaxReportEntries`) — separate from `UserLogger`'s buffer, which only fills from explicit
+  `Debug`/`Info`/`Warn`/... calls and stays empty outside `GameEditor`. Publishes `Models/
+  ErrorReport.cs` (`ErrorSource` enum: Exception/UnhandledException/UnobservedTaskException, plus
+  `Message`/`StackTrace`/`Time`/`FullText`) via `OnError` (UniRx `Subject`) for `ErrorView` to show.
+- `Services/ThemeLibraryService.cs` / `EffectLibraryService.cs` / `ColliderLibraryService.cs` /
+  `PrefabLibraryService.cs` — device-wide (not per-level) shared libraries of reusable Themes/
+  Effects/Colliders/Prefabs, backed by `PersistentData/resources/<kind>/<Id>.json|bson`. Same shape
+  as `LevelsCache`: `Fetch()` scans a folder, dedupes by id, appends to `List` incrementally (firing
+  `EntriesUpdated` per entry so a bound `ListView` can grow via `RefreshItems()` without a full
+  rebuild, and a large folder doesn't block a frame); plus `Save<X>` (throws on an existing id — no
+  silent overwrite) / `Delete<X>`. `PrefabLibraryService`'s own doc comment notes prefabs have no
+  game-defined preset tier (unlike Theme/Effect/Collider), so this is the only cross-level sharing
+  mechanism for prefabs — consumed by `Services.GameEditor`'s `Level*Service`s'
+  `AddFromLibrary`/`ExportToLibrary`.
+- `Services/InframeAvatarService.cs` — `CreateAvatar()`/`DestroyAvatar(id)`/`GetAvatar(id)`, owns a
+  `Dictionary<int, AvatarData>` keyed by an incrementing counter; each avatar's `AvatarData`
+  (`Services.Shared.Avatars`) takes/returns ids from `InframeObjectIdPool`/`InframeEffectIdPool` and
+  is added/removed against `GameData.LevelState` via `LevelStateBuilder`. Registered as a true
+  app-wide singleton (unlike the old per-scope `Services.Game`-local `AvatarService`) so both
+  `Services.Game` and `Services.GameEditor` can share it.
 - `Services/PlayerService.cs` — the frame-simulation driver, `ITickable`. Two lifecycles layered on
   top of each other: **game** (`InitGame`/`DisposeGame`, once per app session — registers/unregisters
   game-defined resources, creates/disposes `GameData.LevelState`) and **level**
@@ -53,6 +100,9 @@ etc.) — this file only adds folder-local context.
   a level is loaded, with an empty `FrameData`) so time-driven UI (menu background, etc.) keeps
   animating; loop-range wrapping/pausing (`ApplyLoop`) only applies once `_data.loopRangeActive` is
   set (only `GameEditor.EditorPanelsService` sets it — see that folder's CLAUDE.md).
+  `ResumeExistingLevel(LevelPlayerInfo)` is the Editor→Game round-trip fast path — skips
+  `InitLevel`'s disk/registry reload when the level is already loaded, ties into
+  `GameData.IsEditorRoundTrip` (`Services.Game`'s `GameEntryPoint` is the caller).
 - `Services/ScopeManager.cs` — swaps the active child scope by string key, driven off
   `ScopeManagerSettings` (`BootKey` + `Key → LifetimeScope prefab` map). `Load(key)` always
   `Unload()`s first (only one child scope alive at a time), then
@@ -99,6 +149,12 @@ create/dispose/tick plumbing. Picking the right one matters:
   `PlayerService.IsStarted`. Use for inframe objects that only make sense while a level is actually
   loaded/playing (they get destroyed and recreated across level loads, not just once per scope).
   Both `Menu`/`Game`/`Editor` scopes can use this — it doesn't assume the editor is active.
+- `BaseAvatarService` — `IInitializable, IDisposable`, a 4th base class specifically for driving an
+  in-frame player avatar. Wires `PlayerService.LevelStarted`/`LevelStopped`/`LevelSimulated` plus
+  `Keybindings.SubscribeInteract`/`SubscribeSpace`/`SubscribeShift` (all gated behind
+  `PlayerService.AllowInput`), and exposes `GetDirection()`/`ClampToCameraView(...)` helpers.
+  `Services.Game`'s `GameAvatarService` and `Services.GameEditor`'s in-editor-preview avatar service
+  both subclass this instead of duplicating the wiring.
 
 All three read/write `ref GameData.LevelState` and `ref LevelPlayer.LevelFrameState` directly —
 per root CLAUDE.md's note on empty keyframe collections, any `Update` override reading a keyframe
@@ -123,7 +179,11 @@ assuming a non-empty slice.
 - `Models/ScopeManagerSettings.cs` — `ScriptableObject`, `BootKey` (string) + `Bindings`
   (`ScopeBinding[]` of `Key ↔ LifetimeScope` prefab pairs) consumed by `ScopeManager`.
 - `Models/UserLoggerSettings.cs` — `ScriptableObject`, ring-buffer `Capacity` + per-`UserLogger.Type`
-  `Colors`/`Textures` arrays (index-aligned to the `Type` enum, see `UserLogger` above).
+  `Colors`/`Textures` arrays (index-aligned to the `Type` enum, see `UserLogger` above), plus
+  `MaxReportEntries` (default 200) — caps how many retained log lines `ErrorReportService` embeds in
+  a crash report.
+- `Models/ErrorReport.cs` — `ErrorSource` enum + `ErrorReport` readonly struct, see
+  `ErrorReportService` above.
 
 ## Conventions specific to this folder
 
@@ -132,9 +192,9 @@ assuming a non-empty slice.
   `Services.Root` service gets reset between screens; if a screen needs fresh per-load state, that
   belongs in the screen's own scope or is driven off `PlayerService`'s `LevelStarted`/`LevelStopped`
   events (see `BaseLevelInframeService`).
-- `GameData` (registered here, `BH.Core`) is the one piece of app-wide mutable state everything else
-  reads/writes through — screen scopes never construct their own; they inject the instance
-  `RootScope` created.
+- `GameData` (registered here, `BH.Services.Shared`) is the one piece of app-wide mutable state
+  everything else reads/writes through — screen scopes never construct their own; they inject the
+  instance `RootScope` created.
 - New per-frame inframe services in *other* `Services.*` assemblies should subclass one of the three
   `Utils/Base*InframeService` classes above rather than hand-rolling `IInitializable`/`ITickable` —
   pick based on whether the service needs to exist without a loaded level (`BaseInframeService`/

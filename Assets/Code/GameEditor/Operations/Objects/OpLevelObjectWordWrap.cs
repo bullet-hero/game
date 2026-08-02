@@ -1,6 +1,5 @@
 using BH.Core;
 using BH.GameEditor.Base;
-using BH.SDK.Models;
 using BH.SDK.Models.Objects;
 
 namespace BH.GameEditor.Operations.Objects
@@ -12,7 +11,6 @@ namespace BH.GameEditor.Operations.Objects
         public override bool ActiveLevel => true;
         protected override bool GetValue(TextObject obj) => obj.WordWrap;
         protected override void SetValue(TextObject obj, bool value) => obj.WordWrap = value;
-        protected override string ModificationPath => Names.WordWrap;
 
         public override bool ActiveState => true;
         protected override bool GetValue(ref LevelState levelState) => levelState.TextInstances.TextInstances[ObjectId].WordWrap;

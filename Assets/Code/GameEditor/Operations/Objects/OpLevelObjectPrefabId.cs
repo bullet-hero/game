@@ -19,6 +19,7 @@ namespace BH.GameEditor.Operations.Objects
 
         public ObjectId ObjectId { get; private set; } = ObjectId.Null;
         ObjectId IObjectTargetedOperation.TargetObjectId => ObjectId;
+        
         private PrefabId _value;
         private PrefabId _cachedValue;
 
@@ -51,7 +52,7 @@ namespace BH.GameEditor.Operations.Objects
         private void Apply(Level level, ref LevelState levelState, PrefabObject placement, IObjectScope scope, PrefabId newValue)
         {
             var counter = TargetCounter ?? level.Settings;
-            var syncLevelState = scope == level.Game;
+            var syncLevelState = scope.Equals(level.Game);
 
             if (placement.PrefabId.IsEnabled())
                 PrefabMaterializer.DestroyPlacement(placement, scope, syncLevelState, ref levelState);

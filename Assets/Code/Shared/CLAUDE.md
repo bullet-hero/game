@@ -52,7 +52,17 @@ directly (files are lowercase to mirror `Unity.Mathematics` naming, e.g. `float2
 
 Custom collections, split between managed (`BiDictionary`, `CircularBuffer`, `TimelineElementPool`)
 and native/Burst-friendly (`NativeBlockAllocator`, `NativeFlattenedList`, `NativeListedHashMap`,
-`NativePool`, `TimelineSegmentTree`, `BitMask64`, `FixedBitArray8/16/32/64`).
+`NativePool`, `NativeSortedList`, `TimelineSegmentTree`). Fixed-width bitsets/handles used to live
+here too but have moved to `Primitives/` (see below).
+
+- **`NativeSortedList<TKey, TValue>`** — flat native counterpart to
+  `System.Collections.Generic.SortedList`: one `NativeList<Entry>` kept sorted ascending by binary
+  search (`LowerBound`/`UpperBound`, O(log n) lookup, O(n) insert/remove). Intended use (per its own
+  doc comment): level-global keyframe timelines where `TKey` is the frame and `TValue` the keyframe
+  payload — this is the actual backing type for `Core`'s `CameraGroup`/`PlayerGroup`/`ThemesGroup`/
+  `PostProcessingGroup` fields, not a plain `NativeList<TKeyState>`.
+- **`NativeCollectionsValues`** — shared capacity constants (`MaxCapacity`,
+  `DefaultListsCapacity`, `DefaultElementCapacity`) used by `NativeFlattenedList`/`NativeSortedList`.
 
 - **`NativeFlattenedList<T>`** — the foundational one; a "jagged list for Jobs" (one flat
   `NativeList<T>` + a `NativeList<SubList>` of offset/length/capacity per sub-list) that avoids
@@ -82,6 +92,18 @@ and native/Burst-friendly (`NativeBlockAllocator`, `NativeFlattenedList`, `Nativ
   `display:none` and "rent" is `display:flex`, never actual `Add`/`Remove` from the hierarchy (those
   are expensive layout/style operations in UI Toolkit) — the element is added to its parent exactly
   once, in the factory passed to the constructor.
+- **`BiDictionary<TFirst, TSecond>`** — strict 1:1 bidirectional dictionary (`Add` throws on either
+  side already existing; `TryAdd` for the non-throwing form).
+- **`CircularBuffer<T>`** — fixed-capacity ring buffer supporting *both* queue (`Enqueue` overwrites
+  oldest on overflow) and stack (`Push`/`Pop`, `Assert`s instead of overwriting) semantics on the
+  same backing array — pick whichever pair of methods matches your use case, don't mix them on one
+  instance.
+
+## `Primitives/`
+
+Small value types, namespaced `BH.Shared` (namespace-root, like `BHMath`/`alignment`/`defaults`
+above) despite physically living in this subfolder rather than loose at the folder root.
+
 - **`BitMask64`** — a 64-bit `IEnumerable<bool>` where the top 2 bits (`AllowMultipleIndex`=62,
   `AllowEmptyIndex`=63) are selection-policy *flags*, not data — the low 62 bits are the actual
   bitset. Setting a bit auto-corrects to satisfy `allowMultiple`/`allowEmpty`. `GetDisableMask`/
@@ -90,12 +112,13 @@ and native/Burst-friendly (`NativeBlockAllocator`, `NativeFlattenedList`, `Nativ
 - **`FixedBitArray8/16/32/64`** — plain fixed-width bitsets (`byte`/`ushort`/`uint`/`ulong`-backed),
   no selection-policy flags (unlike `BitMask64`) — just `Get`/`Set`/`And`/`Or`/`Xor`/`Not` and an
   `EnumerateTrue`/`EnumerateFalse` iterator pair. Pick the smallest one that fits your bit count.
-- **`BiDictionary<TFirst, TSecond>`** — strict 1:1 bidirectional dictionary (`Add` throws on either
-  side already existing; `TryAdd` for the non-throwing form).
-- **`CircularBuffer<T>`** — fixed-capacity ring buffer supporting *both* queue (`Enqueue` overwrites
-  oldest on overflow) and stack (`Push`/`Pop`, `Assert`s instead of overwriting) semantics on the
-  same backing array — pick whichever pair of methods matches your use case, don't mix them on one
-  instance.
+- **`SegmentHandle`** — bare `(Offset, Length)` struct, the currency `NativeBlockAllocator` deals in;
+  dereference via the *owning* allocator's `GetSlice`/`Get`/`Set`, never store a pointer yourself.
+- **`long2/long3/long4`/`ulong2/ulong3/ulong4`** — see `BHMath.cs`'s entry above; the actual struct
+  definitions live here, the `BHMath` partials (constructors/hash/shuffle) live at the namespace root.
+- **`SerializableGuid`** — `[Serializable] class : ISerializationCallbackReceiver` wrapping
+  `System.Guid` for editor-safe string serialization, with implicit `Guid`↔`SerializableGuid`
+  conversion and `GetEmpty()`/`GetNewGuid()`/`NewGuid()` helpers.
 
 ## `Extensions/`
 
@@ -170,7 +193,10 @@ A minimal generic FSM, deliberately Unity-`MonoBehaviour`-agnostic (plain C# cla
 - **`StateMachine`** — register states via `Add<TState>()` (creates + registers) or `Add(instance)`,
   transition via `Enter<TState>()`/`TryEnter<TState>()` (the `Try` variant returns `false` instead of
   `Debug.LogError`-ing on an unregistered state or a same-state re-entry attempt). `LogActions`
-  (protected, default `false`) opts a subclass into `Debug.Log` transition tracing.
+  (protected, default `false`) opts a subclass into `Debug.Log` transition tracing. Implements
+  `IStateMachine` (`States`, `CurrentState`, `CurrentTypeIs<TState>()`/`CurrentTypeIs(Type)`,
+  `TryEnter<TState>`/`Enter<TState>`/`ExitCurrent()`) — the abstraction point for DI/mocking a
+  consumer that only needs to drive/query a state machine, not construct one.
 
 ## `Transforms/`
 
@@ -211,6 +237,10 @@ Static helper classes, one concern per file.
 - **`TriangleUtils.GetClosestPointOnTriangle`** — barycentric-coordinate point-in-triangle test with
   closest-edge fallback; used by collider preview/selection code that needs "closest point on this
   shape" rather than a strict boolean hit test.
+- **`CurveMath.Evaluate`** — cubic Hermite spline sampling between two SDK `CurveKeyframeValue` keys;
+  per its own doc comment, the only curve-evaluation code in the project so far (first consumer:
+  `Services.GameEditor`'s `CurveEditCanvas`). `WeightedMode`/`TangentMode` are ignored (treated as
+  plain Free-tangent); references `ValueRules.MaxCurveKeys`.
 - **`ReflectionUtils`** — `AppDomain`-wide type/instance discovery (`GetImplementations<T>()`,
   `GetUniqueInstances<T>()`). `AllTypes` is computed once, statically, at class-load — expensive, so
   don't call this from a hot path or per-frame code; it's meant for one-time registry bootstrapping.
@@ -236,6 +266,30 @@ Static helper classes, one concern per file.
   generic-comparer overloads (`IEqualityComparer<T>` per-element, for when byte-equality isn't
   correct — e.g. a struct with float NaN-sensitive fields).
 
+## `AsmRefs/`
+
+A trick folder, not a normal part of this asmdef: `AsmRefs/Unity.Collections/` holds a
+`Unity.Collections.asmref` (pointing at Unity's own `Unity.Collections` assembly GUID) plus
+`UnsafeCollectionsExtensions.cs` (namespace `Shared.Unity.Collections`, deliberately **not**
+`BH.Shared`). An `.asmref` physically compiles that one file *into* `Unity.Collections` itself rather
+than into `Shared` — done specifically so `GetUnsafeRefValue<TKey,TValue>` can reach `internal` fields
+(`NativeHashMap.m_Data`/`UnsafeHashMap.m_Data`) that aren't reachable even via
+`InternalsVisibleTo`. Don't move this file into a normal `Shared` folder — it would stop compiling.
+
+## `Editor/`
+
+`#if UNITY_EDITOR`-gated `PropertyDrawer`s for this assembly's own `Primitives/` types — same kind of
+thing as root CLAUDE.md's `Services/UnityEditor` distinction (genuine Unity Editor tooling, not the
+in-game level editor), just scoped to `Shared`.
+
+- **`BitMask64Drawer`** — custom 62-cell bit-grid inspector; deliberately routes all writes through
+  `BitMask64.Get`/`Set`/the `Value` setter (never raw bit twiddling), so the drawer can't produce a
+  state `IsValid` would reject.
+- **`FixedBitArrayDrawerBase`** + four sealed subclasses (`FixedBitArray8/16/32/64Drawer`) — same
+  "read one, understand all" duplication pattern as `VoxelSpace2/3/4_32/64`.
+- **`SerializableGuidDrawer`** — right-click context menu (Copy/Paste/New Guid/Empty Guid) over a
+  text field.
+
 ## `Tests/`
 
 `Shared.Tests.asmdef`, EditMode/NUnit, `[InternalsVisibleTo("Shared.Tests")]` is declared in
@@ -243,3 +297,5 @@ Static helper classes, one concern per file.
 `NativeBlockAllocator.FreeBlocks`, `TimelineSegmentTree.Items`). One test file per production type
 (`NativeFlattenedListTests`, `BHMathTests`, `StateMachineTests`, ...) — when adding a new
 type/extension class to this folder, add its test file here following that 1:1 naming convention.
+`CurveMath` and `SerializableGuid` don't have test files yet despite fitting the "plain data/math,
+no Unity dependency" coverage priority in root CLAUDE.md's Testing section.

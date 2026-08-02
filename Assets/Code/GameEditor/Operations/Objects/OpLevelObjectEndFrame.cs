@@ -37,7 +37,6 @@ namespace BH.GameEditor.Operations.Objects
             return _previousEnd;
         }
         protected override void SetValue(RectObject obj, int value) => obj.EndFrame = value;
-        protected override string ModificationPath => Names.EndFrameShort;
 
         public override bool ActiveState => true;
         protected override int GetValue(ref LevelState levelState) => _previousEnd;

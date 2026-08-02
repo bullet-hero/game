@@ -338,8 +338,6 @@
                             <ui:Button text="Save &amp; Close Prefab" name="inspector-prefab-save-close" class="btn1 inspector-fields" style="font-size: 20px; display: none; min-height: 50px;"/>
                             <ui:Label text="Object Ids" class="text1" style="margin-top: 6px; -unity-font-style: bold;"/>
                             <ui:VisualElement name="inspector-prefab-object-ids" style="flex-direction: column;"/>
-                            <ui:Label text="Modifications" class="text1" style="margin-top: 6px; -unity-font-style: bold;"/>
-                            <ui:VisualElement name="inspector-prefab-modifications" style="flex-direction: column;"/>
                         </ui:Foldout>
                     </ui:ScrollView>
                 </ui:Tab>
