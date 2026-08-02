@@ -5,6 +5,7 @@ using BH.SDK.Models;
 using BH.SDK.Models.Interfaces;
 using BH.SDK.Models.Objects;
 using BH.SDK.Models.Primitives;
+using BH.SDK.Utils;
 using BH.Shared.Collections;
 
 namespace BH.GameEditor.Base
@@ -40,7 +41,7 @@ namespace BH.GameEditor.Base
     /// </summary>
     public abstract class KeyframeOperation<TObject, TKeyframe, TKeyState> : LevelEditorOperation, IKeyframeOperation
         where TObject : RectObject
-        where TKeyframe : class, IKeyframe
+        where TKeyframe : class, IKeyframe, ICopyable<TKeyframe>
         where TKeyState : unmanaged, IKeyframeState
     {
         public ObjectId ObjectId;
@@ -57,6 +58,16 @@ namespace BH.GameEditor.Base
         // Redo never actually touched.
         private bool _moveSkipped;
         public bool MoveSkipped => _moveSkipped;
+
+        // The track's own JsonProperty path (Names.Position/Names.Rotation/...) - see
+        // EditObjectOperation's own doc comment on ModificationPath/RecordModification for the full
+        // reasoning. Unlike EditObjectOperation's scalar fields, the recorded Value here is the
+        // WHOLE current keyframe list (a track-level override, not a per-keyframe one) - see this
+        // class's own RecordModification.
+        protected virtual string ModificationPath => null;
+        private PrefabObject _modifiedPlacement;
+        private ModificationKey _modifiedKey;
+        private Modification _cachedModification;
 
         public void InitAdd(ObjectId objectId, int frame)
         {
@@ -88,6 +99,10 @@ namespace BH.GameEditor.Base
             SourceFrame = 0;
             _removedCache = null;
             _moveSkipped = false;
+
+            _modifiedPlacement = null;
+            _modifiedKey = default;
+            _cachedModification = null;
         }
 
         public override string OperationNameKey => Action switch
@@ -132,6 +147,8 @@ namespace BH.GameEditor.Base
                     break;
                 }
             }
+
+            RecordModification(level, obj);
         }
         public override void Undo(Level level, LevelMeta meta, ref LevelState levelState)
         {
@@ -158,7 +175,25 @@ namespace BH.GameEditor.Base
                     break;
                 }
             }
+
+            RevertModification();
         }
+
+        // A whole-track override, not per-keyframe (see this class's own ModificationPath doc
+        // comment) - always records the FULL current list post-edit, mirroring
+        // EditObjectOperation.RecordModification's "capture what was there right before this
+        // specific application" semantics but at track granularity.
+        private void RecordModification(Level level, TObject obj)
+        {
+            if (ModificationPath == null)
+            {
+                _modifiedPlacement = null;
+                return;
+            }
+            ModificationRecorder.Record(TargetScope, level, ObjectId, ModificationPath, GetKeyframes(obj).CopyList(),
+                out _modifiedPlacement, out _modifiedKey, out _cachedModification);
+        }
+        private void RevertModification() => ModificationRecorder.Revert(_modifiedPlacement, _modifiedKey, _cachedModification);
 
         // ==================== shared sorted List<TKeyframe> + native group primitives ====================
 

@@ -1,6 +1,7 @@
 using BH.Core;
 using BH.Core.Extensions;
 using BH.GameEditor.Base;
+using BH.SDK.Models;
 using BH.SDK.Models.Interfaces.Values;
 using BH.SDK.Models.Objects;
 using BH.SDK.Models.Values;
@@ -14,6 +15,7 @@ namespace BH.GameEditor.Operations.Objects
         public override bool ActiveLevel => true;
         protected override IString GetValue(TextObject obj) => obj.Text;
         protected override void SetValue(TextObject obj, IString value) => obj.Text = value;
+        protected override string ModificationPath => Names.Text;
 
         public override bool ActiveState => true;
         // GetValue caches the previous runtime-resolved text as a plain StringValue for undo -

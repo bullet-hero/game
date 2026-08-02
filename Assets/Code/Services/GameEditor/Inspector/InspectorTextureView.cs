@@ -4,10 +4,12 @@ using BH.GameEditor;
 using BH.GameEditor.Base;
 using BH.GameEditor.Operations.Objects;
 using BH.GameEditor.Services;
+using BH.SDK.Models;
 using BH.SDK.Models.Objects;
 using BH.SDK.Models.Primitives;
 using BH.SDK.Models.Primitives.Resources;
 using BH.Services.GameEditor.Inspector.Contextual;
+using BH.Services.GameEditor.Models;
 using BH.Services.GameEditor.Settings;
 using BH.Services.GameEditor.Utils;
 using BH.Services.GameEditor.ViewsUnmanaged.Resources;
@@ -44,6 +46,9 @@ namespace BH.Services.GameEditor.Inspector
         // collider selector.
         private ColliderId _cachedColliderId = ColliderId.Null;
 
+        private readonly OverrideToggle _textureIdOverride;
+        private readonly OverrideToggle _colliderIdOverride;
+
         public InspectorTextureView(LevelEditor editor, OperationPool operationPool, EditorSettings editorSettings,
             GameData gameData, RegistryManager registryManager, GameResources gameResources,
             TextureSelectorView textureSelector, ColliderSelectorView colliderSelector,
@@ -67,6 +72,9 @@ namespace BH.Services.GameEditor.Inspector
             _collisionPreview.style.width = Length.Percent(100);
             _collisionPreview.style.height = Length.Percent(100);
             root.Q<VisualElement>("inspector-collision-preview").Add(_collisionPreview);
+
+            _textureIdOverride = new OverrideToggle(editor, operationPool, gameData, root.Q<Toggle>("inspector-texture-id-override"), Names.TextureResourceId);
+            _colliderIdOverride = new OverrideToggle(editor, operationPool, gameData, root.Q<Toggle>("inspector-collision-id-override"), Names.ColliderId);
 
             Hide();
         }
@@ -114,6 +122,9 @@ namespace BH.Services.GameEditor.Inspector
                 ? EditorSettings.CollisionEnable : EditorSettings.CollisionDisable;
             _collisionId.text = ColliderPreviewUtils.GetDisplayName(_gameResources, GameData, Object.ColliderId);
             _collisionPreview.SetTriangles(ColliderPreviewUtils.GetTriangles(_gameResources, GameData, Object.ColliderId));
+
+            _textureIdOverride.Refresh(Object.ObjectId);
+            _colliderIdOverride.Refresh(Object.ObjectId);
         }
 
         private void OnTextureIdClicked(ClickEvent evt)

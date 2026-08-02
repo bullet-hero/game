@@ -24,6 +24,16 @@ namespace BH.GameEditor.Operations.Objects
         private TextObjectHorizontalAlignment _prevHorizontal;
         private TextObjectVerticalAlignment _prevVertical;
 
+        // Two independent fields edited atomically - see EditObjectOperation's own doc comment on
+        // RecordModification for why this exists; wired by hand since this is a direct
+        // LevelEditorOperation, not two EditObjectOperation leaves.
+        private PrefabObject _modifiedPlacementH;
+        private ModificationKey _modifiedKeyH;
+        private Modification _cachedModificationH;
+        private PrefabObject _modifiedPlacementV;
+        private ModificationKey _modifiedKeyV;
+        private Modification _cachedModificationV;
+
         public override string OperationNameKey => "op_level_object_alignment";
 
         public void Init(ObjectId objectId, TextObjectHorizontalAlignment horizontal, TextObjectVerticalAlignment vertical)
@@ -39,6 +49,13 @@ namespace BH.GameEditor.Operations.Objects
             Vertical = default;
             _prevHorizontal = default;
             _prevVertical = default;
+
+            _modifiedPlacementH = null;
+            _modifiedKeyH = default;
+            _cachedModificationH = null;
+            _modifiedPlacementV = null;
+            _modifiedKeyV = default;
+            _cachedModificationV = null;
         }
 
         public override void Redo(Level level, LevelMeta meta, ref LevelState levelState)
@@ -51,6 +68,11 @@ namespace BH.GameEditor.Operations.Objects
             obj.VerticalAlignment = Vertical;
 
             levelState.TextInstances.SetAlignment(ObjectId, Horizontal, Vertical);
+
+            ModificationRecorder.Record(TargetScope, level, ObjectId, Names.HorizontalAlignment, obj.HorizontalAlignment,
+                out _modifiedPlacementH, out _modifiedKeyH, out _cachedModificationH);
+            ModificationRecorder.Record(TargetScope, level, ObjectId, Names.VerticalAlignment, obj.VerticalAlignment,
+                out _modifiedPlacementV, out _modifiedKeyV, out _cachedModificationV);
         }
         public override void Undo(Level level, LevelMeta meta, ref LevelState levelState)
         {
@@ -59,6 +81,9 @@ namespace BH.GameEditor.Operations.Objects
             obj.VerticalAlignment = _prevVertical;
 
             levelState.TextInstances.SetAlignment(ObjectId, _prevHorizontal, _prevVertical);
+
+            ModificationRecorder.Revert(_modifiedPlacementH, _modifiedKeyH, _cachedModificationH);
+            ModificationRecorder.Revert(_modifiedPlacementV, _modifiedKeyV, _cachedModificationV);
         }
     }
 }

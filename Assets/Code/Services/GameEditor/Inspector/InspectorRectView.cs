@@ -6,11 +6,13 @@ using BH.GameEditor.Base;
 using BH.GameEditor.Operations;
 using BH.GameEditor.Operations.Objects;
 using BH.GameEditor.Services;
+using BH.SDK.Models;
 using BH.SDK.Models.Enum;
 using BH.SDK.Models.Objects;
 using BH.SDK.Models.Primitives;
 using BH.SDK.Rules;
 using BH.Services.GameEditor.Inspector.Contextual;
+using BH.Services.GameEditor.Models;
 using BH.Services.GameEditor.Services;
 using BH.Services.GameEditor.Settings;
 using BH.Services.GameEditor.Utils;
@@ -46,6 +48,12 @@ namespace BH.Services.GameEditor.Inspector
         private readonly IntegerField _endFrame;
         private readonly IntegerField _layer;
         private readonly IntegerField _globalLayer;
+
+        private readonly OverrideToggle _nameOverride;
+        private readonly OverrideToggle _visibleOverride;
+        private readonly OverrideToggle _startFrameOverride;
+        private readonly OverrideToggle _endFrameOverride;
+        private readonly OverrideToggle _layerOverride;
 
         private readonly AsyncRunner<ChangeEvent<string>> _nameChangedRunner;
         private readonly AsyncRunner<ChangeEvent<int>> _startFrameChangedRunner;
@@ -87,6 +95,12 @@ namespace BH.Services.GameEditor.Inspector
             _startFrameChangedRunner = new AsyncRunner<ChangeEvent<int>>(OnStartFrameChanged, editorSettings.DirtyFieldDelay);
             _endFrameChangedRunner = new AsyncRunner<ChangeEvent<int>>(OnEndFrameChanged, editorSettings.DirtyFieldDelay);
             _layerChangedRunner = new AsyncRunner<ChangeEvent<int>>(OnLayerChanged, editorSettings.DirtyFieldDelay);
+
+            _nameOverride = new OverrideToggle(editor, operationPool, gameData, root.Q<Toggle>("inspector-name-override"), Names.Name);
+            _visibleOverride = new OverrideToggle(editor, operationPool, gameData, root.Q<Toggle>("inspector-visible-override"), Names.VisibleShort);
+            _startFrameOverride = new OverrideToggle(editor, operationPool, gameData, root.Q<Toggle>("inspector-start-frame-override"), Names.StartFrameShort);
+            _endFrameOverride = new OverrideToggle(editor, operationPool, gameData, root.Q<Toggle>("inspector-end-frame-override"), Names.EndFrameShort);
+            _layerOverride = new OverrideToggle(editor, operationPool, gameData, root.Q<Toggle>("inspector-layer-override"), Names.Layer);
         }
 
         protected override void BindImpl()
@@ -138,6 +152,12 @@ namespace BH.Services.GameEditor.Inspector
             _endFrame.SetValueWithoutNotify(Object.EndFrame);
             _layer.SetValueWithoutNotify(Object.Layer);
             _globalLayer.SetValueWithoutNotify(LayerMath.GetGlobalLayer(Object, GameData.ActiveObjectScope));
+
+            _nameOverride.Refresh(Object.ObjectId);
+            _visibleOverride.Refresh(Object.ObjectId);
+            _startFrameOverride.Refresh(Object.ObjectId);
+            _endFrameOverride.Refresh(Object.ObjectId);
+            _layerOverride.Refresh(Object.ObjectId);
 
             RefreshOpenParentPrefab();
         }

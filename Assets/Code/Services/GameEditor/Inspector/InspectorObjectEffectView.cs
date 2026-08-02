@@ -5,12 +5,14 @@ using BH.GameEditor;
 using BH.GameEditor.Base;
 using BH.GameEditor.Operations.Objects;
 using BH.GameEditor.Services;
+using BH.SDK.Models;
 using BH.SDK.Models.Data;
 using BH.SDK.Models.Objects;
 using BH.SDK.Models.Primitives;
 using BH.SDK.Models.Primitives.Resources;
 using BH.SDK.Rules;
 using BH.Services.GameEditor.Inspector.Contextual;
+using BH.Services.GameEditor.Models;
 using BH.Services.GameEditor.Services;
 using BH.Services.GameEditor.Settings;
 using BH.Services.GameEditor.Utils;
@@ -54,6 +56,8 @@ namespace BH.Services.GameEditor.Inspector
 
         private readonly Button _parameters;
 
+        private readonly OverrideToggle _effectIdOverride;
+
         private readonly AsyncRunner<ChangeEvent<int>> _stopTimeRunner;
         private readonly AsyncRunner<ChangeEvent<int>> _particleCountRunner;
 
@@ -84,6 +88,8 @@ namespace BH.Services.GameEditor.Inspector
             _texturePreview = root.Q<Image>("inspector-effect-texture-preview");
 
             _parameters = root.Q<Button>("inspector-effect-parameters");
+
+            _effectIdOverride = new OverrideToggle(editor, operationPool, gameData, root.Q<Toggle>("inspector-effect-effect-id-override"), Names.EffectId);
 
             _stopTimeRunner = new AsyncRunner<ChangeEvent<int>>(OnStopTimeChanged, editorSettings.DirtyFieldDelay);
             _particleCountRunner = new AsyncRunner<ChangeEvent<int>>(OnParticleCountChanged, editorSettings.DirtyFieldDelay);
@@ -118,6 +124,7 @@ namespace BH.Services.GameEditor.Inspector
         private void RefreshFields()
         {
             _effectId.text = $"EffectId={Object.EffectId.value}";
+            _effectIdOverride.Refresh(Object.ObjectId);
 
             if (!TryGetEffectData(out var effectData))
             {

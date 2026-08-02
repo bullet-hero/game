@@ -2,11 +2,13 @@ using BH.GameEditor;
 using BH.GameEditor.Composites.Values;
 using BH.GameEditor.Operations.Objects;
 using BH.GameEditor.Services;
+using BH.SDK.Models;
 using BH.SDK.Models.Enum.Text;
 using BH.SDK.Models.Interfaces.Values;
 using BH.SDK.Models.Objects;
 using BH.SDK.Models.Primitives.Resources;
 using BH.Services.GameEditor.Inspector.Contextual;
+using BH.Services.GameEditor.Models;
 using BH.Services.GameEditor.Settings;
 using BH.Services.GameEditor.Utils;
 using BH.Services.Shared;
@@ -28,6 +30,12 @@ namespace BH.Services.GameEditor.Inspector
         private readonly Button _fontId;
         private readonly Toggle _wordWrap;
 
+        private readonly OverrideToggle _textOverride;
+        private readonly OverrideToggle _fontIdOverride;
+        private readonly OverrideToggle _wordWrapOverride;
+        private readonly OverrideToggle _horizontalAlignmentOverride;
+        private readonly OverrideToggle _verticalAlignmentOverride;
+
         public InspectorTextView(LevelEditor editor, OperationPool operationPool,
             EditorSettings editorSettings, GameData gameData, StringLocalizedEditorView localizedEditor,
             FontSelectorView fontSelector, VisualElement root) : base(editor, operationPool, editorSettings, gameData, root)
@@ -40,6 +48,12 @@ namespace BH.Services.GameEditor.Inspector
             _text = new StringValueView(root);
             _fontId = root.Q<Button>("inspector-font-id");
             _wordWrap = root.Q<Toggle>("inspector-word-wrap");
+
+            _textOverride = new OverrideToggle(editor, operationPool, gameData, root.Q<Toggle>("inspector-text-override"), Names.Text);
+            _fontIdOverride = new OverrideToggle(editor, operationPool, gameData, root.Q<Toggle>("inspector-font-id-override"), Names.FontResourceId);
+            _wordWrapOverride = new OverrideToggle(editor, operationPool, gameData, root.Q<Toggle>("inspector-word-wrap-override"), Names.WordWrap);
+            _horizontalAlignmentOverride = new OverrideToggle(editor, operationPool, gameData, root.Q<Toggle>("inspector-alignment-h-override"), Names.HorizontalAlignment);
+            _verticalAlignmentOverride = new OverrideToggle(editor, operationPool, gameData, root.Q<Toggle>("inspector-alignment-v-override"), Names.VerticalAlignment);
 
             _alignment = new TextAlignmentGridWrapper();
             _alignment.Add(root.Q<Button>("inspector-alignment-LT"), TextObjectHorizontalAlignment.Left, TextObjectVerticalAlignment.Top);
@@ -89,6 +103,12 @@ namespace BH.Services.GameEditor.Inspector
             _fontId.text = Object.FontResourceId.ToString();
             _wordWrap.SetValueWithoutNotify(Object.WordWrap);
             _alignment.SetCurrent(Object.HorizontalAlignment, Object.VerticalAlignment);
+
+            _textOverride.Refresh(Object.ObjectId);
+            _fontIdOverride.Refresh(Object.ObjectId);
+            _wordWrapOverride.Refresh(Object.ObjectId);
+            _horizontalAlignmentOverride.Refresh(Object.ObjectId);
+            _verticalAlignmentOverride.Refresh(Object.ObjectId);
         }
 
         private void OnTextChanged(IString value)

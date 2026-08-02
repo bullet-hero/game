@@ -3,6 +3,7 @@ using BH.GameEditor;
 using BH.GameEditor.Composites.Values;
 using BH.GameEditor.Operations.KeyframeValues;
 using BH.GameEditor.Services;
+using BH.SDK.Models;
 using BH.SDK.Models.Enum;
 using BH.SDK.Models.Enum.Keyframes;
 using BH.SDK.Models.Interfaces;
@@ -12,6 +13,8 @@ using BH.SDK.Models.Interfaces.Values;
 using BH.SDK.Models.Keyframes;
 using BH.SDK.Models.Objects;
 using BH.SDK.Models.Primitives;
+using BH.Services.GameEditor.Inspector;
+using BH.Services.GameEditor.Models;
 using BH.Services.GameEditor.Settings;
 using BH.Services.GameEditor.Utils;
 using BH.Services.Shared;
@@ -43,6 +46,7 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
         private readonly LevelEditor _editor;
         private readonly OperationPool _operationPool;
         private readonly GameData _gameData;
+        private readonly OverrideToggle _overrideToggle;
         private readonly CompositeDisposable _disposables = new(8);
 
         private readonly IColor4[] _cornerColors = new IColor4[4];
@@ -67,6 +71,12 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
             _editor = editor;
             _operationPool = operationPool;
             _gameData = gameData;
+
+            // Same JsonProperty ("clr") on both TextObject and TextureObject - a given ObjectId is
+            // only ever one concrete type, so there's no collision recording overrides under it.
+            var overrideToggle = new Toggle { label = "Override" };
+            _foldout.Add(overrideToggle);
+            _overrideToggle = new OverrideToggle(editor, operationPool, gameData, overrideToggle, Names.Color);
 
             _colorViews = new Color4ValueView[4];
             for (var i = 0; i < 4; i++)
@@ -108,6 +118,7 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
             _cornerColors[0] = keyframe.Value;
             _colorViews[0].SetGlobalFrame(_globalFrame);
             _colorViews[0].Bind(keyframe.Value);
+            _overrideToggle.Refresh(_objectId);
         }
         private void BindTexture(RectObject obj, int frame)
         {
@@ -125,6 +136,7 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
 
             _foldout.style.display = DisplayStyle.Flex;
             ApplyShape(keyframe);
+            _overrideToggle.Refresh(_objectId);
         }
         public void Unbind()
         {

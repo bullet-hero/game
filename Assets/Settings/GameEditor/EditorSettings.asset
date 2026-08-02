@@ -32,6 +32,7 @@ MonoBehaviour:
   <ColliderLibraryItemTemplate>k__BackingField: {fileID: 9197481963319205126, guid: 6edb8b109c0d5074e8bfcfc9a18f3085, type: 3}
   <LevelPrefabItemTemplate>k__BackingField: {fileID: 9197481963319205126, guid: 3adee58c3cc2c7841becc131a1b9ec63, type: 3}
   <PrefabLibraryItemTemplate>k__BackingField: {fileID: 9197481963319205126, guid: a73ad40d69290f24d9731f2646f58b5f, type: 3}
+  <ModificationItemTemplate>k__BackingField: {fileID: 9197481963319205126, guid: 6646df7781c06ab4382eb5c1fe2969f5, type: 3}
   <ConsoleMessageExistTime>k__BackingField: 3
   <FrameHierarchyElementIcons>k__BackingField:
   - {fileID: 2800000, guid: 6dcd89d28d2e8034bae0e9c6b33a6b03, type: 3}

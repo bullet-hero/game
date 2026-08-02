@@ -71,3 +71,32 @@
     background-color: rgb(88, 28, 135);
     color: rgb(216, 180, 254);
 }
+
+/* Per-field Prefab override status checkbox (see Services.GameEditor.Inspector.OverrideToggle) -
+   small and visually distinct from an ordinary settings Toggle so it reads at a glance as "this
+   field has a per-instance override", not a regular checkbox. Checked = override active on the
+   bound materialized Prefab child; unchecking it reverts (removes) the override. Disabled whenever
+   the bound object isn't currently a materialized Prefab child at all. */
+.override-toggle {
+    width: 20px;
+    height: 20px;
+    flex-shrink: 0;
+    flex-grow: 0;
+    align-self: center;
+    margin: 0 2px 0 2px;
+}
+.override-toggle .unity-toggle__checkmark {
+    width: 14px;
+    height: 14px;
+    border-radius: 7px;
+    border-width: 2px;
+    border-color: var(--color-foreground1);
+    background-color: transparent;
+}
+.override-toggle:checked .unity-toggle__checkmark {
+    background-color: rgb(251, 146, 60);
+    border-color: rgb(251, 146, 60);
+}
+.override-toggle:disabled .unity-toggle__checkmark {
+    opacity: 0.3;
+}

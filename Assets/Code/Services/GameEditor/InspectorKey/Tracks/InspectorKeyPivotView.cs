@@ -3,6 +3,7 @@ using BH.GameEditor;
 using BH.GameEditor.Composites.Values;
 using BH.GameEditor.Operations.KeyframeValues;
 using BH.GameEditor.Services;
+using BH.SDK.Models;
 using BH.SDK.Models.Enum;
 using BH.SDK.Models.Interfaces.Values;
 using BH.SDK.Models.Keyframes;
@@ -19,7 +20,7 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
             LevelEditor editor, OperationPool operationPool, GameData gameData)
             : base(root, "keyframe-pivot-foldout",
                 new AlignmentValueView(settings.AlignmentValueViewTemplate, settings.Vector2ValueViewTemplate, settings.AlignmentPresetsViewTemplate, settings.DirtyFieldDelay),
-                typeof(OpKeyPivotValue), editor, operationPool, gameData) { }
+                typeof(OpKeyPivotValue), editor, operationPool, gameData, Names.Pivot) { }
 
         protected override List<AlignmentKey> GetKeyframes(RectObject obj) => obj.Pivots;
         protected override IVector2 ExtractValue(AlignmentKey keyframe) => keyframe.Value;

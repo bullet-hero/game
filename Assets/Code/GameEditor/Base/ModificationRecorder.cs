@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using BH.Core.Services;
 using BH.SDK.Models;
 using BH.SDK.Models.Interfaces;
@@ -7,36 +6,53 @@ using BH.SDK.Models.Primitives;
 
 namespace BH.GameEditor.Base
 {
-    // Shared record/revert logic for turning a direct, level-scoped edit on a materialized Prefab
-    // child into a per-instance override (Modification) on the owning placement - used by both
-    // EditObjectOperation<,> (its 8 opted-in leaves) and OpLevelObjectMove (drag-to-move's Layer
-    // field). A plain static class rather than living on LevelEditorOperation itself, so it can call
-    // PrefabMaterializer.TryFindOwningPlacement directly without the CS0176 shadowing workaround
-    // LevelEditorOperation's own inherited PrefabMaterializer property would otherwise require.
-    internal static class ModificationRecorder
+    // Shared record/revert/query logic for turning a direct, level-scoped edit on a materialized
+    // Prefab child into a per-instance override (Modification) on the owning placement - used by
+    // EditObjectOperation<,>, KeyframeOperation<,,>/KeyframeValueOperation<,,>'s opted-in leaves,
+    // a handful of direct LevelEditorOperations (OpLevelObjectMove/ColliderId/EffectId/Alignment),
+    // and Services.GameEditor's OverrideToggle (read-only status query for the per-field UI
+    // checkbox). A plain static class rather than living on LevelEditorOperation itself, so it can
+    // call PrefabMaterializer.TryFindOwningPlacement directly without the CS0176 shadowing
+    // workaround LevelEditorOperation's own inherited PrefabMaterializer property would otherwise
+    // require, and so it's callable from Services.GameEditor's UI layer too (public, not internal).
+    public static class ModificationRecorder
     {
-        public static void Record(IObjectScope targetScope, Level level, ObjectId objectId, string path, object value,
-            out PrefabObject placement, out ModificationKey key, out Modification previous)
+        // Two separate scopes deliberately, mirroring TargetScope/level.Game everywhere else in
+        // this system: guardScope is only ever checked for "is this a Prefab-Mode edit of the
+        // template itself" (never searched); searchScope is what TryFindOwningPlacement actually
+        // walks. ObjectId numbering is scope-relative (each IObjectScope mints its own ids from 1),
+        // so searching the WRONG scope isn't just "finds nothing" - it risks a false-positive match
+        // against an unrelated object that happens to share the same numeric id in that scope.
+        public static bool TryFind(IObjectScope guardScope, IObjectScope searchScope, ObjectId objectId, string path,
+            out PrefabObject placement, out ModificationKey key, out Modification modification)
         {
             placement = null;
             key = default;
-            previous = null;
+            modification = null;
             // Editing a Prefab template directly (Prefab Mode) isn't a per-instance override.
-            if (targetScope is Prefab) return;
-            if (!PrefabMaterializer.TryFindOwningPlacement(level.Game, objectId, out placement))
+            if (guardScope is Prefab) return false;
+            if (!PrefabMaterializer.TryFindOwningPlacement(searchScope, objectId, out placement))
             {
                 placement = null;
-                return;
+                return false;
             }
             if (!TryGetInnerId(placement, objectId, out var innerId))
             {
                 placement = null;
-                return;
+                return false;
             }
 
             key = new ModificationKey(innerId, path);
-            previous = placement.Modifications.GetValueOrDefault(key);
-            placement.Modifications[key] = new Modification(innerId, path, value);
+            return placement.Modifications.TryGetValue(key, out modification);
+        }
+
+        public static void Record(IObjectScope targetScope, Level level, ObjectId objectId, string path, object value,
+            out PrefabObject placement, out ModificationKey key, out Modification previous)
+        {
+            TryFind(targetScope, level.Game, objectId, path, out placement, out key, out previous);
+            if (placement == null) return;
+
+            placement.Modifications[key] = new Modification(key, value);
         }
 
         public static void Revert(PrefabObject placement, ModificationKey key, Modification previous)

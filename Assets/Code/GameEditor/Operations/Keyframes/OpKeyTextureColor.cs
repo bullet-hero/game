@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using BH.Core;
 using BH.Core.Models.KeyStates;
 using BH.GameEditor.Base;
+using BH.SDK.Models;
 using BH.SDK.Models.Interfaces.Keyframes;
 using BH.SDK.Models.Keyframes;
 using BH.SDK.Models.Objects;
@@ -15,6 +16,7 @@ namespace BH.GameEditor.Operations.Keyframes
 {
     public class OpKeyTextureColor : KeyframeOperation<TextureObject, IColor4X4Key, Color4X4KeyState>
     {
+        protected override string ModificationPath => Names.Color;
         protected override List<IColor4X4Key> GetKeyframes(TextureObject obj) => obj.Colors;
         protected override NativeListedHashMap<ObjectId, Color4X4KeyState> GetGroup(ref LevelState levelState)
             => levelState.TextureInstances.ColorStates;

@@ -4,11 +4,14 @@ using BH.GameEditor;
 using BH.GameEditor.Composites.Values;
 using BH.GameEditor.Operations.KeyframeValues;
 using BH.GameEditor.Services;
+using BH.SDK.Models;
 using BH.SDK.Models.Enum;
 using BH.SDK.Models.Keyframes;
 using BH.SDK.Models.Objects;
 using BH.SDK.Models.Primitives;
 using BH.SDK.Models.Values;
+using BH.Services.GameEditor.Inspector;
+using BH.Services.GameEditor.Models;
 using BH.Services.GameEditor.Settings;
 using BH.Services.GameEditor.Utils;
 using BH.Services.Shared;
@@ -30,6 +33,7 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
         private readonly LevelEditor _editor;
         private readonly OperationPool _operationPool;
         private readonly GameData _gameData;
+        private readonly OverrideToggle _overrideToggle;
         private readonly CompositeDisposable _disposables = new(4);
 
         private ObjectId _objectId;
@@ -55,6 +59,10 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
             _foldout.Add(new Label("Offset"));
             _foldout.Add(_offset);
 
+            var overrideToggle = new Toggle { label = "Override" };
+            _foldout.Add(overrideToggle);
+            _overrideToggle = new OverrideToggle(editor, operationPool, gameData, overrideToggle, Names.UV);
+
             _editor = editor;
             _operationPool = operationPool;
             _gameData = gameData;
@@ -78,6 +86,7 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
 
             _tilling.SetValue(keyframe.Tilling.X, keyframe.Tilling.Y);
             _offset.SetValue(keyframe.Offset.X, keyframe.Offset.Y);
+            _overrideToggle.Refresh(_objectId);
         }
         public void Unbind()
         {

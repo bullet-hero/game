@@ -5,6 +5,7 @@ using BH.SDK.Models;
 using BH.SDK.Models.Interfaces;
 using BH.SDK.Models.Objects;
 using BH.SDK.Models.Primitives;
+using BH.SDK.Utils;
 using BH.Shared.Collections;
 
 namespace BH.GameEditor.Base
@@ -30,7 +31,7 @@ namespace BH.GameEditor.Base
     /// </summary>
     public abstract class KeyframeValueOperation<TObject, TKeyframe, TKeyState> : LevelEditorOperation, IKeyframeValueOperation
         where TObject : RectObject
-        where TKeyframe : class, IKeyframe
+        where TKeyframe : class, IKeyframe, ICopyable<TKeyframe>
         where TKeyState : unmanaged, IKeyframeState
     {
         public ObjectId ObjectId;
@@ -42,6 +43,13 @@ namespace BH.GameEditor.Base
         // Re-cached every Redo, right before the overwrite - safe because Undo always restores
         // it first, same reasoning EditObjectOperation's OperationValueCached already relies on.
         private TKeyframe _previousKeyframe;
+
+        // See KeyframeOperation's own doc comment on ModificationPath - same whole-track-override
+        // machinery, just triggered from an in-place value edit instead of Add/Remove/Move.
+        protected virtual string ModificationPath => null;
+        private PrefabObject _modifiedPlacement;
+        private ModificationKey _modifiedKey;
+        private Modification _cachedModification;
 
         public void Init(ObjectId objectId, int frame, TKeyframe newKeyframe)
         {
@@ -57,14 +65,26 @@ namespace BH.GameEditor.Base
             Frame = 0;
             NewKeyframe = null;
             _previousKeyframe = null;
+
+            _modifiedPlacement = null;
+            _modifiedKey = default;
+            _cachedModification = null;
         }
 
         public override string OperationNameKey => "op_keyframe_edit";
 
-        public override void Redo(Level level, LevelMeta meta, ref LevelState levelState) => Apply(NewKeyframe, level, ref levelState);
-        public override void Undo(Level level, LevelMeta meta, ref LevelState levelState) => Apply(_previousKeyframe, level, ref levelState);
+        public override void Redo(Level level, LevelMeta meta, ref LevelState levelState)
+        {
+            var obj = Apply(NewKeyframe, level, ref levelState);
+            RecordModification(level, obj);
+        }
+        public override void Undo(Level level, LevelMeta meta, ref LevelState levelState)
+        {
+            Apply(_previousKeyframe, level, ref levelState);
+            RevertModification();
+        }
 
-        private void Apply(TKeyframe keyframe, Level level, ref LevelState levelState)
+        private TObject Apply(TKeyframe keyframe, Level level, ref LevelState levelState)
         {
             var scope = TargetScope ?? level.Game;
             var obj = (TObject)scope.Objects[ObjectId];
@@ -78,7 +98,21 @@ namespace BH.GameEditor.Base
             // PrefabMaterializer.Resync instead (see EditorExtensions).
             if (scope == level.Game)
                 GetGroup(ref levelState).SetElement(ObjectId, index, ToState(keyframe, level.Settings.Framerate));
+            return obj;
         }
+
+        // Whole-track override, same reasoning as KeyframeOperation.RecordModification.
+        private void RecordModification(Level level, TObject obj)
+        {
+            if (ModificationPath == null)
+            {
+                _modifiedPlacement = null;
+                return;
+            }
+            ModificationRecorder.Record(TargetScope, level, ObjectId, ModificationPath, GetKeyframes(obj).CopyList(),
+                out _modifiedPlacement, out _modifiedKey, out _cachedModification);
+        }
+        private void RevertModification() => ModificationRecorder.Revert(_modifiedPlacement, _modifiedKey, _cachedModification);
 
         private static int FindIndexByFrame(List<TKeyframe> list, int frame)
         {

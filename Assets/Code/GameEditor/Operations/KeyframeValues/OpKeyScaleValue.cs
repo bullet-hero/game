@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using BH.Core;
 using BH.Core.Models.KeyStates;
 using BH.GameEditor.Base;
+using BH.SDK.Models;
 using BH.SDK.Models.Keyframes;
 using BH.SDK.Models.Objects;
 using BH.SDK.Models.Primitives;
@@ -11,6 +12,7 @@ namespace BH.GameEditor.Operations.KeyframeValues
 {
     public class OpKeyScaleValue : KeyframeValueOperation<RectObject, ScaKey, Float2KeyState>
     {
+        protected override string ModificationPath => Names.Scale;
         protected override List<ScaKey> GetKeyframes(RectObject obj) => obj.Scales;
         protected override NativeListedHashMap<ObjectId, Float2KeyState> GetGroup(ref LevelState levelState)
             => levelState.Instances.Scales;

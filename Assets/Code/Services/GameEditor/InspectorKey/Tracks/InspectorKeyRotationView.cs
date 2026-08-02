@@ -4,6 +4,7 @@ using BH.GameEditor;
 using BH.GameEditor.Composites.Values;
 using BH.GameEditor.Operations.KeyframeValues;
 using BH.GameEditor.Services;
+using BH.SDK.Models;
 using BH.SDK.Models.Enum;
 using BH.SDK.Models.Interfaces.Values;
 using BH.SDK.Models.Keyframes;
@@ -26,7 +27,7 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
             LevelEditor editor, OperationPool operationPool, GameData gameData)
             : base(root, "keyframe-rotation-foldout",
                 new FloatValueView(settings.FloatValueViewTemplate, settings.DirtyFieldDelay),
-                typeof(OpKeyRotationValue), editor, operationPool, gameData)
+                typeof(OpKeyRotationValue), editor, operationPool, gameData, Names.Rotation)
         {
             _settings = settings;
 

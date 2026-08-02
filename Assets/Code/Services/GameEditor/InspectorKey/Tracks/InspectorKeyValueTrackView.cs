@@ -8,6 +8,8 @@ using BH.SDK.Models.Enum;
 using BH.SDK.Models.Interfaces;
 using BH.SDK.Models.Objects;
 using BH.SDK.Models.Primitives;
+using BH.Services.GameEditor.Inspector;
+using BH.Services.GameEditor.Models;
 using BH.Services.GameEditor.Utils;
 using BH.Services.Shared;
 using UniRx;
@@ -37,6 +39,7 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
         private readonly OperationPool _operationPool;
         private readonly GameData _gameData;
         private readonly Type _operationType;
+        private readonly OverrideToggle _overrideToggle;
         private readonly CompositeDisposable _disposables = new(4);
 
         private ObjectId _objectId;
@@ -48,11 +51,19 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
         public EaseType CurrentEase => _ease;
 
         protected InspectorKeyValueTrackView(VisualElement root, string foldoutName, TValueViewImpl valueView,
-            Type operationType, LevelEditor editor, OperationPool operationPool, GameData gameData)
+            Type operationType, LevelEditor editor, OperationPool operationPool, GameData gameData, string modificationPath)
         {
             Foldout = root.Q<Foldout>(foldoutName);
             Foldout.Clear(); // remove the placeholder dummy Label the author built EditorScreen.uxml with
             Foldout.style.display = DisplayStyle.None; // hidden until Bind() - only the selected key's track shows
+
+            // Whole-track override status (see KeyframeValueOperation/KeyframeOperation's own
+            // ModificationPath doc comment) - built in code, not EditorScreen.uxml, since it's the
+            // same shape for every track and this constructor already builds ValueView the same way.
+            var overrideToggle = new Toggle { label = "Override" };
+            Foldout.Add(overrideToggle);
+            _overrideToggle = new OverrideToggle(editor, operationPool, gameData, overrideToggle, modificationPath);
+
             ValueView = valueView;
             ValueView.style.flexGrow = 1; // stretch to the Foldout's full width (VisualElements don't grow by default)
             Foldout.Add(ValueView);
@@ -80,6 +91,7 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
             IsBind = true;
             Foldout.style.display = DisplayStyle.Flex;
             ValueView.Bind(_currentValue);
+            _overrideToggle.Refresh(_objectId);
         }
         public void Unbind()
         {

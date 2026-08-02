@@ -255,21 +255,28 @@
                             <ui:Button text="" name="inspector-visible" class="btn-check1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/StatusVisible.psd?fileID=2800000&amp;guid=387f904ec07b08348a0c3dbb37c2e2de&amp;type=3#StatusVisible&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; aspect-ratio: 1; height: 100%; background-size: 70% 70%; display: flex;"/>
                             <ui:Button text="↑" name="inspector-select-parent" class="btn1" style="flex-shrink: 0; aspect-ratio: 1; height: 100%; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; font-size: 24px; -unity-text-align: middle-center;"/>
                             <ui:Button text="No Parent" name="inspector-parent-btn" class="btn1" style="flex-shrink: 1; flex-grow: 1; font-size: 20px;"/>
+                            <ui:Toggle name="inspector-visible-override" class="override-toggle"/>
                         </ui:VisualElement>
                         <ui:VisualElement class="inspector-fields" style="flex-grow: 1; flex-direction: row;">
                             <ui:DropdownField index="0" choices="Rect,Texture,Effect,Text,Prefab" name="inspector-type" class="dropdown1" style="flex-grow: 1; margin-top: 0; margin-right: 0; margin-bottom: 0; margin-left: 0; padding-top: 1px; padding-right: 1px; padding-bottom: 1px; padding-left: 1px;"/>
                             <ui:Button name="inspector-delete" class="btn-check-dangerous1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Delete%20Object.psd?fileID=2800000&amp;guid=e72503cbd40a5dd4c87389d439c1ebff&amp;type=3#Delete Object&quot;); aspect-ratio: 1; align-self: center; height: 100%; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px;"/>
                         </ui:VisualElement>
-                        <ui:TextField placeholder-text="Enter name..." name="inspector-name" class="searchfield1 inspector-fields"/>
+                        <ui:VisualElement class="inspector-fields" style="flex-grow: 1; flex-direction: row;">
+                            <ui:TextField placeholder-text="Enter name..." name="inspector-name" class="searchfield1" style="flex-grow: 1;"/>
+                            <ui:Toggle name="inspector-name-override" class="override-toggle"/>
+                        </ui:VisualElement>
                         <ui:Button text="Open Parent Prefab" name="inspector-open-parent-prefab" class="btn1 inspector-fields" style="font-size: 20px; min-height: 50px;"/>
                         <ui:VisualElement class="inspector-fields" style="flex-grow: 1; flex-direction: row;">
                             <ui:IntegerField label="Start" value="42" name="inspector-start-frame" class="field1" style="flex-grow: 1;"/>
+                            <ui:Toggle name="inspector-start-frame-override" class="override-toggle"/>
                         </ui:VisualElement>
                         <ui:VisualElement name="" class="inspector-fields" style="flex-grow: 1; flex-direction: row;">
                             <ui:IntegerField label="End" value="42" name="inspector-end-frame" class="field1" style="flex-grow: 1;"/>
+                            <ui:Toggle name="inspector-end-frame-override" class="override-toggle"/>
                         </ui:VisualElement>
                         <ui:VisualElement name="" class="inspector-fields" style="flex-grow: 1; flex-direction: row;">
                             <ui:IntegerField label="Layer" value="42" name="inspector-layer" class="field1" style="flex-grow: 1;"/>
+                            <ui:Toggle name="inspector-layer-override" class="override-toggle"/>
                         </ui:VisualElement>
                         <ui:VisualElement name="" class="inspector-fields" style="flex-grow: 1; flex-direction: row;">
                             <ui:IntegerField label="Global" value="42" name="inspector-global-layer" enabled="false" class="field1" style="flex-grow: 1;"/>
@@ -278,15 +285,20 @@
                             <ui:VisualElement class="inspector-fields" style="flex-grow: 1; flex-direction: row;">
                                 <ui:Button text="TextureId=1" name="inspector-texture-id" class="btn1" style="flex-grow: 1; font-size: 20px;"/>
                                 <ui:Image name="inspector-texture-preview" source="project://database/Assets/Art/Sprites/UI/Bit.psd?fileID=2800000&amp;guid=ff3ed6911060b0c45b5360cdc998b354&amp;type=3#Bit" class="img1" style="aspect-ratio: 1; width: 50px; height: auto; -unity-background-image-tint-color: rgb(255, 255, 255);"/>
+                                <ui:Toggle name="inspector-texture-id-override" class="override-toggle"/>
                             </ui:VisualElement>
                             <ui:VisualElement class="inspector-fields" style="flex-grow: 1; flex-direction: row;">
                                 <ui:Button text="" name="inspector-collision" class="btn-check1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/CollisionOff.psd?fileID=2800000&amp;guid=5013813f818efd34b91909a7093e8e6b&amp;type=3#CollisionOff&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; aspect-ratio: 1; height: 100%; background-size: 70% 70%; display: flex; -unity-background-image-tint-color: rgb(200, 200, 200);"/>
                                 <ui:Button text="CollisionId=1" name="inspector-collision-id" class="btn1" style="flex-shrink: 1; flex-grow: 1; font-size: 20px;"/>
                                 <ui:VisualElement name="inspector-collision-preview" class="img1" style="aspect-ratio: 1; width: 50px; height: auto;"/>
+                                <ui:Toggle name="inspector-collision-id-override" class="override-toggle"/>
                             </ui:VisualElement>
                         </ui:Foldout>
                         <ui:Foldout text="Effect" name="inspector-effect-foldout" value="true" class="foldout1">
-                            <ui:Button text="EffectId=0" name="inspector-effect-effect-id" class="btn1" style="flex-grow: 1; font-size: 20px;"/>
+                            <ui:VisualElement class="inspector-fields" style="flex-grow: 1; flex-direction: row;">
+                                <ui:Button text="EffectId=0" name="inspector-effect-effect-id" class="btn1" style="flex-grow: 1; font-size: 20px;"/>
+                                <ui:Toggle name="inspector-effect-effect-id-override" class="override-toggle"/>
+                            </ui:VisualElement>
                             <ui:TextField label="Name" placeholder-text="Enter name..." name="inspector-effect-name" class="field1 inspector-fields" style="flex-grow: 1;"/>
                             <ui:VisualElement class="inspector-fields" style="flex-grow: 1; flex-direction: row;">
                                 <ui:Button text="" name="inspector-effect-has-stop-time" class="btn-check1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/End.psd?fileID=2800000&amp;guid=985e3b687003209478ed7d3cdc00b109&amp;type=3#End&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; aspect-ratio: 1; height: 100%; background-size: 70% 70%; display: flex; -unity-background-image-tint-color: rgb(200, 200, 200);"/>
@@ -309,11 +321,20 @@
                                 </ui:VisualElement>
                             </ui:VisualElement>
                             <ui:VisualElement class="inspector-fields" style="flex-grow: 1; flex-direction: row;">
-                                <ui:Button text="FontId=0" name="inspector-font-id" class="btn1" style="flex-grow: 1; font-size: 20px;"/>
+                                <ui:Toggle name="inspector-text-override" class="override-toggle"/>
                             </ui:VisualElement>
-                            <ui:Toggle label="Word Wrap" name="inspector-word-wrap" class="toggle1 inspector-fields"/>
+                            <ui:VisualElement class="inspector-fields" style="flex-grow: 1; flex-direction: row;">
+                                <ui:Button text="FontId=0" name="inspector-font-id" class="btn1" style="flex-grow: 1; font-size: 20px;"/>
+                                <ui:Toggle name="inspector-font-id-override" class="override-toggle"/>
+                            </ui:VisualElement>
+                            <ui:VisualElement class="inspector-fields" style="flex-grow: 1; flex-direction: row;">
+                                <ui:Toggle label="Word Wrap" name="inspector-word-wrap" class="toggle1" style="flex-grow: 1;"/>
+                                <ui:Toggle name="inspector-word-wrap-override" class="override-toggle"/>
+                            </ui:VisualElement>
                             <ui:VisualElement class="inspector-fields" style="flex-grow: 1; flex-direction: row;">
                                 <ui:Label text="Text Alignment" class="text1" style="flex-grow: 1;"/>
+                                <ui:Toggle name="inspector-alignment-h-override" class="override-toggle"/>
+                                <ui:Toggle name="inspector-alignment-v-override" class="override-toggle"/>
                                 <ui:VisualElement>
                                     <ui:VisualElement style="flex-grow: 1; flex-direction: row;">
                                         <ui:Button name="inspector-alignment-LT" class="btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Anchor_1%20Left_Top.psd?fileID=2800000&amp;guid=0fbb6cbf7fca9da4ba90c743a4832ee9&amp;type=3#Anchor_1 Left_Top&quot;); aspect-ratio: 1;"/>

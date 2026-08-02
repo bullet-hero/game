@@ -18,6 +18,13 @@ namespace BH.GameEditor.Operations.Objects
         private ColliderId _value;
         private ColliderId _cachedValue;
 
+        // See EditObjectOperation's own doc comment on RecordModification - a direct-scope edit on
+        // a materialized Prefab child needs the same per-instance override treatment as any
+        // EditObjectOperation leaf, but this is a direct LevelEditorOperation so it's wired by hand.
+        private PrefabObject _modifiedPlacement;
+        private ModificationKey _modifiedKey;
+        private Modification _cachedModification;
+
         public void Init(ObjectId objectId, ColliderId value)
         {
             ObjectId = objectId;
@@ -28,6 +35,10 @@ namespace BH.GameEditor.Operations.Objects
             ObjectId = ObjectId.Null;
             _value = ColliderId.Null;
             _cachedValue = ColliderId.Null;
+
+            _modifiedPlacement = null;
+            _modifiedKey = default;
+            _cachedModification = null;
         }
 
         public override void Redo(Level level, LevelMeta meta, ref LevelState levelState)
@@ -40,6 +51,9 @@ namespace BH.GameEditor.Operations.Objects
             // KeyframeOperation's matching comment; the change reaches the canvas via
             // PrefabMaterializer.Resync instead (see EditorExtensions).
             if (scope == level.Game) ApplyState(obj, ref levelState);
+
+            ModificationRecorder.Record(TargetScope, level, ObjectId, Names.ColliderId, obj.ColliderId,
+                out _modifiedPlacement, out _modifiedKey, out _cachedModification);
         }
         public override void Undo(Level level, LevelMeta meta, ref LevelState levelState)
         {
@@ -47,6 +61,8 @@ namespace BH.GameEditor.Operations.Objects
             var obj = (TextureObject)scope.Objects[ObjectId];
             obj.ColliderId = _cachedValue;
             if (scope == level.Game) ApplyState(obj, ref levelState);
+
+            ModificationRecorder.Revert(_modifiedPlacement, _modifiedKey, _cachedModification);
         }
 
         private static void ApplyState(TextureObject obj, ref LevelState levelState)

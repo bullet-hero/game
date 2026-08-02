@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using BH.Core;
 using BH.Core.Models.KeyStates;
 using BH.GameEditor.Base;
+using BH.SDK.Models;
 using BH.SDK.Models.Keyframes;
 using BH.SDK.Models.Objects;
 using BH.SDK.Models.Primitives;
@@ -14,6 +15,7 @@ namespace BH.GameEditor.Operations.Keyframes
 {
     public class OpKeyRotation : KeyframeOperation<RectObject, AngleKey, FloatKeyState>
     {
+        protected override string ModificationPath => Names.Rotation;
         protected override List<AngleKey> GetKeyframes(RectObject obj) => obj.Rotations;
         protected override NativeListedHashMap<ObjectId, FloatKeyState> GetGroup(ref LevelState levelState)
             => levelState.Instances.Rotations;
