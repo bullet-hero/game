@@ -87,7 +87,7 @@ here too but have moved to `Primitives/` (see below).
   sorted-by-`StartX` sub-list per lane inside a `NativeFlattenedList`. `Query(viewport, results)`
   does a lane-range scan + binary search per lane; the same `BinarySearchFirstGreater` is reused by
   both `Add` (insertion point) and `Query` (cutoff) to keep insert/search order-invariants in sync.
-  Backs both `GlobalTimelineView`/`LocalTimelineView` in `Services.GameEditor`.
+  Backs both `LevelTimelineView`/`LocalTimelineView` in `Services.GameEditor`.
 - **`TimelineElementPool<T>`** (`VisualElement` pool) — UI Toolkit-specific pool where "release" is
   `display:none` and "rent" is `display:flex`, never actual `Add`/`Remove` from the hierarchy (those
   are expensive layout/style operations in UI Toolkit) — the element is added to its parent exactly

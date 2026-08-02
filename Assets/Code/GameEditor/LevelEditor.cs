@@ -64,7 +64,7 @@ namespace BH.GameEditor
 
         // Two distinct, non-exclusive cases - BEFORE UndoApplied/RedoApplied/AnyApplied fire, not
         // via a separate reactive subscriber to those same events (UniRx Subject subscriber order
-        // across independent services - GlobalTimelineView, PrefabTimelineView, LocalTimelineView,
+        // across independent services - LevelTimelineView, PrefabTimelineView, LocalTimelineView,
         // ... - is not guaranteed, so a reactive resync could run after another AnyApplied listener
         // already rebuilt off stale/incomplete materialized data). Resync is a pure function of a
         // template's current content, so both cases also correctly cover Undo.
@@ -77,7 +77,7 @@ namespace BH.GameEditor
                 operation.PrefabMaterializer.Resync(editedTemplate.PrefabId, level, ref levelState);
 
             // 2. The edit changed a PLACEMENT's OWN fields directly (dragging it in
-            //    GlobalTimelineView, editing it via Inspector while its root row is selected in
+            //    LevelTimelineView, editing it via Inspector while its root row is selected in
             //    Prefab Mode - see IObjectTargetedOperation/EditorExtensions.Execute's host-scope
             //    redirect) - its own materialization anchor (PrefabMaterializer.
             //    ApplyPlacementFrameOffset reads placement.StartFrame) just moved, so its

@@ -6,7 +6,7 @@ using BH.SDK.Models.Primitives;
 namespace BH.GameEditor.Operations.Objects
 {
     /// <summary>
-    /// Drag-to-move on GlobalTimelineView: shifts StartFrame/EndFrame (preserving duration)
+    /// Drag-to-move on LevelTimelineView: shifts StartFrame/EndFrame (preserving duration)
     /// and Layer atomically in one undo step. Unlike OpLevelObjectStartFrame/EndFrame/Layer
     /// (EditObjectOperation, one field each - dragging via those would need 3 separate undo
     /// presses to fully revert one drag gesture), this is a direct LevelEditorOperation so all

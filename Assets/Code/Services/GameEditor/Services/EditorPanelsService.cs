@@ -19,8 +19,8 @@ using VContainer.Unity;
 namespace BH.Services.GameEditor.Services
 {
     public enum LeftPanelTab { Hierarchy = 0, Console = 1 }
-    public enum RightPanelTab { Object = 0, Keyframe = 1, Effect = 2, Audio = 3 }
-    public enum BottomPanelTab { Global = 0, Local = 1, Audio = 2, Events = 3, Prefab = 4 }
+    public enum RightPanelTab { Object = 0, Keyframe = 1, Effect = 2, Audio = 3, Prefab = 4 }
+    public enum BottomPanelTab { Level = 0, Local = 1, Audio = 2, Events = 3, Prefab = 4 }
 
     /// <summary>
     /// Single source of truth for "what part of the editor UI is currently active/visible" -
@@ -98,7 +98,7 @@ namespace BH.Services.GameEditor.Services
         public bool IsEditorViewActive => !LevelSettingsActive.Value && !EditorSettingsActive.Value;
 
         public bool IsLocalTimelineActive => BottomPanelOpen.Value && BottomTab.Value == BottomPanelTab.Local;
-        public bool IsGlobalTimelineActive => BottomPanelOpen.Value && BottomTab.Value == BottomPanelTab.Global;
+        public bool IsLevelTimelineActive => BottomPanelOpen.Value && BottomTab.Value == BottomPanelTab.Level;
         public bool IsPrefabTimelineActive => BottomPanelOpen.Value && BottomTab.Value == BottomPanelTab.Prefab;
 
         public EditorPanelsService(GameData gameData, PlayData playData, EditorSettings editorSettings,

@@ -47,6 +47,7 @@ namespace BH.Services.GameEditor.InspectorAudio
         private readonly EditorSettings _editorSettings;
 
         private readonly VisualElement _core;
+        private readonly VisualElement _placeholder;
         private readonly Label _briefInfo;
         private readonly Button _delete;
         private readonly TextField _name;
@@ -101,6 +102,8 @@ namespace BH.Services.GameEditor.InspectorAudio
 
             _core = root.Q<VisualElement>("audio-core");
             _core.style.display = DisplayStyle.None; // hidden until Bind() - nothing selected yet
+            _placeholder = root.Q<VisualElement>("audio-placeholder");
+            _placeholder.style.display = DisplayStyle.Flex;
             _briefInfo = root.Q<Label>("brief-info");
             _delete = root.Q<Button>("inspector-delete");
             _name = root.Q<TextField>("inspector-audio-name");
@@ -186,6 +189,7 @@ namespace BH.Services.GameEditor.InspectorAudio
             _boundAudioId = audioId;
 
             _core.style.display = DisplayStyle.Flex;
+            _placeholder.style.display = DisplayStyle.None;
             RefreshFields(track);
 
             _lowpassView.Bind(audioId, track);
@@ -211,6 +215,7 @@ namespace BH.Services.GameEditor.InspectorAudio
             _boundAudioId = AudioId.Null;
             StopPreview();
             _core.style.display = DisplayStyle.None;
+            _placeholder.style.display = DisplayStyle.Flex;
 
             _lowpassView.Unbind();
             _highpassView.Unbind();

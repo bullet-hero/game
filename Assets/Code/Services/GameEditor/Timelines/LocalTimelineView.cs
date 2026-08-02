@@ -33,7 +33,7 @@ namespace BH.Services.GameEditor.Timelines
     /// as InspectorView/InspectorKeyView, but as its own BaseTimelineView instead of a plain View.
     /// The two domains are mutually exclusive (selecting one deselects the other, see
     /// OnObjectSelected/OnAudioTrackSelected) since only one thing's tracks can be shown at once.
-    /// Reuses the same virtualization/query machinery as GlobalTimelineView; unlike it, lanes here
+    /// Reuses the same virtualization/query machinery as LevelTimelineView; unlike it, lanes here
     /// are field tracks (KeyTrack), not object layers, and items are small point markers
     /// (Width = a fixed small frame constant, centered on the exact keyframe) rather than clips
     /// spanning a duration.
@@ -104,7 +104,7 @@ namespace BH.Services.GameEditor.Timelines
         // template-scoped (editing its content inside Prefab Mode - see GameData.ActivePrefabId),
         // or it's a materialized child of some placement viewed normally (see
         // PrefabMaterializer.TryFindOwningPlacement). Drives GetItemTint, mirroring
-        // GlobalTimelineView's own prefab-sourced clip tinting. Never true for audio (Prefab scope
+        // LevelTimelineView's own prefab-sourced clip tinting. Never true for audio (Prefab scope
         // only ever holds RectObject-derived objects).
         private bool _boundIsPrefabRelated;
 
@@ -188,7 +188,7 @@ namespace BH.Services.GameEditor.Timelines
             _audioSelection.OnRemove.Subscribe(OnAudioTrackDeselected).AddTo(Disposables);
 
             // Any edit (this object's/track's own fields, OR a keyframe CRUD op from this same
-            // view) can change which keyframes exist вЂ” full rebuild, same policy as GlobalTimelineView.
+            // view) can change which keyframes exist вЂ” full rebuild, same policy as LevelTimelineView.
             _levelEditor.AnyApplied.Subscribe(_ =>
             {
                 if (IsBound) RebuildTracks();
@@ -202,31 +202,13 @@ namespace BH.Services.GameEditor.Timelines
         private void OnObjectSelected(ObjectId objectId)
         {
             if (_gameData.Level == null) return;
+            // Prefab-template objects never reach here any more - PrefabTimelineView binds them
+            // directly via BindPrefabObject, bypassing SelectionService entirely (Prefab Mode never
+            // shares selection with the rest of the editor, see PrefabTimelineView's own header
+            // comment) - so this TryGetValue is always against level.Game in practice now.
+            if (!_gameData.ActiveObjectScope.Objects.TryGetValue(objectId, out var obj)) return;
 
-            RectObject obj;
-            if (_gameData.ActivePlacement != null && objectId == _gameData.ActivePlacement.ObjectId)
-            {
-                // The root row in PrefabTimelineView selects the active placement itself - it lives
-                // in its own host scope (see GameData.ActivePlacement's own comment), never in
-                // ActiveObjectScope (the template currently being edited through it).
-                obj = _gameData.ActivePlacement;
-            }
-            else if (!_gameData.ActiveObjectScope.Objects.TryGetValue(objectId, out obj))
-            {
-                return;
-            }
-
-            _audioSelection.DeselectAll(); // mutual exclusion - only one domain's tracks shown at once
-
-            _boundObjectId = objectId;
-            _boundObject = obj;
-            _boundBounds = obj;
-            _activeTracks = GetTracksFor(obj);
-            _boundIsPrefabRelated = ComputeIsPrefabRelated(objectId, obj);
-
-            SetLaneRange(0, _activeTracks.Length);
-            RebuildTracks();
-            UpdateBoundVisibility();
+            BindObjectImpl(objectId, obj);
         }
         private void OnObjectDeselected(ObjectId objectId)
         {
@@ -237,21 +219,44 @@ namespace BH.Services.GameEditor.Timelines
             ClearBoundTracks();
         }
 
-        // "Belongs to a prefab" the same way GlobalTimelineView's own clip tinting means it (see
-        // that view's _prefabTaggedIds): either obj IS a placement (its own keyframes are shown
-        // here too, when its root row is selected via PrefabTimelineView), or the bound object is
-        // genuinely template-scoped (editing its content inside Prefab Mode, excluding the active
-        // placement's own row - a real level-scope object, see GameData.ActivePlacement's own
-        // comment), or it's a materialized child of some placement viewed normally.
-        private bool ComputeIsPrefabRelated(ObjectId objectId, RectObject obj)
+        /// <summary> Direct entry point for PrefabTimelineView - bypasses SelectionService entirely
+        /// (Prefab Mode never shares selection with the rest of the editor). </summary>
+        public void BindPrefabObject(RectObject obj) => BindObjectImpl(obj.ObjectId, obj);
+        public void UnbindPrefabObject()
+        {
+            _boundObjectId = ObjectId.Null;
+            _boundObject = null;
+            ClearBoundTracks();
+        }
+
+        private void BindObjectImpl(ObjectId objectId, RectObject obj)
+        {
+            _audioSelection.DeselectAll(); // mutual exclusion - only one domain's tracks shown at once
+            _keySelection.DeselectAll(); // the previously bound thing's keyframe selection is now stale
+
+            _boundObjectId = objectId;
+            _boundObject = obj;
+            _boundBounds = obj;
+            _activeTracks = GetTracksFor(obj);
+            _boundIsPrefabRelated = ComputeIsPrefabRelated(obj);
+
+            SetLaneRange(0, _activeTracks.Length);
+            RebuildTracks();
+            UpdateBoundVisibility();
+        }
+
+        // "Belongs to a prefab" the same way LevelTimelineView's own clip tinting means it (see
+        // that view's _prefabTaggedIds): either obj IS a nested placement (its own keyframes are
+        // shown here too), or the bound object is genuinely template-scoped (editing its content
+        // inside Prefab Mode - the placement that hosts the current session is never bindable here
+        // any more, see BindPrefabObject's own comment), or it's a materialized child of some
+        // placement viewed normally.
+        private bool ComputeIsPrefabRelated(RectObject obj)
         {
             if (obj is PrefabObject) return true;
+            if (_gameData.ActivePrefabId != null) return true;
 
-            if (_gameData.ActivePrefabId != null
-                && (_gameData.ActivePlacement == null || objectId != _gameData.ActivePlacement.ObjectId))
-                return true;
-
-            return PrefabMaterializer.TryFindOwningPlacement(_gameData.ActiveObjectScope, objectId, out _);
+            return PrefabMaterializer.TryFindOwningPlacement(_gameData.ActiveObjectScope, obj.ObjectId, out _);
         }
 
         private void OnAudioTrackSelected(AudioId audioId)
@@ -395,12 +400,10 @@ namespace BH.Services.GameEditor.Timelines
             // placement's MATERIALIZED copy is ever added to LevelState (see KeyframeOperation.
             // Redo's syncLevelState comment) - read keyframe frames straight off the SDK model's own
             // List<TKeyframe> fields instead, which every keyframe CRUD op keeps up to date
-            // regardless of scope. The active PLACEMENT itself is the exception - it's an ordinary
-            // object in its own (real) host scope, not template-scoped, so it DOES have a real
-            // LevelState entry under its own id.
-            var isTemplateScoped = _gameData.ActivePrefabId != null
-                && (_gameData.ActivePlacement == null || _boundObjectId != _gameData.ActivePlacement.ObjectId);
-            if (isTemplateScoped)
+            // regardless of scope. The placement that hosts the current Prefab Mode session is never
+            // bindable here any more (see BindPrefabObject's own comment), so any object bound while
+            // ActivePrefabId is set is unconditionally template-scoped now.
+            if (_gameData.ActivePrefabId != null)
             {
                 CollectFramesFromModel(track, buffer);
                 return;
@@ -608,7 +611,7 @@ namespace BH.Services.GameEditor.Timelines
             _levelEditor.Execute(operation, _gameData);
         }
 
-        // ==================== Time cursor <-> PlayData (same pattern as GlobalTimelineView) ====================
+        // ==================== Time cursor <-> PlayData (same pattern as LevelTimelineView) ====================
 
         private const int TimeSyncIntervalMs = 33;
 
@@ -629,7 +632,12 @@ namespace BH.Services.GameEditor.Timelines
         // does (see FrameMath.GetGlobalFloat2 -> FrameUtils.ToLocalFrame/ToGlobalFrame).
         private void OnArrowFrameChanged(int frame)
         {
-            if (_gameData.Level == null || !IsBound) return;
+            // A template-scoped bound object's StartFrame is local to the template's own timeline,
+            // not a real level-absolute frame (see PrefabMaterializer.ApplyPlacementFrameOffset's own
+            // comment) - converting it through here would scrub the shared level clock to a
+            // nonsensical position. Prefab Mode has no live preview any more (see PrefabTimelineView's
+            // own header comment) - skip the sync entirely while bound to template-scoped content.
+            if (_gameData.Level == null || !IsBound || _gameData.ActivePrefabId != null) return;
 
             var framerate = _gameData.Level.Settings.Framerate;
             var localFrame = math.clamp(frame, 0, GetBoundDurationFrames()); // FrameUtils.AssertFrame rejects negatives
@@ -638,7 +646,8 @@ namespace BH.Services.GameEditor.Timelines
         }
         private void SyncArrowFromPlayData()
         {
-            if (_gameData.Level == null || !IsBound) return;
+            // See OnArrowFrameChanged's own comment - same reasoning in the opposite direction.
+            if (_gameData.Level == null || !IsBound || _gameData.ActivePrefabId != null) return;
 
             var framerate = _gameData.Level.Settings.Framerate;
             var globalFrame = (int)math.round(_playData.timeLevel * framerate);

@@ -85,7 +85,7 @@ namespace BH.Services.GameEditor.Timelines.Drawers
         // Optional: invoked whenever an item's Content slot (see ItemElement.Content, "timeline-item-content"
         // in TimelineItem.uxml) needs its custom-painted content refreshed - same trigger as the label text
         // refresh (isNew || sourceChanged), since both represent "this element now stands for different/changed
-        // data". Null for timelines that don't need per-item custom content (e.g. GlobalTimelineView);
+        // data". Null for timelines that don't need per-item custom content (e.g. LevelTimelineView);
         // AudioTimelineView is the current sole user, for its waveform overlay.
         private readonly Action<VisualElement, int> _onItemContentRefresh;
 

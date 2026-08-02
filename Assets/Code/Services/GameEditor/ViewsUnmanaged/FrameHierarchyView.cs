@@ -228,22 +228,18 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             // part of the CURRENTLY simulated frame's hierarchy (e.g. selected from Timeline,
             // where an object can be selected outside the frame range shown here right now).
             //
-            // objectId can also be a Prefab template's own inner id (selected via
-            // PrefabTimelineView's content rows) - ids are only unique within their own scope (see
-            // ObjectId's own doc comment), so it's translated through GameData.TryResolveFrameId to
-            // the LEVEL-scope id _childrenRegistry is actually keyed by first, or an inner id that
-            // numerically coincides with an unrelated level object's id would highlight that wrong
-            // tree node instead.
-            if (!_gameData.TryResolveFrameId(objectId, out var frameId)) return;
-            if (!_childrenRegistry.TryGetValue(frameId, out var bind)) return;
+            // objectId is always a real LEVEL-scope id now - SelectionService is a no-op while
+            // Prefab Mode is active (see SelectionService.Select's own comment), so this never sees
+            // a Prefab template's own inner id any more (used to need translating via the since
+            // removed GameData.TryResolveFrameId).
+            if (!_childrenRegistry.TryGetValue(objectId, out var bind)) return;
             _suppressSelectionSync = true;
             _treeView.AddToSelectionById(bind.Data.id);
             _suppressSelectionSync = false;
         }
         private void OnRemove(ObjectId objectId)
         {
-            if (!_gameData.TryResolveFrameId(objectId, out var frameId)) return;
-            if (!_childrenRegistry.TryGetValue(frameId, out var bind)) return;
+            if (!_childrenRegistry.TryGetValue(objectId, out var bind)) return;
             _suppressSelectionSync = true;
             _treeView.RemoveFromSelectionById(bind.Data.id);
             _suppressSelectionSync = false;

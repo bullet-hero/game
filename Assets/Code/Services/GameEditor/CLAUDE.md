@@ -82,12 +82,14 @@ etc.) — this file only adds folder-local context.
 - **InspectorKey/** — right-panel "Keyframe" tab: `InspectorKeyView` routes through **three**
   dictionaries by three interfaces, not "one of 10 leaves" — see the InspectorKey/ note below.
 - **Timelines/** — `BaseTimelineView` (pan/zoom/scroll/click/pinch framework + a
-  `TimelineSegmentTree` spatial index) plus **five** concrete users (not two): `GlobalTimelineView`
+  `TimelineSegmentTree` spatial index) plus **five** concrete users (not two): `LevelTimelineView`
   (one clip per object, lane = `Layer`), `LocalTimelineView` (one point per keyframe of the selected
   object, lane = `KeyTrack`), `AudioTimelineView` (`LevelTrack` clips, draws waveforms),
   `EventsTimelineView` (level-global event keyframes — Camera/PostProcessing/Player/`GameEvents`),
-  `PrefabTimelineView` (Prefab Mode's own timeline, bounded by the entered placement's own
-  `StartFrame`/`EndFrame`).
+  `PrefabTimelineView` (Prefab Mode's own timeline - a self-contained data editor over the active
+  template's own `Objects`, bounded by the template's own authored `Prefab.FrameLength` rather than
+  any specific placement's `StartFrame`/`EndFrame`, with no shared selection or live-preview tie to
+  the rest of the editor - see that type's own header comment).
 - **Timelines/Drawers/** — `ITimelineDrawer` implementations (grid lines, frame labels, lane
   labels, clip/point items, the playhead arrow), each independently pooled/virtualized.
 - **Timelines/Utils/** — `ITimelineItemsSource`/`ITimelineLaneSource` (data contracts the concrete
@@ -127,7 +129,7 @@ etc.) — this file only adds folder-local context.
   (`NativeHashSet<ObjectId>`), driven by raw-world-space clicks (`Process`, cycling through
   overlapping hits via `SelectionData`) or programmatically (`Select`/`Deselect`/`SelectAll`).
   `OnAdd`/`OnRemove` (UniRx `Subject`s) are what every other selection-reactive piece
-  (`InspectorView`, `GlobalTimelineView`, `FrameHierarchyView`, `InframeSelectionService`, ...)
+  (`InspectorView`, `LevelTimelineView`, `FrameHierarchyView`, `InframeSelectionService`, ...)
   subscribes to. `ReaffirmSelection()` re-emits `OnAdd` for the existing selection without changing
   it — needed because some listeners drive visuals off literal UI Toolkit panel focus, which
   unrelated UI interactions can silently steal.
@@ -251,7 +253,7 @@ etc.) — this file only adds folder-local context.
 - `Timelines/Drawers/TimelineItemsDrawer.cs` — clip/point rendering, click resolution via
   point-query against the same spatial tree, and the drag-to-move gesture (threshold, cosmetic
   live-preview, commit as `ItemsDragged`).
-- `Timelines/GlobalTimelineView.cs` / `LocalTimelineView.cs` — how real level data feeds the
+- `Timelines/LevelTimelineView.cs` / `LocalTimelineView.cs` — how real level data feeds the
   generic timeline framework (`RebuildFromLevelState`/`RebuildTracks`, full-rebuild-not-diff policy
   on every `LevelEditor.AnyApplied`).
 - `ViewsUnmanaged/Resources/BaseLevelResourceView.cs` — the shared add/remove/reimport/preview

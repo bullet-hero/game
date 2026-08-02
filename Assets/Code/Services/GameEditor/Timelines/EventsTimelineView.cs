@@ -148,7 +148,7 @@ namespace BH.Services.GameEditor.Timelines
         {
             base.InitializeImpl();
 
-            // Same registration order (= z-order) as GlobalTimelineView/LocalTimelineView.
+            // Same registration order (= z-order) as LevelTimelineView/LocalTimelineView.
             RegisterDrawer(_frameLinesDrawer);
             RegisterDrawer(_laneLinesDrawer);
             RegisterDrawer(_itemsDrawer);
@@ -448,7 +448,7 @@ namespace BH.Services.GameEditor.Timelines
             _levelEditor.Execute(operation, _gameData);
         }
 
-        // ==================== Time cursor <-> PlayData (same pattern as GlobalTimelineView - frames here are always global) ====================
+        // ==================== Time cursor <-> PlayData (same pattern as LevelTimelineView - frames here are always global) ====================
 
         private const int TimeSyncIntervalMs = 33;
 

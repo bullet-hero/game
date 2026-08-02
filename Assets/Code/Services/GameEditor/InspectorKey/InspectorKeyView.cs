@@ -56,6 +56,7 @@ namespace BH.Services.GameEditor.InspectorKey
         private readonly EventsTimelineView _eventsTimeline;
 
         private readonly VisualElement _core;
+        private readonly VisualElement _placeholder;
         private readonly Label _briefInfo;
         private readonly IntegerField _frameField;
         private readonly Button _delete;
@@ -91,6 +92,8 @@ namespace BH.Services.GameEditor.InspectorKey
 
             _core = root.Q<VisualElement>("keyframe-core");
             _core.style.display = DisplayStyle.None; // hidden until Bind() - nothing selected yet
+            _placeholder = root.Q<VisualElement>("keyframe-placeholder");
+            _placeholder.style.display = DisplayStyle.Flex;
             _briefInfo = root.Q<Label>("brief-info");
             _frameField = root.Q<IntegerField>("keyframe-frame");
             _delete = root.Q<Button>("keyframe-delete");
@@ -200,6 +203,7 @@ namespace BH.Services.GameEditor.InspectorKey
                 _boundKey = key;
 
                 _core.style.display = DisplayStyle.Flex;
+                _placeholder.style.display = DisplayStyle.None;
                 RefreshBaseFields();
                 if (_eventTrackViews.TryGetValue((KeyTrack)key.Track, out var eventTrackView))
                     eventTrackView.Bind(key.Frame);
@@ -216,6 +220,7 @@ namespace BH.Services.GameEditor.InspectorKey
                 _boundAudioTrack = track;
 
                 _core.style.display = DisplayStyle.Flex;
+                _placeholder.style.display = DisplayStyle.None;
                 RefreshBaseFields();
                 if (_audioTrackViews.TryGetValue((KeyTrack)key.Track, out var audioTrackView))
                     audioTrackView.Bind(track, key.Frame);
@@ -229,6 +234,7 @@ namespace BH.Services.GameEditor.InspectorKey
             _boundObject = obj;
 
             _core.style.display = DisplayStyle.Flex;
+            _placeholder.style.display = DisplayStyle.None;
             RefreshBaseFields();
             if (_trackViews.TryGetValue((KeyTrack)key.Track, out var trackView))
                 trackView.Bind(obj, key.Frame);
@@ -263,6 +269,7 @@ namespace BH.Services.GameEditor.InspectorKey
             _briefInfo.text = string.Empty;
             _easePreview.SetPoints(System.Array.Empty<Vector2>());
             _core.style.display = DisplayStyle.None;
+            _placeholder.style.display = DisplayStyle.Flex;
             RefreshNavigation();
         }
 

@@ -5,21 +5,20 @@ using BH.GameEditor;
 using BH.GameEditor.Operations;
 using BH.GameEditor.Operations.Objects;
 using BH.GameEditor.Services;
+using BH.SDK.Models.Objects;
 using BH.SDK.Models.Primitives;
 using BH.SDK.Rules;
+using BH.Services.GameEditor.Inspector;
 using BH.Services.GameEditor.Services;
 using BH.Services.GameEditor.Settings;
 using BH.Services.GameEditor.Timelines.Drawers;
 using BH.Services.GameEditor.Timelines.Utils;
 using BH.Services.GameEditor.Utils;
-using BH.Services.Root.Models;
-using BH.Services.Root.Services;
+using BH.Services.GameEditor.ViewsUnmanaged;
 using BH.Services.Shared;
 using BH.Shared.Collections;
 using BH.Shared.Extensions;
-using BH.Shared.Utils;
 using UniRx;
-using Unity.Collections;
 using Unity.Mathematics;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -27,31 +26,36 @@ using UnityEngine.UIElements;
 namespace BH.Services.GameEditor.Timelines
 {
     /// <summary>
-    /// Prefab Mode's own object timeline - same clip-per-object/lane-per-Layer shape as
-    /// GlobalTimelineView (copied from it, not reused directly - see the type's own header comment
-    /// in root CLAUDE.md's Prefab Mode plan), but reads PrefabModeService.ActivePrefab.Objects
-    /// instead of Level.Game.Objects.
+    /// Prefab Mode's own object timeline - a self-contained data editor over
+    /// PrefabModeService.ActivePrefab.Objects, deliberately isolated from the rest of the editor:
+    /// no shared selection (SelectionService/KeySelectionService are never touched here - a content
+    /// row click binds InspectorView/LocalTimelineView DIRECTLY, see Highlight/ClearHighlight), no
+    /// live playback preview (no PlayData/time-arrow sync - materialized placements elsewhere in the
+    /// level still update live via PrefabMaterializer.Resync, this timeline just doesn't scrub
+    /// against that shared clock any more). Prefab Mode does not know or care which specific
+    /// placement it was entered through - see PrefabModeService's own doc comment.
     ///
-    /// Coordinates here are LOCAL to the active placement, exactly the same relationship a
-    /// keyframe's Frame has to its owning object's StartFrame (see FrameUtils.ToLocalFrame/
-    /// ToGlobalFrame, and LocalTimelineView which does the analogous thing per-object) - a
-    /// template's own RectObject.StartFrame/EndFrame ARE already stored local (0 = the prefab's own
+    /// Coordinates here are LOCAL to the template itself, exactly the same relationship a keyframe's
+    /// Frame has to its owning object's StartFrame (see FrameUtils.ToLocalFrame/ToGlobalFrame) - a
+    /// template's own RectObject.StartFrame/EndFrame ARE already stored local (0 = the template's own
     /// start, see PrefabMaterializer.ApplyPlacementFrameOffset's own comment), so item positions are
-    /// used as-is; only the placement's OWN row (in absolute/host-scope coordinates) and the time
-    /// arrow (driven by PlayData's absolute simulation clock) need converting.
+    /// used as-is. The template's own editable frame range comes from Prefab.FrameLength (an
+    /// authored setting, editable via the right panel's "Prefab" tab - see InspectorPrefabModeView)
+    /// instead of any specific placement's StartFrame/EndFrame, since a template can be referenced
+    /// by many/zero placements and has no live one to derive a range from any more.
     ///
-    /// Layer is local to a RectObject's immediate parent everywhere in the project now (see
-    /// BH.Core.Utils.LayerMath), not baked/offset like Frame - a template's own top-level object
-    /// (no parent inside the template) naturally resolves to an effective layer equal to its own
-    /// raw Layer, i.e. "root = 0" falls out of LayerMath.GetGlobalLayer for free when the scope
-    /// passed in is the active Prefab template itself, with zero special-casing needed here.
+    /// Layer is local to a RectObject's immediate parent everywhere in the project (see
+    /// BH.Core.Utils.LayerMath), not baked/offset like Frame - a template's own top-level object (no
+    /// parent inside the template) naturally resolves to an effective layer equal to its own raw
+    /// Layer, i.e. "root = 0" falls out of LayerMath.GetGlobalLayer for free when the scope passed in
+    /// is the active Prefab template itself, with zero special-casing needed here. The root anchor
+    /// (PlacementRowId) is a purely VIRTUAL row - it has no backing ObjectId at all inside Prefab
+    /// Mode (its id "isn't even known" here, by design): every object with an unset/PrefabRoot parent
+    /// is automatically its child, it's always drawn pinned at lane 0/frame 0, and clicking it jumps
+    /// to the right panel's "Prefab" tab (InspectorPrefabModeView, the template's own resource-level
+    /// settings) instead of selecting anything.
     ///
-    /// Reuses PlayData/PlayerService for its time arrow exactly like GlobalTimelineView, on purpose:
-    /// materialized placements are already live, real LevelState objects (see PrefabMaterializer),
-    /// so previewing a Prefab's content against the SAME live clock the rest of the editor uses is
-    /// both correct and free live preview, not a separate concern that would justify its own clock.
-    ///
-    /// Creating/moving objects here works entirely through the SAME operations GlobalTimelineView
+    /// Creating/moving objects here works entirely through the SAME operations LevelTimelineView
     /// uses (OpLevelCreateRectObject, OpLevelObjectMove, ...) with zero special-casing - see
     /// LevelEditorOperation.TargetScope/EditorExtensions.Execute, which already redirect them at
     /// GameData.ActiveObjectScope (== ActivePrefab while Prefab Mode is active).
@@ -59,21 +63,20 @@ namespace BH.Services.GameEditor.Timelines
     public class PrefabTimelineView : BaseTimelineView, ITimelineItemsSource, ITimelineLaneSource
     {
         private readonly GameData _gameData;
-        private readonly PlayData _playData;
-        private readonly SelectionService _selection;
         private readonly EditorSettings _editorSettings;
         private readonly LevelEditor _levelEditor;
         private readonly OperationPool _operationPool;
-        private readonly PlayerService _playerService;
         private readonly PrefabModeService _prefabModeService;
         private readonly KeybindingsService _keybindings;
+        private readonly InspectorView _inspectorView;
+        private readonly LocalTimelineView _localTimeline;
+        private readonly EditorPanelsService _panels;
 
         private readonly FrameLinesDrawer _frameLinesDrawer;
         private readonly LaneLinesDrawer _laneLinesDrawer;
         private readonly TimelineItemsDrawer _itemsDrawer;
         private readonly FrameTextDrawer _frameTextDrawer;
         private readonly LaneTextDrawer _laneTextDrawer;
-        private readonly TimeArrowDrawer _timeArrowDrawer;
 
         private readonly Label _title;
         private readonly Button _close;
@@ -87,31 +90,38 @@ namespace BH.Services.GameEditor.Timelines
         private readonly Dictionary<int, TimelineItem> _items = new();
         private readonly TimelineBindings<ObjectId> _bindings = new();
         private readonly Dictionary<ObjectId, int> _objectIdToTimelineId = new();
+        // Nested PrefabObject placements (and their own already-flattened materialized children) -
+        // mirrors LevelTimelineView's own _prefabTaggedIds pass exactly, so tinting stays consistent
+        // between the two timelines (only genuinely prefab-sourced rows get tinted, not everything).
+        private readonly HashSet<ObjectId> _prefabTaggedIds = new();
 
-        // The placement itself is shown as a reference row at this fixed sentinel timelineId, bound
-        // (like every content row) to its own REAL ObjectId - clicking it selects the placement
-        // exactly like any other object. It lives in whichever scope hosted it, not in
-        // ActiveObjectScope (the template being edited here) - GameData.ActivePlacement/
-        // ActivePlacementHostScope + IObjectTargetedOperation (see EditorExtensions.Execute) are
-        // what let InspectorView/edits resolve and target it correctly regardless.
+        // The root anchor - a purely visual/virtual row, see this type's own header comment. Never
+        // added to _bindings (it has no ObjectId), never draggable, never selectable.
         private const int PlacementRowId = int.MinValue;
+
+        // The one thing bound in the Inspector/Keyframe tabs at a time, driven entirely locally -
+        // Prefab Mode never touches SelectionService/KeySelectionService (see this type's own header
+        // comment). Exposed read-only for DeleteSelectionService's own prefab-scoped delete branch.
+        private ObjectId? _highlightedId;
+        public ObjectId? HighlightedObjectId => _highlightedId;
 
         private int _dataVersion;
 
-        public PrefabTimelineView(GameData gameData, PlayData playData, SelectionService selection,
-            EditorSettings settings, KeybindingsService keybindings, PrefabModeService prefabModeService,
-            LevelEditor levelEditor, OperationPool operationPool, PlayerService playerService, VisualElement root)
+        public PrefabTimelineView(GameData gameData, EditorSettings settings, KeybindingsService keybindings,
+            PrefabModeService prefabModeService, LevelEditor levelEditor, OperationPool operationPool,
+            InspectorView inspectorView, LocalTimelineView localTimeline, EditorPanelsService panels,
+            VisualElement root)
             : base(keybindings, settings.TimelineConfig, root)
         {
             _gameData = gameData;
-            _playData = playData;
-            _selection = selection;
             _editorSettings = settings;
             _levelEditor = levelEditor;
             _operationPool = operationPool;
-            _playerService = playerService;
             _prefabModeService = prefabModeService;
             _keybindings = keybindings;
+            _inspectorView = inspectorView;
+            _localTimeline = localTimeline;
+            _panels = panels;
 
             _title = root.Q<Label>("prefab-timeline-title");
             _close = root.Q<Button>("prefab-timeline-close");
@@ -123,7 +133,6 @@ namespace BH.Services.GameEditor.Timelines
             _itemsDrawer = new TimelineItemsDrawer(settings.TimelineItemsDrawerConfig, this);
             _frameTextDrawer = new FrameTextDrawer(settings.FrameTextDrawerConfig);
             _laneTextDrawer = new LaneTextDrawer(settings.LaneTextDrawerConfig, this);
-            _timeArrowDrawer = new TimeArrowDrawer(settings.TimeArrowDrawerConfig, 42);
         }
 
         protected override void InitializeImpl()
@@ -135,16 +144,13 @@ namespace BH.Services.GameEditor.Timelines
             RegisterDrawer(_itemsDrawer);
             RegisterDrawer(_frameTextDrawer);
             RegisterDrawer(_laneTextDrawer);
-            RegisterDrawer(_timeArrowDrawer);
-            SetTimeArrow(_timeArrowDrawer);
 
             _bindings.AddTo(Disposables);
             _bindings.OnChanged.Subscribe(_ => MarkDirty()).AddTo(Disposables);
 
             _close.SubscribeCallback<ClickEvent>(Close).AddTo(Disposables);
 
-            SetupSelection();
-            SetupTimeArrowSync();
+            SetupInteraction();
             SetupContextMenu();
 
             _prefabModeService.ModeChanged.Subscribe(active =>
@@ -152,6 +158,7 @@ namespace BH.Services.GameEditor.Timelines
                 if (active) Rebuild();
                 else ClearAll();
             }).AddTo(Disposables);
+            _prefabModeService.HighlightClearRequested.Subscribe(_ => ClearHighlight()).AddTo(Disposables);
             _levelEditor.AnyApplied.Subscribe(_ =>
             {
                 if (_prefabModeService.IsActive) Rebuild();
@@ -178,31 +185,43 @@ namespace BH.Services.GameEditor.Timelines
 
         // Leaves the tab showing nothing (rather than a stale snapshot of whatever was last edited)
         // if the author navigates back to it manually after Exit - Rebuild() already overwrites
-        // this the moment Prefab Mode is entered again, for the same or a different placement.
+        // this the moment Prefab Mode is entered again, for the same or a different template.
         private void ClearAll()
         {
             UpdateActiveVisibility();
+            ClearHighlight();
             ClearTimeline();
             _items.Clear();
             _bindings.Clear();
             _objectIdToTimelineId.Clear();
+            _prefabTaggedIds.Clear();
             _title.text = string.Empty;
             unchecked { _dataVersion++; }
         }
 
         private void Rebuild()
         {
-            var placement = _prefabModeService.ActivePlacement;
             var prefab = _prefabModeService.ActivePrefab;
-            if (placement == null || prefab == null) return;
+            if (prefab == null) return;
 
             UpdateActiveVisibility();
             ClearTimeline();
             _items.Clear();
             _bindings.Clear();
             _objectIdToTimelineId.Clear();
+            _prefabTaggedIds.Clear();
 
             _title.text = $"Editing Prefab '{(string.IsNullOrEmpty(prefab.Name) ? prefab.PrefabId.ToString() : prefab.Name)}'";
+
+            // Mirrors LevelTimelineView's own pass exactly (see that view's _prefabTaggedIds) - a
+            // nested placement's own id, plus every id it already flattened into this template.
+            foreach (var obj in prefab.Objects.Values)
+            {
+                if (obj is not PrefabObject nestedPlacement) continue;
+                _prefabTaggedIds.Add(nestedPlacement.ObjectId);
+                foreach (var outerId in nestedPlacement.ObjectIds.Values)
+                    _prefabTaggedIds.Add(outerId);
+            }
 
             var minLane = _editorSettings.DefaultMinLayer;
             var maxLane = _editorSettings.DefaultMaxLayer;
@@ -212,7 +231,7 @@ namespace BH.Services.GameEditor.Timelines
                 var obj = pair.Value;
                 if (!obj.ObjectId.IsValid()) continue;
 
-                // Already local (0 = the prefab's own start) - see PrefabMaterializer.
+                // Already local (0 = the template's own start) - see PrefabMaterializer.
                 // ApplyPlacementFrameOffset's comment - used as-is, no conversion needed here.
                 var duration = math.max(obj.EndFrame - obj.StartFrame, 1);
                 // Resolved WITHIN the template's own scope - a top-level object's parent chain
@@ -230,87 +249,103 @@ namespace BH.Services.GameEditor.Timelines
                 BindItem(objectIdValue, obj.ObjectId);
             }
 
-            // The placement's own row - context/bounds only, see PlacementRowId's own comment. It
-            // lives in the host scope's ABSOLUTE coordinates (its own StartFrame IS the local-space
-            // anchor, by definition it always starts at local 0) and is shown at its own EFFECTIVE
-            // layer resolved in the HOST scope (it may itself have ancestors there) - a content
-            // object whose own effective layer (resolved within the template) coincides will
-            // visually overlap it, same as it would in GlobalTimelineView for two ordinary objects
-            // landing on the same effective layer.
-            var placementDuration = math.max(placement.EndFrame - placement.StartFrame, 1);
-            var placementLane = LayerMath.GetGlobalLayer(placement, _gameData.Level.Game);
-            _items[PlacementRowId] = new TimelineItem(PlacementRowId, 0, placementDuration, placementLane);
+            // The virtual root anchor - context only, see PlacementRowId's own comment and this
+            // type's header comment. Always pinned at frame 0/lane 0 - it has no real object, no
+            // StartFrame/EndFrame/Layer of its own to draw at.
+            var prefabDuration = math.max(prefab.FrameLength, FrameRules.MinFrameLength);
+            _items[PlacementRowId] = new TimelineItem(PlacementRowId, 0, prefabDuration, 0);
             AddTimelineItem(_items[PlacementRowId]);
-            // _bindings only (int -> ObjectId, needed for click resolution) - NOT
-            // _objectIdToTimelineId (the ObjectId -> int reverse map used for selection highlight):
-            // an inner template id and the placement's own host-scope id come from two independent
-            // IObjectIdCounters and can coincidentally be numerically equal, which would make that
-            // reverse map ambiguous. OnSelectionAdd/OnSelectionRemove special-case the placement's id
-            // instead (see below).
-            _bindings.Bind(PlacementRowId, placement.ObjectId);
-            minLane = math.min(minLane, placementLane);
-            maxLane = math.max(maxLane, placementLane);
+            minLane = math.min(minLane, 0);
+            maxLane = math.max(maxLane, 0);
 
             minLane = math.max(minLane, ValueRules.MinLayer);
             maxLane = math.min(maxLane, ValueRules.MaxLayer) + 1;
 
-            SetSizeHorizontal(placementDuration, startPadFrames: 1);
+            SetSizeHorizontal(prefabDuration, startPadFrames: 1);
             SetLaneRange(minLane, maxLane);
-            _timeArrowDrawer.MaxFrame = placementDuration;
+
+            // _itemsDrawer's own per-id selected-state persists across a full item-set rebuild by
+            // itself (ids here are stable ObjectId values, not regenerated per rebuild), but
+            // reasserting explicitly is cheap and doesn't depend on that implementation detail.
+            if (_highlightedId is { } highlightedId && _objectIdToTimelineId.TryGetValue(highlightedId, out var highlightedTimelineId))
+                _itemsDrawer.SetItemSelected(highlightedTimelineId, true);
 
             unchecked { _dataVersion++; }
             Focus(0);
         }
 
-        // ==================== Selection ====================
+        // ==================== Interaction (local highlight, no SelectionService) ====================
 
-        private void SetupSelection()
+        private void SetupInteraction()
         {
             _itemsDrawer.ItemClicked.Subscribe(OnTimelineItemClicked).AddTo(Disposables);
-            _itemsDrawer.EmptyAreaClicked.Subscribe(_ => _selection.DeselectAll()).AddTo(Disposables);
+            _itemsDrawer.EmptyAreaClicked.Subscribe(_ => ClearHighlight()).AddTo(Disposables);
             _itemsDrawer.ItemsDragged.Subscribe(OnItemsDragged).AddTo(Disposables);
-            _selection.OnAdd.Subscribe(OnSelectionAdd).AddTo(Disposables);
-            _selection.OnRemove.Subscribe(OnSelectionRemove).AddTo(Disposables);
         }
 
         private void OnTimelineItemClicked(int id)
         {
-            if (!_bindings.TryGet(id, out var objectId)) return; // includes the placement's own row
+            if (id == PlacementRowId)
+            {
+                // No object to select (see this type's own header comment on the virtual root) -
+                // clears whatever was highlighted (clicking root is a deselect, same as clicking
+                // empty space) and jumps to the "Prefab" Inspector tab (InspectorPrefabModeView)
+                // instead, which shows the template's own resource-level settings.
+                ClearHighlight();
+                _panels.SetRightPanelTab(RightPanelTab.Prefab);
+                return;
+            }
 
-            if (_keybindings.ShiftAction.IsPressed())
-            {
-                _selection.ToggleSelect(objectId);
-            }
-            else
-            {
-                _selection.DeselectAll();
-                _selection.Select(objectId);
-            }
-        }
-        private void OnSelectionAdd(ObjectId objectId)
-        {
-            if (_prefabModeService.ActivePlacement is { } placement && objectId == placement.ObjectId)
-                _itemsDrawer.SetItemSelected(PlacementRowId, true);
-            else if (_objectIdToTimelineId.TryGetValue(objectId, out var id))
-                _itemsDrawer.SetItemSelected(id, true);
-        }
-        private void OnSelectionRemove(ObjectId objectId)
-        {
-            if (_prefabModeService.ActivePlacement is { } placement && objectId == placement.ObjectId)
-                _itemsDrawer.SetItemSelected(PlacementRowId, false);
-            else if (_objectIdToTimelineId.TryGetValue(objectId, out var id))
-                _itemsDrawer.SetItemSelected(id, false);
+            if (!_bindings.TryGet(id, out var objectId)) return;
+            if (_prefabModeService.ActivePrefab is not { } prefab || !prefab.Objects.TryGetValue(objectId, out var obj)) return;
+
+            Highlight(objectId, obj);
         }
 
-        // Same shape as GlobalTimelineView.OnItemsDragged, bounded by the active placement's own
-        // StartFrame/EndFrame instead of [0, level FrameLength).
+        /// <summary> Direct entry point for InspectorPrefabModeView's own object list - highlights
+        /// objectId exactly as if its own row had been clicked here. </summary>
+        public void HighlightObject(ObjectId objectId)
+        {
+            if (_prefabModeService.ActivePrefab is not { } prefab || !prefab.Objects.TryGetValue(objectId, out var obj)) return;
+            Highlight(objectId, obj);
+        }
+
+        private void Highlight(ObjectId objectId, RectObject obj)
+        {
+            if (_highlightedId == objectId) return;
+            ClearHighlight();
+
+            _highlightedId = objectId;
+            if (_objectIdToTimelineId.TryGetValue(objectId, out var timelineId))
+                _itemsDrawer.SetItemSelected(timelineId, true);
+
+            _inspectorView.BindPrefabObject(obj);
+            _localTimeline.BindPrefabObject(obj);
+            // Mirrors EditorPanelsService.OnObjectSelectionAdd's own auto-tab-switch for normal
+            // SelectionService-driven selection - Prefab Mode's highlight bypasses that service
+            // entirely (see this type's own header comment), so it needs to switch tabs itself.
+            _panels.SetRightPanelTab(RightPanelTab.Object);
+        }
+
+        public void ClearHighlight()
+        {
+            if (_highlightedId is { } oldId && _objectIdToTimelineId.TryGetValue(oldId, out var oldTimelineId))
+                _itemsDrawer.SetItemSelected(oldTimelineId, false);
+            _highlightedId = null;
+
+            _inspectorView.UnbindPrefabObject();
+            _localTimeline.UnbindPrefabObject();
+        }
+
+        // Same shape as LevelTimelineView.OnItemsDragged, bounded by the template's own
+        // Prefab.FrameLength instead of the active placement's own StartFrame/EndFrame. The root
+        // anchor is never draggable - it's never in _bindings, so TryGet below simply skips it.
         private void OnItemsDragged((int[] ids, int deltaFrame, int deltaLane) drag)
         {
-            var placement = _prefabModeService.ActivePlacement;
             var prefab = _prefabModeService.ActivePrefab;
-            if (placement == null || prefab == null) return;
+            if (prefab == null) return;
 
-            var placementDuration = math.max(placement.EndFrame - placement.StartFrame, 1);
+            var prefabDuration = math.max(prefab.FrameLength, FrameRules.MinFrameLength);
 
             foreach (var id in drag.ids)
             {
@@ -320,13 +355,13 @@ namespace BH.Services.GameEditor.Timelines
                 var deltaFrame = drag.deltaFrame;
                 var deltaLane = drag.deltaLane;
 
-                // Objects here are already in the placement's own local space (0 = its start) - see
+                // Objects here are already in the template's own local space (0 = its start) - see
                 // PrefabMaterializer.ApplyPlacementFrameOffset's comment - clamp against
-                // [0, placementDuration], not the placement's own absolute StartFrame/EndFrame.
+                // [0, prefabDuration], not any specific placement's absolute StartFrame/EndFrame.
                 var newStart = obj.StartFrame + deltaFrame;
                 if (newStart < 0) deltaFrame -= newStart;
                 var newEnd = obj.EndFrame + deltaFrame;
-                if (newEnd > placementDuration) deltaFrame -= newEnd - placementDuration;
+                if (newEnd > prefabDuration) deltaFrame -= newEnd - prefabDuration;
 
                 var newLayer = obj.Layer + deltaLane;
                 if (newLayer < ValueRules.MinLayer) deltaLane -= newLayer - ValueRules.MinLayer;
@@ -393,85 +428,25 @@ namespace BH.Services.GameEditor.Timelines
         // The clicked lane is a GLOBAL/effective position resolved WITHIN the template's own scope
         // (see this type's header comment) - clamped as a global value, then converted to local by
         // subtracting the selected parent's own effective layer within that same scope, same
-        // approach as GlobalTimelineView.TryGetContextFrameLocalLayer.
+        // approach as LevelTimelineView.TryGetContextFrameLocalLayer.
         private bool TryGetContextFrameLocalLayer(out int frame, out int layer, out ObjectId parentId)
         {
             frame = 0;
             layer = ValueRules.DefaultLayer;
             parentId = ObjectId.Null;
-            var placement = _prefabModeService.ActivePlacement;
             var prefab = _prefabModeService.ActivePrefab;
-            if (placement == null || prefab == null) return false;
+            if (prefab == null) return false;
             if (!_itemsDrawer.TryContentToFrameLane(ContextMenuClickPosition, out var frameFloat, out var lane)) return false;
 
             // New objects are created directly into the template (TargetScope == the Prefab), so
-            // their StartFrame/EndFrame are stored LOCAL to the placement - clamp to [0, duration],
-            // not the placement's own absolute StartFrame/EndFrame.
-            var placementDuration = math.max(placement.EndFrame - placement.StartFrame, 1);
-            frame = Mathf.Clamp(Mathf.RoundToInt(frameFloat), FrameRules.MinFrame, placementDuration);
+            // their StartFrame/EndFrame are stored LOCAL to it - clamp to [0, Prefab.FrameLength].
+            var prefabDuration = math.max(prefab.FrameLength, FrameRules.MinFrameLength);
+            frame = Mathf.Clamp(Mathf.RoundToInt(frameFloat), FrameRules.MinFrame, prefabDuration);
             var globalLayer = math.clamp(lane, ValueRules.MinLayer, ValueRules.MaxLayer);
 
-            parentId = GetSelectedParentId();
+            parentId = _highlightedId ?? ObjectId.Null;
             layer = globalLayer - LayerMath.GetGlobalLayer(parentId, prefab);
             return true;
-        }
-
-        private ObjectId GetSelectedParentId()
-        {
-            if (_selection.SelectedCount != 1) return ObjectId.Null;
-
-            using var ids = _selection.SelectedIds.ToNativeArray(Allocator.Temp);
-            return ids[0];
-        }
-
-        // ==================== Time cursor <-> PlayData ====================
-
-        // Identical mechanism to GlobalTimelineView's own - see this type's header comment for why
-        // sharing PlayData's live clock (rather than a separate local one) is the correct choice
-        // here, not just a shortcut.
-        private const int TimeSyncIntervalMs = 33;
-
-        private void SetupTimeArrowSync()
-        {
-            _timeArrowDrawer.CurrentFrameChanged.Subscribe(OnArrowFrameChanged).AddTo(Disposables);
-
-            var scheduled = Root.schedule.Execute(SyncArrowFromPlayData).Every(TimeSyncIntervalMs);
-            Disposable.Create(() => scheduled.Pause()).AddTo(Disposables);
-
-            SyncArrowFromPlayData();
-        }
-        // The arrow is drawn in the SAME local frame-space as everything else on this timeline
-        // ([0, placement duration]) - PlayData.timeLevel is always a GLOBAL level time, so it has to
-        // be converted through the active placement's own StartFrame each way, same pattern as
-        // LocalTimelineView's OnArrowFrameChanged/SyncArrowFromPlayData.
-        private void OnArrowFrameChanged(int frame)
-        {
-            if (_gameData.Level == null) return;
-            var placement = _prefabModeService.ActivePlacement;
-            if (placement == null) return;
-
-            var framerate = _gameData.Level.Settings.Framerate;
-            var placementDuration = math.max(placement.EndFrame - placement.StartFrame, 1);
-            var localFrame = math.clamp(frame, 0, placementDuration);
-            var globalFrame = FrameUtils.ToGlobalFrame(localFrame, placement.StartFrame);
-            _playData.timeLevel = globalFrame / (float)framerate;
-        }
-        private void SyncArrowFromPlayData()
-        {
-            if (_gameData.Level == null) return;
-            var placement = _prefabModeService.ActivePlacement;
-            if (placement == null) return;
-
-            var framerate = _gameData.Level.Settings.Framerate;
-            var placementDuration = math.max(placement.EndFrame - placement.StartFrame, 1);
-            var globalFrame = (int)math.round(_playData.timeLevel * framerate);
-            // ToLocalFrame asserts its RESULT isn't negative, so clamp the global playhead up to the
-            // placement's own StartFrame BEFORE subtracting - mirrors LocalTimelineView's own guard.
-            var clampedGlobalFrame = math.max(globalFrame, placement.StartFrame);
-            var frame = math.clamp(FrameUtils.ToLocalFrame(clampedGlobalFrame, placement.StartFrame), 0, placementDuration);
-            if (frame == _timeArrowDrawer.CurrentFrame) return;
-
-            _timeArrowDrawer.SetFrame(frame);
         }
 
         // ==================== ITimelineItemsSource ====================
@@ -482,19 +457,20 @@ namespace BH.Services.GameEditor.Timelines
 
         string ITimelineItemsSource.GetItemText(int id)
         {
-            if (id == PlacementRowId)
-                return _prefabModeService.ActivePlacement is { } placement
-                    ? $"{placement.Name} ({placement.ObjectId.value}) [placement]" : "[placement]";
+            // No backing object at all (see this type's header comment) - a fixed label.
+            if (id == PlacementRowId) return "[root]";
 
             return _bindings.TryGet(id, out var objectId) && _prefabModeService.ActivePrefab is { } prefab
                 && prefab.Objects.TryGetValue(objectId, out var obj)
                 ? $"{obj.Name} ({obj.ObjectId.value})" : id.ToString();
         }
 
-        // Everything shown here - root row included - lives inside a Prefab template, so every
-        // item gets the same tint unconditionally (unlike GlobalTimelineView, which only tints the
-        // subset of level-scope clips actually sourced from a prefab).
-        Color? ITimelineItemsSource.GetItemTint(int id) => _editorSettings.PrefabItemTintColor;
+        // Only nested-prefab-sourced rows get tinted (mirrors LevelTimelineView.GetItemTint exactly
+        // - see _prefabTaggedIds above), not every row unconditionally - the root anchor is never in
+        // _bindings so it naturally falls through to null (no tint) here too.
+        Color? ITimelineItemsSource.GetItemTint(int id) =>
+            _bindings.TryGet(id, out var objectId) && _prefabTaggedIds.Contains(objectId)
+                ? _editorSettings.PrefabItemTintColor : null;
 
         // ==================== ITimelineLaneSource ====================
 

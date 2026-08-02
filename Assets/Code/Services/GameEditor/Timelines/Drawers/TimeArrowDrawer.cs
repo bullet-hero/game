@@ -43,7 +43,7 @@ namespace BH.Services.GameEditor.Timelines.Drawers
 
         /// <summary>
         /// Upper bound for SetFrame (lower bound is always 0) - set by the owning view to its
-        /// current valid range (GlobalTimelineView: Level.Settings.FrameLength; LocalTimelineView:
+        /// current valid range (LevelTimelineView: Level.Settings.FrameLength; LocalTimelineView:
         /// EndFrame - StartFrame of the bound object) whenever that range changes. Every path that
         /// moves the cursor (handle drag, ruler scrub, external sync) funnels through SetFrame, so
         /// clamping there means dragging past the edge stops AT the edge instead of visually

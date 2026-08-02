@@ -83,7 +83,7 @@ Each top-level folder is its own asmdef, layered bottom-up (rootNamespace `BH` e
 
 This project has an in-game level authoring tool that is easy to confuse with Unity Editor tooling:
 - `Assets/Code/GameEditor/` = the editing domain logic (undo/redo operation buffer, operation types).
-- `Assets/Code/Services/GameEditor/` = the VContainer scope + UI Toolkit screens wrapping it (`EditorScope`, `EditorView`, `InspectorView`, `GlobalTimelineView`, `FrameHierarchyView`, camera/selection services). This is the level editor UI players/creators interact with inside the built game, not a Unity Editor extension.
+- `Assets/Code/Services/GameEditor/` = the VContainer scope + UI Toolkit screens wrapping it (`EditorScope`, `EditorView`, `InspectorView`, `LevelTimelineView`, `FrameHierarchyView`, camera/selection services). This is the level editor UI players/creators interact with inside the built game, not a Unity Editor extension.
 
 ### Simulation pipeline
 
@@ -127,7 +127,7 @@ Level format models, serialization, validation rules, and Roslyn source generato
 ## Conventions
 
 - Log via `BH.Shared.Logging.BHLogger`, not `Debug.Log` directly (it handles Editor vs. Android/runtime formatting).
-- Events go through UniRx (`private readonly Subject<T> _x = new(); public IObservable<T> X => _x;`), not plain C# `event Action<T>` — this is the pattern used everywhere across `Services.*`/`GameEditor` (`SelectionService`, `GlobalTimelineView`, etc.). Dispose the `Subject`s alongside the rest of the type's own disposables (e.g. in `DisposeImpl`/`Dispose`).
+- Events go through UniRx (`private readonly Subject<T> _x = new(); public IObservable<T> X => _x;`), not plain C# `event Action<T>` — this is the pattern used everywhere across `Services.*`/`GameEditor` (`SelectionService`, `LevelTimelineView`, etc.). Dispose the `Subject`s alongside the rest of the type's own disposables (e.g. in `DisposeImpl`/`Dispose`).
 - New gameplay/editor features that need DI should register in the relevant `*Scope.cs`, not resolve services manually.
 - New asmdef reference changes should go through the AssemblyBuilder assets in `Assets/Code/Architecture/` (Unity Editor menu tool) rather than hand-editing generated `.asmdef` GUID lists, to keep the two in sync.
 - Prefer generic/data-driven implementations over per-level or per-pattern special cases, in line with the "engine, not just a game" goal (see Project overview).

@@ -44,7 +44,7 @@ namespace BH.Services.GameEditor.Services
         /// Fires only when a click on the actual scene/world (Process, below) results in newly
         /// selecting an object - unlike OnAdd (every selection source: timeline clip click,
         /// FrameHierarchy, Inspector pickers, ...), this is for listeners that should react
-        /// specifically to "the author clicked the object in the scene" (e.g. GlobalTimelineView
+        /// specifically to "the author clicked the object in the scene" (e.g. LevelTimelineView
         /// auto-focusing that object's Layer row - clicking the object's own clip in the timeline
         /// already shows it, so that path deliberately does NOT fire this).
         /// </summary>
@@ -71,7 +71,7 @@ namespace BH.Services.GameEditor.Services
 
             // Any Inspector edit (even a plain button like the Visible toggle, not just modals
             // like the parent/texture pickers) moves real UI Toolkit panel focus away from the
-            // timeline clip — and some listeners (GlobalTimelineView's clip highlight, see
+            // timeline clip — and some listeners (LevelTimelineView's clip highlight, see
             // TimelineItemsDrawer.SetItemSelected) drive their "selected" visuals through that
             // literal focus. Reassert it after every operation so the highlight survives.
             _levelEditor.AnyApplied.Subscribe(_ => ReaffirmSelection()).AddTo(_disposables);
@@ -94,12 +94,18 @@ namespace BH.Services.GameEditor.Services
         
         public void ToggleSelect(ObjectId objectId)
         {
+            if (_gameData.ActivePrefabId != null) return;
             if (!SelectedIds.Contains(objectId))
                 Select(objectId);
             else Deselect(objectId);
         }
         public void Select(ObjectId objectId)
         {
+            // Prefab Mode is a self-contained data editor over its own template's Objects - it never
+            // shares selection with the level (see PrefabTimelineView's own header comment). Nothing
+            // outside Prefab Mode should be able to select anything while it's active, whether via a
+            // timeline click, the frame hierarchy tree, or a raw 3D-scene click (Process, below).
+            if (_gameData.ActivePrefabId != null) return;
             if (!objectId.IsValid()) return;
             if (!SelectedIds.Add(objectId)) return;
             _onAdd.OnNext(objectId);
@@ -115,6 +121,7 @@ namespace BH.Services.GameEditor.Services
         
         public void SelectAll()
         {
+            if (_gameData.ActivePrefabId != null) return;
             for (var i = 0; i < _player.LevelFrameState.FrameIds.InstanceCount; i++)
             {
                 var selectedId = _player.LevelFrameState.FrameIds.Ids[i];
@@ -137,7 +144,7 @@ namespace BH.Services.GameEditor.Services
 
         // Re-emits OnAdd for everything already selected, WITHOUT touching SelectedIds itself.
         // Some listeners drive their "selected" visuals through actual UI Toolkit panel focus
-        // (e.g. GlobalTimelineView's clip highlight — see TimelineItemsDrawer.SetItemSelected),
+        // (e.g. LevelTimelineView's clip highlight — see TimelineItemsDrawer.SetItemSelected),
         // which gets silently stolen away by clicking through unrelated UI (buttons, modals like
         // ParentSelectorView). Call this after such an interaction to make those listeners
         // reassert their visuals for the current selection.
@@ -153,8 +160,9 @@ namespace BH.Services.GameEditor.Services
         /// <param name="multipleSelection">Disable removal of previous selected ids (ctrl+click or [no phone support])</param>
         public void Process(float2 worldPosition, bool multipleSelection = false)
         {
+            if (_gameData.ActivePrefabId != null) return;
             Debug.Log($"Click {worldPosition}, multipleSelection {multipleSelection}");
-            
+
             using var collisionResults = new NativeArray<CollisionResult>(_player.LevelFrameState.FrameIds.InstanceCount, Allocator.TempJob);
             var collisionResultCount = OverlapDetectionProvider.CollideAll(worldPosition, ref _player.LevelFrameState, collisionResults);
             // TODO need to sort results by layer
@@ -182,7 +190,7 @@ namespace BH.Services.GameEditor.Services
                 // add it without dropping the previous selection — e.g. InspectorView never got
                 // OnRemove for the old object, so a still-bound Inspector*View's Bind() no-op'd
                 // and kept showing stale data for the newly clicked object. Single click now
-                // replaces the selection, same as GlobalTimelineView's click handling.
+                // replaces the selection, same as LevelTimelineView's click handling.
                 if (!multipleSelection)
                     DeselectAll();
                 Select(result.ObjectId);

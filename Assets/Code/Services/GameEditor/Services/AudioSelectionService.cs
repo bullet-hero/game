@@ -13,7 +13,7 @@ namespace BH.Services.GameEditor.Services
     /// comes from clicking a clip on the timeline itself (same restriction KeySelectionService has
     /// for keyframes). Single-click-replaces vs shift-click-toggles policy is intentionally NOT
     /// here - it lives in the caller (AudioTimelineView), same split of responsibility as
-    /// SelectionService vs GlobalTimelineView.OnTimelineItemClicked.
+    /// SelectionService vs LevelTimelineView.OnTimelineItemClicked.
     /// </summary>
     public class AudioSelectionService : IDisposable
     {

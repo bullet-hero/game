@@ -606,7 +606,7 @@ namespace BH.Services.GameEditor.Timelines
 
         /// <summary>
         /// Дефолтное поведение кнопки "reset" — сброс масштаба к 1. Virtual, чтобы
-        /// GlobalTimelineView мог дополнить своим через override + base.Reset()
+        /// LevelTimelineView мог дополнить своим через override + base.Reset()
         /// (например, заодно сбросить прокрутку или тестовые данные).
         /// </summary>
         protected virtual void Reset()
@@ -860,7 +860,7 @@ namespace BH.Services.GameEditor.Timelines
         /// <summary>
         /// === (new, real-data integration) === Clears the whole spatial index. Used when
         /// swapping in a fresh set of real data (e.g. after undo/redo or a new level load)
-        /// via a full rebuild rather than a diff — see GlobalTimelineView.RebuildFromLevelState.
+        /// via a full rebuild rather than a diff — see LevelTimelineView.RebuildFromLevelState.
         /// Disposes and recreates the tree instead of relying on a bulk-clear API that may or
         /// may not exist on TimelineSegmentTree — adjust to a direct .Clear() call if it does.
         /// </summary>
@@ -949,7 +949,7 @@ namespace BH.Services.GameEditor.Timelines
             /// <summary>
             /// === (new) === Default minimum lane (Layer value) shown even when no object on
             /// the level currently uses a layer this low. Actual range still expands to fit
-            /// real data — see GlobalTimelineView.RebuildFromLevelState — this is just the floor.
+            /// real data — see LevelTimelineView.RebuildFromLevelState — this is just the floor.
             /// </summary>
             public int defaultMinLane;
             /// <summary> === (new) === Same as defaultMinLane, but the ceiling. </summary>

@@ -6,6 +6,7 @@ using BH.GameEditor.Operations;
 using BH.GameEditor.Operations.Audio;
 using BH.GameEditor.Services;
 using BH.Services.GameEditor.Models;
+using BH.Services.GameEditor.Timelines;
 using BH.Services.GameEditor.Utils;
 using BH.Services.Shared;
 using UniRx;
@@ -20,17 +21,21 @@ namespace BH.Services.GameEditor.Services
     /// Wires KeybindingsService.DeleteAction to whatever is currently selected. Keyframes take
     /// priority over the object that owns them (deleting a selected keyframe is the more specific,
     /// narrower edit) - only when nothing keyframe-shaped is selected does Delete fall back to the
-    /// selected object(s) themselves.
+    /// selected object(s)/Prefab-Mode-highlighted object.
     ///
     /// Extension point for future domains: each domain gets its own TryDeleteXxx() returning
     /// whether it consumed the press. TryDeleteSelectedKeyframes() covers all three KeyId domains
     /// (object/audio/event, the last via LevelKeyOperationTypes - see EventsTimelineView) and takes
     /// priority, returning early since it's mutually exclusive with object selection
     /// (SelectionService/KeySelectionService enforce that - see KeySelectionService's own doc
-    /// comment). TryDeleteSelectedObjects() and
-    /// TryDeleteSelectedAudioTracks() are NOT mutually exclusive with each other (SelectionService
-    /// and AudioSelectionService are independent selection sets on different tabs), so both always
-    /// run rather than short-circuiting on the first hit.
+    /// comment) - this also already covers a Prefab-Mode-selected keyframe correctly, since it
+    /// resolves via GameData.ActiveObjectScope, scope-agnostic by design. TryDeletePrefabHighlightedObject()
+    /// covers the one remaining Prefab-Mode case (a whole template object, not a keyframe) -
+    /// SelectionService is a no-op while Prefab Mode is active (see SelectionService.Select's own
+    /// comment), so TryDeleteSelectedObjects() can never see a template object either way.
+    /// TryDeleteSelectedObjects() and TryDeleteSelectedAudioTracks() are NOT mutually exclusive with
+    /// each other (SelectionService and AudioSelectionService are independent selection sets on
+    /// different tabs), so both always run rather than short-circuiting on the first hit.
     /// </summary>
     public class DeleteSelectionService : IInitializable, IDisposable
     {
@@ -42,15 +47,15 @@ namespace BH.Services.GameEditor.Services
         private readonly LevelEditor _editor;
         private readonly OperationPool _operationPool;
         private readonly UIDocument _document;
-        private readonly EditorPanelsService _panels;
         private readonly PrefabModeService _prefabModeService;
+        private readonly PrefabTimelineView _prefabTimeline;
 
         private readonly CompositeDisposable _disposables = new(1);
 
         public DeleteSelectionService(KeybindingsService keybindings, KeySelectionService keySelection,
             SelectionService objectSelection, AudioSelectionService audioSelection, GameData gameData,
             LevelEditor editor, OperationPool operationPool, UIDocument document,
-            EditorPanelsService panels, PrefabModeService prefabModeService)
+            PrefabModeService prefabModeService, PrefabTimelineView prefabTimeline)
         {
             _keybindings = keybindings;
             _keySelection = keySelection;
@@ -60,8 +65,8 @@ namespace BH.Services.GameEditor.Services
             _editor = editor;
             _operationPool = operationPool;
             _document = document;
-            _panels = panels;
             _prefabModeService = prefabModeService;
+            _prefabTimeline = prefabTimeline;
         }
         public void Initialize()
         {
@@ -81,10 +86,27 @@ namespace BH.Services.GameEditor.Services
             if (UIFocusUtils.IsEditingText(_document.rootVisualElement)) return;
 
             if (TryDeleteSelectedKeyframes()) return;
+            if (TryDeletePrefabHighlightedObject()) return;
 
             var deletedObjects = TryDeleteSelectedObjects();
             var deletedAudioTracks = TryDeleteSelectedAudioTracks();
             _ = deletedObjects || deletedAudioTracks;
+        }
+
+        // Prefab Mode's own object binding (PrefabTimelineView.HighlightedObjectId), never routed
+        // through SelectionService (see that type's own header comment) - SelectionService.SelectedCount
+        // is always 0 while Prefab Mode is active, so TryDeleteSelectedObjects can never reach this.
+        private bool TryDeletePrefabHighlightedObject()
+        {
+            if (!_prefabModeService.IsActive) return false;
+            if (_prefabTimeline.HighlightedObjectId is not { } objectId) return false;
+
+            _prefabTimeline.ClearHighlight();
+
+            var operation = _operationPool.Get<OpLevelDeleteObject>();
+            operation.Init(objectId);
+            _editor.Execute(operation, _gameData);
+            return true;
         }
 
         private bool TryDeleteSelectedKeyframes()
@@ -136,21 +158,6 @@ namespace BH.Services.GameEditor.Services
 
             foreach (var objectId in objectIds)
             {
-                var isActivePlacement = _gameData.ActivePlacement != null && objectId == _gameData.ActivePlacement.ObjectId;
-                if (isActivePlacement)
-                {
-                    // Deleting root FROM its own Prefab Timeline (the tab whose whole local
-                    // coordinate space it anchors) doesn't make sense - no-op instead, same as
-                    // InspectorRectView disables its Delete button for this exact selection.
-                    if (_panels.IsPrefabTimelineActive) continue;
-
-                    // Deleting the SAME placement from anywhere else (GlobalTimelineView, canvas,
-                    // Hierarchy, ...) is a normal, allowed delete - but leaving Prefab Mode pointed
-                    // at an object that's about to stop existing would leave PrefabTimelineView/the
-                    // Inspector's ActivePlacement binding dangling, so exit first.
-                    _prefabModeService.ExitPrefabMode();
-                }
-
                 var operation = _operationPool.Get<OpLevelDeleteObject>();
                 operation.Init(objectId);
                 _editor.Execute(operation, _gameData);

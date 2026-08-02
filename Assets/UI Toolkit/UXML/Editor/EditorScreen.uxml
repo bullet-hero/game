@@ -132,7 +132,7 @@
             </ui:VisualElement>
             <ui:VisualElement name="bottom-panel" class="bg1" style="height: 50%; flex-grow: 1;">
                 <ui:TabView name="bottom-panel-tabview" tabindex="1" class="tabview1" style="flex-grow: 1; font-size: 30px;">
-                    <ui:Tab label="Global" name="timeline-global-tab" tabindex="0" style="flex-grow: 1;">
+                    <ui:Tab label="Level" name="timeline-level-tab" tabindex="0" style="flex-grow: 1;">
                         <ui:VisualElement name="timeline-container" style="flex-grow: 1;">
                             <ui:VisualElement name="" style="flex-direction: row; height: 50px;">
                                 <ui:VisualElement name="timeline-context-buttons" class="bg3" style="width: 125px; height: 100%; flex-direction: row; justify-content: space-around;">
@@ -249,7 +249,7 @@
         <ui:VisualElement name="right-panel" class="bg1" style="flex-grow: 1; width: 40%;">
             <ui:TabView name="right-panel-tabview" class="tabview1" style="flex-grow: 1; font-size: 30px;">
                 <ui:Tab label="Object" name="inspector-tab" style="flex-grow: 1;">
-                    <ui:ScrollView class="scrollview1" style="flex-grow: 1; height: 100%;">
+                    <ui:ScrollView name="inspector-scrollview" class="scrollview1" style="flex-grow: 1; height: 100%;">
                         <ui:Label text="id=12, pid=0" name="brief-info" class="text1 inspector-fields"/>
                         <ui:VisualElement class="inspector-fields" style="flex-grow: 1; flex-direction: row;">
                             <ui:Button text="" name="inspector-visible" class="btn-check1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/StatusVisible.psd?fileID=2800000&amp;guid=387f904ec07b08348a0c3dbb37c2e2de&amp;type=3#StatusVisible&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; aspect-ratio: 1; height: 100%; background-size: 70% 70%; display: flex;"/>
@@ -343,6 +343,7 @@
                             <ui:VisualElement name="inspector-prefab-object-ids" style="flex-direction: column;"/>
                         </ui:Foldout>
                     </ui:ScrollView>
+                    <ui:Label text="Select any object" name="inspector-object-placeholder" class="text1" style="flex-grow: 1; -unity-text-align: middle-center; display: none;"/>
                 </ui:Tab>
                 <ui:Tab label="Keyframe" name="inspector-keyframe-tab" tabindex="1" style="flex-grow: 1;">
                     <ui:ScrollView class="scrollview1" style="flex-grow: 1; height: 100%;">
@@ -472,6 +473,7 @@
                             <ui:Label text="Player Collision" name="dummy-text" class="text1"/>
                         </ui:Foldout>
                     </ui:ScrollView>
+                    <ui:Label text="Select any keyframe" name="keyframe-placeholder" class="text1" style="flex-grow: 1; -unity-text-align: middle-center; display: none;"/>
                 </ui:Tab>
                 <ui:Tab label="Effect" name="inspector-effect-tab" tabindex="2" style="flex-grow: 1;">
                     <ui:ScrollView class="scrollview1" style="flex-grow: 1; height: 100%;">
@@ -554,6 +556,7 @@
                             <ui:Foldout text="Color" name="effect-color-foldout" value="false" class="foldout1"/>
                         </ui:VisualElement>
                     </ui:ScrollView>
+                    <ui:Label text="Select any effect object" name="effect-placeholder" class="text1" style="flex-grow: 1; -unity-text-align: middle-center; display: none;"/>
                 </ui:Tab>
                 <ui:Tab label="Audio" name="inspector-audio-tab" tabindex="3" style="flex-grow: 1;">
                     <ui:ScrollView class="scrollview1" style="flex-grow: 1; height: 100%;">
@@ -595,6 +598,21 @@
                         <ui:Foldout text="Normalize" name="audio-effect-normalize-foldout" value="false" class="foldout1"/>
                         <ui:Foldout text="Param EQ" name="audio-effect-parameq-foldout" value="false" class="foldout1"/>
                     </ui:ScrollView>
+                    <ui:Label text="Select any audio track" name="audio-placeholder" class="text1" style="flex-grow: 1; -unity-text-align: middle-center; display: none;"/>
+                </ui:Tab>
+                <ui:Tab label="Prefab" name="inspector-prefab-mode-tab" tabindex="4" style="flex-grow: 1;">
+                    <ui:ScrollView class="scrollview1" style="flex-grow: 1; height: 100%;">
+                        <ui:VisualElement name="prefab-mode-core" style="flex-grow: 1;">
+                            <ui:Button text="Exit Prefab Mode" name="prefab-mode-exit" class="btn1 inspector-fields" style="font-size: 20px; min-height: 50px;"/>
+                            <ui:TextField label="Prefab Id" name="prefab-mode-id" class="field1 inspector-fields"/>
+                            <ui:TextField label="Name" name="prefab-mode-name" class="field1 inspector-fields"/>
+                            <ui:IntegerField label="Frame Length" value="600" name="prefab-mode-frame-length" class="field1 inspector-fields"/>
+                            <ui:Foldout text="Objects" name="prefab-mode-objects-foldout" value="false" class="foldout1">
+                                <ui:VisualElement name="prefab-mode-objects-list" style="flex-direction: column;"/>
+                            </ui:Foldout>
+                        </ui:VisualElement>
+                    </ui:ScrollView>
+                    <ui:Label text="Not editing a Prefab" name="prefab-mode-placeholder" class="text1" style="flex-grow: 1; -unity-text-align: middle-center; display: none;"/>
                 </ui:Tab>
             </ui:TabView>
             <ui:Button text="" name="right-panel-close" class="btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Clear.psd?fileID=2800000&amp;guid=486f41415993c214fb4679ddbb568b1d&amp;type=3#Clear&quot;); position: absolute; top: 0; right: 0; width: 40px; height: 40px;"/>

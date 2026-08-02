@@ -50,8 +50,16 @@ namespace BH.Services.GameEditor.Services
         }
         public void RenamePrefab(PrefabId prefabId, string newName)
         {
+            var currentFrameLength = _gameData.Level.Resources.Prefabs[prefabId].FrameLength;
             var operation = _operationPool.Get<OpLevelUpdatePrefabResource>();
-            operation.Init(prefabId, newName);
+            operation.Init(prefabId, newName, currentFrameLength);
+            _levelEditor.Execute(operation, _gameData);
+        }
+        public void SetFrameLength(PrefabId prefabId, int newFrameLength)
+        {
+            var currentName = _gameData.Level.Resources.Prefabs[prefabId].Name;
+            var operation = _operationPool.Get<OpLevelUpdatePrefabResource>();
+            operation.Init(prefabId, currentName, newFrameLength);
             _levelEditor.Execute(operation, _gameData);
         }
         public void RemovePrefab(PrefabId prefabId)

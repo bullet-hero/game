@@ -85,7 +85,8 @@ namespace BH.Services.GameEditor
             builder.RegisterViewUnmanaged<InspectorKeyView>(root, "inspector-keyframe-tab");
             builder.RegisterViewUnmanaged<InspectorEffectView>(root, "inspector-effect-tab");
             builder.RegisterViewUnmanaged<InspectorAudioView>(root, "inspector-audio-tab");
-            builder.RegisterViewUnmanaged<GlobalTimelineView>(root, "timeline-global-tab");
+            builder.RegisterViewUnmanaged<InspectorPrefabModeView>(root, "inspector-prefab-mode-tab");
+            builder.RegisterViewUnmanaged<LevelTimelineView>(root, "timeline-level-tab");
             builder.RegisterViewUnmanaged<LocalTimelineView>(root, "timeline-local-tab");
             builder.RegisterViewUnmanaged<AudioTimelineView>(root, "timeline-audio-tab");
             builder.RegisterViewUnmanaged<EventsTimelineView>(root, "timeline-events-tab");

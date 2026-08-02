@@ -21,7 +21,7 @@ namespace BH.Services.GameEditor.Timelines.Utils
         /// <summary> Display text of the element; null/empty — element without text. </summary>
         string GetItemText(int id);
         /// <summary> Optional per-item background tint override (drawn on top of the template's own
-        /// USS styling), or null to leave the template's default untouched. GlobalTimelineView's
+        /// USS styling), or null to leave the template's default untouched. LevelTimelineView's
         /// only current use: marking clips that came from a placed prefab instance - every other
         /// timeline returns null unconditionally. </summary>
         Color? GetItemTint(int id) => null;

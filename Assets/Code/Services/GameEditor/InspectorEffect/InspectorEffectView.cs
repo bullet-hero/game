@@ -40,6 +40,7 @@ namespace BH.Services.GameEditor.InspectorEffect
         private readonly EditorPanelsService _panels;
 
         private readonly VisualElement _core;
+        private readonly VisualElement _placeholder;
         private readonly Label _briefInfo;
         private readonly TextField _nameField;
         private readonly Button _toObject;
@@ -71,6 +72,8 @@ namespace BH.Services.GameEditor.InspectorEffect
 
             _core = root.Q<VisualElement>("effect-core");
             _core.style.display = DisplayStyle.None; // hidden until Bind() - nothing selected yet
+            _placeholder = root.Q<VisualElement>("effect-placeholder");
+            _placeholder.style.display = DisplayStyle.Flex;
             _briefInfo = root.Q<Label>("brief-info");
             _nameField = root.Q<TextField>("effect-name");
             _nameField.isDelayed = true;
@@ -123,6 +126,7 @@ namespace BH.Services.GameEditor.InspectorEffect
             var effectObject = (EffectObject)obj;
 
             _core.style.display = DisplayStyle.Flex;
+            _placeholder.style.display = DisplayStyle.None;
             RefreshBriefInfo(effectObject);
             RefreshName(effectObject);
 
@@ -144,6 +148,7 @@ namespace BH.Services.GameEditor.InspectorEffect
             if (!IsBound) return;
             _boundObjectId = ObjectId.Null;
             _core.style.display = DisplayStyle.None;
+            _placeholder.style.display = DisplayStyle.Flex;
             _briefInfo.text = string.Empty;
             _nameField.SetValueWithoutNotify(string.Empty);
 

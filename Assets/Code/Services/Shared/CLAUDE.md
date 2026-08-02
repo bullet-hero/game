@@ -58,12 +58,15 @@ gets its own instance:
     live here since `LevelEditorOperation`/`EditorExtensions` need them regardless of screen):
     `IsEditorRoundTrip` (bool — a Game session launched from the in-editor Play button, read by
     `Services.Game`'s `GameEntryPoint` to skip a redundant disk/registry reload), `ActiveObjectScope`/
-    `ActivePrefabId`/`ActivePlacement`/`ActivePlacementHostScope`/`ActivePlacementHostCounter` +
-    `SetActiveScope(...)`/`ResetActiveScope()` (which `IObjectScope`/`IObjectIdCounter` operations
-    currently target — `level.Game`, or a `Prefab` template while in Prefab Mode; see `GameEditor`'s
-    CLAUDE.md "Prefab Mode / `TargetScope`" section), and `TryResolveFrameId(ObjectId, out ObjectId)`
-    (translates a selected id through a prefab template to its materialized level id, for anything
-    that needs to read `LevelState` off a selection that might be scoped inside a template).
+    `ActivePrefabId` + `SetActiveScope(Prefab)`/`ResetActiveScope()` (which `IObjectScope`/
+    `IObjectIdCounter` operations currently target — `level.Game`, or a `Prefab` template while in
+    Prefab Mode; see `GameEditor`'s CLAUDE.md "Prefab Mode / `TargetScope`" section). `GameData`
+    deliberately does NOT track which specific `PrefabObject` placement Prefab Mode was entered
+    through any more — Prefab Mode is a self-contained data editor over the template's own `Objects`,
+    never sharing selection with the rest of the editor (`Services.GameEditor`'s
+    `SelectionService.Select` is a no-op while `ActivePrefabId` is set) and with no live preview tied
+    to any specific placement (`PrefabTimelineView`'s own header comment). `PrefabModeService` still
+    keeps its own local `ActivePlacement`/`ActivePrefab` for breadcrumb/UI-label purposes only.
 - **`GameSettings.cs`** — tiny gameplay-tuning `ScriptableObject` (currently just `DamageTimeout`).
   Not to be confused with `GameData.Settings` (`UserSettings`, the persisted player-facing options) —
   this is designer-facing/build-time tuning, that is player-facing/save-file data.

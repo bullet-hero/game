@@ -19,7 +19,7 @@ namespace BH.Services.GameEditor.Timelines.Drawers
     ///     Used by LocalTimelineView (Config.Default) to mark each field track's center row.
     ///   Boundaries — one line at every lane edge, INCLUDING the two outer edges (top of
     ///     MinLane, bottom of MaxLane - 1) — MaxLane - MinLane + 1 lines total.
-    ///     Used by GlobalTimelineView (Config.DefaultBoundaries) to separate Layer rows.
+    ///     Used by LevelTimelineView (Config.DefaultBoundaries) to separate Layer rows.
     /// </summary>
     public sealed class LaneLinesDrawer : ITimelineDrawer
     {

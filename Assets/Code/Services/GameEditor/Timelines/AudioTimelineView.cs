@@ -26,9 +26,9 @@ namespace BH.Services.GameEditor.Timelines
 {
     /// <summary>
     /// Timeline for LevelTrack (audio clips), one lane per AudioLayer - structurally the same
-    /// idea as GlobalTimelineView (one clip per item, lane = layer, drag-to-move), just keyed by
+    /// idea as LevelTimelineView (one clip per item, lane = layer, drag-to-move), just keyed by
     /// AudioId/LevelTrack instead of ObjectId/RectObject, and driven by its own AudioSelectionService
-    /// instead of SelectionService. Reuses every EditorSettings drawer config GlobalTimelineView
+    /// instead of SelectionService. Reuses every EditorSettings drawer config LevelTimelineView
     /// uses (FrameLinesDrawerConfig/LaneLinesDrawerConfig/TimelineItemsDrawerConfig/
     /// FrameTextDrawerConfig/LaneTextDrawerConfig/TimeArrowDrawerConfig) for an identical look.
     /// No Inspector reads AudioId selection yet - that's a follow-up.
@@ -58,7 +58,7 @@ namespace BH.Services.GameEditor.Timelines
         // clip's samples don't change from ordinary edits, only from swapping/loading a level.
         private readonly AudioWaveformCache _waveformCache = new();
 
-        // Same "id doubles as timelineId" simplification GlobalTimelineView uses - see its own
+        // Same "id doubles as timelineId" simplification LevelTimelineView uses - see its own
         // field comments for why _bindings/_audioIdToTimelineId still go through BindItem.
         private readonly Dictionary<int, TimelineItem> _items = new();
         private readonly TimelineBindings<AudioId> _bindings = new();
@@ -151,7 +151,7 @@ namespace BH.Services.GameEditor.Timelines
 
         /// <summary>
         /// Full rebuild of the timeline's items/lanes from Level.Audio.Tracks. Same "full rebuild,
-        /// not a diff" policy as GlobalTimelineView.RebuildFromLevelState, triggered on level load
+        /// not a diff" policy as LevelTimelineView.RebuildFromLevelState, triggered on level load
         /// and on every OperationBuffer change.
         /// </summary>
         private void RebuildFromLevelState()
@@ -177,7 +177,7 @@ namespace BH.Services.GameEditor.Timelines
                 BindItem(audioIdValue, track.AudioId);
             }
 
-            // Unlike GlobalTimelineView's Layer (ValueRules range roughly [-1000, 1000], sparse -
+            // Unlike LevelTimelineView's Layer (ValueRules range roughly [-1000, 1000], sparse -
             // only expand to fit real content), AudioLayer is a small FIXED range (AudioRules:
             // MaxFrameCount = 16 concurrent tracks, [MinAudioLayer, MaxAudioLayer] = [0, 15]) - so
             // all 16 lanes are always shown regardless of how many tracks currently use them,
@@ -326,7 +326,7 @@ namespace BH.Services.GameEditor.Timelines
             waveform.SetData(peaks, startFrac, endFrac, startClipTime, endClipTime, _settings.AudioWaveformColor);
         }
 
-        // ==================== Time cursor <-> PlayData (same pattern as GlobalTimelineView) ====================
+        // ==================== Time cursor <-> PlayData (same pattern as LevelTimelineView) ====================
 
         private const int TimeSyncIntervalMs = 33;
 

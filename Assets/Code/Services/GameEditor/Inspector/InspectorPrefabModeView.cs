@@ -1,0 +1,135 @@
+using System.Threading;
+using BH.GameEditor;
+using BH.SDK.Models.Objects;
+using BH.SDK.Models.Primitives;
+using BH.Services.GameEditor.Services;
+using BH.Services.GameEditor.Settings;
+using BH.Services.GameEditor.Timelines;
+using BH.Services.Shared;
+using BH.Shared.Async;
+using BH.Shared.Extensions;
+using Cysharp.Threading.Tasks;
+using SimpleUITK;
+using UniRx;
+using UnityEngine.UIElements;
+
+namespace BH.Services.GameEditor.Inspector
+{
+    /// <summary>
+    /// Right-panel "Prefab" tab - the active Prefab template's own resource-level settings
+    /// (PrefabId/Name/FrameLength, see Prefab.cs) plus a collapsed-by-default list of every object
+    /// living in it, each clickable to highlight it (delegates to PrefabTimelineView.HighlightObject,
+    /// the single owner of Prefab Mode's local highlight state - see that type's own header comment
+    /// on why Prefab Mode never shares selection with the rest of the editor). Shown only while
+    /// Prefab Mode is active (PrefabModeService.IsActive) - a placeholder covers it otherwise, same
+    /// pattern as every other "nothing to show yet" tab in this folder.
+    /// </summary>
+    public class InspectorPrefabModeView : View
+    {
+        private readonly GameData _gameData;
+        private readonly LevelEditor _levelEditor;
+        private readonly LevelPrefabsService _levelPrefabs;
+        private readonly PrefabModeService _prefabModeService;
+        private readonly PrefabTimelineView _prefabTimeline;
+
+        private readonly VisualElement _core;
+        private readonly VisualElement _placeholder;
+        private readonly TextField _prefabId;
+        private readonly TextField _name;
+        private readonly IntegerField _frameLength;
+        private readonly Button _exit;
+        private readonly VisualElement _objectsList;
+
+        private readonly CompositeDisposable _disposables = new(6);
+        private readonly AsyncRunner<ChangeEvent<string>> _nameChangedRunner;
+        private readonly AsyncRunner<ChangeEvent<int>> _frameLengthChangedRunner;
+
+        public InspectorPrefabModeView(GameData gameData, LevelEditor levelEditor, LevelPrefabsService levelPrefabs,
+            EditorSettings editorSettings, PrefabModeService prefabModeService, PrefabTimelineView prefabTimeline,
+            VisualElement root) : base(root)
+        {
+            _gameData = gameData;
+            _levelEditor = levelEditor;
+            _levelPrefabs = levelPrefabs;
+            _prefabModeService = prefabModeService;
+            _prefabTimeline = prefabTimeline;
+
+            _core = Root.Q<VisualElement>("prefab-mode-core");
+            _placeholder = Root.Q<VisualElement>("prefab-mode-placeholder");
+            _prefabId = Root.Q<TextField>("prefab-mode-id");
+            _name = Root.Q<TextField>("prefab-mode-name");
+            _frameLength = Root.Q<IntegerField>("prefab-mode-frame-length");
+            _exit = Root.Q<Button>("prefab-mode-exit");
+            _objectsList = Root.Q<VisualElement>("prefab-mode-objects-list");
+
+            _prefabId.SetEnabled(false);
+            _name.isDelayed = true;
+            _frameLength.isDelayed = true;
+
+            _nameChangedRunner = new AsyncRunner<ChangeEvent<string>>(OnNameChanged, editorSettings.DirtyFieldDelay);
+            _frameLengthChangedRunner = new AsyncRunner<ChangeEvent<int>>(OnFrameLengthChanged, editorSettings.DirtyFieldDelay);
+        }
+
+        protected override void InitializeImpl()
+        {
+            base.InitializeImpl();
+
+            _exit.SubscribeCallback<ClickEvent>(_ => _prefabModeService.ExitPrefabMode()).AddTo(_disposables);
+            _name.SubscribeCallbackValue(_nameChangedRunner.CallAsync).AddTo(_disposables);
+            _frameLength.SubscribeCallbackValue(_frameLengthChangedRunner.CallAsync).AddTo(_disposables);
+
+            _levelEditor.AnyApplied.Subscribe(_ => { if (_prefabModeService.IsActive) RefreshFields(); }).AddTo(_disposables);
+            _prefabModeService.ModeChanged.Subscribe(_ => RefreshFields()).AddTo(_disposables);
+
+            RefreshFields();
+        }
+        protected override void DisposeImpl()
+        {
+            base.DisposeImpl();
+            _disposables.Dispose();
+            _nameChangedRunner.Dispose();
+            _frameLengthChangedRunner.Dispose();
+        }
+
+        private void RefreshFields()
+        {
+            var active = _prefabModeService.IsActive && _prefabModeService.ActivePrefab != null;
+            _core.style.display = active ? DisplayStyle.Flex : DisplayStyle.None;
+            _placeholder.style.display = active ? DisplayStyle.None : DisplayStyle.Flex;
+            if (!active) return;
+
+            var prefab = _prefabModeService.ActivePrefab;
+
+            _prefabId.SetValueWithoutNotify(prefab.PrefabId.ToString());
+            _name.SetValueWithoutNotify(prefab.Name);
+            _frameLength.SetValueWithoutNotify(prefab.FrameLength);
+
+            _objectsList.Clear();
+            foreach (var obj in prefab.Objects.Values)
+                _objectsList.Add(CreateRow(obj));
+        }
+
+        private VisualElement CreateRow(RectObject obj)
+        {
+            var button = new Button { text = $"{obj.Name} ({obj.ObjectId.value})" };
+            button.AddToClassList("btn1");
+            button.style.fontSize = 16;
+            var objectId = obj.ObjectId;
+            button.clicked += () => _prefabTimeline.HighlightObject(objectId);
+            return button;
+        }
+
+        private UniTask OnNameChanged(ChangeEvent<string> evt, CancellationToken token)
+        {
+            if (_prefabModeService.ActivePrefab is not { } prefab) return UniTask.CompletedTask;
+            _levelPrefabs.RenamePrefab(prefab.PrefabId, _name.value);
+            return UniTask.CompletedTask;
+        }
+        private UniTask OnFrameLengthChanged(ChangeEvent<int> evt, CancellationToken token)
+        {
+            if (_prefabModeService.ActivePrefab is not { } prefab) return UniTask.CompletedTask;
+            _levelPrefabs.SetFrameLength(prefab.PrefabId, _frameLength.value);
+            return UniTask.CompletedTask;
+        }
+    }
+}

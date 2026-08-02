@@ -29,6 +29,9 @@ namespace BH.Services.GameEditor.Inspector
         private readonly InspectorTextView _textView;
         private readonly InspectorPrefabView _prefabView;
 
+        private readonly VisualElement _scrollView;
+        private readonly VisualElement _placeholder;
+
         public InspectorView(GameData gameData, SelectionService selection, LevelEditor editor,
             OperationPool operationPool, EditorSettings editorSettings, ParentSelectorView parentSelectorView,
             TextureSelectorView textureSelectorView, ColliderSelectorView colliderSelectorView,
@@ -51,6 +54,9 @@ namespace BH.Services.GameEditor.Inspector
                 stringLocalizedEditorView, fontSelectorView, root);
             _prefabView = new InspectorPrefabView(editor, operationPool, editorSettings, gameData,
                 prefabSelectorView, prefabModeService, root);
+
+            _scrollView = root.Q<VisualElement>("inspector-scrollview");
+            _placeholder = root.Q<VisualElement>("inspector-object-placeholder");
         }
 
         protected override void InitializeImpl()
@@ -58,6 +64,8 @@ namespace BH.Services.GameEditor.Inspector
             base.InitializeImpl();
             _selection.OnAdd.Subscribe(OnAdd).AddTo(_disposables);
             _selection.OnRemove.Subscribe(OnRemove).AddTo(_disposables);
+
+            UpdateSelectionVisibility(_selection.SelectedCount > 0);
 
             _rectView.Initialize();
             _textureView.Initialize();
@@ -77,28 +85,46 @@ namespace BH.Services.GameEditor.Inspector
             _disposables.Dispose();
         }
 
+        private void UpdateSelectionVisibility(bool hasSelection)
+        {
+            _scrollView.style.display = hasSelection ? DisplayStyle.Flex : DisplayStyle.None;
+            _placeholder.style.display = hasSelection ? DisplayStyle.None : DisplayStyle.Flex;
+        }
+
         private void OnAdd(ObjectId objectId)
         {
-            RectObject obj;
-            if (_gameData.ActivePlacement != null && objectId == _gameData.ActivePlacement.ObjectId)
-            {
-                // The root row in PrefabTimelineView selects the active placement itself - it lives
-                // in its own host scope (see GameData.ActivePlacement's own comment), never in
-                // ActiveObjectScope (the template currently being edited through it).
-                obj = _gameData.ActivePlacement;
-            }
-            // TryGetValue, not the indexer: while in Prefab Mode (ActiveObjectScope == a Prefab
-            // template), a raw 3D-canvas click still resolves against whatever is actually
-            // RENDERED - i.e. a real, level-scoped materialized object (see PrefabMaterializer) -
-            // never a template-only inner id, since those have no independent visual identity of
-            // their own. Such a click's id genuinely doesn't exist in the current scope; ignore it
-            // rather than crash. Selecting a template's own inner objects only ever happens through
-            // PrefabTimelineView, whose clip ids are already correctly scoped.
-            else if (!_gameData.ActiveObjectScope.Objects.TryGetValue(objectId, out obj))
-            {
-                return;
-            }
+            // TryGetValue, not the indexer: a raw 3D-canvas click still resolves against whatever is
+            // actually RENDERED - i.e. a real, level-scoped materialized object (see
+            // PrefabMaterializer) - which can legitimately not exist in ActiveObjectScope in edge
+            // cases; ignore it rather than crash. Prefab-template objects never reach here at all
+            // any more - PrefabTimelineView binds them directly via BindPrefabObject, bypassing
+            // SelectionService entirely (see that type's own header comment).
+            if (!_gameData.ActiveObjectScope.Objects.TryGetValue(objectId, out var obj)) return;
 
+            UpdateSelectionVisibility(true);
+            BindObjectImpl(obj);
+        }
+        private void OnRemove(ObjectId objectId)
+        {
+            UnbindObjectImpl();
+            if (_selection.SelectedCount == 0) UpdateSelectionVisibility(false);
+        }
+
+        /// <summary> Direct entry point for PrefabTimelineView - bypasses SelectionService entirely
+        /// (Prefab Mode never shares selection with the rest of the editor). </summary>
+        public void BindPrefabObject(RectObject obj)
+        {
+            UpdateSelectionVisibility(true);
+            BindObjectImpl(obj);
+        }
+        public void UnbindPrefabObject()
+        {
+            UnbindObjectImpl();
+            UpdateSelectionVisibility(false);
+        }
+
+        private void BindObjectImpl(RectObject obj)
+        {
             // Read the type off the model directly, not LevelState.Instances.ObjectTypes - an inner
             // template object selected while in Prefab Mode has no LevelState entry at all (see
             // BH.Core.Services.PrefabMaterializer's own doc comment on why materialization is
@@ -139,7 +165,7 @@ namespace BH.Services.GameEditor.Inspector
                 default: throw new ArgumentOutOfRangeException();
             }
         }
-        private void OnRemove(ObjectId objectId)
+        private void UnbindObjectImpl()
         {
             _textView.Unbind();
             _effectView.Unbind();

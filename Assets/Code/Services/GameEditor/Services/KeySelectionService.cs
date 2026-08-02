@@ -27,7 +27,7 @@ namespace BH.Services.GameEditor.Services
     ///    selection outright (via SelectionService/AudioSelectionService.DeselectAll).
     /// Single-click-replaces vs shift-click-toggles policy is intentionally NOT here - it lives
     /// in the caller (LocalTimelineView), same split of responsibility as SelectionService vs
-    /// GlobalTimelineView.OnTimelineItemClicked.
+    /// LevelTimelineView.OnTimelineItemClicked.
     /// </summary>
     public class KeySelectionService : IInitializable, IDisposable
     {

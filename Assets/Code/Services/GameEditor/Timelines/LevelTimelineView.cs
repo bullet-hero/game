@@ -27,7 +27,7 @@ using UnityEngine.UIElements;
 
 namespace BH.Services.GameEditor.Timelines
 {
-    public class GlobalTimelineView : BaseTimelineView, ITimelineItemsSource, ITimelineLaneSource
+    public class LevelTimelineView : BaseTimelineView, ITimelineItemsSource, ITimelineLaneSource
     {
         private readonly GameData _gameData;
         private readonly PlayData _playData;
@@ -66,7 +66,7 @@ namespace BH.Services.GameEditor.Timelines
         public int CurrentFrame => _timeArrowDrawer.CurrentFrame;
         public void SetCurrentFrame(int frame) => _timeArrowDrawer.SetFrame(frame);
 
-        public GlobalTimelineView(GameData gameData, PlayData playData, SelectionService selection,
+        public LevelTimelineView(GameData gameData, PlayData playData, SelectionService selection,
             EditorSettings settings, KeybindingsService keybindings,
             LevelEditor levelEditor, OperationPool operationPool, PlayerService playerService, VisualElement root)
             : base(keybindings, settings.TimelineConfig, root)
@@ -229,15 +229,13 @@ namespace BH.Services.GameEditor.Timelines
                 _selection.Select(objectId);
             }
         }
-        // objectId can be a Prefab template's own inner id (selected via PrefabTimelineView's
-        // content rows) - ids are only unique within their own scope (see ObjectId's own doc
-        // comment), so it must be translated through GameData.TryResolveFrameId to the LEVEL-scope
-        // id _objectIdToTimelineId is actually keyed by (this view only ever shows Level.Game.Objects'
-        // own clips) before lookup, or an inner id that numerically coincides with an unrelated
-        // level object's id would highlight that wrong clip instead.
+        // objectId is always a real LEVEL-scope id now - SelectionService is a no-op while Prefab
+        // Mode is active (see SelectionService.Select's own comment), so this never sees a Prefab
+        // template's own inner id any more (used to need translating via the since removed
+        // GameData.TryResolveFrameId).
         private void OnSelectionAdd(ObjectId objectId)
         {
-            if (_gameData.TryResolveFrameId(objectId, out var frameId) && _objectIdToTimelineId.TryGetValue(frameId, out var id))
+            if (_objectIdToTimelineId.TryGetValue(objectId, out var id))
                 _itemsDrawer.SetItemSelected(id, true);
         }
 
@@ -252,7 +250,7 @@ namespace BH.Services.GameEditor.Timelines
         }
         private void OnSelectionRemove(ObjectId objectId)
         {
-            if (_gameData.TryResolveFrameId(objectId, out var frameId) && _objectIdToTimelineId.TryGetValue(frameId, out var id))
+            if (_objectIdToTimelineId.TryGetValue(objectId, out var id))
                 _itemsDrawer.SetItemSelected(id, false);
         }
 

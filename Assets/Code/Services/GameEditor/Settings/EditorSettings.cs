@@ -60,8 +60,8 @@ namespace BH.Services.GameEditor.Settings
 
         [field: Header("Timeline")]
         [field: SerializeField] public BaseTimelineView.Config TimelineConfig { get; private set; } = BaseTimelineView.Config.Default;
-        // GlobalTimelineView's Layer-range floor/ceiling shown before real level data arrives (and
-        // the floor/ceiling real data still expands to fit, see GlobalTimelineView.
+        // LevelTimelineView's Layer-range floor/ceiling shown before real level data arrives (and
+        // the floor/ceiling real data still expands to fit, see LevelTimelineView.
         // RebuildFromLevelState) - separate from TimelineConfig.defaultMinLane/defaultMaxLane
         // (that struct's own generic scratch bounds, still used as-is by other lane-based
         // timelines like EventsTimelineConfig, whose lanes aren't Layer values at all).
@@ -70,12 +70,12 @@ namespace BH.Services.GameEditor.Settings
         [field: SerializeField] public FrameLinesDrawer.Config FrameLinesDrawerConfig { get; private set; } = FrameLinesDrawer.Config.Default;
         [field: SerializeField] public FrameTextDrawer.Config FrameTextDrawerConfig { get; private set; } = FrameTextDrawer.Config.Default;
         [field: SerializeField] public LaneTextDrawer.Config LaneTextDrawerConfig { get; private set; } = LaneTextDrawer.Config.Default;
-        // Boundaries: one line at every Layer row's edge (including the two outer edges) - separates rows in GlobalTimelineView.
+        // Boundaries: one line at every Layer row's edge (including the two outer edges) - separates rows in LevelTimelineView.
         [field: SerializeField] public LaneLinesDrawer.Config LaneLinesDrawerConfig { get; private set; } = LaneLinesDrawer.Config.DefaultBoundaries;
         [field: SerializeField] public TimelineItemsDrawer.Config TimelineItemsDrawerConfig { get; private set; } = TimelineItemsDrawer.Config.Default;
         [field: SerializeField] public TimeArrowDrawer.Config TimeArrowDrawerConfig { get; private set; } = TimeArrowDrawer.Config.Default;
-        // GlobalTimelineView clip tint for an object that came from a placed PrefabObject instance
-        // (the placement itself, or one of its materialized children) - see GlobalTimelineView.
+        // LevelTimelineView clip tint for an object that came from a placed PrefabObject instance
+        // (the placement itself, or one of its materialized children) - see LevelTimelineView.
         // RebuildFromLevelState/ITimelineItemsSource.GetItemTint.
         [field: SerializeField] public Color PrefabItemTintColor { get; private set; } = new(0.55f, 0.35f, 0.85f, 0.85f);
 
