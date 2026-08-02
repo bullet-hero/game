@@ -43,6 +43,10 @@ namespace BH.Services.GameEditor.Settings
         // manually, ListView.MakeItem would otherwise instantiate nothing).
         [field: SerializeField] public VisualTreeAsset LevelPrefabItemTemplate { get; private set; }
         [field: SerializeField] public VisualTreeAsset PrefabLibraryItemTemplate { get; private set; }
+        // NEW field - null until the author assigns Assets/UI Toolkit/UXML/Utils/ModificationItem.uxml
+        // to this slot in the Inspector, same caveat as LevelPrefabItemTemplate/PrefabLibraryItemTemplate
+        // above. Used by InspectorPrefabView's per-row Modifications list ("text" Label + "delete" Button).
+        [field: SerializeField] public VisualTreeAsset ModificationItemTemplate { get; private set; }
         [field: SerializeField] public float ConsoleMessageExistTime { get; private set; } = 3f;
         
         [field: SerializeField] public Texture[] FrameHierarchyElementIcons { get; private set; } = new Texture[4];

@@ -17,7 +17,12 @@ namespace BH.Services.GameEditor.Inspector
 {
     // Right-panel "Object" tab leaf for a placed PrefabObject instance - mirrors
     // InspectorTextureView's "id-reference button + selector popup" shape for PrefabId, plus a
-    // read-only listing of the placement's ObjectIds (inner -> materialized outer id).
+    // read-only listing of the placement's ObjectIds (inner -> materialized outer id) and
+    // Modifications (per-instance field overrides) - Modification values are shown via plain
+    // ToString(), no typed value renderer needed. Each Modification row has its own "x" button
+    // (OpLevelObjectRemoveModification) and there's a "Clear All" (OpLevelObjectClearModifications)
+    // for the whole set - both target the placement itself so LevelEditor.ResyncIfPrefabScoped
+    // resyncs it afterward, reverting the affected field(s) back to the template's own value.
     // "Edit Prefab" enters Prefab Mode (PrefabModeService).
     public class InspectorPrefabView : BaseInspectorObjectView<PrefabObject>
     {
@@ -29,6 +34,8 @@ namespace BH.Services.GameEditor.Inspector
         private readonly Button _editPrefab;
         private readonly Button _saveClosePrefab;
         private readonly VisualElement _objectIdsList;
+        private readonly VisualElement _modificationsList;
+        private readonly Button _modificationsClear;
 
         public InspectorPrefabView(LevelEditor editor, OperationPool operationPool, EditorSettings editorSettings,
             GameData gameData, PrefabSelectorView prefabSelector, PrefabModeService prefabModeService, VisualElement root)
@@ -42,6 +49,8 @@ namespace BH.Services.GameEditor.Inspector
             _editPrefab = root.Q<Button>("inspector-prefab-edit");
             _saveClosePrefab = root.Q<Button>("inspector-prefab-save-close");
             _objectIdsList = root.Q<VisualElement>("inspector-prefab-object-ids");
+            _modificationsList = root.Q<VisualElement>("inspector-prefab-modifications");
+            _modificationsClear = root.Q<Button>("inspector-prefab-modifications-clear");
 
             Hide();
         }
@@ -52,6 +61,7 @@ namespace BH.Services.GameEditor.Inspector
             _prefabId.SubscribeCallback<ClickEvent>(OnPrefabIdClicked).AddTo(BindDisposables);
             _editPrefab.SubscribeCallback<ClickEvent>(OnEditPrefabClicked).AddTo(BindDisposables);
             _saveClosePrefab.SubscribeCallback<ClickEvent>(OnSaveClosePrefabClicked).AddTo(BindDisposables);
+            _modificationsClear.SubscribeCallback<ClickEvent>(OnClearModificationsClicked).AddTo(BindDisposables);
             Editor.AnyApplied.Subscribe(OnOperationApplied).AddTo(BindDisposables);
             _prefabModeService.ModeChanged.Subscribe(_ => RefreshFields()).AddTo(BindDisposables);
         }
@@ -88,6 +98,18 @@ namespace BH.Services.GameEditor.Inspector
                     ? innerObj.Name : "?";
                 _objectIdsList.Add(CreateRow($"{innerName} ({pair.Key.value}) -> {pair.Value.value}"));
             }
+
+            _modificationsClear.SetEnabled(Object.Modifications.Count > 0);
+
+            _modificationsList.Clear();
+            foreach (var pair in Object.Modifications)
+            {
+                var innerName = template != null && template.Objects.TryGetValue(pair.Key.ObjectId, out var innerObj)
+                    ? innerObj.Name : "?";
+                var mod = pair.Value;
+                var text = $"{innerName} ({pair.Key.ObjectId.value}) . {mod.Key.Path} = {mod.Value}";
+                _modificationsList.Add(CreateModificationRow(text, pair.Key));
+            }
         }
 
         private static Label CreateRow(string text)
@@ -97,6 +119,14 @@ namespace BH.Services.GameEditor.Inspector
             label.style.fontSize = 14;
             label.style.whiteSpace = WhiteSpace.Normal;
             return label;
+        }
+
+        private VisualElement CreateModificationRow(string text, ModificationKey key)
+        {
+            var row = EditorSettings.ModificationItemTemplate.Instantiate();
+            row.Q<Label>("text").text = text;
+            row.Q<Button>("delete").clicked += () => OnDeleteModificationClicked(key);
+            return row;
         }
 
         private void OnPrefabIdClicked(ClickEvent evt)
@@ -110,6 +140,20 @@ namespace BH.Services.GameEditor.Inspector
         private void OnSaveClosePrefabClicked(ClickEvent evt)
         {
             _prefabModeService.ExitPrefabMode();
+        }
+        private void OnClearModificationsClicked(ClickEvent evt)
+        {
+            if (Object.Modifications.Count == 0) return;
+
+            var operation = OperationPool.Get<OpLevelObjectClearModifications>();
+            operation.Init(Object.ObjectId);
+            Editor.Execute(operation, GameData);
+        }
+        private void OnDeleteModificationClicked(ModificationKey key)
+        {
+            var operation = OperationPool.Get<OpLevelObjectRemoveModification>();
+            operation.Init(Object.ObjectId, key);
+            Editor.Execute(operation, GameData);
         }
         private void OnPrefabPicked(PrefabId prefabId)
         {

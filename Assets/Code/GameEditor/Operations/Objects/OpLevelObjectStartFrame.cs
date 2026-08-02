@@ -40,6 +40,7 @@ namespace BH.GameEditor.Operations.Objects
             return _previousStart;
         }
         protected override void SetValue(RectObject obj, int value) => obj.StartFrame = value;
+        protected override string ModificationPath => Names.StartFrameShort;
 
         public override bool ActiveState => true;
         protected override int GetValue(ref LevelState levelState) => _previousStart;

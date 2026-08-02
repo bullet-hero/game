@@ -1,5 +1,6 @@
 using BH.Core;
 using BH.GameEditor.Base;
+using BH.SDK.Models;
 using BH.SDK.Models.Objects;
 using BH.SDK.Models.Primitives.Resources;
 
@@ -12,6 +13,7 @@ namespace BH.GameEditor.Operations.Objects
         public override bool ActiveLevel => true;
         protected override TextureResourceId GetValue(TextureObject obj) => obj.TextureResourceId;
         protected override void SetValue(TextureObject obj, TextureResourceId value) => obj.TextureResourceId = value;
+        protected override string ModificationPath => Names.TextureResourceId;
 
         public override bool ActiveState => true;
         protected override TextureResourceId GetValue(ref LevelState levelState)

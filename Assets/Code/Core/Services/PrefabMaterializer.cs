@@ -3,6 +3,7 @@ using BH.SDK.Models;
 using BH.SDK.Models.Interfaces;
 using BH.SDK.Models.Objects;
 using BH.SDK.Models.Primitives;
+using BH.SDK.Utils;
 using BH.Shared.Utils;
 
 namespace BH.Core.Services
@@ -42,6 +43,7 @@ namespace BH.Core.Services
             }
 
             RemapParents(placement, template, hostScope);
+            ApplyModifications(placement, hostScope);
 
             if (!syncLevelState) return;
             var framerate = level.Settings.Framerate;
@@ -194,9 +196,23 @@ namespace BH.Core.Services
                     placement.ObjectIds.Remove(innerId);
                     removedOuterIds.Add(outerId);
                 }
+                // An inner object removed from the template invalidates any Modification keyed to
+                // it too - otherwise it stays as permanent dead weight in placement.Modifications,
+                // never reachable by ApplyModifications again (ObjectIds no longer has that inner
+                // id), yet never cleaned up on its own.
+                List<ModificationKey> staleModificationKeys = null;
+                foreach (var key in placement.Modifications.Keys)
+                {
+                    if (!staleInnerIds.Contains(key.ObjectId)) continue;
+                    (staleModificationKeys ??= new List<ModificationKey>()).Add(key);
+                }
+                if (staleModificationKeys != null)
+                    foreach (var key in staleModificationKeys)
+                        placement.Modifications.Remove(key);
             }
 
             RemapParents(placement, template, hostScope);
+            ApplyModifications(placement, hostScope);
 
             if (!syncLevelState) return;
 
@@ -254,6 +270,22 @@ namespace BH.Core.Services
                 outerObj.ParentObjectId = !innerParentId.IsValid() || innerParentId == ObjectId.PrefabRoot
                     ? placement.ObjectId
                     : placement.ObjectIds.GetValueOrDefault(innerParentId, innerParentId);
+            }
+        }
+
+        // Re-applies this placement's own per-instance overrides (see PrefabObject.Modifications'
+        // own doc comment) on top of the fresh template copy just written into hostScope - always
+        // last, after every other materialize/resync step, so a direct edit on a materialized child
+        // (recorded as a Modification by GameEditor's EditObjectOperation.RecordModification) keeps
+        // winning over the template's own value instead of being silently overwritten by the next
+        // "full replace" resync.
+        private static void ApplyModifications(PrefabObject placement, IObjectScope hostScope)
+        {
+            foreach (var pair in placement.Modifications)
+            {
+                if (!placement.ObjectIds.TryGetValue(pair.Key.ObjectId, out var outerId)) continue;
+                if (!hostScope.Objects.TryGetValue(outerId, out var outerObj)) continue;
+                outerObj.Apply(pair.Value);
             }
         }
 

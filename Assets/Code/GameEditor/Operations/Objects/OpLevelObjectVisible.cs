@@ -1,5 +1,6 @@
 ﻿using BH.Core;
 using BH.GameEditor.Base;
+using BH.SDK.Models;
 using BH.SDK.Models.Objects;
 
 namespace BH.GameEditor.Operations.Objects
@@ -11,6 +12,7 @@ namespace BH.GameEditor.Operations.Objects
         public override bool ActiveLevel => true;
         protected override bool GetValue(RectObject obj) => obj.Visible;
         protected override void SetValue(RectObject obj, bool value) => obj.Visible = value;
+        protected override string ModificationPath => Names.VisibleShort;
 
         public override bool ActiveState => true;
 

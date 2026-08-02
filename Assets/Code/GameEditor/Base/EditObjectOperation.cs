@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using BH.Core;
 using BH.GameEditor.Values;
 using BH.SDK.Models;
@@ -18,6 +19,14 @@ namespace BH.GameEditor.Base
         private OperationValueCached<TValue> _cachedValueMeta;
         private OperationValueCached<TValue> _cachedValueLevelState;
 
+        // The template's own JsonProperty path this field corresponds to (see BH.SDK.Utils.
+        // ModificationUtils/Names) - null (the default) means this field never participates in
+        // Modification recording. See RecordModification's own comment for why/when this matters.
+        protected virtual string ModificationPath => null;
+        private PrefabObject _modifiedPlacement;
+        private ModificationKey _modifiedKey;
+        private Modification _cachedModification;
+
         public virtual void Init(ObjectId objectId, TValue value)
         {
             ObjectId = objectId;
@@ -31,6 +40,10 @@ namespace BH.GameEditor.Base
             _cachedValueLevel.Reset();
             _cachedValueMeta.Reset();
             _cachedValueLevelState.Reset();
+
+            _modifiedPlacement = null;
+            _modifiedKey = default;
+            _cachedModification = null;
         }
 
         public override void Redo(Level level, LevelMeta meta, ref LevelState levelState)
@@ -54,16 +67,41 @@ namespace BH.GameEditor.Base
             var value = GetValue(obj);
             _cachedValueLevel.Set(value); // save
             SetValue(obj, Value);
+
+            RecordModification(level);
         }
         public void Undo(Level level)
         {
             var obj = (TObject)(TargetScope ?? level.Game).Objects[ObjectId];
             SetValue(obj, _cachedValueLevel.Get()); // return
+
+            RevertModification();
         }
 
         public virtual bool ActiveLevel => false;
         protected virtual TValue GetValue(TObject obj) => throw new NotImplementedOperation();
         protected virtual void SetValue(TObject obj, TValue value) => throw new NotImplementedOperation();
+
+        // A direct, level-scoped edit (TargetScope == level.Game, i.e. NOT inside Prefab Mode) that
+        // lands on a MATERIALIZED CHILD of some placement must also be recorded as a Modification
+        // on that placement, or the override would be silently discarded the next time ANYTHING in
+        // the owning template changes - ResyncPlacement fully replaces every materialized copy from
+        // the template on every edit (see PrefabMaterializer's own doc comment); ApplyModifications
+        // is what re-applies stored overrides afterward. Prefab-Mode edits (TargetScope is the
+        // Prefab itself) edit the template directly and need no such recording. Re-derived on every
+        // Redo (not just the first), mirroring _cachedValueLevel's own "capture what was there right
+        // before this specific application" semantics.
+        private void RecordModification(Level level)
+        {
+            if (ModificationPath == null)
+            {
+                _modifiedPlacement = null;
+                return;
+            }
+            ModificationRecorder.Record(TargetScope, level, ObjectId, ModificationPath, Value,
+                out _modifiedPlacement, out _modifiedKey, out _cachedModification);
+        }
+        private void RevertModification() => ModificationRecorder.Revert(_modifiedPlacement, _modifiedKey, _cachedModification);
 
         public void Redo(ref LevelState levelState)
         {

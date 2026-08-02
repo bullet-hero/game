@@ -1,6 +1,7 @@
 using BH.Core;
 using BH.GameEditor.Base;
 using BH.SDK.Models;
+using BH.SDK.Models.Objects;
 using BH.SDK.Models.Primitives;
 
 namespace BH.GameEditor.Operations.Objects
@@ -25,6 +26,14 @@ namespace BH.GameEditor.Operations.Objects
         private int _prevEnd;
         private int _prevLayer;
 
+        // See EditObjectOperation's own doc comment on RecordModification - a drag that lands on a
+        // materialized Prefab child needs the same per-instance override treatment as the equivalent
+        // numeric-field edit (OpLevelObjectLayer). Only Layer participates here, not StartFrame/
+        // EndFrame - dragging a child horizontally in time isn't in scope for the override system.
+        private PrefabObject _modifiedPlacement;
+        private ModificationKey _modifiedKey;
+        private Modification _cachedModification;
+
         public override string OperationNameKey => "op_level_object_move";
 
         public void Init(ObjectId objectId, int deltaFrame, int deltaLayer)
@@ -41,6 +50,10 @@ namespace BH.GameEditor.Operations.Objects
             _prevStart = 0;
             _prevEnd = 0;
             _prevLayer = 0;
+
+            _modifiedPlacement = null;
+            _modifiedKey = default;
+            _cachedModification = null;
         }
 
         public override void Redo(Level level, LevelMeta meta, ref LevelState levelState)
@@ -60,6 +73,9 @@ namespace BH.GameEditor.Operations.Objects
             // PrefabMaterializer.Resync instead (see EditorExtensions).
             if (scope == level.Game)
                 Apply(ref levelState, obj.StartFrame, obj.EndFrame, obj.Layer, level.Settings.Framerate);
+
+            ModificationRecorder.Record(TargetScope, level, ObjectId, Names.Layer, obj.Layer,
+                out _modifiedPlacement, out _modifiedKey, out _cachedModification);
         }
         public override void Undo(Level level, LevelMeta meta, ref LevelState levelState)
         {
@@ -71,6 +87,8 @@ namespace BH.GameEditor.Operations.Objects
 
             if (scope == level.Game)
                 Apply(ref levelState, _prevStart, _prevEnd, _prevLayer, level.Settings.Framerate);
+
+            ModificationRecorder.Revert(_modifiedPlacement, _modifiedKey, _cachedModification);
         }
 
         private void Apply(ref LevelState levelState, int startFrame, int endFrame, int layer, int framerate)
