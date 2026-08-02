@@ -87,6 +87,7 @@ namespace BH.Services.GameEditor.Views
         private readonly EditorInputCameraView _editorInputCameraView;
 
         private readonly SelectionService _selection;
+        private readonly KeySelectionService _keySelection;
         private readonly KeybindingsService _keybindings;
 
         private readonly CompositeDisposable _disposables;
@@ -105,7 +106,7 @@ namespace BH.Services.GameEditor.Views
             EffectSelectorView effectSelectorView, PrefabSelectorView prefabSelectorView,
             FontSelectorView fontSelectorView, StringLocalizedEditorView stringLocalizedEditorView,
             CurveEditorView curveEditorView, GradientEditorView gradientEditorView,
-            SelectionService selection, KeybindingsService keybindings,
+            SelectionService selection, KeySelectionService keySelection, KeybindingsService keybindings,
             GameData gameData, PlayerService playerService, PlayData playData,
             EditorService editorService, LevelEditor editor, UserLogger logger,
             LevelPlayer player, OperationBuffer operationBuffer, OperationPool operationPool,
@@ -129,6 +130,7 @@ namespace BH.Services.GameEditor.Views
             _panels = panels;
             _prefabModeService = prefabModeService;
             _selection = selection;
+            _keySelection = keySelection;
             _keybindings = keybindings;
 
             _settingsLevel = root.Q<Button>("level-settings");
@@ -306,12 +308,12 @@ namespace BH.Services.GameEditor.Views
         }
         private void OnUndoClicked(ClickEvent evt)
         {
-            var operation = _editor.Undo(_gameData);
+            var operation = _editor.UndoWithSelection(_gameData, _selection, _keySelection);
             _logger.Info($"Undo {operation.OperationNameKey}"); // TODO translate
         }
         private void OnRedoClicked(ClickEvent evt)
         {
-            var operation = _editor.Redo(_gameData);
+            var operation = _editor.RedoWithSelection(_gameData, _selection, _keySelection);
             _logger.Info($"Redo {operation.OperationNameKey}"); // TODO translate
         }
         private async void OnSaveClicked(ClickEvent evt)

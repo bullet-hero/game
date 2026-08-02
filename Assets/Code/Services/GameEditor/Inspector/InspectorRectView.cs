@@ -51,6 +51,7 @@ namespace BH.Services.GameEditor.Inspector
 
         private readonly OverrideToggle _nameOverride;
         private readonly OverrideToggle _visibleOverride;
+        private readonly OverrideToggle _parentOverride;
         private readonly OverrideToggle _startFrameOverride;
         private readonly OverrideToggle _endFrameOverride;
         private readonly OverrideToggle _layerOverride;
@@ -98,6 +99,7 @@ namespace BH.Services.GameEditor.Inspector
 
             _nameOverride = new OverrideToggle(editor, operationPool, gameData, root.Q<Toggle>("inspector-name-override"), Names.Name);
             _visibleOverride = new OverrideToggle(editor, operationPool, gameData, root.Q<Toggle>("inspector-visible-override"), Names.VisibleShort);
+            _parentOverride = new OverrideToggle(editor, operationPool, gameData, root.Q<Toggle>("inspector-parent-override"), Names.ParentObjectId);
             _startFrameOverride = new OverrideToggle(editor, operationPool, gameData, root.Q<Toggle>("inspector-start-frame-override"), Names.StartFrameShort);
             _endFrameOverride = new OverrideToggle(editor, operationPool, gameData, root.Q<Toggle>("inspector-end-frame-override"), Names.EndFrameShort);
             _layerOverride = new OverrideToggle(editor, operationPool, gameData, root.Q<Toggle>("inspector-layer-override"), Names.Layer);
@@ -155,6 +157,7 @@ namespace BH.Services.GameEditor.Inspector
 
             _nameOverride.Refresh(Object.ObjectId);
             _visibleOverride.Refresh(Object.ObjectId);
+            _parentOverride.Refresh(Object.ObjectId);
             _startFrameOverride.Refresh(Object.ObjectId);
             _endFrameOverride.Refresh(Object.ObjectId);
             _layerOverride.Refresh(Object.ObjectId);

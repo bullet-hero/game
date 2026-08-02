@@ -27,6 +27,20 @@ namespace BH.GameEditor.Base
         // this (the only base that mints brand-new ids).
         public IObjectIdCounter TargetCounter { get; set; }
 
+        // Opaque selection-restore payload - see Services.GameEditor's EditorExtensions.
+        // ExecuteAndSelect(Key)/RedoWithSelection/UndoWithSelection. Lets an operation that
+        // naturally causes an automatic selection change (e.g. creating a new object/keyframe, or
+        // moving a keyframe to a new frame) fold that selection change into its OWN undo step, so
+        // Undo restores whatever was selected right before this operation and Redo restores what
+        // was selected right after - without THIS layer (engine/UI-agnostic) needing to know about
+        // SelectionService/KeySelectionService/KeyId (all Services.GameEditor, an upper layer) at
+        // all, symmetric with TargetScope/TargetCounter's own "set once by the UI layer, replayed by
+        // LevelEditor" role. Concrete contents are always either ObjectId[] or KeyId[] (see
+        // EditorExtensions' ApplySelectionSnapshot) - this layer never inspects them. Most
+        // operations never touch these; they simply stay null (a no-op to apply).
+        public object SelectionSnapshotBefore { get; set; }
+        public object SelectionSnapshotAfter { get; set; }
+
         internal void Construct(LevelStateBuilder builder, PrefabMaterializer prefabMaterializer)
         {
             StateBuilder = builder;

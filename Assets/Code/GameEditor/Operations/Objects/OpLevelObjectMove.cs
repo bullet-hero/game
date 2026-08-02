@@ -74,7 +74,7 @@ namespace BH.GameEditor.Operations.Objects
             if (scope == level.Game)
                 Apply(ref levelState, obj.StartFrame, obj.EndFrame, obj.Layer, level.Settings.Framerate);
 
-            ModificationRecorder.Record(TargetScope, level, ObjectId, Names.Layer, obj.Layer,
+            ModificationRecorder.Record(scope, ObjectId, Names.Layer, obj.Layer,
                 out _modifiedPlacement, out _modifiedKey, out _cachedModification);
         }
         public override void Undo(Level level, LevelMeta meta, ref LevelState levelState)

@@ -82,15 +82,18 @@ namespace BH.GameEditor.Base
         protected virtual TValue GetValue(TObject obj) => throw new NotImplementedOperation();
         protected virtual void SetValue(TObject obj, TValue value) => throw new NotImplementedOperation();
 
-        // A direct, level-scoped edit (TargetScope == level.Game, i.e. NOT inside Prefab Mode) that
-        // lands on a MATERIALIZED CHILD of some placement must also be recorded as a Modification
-        // on that placement, or the override would be silently discarded the next time ANYTHING in
-        // the owning template changes - ResyncPlacement fully replaces every materialized copy from
-        // the template on every edit (see PrefabMaterializer's own doc comment); ApplyModifications
-        // is what re-applies stored overrides afterward. Prefab-Mode edits (TargetScope is the
-        // Prefab itself) edit the template directly and need no such recording. Re-derived on every
-        // Redo (not just the first), mirroring _cachedValueLevel's own "capture what was there right
-        // before this specific application" semantics.
+        // An edit that lands on a MATERIALIZED CHILD of some placement must also be recorded as a
+        // Modification on that placement, or the override would be silently discarded the next time
+        // ANYTHING in the owning template changes - ResyncPlacement fully replaces every materialized
+        // copy from the template on every edit (see PrefabMaterializer's own doc comment);
+        // ApplyModifications is what re-applies stored overrides afterward. This applies both to a
+        // direct level-scoped edit (TargetScope == level.Game) AND to a Prefab-Mode edit that lands
+        // on one of the ACTIVE template's own NESTED placements' already-flattened children -
+        // ModificationRecorder.Record no-ops correctly on its own whenever the edited object is
+        // scope's own natively-authored content (TryFindOwningPlacement finds nothing), which is the
+        // only case that must record no override; see ModificationRecorder's own doc comment.
+        // Re-derived on every Redo (not just the first), mirroring _cachedValueLevel's own "capture
+        // what was there right before this specific application" semantics.
         private void RecordModification(Level level)
         {
             if (ModificationPath == null)
@@ -98,7 +101,7 @@ namespace BH.GameEditor.Base
                 _modifiedPlacement = null;
                 return;
             }
-            ModificationRecorder.Record(TargetScope, level, ObjectId, ModificationPath, Value,
+            ModificationRecorder.Record(TargetScope ?? level.Game, ObjectId, ModificationPath, Value,
                 out _modifiedPlacement, out _modifiedKey, out _cachedModification);
         }
         private void RevertModification() => ModificationRecorder.Revert(_modifiedPlacement, _modifiedKey, _cachedModification);

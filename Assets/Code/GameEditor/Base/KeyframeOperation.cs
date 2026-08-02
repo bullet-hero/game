@@ -190,7 +190,7 @@ namespace BH.GameEditor.Base
                 _modifiedPlacement = null;
                 return;
             }
-            ModificationRecorder.Record(TargetScope, level, ObjectId, ModificationPath, GetKeyframes(obj).CopyList(),
+            ModificationRecorder.Record(TargetScope ?? level.Game, ObjectId, ModificationPath, GetKeyframes(obj).CopyList(),
                 out _modifiedPlacement, out _modifiedKey, out _cachedModification);
         }
         private void RevertModification() => ModificationRecorder.Revert(_modifiedPlacement, _modifiedKey, _cachedModification);

@@ -100,13 +100,22 @@ namespace BH.Services.GameEditor.Timelines
         private IFrameBounds _boundBounds;
         private KeyTrack[] _activeTracks = Array.Empty<KeyTrack>();
         private int _dataVersion;
-        // True whenever the bound object's keyframes "belong to" a prefab - either it's genuinely
-        // template-scoped (editing its content inside Prefab Mode - see GameData.ActivePrefabId),
-        // or it's a materialized child of some placement viewed normally (see
-        // PrefabMaterializer.TryFindOwningPlacement). Drives GetItemTint, mirroring
-        // LevelTimelineView's own prefab-sourced clip tinting. Never true for audio (Prefab scope
-        // only ever holds RectObject-derived objects).
-        private bool _boundIsPrefabRelated;
+        // Per-LANE (not per-object) "prefab-related" flag, recomputed every RebuildTracks - drives
+        // GetItemTint. Tint means "this track is still exactly what the template says" (inherited),
+        // NOT "this track has been overridden" - the same sense as point 1's clip-level tint (a
+        // placement/its descendants read as "prefab" while untouched). Two cases:
+        //  - the bound object IS a placement itself (obj is PrefabObject) - every lane tinted, it's
+        //    inherently prefab content (a placement's own fields aren't overridable the same way);
+        //  - otherwise, tint a lane only if the bound object is SOME placement's materialized child
+        //    (PrefabMaterializer.TryFindOwningPlacement, searched against ActiveObjectScope - either
+        //    level.Game outside Prefab Mode, or the active template while inside it, editing one of
+        //    ITS OWN nested placements' flattened children) AND that specific track has NO active
+        //    override yet (ModificationRecorder.TryFind returns false). The moment a keyframe is
+        //    added/edited/moved on the track (or the whole list gets rewritten), RecordModification
+        //    stores a whole-track override and the tint drops - the track is now instance-specific,
+        //    no longer "from the prefab". Same rule inside Prefab Mode and outside it (identical).
+        // Never true for audio (Prefab scope only ever holds RectObject-derived objects).
+        private bool[] _laneIsPrefabRelated = Array.Empty<bool>();
 
         private bool IsAudioBound => _boundAudioId.IsValid();
         private bool IsBound => _boundObjectId.IsValid() || IsAudioBound;
@@ -231,6 +240,15 @@ namespace BH.Services.GameEditor.Timelines
 
         private void BindObjectImpl(ObjectId objectId, RectObject obj)
         {
+            // SelectionService.ReaffirmSelection() re-emits OnAdd for whatever's ALREADY selected
+            // (to recover UI Toolkit focus-driven highlights after unrelated interactions - see its
+            // own doc comment) - every LevelEditor.AnyApplied, including a plain keyframe VALUE edit,
+            // triggers exactly one such re-emission for the currently selected object. Without this
+            // guard that gets treated as a genuine re-selection below, unconditionally wiping the
+            // keyframe selection the author just edited via _keySelection.DeselectAll() - i.e.
+            // editing a keyframe's value would deselect it on every single edit.
+            if (_boundObjectId == objectId) return;
+
             _audioSelection.DeselectAll(); // mutual exclusion - only one domain's tracks shown at once
             _keySelection.DeselectAll(); // the previously bound thing's keyframe selection is now stale
 
@@ -238,25 +256,31 @@ namespace BH.Services.GameEditor.Timelines
             _boundObject = obj;
             _boundBounds = obj;
             _activeTracks = GetTracksFor(obj);
-            _boundIsPrefabRelated = ComputeIsPrefabRelated(obj);
 
             SetLaneRange(0, _activeTracks.Length);
             RebuildTracks();
             UpdateBoundVisibility();
         }
 
-        // "Belongs to a prefab" the same way LevelTimelineView's own clip tinting means it (see
-        // that view's _prefabTaggedIds): either obj IS a nested placement (its own keyframes are
-        // shown here too), or the bound object is genuinely template-scoped (editing its content
-        // inside Prefab Mode - the placement that hosts the current session is never bindable here
-        // any more, see BindPrefabObject's own comment), or it's a materialized child of some
-        // placement viewed normally.
-        private bool ComputeIsPrefabRelated(RectObject obj)
+        // See _laneIsPrefabRelated's own doc comment for the three cases. Called once per lane from
+        // RecomputeLaneTints (RebuildTracks), not cached beyond that - stays live across edits.
+        private bool ComputeLaneIsPrefabRelated(KeyTrack track)
         {
-            if (obj is PrefabObject) return true;
-            if (_gameData.ActivePrefabId != null) return true;
+            if (IsAudioBound) return false;
+            if (_boundObject is PrefabObject) return true;
 
-            return PrefabMaterializer.TryFindOwningPlacement(_gameData.ActiveObjectScope, obj.ObjectId, out _);
+            var scope = _gameData.ActiveObjectScope;
+            if (!PrefabMaterializer.TryFindOwningPlacement(scope, _boundObjectId, out _)) return false;
+
+            var path = KeyTrackModificationPaths.Get(track);
+            return path != null && !ModificationRecorder.TryFind(scope, _boundObjectId, path, out _, out _, out _);
+        }
+        private void RecomputeLaneTints()
+        {
+            if (_laneIsPrefabRelated.Length != _activeTracks.Length)
+                _laneIsPrefabRelated = new bool[_activeTracks.Length];
+            for (var lane = 0; lane < _activeTracks.Length; lane++)
+                _laneIsPrefabRelated[lane] = ComputeLaneIsPrefabRelated(_activeTracks[lane]);
         }
 
         private void OnAudioTrackSelected(AudioId audioId)
@@ -270,7 +294,6 @@ namespace BH.Services.GameEditor.Timelines
             _boundAudioTrack = track;
             _boundBounds = track;
             _activeTracks = AudioTracks;
-            _boundIsPrefabRelated = false; // audio tracks are never prefab-scoped
 
             SetLaneRange(0, _activeTracks.Length);
             RebuildTracks();
@@ -289,7 +312,7 @@ namespace BH.Services.GameEditor.Timelines
         {
             _boundBounds = null;
             _activeTracks = Array.Empty<KeyTrack>();
-            _boundIsPrefabRelated = false;
+            _laneIsPrefabRelated = Array.Empty<bool>();
 
             ClearTimeline();
             _items.Clear();
@@ -332,6 +355,8 @@ namespace BH.Services.GameEditor.Timelines
                 unchecked { _dataVersion++; }
                 return;
             }
+
+            RecomputeLaneTints();
 
             // +PointWidthFrames of scroll-content padding at the end, NOT reflected in
             // _timeArrowDrawer.MaxFrame (grid lines/labels/arrow still only ever show real frames
@@ -504,23 +529,20 @@ namespace BH.Services.GameEditor.Timelines
                 {
                     var audioOperation = (IAudioKeyframeOperation)_operationPool.Get(AudioKeyOperationTypes.GetStructural((KeyTrack)keyId.Track));
                     audioOperation.InitMove(keyId.AsAudioId, keyId.Frame, newFrame);
-                    _levelEditor.Execute((LevelEditorOperation)audioOperation, _gameData);
-
-                    if (audioOperation.MoveSkipped) continue;
-                    _keySelection.Deselect(keyId);
-                    _keySelection.Select(new KeyId(keyId.AsAudioId, keyId.Track, newFrame));
+                    var newAudioKeyId = new KeyId(keyId.AsAudioId, keyId.Track, newFrame);
+                    _levelEditor.ExecuteAndReselectKeyUnlessSkipped((LevelEditorOperation)audioOperation, _gameData,
+                        _keySelection, keyId, newAudioKeyId, () => audioOperation.MoveSkipped);
                     continue;
                 }
 
+                // KeyId is (ObjectId, Track, Frame) - moving the frame changes identity, so
+                // re-select the moved key at its new KeyId (mirrors InspectorKeyView.OnFrameChanged) -
+                // folded into the move operation's own undo step, see ExecuteAndReselectKeyUnlessSkipped.
                 var operation = (IKeyframeOperation)_operationPool.Get(KeyOperationTypes.GetStructural((KeyTrack)keyId.Track, _boundObject));
                 operation.InitMove(keyId.AsObjectId, keyId.Frame, newFrame);
-                _levelEditor.Execute((LevelEditorOperation)operation, _gameData);
-
-                // KeyId is (ObjectId, Track, Frame) - moving the frame changes identity, so
-                // re-select the moved key at its new KeyId (mirrors InspectorKeyView.OnFrameChanged).
-                if (operation.MoveSkipped) continue;
-                _keySelection.Deselect(keyId);
-                _keySelection.Select(new KeyId(keyId.AsObjectId, keyId.Track, newFrame));
+                var newObjectKeyId = new KeyId(keyId.AsObjectId, keyId.Track, newFrame);
+                _levelEditor.ExecuteAndReselectKeyUnlessSkipped((LevelEditorOperation)operation, _gameData,
+                    _keySelection, keyId, newObjectKeyId, () => operation.MoveSkipped);
             }
         }
 
@@ -563,10 +585,7 @@ namespace BH.Services.GameEditor.Timelines
 
             if (_keyIdToTimelineId.ContainsKey(keyId)) return; // already a key there
 
-            ExecuteAdd(track, frame);
-
-            _keySelection.DeselectAll();
-            _keySelection.Select(keyId);
+            ExecuteAdd(track, frame, keyId);
         }
 
         private void OnKeySelectionAdd(KeyId key)
@@ -582,19 +601,22 @@ namespace BH.Services.GameEditor.Timelines
 
         // ==================== Keyframe CRUD (one OpKeyXxx per track, see GameEditor.Operations.Keyframes) ====================
 
-        private void ExecuteAdd(KeyTrack track, int frame)
+        // Auto-selecting the newly added keyframe is a side effect of this operation - folded into
+        // its own undo step via ExecuteAndSelectKey (see EditorExtensions' own doc comment), so
+        // Undo restores whatever key selection there was before, Redo reselects the new keyframe.
+        private void ExecuteAdd(KeyTrack track, int frame, KeyId keyId)
         {
             if (IsAudioBound)
             {
                 var audioOperation = _operationPool.Get(AudioKeyOperationTypes.GetStructural(track));
                 ((IAudioKeyframeOperation)audioOperation).InitAdd(_boundAudioId, frame);
-                _levelEditor.Execute(audioOperation, _gameData);
+                _levelEditor.ExecuteAndSelectKey(audioOperation, _gameData, _keySelection, keyId);
                 return;
             }
 
             var operation = _operationPool.Get(KeyOperationTypes.GetStructural(track, _boundObject));
             ((IKeyframeOperation)operation).InitAdd(_boundObjectId, frame);
-            _levelEditor.Execute(operation, _gameData);
+            _levelEditor.ExecuteAndSelectKey(operation, _gameData, _keySelection, keyId);
         }
         private void ExecuteRemove(KeyTrack track, int frame)
         {
@@ -669,7 +691,9 @@ namespace BH.Services.GameEditor.Timelines
         int ITimelineItemsSource.Version => unchecked(_dataVersion + _bindings.Version);
         bool ITimelineItemsSource.TryGetItem(int id, out TimelineItem item) => _items.TryGetValue(id, out item);
         string ITimelineItemsSource.GetItemText(int id) => string.Empty; // points don't show inline text in this pass
-        Color? ITimelineItemsSource.GetItemTint(int id) => _boundIsPrefabRelated ? _editorSettings.PrefabItemTintColor : null;
+        Color? ITimelineItemsSource.GetItemTint(int id) =>
+            _items.TryGetValue(id, out var item) && item.Lane < _laneIsPrefabRelated.Length && _laneIsPrefabRelated[item.Lane]
+                ? _editorSettings.PrefabItemTintColor : null;
 
         // ==================== ITimelineLaneSource ====================
 

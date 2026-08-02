@@ -193,12 +193,20 @@ namespace BH.Services.GameEditor.Timelines.Drawers
                     if (element.Content != null)
                         _onItemContentRefresh?.Invoke(element.Content, id);
 
-                    // Inline override on top of the template's own USS background - StyleKeyword.Null
-                    // reverts to whatever the template/USS would otherwise apply (no tint).
+                    // Inline override on top of the template's own visuals - StyleKeyword.Null
+                    // reverts to whatever the template/USS would otherwise apply (no tint). Which
+                    // style property depends on Config.tintBackgroundColor (see its own doc comment) -
+                    // a flat-color template (clips) blends into backgroundColor instead, since
+                    // unityBackgroundImageTintColor has no visible effect without a real image.
                     var tint = _source.GetItemTint(id);
-                    element.Container.style.backgroundColor = tint.HasValue
-                        ? new StyleColor(tint.Value)
-                        : new StyleColor(StyleKeyword.Null);
+                    if (_config.tintBackgroundColor)
+                        element.Container.style.backgroundColor = tint.HasValue
+                            ? new StyleColor(tint.Value)
+                            : new StyleColor(StyleKeyword.Null);
+                    else
+                        element.Container.style.unityBackgroundImageTintColor = tint.HasValue
+                            ? new StyleColor(tint.Value)
+                            : new StyleColor(StyleKeyword.Null);
                 }
             }
         }
@@ -501,6 +509,22 @@ namespace BH.Services.GameEditor.Timelines.Drawers
             /// 0). Symmetric counterpart to allowVerticalDrag, for a future drawer use case where
             /// only re-laning (not re-timing) should be draggable. </summary>
             public bool allowHorizontalDrag;
+            /// <summary> How GetItemTint's color is applied. True - blend into Container's flat
+            /// style.backgroundColor (LevelTimelineView/PrefabTimelineView/AudioTimelineView clips:
+            /// TimelineItem.uxml's ".timeline-item" class has no background-image, only a flat
+            /// background-color, so unityBackgroundImageTintColor would have no visible effect
+            /// there). False - style.unityBackgroundImageTintColor (LocalTimelineView/
+            /// EventsTimelineView points: TimelinePoint.uxml DOES set a real background-image, and
+            /// its own ".timeline-point" USS class already carries a base tint for :checked - an
+            /// opaque backgroundColor swap would hide that icon entirely). Either way
+            /// StyleKeyword.Null reverts to whatever the template/USS would otherwise apply (no
+            /// tint). This is a per-asset ScriptableObject field (EditorSettings) - since it was
+            /// added after TimelineItemsDrawerConfig/LocalTimelineItemsDrawerConfig/
+            /// EventsTimelineItemsDrawerConfig were already serialized, Unity fills it with the bare
+            /// C# default (false) on load rather than re-running Config.Default below, so it must be
+            /// set by hand once in the Inspector: TimelineItemsDrawerConfig (clips) -> true,
+            /// Local/EventsTimelineItemsDrawerConfig (points) -> leave false. </summary>
+            public bool tintBackgroundColor;
 
             public Config(VisualTreeAsset template)
             {
@@ -511,6 +535,7 @@ namespace BH.Services.GameEditor.Timelines.Drawers
                 warmupCount = 64;
                 allowVerticalDrag = true;
                 allowHorizontalDrag = true;
+                tintBackgroundColor = false;
             }
             public Config(VisualTreeAsset template,
                 float pixelsPerFrame, float laneHeight, float overscanPx, int warmupCount)
@@ -528,6 +553,7 @@ namespace BH.Services.GameEditor.Timelines.Drawers
                 this.warmupCount = warmupCount;
                 this.allowVerticalDrag = allowVerticalDrag;
                 this.allowHorizontalDrag = allowHorizontalDrag;
+                tintBackgroundColor = false;
             }
 
             public static Config Default => new()
@@ -539,6 +565,11 @@ namespace BH.Services.GameEditor.Timelines.Drawers
                 warmupCount = 64,
                 allowVerticalDrag = true,
                 allowHorizontalDrag = true,
+                // Backs LevelTimelineView/PrefabTimelineView/AudioTimelineView's clip config
+                // (TimelineItemsDrawerConfig) - clips have no background-image, see the field's own
+                // doc comment. Only applies to a freshly-created/reset asset - see that comment for
+                // why the EXISTING serialized TimelineItemsDrawerConfig value needs this set by hand.
+                tintBackgroundColor = true,
             };
         }
     }

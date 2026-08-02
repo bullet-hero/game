@@ -53,7 +53,7 @@ namespace BH.Services.GameEditor.Inspector
             _textView = new InspectorTextView(editor, operationPool, editorSettings, gameData,
                 stringLocalizedEditorView, fontSelectorView, root);
             _prefabView = new InspectorPrefabView(editor, operationPool, editorSettings, gameData,
-                prefabSelectorView, prefabModeService, root);
+                prefabSelectorView, prefabModeService, selection, root);
 
             _scrollView = root.Q<VisualElement>("inspector-scrollview");
             _placeholder = root.Q<VisualElement>("inspector-object-placeholder");

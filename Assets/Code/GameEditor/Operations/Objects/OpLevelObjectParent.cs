@@ -1,8 +1,10 @@
 using System.Collections.Generic;
 using BH.Core;
+using BH.Core.Utils;
 using BH.GameEditor.Base;
 using BH.SDK.Models;
 using BH.SDK.Models.Interfaces;
+using BH.SDK.Models.Objects;
 using BH.SDK.Models.Primitives;
 using BH.SDK.Rules;
 using Unity.Mathematics;
@@ -18,6 +20,7 @@ namespace BH.GameEditor.Operations.Objects
 
         private ObjectId _newParentId;
         private ObjectId _cachedOldParentId;
+        private int _cachedOldLayer;
 
         // Iron rule: a parent must span the entire lifetime of its child, so assigning a new
         // parent may need to stretch it (and, transitively, its own ancestors) to cover the
@@ -26,6 +29,17 @@ namespace BH.GameEditor.Operations.Objects
         private readonly List<ObjectId> _stretchedAncestorIds = new();
         private readonly List<int> _stretchedAncestorStarts = new();
         private readonly List<int> _stretchedAncestorEnds = new();
+
+        // Two independent fields overridden atomically by a reparent (Parent itself, and the
+        // compensated Layer below) - see EditObjectOperation's own doc comment on
+        // RecordModification/OpLevelObjectAlignment's matching two-field pattern. Wired by hand
+        // since this is a direct LevelEditorOperation, not an EditObjectOperation leaf.
+        private PrefabObject _modifiedPlacementParent;
+        private ModificationKey _modifiedKeyParent;
+        private Modification _cachedModificationParent;
+        private PrefabObject _modifiedPlacementLayer;
+        private ModificationKey _modifiedKeyLayer;
+        private Modification _cachedModificationLayer;
 
         public void Init(ObjectId objectId, ObjectId newParentId)
         {
@@ -37,9 +51,17 @@ namespace BH.GameEditor.Operations.Objects
             ObjectId = ObjectId.Null;
             _newParentId = ObjectId.Null;
             _cachedOldParentId = ObjectId.Null;
+            _cachedOldLayer = 0;
             _stretchedAncestorIds.Clear();
             _stretchedAncestorStarts.Clear();
             _stretchedAncestorEnds.Clear();
+
+            _modifiedPlacementParent = null;
+            _modifiedKeyParent = default;
+            _cachedModificationParent = null;
+            _modifiedPlacementLayer = null;
+            _modifiedKeyLayer = default;
+            _cachedModificationLayer = null;
         }
 
         public override void Redo(Level level, LevelMeta meta, ref LevelState levelState)
@@ -48,16 +70,34 @@ namespace BH.GameEditor.Operations.Objects
             var syncLevelState = scope == level.Game;
             var child = scope.Objects[ObjectId];
             _cachedOldParentId = child.ParentObjectId;
+            _cachedOldLayer = child.Layer;
 
-            // Layer (like Position/Rotation/Scale) is local to the immediate parent everywhere
-            // (see BH.Core.Utils.LayerMath) and is deliberately left uncompensated here - the
-            // child's effective/global layer is allowed to jump on reparent, consistent with how
-            // the other transform fields already behave un-compensated in this same operation.
+            // Layer is local to the immediate parent everywhere (see BH.Core.Utils.LayerMath) - a
+            // reparent alone would otherwise silently change the child's EFFECTIVE/global layer
+            // just because the new parent's own accumulated layer differs. Preserve the global
+            // layer by compensating the local Layer field: snapshot the global layer under the OLD
+            // parent, reassign, then solve for whatever local Layer keeps the global layer the same
+            // under the NEW parent.
+            var globalLayerBefore = LayerMath.GetGlobalLayer(child, scope);
             child.ParentObjectId = _newParentId;
+            child.Layer = globalLayerBefore - LayerMath.GetGlobalLayer(_newParentId, scope);
+
             // An object inside a Prefab template has no LevelState entry of its own to touch - see
             // KeyframeOperation's matching comment; the change reaches the canvas via
             // PrefabMaterializer.Resync instead (see EditorExtensions).
-            if (syncLevelState) levelState.Ids.Id2ParentId[ObjectId] = _newParentId;
+            if (syncLevelState)
+            {
+                levelState.Ids.Id2ParentId[ObjectId] = _newParentId;
+                levelState.Instances.Layers[ObjectId] = child.Layer;
+            }
+
+            // A direct, level-scoped edit on a materialized Prefab child - see ModificationRecorder's
+            // own doc comment. No-ops for a non-Prefab-child object (TryFindOwningPlacement finds
+            // nothing) or while editing a template directly in Prefab Mode.
+            ModificationRecorder.Record(scope, ObjectId, Names.ParentObjectId, child.ParentObjectId,
+                out _modifiedPlacementParent, out _modifiedKeyParent, out _cachedModificationParent);
+            ModificationRecorder.Record(scope, ObjectId, Names.Layer, child.Layer,
+                out _modifiedPlacementLayer, out _modifiedKeyLayer, out _cachedModificationLayer);
 
             _stretchedAncestorIds.Clear();
             _stretchedAncestorStarts.Clear();
@@ -74,7 +114,15 @@ namespace BH.GameEditor.Operations.Objects
 
             var child = scope.Objects[ObjectId];
             child.ParentObjectId = _cachedOldParentId;
-            if (syncLevelState) levelState.Ids.Id2ParentId[ObjectId] = _cachedOldParentId;
+            child.Layer = _cachedOldLayer;
+            if (syncLevelState)
+            {
+                levelState.Ids.Id2ParentId[ObjectId] = _cachedOldParentId;
+                levelState.Instances.Layers[ObjectId] = _cachedOldLayer;
+            }
+
+            ModificationRecorder.Revert(_modifiedPlacementParent, _modifiedKeyParent, _cachedModificationParent);
+            ModificationRecorder.Revert(_modifiedPlacementLayer, _modifiedKeyLayer, _cachedModificationLayer);
         }
 
         // Walks the ancestor chain starting at the new parent, stretching each one that doesn't

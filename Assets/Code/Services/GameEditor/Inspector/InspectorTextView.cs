@@ -33,8 +33,7 @@ namespace BH.Services.GameEditor.Inspector
         private readonly OverrideToggle _textOverride;
         private readonly OverrideToggle _fontIdOverride;
         private readonly OverrideToggle _wordWrapOverride;
-        private readonly OverrideToggle _horizontalAlignmentOverride;
-        private readonly OverrideToggle _verticalAlignmentOverride;
+        private readonly OverrideToggle _alignmentOverride;
 
         public InspectorTextView(LevelEditor editor, OperationPool operationPool,
             EditorSettings editorSettings, GameData gameData, StringLocalizedEditorView localizedEditor,
@@ -52,8 +51,8 @@ namespace BH.Services.GameEditor.Inspector
             _textOverride = new OverrideToggle(editor, operationPool, gameData, root.Q<Toggle>("inspector-text-override"), Names.Text);
             _fontIdOverride = new OverrideToggle(editor, operationPool, gameData, root.Q<Toggle>("inspector-font-id-override"), Names.FontResourceId);
             _wordWrapOverride = new OverrideToggle(editor, operationPool, gameData, root.Q<Toggle>("inspector-word-wrap-override"), Names.WordWrap);
-            _horizontalAlignmentOverride = new OverrideToggle(editor, operationPool, gameData, root.Q<Toggle>("inspector-alignment-h-override"), Names.HorizontalAlignment);
-            _verticalAlignmentOverride = new OverrideToggle(editor, operationPool, gameData, root.Q<Toggle>("inspector-alignment-v-override"), Names.VerticalAlignment);
+            _alignmentOverride = new OverrideToggle(editor, operationPool, gameData, root.Q<Toggle>("inspector-alignment-override"),
+                Names.HorizontalAlignment, Names.VerticalAlignment);
 
             _alignment = new TextAlignmentGridWrapper();
             _alignment.Add(root.Q<Button>("inspector-alignment-LT"), TextObjectHorizontalAlignment.Left, TextObjectVerticalAlignment.Top);
@@ -107,8 +106,7 @@ namespace BH.Services.GameEditor.Inspector
             _textOverride.Refresh(Object.ObjectId);
             _fontIdOverride.Refresh(Object.ObjectId);
             _wordWrapOverride.Refresh(Object.ObjectId);
-            _horizontalAlignmentOverride.Refresh(Object.ObjectId);
-            _verticalAlignmentOverride.Refresh(Object.ObjectId);
+            _alignmentOverride.Refresh(Object.ObjectId);
         }
 
         private void OnTextChanged(IString value)

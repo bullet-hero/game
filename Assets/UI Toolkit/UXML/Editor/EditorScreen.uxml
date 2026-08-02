@@ -173,7 +173,7 @@
                                 </ui:ScrollView>
                             </ui:VisualElement>
                         </ui:VisualElement>
-                        <ui:Label text="Select something" name="local-timeline-placeholder" class="text1" style="flex-grow: 1; -unity-text-align: middle-center; display: none;"/>
+                        <ui:Label text="Select something" name="local-timeline-placeholder" class="text1" style="flex-grow: 1; height: 100%; -unity-text-align: middle-center; display: none;"/>
                     </ui:Tab>
                     <ui:Tab label="Audio" name="timeline-audio-tab" tabindex="2" style="flex-grow: 1;">
                         <ui:VisualElement name="timeline-container" style="flex-grow: 1;">
@@ -241,7 +241,7 @@
                                 </ui:ScrollView>
                             </ui:VisualElement>
                         </ui:VisualElement>
-                        <ui:Label text="Not editing a Prefab" name="prefab-timeline-placeholder" class="text1" style="flex-grow: 1; -unity-text-align: middle-center; display: none;"/>
+                        <ui:Label text="Not editing a Prefab" name="prefab-timeline-placeholder" class="text1" style="flex-grow: 1; height: 100%; -unity-text-align: middle-center; display: none;"/>
                     </ui:Tab>
                 </ui:TabView>
             </ui:VisualElement>
@@ -256,6 +256,7 @@
                             <ui:Button text="↑" name="inspector-select-parent" class="btn1" style="flex-shrink: 0; aspect-ratio: 1; height: 100%; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; font-size: 24px; -unity-text-align: middle-center;"/>
                             <ui:Button text="No Parent" name="inspector-parent-btn" class="btn1" style="flex-shrink: 1; flex-grow: 1; font-size: 20px;"/>
                             <ui:Toggle name="inspector-visible-override" class="override-toggle"/>
+                            <ui:Toggle name="inspector-parent-override" class="override-toggle"/>
                         </ui:VisualElement>
                         <ui:VisualElement class="inspector-fields" style="flex-grow: 1; flex-direction: row;">
                             <ui:DropdownField index="0" choices="Rect,Texture,Effect,Text,Prefab" name="inspector-type" class="dropdown1" style="flex-grow: 1; margin-top: 0; margin-right: 0; margin-bottom: 0; margin-left: 0; padding-top: 1px; padding-right: 1px; padding-bottom: 1px; padding-left: 1px;"/>
@@ -333,8 +334,7 @@
                             </ui:VisualElement>
                             <ui:VisualElement class="inspector-fields" style="flex-grow: 1; flex-direction: row;">
                                 <ui:Label text="Text Alignment" class="text1" style="flex-grow: 1;"/>
-                                <ui:Toggle name="inspector-alignment-h-override" class="override-toggle"/>
-                                <ui:Toggle name="inspector-alignment-v-override" class="override-toggle"/>
+                                <ui:Toggle name="inspector-alignment-override" class="override-toggle"/>
                                 <ui:VisualElement>
                                     <ui:VisualElement style="flex-grow: 1; flex-direction: row;">
                                         <ui:Button name="inspector-alignment-LT" class="btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Anchor_1%20Left_Top.psd?fileID=2800000&amp;guid=0fbb6cbf7fca9da4ba90c743a4832ee9&amp;type=3#Anchor_1 Left_Top&quot;); aspect-ratio: 1;"/>
@@ -360,16 +360,16 @@
                             </ui:VisualElement>
                             <ui:Button text="Edit Prefab" name="inspector-prefab-edit" class="btn1 inspector-fields" style="font-size: 20px; min-height: 50px;"/>
                             <ui:Button text="Save &amp; Close Prefab" name="inspector-prefab-save-close" class="btn1 inspector-fields" style="font-size: 20px; display: none; min-height: 50px;"/>
-                            <ui:Label text="Object Ids" class="text1" style="margin-top: 6px; -unity-font-style: bold;"/>
-                            <ui:VisualElement name="inspector-prefab-object-ids" style="flex-direction: column;"/>
-                            <ui:VisualElement style="flex-direction: row; align-items: center; margin-top: 6px;">
-                                <ui:Label text="Modifications" class="text1" style="flex-grow: 1; -unity-font-style: bold;"/>
+                            <ui:Foldout text="Object Ids" value="true" class="foldout1" style="margin-top: 6px;">
+                                <ui:VisualElement name="inspector-prefab-object-ids" style="flex-direction: column;"/>
+                            </ui:Foldout>
+                            <ui:Foldout text="Modifications" value="true" class="foldout1" style="margin-top: 6px;">
                                 <ui:Button text="Clear All" name="inspector-prefab-modifications-clear" class="btn1" style="font-size: 14px;"/>
-                            </ui:VisualElement>
-                            <ui:VisualElement name="inspector-prefab-modifications" style="flex-direction: column;"/>
+                                <ui:VisualElement name="inspector-prefab-modifications" style="flex-direction: column;"/>
+                            </ui:Foldout>
                         </ui:Foldout>
                     </ui:ScrollView>
-                    <ui:Label text="Select any object" name="inspector-object-placeholder" class="text1" style="flex-grow: 1; -unity-text-align: middle-center; display: none;"/>
+                    <ui:Label text="Select any object" name="inspector-object-placeholder" class="text1" style="flex-grow: 1; height: 100%; -unity-text-align: middle-center; display: none;"/>
                 </ui:Tab>
                 <ui:Tab label="Keyframe" name="inspector-keyframe-tab" tabindex="1" style="flex-grow: 1;">
                     <ui:ScrollView class="scrollview1" style="flex-grow: 1; height: 100%;">
@@ -499,7 +499,7 @@
                             <ui:Label text="Player Collision" name="dummy-text" class="text1"/>
                         </ui:Foldout>
                     </ui:ScrollView>
-                    <ui:Label text="Select any keyframe" name="keyframe-placeholder" class="text1" style="flex-grow: 1; -unity-text-align: middle-center; display: none;"/>
+                    <ui:Label text="Select any keyframe" name="keyframe-placeholder" class="text1" style="flex-grow: 1; height: 100%; -unity-text-align: middle-center; display: none;"/>
                 </ui:Tab>
                 <ui:Tab label="Effect" name="inspector-effect-tab" tabindex="2" style="flex-grow: 1;">
                     <ui:ScrollView class="scrollview1" style="flex-grow: 1; height: 100%;">
@@ -582,7 +582,7 @@
                             <ui:Foldout text="Color" name="effect-color-foldout" value="false" class="foldout1"/>
                         </ui:VisualElement>
                     </ui:ScrollView>
-                    <ui:Label text="Select any effect object" name="effect-placeholder" class="text1" style="flex-grow: 1; -unity-text-align: middle-center; display: none;"/>
+                    <ui:Label text="Select any effect object" name="effect-placeholder" class="text1" style="flex-grow: 1; height: 100%; -unity-text-align: middle-center; display: none;"/>
                 </ui:Tab>
                 <ui:Tab label="Audio" name="inspector-audio-tab" tabindex="3" style="flex-grow: 1;">
                     <ui:ScrollView class="scrollview1" style="flex-grow: 1; height: 100%;">
@@ -624,7 +624,7 @@
                         <ui:Foldout text="Normalize" name="audio-effect-normalize-foldout" value="false" class="foldout1"/>
                         <ui:Foldout text="Param EQ" name="audio-effect-parameq-foldout" value="false" class="foldout1"/>
                     </ui:ScrollView>
-                    <ui:Label text="Select any audio track" name="audio-placeholder" class="text1" style="flex-grow: 1; -unity-text-align: middle-center; display: none;"/>
+                    <ui:Label text="Select any audio track" name="audio-placeholder" class="text1" style="flex-grow: 1; height: 100%; -unity-text-align: middle-center; display: none;"/>
                 </ui:Tab>
                 <ui:Tab label="Prefab" name="inspector-prefab-mode-tab" tabindex="4" style="flex-grow: 1;">
                     <ui:ScrollView class="scrollview1" style="flex-grow: 1; height: 100%;">
@@ -638,7 +638,7 @@
                             </ui:Foldout>
                         </ui:VisualElement>
                     </ui:ScrollView>
-                    <ui:Label text="Not editing a Prefab" name="prefab-mode-placeholder" class="text1" style="flex-grow: 1; -unity-text-align: middle-center; display: none;"/>
+                    <ui:Label text="Not editing a Prefab" name="prefab-mode-placeholder" class="text1" style="flex-grow: 1; height: 100%; -unity-text-align: middle-center; display: none;"/>
                 </ui:Tab>
             </ui:TabView>
             <ui:Button text="" name="right-panel-close" class="btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Clear.psd?fileID=2800000&amp;guid=486f41415993c214fb4679ddbb568b1d&amp;type=3#Clear&quot;); position: absolute; top: 0; right: 0; width: 40px; height: 40px;"/>

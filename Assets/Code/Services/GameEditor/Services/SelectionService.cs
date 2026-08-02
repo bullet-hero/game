@@ -135,11 +135,16 @@ namespace BH.Services.GameEditor.Services
             if (SelectedIds.Count == 0) return;
 
             using var selectedIds = SelectedIds.ToNativeArray(Allocator.Temp);
+            // Clear BEFORE firing OnRemove, not after - a listener that checks SelectedCount inside
+            // its own OnRemove handler (e.g. InspectorView.OnRemove's "show the placeholder once
+            // nothing is left selected") must see the count already at 0, not whatever it was before
+            // this call. Firing first and clearing afterward left SelectedCount non-zero for the
+            // entire loop, so that kind of "is anything still selected" check never actually fired.
+            SelectedIds.Clear();
             foreach (var selectedId in selectedIds)
                 _onRemove.OnNext(selectedId);
 
-            BHLogger.Log<SelectionService>($"Deselect all, lastCount={SelectedCount}");
-            SelectedIds.Clear();
+            BHLogger.Log<SelectionService>($"Deselect all, lastCount={selectedIds.Length}");
         }
 
         // Re-emits OnAdd for everything already selected, WITHOUT touching SelectedIds itself.

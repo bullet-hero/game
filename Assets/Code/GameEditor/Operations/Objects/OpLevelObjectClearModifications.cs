@@ -11,7 +11,7 @@ namespace BH.GameEditor.Operations.Objects
 {
     // Clears every per-instance override (Modification) on a placement at once - e.g. via the
     // Inspector's "Modifications" list "Clear All" button. Same IObjectTargetedOperation/Resync
-    // mechanics as OpLevelObjectRemoveModification, just for the whole set.
+    // mechanics as OpLevelObjectRemoveModifications, just for the whole set instead of a subset.
     public class OpLevelObjectClearModifications : LevelEditorOperation, IObjectTargetedOperation
     {
         public override string OperationNameKey => "op_level_object_clear_modifications";

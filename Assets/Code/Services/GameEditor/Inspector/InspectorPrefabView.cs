@@ -19,15 +19,16 @@ namespace BH.Services.GameEditor.Inspector
     // InspectorTextureView's "id-reference button + selector popup" shape for PrefabId, plus a
     // read-only listing of the placement's ObjectIds (inner -> materialized outer id) and
     // Modifications (per-instance field overrides) - Modification values are shown via plain
-    // ToString(), no typed value renderer needed. Each Modification row has its own "x" button
-    // (OpLevelObjectRemoveModification) and there's a "Clear All" (OpLevelObjectClearModifications)
-    // for the whole set - both target the placement itself so LevelEditor.ResyncIfPrefabScoped
-    // resyncs it afterward, reverting the affected field(s) back to the template's own value.
-    // "Edit Prefab" enters Prefab Mode (PrefabModeService).
+    // ToString(), no typed value renderer needed. Clicking a Modification row selects the object it
+    // targets; each row's own "x" button (OpLevelObjectRemoveModifications, one-key list) and the
+    // "Clear All" button (OpLevelObjectClearModifications) both target the placement itself so
+    // LevelEditor.ResyncIfPrefabScoped resyncs it afterward, reverting the affected field(s) back to
+    // the template's own value. "Edit Prefab" enters Prefab Mode (PrefabModeService).
     public class InspectorPrefabView : BaseInspectorObjectView<PrefabObject>
     {
         private readonly PrefabSelectorView _prefabSelector;
         private readonly PrefabModeService _prefabModeService;
+        private readonly SelectionService _selection;
 
         private readonly Foldout _foldout;
         private readonly Button _prefabId;
@@ -38,11 +39,13 @@ namespace BH.Services.GameEditor.Inspector
         private readonly Button _modificationsClear;
 
         public InspectorPrefabView(LevelEditor editor, OperationPool operationPool, EditorSettings editorSettings,
-            GameData gameData, PrefabSelectorView prefabSelector, PrefabModeService prefabModeService, VisualElement root)
+            GameData gameData, PrefabSelectorView prefabSelector, PrefabModeService prefabModeService,
+            SelectionService selection, VisualElement root)
             : base(editor, operationPool, editorSettings, gameData, root)
         {
             _prefabSelector = prefabSelector;
             _prefabModeService = prefabModeService;
+            _selection = selection;
 
             _foldout = root.Q<Foldout>("inspector-prefab-foldout");
             _prefabId = root.Q<Button>("inspector-prefab-id");
@@ -124,9 +127,21 @@ namespace BH.Services.GameEditor.Inspector
         private VisualElement CreateModificationRow(string text, ModificationKey key)
         {
             var row = EditorSettings.ModificationItemTemplate.Instantiate();
-            row.Q<Label>("text").text = text;
+            var label = row.Q<Label>("text");
+            label.text = text;
+            label.RegisterCallback<ClickEvent>(_ => OnModificationRowClicked(key));
             row.Q<Button>("delete").clicked += () => OnDeleteModificationClicked(key);
             return row;
+        }
+
+        // Plain manual selection, like clicking the object anywhere else (3D scene/timeline/
+        // hierarchy) - not folded into undo (see EditorExtensions.ExecuteAndSelect, which is only
+        // for selection that happens as a side effect of an actual operation).
+        private void OnModificationRowClicked(ModificationKey key)
+        {
+            if (!Object.ObjectIds.TryGetValue(key.ObjectId, out var outerId)) return;
+            _selection.DeselectAll();
+            _selection.Select(outerId);
         }
 
         private void OnPrefabIdClicked(ClickEvent evt)
@@ -151,8 +166,8 @@ namespace BH.Services.GameEditor.Inspector
         }
         private void OnDeleteModificationClicked(ModificationKey key)
         {
-            var operation = OperationPool.Get<OpLevelObjectRemoveModification>();
-            operation.Init(Object.ObjectId, key);
+            var operation = OperationPool.Get<OpLevelObjectRemoveModifications>();
+            operation.Init(Object.ObjectId, new[] { key });
             Editor.Execute(operation, GameData);
         }
         private void OnPrefabPicked(PrefabId prefabId)
