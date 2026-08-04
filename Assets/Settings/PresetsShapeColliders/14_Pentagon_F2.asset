@@ -13,7 +13,8 @@ MonoBehaviour:
   m_Name: 14_Pentagon_F2
   m_EditorClassIdentifier: Core::Core.Models.Scriptables.CompositeColliderShape
   _guid:
-    m_SerializedGuid: 9dbcbd79-2cbc-48fe-a063-d4961fe671b0
+    m_SerializedGuid: 00000000-0000-0000-0000-00000000000e
+  _colliderIndex: 14
   <VisualPivot>k__BackingField:
     x: 0.5
     y: 0.449739

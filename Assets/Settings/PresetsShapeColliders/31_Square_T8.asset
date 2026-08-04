@@ -13,7 +13,8 @@ MonoBehaviour:
   m_Name: 31_Square_T8
   m_EditorClassIdentifier: Core::Core.Models.Scriptables.CompositeColliderShape
   _guid:
-    m_SerializedGuid: 382dfd28-4990-4618-bebd-d7682711ff80
+    m_SerializedGuid: 00000000-0000-0000-0000-00000000001f
+  _colliderIndex: 31
   <VisualPivot>k__BackingField:
     x: 0.5
     y: 0.5

@@ -13,7 +13,8 @@ MonoBehaviour:
   m_Name: 69_Nonagon_T2
   m_EditorClassIdentifier: Core::Core.Models.Scriptables.CompositeColliderShape
   _guid:
-    m_SerializedGuid: a9b961e7-edf4-47d0-8ba8-021b9fc1aec2
+    m_SerializedGuid: 00000000-0000-0000-0000-000000000045
+  _colliderIndex: 69
   <VisualPivot>k__BackingField:
     x: 0.5
     y: 0.484907

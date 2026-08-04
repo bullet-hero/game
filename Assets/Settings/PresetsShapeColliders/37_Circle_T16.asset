@@ -13,7 +13,8 @@ MonoBehaviour:
   m_Name: 37_Circle_T16
   m_EditorClassIdentifier: Core::Core.Models.Scriptables.CompositeColliderShape
   _guid:
-    m_SerializedGuid: e0eb06d3-0a7c-476e-abab-1010121f5019
+    m_SerializedGuid: 00000000-0000-0000-0000-000000000025
+  _colliderIndex: 37
   <VisualPivot>k__BackingField:
     x: 0.5
     y: 0.5

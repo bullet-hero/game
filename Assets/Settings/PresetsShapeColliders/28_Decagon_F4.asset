@@ -13,7 +13,8 @@ MonoBehaviour:
   m_Name: 28_Decagon_F4
   m_EditorClassIdentifier: Core::Core.Models.Scriptables.CompositeColliderShape
   _guid:
-    m_SerializedGuid: 2b620a84-fddc-4d21-9069-26110a9ea2bd
+    m_SerializedGuid: 00000000-0000-0000-0000-00000000001c
+  _colliderIndex: 28
   <VisualPivot>k__BackingField:
     x: 0.5
     y: 0.5

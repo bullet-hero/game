@@ -13,7 +13,8 @@ MonoBehaviour:
   m_Name: 74_Decagon_T2
   m_EditorClassIdentifier: Core::Core.Models.Scriptables.CompositeColliderShape
   _guid:
-    m_SerializedGuid: 8c4bd995-79ab-459a-8585-b6927aaec92d
+    m_SerializedGuid: 00000000-0000-0000-0000-00000000004a
+  _colliderIndex: 74
   <VisualPivot>k__BackingField:
     x: 0.5
     y: 0.5

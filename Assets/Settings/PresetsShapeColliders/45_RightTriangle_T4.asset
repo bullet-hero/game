@@ -13,7 +13,8 @@ MonoBehaviour:
   m_Name: 45_RightTriangle_T4
   m_EditorClassIdentifier: Core::Core.Models.Scriptables.CompositeColliderShape
   _guid:
-    m_SerializedGuid: 4fa22c48-90bd-40c5-a043-2470cded844b
+    m_SerializedGuid: 00000000-0000-0000-0000-00000000002d
+  _colliderIndex: 45
   <VisualPivot>k__BackingField:
     x: 0.5
     y: 0.5

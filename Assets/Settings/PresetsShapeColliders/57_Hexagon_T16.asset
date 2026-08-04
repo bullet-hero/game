@@ -13,7 +13,8 @@ MonoBehaviour:
   m_Name: 57_Hexagon_T16
   m_EditorClassIdentifier: Core::Core.Models.Scriptables.CompositeColliderShape
   _guid:
-    m_SerializedGuid: 8a362b75-f066-4a34-bd60-f89e853a72d2
+    m_SerializedGuid: 00000000-0000-0000-0000-000000000039
+  _colliderIndex: 57
   <VisualPivot>k__BackingField:
     x: 0.5
     y: 0.5

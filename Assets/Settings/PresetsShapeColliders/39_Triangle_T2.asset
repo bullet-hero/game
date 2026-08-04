@@ -13,7 +13,8 @@ MonoBehaviour:
   m_Name: 39_Triangle_T2
   m_EditorClassIdentifier: Core::Core.Models.Scriptables.CompositeColliderShape
   _guid:
-    m_SerializedGuid: f2a32f8a-e8af-4d1e-8a3d-d112b78de539
+    m_SerializedGuid: 00000000-0000-0000-0000-000000000027
+  _colliderIndex: 39
   <VisualPivot>k__BackingField:
     x: 0.5
     y: 0.35557
