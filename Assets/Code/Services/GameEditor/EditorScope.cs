@@ -53,6 +53,7 @@ namespace BH.Services.GameEditor
             builder.Register<GizmosModeService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<GizmosOverlayService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<GizmosInputService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
+            builder.Register<GizmosModeKeybindingService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<AudioSelectionService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<DeleteSelectionService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<ObjectSearchService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();

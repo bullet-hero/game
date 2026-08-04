@@ -21,8 +21,16 @@ namespace BH.Services.Shared
         public readonly InputAction ShiftAction = InputSystem.actions.FindAction("Shift");
         public readonly InputAction ControlAction = InputSystem.actions.FindAction("Control");
         public readonly InputAction DeleteAction = InputSystem.actions.FindAction("Delete");
-        
+
         public readonly InputAction CancelAction = InputSystem.actions.FindAction("Cancel");
+
+        public readonly InputAction Digit1Action = InputSystem.actions.FindAction("1");
+        public readonly InputAction Digit2Action = InputSystem.actions.FindAction("2");
+        public readonly InputAction Digit3Action = InputSystem.actions.FindAction("3");
+        public readonly InputAction Digit4Action = InputSystem.actions.FindAction("4");
+        public readonly InputAction Digit5Action = InputSystem.actions.FindAction("5");
+        public readonly InputAction Digit6Action = InputSystem.actions.FindAction("6");
+        public readonly InputAction Digit7Action = InputSystem.actions.FindAction("7");
 
         private readonly CompositeDisposable _disposables = new(4);
         
@@ -46,7 +54,15 @@ namespace BH.Services.Shared
         public IDisposable SubscribeDelete(Handler handler) => SubscribeImpl(DeleteAction, handler);
         
         public IDisposable SubscribeCancel(Handler handler) => SubscribeImpl(CancelAction, handler);
-        
+
+        public IDisposable SubscribeDigit1(Handler handler) => SubscribeImpl(Digit1Action, handler);
+        public IDisposable SubscribeDigit2(Handler handler) => SubscribeImpl(Digit2Action, handler);
+        public IDisposable SubscribeDigit3(Handler handler) => SubscribeImpl(Digit3Action, handler);
+        public IDisposable SubscribeDigit4(Handler handler) => SubscribeImpl(Digit4Action, handler);
+        public IDisposable SubscribeDigit5(Handler handler) => SubscribeImpl(Digit5Action, handler);
+        public IDisposable SubscribeDigit6(Handler handler) => SubscribeImpl(Digit6Action, handler);
+        public IDisposable SubscribeDigit7(Handler handler) => SubscribeImpl(Digit7Action, handler);
+
         private IDisposable SubscribeImpl(InputAction action, Handler handler)
         {
             var disposableImpl = action.SubscribePerformed(handler);

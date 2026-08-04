@@ -381,7 +381,7 @@ namespace BH.Services.GameEditor.Services
                 return true;
             }
 
-            BHLogger.Log($"no handle hit at ({worldPosition.x:F2},{worldPosition.y:F2})");
+            // BHLogger.Log($"no handle hit at ({worldPosition.x:F2},{worldPosition.y:F2})");
             objectId = default;
             part = default;
             anchorPoint = default;
@@ -405,17 +405,17 @@ namespace BH.Services.GameEditor.Services
             var transform = levelFrameState.FrameInstances.GlobalTransforms[frameIndex];
 
             var hit = handle.Part is GizmoHandlePart.ShaftX or GizmoHandlePart.ShaftY
-                ? TryHitShaft(worldPosition, transform, handle.Part, config, out var debug)
-                : TryHitCollider(worldPosition, transform, handle.Part, config, ref levelState, out debug);
+                ? TryHitShaft(worldPosition, transform, handle.Part, config)//, out var debug)
+                : TryHitCollider(worldPosition, transform, handle.Part, config, ref levelState);//, out debug);
 
             if (!hit)
             {
-                BHLogger.Log($"miss {ownerId} {handle.Part}: {debug}");
+                // BHLogger.Log($"miss {ownerId} {handle.Part}: {debug}");
                 return false;
             }
 
             part = ResolveGrabbedPart(handle.Part);
-            BHLogger.Log($"HIT {ownerId} {handle.Part} -> {part}: {debug}");
+            // BHLogger.Log($"HIT {ownerId} {handle.Part} -> {part}: {debug}");
             objectId = ownerId;
             anchorPoint = handle.AnchorPoint;
             return true;
@@ -436,7 +436,7 @@ namespace BH.Services.GameEditor.Services
         // version of this method did) silently shifted the whole test rect by half its own size,
         // which is why clicks that were visibly inside the drawn arrow were still logged as misses.
         private static bool TryHitShaft(float2 worldPosition, RectTransform2D transform,
-            GizmoHandlePart shaftPart, HitTestConfig config, out string debug)
+            GizmoHandlePart shaftPart, HitTestConfig config)//, out string debug)
         {
             var localPoint = (worldPosition - transform.position).RotateVector(-transform.rotation);
             var isX = shaftPart == GizmoHandlePart.ShaftX;
@@ -455,7 +455,7 @@ namespace BH.Services.GameEditor.Services
             var rectY = isX ? 0f : centerAlong;
 
             var hit = CollisionDetection.PointRectangle(localPoint.x, localPoint.y, rectX, rectY, rectW, rectH);
-            debug = $"local=({localPoint.x:F3},{localPoint.y:F3}) center=({rectX:F3},{rectY:F3}) size=({rectW:F3},{rectH:F3})";
+            // debug = $"local=({localPoint.x:F3},{localPoint.y:F3}) center=({rectX:F3},{rectY:F3}) size=({rectW:F3},{rectH:F3})";
             return hit;
         }
 
@@ -467,21 +467,21 @@ namespace BH.Services.GameEditor.Services
         // the exact authored collider preset (which is intentionally inset a bit versus the
         // rendered quad for real gameplay collision).
         private static bool TryHitCollider(float2 worldPosition, RectTransform2D transform,
-            GizmoHandlePart part, HitTestConfig config, ref LevelState levelState, out string debug)
+            GizmoHandlePart part, HitTestConfig config, ref LevelState levelState)//, out string debug)
         {
             transform.scale *= config.colliderInflate;
 
             var aabb = transform.GetAABB();
             if (!aabb.Contains(worldPosition))
             {
-                debug = $"outside AABB min=({aabb.Min.x:F2},{aabb.Min.y:F2}) max=({aabb.Max.x:F2},{aabb.Max.y:F2}) point=({worldPosition.x:F2},{worldPosition.y:F2})";
+                // debug = $"outside AABB min=({aabb.Min.x:F2},{aabb.Min.y:F2}) max=({aabb.Max.x:F2},{aabb.Max.y:F2}) point=({worldPosition.x:F2},{worldPosition.y:F2})";
                 return false;
             }
 
             var colliderId = ColliderIdFor(part);
             if (!levelState.Colliders.CompositeShapes.TryGetSlice(colliderId, out var triangles))
             {
-                debug = $"no collider triangles for {colliderId}";
+                // debug = $"no collider triangles for {colliderId}";
                 return false;
             }
 
@@ -497,7 +497,7 @@ namespace BH.Services.GameEditor.Services
                 if (hit) break;
             }
 
-            debug = hit ? $"{colliderId}" : $"inside AABB but no triangle hit ({colliderId}, {triangles.Length} tris)";
+            // debug = hit ? $"{colliderId}" : $"inside AABB but no triangle hit ({colliderId}, {triangles.Length} tris)";
             return hit;
         }
 
