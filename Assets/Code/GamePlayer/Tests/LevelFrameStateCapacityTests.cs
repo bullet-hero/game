@@ -1,0 +1,178 @@
+using BH.GamePlayer.Models;
+using NUnit.Framework;
+
+namespace BH.GamePlayer.Tests
+{
+    /// <summary>
+    /// Covers the reallocation bookkeeping of LevelFrameState - that a grown buffer really is bigger,
+    /// that untouched families are left alone (reallocating them would needlessly destroy/recreate
+    /// thousands of VFX and text GameObjects), and that FrameIds always follows any change at all,
+    /// since its index maps span every family at once.
+    /// </summary>
+    public class LevelFrameStateCapacityTests
+    {
+        private static LevelFrameState Create(int instances = 16, int textures = 8,
+            int effects = 4, int texts = 2, int tracks = 2) =>
+            new(new FrameCapacities(instances, textures, effects, texts, tracks));
+
+        [Test]
+        public void Constructor_SizesEveryGroupFromCapacities()
+        {
+            var state = Create();
+            try
+            {
+                Assert.AreEqual(16, state.FrameIds.InstancesCapacity);
+                Assert.AreEqual(8, state.FrameIds.TexturesCapacity);
+                Assert.AreEqual(4, state.FrameIds.EffectsCapacity);
+                Assert.AreEqual(2, state.FrameIds.TextsCapacity);
+                Assert.AreEqual(2, state.FrameIds.TracksCapacity);
+
+                Assert.AreEqual(16, state.FrameInstances.LocalTransforms.Length);
+                Assert.AreEqual(8, state.FrameTextureInstances.TextureMatrices.Length);
+                Assert.AreEqual(4, state.FrameEffectInstances.EffectData.Length);
+                Assert.AreEqual(2, state.FrameTextInstances.TextData.Length);
+                Assert.AreEqual(2, state.FrameAudio.Volumes.Length);
+            }
+            finally
+            {
+                state.Dispose();
+            }
+        }
+
+        [Test]
+        public void EnsureCapacity_SmallerRequest_ChangesNothing()
+        {
+            var state = Create();
+            try
+            {
+                var change = state.EnsureCapacity(new FrameCapacities(8, 4, 2, 1, 1));
+
+                Assert.IsFalse(change.Any);
+                Assert.AreEqual(16, state.Capacities.Instances);
+            }
+            finally
+            {
+                state.Dispose();
+            }
+        }
+
+        [Test]
+        public void EnsureCapacity_GrowsOnlyTheRequestedFamily()
+        {
+            var state = Create();
+            try
+            {
+                var change = state.EnsureCapacity(new FrameCapacities(16, 8, 64, 2, 2));
+
+                Assert.IsTrue(change.Effects);
+                Assert.IsFalse(change.Instances);
+                Assert.IsFalse(change.Textures);
+                Assert.IsFalse(change.Texts);
+                Assert.IsFalse(change.Tracks);
+
+                Assert.AreEqual(64, state.Capacities.Effects);
+                Assert.AreEqual(64, state.FrameEffectInstances.EffectData.Length);
+                Assert.AreEqual(16, state.FrameInstances.LocalTransforms.Length);
+            }
+            finally
+            {
+                state.Dispose();
+            }
+        }
+
+        [Test]
+        public void EnsureCapacity_AlwaysReallocatesFrameIds_ItSpansEveryFamily()
+        {
+            var state = Create();
+            try
+            {
+                state.EnsureCapacity(new FrameCapacities(16, 8, 64, 2, 2));
+
+                // the dense effect map lives in the effect index space, so it must have followed
+                Assert.AreEqual(64, state.FrameIds.EffectsCapacity);
+                Assert.AreEqual(16, state.FrameIds.InstancesCapacity);
+            }
+            finally
+            {
+                state.Dispose();
+            }
+        }
+
+        [Test]
+        public void EnsureCapacity_NeverLowersAnyFamily()
+        {
+            var state = Create();
+            try
+            {
+                state.EnsureCapacity(new FrameCapacities(32, 1, 1, 1, 1));
+
+                Assert.AreEqual(32, state.Capacities.Instances);
+                Assert.AreEqual(8, state.Capacities.Textures);
+                Assert.AreEqual(4, state.Capacities.Effects);
+            }
+            finally
+            {
+                state.Dispose();
+            }
+        }
+
+        [Test]
+        public void Resize_LowersCapacity()
+        {
+            var state = Create();
+            try
+            {
+                var change = state.Resize(new FrameCapacities(4, 4, 4, 2, 2));
+
+                Assert.IsTrue(change.Instances);
+                Assert.IsTrue(change.Textures);
+                Assert.IsFalse(change.Effects);
+
+                Assert.AreEqual(4, state.Capacities.Instances);
+                Assert.AreEqual(4, state.FrameInstances.LocalTransforms.Length);
+            }
+            finally
+            {
+                state.Dispose();
+            }
+        }
+
+        [Test]
+        public void Resize_ClampsToMinimum()
+        {
+            var state = Create();
+            try
+            {
+                state.Resize(default);
+
+                Assert.AreEqual(FrameCapacities.Min, state.Capacities);
+                Assert.AreEqual(FrameCapacities.Min.Instances, state.FrameIds.InstancesCapacity);
+            }
+            finally
+            {
+                state.Dispose();
+            }
+        }
+
+        [Test]
+        public void HasOverflow_ComparesRequiredAgainstCapacity()
+        {
+            var state = Create();
+            try
+            {
+                Assert.IsFalse(state.FrameIds.HasOverflow);
+
+                state.FrameIds.RequiredInstanceCount = state.FrameIds.InstancesCapacity + 1;
+                Assert.IsTrue(state.FrameIds.HasOverflow);
+
+                state.FrameIds.RequiredInstanceCount = 0;
+                state.FrameIds.RequiredEffectInstanceCount = state.FrameIds.EffectsCapacity + 1;
+                Assert.IsTrue(state.FrameIds.HasOverflow);
+            }
+            finally
+            {
+                state.Dispose();
+            }
+        }
+    }
+}

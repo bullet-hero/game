@@ -1,0 +1,108 @@
+using System;
+using BH.SDK.Models.SettingGroups;
+using Unity.Mathematics;
+
+namespace BH.GamePlayer.Models
+{
+    /// <summary>
+    /// How many slots every per-frame buffer family holds. Each family has its own capacity on
+    /// purpose: instance slots are a few hundred bytes of native memory each, while an effect or a
+    /// text slot also owns a real GameObject (VFX graph instance / UniTextWorld), so growing them
+    /// in lockstep with the instance count would instantiate thousands of objects nobody needs.
+    /// </summary>
+    [Serializable]
+    public struct FrameCapacities : IEquatable<FrameCapacities>
+    {
+        public int Instances;
+        public int Textures;
+        public int Effects;
+        public int Texts;
+        public int Tracks;
+
+        // Frame index 0 is the reserved camera slot (see FrameIndex.Reserved), so a usable frame
+        // needs at least one slot on top of it. Everything else needs at least one slot to be
+        // indexable at all - a zero-length buffer would make the capacity math degenerate.
+        public static readonly FrameCapacities Min = new(2, 1, 1, 1, 1);
+
+        public FrameCapacities(int instances, int textures, int effects, int texts, int tracks)
+        {
+            Instances = instances;
+            Textures = textures;
+            Effects = effects;
+            Texts = texts;
+            Tracks = tracks;
+        }
+
+        /// <summary> Reads a level's advisory capacity hint. Null (an old level, or one written by a
+        /// tool that doesn't know the field) reads as all zeroes - see LevelCapacityHint. </summary>
+        public static FrameCapacities FromHint(LevelLimitHints hint) => hint == null
+            ? default
+            : new FrameCapacities(hint.Instances, hint.Textures, hint.Effects, hint.Texts, hint.Tracks);
+
+        public LevelLimitHints ToHint() => new(Instances, Textures, Effects, Texts, Tracks);
+
+        public static FrameCapacities operator +(FrameCapacities a, FrameCapacities b) => new(
+            a.Instances + b.Instances,
+            a.Textures + b.Textures,
+            a.Effects + b.Effects,
+            a.Texts + b.Texts,
+            a.Tracks + b.Tracks);
+
+        public static FrameCapacities Max(FrameCapacities a, FrameCapacities b) => new(
+            math.max(a.Instances, b.Instances),
+            math.max(a.Textures, b.Textures),
+            math.max(a.Effects, b.Effects),
+            math.max(a.Texts, b.Texts),
+            math.max(a.Tracks, b.Tracks));
+
+        public static FrameCapacities Clamp(FrameCapacities value, FrameCapacities min, FrameCapacities max) => new(
+            math.clamp(value.Instances, min.Instances, math.max(min.Instances, max.Instances)),
+            math.clamp(value.Textures, min.Textures, math.max(min.Textures, max.Textures)),
+            math.clamp(value.Effects, min.Effects, math.max(min.Effects, max.Effects)),
+            math.clamp(value.Texts, min.Texts, math.max(min.Texts, max.Texts)),
+            math.clamp(value.Tracks, min.Tracks, math.max(min.Tracks, max.Tracks)));
+
+        public static FrameCapacities Scale(FrameCapacities value, float factor) => new(
+            ScaleComponent(value.Instances, factor),
+            ScaleComponent(value.Textures, factor),
+            ScaleComponent(value.Effects, factor),
+            ScaleComponent(value.Texts, factor),
+            ScaleComponent(value.Tracks, factor));
+
+        private static int ScaleComponent(int value, float factor)
+        {
+            // Never scale below the input - a factor <= 1 (or an int overflow on a huge demand)
+            // would otherwise turn "grow" into "shrink" and loop the reallocation forever.
+            var scaled = (long)math.ceil(value * (double)factor);
+            return (int)math.clamp(scaled, value, int.MaxValue);
+        }
+
+        /// <summary> Is any single family bigger here than in <paramref name="other"/>? </summary>
+        public bool AnyGreater(FrameCapacities other) => Instances > other.Instances
+                                                         || Textures > other.Textures
+                                                         || Effects > other.Effects
+                                                         || Texts > other.Texts
+                                                         || Tracks > other.Tracks;
+
+        public long GetTotalBytes(FrameCapacities bytesPerElement) =>
+            (long)Instances * bytesPerElement.Instances
+            + (long)Textures * bytesPerElement.Textures
+            + (long)Effects * bytesPerElement.Effects
+            + (long)Texts * bytesPerElement.Texts
+            + (long)Tracks * bytesPerElement.Tracks;
+
+        public bool Equals(FrameCapacities other) => Instances == other.Instances
+                                                      && Textures == other.Textures
+                                                      && Effects == other.Effects
+                                                      && Texts == other.Texts
+                                                      && Tracks == other.Tracks;
+        public override bool Equals(object obj) => obj is FrameCapacities other && Equals(other);
+        public override int GetHashCode() => HashCode.Combine(Instances, Textures, Effects, Texts, Tracks);
+
+        public static bool operator ==(FrameCapacities a, FrameCapacities b) => a.Equals(b);
+        public static bool operator !=(FrameCapacities a, FrameCapacities b) => !a.Equals(b);
+
+        public override string ToString() => $"instances:{Instances}, textures:{Textures}, " +
+                                             $"effects:{Effects}, texts:{Texts}, tracks:{Tracks}";
+    }
+}

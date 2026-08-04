@@ -4,6 +4,7 @@ using BH.Core.Extensions;
 using BH.Core.Models;
 using BH.Core.Services.Registries;
 using BH.GamePlayer.Jobs;
+using BH.GamePlayer.Models;
 using BH.GamePlayer.Models.Effects;
 using BH.GamePlayer.Utils;
 using BH.SDK;
@@ -25,7 +26,9 @@ namespace BH.GamePlayer.Providers
     {
         private readonly VisualEffectAsset[] _effectAssets;
         private readonly TextureRegistry _textureRegistry;
-        private readonly VisualEffect[] _effects;
+        private readonly VisualEffect _prefab;
+        private readonly EffectTimeData _defaultTimeData;
+        private VisualEffect[] _effects;
         private NativeArray<int> _effectIndexes;
         private NativeArray<ObjectId> _effectIds;
         private NativeArray<EffectTimeData> _timeData;
@@ -41,13 +44,16 @@ namespace BH.GamePlayer.Providers
         private int _currentCount;
         
         public EffectsProvider(GraphicsSettings graphicsSettings, GameResources gameResources,
-            LevelPlayerSettings playerSettings, TextureRegistry textureRegistry)
+            TextureRegistry textureRegistry, FrameCapacities capacities)
         {
             _textureRegistry = textureRegistry;
-            var maxCount = playerSettings.MaxFrameInstances;
+            var maxCount = capacities.Effects;
             _effectAssets = gameResources.Effects;
-            var prefab = gameResources.UniversalVFX;
-            
+            _prefab = gameResources.UniversalVFX;
+
+            var targetDeltaTime = graphicsSettings.Effects.GetDeltaTime(graphicsSettings);
+            _defaultTimeData = new EffectTimeData(targetDeltaTime, graphicsSettings.Effects.MaxScrubTime);
+
             _effects = new VisualEffect[maxCount];
             _effectIndexes = new NativeArray<int>(maxCount, Allocator.Persistent);
             _effectIds = new NativeArray<ObjectId>(maxCount, Allocator.Persistent);
@@ -56,19 +62,59 @@ namespace BH.GamePlayer.Providers
             _commandBuffers = new NativeArray<EffectCommandBuffer>(maxCount, Allocator.Persistent);
             _transforms = new NativeArray<TransformHandle>(maxCount, Allocator.Persistent);
             _activeTransforms = new TransformAccessArray(maxCount);
-            
+
             _curvePool = new EffectPropertyPool<AnimationCurve>(StateValuesExtensions.CreateDefaultCurve);
             _gradientPool = new EffectPropertyPool<Gradient>(StateValuesExtensions.CreateDefaultGradient);
 
             _root = new GameObject("Effects").transform;
-            var targetDeltaTime = graphicsSettings.Effects.GetDeltaTime(graphicsSettings);
-            for (var effectIndex = 0; effectIndex < maxCount; effectIndex++)
+            CreateEffects(0, maxCount);
+        }
+
+        /// <summary> Matches the VFX pool to the frame state's current effect capacity. This is the
+        /// most expensive pool to grow (one real VFX GameObject per slot), which is exactly why the
+        /// effect capacity is tracked separately from the instance one. </summary>
+        public void EnsureCapacity(FrameCapacities capacities)
+        {
+            var maxCount = capacities.Effects;
+            if (maxCount == _effects.Length) return;
+
+            if (maxCount < _currentCount) SetEffectsActive(maxCount);
+
+            var previousCount = _effects.Length;
+            for (var effectIndex = maxCount; effectIndex < previousCount; effectIndex++)
             {
-                var effect = Object.Instantiate(prefab, Vector3.zero, Quaternion.identity, _root);
-                
+                var effect = _effects[effectIndex];
+                if (effect) Object.Destroy(effect.gameObject);
+            }
+
+            Array.Resize(ref _effects, maxCount);
+            NativeArrayUtils.Resize(ref _effectIndexes, maxCount);
+            NativeArrayUtils.Resize(ref _effectIds, maxCount);
+            NativeArrayUtils.Resize(ref _timeData, maxCount);
+            NativeArrayUtils.Resize(ref _masks, maxCount);
+            NativeArrayUtils.Resize(ref _commandBuffers, maxCount);
+            NativeArrayUtils.Resize(ref _transforms, maxCount);
+
+            if (maxCount > previousCount) CreateEffects(previousCount, maxCount);
+
+            // TransformAccessArray has no resize of its own - rebuild it and re-add whatever is
+            // still active (SetEffectsActive keeps the active range dense from index 0).
+            _activeTransforms.Dispose();
+            _activeTransforms = new TransformAccessArray(maxCount);
+            for (var effectIndex = 0; effectIndex < _currentCount; effectIndex++)
+                _activeTransforms.Add(_transforms[effectIndex]);
+        }
+
+        private void CreateEffects(int fromIndex, int toIndex)
+        {
+            for (var effectIndex = fromIndex; effectIndex < toIndex; effectIndex++)
+            {
+                var effect = Object.Instantiate(_prefab, Vector3.zero, Quaternion.identity, _root);
+
                 Construct(effect);
                 _effects[effectIndex] = effect;
-                _timeData[effectIndex] = new EffectTimeData(targetDeltaTime, graphicsSettings.Effects.MaxScrubTime);
+                _effectIds[effectIndex] = ObjectId.Null;
+                _timeData[effectIndex] = _defaultTimeData;
                 _transforms[effectIndex] = effect.transformHandle;
             }
         }

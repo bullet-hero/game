@@ -100,6 +100,12 @@ moved here from `Services.Shared` (`SettingsView`) or introduced fresh (`ErrorVi
   a level is loaded, with an empty `FrameData`) so time-driven UI (menu background, etc.) keeps
   animating; loop-range wrapping/pausing (`ApplyLoop`) only applies once `_data.loopRangeActive` is
   set (only `GameEditor.EditorPanelsService` sets it — see that folder's CLAUDE.md).
+  `InitLevel` also preallocates the player's per-frame buffers for the level being loaded
+  (`LevelCapacityUtils.GetPeakUsage` + the level's own advisory `LevelSettings.Capacity` hint + an
+  inframe reserve → `LevelPlayer.EnsureCapacity`), and `DisposeLevel` drops them back
+  (`ResetCapacity`) — see `GamePlayer`'s CLAUDE.md "Frame capacities". This service is also what
+  surfaces `LevelPlayer.CapacityLimitReached` to the player through `UserLogger`, since `GamePlayer`
+  sits below it and can't reach that.
   `ResumeExistingLevel(LevelPlayerInfo)` is the Editor→Game round-trip fast path — skips
   `InitLevel`'s disk/registry reload when the level is already loaded, ties into
   `GameData.IsEditorRoundTrip` (`Services.Game`'s `GameEntryPoint` is the caller).

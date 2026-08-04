@@ -1,8 +1,10 @@
 ﻿using System;
 using BH.Core;
 using BH.Core.Services.Registries;
+using BH.GamePlayer.Models;
 using BH.SDK.Models.Primitives.Resources;
 using BH.SDK.Rules;
+using BH.Shared.Collections;
 using BH.Shared.Extensions;
 using LightSide;
 using Unity.Collections;
@@ -14,29 +16,56 @@ namespace BH.GamePlayer.Providers
     public class TextsProvider : IDisposable
     {
         private readonly FontRegistry _fontRegistry;
-        private readonly UniTextWorld[] _texts;
-        private readonly char[] _textBuffer;
+        private readonly UniTextWorld _prefab;
+        private UniTextWorld[] _texts;
+        private char[] _textBuffer;
         private NativeArray<FontResourceId> _resourceIds;
-        
+
         private readonly Transform _root;
         private int _currentCount;
         private const int MaxSizePerText = 254; // 509 utf-8 => 254 utf-16
-        
-        public TextsProvider(GameResources gameResources,
-            LevelPlayerSettings playerSettings, FontRegistry fontRegistry)
+
+        public TextsProvider(GameResources gameResources, FontRegistry fontRegistry, FrameCapacities capacities)
         {
             _fontRegistry = fontRegistry;
-            var maxCount = playerSettings.MaxFrameInstances;
-            var prefab = gameResources.TextPrefab;
-            
+            var maxCount = capacities.Texts;
+            _prefab = gameResources.TextPrefab;
+
             _texts = new UniTextWorld[maxCount];
             _resourceIds = new NativeArray<FontResourceId>(maxCount, Allocator.Persistent);
             _textBuffer = new char[maxCount * MaxSizePerText];
-            
+
             _root = new GameObject("Texts").transform;
-            for (var textIndex = 0; textIndex < maxCount; textIndex++)
+            CreateTexts(0, maxCount);
+        }
+
+        /// <summary> Matches the text pool to the frame state's current text capacity. </summary>
+        public void EnsureCapacity(FrameCapacities capacities)
+        {
+            var maxCount = capacities.Texts;
+            if (maxCount == _texts.Length) return;
+
+            if (maxCount < _currentCount) SetTextsActive(maxCount);
+
+            var previousCount = _texts.Length;
+            for (var textIndex = maxCount; textIndex < previousCount; textIndex++)
             {
-                var text = Object.Instantiate(prefab, Vector3.zero, Quaternion.identity, _root);
+                var text = _texts[textIndex];
+                if (text) Object.Destroy(text.gameObject);
+            }
+
+            Array.Resize(ref _texts, maxCount);
+            NativeArrayUtils.Resize(ref _resourceIds, maxCount);
+            _textBuffer = new char[maxCount * MaxSizePerText];
+
+            if (maxCount > previousCount) CreateTexts(previousCount, maxCount);
+        }
+
+        private void CreateTexts(int fromIndex, int toIndex)
+        {
+            for (var textIndex = fromIndex; textIndex < toIndex; textIndex++)
+            {
+                var text = Object.Instantiate(_prefab, Vector3.zero, Quaternion.identity, _root);
                 _texts[textIndex] = text;
 
                 ResetFont(textIndex);

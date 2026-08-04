@@ -6,9 +6,11 @@ using BH.Core.Utils;
 using BH.GameEditor;
 using BH.GameEditor.Base;
 using BH.GameEditor.Services;
+using BH.GamePlayer;
 using BH.GamePlayer.Models;
 using BH.SDK.Models;
 using BH.SDK.Rules;
+using BH.SDK.Utils;
 using BH.SDK.Serialization.Serializers;
 using BH.Services.Root.Models;
 using BH.Services.Root.Services;
@@ -29,11 +31,13 @@ namespace BH.Services.GameEditor.Services
         private readonly PlayerService _playerService;
         private readonly UserLogger _logger;
         private readonly EditorAvatarService _editorAvatar;
+        private readonly LevelPlayer _levelPlayer;
 
         private readonly CompositeDisposable _disposables;
 
         public EditorService(GameData gameData, LevelLoaderService levelLoader, PlayData playData, LevelEditor editor,
-            OperationBuffer operationBuffer, PlayerService playerService, UserLogger logger, EditorAvatarService editorAvatar)
+            OperationBuffer operationBuffer, PlayerService playerService, UserLogger logger,
+            EditorAvatarService editorAvatar, LevelPlayer levelPlayer)
         {
             _gameData = gameData;
             _levelLoader = levelLoader;
@@ -43,12 +47,19 @@ namespace BH.Services.GameEditor.Services
             _playerService = playerService;
             _logger = logger;
             _editorAvatar = editorAvatar;
+            _levelPlayer = levelPlayer;
 
             _disposables = new CompositeDisposable(4);
         }
-        
+
         public void Initialize()
         {
+            // Objects are created by hand here, so outgrowing the per-frame buffers is routine
+            // rather than an emergency - it only changes how the growth is reported. Reset on the
+            // way out, same as EditorAudioMuteService/EditorPostProcessingService do with their flags.
+            _levelPlayer.RoutineCapacityGrowth = true;
+            _disposables.Add(Disposable.Create(() => _levelPlayer.RoutineCapacityGrowth = false));
+
             _playerService.LevelTimeSimulated.Subscribe(OnTimeSimulated).AddTo(_disposables);
             _disposables.Add(Disposable.Create(() =>
             {
@@ -131,6 +142,11 @@ namespace BH.Services.GameEditor.Services
             
             _gameData.AssertLevel();
             _gameData.AssertMeta();
+
+            // Refresh the advisory per-frame capacity measurement (see LevelCapacityHint). Saving is
+            // the only place it's recomputed - it's a whole-level sweep, and a stale hint costs
+            // nothing worse than one reallocation at load time.
+            _gameData.Level.Settings.LimitHints = LevelCapacityUtils.GetPeakUsage(_gameData.Level);
 
             var levelDirectory = _gameData.MetaInfo.LevelDirectory;
             _levelLoader.ValidateLevelDirectory(levelDirectory);

@@ -2,11 +2,14 @@
 using BH.Core;
 using BH.Core.Models;
 using BH.Core.Services;
+using BH.GamePlayer.Models;
 using BH.GamePlayer.Providers;
 using BH.SDK.Models;
 using BH.SDK.Models.Primitives.Resources;
 using BH.Shared;
+using BH.Shared.Logging;
 using BH.Shared.Utils;
+using UniRx;
 using UnityEngine.Rendering;
 
 namespace BH.GamePlayer
@@ -24,25 +27,51 @@ namespace BH.GamePlayer
         private readonly AudioProvider _audioProvider;
         private readonly PostProcessingProvider _postProcessingProvider;
 
+        private readonly LevelPlayerSettings _playerSettings;
+
         private FrameData _current = new(0f, -1, false, 1f, TimeData.Default);
+        private bool _limitReported;
+
+        private readonly Subject<FrameCapacities> _capacityChanged = new();
+        private readonly Subject<FrameCapacities> _capacityLimitReached = new();
+
+        /// <summary> Fired after the per-frame buffers were resized, with the new capacities. </summary>
+        public IObservable<FrameCapacities> CapacityChanged => _capacityChanged;
+        /// <summary> Fired once per level when a frame demanded more than this device's hard maximum
+        /// allows - everything above it is dropped from the frame until the demand falls back. </summary>
+        public IObservable<FrameCapacities> CapacityLimitReached => _capacityLimitReached;
+
+        /// <summary> Current size of every per-frame buffer family. </summary>
+        public FrameCapacities Capacities => LevelFrameState.Capacities;
+
+        /// <summary> Is growing the capacity an expected, routine event rather than an emergency?
+        /// True inside the level editor, where objects are created live by hand - it only changes
+        /// the severity the growth is reported with. </summary>
+        public bool RoutineCapacityGrowth { get; set; }
 
         public LevelPlayer(UserSettings userSettings, ResourceSettings resourceSettings,
             GameResources gameResources, LevelPlayerSettings playerSettings,
             RegistryManager registryManager, FontCharacterCache fontCharacterCache, Volume volume)
         {
-            LevelFrameState = new LevelFrameState(playerSettings);
+            _playerSettings = playerSettings;
+            var capacities = playerSettings.Recommended;
+
+            LevelFrameState = new LevelFrameState(capacities);
             TextCharacterCache = new TextCharacterCache(resourceSettings, gameResources, registryManager.Fonts, fontCharacterCache);
 
             _frameStateBuilder = new LevelFrameStateBuilder(playerSettings);
-            _texturesProvider = new TexturesProvider(gameResources, playerSettings, ref LevelFrameState);
-            _effectsProvider = new EffectsProvider(userSettings.Graphics, gameResources, playerSettings, registryManager.Textures);
-            _textsProvider = new TextsProvider(gameResources, playerSettings, registryManager.Fonts);
-            _audioProvider = new AudioProvider(userSettings.Graphics.Audio, gameResources, playerSettings, registryManager.Audios);
+            _texturesProvider = new TexturesProvider(gameResources, ref LevelFrameState);
+            _effectsProvider = new EffectsProvider(userSettings.Graphics, gameResources, registryManager.Textures, capacities);
+            _textsProvider = new TextsProvider(gameResources, registryManager.Fonts, capacities);
+            _audioProvider = new AudioProvider(userSettings.Graphics.Audio, gameResources, registryManager.Audios, capacities);
             _postProcessingProvider = new PostProcessingProvider(volume);
             OverlapDetectionProvider = new OverlapDetectionProvider();
         }
         public void Dispose()
         {
+            _capacityChanged.Dispose();
+            _capacityLimitReached.Dispose();
+
             LevelFrameState.Dispose();
             TextCharacterCache.Dispose();
 
@@ -53,6 +82,86 @@ namespace BH.GamePlayer
             _audioProvider.Dispose();
             _postProcessingProvider.Dispose();
             OverlapDetectionProvider.Dispose();
+        }
+
+        /// <summary>
+        /// Grows every per-frame buffer family that <paramref name="requested"/> doesn't fit into,
+        /// clamped into this device's [Recommended, Maximum] range. This is the preallocation path -
+        /// call it before a level starts playing (see LevelCapacityUtils.GetPeakUsage) so the
+        /// emergency growth inside Simulate never has to run.
+        /// </summary>
+        /// <returns> True if anything was actually reallocated. </returns>
+        public bool EnsureCapacity(FrameCapacities requested)
+        {
+            var target = _playerSettings.Resolve(requested);
+            var change = LevelFrameState.EnsureCapacity(target);
+            if (!change.Any) return false;
+
+            ApplyCapacities(change);
+            return true;
+        }
+
+        /// <summary>
+        /// Drops every buffer back to the recommended size. Growth is one-way while a level is
+        /// running (a frame that needed the room once will need it again), so this is the level
+        /// unload path only - see PlayerService.DisposeLevel.
+        /// </summary>
+        public void ResetCapacity()
+        {
+            _limitReported = false;
+            var change = LevelFrameState.Resize(_playerSettings.Recommended);
+            if (!change.Any) return;
+
+            ApplyCapacities(change);
+        }
+
+        private void ApplyCapacities(FrameCapacityChange change)
+        {
+            // TexturesProvider goes first and takes the change itself: it also rebinds
+            // RenderInstancesSystem, which caches the frame groups by value.
+            _texturesProvider.EnsureCapacity(ref LevelFrameState, change);
+            _effectsProvider.EnsureCapacity(LevelFrameState.Capacities);
+            _textsProvider.EnsureCapacity(LevelFrameState.Capacities);
+            _audioProvider.EnsureCapacity(LevelFrameState.Capacities);
+
+            _capacityChanged.OnNext(LevelFrameState.Capacities);
+        }
+
+        /// <summary> The capacities the last built frame actually demanded, before clamping. </summary>
+        private FrameCapacities GetRequiredCapacities() => new(
+            LevelFrameState.FrameIds.RequiredInstanceCount,
+            LevelFrameState.FrameIds.RequiredTextureInstanceCount,
+            LevelFrameState.FrameIds.RequiredEffectInstanceCount,
+            LevelFrameState.FrameIds.RequiredTextInstanceCount,
+            LevelFrameState.FrameIds.RequiredAudioTrackCount);
+
+        private bool TryGrowForFrame()
+        {
+            var required = GetRequiredCapacities();
+            // Headroom on top of the demand, so a level whose object count creeps up over time
+            // doesn't reallocate on every single frame.
+            var target = FrameCapacities.Scale(required, _playerSettings.GrowthFactor);
+
+            if (EnsureCapacity(target))
+            {
+                if (RoutineCapacityGrowth)
+                    BHLogger.Log<LevelPlayer>($"Frame capacity grown to ({LevelFrameState.Capacities}), required ({required})");
+                else
+                    BHLogger.LogWarning<LevelPlayer>($"Frame capacity grown mid-playback to " +
+                                                     $"({LevelFrameState.Capacities}), required ({required})");
+                return true;
+            }
+
+            // Nothing left to grow into - the level asks for more than this device allows. Report it
+            // once and keep playing with whatever fits; the rest of the frame is simply dropped.
+            if (!_limitReported)
+            {
+                _limitReported = true;
+                BHLogger.LogError<LevelPlayer>($"Frame capacity limit reached: required ({required}), " +
+                                               $"maximum ({_playerSettings.Maximum}). Extra objects are not rendered");
+                _capacityLimitReached.OnNext(required);
+            }
+            return false;
         }
         
         public void ForceRefreshEffects() => _effectsProvider.ForceRefreshAll();
@@ -82,6 +191,13 @@ namespace BH.GamePlayer
         {
             // Step 1 - build frame
             _frameStateBuilder.Build(ref LevelFrameState, ref state, data);
+
+            // Step 1.5 - the frame didn't fit into the current buffers: grow them and build it once
+            // more, so the frame still renders in full. Costs one reallocation plus one extra Build,
+            // and only on the frame where the demand actually grew. Safe to reallocate here - Build
+            // completes every job it schedules before returning.
+            if (LevelFrameState.FrameIds.HasOverflow && TryGrowForFrame())
+                _frameStateBuilder.Build(ref LevelFrameState, ref state, data);
 
             // Step 2 - apply frame
             // no apply for textures, system do it by itself

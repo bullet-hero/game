@@ -19,10 +19,46 @@ this file only adds folder-local context.
   Single per-frame API: `Simulate(ref LevelState state, FrameData data)`. `ClearLevel()` resets text
   cache + audio; `Dispose()` tears down every provider + `LevelFrameState`'s `Allocator.Persistent`
   native containers.
-- `LevelPlayerSettings.cs` — `ScriptableObject` tunables: `MaxFrameInstances` (2048 default — the
-  hard cap every `LevelFrameState`/provider native array is sized to), `MaxFrameTracks` (16, audio
-  track cap), `MaxChildInherit` (16, parent-chain depth cap for `BuildInstancesParentingJob`'s
-  `stackalloc`), `CameraHeight`.
+- `LevelPlayerSettings.cs` — `ScriptableObject` tunables: two `Models/LevelCapacityProfile` blocks
+  (Desktop/Mobile, picked by `Application.isMobilePlatform`) plus `MaxChildInherit` (16, parent-chain
+  depth cap for `BuildInstancesParentingJob`'s `stackalloc`). `Recommended` is the startup size,
+  `Maximum` the per-device hard ceiling **derived** from the profile's parameters + `SystemInfo
+  .systemMemorySize` (see "Frame capacities" below), `Resolve(requested)` clamps into that range.
+
+## Frame capacities (read before touching any buffer size)
+
+Per-frame buffers are **not** one number anymore. `Models/FrameCapacities.cs` is a five-field struct
+(`Instances`/`Textures`/`Effects`/`Texts`/`Tracks`), each family sized independently: an instance
+slot is a few hundred bytes of native memory, but an effect or text slot also owns a real GameObject
+(VFX graph instance / `UniTextWorld`), so growing them in lockstep with the object count would
+instantiate thousands of objects nobody needs.
+
+Capacity changes at three points, all of them going through `LevelPlayer`:
+1. **Preallocation** — `PlayerService.InitLevel` measures the level's heaviest frame
+   (`BH.SDK.Utils.LevelCapacityUtils.GetPeakUsage`, raised by the level's own advisory
+   `LevelSettings.Capacity` hint and a reserve for inframe objects) and calls
+   `LevelPlayer.EnsureCapacity`.
+2. **Emergency growth** — `Simulate` checks `FrameIds.HasOverflow` right after `Build`; if the frame
+   didn't fit it grows by `LevelCapacityProfile.GrowthFactor` and **rebuilds the same frame once**,
+   so the frame still renders in full. Reported as a warning during playback, as a plain log inside
+   the editor (`LevelPlayer.RoutineCapacityGrowth`, set by `Services.GameEditor`'s `EditorService`).
+   At the ceiling it reports once (`CapacityLimitReached`, surfaced to the player by `PlayerService`
+   through `UserLogger`) and keeps playing with the excess objects dropped — it must never crash.
+3. **Reset** — `PlayerService.DisposeLevel` calls `ResetCapacity()`, the only path that shrinks.
+
+**Overflow is always handled, never assumed away.** `BuildIdsJob` queries the interval trees into
+self-growing scratch `NativeList`s (`IdsFrameGroup.QueryScratch`/`AudioQueryScratch`) instead of
+straight into `Ids` — the `NativeArray` overload of `NativeTreeExtensions.Query` has no bounds check
+at all — then copies only what fits and records the exact demand into `Counts`' `Required*` slots.
+Each dense per-type index space is clamped separately; an object that doesn't fit gets
+`FrameIndex.Invalid` written into its `Index2XIndex` slot, and `BuildInstancesJob`/
+`BuildInstancesParentingJob` skip those. Any new consumer of `Index2TextureIndex`/`Index2EffectIndex`/
+`Index2TextIndex` must check for `FrameIndex.Invalid` too.
+
+**`RenderInstancesSystem` caches `IdsFrameGroup`/`TextureInstancesFrameGroup` by value** (the only
+place in the codebase that does) — after any reallocation it would read freed native memory, so
+`TexturesProvider.EnsureCapacity` rebinds it unconditionally whenever anything changed
+(`FrameCapacityChange.Any`). Keep that invariant if you add another by-value holder.
 
 ## Per-frame pipeline (read this before touching any Build/Render job)
 
@@ -57,8 +93,9 @@ returning):
 `LevelFrameState.FrameTextureInstances`/`FrameIds` directly via a reference stashed by
 `TexturesProvider`.
 
-- `LevelFrameState.cs` — the per-frame "blackboard": fixed-capacity native containers sized once
-  from `LevelPlayerSettings`, reused every frame (no per-frame allocation). Composed of the six
+- `LevelFrameState.cs` — the per-frame "blackboard": native containers sized from a
+  `FrameCapacities` and reused every frame (no per-frame allocation; they are only ever resized
+  through `EnsureCapacity`/`Resize` — see "Frame capacities" above). Composed of the six
   `Models/Groups/*FrameGroup` structs plus `FramePlayerData`/`FrameTheme`/`FrameBackground`/
   `FramePostProcessing` (the latter two `NativeReference<T>`, one value per frame, not per-object).
   Every Build job writes into it; every Provider reads from it.
@@ -109,7 +146,7 @@ a literal value, resolved against this matrix by index. This is why all three jo
 
 ## Central services (Providers/ — read these before touching the Apply step)
 
-- **`TexturesProvider`** — sets up the DOTS side: instantiates `MaxFrameInstances` render entities
+- **`TexturesProvider`** — sets up the DOTS side: instantiates `FrameCapacities.Textures` render entities
   from one prototype entity, tags each with a `TextureInstanceIndexComponent` (dense index), then
   hands the entity array + a `LevelFrameState` reference to `RenderInstancesSystem.Init`. Read this
   together with `RenderInstancesSystem` — it's the bridge from job-based simulation into DOTS
@@ -123,8 +160,8 @@ a literal value, resolved against this matrix by index. This is why all three jo
   `RenderTextureInstancesEntityJob`/`RenderTextureInstancesParallelJob` are earlier perf experiments
   (their comments record benchmark numbers) left in the codebase, not dead-obviously but worth
   confirming with the author before extending either.
-- **`EffectsProvider`** — the VFX Graph analog of `TexturesProvider`: fixed pool of
-  `MaxFrameInstances` VFX GameObjects. `Apply` pipeline: `SetEffectsActive` → schedule
+- **`EffectsProvider`** — the VFX Graph analog of `TexturesProvider`: pool of
+  `FrameCapacities.Effects` VFX GameObjects. `Apply` pipeline: `SetEffectsActive` → schedule
   `RenderEffectTransformsJob` over the active `TransformAccessArray` → `UpdateProperties` (push
   changed `EffectProperties`; only re-pushes *all* properties when the pool slot's effect identity
   changed, otherwise only the incremental `EffectUpdateMasks` dirty bits — an important perf
@@ -148,7 +185,7 @@ a literal value, resolved against this matrix by index. This is why all three jo
   radius, ...)`, `CollideTextures(point, ...)` (no radius), `CollideAll(point, ...)` (AABB-contains
   across *all* instances, not just textures — used for in-editor picking).
 - **`TextsProvider`** vs **`TextCharacterCache`** — easy to conflate. `TextsProvider` renders
-  per-frame `TextObject` instances (pool sized `MaxFrameInstances`, 254-char cap per text since the
+  per-frame `TextObject` instances (pool sized `FrameCapacities.Texts`, 254-char cap per text since the
   SDK model is UTF-8 but Unity text is UTF-16), driven every `Simulate`. `TextCharacterCache` is the
   font **glyph atlas warm-up cache** (keyed by `FontResourceId`), driven directly by `LevelPlayer`
   at construction/`ClearLevel` — not part of the per-frame pipeline.
@@ -164,17 +201,21 @@ disposed field-by-field. They are structure-of-arrays per-object-type frame buff
 **type-local dense index**, not by `ObjectId` or frame index directly.
 
 - **`IdsFrameGroup`** — the hub. `Counts` (indexed by `RectIndex`/`TextureIndex`/`EffectIndex`/
-  `TextIndex`/`AudioTrackIndex` constants, exposed as `InstanceCount`/`TextureInstanceCount`/...),
-  `Id2Index`/`ParentFrameIndexes`, and the bidirectional `Index2X`/`XIndex2Index` maps translating
-  global frame index ↔ each type's dense index space. `HasIds`/`HasAudioIds` gate the builder's
-  job-scheduling branch (see pipeline above).
+  `TextIndex`/`AudioTrackIndex` constants, exposed as `InstanceCount`/`TextureInstanceCount`/..., plus
+  the five matching `Required*Index` slots holding the pre-clamp demand — see "Frame capacities"),
+  `Id2Index`/`ParentFrameIndexes`, the bidirectional `Index2X`/`XIndex2Index` maps translating
+  global frame index ↔ each type's dense index space, and the `QueryScratch`/`AudioQueryScratch`
+  lists `BuildIdsJob` queries into. `HasIds`/`HasAudioIds` gate the builder's job-scheduling branch
+  (see pipeline above); `HasOverflow` drives the growth path. `Index2X` maps are sized by the
+  instance capacity, `XIndex2Index` maps by their own family's.
 - **`InstancesFrameGroup`** — local/global visible masks + `RectTransform2D` transforms.
   `CameraTransform`/`CameraVisible` are indexer properties onto the reserved `FrameIndex.Camera`
   slot. Local and Global are deliberately separate arrays, not in-place updated
   (`// 2 array, 2 jobs, parenting requires precalculation in 1 job`).
 - **`TextureInstancesFrameGroup`** / **`EffectInstancesFrameGroup`** / **`TextInstancesFrameGroup`**
-  / **`AudioFrameGroup`** — per-type payload, each consumed by its matching `Providers/*`.
-  `AudioFrameGroup` is sized by `MaxFrameTracks`, the other four by `MaxFrameInstances`.
+  / **`AudioFrameGroup`** — per-type payload, each consumed by its matching `Providers/*`, each sized
+  by its own `FrameCapacities` family (`Textures`/`Effects`/`Texts`/`Tracks` respectively);
+  `InstancesFrameGroup` by `Instances`.
 
 ## Conventions specific to this folder
 
@@ -211,8 +252,9 @@ disposed field-by-field. They are structure-of-arrays per-object-type frame buff
   `GetAudioX`/`GetEffectX` helpers compute these masks via an approximately-equal "is this
   non-default" check per sub-property, so only overridden params get pushed downstream.
 - **Count-driven pool pattern** (not id-driven) repeats verbatim across `AudioProvider`,
-  `EffectsProvider`, `TextsProvider`, `TextCharacterCache`: pre-instantiate a fixed pool of
-  `MaxFrameInstances`/`MaxFrameTracks` GameObjects under one root `Transform`, then each frame
+  `EffectsProvider`, `TextsProvider`, `TextCharacterCache`: pre-instantiate a pool of that family's
+  `FrameCapacities` GameObjects under one root `Transform` (resized only via its own
+  `EnsureCapacity`), then each frame
   `SetXActive(count)` grows/shrinks by enabling from the low end / disabling from the high end
   (never mid-pool holes).
 - **Native allocator convention**: `Allocator.Persistent` for anything living across frames (all

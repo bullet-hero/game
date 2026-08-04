@@ -2,10 +2,12 @@
 using System.Threading;
 using BH.Core;
 using BH.Core.Models;
+using BH.Core.Models.Primitives;
 using BH.Core.Services;
 using BH.GamePlayer;
 using BH.GamePlayer.Models;
 using BH.SDK.Rules;
+using BH.SDK.Utils;
 using BH.Services.Root.Models;
 using BH.Services.Root.Utils;
 using BH.Services.Shared;
@@ -27,6 +29,8 @@ namespace BH.Services.Root.Services
         private readonly RegistryManager _registryManager;
         private readonly FontCharacterCache _fontCharacterCache;
         private readonly LevelStateBuilder _levelStateBuilder;
+        private readonly ResourceSettings _resourceSettings;
+        private readonly IDisposable _capacityLimitSubscription;
 
         public bool IsInitialized { get; private set; }
         public bool IsStarted { get; private set; }
@@ -47,7 +51,8 @@ namespace BH.Services.Root.Services
         public IObservable<PlayData> LevelTimeSimulated => _levelTimeSimulated;
         
         public PlayerService(GameData gameData, PlayData data, LevelPlayer player, RegistryManager registryManager,
-            FontCharacterCache fontCharacterCache, LevelStateBuilder levelStateBuilder)
+            FontCharacterCache fontCharacterCache, LevelStateBuilder levelStateBuilder,
+            ResourceSettings resourceSettings, UserLogger userLogger)
         {
             _gameData = gameData;
             _data = data;
@@ -56,6 +61,13 @@ namespace BH.Services.Root.Services
             _registryManager = registryManager;
             _fontCharacterCache = fontCharacterCache;
             _levelStateBuilder = levelStateBuilder;
+            _resourceSettings = resourceSettings;
+
+            // The player itself can't reach UserLogger (it lives one layer above GamePlayer), so the
+            // player-facing half of the "this level is too heavy for this device" report is wired here.
+            _capacityLimitSubscription = _player.CapacityLimitReached.Subscribe(required =>
+                userLogger.Error($"Level needs more objects per frame than this device allows " +
+                                 $"({required}) - some of them are not rendered"));
         }
 
         public void InitGame()
@@ -68,7 +80,9 @@ namespace BH.Services.Root.Services
         public void DisposeGame()
         {
             _data.initialized = false;
-            
+
+            _capacityLimitSubscription.Dispose();
+
             _levelInitialized.Dispose();
             _levelDisposed.Dispose();
             _levelStarted.Dispose();
@@ -91,6 +105,8 @@ namespace BH.Services.Root.Services
             _levelStateBuilder.AddLevel(_gameData.Level, ref _gameData.LevelState);
             _player.TextCharacterCache.UpdateCache();
 
+            EnsureLevelCapacity();
+
             Apply(_gameData.PlayerInfo);
             ObserveInitialize();
             Restart();
@@ -106,6 +122,7 @@ namespace BH.Services.Root.Services
             ObserveDispose();
             
             _player.ClearLevel();
+            _player.ResetCapacity();
             _levelStateBuilder.RemoveLevel(_gameData.Level, ref _gameData.LevelState);
             if (_gameData.Level != null)
                 _registryManager.UnloadUserDefined(_gameData.Level.Resources);
@@ -133,6 +150,26 @@ namespace BH.Services.Root.Services
         public void Apply(LevelPlayerInfo playerInfo)
         {
             _data.speedModifier = playerInfo.Speed;
+        }
+
+        /// <summary>
+        /// Preallocates the per-frame buffers for the level being loaded, so playback doesn't have to
+        /// grow them (and stutter) on its heaviest frame. The level's own stored hint is only ever a
+        /// lower bound - it may be stale, or written by a tool that measured something else - so the
+        /// real peak is always measured here as well.
+        /// </summary>
+        private void EnsureLevelCapacity()
+        {
+            var measured = FrameCapacities.FromHint(LevelCapacityUtils.GetPeakUsage(_gameData.Level));
+            var hinted = FrameCapacities.FromHint(_gameData.Level.Settings.LimitHints);
+
+            // Room on top of the level itself: the reserved camera slot, plus the "inframe" objects
+            // the editor and the player avatar create live - those are never part of the level file
+            // and are added on top of whatever it holds.
+            var inframe = _resourceSettings.InframeCapacity;
+            var reserve = new FrameCapacities(FrameIndex.Reserved + inframe, inframe, inframe, inframe, 0);
+
+            _player.EnsureCapacity(FrameCapacities.Max(measured, hinted) + reserve);
         }
 
         // A stale loop range from a previous GameEditor session must never leak into a fresh

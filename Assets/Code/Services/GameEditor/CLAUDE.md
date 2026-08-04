@@ -138,7 +138,13 @@ etc.) — this file only adds folder-local context.
   key selection are mutually exclusive by design — selecting one clears the other's event-domain
   keys / clears object selection respectively.
 - `EditorService` — level lifecycle: `LoadLevelAsync`/`CreateLevelAsync`/`Save`/`Delete`, plus
-  wiring `OperationBuffer`'s undo/redo events to force a player resimulate.
+  wiring `OperationBuffer`'s undo/redo events to force a player resimulate. `Save` is also the only
+  place the level's advisory per-frame capacity hint is recomputed (`LevelCapacityUtils
+  .GetPeakUsage` → `Level.Settings.Capacity`), and `Initialize` flips
+  `LevelPlayer.RoutineCapacityGrowth` on for the editor's lifetime (objects are created live here, so
+  outgrowing the per-frame buffers is routine rather than an emergency) — same reset-on-Dispose shape
+  as `EditorAudioMuteService`/`EditorPostProcessingService`. See `GamePlayer`'s CLAUDE.md
+  "Frame capacities".
 - `EditorPanelsService` — single source of truth for left/right/bottom panel open state + which tab
   each is on + whether the two full-screen settings screens are up; also computes `PlayData`'s
   loop range (local-object loop vs. whole-level loop) every tick.

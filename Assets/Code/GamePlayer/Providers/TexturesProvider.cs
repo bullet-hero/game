@@ -4,6 +4,7 @@ using BH.Core.Models.Components;
 using BH.Core.Models.Primitives;
 using BH.Core.Utils;
 using BH.GamePlayer.Jobs;
+using BH.GamePlayer.Models;
 using BH.GamePlayer.Utils;
 using BH.SDK.Rules;
 using BH.Shared;
@@ -26,30 +27,73 @@ namespace BH.GamePlayer.Providers
         private readonly Material[] _renderMaterials;
         private readonly Mesh[] _renderMeshes;
 
-        public TexturesProvider(GameResources gameResources, LevelPlayerSettings playerSettings, ref LevelFrameState state)
+        public TexturesProvider(GameResources gameResources, ref LevelFrameState state)
         {
-            var maxCount = playerSettings.MaxFrameInstances;
             _world = World.DefaultGameObjectInjectionWorld;
             _entityManager = _world.EntityManager;
-            
+
             _renderMaterials = new[] { gameResources.TextureMaterial };
             _renderMeshes = new[] { gameResources.TextureMesh };
-            
-            var prototypeEntity = CreatePrototypeEntity();
-            
-            _entities = _entityManager.Instantiate(prototypeEntity, maxCount, Allocator.Persistent);
-            
-            for (var i = 0; i < maxCount; i++)
+
+            _entities = CreateEntities(state.Capacities.Textures, 0);
+            Rebind(ref state);
+        }
+
+        /// <summary>
+        /// Matches the entity pool to the frame state's current texture capacity. Rebinding
+        /// RenderInstancesSystem is unconditional whenever anything was reallocated: the system
+        /// caches IdsFrameGroup/TextureInstancesFrameGroup <b>by value</b>, so after a realloc it
+        /// would otherwise keep reading freed native memory.
+        /// </summary>
+        public void EnsureCapacity(ref LevelFrameState state, FrameCapacityChange change)
+        {
+            var maxCount = state.Capacities.Textures;
+            if (maxCount > _entities.Length)
             {
-                var entity = _entities[i];
-                _entityManager.SetComponentData(entity, ComponentUtils.CreateTextureIndex(i));
+                var added = CreateEntities(maxCount - _entities.Length, _entities.Length);
+                var entities = new NativeArray<Entity>(maxCount, Allocator.Persistent);
+                NativeArray<Entity>.Copy(_entities, entities, _entities.Length);
+                NativeArray<Entity>.Copy(added, 0, entities, _entities.Length, added.Length);
+
+                added.Dispose();
+                _entities.Dispose();
+                _entities = entities;
+            }
+            else if (maxCount < _entities.Length)
+            {
+                var removed = _entities.GetSubArray(maxCount, _entities.Length - maxCount);
+                _entityManager.DestroyEntity(removed);
+
+                var entities = new NativeArray<Entity>(maxCount, Allocator.Persistent);
+                NativeArray<Entity>.Copy(_entities, entities, maxCount);
+
+                _entities.Dispose();
+                _entities = entities;
+            }
+
+            if (change.Any) Rebind(ref state);
+        }
+
+        private NativeArray<Entity> CreateEntities(int count, int indexOffset)
+        {
+            var prototypeEntity = CreatePrototypeEntity();
+            var entities = _entityManager.Instantiate(prototypeEntity, count, Allocator.Persistent);
+
+            for (var i = 0; i < count; i++)
+            {
+                var entity = entities[i];
+                var textureIndex = indexOffset + i;
+                _entityManager.SetComponentData(entity, ComponentUtils.CreateTextureIndex(textureIndex));
 #if DEBUG
-                _entityManager.SetName(entity, NameUtils.GetTextureName(i));
+                _entityManager.SetName(entity, NameUtils.GetTextureName(textureIndex));
 #endif
             }
-            
+
             _entityManager.DestroyEntity(prototypeEntity);
-            
+            return entities;
+        }
+        private void Rebind(ref LevelFrameState state)
+        {
             var handle = _world.GetOrCreateSystem<RenderInstancesSystem>();
             ref var system = ref _world.Unmanaged.GetUnsafeSystemRef<RenderInstancesSystem>(handle);
             system.Init(_entities, ref state);

@@ -3,6 +3,7 @@ using System.Linq;
 using BH.Core;
 using BH.Core.Models;
 using BH.Core.Services.Registries;
+using BH.GamePlayer.Models;
 using BH.GamePlayer.Models.Audio;
 using BH.GamePlayer.Utils;
 using BH.SDK.Models.Primitives.Resources;
@@ -21,7 +22,8 @@ namespace BH.GamePlayer.Providers
     public class AudioProvider : IDisposable
     {
         private readonly AudioRegistry _audioRegistry;
-        private readonly AudioSource[] _sources;
+        private readonly AudioSource _prefab;
+        private AudioSource[] _sources;
         private readonly AudioMixer[] _mixers;
         private readonly AudioMixerGroup[] _mixerGroups;
         private NativeArray<AudioResourceId> _resourceIds;
@@ -36,15 +38,15 @@ namespace BH.GamePlayer.Providers
         private int _currentCount;
         
         public AudioProvider(AudioGraphicsSettings audioSettings, GameResources gameResources,
-            LevelPlayerSettings playerSettings, AudioRegistry audioRegistry)
+            AudioRegistry audioRegistry, FrameCapacities capacities)
         {
             _audioRegistry = audioRegistry;
-            var maxCount = playerSettings.MaxFrameTracks;
-            var prefab = gameResources.TrackPrefab;
+            var maxCount = capacities.Tracks;
+            _prefab = gameResources.TrackPrefab;
             _useScrubTime = audioSettings.UseScrub;
             _scrubTime = audioSettings.ScrubTime;
             _maxDiffTime = audioSettings.MaxDiffTime;
-            
+
             _sources = new AudioSource[maxCount];
             _mixers = gameResources.AudioMixers.ToArray();
             _mixerGroups = gameResources.AudioMixerGroups.ToArray();
@@ -52,12 +54,41 @@ namespace BH.GamePlayer.Providers
             _played = new NativeArray<bool>(maxCount, Allocator.Persistent);
             _timeControls = new NativeArray<TrackTimeControl>(maxCount, Allocator.Persistent);
             _masks = new NativeArray<FixedBitArray64>(maxCount, Allocator.Persistent);
-            
+
             _root = new GameObject("Tracks").transform;
-            for (var trackIndex = 0; trackIndex < maxCount; trackIndex++)
+            CreateSources(0, maxCount);
+        }
+
+        /// <summary> Matches the AudioSource pool to the frame state's current track capacity. </summary>
+        public void EnsureCapacity(FrameCapacities capacities)
+        {
+            var maxCount = capacities.Tracks;
+            if (maxCount == _sources.Length) return;
+
+            if (maxCount < _currentCount) SetSourcesActive(maxCount);
+
+            var previousCount = _sources.Length;
+            for (var trackIndex = maxCount; trackIndex < previousCount; trackIndex++)
             {
-                var source = Object.Instantiate(prefab, Vector3.zero, Quaternion.identity, _root);
-                
+                var source = _sources[trackIndex];
+                if (source) Object.Destroy(source.gameObject);
+            }
+
+            Array.Resize(ref _sources, maxCount);
+            NativeArrayUtils.Resize(ref _resourceIds, maxCount);
+            NativeArrayUtils.Resize(ref _played, maxCount);
+            NativeArrayUtils.Resize(ref _timeControls, maxCount);
+            NativeArrayUtils.Resize(ref _masks, maxCount);
+
+            if (maxCount > previousCount) CreateSources(previousCount, maxCount);
+        }
+
+        private void CreateSources(int fromIndex, int toIndex)
+        {
+            for (var trackIndex = fromIndex; trackIndex < toIndex; trackIndex++)
+            {
+                var source = Object.Instantiate(_prefab, Vector3.zero, Quaternion.identity, _root);
+
                 _resourceIds[trackIndex] = AudioResourceId.Null;
                 _sources[trackIndex] = source;
                 source.enabled = false;

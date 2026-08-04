@@ -131,7 +131,11 @@ namespace BH.GamePlayer.Jobs
             {
                 case ObjectType.TextureObject:
                 {
+                    // Invalid means the texture index space was full this frame and this object was
+                    // dropped from it (see BuildIdsJob) - nothing to write until the capacity grows.
                     var textureIndex = Index2TextureIndex[index];
+                    if (textureIndex == FrameIndex.Invalid) break;
+
                     var textureId = TextureInstances.Textures[id];
                     var colliderId = TextureInstances.Colliders[id];
                     
@@ -152,6 +156,8 @@ namespace BH.GamePlayer.Jobs
                 case ObjectType.EffectObject:
                 {
                     var effectIndex = Index2EffectIndex[index];
+                    if (effectIndex == FrameIndex.Invalid) break;
+
                     var effectInstance = EffectInstances.Instances[id];
                     // EffectId.Null (or any id not yet/no longer registered, e.g. a freshly created
                     // EffectObject with no effect resource assigned yet) is valid, not missing data -
@@ -179,6 +185,8 @@ namespace BH.GamePlayer.Jobs
                 case ObjectType.TextObject:
                 {
                     var textIndex = Index2TextIndex[index];
+                    if (textIndex == FrameIndex.Invalid) break;
+
                     var textInstance = TextInstances.TextInstances[id];
 
                     var clrSlice = TextInstances.ClrStates.GetSlice(id);

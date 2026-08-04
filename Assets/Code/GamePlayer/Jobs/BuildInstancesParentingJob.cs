@@ -70,9 +70,14 @@ namespace BH.GamePlayer.Jobs
             // special optimization for texture processing (phones are struggling)
             if (FrameObjectTypes[index] == ObjectType.TextureObject)
             {
+                // Invalid means the texture index space was full this frame and this object was
+                // dropped from it (see BuildIdsJob).
                 var textureInstanceIndex = FrameIds.Index2TextureIndex[index];
-                TextureMatrices[textureInstanceIndex] = transform.GetRootMatrix();
-                TextureVisibles[textureInstanceIndex] = visible;
+                if (textureInstanceIndex != FrameIndex.Invalid)
+                {
+                    TextureMatrices[textureInstanceIndex] = transform.GetRootMatrix();
+                    TextureVisibles[textureInstanceIndex] = visible;
+                }
             }
         }
     }

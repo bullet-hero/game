@@ -86,10 +86,13 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             CloseWindowOptions();
             
             _treeView = Root.Q<TreeView>("frame-hierarchy-tree");
-            _treeSource = new List<ItemData>(playerSettings.MaxFrameInstances);
-            _childrenRegistry = new Dictionary<ObjectId, Bind>(playerSettings.MaxFrameInstances);
+            // Only initial capacities - these collections grow on their own, unlike the per-frame
+            // native buffers the same number sizes (see LevelPlayerSettings.Recommended).
+            var instancesCapacity = playerSettings.Recommended.Instances;
+            _treeSource = new List<ItemData>(instancesCapacity);
+            _childrenRegistry = new Dictionary<ObjectId, Bind>(instancesCapacity);
             _childrenPool = ObjectPoolFactory.CreateDefault(CreateList, GetList, null, null,
-                playerSettings.MaxFrameInstances, playerSettings.MaxFrameInstances);
+                instancesCapacity, instancesCapacity);
             
             _treeView.selectedIndicesChanged += OnSelectedIndexesChanged;
             _treeView.itemsChosen += OnItemsChosen;
