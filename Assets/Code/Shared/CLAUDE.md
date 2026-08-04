@@ -63,6 +63,11 @@ here too but have moved to `Primitives/` (see below).
   `PostProcessingGroup` fields, not a plain `NativeList<TKeyState>`.
 - **`NativeCollectionsValues`** — shared capacity constants (`MaxCapacity`,
   `DefaultListsCapacity`, `DefaultElementCapacity`) used by `NativeFlattenedList`/`NativeSortedList`.
+- **`NativeArrayUtils.Resize<T>(ref NativeArray<T>, length, allocator)`** — reallocate-and-copy for a
+  plain `NativeArray` (keeps the first `min(old, new)` elements, disposes the old allocation, no-ops
+  when the length already matches). Exists for `GamePlayer`'s per-frame pools, which legitimately
+  change size mid-level (`LevelFrameState.EnsureCapacity`) — it is *not* a per-frame operation, so
+  don't reach for it inside a job or a `Simulate` path.
 
 - **`NativeFlattenedList<T>`** — the foundational one; a "jagged list for Jobs" (one flat
   `NativeList<T>` + a `NativeList<SubList>` of offset/length/capacity per sub-list) that avoids
@@ -220,6 +225,10 @@ applied only at the render boundary via `ApplyTo`).
   reading a value back out of an existing Unity component (`invertLayer` flips Z sign — Unity's `+Z`
   is "away from camera" but this project's `layer` convention is "+layer is towards camera" /
   higher-drawn, matching `defaults.layer` = 0 = baseline).
+- **`layer` is parent-relative, exactly like position/rotation/scale**: `Apply(parent)` composes it
+  as `layer += parent.layer`, so a value read off one of these structs is only that object's *own*
+  contribution until it's been composed. The edit-time equivalent for the SDK model side is `Core`'s
+  `LayerMath.GetGlobalLayer` — see root CLAUDE.md's note on layer bands.
 
 ## `Utils/`
 

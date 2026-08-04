@@ -64,8 +64,18 @@ etc.) — this file only adds folder-local context.
   `InspectorRectView` as its base fields; Texture/Effect/Text/**Prefab** objects additionally bind
   their own type-specific leaf — `InspectorPrefabView` is a placed `PrefabObject`'s leaf: an
   id-reference button to pick which `Prefab` template it points at, a read-only inner→materialized
-  `ObjectId` list, and "Edit Prefab"/"Save & Close Prefab" buttons calling
-  `PrefabModeService.EnterPrefabMode`/`ExitPrefabMode`). Also `InspectorObjectEffectView` (a
+  `ObjectId` list, the placement's own `Modifications` list — one row per per-instance override,
+  value rendered via plain `ToString()`, clicking a row selects the object it targets, each row's
+  `x` runs `OpLevelObjectRemoveModifications` and "Clear All" runs `OpLevelObjectClearModifications`
+  — and "Edit Prefab"/"Save & Close Prefab" buttons calling
+  `PrefabModeService.EnterPrefabMode`/`ExitPrefabMode`). `InspectorPrefabModeView` also lives in this
+  folder but is a **tab root of its own** (`inspector-prefab-mode-tab`, a fifth alongside
+  `Inspector`/`InspectorKey`/`InspectorEffect`/`InspectorAudio`): the *active template's* own
+  resource-level settings (`PrefabId`/`Name`/`FrameLength`) plus a collapsed-by-default list of every
+  object in it, each clickable to highlight via `PrefabTimelineView.HighlightObject` — the single
+  owner of Prefab Mode's local highlight state, since Prefab Mode never shares `SelectionService`
+  with the rest of the editor. Shown only while `PrefabModeService.IsActive`; a placeholder covers it
+  otherwise, same as every other "nothing to show yet" tab here. Also `InspectorObjectEffectView` (a
   duplicate quick-params box for `EffectObject`, linked to/from `InspectorEffectView`'s "To Object"
   button) and `TextAlignmentGridWrapper` (Text object's 3x3 alignment picker, manually-`new`'d like
   `Services.Shared`'s `ButtonMaskGroupWrapper`/`ToggleImageButtonWrapper`).
@@ -100,14 +110,30 @@ etc.) — this file only adds folder-local context.
   so `InspectorKeyView`'s prev/next buttons work uniformly across both).
 - **Models/** — plain data types local to this assembly: `KeyId`/`KeyTrack` (keyframe identity —
   see InspectorKey), `SelectionData` (raycast-stack cycling for click-to-select), `LineChildrenData`/
-  `MarchingLineChildrenHandle` (marching-ants overlay geometry handles).
+  `MarchingLineChildrenHandle` (marching-ants overlay geometry handles), `GizmosMode`/
+  `GizmoHandlePart`+`AnchorPoint` (see "Viewport gizmos" below), `LayerPolicy` (a
+  `INativePoolPolicy<float>` handing out ever-increasing layers from `ValueRules.MinLayerSelection`
+  or `MinLayerGizmos` in `MinLayerDelta` steps — this is how every editor overlay piece gets its own
+  distinct draw layer above authored content, without z-fighting against its own siblings).
+  Two things in here are **not** plain data despite the folder: `OverrideToggle` (a reusable
+  Inspector checkbox showing/reverting a materialized prefab child's per-instance override for one
+  or more field paths, via `OpLevelObjectRemoveModifications` — checking an unchecked box is
+  immediately undone, since an override only ever comes from a real field edit; disabled, not
+  hidden, when the bound object isn't a materialized child) and `LayerPolicy` above.
 - **Settings/** — `EditorSettings` (the big one — UI/timeline/keyframe-inspector/world/collider/
-  selector tuning, almost everything else in this folder reads from it) and
+  selector/gizmo tuning, almost everything else in this folder reads from it; gizmo-specific entries
+  are `GizmosOverlayService.Config` snap steps, `GizmosInputService.HitTestConfig` margins and
+  `GizmoScaleModifier`) and
   `CameraDragViewportSettings` (pan/zoom input tuning for `EditorInputCameraView`).
 - **UI/** — `IValueField<T>` wrappers for the toolbar's drag-to-scrub frame/speed labels
   (`FrameLabelField`, `SpeedLabelField`).
 - **Utils/** — static helpers: `AngleUnits` (radians↔display-unit conversion, only at the UI
-  boundary), `ColliderPreviewUtils` (resolve a `ColliderId` to triangles for preview),
+  boundary), `GizmosMath`/`GizmosShapeFactory` (see "Viewport gizmos" below),
+  `KeyTrackModificationPaths` (`KeyTrack` → the `Names.Xxx` `[JsonProperty]` path the matching
+  `OpKeyXxx` declares as its `ModificationPath`; lets `LocalTimelineView` ask "does this track carry
+  a per-instance override?" via `ModificationRecorder.TryFind` without renting a pooled operation
+  just to read a constant off it — returns `null` for the two audio tracks, which aren't
+  `RectObject`-scoped), `ColliderPreviewUtils` (resolve a `ColliderId` to triangles for preview),
   `EditorExtensions` (`LevelEditor.Execute/Undo/Redo` overloads taking `GameData` directly, and the
   entry point that pins `TargetScope`/`TargetCounter` on an operation before its first `Execute` —
   see `GameEditor`'s CLAUDE.md "Prefab Mode / `TargetScope`" section), `KeyOperationTypes` (`KeyTrack`
@@ -120,8 +146,10 @@ etc.) — this file only adds folder-local context.
   every game-defined theme read as "not found" — don't reintroduce that coupling), `UIFocusUtils`
   (guards raw InputSystem shortcuts like Delete/Space from firing while a text field has focus).
 - **Tests/** — `Services.GameEditor.Tests.asmdef`, `Shared.Tests`-style EditMode tests for this
-  assembly's plain data types (currently just `KeyIdTests`). Per root CLAUDE.md's Testing section,
-  non-Unity-touching types (Models, Utils) are the highest-value target here.
+  assembly's non-Unity-touching types: `KeyIdTests` and `GizmosMathTests` (every
+  `WorldDeltaTo*` conversion against rotated/scaled parents, plus the snap helpers). Per root
+  CLAUDE.md's Testing section, `Models`/`Utils` stay the highest-value target here — `AngleUnits`,
+  `KeyTrackModificationPaths` and `TimelineRulerMath` are the obvious next candidates.
 
 ## Central services (read these first when touching selection/editing flow)
 
@@ -183,10 +211,64 @@ etc.) — this file only adds folder-local context.
   texture/font/audio/collider on the currently open level, keeping `GameData.Level.Resources` (the
   persisted model) and `RegistryManager` (in-memory registries) in sync, routed through
   `OperationPool`/`LevelEditor.Execute` for undo/redo.
+- `GizmosModeService` / `GizmosOverlayService` / `GizmosInputService` /
+  `GizmosModeKeybindingService` — the viewport drag-handle set; see "Viewport gizmos" below.
 - `MarchingLinesPool` — shared "marching ants" dashed-line renderer both `InframeSelectionService`
   (object selection outline) and `InframeCameraRectService` (camera bounds overlay) build their
   overlays out of; owns the actual inframe render objects, callers only hold
   `MarchingLineChildrenHandle`s.
+
+## Viewport gizmos (read all four services together — they only make sense as a set)
+
+The editor's on-canvas drag handles. **Nothing here touches Unity's `OnDrawGizmos`/Editor gizmo
+API** — handles are ordinary inframe render objects (`LevelStateBuilder.AddInframeTexture`),
+parented to the selected object itself exactly like `MarchingLinesPool`'s dashes, so
+`BuildInstancesJob`/`BuildInstancesParentingJob` compose their world transforms for free. That's the
+central design decision: the overlay only ever thinks in the object's own **local** space, and
+hit-testing reads each handle's already-composed `GlobalTransforms` entry instead of doing manual
+matrix math.
+
+- `GizmosModeService` — single source of truth: `ActiveMode` (`GizmosMode`: None/Position/Rotation/
+  Scale/Size/Anchors/Pivot, the 7 mutually-exclusive `gizmos-*` toolbar buttons in `EditorView`) plus
+  `SnapEnabled` (the independent `gizmos-magnet` toggle, **on by default**). `None` isn't "gizmos
+  off as a feature" — it's the plain-selection mode where only `InframeSelectionService`'s border
+  shows. Emits `OnModeChanged`/`OnSnapChanged` (UniRx).
+- `GizmosModeKeybindingService` — binds `KeybindingsService.SubscribeDigit1..7` to those 7 modes 1:1
+  (1 = None). Guarded by `UIFocusUtils.IsEditingText` like `DeleteSelectionService`'s Delete —
+  without it, typing a digit into any number field would switch the active gizmo.
+- `GizmosOverlayService` — a `BaseInframeService` (`Services.Root.Utils`), so it runs **regardless
+  of pause**, same as the selection border; only the *ability to drag* is pause-gated, in
+  `GizmosInputService`. Reconciles one handle set per selected+in-frame object (same per-object
+  `Reconcile` shape as `InframeSelectionService`, generalized from always-4 pieces to N-per-mode).
+  Every piece gets its **own** layer out of a `NativePool<float, LayerPolicy>` — distinct per piece,
+  not per handle set, so a shaft and its own head meeting at the tip don't z-fight. Exposes
+  `ActiveHandles` (keyed by the **selected object's** id, not the handle ids) for hit-testing. Its
+  `Config` (snap steps: position/rotationDegrees/rotationRadians/scale/anchorPivot) is the only
+  numeric config this feature puts on `EditorSettings`; handle *shape* geometry stays as local
+  consts inside `GizmosShapeFactory` so each mode can be tuned independently.
+- `GizmosInputService` — turns a grab-drag-release gesture from `EditorInputCameraView` into exactly
+  the `OpKeyXxx`/`OpKeyXxxValue` operations the rest of the editor already uses. **Dragging itself
+  creates no operation**: each tick writes the live value straight into the object's own native
+  keyframe slot, bypassing undo/redo entirely, so the ordinary per-frame `Simulate` moves both the
+  object and its handles — there is no separate "live preview override" render path to maintain. The
+  real operation is executed only on release. Hit-test margins live on `EditorSettings`
+  (`HitTestConfig`) rather than as consts, because the right padding depends on real on-screen handle
+  size. Grabbing a `ShaftX`/`ShaftY` is translated to `AxisX`/`AxisY` inside `TryHitTest`, so nothing
+  downstream needs to know shafts exist separately.
+- `Utils/GizmosMath` — pure math converting a world-space drag delta into whichever local space the
+  target track actually stores: `WorldDeltaToLocal` (anchored position — unrotate/unscale by the
+  **parent**), `WorldDeltaToAnchorDelta` (normalized, by the parent's `FullSize`),
+  `WorldDeltaToPivotDelta` (normalized, but by the object's **own** rotation/size, since pivot lives
+  in its own box), plus the snap helpers. Every function is the inverse of a specific step in
+  `RectTransform2D.Apply`/`GetAlignmentPoint` — read those first, and keep the pairing if either
+  side changes. Covered by `Tests/GizmosMathTests`.
+- `Utils/GizmosShapeFactory` — returns the local `RectTransform2D` for each handle piece
+  (`BuildAxisShaft`/`BuildAxisArrowHead`/`BuildCenterHandle`/`BuildRotationRing`/`BuildScaleShaft`/
+  `BuildScaleHandleBox`/`BuildScaleCenterHandle`); the caller owns which texture/color renders it.
+  Each mode's geometry constants sit in their own `#region` deliberately, so tuning Position's arrow
+  length can't disturb Scale's numbers. Every `Build*` takes a `sizeMultiplier` that
+  `GizmosOverlayService` recomputes each `Tick` from the camera's `orthographicSize` +
+  `EditorSettings.GizmoScaleModifier`, keeping constant **on-screen** size at any zoom.
 
 ## Conventions specific to this folder
 
@@ -227,8 +309,14 @@ etc.) — this file only adds folder-local context.
   Toolkit's `ChangeEvent<T>` is pooled and reset by the time a debounced callback runs.
   `EditorSettings.DirtyFieldDelay` is the shared delay.
 - **`UIFocusUtils.IsEditingText(root)`** must guard any raw InputSystem keybinding handler (Delete,
-  Space, ...) that isn't itself routed through UI Toolkit focus, or it fires while the author is
-  typing in an unrelated text field.
+  Space, digits 1-7, ...) that isn't itself routed through UI Toolkit focus, or it fires while the
+  author is typing in an unrelated text field.
+- **Per-instance override status is read, never written, from UI code.** Views ask
+  `GameEditor`'s `ModificationRecorder.TryFind(scope, objectId, path, ...)` whether a field/track
+  currently carries an override (`OverrideToggle`, `LocalTimelineView`'s per-track marker via
+  `KeyTrackModificationPaths`), and revert through `OpLevelObjectRemoveModifications`/
+  `ClearModifications`. Overrides are *created* only as a side effect of a normal field edit, by the
+  operation's own `ModificationPath` — never by UI code writing `placement.Modifications` directly.
 - **Timeline drawers** never touch `VisualElement.style.left/top` for per-frame movement — always
   `style.translate` (transform-only, doesn't invalidate layout). Width/height changes are gated
   behind an explicit "did scale/data actually change" check for the same reason (see any
@@ -273,3 +361,7 @@ etc.) — this file only adds folder-local context.
 - `Services/PrefabModeService.cs` — the entire Prefab Mode enter/exit mechanism in ~100 lines; read
   its own doc comment (explains why it repoints `GameData` scope pointers instead of building a
   synthetic `Level`/undo stack) before touching Prefab editing flow.
+- `Services/GizmosInputService.cs` — by far the largest service here: hit-test, per-mode drag state
+  machine, the "write live values straight into the native keyframe slot, commit an operation only
+  on release" trick, and per-track keyframe-add-on-first-drag. Read it with `GizmosOverlayService.cs`
+  (handle reconciliation + per-piece layer allocation) and `Utils/GizmosMath.cs` as one unit.

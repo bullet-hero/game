@@ -125,8 +125,16 @@ touching level load/save or the runtime data model, it's the map of which SDK ty
   `ThemesGroup.AddGameDefined`).
 - **Utils/** — static math/helper classes: `EffectGameStatic`/`AudioGameStatic` (shader-property/
   mixer-parameter index tables, see "Files that punch above their size"), `CameraMath`,
-  `ComponentUtils`, `CompositeShapeUtils`, `Easings`, `NoiseUtils`, `PathUtils`, `ResourceUtils`,
-  `StringMath`, `UIMath`, `WebRequestUtils`.
+  `ComponentUtils`, `CompositeShapeUtils`, `Easings`, `LayerMath` (see below), `NoiseUtils`,
+  `PathUtils`, `ResourceUtils`, `StringMath`, `UIMath`, `WebRequestUtils`.
+  - **`LayerMath.GetGlobalLayer(objectId|obj, IObjectScope)`** is the edit-time counterpart of what
+    `RectTransform2D.Apply` already does at runtime (`layer += parent.layer`): `Layer` is local to an
+    object's immediate parent *everywhere*, so anything that needs a real draw order must sum the
+    parent chain rather than read `obj.Layer`. Both overloads tolerate an unresolvable id (`Null`/
+    `Camera`/`LocalPlayer`/`PrefabRoot`/missing → contributes 0), and the `RectObject` overload works
+    for an object not yet inserted into the scope (timeline rebuild loops, creation previews). It
+    guards against parent cycles by object count and `BHLogger.LogWarning`s instead of hanging —
+    the SDK's `RuleParentObjectIdValid` doesn't check for cycles yet.
 - **Extensions/** — static extension methods operating across the two data shapes (see "Mental
   model" above): `LevelValuesExtensions`/`LevelStateValuesExtensions` (SDK value → `*State`, one-shot
   `UnityEngine.Random`), `StateValuesExtensions` (noise-seeded per-frame resolver),
@@ -134,7 +142,7 @@ touching level load/save or the runtime data model, it's the map of which SDK ty
   `PostProcessingStateValuesExtensions` (the reverse `*State` → SDK round-trip, used by the in-game
   editor's Effect/PostProcessing inspectors).
 - **Tests/** — `Core.Tests.asmdef`, EditMode/NUnit (`FileLoaderServiceEnvelopeTests`,
-  `PathUtilsTests`).
+  `LayerMathTests`, `PathUtilsTests`).
 
 ## `LevelState` and the Groups pattern
 
@@ -243,7 +251,22 @@ for level open/save/delete — see their SDK-facing `Level`/`LevelMeta`/`LevelMe
   placement of that template anywhere in the level, including nested inside other prefab templates,
   up to `ResourceSettings.Prefabs_MaxInheritanceLevel`. `TryFindOwningPlacement(IObjectScope,
   ObjectId, out PrefabObject)` is the reverse lookup — given a materialized child's outer id, find
-  which placement owns it; used by the in-game editor's "jump to owning placement" inspector action.
+  which placement owns it; used by the in-game editor's "jump to owning placement" inspector action
+  and, more importantly, by `GameEditor`'s `ModificationRecorder` to decide whether a direct edit on
+  some object should become a per-instance override.
+  - **`ApplyModifications` (private, but the reason per-instance overrides survive at all)**
+    re-applies every `placement.Modifications` entry (`outerObj.Apply(modification)`) on top of the
+    freshly-copied template objects at the end of *both* `MaterializePlacement` and each `Resync`ed
+    placement — the pipeline is always "discard the copy, re-copy from template, re-apply
+    overrides", never an in-place patch. Any new code path that rebuilds a placement's materialized
+    subtree must end the same way or every override on that placement silently disappears. Entries
+    whose template-inner id or outer id no longer resolves are skipped, and `Resync` additionally
+    garbage-collects `Modifications` keyed on a template object that no longer exists — otherwise
+    deleting an object from a template would strand an unreachable, never-cleaned-up override.
+  - **`WouldCreateCycle(hostPrefabId, candidatePrefabId, level)`** is checked once per edge as it's
+    added (`OpLevelObjectPrefabId`), not by re-validating the whole graph — the existing graph is
+    assumed already acyclic. A level-hosted placement (`hostPrefabId == null`) can never create a
+    prefab cycle; the transitive scan is bounded by `ResourceSettings.Prefabs_MaxInheritanceLevel`.
 - `FontCharacterCache` — collects the distinct-character set actually used by every `TextObject` per
   `FontResourceId`, into one shared fixed `char[] Buffer` sliced by `GetOffset`/`GetLength` — this is
   what lets `GamePlayer`'s text rendering glyph-atlas step avoid re-scanning full strings per frame.

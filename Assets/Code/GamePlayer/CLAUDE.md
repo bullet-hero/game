@@ -133,11 +133,15 @@ a literal value, resolved against this matrix by index. This is why all three jo
   `AudioMath`, `EffectMath`, `PostProcessingMath` — parallel to `EffectMath`/`AudioMath`, one `Get*`
   per effect, theme-aware for Bloom/Vignette/LiftGammaGain/ShadowsMidtonesHighlights,
   `CollisionUtils`, `NameUtils`).
-- **Tests/** — `GamePlayer.Tests.asmdef`, EditMode/NUnit. Currently only
-  `LevelPlayerMathTests` (covers `LevelPlayerMath.FindMatchIndexes`) — everything else in this
-  folder (jobs, providers) is untested at this layer, since Burst/Jobs/DOTS mostly need
-  PlayMode/integration coverage instead. Per root CLAUDE.md's Testing priority, new plain-data/math
-  additions to `Models/`/`Utils/` should get tests here first.
+- **Tests/** — `GamePlayer.Tests.asmdef`, EditMode/NUnit. Three files: `LevelPlayerMathTests`
+  (`LevelPlayerMath.FindMatchIndexes`, including the regression case below), `FrameCapacitiesTests`
+  (the whole `FrameCapacities` algebra — `Max`/`Clamp`/`Scale`/`AnyGreater`/`Plus`/`GetTotalBytes`,
+  `FromHint`/`ToHint` round-trip, and `LevelCapacityProfile`'s memory-derived `Maximum` fallbacks)
+  and `LevelFrameStateCapacityTests` (`EnsureCapacity` grows only the requested family and never
+  lowers one, `FrameIds` always reallocates since it spans every family, `Resize` is the only path
+  that shrinks, `HasOverflow`). Jobs and providers remain untested at this layer — Burst/Jobs/DOTS
+  mostly need PlayMode/integration coverage instead. Per root CLAUDE.md's Testing priority, new
+  plain-data/math additions to `Models/`/`Utils/` should get tests here first.
 - **PostProcessing/** (top-level folder) — just the original `README.md` design spec (PA→URP volume
   parameter mapping notes). **The implementation itself lives elsewhere in this assembly, not in
   this folder**: `Models/PostProcessing/`, `Utils/PostProcessingMath.cs`,

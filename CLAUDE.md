@@ -41,6 +41,11 @@ Never commit. Only the author commits.
 ### 3. Only English in the repo, only Russian in conversation
 Write comments and in-repo text only in English. When talking to the author (chat replies, explanations, questions), always respond in Russian — this is mandatory, not just a preference.
 
+**Comment placement is part of this rule, not a style preference:**
+- **Never split a declaration from its XML doc.** `/// <summary>` must sit directly on top of the member, with only its attributes between them. Wedging a `//` block between the `<summary>` and the attributes/signature is forbidden — it buries the declaration and breaks the doc-comment-then-declaration shape every file here follows.
+- **A long `//` explanation block goes *above* the XML doc**, separated by exactly one blank line from everything around it — one blank line before it, one blank line after it (i.e. between the block and the `<summary>` it precedes). That separation is what makes it read as a standalone note rather than as part of the member below.
+- **Reserve those blocks for fundamental things** — a non-obvious invariant, a rejected alternative and why, a decision that will look like a mistake to the next reader, a cross-file contract that must stay in lockstep. Anything smaller belongs inside the `<summary>` itself, or as a short trailing `//` on the line. Don't narrate what the code already says.
+
 ### 4. BulletHeroSDK is a full part of the project
 It's a separate library, deliberately designed for open source (see Project overview), but treat it as a full part of this project, just living in a different place (`Assets/Plugins/BulletHeroSDK`, its own git submodule/repo).
 
@@ -65,7 +70,7 @@ Replies and reasoning to the author use dense telegraphic style, not full prose:
 
 Each top-level folder is its own asmdef, layered bottom-up (rootNamespace `BH` everywhere):
 
-- **Shared** — engine-light cross-cutting utilities: `Async`, `Collections` (native collection helpers), `Extensions`, `Logging` (`BHLogger` — use this instead of `Debug.Log`), `Spatial`, `States` (generic FSM), `Transforms`. No dependents below it.
+- **Shared** — engine-light cross-cutting utilities: `Async`, `Collections` (native collection helpers), `Extensions`, `Logging` (`BHLogger` — use this instead of `Debug.Log`), `Primitives` (bitsets, 64-bit vector types, `SerializableGuid`), `Spatial`, `States` (generic FSM), `Transforms`, `Utils` (math/pooling/reflection helpers), plus an `AsmRefs/` folder that compiles one file into Unity's own `Unity.Collections` assembly. No dependents below it.
 
 - **Core** (depends on Shared) — engine-agnostic domain models/services: `Models` (instances, states, groups, ids, URP material components), `Services` (`ResourceManager`, Addressable/File/Web loaders, registries for colliders/textures/fonts), `Extensions`, `Utils`.
 
@@ -92,13 +97,20 @@ Each top-level folder is its own asmdef, layered bottom-up (rootNamespace `BH` e
 
 This project has an in-game level authoring tool that is easy to confuse with Unity Editor tooling:
 - `Assets/Code/GameEditor/` = the editing domain logic (undo/redo operation buffer, operation types).
-- `Assets/Code/Services/GameEditor/` = the VContainer scope + UI Toolkit screens wrapping it (`EditorScope`, `EditorView`, `InspectorView`, `LevelTimelineView`, `FrameHierarchyView`, camera/selection services). This is the level editor UI players/creators interact with inside the built game, not a Unity Editor extension.
+- `Assets/Code/Services/GameEditor/` = the VContainer scope + UI Toolkit screens wrapping it (`EditorScope`, `EditorView`, `InspectorView`, `LevelTimelineView`, `FrameHierarchyView`, camera/selection services, the viewport gizmo services). This is the level editor UI players/creators interact with inside the built game, not a Unity Editor extension. Its **viewport gizmos** (`GizmosModeService`/`GizmosOverlayService`/`GizmosInputService`) are likewise the in-game editor's own drag handles, unrelated to `MonoBehaviour.OnDrawGizmos` — they're built out of ordinary inframe render objects, not Unity Editor gizmo API calls.
 
 ### Simulation pipeline
 
 Gameplay (`GamePlayer`) builds each frame's state via a chain of `IJobParallelFor`/DOTS jobs (`BuildInstancesJob`, `BuildAudioJob`, `BuildCameraJob`, `BuildCameraColorJob`, `BuildPlayerJob`, `BuildThemeJob`, `BuildPostProcessingJob`, `RenderTextureInstances*Job`, collision jobs) driven off `FrameData`/`LevelFrameState`. Collision uses the vendored `vertoker.CollisionDetection2D` package; spatial/timeline queries use the vendored `vertoker.UnityIntervalTree` package. Colors can be theme-referenced (`ColorType.ThemeRef`, resolved against a per-level `ThemeMatrix`) instead of literal — `BuildThemeJob` resolves the active theme once per frame, `BuildInstancesJob`/`BuildCameraColorJob`/`BuildPostProcessingJob` all read it back.
 
 **Empty per-object keyframe collections are valid, not missing data.** An object's `Positions`/`Rotations`/`Scales`/`Sizes`/`AnchorsMin`/`AnchorsMax`/`Pivots` (each a `NativeListedHashMap<int, ...KeyState>` slice, one per field, on `RectInstancesGroup` etc.) can legitimately have zero keyframes — that just means the object uses the fallback in `BH.Shared.defaults` (`defaults.position`, `defaults.size`, ...) for that field. `FrameMath.GetGlobalFloat2`/`GetGlobalFloat`/etc. already implement this (`if (slice.Length == 0) return fallbackValue;`) — any other code that reads one of these slices directly (`TryGetSlice` + `slice[0]`) must apply the same `defaults.xxx` fallback explicitly instead of assuming at least one keyframe exists, skipping the object, or throwing on an empty slice.
+
+**`Layer` is parent-relative everywhere, never absolute.** An object's effective draw order is its own
+`Layer` plus every ancestor's, both at runtime (`RectTransform2D.Apply` does `layer += parent.layer`)
+and at edit time (`Core`'s `LayerMath.GetGlobalLayer` walks the `IObjectScope` parent chain — use it,
+don't read `obj.Layer` and call it the answer). Authored layers are clamped to
+`ValueRules.[Min|Max]Layer`; the bands above that (`MinLayerSelection`, `MinLayerGizmos`) are reserved
+for the editor's own overlays so they always draw on top of level content.
 
 ### Prefab system
 
@@ -111,6 +123,15 @@ template's objects directly into the hosting scope's `Objects` dictionary the mo
 placements at level-load time, so a materialized child is an entirely ordinary object by the time a
 level loads. Editing the template later re-propagates via `PrefabMaterializer.Resync` to every
 placement referencing it, including nested ones (up to `ResourceSettings.Prefabs_MaxInheritanceLevel`).
+
+A placement can diverge from its template through **per-instance overrides**: `PrefabObject
+.Modifications` (`Dictionary<ModificationKey, Modification>`, SDK) records "in this placement, that
+template object's that field is this value instead", keyed by the *template-inner* `ObjectId` + a
+`[JsonProperty]`-name field path so the key survives re-materialization. `PrefabMaterializer
+.ApplyModifications` re-applies them on top of a fresh template copy after every materialize/resync;
+`GameEditor`'s `ModificationRecorder` (+ each operation's opt-in `ModificationPath`) is what records
+one whenever a direct edit lands on a materialized child outside Prefab Mode. Editing the *template*
+(inside Prefab Mode) records nothing — that's a template change, not an override.
 
 The in-game editor exposes this as **Prefab Mode**: `Services.GameEditor`'s `PrefabModeService`
 repoints `GameData.ActiveObjectScope`/`ActivePrefabId` at a placement's referenced template (no

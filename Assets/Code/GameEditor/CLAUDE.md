@@ -66,6 +66,47 @@ Two consequences worth knowing before touching any operation base:
   targeted a placement's own fields directly (e.g. dragging it), it resyncs that placement's own
   materialized children instead. This is core undo/redo plumbing now, not an edge case.
 
+## Per-instance prefab overrides (`Modifications`) — `Base/ModificationRecorder.cs`
+
+A direct edit landing on a **materialized prefab child** (outside Prefab Mode) must not just mutate
+that copy — the next `PrefabMaterializer.Resync` would throw the copy away and rebuild it from the
+template. Instead the edit is *also* recorded as a `Modification` on the owning `PrefabObject`
+placement, which `PrefabMaterializer.ApplyModifications` re-applies after every
+materialize/resync. See the SDK's CLAUDE.md ("Prefab system") for the data shape
+(`ModificationKey` = template-inner `ObjectId` + `[JsonProperty]` field path).
+
+`ModificationRecorder` (a plain `public static` class, deliberately not a member of
+`LevelEditorOperation` — so `Services.GameEditor`'s UI can call it too, and so it can reach
+`PrefabMaterializer.TryFindOwningPlacement` without the CS0176 shadowing workaround an inherited
+property would need) has three entry points: `TryFind` (read-only status query),
+`Record` (write the override, hand back the previous value), `Revert` (restore it on Undo).
+
+**Opting an operation in = override `ModificationPath` to a `Names.Xxx` constant.** `null` (the
+default) means that field never participates. Three bases implement the plumbing:
+
+- `EditObjectOperation<,>` — records the scalar `Value` itself, per field.
+- `KeyframeOperation<,,>` / `KeyframeValueOperation<,,>` — record the **whole current keyframe
+  list** (`GetKeyframes(obj).CopyList()`), i.e. a *track-level* override, not a per-keyframe one.
+  There is no way to override one keyframe of a track independently — by design.
+
+Three rules that are easy to get wrong:
+- **Always pass the operation's own pinned scope**, `TargetScope ?? level.Game`. `ObjectId`
+  numbering is scope-relative (every `IObjectScope` mints from 1), so searching the wrong scope isn't
+  a harmless miss — it can false-positive against an unrelated object sharing that numeric id.
+- **Don't add a "skip if in Prefab Mode" guard.** `TryFindOwningPlacement` already returns false for
+  a scope's own natively-authored content, which is exactly the case that must record nothing; a
+  blanket guard would additionally break the legitimate case of editing a *nested* placement's
+  already-flattened children while inside that template's Prefab Mode.
+- Recording is re-derived on **every** `Redo`, not just the first — matching
+  `OperationValueCached`'s "capture what was there right before this specific application"
+  semantics.
+
+Removal has its own two operations, both targeting the **placement** (not the overridden child) so
+`ResyncIfPrefabScoped`'s `IObjectTargetedOperation` case fires and the field visibly snaps back to
+the template's value: `OpLevelObjectRemoveModifications` (a subset of keys — the Inspector's
+per-entry `x` button, or one `OverrideToggle` bound to several paths at once, e.g. Text Alignment's
+Horizontal+Vertical reverting as one undo step) and `OpLevelObjectClearModifications` (all of them).
+
 ## `Base/` — operation base classes (read before adding a new `OpXxx`)
 
 Pick the narrowest base that fits; only fall back to a bare `LevelEditorOperation` subclass when
@@ -80,6 +121,12 @@ none of these match (see "Direct `LevelEditorOperation`" below).
   `GetValue`/`SetValue` overload pair per target). Used for level-wide settings and meta fields
   (`OpLevelSettingsFramerate`, `OpMetaLevelName`, `OpMetaLevelDescription`). Unused target overloads
   default to `throw new NotImplementedOperation()` — only override the pair(s) you actually enabled.
+- **`IObjectTargetedOperation`** (`ObjectId TargetObjectId`) — not a base class, a marker interface
+  implemented by `EditObjectOperation<,>` and every direct `LevelEditorOperation` subclass editing
+  one existing object by id. It exists so `LevelEditor.ResyncIfPrefabScoped` can detect "this edit
+  changed a `PrefabObject` placement's own fields directly" (dragging it in the level timeline,
+  removing its overrides, ...) and resync that placement's materialized children — without a per-
+  operation case in that switch. **Implement it on any new single-object-targeted operation.**
 - **`EditObjectOperation<TValue, TObject>`** — same idea as `UpdateValueOperation` but scoped to one
   `RectObject` by `ObjectId` (`ActiveLevel`/`ActiveState` only — no meta target). This is the
   workhorse for simple single-field object edits (`Operations/Objects/*` — Name, Visible, Layer,
@@ -93,6 +140,12 @@ none of these match (see "Direct `LevelEditorOperation`" below).
   `OperationValueCached<TObject>`, so redo-after-undo re-adds the exact same instance/id rather than
   minting a new one); `Undo` removes it. Leaves only implement `NewObjectNamePrefix` and
   `UpdateCreatedObject` (type-specific field seeding — often empty, see `OpLevelCreateRectObject`).
+  `FindFirstFreeLayer(scope, startLayer, parentId)` picks the new object's `Layer`: it searches
+  upward for the smallest **local** layer whose **effective** (parent-chain-summed, via `Core`'s
+  `LayerMath`) layer isn't already taken anywhere in the scope. Two objects under different parents
+  can share a local layer without colliding, and can collide despite differing local layers —
+  so never collision-check `obj.Layer` directly. `startLayer` is `ValueRules.DefaultLayer` for a
+  plain create, or the lane the author right-clicked for timeline create-in-place.
 - **`KeyframeOperation<TObject, TKeyframe, TKeyState>`** — structural Add/Remove/Move of a single
   keyframe on one track of one object (`Operations/Keyframes/*`, `IKeyframeOperation` non-generic
   surface for callers that only have a `System.Type`, e.g. `LocalTimelineView` /
@@ -109,6 +162,15 @@ none of these match (see "Direct `LevelEditorOperation`" below).
   helper, to keep "structural" and "value edit" concerns from tangling. `Operations/KeyframeValues/*`
   (`IKeyframeValueOperation` mirrors `IKeyframeOperation`'s non-generic-surface role, consumed by
   `InspectorKeyXxxView` track views).
+- **`EditEffectResourceOperation<TValue>`** — `EditObjectOperation`'s counterpart for a field that
+  lives on a shared `EffectData`/`EffectState` **resource** (keyed by `EffectId`,
+  `LevelState.EffectInstances.States`) rather than on one object. An `EffectObject` only *references*
+  a reusable `EffectData` preset — it doesn't own its own `Core`/`Forces`/`Shape`/`Angle`/`Scale`/
+  `Color`/`Config` — so editing one of these is a resource edit that intentionally updates **every**
+  `EffectObject` pointing at that `EffectId`. This is what the ~25 `Operations/Objects/
+  OpLevelObjectEffectXxx` leaves subclass despite their `OpLevelObject...` name; don't model a new
+  effect-field edit as an `EditObjectOperation<..., EffectObject>`.
+- **`ModificationRecorder`** — the per-instance prefab override recorder; see its own section below.
 - **`NotImplementedOperation`** — thrown by the unused `GetValue`/`SetValue` overload pair on
   `UpdateValueOperation`/`EditObjectOperation` when a target you didn't opt into gets called; not a
   general-purpose exception type.
@@ -130,6 +192,9 @@ custom state bookkeeping the bases don't model:
 - `OpLevelObjectParent` — reparenting can transitively stretch ancestor frame ranges to keep the
   invariant "a parent spans its child's full `[StartFrame, EndFrame]`"; caches every stretched
   ancestor's old range (parallel lists) so Undo reverts the whole chain atomically.
+- `OpLevelObjectAlignment` — Text alignment's Horizontal+Vertical edited as one logical field.
+- `OpLevelObjectRemoveModifications` / `OpLevelObjectClearModifications` — per-instance override
+  removal, see "Per-instance prefab overrides" above.
 - `Operations/Resources/*` — resource add/remove/update (textures/fonts/audio/colliders/effects/
   themes/prefabs) via `RegistryManager` (`Core.Services`) or the matching `Level*Service`
   (`Services.GameEditor`). **Redo/Undo are asymmetric by design**: Add's first Redo
@@ -141,6 +206,12 @@ custom state bookkeeping the bases don't model:
 
 ## Naming conventions
 
+- `Operations/Objects/` is dominated by the 24-file `OpLevelObjectEffectXxx` family
+  (Render/Loop/ParticleCount/Lifetime/Shape/Angle/Scale/Color/Gravity/Velocity/OrbitalVelocity/...).
+  Despite the `OpLevelObject` prefix these subclass `EditEffectResourceOperation<TValue>` and edit a
+  shared `EffectData` **resource** by `EffectId`, not one object by `ObjectId` — see the `Base/`
+  entry. Only `OpLevelObjectEffectId` (which preset an `EffectObject` points at) is an actual
+  per-object edit.
 - Operation class names: `Op<Scope><Subject>[<Detail>]` — `OpLevel...` for level-model edits,
   `OpMeta...` for `LevelMeta`, `OpKey...` for structural keyframe ops, `OpKey...Value` for in-place
   keyframe value edits, `OpGameKey...`/`OpGameKey...Value` for level-global event-track keyframes
@@ -219,6 +290,13 @@ custom state bookkeeping the bases don't model:
   minimal `PosKey`/`Float2KeyState` stand-in subclass. `GameEditor.Tests.asmdef` now exists (a
   structured test assembly alongside `Shared.Tests`/`Core.Tests` — see root CLAUDE.md's Testing
   section).
+- `Tests/CreateObjectOperationTests.cs` — `CreateObjectOperation`'s `FindFirstFreeLayer`, through a
+  minimal `TestOp`/`TestScope` pair: an occupied layer under the same parent pushes the new object
+  apart, two different parents can reuse the same *local* layer without colliding, and two different
+  parents **can still** collide despite different local layers when their effective layers coincide.
+- Still uncovered and worth doing next: `ModificationRecorder`'s `TryFind`/`Record`/`Revert` triad
+  (pure logic over a `Dictionary`, no Unity dependency, and the scope-relative-id trap above is
+  exactly the kind of thing a test pins down).
 - Coverage priority per root CLAUDE.md: the sorted-list/native-collection helpers in `Base/` and any
   new plain math/data logic are the highest-value target here (no Unity dependency, pure logic) —
   concrete `OpXxx` leaves are mostly thin glue and lower priority unless they carry nontrivial logic

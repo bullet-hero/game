@@ -78,8 +78,14 @@ gets its own instance:
   every `IsCollided` tick produces a `GameDamage` emission.
 - **`KeybindingsService.cs`** — thin wrapper around the generated Input System `InputActionAsset`
   (`InputSystem.actions.FindAction("...")`), one `InputAction` field per named action
-  (Move/Look/Action/Interact/Space/Previous/Next/Shift/Control/Delete/Cancel) plus `SubscribeXxx`
-  helpers that return an `IDisposable` unsubscribe handle. `MoveDirection`/`LookDirection` return the
+  (Move/Look/Action/Interact/Space/Previous/Next/Shift/Control/Delete/Cancel, plus `Digit1Action`..
+  `Digit7Action` bound to the bare `"1"`..`"7"` action names — the field name and the asset's action
+  name deliberately differ there, since a C# identifier can't start with a digit) plus `SubscribeXxx`
+  helpers that return an `IDisposable` unsubscribe handle. The digit actions are consumed by
+  `Services.GameEditor`'s `GizmosModeKeybindingService` (gizmo mode 1..7); like every raw InputSystem
+  binding they fire regardless of UI Toolkit focus, so a handler must guard with
+  `UIFocusUtils.IsEditingText` or typing a digit into any number field also triggers it.
+  `MoveDirection`/`LookDirection` return the
   *normalized* `Vector2` read each call — don't cache these across frames if the stick could move.
   Action names here must exactly match action map entries in the Input System asset; if you need a
   new bindable action, add it to the asset first, then add the matching field/`SubscribeXxx` pair here
