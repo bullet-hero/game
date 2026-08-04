@@ -4,6 +4,7 @@ using System.Runtime.InteropServices;
 using BH.Core.Extensions;
 using BH.Core.Models.Interfaces;
 using BH.SDK.Models.Enum.Values;
+using BH.SDK.Models.Interfaces.Values;
 using BH.SDK.Models.Values;
 using BH.Shared;
 using Unity.Mathematics;
@@ -37,33 +38,35 @@ namespace BH.Core.Models.States
         public static readonly AlignmentState RightMiddleState =  new() { value1 = alignment.right_middle };
         public static readonly AlignmentState RightTopState =     new() { value1 = alignment.right_top };
         public static readonly AlignmentState DefaultState =      new() { value1 = alignment.center_middle };
+
+        public AlignmentState(Alignment alignment) : this(alignment.Value) { }
         
-        public AlignmentState(Alignment alignment)
+        public AlignmentState(IVector2 value)
         {
-            type = alignment.Value.GetModelType();
+            type = value.GetModelType();
             switch (type)
             {
                 case VectorType.Value:
-                    var value = (Vector2Value)alignment.Value;
-                    this.value1 = value.ToFloat2();
+                    var valueValue = (Vector2Value)value;
+                    value1 = valueValue.ToFloat2();
                     value2 = math.float2(0f);
                     additional = 0f;
                     break;
                 case VectorType.RandomRect:
-                    var randomRect = (Vector2Rect)alignment.Value;
-                    this.value1 = randomRect.MinToFloat2();
+                    var randomRect = (Vector2Rect)value;
+                    value1 = randomRect.MinToFloat2();
                     value2 = randomRect.MaxToFloat2();
                     additional = 0f;
                     break;
                 case VectorType.RandomRectStep:
-                    var randomRectStep = (Vector2RectStep)alignment.Value;
-                    this.value1 = randomRectStep.MinToFloat2();
+                    var randomRectStep = (Vector2RectStep)value;
+                    value1 = randomRectStep.MinToFloat2();
                     value2 = randomRectStep.MaxToFloat2();
                     additional = randomRectStep.Step;
                     break;
                 case VectorType.RandomCircle:
-                    var randomCircle = (Vector2Circle)alignment.Value;
-                    this.value1 = randomCircle.CenterToFloat2();
+                    var randomCircle = (Vector2Circle)value;
+                    value1 = randomCircle.CenterToFloat2();
                     value2 = math.float2(0f);
                     additional = randomCircle.Radius;
                     break;

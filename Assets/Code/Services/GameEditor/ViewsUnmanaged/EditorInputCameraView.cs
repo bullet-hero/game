@@ -1,6 +1,6 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
 using BH.Core.Utils;
-using BH.Services.GameEditor.Services;
 using BH.Services.GameEditor.Settings;
 using BH.Services.Shared;
 using BH.Shared.Extensions;
@@ -8,6 +8,7 @@ using BH.Shared.Logging;
 using BH.Shared.Transforms;
 using BH.Shared.Utils;
 using SimpleUITK;
+using UniRx;
 using Unity.Mathematics;
 using UnityEngine;
 using UnityEngine.Pool;
@@ -19,9 +20,20 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
 {
     public class EditorInputCameraView : View
     {
+        public readonly struct PointerWorldEvent
+        {
+            public readonly int PointerId;
+            public readonly float2 WorldPosition;
+
+            public PointerWorldEvent(int pointerId, float2 worldPosition)
+            {
+                PointerId = pointerId;
+                WorldPosition = worldPosition;
+            }
+        }
+
         private readonly Camera _camera;
         private readonly PanelSettings _panelSettings;
-        private readonly SelectionService _selection;
         private readonly CameraDragViewportSettings _settings;
         private readonly KeybindingsService _keybindings;
 
@@ -29,12 +41,28 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private readonly ObjectPool<Entry> _pool;
         private readonly Dictionary<int, Entry> _entries;
 
-        public EditorInputCameraView(Camera camera, PanelSettings panelSettings, SelectionService selection,
+        // Raw pointer stream, consumed by whoever needs world-space drag input (GizmosInputService)
+        // without this view knowing anything about gizmos/selection - see this class's own history:
+        // it used to call SelectionService.Process directly from OnClick, which meant adding a
+        // second input consumer (gizmo dragging) would have needed a second hardcoded call here.
+        private readonly Subject<PointerWorldEvent> _onPointerDown = new();
+        private readonly Subject<PointerWorldEvent> _onPointerMove = new();
+        private readonly Subject<PointerWorldEvent> _onPointerUp = new();
+        private readonly Subject<(float2 worldPosition, bool multipleSelection)> _onClick = new();
+
+        public IObservable<PointerWorldEvent> OnPointerDown => _onPointerDown;
+        public IObservable<PointerWorldEvent> OnPointerMove => _onPointerMove;
+        public IObservable<PointerWorldEvent> OnPointerUp => _onPointerUp;
+        /// <summary> Fires on pointer-up when the gesture was a plain click (not a drag, and not
+        /// claimed by ClaimPointer - see OnPointerUp). SelectionService subscribes this instead of
+        /// being called into directly. </summary>
+        public IObservable<(float2 worldPosition, bool multipleSelection)> OnClick => _onClick;
+
+        public EditorInputCameraView(Camera camera, PanelSettings panelSettings,
             CameraDragViewportSettings settings, KeybindingsService keybindings, VisualElement root) : base(root)
         {
             _camera = camera;
             _panelSettings = panelSettings;
-            _selection = selection;
             _settings = settings;
             _keybindings = keybindings;
 
@@ -45,9 +73,9 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         protected override void InitializeImpl()
         {
             base.InitializeImpl();
-            Root.RegisterCallback<PointerDownEvent>(OnPointerDown);
-            Root.RegisterCallback<PointerMoveEvent>(OnPointerMove);
-            Root.RegisterCallback<PointerUpEvent>(OnPointerUp);
+            Root.RegisterCallback<PointerDownEvent>(HandlePointerDown);
+            Root.RegisterCallback<PointerMoveEvent>(HandlePointerMove);
+            Root.RegisterCallback<PointerUpEvent>(HandlePointerUp);
             Root.RegisterCallback<WheelEvent>(OnWheel);
 
             _camera.transform.position = _settings.DefaultPosition;
@@ -57,9 +85,9 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         protected override void DisposeImpl()
         {
             base.DisposeImpl();
-            Root.UnregisterCallback<PointerDownEvent>(OnPointerDown);
-            Root.UnregisterCallback<PointerMoveEvent>(OnPointerMove);
-            Root.UnregisterCallback<PointerUpEvent>(OnPointerUp);
+            Root.UnregisterCallback<PointerDownEvent>(HandlePointerDown);
+            Root.UnregisterCallback<PointerMoveEvent>(HandlePointerMove);
+            Root.UnregisterCallback<PointerUpEvent>(HandlePointerUp);
             Root.UnregisterCallback<WheelEvent>(OnWheel);
         }
 
@@ -78,7 +106,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private float2 _cameraStart;
         private float _cameraSize;
         
-        private void OnPointerDown(PointerDownEvent e)
+        private void HandlePointerDown(PointerDownEvent e)
         {
             if (_entries.Count >= MaxPointers)
             {
@@ -93,14 +121,16 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             var entry = _pool.Get();
             Start(entry, e.pointerId, e.position);
             _entries.Add(e.pointerId, entry);
-            
+
             Root.CapturePointer(e.pointerId);
-            
+
             _cameraStart = _camera.transform.position.ToFloat2();
             _cameraSize = _camera.orthographicSize;
+
+            _onPointerDown.OnNext(new PointerWorldEvent(e.pointerId, _cameraStart + entry.LocalPosition));
         }
 
-        private void OnPointerMove(PointerMoveEvent e)
+        private void HandlePointerMove(PointerMoveEvent e)
         {
             if (!_entries.TryGetValue(e.pointerId, out var entry))
             {
@@ -108,16 +138,22 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
                 return;
             }
             Update(entry, e.position);
-            
+
+            _onPointerMove.OnNext(new PointerWorldEvent(e.pointerId, _cameraStart + entry.LocalPosition));
+
             switch (_entries.Count)
             {
                 case 1: // pan or drag
                 {
+                    // A gizmo handle claimed this pointer (see ClaimPointer) - it's driving its own
+                    // drag via OnPointerMove above, the camera must not also pan underneath it.
+                    if (entry.Claimed) break;
+
                     var delta = entry.LocalPosition - entry.StartLocalPosition;
                     var invertMultiplier = _settings.InvertMultiplier;
                     delta.x *= invertMultiplier.x * _settings.MoveSensitivity.x;
                     delta.y *= invertMultiplier.y * _settings.MoveSensitivity.y;
-                    
+
                     _camera.transform.position = (_cameraStart + delta).ToVector3();
                     break;
                 }
@@ -154,29 +190,35 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             }
         }
 
-        private void OnPointerUp(PointerUpEvent e)
+        private void HandlePointerUp(PointerUpEvent e)
         {
             if (!_entries.ContainsKey(e.pointerId))
             {
                 BHLogger.LogWarning($"OnPointerUp, PointerId {e.pointerId} not in entries");
                 return;
             }
-            _entries.Remove(e.pointerId, out var entry);
+            var entry = _entries[e.pointerId];
+
+            _onPointerUp.OnNext(new PointerWorldEvent(e.pointerId, _cameraStart + entry.LocalPosition));
+
+            _entries.Remove(e.pointerId);
 
             // === (fix #1) === симметрично CapturePointer из OnPointerDown
             if (Root.HasPointerCapture(e.pointerId))
                 Root.ReleasePointer(e.pointerId);
-            
+
             _cameraStart = _camera.transform.position.ToFloat2();
             _cameraSize = _camera.orthographicSize;
-            
+
             switch (_entries.Count)
             {
                 case 0:
                 {
-                    if (!entry.IsDragging)
+                    // A claimed pointer was a gizmo drag, not a selection click - don't also fire
+                    // OnClick for it (see ClaimPointer's own doc comment).
+                    if (!entry.IsDragging && !entry.Claimed)
                     {
-                        OnClick(e, entry);
+                        FireClick(entry);
                     }
                     break;
                 }
@@ -188,15 +230,24 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
                     break;
                 }
             }
-            
+
             entry.Reset();
             _pool.Release(entry);
         }
 
-        private void OnClick(PointerUpEvent e, Entry entry)
+        private void FireClick(Entry entry)
         {
             var worldPosition = _cameraStart + entry.LocalPosition;
-            _selection.Process(worldPosition, _keybindings.ControlAction.IsPressed());
+            _onClick.OnNext((worldPosition, _keybindings.ControlAction.IsPressed()));
+        }
+
+        /// <summary> Called by a gizmo-drag consumer (GizmosInputService) right after it hit-tests
+        /// a handle on this pointer's OnPointerDown, so the camera doesn't also pan/click for the
+        /// same gesture - see HandlePointerMove's pan branch and HandlePointerUp's click gate. </summary>
+        public void ClaimPointer(int pointerId)
+        {
+            if (_entries.TryGetValue(pointerId, out var entry))
+                entry.Claimed = true;
         }
 
         private void OnWheel(WheelEvent e)
@@ -274,7 +325,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             
             public bool IsDown = false;
             public bool IsDragging = false;
-            
+            public bool Claimed = false;
+
             public bool IsValid => PointerId != PointerIdStatic.invalidPointerId;
 
             public void UpdateStartPositions()
@@ -292,6 +344,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
                 LocalPosition = float2.zero;
                 IsDown = false;
                 IsDragging = false;
+                Claimed = false;
                 // Debug.Log($"Reset, PointerId={prevPointerId}");
             }
         }

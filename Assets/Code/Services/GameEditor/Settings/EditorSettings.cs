@@ -1,4 +1,5 @@
-﻿using BH.Services.GameEditor.Timelines;
+﻿using BH.Services.GameEditor.Services;
+using BH.Services.GameEditor.Timelines;
 using BH.Services.GameEditor.Timelines.Drawers;
 using BH.Services.GameEditor.Timelines.Utils;
 using BH.Shared;
@@ -193,5 +194,30 @@ namespace BH.Services.GameEditor.Settings
 
         [field: SerializeField] public float GradientBarHeight { get; private set; } = 40f;
         [field: SerializeField] public float GradientStopHandleRadius { get; private set; } = 6f;
+
+        [field: Header("Gizmos")]
+        // Matches Unity's own convention: X = red, Y = green, rotation/Z = blue.
+        [field: SerializeField] public Color GizmoAxisXColor { get; private set; } = new(0.85f, 0.25f, 0.25f, 1f);
+        [field: SerializeField] public Color GizmoAxisYColor { get; private set; } = new(0.35f, 0.85f, 0.35f, 1f);
+        [field: SerializeField] public Color GizmoRotationColor { get; private set; } = new(0.35f, 0.55f, 1f, 1f);
+        // Position/Scale/Size's uniform-drag center handle.
+        [field: SerializeField] public Color GizmoCenterColor { get; private set; } = new(1f, 1f, 1f, 0.35f);
+        // Anchors mode overrides the axis/center colors above entirely with these two, per point -
+        // AnchorMin's whole handle (shaft/head/center) is one flat color, AnchorMax's is the other,
+        // so the two points read as distinct even though they're the same shape.
+        [field: SerializeField] public Color GizmoAnchorMinColor { get; private set; } = new(0.3f, 0.8f, 0.9f, 1f);
+        [field: SerializeField] public Color GizmoAnchorMaxColor { get; private set; } = new(0.95f, 0.55f, 0.15f, 1f);
+        // Reserved for future gradient-based gizmo coloring - not wired to a specific visual yet.
+        [field: SerializeField] public Gradient GizmoReserveGradient { get; private set; }
+        [field: SerializeField] public GizmosOverlayService.Config GizmosSnapConfig { get; private set; } = GizmosOverlayService.Config.Default;
+        // Multiplies every gizmo handle's world-space size by (camera.orthographicSize /
+        // CameraDragViewportSettings.DefaultSize) * this - keeps handles a roughly constant ON-SCREEN
+        // size across zoom levels (1 = today's tuned sizes at the default zoom), same idea as
+        // Unity's own move/rotate/scale gizmos staying a fixed screen size regardless of distance.
+        [field: SerializeField] public float GizmoScaleModifier { get; private set; } = 1f;
+        // Hit-test-only margins (shaft grab width, arrow tip reach, real-collider inflate) - see
+        // GizmosInputService.HitTestConfig's own field comments. Purely how generous clicking is;
+        // never affects the rendered gizmo shapes themselves.
+        [field: SerializeField] public GizmosInputService.HitTestConfig GizmosHitTestConfig { get; private set; } = GizmosInputService.HitTestConfig.Default;
     }
 }

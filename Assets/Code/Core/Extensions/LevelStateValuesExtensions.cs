@@ -360,6 +360,20 @@ namespace BH.Core.Extensions
             }
         }
 
+        public static IVector2 ToIVector2(this AlignmentState state)
+        {
+            var value = state.GetValue();
+            var value2 = state.GetValue2();
+            switch (state.GetStateType())
+            {
+                case VectorType.Value: return new Vector2Value(value.x, value.y);
+                case VectorType.RandomRect: return new Vector2Rect(value.x, value.y, value2.x, value2.y);
+                case VectorType.RandomRectStep: return new Vector2RectStep(value.x, value.y, value2.x, value2.y, state.GetAdditional());
+                case VectorType.RandomCircle: return new Vector2Circle(value.x, value.y, state.GetAdditional());
+                default: throw new ArgumentOutOfRangeException();
+            }
+        }
+
         public static IVector3 ToIVector3(this Vector3State state)
         {
             var value = state.GetValue();

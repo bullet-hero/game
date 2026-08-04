@@ -50,7 +50,6 @@ namespace BH.GamePlayer.Jobs
             math.sincos(transform.rotation, out var sin, out var cos);
             foreach (var triangle in compositeShape)
             {
-                // TODO maybe incorrect collider processing, need to test it after add GameEditor, not important bug
                 var globalTriangle = transform.LocalToGlobalFast(triangle, sin, cos);
                 
                 var collided = CollisionDetection.CircleTriangle(

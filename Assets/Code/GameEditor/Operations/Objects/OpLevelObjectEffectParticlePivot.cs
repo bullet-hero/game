@@ -22,7 +22,7 @@ namespace BH.GameEditor.Operations.Objects
         protected override void SetValue(ref LevelState levelState, IVector2 value)
         {
             var state = levelState.EffectInstances.States[EffectId];
-            state.core.particlePivot = new Vector2State(value);
+            state.core.particlePivot = new AlignmentState(value);
             levelState.EffectInstances.States[EffectId] = state;
         }
     }

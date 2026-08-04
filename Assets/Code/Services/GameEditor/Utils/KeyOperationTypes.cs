@@ -1,5 +1,6 @@
 using System;
 using BH.GameEditor.Operations.Keyframes;
+using BH.GameEditor.Operations.KeyframeValues;
 using BH.SDK.Models.Objects;
 using BH.Services.GameEditor.Models;
 
@@ -26,6 +27,22 @@ namespace BH.Services.GameEditor.Utils
             KeyTrack.UV => typeof(OpKeyTextureUV),
             KeyTrack.FontSize => typeof(OpKeyTextFontSize),
             KeyTrack.Color => obj is TextureObject ? typeof(OpKeyTextureColor) : typeof(OpKeyTextColor),
+            _ => throw new ArgumentOutOfRangeException(nameof(track), track, null),
+        };
+
+        /// <summary> Same idea as GetStructural, but for the in-place OpKeyXxxValue counterpart -
+        /// added for GizmosInputService, which needs this dynamically by track since one service
+        /// drags all 6 of these (unlike InspectorKeyXxxView, which each hardcode their own single
+        /// OpKeyXxxValue type). Only the tracks gizmos actually touch are covered. </summary>
+        public static Type GetValue(KeyTrack track, RectObject obj) => track switch
+        {
+            KeyTrack.Position => typeof(OpKeyPositionValue),
+            KeyTrack.Rotation => typeof(OpKeyRotationValue),
+            KeyTrack.Scale => typeof(OpKeyScaleValue),
+            KeyTrack.Size => typeof(OpKeySizeValue),
+            KeyTrack.AnchorMin => typeof(OpKeyAnchorMinValue),
+            KeyTrack.AnchorMax => typeof(OpKeyAnchorMaxValue),
+            KeyTrack.Pivot => typeof(OpKeyPivotValue),
             _ => throw new ArgumentOutOfRangeException(nameof(track), track, null),
         };
     }

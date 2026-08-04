@@ -102,6 +102,7 @@ MonoBehaviour:
     warmupCount: 64
     allowVerticalDrag: 1
     allowHorizontalDrag: 1
+    tintBackgroundColor: 1
   <TimeArrowDrawerConfig>k__BackingField:
     lineTemplate: {fileID: 0}
     handleTemplate: {fileID: 9197481963319205126, guid: 72a3c3494a4dbe442a02e51f49977915, type: 3}
@@ -121,6 +122,7 @@ MonoBehaviour:
     warmupCount: 32
     allowVerticalDrag: 0
     allowHorizontalDrag: 1
+    tintBackgroundColor: 0
   <LocalLaneTextDrawerConfig>k__BackingField:
     template: {fileID: 9197481963319205126, guid: ce1ac9506cbbd5c43bb63e64c49b8d1e, type: 3}
     headerTemplate: {fileID: 9197481963319205126, guid: ad472bdf352449eba1eca5d34e816307, type: 3}
@@ -153,6 +155,7 @@ MonoBehaviour:
     warmupCount: 64
     allowVerticalDrag: 0
     allowHorizontalDrag: 1
+    tintBackgroundColor: 0
   <EventsLaneTextDrawerConfig>k__BackingField:
     template: {fileID: 9197481963319205126, guid: ce1ac9506cbbd5c43bb63e64c49b8d1e, type: 3}
     headerTemplate: {fileID: 0}
@@ -214,3 +217,51 @@ MonoBehaviour:
   <CurveLineWidth>k__BackingField: 2
   <GradientBarHeight>k__BackingField: 40
   <GradientStopHandleRadius>k__BackingField: 6
+  <GizmoAxisXColor>k__BackingField: {r: 0.85, g: 0.25, b: 0.25, a: 1}
+  <GizmoAxisYColor>k__BackingField: {r: 0.35, g: 0.85, b: 0.35, a: 1}
+  <GizmoRotationColor>k__BackingField: {r: 0.35, g: 0.55, b: 1, a: 1}
+  <GizmoCenterColor>k__BackingField: {r: 1, g: 1, b: 1, a: 0.35}
+  <GizmoAnchorMinColor>k__BackingField: {r: 0.3, g: 0.8, b: 0.9, a: 1}
+  <GizmoAnchorMaxColor>k__BackingField: {r: 0.95, g: 0.55, b: 0.15, a: 1}
+  <GizmoReserveGradient>k__BackingField:
+    serializedVersion: 2
+    key0: {r: 1, g: 1, b: 1, a: 1}
+    key1: {r: 1, g: 1, b: 1, a: 1}
+    key2: {r: 0, g: 0, b: 0, a: 0}
+    key3: {r: 0, g: 0, b: 0, a: 0}
+    key4: {r: 0, g: 0, b: 0, a: 0}
+    key5: {r: 0, g: 0, b: 0, a: 0}
+    key6: {r: 0, g: 0, b: 0, a: 0}
+    key7: {r: 0, g: 0, b: 0, a: 0}
+    ctime0: 0
+    ctime1: 65535
+    ctime2: 0
+    ctime3: 0
+    ctime4: 0
+    ctime5: 0
+    ctime6: 0
+    ctime7: 0
+    atime0: 0
+    atime1: 65535
+    atime2: 0
+    atime3: 0
+    atime4: 0
+    atime5: 0
+    atime6: 0
+    atime7: 0
+    m_Mode: 0
+    m_ColorSpace: -1
+    m_NumColorKeys: 2
+    m_NumAlphaKeys: 2
+  <GizmosSnapConfig>k__BackingField:
+    positionStep: 0.25
+    rotationDegreesStep: 15
+    rotationRadiansStep: 0.2617994
+    scaleStep: 0.1
+    anchorPivotStep: 0.5
+  <GizmoScaleModifier>k__BackingField: 1
+  <GizmosHitTestConfig>k__BackingField:
+    hitSizeOffset:
+      x: 3
+      y: 3
+    colliderInflate: 1.2

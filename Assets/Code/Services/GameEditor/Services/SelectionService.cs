@@ -8,6 +8,7 @@ using BH.GamePlayer.Providers;
 using BH.SDK.Models.Primitives;
 using BH.SDK.Rules;
 using BH.Services.GameEditor.Models;
+using BH.Services.GameEditor.ViewsUnmanaged;
 using BH.Services.Root.Models;
 using BH.Services.Root.Services;
 using BH.Services.Shared;
@@ -27,6 +28,7 @@ namespace BH.Services.GameEditor.Services
         private readonly PlayData _playData;
         private readonly GameData _gameData;
         private readonly LevelEditor _levelEditor;
+        private readonly EditorInputCameraView _inputCamera;
 
         private SelectionData _data;
         public NativeHashSet<ObjectId> SelectedIds;
@@ -51,13 +53,15 @@ namespace BH.Services.GameEditor.Services
         public IObservable<ObjectId> OnSceneSelected => _onSceneSelected;
 
         public SelectionService(LevelPlayer player, PlayerService playerService,
-            PlayData playData, GameData gameData, ResourceSettings resource, LevelEditor levelEditor)
+            PlayData playData, GameData gameData, ResourceSettings resource, LevelEditor levelEditor,
+            EditorInputCameraView inputCamera)
         {
             _player = player;
             _playerService = playerService;
             _playData = playData;
             _gameData = gameData;
             _levelEditor = levelEditor;
+            _inputCamera = inputCamera;
 
             SelectedIds = new NativeHashSet<ObjectId>(16, Allocator.Persistent);
             _data = new SelectionData(resource);
@@ -68,6 +72,10 @@ namespace BH.Services.GameEditor.Services
             SelectedIds.AddTo(_disposables);
             _playerService.LevelSimulated.Subscribe(UpdateFrame).AddTo(_disposables);
             _data.AddTo(_disposables);
+
+            // Raw click input now comes through EditorInputCameraView's IObservable stream instead
+            // of that view calling Process directly - see EditorInputCameraView's own history.
+            _inputCamera.OnClick.Subscribe(t => Process(t.worldPosition, t.multipleSelection)).AddTo(_disposables);
 
             // Any Inspector edit (even a plain button like the Visible toggle, not just modals
             // like the parent/texture pickers) moves real UI Toolkit panel focus away from the
@@ -87,9 +95,7 @@ namespace BH.Services.GameEditor.Services
 
             // DeselectAll();
         }
-
-        // TODO add into undo/redo support
-
+        
         public bool IsSelected(ObjectId objectId) => SelectedIds.Contains(objectId);
         
         public void ToggleSelect(ObjectId objectId)

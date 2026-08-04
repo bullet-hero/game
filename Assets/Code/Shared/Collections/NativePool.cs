@@ -32,7 +32,7 @@ namespace BH.Shared.Collections
     // 4 create/get/release/destroy delegates.
     public struct NativePool<T, TPolicy> : IDisposable
         where T : unmanaged
-        where TPolicy : struct, INativePoolPolicy<T>
+        where TPolicy : unmanaged, INativePoolPolicy<T>
     {
         private NativeList<T> _inactive;
         private TPolicy _policy;

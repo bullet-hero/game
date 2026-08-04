@@ -10,6 +10,7 @@ using BH.Services.GameEditor.Inspector.Contextual;
 using BH.Services.GameEditor.InspectorAudio;
 using BH.Services.GameEditor.InspectorEffect;
 using BH.Services.GameEditor.InspectorKey;
+using BH.Services.GameEditor.Models;
 using BH.Services.GameEditor.Services;
 using BH.Services.GameEditor.Settings;
 using BH.Services.GameEditor.Timelines;
@@ -78,6 +79,15 @@ namespace BH.Services.GameEditor.Views
         private readonly Button _addAudio;
         private readonly Button _prefabModeStatus;
 
+        private readonly Button _gizmosSelection;
+        private readonly Button _gizmosPosition;
+        private readonly Button _gizmosRotation;
+        private readonly Button _gizmosScale;
+        private readonly Button _gizmosSize;
+        private readonly Button _gizmosAnchors;
+        private readonly Button _gizmosPivot;
+        private readonly Button _gizmosMagnet;
+
         private readonly FrameLabelField _frameLabelField;
         private readonly SpeedLabelField _speedLabelField;
         private readonly ToggleImageButtonWrapper _playButton;
@@ -89,6 +99,7 @@ namespace BH.Services.GameEditor.Views
         private readonly SelectionService _selection;
         private readonly KeySelectionService _keySelection;
         private readonly KeybindingsService _keybindings;
+        private readonly GizmosModeService _gizmosMode;
 
         private readonly CompositeDisposable _disposables;
 
@@ -107,6 +118,7 @@ namespace BH.Services.GameEditor.Views
             FontSelectorView fontSelectorView, StringLocalizedEditorView stringLocalizedEditorView,
             CurveEditorView curveEditorView, GradientEditorView gradientEditorView,
             SelectionService selection, KeySelectionService keySelection, KeybindingsService keybindings,
+            GizmosModeService gizmosMode,
             GameData gameData, PlayerService playerService, PlayData playData,
             EditorService editorService, LevelEditor editor, UserLogger logger,
             LevelPlayer player, OperationBuffer operationBuffer, OperationPool operationPool,
@@ -132,6 +144,7 @@ namespace BH.Services.GameEditor.Views
             _selection = selection;
             _keySelection = keySelection;
             _keybindings = keybindings;
+            _gizmosMode = gizmosMode;
 
             _settingsLevel = root.Q<Button>("level-settings");
             _settingsEditor = root.Q<Button>("editor-settings");
@@ -156,6 +169,15 @@ namespace BH.Services.GameEditor.Views
             _addPrefab = root.Q<Button>("add-prefab");
             _addAudio = root.Q<Button>("add-audio");
             _prefabModeStatus = root.Q<Button>("prefab-mode-status");
+
+            _gizmosSelection = root.Q<Button>("gizmos-selection");
+            _gizmosPosition = root.Q<Button>("gizmos-position");
+            _gizmosRotation = root.Q<Button>("gizmos-rotation");
+            _gizmosScale = root.Q<Button>("gizmos-scale");
+            _gizmosSize = root.Q<Button>("gizmos-size");
+            _gizmosAnchors = root.Q<Button>("gizmos-anchors");
+            _gizmosPivot = root.Q<Button>("gizmos-pivot");
+            _gizmosMagnet = root.Q<Button>("gizmos-magnet");
 
             _playButton = new ToggleImageButtonWrapper(root.Q<Button>("toggle-play"), _editorSettings.PlayEnable, _editorSettings.PlayDisable);
             _muteButton = new ToggleImageButtonWrapper(_mute, _editorSettings.EditorMuteEnable, _editorSettings.EditorMuteDisable);
@@ -227,6 +249,23 @@ namespace BH.Services.GameEditor.Views
             _prefabModeStatus.SubscribeCallback<ClickEvent>(OnPrefabModeStatusClicked).AddTo(_disposables);
             _prefabModeService.ModeChanged.Subscribe(_ => RefreshPrefabModeStatus()).AddTo(_disposables);
             RefreshPrefabModeStatus();
+
+            // The 7 gizmos-* mode buttons are a radio group (exactly one active at a time,
+            // "gizmos-selection" = GizmosMode.None) - not a fit for ButtonMaskGroupWrapper (that's
+            // N-independent-toggles, not a radio). gizmos-magnet is a separate, independent toggle.
+            _gizmosSelection.SubscribeCallback<ClickEvent>(_ => _gizmosMode.SetMode(GizmosMode.None)).AddTo(_disposables);
+            _gizmosPosition.SubscribeCallback<ClickEvent>(_ => _gizmosMode.SetMode(GizmosMode.Position)).AddTo(_disposables);
+            _gizmosRotation.SubscribeCallback<ClickEvent>(_ => _gizmosMode.SetMode(GizmosMode.Rotation)).AddTo(_disposables);
+            _gizmosScale.SubscribeCallback<ClickEvent>(_ => _gizmosMode.SetMode(GizmosMode.Scale)).AddTo(_disposables);
+            _gizmosSize.SubscribeCallback<ClickEvent>(_ => _gizmosMode.SetMode(GizmosMode.Size)).AddTo(_disposables);
+            _gizmosAnchors.SubscribeCallback<ClickEvent>(_ => _gizmosMode.SetMode(GizmosMode.Anchors)).AddTo(_disposables);
+            _gizmosPivot.SubscribeCallback<ClickEvent>(_ => _gizmosMode.SetMode(GizmosMode.Pivot)).AddTo(_disposables);
+            _gizmosMode.OnModeChanged.Subscribe(RefreshGizmosMode).AddTo(_disposables);
+            RefreshGizmosMode(_gizmosMode.ActiveMode);
+
+            _gizmosMagnet.SetCheckedPseudoState(_gizmosMode.SnapEnabled);
+            _gizmosMagnet.SubscribeCallback<ClickEvent>(_ => _gizmosMode.ToggleSnap()).AddTo(_disposables);
+            _gizmosMode.OnSnapChanged.Subscribe(_gizmosMagnet.SetCheckedPseudoState).AddTo(_disposables);
 
             _frameLabelField.Initialize();
             _disposables.Add(_frameLabelField);
@@ -380,6 +419,17 @@ namespace BH.Services.GameEditor.Views
         private void OnPrefabModeStatusClicked(ClickEvent evt)
         {
             _prefabModeService.ExitPrefabMode();
+        }
+
+        private void RefreshGizmosMode(GizmosMode mode)
+        {
+            _gizmosSelection.SetCheckedPseudoState(mode == GizmosMode.None);
+            _gizmosPosition.SetCheckedPseudoState(mode == GizmosMode.Position);
+            _gizmosRotation.SetCheckedPseudoState(mode == GizmosMode.Rotation);
+            _gizmosScale.SetCheckedPseudoState(mode == GizmosMode.Scale);
+            _gizmosSize.SetCheckedPseudoState(mode == GizmosMode.Size);
+            _gizmosAnchors.SetCheckedPseudoState(mode == GizmosMode.Anchors);
+            _gizmosPivot.SetCheckedPseudoState(mode == GizmosMode.Pivot);
         }
 
         private void OnAddTexture(ClickEvent evt)

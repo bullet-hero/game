@@ -21,7 +21,7 @@ namespace BH.Core.Models.States
         [FormerlySerializedAs("LifetimeBounds")]
         public Vector2State lifetimeBounds; // 24 bytes
         [FormerlySerializedAs("ParticlePivot")]
-        public Vector2State particlePivot; // 24 bytes
+        public AlignmentState particlePivot; // 24 bytes
         [FormerlySerializedAs("TextureResourceUV")]
         public float4 textureResourceUV; // 16 bytes
         
@@ -49,7 +49,7 @@ namespace BH.Core.Models.States
                 EffectRules.Core.TextureResourceUV_Z_Default,
                 EffectRules.Core.TextureResourceUV_W_Default),
             particleCount = EffectRules.Core.ParticleCount_Default,
-            particlePivot = new Vector2State(new float2(
+            particlePivot = new AlignmentState(new float2(
                 EffectRules.Core.Pivot_X_Default,
                 EffectRules.Core.Pivot_Y_Default)),
             loop = EffectRules.Core.Loop_Default,
@@ -64,7 +64,7 @@ namespace BH.Core.Models.States
             isLocal = EffectRules.Core.IsLocal_Default;
             particleCount = value.ParticleCount;
             lifetimeBounds = new Vector2State(value.LifetimeBounds);
-            particlePivot = new Vector2State(value.ParticlePivot.Value);
+            particlePivot = new AlignmentState(value.ParticlePivot);
             
             // textureId => (user-defined) -3, -2, -1 | 0, 1, 2, 3 (game-defined)
             // textureIndex = textureId >= 0 ? textureId : <count of game-defined textures> - textureId - 1

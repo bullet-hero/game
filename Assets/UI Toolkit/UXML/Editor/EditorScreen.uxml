@@ -96,13 +96,27 @@
                                     <ui:VisualElement class="front3" style="flex-grow: 1; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/ObjectRect.psd?fileID=2800000&amp;guid=6dcd89d28d2e8034bae0e9c6b33a6b03&amp;type=3#ObjectRect&quot;); background-position-x: left 0; background-position-y: bottom 0; background-size: 40% 40%;"/>
                                 </ui:Button>
                                 <ui:Button name="add-prefab" class="btn-icon1" style="height: 50px; width: 50px; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Plus.psd?fileID=2800000&amp;guid=c169cfbbbe557d54a8e4f66af273fb42&amp;type=3#Plus&quot;);">
-                                    <ui:VisualElement class="front3" style="flex-grow: 1; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Threads.psd?fileID=2800000&amp;guid=c29a0981aa119f04685581e66bc1cfb9&amp;type=3#Threads&quot;); background-position-x: left 0; background-position-y: bottom 0; background-size: 40% 40%;"/>
+                                    <ui:VisualElement class="front3" style="flex-grow: 1; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/GizmosPosition.psd?fileID=2800000&amp;guid=ea421bd0a34da764384ec9f0c9bbb07c&amp;type=3#GizmosPosition&quot;); background-position-x: left 0; background-position-y: bottom 0; background-size: 40% 40%;"/>
                                 </ui:Button>
                             </ui:VisualElement>
                             <ui:VisualElement name="" class="container1" style="flex-grow: 0; flex-direction: row;">
                                 <ui:Button name="add-audio" class="btn-icon1" style="height: 50px; width: 50px; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Plus.psd?fileID=2800000&amp;guid=c169cfbbbe557d54a8e4f66af273fb42&amp;type=3#Plus&quot;);">
                                     <ui:VisualElement class="front3" style="flex-grow: 1; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Music.psd?fileID=2800000&amp;guid=9657ef970e44f1642b7c3c32ad61f2b6&amp;type=3#Music&quot;); background-position-x: left 0; background-position-y: bottom 0; background-size: 40% 40%;"/>
                                 </ui:Button>
+                            </ui:VisualElement>
+                        </ui:VisualElement>
+                        <ui:VisualElement name="" style="flex-grow: 1; flex-direction: row;">
+                            <ui:VisualElement name="" class="container1" style="flex-grow: 0; flex-direction: row;">
+                                <ui:Button name="gizmos-selection" class="btn-icon1" style="height: 50px; width: 50px; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Hand%20Off.psd?fileID=2800000&amp;guid=7dd772462c3aec04baf8197c53a34e97&amp;type=3#Hand Off&quot;);"/>
+                                <ui:Button name="gizmos-position" class="btn-icon1" style="height: 50px; width: 50px; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/GizmosPosition.psd?fileID=2800000&amp;guid=ea421bd0a34da764384ec9f0c9bbb07c&amp;type=3#GizmosPosition&quot;);"/>
+                                <ui:Button name="gizmos-rotation" class="btn-icon1" style="height: 50px; width: 50px; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/GizmosRotation.psd?fileID=2800000&amp;guid=296703cbdd0bd5c489d54482ca823e23&amp;type=3#GizmosRotation&quot;);"/>
+                                <ui:Button name="gizmos-scale" class="btn-icon1" style="height: 50px; width: 50px; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/GizmosScale.psd?fileID=2800000&amp;guid=36fa78e6232a16c4c8a58a60f20e783f&amp;type=3#GizmosScale&quot;);"/>
+                                <ui:Button name="gizmos-size" class="btn-icon1" style="height: 50px; width: 50px; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/GizmosSize.psd?fileID=2800000&amp;guid=4b7b2b0c27170ea45b05e783dd73d9d5&amp;type=3#GizmosSize&quot;);"/>
+                                <ui:Button name="gizmos-anchors" class="btn-icon1" style="height: 50px; width: 50px; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/GizmosAnchors.psd?fileID=2800000&amp;guid=2aaf2fd643d3e544dbcd16bbd31196b3&amp;type=3#GizmosAnchors&quot;);"/>
+                                <ui:Button name="gizmos-pivot" class="btn-icon1" style="height: 50px; width: 50px; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/GizmosPivot.psd?fileID=2800000&amp;guid=2255cff8c53a4cb4c984dcf972339a55&amp;type=3#GizmosPivot&quot;);"/>
+                            </ui:VisualElement>
+                            <ui:VisualElement name="" class="container1" style="flex-grow: 0; flex-direction: row;">
+                                <ui:Button name="gizmos-magnet" class="btn-icon1" style="height: 50px; width: 50px; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Magnet.psd?fileID=2800000&amp;guid=c007f719fc415bf40ae58123842bd3b6&amp;type=3#Magnet&quot;);"/>
                             </ui:VisualElement>
                         </ui:VisualElement>
                         <ui:VisualElement name="" style="flex-grow: 1; flex-direction: row;">

@@ -39,24 +39,6 @@ namespace BH.Services.GameEditor.Services
             public float Layer; // shared by every dash of the same line, so they never clip into a DIFFERENT line's dashes
         }
 
-        // Hands out ever-increasing layers on Create(), but a released layer (line destroyed) is
-        // reused by NativePool before growing further, so the layer value doesn't drift upward
-        // forever across a long editing session.
-        private struct LayerPolicy : INativePoolPolicy<float>
-        {
-            public float NextLayer;
-
-            public float Create()
-            {
-                var layer = NextLayer;
-                NextLayer += ValueRules.MinLayerDelta;
-                return layer;
-            }
-            public void OnGet(ref float value) { }
-            public void OnRelease(ref float value) { }
-            public void OnDestroy(ref float value) { }
-        }
-
         private readonly InframeObjectIdPool _inframeObjectIdPool;
         private readonly LevelStateBuilder _builder;
         private readonly GameData _gameData;
@@ -76,8 +58,7 @@ namespace BH.Services.GameEditor.Services
             _settings = settings;
 
             _dashes = new NativeBlockAllocator<DashSlot>(settings.MarchingLinePoolCapacity, Allocator.Persistent);
-            _layers = new NativePool<float, LayerPolicy>(
-                new LayerPolicy { NextLayer = ValueRules.MaxLayer / 2f + ValueRules.MinLayerDelta },
+            _layers = new NativePool<float, LayerPolicy>(LayerPolicy.DefaultSelection,
                 settings.MarchingLinePoolCapacity, Allocator.Persistent);
         }
         public void Dispose()
