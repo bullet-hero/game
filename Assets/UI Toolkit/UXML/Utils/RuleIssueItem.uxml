@@ -1,0 +1,13 @@
+<ui:UXML xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" noNamespaceSchemaLocation="../../../../UIElementsSchema/UIElements.xsd" editor-extension-mode="False">
+    <Style src="project://database/Assets/UI%20Toolkit/USS/Style.uss?fileID=7433441132597879392&amp;guid=43478bdec2f4eda43b9297ea2b8160d2&amp;type=3#Style"/>
+    <ui:VisualElement name="container" class="container1" style="flex-grow: 1; flex-direction: row; align-items: center; padding-top: 2px; padding-right: 8px; padding-bottom: 2px; padding-left: 8px;">
+        <ui:VisualElement name="rule-body" style="flex-grow: 1; flex-shrink: 1;">
+            <ui:VisualElement name="rule-head" style="flex-direction: row; align-items: center;">
+                <ui:Label text="rule_key" name="rule-key" class="text1" style="flex-shrink: 0; width: 220px; font-size: 14px; -unity-text-align: middle-left; text-overflow: ellipsis; white-space: nowrap;"/>
+                <ui:Label text="Level.Path" name="rule-path" class="text1" style="flex-grow: 1; flex-shrink: 1; font-size: 14px; -unity-text-align: middle-left; text-overflow: ellipsis; white-space: nowrap;"/>
+            </ui:VisualElement>
+            <ui:Label text="= value" name="rule-value" class="text1" style="flex-grow: 1; flex-shrink: 1; font-size: 12px; opacity: 0.7; -unity-text-align: middle-left; text-overflow: ellipsis; white-space: nowrap;"/>
+        </ui:VisualElement>
+        <ui:Button text="Fix" name="rule-fix" class="btn1" style="flex-shrink: 0; width: 70px; font-size: 14px;"/>
+    </ui:VisualElement>
+</ui:UXML>

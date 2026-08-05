@@ -1,0 +1,222 @@
+using System;
+using System.Collections.Generic;
+using System.Text;
+using BH.SDK.Rules;
+using BH.Services.GameEditor.Models;
+using BH.Services.GameEditor.Services;
+using BH.Services.GameEditor.Settings;
+using BH.Shared.Extensions;
+using SimpleUITK;
+using UniRx;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace BH.Services.GameEditor.ViewsUnmanaged
+{
+    // Findings come from EditorSettings.RuleIssueItemTemplate (RuleIssueItem.uxml) so the row can be
+    // laid out in UI Builder; the journal rows below stay hand-built, being a single label with
+    // nothing to arrange.
+    //
+    // The handler-in-MakeItem / state-in-BindItem split is the same one every other ListView here
+    // uses (see LevelThemesView): ListView pools its rows, so registering a callback per bind would
+    // stack one more handler on that row each time it scrolled past.
+
+    /// <summary>
+    /// The Level Settings "Rules" tab: run the SDK analysis over a draft of the level, fix findings
+    /// one by one or all at once, then commit the batch or drop it.
+    /// </summary>
+    public class LevelRulesView : View
+    {
+        private readonly LevelRulesService _rules;
+        private readonly EditorSettings _editorSettings;
+
+        private readonly Button _analyze;
+        private readonly Button _fixAll;
+        private readonly Button _save;
+        private readonly Button _discard;
+        private readonly Label _status;
+        private readonly ListView _issuesList;
+        private readonly ListView _fixesList;
+
+        // ListView needs an IList itemsSource it can index; the service owns IReadOnlyLists, so these
+        // are rebuilt snapshots rather than aliases - same shape as LevelThemesView's own list.
+        private readonly List<RuleIssueEntry> _issues = new();
+        private readonly List<RuleFixRecord> _fixes = new();
+
+        private readonly CompositeDisposable _disposables = new(8);
+
+        public LevelRulesView(LevelRulesService rules, EditorSettings editorSettings, VisualElement root)
+            : base(root)
+        {
+            _rules = rules;
+            _editorSettings = editorSettings;
+
+            _analyze = Root.Q<Button>("rules-analyze");
+            _fixAll = Root.Q<Button>("rules-fix-all");
+            _save = Root.Q<Button>("rules-save");
+            _discard = Root.Q<Button>("rules-discard");
+            _status = Root.Q<Label>("rules-status");
+            _issuesList = Root.Q<ListView>("rules-issues-list");
+            _fixesList = Root.Q<ListView>("rules-fixes-list");
+
+            _issuesList.itemsSource = _issues;
+            _issuesList.makeItem = MakeIssueItem;
+            _issuesList.bindItem = BindIssueItem;
+            _issuesList.selectionType = SelectionType.None;
+
+            _fixesList.itemsSource = _fixes;
+            _fixesList.makeItem = MakeFixItem;
+            _fixesList.bindItem = BindFixItem;
+            _fixesList.selectionType = SelectionType.None;
+        }
+
+        protected override void InitializeImpl()
+        {
+            base.InitializeImpl();
+            _analyze.SubscribeCallback<ClickEvent>(OnAnalyzeClicked).AddTo(_disposables);
+            _fixAll.SubscribeCallback<ClickEvent>(OnFixAllClicked).AddTo(_disposables);
+            _save.SubscribeCallback<ClickEvent>(OnSaveClicked).AddTo(_disposables);
+            _discard.SubscribeCallback<ClickEvent>(OnDiscardClicked).AddTo(_disposables);
+
+            _rules.Changed.Subscribe(_ => Refresh()).AddTo(_disposables);
+        }
+        protected override void DisposeImpl()
+        {
+            base.DisposeImpl();
+            _disposables.Dispose();
+        }
+        protected override void ShowImpl()
+        {
+            base.ShowImpl();
+            Refresh();
+        }
+
+        private void OnAnalyzeClicked(ClickEvent evt) => _rules.Analyze();
+        private void OnFixAllClicked(ClickEvent evt) => _rules.FixAll();
+        private void OnSaveClicked(ClickEvent evt) => _rules.Save();
+        private void OnDiscardClicked(ClickEvent evt) => _rules.Discard();
+
+        private void Refresh()
+        {
+            var analyzed = _rules.CurrentState == LevelRulesService.State.Analyzed;
+
+            _analyze.text = analyzed ? "Re-analyze" : "Analyze";
+            _analyze.SetEnabled(analyzed || _rules.CanAnalyze);
+            _fixAll.SetEnabled(analyzed);
+            _save.SetEnabled(analyzed);
+            _discard.SetEnabled(analyzed);
+
+            _issues.Clear();
+            _issues.AddRange(_rules.Issues);
+            _issuesList.RefreshItems();
+
+            _fixes.Clear();
+            _fixes.AddRange(_rules.Fixes);
+            _fixesList.RefreshItems();
+
+            _status.text = BuildStatus(analyzed);
+        }
+
+        private string BuildStatus(bool analyzed)
+        {
+            if (!analyzed)
+            {
+                return _rules.CanAnalyze
+                    ? "Not analyzed"
+                    : "Not analyzed (unavailable while editing a Prefab)";
+            }
+            if (_issues.Count == 0) return "All clear";
+
+            var errors = 0;
+            var warnings = 0;
+            var advices = 0;
+            var graph = 0;
+            foreach (var entry in _issues)
+            {
+                if (entry.IsGraph) graph++;
+                else if (entry.Group == RuleGroup.Error) errors++;
+                else if (entry.Group == RuleGroup.Warning) warnings++;
+                else advices++;
+            }
+
+            var builder = new StringBuilder();
+            builder.Append(_issues.Count).Append(" issue(s):");
+            AppendCount(builder, errors, "error");
+            AppendCount(builder, warnings, "warning");
+            AppendCount(builder, advices, "advice");
+            AppendCount(builder, graph, "graph");
+            return builder.ToString();
+        }
+
+        private static void AppendCount(StringBuilder builder, int count, string name)
+        {
+            if (count == 0) return;
+            builder.Append(' ').Append(count).Append(' ').Append(name);
+        }
+
+        private sealed class IssueItemState
+        {
+            public Action OnFix;
+        }
+
+        private VisualElement MakeIssueItem()
+        {
+            var row = _editorSettings.RuleIssueItemTemplate.Instantiate();
+            var state = new IssueItemState();
+            row.userData = state;
+            row.Q<Button>("rule-fix").RegisterCallback<ClickEvent>(_ => state.OnFix?.Invoke());
+            return row;
+        }
+
+        private void BindIssueItem(VisualElement element, int index)
+        {
+            var entry = _issues[index];
+            element.Q<Label>("rule-key").text = entry.NameKey;
+            element.Q<Label>("rule-path").text = $"{entry.Root}.{entry.Path}";
+            element.Q<Label>("rule-value").text = entry.IsGraph ? entry.Message : "= " + entry.Value;
+
+            var fix = element.Q<Button>("rule-fix");
+            fix.SetEnabled(entry.CanFix);
+
+            var state = (IssueItemState)element.userData;
+            state.OnFix = () => _rules.FixOne(index);
+        }
+
+        private static VisualElement MakeFixItem()
+        {
+            var row = CreateRow();
+            row.Add(CreateLabel("fix-text"));
+            return row;
+        }
+
+        private void BindFixItem(VisualElement element, int index)
+        {
+            var record = _fixes[index];
+            element.Q<Label>("fix-text").text =
+                $"{record.NameKey}  {record.Root}.{record.Path}  {record.ValueBefore} -> {record.ValueAfter}";
+        }
+
+        private static VisualElement CreateRow()
+        {
+            var row = new VisualElement();
+            row.AddToClassList("container1");
+            row.style.flexDirection = FlexDirection.Row;
+            row.style.alignItems = Align.Center;
+            row.style.paddingLeft = 8;
+            row.style.paddingRight = 8;
+            return row;
+        }
+
+        private static Label CreateLabel(string name)
+        {
+            var label = new Label { name = name };
+            label.AddToClassList("text1");
+            label.style.flexGrow = 1;
+            label.style.flexShrink = 1;
+            label.style.fontSize = 14;
+            label.style.whiteSpace = WhiteSpace.Normal;
+            label.style.unityTextAlign = TextAnchor.MiddleLeft;
+            return label;
+        }
+    }
+}

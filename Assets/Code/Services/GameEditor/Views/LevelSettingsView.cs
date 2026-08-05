@@ -48,6 +48,7 @@ namespace BH.Services.GameEditor.Views
         private readonly EffectLibraryBrowserView _effectLibraryBrowserView;
         private readonly LevelPrefabsView _prefabsView;
         private readonly PrefabLibraryBrowserView _prefabLibraryBrowserView;
+        private readonly LevelRulesView _rulesView;
         private readonly LevelDangerousView _dangerousView;
 
         private readonly CompositeDisposable _disposables;
@@ -59,7 +60,7 @@ namespace BH.Services.GameEditor.Views
             ThemeEditorView themeEditorView, ThemeLibraryBrowserView themeLibraryBrowserView,
             LevelEffectsView effectsView, EffectEditorView effectEditorView, EffectLibraryBrowserView effectLibraryBrowserView,
             LevelPrefabsView prefabsView, PrefabLibraryBrowserView prefabLibraryBrowserView,
-            LevelDangerousView dangerousView,
+            LevelRulesView rulesView, LevelDangerousView dangerousView,
             EditorService editor, KeybindingsService keybindings, FileSystemService fileSystem,
             ScopeManager scopeManager, VisualElement root) : base(root)
         {
@@ -87,6 +88,7 @@ namespace BH.Services.GameEditor.Views
             _effectLibraryBrowserView = effectLibraryBrowserView;
             _prefabsView = prefabsView;
             _prefabLibraryBrowserView = prefabLibraryBrowserView;
+            _rulesView = rulesView;
             _dangerousView = dangerousView;
 
             AddChild(_levelView);
@@ -105,6 +107,7 @@ namespace BH.Services.GameEditor.Views
             AddChild(_effectLibraryBrowserView);
             AddChild(_prefabsView);
             AddChild(_prefabLibraryBrowserView);
+            AddChild(_rulesView);
             AddChild(_dangerousView);
             
             var mask = new BitMask64(false, true);
@@ -130,6 +133,7 @@ namespace BH.Services.GameEditor.Views
             _buttonGroupWrapper.Add(Root, "themes", _themesView);
             _buttonGroupWrapper.Add(Root, "effects", _effectsView);
             _buttonGroupWrapper.Add(Root, "prefabs", _prefabsView);
+            _buttonGroupWrapper.Add(Root, "rules", _rulesView);
             _buttonGroupWrapper.Add(Root, "dangerous-zone", _dangerousView);
             _buttonGroupWrapper.AddTo(_disposables);
         }

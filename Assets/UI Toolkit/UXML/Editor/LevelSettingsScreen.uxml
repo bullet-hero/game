@@ -24,6 +24,10 @@
                 <ui:VisualElement name="border-horizontal1" class="border-horizontal1">
                     <ui:VisualElement name="border-line-horizontal4" class="border-line-horizontal1"/>
                 </ui:VisualElement>
+                <ui:Button text="Rules" name="rules" class="btn-check1"/>
+                <ui:VisualElement name="border-horizontal1" class="border-horizontal1">
+                    <ui:VisualElement name="border-line-horizontal4" class="border-line-horizontal1"/>
+                </ui:VisualElement>
                 <ui:Button text="Open Save Folder" name="open-save-folder" class="btn1"/>
                 <ui:Button text="Dangerous Zone" name="dangerous-zone" class="btn-check-dangerous1"/>
             </ui:ScrollView>
@@ -153,6 +157,19 @@
                     <ui:Button text="Create" name="resources-prefabs-add" class="btn1" style="width: 80px; margin-right: 4px;"/>
                     <ui:Button text="Import" name="resources-prefabs-import" class="btn1" style="width: 80px;"/>
                 </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:VisualElement name="rules-view" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: none;">
+                <ui:Label text="Rules" class="text1" style="-unity-text-align: middle-center;"/>
+                <ui:VisualElement style="flex-direction: row; margin-bottom: 4px;">
+                    <ui:Button text="Analyze" name="rules-analyze" class="btn1" style="flex-grow: 1;"/>
+                    <ui:Button text="Fix All" name="rules-fix-all" class="btn1" style="flex-grow: 1;"/>
+                    <ui:Button text="Save" name="rules-save" class="btn1" style="flex-grow: 1;"/>
+                    <ui:Button text="Discard" name="rules-discard" class="btn-dangerous1" style="flex-grow: 1;"/>
+                </ui:VisualElement>
+                <ui:Label text="Not analyzed" name="rules-status" class="text1" style="font-size: 14px;"/>
+                <ui:ListView name="rules-issues-list" fixed-item-height="44" selection-type="None" class="scrollview1" style="flex-grow: 2;"/>
+                <ui:Label text="Applied fixes" class="text1" style="font-size: 14px;"/>
+                <ui:ListView name="rules-fixes-list" fixed-item-height="34" selection-type="None" class="scrollview1" style="flex-grow: 1;"/>
             </ui:VisualElement>
             <ui:VisualElement name="dangerous-view" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: none;">
                 <ui:Label text="Dangerous Zone" class="text1" style="-unity-text-align: middle-center;"/>

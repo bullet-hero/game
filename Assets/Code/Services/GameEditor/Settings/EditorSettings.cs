@@ -48,6 +48,10 @@ namespace BH.Services.GameEditor.Settings
         // to this slot in the Inspector, same caveat as LevelPrefabItemTemplate/PrefabLibraryItemTemplate
         // above. Used by InspectorPrefabView's per-row Modifications list ("text" Label + "delete" Button).
         [field: SerializeField] public VisualTreeAsset ModificationItemTemplate { get; private set; }
+        // Assets/UI Toolkit/UXML/Utils/RuleIssueItem.uxml - one row of the Level Settings "Rules"
+        // tab's findings list ("rule-key"/"rule-path"/"rule-value" Labels + a "rule-fix" Button),
+        // same assign-it-in-the-Inspector caveat as the three slots above.
+        [field: SerializeField] public VisualTreeAsset RuleIssueItemTemplate { get; private set; }
         [field: SerializeField] public float ConsoleMessageExistTime { get; private set; } = 3f;
         
         [field: SerializeField] public Texture[] FrameHierarchyElementIcons { get; private set; } = new Texture[4];

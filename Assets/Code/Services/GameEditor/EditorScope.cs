@@ -68,6 +68,7 @@ namespace BH.Services.GameEditor
             builder.Register<EditorPostProcessingService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<EditorService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<PrefabModeService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
+            builder.Register<LevelRulesService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
 
             builder.Register<EditorEntryPoint>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
         }
@@ -130,6 +131,7 @@ namespace BH.Services.GameEditor
             builder.RegisterViewUnmanaged<LevelEffectsView>(root, "effects-view");
             builder.RegisterViewUnmanaged<PrefabLibraryBrowserView>(root, "prefab-library-browser-view");
             builder.RegisterViewUnmanaged<LevelPrefabsView>(root, "prefabs-view");
+            builder.RegisterViewUnmanaged<LevelRulesView>(root, "rules-view");
             builder.RegisterViewUnmanaged<LevelDangerousView>(root, "dangerous-view");
             
             builder.RegisterView<SettingsView>(root, "settings-screen");
