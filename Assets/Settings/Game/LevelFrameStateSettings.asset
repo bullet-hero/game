@@ -12,8 +12,46 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ae16f2026ede4555a70143c34d91d597, type: 3}
   m_Name: LevelFrameStateSettings
   m_EditorClassIdentifier: Player::BH.Player.LevelFrameStateSettings
-  <LayerCoefficient>k__BackingField: -0.1
-  <CameraHeight>k__BackingField: 10
-  <MaxFrameInstances>k__BackingField: 1024
-  <MaxFrameTracks>k__BackingField: 16
+  _desktop:
+    _recommended:
+      Instances: 1024
+      Textures: 1024
+      Effects: 64
+      Texts: 64
+      Tracks: 16
+    _absoluteMax:
+      Instances: 65536
+      Textures: 65536
+      Effects: 2048
+      Texts: 2048
+      Tracks: 16
+    _bytesPerElement:
+      Instances: 256
+      Textures: 1024
+      Effects: 16384
+      Texts: 4096
+      Tracks: 2048
+    _memoryBudgetRatio: 0.25
+    _growthFactor: 1.5
+  _mobile:
+    _recommended:
+      Instances: 4096
+      Textures: 4096
+      Effects: 128
+      Texts: 128
+      Tracks: 16
+    _absoluteMax:
+      Instances: 16384
+      Textures: 16384
+      Effects: 1024
+      Texts: 1024
+      Tracks: 16
+    _bytesPerElement:
+      Instances: 256
+      Textures: 1024
+      Effects: 16384
+      Texts: 4096
+      Tracks: 2048
+    _memoryBudgetRatio: 0.25
+    _growthFactor: 1.5
   <MaxChildInherit>k__BackingField: 16

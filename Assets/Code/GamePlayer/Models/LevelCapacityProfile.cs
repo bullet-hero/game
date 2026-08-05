@@ -45,11 +45,11 @@ namespace BH.GamePlayer.Models
 
         private bool IsConfigured => _recommended.Instances > 0 && _bytesPerElement.Instances > 0;
 
-        public FrameCapacities Recommended => IsConfigured
-            ? FrameCapacities.Max(_recommended, FrameCapacities.Min)
-            : FallbackRecommended;
-        public FrameCapacities AbsoluteMax => FrameCapacities.Max(
-            IsConfigured ? _absoluteMax : FallbackAbsoluteMax, Recommended);
+        public FrameCapacities Recommended =>
+            IsConfigured ? FrameCapacities.Max(_recommended, FrameCapacities.Min) : FallbackRecommended;
+        public FrameCapacities AbsoluteMax =>
+            FrameCapacities.Max(IsConfigured ? _absoluteMax : FallbackAbsoluteMax, Recommended);
+        
         public float GrowthFactor => math.max(_growthFactor, 1f);
 
         /// <summary>
