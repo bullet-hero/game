@@ -66,7 +66,12 @@ Anything that **changes** content or editor state needs the author's explicit pe
 
 Never claim a result the MCP server didn't actually return — report what the tool reported, including failures. Absent MCP (server down, no Editor running), fall back to the author verifying by hand; don't append standing disclaimers about it to every message.
 
-### 8. Response style: compressed shorthand
+### 8. Every test carries its three attributes
+No test is written without `[Author]` + the two `[Category]`s described in Testing below, and no
+`Tests/` folder exists without its own `Metadata.cs`. This is a generation-time requirement, not a
+cleanup pass — a test missing any of the three is unfinished work, same as one that doesn't compile.
+
+### 9. Response style: compressed shorthand
 Replies and reasoning to the author use dense telegraphic style, not full prose:
 - Drop pronouns, articles, connective filler; use maximally dense phrasing — explain further only if asked.
 - No politeness, apologies, or filler phrases ("вот ответ", "я думаю", "попробую", "конечно", "подожди").
@@ -182,6 +187,56 @@ Level format models, serialization, validation rules, and Roslyn source generato
   2. Jobs not tied to `Providers/` — Unity-touching but still testable in isolation.
   3. Services and operations (DI-dependent code — `Services.*`, `Core/Services`, `GameEditor` operations).
   4. Everything else.
+
+### Test metadata — mandatory, no exceptions (Rule 8)
+
+**Every `*/Tests/` folder owns a `Metadata.cs`.** It's a verbatim copy of `Assets/Plugins/BulletHeroSDK/Tests/Metadata.cs`; only two things change — the `namespace`, and `Category.Self`, which is that namespace minus the trailing `.Tests` (`BH.Shared.Tests` → `"BH.Shared"`, `BH.Services.GameEditor.Tests` → `"BH.Services.GameEditor"`). The formula is restated as a comment in the file itself; keep it there. A new test folder gets its `Metadata.cs` before its first test, not after.
+
+**Every test method carries exactly three attributes**, between the test attribute(s) and the signature:
+
+```csharp
+[Test]
+[Author(Metadata.Author.Vertoker)]
+[Category(Metadata.Category.Self)]
+[Category(Metadata.Category.Normal)]
+public void Foo_DoesBar() { }
+```
+
+- `[Author(Metadata.Author.Vertoker)]` — authorship, identical on every test.
+- `[Category(Metadata.Category.Self)]` — which layer the test belongs to, so one filter can select or exclude a whole assembly's worth.
+- `[Category(Metadata.Category.<difficulty>)]` — exactly one difficulty, never two, never none.
+
+Order matters for readability, not for NUnit: `[Test]`/`[TestCase]`/`[TestCaseSource]`/`[UnityTest]` stay on top (adjacent to nothing in particular), the three metadata attributes sit directly above the signature. Parameterized tests get one set for the whole method, not one per `[TestCase]`.
+
+**Difficulty scale** — runtime cost first, setup weight second:
+
+| Category | What lands here |
+|---|---|
+| `VeryEasy` | Pure arithmetic/struct logic. No allocation, no Unity objects, microseconds. |
+| `Easy` | A handful of asserts over small managed objects or one small native collection. |
+| `Normal` | Native collections with an `Allocator`, `GameObject`/UI Toolkit elements, editor operations, loops over dozens of items. |
+| `Hard` | Defragment/growth paths, randomized or invariant-sweeping runs, disk IO, whole-model serialization or validation. |
+| `Extreme` | Stress runs over thousands of elements, or a full `Level` round trip. |
+
+Judge per test, not per file — a randomized stress case inside an otherwise `Easy` fixture is `Hard` on its own.
+
+The difficulty constants carry an ordinal prefix in their *string* value (`VeryEasy = "1_very_easy"` … `Extreme = "5_extreme"`) purely so the Test Runner's category dropdown lists them cheapest-first instead of alphabetically. Code always refers to them by member name (`Metadata.Category.Hard`), never by the literal — the prefix only matters where the raw string surfaces, i.e. a category filter.
+
+**Categories are the only mechanism used to mark heavy tests.** `[Explicit]`, `[Ignore]`, and `[ConditionalIgnore]` are deliberately not used — a test that never runs rots silently, whereas a categorized one stays in the default run and can still be filtered out on demand. Filtering: the Test Runner's category dropdown, `-testCategory "4_hard"` / `-testCategory "!5_extreme"` in batch mode, or `run_tests(category_names: [...])` over MCP (include-only — it has no exclude parameter).
+
+### What to run by default
+
+Run only the project's own `Self` categories — the ones starting with `BH.`:
+
+```
+run_tests(mode: "EditMode", category_names: [
+  "BH.Shared", "BH.Core", "BH.GamePlayer", "BH.GameEditor", "BH.Services.GameEditor", "BH.SDK"
+])
+```
+
+Everything under `vertoker.*` (`vertoker.UnityIntervalTree`, `vertoker.CollisionDetection2D`) stays out of a routine run. Those are vendored packages with their own repos and their own release cycle; they're stable, they don't change when project code changes, and they alone account for the bulk of a full run's wall-clock. Run them only when their own code was touched — then run that package's category on its own, not the whole suite.
+
+The `BH.` prefix is the rule, not the list: a new project-layer test assembly gets a `BH.`-prefixed `Self` and joins the default run automatically. Widen the list when that happens.
 
 ## Verification
 

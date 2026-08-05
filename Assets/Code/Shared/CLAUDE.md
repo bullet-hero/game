@@ -6,9 +6,9 @@ it** — engine-light, cross-cutting utilities only: math/collections/spatial pr
 generic FSM, and Unity-adjacent extension methods. `Core`, `GamePlayer`, `GameEditor`, and every
 `Services.*` assembly depend on this one, directly or transitively.
 
-Read root `CLAUDE.md` first for project-wide rules (only `.cs`/`.md` edits, no `.asmdef` creation,
-English-only comments, empty keyframe collections are valid data, etc.) — this file only adds
-folder-local context.
+Read root `CLAUDE.md` first for project-wide rules (code/text first, Unity assets only in small
+reported edits, no `.asmdef` creation, English-only comments, empty keyframe collections are valid
+data, etc.) — this file only adds folder-local context.
 
 ## What lives at the namespace root (no subfolder)
 

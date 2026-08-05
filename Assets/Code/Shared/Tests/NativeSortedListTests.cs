@@ -10,6 +10,9 @@ namespace BH.Shared.Tests
     public class NativeSortedListTests
     {
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void Constructor_InitializesEmpty()
         {
             var list = new NativeSortedList<int, int>(Allocator.Temp);
@@ -22,6 +25,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void Add_SingleValue_IsStored()
         {
             var list = new NativeSortedList<int, int>(Allocator.Temp);
@@ -36,6 +42,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void Add_OutOfOrderKeys_KeepsEntriesSortedAscending()
         {
             var list = new NativeSortedList<int, int>(Allocator.Temp);
@@ -57,6 +66,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void Add_DuplicateKey_Throws()
         {
             var list = new NativeSortedList<int, int>(Allocator.Temp);
@@ -69,6 +81,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void TryAdd_DuplicateKey_ReturnsFalseAndDoesNotModify()
         {
             var list = new NativeSortedList<int, int>(Allocator.Temp);
@@ -84,6 +99,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void TryAdd_NewKey_ReturnsTrueAndInsertsSorted()
         {
             var list = new NativeSortedList<int, int>(Allocator.Temp);
@@ -102,6 +120,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void Indexer_Get_ThrowsForMissingKey()
         {
             var list = new NativeSortedList<int, int>(Allocator.Temp);
@@ -113,6 +134,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void Indexer_Set_UpdatesExistingKeyInPlace()
         {
             var list = new NativeSortedList<int, int>(Allocator.Temp);
@@ -129,6 +153,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void Indexer_Set_InsertsNewKeySorted()
         {
             var list = new NativeSortedList<int, int>(Allocator.Temp);
@@ -147,6 +174,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void ContainsKey_ReturnsCorrectResult()
         {
             var list = new NativeSortedList<int, int>(Allocator.Temp);
@@ -161,6 +191,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void TryGetValue_ReturnsValueAndTrueForExistingKey()
         {
             var list = new NativeSortedList<int, int>(Allocator.Temp);
@@ -173,6 +206,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void TryGetValue_ReturnsFalseForMissingKey()
         {
             var list = new NativeSortedList<int, int>(Allocator.Temp);
@@ -185,6 +221,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void IndexOfKey_ReturnsIndexOrMinusOne()
         {
             var list = new NativeSortedList<int, int>(Allocator.Temp);
@@ -201,6 +240,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void LowerBound_ReturnsFirstIndexGreaterOrEqual()
         {
             var list = new NativeSortedList<int, int>(Allocator.Temp);
@@ -217,6 +259,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void UpperBound_ReturnsFirstIndexStrictlyGreater()
         {
             var list = new NativeSortedList<int, int>(Allocator.Temp);
@@ -233,6 +278,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void Remove_ExistingKey_RemovesAndShiftsRemaining()
         {
             var list = new NativeSortedList<int, int>(Allocator.Temp);
@@ -252,6 +300,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void Remove_MissingKey_ReturnsFalseAndDoesNotModify()
         {
             var list = new NativeSortedList<int, int>(Allocator.Temp);
@@ -266,6 +317,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void RemoveAt_RemovesByPosition()
         {
             var list = new NativeSortedList<int, int>(Allocator.Temp);
@@ -283,6 +337,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void GetEntry_ReturnsKeyAndValueAtPosition()
         {
             var list = new NativeSortedList<int, int>(Allocator.Temp);
@@ -298,6 +355,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void SetEntry_OverwritesEntryDirectly()
         {
             var list = new NativeSortedList<int, int>(Allocator.Temp);
@@ -318,6 +378,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void SetValueAtIndex_UpdatesValueWithoutChangingKeyOrder()
         {
             var list = new NativeSortedList<int, int>(Allocator.Temp);
@@ -333,6 +396,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void Clear_RemovesAllEntries()
         {
             var list = new NativeSortedList<int, int>(Allocator.Temp);
@@ -348,6 +414,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void GetEnumerator_IteratesInSortedOrder()
         {
             var list = new NativeSortedList<int, int>(Allocator.Temp);
@@ -365,6 +434,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void DifferentValueType_WorksGenerically()
         {
             var list = new NativeSortedList<int, float>(Allocator.Temp);
@@ -381,6 +453,9 @@ namespace BH.Shared.Tests
         // ==================== AsArray / AsSlice ====================
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void AsArray_ReflectsCurrentEntries()
         {
             var list = new NativeSortedList<int, int>(Allocator.Temp);
@@ -399,6 +474,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void AsSlice_ReflectsCurrentEntries()
         {
             var list = new NativeSortedList<int, int>(Allocator.Temp);
@@ -419,6 +497,9 @@ namespace BH.Shared.Tests
         // ==================== AssertIndex / AssertFound: границы индекса и отсутствующий ключ ====================
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void GetEntry_OutOfRange_Throws()
         {
             var list = new NativeSortedList<int, int>(Allocator.Temp);
@@ -431,6 +512,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void SetEntry_OutOfRange_Throws()
         {
             var list = new NativeSortedList<int, int>(Allocator.Temp);
@@ -444,6 +528,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void GetKeyAtIndex_OutOfRange_Throws()
         {
             var list = new NativeSortedList<int, int>(Allocator.Temp);
@@ -456,6 +543,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void GetValueAtIndex_OutOfRange_Throws()
         {
             var list = new NativeSortedList<int, int>(Allocator.Temp);
@@ -468,6 +558,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void SetValueAtIndex_OutOfRange_Throws()
         {
             var list = new NativeSortedList<int, int>(Allocator.Temp);
@@ -480,6 +573,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void RemoveAt_OutOfRange_ThrowsAndDoesNotModify()
         {
             var list = new NativeSortedList<int, int>(Allocator.Temp);
@@ -493,6 +589,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void GetEntry_OnEmptyList_Throws()
         {
             var list = new NativeSortedList<int, int>(Allocator.Temp);
@@ -505,6 +604,9 @@ namespace BH.Shared.Tests
         // ==================== стресс-сценарий: постоянные add/remove с проверкой состояния на каждом шаге ====================
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Hard)]
         public void RandomAddRemoveSequence_StaysSortedAndConsistentAfterEveryStep()
         {
             const int iterations = 500;

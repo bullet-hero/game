@@ -11,30 +11,45 @@ namespace BH.Shared.Tests
         // ==================== ToTime / ToFrame ====================
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
         public void ToTime_ConvertsFrameToSeconds()
         {
             Assert.AreEqual(1f, FrameUtils.ToTime(30, 30), Epsilon);
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
         public void ToTime_ZeroFrame_ReturnsZero()
         {
             Assert.AreEqual(0f, FrameUtils.ToTime(0, 30), Epsilon);
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
         public void ToTime_NegativeFrame_Throws()
         {
             Assert.Throws<Exception>(() => FrameUtils.ToTime(-1, 30));
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
         public void ToTime_ZeroFramerate_Throws()
         {
             Assert.Throws<Exception>(() => FrameUtils.ToTime(10, 0));
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
         public void ToFrame_UsesFloor_NotRound()
         {
             // 30.99 frames worth of time should floor to 30, not round up to 31.
@@ -42,12 +57,18 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
         public void ToFrame_ZeroTime_ReturnsZero()
         {
             Assert.AreEqual(0, FrameUtils.ToFrame(0f, 30));
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
         public void ToFrame_NegativeTime_Throws()
         {
             Assert.Throws<Exception>(() => FrameUtils.ToFrame(-0.1f, 30));
@@ -56,24 +77,36 @@ namespace BH.Shared.Tests
         // ==================== Clamp helpers ====================
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
         public void ClampFrame_NegativeFrame_ClampsToZero()
         {
             Assert.AreEqual(0, FrameUtils.ClampFrame(-5));
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
         public void ClampFrame_PositiveFrame_StaysUnchanged()
         {
             Assert.AreEqual(42, FrameUtils.ClampFrame(42));
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
         public void ClampTime_NegativeTime_ClampsToZero()
         {
             Assert.AreEqual(0f, FrameUtils.ClampTime(-1.5f), Epsilon);
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
         public void ClampFramerate_BelowMin_ClampsToOne()
         {
             Assert.AreEqual(1, FrameUtils.ClampFramerate(0));
@@ -81,12 +114,18 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
         public void ClampFramerate_HasNoUpperBound()
         {
             Assert.AreEqual(1_000_000, FrameUtils.ClampFramerate(1_000_000));
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
         public void ClampSpeed_ClampsToMinAndMax()
         {
             Assert.AreEqual(-3f, FrameUtils.ClampSpeed(-10f), Epsilon);
@@ -97,18 +136,27 @@ namespace BH.Shared.Tests
         // ==================== FormatSpeed ====================
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
         public void FormatSpeed_RoundsToNearestSpeedStep()
         {
             Assert.AreEqual(1.2f, FrameUtils.FormatSpeed(1.23f), Epsilon);
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
         public void FormatSpeed_AboveMax_ClampsAfterRounding()
         {
             Assert.AreEqual(3f, FrameUtils.FormatSpeed(5f), Epsilon);
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
         public void FormatSpeed_BelowMin_ClampsAfterRounding()
         {
             Assert.AreEqual(-3f, FrameUtils.FormatSpeed(-5f), Epsilon);
@@ -117,24 +165,36 @@ namespace BH.Shared.Tests
         // ==================== Local/Global frame & time ====================
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
         public void ToLocalTime_SubtractsStartTime()
         {
             Assert.AreEqual(2f, FrameUtils.ToLocalTime(5f, 3f), Epsilon);
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
         public void ToLocalTime_NegativeStartTime_Throws()
         {
             Assert.Throws<Exception>(() => FrameUtils.ToLocalTime(5f, -1f));
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
         public void ToLocalFrame_SubtractsStartFrame()
         {
             Assert.AreEqual(7, FrameUtils.ToLocalFrame(10, 3));
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
         public void ToLocalFrame_StartFrameAfterFrame_NegativeResult_Throws()
         {
             // frame - startFrame would be negative, which AssertFrame rejects.
@@ -142,6 +202,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
         public void ToGlobalFrame_AddsStartFrame()
         {
             Assert.AreEqual(13, FrameUtils.ToGlobalFrame(3, 10));
@@ -150,12 +213,18 @@ namespace BH.Shared.Tests
         // ==================== LerpFrame / LerpTime ====================
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
         public void LerpFrame_Halfway_FloorsInterpolatedFrame()
         {
             Assert.AreEqual(15, FrameUtils.LerpFrame(10, 20, 0.5f));
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
         public void LerpFrame_StartFrameZero_DoesNotThrow()
         {
             // Regression: LerpFrame used to assert via AssertFramerate (requires > 0),
@@ -165,12 +234,18 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
         public void LerpFrame_EndFrameZero_DoesNotThrow()
         {
             Assert.DoesNotThrow(() => FrameUtils.LerpFrame(10, 0, 0.5f));
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
         public void LerpFrame_NegativeStartFrame_StillThrows()
         {
             // AssertFrame still rejects genuinely negative frames.
@@ -178,6 +253,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
         public void LerpTime_Halfway_ReturnsExactMidpoint_NotFloored()
         {
             // Regression: LerpTime used to floor its result, collapsing any fractional-second
@@ -186,6 +264,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
         public void LerpTime_AtTZero_ReturnsStartTime()
         {
             Assert.AreEqual(3.25f, FrameUtils.LerpTime(3.25f, 10f, 0f), Epsilon);
@@ -194,6 +275,9 @@ namespace BH.Shared.Tests
         // ==================== ToTimeText ====================
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
         public void ToTimeText_FormatsMinutesSecondsAndFrames()
         {
             // 95 frames @ 30fps = 3s + 5 frames = 00:03.05
@@ -201,12 +285,18 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
         public void ToTimeText_ZeroFrame_FormatsAllZeroes()
         {
             Assert.AreEqual("00:00.00", FrameUtils.ToTimeText(0, 30));
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
         public void ToTimeText_MinutesRollOver()
         {
             // 61 seconds worth of frames @ 30fps = 1830 frames -> 01:01.00
@@ -214,6 +304,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
         public void ToTimeText_HighFramerate_UsesMoreFrameDigits()
         {
             // framerate=1000 -> frameDigits=3 (since framerate-1=999 < 1000)
@@ -221,6 +314,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
         public void ToTimeText_NegativeFrame_Throws()
         {
             Assert.Throws<Exception>(() => FrameUtils.ToTimeText(-1, 30));
@@ -229,18 +325,27 @@ namespace BH.Shared.Tests
         // ==================== ToSpeedText ====================
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
         public void ToSpeedText_PositiveSpeed_PrefixesWithSpace()
         {
             Assert.AreEqual(" 1.2", FrameUtils.ToSpeedText(1.2f));
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
         public void ToSpeedText_NegativeSpeed_PrefixesWithMinus()
         {
             Assert.AreEqual("-2.3", FrameUtils.ToSpeedText(-2.3f));
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
         public void ToSpeedText_Zero_PrefixesWithSpace()
         {
             Assert.AreEqual(" 0.0", FrameUtils.ToSpeedText(0f));

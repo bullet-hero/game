@@ -11,6 +11,9 @@ namespace BH.Services.GameEditor.Tests
             => math.abs(a.x - b.x) < epsilon && math.abs(a.y - b.y) < epsilon;
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
         public void WorldDeltaToLocal_NoRotationOrScale_ReturnsSameDelta()
         {
             var parent = RectTransform2D.Default;
@@ -22,6 +25,9 @@ namespace BH.Services.GameEditor.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
         public void WorldDeltaToLocal_ParentScaled_DividesByScale()
         {
             var parent = RectTransform2D.Default;
@@ -34,6 +40,9 @@ namespace BH.Services.GameEditor.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
         public void WorldDeltaToLocal_ParentRotated90Degrees_RotatesDeltaBack()
         {
             var parent = RectTransform2D.Default;
@@ -48,6 +57,9 @@ namespace BH.Services.GameEditor.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
         public void WorldDeltaToAnchorDelta_DividesByParentFullSize()
         {
             var parent = RectTransform2D.Default;
@@ -61,6 +73,9 @@ namespace BH.Services.GameEditor.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
         public void WorldDeltaToPivotDelta_DividesByOwnFullSize()
         {
             var self = RectTransform2D.Default;
@@ -74,6 +89,9 @@ namespace BH.Services.GameEditor.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
         public void SnapFloat2_RoundsToNearestStep()
         {
             var result = GizmosMath.SnapFloat2(new float2(0.37f, -0.61f), 0.25f);
@@ -82,6 +100,9 @@ namespace BH.Services.GameEditor.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
         public void SnapFloat2_ZeroStep_ReturnsValueUnchanged()
         {
             var value = new float2(0.123f, 4.56f);
@@ -92,6 +113,9 @@ namespace BH.Services.GameEditor.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
         public void SnapFloat_RoundsToNearestStep()
         {
             Assert.AreEqual(0.1f, GizmosMath.SnapFloat(0.12f, 0.1f), 1e-5f);
@@ -99,6 +123,9 @@ namespace BH.Services.GameEditor.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
         public void SnapAngleRadians_SnapsToDegreeStepConvertedToRadians()
         {
             var step = math.radians(15f);

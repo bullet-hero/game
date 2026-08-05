@@ -51,6 +51,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void Get_WhenEmpty_CallsCreateAndOnGet()
         {
             var policy = CreateCountingPolicy();
@@ -69,6 +72,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void Release_ThenGet_ReusesElementWithoutCallingCreateAgain()
         {
             var policy = CreateCountingPolicy();
@@ -90,6 +96,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void Release_KeepsElementInactive_UntilGetAgain()
         {
             var policy = CreateCountingPolicy();
@@ -106,6 +115,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void Clear_CallsOnDestroyForEveryInactiveElement_AndResetsCounts()
         {
             var policy = CreateCountingPolicy();
@@ -126,6 +138,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void Dispose_ClearsInactiveElements()
         {
             var policy = CreateCountingPolicy();
@@ -141,6 +156,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void DefaultPolicy_Get_ReturnsDefaultValue()
         {
             using var pool = new NativePool<int, DefaultPolicy<int>>(new DefaultPolicy<int>(), 4, Allocator.Temp);
@@ -151,6 +169,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void DefaultPolicy_ReleaseThenGet_ReusesElement()
         {
             using var pool = new NativePool<int, DefaultPolicy<int>>(new DefaultPolicy<int>(), 4, Allocator.Temp);

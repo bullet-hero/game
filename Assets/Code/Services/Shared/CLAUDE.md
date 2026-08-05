@@ -6,9 +6,9 @@ and static helpers used by **more than one** screen assembly (`Services.Game`, `
 — it does NOT depend on `GameEditor`/`Services.GameEditor`/`Services.Game`/`Services.Menu`; nothing
 here should reference a specific screen's domain logic.
 
-Read root `CLAUDE.md` first for project-wide rules (only `.cs`/`.md` edits, no `.asmdef` creation,
-English-only comments, UIToolkit `.uxml` yes/`.uss` no, empty keyframe collections are valid data,
-etc.) — this file only adds folder-local context.
+Read root `CLAUDE.md` first for project-wide rules (code/text first, Unity assets only in small
+reported edits, no `.asmdef` creation, English-only comments, UIToolkit `.uxml` yes/`.uss` no,
+empty keyframe collections are valid data, etc.) — this file only adds folder-local context.
 
 This is a small, low-churn assembly. Its whole job is to hold the things that would otherwise be
 copy-pasted across `Services.Game`/`Services.Menu`/`Services.GameEditor` — either genuinely shared

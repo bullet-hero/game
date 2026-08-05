@@ -11,7 +11,6 @@ using Cysharp.Threading.Tasks;
 using NUnit.Framework;
 using UnityEngine.TestTools;
 
-// No Core.Tests.asmdef exists yet - see PathUtilsTests.cs's own note; ask the author to add one.
 namespace BH.Core.Tests
 {
     // FileLoaderService.LoadEnvelope/SaveEnvelope is the first app-level (Assets/Code) caller of
@@ -39,9 +38,15 @@ namespace BH.Core.Tests
         }
 
         [UnityTest]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Hard)]
         public IEnumerator SaveThenLoadEnvelope_RoundTrips_Json() => RoundTrip(SerializationType.Json).ToCoroutine();
 
         [UnityTest]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Hard)]
         public IEnumerator SaveThenLoadEnvelope_RoundTrips_Bson() => RoundTrip(SerializationType.Bson).ToCoroutine();
 
         private async UniTask RoundTrip(SerializationType format)

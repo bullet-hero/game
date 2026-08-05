@@ -25,6 +25,9 @@ namespace BH.Shared.Tests
         public class FixedBitArray64Tests
         {
             [Test]
+            [Author(Metadata.Author.Vertoker)]
+            [Category(Metadata.Category.Self)]
+            [Category(Metadata.Category.Easy)]
             public void EnumerateFalse_OnAllZero_ReturnsAllIndices()
             {
                 var bits = new FixedBitArray64(0);
@@ -35,6 +38,9 @@ namespace BH.Shared.Tests
             }
 
             [Test]
+            [Author(Metadata.Author.Vertoker)]
+            [Category(Metadata.Category.Self)]
+            [Category(Metadata.Category.Easy)]
             public void EnumerateFalse_WithOnlyLowBitSet_ReturnsRemainingIndices()
             {
                 var bits = new FixedBitArray64(1UL); // только бит 0
@@ -45,6 +51,9 @@ namespace BH.Shared.Tests
             }
 
             [Test]
+            [Author(Metadata.Author.Vertoker)]
+            [Category(Metadata.Category.Self)]
+            [Category(Metadata.Category.Easy)]
             public void EnumerateFalse_WithOnlyHighBitSet_ReturnsAllOtherIndices()
             {
                 var bits = new FixedBitArray64(1UL << 63);
@@ -55,6 +64,9 @@ namespace BH.Shared.Tests
             }
 
             [Test]
+            [Author(Metadata.Author.Vertoker)]
+            [Category(Metadata.Category.Self)]
+            [Category(Metadata.Category.Easy)]
             public void EnumerateTrueAndFalse_TogetherCoverEveryIndexExactlyOnce()
             {
                 var bits = new FixedBitArray64(0b1011010110101101UL);
@@ -67,6 +79,9 @@ namespace BH.Shared.Tests
             }
 
             [Test]
+            [Author(Metadata.Author.Vertoker)]
+            [Category(Metadata.Category.Self)]
+            [Category(Metadata.Category.Easy)]
             public void Enumerator_IteratesExactlyLengthTimes_AllIndicesInRange()
             {
                 var bits = FixedBitArray64.ConstAll;
@@ -82,6 +97,9 @@ namespace BH.Shared.Tests
             }
 
             [Test]
+            [Author(Metadata.Author.Vertoker)]
+            [Category(Metadata.Category.Self)]
+            [Category(Metadata.Category.Easy)]
             public void Enumerator_CurrentBitMatchesGet_ForEveryIndex()
             {
                 var bits = new FixedBitArray64(0xA5A5A5A5A5A5A5A5UL);
@@ -98,6 +116,9 @@ namespace BH.Shared.Tests
         public class FixedBitArray32Tests
         {
             [Test]
+            [Author(Metadata.Author.Vertoker)]
+            [Category(Metadata.Category.Self)]
+            [Category(Metadata.Category.Easy)]
             public void EnumerateFalse_OnAllZero_ReturnsAllIndices()
             {
                 var bits = new FixedBitArray32(0);
@@ -107,6 +128,9 @@ namespace BH.Shared.Tests
             }
 
             [Test]
+            [Author(Metadata.Author.Vertoker)]
+            [Category(Metadata.Category.Self)]
+            [Category(Metadata.Category.Easy)]
             public void EnumerateFalse_WithOnlyLowBitSet_ReturnsRemainingIndices()
             {
                 var bits = new FixedBitArray32(1U);
@@ -117,6 +141,9 @@ namespace BH.Shared.Tests
             }
 
             [Test]
+            [Author(Metadata.Author.Vertoker)]
+            [Category(Metadata.Category.Self)]
+            [Category(Metadata.Category.Easy)]
             public void EnumerateTrueAndFalse_TogetherCoverEveryIndexExactlyOnce()
             {
                 var bits = new FixedBitArray32(0b1010_0110_1001_0110U);
@@ -128,6 +155,9 @@ namespace BH.Shared.Tests
             }
 
             [Test]
+            [Author(Metadata.Author.Vertoker)]
+            [Category(Metadata.Category.Self)]
+            [Category(Metadata.Category.Easy)]
             public void Enumerator_DoesNotOverrun_LastValidIndexIsLengthMinusOne()
             {
                 // Регрессия на off-by-one: раньше (_index++ < Length) отдавал
@@ -145,6 +175,9 @@ namespace BH.Shared.Tests
             }
 
             [Test]
+            [Author(Metadata.Author.Vertoker)]
+            [Category(Metadata.Category.Self)]
+            [Category(Metadata.Category.Easy)]
             public void Enumerator_DoesNotThrow_WhenChecksEnabled()
             {
                 var bits = new FixedBitArray32(12345);
@@ -164,6 +197,9 @@ namespace BH.Shared.Tests
         public class FixedBitArray16Tests
         {
             [Test]
+            [Author(Metadata.Author.Vertoker)]
+            [Category(Metadata.Category.Self)]
+            [Category(Metadata.Category.Easy)]
             public void EnumerateFalse_OnAllZero_ReturnsAllIndices()
             {
                 var bits = new FixedBitArray16(0);
@@ -173,6 +209,9 @@ namespace BH.Shared.Tests
             }
 
             [Test]
+            [Author(Metadata.Author.Vertoker)]
+            [Category(Metadata.Category.Self)]
+            [Category(Metadata.Category.Easy)]
             public void EnumerateFalse_WithHighBitSet_ExcludesOnlyThatIndex()
             {
                 var bits = new FixedBitArray16(1 << 15);
@@ -183,6 +222,9 @@ namespace BH.Shared.Tests
             }
 
             [Test]
+            [Author(Metadata.Author.Vertoker)]
+            [Category(Metadata.Category.Self)]
+            [Category(Metadata.Category.Easy)]
             public void Enumerator_DoesNotOverrun_LastValidIndexIsLengthMinusOne()
             {
                 var bits = FixedBitArray16.ConstAll;
@@ -197,6 +239,9 @@ namespace BH.Shared.Tests
             }
 
             [Test]
+            [Author(Metadata.Author.Vertoker)]
+            [Category(Metadata.Category.Self)]
+            [Category(Metadata.Category.Easy)]
             public void EnumerateTrueAndFalse_TogetherCoverEveryIndexExactlyOnce()
             {
                 var bits = new FixedBitArray16(0b1010_0110_1001_0110);
@@ -214,6 +259,9 @@ namespace BH.Shared.Tests
         public class FixedBitArray8Tests
         {
             [Test]
+            [Author(Metadata.Author.Vertoker)]
+            [Category(Metadata.Category.Self)]
+            [Category(Metadata.Category.Easy)]
             public void SetAllTrue_SetsBit7Too()
             {
                 var bits = new FixedBitArray8(0);
@@ -224,6 +272,9 @@ namespace BH.Shared.Tests
             }
 
             [Test]
+            [Author(Metadata.Author.Vertoker)]
+            [Category(Metadata.Category.Self)]
+            [Category(Metadata.Category.Easy)]
             public void SetAllFalse_ClearsBit7Too()
             {
                 var bits = FixedBitArray8.ConstAll;
@@ -234,6 +285,9 @@ namespace BH.Shared.Tests
             }
 
             [Test]
+            [Author(Metadata.Author.Vertoker)]
+            [Category(Metadata.Category.Self)]
+            [Category(Metadata.Category.Easy)]
             public void All_TrueOnlyWhenEveryBitIncludingHighestIsSet()
             {
                 var bits = new FixedBitArray8(0);
@@ -245,6 +299,9 @@ namespace BH.Shared.Tests
             }
 
             [Test]
+            [Author(Metadata.Author.Vertoker)]
+            [Category(Metadata.Category.Self)]
+            [Category(Metadata.Category.Easy)]
             public void Any_OnDefaultEmptyArray_ReturnsFalse()
             {
                 var bits = default(FixedBitArray8); // _data == 0, действительно ни одного бита
@@ -252,6 +309,9 @@ namespace BH.Shared.Tests
             }
 
             [Test]
+            [Author(Metadata.Author.Vertoker)]
+            [Category(Metadata.Category.Self)]
+            [Category(Metadata.Category.Easy)]
             public void None_OnDefaultEmptyArray_ReturnsTrue()
             {
                 var bits = default(FixedBitArray8);
@@ -259,6 +319,9 @@ namespace BH.Shared.Tests
             }
 
             [Test]
+            [Author(Metadata.Author.Vertoker)]
+            [Category(Metadata.Category.Self)]
+            [Category(Metadata.Category.Easy)]
             public void Any_AfterSettingOnlyHighBit_ReturnsTrue()
             {
                 var bits = new FixedBitArray8(0);
@@ -268,6 +331,9 @@ namespace BH.Shared.Tests
             }
 
             [Test]
+            [Author(Metadata.Author.Vertoker)]
+            [Category(Metadata.Category.Self)]
+            [Category(Metadata.Category.Easy)]
             public void ConstAll_HasAllEightBitsSet()
             {
                 for (var i = 0; i < FixedBitArray8.Length; i++)
@@ -275,6 +341,9 @@ namespace BH.Shared.Tests
             }
 
             [Test]
+            [Author(Metadata.Author.Vertoker)]
+            [Category(Metadata.Category.Self)]
+            [Category(Metadata.Category.Easy)]
             public void ConstNone_HasNoBitsSet()
             {
                 for (var i = 0; i < FixedBitArray8.Length; i++)
@@ -283,6 +352,9 @@ namespace BH.Shared.Tests
 
             [Test]
             [Timeout(1000)] // если баг с бесконечным циклом вернётся — тест зависнет и упадёт по таймауту
+            [Author(Metadata.Author.Vertoker)]
+            [Category(Metadata.Category.Self)]
+            [Category(Metadata.Category.Easy)]
             public void EnumerateTrue_WithHighBitSet_TerminatesAndIsCorrect()
             {
                 var bits = new FixedBitArray8(0);
@@ -296,6 +368,9 @@ namespace BH.Shared.Tests
 
             [Test]
             [Timeout(1000)]
+            [Author(Metadata.Author.Vertoker)]
+            [Category(Metadata.Category.Self)]
+            [Category(Metadata.Category.Easy)]
             public void EnumerateFalse_WithHighBitSet_TerminatesAndIsCorrect()
             {
                 var bits = new FixedBitArray8(0);
@@ -309,6 +384,9 @@ namespace BH.Shared.Tests
 
             [Test]
             [Timeout(1000)]
+            [Author(Metadata.Author.Vertoker)]
+            [Category(Metadata.Category.Self)]
+            [Category(Metadata.Category.Easy)]
             public void EnumerateFalse_OnAllZero_ReturnsAllEightIndices()
             {
                 var bits = new FixedBitArray8(0);
@@ -320,6 +398,9 @@ namespace BH.Shared.Tests
 
             [Test]
             [Timeout(1000)]
+            [Author(Metadata.Author.Vertoker)]
+            [Category(Metadata.Category.Self)]
+            [Category(Metadata.Category.Easy)]
             public void EnumerateTrue_OnNegativeData_AllBitsSet_TerminatesAndReturnsAll()
             {
                 // _data = -1 (0xFF) — прежняя реализация здесь могла зависнуть навсегда
@@ -331,6 +412,9 @@ namespace BH.Shared.Tests
             }
 
             [Test]
+            [Author(Metadata.Author.Vertoker)]
+            [Category(Metadata.Category.Self)]
+            [Category(Metadata.Category.Easy)]
             public void Enumerator_DoesNotOverrun_LastValidIndexIsSeven()
             {
                 var bits = FixedBitArray8.ConstAll;
@@ -345,6 +429,9 @@ namespace BH.Shared.Tests
             }
 
             [Test]
+            [Author(Metadata.Author.Vertoker)]
+            [Category(Metadata.Category.Self)]
+            [Category(Metadata.Category.Normal)]
             public void GetSet_StillCorrect_ForAllIndices_RegardlessOfSignedRepresentation()
             {
                 // Get/Set сами по себе были бит-корректны и до фикса — проверяем,
@@ -365,6 +452,9 @@ namespace BH.Shared.Tests
         #region Общая инвариантная проверка на всех четырёх типах
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void AllFourTypes_EnumerateTrueAndFalse_AreComplementaryAndExhaustive()
         {
             {

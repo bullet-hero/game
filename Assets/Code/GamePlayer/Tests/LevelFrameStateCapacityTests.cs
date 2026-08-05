@@ -16,6 +16,9 @@ namespace BH.GamePlayer.Tests
             new(new FrameCapacities(instances, textures, effects, texts, tracks));
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void Constructor_SizesEveryGroupFromCapacities()
         {
             var state = Create();
@@ -40,6 +43,9 @@ namespace BH.GamePlayer.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void EnsureCapacity_SmallerRequest_ChangesNothing()
         {
             var state = Create();
@@ -57,6 +63,9 @@ namespace BH.GamePlayer.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void EnsureCapacity_GrowsOnlyTheRequestedFamily()
         {
             var state = Create();
@@ -81,6 +90,9 @@ namespace BH.GamePlayer.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void EnsureCapacity_AlwaysReallocatesFrameIds_ItSpansEveryFamily()
         {
             var state = Create();
@@ -99,6 +111,9 @@ namespace BH.GamePlayer.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void EnsureCapacity_NeverLowersAnyFamily()
         {
             var state = Create();
@@ -117,6 +132,9 @@ namespace BH.GamePlayer.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void Resize_LowersCapacity()
         {
             var state = Create();
@@ -138,6 +156,9 @@ namespace BH.GamePlayer.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void Resize_ClampsToMinimum()
         {
             var state = Create();
@@ -155,6 +176,9 @@ namespace BH.GamePlayer.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void HasOverflow_ComparesRequiredAgainstCapacity()
         {
             var state = Create();

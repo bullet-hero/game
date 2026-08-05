@@ -9,6 +9,9 @@ namespace BH.Shared.Tests
     public class NativeBlockAllocatorTests
     {
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void Constructor_CreatesFullyFreePool()
         {
             using var pool = new NativeBlockAllocator<int>(10, Allocator.Temp);
@@ -20,6 +23,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void Constructor_ZeroCapacity_CreatesEmptyPool()
         {
             using var pool = new NativeBlockAllocator<int>(0, Allocator.Temp);
@@ -29,6 +35,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void Allocate_FitsInPool_ReturnsHandleAndUpdatesCounters()
         {
             using var pool = new NativeBlockAllocator<int>(10, Allocator.Temp);
@@ -43,6 +52,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void Allocate_ExactlyFillsBlock_RemovesFreeBlock()
         {
             using var pool = new NativeBlockAllocator<int>(4, Allocator.Temp);
@@ -55,6 +67,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Hard)]
         public void Allocate_MoreThanCapacity_GrowsPoolAndSucceeds()
         {
             using var pool = new NativeBlockAllocator<int>(4, Allocator.Temp);
@@ -68,6 +83,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void Allocate_ZeroOrNegativeCount_Throws()
         {
             using var pool = new NativeBlockAllocator<int>(4, Allocator.Temp);
@@ -76,6 +94,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void SetAndGet_ValuesPersistInBackingStorage()
         {
             using var pool = new NativeBlockAllocator<int>(8, Allocator.Temp);
@@ -91,6 +112,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void GetSlice_ReflectsCurrentValues()
         {
             using var pool = new NativeBlockAllocator<int>(8, Allocator.Temp);
@@ -108,6 +132,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Hard)]
         public void Handle_StaysValidAfterAnotherAllocationTriggersGrowth()
         {
             using var pool = new NativeBlockAllocator<int>(4, Allocator.Temp);
@@ -124,6 +151,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void Free_SingleAllocation_RestoresFullyFreePool()
         {
             using var pool = new NativeBlockAllocator<int>(10, Allocator.Temp);
@@ -137,6 +167,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void Free_MiddleBlock_CreatesSeparateFreeBlockWithoutMerging()
         {
             using var pool = new NativeBlockAllocator<int>(9, Allocator.Temp);
@@ -153,6 +186,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void Free_AdjacentToOneFreeBlock_MergesIntoIt()
         {
             using var pool = new NativeBlockAllocator<int>(9, Allocator.Temp);
@@ -173,6 +209,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void Free_FillingGapBetweenTwoFreeBlocks_MergesBothIntoOne()
         {
             using var pool = new NativeBlockAllocator<int>(9, Allocator.Temp);
@@ -192,6 +231,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void Free_ThenAllocate_ReusesCoalescedSpace()
         {
             using var pool = new NativeBlockAllocator<int>(6, Allocator.Temp);
@@ -209,6 +251,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void Free_CalledTwiceOnSameHandle_Throws()
         {
             using var pool = new NativeBlockAllocator<int>(6, Allocator.Temp);
@@ -220,6 +265,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void Free_OverlappingAlreadyFreeRange_Throws()
         {
             using var pool = new NativeBlockAllocator<int>(6, Allocator.Temp);
@@ -232,6 +280,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void Free_OutOfBoundsRange_Throws()
         {
             using var pool = new NativeBlockAllocator<int>(4, Allocator.Temp);
@@ -240,6 +291,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void Get_IndexOutOfRangeForHandle_Throws()
         {
             using var pool = new NativeBlockAllocator<int>(4, Allocator.Temp);
@@ -250,6 +304,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void Get_InvalidHandle_Throws()
         {
             using var pool = new NativeBlockAllocator<int>(4, Allocator.Temp);
@@ -258,12 +315,18 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void Constructor_NegativeCapacity_Throws()
         {
             Assert.Throws<ArgumentOutOfRangeException>(() => new NativeBlockAllocator<int>(-1, Allocator.Temp));
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void UsingDisposedPool_Throws()
         {
             var pool = new NativeBlockAllocator<int>(4, Allocator.Temp);
@@ -273,6 +336,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void Clear_ResetsToFullyFreePool()
         {
             using var pool = new NativeBlockAllocator<int>(10, Allocator.Temp);
@@ -287,6 +353,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void Dispose_MarksPoolAsNotCreated()
         {
             var pool = new NativeBlockAllocator<int>(4, Allocator.Temp);
@@ -296,12 +365,18 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void SegmentHandle_Invalid_IsNotValid()
         {
             Assert.IsFalse(SegmentHandle.Invalid.IsValid);
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void Constructor_DefaultsToFirstFit()
         {
             using var pool = new NativeBlockAllocator<int>(4, Allocator.Temp);
@@ -321,6 +396,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void AllocateFirstFit_PicksFirstEligibleBlockEvenIfOversized()
         {
             using var pool = BuildAbcLayout();
@@ -335,6 +413,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void AllocateBestFit_PicksSmallestEligibleBlock()
         {
             using var pool = BuildAbcLayout();
@@ -349,6 +430,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void AllocateWorstFit_PicksLargestEligibleBlock_NotFirstEncountered()
         {
             using var pool = BuildAbcLayout();
@@ -363,6 +447,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void Allocate_UsesConfiguredFitStrategy()
         {
             using var pool = BuildAbcLayout(AllocationFit.BestFit);

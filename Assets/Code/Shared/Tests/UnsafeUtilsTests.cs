@@ -18,6 +18,9 @@ namespace BH.Shared.Tests
         // ==================== NativeArray vs NativeArray ====================
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void Equals_NativeArrayVsNativeArray_SameContentSameCount_ReturnsTrue()
         {
             using var a = Make(Allocator.Temp, 1, 2, 3);
@@ -27,6 +30,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void Equals_NativeArrayVsNativeArray_DifferentContent_ReturnsFalse()
         {
             using var a = Make(Allocator.Temp, 1, 2, 3);
@@ -36,6 +42,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void Equals_NativeArrayVsNativeArray_DifferentCount_ReturnsFalse()
         {
             using var a = Make(Allocator.Temp, 1, 2, 3);
@@ -45,6 +54,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void Equals_NativeArrayVsNativeArray_OnlyComparesRequestedCount()
         {
             // Arrays differ past index 2, but we only ask to compare the first 2 elements.
@@ -57,6 +69,9 @@ namespace BH.Shared.Tests
         // ==================== NativeArray vs NativeSlice ====================
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void Equals_NativeArrayVsNativeSlice_SameContent_ReturnsTrue()
         {
             using var a = Make(Allocator.Temp, 1, 2, 3);
@@ -67,6 +82,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void Equals_NativeArrayVsNativeSlice_DifferentLength_ReturnsFalse()
         {
             using var a = Make(Allocator.Temp, 1, 2, 3);
@@ -79,6 +97,9 @@ namespace BH.Shared.Tests
         // ==================== NativeSlice vs NativeSlice ====================
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void Equals_NativeSliceVsNativeSlice_SameContent_ReturnsTrue()
         {
             using var a = Make(Allocator.Temp, 1, 2, 3);
@@ -88,6 +109,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void Equals_NativeSliceVsNativeSlice_DifferentContent_ReturnsFalse()
         {
             using var a = Make(Allocator.Temp, 1, 2, 3);
@@ -105,6 +129,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void Equals_NativeArrayVsNativeArray_WithCustomComparer_UsesComparer()
         {
             using var a = Make(Allocator.Temp, 1, 2, 3);
@@ -114,6 +141,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void Equals_NativeArrayVsNativeArray_WithCustomComparer_StillChecksCount()
         {
             using var a = Make(Allocator.Temp, 1, 2, 3);
@@ -123,6 +153,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void Equals_NativeArrayVsNativeSlice_WithCustomComparer_UsesComparer()
         {
             using var a = Make(Allocator.Temp, 1, 2, 3);
@@ -133,6 +166,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void Equals_NativeSliceVsNativeSlice_WithCustomComparer_UsesComparer()
         {
             using var a = Make(Allocator.Temp, 1, 2, 3);

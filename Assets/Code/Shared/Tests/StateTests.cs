@@ -19,6 +19,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
         public void Constructor_Parameterless_StateMachineIsNull()
         {
             var state = new PlainState();
@@ -26,6 +29,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
         public void Constructor_WithStateMachine_ExposesIt()
         {
             var machine = new TestStateMachine();
@@ -35,18 +41,27 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
         public void Enter_DefaultImplementation_DoesNotThrow()
         {
             Assert.DoesNotThrow(() => new PlainState().Enter());
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
         public void Exit_DefaultImplementation_DoesNotThrow()
         {
             Assert.DoesNotThrow(() => new PlainState().Exit());
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
         public void Enter_OverriddenImplementation_IsInvoked()
         {
             var state = new TrackingState();
@@ -55,6 +70,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
         public void Exit_OverriddenImplementation_IsInvoked()
         {
             var state = new TrackingState();

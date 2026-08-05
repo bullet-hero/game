@@ -8,6 +8,9 @@ namespace BH.Shared.Tests
     public class ColorExtensionsTests
     {
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
         public void ToHex_Float4_FullAlpha_OmitsAlphaChannel()
         {
             var hex = new float4(1f, 0f, 0f, 1f).ToHex();
@@ -15,6 +18,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
         public void ToHex_Float4_PartialAlpha_IncludesAlphaChannel()
         {
             var hex = new float4(1f, 0f, 0f, 0.6f).ToHex();
@@ -22,6 +28,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
         public void ToHex_Float4_Green_ProducesExpectedComponentOrder()
         {
             var hex = new float4(0f, 1f, 0f, 1f).ToHex();
@@ -29,6 +38,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
         public void ToHex_Color_FullAlpha_OmitsAlphaChannel()
         {
             var hex = new Color(0f, 0f, 1f, 1f).ToHex();
@@ -36,6 +48,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
         public void ToHex_Color_PartialAlpha_IncludesAlphaChannel()
         {
             var hex = new Color(0f, 0f, 1f, 0.6f).ToHex();
@@ -43,6 +58,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
         public void ToHex_Black_ProducesAllZeroes()
         {
             var hex = new Color(0f, 0f, 0f, 1f).ToHex();

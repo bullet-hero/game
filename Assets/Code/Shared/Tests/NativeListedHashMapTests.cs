@@ -9,6 +9,9 @@ namespace BH.Shared.Tests
     public class NativeListedHashMapTests
     {
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void Constructor_InitializesCorrectly()
         {
             var hashMap = new NativeListedHashMap<int, int>(Allocator.Temp);
@@ -21,6 +24,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void Add_SingleValue_CreatesKeyAndAddsValue()
         {
             var hashMap = new NativeListedHashMap<int, int>(Allocator.Temp);
@@ -37,6 +43,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void Add_MultipleValuesToSameKey_AppendsToList()
         {
             var hashMap = new NativeListedHashMap<int, int>(Allocator.Temp);
@@ -56,6 +65,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void Add_MultipleKeys_CreatesSeparateLists()
         {
             var hashMap = new NativeListedHashMap<int, int>(Allocator.Temp);
@@ -76,6 +88,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void AddRange_WithNativeSlice_AddsMultipleValues()
         {
             var hashMap = new NativeListedHashMap<int, int>(Allocator.Temp);
@@ -96,6 +111,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void AddRange_WithSpan_AddsMultipleValues()
         {
             var hashMap = new NativeListedHashMap<int, int>(Allocator.Temp);
@@ -113,6 +131,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void AddRange_ToExistingKey_AppendsValues()
         {
             var hashMap = new NativeListedHashMap<int, int>(Allocator.Temp);
@@ -133,6 +154,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void AddNoResize_ToExistingKey_AddsValueWithoutResize()
         {
             var hashMap = new NativeListedHashMap<int, int>(Allocator.Temp);
@@ -151,6 +175,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void RemoveAt_RemovesSpecificElement()
         {
             var hashMap = new NativeListedHashMap<int, int>(Allocator.Temp);
@@ -172,6 +199,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void RemoveAtSwapBack_RemovesAndSwapsWithLast()
         {
             var hashMap = new NativeListedHashMap<int, int>(Allocator.Temp);
@@ -192,6 +222,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void RemoveLast_RemovesLastElement()
         {
             var hashMap = new NativeListedHashMap<int, int>(Allocator.Temp);
@@ -210,6 +243,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void Remove_RemoveList()
         {
             var hashMap = new NativeListedHashMap<int, int>(Allocator.Temp);
@@ -233,6 +269,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void RemoveRange_RemovesMultipleElements()
         {
             var hashMap = new NativeListedHashMap<int, int>(Allocator.Temp);
@@ -254,6 +293,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void RemoveRangeSwapBack_RemovesAndSwapsFromEnd()
         {
             var hashMap = new NativeListedHashMap<int, int>(Allocator.Temp);
@@ -276,6 +318,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void SetElement_UpdatesExistingElement()
         {
             var hashMap = new NativeListedHashMap<int, int>(Allocator.Temp);
@@ -291,6 +336,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void TryGetElement_ReturnsFalseForInvalidIndex()
         {
             var hashMap = new NativeListedHashMap<int, int>(Allocator.Temp);
@@ -306,6 +354,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void TryGetSlice_ReturnsCorrectSlice()
         {
             var hashMap = new NativeListedHashMap<int, int>(Allocator.Temp);
@@ -326,6 +377,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void GetSubList_ReturnsCorrectSubListInfo()
         {
             var hashMap = new NativeListedHashMap<int, int>(Allocator.Temp);
@@ -346,6 +400,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void TryGetMethods_ReturnCorrectValues()
         {
             var hashMap = new NativeListedHashMap<int, int>(Allocator.Temp);
@@ -369,6 +426,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void Clear_RemovesAllKeysAndValues()
         {
             var hashMap = new NativeListedHashMap<int, int>(Allocator.Temp);
@@ -387,6 +447,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void ContainsKey_ReturnsCorrectResult()
         {
             var hashMap = new NativeListedHashMap<int, int>(Allocator.Temp);
@@ -402,6 +465,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void Defragment_RemovesInvalidEntriesAndUpdatesMap()
         {
             var hashMap = new NativeListedHashMap<int, int>(Allocator.Temp);
@@ -437,6 +503,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void Defragment_WithShrink_ReducesCapacity()
         {
             var hashMap = new NativeListedHashMap<int, int>(Allocator.Temp);
@@ -469,6 +538,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Hard)]
         public void Defragment_WithMultipleKeys_CompactsCorrectly()
         {
             var hashMap = new NativeListedHashMap<int, int>(Allocator.Temp);
@@ -513,6 +585,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void Defragment_EmptyMap_DoesNothing()
         {
             var hashMap = new NativeListedHashMap<int, int>(Allocator.Temp);
@@ -526,6 +601,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void GetEnumerator_IteratesOverAllValues()
         {
             var hashMap = new NativeListedHashMap<int, int>(Allocator.Temp);
@@ -545,6 +623,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Hard)]
         public void MultipleOperations_AfterDefragment_WorkCorrectly()
         {
             var hashMap = new NativeListedHashMap<int, int>(Allocator.Temp);
@@ -580,6 +661,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void Add_AfterRemove_ReusesSlot()
         {
             var hashMap = new NativeListedHashMap<int, int>(Allocator.Temp);
@@ -602,6 +686,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Hard)]
         public void LargeNumberOfElements_HandlesCorrectly()
         {
             var hashMap = new NativeListedHashMap<int, int>(Allocator.Temp);
@@ -633,6 +720,9 @@ namespace BH.Shared.Tests
         #region 1. Add() уважает ElementCapacity
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void Add_FirstValue_UsesConfiguredElementCapacity()
         {
             var hashMap = new NativeListedHashMap<int, int>(4, 16, Allocator.Temp); // elementCapacity = 16
@@ -645,6 +735,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void Add_UpToElementCapacity_DoesNotTriggerResize()
         {
             var hashMap = new NativeListedHashMap<int, int>(4, 8, Allocator.Temp);
@@ -664,6 +757,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void Add_DifferentKeys_EachGetsIndependentConfiguredCapacity()
         {
             var hashMap = new NativeListedHashMap<int, int>(4, 4, Allocator.Temp);
@@ -683,6 +779,9 @@ namespace BH.Shared.Tests
         #region 2. RemoveLastElement защищён от пустого списка
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void RemoveLastElement_OnEmptyList_ThrowsInsteadOfCorruptingState()
         {
             // Требует, чтобы NativeFlattenedList.RemoveLast бросал при Length == 0
@@ -697,6 +796,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void RemoveLastElement_DownToZero_KeepsListValidAndUsable()
         {
             var hashMap = new NativeListedHashMap<int, int>(Allocator.Temp);
@@ -723,6 +825,9 @@ namespace BH.Shared.Tests
         #region 3. Defragment: корректность после рефакторинга на O(n)
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Hard)]
         public void Defragment_AfterRemovals_MapIndicesStayConsistentAndDataIntact()
         {
             var hashMap = new NativeListedHashMap<int, int>(Allocator.Temp);
@@ -755,6 +860,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Hard)]
         public void Defragment_LargeNumberOfKeys_EveryMappingRemainsCorrect()
         {
             // Специально большое число ключей: старая O(n^2) реализация с линейным
@@ -783,6 +891,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Hard)]
         public void Defragment_PreservesCorrectMappingWhenKeysRemovedFromMiddleAndEnd()
         {
             var hashMap = new NativeListedHashMap<int, int>(Allocator.Temp);
@@ -813,6 +924,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void Defragment_EmptyMap_StillDoesNothing()
         {
             var hashMap = new NativeListedHashMap<int, int>(Allocator.Temp);
@@ -830,6 +944,9 @@ namespace BH.Shared.Tests
         #region 4. AssertKey безусловен (ENABLE_UNITY_COLLECTIONS_CHECKS)
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void MethodsRequiringExistingKey_ThrowForMissingKey()
         {
             var hashMap = new NativeListedHashMap<int, int>(Allocator.Temp);
@@ -846,6 +963,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void MethodsRequiringExistingKey_WorkNormallyForExistingKey()
         {
             var hashMap = new NativeListedHashMap<int, int>(Allocator.Temp);
@@ -864,6 +984,9 @@ namespace BH.Shared.Tests
         #region 5. TryGetElement / TrySetElement — упрощённая проверка
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void TryGetElement_WithNegativeIndex_ReturnsFalseSafely()
         {
             var hashMap = new NativeListedHashMap<int, int>(Allocator.Temp);
@@ -876,6 +999,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void TryGetElement_WithIndexBeyondLength_ReturnsFalse()
         {
             var hashMap = new NativeListedHashMap<int, int>(Allocator.Temp);
@@ -892,6 +1018,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void TryGetElement_MissingKey_ReturnsFalse()
         {
             var hashMap = new NativeListedHashMap<int, int>(Allocator.Temp);
@@ -903,6 +1032,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void TrySetElement_WithIndexBeyondLength_ReturnsFalseAndDoesNotThrow()
         {
             var hashMap = new NativeListedHashMap<int, int>(Allocator.Temp);
@@ -921,6 +1053,9 @@ namespace BH.Shared.Tests
         #region 6. Документируемое поведение AddRange(key) без значений
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void AddRange_NoValue_OnExistingKey_IsNoOpAndDoesNotResetData()
         {
             var hashMap = new NativeListedHashMap<int, int>(Allocator.Temp);
@@ -937,6 +1072,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void AddRange_NoValue_OnNewKey_CreatesEmptyValidList()
         {
             var hashMap = new NativeListedHashMap<int, int>(Allocator.Temp);
@@ -954,6 +1092,9 @@ namespace BH.Shared.Tests
         #region 7. Комплексный сценарий: рост до предела, откат, повторный рост, дефрагментация
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Hard)]
         public void FullLifecycle_GrowShrinkRegrowDefragment_KeepsDataConsistent()
         {
             var hashMap = new NativeListedHashMap<int, int>(4, 4, Allocator.Temp);

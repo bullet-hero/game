@@ -19,6 +19,9 @@ namespace BH.GamePlayer.Tests
         // ==================== single element ====================
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void FindMatchIndexes_SingleElement_ReturnsZeroForBoth()
         {
             using var array = new NativeArray<FloatKeyState>(new[] { At(15) }, Allocator.Temp);
@@ -33,6 +36,9 @@ namespace BH.GamePlayer.Tests
         // ==================== exact match ====================
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void FindMatchIndexes_ExactMatchOnFirst_ReturnsSameIndexForBoth()
         {
             using var array = new NativeArray<FloatKeyState>(new[] { At(10), At(20), At(30) }, Allocator.Temp);
@@ -45,6 +51,9 @@ namespace BH.GamePlayer.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void FindMatchIndexes_ExactMatchOnLast_ReturnsSameIndexForBoth()
         {
             using var array = new NativeArray<FloatKeyState>(new[] { At(10), At(20), At(30) }, Allocator.Temp);
@@ -57,6 +66,9 @@ namespace BH.GamePlayer.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void FindMatchIndexes_ExactMatchInMiddle_ReturnsSameIndexForBoth()
         {
             using var array = new NativeArray<FloatKeyState>(new[] { At(10), At(20), At(30) }, Allocator.Temp);
@@ -71,6 +83,9 @@ namespace BH.GamePlayer.Tests
         // ==================== no lower bound (frame before every keyframe) ====================
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void FindMatchIndexes_FrameBeforeAllKeyframes_TwoElements_ClampsToClosestUpper()
         {
             // Regression: frame=10 with keyframes at 15 (index 0) and 30 (index 1) used to return
@@ -86,6 +101,9 @@ namespace BH.GamePlayer.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void FindMatchIndexes_FrameBeforeAllKeyframes_ManyElements_ClampsToFirst()
         {
             using var array = new NativeArray<FloatKeyState>(new[] { At(15), At(30), At(45), At(60) }, Allocator.Temp);
@@ -100,6 +118,9 @@ namespace BH.GamePlayer.Tests
         // ==================== no upper bound (frame after every keyframe) ====================
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void FindMatchIndexes_FrameAfterAllKeyframes_ClampsToLast()
         {
             using var array = new NativeArray<FloatKeyState>(new[] { At(15), At(30) }, Allocator.Temp);
@@ -114,6 +135,9 @@ namespace BH.GamePlayer.Tests
         // ==================== between two keyframes ====================
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void FindMatchIndexes_FrameBetweenTwoKeyframes_ReturnsSurroundingIndexes()
         {
             using var array = new NativeArray<FloatKeyState>(new[] { At(15), At(30) }, Allocator.Temp);
@@ -126,6 +150,9 @@ namespace BH.GamePlayer.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void FindMatchIndexes_FrameBetweenMiddleKeyframes_ReturnsClosestSurroundingIndexes()
         {
             using var array = new NativeArray<FloatKeyState>(new[] { At(0), At(10), At(20), At(30) }, Allocator.Temp);
@@ -140,6 +167,9 @@ namespace BH.GamePlayer.Tests
         // ==================== FindBoundIndexesSorted (NativeSortedList binary-search counterpart) ====================
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void FindBoundIndexesSorted_SingleEntry_ReturnsZeroForBoth()
         {
             var list = new NativeSortedList<int, int>(Allocator.Temp);
@@ -154,6 +184,9 @@ namespace BH.GamePlayer.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void FindBoundIndexesSorted_ExactMatchOnFirst_ReturnsSameIndexForBoth()
         {
             var list = new NativeSortedList<int, int>(Allocator.Temp);
@@ -169,6 +202,9 @@ namespace BH.GamePlayer.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void FindBoundIndexesSorted_ExactMatchOnLast_ReturnsSameIndexForBoth()
         {
             var list = new NativeSortedList<int, int>(Allocator.Temp);
@@ -184,6 +220,9 @@ namespace BH.GamePlayer.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void FindBoundIndexesSorted_ExactMatchInMiddle_ReturnsSameIndexForBoth()
         {
             var list = new NativeSortedList<int, int>(Allocator.Temp);
@@ -199,6 +238,9 @@ namespace BH.GamePlayer.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void FindBoundIndexesSorted_KeyBeforeAll_ClampsToFirst()
         {
             var list = new NativeSortedList<int, int>(Allocator.Temp);
@@ -214,6 +256,9 @@ namespace BH.GamePlayer.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void FindBoundIndexesSorted_KeyAfterAll_ClampsToLast()
         {
             var list = new NativeSortedList<int, int>(Allocator.Temp);
@@ -229,6 +274,9 @@ namespace BH.GamePlayer.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void FindBoundIndexesSorted_KeyBetweenTwoEntries_ReturnsSurroundingIndexes()
         {
             var list = new NativeSortedList<int, int>(Allocator.Temp);
@@ -244,6 +292,9 @@ namespace BH.GamePlayer.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void FindBoundIndexesSorted_KeyBetweenMiddleEntries_ReturnsClosestSurroundingIndexes()
         {
             var list = new NativeSortedList<int, int>(Allocator.Temp);
@@ -259,6 +310,9 @@ namespace BH.GamePlayer.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void FindBoundIndexesSorted_OnEmptyList_ThrowsAssertion()
         {
             var list = new NativeSortedList<int, int>(Allocator.Temp);
@@ -270,6 +324,9 @@ namespace BH.GamePlayer.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void FindBoundIndexesSorted_RandomQueries_MatchesLinearScanReference()
         {
             // Один и тот же контракт, что и у линейного FindBoundIndexes выше - сверяем

@@ -6,9 +6,9 @@ animated background). Depends on `Core`, `GamePlayer` (background rendering via 
 `LevelStateBuilder`, camera default transform), `Services.Shared`, `Services.Root`, `Shared`. Does
 NOT depend on `GameEditor`/`Services.GameEditor` — this is the smallest of the three screen scopes.
 
-Read root `CLAUDE.md` first for project-wide rules (only `.cs`/`.md` edits, no `.asmdef` creation,
-English-only comments, UIToolkit `.uxml` yes/`.uss` no, empty keyframe collections are valid data,
-etc.) — this file only adds folder-local context.
+Read root `CLAUDE.md` first for project-wide rules (code/text first, Unity assets only in small
+reported edits, no `.asmdef` creation, English-only comments, UIToolkit `.uxml` yes/`.uss` no,
+empty keyframe collections are valid data, etc.) — this file only adds folder-local context.
 
 ## Composition root
 

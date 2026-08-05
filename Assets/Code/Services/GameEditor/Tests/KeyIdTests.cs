@@ -8,6 +8,9 @@ namespace BH.Services.GameEditor.Tests
     public class KeyIdTests
     {
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
         public void IsEventKey_TrueOnlyForNullObjectId()
         {
             var objectKey = new KeyId(new ObjectId(5), (int)KeyTrack.Position, 10);
@@ -18,6 +21,9 @@ namespace BH.Services.GameEditor.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
         public void Equals_ComparesObjectIdTrackAndFrame()
         {
             var a = new KeyId(new ObjectId(1), 2, 3);
@@ -34,6 +40,9 @@ namespace BH.Services.GameEditor.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
         public void HashSet_DeduplicatesEqualKeys()
         {
             var set = new HashSet<KeyId>
@@ -47,6 +56,9 @@ namespace BH.Services.GameEditor.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
         public void KeyTrackCtor_MatchesIntCtor()
         {
             var byInt = new KeyId(new ObjectId(1), (int)KeyTrack.Rotation, 7);
@@ -56,6 +68,9 @@ namespace BH.Services.GameEditor.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
         public void IsAudioKey_TrueOnlyForNonNullAudioId()
         {
             var audioKey = new KeyId(new AudioId(3), (int)KeyTrack.Volume, 10);
@@ -70,6 +85,9 @@ namespace BH.Services.GameEditor.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
         public void Equals_DistinguishesObjectAndAudioKeysWithSameTrackAndFrame()
         {
             // ObjectId(1) and AudioId(1) both have .value == 1 - Equals must not conflate them.
@@ -80,6 +98,9 @@ namespace BH.Services.GameEditor.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
         public void Type_MatchesTheConstructorUsed()
         {
             var objectKey = new KeyId(new ObjectId(1), 0, 0);
@@ -92,6 +113,9 @@ namespace BH.Services.GameEditor.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
         public void AsObjectId_AsAudioId_RoundTripTheOriginalId()
         {
             var objectKey = new KeyId(new ObjectId(7), 0, 0);

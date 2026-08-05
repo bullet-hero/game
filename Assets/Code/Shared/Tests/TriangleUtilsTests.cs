@@ -14,6 +14,9 @@ namespace BH.Shared.Tests
         private static readonly float2 C = new(0f, 4f);
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
         public void GetClosestPointOnTriangle_PointInsideTriangle_ReturnsPointItself()
         {
             var p = new float2(1f, 1f);
@@ -22,6 +25,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
         public void GetClosestPointOnTriangle_PointOnVertex_ReturnsSameVertex()
         {
             var result = TriangleUtils.GetClosestPointOnTriangle(A, A, B, C);
@@ -29,6 +35,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
         public void GetClosestPointOnTriangle_PointBeyondVertex_SnapsToNearestVertex()
         {
             var farBeyondA = new float2(-10f, -10f);
@@ -37,6 +46,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
         public void GetClosestPointOnTriangle_PointOutsideEdgeAb_ProjectsOntoEdge()
         {
             // Directly below the midpoint of AB (the x-axis edge from (0,0) to (4,0)).
@@ -46,6 +58,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
         public void GetClosestPointOnTriangle_PointOutsideHypotenuse_ProjectsOntoEdge()
         {
             // Far along the outward normal of the hypotenuse BC, closest point should land on it.
@@ -59,6 +74,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
         public void GetClosestPointOnTriangle_DegenerateTriangle_DoesNotThrow()
         {
             // a, b, c collinear - the triangle has zero area.

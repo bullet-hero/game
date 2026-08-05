@@ -4,9 +4,6 @@ using BH.Core.Utils;
 using BH.SDK.Serialization.Serializers;
 using NUnit.Framework;
 
-// No Core.Tests.asmdef exists yet - per root CLAUDE.md's Testing section, this file lives here
-// anyway; ask the author to add Core.Tests.asmdef (EditMode/NUnit, mirroring Shared.Tests.asmdef)
-// so this and future Core tests actually run.
 namespace BH.Core.Tests
 {
     public class PathUtilsTests
@@ -27,6 +24,9 @@ namespace BH.Core.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void FindDataFile_ReturnsNull_WhenNeitherExtensionExists()
         {
             var result = PathUtils.FindDataFile(_tempDirectory, "level");
@@ -34,6 +34,9 @@ namespace BH.Core.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void FindDataFile_ResolvesJson_WhenOnlyJsonExists()
         {
             File.WriteAllText(Path.Combine(_tempDirectory.FullName, "level.json"), "{}");
@@ -46,6 +49,9 @@ namespace BH.Core.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void FindDataFile_ResolvesBson_WhenOnlyBsonExists()
         {
             File.WriteAllBytes(Path.Combine(_tempDirectory.FullName, "level.bson"), Array.Empty<byte>());
@@ -58,6 +64,9 @@ namespace BH.Core.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void FindDataFile_PrefersJson_WhenBothExist()
         {
             File.WriteAllText(Path.Combine(_tempDirectory.FullName, "level.json"), "{}");

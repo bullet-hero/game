@@ -7,12 +7,18 @@ namespace BH.Shared.Tests
     public class InstanceIdManagerTests
     {
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void Constructor_NegativeMaxInstances_Throws()
         {
             Assert.Throws<AssertionException>(() => new InstanceIdManager(-1));
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void Constructor_ZeroMaxInstances_DoesNotThrow()
         {
             InstanceIdManager manager = null;
@@ -21,6 +27,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void AllocateInstanceId_First_ReturnsOne()
         {
             using var manager = new InstanceIdManager(10);
@@ -28,6 +37,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void AllocateInstanceId_Sequential_ReturnsIncrementingIds()
         {
             using var manager = new InstanceIdManager(10);
@@ -37,6 +49,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void AllocateInstanceId_AtCapacity_ThrowsOutOfMemory()
         {
             // maxInstances=3 with the reserved-0 + strict "<" comparison in AllocateInstanceId
@@ -48,6 +63,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void ReleaseInstanceId_ThenAllocate_ReusesFreedId()
         {
             using var manager = new InstanceIdManager(10);
@@ -59,6 +77,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void ReleaseInstanceId_MultipleReleased_ReusedInReleaseOrder()
         {
             using var manager = new InstanceIdManager(10);
@@ -73,6 +94,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void ReleaseInstanceId_Zero_Throws()
         {
             using var manager = new InstanceIdManager(10);
@@ -80,6 +104,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void ReleaseInstanceId_Negative_Throws()
         {
             using var manager = new InstanceIdManager(10);
@@ -87,6 +114,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void ReleaseInstanceId_NotCurrentlyAllocated_Throws()
         {
             using var manager = new InstanceIdManager(10);
@@ -94,6 +124,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void ReleaseInstanceId_AlreadyReleased_ThrowsOnDoubleRelease()
         {
             using var manager = new InstanceIdManager(10);
@@ -104,6 +137,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void IsValid_AllocatedId_ReturnsTrue()
         {
             using var manager = new InstanceIdManager(10);
@@ -112,6 +148,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void IsValid_ReleasedId_ReturnsFalse()
         {
             using var manager = new InstanceIdManager(10);
@@ -121,6 +160,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void IsValid_NeverAllocatedId_ReturnsFalse()
         {
             using var manager = new InstanceIdManager(10);
@@ -129,6 +171,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void IsValid_Zero_Throws()
         {
             using var manager = new InstanceIdManager(10);
@@ -136,6 +181,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void IsValid_Negative_Throws()
         {
             using var manager = new InstanceIdManager(10);
@@ -145,6 +193,9 @@ namespace BH.Shared.Tests
         #region Resize
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void Resize_ToLargerCapacity_IncreasesMaxInstances()
         {
             using var manager = new InstanceIdManager(3);
@@ -153,6 +204,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void Resize_ToLargerCapacity_AllowsAllocatingBeyondOldLimit()
         {
             // Regression: Resize used to guard with "MaxInstances <= maxInstances -> return",
@@ -169,6 +223,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void Resize_ToSmallerCapacity_IsNoOp()
         {
             using var manager = new InstanceIdManager(10);
@@ -177,6 +234,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void Resize_ToSameCapacity_IsNoOp()
         {
             using var manager = new InstanceIdManager(10);

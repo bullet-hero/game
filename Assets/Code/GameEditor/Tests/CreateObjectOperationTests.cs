@@ -41,6 +41,9 @@ namespace BH.GameEditor.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void SameParent_RequestedLayerOccupied_PushesApart()
         {
             var scope = new TestScope();
@@ -55,6 +58,9 @@ namespace BH.GameEditor.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void DifferentParents_SameLocalLayer_DoesNotCollide()
         {
             var scope = new TestScope();
@@ -70,6 +76,9 @@ namespace BH.GameEditor.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void DifferentParents_SameEffectiveLayer_StillCollides()
         {
             var scope = new TestScope();
@@ -85,6 +94,9 @@ namespace BH.GameEditor.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void NoParent_BehavesAsFlatCollisionSearch()
         {
             var scope = new TestScope();

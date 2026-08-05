@@ -27,6 +27,9 @@ namespace BH.Shared.Tests
         #region 1. Исправленная версия RemoveAndReinsertSameId_WorksCorrectly
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void RemoveAndReinsertSameId_WorksCorrectly_Fixed()
         {
             using var tree = new TimelineSegmentTree(Allocator.Persistent);
@@ -51,6 +54,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void RemoveAndReinsertSameId_WiderViewportCoveringBothLanes_FindsItemOnNewLane()
         {
             // Документирует реальную (корректную) семантику Height:
@@ -72,6 +78,9 @@ namespace BH.Shared.Tests
         #region 2. Унифицированный бинарный поиск: дубли StartX и отрицательные координаты
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void InsertWithIdenticalStartX_AllPresentInQuery()
         {
             using var tree = new TimelineSegmentTree(Allocator.Persistent);
@@ -89,6 +98,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void NegativeCoordinates_ViewportAndItems()
         {
             using var tree = new TimelineSegmentTree(Allocator.Persistent);
@@ -106,6 +118,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Hard)]
         public void ManyIdenticalStartX_OnSameLane_AllRetrievableAndRemovable()
         {
             using var tree = new TimelineSegmentTree(Allocator.Persistent);
@@ -130,6 +145,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void NegativeAndPositiveStartX_MixedOnSameLane_StaysQueryable()
         {
             using var tree = new TimelineSegmentTree(Allocator.Persistent);
@@ -147,6 +165,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Hard)]
         public void ManyNegativeLanes_QueriedCorrectly()
         {
             using var tree = new TimelineSegmentTree(Allocator.Persistent);
@@ -164,6 +185,9 @@ namespace BH.Shared.Tests
         #region 3. Атомарность Add() при дублирующемся Id
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void Add_DuplicateId_ThrowsWithoutCorruptingState()
         {
             using var tree = new TimelineSegmentTree(Allocator.Persistent);
@@ -183,6 +207,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void Add_DuplicateId_OnDifferentLane_DoesNotCreatePhantomLane()
         {
             using var tree = new TimelineSegmentTree(Allocator.Persistent);
@@ -200,6 +227,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void Add_DuplicateId_QueryStillWorksNormallyAfterFailedAdd()
         {
             using var tree = new TimelineSegmentTree(Allocator.Persistent);
@@ -220,6 +250,9 @@ namespace BH.Shared.Tests
         #region 4. Комплексный стресс-тест: дубли + отрицательные лейны + удаления вперемешку
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Extreme)]
         public void StressTest_DuplicateStartXAndNegativeLanes_RemoveAllOneByOne()
         {
             using var tree = new TimelineSegmentTree(0, 0, Allocator.Persistent);
@@ -260,6 +293,9 @@ namespace BH.Shared.Tests
         #region 1. Валидационные ассерты конструкторов (не покрыты, кроме одного NaN-теста на Width)
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void TimelineItem_NegativeWidth_ThrowsAssertionException()
         {
             Assert.Throws<UnityEngine.Assertions.AssertionException>(() =>
@@ -267,6 +303,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void TimelineItem_InfiniteStartX_ThrowsAssertionException()
         {
             Assert.Throws<UnityEngine.Assertions.AssertionException>(() =>
@@ -274,6 +313,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void TimelineItem_NegativeInfiniteStartX_ThrowsAssertionException()
         {
             Assert.Throws<UnityEngine.Assertions.AssertionException>(() =>
@@ -281,6 +323,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void TimelineViewport_NegativeWidth_ThrowsAssertionException()
         {
             Assert.Throws<UnityEngine.Assertions.AssertionException>(() =>
@@ -288,6 +333,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void TimelineViewport_NegativeHeight_ThrowsAssertionException()
         {
             Assert.Throws<UnityEngine.Assertions.AssertionException>(() =>
@@ -295,6 +343,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void TimelineViewport_NaNStartX_ThrowsAssertionException()
         {
             Assert.Throws<UnityEngine.Assertions.AssertionException>(() =>
@@ -302,6 +353,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void TimelineItem_ZeroWidth_DoesNotThrow()
         {
             // Width == 0 разрешена явно (>= 0), только отрицательная запрещена
@@ -313,6 +367,9 @@ namespace BH.Shared.Tests
         #region 2. Обновлённый тест на дублирующийся Id (тип исключения поменялся)
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void Add_DuplicateId_ThrowsArgumentException_NotAssertionException()
         {
             // ВАЖНО: после фикса атомарности Add() исключение изменилось с
@@ -331,6 +388,9 @@ namespace BH.Shared.Tests
         #region 3. Query: очистка results при повторном использовании одного NativeList
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void Query_ReusedResultsList_ReplacesNotAppends()
         {
             using var tree = new TimelineSegmentTree(Allocator.Persistent);
@@ -351,6 +411,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void Query_ResultsListPreFilledWithGarbage_IsFullyCleared()
         {
             using var tree = new TimelineSegmentTree(Allocator.Persistent);
@@ -371,6 +434,9 @@ namespace BH.Shared.Tests
         #region 4. Регрессия на границы Capacity внутри TimelineSegmentTree
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Hard)]
         public void ManyInsertsOnOneLane_AcrossCapacityBoundaries_DoesNotCorruptNeighborLane()
         {
             // Специально маленькая начальная capacity лейна (1), чтобы за 200 добавлений
@@ -400,6 +466,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Hard)]
         public void TwoLanesGrowingInterleaved_AcrossCapacityBoundaries_NoCrossContamination()
         {
             using var tree = new TimelineSegmentTree(4, 1, Allocator.Persistent);
@@ -431,6 +500,9 @@ namespace BH.Shared.Tests
         #region 5. Remove: повторный вызов, чередование с добавлением
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void Remove_SameIdTwice_SecondCallIsNoOpAndDoesNotThrow()
         {
             using var tree = new TimelineSegmentTree(Allocator.Persistent);
@@ -443,6 +515,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void RemoveMiddleItem_ThenAddNew_MaintainsSortedOrder()
         {
             using var tree = new TimelineSegmentTree(Allocator.Persistent);
@@ -464,6 +539,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void Remove_InterleavedAcrossMultipleLanes_KeepsUntouchedLanesIntact()
         {
             using var tree = new TimelineSegmentTree(Allocator.Persistent);
@@ -496,6 +574,9 @@ namespace BH.Shared.Tests
         #region 6. Геометрия на стыках, включая отрицательные координаты
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void Query_ItemEndXExactlyEqualsViewportStartX_NegativeCoords_Included()
         {
             using var tree = new TimelineSegmentTree(Allocator.Persistent);
@@ -508,6 +589,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void Query_ItemStartXExactlyEqualsViewportEndX_Included()
         {
             using var tree = new TimelineSegmentTree(Allocator.Persistent);
@@ -520,6 +604,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void Query_ExtremeNegativeLaneNumber_WorksCorrectly()
         {
             using var tree = new TimelineSegmentTree(Allocator.Persistent);
@@ -537,6 +624,9 @@ namespace BH.Shared.Tests
         #region 7. Инвариант согласованности после случайных операций
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Hard)]
         public void Invariant_TotalElementsAndIdToLaneCount_StayConsistentAfterRandomOps()
         {
             using var tree = new TimelineSegmentTree(Allocator.Persistent);

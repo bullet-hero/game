@@ -10,6 +10,9 @@ namespace BH.Shared.Tests
     public class NativeFlattenedListTests
     {
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void Constructor_Default_CreatesEmptyList()
         {
             using var list = new NativeFlattenedList<int>(Allocator.Temp);
@@ -21,6 +24,9 @@ namespace BH.Shared.Tests
         }
         
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void Constructor_WithCapacity_CreatesList()
         {
             using var list = new NativeFlattenedList<int>(10, 5, Allocator.Temp);
@@ -30,6 +36,9 @@ namespace BH.Shared.Tests
         }
         
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void AddList_WithLengthAndCapacity_AddsNewList()
         {
             using var list = new NativeFlattenedList<int>(Allocator.Temp);
@@ -44,6 +53,9 @@ namespace BH.Shared.Tests
         }
         
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void AddList_WithCollection_AddsElements()
         {
             using var list = new NativeFlattenedList<int>(Allocator.Temp);
@@ -62,6 +74,9 @@ namespace BH.Shared.Tests
         }
         
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void AddList_WithNativeSlice_AddsElements()
         {
             using var list = new NativeFlattenedList<int>(Allocator.Temp);
@@ -77,6 +92,9 @@ namespace BH.Shared.Tests
         }
         
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void AddList_MultipleLists_AddsCorrectly()
         {
             using var list = new NativeFlattenedList<int>(Allocator.Temp);
@@ -93,6 +111,9 @@ namespace BH.Shared.Tests
         }
         
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void GetElement_ReturnsCorrectValue()
         {
             using var list = new NativeFlattenedList<int>(Allocator.Temp);
@@ -104,6 +125,9 @@ namespace BH.Shared.Tests
         }
         
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void SetElement_ModifiesValue()
         {
             using var list = new NativeFlattenedList<int>(Allocator.Temp);
@@ -117,6 +141,9 @@ namespace BH.Shared.Tests
         }
         
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void GetSlice_ReturnsCorrectSlice()
         {
             using var list = new NativeFlattenedList<int>(Allocator.Temp);
@@ -130,6 +157,9 @@ namespace BH.Shared.Tests
         }
         
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void Add_ToExistingList_AppendsElement()
         {
             using var list = new NativeFlattenedList<int>(Allocator.Temp);
@@ -146,6 +176,9 @@ namespace BH.Shared.Tests
         }
         
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void AddReplicate_AddsMultipleSameElements()
         {
             using var list = new NativeFlattenedList<int>(Allocator.Temp);
@@ -161,6 +194,9 @@ namespace BH.Shared.Tests
         }
         
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void AddNoResize_WhenCapacitySufficient_AddsElement()
         {
             using var list = new NativeFlattenedList<int>(Allocator.Temp);
@@ -175,6 +211,9 @@ namespace BH.Shared.Tests
         }
         
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void AddRange_AddsMultipleElements()
         {
             using var list = new NativeFlattenedList<int>(Allocator.Temp);
@@ -189,6 +228,9 @@ namespace BH.Shared.Tests
         }
         
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void AddRange_WithNativeSlice_AddsElements()
         {
             using var list = new NativeFlattenedList<int>(Allocator.Temp);
@@ -203,6 +245,9 @@ namespace BH.Shared.Tests
         }
         
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void Resize_ExpandsList()
         {
             using var list = new NativeFlattenedList<int>(Allocator.Temp);
@@ -215,6 +260,9 @@ namespace BH.Shared.Tests
         }
         
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void Resize_ShrinksList()
         {
             using var list = new NativeFlattenedList<int>(Allocator.Temp);
@@ -229,6 +277,9 @@ namespace BH.Shared.Tests
         }
         
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void SetCapacity_ExpandsCapacity()
         {
             using var list = new NativeFlattenedList<int>(Allocator.Temp);
@@ -242,6 +293,9 @@ namespace BH.Shared.Tests
         }
         
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void RemoveListAt_RemovesListAndShiftsData()
         {
             using var list = new NativeFlattenedList<int>(Allocator.Temp);
@@ -263,6 +317,9 @@ namespace BH.Shared.Tests
         }
         
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void RemoveListLast_RemovesLastList2()
         {
             using var list = new NativeFlattenedList<int>(Allocator.Temp);
@@ -278,6 +335,9 @@ namespace BH.Shared.Tests
         }
         
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void RemoveAt_RemovesElementAtIndex()
         {
             using var list = new NativeFlattenedList<int>(Allocator.Temp);
@@ -292,6 +352,9 @@ namespace BH.Shared.Tests
         }
         
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void RemoveAtSwapBack_RemovesAndSwapsWithLast()
         {
             using var list = new NativeFlattenedList<int>(Allocator.Temp);
@@ -306,6 +369,9 @@ namespace BH.Shared.Tests
         }
         
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void RemoveRange_RemovesMultipleElements()
         {
             using var list = new NativeFlattenedList<int>(Allocator.Temp);
@@ -320,6 +386,9 @@ namespace BH.Shared.Tests
         }
         
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void SetValid_ValidatesInvalidList()
         {
             using var list = new NativeFlattenedList<int>(Allocator.Temp);
@@ -339,6 +408,9 @@ namespace BH.Shared.Tests
         }
         
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void HasElements_ReturnsCorrectly()
         {
             using var list = new NativeFlattenedList<int>(Allocator.Temp);
@@ -350,6 +422,9 @@ namespace BH.Shared.Tests
         }
         
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void Clear_RemovesAllData()
         {
             using var list = new NativeFlattenedList<int>(Allocator.Temp);
@@ -365,6 +440,9 @@ namespace BH.Shared.Tests
         }
         
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void GetEnumerator_IteratesOverAllElements()
         {
             using var list = new NativeFlattenedList<int>(Allocator.Temp);
@@ -383,6 +461,9 @@ namespace BH.Shared.Tests
         }
         
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void DefragmentRatio_CalculatesCorrectly()
         {
             using var list = new NativeFlattenedList<int>(Allocator.Temp);
@@ -396,6 +477,9 @@ namespace BH.Shared.Tests
         }
         
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void TotalElements_UpdatesCorrectly()
         {
             using var list = new NativeFlattenedList<int>(Allocator.Temp);
@@ -414,6 +498,9 @@ namespace BH.Shared.Tests
         }
         
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void MultipleLists_OffsetsAreCorrect()
         {
             using var list = new NativeFlattenedList<int>(4, 10, Allocator.Temp);
@@ -428,6 +515,9 @@ namespace BH.Shared.Tests
         }
         
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void Version_IncrementsOnModification()
         {
             using var list = new NativeFlattenedList<int>(Allocator.Temp);
@@ -446,6 +536,9 @@ namespace BH.Shared.Tests
         }
         
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void Constructor_InitializesCorrectly()
         {
             var list = new NativeFlattenedList<int>(Allocator.Temp);
@@ -462,6 +555,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void AddList_WithValidLength_CreatesValidSubList()
         {
             var list = new NativeFlattenedList<int>(Allocator.Temp);
@@ -482,6 +578,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void AddList_WithInvalidLength_CreatesInvalidSubList()
         {
             var list = new NativeFlattenedList<int>(Allocator.Temp);
@@ -499,6 +598,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void AddList_WithCollection_CreatesValidSubList()
         {
             var list = new NativeFlattenedList<int>(Allocator.Temp);
@@ -519,6 +621,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void SetValid_ConvertsInvalidToValid2()
         {
             var list = new NativeFlattenedList<int>(Allocator.Temp);
@@ -539,6 +644,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void SetInvalid_ConvertsValidToInvalid()
         {
             var list = new NativeFlattenedList<int>(Allocator.Temp);
@@ -559,6 +667,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void Add_ToExistingList_IncreasesLength()
         {
             var list = new NativeFlattenedList<int>(Allocator.Temp);
@@ -575,6 +686,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void Add_ToInvalidList_ThrowsException()
         {
             var list = new NativeFlattenedList<int>(Allocator.Temp);
@@ -586,6 +700,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void RemoveListAt_RemovesAndShiftsOffsets()
         {
             var list = new NativeFlattenedList<int>(Allocator.Temp);
@@ -606,6 +723,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void RemoveListLast_RemovesLastList()
         {
             var list = new NativeFlattenedList<int>(Allocator.Temp);
@@ -628,6 +748,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void RemoveAt_RemovesElementAndShifts()
         {
             var list = new NativeFlattenedList<int>(Allocator.Temp);
@@ -646,6 +769,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void RemoveAtSwapBack_RemovesElementAndSwapsWithLast()
         {
             var list = new NativeFlattenedList<int>(Allocator.Temp);
@@ -664,6 +790,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Hard)]
         public void Defragment_RemovesInvalidListsAndCompactsData()
         {
             var list = new NativeFlattenedList<int>(Allocator.Temp);
@@ -715,6 +844,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Hard)]
         public void Defragment_WithShrinkCapacities_ReducesCapacity()
         {
             var list = new NativeFlattenedList<int>(Allocator.Temp);
@@ -734,6 +866,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Hard)]
         public void Defragment_WithNoInvalidLists_DoesNothing()
         {
             var list = new NativeFlattenedList<int>(Allocator.Temp);
@@ -752,6 +887,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Hard)]
         public void Defragment_WithAllInvalidLists_RemovesAll()
         {
             var list = new NativeFlattenedList<int>(Allocator.Temp);
@@ -773,6 +911,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Hard)]
         public void Defragment_PreservesDataOrder()
         {
             var list = new NativeFlattenedList<int>(Allocator.Temp);
@@ -796,6 +937,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void DefragmentRatio_ReturnsCorrectRatio()
         {
             var list = new NativeFlattenedList<int>(Allocator.Temp);
@@ -815,6 +959,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void DefragmentElementsRatio_ReturnsCorrectRatio()
         {
             var list = new NativeFlattenedList<int>(Allocator.Temp);
@@ -832,6 +979,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void Clear_ResetsAllState()
         {
             var list = new NativeFlattenedList<int>(Allocator.Temp);
@@ -854,6 +1004,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void GetSlice_ReturnsCorrectView()
         {
             var list = new NativeFlattenedList<int>(Allocator.Temp);
@@ -869,6 +1022,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void AddRange_ToExistingList_AppendsCorrectly()
         {
             var list = new NativeFlattenedList<int>(Allocator.Temp);
@@ -885,6 +1041,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void AddReplicate_AddsMultipleCopies()
         {
             var list = new NativeFlattenedList<int>(Allocator.Temp);
@@ -899,6 +1058,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void InsertRange_ShiftsElementsCorrectly()
         {
             var list = new NativeFlattenedList<int>(Allocator.Temp);
@@ -916,6 +1078,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void EnumeratesOnlyValidElements()
         {
             var list = new NativeFlattenedList<int>(Allocator.Temp);
@@ -936,6 +1101,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Hard)]
         public void MultipleDefragments_WorkCorrectly()
         {
             var list = new NativeFlattenedList<int>(Allocator.Temp);
@@ -961,6 +1129,9 @@ namespace BH.Shared.Tests
         }
         
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void IsListEmpty_WhenNoLists_ReturnsTrue()
         {
             var list = new NativeFlattenedList<int>(Allocator.Temp);
@@ -974,6 +1145,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void IsElementEmpty_WithValidAndInvalidLists_ReturnsCorrect()
         {
             var list = new NativeFlattenedList<int>(Allocator.Temp);
@@ -990,6 +1164,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void SetValid_ConvertsInvalidToValid()
         {
             var list = new NativeFlattenedList<int>(Allocator.Temp);
@@ -1011,6 +1188,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void TryGetElement_ReturnsElementWhenValid()
         {
             var list = new NativeFlattenedList<int>(Allocator.Temp);
@@ -1036,6 +1216,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void TrySetElement_SetsElementWhenValid()
         {
             var list = new NativeFlattenedList<int>(Allocator.Temp);
@@ -1062,6 +1245,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void TryGetSlice_ReturnsSliceWhenValid()
         {
             var list = new NativeFlattenedList<int>(Allocator.Temp);
@@ -1088,6 +1274,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void AddRange_WithPointer_AddsElementsToValidList()
         {
             var list = new NativeFlattenedList<int>(Allocator.Temp);
@@ -1120,6 +1309,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void AddRange_WithPointer_TriggersResizeWhenNeeded()
         {
             var list = new NativeFlattenedList<int>(Allocator.Temp);
@@ -1149,6 +1341,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void AddRangeNoResize_WithSpan_AddsWithoutResize()
         {
             var list = new NativeFlattenedList<int>(Allocator.Temp);
@@ -1169,6 +1364,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void AddRangeNoResize_WithSlice_AddsWithoutResize()
         {
             var list = new NativeFlattenedList<int>(Allocator.Temp);
@@ -1189,6 +1387,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void AddRangeNoResize_WithPointer_AddsWithoutResize()
         {
             var list = new NativeFlattenedList<int>(Allocator.Temp);
@@ -1214,6 +1415,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void AddRangeNoResize_ThrowsWhenCapacityInsufficient()
         {
             var list = new NativeFlattenedList<int>(Allocator.Temp);
@@ -1227,6 +1431,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void InsertRange_InsertsEmptySpaceAtPosition()
         {
             var list = new NativeFlattenedList<int>(Allocator.Temp);
@@ -1255,6 +1462,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void InsertRange_TriggersResizeWhenNeeded()
         {
             var list = new NativeFlattenedList<int>(Allocator.Temp);
@@ -1274,6 +1484,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void InsertRangeWithBeginEnd_InsertsRange()
         {
             var list = new NativeFlattenedList<int>(Allocator.Temp);
@@ -1297,6 +1510,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void InsertRangeWithBeginEnd_WithZeroItems_DoesNothing()
         {
             var list = new NativeFlattenedList<int>(Allocator.Temp);
@@ -1312,6 +1528,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void RemoveLast_RemovesLastElement()
         {
             var list = new NativeFlattenedList<int>(Allocator.Temp);
@@ -1340,6 +1559,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void RemoveLast_OnDifferentIndices_WorksCorrectly()
         {
             var list = new NativeFlattenedList<int>(Allocator.Temp);
@@ -1371,6 +1593,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void RemoveRangeSwapBack_RemovesRangeAndSwapsFromEnd()
         {
             var list = new NativeFlattenedList<int>(Allocator.Temp);
@@ -1402,6 +1627,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void RemoveRangeSwapBack_WithCountZero_DoesNothing()
         {
             var list = new NativeFlattenedList<int>(Allocator.Temp);
@@ -1419,6 +1647,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void RemoveRangeSwapBack_RemovesFromEnd_WhenRangeOverlapsEnd()
         {
             var list = new NativeFlattenedList<int>(Allocator.Temp);
@@ -1437,6 +1668,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void RemoveRangeSwapBack_WithMultipleLists_WorksCorrectly()
         {
             var list = new NativeFlattenedList<int>(Allocator.Temp);
@@ -1462,6 +1696,9 @@ namespace BH.Shared.Tests
         }
         
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void AddSubList_WithEnumerable_CreatesNewSubList()
         {
             var list = new NativeFlattenedList<int>(Allocator.Temp);
@@ -1482,6 +1719,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void AddSubList_WithEnumerableAndCustomCapacity_SetsCapacityCorrectly()
         {
             var list = new NativeFlattenedList<int>(Allocator.Temp);
@@ -1496,6 +1736,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void AddSubList_WithEnumerableAndClearMemory_ClearsMemory()
         {
             var list = new NativeFlattenedList<int>(Allocator.Temp);
@@ -1512,6 +1755,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void AddSubList_WithEmptyEnumerable_CreatesEmptyValidList()
         {
             var list = new NativeFlattenedList<int>(Allocator.Temp);
@@ -1529,6 +1775,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void AddSubList_WithEnumerableCountMismatch_ThrowsException()
         {
             var list = new NativeFlattenedList<int>(Allocator.Temp);
@@ -1550,6 +1799,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void AddSubList_MultipleTimes_AddsMultipleSubLists()
         {
             var list = new NativeFlattenedList<int>(Allocator.Temp);
@@ -1571,6 +1823,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void AddRange_WithEnumerable_AppendsToExistingList()
         {
             var list = new NativeFlattenedList<int>(Allocator.Temp);
@@ -1595,6 +1850,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void AddRange_WithEnumerable_TriggersResizeWhenNeeded()
         {
             var list = new NativeFlattenedList<int>(Allocator.Temp);
@@ -1621,6 +1879,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void AddRange_WithEnumerable_ToInvalidList_ThrowsException()
         {
             var list = new NativeFlattenedList<int>(Allocator.Temp);
@@ -1635,6 +1896,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void AddRange_WithEmptyEnumerable_DoesNothing()
         {
             var list = new NativeFlattenedList<int>(Allocator.Temp);
@@ -1656,6 +1920,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void AddRange_WithEnumerableCountMismatch_AddsOnlySpecifiedCount()
         {
             var list = new NativeFlattenedList<int>(Allocator.Temp);
@@ -1678,6 +1945,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void AddRange_WithEnumerable_ToDifferentIndices_WorksCorrectly()
         {
             var list = new NativeFlattenedList<int>(Allocator.Temp);
@@ -1711,6 +1981,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Hard)]
         public void AddRange_WithEnumerable_AfterDefragment_WorksCorrectly()
         {
             var list = new NativeFlattenedList<int>(Allocator.Temp);
@@ -1741,6 +2014,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Hard)]
         public void AddRange_WithEnumerable_ToLargeCollection_HandlesCorrectly()
         {
             var list = new NativeFlattenedList<int>(Allocator.Temp);
@@ -1758,6 +2034,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void AddSubList_WithEnumerable_RespectsElementCapacity()
         {
             var list = new NativeFlattenedList<int>(5, 8, Allocator.Temp); // ElementCapacity = 8
@@ -1773,6 +2052,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void AddSubList_WithEnumerableAndNullEnumerator_ThrowsException()
         {
             var list = new NativeFlattenedList<int>(Allocator.Temp);
@@ -1785,6 +2067,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void AddRange_WithEnumerable_ToOutOfRangeIndex_ThrowsException()
         {
             var list = new NativeFlattenedList<int>(Allocator.Temp);
@@ -1799,6 +2084,9 @@ namespace BH.Shared.Tests
         }
         
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void AddNoResize_ToNonFirstSubList_WritesAtCorrectOffset()
         {
             using var list = new NativeFlattenedList<int>(Allocator.Temp);
@@ -1819,6 +2107,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Hard)]
         public void AddNoResize_MultipleWritesToThirdSubList_DoNotCorruptEarlierLists()
         {
             using var list = new NativeFlattenedList<int>(Allocator.Temp);
@@ -1843,6 +2134,9 @@ namespace BH.Shared.Tests
         #region 2. TotalElements при инвалидации / удалении
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void SetInvalid_DecreasesTotalElementsByFormerLength()
         {
             using var list = new NativeFlattenedList<int>(Allocator.Temp);
@@ -1857,6 +2151,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void SetInvalid_ThenSetValid_RoundTrip_KeepsTotalElementsConsistent()
         {
             using var list = new NativeFlattenedList<int>(Allocator.Temp);
@@ -1871,6 +2168,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void RemoveListLast_OnInvalidList_DoesNotIncreaseTotalElements()
         {
             using var list = new NativeFlattenedList<int>(Allocator.Temp);
@@ -1887,6 +2187,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void RemoveListAt_OnInvalidList_DoesNotIncreaseTotalElements()
         {
             using var list = new NativeFlattenedList<int>(Allocator.Temp);
@@ -1905,6 +2208,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void RemoveListAt_OnValidList_StillDecreasesTotalElementsCorrectly()
         {
             using var list = new NativeFlattenedList<int>(Allocator.Temp);
@@ -1923,6 +2229,9 @@ namespace BH.Shared.Tests
         #region 3. Enumerator на пустых/крайних коллекциях
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void Enumerator_OnEmptyList_DoesNotThrowAndYieldsNothing()
         {
             using var list = new NativeFlattenedList<int>(Allocator.Temp);
@@ -1936,6 +2245,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void Enumerator_WithOnlyEmptySubLists_YieldsNothing()
         {
             using var list = new NativeFlattenedList<int>(Allocator.Temp);
@@ -1949,6 +2261,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void Enumerator_MoveNext_CalledRepeatedlyAfterEnd_KeepsReturningFalse()
         {
             using var list = new NativeFlattenedList<int>(Allocator.Temp);
@@ -1966,6 +2281,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void Enumerator_SkipsInvalidAndEmptySubLists_Correctly()
         {
             using var list = new NativeFlattenedList<int>(Allocator.Temp);
@@ -1985,6 +2303,9 @@ namespace BH.Shared.Tests
         #region 4. Version теперь реально отслеживает модификации
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void Enumerator_ThrowsWhenCollectionModifiedDuringIteration()
         {
             using var list = new NativeFlattenedList<int>(Allocator.Temp);
@@ -1999,6 +2320,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void Enumerator_DoesNotThrow_WhenNoModificationOccurred()
         {
             using var list = new NativeFlattenedList<int>(Allocator.Temp);
@@ -2012,6 +2336,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void Enumerator_Reset_ResyncsVersionAndAllowsContinuing()
         {
             using var list = new NativeFlattenedList<int>(Allocator.Temp);
@@ -2031,6 +2358,9 @@ namespace BH.Shared.Tests
         #endregion
         
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void SetCapacity_SameOrLarger_DoesNotThrow()
         {
             using var list = new NativeFlattenedList<int>(Allocator.Temp);
@@ -2046,6 +2376,9 @@ namespace BH.Shared.Tests
         #region 6. RemoveRange / RemoveRangeSwapBack клампят count
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void RemoveRange_CountExceedingLength_ClampsToAvailableElements()
         {
             using var list = new NativeFlattenedList<int>(Allocator.Temp);
@@ -2061,6 +2394,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void RemoveRangeSwapBack_CountExceedingLength_ClampsToAvailableElements()
         {
             using var list = new NativeFlattenedList<int>(Allocator.Temp);
@@ -2073,6 +2409,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void RemoveRange_ExactCount_BehavesLikeBefore()
         {
             using var list = new NativeFlattenedList<int>(Allocator.Temp);
@@ -2091,6 +2430,9 @@ namespace BH.Shared.Tests
         #region 7. InsertRange: вставка ровно до Capacity не должна портить соседний сабсписок
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Hard)]
         public void InsertRange_FillingToExactCapacity_DoesNotCorruptNextSubList()
         {
             using var list = new NativeFlattenedList<int>(Allocator.Temp);
@@ -2118,6 +2460,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Hard)]
         public void InsertRange_InMiddle_FillingToExactCapacity_ShiftsCorrectlyWithoutCorruption()
         {
             using var list = new NativeFlattenedList<int>(Allocator.Temp);
@@ -2143,6 +2488,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Hard)]
         public void InsertRange_RepeatedSingleInserts_AcrossManyCapacityBoundaries_NeverCorruptsNeighbor()
         {
             // Многократно проходим через несколько границ удвоения Capacity (…,4,8,16,32),

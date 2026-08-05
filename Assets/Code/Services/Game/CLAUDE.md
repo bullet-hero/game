@@ -6,9 +6,9 @@ in-game level editor, or `Services.Menu`). It depends on `Core`, `GamePlayer` (s
 `LevelPlayer`), `Services.Shared`, `Services.Root`, `Shared`. It does NOT depend on `GameEditor`/
 `Services.GameEditor` — nothing here should reference the editing/undo-redo domain.
 
-Read root `CLAUDE.md` first for project-wide rules (only `.cs`/`.md` edits, no `.asmdef` creation,
-English-only comments, empty keyframe collections are valid data, etc.) — this file only adds
-folder-local context.
+Read root `CLAUDE.md` first for project-wide rules (code/text first, Unity assets only in small
+reported edits, no `.asmdef` creation, English-only comments, empty keyframe collections are valid
+data, etc.) — this file only adds folder-local context.
 
 This is now a very small assembly (8 files total): `GameScope.cs`/`GameEntryPoint.cs` plus
 `Services/GameAvatarService.cs`/`GameCameraService.cs`/`GameService.cs` and

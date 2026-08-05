@@ -10,6 +10,9 @@ namespace BH.Shared.Tests
         #region GetDisableMask / GetEnableMask — регрессия на потерю данных
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
         public void GetDisableMask_IdenticalMasks_AllowEmptyFalse_ReturnsEmptyDiff_NotForcedBit()
         {
             // Раньше: diff=0 попадал в валидирующий конструктор с allowEmpty=false
@@ -24,6 +27,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
         public void GetEnableMask_IdenticalMasks_AllowEmptyFalse_ReturnsEmptyDiff_NotForcedBit()
         {
             var prev = new BitMask64(1UL << 10, allowMultiple: false, allowEmpty: false);
@@ -36,6 +42,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
         public void GetEnableMask_MultipleBitsEnabled_PrevAllowMultipleFalse_PreservesAllBits()
         {
             // Раньше: диф из нескольких бит next обрезался до одного из-за
@@ -52,6 +61,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
         public void GetDisableMask_MultipleBitsDisabled_PrevAllowMultipleTrue_PreservesAllBits()
         {
             var prev = new BitMask64(0b1110, allowMultiple: true, allowEmpty: true); // биты 1,2,3
@@ -66,6 +78,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
         public void GetEnableMask_SimpleSingleBitChange_WorksAsExpected()
         {
             var prev = new BitMask64(0b0001, allowMultiple: false, allowEmpty: false);
@@ -82,6 +97,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
         public void GetEnableMask_NothingWasSetBefore_AllowEmptyTrue_EnableFromZeroToOneBit()
         {
             var prev = new BitMask64(0, allowMultiple: false, allowEmpty: true); // пусто, разрешено
@@ -94,6 +112,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
         public void GetDisableMask_ResultFlags_AreTakenFromPrev()
         {
             var prev = new BitMask64(0b1, allowMultiple: true, allowEmpty: false);
@@ -106,6 +127,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
         public void GetEnableMask_DoesNotMutateInputMasks()
         {
             var prev = new BitMask64(0b0001, allowMultiple: false, allowEmpty: true);
@@ -120,6 +144,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
         public void GetDisableMask_NoBitsInCommon_ReturnsEmptyDiff()
         {
             var prev = new BitMask64(0b0001, allowMultiple: false, allowEmpty: true);
@@ -133,6 +160,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void GetEnableMask_LargeRandomizedDiffs_NeverLosesOrGainsBits()
         {
             var random = new System.Random(42);
@@ -162,6 +192,9 @@ namespace BH.Shared.Tests
         #region Документация несогласованной политики Value vs Flags при невалидном состоянии
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
         public void Value_Setter_AutoCorrects_InvalidMultipleBits_ToLowestBit()
         {
             var mask = new BitMask64(0, allowMultiple: false, allowEmpty: true);
@@ -172,6 +205,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
         public void Flags_Setter_SilentlyRejects_WhenResultingStateWouldBeInvalid()
         {
             // В отличие от Value setter, Flags setter не пытается что-либо исправить —
@@ -187,6 +223,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
         public void Flags_Setter_Succeeds_WhenResultingStateStaysValid()
         {
             var mask = new BitMask64(0b1, allowMultiple: true, allowEmpty: true); // 1 бит — совместимо с любыми флагами
@@ -203,6 +242,9 @@ namespace BH.Shared.Tests
         #region RawData: полное отсутствие валидации (документирующий тест)
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
         public void RawData_Setter_BypassesAllInvariants_ByDesign()
         {
             var mask = new BitMask64(0, allowMultiple: false, allowEmpty: false);

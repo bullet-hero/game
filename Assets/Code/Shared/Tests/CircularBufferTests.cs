@@ -11,6 +11,9 @@ namespace BH.Shared.Tests
     {
         // ==================== Constructor ====================
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void Constructor_ValidCapacity_CreatesBuffer()
         {
             var buffer = new CircularBuffer<int>(5);
@@ -22,6 +25,9 @@ namespace BH.Shared.Tests
 
         // ==================== Queue: Enqueue & Dequeue ====================
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void Enqueue_AddsItem_CountIncreases()
         {
             var buffer = new CircularBuffer<int>(3);
@@ -31,6 +37,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void Dequeue_RemovesItemInOrder()
         {
             var buffer = new CircularBuffer<int>(3);
@@ -45,6 +54,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void Dequeue_OnEmpty_Throws()
         {
             var buffer = new CircularBuffer<int>(2);
@@ -52,6 +64,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void Enqueue_NullItem_Throws()
         {
             var buffer = new CircularBuffer<string>(2);
@@ -60,6 +75,9 @@ namespace BH.Shared.Tests
 
         // ==================== Queue: Overflow ====================
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void Enqueue_Overflow_OverwritesOldest()
         {
             var buffer = new CircularBuffer<int>(3);
@@ -76,6 +94,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void Enqueue_MultipleOverflows_KeepsLatest()
         {
             var buffer = new CircularBuffer<int>(2);
@@ -91,6 +112,9 @@ namespace BH.Shared.Tests
 
         // ==================== TryEnqueue ====================
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void TryEnqueue_FullBufferNoOverwrite_ReturnsFalse()
         {
             var buffer = new CircularBuffer<int>(2);
@@ -103,6 +127,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void TryEnqueue_FullBufferWithOverwrite_ReturnsTrueAndOverwrites()
         {
             var buffer = new CircularBuffer<int>(2);
@@ -122,6 +149,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void TryEnqueue_NullItem_Throws()
         {
             var buffer = new CircularBuffer<string>(3);
@@ -130,6 +160,9 @@ namespace BH.Shared.Tests
 
         // ==================== TryDequeue ====================
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void TryDequeue_Empty_ReturnsFalse()
         {
             var buffer = new CircularBuffer<int>(2);
@@ -139,6 +172,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void TryDequeue_WithItems_ReturnsTrue()
         {
             var buffer = new CircularBuffer<int>(2);
@@ -151,6 +187,9 @@ namespace BH.Shared.Tests
 
         // ==================== Stack: Push & Pop & Peek ====================
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void Push_AddsItem_TopIsLastPushed()
         {
             var buffer = new CircularBuffer<int>(3);
@@ -161,6 +200,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void Pop_RemovesTopItemInLifoOrder()
         {
             var buffer = new CircularBuffer<int>(3);
@@ -174,6 +216,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void Push_FullBuffer_Throws()
         {
             var buffer = new CircularBuffer<int>(2);
@@ -183,6 +228,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void Pop_Empty_Throws()
         {
             var buffer = new CircularBuffer<int>(2);
@@ -190,6 +238,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void Peek_Empty_Throws()
         {
             var buffer = new CircularBuffer<int>(2);
@@ -198,6 +249,9 @@ namespace BH.Shared.Tests
 
         // ==================== Stack: TryPush / TryPop / TryPeek ====================
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void TryPush_Full_ReturnsFalse()
         {
             var buffer = new CircularBuffer<int>(1);
@@ -207,6 +261,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void TryPush_Null_ReturnsFalse()
         {
             var buffer = new CircularBuffer<string>(2);
@@ -214,6 +271,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void TryPop_Empty_ReturnsFalse()
         {
             var buffer = new CircularBuffer<int>(3);
@@ -222,6 +282,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void TryPeek_Empty_ReturnsFalse()
         {
             var buffer = new CircularBuffer<int>(3);
@@ -231,6 +294,9 @@ namespace BH.Shared.Tests
 
         // ==================== Indexer ====================
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void Indexer_GetSet_WithinBounds()
         {
             var buffer = new CircularBuffer<string>(3);
@@ -249,6 +315,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void Indexer_GetOutOfRange_Throws()
         {
             var buffer = new CircularBuffer<int>(2);
@@ -258,6 +327,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void Indexer_SetOutOfRange_Throws()
         {
             var buffer = new CircularBuffer<int>(2);
@@ -266,6 +338,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void Indexer_SetNull_Throws()
         {
             var buffer = new CircularBuffer<string>(2);
@@ -275,6 +350,9 @@ namespace BH.Shared.Tests
 
         // ==================== Clear ====================
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void Clear_ResetsCountAndMakesEmpty()
         {
             var buffer = new CircularBuffer<int>(3);
@@ -290,6 +368,9 @@ namespace BH.Shared.Tests
 
         // ==================== Contains ====================
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void Contains_FindsExistingItem()
         {
             var buffer = new CircularBuffer<int>(3);
@@ -301,6 +382,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void Contains_Null_ReturnsFalse()
         {
             var buffer = new CircularBuffer<string>(2);
@@ -310,6 +394,9 @@ namespace BH.Shared.Tests
 
         // ==================== ToArray ====================
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void ToArray_ReturnsItemsInQueueOrder()
         {
             var buffer = new CircularBuffer<int>(4);
@@ -321,6 +408,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void ToArray_AfterOverflow_ReturnsRemainingItems()
         {
             var buffer = new CircularBuffer<int>(3);
@@ -334,6 +424,9 @@ namespace BH.Shared.Tests
 
         // ==================== Enumeration ====================
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void GetEnumerator_Foreach_IteratesInOrder()
         {
             var buffer = new CircularBuffer<int>(3);
@@ -349,6 +442,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void Enumerator_Reset_Works()
         {
             var buffer = new CircularBuffer<int>(2);
@@ -366,6 +462,9 @@ namespace BH.Shared.Tests
 
         // ==================== Mixed operations edge cases ====================
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void QueueAfterStack_DifferentHeads()
         {
             // Using both queue and stack on the same buffer is undefined,
@@ -389,6 +488,9 @@ namespace BH.Shared.Tests
         #region 1. Enumerator: регрессия на ненулевой _tail
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void Foreach_AfterOneDequeue_TailNonZero_IteratesAllRemainingItemsInOrder()
         {
             // Именно этот сценарий (_tail != 0 + foreach) не был покрыт исходными тестами.
@@ -406,6 +508,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void Foreach_AfterMultipleDequeues_IteratesCorrectly()
         {
             var buffer = new CircularBuffer<int>(5);
@@ -424,6 +529,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void Foreach_AfterOverflow_TailAdvancedInternally_IteratesRemainingItems()
         {
             // Enqueue при переполнении сам сдвигает _tail — раньше это ломало последующий foreach.
@@ -441,6 +549,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void Foreach_WrappedAroundBuffer_MultipleOverflowsAndDequeues_MatchesToArray()
         {
             var buffer = new CircularBuffer<int>(4);
@@ -457,6 +568,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void Foreach_OnEmptyBuffer_YieldsNothing()
         {
             var buffer = new CircularBuffer<int>(3);
@@ -470,6 +584,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void Foreach_OnEmptyBuffer_AfterDequeuesLeftTailNonZero_YieldsNothing()
         {
             var buffer = new CircularBuffer<int>(3);
@@ -486,6 +603,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void Foreach_PureStackUsage_TailStaysZero_StillWorksAsControl()
         {
             // Контрольный тест: чистое использование как стека никогда не двигает _tail,
@@ -503,6 +623,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void GetEnumerator_CalledMultipleTimes_EachIsIndependentAndCorrect()
         {
             var buffer = new CircularBuffer<int>(3);
@@ -519,6 +642,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void Enumerator_MoveNext_AfterEnd_KeepsReturningFalse()
         {
             var buffer = new CircularBuffer<int>(3);
@@ -534,6 +660,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void Foreach_RandomizedOperations_AlwaysMatchesToArray()
         {
             var random = new Random(123);
@@ -558,6 +687,9 @@ namespace BH.Shared.Tests
         #region 2. Конструктор: безусловная проверка capacity (обновлённый тип исключения)
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void Constructor_NegativeCapacity_ThrowsArgumentOutOfRangeException()
         {
             // ВАЖНО: тип исключения изменился с UnityEngine.Assertions.AssertionException
@@ -566,12 +698,18 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void Constructor_ZeroCapacity_ThrowsArgumentOutOfRangeException()
         {
             Assert.Throws<ArgumentOutOfRangeException>(() => new CircularBuffer<int>(0));
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void Constructor_PositiveCapacity_DoesNotThrow()
         {
             Assert.DoesNotThrow(() => new CircularBuffer<int>(1));

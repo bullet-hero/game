@@ -6,9 +6,9 @@ Depends on `Core`, `Shared`. **Not** depended on by `GamePlayer` — this is edi
 by `Services.GameEditor` (the VContainer scope + UI Toolkit screens; see that folder's own
 `CLAUDE.md` for the UI-facing side of the level editor — selection, timelines, inspector).
 
-Read root `CLAUDE.md` first for project-wide rules (only `.cs`/`.md` edits, no `.asmdef` creation,
-English-only comments, empty keyframe collections are valid data, etc.) — this file only adds
-folder-local context.
+Read root `CLAUDE.md` first for project-wide rules (code/text first, Unity assets only in small
+reported edits, no `.asmdef` creation, English-only comments, empty keyframe collections are valid
+data, etc.) — this file only adds folder-local context.
 
 ## Mental model
 

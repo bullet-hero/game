@@ -9,6 +9,9 @@ namespace BH.Shared.Tests
         private const float Epsilon = 1e-4f;
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
         public void Random_WithExplicitT_AtZero_ReturnsMinCorner()
         {
             var rect = new Rect(10f, 20f, 4f, 8f); // xMin=10, xMax=14, yMin=20, yMax=28
@@ -19,6 +22,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
         public void Random_WithExplicitT_AtOne_ReturnsMaxCorner()
         {
             var rect = new Rect(10f, 20f, 4f, 8f);
@@ -29,6 +35,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
         public void Random_WithExplicitT_Halfway_ReturnsCenter()
         {
             var rect = new Rect(0f, 0f, 10f, 20f);
@@ -39,6 +48,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void Random_Parameterless_AlwaysStaysWithinRectBounds()
         {
             var rect = new Rect(-5f, -5f, 10f, 10f);
@@ -54,6 +66,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
         public void Unlerp_MinCorner_ReturnsZero()
         {
             var rect = new Rect(10f, 20f, 4f, 8f);
@@ -64,6 +79,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
         public void Unlerp_MaxCorner_ReturnsOne()
         {
             var rect = new Rect(10f, 20f, 4f, 8f);
@@ -74,6 +92,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
         public void Unlerp_IsInverseOfRandomWithExplicitT()
         {
             var rect = new Rect(3f, -2f, 12f, 6f);

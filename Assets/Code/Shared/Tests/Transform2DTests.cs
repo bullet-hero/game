@@ -8,6 +8,9 @@ namespace BH.Shared.Tests
     public static class Transform2DTests
     {
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public static void Apply_NoRotation_SimpleChain()
         {
             var root = new Transform2D(new float2(0, 0), 0, 0, new float2(1, 1));
@@ -28,6 +31,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public static void Apply_WithRotation90_ParentOnly()
         {
             var parent = new Transform2D(new float2(5, 5), 0, math.radians(90), new float2(1, 1));
@@ -43,6 +49,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public static void Apply_Rotation90_ChildAndParent()
         {
             var parent = new Transform2D(new float2(0, 0), 0, math.radians(90), new float2(2, 2));
@@ -58,6 +67,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public static void Apply_DeepChain_ArbitraryRotations()
         {
             var t1 = new Transform2D(new float2(1, 2), 0, math.radians(30), new float2(2, 2));
@@ -79,6 +91,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public static void Apply_NegativeScales()
         {
             var parent = new Transform2D(new float2(0, 0), 0, math.radians(180), new float2(-2, 2));
@@ -94,6 +109,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public static void Apply_ScalePropagation_ThreeLevels()
         {
             var root = new Transform2D(new float2(10, 10), 0, 0, new float2(0.5f, 2f));
@@ -116,6 +134,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public static void Apply_ZeroScaleChild()
         {
             var parent = new Transform2D(new float2(1, 1), 0, math.radians(45), new float2(3, 3));
@@ -128,6 +149,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public static void Apply_RotationAccumulation_FourLevels()
         {
             const float deg30 = math.PI / 6f;
@@ -156,6 +180,9 @@ namespace BH.Shared.Tests
         // ---------- GetAlignmentPoint ----------
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public static void GetAlignmentPoint_Center_NoRotation_ReturnsPosition()
         {
             var t = new Transform2D(new float2(5, -3), 0, 0, new float2(2, 6));
@@ -164,6 +191,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public static void GetAlignmentPoint_BottomLeft_NoRotation()
         {
             var t = new Transform2D(new float2(10, 20), 0, 0, new float2(4, 8));
@@ -173,6 +203,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public static void GetAlignmentPoint_TopRight_NoRotation()
         {
             var t = new Transform2D(new float2(0, 0), 0, 0, new float2(6, 4));
@@ -182,6 +215,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public static void GetAlignmentPoint_Rotated90_BottomLeftBecomesBottomRight()
         {
             var t = new Transform2D(new float2(0, 0), 0, math.radians(90), new float2(2, 4));
@@ -193,6 +229,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public static void GetAlignmentPoint_Rotated180_TopRightBecomesBottomLeft()
         {
             var t = new Transform2D(new float2(1, 2), 0, math.radians(180), new float2(4, 6));
@@ -202,6 +241,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public static void GetAlignmentPoint_CustomAlignment_ArbitraryRotation()
         {
             // scale = (3,3), rotation = 45°, position = (10, 10)
@@ -218,6 +260,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public static void GetAlignmentPoint_NonUniformScale_NegativeScaleX()
         {
             var t = new Transform2D(new float2(-1, 0), 0, 0, new float2(-2, 4));
@@ -230,6 +275,9 @@ namespace BH.Shared.Tests
         // ---------- TRS() ----------
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public static void TRS_Identity_ReturnsIdentityMatrix()
         {
             var t = new Transform2D(float2.zero, 0, 0, new float2(1, 1));
@@ -239,6 +287,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public static void TRS_TranslationOnly()
         {
             var t = new Transform2D(new float2(2, 3), 5, 0, new float2(1, 1));
@@ -251,6 +302,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public static void TRS_ScaleOnly()
         {
             var t = new Transform2D(float2.zero, 0, 0, new float2(2, 3));
@@ -262,6 +316,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public static void TRS_RotationOnly_90Degrees()
         {
             var t = new Transform2D(float2.zero, 0, math.radians(90), new float2(1, 1));
@@ -274,6 +331,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public static void TRS_RotationOnly_180Degrees()
         {
             var t = new Transform2D(float2.zero, 0, math.radians(180), new float2(1, 1));
@@ -284,6 +344,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public static void TRS_FullCombination()
         {
             // position (3,4,2), rotation 45°, scale (2, 0.5)
@@ -299,6 +362,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public static void TRS_TransformPoint_CenterRemainsPosition()
         {
             // Center (0,0 in local space) should map exactly to position
@@ -311,6 +377,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public static void TRS_TransformPoint_UnitVectors()
         {
             var t = new Transform2D(float2.zero, 0, 0, new float2(2, 3));
@@ -324,6 +393,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public static void TRS_NegativeScale_ReflectsCorrectly()
         {
             var t = new Transform2D(new float2(1, 2), 0, 0, new float2(-2, 3));

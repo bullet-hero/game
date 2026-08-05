@@ -21,6 +21,9 @@ namespace BH.Shared.Tests
         private void Track(Component component) => _spawned.Add(component.gameObject);
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void CreateContainer_Default_CreatesGameObjectAtOrigin()
         {
             var transform = FactoryGo.CreateContainer();
@@ -33,6 +36,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void CreateContainer_WithName_SetsGameObjectName()
         {
             var transform = FactoryGo.CreateContainer("MyContainer");
@@ -42,6 +48,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void CreateContainer_WithParent_SetsParent()
         {
             var parentTransform = FactoryGo.CreateContainer("Parent");
@@ -54,6 +63,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void CreateContainer_WithPositionAndRotation_AppliesWorldTransform()
         {
             var position = new Vector3(1f, 2f, 3f);
@@ -67,6 +79,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void CreateLocalContainer_WithParent_UsesLocalPositionRelativeToParent()
         {
             var parentTransform = FactoryGo.CreateContainer(new Vector3(10f, 0f, 0f), null);
@@ -80,6 +95,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void CreateComponent_AttachesRequestedComponentType()
         {
             var rigidbody = FactoryGo.CreateComponent<Rigidbody>("WithRigidbody");
@@ -90,6 +108,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void CreateComponent_WithPositionAndParent_SetsWorldTransform()
         {
             var parentTransform = FactoryGo.CreateContainer("Parent");
@@ -103,6 +124,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void CreateLocalComponent_WithParent_UsesLocalTransform()
         {
             var parentTransform = FactoryGo.CreateContainer(new Vector3(10f, 0f, 0f), null);

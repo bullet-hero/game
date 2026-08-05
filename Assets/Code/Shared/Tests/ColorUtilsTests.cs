@@ -9,6 +9,9 @@ namespace BH.Shared.Tests
         private const float Epsilon = 1e-4f;
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
         public void InverseRGBA_InvertsAllFourChannels()
         {
             var result = new float4(0.2f, 0.4f, 0.6f, 0.8f).InverseRGBA();
@@ -16,6 +19,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
         public void InverseRGB_InvertsColorButLeavesAlpha()
         {
             var result = new float4(0.2f, 0.4f, 0.6f, 0.8f).InverseRGB();
@@ -23,6 +29,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
         public void InverseA_InvertsAlphaButLeavesColor()
         {
             var result = new float4(0.2f, 0.4f, 0.6f, 0.8f).InverseA();
@@ -30,6 +39,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
         public void InverseRGBA_Float4x4_InvertsEachColumn()
         {
             var colors = new float4x4(
@@ -47,6 +59,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
         public void InverseRGB_Float4x4_LeavesAlphaOfEachColumn()
         {
             var colors = new float4x4(
@@ -63,6 +78,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
         public void InverseA_Float4x4_OnlyInvertsAlphaOfEachColumn()
         {
             var colors = new float4x4(

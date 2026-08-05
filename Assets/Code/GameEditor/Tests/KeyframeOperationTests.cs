@@ -39,24 +39,36 @@ namespace BH.GameEditor.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void FindIndexByFrame_ReturnsExactMatch()
         {
             var list = BuildKeys(0, 5, 10, 20);
             Assert.AreEqual(2, TestOp.TestFindIndexByFrame(list, 10));
         }
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void FindIndexByFrame_ReturnsMinusOne_WhenMissing()
         {
             var list = BuildKeys(0, 5, 10, 20);
             Assert.AreEqual(-1, TestOp.TestFindIndexByFrame(list, 7));
         }
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void FindIndexByFrame_ReturnsMinusOne_WhenEmpty()
         {
             Assert.AreEqual(-1, TestOp.TestFindIndexByFrame(new List<PosKey>(), 0));
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void FindInsertIndex_ReturnsSortedPosition()
         {
             var list = BuildKeys(0, 5, 10, 20);
@@ -65,6 +77,9 @@ namespace BH.GameEditor.Tests
             Assert.AreEqual(4, TestOp.TestFindInsertIndex(list, 25));
         }
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void FindInsertIndex_ExistingFrame_InsertsBeforeIt()
         {
             var list = BuildKeys(0, 5, 10, 20);
@@ -72,11 +87,17 @@ namespace BH.GameEditor.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void FindNearest_ReturnsNull_WhenEmpty()
         {
             Assert.IsNull(TestOp.TestFindNearest(new List<PosKey>(), 5));
         }
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void FindNearest_PicksCloserNeighbor()
         {
             var list = BuildKeys(0, 10);
@@ -84,12 +105,18 @@ namespace BH.GameEditor.Tests
             Assert.AreEqual(10, TestOp.TestFindNearest(list, 8).Frame);
         }
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void FindNearest_TiesBreakTowardsEarlierFrame()
         {
             var list = BuildKeys(0, 10);
             Assert.AreEqual(0, TestOp.TestFindNearest(list, 5).Frame);
         }
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void FindNearest_ClampsToEnds_WhenTargetOutsideRange()
         {
             var list = BuildKeys(5, 10, 15);

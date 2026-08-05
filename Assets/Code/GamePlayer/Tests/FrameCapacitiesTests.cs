@@ -11,6 +11,9 @@ namespace BH.GamePlayer.Tests
         // ==================== Max / Clamp ====================
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void Max_TakesTheBiggerValuePerFamily()
         {
             var a = new FrameCapacities(10, 1, 30, 1, 50);
@@ -22,6 +25,9 @@ namespace BH.GamePlayer.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void Clamp_KeepsValueInsideRange()
         {
             var result = FrameCapacities.Clamp(Of(50), Of(10), Of(100));
@@ -29,6 +35,9 @@ namespace BH.GamePlayer.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void Clamp_RaisesBelowMinimum()
         {
             var result = FrameCapacities.Clamp(Of(1), Of(10), Of(100));
@@ -36,6 +45,9 @@ namespace BH.GamePlayer.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void Clamp_LowersAboveMaximum()
         {
             var result = FrameCapacities.Clamp(Of(1000), Of(10), Of(100));
@@ -43,6 +55,9 @@ namespace BH.GamePlayer.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void Clamp_MaximumBelowMinimum_MinimumWins()
         {
             // a device whose derived ceiling somehow lands under the recommended baseline must still
@@ -54,6 +69,9 @@ namespace BH.GamePlayer.Tests
         // ==================== Scale ====================
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void Scale_GrowsByFactor()
         {
             var result = FrameCapacities.Scale(Of(100), 1.5f);
@@ -61,6 +79,9 @@ namespace BH.GamePlayer.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void Scale_RoundsUp()
         {
             var result = FrameCapacities.Scale(Of(3), 1.5f);
@@ -68,6 +89,9 @@ namespace BH.GamePlayer.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void Scale_FactorBelowOne_NeverShrinks()
         {
             // guards the growth path: scaling must never turn into shrinking, or the emergency
@@ -77,6 +101,9 @@ namespace BH.GamePlayer.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void Scale_HugeFactor_DoesNotOverflow()
         {
             var result = FrameCapacities.Scale(Of(int.MaxValue / 2), 1000f);
@@ -86,6 +113,9 @@ namespace BH.GamePlayer.Tests
         // ==================== misc ====================
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void AnyGreater_TrueWhenASingleFamilyExceeds()
         {
             var a = new FrameCapacities(1, 1, 1, 1, 2);
@@ -96,6 +126,9 @@ namespace BH.GamePlayer.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void Plus_AddsPerFamily()
         {
             var result = new FrameCapacities(1, 2, 3, 4, 5) + new FrameCapacities(10, 20, 30, 40, 50);
@@ -103,6 +136,9 @@ namespace BH.GamePlayer.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void GetTotalBytes_MultipliesPerFamily()
         {
             var capacities = new FrameCapacities(2, 3, 4, 5, 6);
@@ -113,12 +149,18 @@ namespace BH.GamePlayer.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void FromHint_NullHint_IsAllZeroes()
         {
             Assert.AreEqual(default(FrameCapacities), FrameCapacities.FromHint(null));
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void FromHint_RoundTripsThroughToHint()
         {
             var source = new FrameCapacities(1, 2, 3, 4, 5);
@@ -128,6 +170,9 @@ namespace BH.GamePlayer.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void FromHint_ReadsEveryFamily()
         {
             var hint = new LevelLimitHints(1, 2, 3, 4, 5);
@@ -143,6 +188,9 @@ namespace BH.GamePlayer.Tests
         // ==================== profile ====================
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void Profile_NoMemory_MaximumFallsBackToRecommended()
         {
             var profile = new LevelCapacityProfile();
@@ -152,6 +200,9 @@ namespace BH.GamePlayer.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void Profile_HugeMemory_MaximumIsCappedByAbsoluteMax()
         {
             var profile = new LevelCapacityProfile();
@@ -161,6 +212,9 @@ namespace BH.GamePlayer.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void Profile_MaximumIsNeverBelowRecommended()
         {
             var profile = new LevelCapacityProfile();

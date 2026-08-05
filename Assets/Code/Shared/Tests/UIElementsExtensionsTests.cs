@@ -13,6 +13,9 @@ namespace BH.Shared.Tests
             => new() { lowValue = lowValue, highValue = highValue, value = value };
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void GetProgress_AtLowValue_ReturnsZero()
         {
             var scroller = MakeScroller(0f, 10f, 0f);
@@ -20,6 +23,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void GetProgress_AtHighValue_ReturnsOne()
         {
             var scroller = MakeScroller(0f, 10f, 10f);
@@ -27,6 +33,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void GetProgress_Halfway_ReturnsPointFive()
         {
             var scroller = MakeScroller(0f, 10f, 5f);
@@ -36,6 +45,9 @@ namespace BH.Shared.Tests
         // ==================== SubscribeCallback / SubscribeCallbackValue: null guards ====================
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void SubscribeCallback_NullHandler_ThrowsArgumentNullException()
         {
             CallbackEventHandler handler = null;
@@ -43,6 +55,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void SubscribeCallback_NullCallback_ThrowsArgumentNullException()
         {
             var button = new Button();
@@ -50,6 +65,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void SubscribeCallbackValue_NullControl_ThrowsArgumentNullException()
         {
             IntegerField control = null;
@@ -57,6 +75,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void SubscribeCallbackValue_NullCallback_ThrowsArgumentNullException()
         {
             var field = new IntegerField();
@@ -66,6 +87,9 @@ namespace BH.Shared.Tests
         // ==================== SubscribeValueChanged (Scroller): null guards ====================
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void SubscribeValueChanged_ActionFloat_NullScroller_Throws()
         {
             Scroller scroller = null;
@@ -73,6 +97,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void SubscribeValueChanged_ActionFloat_NullCallback_Throws()
         {
             var scroller = new Scroller();
@@ -80,6 +107,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void SubscribeValueChanged_ParameterlessAction_NullScroller_Throws()
         {
             Scroller scroller = null;
@@ -87,6 +117,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void SubscribeValueChanged_ActionScroller_NullScroller_Throws()
         {
             Scroller scroller = null;
@@ -94,6 +127,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void SubscribeProgressChanged_NullScroller_Throws()
         {
             Scroller scroller = null;
@@ -101,6 +137,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void SubscribeProgressChanged_NullCallback_Throws()
         {
             var scroller = new Scroller();

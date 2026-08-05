@@ -8,6 +8,9 @@ namespace BH.Shared.Tests
     public static class RectTransform2DTests
     {
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public static void TestHierarchy1()
         {
             var tr1 = new RectTransform2D(new float2(2, -4), 10, 0, new float2(2, 1), new float2(1, 1),
@@ -31,6 +34,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public static void TestHierarchy2()
         {
             var tr1 = new RectTransform2D(new float2(4, -4), 10, 0, new float2(1, 1), new float2(1, 1),
@@ -54,6 +60,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public static void TestHierarchy3()
         {
             var tr1 = new RectTransform2D(new float2(1, 1), 10, 0, new float2(1, 1), new float2(1, 1),
@@ -72,6 +81,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public static void TestHierarchy4()
         {
             var tr1 = new RectTransform2D(new float2(0, 0), 10, 0, new float2(1, 1), new float2(1, 1),
@@ -90,6 +102,9 @@ namespace BH.Shared.Tests
         }
         
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public static void TestHierarchy5()
         {
             var tr1 = new RectTransform2D(new float2(0, 0), 10, 0, new float2(1, 1), new float2(1, 1),
@@ -105,6 +120,9 @@ namespace BH.Shared.Tests
         }
         
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public static void TestHierarchy6_Rotation90_Parent()
         {
             var tr1 = new RectTransform2D(new float2(0, 0), 10, math.radians(90), new float2(2, 2), new float2(1, 1),
@@ -122,6 +140,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public static void TestHierarchy7_GrandchildWithRotations()
         {
             var tr1 = new RectTransform2D(new float2(0, 0), 10, math.radians(90), new float2(2, 2), new float2(1, 1),
@@ -157,6 +178,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public static void TestHierarchy8_DeepChainWithMixedAnchors()
         {
             var root = new RectTransform2D(float2.zero, 10, 0, new float2(10, 10), new float2(1f, 1f),
@@ -208,6 +232,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public static void TestHierarchy9_NegativeScaleAndRotation180()
         {
             var root = new RectTransform2D(new float2(5, 5), 10, math.radians(180), new float2(3, 3), new float2(1, 1),
@@ -234,6 +261,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public static void TestHierarchy10_FourLevelsWithZeroSizeChild()
         {
             var l1 = new RectTransform2D(new float2(0, 0), 10, 0, new float2(4, 4), new float2(1, 1),
@@ -275,6 +305,9 @@ namespace BH.Shared.Tests
 
         // ---------- GetCenterPoint ----------
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public static void GetCenterPoint_NoRotation_ReturnsPosition()
         {
             var rt = new RectTransform2D(new float2(5, 5), 0, 0, new float2(2, 2), new float2(1, 1),
@@ -284,6 +317,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public static void GetCenterPoint_WithPivot_Shifted()
         {
             var rt = new RectTransform2D(new float2(10, 10), 0, 0, new float2(4, 4), new float2(1, 1),
@@ -296,6 +332,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public static void GetCenterPoint_Rotated90_PivotBottomLeft()
         {
             var rt = new RectTransform2D(new float2(0, 0), 0, math.radians(90), new float2(2, 2), new float2(1, 1),
@@ -309,6 +348,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public static void GetCenterPoint_Rotated180_WithScaleAndSize()
         {
             var rt = new RectTransform2D(new float2(3, 4), 0, math.radians(180), new float2(3, 3), new float2(2, 2),
@@ -322,6 +364,9 @@ namespace BH.Shared.Tests
 
         // ---------- GetAlignmentPoint ----------
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public static void GetAlignmentPoint_Center_ReturnsCenter()
         {
             var rt = new RectTransform2D(new float2(2, 2), 0, 0, new float2(4, 4), new float2(1, 1),
@@ -331,6 +376,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public static void GetAlignmentPoint_BottomLeft_NoRotation()
         {
             var rt = new RectTransform2D(new float2(5, 5), 0, 0, new float2(4, 4), new float2(1, 1));
@@ -344,6 +392,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public static void GetAlignmentPoint_TopRight_Rotated90()
         {
             var rt = new RectTransform2D(new float2(0, 0), 0, math.radians(90), new float2(2, 2), new float2(1, 1));
@@ -357,6 +408,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public static void GetAlignmentPoint_CustomPivot_LeftCenter()
         {
             var rt = new RectTransform2D(new float2(10, 10), 0, 0, new float2(6, 4), new float2(2, 2));

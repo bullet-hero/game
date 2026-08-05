@@ -10,6 +10,9 @@ namespace BH.Shared.Tests
         // ==================== TruncateToFixedString ====================
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
         public void TruncateToFixedString_NullString_ReturnsEmptyFixedString()
         {
             string s = null;
@@ -18,6 +21,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
         public void TruncateToFixedString_EmptyString_ReturnsEmptyFixedString()
         {
             var fs = string.Empty.TruncateToFixedString<FixedString32Bytes>();
@@ -25,6 +31,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
         public void TruncateToFixedString_ShortString_RoundTripsExactly()
         {
             var fs = "Hello".TruncateToFixedString<FixedString32Bytes>();
@@ -32,6 +41,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
         public void TruncateToFixedString_StringLongerThanCapacity_TruncatesWithoutThrowing()
         {
             var longString = new string('a', 200);
@@ -46,6 +58,9 @@ namespace BH.Shared.Tests
         // ==================== FillBuffer ====================
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
         public void FillBuffer_CopiesUtf16CharsAtGivenOffset()
         {
             var fs = new FixedString32Bytes("Hi");
@@ -59,6 +74,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
         public void FillBuffer_BufferTooSmallForOffsetAndContent_Throws()
         {
             var fs = new FixedString32Bytes("Hello");

@@ -7,9 +7,9 @@ DOTS (`Unity.Entities`). Not touched by `GameEditor` (the editing-domain asmdef)
 depends on `Core`/`Shared`; this folder is consumed by `Services.Game` (playback) and
 `Services.GameEditor` (in-editor preview simulation) but does not depend on either.
 
-Read root `CLAUDE.md` first for project-wide rules (only `.cs`/`.md` edits, no `.asmdef` creation,
-English-only comments, empty keyframe collections are valid data, `BH_USE_BURST` gating, etc.) —
-this file only adds folder-local context.
+Read root `CLAUDE.md` first for project-wide rules (code/text first, Unity assets only in small
+reported edits, no `.asmdef` creation, English-only comments, empty keyframe collections are valid
+data, `BH_USE_BURST` gating, etc.) — this file only adds folder-local context.
 
 ## Composition root
 

@@ -23,6 +23,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void GetImplementations_Generic_FindsConcreteImplementationsOfInterface()
         {
             var implementations = ReflectionUtils.GetImplementations<IReflectionTestMarker>().ToArray();
@@ -32,6 +35,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void GetImplementations_Generic_ExcludesAbstractTypes()
         {
             var implementations = ReflectionUtils.GetImplementations<IReflectionTestMarker>().ToArray();
@@ -40,6 +46,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void GetImplementations_Generic_ExcludesTheRequestedTypeItself()
         {
             var implementations = ReflectionUtils.GetImplementations<ReflectionTestConcreteA>().ToArray();
@@ -48,6 +57,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void GetImplementations_ByType_MatchesGenericOverload()
         {
             var byGeneric = ReflectionUtils.GetImplementations<IReflectionTestMarker>().ToArray();
@@ -57,6 +69,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Hard)]
         public void GetUniqueInstances_CreatesOneInstancePerImplementation()
         {
             var instances = ReflectionUtils.GetUniqueInstances<IReflectionTestMarker>().ToArray();
@@ -66,6 +81,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void GetUniqueInstances_WithExplicitImplementationList_UsesOnlyThoseTypes()
         {
             var instances = ReflectionUtils
@@ -77,6 +95,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Hard)]
         public void AllTypes_ContainsTypesFromMultipleAssemblies()
         {
             // Sanity check that the static cache actually spans more than just this assembly -

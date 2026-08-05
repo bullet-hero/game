@@ -41,6 +41,9 @@ namespace BH.Shared.Tests
         // ==================== Add / Create / Get / Remove ====================
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void AddGeneric_NewState_ReturnsTrueAndRegistersIt()
         {
             var machine = new TestMachine();
@@ -49,6 +52,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void AddGeneric_AlreadyAdded_ReturnsFalse()
         {
             var machine = new TestMachine();
@@ -59,6 +65,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void Create_SetsStateMachineReferenceOnNewInstance()
         {
             var machine = new TestMachine();
@@ -68,6 +77,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void Add_IState_DuplicateType_ReturnsFalse()
         {
             var machine = new TestMachine();
@@ -78,6 +90,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void Get_Registered_ReturnsSameInstanceAddedEarlier()
         {
             var machine = new TestMachine();
@@ -88,6 +103,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void Get_NotRegistered_ReturnsNull()
         {
             var machine = new TestMachine();
@@ -97,6 +115,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void Remove_Registered_ReturnsTrueAndUnregistersIt()
         {
             var machine = new TestMachine();
@@ -108,6 +129,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void Remove_NotRegistered_ReturnsFalse()
         {
             var machine = new TestMachine();
@@ -117,6 +141,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void States_ReturnsEveryRegisteredState()
         {
             var machine = new TestMachine();
@@ -131,6 +158,9 @@ namespace BH.Shared.Tests
         // ==================== Enter / TryEnter / ExitCurrent ====================
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void EnterGeneric_RegisteredState_SetsCurrentStateAndCallsEnter()
         {
             var machine = new TestMachine();
@@ -142,6 +172,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void EnterGeneric_SwitchingState_CallsExitOnPrevious()
         {
             var machine = new TestMachine();
@@ -157,6 +190,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void EnterGeneric_SameStateWithoutAllowCurrent_ReturnsFalseAndDoesNotReenter()
         {
             var machine = new TestMachine();
@@ -169,6 +205,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void EnterGeneric_SameStateWithAllowCurrent_ReentersAndCallsEnterAgain()
         {
             var machine = new TestMachine();
@@ -183,6 +222,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void EnterGeneric_UnregisteredState_ReturnsFalse()
         {
             var machine = new TestMachine();
@@ -192,6 +234,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void TryEnterGeneric_RegisteredState_ReturnsTrueAndEnters()
         {
             var machine = new TestMachine();
@@ -202,6 +247,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void TryEnterGeneric_UnregisteredState_ReturnsFalseWithoutLogging()
         {
             var machine = new TestMachine();
@@ -209,6 +257,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void TryEnterGeneric_SameStateWithoutAllowCurrent_ReturnsFalse()
         {
             var machine = new TestMachine();
@@ -219,6 +270,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void ExitCurrent_ActiveState_CallsExitAndClearsCurrentState()
         {
             var machine = new TestMachine();
@@ -233,6 +287,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void ExitCurrent_NoActiveState_DoesNotThrow()
         {
             var machine = new TestMachine();
@@ -242,6 +299,9 @@ namespace BH.Shared.Tests
         // ==================== CurrentTypeIs ====================
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void CurrentTypeIs_Generic_ExactCurrentType_ReturnsTrue()
         {
             var machine = new TestMachine();
@@ -253,6 +313,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void CurrentTypeIs_Generic_NoCurrentState_ReturnsFalse()
         {
             var machine = new TestMachine();
@@ -260,6 +323,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void CurrentTypeIs_ByType_MatchesCurrentType()
         {
             var machine = new TestMachine();
@@ -271,6 +337,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void CurrentTypeIs_ByType_NullType_ReturnsFalse()
         {
             var machine = new TestMachine();
@@ -281,6 +350,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void CurrentTypeIs_Generic_UsesExactTypeNotIsARelationship()
         {
             // Edge case: CurrentTypeIs compares GetType() == typeof(TState) exactly, while

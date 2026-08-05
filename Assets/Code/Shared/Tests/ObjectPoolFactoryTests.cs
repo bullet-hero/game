@@ -33,6 +33,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void CreateDefault_Parameterless_GetReturnsNewInstanceEachTime()
         {
             var pool = ObjectPoolFactory.CreateDefault<Poolable>();
@@ -48,6 +51,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void CreateDefault_WithOnCreate_UsesProvidedFactory()
         {
             var createCount = 0;
@@ -65,6 +71,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void CreateDefault_WithAllCallbacks_InvokesGetReleaseDestroyAtRightTimes()
         {
             var getCount = 0;
@@ -88,6 +97,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void CreateComponentOnlyCreate_Get_InstantiatesFromPrefab()
         {
             var prefab = TrackPrefab<Transform>();
@@ -103,6 +115,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void CreateComponentToggleGo_Get_ActivatesGameObject()
         {
             var prefab = TrackPrefab<Transform>();
@@ -118,6 +133,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void CreateComponentToggleGo_Release_DeactivatesGameObject()
         {
             var prefab = TrackPrefab<Transform>();
@@ -133,6 +151,9 @@ namespace BH.Shared.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void CreateComponentToggleGoAndDestroy_Dispose_DoesNotThrow()
         {
             // NOTE: the pool's onDestroy calls UnityEngine.Object.Destroy, which only actually

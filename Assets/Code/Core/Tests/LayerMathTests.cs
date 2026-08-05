@@ -5,9 +5,6 @@ using BH.SDK.Models.Objects;
 using BH.SDK.Models.Primitives;
 using NUnit.Framework;
 
-// No Core.Tests.asmdef exists yet - per root CLAUDE.md's Testing section, this file lives here
-// anyway; ask the author to add Core.Tests.asmdef (EditMode/NUnit, mirroring Shared.Tests.asmdef)
-// so this and future Core tests actually run.
 namespace BH.Core.Tests
 {
     public class LayerMathTests
@@ -28,6 +25,9 @@ namespace BH.Core.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void GetGlobalLayer_NoParent_ReturnsOwnLayer()
         {
             var scope = new TestScope();
@@ -39,6 +39,9 @@ namespace BH.Core.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void GetGlobalLayer_SingleParent_SumsBoth()
         {
             var scope = new TestScope();
@@ -51,6 +54,9 @@ namespace BH.Core.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void GetGlobalLayer_MultiLevelChain_SumsCumulatively()
         {
             var scope = new TestScope();
@@ -70,6 +76,9 @@ namespace BH.Core.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void GetGlobalLayer_ParentUnresolvableInScope_ContributesZero()
         {
             var scope = new TestScope();
@@ -83,6 +92,9 @@ namespace BH.Core.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void GetGlobalLayer_ObjectIdOverload_UnresolvableId_ReturnsZero()
         {
             var scope = new TestScope();
@@ -91,6 +103,9 @@ namespace BH.Core.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void GetGlobalLayer_ParentCycle_TerminatesInsteadOfHanging()
         {
             var scope = new TestScope();
@@ -107,6 +122,9 @@ namespace BH.Core.Tests
         }
 
         [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void GetGlobalLayer_BothOverloads_AgreeForSameObject()
         {
             var scope = new TestScope();
