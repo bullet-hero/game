@@ -1,4 +1,5 @@
-﻿using UnityEngine;
+﻿using BH.SDK.Rules;
+using UnityEngine;
 
 namespace BH.Core
 {
@@ -51,6 +52,13 @@ namespace BH.Core
         // Bounds nested-prefab recursion depth for both PrefabMaterializer.Resync's outward
         // propagation and its cycle check - materialization has no per-level-load object pools to
         // size anymore (see PrefabMaterializer's own doc comment: it only runs at edit time).
-        [field: SerializeField] public int Prefabs_MaxInheritanceLevel { get; private set; } = 8;
+        //
+        // The number itself belongs to the SAVE FORMAT, not to this project: a file nesting deeper
+        // than PrefabRules.MaxInheritanceLevel cannot be materialized correctly by any consumer, so
+        // the SDK is the source of truth and this field only exists to let a device go LOWER. Don't
+        // raise it above the SDK constant - the level would then be one this game accepts and every
+        // other tool rejects.
+        [field: SerializeField] public int Prefabs_MaxInheritanceLevel { get; private set; }
+            = PrefabRules.MaxInheritanceLevel;
     }
 }

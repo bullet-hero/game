@@ -7,6 +7,8 @@ using BH.SDK.Models;
 using BH.SDK.Models.Enum.Resources;
 using BH.SDK.Rules;
 using BH.SDK.Serialization.Serializers;
+using BH.SDK.Validations;
+using BH.Shared.Logging;
 using Cysharp.Threading.Tasks;
 
 namespace BH.Core.Services
@@ -15,6 +17,10 @@ namespace BH.Core.Services
     {
         private readonly FileLoaderService _fileLoader;
         private readonly ResourceManager _resourceManager;
+
+        // Owned rather than injected: validation is a pure function of the data, has no
+        // configuration a scope would supply, and every caller of this service wants the same one.
+        private readonly ValidationFacade _validation = new();
 
         public LevelLoaderService(FileLoaderService fileLoader, ResourceManager resourceManager)
         {
@@ -40,9 +46,35 @@ namespace BH.Core.Services
             _resourceManager.Unload(metaInfo.LogoResourceId);
         }
 
+        // Report, don't refuse and don't repair. A level that violates the standard is nearly always
+        // one authored before the rule existed, or by another tool - refusing it would break player
+        // libraries over a format tightening, and repairing it silently would rewrite content the
+        // author never asked us to touch. The editor is where a level gets fixed, deliberately and
+        // visibly; the player just needs to know what it is about to run.
         public async UniTask<(Level Level, SerializationType Format)> LoadLevel(DirectoryInfo levelDirectory, CancellationToken token)
         {
-            return await _fileLoader.LoadEnvelope<Level>(levelDirectory, FileNames.LevelFileBaseName, token);
+            var (level, format) = await _fileLoader.LoadEnvelope<Level>(
+                levelDirectory, FileNames.LevelFileBaseName, token);
+
+            if (level != null) LogValidation(level, levelDirectory);
+
+            return (level, format);
+        }
+
+        private void LogValidation(Level level, DirectoryInfo levelDirectory)
+        {
+            var report = _validation.Validate(level);
+            if (report.IsValid) return;
+
+            // Errors first and separately: they are the ones that make playback wrong rather than
+            // untidy, and they are what a bug report needs to lead with.
+            if (report.HasErrors)
+                BHLogger.LogWarning($"Level '{levelDirectory.Name}' breaks the save format: {report}");
+            else
+                BHLogger.Log($"Level '{levelDirectory.Name}' has non-blocking format issues: {report}");
+
+            foreach (var issue in report.RuleIssues) BHLogger.Log(issue.ToString());
+            foreach (var issue in report.GraphIssues) BHLogger.Log(issue.ToString());
         }
 
         public void ValidateLevelDirectory(DirectoryInfo levelDirectory)

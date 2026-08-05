@@ -32,8 +32,12 @@ Main philosophy: no legacy — only Unity-native APIs that are new *and* proven 
 
 ## Rules
 
-### 1. Only code and text
-Only make changes via `.cs` code or text content (mostly `.md` files). Don't directly edit Unity binary/serialized assets (scenes, prefabs, `.asset`, `.meta`, etc.) — those are the author's to change in the Editor.
+### 1. Code and text first; other files only in small, reported edits
+`.cs` code and text content (mostly `.md` files) stay the primary medium — write changes there whenever the change can live there.
+
+Unity serialized assets (scenes, prefabs, `.asset`, `.meta`, etc.) are no longer off-limits outright, but only **small, inconsequential** edits are allowed without asking: wiring up a reference, repairing a broken/dangling reference, correcting a number, or setting one field/array. **Report every such edit explicitly** — name the file and what changed, every time, no exceptions.
+
+Anything bigger — creating/deleting an asset, restructuring a scene or prefab hierarchy, bulk edits across many assets, or any change whose effect isn't obvious from a one-line description — needs the author's explicit permission first.
 
 ### 2. No commit
 Never commit. Only the author commits.
@@ -55,8 +59,12 @@ Only the author creates/adds `.asmdef` files (including new `*.Tests` assemblies
 ### 6. UI Toolkit: `.uxml` yes, `.uss` no
 Unlike other Unity assets (Rule 1), `.uxml` files can be edited directly — they're plain XML. Existing `.uss` stylesheets must not be edited (the shared `Assets/UI Toolkit/USS/Style.uss`/`DarkStyle.uss`/`LightStyle.uss` included). Every `.uxml` should reference the shared `Style.uss`. If a specific screen needs styling `Style.uss` doesn't cover, add a new sibling stylesheet named `<ScreenName>Style.uss` next to that `.uxml` (e.g. `EditorScreen.uxml` → `EditorStyle.uss`), matching the existing per-screen pattern under `Assets/UI Toolkit/UXML/*/`. Element/class names follow `kebab-case` (e.g. `editor-screen`, `console-tab`).
 
-### 7. No Unity access — never run or claim to run tests
-Claude has no access to the Unity Editor, `Unity.exe`, or any way to compile/run/play the project. Never run EditMode/PlayMode tests, never attempt to launch Unity in batch mode, and never claim to have "tested" or "verified" anything at runtime. Don't append disclaimers like "не могу протестировать" / "не могу запустить" to responses — this limitation is a standing fact, not something to restate every message. All verification is done by the author in the Editor (see Testing/Verification below).
+### 7. Unity MCP: read and test freely, mutate only with permission
+A `unity-mcp` server exposes the running Unity Editor. Use it **without asking** for anything read-only (inspecting editor/project state, reading the console, reflecting over types, querying scenes/assets) and for **running tests** (`run_tests`/`get_test_job`, EditMode and PlayMode) — running the suite and reporting real results is expected, not something to ask about.
+
+Anything that **changes** content or editor state needs the author's explicit permission first: creating/editing/deleting assets, scripts, scenes, prefabs, components, materials, packages, builds, entering/exiting Play mode, executing menu items, or running arbitrary code in the Editor. Rule 1's "small, reported edit" allowance covers *what* may change, not *how* — going through MCP doesn't relax it, and every such change still gets reported.
+
+Never claim a result the MCP server didn't actually return — report what the tool reported, including failures. Absent MCP (server down, no Editor running), fall back to the author verifying by hand; don't append standing disclaimers about it to every message.
 
 ### 8. Response style: compressed shorthand
 Replies and reasoning to the author use dense telegraphic style, not full prose:
@@ -177,4 +185,4 @@ Level format models, serialization, validation rules, and Roslyn source generato
 
 ## Verification
 
-Only the author verifies/runs anything (Rule 7 — no Unity access from Claude). Instead of testing, end each task with explicit, concrete steps the author can follow to check the result: which scene/screen to open, what to click, which EditMode test class to run via Window > General > Test Runner, what output/behavior confirms success. There is no separate lint/format command; code style is enforced via ReSharper/Rider `.DotSettings` files checked in alongside each `.csproj`.
+Automated tests are Claude's to run via `unity-mcp` (Rule 7) — run them after a change that touches tested code and report the actual numbers. Everything the suite can't answer (does it *look* right, does it *feel* right, does it hold up in Play mode) stays with the author, so still end each task with explicit, concrete steps to check it by hand: which scene/screen to open, what to click, what output/behavior confirms success. There is no separate lint/format command; code style is enforced via ReSharper/Rider `.DotSettings` files checked in alongside each `.csproj`.

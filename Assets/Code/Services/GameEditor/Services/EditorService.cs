@@ -12,6 +12,7 @@ using BH.SDK.Models;
 using BH.SDK.Rules;
 using BH.SDK.Utils;
 using BH.SDK.Serialization.Serializers;
+using BH.SDK.Validations;
 using BH.Services.Root.Models;
 using BH.Services.Root.Services;
 using BH.Services.Shared;
@@ -32,6 +33,10 @@ namespace BH.Services.GameEditor.Services
         private readonly UserLogger _logger;
         private readonly EditorAvatarService _editorAvatar;
         private readonly LevelPlayer _levelPlayer;
+
+        // Owned rather than injected, same as in LevelLoaderService: validation is a pure function
+        // of the data with nothing for a scope to configure.
+        private readonly ValidationFacade _validation = new();
 
         private readonly CompositeDisposable _disposables;
 
@@ -148,6 +153,13 @@ namespace BH.Services.GameEditor.Services
             // nothing worse than one reallocation at load time.
             _gameData.Level.Settings.LimitHints = LevelCapacityUtils.GetPeakUsage(_gameData.Level);
 
+            // Saving is where a level gets held to the standard - it is the only moment the author
+            // is present, the data is complete, and a finding can still be acted on. The loader only
+            // reports (a player cannot fix anything); here we surface it to the person who can.
+            // Still a report, not a gate: refusing to save would strand work, which is worse than
+            // saving a level with a known problem in it.
+            ReportValidation();
+
             var levelDirectory = _gameData.MetaInfo.LevelDirectory;
             _levelLoader.ValidateLevelDirectory(levelDirectory);
             await _levelLoader.SaveMetaInfo(levelDirectory, _gameData.MetaInfo.Meta, _gameData.MetaInfo.MetaFormat);
@@ -155,6 +167,18 @@ namespace BH.Services.GameEditor.Services
 
             _logger.Info("Level saved");
         }
+        private void ReportValidation()
+        {
+            var report = _validation.Validate(_gameData.Level);
+            if (report.IsValid) return;
+
+            if (report.HasErrors) _logger.Warn($"Level breaks the save format: {report}");
+            else _logger.Info($"Level has non-blocking format issues: {report}");
+
+            foreach (var issue in report.RuleIssues) _logger.Info(issue.ToString());
+            foreach (var issue in report.GraphIssues) _logger.Info(issue.ToString());
+        }
+
         public async UniTask Delete()
         {
             _gameData.AssertLevel();
