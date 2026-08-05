@@ -77,6 +77,7 @@ namespace BH.Services.GameEditor.Views
         private readonly Button _addRect;
         private readonly Button _addPrefab;
         private readonly Button _addAudio;
+        private readonly Button _openGenerators;
         private readonly Button _prefabModeStatus;
 
         private readonly Button _gizmosSelection;
@@ -100,6 +101,7 @@ namespace BH.Services.GameEditor.Views
         private readonly KeySelectionService _keySelection;
         private readonly KeybindingsService _keybindings;
         private readonly GizmosModeService _gizmosMode;
+        private readonly GeneratorsView _generatorsView;
 
         private readonly CompositeDisposable _disposables;
 
@@ -117,6 +119,7 @@ namespace BH.Services.GameEditor.Views
             EffectSelectorView effectSelectorView, PrefabSelectorView prefabSelectorView,
             FontSelectorView fontSelectorView, StringLocalizedEditorView stringLocalizedEditorView,
             CurveEditorView curveEditorView, GradientEditorView gradientEditorView,
+            GeneratorsView generatorsView,
             SelectionService selection, KeySelectionService keySelection, KeybindingsService keybindings,
             GizmosModeService gizmosMode,
             GameData gameData, PlayerService playerService, PlayData playData,
@@ -145,6 +148,7 @@ namespace BH.Services.GameEditor.Views
             _keySelection = keySelection;
             _keybindings = keybindings;
             _gizmosMode = gizmosMode;
+            _generatorsView = generatorsView;
 
             _settingsLevel = root.Q<Button>("level-settings");
             _settingsEditor = root.Q<Button>("editor-settings");
@@ -168,6 +172,7 @@ namespace BH.Services.GameEditor.Views
             _addRect = root.Q<Button>("add-rect");
             _addPrefab = root.Q<Button>("add-prefab");
             _addAudio = root.Q<Button>("add-audio");
+            _openGenerators = root.Q<Button>("open-generators");
             _prefabModeStatus = root.Q<Button>("prefab-mode-status");
 
             _gizmosSelection = root.Q<Button>("gizmos-selection");
@@ -219,6 +224,7 @@ namespace BH.Services.GameEditor.Views
             AddChild(curveEditorView);
             AddChild(gradientEditorView);
             AddChild(stringLocalizedEditorView);
+            AddChild(generatorsView);
 
             _disposables = new CompositeDisposable(32);
         }
@@ -245,6 +251,7 @@ namespace BH.Services.GameEditor.Views
             _addRect.SubscribeCallback<ClickEvent>(OnAddRect).AddTo(_disposables);
             _addPrefab.SubscribeCallback<ClickEvent>(OnAddPrefab).AddTo(_disposables);
             _addAudio.SubscribeCallback<ClickEvent>(OnAddAudio).AddTo(_disposables);
+            _openGenerators.SubscribeCallback<ClickEvent>(OnOpenGenerators).AddTo(_disposables);
 
             _prefabModeStatus.SubscribeCallback<ClickEvent>(OnPrefabModeStatusClicked).AddTo(_disposables);
             _prefabModeService.ModeChanged.Subscribe(_ => RefreshPrefabModeStatus()).AddTo(_disposables);
@@ -486,6 +493,10 @@ namespace BH.Services.GameEditor.Views
             operation.Init(_playData.frameLevel, AudioRules.MinAudioLayer);
             _editor.Execute(operation, _gameData);
         }
+
+        // Content/Modifier generators only - a Level generator has no level to run against, so it
+        // lives on the Create Level screen instead (see EditorCreateLevelView).
+        private void OnOpenGenerators(ClickEvent evt) => _generatorsView.Open();
 
         // Only unambiguous with exactly one object selected - with 0 or 2+ selected there's no
         // single "current" object to parent the new one under, so it's created top-level

@@ -69,6 +69,7 @@ namespace BH.Services.GameEditor
             builder.Register<EditorService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<PrefabModeService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<LevelRulesService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
+            builder.Register<GeneratorExternalInputsService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
 
             builder.Register<EditorEntryPoint>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
         }
@@ -109,7 +110,8 @@ namespace BH.Services.GameEditor
             builder.RegisterViewUnmanaged<CurveEditorView>(root, "curve-editor-view");
             builder.RegisterViewUnmanaged<GradientEditorView>(root, "gradient-editor-view");
             builder.RegisterViewUnmanaged<StringLocalizedEditorView>(root, "string-localized-editor-container");
-            
+            builder.RegisterViewUnmanaged<GeneratorsView>(root, "generators-view");
+
             builder.RegisterView<EditorSettingsView>(root, "editor-settings-screen");
             builder.RegisterViewUnmanaged<EditorLevelsView>(root, "open-level-view");
             builder.RegisterViewUnmanaged<EditorCreateLevelView>(root, "create-level-view");
@@ -136,6 +138,11 @@ namespace BH.Services.GameEditor
             
             builder.RegisterView<SettingsView>(root, "settings-screen");
             builder.RegisterView<ErrorView>(root, "error-screen");
+
+            // Not a View - it builds forms into whatever container a caller hands it (GeneratorsView
+            // for Content/Modifier generators, EditorCreateLevelView for Level ones). Registered here
+            // rather than in ConfigureChild because it injects the contextual selector views above.
+            builder.Register<GeneratorFormBuilder>(Lifetime.Singleton).AsSelf();
 
             // Not a View itself (no Bind/Show/Hide lifecycle of its own) - just needs the same
             // scoped "editor-screen" element EditorView above already queries, to find the

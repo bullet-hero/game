@@ -139,7 +139,9 @@ empty keyframe collections are valid data, etc.) — this file only adds folder-
   see `GameEditor`'s CLAUDE.md "Prefab Mode / `TargetScope`" section), `KeyOperationTypes` (`KeyTrack`
   → structural `OpKeyXxx` `Type`, for the 10 object value tracks), `AudioKeyOperationTypes` (same,
   for the 2 audio tracks), `LevelKeyOperationTypes`/`LevelKeyValueOperationTypes` (same, for the 25
-  level-global event tracks — structural vs. in-place-value-edit respectively), `ThemeDisplayUtils`
+  level-global event tracks — structural vs. in-place-value-edit respectively),
+  `GeneratorFormBuilder`/`GeneratorTextService` (the generator system's UI half — see "Generators"
+  below), `ThemeDisplayUtils`
   (`Exists(gameData, themeId)` checked against the runtime `GameData.LevelState.Themes.Matrices`;
   `TryGetName(...)` is a separate best-effort lookup against game-defined/user-defined resources — a
   theme can `Exist` without a resolvable name; a past bug gated existence on the name lookup, making
@@ -269,6 +271,57 @@ matrix math.
   length can't disturb Scale's numbers. Every `Build*` takes a `sizeMultiplier` that
   `GizmosOverlayService` recomputes each `Tick` from the camera's `orthographicSize` +
   `EditorSettings.GizmoScaleModifier`, keeping constant **on-screen** size at any zoom.
+
+## Generators (no UI is written per generator — read this before adding one)
+
+The SDK's generator system (`BH.SDK.Generators`, see its own `Generators/README.md`) is authoring
+automation: a generator produces level content from a few parameters. **Its whole UI is generic** —
+adding a generator means adding a class in the SDK and nothing at all here.
+
+- `Utils/GeneratorFormBuilder.cs` — builds the parameter form by reflection over the generator's
+  `ParametersType` public fields. The editor for a field comes from its **type** (primitives/enum →
+  stock UI Toolkit fields, `IFloat`/`IVector2`/`IVector3`/`IColor3`/`IColor4`/`IString` → the
+  existing `Composites/Values/*ValueView`, the id structs + `EaseType` → the existing
+  `Inspector/Contextual/*SelectorView`); everything a type can't express comes from the generator's
+  `GeneratorHints`. **Field order is `Hints.Order`, never `GetFields()`** — the CLI doesn't specify
+  that ordering, so a form built on it can reshuffle after an unrelated recompile. An unmapped type
+  degrades to a disabled placeholder row rather than throwing. Returns a `GeneratorForm` the caller
+  disposes; typed fields commit debounced through `AsyncRunner`+`EditorSettings.DirtyFieldDelay`,
+  toggles/dropdowns commit instantly, and every commit re-runs the `Visible` predicates (one field
+  can show/hide another).
+  **Every editor writes through `GeneratorForm.Write(fieldName, value)`, never `FieldInfo.SetValue`
+  directly.** That one place converts what a control hands over into what the field takes (a
+  dropdown gives the enum member's *name*, not the enum) and commits exactly once. It is also what
+  makes the write path testable: UI Toolkit dispatches `ChangeEvent` **only when a control is
+  attached to a panel**, so in an EditMode test `toggle.value = true` updates the control and
+  reaches nothing — an event-only write path would be untestable outside a live editor by
+  construction. Don't reintroduce a direct `SetValue` in a new editor branch.
+- `Utils/GeneratorTextService.cs` — key → display text. A generator's `NameKey` and
+  `{NameKey}_{field}` are the only identity a user ever sees; **class names are never shown**.
+  Humanizes for now, becomes a localization lookup later without any generator changing.
+- `ViewsUnmanaged/GeneratorsView.cs` — the modal for `Content`/`Modifier` generators (toolbar button
+  `open-generators` → `EditorView.OnOpenGenerators`): list from `GeneratorRegistry`, auto-form,
+  live `Estimate` + the reason it can't run (`LevelScope` in Prefab Mode, empty selection, over
+  `LevelRules.MaxObjects`), then one `OpRunGenerator` per Generate. The start/end frame, layer and
+  seed live on this screen, **not** in any generator's parameters — every generator needs those four.
+- `ViewsUnmanaged/EditorCreateLevelView.cs` — the same treatment for `Level` generators: preset
+  buttons come from `GeneratorRegistry.OfKind(GeneratorKind.Level)`, parameters from the same
+  auto-form. The two file-format dropdowns stay hand-written (they describe how the level is
+  *written*, not what is generated).
+- `Services/GeneratorExternalInputsService.cs` — the host half of
+  `GeneratorRequirements.ExternalAnalysis`. A generator declares *what* it needs by implementing one
+  of the SDK's `Generators/External/` interfaces; this decides *how* it is obtained from the running
+  editor: waveform peaks from `AudioWaveformCache` (the same ones the audio timeline draws), beat
+  frames from the level's **markers** (there is no beat detector, and markers are what an author
+  already places on the beat), pixels from a registered `Texture2D`. `GeneratorsView` calls `Fill`
+  on every estimate refresh, not once on selection, because these inputs usually depend on a field
+  the author just edited (which texture, which track). Everything is best-effort and silent: a
+  generator handed nothing produces nothing, and the estimate showing zero is the feedback.
+  `EditorCreateLevelView` adds the one input that predates a level - the audio file picker for
+  `gen_level_audio_file`; the clip's duration is deliberately left unmeasured (decoding is async and
+  needs a loaded level), so the generator falls back to its default length.
+- `GeneratorFormBuilder` is registered in `EditorScope.ConfigureUI` (not `ConfigureChild`) because
+  it injects the contextual selector views registered just above it.
 
 ## Conventions specific to this folder
 

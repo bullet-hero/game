@@ -195,6 +195,17 @@ custom state bookkeeping the bases don't model:
 - `OpLevelObjectAlignment` — Text alignment's Horizontal+Vertical edited as one logical field.
 - `OpLevelObjectRemoveModifications` / `OpLevelObjectClearModifications` — per-instance override
   removal, see "Per-instance prefab overrides" above.
+- `OpRunGenerator` — **one operation for every SDK Content/Modifier generator**, present and future
+  (`BH.SDK.Generators`). A generator can create/edit/delete objects, add resources and rewrite
+  level-global tracks in a single run, so there is no per-field operation to route it through. The
+  generator runs exactly **once**, on the first `Redo`; every later `Redo`/`Undo` replays the
+  `GeneratorChangeLog` its `GeneratorContext` journaled (re-running would mint fresh `ObjectId`s, so
+  anything holding an id from before would point at nothing). `LevelState` is rebuilt wholesale
+  around the change (`StateBuilder.RemoveLevel` before, `AddLevel` after — same shape as
+  `OpLevelFixRules`, and for the same "no incremental path covers all of it" reason). Prefab Mode
+  works for free off `TargetScope`/`TargetCounter`; a generator declaring
+  `GeneratorRequirements.LevelScope` is refused there (the UI disables it first — see
+  `Services.GameEditor`'s `GeneratorsView`).
 - `Operations/Resources/*` — resource add/remove/update (textures/fonts/audio/colliders/effects/
   themes/prefabs) via `RegistryManager` (`Core.Services`) or the matching `Level*Service`
   (`Services.GameEditor`). **Redo/Undo are asymmetric by design**: Add's first Redo

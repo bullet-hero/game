@@ -1,19 +1,14 @@
-using System;
+using System.Collections.Generic;
 using System.Threading;
-using BH.GameEditor.Composites.Values;
 using BH.SDK.Generators;
-using BH.SDK.Models;
-using BH.SDK.Models.Interfaces.Values;
-using BH.SDK.Models.Values;
+using BH.SDK.Generators.External;
+using BH.SDK.Models.Enum.Resources;
 using BH.SDK.Serialization.Serializers;
-using BH.Services.GameEditor.Inspector.Contextual;
 using BH.Services.GameEditor.Services;
+using BH.Services.GameEditor.Utils;
 using BH.Services.GameEditor.Views;
-using BH.Services.Shared.UI;
 using BH.Shared.Async;
-using BH.Shared.Collections;
 using BH.Shared.Extensions;
-using BH.Shared.Primitives;
 using Cysharp.Threading.Tasks;
 using SimpleUITK;
 using UniRx;
@@ -21,47 +16,52 @@ using UnityEngine.UIElements;
 
 namespace BH.Services.GameEditor.ViewsUnmanaged
 {
+    // Every Level-kind generator in the registry appears here as a preset, with its own
+    // reflection-built parameter form - nothing on this screen knows any generator by name. Adding
+    // a level preset means adding a BaseLevelGenerator subclass in the SDK and nothing else.
+    //
+    // The file-format dropdowns stay hand-written: they describe how the level is WRITTEN
+    // (json/bson), not what is generated, so they belong to this screen rather than to any
+    // generator's parameters.
+
+    /// <summary> The Create Level screen: pick a level generator, fill its form, write the files. </summary>
     public class EditorCreateLevelView : View
     {
         private readonly EditorService _editorService;
         private readonly ViewManager _manager;
-        private readonly StringLocalizedEditorView _localizedEditor;
+        private readonly GeneratorFormBuilder _formBuilder;
+        private readonly FileSystemService _fileSystem;
 
-        private readonly ButtonMaskGroupWrapper _presetGroupWrapper;
+        private readonly VisualElement _presets;
+        private readonly VisualElement _parameters;
         private readonly Button _createLevel;
-        private readonly StringValueView _levelName;
-        private readonly StringValueView _levelDescription;
         private readonly DropdownField _levelFormat;
         private readonly DropdownField _metadataFormat;
 
         private readonly AsyncRunner<ClickEvent> _createLevelRunner;
-
         private readonly CompositeDisposable _disposables;
 
-        // No live domain object to Bind against yet (nothing's been created) - these are the
-        // seed values StringValueView/StringLocalizedEditorView write into via ValueChanged/
-        // EditLocalizedRequested, read back at Create time.
-        private IString _currentName = new StringValue();
-        private IString _currentDescription = new StringValue();
+        private readonly Dictionary<string, object> _parametersByKey = new();
+        private readonly List<(ILevelGenerator generator, Button button)> _presetButtons = new();
+
+        private ILevelGenerator _current;
+        private GeneratorForm _form;
 
         public EditorCreateLevelView(EditorService editorService, ViewManager manager,
-            StringLocalizedEditorView localizedEditor, VisualElement root) : base(root)
+            GeneratorFormBuilder formBuilder, FileSystemService fileSystem, VisualElement root) : base(root)
         {
             _editorService = editorService;
             _manager = manager;
-            _localizedEditor = localizedEditor;
-            var mask = new BitMask64(false, false);
-            mask.Set(0, true);
-            _presetGroupWrapper = new ButtonMaskGroupWrapper(mask);
+            _formBuilder = formBuilder;
+            _fileSystem = fileSystem;
 
+            _presets = root.Q<VisualElement>("create-level-presets");
+            _parameters = root.Q<VisualElement>("create-level-parameters");
             _createLevel = root.Q<Button>("create-level");
-            _levelName = new StringValueView(root.Q<VisualElement>("parameters-level-name-value"));
-            _levelDescription = new StringValueView(root.Q<VisualElement>("parameters-level-description-value"));
             _levelFormat = root.Q<DropdownField>("create-level-format");
             _metadataFormat = root.Q<DropdownField>("create-metadata-format");
 
             _createLevelRunner = new AsyncRunner<ClickEvent>(OnCreateLevel);
-
             _disposables = new CompositeDisposable(8);
         }
 
@@ -69,33 +69,111 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         {
             base.InitializeImpl();
 
-            _presetGroupWrapper.Add(Root, "preset-btn-empty");
-            _presetGroupWrapper.Add(Root, "preset-btn-test");
-            _presetGroupWrapper.AddTo(_disposables);
-
             _createLevel.SubscribeCallback<ClickEvent>(_createLevelRunner.CallAsync).AddTo(_disposables);
             _createLevelRunner.AddTo(_disposables);
 
-            _levelName.ValueChanged.Subscribe(OnNameChanged).AddTo(_disposables);
-            _levelName.EditLocalizedRequested.Subscribe(_ => OnEditLocalizedNameRequested()).AddTo(_disposables);
-            _levelDescription.ValueChanged.Subscribe(OnDescriptionChanged).AddTo(_disposables);
-            _levelDescription.EditLocalizedRequested.Subscribe(_ => OnEditLocalizedDescriptionRequested()).AddTo(_disposables);
-
-            _levelName.Bind(_currentName);
-            _levelDescription.Bind(_currentDescription);
+            RebuildPresets();
         }
+
         protected override void DisposeImpl()
         {
             base.DisposeImpl();
+            _form?.Dispose();
+            _form = null;
             _disposables.Dispose();
-            _levelName.Dispose();
-            _levelDescription.Dispose();
+        }
+
+        private void RebuildPresets()
+        {
+            _presets.Clear();
+            _presetButtons.Clear();
+
+            ILevelGenerator first = null;
+            foreach (var generator in GeneratorRegistry.OfKind(GeneratorKind.Level))
+            {
+                if (generator is not ILevelGenerator levelGenerator) continue;
+                first ??= levelGenerator;
+
+                var button = new Button { text = GeneratorTextService.GeneratorLabel(generator) };
+                button.AddToClassList("btn-check1");
+                button.clicked += () => Select(levelGenerator);
+                _presets.Add(button);
+                _presetButtons.Add((levelGenerator, button));
+            }
+
+            if (first != null) Select(first);
+            _createLevel.SetEnabled(first != null);
+        }
+
+        private void Select(ILevelGenerator generator)
+        {
+            _form?.Dispose();
+            _current = generator;
+
+            if (!_parametersByKey.TryGetValue(generator.NameKey, out var parameters))
+            {
+                parameters = generator.CreateDefaultParameters();
+                _parametersByKey[generator.NameKey] = parameters;
+            }
+
+            _form = _formBuilder.Build(generator, parameters, _parameters);
+            AddExternalInputControls(parameters);
+            RefreshPresetHighlight();
+        }
+
+        // The host half of GeneratorRequirements.ExternalAnalysis on this screen. Only one input
+        // makes sense before a level exists - the audio file the level will be built around - and it
+        // needs a native file picker, which no reflection-built form can produce on its own.
+        //
+        // Duration is deliberately left unmeasured: reading it means decoding the clip, which is
+        // async and needs a loaded level to hang the resource off. The generator falls back to its
+        // own default length, and the author adjusts FrameLength in Level Settings afterwards.
+        private void AddExternalInputControls(object parameters)
+        {
+            if (parameters is not IAudioFileInput audio) return;
+            if (!_fileSystem.IsSupported) return;
+
+            var row = new VisualElement { style = { flexGrow = 1 } };
+            row.AddToClassList("inspector-fields");
+
+            var label = new Label(AudioLabel(audio));
+            label.AddToClassList("text1");
+            label.style.flexGrow = 1;
+
+            var button = new Button { text = "Choose Audio File..." };
+            button.AddToClassList("btn1");
+            button.clicked += () =>
+            {
+                var path = _fileSystem.OpenFile("Select audio file", "ogg,mp3,wav");
+                if (string.IsNullOrEmpty(path)) return;
+
+                audio.AudioPath = path;
+                audio.UriType = ResourceUriType.AbsolutePath;
+                label.text = AudioLabel(audio);
+            };
+
+            row.Add(label);
+            row.Add(button);
+            _parameters.Add(row);
+        }
+
+        private static string AudioLabel(IAudioFileInput audio)
+            => string.IsNullOrEmpty(audio.AudioPath) ? "No audio file chosen" : audio.AudioPath;
+
+        // The preset list is a radio group, same shape as EditorView's gizmos-* buttons: the shared
+        // ":checked" pseudo-state marks the active one, so every button is reapplied on each change
+        // rather than only toggling the one that was clicked.
+        private void RefreshPresetHighlight()
+        {
+            foreach (var (generator, button) in _presetButtons)
+                button.SetCheckedPseudoState(ReferenceEquals(generator, _current));
         }
 
         private async UniTask OnCreateLevel(ClickEvent evt, CancellationToken token)
         {
-            var mask = _presetGroupWrapper.Mask;
-            Create(mask, out var level, out var meta);
+            if (_current == null) return;
+
+            var (level, meta) = _current.Create(_parametersByKey[_current.NameKey]);
             var levelFormat = ParseFormat(_levelFormat.value);
             var metaFormat = ParseFormat(_metadataFormat.value);
             await _editorService.CreateLevelAsync(level, meta, levelFormat, metaFormat, token);
@@ -104,44 +182,5 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
 
         private static SerializationType ParseFormat(string value) =>
             value == "Bson" ? SerializationType.Bson : SerializationType.Json;
-
-        private readonly EmptyLevelGenerator _emptyLevelGenerator = new();
-        private readonly TestLevelGenerator _testLevelGenerator = new();
-
-        private void Create(BitMask64 mask, out Level level, out LevelMeta meta)
-        {
-            if (mask.Get(0))
-            {
-                var parameters = new EmptyLevelGenerator.InputParameters(_currentName, _currentDescription);
-                level = _emptyLevelGenerator.GenerateLevel(parameters);
-                meta = _emptyLevelGenerator.GenerateMeta(parameters);
-            }
-            else if (mask.Get(1))
-            {
-                var parameters = new TestLevelGenerator.InputParameters(_currentName, _currentDescription);
-                level = _testLevelGenerator.GenerateLevel(parameters);
-                meta = _testLevelGenerator.GenerateMeta(parameters);
-            }
-            else throw new ArgumentOutOfRangeException(nameof(mask));
-        }
-
-        private void OnNameChanged(IString value) => _currentName = value;
-        private void OnDescriptionChanged(IString value) => _currentDescription = value;
-        private void OnEditLocalizedNameRequested()
-        {
-            _localizedEditor.Open(_currentName, value =>
-            {
-                _currentName = value;
-                _levelName.Bind(value);
-            });
-        }
-        private void OnEditLocalizedDescriptionRequested()
-        {
-            _localizedEditor.Open(_currentDescription, value =>
-            {
-                _currentDescription = value;
-                _levelDescription.Bind(value);
-            });
-        }
     }
 }

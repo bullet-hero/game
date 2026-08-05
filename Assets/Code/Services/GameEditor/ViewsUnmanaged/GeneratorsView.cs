@@ -1,0 +1,341 @@
+using System;
+using System.Collections.Generic;
+using BH.GameEditor;
+using BH.GameEditor.Operations;
+using BH.GameEditor.Services;
+using BH.SDK.Generators;
+using BH.SDK.Models.Interfaces;
+using BH.SDK.Models.Primitives;
+using BH.SDK.Rules;
+using BH.Services.GameEditor.Services;
+using BH.Services.GameEditor.Utils;
+using BH.Services.Root.Models;
+using BH.Services.Shared;
+using BH.Shared.Extensions;
+using SimpleUITK;
+using UniRx;
+using Unity.Collections;
+using UnityEngine.UIElements;
+
+namespace BH.Services.GameEditor.ViewsUnmanaged
+{
+    // The one screen every Content/Modifier generator shares. Nothing here knows any generator by
+    // name: the list comes from GeneratorRegistry, the form from GeneratorFormBuilder, the labels
+    // from the generator's own NameKey. A new generator appears here by existing.
+    //
+    // Parameters are kept per generator for the lifetime of the modal, so switching to another
+    // generator and back doesn't silently discard what the author typed. Reset is the explicit way
+    // back to defaults.
+    //
+    // The context block (start/end frame, layer, seed) is deliberately NOT part of any generator's
+    // own parameters: every generator needs those four, and duplicating them into each parameters
+    // class would be four fields of boilerplate per generator plus four chances to name them
+    // differently.
+
+    /// <summary> Modal host for Content/Modifier generators: pick one, fill its auto-built form,
+    /// see what it will cost, run it as a single undoable step. </summary>
+    public class GeneratorsView : View
+    {
+        private readonly GameData _gameData;
+        private readonly PlayData _playData;
+        private readonly SelectionService _selection;
+        private readonly LevelEditor _editor;
+        private readonly OperationPool _operationPool;
+        private readonly GeneratorFormBuilder _formBuilder;
+        private readonly GeneratorExternalInputsService _externalInputs;
+
+        private readonly ScrollView _list;
+        private readonly ScrollView _parameters;
+        private readonly Label _title;
+        private readonly Label _estimate;
+        private readonly IntegerField _startFrame;
+        private readonly IntegerField _endFrame;
+        private readonly IntegerField _layer;
+        private readonly IntegerField _seed;
+        private readonly Button _run;
+        private readonly Button _reset;
+        private readonly Button _cancel;
+        private readonly Button _close;
+
+        private readonly Dictionary<string, object> _parametersByKey = new();
+        private readonly List<IScopeGenerator> _listed = new();
+        private readonly CompositeDisposable _disposables = new(16);
+
+        private IScopeGenerator _current;
+        private GeneratorForm _form;
+        private string _externalSummary;
+
+        public GeneratorsView(GameData gameData, PlayData playData, SelectionService selection,
+            LevelEditor editor, OperationPool operationPool, GeneratorFormBuilder formBuilder,
+            GeneratorExternalInputsService externalInputs, VisualElement root) : base(root)
+        {
+            _gameData = gameData;
+            _playData = playData;
+            _selection = selection;
+            _editor = editor;
+            _operationPool = operationPool;
+            _formBuilder = formBuilder;
+            _externalInputs = externalInputs;
+
+            _list = Root.Q<ScrollView>("generators-list");
+            _parameters = Root.Q<ScrollView>("generators-parameters");
+            _title = Root.Q<Label>("generators-title");
+            _estimate = Root.Q<Label>("generators-estimate");
+            _startFrame = Root.Q<IntegerField>("generators-start-frame");
+            _endFrame = Root.Q<IntegerField>("generators-end-frame");
+            _layer = Root.Q<IntegerField>("generators-layer");
+            _seed = Root.Q<IntegerField>("generators-seed");
+            _run = Root.Q<Button>("generators-run");
+            _reset = Root.Q<Button>("generators-reset");
+            _cancel = Root.Q<Button>("cancel");
+            _close = Root.Q<Button>("close");
+        }
+
+        protected override void InitializeImpl()
+        {
+            base.InitializeImpl();
+
+            _run.SubscribeCallback<ClickEvent>(_ => Run()).AddTo(_disposables);
+            _reset.SubscribeCallback<ClickEvent>(_ => ResetParameters()).AddTo(_disposables);
+            _cancel.SubscribeCallback<ClickEvent>(_ => Hide()).AddTo(_disposables);
+            _close.SubscribeCallback<ClickEvent>(_ => Hide()).AddTo(_disposables);
+
+            _startFrame.isDelayed = true;
+            _endFrame.isDelayed = true;
+            _layer.isDelayed = true;
+            _seed.isDelayed = true;
+
+            _startFrame.SubscribeCallbackValue<int>(_ => RefreshEstimate()).AddTo(_disposables);
+            _endFrame.SubscribeCallbackValue<int>(_ => RefreshEstimate()).AddTo(_disposables);
+            _layer.SubscribeCallbackValue<int>(_ => RefreshEstimate()).AddTo(_disposables);
+            _seed.SubscribeCallbackValue<int>(_ => RefreshEstimate()).AddTo(_disposables);
+        }
+
+        protected override void DisposeImpl()
+        {
+            base.DisposeImpl();
+            _form?.Dispose();
+            _form = null;
+            _disposables.Dispose();
+        }
+
+        protected override void HideImpl()
+        {
+            base.HideImpl();
+            ClearForm();
+            _list.Clear();
+            _listed.Clear();
+            _current = null;
+        }
+
+        /// <summary> Opens the modal, seeded from the current playhead and level. </summary>
+        public void Open()
+        {
+            if (!_gameData.ValidLevel) return;
+
+            var framerate = _gameData.Level.Settings.Framerate;
+            _startFrame.SetValueWithoutNotify(_playData.frameLevel);
+            _endFrame.SetValueWithoutNotify(_playData.frameLevel + framerate);
+            _layer.SetValueWithoutNotify(ValueRules.DefaultLayer);
+            _seed.SetValueWithoutNotify(0);
+
+            RebuildList();
+            Show();
+        }
+
+        private void RebuildList()
+        {
+            _list.Clear();
+            _listed.Clear();
+
+            AddSection(GeneratorKind.Content, "Content");
+            AddSection(GeneratorKind.Modifier, "Modifiers");
+
+            if (_listed.Count == 0)
+            {
+                ClearForm();
+                _current = null;
+                _title.text = "No generators available";
+                RefreshEstimate();
+                return;
+            }
+
+            Select(_listed.Contains(_current) ? _current : _listed[0]);
+        }
+
+        private void AddSection(GeneratorKind kind, string header)
+        {
+            var any = false;
+            foreach (var generator in GeneratorRegistry.OfKind(kind))
+            {
+                if (generator is not IScopeGenerator scoped) continue;
+
+                if (!any)
+                {
+                    var headerLabel = new Label(header);
+                    headerLabel.AddToClassList("text1");
+                    _list.Add(headerLabel);
+                    any = true;
+                }
+
+                var button = new Button { text = GeneratorTextService.GeneratorLabel(generator) };
+                button.AddToClassList("btn1");
+                button.clicked += () => Select(scoped);
+                _list.Add(button);
+                _listed.Add(scoped);
+            }
+        }
+
+        private void Select(IScopeGenerator generator)
+        {
+            ClearForm();
+            _current = generator;
+            _title.text = GeneratorTextService.GeneratorLabel(generator);
+
+            if (!_parametersByKey.TryGetValue(generator.NameKey, out var parameters))
+            {
+                parameters = generator.CreateDefaultParameters();
+                _parametersByKey[generator.NameKey] = parameters;
+            }
+
+            _form = _formBuilder.Build(generator, parameters, _parameters, RefreshEstimate);
+            RefreshEstimate();
+        }
+
+        private void ResetParameters()
+        {
+            if (_current == null) return;
+            _parametersByKey.Remove(_current.NameKey);
+            Select(_current);
+        }
+
+        private void ClearForm()
+        {
+            _form?.Dispose();
+            _form = null;
+            _parameters.Clear();
+        }
+
+        // Both the estimate and the run/blocked state come off the same context, so they are
+        // recomputed together after every edit rather than at click time - an author should see
+        // "needs a selection" before pressing Generate, not after.
+        private void RefreshEstimate()
+        {
+            if (_current == null || !_gameData.ValidLevel)
+            {
+                _estimate.text = string.Empty;
+                _run.SetEnabled(false);
+                return;
+            }
+
+            if (!CanRun(out var reason))
+            {
+                _estimate.text = reason;
+                _run.SetEnabled(false);
+                return;
+            }
+
+            var parameters = _parametersByKey[_current.NameKey];
+
+            // Re-filled on every refresh, not once on selection: an ExternalAnalysis generator's
+            // inputs usually depend on a field the author just edited (which texture, which track),
+            // so the estimate has to be computed against data that matches the current form.
+            _externalSummary = _externalInputs.Fill(parameters);
+
+            var context = CreateContext();
+            var cost = _current.Estimate(context, parameters);
+
+            var total = _gameData.Level.Game.Objects.Count + cost.Objects;
+            if (total > LevelRules.MaxObjects)
+            {
+                _estimate.text = $"{cost} - over the {LevelRules.MaxObjects} object limit";
+                _run.SetEnabled(false);
+                return;
+            }
+
+            _estimate.text = _externalSummary == null ? cost.ToString() : $"{cost} - from {_externalSummary}";
+            _run.SetEnabled(true);
+        }
+
+        /// <summary> False plus a human-readable reason when the current generator can't run. </summary>
+        private bool CanRun(out string reason)
+        {
+            reason = null;
+
+            if (_current.Requirements.HasFlag(GeneratorRequirements.LevelScope) && _gameData.ActivePrefabId != null)
+            {
+                reason = "Needs level scope - not available in Prefab Mode";
+                return false;
+            }
+            if (_current.Requirements.HasFlag(GeneratorRequirements.Selection) && _selection.SelectedCount == 0)
+            {
+                reason = "Needs a selection";
+                return false;
+            }
+            return true;
+        }
+
+        // Mirrors OpRunGenerator.CreateContext, minus the journal: the estimate has to see the same
+        // scope the run will, or a Modifier's "one object per selected" count would be wrong inside
+        // Prefab Mode.
+        private GeneratorContext CreateContext()
+        {
+            var level = _gameData.Level;
+            var scope = _gameData.ActiveObjectScope ?? level.Game;
+            var selection = SnapshotSelection();
+
+            if (scope == level.Game)
+                return new GeneratorContext(level, _startFrame.value, _endFrame.value,
+                    GetSelectedParentId(), _layer.value, (uint)_seed.value, selection);
+
+            return new GeneratorContext(scope, (IObjectIdCounter)scope,
+                level.Settings, level.Resources, _startFrame.value, _endFrame.value,
+                GetSelectedParentId(), _layer.value, (uint)_seed.value, selection);
+        }
+
+        private void Run()
+        {
+            if (_current == null || !_gameData.ValidLevel) return;
+            if (!CanRun(out _)) return;
+
+            var before = SnapshotSelection();
+            var operation = _operationPool.Get<OpRunGenerator>();
+            operation.Init(_current, _parametersByKey[_current.NameKey], _startFrame.value, _endFrame.value,
+                GetSelectedParentId(), _layer.value, (uint)_seed.value, before);
+            _editor.Execute(operation, _gameData);
+
+            // Selecting what was just generated is a consequence of the run, so it folds into the
+            // run's OWN undo step (see LevelEditorOperation.SelectionSnapshotBefore/After) rather
+            // than becoming a separate, separately-undoable selection change.
+            var created = operation.CreatedIds;
+            if (created.Count > 0)
+            {
+                var after = new ObjectId[created.Count];
+                for (var i = 0; i < created.Count; i++) after[i] = created[i];
+
+                operation.SelectionSnapshotBefore = before;
+                _selection.DeselectAll();
+                foreach (var id in after) _selection.Select(id);
+                operation.SelectionSnapshotAfter = after;
+            }
+
+            RefreshEstimate();
+        }
+
+        private ObjectId[] SnapshotSelection()
+        {
+            if (_selection.SelectedCount == 0) return Array.Empty<ObjectId>();
+            using var ids = _selection.SelectedIds.ToNativeArray(Allocator.Temp);
+            return ids.ToArray();
+        }
+
+        // Same rule as EditorView's object creation: only an unambiguous single selection parents
+        // what gets created.
+        private ObjectId GetSelectedParentId()
+        {
+            if (_selection.SelectedCount != 1) return ObjectId.Null;
+            using var ids = _selection.SelectedIds.ToNativeArray(Allocator.Temp);
+            return ids[0];
+        }
+    }
+}
