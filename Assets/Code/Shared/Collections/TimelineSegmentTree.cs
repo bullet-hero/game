@@ -158,7 +158,9 @@ namespace BH.Shared.Collections
                 found = true;
                 break;
             }
-            Assert.IsTrue(found, $"Item {id} not found in its lane — data structure is corrupted.");
+            // Literal, not interpolated - see InstanceIdManager. Remove runs once per item of a full
+            // timeline rebuild, so an interpolated message allocates a string per object per rebuild.
+            Assert.IsTrue(found, "Item not found in its lane - data structure is corrupted.");
             
             IdToLane.Remove(id);
 

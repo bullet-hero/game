@@ -661,6 +661,37 @@
             <ui:Button text="" name="right-panel-close" class="btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Clear.psd?fileID=2800000&amp;guid=486f41415993c214fb4679ddbb568b1d&amp;type=3#Clear&quot;); position: absolute; top: 0; right: 0; width: 40px; height: 40px;"/>
         </ui:VisualElement>
     </ui:VisualElement>
+    <!-- Sits BEFORE every contextual picker on purpose: sibling order is draw order here, and this
+         modal is the one that opens the pickers below it (a generator parameter of an id/curve/text
+         type routes straight into them). Declared after them it would cover whatever it opened. -->
+    <ui:VisualElement name="generators-view" style="flex-grow: 1; position: absolute; top: -2px; left: 0; right: 0; bottom: 3px; background-color: rgba(0, 0, 0, 0.2); display: none;">
+        <ui:VisualElement name="window" class="background bg1" style="position: absolute; top: 8%; right: 12%; bottom: 8%; left: 12%;">
+            <ui:VisualElement name="top" style="height: 8%; flex-shrink: 0; flex-direction: row;">
+                <ui:Label text="Generators" class="text1" style="flex-grow: 1; flex-shrink: 1; font-size: 36px; -unity-text-align: middle-center;"/>
+            </ui:VisualElement>
+            <ui:VisualElement name="content" style="flex-grow: 1; flex-shrink: 1; min-height: 0; overflow: hidden; flex-direction: row; padding-top: 4px; padding-right: 12px; padding-bottom: 4px; padding-left: 12px;">
+                <ui:ScrollView name="generators-list" class="scrollview1" style="width: 30%; flex-shrink: 0; min-height: 0;"/>
+                <ui:VisualElement style="flex-grow: 1; flex-shrink: 1; min-width: 0; min-height: 0; padding-left: 12px;">
+                    <ui:Label text="No generator selected" name="generators-title" class="text1" style="flex-shrink: 0; font-size: 28px;"/>
+                    <ui:ScrollView name="generators-parameters" class="scrollview1" style="flex-grow: 1; flex-shrink: 1; min-height: 0;"/>
+                    <ui:VisualElement name="generators-context" style="flex-shrink: 0; flex-direction: row; flex-wrap: wrap;">
+                        <ui:IntegerField label="Start Frame" name="generators-start-frame" class="field1" style="flex-grow: 1; min-width: 45%;"/>
+                        <ui:IntegerField label="End Frame" name="generators-end-frame" class="field1" style="flex-grow: 1; min-width: 45%;"/>
+                        <ui:IntegerField label="Layer" name="generators-layer" class="field1" style="flex-grow: 1; min-width: 45%;"/>
+                        <ui:IntegerField label="Seed" name="generators-seed" class="field1" style="flex-grow: 1; min-width: 45%;"/>
+                        <ui:Toggle label="Group Into One Object" name="generators-group" class="field1" style="flex-grow: 1; min-width: 45%;"/>
+                    </ui:VisualElement>
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:VisualElement name="buttons" style="height: 12%; flex-shrink: 0; flex-direction: row; justify-content: center; align-items: center;">
+                <ui:Label text="" name="generators-estimate" class="text1" style="flex-grow: 1; flex-shrink: 1; min-width: 0; overflow: hidden; -unity-text-align: middle-left;"/>
+                <ui:Button text="Reset" name="generators-reset" class="btn1" style="flex-shrink: 0; font-size: 30px;"/>
+                <ui:Button text="Generate" name="generators-run" class="btn1" style="flex-shrink: 0; font-size: 30px;"/>
+                <ui:Button text="Cancel" name="cancel" class="btn1" style="flex-shrink: 0; font-size: 30px;"/>
+            </ui:VisualElement>
+            <ui:Button text="" name="close" class="btn-icon1" style="position: absolute; top: 5px; right: 5px; width: 50px; aspect-ratio: 1; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Clear.psd?fileID=2800000&amp;guid=486f41415993c214fb4679ddbb568b1d&amp;type=3#Clear&quot;);"/>
+        </ui:VisualElement>
+    </ui:VisualElement>
     <ui:VisualElement name="parent-selector-view" style="flex-grow: 1; position: absolute; top: -2px; left: 0; right: 0; bottom: 3px; background-color: rgba(0, 0, 0, 0.2); display: none;">
         <ui:VisualElement name="window" class="background bg1" style="position: absolute; top: 15%; right: 30%; bottom: 15%; left: 30%;">
             <ui:VisualElement name="top" style="height: 10%; flex-direction: row;">
@@ -706,6 +737,7 @@
                 <ui:Label text="Select Audio" class="text1" style="flex-grow: 1; flex-shrink: 1; font-size: 36px; -unity-text-align: middle-center;"/>
             </ui:VisualElement>
             <ui:VisualElement name="content" style="flex-grow: 1; padding-top: 4px; padding-right: 12px; padding-bottom: 4px; padding-left: 12px;">
+                <ui:Button text="None" name="audio-selector-none" class="btn1" style="font-size: 22px; margin-bottom: 4px; display: none;"/>
                 <ui:ScrollView class="scrollview1" style="flex-grow: 1;">
                     <ui:Foldout text="Game-defined" value="true" class="foldout1">
                         <ui:VisualElement name="audio-selector-gamedefined-list" style="flex-grow: 1;"/>
@@ -727,6 +759,7 @@
                 <ui:Label text="Select Collider" class="text1" style="flex-grow: 1; flex-shrink: 1; font-size: 36px; -unity-text-align: middle-center;"/>
             </ui:VisualElement>
             <ui:VisualElement name="content" style="flex-grow: 1; padding-top: 4px; padding-right: 12px; padding-bottom: 4px; padding-left: 12px;">
+                <ui:Button text="None" name="collider-selector-none" class="btn1" style="font-size: 22px; margin-bottom: 4px; display: none;"/>
                 <ui:ScrollView class="scrollview1" style="flex-grow: 1;">
                     <ui:Foldout text="Game-defined" value="true" class="foldout1">
                         <ui:VisualElement name="collider-selector-gamedefined-grid" style="flex-direction: row; flex-wrap: wrap;"/>
@@ -891,33 +924,6 @@
                 <ui:VisualElement name="gradient-editor-content" style="flex-grow: 1;"/>
             </ui:VisualElement>
             <ui:VisualElement name="buttons" style="height: 12%; flex-direction: row; justify-content: center; align-items: center;">
-                <ui:Button text="Cancel" name="cancel" class="btn1" style="font-size: 30px;"/>
-            </ui:VisualElement>
-            <ui:Button text="" name="close" class="btn-icon1" style="position: absolute; top: 5px; right: 5px; width: 50px; aspect-ratio: 1; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Clear.psd?fileID=2800000&amp;guid=486f41415993c214fb4679ddbb568b1d&amp;type=3#Clear&quot;);"/>
-        </ui:VisualElement>
-    </ui:VisualElement>
-    <ui:VisualElement name="generators-view" style="flex-grow: 1; position: absolute; top: -2px; left: 0; right: 0; bottom: 3px; background-color: rgba(0, 0, 0, 0.2); display: none;">
-        <ui:VisualElement name="window" class="background bg1" style="position: absolute; top: 8%; right: 12%; bottom: 8%; left: 12%;">
-            <ui:VisualElement name="top" style="height: 8%; flex-direction: row;">
-                <ui:Label text="Generators" class="text1" style="flex-grow: 1; flex-shrink: 1; font-size: 36px; -unity-text-align: middle-center;"/>
-            </ui:VisualElement>
-            <ui:VisualElement name="content" style="flex-grow: 1; flex-direction: row; padding-top: 4px; padding-right: 12px; padding-bottom: 4px; padding-left: 12px;">
-                <ui:ScrollView name="generators-list" class="scrollview1" style="width: 30%;"/>
-                <ui:VisualElement style="flex-grow: 1; padding-left: 12px;">
-                    <ui:Label text="No generator selected" name="generators-title" class="text1" style="font-size: 28px;"/>
-                    <ui:ScrollView name="generators-parameters" class="scrollview1" style="flex-grow: 1;"/>
-                    <ui:VisualElement name="generators-context" style="flex-direction: row; flex-wrap: wrap;">
-                        <ui:IntegerField label="Start Frame" name="generators-start-frame" class="field1" style="flex-grow: 1; min-width: 45%;"/>
-                        <ui:IntegerField label="End Frame" name="generators-end-frame" class="field1" style="flex-grow: 1; min-width: 45%;"/>
-                        <ui:IntegerField label="Layer" name="generators-layer" class="field1" style="flex-grow: 1; min-width: 45%;"/>
-                        <ui:IntegerField label="Seed" name="generators-seed" class="field1" style="flex-grow: 1; min-width: 45%;"/>
-                    </ui:VisualElement>
-                </ui:VisualElement>
-            </ui:VisualElement>
-            <ui:VisualElement name="buttons" style="height: 12%; flex-direction: row; justify-content: center; align-items: center;">
-                <ui:Label text="" name="generators-estimate" class="text1" style="flex-grow: 1; -unity-text-align: middle-left;"/>
-                <ui:Button text="Reset" name="generators-reset" class="btn1" style="font-size: 30px;"/>
-                <ui:Button text="Generate" name="generators-run" class="btn1" style="font-size: 30px;"/>
                 <ui:Button text="Cancel" name="cancel" class="btn1" style="font-size: 30px;"/>
             </ui:VisualElement>
             <ui:Button text="" name="close" class="btn-icon1" style="position: absolute; top: 5px; right: 5px; width: 50px; aspect-ratio: 1; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Clear.psd?fileID=2800000&amp;guid=486f41415993c214fb4679ddbb568b1d&amp;type=3#Clear&quot;);"/>

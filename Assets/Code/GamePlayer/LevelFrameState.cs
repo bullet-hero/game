@@ -29,9 +29,24 @@ namespace BH.GamePlayer
         /// <summary> Current size of every group above. Only ever changed through EnsureCapacity. </summary>
         public FrameCapacities Capacities;
 
+        // Play-mode exit destroys every LifetimeScope's GameObject in an order Unity does not
+        // define, so a child scope's service can legitimately run after a root-scope singleton it
+        // depends on is already gone: EditorService.Dispose -> PlayerService.DisposeLevel ->
+        // LevelPlayer.ResetCapacity lands here after RootScope already disposed LevelPlayer. Resize
+        // then double-disposed every group. It only ever threw once a level had actually grown the
+        // buffers, because otherwise Resize early-returns on "nothing changed" and never gets as far
+        // as disposing anything.
+        //
+        // Mirrors LevelState.Initialized (BH.Core), which exists for the same teardown-order reason
+        // and which BaseInframeService already checks before touching level state.
+
+        /// <summary> False before construction and after Dispose - every mutating call is a no-op then. </summary>
+        public bool Initialized { get; private set; }
+
         public LevelFrameState(FrameCapacities capacities)
         {
             Capacities = capacities;
+            Initialized = true;
 
             FrameIds = new IdsFrameGroup(capacities);
             FrameInstances = new InstancesFrameGroup(capacities.Instances);
@@ -55,6 +70,8 @@ namespace BH.GamePlayer
         /// <returns> Which groups were actually reallocated - see FrameCapacityChange. </returns>
         public FrameCapacityChange EnsureCapacity(FrameCapacities target)
         {
+            if (!Initialized) return default;
+
             var next = FrameCapacities.Max(Capacities, target);
             if (next == Capacities) return default;
             return Resize(next);
@@ -67,6 +84,8 @@ namespace BH.GamePlayer
         /// </summary>
         public FrameCapacityChange Resize(FrameCapacities target)
         {
+            if (!Initialized) return default;
+
             target = FrameCapacities.Max(target, FrameCapacities.Min);
 
             var instances = target.Instances != Capacities.Instances;
@@ -115,6 +134,9 @@ namespace BH.GamePlayer
 
         public void Dispose()
         {
+            if (!Initialized) return;
+            Initialized = false;
+
             FrameIds.Dispose();
             FrameInstances.Dispose();
             FrameTextureInstances.Dispose();

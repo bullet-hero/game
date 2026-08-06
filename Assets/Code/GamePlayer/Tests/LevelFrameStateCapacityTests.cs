@@ -198,5 +198,81 @@ namespace BH.GamePlayer.Tests
                 state.Dispose();
             }
         }
+
+        #region Teardown order
+
+        // Play-mode exit destroys LifetimeScopes in an order Unity does not define, so
+        // EditorService.Dispose -> PlayerService.DisposeLevel -> LevelPlayer.ResetCapacity can reach
+        // Resize after RootScope already disposed LevelPlayer. These pin the resulting contract:
+        // once disposed, every mutating entry point is inert instead of double-disposing the groups.
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void Dispose_IsIdempotent()
+        {
+            var state = Create();
+
+            Assert.IsTrue(state.Initialized);
+            state.Dispose();
+            Assert.IsFalse(state.Initialized);
+
+            Assert.DoesNotThrow(() => state.Dispose());
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void Resize_AfterDispose_IsANoOp()
+        {
+            // The exact reported crash: only a capacity that actually differs gets as far as
+            // disposing a group, which is why this only ever threw after a level had grown them.
+            var state = Create();
+            state.Dispose();
+
+            FrameCapacityChange change = default;
+            Assert.DoesNotThrow(() => change = state.Resize(new FrameCapacities(999, 999, 999, 999, 999)));
+            Assert.IsFalse(change.Any);
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void EnsureCapacity_AfterDispose_IsANoOp()
+        {
+            var state = Create();
+            state.Dispose();
+
+            FrameCapacityChange change = default;
+            Assert.DoesNotThrow(() => change = state.EnsureCapacity(new FrameCapacities(999, 999, 999, 999, 999)));
+            Assert.IsFalse(change.Any);
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void Resize_WhileAlive_StillReallocates()
+        {
+            // The guard must not swallow the ordinary path it sits in front of.
+            var state = Create();
+            try
+            {
+                var change = state.Resize(new FrameCapacities(64, 8, 4, 2, 2));
+
+                Assert.IsTrue(change.Any);
+                Assert.IsTrue(state.Initialized);
+                Assert.AreEqual(64, state.FrameIds.InstancesCapacity);
+            }
+            finally
+            {
+                state.Dispose();
+            }
+        }
+
+        #endregion
     }
 }

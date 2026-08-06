@@ -155,6 +155,21 @@ namespace BH.Shared.Collections
             return ref Data.ElementAt(directIndex);
         }
 
+        // The flat storage every sub-list is a window into, for callers that resolved an element's
+        // direct index once (GetOffset + element index) and want to read/write it repeatedly without
+        // paying the lookup again - the reason Version exists: a direct index stays correct only
+        // until the next structural change, so cache Version alongside it and re-resolve when they
+        // diverge. Jobs are the intended consumer; a plain NativeArray write needs no hashing and
+        // parallelizes, while GetElement/SetElement do not.
+
+        /// <summary> The flat backing storage. Indices into it are only valid while <see cref="Version"/> is unchanged. </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public NativeArray<T> AsDataArray()
+        {
+            AssertCreated();
+            return Data.AsArray();
+        }
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public bool IsListEmpty()
         {
@@ -236,9 +251,15 @@ namespace BH.Shared.Collections
             if (!SubLists[listIndex].IsValid()) return;
             SetInvalidInternal(listIndex);
         }
+        // Both bump the version: flipping a sub-list's validity is a structural change, so an
+        // enumerator running over the list must fail fast rather than walk a slot that just died.
+        // RemoveListAt already did this - killing a list through SetInvalid has to match it, since
+        // that is now how NativeListedHashMap.Remove retires a key.
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         private void SetValidInternal(int listIndex)
         {
+            VersionRef.Value++;
             SetLengthValue(listIndex, 0);
             InvalidListsCount--;
             ValidListsCount++;
@@ -246,6 +267,7 @@ namespace BH.Shared.Collections
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         private void SetInvalidInternal(int listIndex)
         {
+            VersionRef.Value++;
             var subList = SubLists[listIndex];
             TotalElements -= subList.Length;
             SetLengthValue(listIndex, SubList.InvalidLength);

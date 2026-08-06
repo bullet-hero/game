@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Reflection;
+using BH.Core;
+using BH.Core.Services;
 using BH.GameEditor.Composites;
 using BH.GameEditor.Composites.Values;
 using BH.SDK.Generators;
@@ -11,10 +13,13 @@ using BH.SDK.Models.Primitives.Resources;
 using BH.SDK.Models.Values;
 using BH.Services.GameEditor.Inspector.Contextual;
 using BH.Services.GameEditor.Settings;
+using BH.Services.GameEditor.ViewsUnmanaged.Resources;
+using BH.Services.Shared;
 using BH.Shared.Async;
 using BH.Shared.Extensions;
 using Cysharp.Threading.Tasks;
 using UniRx;
+using UnityEngine;
 using UnityEngine.UIElements;
 
 namespace BH.Services.GameEditor.Utils
@@ -30,6 +35,11 @@ namespace BH.Services.GameEditor.Utils
     // missing from Order are appended in reflection order rather than dropped - a generator that
     // forgot one still gets a usable form (and the SDK's own test fails on it).
     //
+    // Rows are then GROUPED by Hints.SectionOf, sections in the order they first appear in Order
+    // (Main before Additional for every shipped generator), and each group gets a header row. A
+    // form with a single section gets no header - one header over everything is noise, and it keeps
+    // a parameterless/unsectioned generator's form exactly as flat as it was.
+    //
     // An unrecognised field type produces a disabled placeholder row instead of throwing. A
     // generator with one odd field must still be usable through its other fields.
 
@@ -37,6 +47,9 @@ namespace BH.Services.GameEditor.Utils
     public class GeneratorFormBuilder
     {
         private readonly EditorSettings _settings;
+        private readonly RegistryManager _registryManager;
+        private readonly GameResources _gameResources;
+        private readonly GameData _gameData;
         private readonly IThemeRefPicker _themeRefPicker;
         private readonly TextureSelectorView _textureSelector;
         private readonly FontSelectorView _fontSelector;
@@ -49,13 +62,17 @@ namespace BH.Services.GameEditor.Utils
         private readonly EaseSelectorView _easeSelector;
         private readonly StringLocalizedEditorView _localizedEditor;
 
-        public GeneratorFormBuilder(EditorSettings settings, IThemeRefPicker themeRefPicker,
+        public GeneratorFormBuilder(EditorSettings settings, RegistryManager registryManager,
+            GameResources gameResources, GameData gameData, IThemeRefPicker themeRefPicker,
             TextureSelectorView textureSelector, FontSelectorView fontSelector, AudioSelectorView audioSelector,
             PrefabSelectorView prefabSelector, ThemeSelectorView themeSelector, EffectSelectorView effectSelector,
             ColliderSelectorView colliderSelector, ParentSelectorView parentSelector, EaseSelectorView easeSelector,
             StringLocalizedEditorView localizedEditor)
         {
             _settings = settings;
+            _registryManager = registryManager;
+            _gameResources = gameResources;
+            _gameData = gameData;
             _themeRefPicker = themeRefPicker;
             _textureSelector = textureSelector;
             _fontSelector = fontSelector;
@@ -77,15 +94,57 @@ namespace BH.Services.GameEditor.Utils
             var form = new GeneratorForm(generator, parameters, onChanged);
             container.Clear();
 
-            foreach (var field in OrderFields(generator))
+            var sections = GroupBySection(generator);
+            foreach (var section in sections)
             {
-                var row = CreateRow(generator, field, form);
-                container.Add(row.Root);
-                form.Add(row);
+                if (sections.Count > 1)
+                {
+                    var header = CreateHeader(section.Key);
+                    container.Add(header);
+                    form.AddHeader(section.Key, header);
+                }
+
+                foreach (var field in section.Value)
+                {
+                    var row = CreateRow(generator, field, form, section.Key);
+                    container.Add(row.Root);
+                    form.Add(row);
+                }
             }
 
             form.RefreshVisibility();
             return form;
+        }
+
+        // Section buckets in first-appearance order, each holding its fields in Order order. Both
+        // orders come from the same list, so a section header can never end up above a field that
+        // Order puts somewhere else entirely.
+        private static List<KeyValuePair<string, List<FieldInfo>>> GroupBySection(IGenerator generator)
+        {
+            var sections = new List<KeyValuePair<string, List<FieldInfo>>>();
+            var byKey = new Dictionary<string, List<FieldInfo>>();
+
+            foreach (var field in OrderFields(generator))
+            {
+                var key = generator.Hints.SectionOf(field.Name);
+                if (!byKey.TryGetValue(key, out var fields))
+                {
+                    fields = new List<FieldInfo>();
+                    byKey[key] = fields;
+                    sections.Add(new KeyValuePair<string, List<FieldInfo>>(key, fields));
+                }
+                fields.Add(field);
+            }
+            return sections;
+        }
+
+        private static VisualElement CreateHeader(string sectionKey)
+        {
+            var header = new Label(GeneratorTextService.SectionLabel(sectionKey));
+            header.AddToClassList("text1");
+            header.style.unityFontStyleAndWeight = FontStyle.Bold;
+            header.style.marginTop = 8;
+            return header;
         }
 
         // Hints.Order first, then anything it forgot, in reflection order.
@@ -107,7 +166,8 @@ namespace BH.Services.GameEditor.Utils
                     yield return field;
         }
 
-        private GeneratorForm.Row CreateRow(IGenerator generator, FieldInfo field, GeneratorForm form)
+        private GeneratorForm.Row CreateRow(IGenerator generator, FieldInfo field, GeneratorForm form,
+            string sectionKey)
         {
             var root = new VisualElement { style = { flexGrow = 1 } };
             root.AddToClassList("inspector-fields");
@@ -116,7 +176,7 @@ namespace BH.Services.GameEditor.Utils
             label.AddToClassList("text1");
             root.Add(label);
 
-            var row = new GeneratorForm.Row(field, root);
+            var row = new GeneratorForm.Row(field, root, sectionKey);
             var editor = CreateEditor(generator, field, form, row);
             root.Add(editor);
             return row;
@@ -157,19 +217,20 @@ namespace BH.Services.GameEditor.Utils
             if (type == typeof(Vector2Value)) return CreateVector2Fields(field, form, (Vector2Value)value);
 
             if (type == typeof(TextureResourceId))
-                return CreatePickerButton(IdLabel(((TextureResourceId)value).value), button =>
-                    _textureSelector.Open((TextureResourceId)field.GetValue(form.Parameters), picked =>
-                        Assign(field, form, button, picked, IdLabel(picked.value))));
+                return CreateTextureEditor(field, form, (TextureResourceId)value);
 
             if (type == typeof(FontResourceId))
                 return CreatePickerButton(IdLabel(((FontResourceId)value).value), button =>
                     _fontSelector.Open((FontResourceId)field.GetValue(form.Parameters), picked =>
                         Assign(field, form, button, picked, IdLabel(picked.value))));
 
+            // Null is offered here but not in the Inspector's audio picker: a generator's clip
+            // parameter is optional (an ExternalAnalysis generator handed nothing produces nothing),
+            // while a LevelTrack's own AudioResourceId must reference something.
             if (type == typeof(AudioResourceId))
                 return CreatePickerButton(IdLabel(((AudioResourceId)value).value), button =>
                     _audioSelector.Open((AudioResourceId)field.GetValue(form.Parameters), picked =>
-                        Assign(field, form, button, picked, IdLabel(picked.value))));
+                        Assign(field, form, button, picked, IdLabel(picked.value)), allowNone: true));
 
             if (type == typeof(PrefabId))
                 return CreatePickerButton(GuidLabel(((PrefabId)value).value), button =>
@@ -187,9 +248,7 @@ namespace BH.Services.GameEditor.Utils
                         Assign(field, form, button, picked, GuidLabel(picked.value))));
 
             if (type == typeof(ColliderId))
-                return CreatePickerButton(GuidLabel(((ColliderId)value).value), button =>
-                    _colliderSelector.Open((ColliderId)field.GetValue(form.Parameters), picked =>
-                        Assign(field, form, button, picked, GuidLabel(picked.value))));
+                return CreateColliderEditor(field, form, (ColliderId)value);
 
             if (type == typeof(ObjectId))
                 return CreatePickerButton(ObjectLabel((ObjectId)value), button =>
@@ -298,6 +357,7 @@ namespace BH.Services.GameEditor.Utils
             var editor = new DropdownField(names, Math.Max(names.IndexOf(value.ToString()), 0));
             editor.AddToClassList("dropdown1");
             editor.style.flexGrow = 1;
+            editor.style.maxWidth = MaxDropdownWidth;
             editor.SubscribeCallbackValue<string>(evt => form.Write(field.Name, evt.newValue))
                 .AddTo(form.Disposables);
             return editor;
@@ -335,6 +395,7 @@ namespace BH.Services.GameEditor.Utils
 
             var type = new DropdownField { name = "inspector-text-type" };
             type.AddToClassList("dropdown1");
+            type.style.maxWidth = MaxDropdownWidth;
             container.Add(type);
 
             var single = new TextField { name = "inspector-text-single" };
@@ -380,6 +441,84 @@ namespace BH.Services.GameEditor.Utils
             return view;
         }
 
+        // Texture and collider are the two ids nobody can read as a number: the same picker button
+        // the other ids get, plus the preview the Inspector already shows next to them
+        // (InspectorTextureView) - a picked shape has to be recognisable without opening the picker
+        // again. Everything here degrades to the bare button when the registries aren't available,
+        // which is what makes the builder constructible in an EditMode test.
+        private VisualElement CreateTextureEditor(FieldInfo field, GeneratorForm form, TextureResourceId value)
+        {
+            var container = new VisualElement { style = { flexGrow = 1, flexDirection = FlexDirection.Row } };
+
+            var preview = new Image { scaleMode = ScaleMode.ScaleToFit };
+            preview.AddToClassList("img1");
+            preview.style.width = PreviewSize;
+            preview.style.height = PreviewSize;
+            preview.style.marginRight = 4;
+            container.Add(preview);
+
+            var button = CreatePickerButton(IdLabel(value.value), picker =>
+                _textureSelector.Open((TextureResourceId)field.GetValue(form.Parameters), picked =>
+                {
+                    Assign(field, form, picker, picked, IdLabel(picked.value));
+                    ApplyTexturePreview(preview, picked);
+                }));
+            container.Add(button);
+
+            ApplyTexturePreview(preview, value);
+            return container;
+        }
+
+        // Same two-step assignment as InspectorTextureView: every game-defined texture shares one
+        // atlas Texture and differs only by uv, so re-assigning the identical reference doesn't
+        // reliably repaint - clearing it first forces a real change.
+        private void ApplyTexturePreview(Image preview, TextureResourceId id)
+        {
+            if (_registryManager != null && _registryManager.Textures.Indexes.TryGetValue(id, out var entry))
+            {
+                var uv = entry.Item3;
+                preview.image = null;
+                preview.image = entry.Item2;
+                preview.uv = new Rect(uv.z, uv.w, uv.x, uv.y);
+                return;
+            }
+            preview.image = null;
+        }
+
+        private VisualElement CreateColliderEditor(FieldInfo field, GeneratorForm form, ColliderId value)
+        {
+            var container = new VisualElement { style = { flexGrow = 1, flexDirection = FlexDirection.Row } };
+
+            var preview = new ColliderPreviewCanvas(_settings);
+            preview.style.width = PreviewSize;
+            preview.style.height = PreviewSize;
+            preview.style.marginRight = 4;
+            container.Add(preview);
+
+            // Null is a real choice for a spawned object - decoration, drawn but never collided with.
+            var button = CreatePickerButton(ColliderLabel(value), picker =>
+                _colliderSelector.Open((ColliderId)field.GetValue(form.Parameters), picked =>
+                {
+                    Assign(field, form, picker, picked, ColliderLabel(picked));
+                    ApplyColliderPreview(preview, picked);
+                }, allowNone: true));
+            container.Add(button);
+
+            ApplyColliderPreview(preview, value);
+            return container;
+        }
+
+        private void ApplyColliderPreview(ColliderPreviewCanvas preview, ColliderId id)
+        {
+            if (_gameResources == null || _gameData == null) return;
+            preview.SetTriangles(ColliderPreviewUtils.GetTriangles(_gameResources, _gameData, id));
+        }
+
+        private string ColliderLabel(ColliderId id)
+            => _gameResources == null || _gameData == null
+                ? GuidLabel(id.value)
+                : ColliderPreviewUtils.GetDisplayName(_gameResources, _gameData, id);
+
         private static Button CreatePickerButton(string text, Action<Button> onClick)
         {
             Button button = null;
@@ -404,8 +543,20 @@ namespace BH.Services.GameEditor.Utils
             return placeholder;
         }
 
+        private const int PreviewSize = 40;
+
+        // A dropdown stretched across the whole parameters column is unreadable and unclickable in
+        // the same way a full-width button is: the list it opens is as wide as the control, so a
+        // 900px-wide "Linear" makes the author cross the panel to change it. Every other editor here
+        // grows freely - only the ones whose useful width is set by their longest ITEM are capped.
+        private const int MaxDropdownWidth = 320;
+
         private static string IdLabel(int value) => value == 0 ? "None" : value.ToString();
-        private static string GuidLabel(Guid value) => value == Guid.Empty ? "None" : value.ToString()[..8];
+
+        // The whole Guid, not a prefix of it. A truncated one reads as a complete value cut off at
+        // the first dash, and two shapes can share those eight characters - if an id has to be shown
+        // raw at all (no name resolver for this kind yet), it is shown in full.
+        private static string GuidLabel(Guid value) => value == Guid.Empty ? "None" : value.ToString();
         private static string ObjectLabel(ObjectId value) => value.IsNotNull() ? value.value.ToString() : "None";
         private static string EaseLabel(EaseType value) => value.ToString();
     }
@@ -418,6 +569,7 @@ namespace BH.Services.GameEditor.Utils
         private readonly IGenerator _generator;
         private readonly Action _onChanged;
         private readonly List<Row> _rows = new();
+        private readonly List<(string Section, VisualElement Element)> _headers = new();
         private readonly List<IDisposable> _runners = new();
 
         public object Parameters { get; }
@@ -431,6 +583,7 @@ namespace BH.Services.GameEditor.Utils
         }
 
         internal void Add(Row row) => _rows.Add(row);
+        internal void AddHeader(string section, VisualElement element) => _headers.Add((section, element));
 
         // The debounce wrapper for typed fields. It does not commit - every write callback already
         // goes through Write, which commits once; doing it here too would re-estimate twice per
@@ -463,11 +616,37 @@ namespace BH.Services.GameEditor.Utils
                 if (row.Field.Name != fieldName) continue;
                 if (!TryConvert(value, row.Field.FieldType, out var converted)) return false;
 
-                row.Field.SetValue(Parameters, converted);
+                row.Field.SetValue(Parameters, Clamp(fieldName, converted));
                 Commit();
                 return true;
             }
             return false;
+        }
+
+        // Clamping lives here, at the one write path, rather than in each editor: the plain number
+        // fields could clamp themselves (and do, so the control also SHOWS the clamp), but a
+        // Composites/Values editor hands over a whole IFloat/IVector2 and has no idea what the
+        // generator considers legal. Without this, typing 1e9 into a Size field produces objects the
+        // format's own rules reject - and the control would keep showing the number it wrote.
+        //
+        // Only the literal Value variants are clamped. A RandomMinMax/RandomRect carries bounds of
+        // its own, and rewriting an author's random range into a clamp is a different (and worse)
+        // behaviour than refusing the one number they typed.
+        private object Clamp(string fieldName, object value)
+        {
+            if (!_generator.Hints.TryGetRange(fieldName, out var range)) return value;
+
+            return value switch
+            {
+                int number => range.Clamp(number),
+                uint number => (uint)Math.Max(0, range.Clamp((int)number)),
+                float number => range.Clamp(number),
+                FloatValue single => new FloatValue(range.Clamp(single.Value)),
+                Vector2Value point => new Vector2Value(range.Clamp(point.X), range.Clamp(point.Y)),
+                Vector3Value point => new Vector3Value(range.Clamp(point.X), range.Clamp(point.Y),
+                    range.Clamp(point.Z)),
+                _ => value,
+            };
         }
 
         private static bool TryConvert(object value, Type target, out object converted)
@@ -508,6 +687,9 @@ namespace BH.Services.GameEditor.Utils
             _onChanged?.Invoke();
         }
 
+        // A section whose every field is currently hidden hides its header too - gen_beat_flash's
+        // only external input lives in one section, and a lone "Additional" heading over nothing is
+        // worse than no heading.
         public void RefreshVisibility()
         {
             foreach (var row in _rows)
@@ -515,6 +697,19 @@ namespace BH.Services.GameEditor.Utils
                 var visible = _generator.Hints.IsVisible(row.Field.Name, Parameters);
                 row.Root.style.display = visible ? DisplayStyle.Flex : DisplayStyle.None;
             }
+
+            foreach (var (section, element) in _headers)
+                element.style.display = HasVisibleRow(section) ? DisplayStyle.Flex : DisplayStyle.None;
+        }
+
+        private bool HasVisibleRow(string section)
+        {
+            foreach (var row in _rows)
+            {
+                if (row.Section != section) continue;
+                if (_generator.Hints.IsVisible(row.Field.Name, Parameters)) return true;
+            }
+            return false;
         }
 
         public void Dispose()
@@ -524,19 +719,22 @@ namespace BH.Services.GameEditor.Utils
             _runners.Clear();
             foreach (var row in _rows) row.Dispose();
             _rows.Clear();
+            _headers.Clear();
         }
 
         public class Row : IDisposable
         {
             public FieldInfo Field { get; }
             public VisualElement Root { get; }
+            public string Section { get; }
 
             private IDisposable _view;
 
-            public Row(FieldInfo field, VisualElement root)
+            public Row(FieldInfo field, VisualElement root, string section)
             {
                 Field = field;
                 Root = root;
+                Section = section;
             }
 
             /// <summary> A Composites/Values editor owns disposables of its own (its subscriptions

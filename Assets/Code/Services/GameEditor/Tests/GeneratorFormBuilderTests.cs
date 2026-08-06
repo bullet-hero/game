@@ -14,8 +14,9 @@ namespace BH.Services.GameEditor.Tests
     // the CLI, so a regression here is invisible until some unrelated recompile reshuffles a form.
     //
     // Only the parts reachable without a live UI Toolkit panel are exercised: the selector views
-    // (texture/theme/prefab/...) are passed as null, which is safe because they are only touched
-    // inside a picker button's click handler, and the Composites/Values editors need real
+    // (texture/theme/prefab/...) and the registries behind the texture/collider previews are passed
+    // as null, which is safe because the selectors are only touched inside a picker button's click
+    // handler and the previews degrade to empty, and the Composites/Values editors need real
     // VisualTreeAssets that an EditMode test has no way to supply.
     public class GeneratorFormBuilderTests
     {
@@ -80,7 +81,7 @@ namespace BH.Services.GameEditor.Tests
         {
             _settings = ScriptableObject.CreateInstance<EditorSettings>();
             _builder = new GeneratorFormBuilder(_settings, null, null, null, null, null, null, null,
-                null, null, null, null);
+                null, null, null, null, null, null, null);
         }
 
         [TearDown]
@@ -89,12 +90,20 @@ namespace BH.Services.GameEditor.Tests
             Object.DestroyImmediate(_settings);
         }
 
+        // A section header IS a Label, a field row CONTAINS one - and Q searches descendants only,
+        // never the element itself, so both cases have to be handled to read a form top to bottom.
         private static List<string> LabelsOf(VisualElement container)
         {
             var labels = new List<string>();
-            foreach (var row in container.Children())
+            foreach (var child in container.Children())
             {
-                var label = row.Q<Label>();
+                if (child is Label header)
+                {
+                    labels.Add(header.text);
+                    continue;
+                }
+
+                var label = child.Q<Label>();
                 if (label != null) labels.Add(label.text);
             }
             return labels;
@@ -286,6 +295,86 @@ namespace BH.Services.GameEditor.Tests
             using var form = _builder.Build(generator, generator.CreateDefaultParameters(), container);
 
             Assert.AreEqual(4, container.childCount);
+        }
+
+        // Sections are what a form is grouped by, and grouping REORDERS: a Main field listed after
+        // an Additional one still comes first. That is the whole difference from plain Order, so it
+        // is what this pins.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void Build_GroupsRowsBySection_AndHeadsEachGroup()
+        {
+            var generator = new SectionedGenerator();
+            var container = new VisualElement();
+
+            using var form = _builder.Build(generator, generator.CreateDefaultParameters(), container);
+
+            // 2 headers + 3 rows.
+            Assert.AreEqual(5, container.childCount);
+            CollectionAssert.AreEqual(new[] { "Main", "Count", "Radius", "Additional", "Offset" },
+                LabelsOf(container));
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void Build_SingleSection_AddsNoHeader()
+        {
+            var generator = new SampleGenerator();
+            var container = new VisualElement();
+
+            using var form = _builder.Build(generator, generator.CreateDefaultParameters(), container);
+
+            Assert.AreEqual(4, container.childCount, "one group needs no heading over it");
+        }
+
+        // A section whose every field is hidden must take its header with it - otherwise the form
+        // shows a heading over nothing.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void Build_HidesASectionHeaderWhoseRowsAreAllHidden()
+        {
+            var generator = new SectionedGenerator();
+            var parameters = (SectionedGenerator.Parameters)generator.CreateDefaultParameters();
+            var container = new VisualElement();
+
+            using var form = _builder.Build(generator, parameters, container);
+
+            Assert.AreEqual(DisplayStyle.Flex, container[3].style.display.value, "Additional starts visible");
+
+            parameters.Count = 0; // hides Offset, the section's only field
+            form.RefreshVisibility();
+
+            Assert.AreEqual(DisplayStyle.None, container[3].style.display.value);
+        }
+
+        private class SectionedGenerator : BaseContentGenerator<SectionedGenerator.Parameters>
+        {
+            public override string NameKey => "gen_test_sections";
+
+            public override GeneratorHints Hints { get; } = new GeneratorHints.Builder()
+                // Additional declared BEFORE Main's second field on purpose - grouping must win.
+                .Section(GeneratorSections.Main, nameof(Parameters.Count))
+                .Section(GeneratorSections.Additional, nameof(Parameters.Offset))
+                .Section(GeneratorSections.Main, nameof(Parameters.Radius))
+                .VisibleWhen(nameof(Parameters.Offset), p => ((Parameters)p).Count > 0)
+                .Build();
+
+            protected override void Generate(GeneratorContext context, Parameters parameters) { }
+            protected override GeneratorCost EstimateTyped(GeneratorContext context, Parameters parameters)
+                => new(parameters.Count);
+
+            public class Parameters
+            {
+                public int Count = 4;
+                public float Radius = 2f;
+                public float Offset;
+            }
         }
 
         private class PartialOrderGenerator : BaseContentGenerator<PartialOrderGenerator.Parameters>

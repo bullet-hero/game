@@ -29,6 +29,14 @@ namespace BH.Services.GameEditor.Utils
             return SplitCamelCase(field);
         }
 
+        /// <summary> The header of one form section: "gen_section_main" -> "Main". Section keys are
+        /// SDK-wide rather than per-generator, so the "gen_section_" prefix carries no information a
+        /// header needs. </summary>
+        public static string SectionLabel(string sectionKey)
+            => Humanize(sectionKey != null && sectionKey.StartsWith("gen_section_")
+                ? sectionKey.Substring("gen_section_".Length)
+                : sectionKey);
+
         /// <summary> The full key of one field, "{NameKey}_{field}" in snake_case - never stored by
         /// hand, and what a localization table will be keyed by once there is one. </summary>
         public static string FieldKey(IGenerator generator, string field)

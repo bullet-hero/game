@@ -40,6 +40,7 @@ namespace BH.GameEditor.Operations
         private int _layer;
         private uint _seed;
         private ObjectId[] _selection;
+        private string _groupName;
 
         private GeneratorChangeLog _log;
         private ObjectId[] _createdIds = Array.Empty<ObjectId>();
@@ -53,8 +54,11 @@ namespace BH.GameEditor.Operations
         /// throwing, so a caller checks this before selecting/reporting. </summary>
         public bool HasChanges => _log is { Count: > 0 };
 
+        /// <summary> groupName non-empty wraps everything the run creates in one container object of
+        /// that name (see GeneratorContext's grouping) - it is part of the run, so it lands in this
+        /// same undo step. </summary>
         public void Init(IScopeGenerator generator, object parameters, int startFrame, int endFrame,
-            ObjectId parent, int layer, uint seed, ObjectId[] selection = null)
+            ObjectId parent, int layer, uint seed, ObjectId[] selection = null, string groupName = null)
         {
             _generator = generator ?? throw new ArgumentNullException(nameof(generator));
             _parameters = parameters ?? throw new ArgumentNullException(nameof(parameters));
@@ -64,6 +68,7 @@ namespace BH.GameEditor.Operations
             _layer = layer;
             _seed = seed;
             _selection = selection ?? Array.Empty<ObjectId>();
+            _groupName = groupName;
         }
 
         public override void Reset()
@@ -76,6 +81,7 @@ namespace BH.GameEditor.Operations
             _layer = 0;
             _seed = 0;
             _selection = Array.Empty<ObjectId>();
+            _groupName = null;
 
             _log = null;
             _createdIds = Array.Empty<ObjectId>();
@@ -127,13 +133,14 @@ namespace BH.GameEditor.Operations
         {
             var scope = TargetScope ?? level.Game;
             if (scope == level.Game)
-                return new GeneratorContext(level, _startFrame, _endFrame, _parent, _layer, _seed, _selection);
+                return new GeneratorContext(level, _startFrame, _endFrame, _parent, _layer, _seed, _selection,
+                    _groupName);
 
             if (_generator.Requirements.HasFlag(GeneratorRequirements.LevelScope)) return null;
 
             var counter = TargetCounter ?? (IObjectIdCounter)level.Settings;
             return new GeneratorContext(scope, counter, level.Settings, level.Resources,
-                _startFrame, _endFrame, _parent, _layer, _seed, _selection);
+                _startFrame, _endFrame, _parent, _layer, _seed, _selection, _groupName);
         }
     }
 }

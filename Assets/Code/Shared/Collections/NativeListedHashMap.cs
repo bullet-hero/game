@@ -40,6 +40,9 @@ namespace BH.Shared.Collections
             get => Values.DefragmentElementsRatio;
         }
 
+        /// <summary> Share of dead sub-lists at which <see cref="Remove"/> compacts on its own. </summary>
+        public const float AutoDefragmentRatio = 0.3f;
+
         public NativeListedHashMap(AllocatorManager.AllocatorHandle allocator) : this(NativeCollectionsValues.DefaultListsCapacity, 
             NativeCollectionsValues.DefaultElementCapacity, allocator) { }
         
@@ -92,6 +95,22 @@ namespace BH.Shared.Collections
             return true;
         }
         
+        /// <summary> Bumped by every structural change - see <see cref="AsDataArray"/>. </summary>
+        public int DataVersion
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get => Values.Version;
+        }
+
+        /// <summary>
+        /// The flat storage every key's slice is a window into. A key's element `i` sits at
+        /// <c>GetOffset(key) + i</c>, but only while <see cref="DataVersion"/> is unchanged - cache
+        /// that version next to any resolved index and re-resolve when they diverge. Lets a job
+        /// write per-element with a plain indexed store instead of a hash lookup per write.
+        /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public NativeArray<TValue> AsDataArray() => Values.AsDataArray();
+
         public SubList GetSubList(TKey key) => Values.GetSubList(Map[key]);
         public int GetLength(TKey key) => Values.GetLength(Map[key]);
         public int GetCapacity(TKey key) => Values.GetCapacity(Map[key]);
@@ -185,7 +204,7 @@ namespace BH.Shared.Collections
         {
             if (!Map.TryGetValue(key, out var index))
             {
-                index = Map.Count;
+                index = Values.SubListsCount; // NOT Map.Count - dead slots keep the two apart until Defragment
                 Map.Add(key, index);
                 Values.AddSubList(0, Values.ElementCapacity, NativeArrayOptions.UninitializedMemory);
             }
@@ -196,7 +215,7 @@ namespace BH.Shared.Collections
         {
             if (!Map.TryGetValue(key, out var index))
             {
-                index = Map.Count;
+                index = Values.SubListsCount;
                 Map.Add(key, index);
                 Values.AddSubList();
             }
@@ -205,7 +224,7 @@ namespace BH.Shared.Collections
         {
             if (!Map.TryGetValue(key, out var index))
             {
-                index = Map.Count;
+                index = Values.SubListsCount;
                 Map.Add(key, index);
                 Values.AddSubList(slice);
             }
@@ -218,7 +237,7 @@ namespace BH.Shared.Collections
         {
             if (!Map.TryGetValue(key, out var index))
             {
-                index = Map.Count;
+                index = Values.SubListsCount;
                 Map.Add(key, index);
                 Values.AddSubList(span);
             }
@@ -231,7 +250,7 @@ namespace BH.Shared.Collections
         {
             if (!Map.TryGetValue(key, out var index))
             {
-                index = Map.Count;
+                index = Values.SubListsCount;
                 Map.Add(key, index);
                 Values.AddSubList(enumerable, count);
             }
@@ -247,29 +266,33 @@ namespace BH.Shared.Collections
             Values.AddNoResize(Map[key], value);
         }
         
+        // Removing one key must not renumber every other key. The previous implementation erased the
+        // sub-list physically (RemoveListAt: memmove of every later element, plus an offset fixup per
+        // later sub-list) and then walked the WHOLE key set to decrement each index above it - so a
+        // single removal cost O(keys + elements), and a frame dropping N entries cost O(N * keys).
+        // That is what made mass inframe-object teardown (marching-ants dashes, generated objects)
+        // stall for hundreds of milliseconds.
+        //
+        // Instead the sub-list is only marked dead, which leaves every other key's index untouched,
+        // and the accumulated dead slots are compacted in one pass once they cross
+        // AutoDefragmentRatio - amortized O(1) per removal. Defragment DOES renumber, but a
+        // SubList/NativeSlice read out of this map was already only valid until the next structural
+        // change (the old Remove moved the data too), so the contract is unchanged.
+
+        /// <summary> Removes the key together with its whole value list. </summary>
         public bool Remove(TKey key)
         {
-            if (!Map.ContainsKey(key))
+            if (!Map.TryGetValue(key, out var index))
                 return false;
-            
-            var index = Map[key];
-            Values.RemoveListAt(index);
+
+            Values.SetInvalid(index);
             Map.Remove(key);
-            RecalculateIndexes(index);
+
+            if (Values.DefragmentRatio > AutoDefragmentRatio)
+                Defragment();
             return true;
         }
-        private void RecalculateIndexes(int index)
-        {
-            var keys = Map.GetKeyArray(Allocator.Temp);
-            foreach (var key in keys)
-            {
-                var value = Map[key];
-                if (value > index)
-                    Map[key] = value - 1;
-            }
-            keys.Dispose();
-        }
-        
+
         public void RemoveLastElement(TKey key)
         {
             AssertKey(key);
@@ -299,7 +322,9 @@ namespace BH.Shared.Collections
         public void Defragment(bool shrinkValidCapacities = false)
         {
             if (Values.SubListsCount == 0) return;
-            
+
+            Values.VersionRef.Value++; // renumbers every sub-list, so any live enumerator must fail fast
+
             var keys = Map.GetKeyArray(Allocator.Temp);
             var indexToKey = new NativeArray<TKey>(Values.SubListsCount, Allocator.Temp);
             var hasKey = new NativeArray<bool>(Values.SubListsCount, Allocator.Temp);
@@ -333,7 +358,7 @@ namespace BH.Shared.Collections
 
                 Values.SubLists[writeIndex] = new SubList(dataWriteOffset, subList.Length, newCapacity);
 
-                if (hasKey[readIndex])                          // ✅ O(1) вместо O(n)
+                if (hasKey[readIndex]) // O(1) via the reverse index->key table, not a linear key scan
                     newMap.Add(indexToKey[readIndex], writeIndex);
 
                 dataWriteOffset += newCapacity;

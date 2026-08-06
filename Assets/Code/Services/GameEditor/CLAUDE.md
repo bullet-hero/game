@@ -284,26 +284,48 @@ adding a generator means adding a class in the SDK and nothing at all here.
   existing `Composites/Values/*ValueView`, the id structs + `EaseType` → the existing
   `Inspector/Contextual/*SelectorView`); everything a type can't express comes from the generator's
   `GeneratorHints`. **Field order is `Hints.Order`, never `GetFields()`** — the CLI doesn't specify
-  that ordering, so a form built on it can reshuffle after an unrelated recompile. An unmapped type
+  that ordering, so a form built on it can reshuffle after an unrelated recompile. Rows are then
+  **grouped by `Hints.SectionOf`** (sections in first-appearance order — `Main` before `Additional`
+  for every shipped generator) with a header per group; grouping reorders, so a Main field listed
+  after an Additional one still comes first. A form with one section gets no header, and a section
+  whose rows are all hidden hides its header too. `TextureResourceId`/`ColliderId` get the same
+  preview the Inspector shows beside them (atlas `Image` + `uv`, `ColliderPreviewCanvas` +
+  `ColliderPreviewUtils.GetDisplayName`) — every other Guid id renders **in full**, never truncated
+  to its first block. An unmapped type
   degrades to a disabled placeholder row rather than throwing. Returns a `GeneratorForm` the caller
   disposes; typed fields commit debounced through `AsyncRunner`+`EditorSettings.DirtyFieldDelay`,
   toggles/dropdowns commit instantly, and every commit re-runs the `Visible` predicates (one field
   can show/hide another).
   **Every editor writes through `GeneratorForm.Write(fieldName, value)`, never `FieldInfo.SetValue`
   directly.** That one place converts what a control hands over into what the field takes (a
-  dropdown gives the enum member's *name*, not the enum) and commits exactly once. It is also what
+  dropdown gives the enum member's *name*, not the enum), **clamps it to `Hints.Ranges`** (plain
+  numbers plus the literal `FloatValue`/`Vector2Value`/`Vector3Value` variants — a `Composites/Values`
+  editor hands over a whole `IVector2` and can't know the generator's limits) and commits exactly
+  once. It is also what
   makes the write path testable: UI Toolkit dispatches `ChangeEvent` **only when a control is
   attached to a panel**, so in an EditMode test `toggle.value = true` updates the control and
   reaches nothing — an event-only write path would be untestable outside a live editor by
   construction. Don't reintroduce a direct `SetValue` in a new editor branch.
-- `Utils/GeneratorTextService.cs` — key → display text. A generator's `NameKey` and
-  `{NameKey}_{field}` are the only identity a user ever sees; **class names are never shown**.
-  Humanizes for now, becomes a localization lookup later without any generator changing.
+- `Utils/GeneratorTextService.cs` — key → display text. A generator's `NameKey`,
+  `{NameKey}_{field}` and its section keys are the only identity a user ever sees; **class names are
+  never shown**. Humanizes for now, becomes a localization lookup later without any generator
+  changing.
 - `ViewsUnmanaged/GeneratorsView.cs` — the modal for `Content`/`Modifier` generators (toolbar button
   `open-generators` → `EditorView.OnOpenGenerators`): list from `GeneratorRegistry`, auto-form,
   live `Estimate` + the reason it can't run (`LevelScope` in Prefab Mode, empty selection, over
-  `LevelRules.MaxObjects`), then one `OpRunGenerator` per Generate. The start/end frame, layer and
-  seed live on this screen, **not** in any generator's parameters — every generator needs those four.
+  `LevelRules.MaxObjects`), then one `OpRunGenerator` per Generate, after which the modal **closes**
+  (what it generated is now selected behind it). The start/end frame, layer and seed live on this
+  screen, **not** in any generator's parameters — every generator needs those four, and so is
+  "Group Into One Object" (`GeneratorContext`'s grouping, named after the generator's own label;
+  disabled for Modifiers, which create nothing to group). All four are
+  clamped on edit, not on run: frames into `[0, FrameLength - 1]` of whichever timeline is active
+  (the *template's* `FrameLength` inside Prefab Mode) and never crossing each other, layer into
+  `ValueRules.[Min|Max]Layer` — an out-of-range window makes objects the format then rejects
+  (`RuleLevelFrame`), which would only surface later as a level that won't validate. Parameters and
+  the selected generator survive a close/reopen (`_parametersByKey`/`_currentKey`).
+  Its `generators-view` element is declared in `EditorScreen.uxml` **before** every
+  `*-selector-view`/`*-editor-view`: sibling order is draw order, and this is the one modal whose own
+  form opens those pickers, so declared last it renders on top of whatever it just opened.
 - `ViewsUnmanaged/EditorCreateLevelView.cs` — the same treatment for `Level` generators: preset
   buttons come from `GeneratorRegistry.OfKind(GeneratorKind.Level)`, parameters from the same
   auto-form. The two file-format dropdowns stay hand-written (they describe how the level is
@@ -352,6 +374,12 @@ adding a generator means adding a class in the SDK and nothing at all here.
 - **Contextual pickers** (`Inspector/Contextual/*`) all share one shape: `Open(current, Action<T>
   onPicked)` populates a grid/list and shows the view; `Pick(value)` hides first, then invokes the
   callback once; Cancel/Close just hide with no callback. Copy this shape for any new picker.
+  `ColliderSelectorView`/`AudioSelectorView` add an opt-in `allowNone` that reveals a "None" button
+  picking `Null` — **the caller decides, and it defaults to off**, because whether Null is legal is a
+  property of the *field*, not of the picker: `TextureObject.ColliderId` and a spawning generator's
+  `Collider` treat Null as decoration, and a generator's clip parameter as "nothing to visualize",
+  but `LevelTrack.AudioResourceId` carries `[RuleIPrimitiveIntNotNull]`, so `InspectorAudioView`
+  leaves it off.
 - **`OperationPool.Get<TOp>()` + `Init(...)` + `LevelEditor.Execute(op, gameData)`** is the only way
   UI code should mutate level data — never mutate `GameData.Level`/`LevelState` fields directly.
   `EditorExtensions.Execute/Undo/Redo` are the `GameData`-shaped overloads used everywhere in this

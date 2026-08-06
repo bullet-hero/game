@@ -54,15 +54,19 @@ namespace BH.Shared
                 throw new OutOfMemoryException($"Can't allocate instanceId larger than maxInstances {MaxInstances}");
             }
             
-            Assert.IsTrue(!_validMask.IsSet(instanceId), $"InstanceId {instanceId} must be inactive");
-            
+            // Literal, not interpolated: [Conditional("UNITY_ASSERTIONS")] only elides the argument
+            // evaluation when the symbol is undefined, so an interpolated message allocates a string
+            // on every single Get/Release in the Editor - and these are called per overlay object
+            // the in-game editor creates or destroys.
+            Assert.IsTrue(!_validMask.IsSet(instanceId), "InstanceId must be inactive before it is handed out");
+
             _validMask.Set(instanceId, true);
             return instanceId;
         }
         public void ReleaseInstanceId(int instanceId)
         {
             Assert.IsTrue(instanceId > 0, "instanceId must be positive and at least 1 (0 is invalid)");
-            Assert.IsTrue(_validMask.IsSet(instanceId), $"InstanceId {instanceId} must be active");
+            Assert.IsTrue(_validMask.IsSet(instanceId), "InstanceId must be active before it is released");
             
             _validMask.Set(instanceId, false);
             _freeIds.Enqueue(instanceId);

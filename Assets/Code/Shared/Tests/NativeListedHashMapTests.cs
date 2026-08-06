@@ -1136,5 +1136,180 @@ namespace BH.Shared.Tests
         }
 
         #endregion
+
+        #region Remove (tombstone + auto-defragment)
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void Remove_MissingKey_ReturnsFalseAndChangesNothing()
+        {
+            var hashMap = new NativeListedHashMap<int, int>(Allocator.Temp);
+            hashMap.Add(1, 100);
+
+            Assert.IsFalse(hashMap.Remove(2));
+            Assert.AreEqual(1, hashMap.Count);
+            Assert.AreEqual(100, hashMap.GetElement(1, 0));
+
+            hashMap.Dispose();
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void Remove_BelowAutoDefragmentRatio_LeavesSurvivorIndexesUntouched()
+        {
+            var hashMap = new NativeListedHashMap<int, int>(Allocator.Temp);
+            for (var k = 0; k < 8; k++)
+                hashMap.Add(k, k * 10);
+
+            var offsetsBefore = new int[8];
+            for (var k = 0; k < 8; k++)
+                offsetsBefore[k] = hashMap.GetOffset(k);
+
+            hashMap.Remove(3); // 1/8 dead - under AutoDefragmentRatio, so nothing is compacted
+
+            Assert.AreEqual(8, hashMap.Values.SubListsCount);
+            Assert.AreEqual(7, hashMap.Count);
+            for (var k = 0; k < 8; k++)
+            {
+                if (k == 3) continue;
+                Assert.AreEqual(offsetsBefore[k], hashMap.GetOffset(k), $"key {k} moved");
+                Assert.AreEqual(k * 10, hashMap.GetElement(k, 0));
+            }
+
+            hashMap.Dispose();
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void Remove_ThenAddNewKey_DoesNotAliasAnExistingSubList()
+        {
+            // Regression: the new key's sub-list index used to be taken from Map.Count, which is
+            // lower than SubListsCount while a dead slot is still around - the new key then aliased
+            // a live key's sub-list and both read each other's values.
+            var hashMap = new NativeListedHashMap<int, int>(Allocator.Temp);
+            for (var k = 0; k < 4; k++)
+                hashMap.Add(k, k * 10);
+
+            hashMap.Remove(0); // 1/4 dead - stays under AutoDefragmentRatio
+
+            hashMap.Add(99, 999);
+
+            Assert.AreEqual(4, hashMap.Count);
+            Assert.AreEqual(999, hashMap.GetElement(99, 0));
+            Assert.AreEqual(1, hashMap.GetLength(99));
+            for (var k = 1; k < 4; k++)
+            {
+                Assert.AreEqual(1, hashMap.GetLength(k), $"key {k} length");
+                Assert.AreEqual(k * 10, hashMap.GetElement(k, 0), $"key {k} value");
+            }
+
+            hashMap.Dispose();
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void Remove_PastAutoDefragmentRatio_CompactsAndKeepsEveryMapping()
+        {
+            var hashMap = new NativeListedHashMap<int, int>(Allocator.Temp);
+            for (var k = 0; k < 10; k++)
+            {
+                hashMap.Add(k, k * 10);
+                hashMap.Add(k, k * 10 + 1);
+            }
+
+            foreach (var k in new[] { 1, 4, 6, 8 }) // the 4th crosses 0.3 and triggers the compaction
+                hashMap.Remove(k);
+
+            Assert.AreEqual(6, hashMap.Values.SubListsCount);
+            Assert.AreEqual(0, hashMap.Values.InvalidListsCount);
+            Assert.AreEqual(6, hashMap.Count);
+            Assert.AreEqual(12, hashMap.TotalElements);
+
+            foreach (var k in new[] { 0, 2, 3, 5, 7, 9 })
+            {
+                Assert.IsTrue(hashMap.ContainsKey(k));
+                Assert.AreEqual(2, hashMap.GetLength(k), $"key {k} length");
+                Assert.AreEqual(k * 10, hashMap.GetElement(k, 0), $"key {k} value 0");
+                Assert.AreEqual(k * 10 + 1, hashMap.GetElement(k, 1), $"key {k} value 1");
+            }
+            foreach (var k in new[] { 1, 4, 6, 8 })
+                Assert.IsFalse(hashMap.ContainsKey(k));
+
+            hashMap.Dispose();
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void Remove_EveryKey_LeavesAnEmptyReusableMap()
+        {
+            var hashMap = new NativeListedHashMap<int, int>(Allocator.Temp);
+            for (var k = 0; k < 5; k++)
+                hashMap.Add(k, k);
+
+            for (var k = 0; k < 5; k++)
+                Assert.IsTrue(hashMap.Remove(k));
+
+            Assert.AreEqual(0, hashMap.Count);
+            Assert.AreEqual(0, hashMap.TotalElements);
+
+            hashMap.Add(42, 4200);
+            Assert.AreEqual(1, hashMap.Count);
+            Assert.AreEqual(4200, hashMap.GetElement(42, 0));
+
+            hashMap.Dispose();
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Hard)]
+        public void Remove_InterleavedWithAdd_KeepsEveryLiveKeyIntact()
+        {
+            // The mass inframe-object churn this collection has to survive: repeated rounds of
+            // "drop a batch of keys, add a fresh batch", which is exactly what the editor's
+            // marching-ants overlay does to LevelState.
+            var hashMap = new NativeListedHashMap<int, int>(Allocator.Temp);
+            var live = new System.Collections.Generic.Dictionary<int, int>();
+
+            var next = 0;
+            for (var round = 0; round < 20; round++)
+            {
+                for (var i = 0; i < 25; i++)
+                {
+                    var key = next++;
+                    hashMap.Add(key, key * 3);
+                    live[key] = key * 3;
+                }
+
+                var doomed = new System.Collections.Generic.List<int>(live.Keys);
+                for (var i = 0; i < doomed.Count; i += 2)
+                {
+                    hashMap.Remove(doomed[i]);
+                    live.Remove(doomed[i]);
+                }
+
+                foreach (var pair in live)
+                {
+                    Assert.IsTrue(hashMap.ContainsKey(pair.Key), $"round {round}, key {pair.Key} lost");
+                    Assert.AreEqual(1, hashMap.GetLength(pair.Key), $"round {round}, key {pair.Key} length");
+                    Assert.AreEqual(pair.Value, hashMap.GetElement(pair.Key, 0), $"round {round}, key {pair.Key} value");
+                }
+                Assert.AreEqual(live.Count, hashMap.Count, $"round {round} count");
+            }
+
+            hashMap.Dispose();
+        }
+
+        #endregion
     }
 }

@@ -32,23 +32,41 @@ namespace BH.GamePlayer.Jobs
         [NativeDisableParallelForRestriction]
         public NativeArray<float4x4> TextureMatrices;
         
+        // MaxChildInherit is enforced by the loop condition rather than by the assertion below,
+        // because [Conditional("UNITY_ASSERTIONS")] takes the assertion out of player builds while
+        // childIndexStack stays a MaxChildInherit-sized stackalloc - an over-deep chain would then
+        // run off the end of it. Stopping at the cap composes the object against a mid-chain
+        // ancestor instead of its true root: wrong, but bounded, which is the right failure mode for
+        // a per-frame render path. The assertion still reports it in the Editor.
+        //
+        // Its message MUST stay a literal. [Conditional] only elides the call - and with it the
+        // argument evaluation - when the symbol is undefined, so in the Editor an interpolated
+        // message is built on every iteration of every instance's chain walk, every frame. That was
+        // a managed string allocation per parented object per frame from inside a parallel job
+        // (visible as GC.Alloc under ExecuteJobFunction), enough to force a gen0 collection every
+        // few seconds and show up as a periodic multi-10ms stall. It also keeps the job from ever
+        // Burst-compiling, since string interpolation isn't Burst-compatible.
+        private const string TooDeepMessage =
+            "Parent chain is deeper than LevelPlayerSettings.MaxChildInherit - " +
+            "this object is composed against a mid-chain ancestor, not its real root";
+
         public void Execute(int index)
         {
             Span<int> childIndexStack = stackalloc int[MaxChildInherit];
             var stackCounter = 0;
 
             var currentIndex = index;
-            while (true)
+            while (stackCounter < MaxChildInherit)
             {
                 var parentIndex = FrameIds.ParentFrameIndexes[currentIndex];
                 if (parentIndex == FrameIndex.Invalid) break;
 
-                Assert.IsTrue(stackCounter < MaxChildInherit,
-                    $"Too deep inheritance for child, frameIndex:{index}, max is {MaxChildInherit}");
-                
                 childIndexStack[stackCounter++] = currentIndex;
                 currentIndex = parentIndex;
             }
+
+            // Walked to a real root => passes. Stopped on the cap with a parent still above => fires.
+            Assert.IsTrue(FrameIds.ParentFrameIndexes[currentIndex] == FrameIndex.Invalid, TooDeepMessage);
 
             var transform = LocalTransforms[currentIndex];
             var visible = LocalVisibleMasks[currentIndex];

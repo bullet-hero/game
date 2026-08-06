@@ -16,7 +16,6 @@ namespace BH.Services.GameEditor.Services
     {
         private readonly Dictionary<ObjectId, List<MarchingLineChildrenHandle>> _lines;
 
-        private readonly HashSet<ObjectId> _framePresentIds;
         private readonly List<ObjectId> _toRemoveBuffer;
         private readonly List<(float2 pointA, float2 pointB)> _endpointBuffer;
 
@@ -34,7 +33,6 @@ namespace BH.Services.GameEditor.Services
             _settings = settings;
 
             _lines = new Dictionary<ObjectId, List<MarchingLineChildrenHandle>>();
-            _framePresentIds = new HashSet<ObjectId>();
             _toRemoveBuffer = new List<ObjectId>();
             _endpointBuffer = new List<(float2, float2)>();
             _disposables = new CompositeDisposable();
@@ -81,12 +79,14 @@ namespace BH.Services.GameEditor.Services
                 UpdateLines(pair.Key, pair.Value, ref levelState, ref levelFrameState);
         }
 
+        // Presence is asked per candidate id (Id2Index is exactly "which ids are in this frame", the
+        // same map CollectEndpoints resolves through) instead of first copying every frame id into a
+        // managed HashSet. That scan was O(objects in frame) with a GC-allocating set every tick,
+        // and the overlay's own dashes are themselves objects in the frame - so a large selection
+        // made the set it had to rebuild grow with the very thing it was there to manage.
         private void Reconcile(ref LevelState levelState, ref LevelFrameState levelFrameState)
         {
-            _framePresentIds.Clear();
             var frameIds = levelFrameState.FrameIds;
-            for (var i = 0; i < frameIds.InstanceCount; i++)
-                _framePresentIds.Add(frameIds.Ids[i]);
 
             // drop overlays for objects that got deselected OR fell out of the current frame -
             // objectId is always a real LEVEL-scope id now (SelectionService is a no-op while Prefab
@@ -95,7 +95,7 @@ namespace BH.Services.GameEditor.Services
             _toRemoveBuffer.Clear();
             foreach (var objectId in _lines.Keys)
             {
-                if (!_selection.IsSelected(objectId) || !_framePresentIds.Contains(objectId))
+                if (!_selection.IsSelected(objectId) || !frameIds.Id2Index.ContainsKey(objectId))
                     _toRemoveBuffer.Add(objectId);
             }
             foreach (var objectId in _toRemoveBuffer)
@@ -110,7 +110,7 @@ namespace BH.Services.GameEditor.Services
             {
                 var objectId = enumerator.Current;
                 if (_lines.ContainsKey(objectId)) continue;
-                if (!_framePresentIds.Contains(objectId)) continue;
+                if (!frameIds.Id2Index.ContainsKey(objectId)) continue;
 
                 var lines = new List<MarchingLineChildrenHandle>();
                 CreateLines(objectId, lines, ref levelState, ref levelFrameState);

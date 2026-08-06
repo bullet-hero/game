@@ -29,6 +29,7 @@ namespace BH.Services.GameEditor.Inspector.Contextual
 
         private readonly VisualElement _gameDefinedGrid;
         private readonly VisualElement _userDefinedGrid;
+        private readonly Button _none;
         private readonly Button _cancel;
         private readonly Button _close;
 
@@ -45,6 +46,7 @@ namespace BH.Services.GameEditor.Inspector.Contextual
 
             _gameDefinedGrid = Root.Q<VisualElement>("collider-selector-gamedefined-grid");
             _userDefinedGrid = Root.Q<VisualElement>("collider-selector-userdefined-grid");
+            _none = Root.Q<Button>("collider-selector-none");
             _cancel = Root.Q<Button>("cancel");
             _close = Root.Q<Button>("close");
         }
@@ -52,6 +54,7 @@ namespace BH.Services.GameEditor.Inspector.Contextual
         protected override void InitializeImpl()
         {
             base.InitializeImpl();
+            _none.SubscribeCallback<ClickEvent>(_ => Pick(ColliderId.Null)).AddTo(_disposables);
             _cancel.SubscribeCallback<ClickEvent>(OnCancelClicked).AddTo(_disposables);
             _close.SubscribeCallback<ClickEvent>(OnCancelClicked).AddTo(_disposables);
         }
@@ -69,11 +72,24 @@ namespace BH.Services.GameEditor.Inspector.Contextual
             _userDefinedGrid.Clear();
         }
 
-        /// <summary> Opens the picker, highlighting currentColliderId's cell if it's in the grid (no highlight otherwise), invoking onPicked with the chosen colliderId once, or never if cancelled/closed. </summary>
-        public void Open(ColliderId currentColliderId, Action<ColliderId> onPicked)
+        // allowNone is the caller's decision, not this view's: Null is a real authored state for
+        // TextureObject.ColliderId (decoration - drawn, never collided with) and for a spawning
+        // generator's Collider, but a caller whose field must reference a real shape would get a
+        // level its own rules reject. Off by default so a new caller has to think about it.
+
+        /// <summary> Opens the picker, highlighting currentColliderId's cell if it's in the grid (no
+        /// highlight otherwise), invoking onPicked with the chosen colliderId once, or never if
+        /// cancelled/closed. With allowNone the picker also offers Null ("no collider"). </summary>
+        public void Open(ColliderId currentColliderId, Action<ColliderId> onPicked, bool allowNone = false)
         {
             _currentColliderId = currentColliderId;
             _onPicked = onPicked;
+            _none.style.display = allowNone ? DisplayStyle.Flex : DisplayStyle.None;
+            if (currentColliderId.IsEnabled())
+                _none.SetBorderColor(Color.clear, 0f); // same "current" marker every cell uses
+            else
+                _none.SetBorderColor(_editorSettings.SelectorCurrentColor,
+                    _editorSettings.SelectorCurrentBorderWidth);
             Rebuild();
             Show();
         }

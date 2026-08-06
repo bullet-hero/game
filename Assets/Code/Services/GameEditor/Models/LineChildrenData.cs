@@ -58,26 +58,28 @@ namespace BH.Services.GameEditor.Models
         // which remains exact only for uniform parent Scale.
         public static RectTransform2D BuildTransform(float2 pointA, float2 pointB, float thickness, float layer)
         {
+            var (position, rotation, size) = BuildSpan(pointA, pointB, thickness);
+            return new RectTransform2D(position, layer, rotation, size,
+                defaults.scale, defaults.anchor_min, defaults.anchor_max, defaults.pivot);
+        }
+
+        /// <summary>
+        /// The three fields of <see cref="BuildTransform"/> a moving line actually changes - the
+        /// other four (scale/anchors/pivot) are always the defaults and are written once at creation.
+        /// Split out so MarchingDashesJob can rebuild a dash without composing a whole
+        /// RectTransform2D just to discard most of it.
+        /// </summary>
+        public static (float2 position, float rotation, float2 size) BuildSpan(float2 pointA, float2 pointB, float thickness)
+        {
             var delta = pointB - pointA;
             var center = (pointA + pointB) * 0.5f;
 
             if (math.abs(delta.y) < 1e-5f)
-            {
-                var length = math.abs(delta.x);
-                return new RectTransform2D(center, layer, 0f, new float2(length, thickness),
-                    defaults.scale, defaults.anchor_min, defaults.anchor_max, defaults.pivot);
-            }
+                return (center, 0f, new float2(math.abs(delta.x), thickness));
             if (math.abs(delta.x) < 1e-5f)
-            {
-                var length = math.abs(delta.y);
-                return new RectTransform2D(center, layer, 0f, new float2(thickness, length),
-                    defaults.scale, defaults.anchor_min, defaults.anchor_max, defaults.pivot);
-            }
+                return (center, 0f, new float2(thickness, math.abs(delta.y)));
 
-            var diagonalLength = math.length(delta);
-            var angle = math.atan2(delta.y, delta.x);
-            return new RectTransform2D(center, layer, angle, new float2(diagonalLength, thickness),
-                defaults.scale, defaults.anchor_min, defaults.anchor_max, defaults.pivot);
+            return (center, math.atan2(delta.y, delta.x), new float2(math.length(delta), thickness));
         }
     }
 }

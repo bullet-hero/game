@@ -41,6 +41,17 @@ namespace BH.Services.GameEditor.Tests
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
         [Category(Metadata.Category.VeryEasy)]
+        public void SectionLabel_DropsTheSectionPrefix_AndHumanizes()
+        {
+            Assert.AreEqual("Main", GeneratorTextService.SectionLabel(GeneratorSections.Main));
+            Assert.AreEqual("Additional", GeneratorTextService.SectionLabel(GeneratorSections.Additional));
+            Assert.AreEqual("Custom Group", GeneratorTextService.SectionLabel("custom_group"));
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
         public void FieldLabel_UsesHintLabelWhenPresent_OtherwiseSplitsCamelCase()
         {
             var generator = new SampleGenerator();

@@ -159,9 +159,12 @@ namespace BH.Services.GameEditor.Inspector
             Editor.Execute(operation, GameData);
         }
 
+        // Null is offered in the picker as well as through the collision toggle next to it: the
+        // toggle is the shortcut that remembers what to restore, picking None is the explicit
+        // "this object is decoration" - both write the same ColliderId.Null.
         private void OnCollisionIdClicked(ClickEvent evt)
         {
-            _colliderSelector.Open(Object.ColliderId, OnColliderPicked);
+            _colliderSelector.Open(Object.ColliderId, OnColliderPicked, allowNone: true);
         }
         private void OnColliderPicked(ColliderId colliderId)
         {

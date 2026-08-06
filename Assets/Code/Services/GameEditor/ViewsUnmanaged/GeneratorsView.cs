@@ -5,6 +5,7 @@ using BH.GameEditor.Operations;
 using BH.GameEditor.Services;
 using BH.SDK.Generators;
 using BH.SDK.Models.Interfaces;
+using BH.SDK.Models.Objects;
 using BH.SDK.Models.Primitives;
 using BH.SDK.Rules;
 using BH.Services.GameEditor.Services;
@@ -52,6 +53,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private readonly IntegerField _endFrame;
         private readonly IntegerField _layer;
         private readonly IntegerField _seed;
+        private readonly Toggle _group;
         private readonly Button _run;
         private readonly Button _reset;
         private readonly Button _cancel;
@@ -62,6 +64,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private readonly CompositeDisposable _disposables = new(16);
 
         private IScopeGenerator _current;
+        private string _currentKey;
         private GeneratorForm _form;
         private string _externalSummary;
 
@@ -85,6 +88,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _endFrame = Root.Q<IntegerField>("generators-end-frame");
             _layer = Root.Q<IntegerField>("generators-layer");
             _seed = Root.Q<IntegerField>("generators-seed");
+            _group = Root.Q<Toggle>("generators-group");
             _run = Root.Q<Button>("generators-run");
             _reset = Root.Q<Button>("generators-reset");
             _cancel = Root.Q<Button>("cancel");
@@ -105,10 +109,11 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _layer.isDelayed = true;
             _seed.isDelayed = true;
 
-            _startFrame.SubscribeCallbackValue<int>(_ => RefreshEstimate()).AddTo(_disposables);
-            _endFrame.SubscribeCallbackValue<int>(_ => RefreshEstimate()).AddTo(_disposables);
-            _layer.SubscribeCallbackValue<int>(_ => RefreshEstimate()).AddTo(_disposables);
+            _startFrame.SubscribeCallbackValue<int>(_ => ClampContext(clampEndToStart: true)).AddTo(_disposables);
+            _endFrame.SubscribeCallbackValue<int>(_ => ClampContext(clampEndToStart: false)).AddTo(_disposables);
+            _layer.SubscribeCallbackValue<int>(_ => ClampContext(clampEndToStart: false)).AddTo(_disposables);
             _seed.SubscribeCallbackValue<int>(_ => RefreshEstimate()).AddTo(_disposables);
+            _group.SubscribeCallbackValue<bool>(_ => RefreshEstimate()).AddTo(_disposables);
         }
 
         protected override void DisposeImpl()
@@ -119,9 +124,13 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _disposables.Dispose();
         }
 
+        // The list and the form are rebuilt on every Open, so nothing is kept alive while closed
+        // except what the author typed: their parameters, and which generator they were on (Generate
+        // closes the modal, and reopening onto a different generator would look like a reset).
         protected override void HideImpl()
         {
             base.HideImpl();
+            _currentKey = _current?.NameKey;
             ClearForm();
             _list.Clear();
             _listed.Clear();
@@ -138,10 +147,46 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _endFrame.SetValueWithoutNotify(_playData.frameLevel + framerate);
             _layer.SetValueWithoutNotify(ValueRules.DefaultLayer);
             _seed.SetValueWithoutNotify(0);
+            ClampContext(clampEndToStart: false, refresh: false);
 
             RebuildList();
             Show();
         }
+
+        // The window is bounded by the timeline it writes into, not by whatever the author types: a
+        // generator handed an out-of-range window writes objects the format itself rejects
+        // (RuleLevelFrame), and the failure would only surface later, as a level that won't validate.
+        // FrameLength is a COUNT, so the last legal frame is one below it. Inside Prefab Mode the
+        // bound is the template's own FrameLength - that is the timeline being edited there.
+        //
+        // Which end gives way depends on which end was just typed: editing Start pushes End along
+        // (the author is moving the window), editing End pulls it back to Start (the author is
+        // resizing it) - either way the two never cross.
+        private void ClampContext(bool clampEndToStart, bool refresh = true)
+        {
+            if (!_gameData.ValidLevel) return;
+
+            var maxFrame = ActiveFrameLength() - 1;
+            if (maxFrame < 0) maxFrame = 0;
+
+            var start = Math.Clamp(_startFrame.value, 0, maxFrame);
+            var end = Math.Clamp(_endFrame.value, 0, maxFrame);
+            if (clampEndToStart) end = Math.Max(end, start);
+            else start = Math.Min(start, end);
+
+            var layer = Math.Clamp(_layer.value, ValueRules.MinLayer, ValueRules.MaxLayer);
+
+            _startFrame.SetValueWithoutNotify(start);
+            _endFrame.SetValueWithoutNotify(end);
+            _layer.SetValueWithoutNotify(layer);
+
+            if (refresh) RefreshEstimate();
+        }
+
+        private int ActiveFrameLength()
+            => _gameData.ActiveObjectScope is Prefab prefab
+                ? prefab.FrameLength
+                : _gameData.Level.Settings.FrameLength;
 
         private void RebuildList()
         {
@@ -160,7 +205,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
                 return;
             }
 
-            Select(_listed.Contains(_current) ? _current : _listed[0]);
+            Select(FindListed(_currentKey) ?? _listed[0]);
         }
 
         private void AddSection(GeneratorKind kind, string header)
@@ -186,6 +231,15 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             }
         }
 
+        private IScopeGenerator FindListed(string nameKey)
+        {
+            if (string.IsNullOrEmpty(nameKey)) return null;
+            foreach (var generator in _listed)
+                if (generator.NameKey == nameKey)
+                    return generator;
+            return null;
+        }
+
         private void Select(IScopeGenerator generator)
         {
             ClearForm();
@@ -197,6 +251,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
                 parameters = generator.CreateDefaultParameters();
                 _parametersByKey[generator.NameKey] = parameters;
             }
+
+            _group.SetEnabled(generator.Kind == GeneratorKind.Content);
 
             _form = _formBuilder.Build(generator, parameters, _parameters, RefreshEstimate);
             RefreshEstimate();
@@ -286,11 +342,22 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
 
             if (scope == level.Game)
                 return new GeneratorContext(level, _startFrame.value, _endFrame.value,
-                    GetSelectedParentId(), _layer.value, (uint)_seed.value, selection);
+                    GetSelectedParentId(), _layer.value, (uint)_seed.value, selection, GroupName());
 
             return new GeneratorContext(scope, (IObjectIdCounter)scope,
                 level.Settings, level.Resources, _startFrame.value, _endFrame.value,
-                GetSelectedParentId(), _layer.value, (uint)_seed.value, selection);
+                GetSelectedParentId(), _layer.value, (uint)_seed.value, selection, GroupName());
+        }
+
+        // Only a Content generator has anything to group - a Modifier creates nothing, so an enabled
+        // toggle there would produce one empty container and no children. The name is the
+        // generator's own label rather than a field the author fills in: a container called "Radial"
+        // is what the hierarchy needs, and one more text field for it is friction, not control.
+        private string GroupName()
+        {
+            if (_current == null || !_group.value) return null;
+            if (_current.Kind != GeneratorKind.Content) return null;
+            return GeneratorTextService.GeneratorLabel(_current);
         }
 
         private void Run()
@@ -301,7 +368,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             var before = SnapshotSelection();
             var operation = _operationPool.Get<OpRunGenerator>();
             operation.Init(_current, _parametersByKey[_current.NameKey], _startFrame.value, _endFrame.value,
-                GetSelectedParentId(), _layer.value, (uint)_seed.value, before);
+                GetSelectedParentId(), _layer.value, (uint)_seed.value, before, GroupName());
             _editor.Execute(operation, _gameData);
 
             // Selecting what was just generated is a consequence of the run, so it folds into the
@@ -319,7 +386,11 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
                 operation.SelectionSnapshotAfter = after;
             }
 
-            RefreshEstimate();
+            // Closing is part of running: what was generated is now selected in the viewport behind
+            // this modal, and leaving it open hides the one thing the author needs to look at to
+            // decide whether to undo. Running again is one toolbar click away, with the parameters
+            // still there (they outlive the modal, see _parametersByKey).
+            Hide();
         }
 
         private ObjectId[] SnapshotSelection()

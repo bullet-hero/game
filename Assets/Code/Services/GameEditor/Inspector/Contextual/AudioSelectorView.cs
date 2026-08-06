@@ -32,6 +32,7 @@ namespace BH.Services.GameEditor.Inspector.Contextual
 
         private readonly VisualElement _gameDefinedList;
         private readonly VisualElement _userDefinedList;
+        private readonly Button _none;
         private readonly Button _cancel;
         private readonly Button _close;
 
@@ -53,6 +54,7 @@ namespace BH.Services.GameEditor.Inspector.Contextual
 
             _gameDefinedList = Root.Q<VisualElement>("audio-selector-gamedefined-list");
             _userDefinedList = Root.Q<VisualElement>("audio-selector-userdefined-list");
+            _none = Root.Q<Button>("audio-selector-none");
             _cancel = Root.Q<Button>("cancel");
             _close = Root.Q<Button>("close");
         }
@@ -60,6 +62,7 @@ namespace BH.Services.GameEditor.Inspector.Contextual
         protected override void InitializeImpl()
         {
             base.InitializeImpl();
+            _none.SubscribeCallback<ClickEvent>(_ => Pick(AudioResourceId.Null)).AddTo(_disposables);
             _cancel.SubscribeCallback<ClickEvent>(OnCancelClicked).AddTo(_disposables);
             _close.SubscribeCallback<ClickEvent>(OnCancelClicked).AddTo(_disposables);
             _finishedSubscription = _editorAudio.Finished.Subscribe(OnAudioFinished);
@@ -80,11 +83,26 @@ namespace BH.Services.GameEditor.Inspector.Contextual
             _userDefinedList.Clear();
         }
 
-        /// <summary> Opens the picker, highlighting currentAudioResourceId's row if it's in the list (no highlight otherwise), invoking onPicked with the chosen audioResourceId once, or never if cancelled/closed. </summary>
-        public void Open(AudioResourceId currentAudioResourceId, Action<AudioResourceId> onPicked)
+        // allowNone is the caller's decision, not this view's. A generator parameter naming an
+        // optional track ("visualize nothing") legitimately holds Null, but LevelTrack
+        // .AudioResourceId carries [RuleIPrimitiveIntNotNull] - offering None there would build a
+        // level the format's own validator rejects. Off by default so a new caller has to think
+        // about it.
+
+        /// <summary> Opens the picker, highlighting currentAudioResourceId's row if it's in the list
+        /// (no highlight otherwise), invoking onPicked with the chosen audioResourceId once, or never
+        /// if cancelled/closed. With allowNone the picker also offers Null ("no clip"). </summary>
+        public void Open(AudioResourceId currentAudioResourceId, Action<AudioResourceId> onPicked,
+            bool allowNone = false)
         {
             _currentAudioResourceId = currentAudioResourceId;
             _onPicked = onPicked;
+            _none.style.display = allowNone ? DisplayStyle.Flex : DisplayStyle.None;
+            if (currentAudioResourceId.IsValid())
+                _none.SetBorderColor(Color.clear, 0f);
+            else
+                _none.SetBorderColor(_editorSettings.SelectorCurrentColor, // same marker every row uses
+                    _editorSettings.SelectorCurrentBorderWidth);
             Rebuild();
             Show();
         }
