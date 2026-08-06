@@ -356,8 +356,7 @@ namespace BH.Services.GameEditor.Utils
             var names = new List<string>(Enum.GetNames(field.FieldType));
             var editor = new DropdownField(names, Math.Max(names.IndexOf(value.ToString()), 0));
             editor.AddToClassList("dropdown1");
-            editor.style.flexGrow = 1;
-            editor.style.maxWidth = MaxDropdownWidth;
+            StretchDropdown(editor);
             editor.SubscribeCallbackValue<string>(evt => form.Write(field.Name, evt.newValue))
                 .AddTo(form.Disposables);
             return editor;
@@ -395,7 +394,7 @@ namespace BH.Services.GameEditor.Utils
 
             var type = new DropdownField { name = "inspector-text-type" };
             type.AddToClassList("dropdown1");
-            type.style.maxWidth = MaxDropdownWidth;
+            StretchDropdown(type);
             container.Add(type);
 
             var single = new TextField { name = "inspector-text-single" };
@@ -545,11 +544,24 @@ namespace BH.Services.GameEditor.Utils
 
         private const int PreviewSize = 40;
 
-        // A dropdown stretched across the whole parameters column is unreadable and unclickable in
-        // the same way a full-width button is: the list it opens is as wide as the control, so a
-        // 900px-wide "Linear" makes the author cross the panel to change it. Every other editor here
-        // grows freely - only the ones whose useful width is set by their longest ITEM are capped.
-        private const int MaxDropdownWidth = 320;
+        // .dropdown1 (shared Style.uss) sets `align-self: center` plus an 8px margin, so a dropdown
+        // shrink-wraps its current text instead of filling its row - the reason every hand-written
+        // dropdown in the project's UXML overrides `width: 100%; margin: 0`. A code-built one has to
+        // do the same, or it comes out narrow and clipped no matter what the row does.
+        private static void StretchDropdown(DropdownField dropdown)
+        {
+            dropdown.style.alignSelf = Align.Stretch;
+            dropdown.style.width = Length.Percent(100);
+            dropdown.style.flexGrow = 1;
+            dropdown.style.marginTop = 0;
+            dropdown.style.marginRight = 0;
+            dropdown.style.marginBottom = 0;
+            dropdown.style.marginLeft = 0;
+            dropdown.style.paddingTop = 4;
+            dropdown.style.paddingRight = 4;
+            dropdown.style.paddingBottom = 4;
+            dropdown.style.paddingLeft = 4;
+        }
 
         private static string IdLabel(int value) => value == 0 ? "None" : value.ToString();
 

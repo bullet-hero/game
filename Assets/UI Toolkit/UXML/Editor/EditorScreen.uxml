@@ -679,7 +679,8 @@
                         <ui:IntegerField label="End Frame" name="generators-end-frame" class="field1" style="flex-grow: 1; min-width: 45%;"/>
                         <ui:IntegerField label="Layer" name="generators-layer" class="field1" style="flex-grow: 1; min-width: 45%;"/>
                         <ui:IntegerField label="Seed" name="generators-seed" class="field1" style="flex-grow: 1; min-width: 45%;"/>
-                        <ui:Toggle label="Group Into One Object" name="generators-group" class="field1" style="flex-grow: 1; min-width: 45%;"/>
+                        <ui:Toggle label="Group Into One Object" name="generators-group" value="true" class="toggle1 inspector-fields" style="flex-grow: 1; min-width: 45%;"/>
+                        <ui:Toggle label="Layer Per Object" name="generators-split-layers" value="true" class="toggle1 inspector-fields" style="flex-grow: 1; min-width: 45%;"/>
                     </ui:VisualElement>
                 </ui:VisualElement>
             </ui:VisualElement>

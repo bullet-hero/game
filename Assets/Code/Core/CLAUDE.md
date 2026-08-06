@@ -135,6 +135,15 @@ touching level load/save or the runtime data model, it's the map of which SDK ty
     for an object not yet inserted into the scope (timeline rebuild loops, creation previews). It
     guards against parent cycles by object count and `BHLogger.LogWarning`s instead of hanging —
     the SDK's `RuleParentObjectIdValid` doesn't check for cycles yet.
+  - **`HierarchyMath`** is `LayerMath`'s depth counterpart and the single owner of the parent-depth
+    budget: `GetDepth` (chain length **including the object itself** — so an object parented under X
+    has exactly `GetDepth(X)` ancestors), `GetSubtreeHeight`, `GetTemplateDepth`, and the two
+    `WouldExceedDepth` overloads used by `GameEditor`'s `OpLevelObjectParent` (reparent) and
+    `PrefabMaterializer` (materialize/resync). The cap is `LevelRules.MaxObjectDepth` = 15, one below
+    the player's `LevelPlayerSettings.MaxChildInherit` (16, the `stackalloc` in
+    `BuildInstancesParentingJob`) — the spare level is what the editor's own selection/gizmo overlays
+    occupy, and `GamePlayer.Tests/ParentDepthBudgetTests` pins the two constants together. Every walk
+    is bounded, since author data can be cyclic.
 - **Extensions/** — static extension methods operating across the two data shapes (see "Mental
   model" above): `LevelValuesExtensions`/`LevelStateValuesExtensions` (SDK value → `*State`, one-shot
   `UnityEngine.Random`), `StateValuesExtensions` (noise-seeded per-frame resolver),
@@ -263,6 +272,14 @@ for level open/save/delete — see their SDK-facing `Level`/`LevelMeta`/`LevelMe
     whose template-inner id or outer id no longer resolves are skipped, and `Resync` additionally
     garbage-collects `Modifications` keyed on a template object that no longer exists — otherwise
     deleting an object from a template would strand an unreachable, never-cleaned-up override.
+  - **Materialization is depth-checked** (`RefuseTooDeep` → `Utils/HierarchyMath.WouldExceedDepth`):
+    a template's own internal nesting stacks onto the placement's depth, and nested templates stack
+    again, so this is one of the two edits that can push a chain past `LevelRules.MaxObjectDepth`
+    (reparenting is the other). Past that cap the runtime composes an object against a mid-chain
+    ancestor instead of its root — drawn, but in the wrong place, with nothing thrown. A refused
+    `MaterializePlacement` materializes **nothing**; a refused `ResyncPlacement` additionally
+    **destroys** the copies it already had, since keeping them would keep rendering the shape being
+    refused.
   - **`WouldCreateCycle(hostPrefabId, candidatePrefabId, level)`** is checked once per edge as it's
     added (`OpLevelObjectPrefabId`), not by re-validating the whole graph — the existing graph is
     assumed already acyclic. A level-hosted placement (`hostPrefabId == null`) can never create a

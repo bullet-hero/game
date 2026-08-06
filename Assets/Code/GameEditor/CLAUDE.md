@@ -191,7 +191,14 @@ custom state bookkeeping the bases don't model:
   step (three separate `EditObjectOperation`s would need three undo presses to revert one drag).
 - `OpLevelObjectParent` — reparenting can transitively stretch ancestor frame ranges to keep the
   invariant "a parent spans its child's full `[StartFrame, EndFrame]`"; caches every stretched
-  ancestor's old range (parallel lists) so Undo reverts the whole chain atomically.
+  ancestor's old range (parallel lists) so Undo reverts the whole chain atomically. It also
+  **refuses** (no-op Redo + error log) a move that would push a chain past
+  `LevelRules.MaxObjectDepth`: it's the one edit that can breach the depth the runtime can actually
+  walk (`LevelPlayerSettings.MaxChildInherit`, a `stackalloc` in `BuildInstancesParentingJob`), and
+  past it an object silently composes against a mid-chain ancestor. The check is `Core`'s
+  `HierarchyMath.WouldExceedDepth` — shared with `PrefabMaterializer`, the only other edit that can
+  deepen a chain — and counts the new parent's depth **plus the moved subtree's height**, since
+  moving a deep subtree is what actually breaches it.
 - `OpLevelObjectAlignment` — Text alignment's Horizontal+Vertical edited as one logical field.
 - `OpLevelObjectRemoveModifications` / `OpLevelObjectClearModifications` — per-instance override
   removal, see "Per-instance prefab overrides" above.

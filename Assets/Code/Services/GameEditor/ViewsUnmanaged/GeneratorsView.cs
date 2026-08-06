@@ -54,6 +54,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private readonly IntegerField _layer;
         private readonly IntegerField _seed;
         private readonly Toggle _group;
+        private readonly Toggle _splitLayers;
         private readonly Button _run;
         private readonly Button _reset;
         private readonly Button _cancel;
@@ -89,6 +90,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _layer = Root.Q<IntegerField>("generators-layer");
             _seed = Root.Q<IntegerField>("generators-seed");
             _group = Root.Q<Toggle>("generators-group");
+            _splitLayers = Root.Q<Toggle>("generators-split-layers");
             _run = Root.Q<Button>("generators-run");
             _reset = Root.Q<Button>("generators-reset");
             _cancel = Root.Q<Button>("cancel");
@@ -114,6 +116,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _layer.SubscribeCallbackValue<int>(_ => ClampContext(clampEndToStart: false)).AddTo(_disposables);
             _seed.SubscribeCallbackValue<int>(_ => RefreshEstimate()).AddTo(_disposables);
             _group.SubscribeCallbackValue<bool>(_ => RefreshEstimate()).AddTo(_disposables);
+            _splitLayers.SubscribeCallbackValue<bool>(_ => RefreshEstimate()).AddTo(_disposables);
         }
 
         protected override void DisposeImpl()
@@ -252,7 +255,9 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
                 _parametersByKey[generator.NameKey] = parameters;
             }
 
-            _group.SetEnabled(generator.Kind == GeneratorKind.Content);
+            var creates = generator.Kind == GeneratorKind.Content;
+            _group.SetEnabled(creates);
+            _splitLayers.SetEnabled(creates);
 
             _form = _formBuilder.Build(generator, parameters, _parameters, RefreshEstimate);
             RefreshEstimate();
@@ -309,8 +314,30 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
                 return;
             }
 
+            // A run that would add nothing is refused with the reason, not offered as a Generate that
+            // silently does nothing. This is what "gen_beat_flash doesn't work" actually looks like:
+            // it drives off the level's MARKERS, and a level whose only marker sits outside the
+            // window has no beats to flash on - the generator is right to produce nothing, but the
+            // author needs to be told that rather than left pressing a button.
+            if (cost.Objects == 0 && cost.Keyframes == 0 && cost.Resources == 0)
+            {
+                _estimate.text = EmptyRunReason();
+                _run.SetEnabled(false);
+                return;
+            }
+
             _estimate.text = _externalSummary == null ? cost.ToString() : $"{cost} - from {_externalSummary}";
             _run.SetEnabled(true);
+        }
+
+        private string EmptyRunReason()
+        {
+            if (!GeneratorExternalInputsService.NeedsExternalInput(_current))
+                return "Nothing to generate with these parameters";
+
+            return _externalSummary == null
+                ? "No input data - pick a texture/track, or place markers on the beat"
+                : $"Nothing inside this frame range - from {_externalSummary}";
         }
 
         /// <summary> False plus a human-readable reason when the current generator can't run. </summary>
@@ -342,11 +369,13 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
 
             if (scope == level.Game)
                 return new GeneratorContext(level, _startFrame.value, _endFrame.value,
-                    GetSelectedParentId(), _layer.value, (uint)_seed.value, selection, GroupName());
+                    GeneratedParentId(), _layer.value, (uint)_seed.value, selection, GroupName(),
+                    SplitLayers());
 
             return new GeneratorContext(scope, (IObjectIdCounter)scope,
                 level.Settings, level.Resources, _startFrame.value, _endFrame.value,
-                GetSelectedParentId(), _layer.value, (uint)_seed.value, selection, GroupName());
+                GeneratedParentId(), _layer.value, (uint)_seed.value, selection, GroupName(),
+                SplitLayers());
         }
 
         // Only a Content generator has anything to group - a Modifier creates nothing, so an enabled
@@ -360,6 +389,9 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             return GeneratorTextService.GeneratorLabel(_current);
         }
 
+        private bool SplitLayers()
+            => _current != null && _splitLayers.value && _current.Kind == GeneratorKind.Content;
+
         private void Run()
         {
             if (_current == null || !_gameData.ValidLevel) return;
@@ -368,7 +400,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             var before = SnapshotSelection();
             var operation = _operationPool.Get<OpRunGenerator>();
             operation.Init(_current, _parametersByKey[_current.NameKey], _startFrame.value, _endFrame.value,
-                GetSelectedParentId(), _layer.value, (uint)_seed.value, before, GroupName());
+                GeneratedParentId(), _layer.value, (uint)_seed.value, before, GroupName(), SplitLayers());
             _editor.Execute(operation, _gameData);
 
             // Selecting what was just generated is a consequence of the run, so it folds into the
@@ -400,13 +432,11 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             return ids.ToArray();
         }
 
-        // Same rule as EditorView's object creation: only an unambiguous single selection parents
-        // what gets created.
-        private ObjectId GetSelectedParentId()
-        {
-            if (_selection.SelectedCount != 1) return ObjectId.Null;
-            using var ids = _selection.SelectedIds.ToNativeArray(Allocator.Temp);
-            return ids[0];
-        }
+        // Deliberately NOT the selection, unlike EditorView's single-object create. A generator run
+        // is a batch, and dropping a batch under whatever happened to be selected inherits that
+        // object's transform, layer and lifetime - which reads as the generator having produced the
+        // wrong thing. A run parents to the scope root, or to its own container when grouping is on;
+        // the selection still matters, as a Modifier's target set (context.Selection).
+        private static ObjectId GeneratedParentId() => ObjectId.Null;
     }
 }

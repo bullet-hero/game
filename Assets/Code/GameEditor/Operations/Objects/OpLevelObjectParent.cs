@@ -7,6 +7,7 @@ using BH.SDK.Models.Interfaces;
 using BH.SDK.Models.Objects;
 using BH.SDK.Models.Primitives;
 using BH.SDK.Rules;
+using BH.Shared.Logging;
 using Unity.Mathematics;
 
 namespace BH.GameEditor.Operations.Objects
@@ -71,6 +72,21 @@ namespace BH.GameEditor.Operations.Objects
             var child = scope.Objects[ObjectId];
             _cachedOldParentId = child.ParentObjectId;
             _cachedOldLayer = child.Layer;
+
+            // The runtime walks a parent chain into a fixed-size stack (LevelPlayerSettings
+            // .MaxChildInherit) and, past it, composes an object against a mid-chain ancestor rather
+            // than its root - silently wrong geometry. LevelRules.MaxObjectDepth is that ceiling
+            // minus the level the editor's own overlays occupy, and a reparent is the one edit that
+            // can breach it, so it is refused here rather than left to the validator to report after
+            // the fact. Refusing = a no-op Redo, which stays consistent under Undo.
+            if (HierarchyMath.WouldExceedDepth(scope, ObjectId, _newParentId))
+            {
+                BHLogger.LogError<OpLevelObjectParent>(
+                    $"Reparenting {ObjectId.value} would make a chain deeper than " +
+                    $"{LevelRules.MaxObjectDepth} - refused");
+                _newParentId = _cachedOldParentId;
+                return;
+            }
 
             // Layer is local to the immediate parent everywhere (see BH.Core.Utils.LayerMath) - a
             // reparent alone would otherwise silently change the child's EFFECTIVE/global layer

@@ -1,9 +1,12 @@
 using System.Collections.Generic;
 using BH.SDK.Models;
 using BH.SDK.Models.Interfaces;
+using BH.Core.Utils;
 using BH.SDK.Models.Objects;
 using BH.SDK.Models.Primitives;
+using BH.SDK.Rules;
 using BH.SDK.Utils;
+using BH.Shared.Logging;
 using BH.Shared.Utils;
 
 namespace BH.Core.Services
@@ -32,6 +35,7 @@ namespace BH.Core.Services
             Level level, bool syncLevelState, ref LevelState levelState)
         {
             if (!level.Resources.Prefabs.TryGetValue(placement.PrefabId, out var template)) return;
+            if (RefuseTooDeep(placement, template, hostScope)) return;
 
             foreach (var innerObj in template.Objects.Values)
             {
@@ -49,6 +53,23 @@ namespace BH.Core.Services
             var framerate = level.Settings.Framerate;
             foreach (var outerId in placement.ObjectIds.Values)
                 _levelStateBuilder.AddObject(hostScope.Objects[outerId], ref levelState, framerate);
+        }
+
+        // Materialization is the second edit that can deepen a parent chain (reparenting is the
+        // other, see GameEditor's OpLevelObjectParent): the template's own internal depth stacks
+        // onto the placement's, and nested templates stack again, each flattened into the host. Past
+        // LevelRules.MaxObjectDepth the runtime composes an object against a mid-chain ancestor
+        // instead of its root - drawn, but in the wrong place, with nothing thrown anywhere. Refusing
+        // leaves the placement materializing NOTHING, which is visibly wrong and easy to act on,
+        // rather than subtly wrong and easy to miss.
+        private static bool RefuseTooDeep(PrefabObject placement, Prefab template, IObjectScope hostScope)
+        {
+            if (!HierarchyMath.WouldExceedDepth(hostScope, placement, template)) return false;
+
+            BHLogger.LogError<PrefabMaterializer>(
+                $"Prefab {placement.PrefabId.value} under object {placement.ObjectId.value} would " +
+                $"nest deeper than {LevelRules.MaxObjectDepth} - not materialized");
+            return true;
         }
 
         // Used for X -> null, and as the first half of X -> Y.
@@ -153,6 +174,16 @@ namespace BH.Core.Services
         private void ResyncPlacement(PrefabObject placement, Prefab template, IObjectScope hostScope,
             IObjectIdCounter hostCounter, int framerate, bool syncLevelState, ref LevelState levelState)
         {
+            // A template that grew too deep for its placement's position in the hierarchy tears its
+            // materialized copies down instead of refreshing them. Leaving them would keep rendering
+            // a subtree the runtime can no longer compose correctly, and refreshing them would write
+            // exactly the shape that is being refused.
+            if (RefuseTooDeep(placement, template, hostScope))
+            {
+                DestroyPlacement(placement, hostScope, syncLevelState, ref levelState);
+                return;
+            }
+
             var changedOuterIds = new List<ObjectId>();
 
             foreach (var innerObj in template.Objects.Values)

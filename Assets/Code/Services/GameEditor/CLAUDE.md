@@ -316,8 +316,16 @@ adding a generator means adding a class in the SDK and nothing at all here.
   `LevelRules.MaxObjects`), then one `OpRunGenerator` per Generate, after which the modal **closes**
   (what it generated is now selected behind it). The start/end frame, layer and seed live on this
   screen, **not** in any generator's parameters — every generator needs those four, and so is
-  "Group Into One Object" (`GeneratorContext`'s grouping, named after the generator's own label;
-  disabled for Modifiers, which create nothing to group). All four are
+  "Group Into One Object" (`GeneratorContext`'s grouping, named after the generator's own label) and
+  "Layer Per Object" (its layer split) — both **on by default**, both disabled for Modifiers, which
+  create nothing to group or spread. A generated run is **never parented to the selection** (unlike
+  `EditorView`'s single-object create): a batch inheriting whatever happened to be selected takes on
+  its transform, layer and lifetime, which reads as the generator having produced the wrong thing —
+  it parents to the scope root, or to its own container. The selection still feeds a Modifier's
+  target set. A run that would add nothing is refused with the reason rather
+  than offered as a Generate that silently does nothing — which is what an `ExternalAnalysis`
+  generator with no usable data looks like (`gen_beat_flash` needs **markers inside the window**:
+  markers are this project's beat grid, there is no detector). All four numeric fields are
   clamped on edit, not on run: frames into `[0, FrameLength - 1]` of whichever timeline is active
   (the *template's* `FrameLength` inside Prefab Mode) and never crossing each other, layer into
   `ValueRules.[Min|Max]Layer` — an out-of-range window makes objects the format then rejects

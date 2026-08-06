@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using BH.Core;
 using BH.Core.Services;
@@ -106,6 +107,12 @@ namespace BH.Services.GameEditor.Services
             return true;
         }
 
+        // Two things make this more than a GetPixels32 call. A game-defined texture is a SUB-RECT of
+        // a shared atlas (RegistryManager hands back the atlas plus a uv scale/offset), so reading
+        // the Texture2D whole would convert the entire 2048px atlas instead of the picked sprite.
+        // And that atlas is imported without Read/Write, so GetPixels32 throws outright - which is
+        // what the author hit. Both are solved by the same GPU path: blit the uv rect into a small
+        // RenderTexture and read THAT back, which works regardless of the source's import settings.
         private bool TryFillTexture(IPixelTextureInput input)
         {
             if (input.Source.value == TextureResourceId.NullValue) return false;
@@ -114,34 +121,66 @@ namespace BH.Services.GameEditor.Services
 
             try
             {
-                input.Texture = ToPixelTexture(texture);
+                // (scale.x, scale.y, offset.z, offset.w) - see TextureRegistry.Register.
+                var uv = entry.Item3;
+                input.Texture = ToPixelTexture(texture, new Rect(uv.z, uv.w, uv.x, uv.y));
                 return input.Texture != null;
             }
-            catch (UnityException exception)
+            catch (Exception exception)
             {
-                // An unreadable texture (Read/Write disabled on import) throws rather than returning
-                // null. That is an import setting on the author's own asset, not a bug here.
+                // Never let this take the estimate down with it: Fill runs on every keystroke in the
+                // generator form, and a texture that cannot be read is a "produces nothing" case,
+                // not an error the author can act on mid-edit.
                 BHLogger.LogWarning<GeneratorExternalInputsService>(
-                    $"Texture {input.Source.value} is not readable: {exception.Message}");
+                    $"Texture {input.Source.value} could not be read: {exception.Message}");
                 return false;
             }
         }
 
-        // BulletHeroSDK.UnityExtensions already has exactly this conversion (ResourceExtensions
-        // .ToPixelTexture), but this assembly does not reference that asmdef and only the author
-        // adds assembly references (project Rule 5). Six lines here beats blocking on that; if the
-        // reference is ever added, delete this and call the extension instead.
-        private static PixelTexture ToPixelTexture(Texture2D texture)
+        // BulletHeroSDK.UnityExtensions already has a Texture2D->PixelTexture conversion
+        // (ResourceExtensions.ToPixelTexture), but this assembly does not reference that asmdef and
+        // only the author adds assembly references (project Rule 5) - and it would not do the atlas
+        // cropping or the unreadable-source path anyway.
+        private static PixelTexture ToPixelTexture(Texture2D texture, Rect uv)
         {
-            var source = texture.GetPixels32();
-            var pixels = new Pixel[source.Length];
-            for (var i = 0; i < source.Length; i++)
+            var width = Mathf.Clamp(Mathf.RoundToInt(texture.width * uv.width), 1, MaxSide);
+            var height = Mathf.Clamp(Mathf.RoundToInt(texture.height * uv.height), 1, MaxSide);
+
+            var target = RenderTexture.GetTemporary(width, height, 0, RenderTextureFormat.ARGB32,
+                RenderTextureReadWrite.Linear);
+            var previous = RenderTexture.active;
+            Texture2D readable = null;
+            try
             {
-                var color = source[i];
-                pixels[i] = new Pixel(color.r, color.g, color.b, color.a);
+                // Graphics.Blit's scale/offset is exactly the atlas uv rect, so the sub-rect lands
+                // in the whole target - no manual pixel offsetting afterwards.
+                Graphics.Blit(texture, target, new Vector2(uv.width, uv.height), new Vector2(uv.x, uv.y));
+
+                RenderTexture.active = target;
+                readable = new Texture2D(width, height, TextureFormat.RGBA32, false);
+                readable.ReadPixels(new Rect(0, 0, width, height), 0, 0);
+                readable.Apply(false, false);
+
+                var source = readable.GetPixels32();
+                var pixels = new Pixel[source.Length];
+                for (var i = 0; i < source.Length; i++)
+                {
+                    var color = source[i];
+                    pixels[i] = new Pixel(color.r, color.g, color.b, color.a);
+                }
+                return new PixelTexture(width, height, pixels);
             }
-            return new PixelTexture(texture.width, texture.height, pixels);
+            finally
+            {
+                RenderTexture.active = previous;
+                RenderTexture.ReleaseTemporary(target);
+                if (readable != null) UnityEngine.Object.Destroy(readable);
+            }
         }
+
+        // The SDK caps a converted image at 256 a side anyway (TextureObjectsGenerator.MaxSide), and
+        // an atlas read back at full size is a 4-megapixel allocation on every estimate refresh.
+        private const int MaxSide = 256;
 
         private AudioResourceId FirstTrackResource()
         {
