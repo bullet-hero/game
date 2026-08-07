@@ -8,6 +8,9 @@ namespace BH.Services.Shared.Avatars
     [Serializable]
     public struct AvatarInitData
     {
+        /// <summary> Root layer of the whole avatar, the midpoint of its (-1, 0) band </summary>
+        public const float BaseLayer = -0.5f;
+
         [Header("Core")]
         public RectTransform2D objectTransform;
         public RectTransform2D backgroundShadowTransform;
@@ -48,9 +51,18 @@ namespace BH.Services.Shared.Avatars
         public RectTransform2D leftHandTransform;
         public RectTransform2D rightHandTransform;
 
+        // The avatar always renders inside the (-1, 0) layer band, so level content on layer 0 is
+        // guaranteed to draw in front of it and content on layer -1 behind it. BaseLayer is that
+        // band's midpoint and belongs to the root object only - every other part is a child and its
+        // layer is parent-relative (RectTransform2D.Apply does layer += parent.layer), so each child
+        // offset authored in AvatarSettings must stay inside +/-0.5 or the avatar leaks out of the
+        // band. The damage effect is the one exception: AvatarData.Add parents it to ObjectId.Null
+        // (it stays at the world position it was spawned at, see AvatarRunData.damageEffectPosition),
+        // so its layer is absolute and carries BaseLayer itself instead of an offset.
+
         public static AvatarInitData Default => new()
         {
-            objectTransform = RectTransform2D.Default,
+            objectTransform = BaseLayerTransform,
             backgroundShadowTransform = RectTransform2D.Default,
             backgroundTransform = RectTransform2D.Default,
             
@@ -58,7 +70,7 @@ namespace BH.Services.Shared.Avatars
             moveEffectState = EffectState.Default,
             dashEffectTransform = RectTransform2D.Default,
             dashEffectState = EffectState.Default,
-            damageEffectTransform = RectTransform2D.Default,
+            damageEffectTransform = BaseLayerTransform,
             damageEffectState = EffectState.Default,
             
             eyesContainerTransform = RectTransform2D.Default,
@@ -85,5 +97,16 @@ namespace BH.Services.Shared.Avatars
             leftHandTransform = RectTransform2D.Default,
             rightHandTransform = RectTransform2D.Default,
         };
+
+        /// <summary> Default transform sitting on <see cref="BaseLayer"/> instead of layer 0 </summary>
+        private static RectTransform2D BaseLayerTransform
+        {
+            get
+            {
+                var transform = RectTransform2D.Default;
+                transform.layer = BaseLayer;
+                return transform;
+            }
+        }
     }
 }
