@@ -1,6 +1,8 @@
 using System;
 using BH.Core;
 using BH.Core.Services;
+using BH.Core.Utils;
+using BH.SDK.Models.Enum.Resources;
 using BH.SDK.Models.Primitives.Resources;
 using BH.Services.GameEditor.Settings;
 using BH.Services.Shared;
@@ -32,6 +34,7 @@ namespace BH.Services.GameEditor.Inspector.Contextual
         private readonly GameData _gameData;
         private readonly GameResources _gameResources;
         private readonly RegistryManager _registryManager;
+        private readonly GameResourceMetaRegistry _gameResourceMeta;
         private readonly EditorSettings _editorSettings;
 
         private readonly VisualElement _gameDefinedGrid;
@@ -44,11 +47,13 @@ namespace BH.Services.GameEditor.Inspector.Contextual
         private TextureResourceId _currentTextureResourceId = TextureResourceId.Null;
 
         public TextureSelectorView(GameData gameData, GameResources gameResources,
-            RegistryManager registryManager, EditorSettings editorSettings, VisualElement root) : base(root)
+            RegistryManager registryManager, GameResourceMetaRegistry gameResourceMeta,
+            EditorSettings editorSettings, VisualElement root) : base(root)
         {
             _gameData = gameData;
             _gameResources = gameResources;
             _registryManager = registryManager;
+            _gameResourceMeta = gameResourceMeta;
             _editorSettings = editorSettings;
 
             _gameDefinedGrid = Root.Q<VisualElement>("texture-selector-gamedefined-grid");
@@ -110,6 +115,14 @@ namespace BH.Services.GameEditor.Inspector.Contextual
             cell.style.marginBottom = 2;
             cell.style.marginLeft = 2;
             cell.style.position = Position.Relative;
+
+            // A cell is 64px of picture with an id in the corner - there is no room for a license
+            // line, so it goes in the tooltip. The Metadata tab is where licensing is actually read;
+            // this is a reminder at the moment of picking.
+            if (textureResourceId.IsGameDefined()
+                && _gameResourceMeta.TryGet(ResourceType.Texture, textureResourceId.value, out var metaEntry))
+                cell.tooltip = LicensingDisplayUtils.GetGameResourceSummary(metaEntry);
+
             if (textureResourceId == _currentTextureResourceId)
                 cell.SetBorderColor(_editorSettings.SelectorCurrentColor, _editorSettings.SelectorCurrentBorderWidth);
 

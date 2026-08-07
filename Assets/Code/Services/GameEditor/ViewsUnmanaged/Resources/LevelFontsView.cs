@@ -1,6 +1,8 @@
 using System.Collections;
 using System.Collections.Generic;
 using System.Threading;
+using BH.GameEditor;
+using BH.GameEditor.Services;
 using BH.SDK.Models.Enum.Resources;
 using BH.SDK.Models.Primitives.Resources;
 using BH.SDK.Models.Resources;
@@ -19,12 +21,17 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         private readonly List<FontResource> _resources = new();
 
         public LevelFontsView(GameData gameData, LevelResourcesService resourcesService,
-            FileSystemService fileSystem, EditorSettings editorSettings, VisualElement root)
+            FileSystemService fileSystem, EditorSettings editorSettings,
+            ResourceMetaEditorView metaEditor, LevelEditor levelEditor, OperationPool operationPool,
+            VisualElement root)
             : base(gameData, resourcesService, fileSystem, editorSettings,
+                metaEditor, levelEditor, operationPool,
                 "resources-fonts-list", "resources-fonts-uri-type", "resources-fonts-uri",
                 "resources-fonts-browse", "resources-fonts-add", root)
         {
         }
+
+        protected override ResourceType MetaResourceType => ResourceType.Font;
 
         protected override string BrowseTitle => "Select Font";
         protected override string BrowseExtensions => "ttf,otf";

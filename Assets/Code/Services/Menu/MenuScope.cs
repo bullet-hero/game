@@ -37,6 +37,10 @@ namespace BH.Services.Menu
             builder.RegisterView<SettingsView>(root, "settings-screen");
             builder.RegisterView<ErrorView>(root, "error-screen");
             builder.RegisterView<LevelsView>(root, "levels-screen");
+            // Declared inside LevelView.uxml, so they live and die with that screen - only ever
+            // opened from there, and LevelView injects them to close them on the way out.
+            builder.RegisterView<LevelAuthorsView>(root, "level-authors-view");
+            builder.RegisterView<LevelLicensesView>(root, "level-licenses-view");
             builder.RegisterView<LevelView>(root, "level-view");
         }
     }

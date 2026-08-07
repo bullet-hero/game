@@ -88,6 +88,13 @@
                     </Bindings>
                 </ui:Toggle>
             </ui:VisualElement>
+            <ui:Label text="Info" name="rating-header" class="text1" style="font-size: 24px; margin-top: 8px;"/>
+            <ui:VisualElement name="rating-container" style="flex-direction: row; align-items: center; flex-grow: 0;">
+                <ui:Label text="Not rated" name="age-rating" class="text1" style="font-size: 32px; -unity-font-style: bold; margin-right: 12px;"/>
+                <ui:Label text="" name="content-descriptors" class="text1" style="font-size: 20px; flex-grow: 1; flex-shrink: 1; white-space: normal;"/>
+            </ui:VisualElement>
+            <ui:Button text="Authors" name="authors" class="btn1" style="width: 100%; margin-top: 8px;"/>
+            <ui:Button text="Licenses" name="licenses" class="btn1" style="width: 100%;"/>
         </ui:VisualElement>
         <ui:VisualElement name="info" style="flex-grow: 1; width: 70%;">
             <ui:VisualElement name="core-container" style="flex-grow: 1; height: 100%; flex-direction: row; width: 100%;">
@@ -98,6 +105,20 @@
                 </ui:VisualElement>
             </ui:VisualElement>
             <ui:VisualElement name="additional-container" style="flex-grow: 1; height: 100%;"/>
+        </ui:VisualElement>
+    </ui:VisualElement>
+    <ui:VisualElement name="level-authors-view" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background-color: rgba(0, 0, 0, 0.5); display: none;">
+        <ui:VisualElement name="window" class="bg1" style="position: absolute; top: 5%; right: 15%; bottom: 5%; left: 15%; padding-top: 10px; padding-right: 10px; padding-bottom: 10px; padding-left: 10px;">
+            <ui:Label text="Authors" class="text1" style="font-size: 36px; -unity-text-align: middle-center;"/>
+            <ui:ScrollView vertical-scroller-visibility="Auto" name="authors-list" class="scrollview1" style="flex-grow: 1;"/>
+            <ui:Button text="Close" name="close" class="btn1" style="width: 100%; margin-top: 8px;"/>
+        </ui:VisualElement>
+    </ui:VisualElement>
+    <ui:VisualElement name="level-licenses-view" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background-color: rgba(0, 0, 0, 0.5); display: none;">
+        <ui:VisualElement name="window" class="bg1" style="position: absolute; top: 5%; right: 15%; bottom: 5%; left: 15%; padding-top: 10px; padding-right: 10px; padding-bottom: 10px; padding-left: 10px;">
+            <ui:Label text="Licenses" class="text1" style="font-size: 36px; -unity-text-align: middle-center;"/>
+            <ui:ScrollView vertical-scroller-visibility="Auto" name="licenses-list" class="scrollview1" style="flex-grow: 1;"/>
+            <ui:Button text="Close" name="close" class="btn1" style="width: 100%; margin-top: 8px;"/>
         </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>

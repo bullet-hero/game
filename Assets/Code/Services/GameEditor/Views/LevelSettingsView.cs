@@ -29,11 +29,13 @@ namespace BH.Services.GameEditor.Views
 
         private readonly Button _close;
         private readonly Button _quit;
+        private readonly Button _save;
         private readonly Button _openSaveFolder;
         private readonly ButtonMaskGroupWrapper _buttonGroupWrapper;
 
         private readonly EditorLevelView _levelView;
         private readonly LevelMetadataView _metadataView;
+        private readonly ResourceMetaEditorView _resourceMetaEditorView;
         private readonly LevelTexturesView _texturesView;
         private readonly LevelFontsView _fontsView;
         private readonly LevelAudiosView _audiosView;
@@ -53,7 +55,8 @@ namespace BH.Services.GameEditor.Views
 
         private readonly CompositeDisposable _disposables;
 
-        public LevelSettingsView(EditorLevelView levelView, LevelMetadataView metadataView, LevelTexturesView texturesView,
+        public LevelSettingsView(EditorLevelView levelView, LevelMetadataView metadataView,
+            ResourceMetaEditorView resourceMetaEditorView, LevelTexturesView texturesView,
             LevelFontsView fontsView, LevelAudiosView audiosView, LevelCollidersView collidersView,
             CompositeColliderEditorView colliderEditorView, ColliderLibraryBrowserView colliderLibraryBrowserView,
             LevelThemesView themesView,
@@ -70,10 +73,12 @@ namespace BH.Services.GameEditor.Views
             _fileSystem = fileSystem;
             _close = Root.Q<Button>("close");
             _quit = Root.Q<Button>("quit");
+            _save = Root.Q<Button>("save");
             _openSaveFolder = Root.Q<Button>("open-save-folder");
 
             _levelView = levelView;
             _metadataView = metadataView;
+            _resourceMetaEditorView = resourceMetaEditorView;
             _texturesView = texturesView;
             _fontsView = fontsView;
             _audiosView = audiosView;
@@ -93,6 +98,9 @@ namespace BH.Services.GameEditor.Views
 
             AddChild(_levelView);
             AddChild(_metadataView);
+            // Opened from the Metadata tab, never by the tab button group - same treatment as the
+            // library browser modals below.
+            AddChild(_resourceMetaEditorView);
             AddChild(_texturesView);
             AddChild(_fontsView);
             AddChild(_audiosView);
@@ -122,6 +130,7 @@ namespace BH.Services.GameEditor.Views
             base.InitializeImpl();
             _close.SubscribeCallback<ClickEvent>(Close).AddTo(_disposables);
             _quit.SubscribeCallback<ClickEvent>(Quit).AddTo(_disposables);
+            _save.SubscribeCallback<ClickEvent>(OnSaveClicked).AddTo(_disposables);
             _openSaveFolder.SubscribeCallback<ClickEvent>(OnOpenSaveFolderClicked).AddTo(_disposables);
             
             _buttonGroupWrapper.Add(Root, "play", _levelView);
@@ -167,6 +176,12 @@ namespace BH.Services.GameEditor.Views
         {
             await _editor.Save();
             _scopeManager.Load("Menu");
+        }
+        // Saving without leaving: Quit below saves too, but an author who just filled in a page of
+        // metadata wants it on disk before continuing, not after closing the screen.
+        private async void OnSaveClicked(ClickEvent evt)
+        {
+            await _editor.Save();
         }
         private void OnOpenSaveFolderClicked(ClickEvent evt)
         {

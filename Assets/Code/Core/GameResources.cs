@@ -72,5 +72,19 @@ namespace BH.Core
         
         [SerializeField] private EffectDataPresetScriptable[] _effectDataPresets = Array.Empty<EffectDataPresetScriptable>();
         public IReadOnlyList<EffectDataPresetScriptable> EffectDataPresets => _effectDataPresets;
+
+        // One list per resource family, because which family an asset applies to is decided by the
+        // list it sits in rather than by a field on the asset - see GameResourceMetaScriptable.
+        // Order here is the order attribution is shown in: Textures, Audios, Fonts.
+
+        [Header("Licensing")]
+        [SerializeField] private GameResourceMetaScriptable[] _textureMetas = Array.Empty<GameResourceMetaScriptable>();
+        public IReadOnlyList<GameResourceMetaScriptable> TextureMetas => _textureMetas;
+
+        [SerializeField] private GameResourceMetaScriptable[] _audioMetas = Array.Empty<GameResourceMetaScriptable>();
+        public IReadOnlyList<GameResourceMetaScriptable> AudioMetas => _audioMetas;
+
+        [SerializeField] private GameResourceMetaScriptable[] _fontMetas = Array.Empty<GameResourceMetaScriptable>();
+        public IReadOnlyList<GameResourceMetaScriptable> FontMetas => _fontMetas;
     }
 }

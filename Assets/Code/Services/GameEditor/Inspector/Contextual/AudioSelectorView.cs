@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using BH.Core;
 using BH.Core.Services;
+using BH.Core.Utils;
+using BH.SDK.Models.Enum.Resources;
 using BH.SDK.Models.Primitives.Resources;
 using BH.Services.GameEditor.Services;
 using BH.Services.GameEditor.Settings;
@@ -28,6 +30,7 @@ namespace BH.Services.GameEditor.Inspector.Contextual
         private readonly GameResources _gameResources;
         private readonly RegistryManager _registryManager;
         private readonly EditorAudioService _editorAudio;
+        private readonly GameResourceMetaRegistry _gameResourceMeta;
         private readonly EditorSettings _editorSettings;
 
         private readonly VisualElement _gameDefinedList;
@@ -44,12 +47,14 @@ namespace BH.Services.GameEditor.Inspector.Contextual
         private AudioResourceId _currentAudioResourceId = AudioResourceId.Null;
 
         public AudioSelectorView(GameData gameData, GameResources gameResources, RegistryManager registryManager,
-            EditorAudioService editorAudio, EditorSettings editorSettings, VisualElement root) : base(root)
+            EditorAudioService editorAudio, GameResourceMetaRegistry gameResourceMeta,
+            EditorSettings editorSettings, VisualElement root) : base(root)
         {
             _gameData = gameData;
             _gameResources = gameResources;
             _registryManager = registryManager;
             _editorAudio = editorAudio;
+            _gameResourceMeta = gameResourceMeta;
             _editorSettings = editorSettings;
 
             _gameDefinedList = Root.Q<VisualElement>("audio-selector-gamedefined-list");
@@ -136,7 +141,14 @@ namespace BH.Services.GameEditor.Inspector.Contextual
             SetIcon(playButton, false);
             row.Add(playButton);
 
-            var label = new Label($"AudioResourceId={audioResourceId.value}") { pickingMode = PickingMode.Ignore };
+            // Licensing is shown only for game-defined clips: a level's own audio is described by
+            // its ResourceMeta record, which the author edits on the Metadata tab.
+            var licensing = audioResourceId.IsGameDefined()
+                && _gameResourceMeta.TryGet(ResourceType.Audio, audioResourceId.value, out var entry)
+                ? $" - {LicensingDisplayUtils.GetGameResourceSummary(entry)}"
+                : string.Empty;
+
+            var label = new Label($"AudioResourceId={audioResourceId.value}{licensing}") { pickingMode = PickingMode.Ignore };
             label.AddToClassList("text1");
             label.style.flexGrow = 1;
             row.Add(label);

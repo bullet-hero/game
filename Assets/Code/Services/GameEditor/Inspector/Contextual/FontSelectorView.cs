@@ -1,6 +1,8 @@
 using System;
 using BH.Core;
 using BH.Core.Services;
+using BH.Core.Utils;
+using BH.SDK.Models.Enum.Resources;
 using BH.SDK.Models.Primitives.Resources;
 using BH.Services.GameEditor.Settings;
 using BH.Services.Shared;
@@ -33,17 +35,21 @@ namespace BH.Services.GameEditor.Inspector.Contextual
         private readonly Button _close;
 
         private readonly CompositeDisposable _disposables = new(8);
+        private readonly GameResourceMetaRegistry _gameResourceMeta;
+
         private Action<FontResourceId> _onPicked;
         private FontResourceId _currentFontResourceId = FontResourceId.Null;
 
         public FontSelectorView(GameData gameData, GameResources gameResources,
             RegistryManager registryManager, ResourceManager resourceManager,
-            EditorSettings editorSettings, VisualElement root) : base(root)
+            GameResourceMetaRegistry gameResourceMeta, EditorSettings editorSettings,
+            VisualElement root) : base(root)
         {
             _gameData = gameData;
             _gameResources = gameResources;
             _registryManager = registryManager;
             _resourceManager = resourceManager;
+            _gameResourceMeta = gameResourceMeta;
             _editorSettings = editorSettings;
 
             _gameDefinedList = Root.Q<VisualElement>("font-selector-gamedefined-list");
@@ -99,7 +105,14 @@ namespace BH.Services.GameEditor.Inspector.Contextual
             var name = fontResourceId.IsUserDefined()
                 ? _resourceManager.GetUri(_registryManager.GetResourceId_Font(fontResourceId))
                 : _registryManager.Fonts.TryGetFont(fontResourceId, out var font) ? font.name : "?";
-            var button = new Button(() => Pick(fontResourceId)) { text = $"{name} ({fontResourceId})" };
+            // Licensing is shown only for game-defined fonts: a level's own font is described by
+            // its ResourceMeta record, which the author edits on the Metadata tab.
+            var licensing = fontResourceId.IsGameDefined()
+                && _gameResourceMeta.TryGet(ResourceType.Font, fontResourceId.value, out var entry)
+                ? $" - {LicensingDisplayUtils.GetGameResourceSummary(entry)}"
+                : string.Empty;
+
+            var button = new Button(() => Pick(fontResourceId)) { text = $"{name} ({fontResourceId}){licensing}" };
             button.AddToClassList("btn1");
             button.style.marginTop = 2;
             button.style.marginBottom = 2;

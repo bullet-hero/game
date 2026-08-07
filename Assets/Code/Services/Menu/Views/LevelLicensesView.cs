@@ -1,0 +1,211 @@
+using System;
+using System.Collections.Generic;
+using BH.Core.Extensions;
+using BH.Core.Models.Scriptables;
+using BH.Core.Services;
+using BH.Core.Utils;
+using BH.SDK.Models.Enum.Resources;
+using BH.SDK.Models.Meta;
+using BH.Services.Shared;
+using SimpleUITK;
+using UnityEngine.InputSystem;
+using UnityEngine.UIElements;
+
+namespace BH.Services.Menu.Views
+{
+    // The credits screen: who made the things a level is built out of. Two sections, in this order -
+    // the level's own custom resources (LevelMeta.ResourcesMeta, the attribution its author owes) and
+    // then everything shipped with the game (GameResourceMetaRegistry, the attribution the game owes).
+    // Each is grouped by family in the same fixed order, Textures then Audios then Fonts.
+    //
+    // The game half lists EVERY licensing asset, not just the ones this level happens to use.
+    // Narrowing it would mean opening level.json, and metadata.json exists precisely so a level's
+    // presentation costs nothing to show - a browser listing hundreds of levels cannot afford to
+    // read each one's contents. These credits are owed for shipping the resources at all, not for
+    // one level referencing them.
+    //
+    // A modal (ManagedMode.View) rather than part of LevelView: it is a wall of text nobody reads
+    // while choosing a difficulty, and it must not push the play options off screen.
+
+    public class LevelLicensesView : View
+    {
+        private static readonly ResourceType[] FamilyOrder =
+        {
+            ResourceType.Texture, ResourceType.Audio, ResourceType.Font,
+        };
+
+        private readonly GameData _gameData;
+        private readonly GameResourceMetaRegistry _gameResourceMeta;
+        private readonly KeybindingsService _keybindings;
+
+        private readonly ScrollView _list;
+        private readonly Button _close;
+
+        public LevelLicensesView(GameData gameData, GameResourceMetaRegistry gameResourceMeta,
+            KeybindingsService keybindings, VisualElement root) : base(root, ManagedMode.View)
+        {
+            _gameData = gameData;
+            _gameResourceMeta = gameResourceMeta;
+            _keybindings = keybindings;
+
+            _list = Root.Q<ScrollView>("licenses-list");
+            _close = Root.Q<Button>("close");
+        }
+
+        protected override void InitializeImpl()
+        {
+            base.InitializeImpl();
+            _close.RegisterCallback<ClickEvent>(Close);
+        }
+        protected override void DisposeImpl()
+        {
+            base.DisposeImpl();
+            _close.UnregisterCallback<ClickEvent>(Close);
+        }
+
+        private IDisposable _cancelDisposable;
+        protected override void ShowImpl()
+        {
+            base.ShowImpl();
+            _cancelDisposable = _keybindings.SubscribeCancel(Close);
+            Rebuild();
+        }
+        protected override void HideImpl()
+        {
+            base.HideImpl();
+            _cancelDisposable?.Dispose();
+            _list.Clear();
+        }
+
+        private void Rebuild()
+        {
+            _list.Clear();
+            AppendLevelResources();
+            AppendGameResources();
+        }
+
+        private void AppendLevelResources()
+        {
+            if (_gameData.MetaInfo.IsNotValid()) return;
+
+            var records = _gameData.MetaInfo.Meta.ResourcesMeta;
+            if (records == null || records.Count == 0) return;
+
+            var byFamily = new Dictionary<ResourceType, List<VisualElement>>();
+            foreach (var record in records)
+            {
+                if (record == null) continue;
+                Bucket(byFamily, record.ResourceType, CreateRecordRow(record));
+            }
+
+            AppendSection("Level Resources", byFamily);
+        }
+
+        private void AppendGameResources()
+        {
+            var byFamily = new Dictionary<ResourceType, List<VisualElement>>();
+            foreach (var resourceType in FamilyOrder)
+            {
+                foreach (var entry in _gameResourceMeta.GetAll(resourceType))
+                {
+                    if (entry == null) continue;
+                    Bucket(byFamily, resourceType, CreateGameResourceRow(entry));
+                }
+            }
+
+            AppendSection("Game Resources", byFamily);
+        }
+
+        private static void Bucket(Dictionary<ResourceType, List<VisualElement>> byFamily,
+            ResourceType resourceType, VisualElement row)
+        {
+            if (!byFamily.TryGetValue(resourceType, out var rows))
+            {
+                rows = new List<VisualElement>();
+                byFamily.Add(resourceType, rows);
+            }
+            rows.Add(row);
+        }
+
+        // A section with nothing in it is not rendered at all - an empty heading reads as something
+        // that failed to load rather than something a level legitimately has none of.
+        private void AppendSection(string title, Dictionary<ResourceType, List<VisualElement>> byFamily)
+        {
+            if (byFamily.Count == 0) return;
+
+            _list.Add(CreditRowFactory.CreateHeader(title, 28));
+
+            foreach (var resourceType in FamilyOrder)
+                AppendFamily(resourceType, byFamily);
+
+            // Whatever the fixed order doesn't name (Bytes, Text) still belongs to somebody.
+            foreach (var resourceType in byFamily.Keys)
+            {
+                if (Array.IndexOf(FamilyOrder, resourceType) >= 0) continue;
+                AppendFamily(resourceType, byFamily);
+            }
+        }
+
+        private void AppendFamily(ResourceType resourceType, Dictionary<ResourceType, List<VisualElement>> byFamily)
+        {
+            if (!byFamily.TryGetValue(resourceType, out var rows) || rows.Count == 0) return;
+
+            _list.Add(CreditRowFactory.CreateHeader(GetFamilyTitle(resourceType), 20));
+            foreach (var row in rows)
+                _list.Add(row);
+        }
+
+        private static string GetFamilyTitle(ResourceType resourceType) => resourceType switch
+        {
+            ResourceType.Texture => "Textures",
+            ResourceType.Audio => "Audios",
+            ResourceType.Font => "Fonts",
+            _ => resourceType + "s",
+        };
+
+        private static VisualElement CreateRecordRow(ResourceMeta record)
+        {
+            var title = record.ResourceTitle.ToStringItem();
+            if (string.IsNullOrWhiteSpace(title))
+                title = $"{record.ResourceType} {record.ResourceId.value}";
+
+            return CreditRowFactory.CreateRow(title, new[]
+            {
+                JoinAuthors(record.ResourceAuthors),
+                LicensingDisplayUtils.GetShortName(record.ResourceLicense),
+            }, record.ResourceUrl);
+        }
+
+        private static VisualElement CreateGameResourceRow(GameResourceMetaScriptable entry)
+        {
+            var authors = new List<string>();
+            foreach (var author in entry.Authors)
+            {
+                if (string.IsNullOrWhiteSpace(author?.Name)) continue;
+                authors.Add(author.Name);
+            }
+
+            return CreditRowFactory.CreateRow(
+                string.IsNullOrWhiteSpace(entry.Title) ? "Game resource" : entry.Title,
+                new[] { string.Join(", ", authors), LicensingDisplayUtils.GetShortName(entry.ToLicense()) },
+                entry.Url);
+        }
+
+        private static string JoinAuthors(IReadOnlyList<Author> authors)
+        {
+            if (authors == null || authors.Count == 0) return string.Empty;
+
+            var names = new List<string>(authors.Count);
+            foreach (var author in authors)
+            {
+                var name = author.Name.ToStringItem();
+                if (string.IsNullOrWhiteSpace(name)) continue;
+                names.Add(name);
+            }
+            return string.Join(", ", names);
+        }
+
+        private void Close(InputAction.CallbackContext ctx) => Hide();
+        private void Close(ClickEvent e) => Hide();
+    }
+}

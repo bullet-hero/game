@@ -31,6 +31,8 @@ namespace BH.Services.GameEditor.Settings
         [field: SerializeField] public VisualTreeAsset ConsoleMessageTemplate { get; private set; }
         [field: SerializeField] public VisualTreeAsset ParentSelectorItemTemplate { get; private set; }
         [field: SerializeField] public VisualTreeAsset LevelResourceItemTemplate { get; private set; }
+        [field: SerializeField] public VisualTreeAsset AuthorItemTemplate { get; private set; }
+        [field: SerializeField] public VisualTreeAsset SourceItemTemplate { get; private set; }
         [field: SerializeField] public VisualTreeAsset LevelColliderItemTemplate { get; private set; }
         [field: SerializeField] public VisualTreeAsset LevelThemeItemTemplate { get; private set; }
         [field: SerializeField] public VisualTreeAsset LevelEffectItemTemplate { get; private set; }

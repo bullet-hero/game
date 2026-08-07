@@ -1,5 +1,6 @@
 using BH.GameEditor.Utils;
 using BH.SDK.Models;
+using BH.SDK.Models.Enum.Meta;
 using BH.SDK.Models.Objects;
 using BH.SDK.Models.Primitives;
 using BH.SDK.Models.Values;
@@ -77,6 +78,8 @@ namespace BH.GameEditor.Tests
                 LevelName = new StringValue("name"),
                 LevelDescription = new StringValue("description"),
                 LevelVersion = new Version(3, 7),
+                LevelAgeRating = AgeRating.Age16,
+                LevelContentDescriptors = ContentDescriptor.Violence | ContentDescriptor.FlashingLights,
             };
 
             LevelSnapshotUtils.Apply(target, source);
@@ -89,6 +92,8 @@ namespace BH.GameEditor.Tests
             Assert.AreEqual(source.LevelLicense, target.LevelLicense);
             CollectionAssert.AreEqual(source.LevelAuthors, target.LevelAuthors);
             CollectionAssert.AreEqual(source.ResourcesMeta, target.ResourcesMeta);
+            Assert.AreEqual(source.LevelAgeRating, target.LevelAgeRating);
+            Assert.AreEqual(source.LevelContentDescriptors, target.LevelContentDescriptors);
         }
 
         [Test]

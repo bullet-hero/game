@@ -2,10 +2,16 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Threading;
+using BH.GameEditor;
+using BH.GameEditor.Operations;
+using BH.GameEditor.Services;
 using BH.SDK.Models.Enum.Resources;
 using BH.SDK.Models.Interfaces.Primitives;
+using BH.SDK.Models.Meta;
+using BH.SDK.Models.Primitives.Resources;
 using BH.Services.GameEditor.Services;
 using BH.Services.GameEditor.Settings;
+using BH.Services.GameEditor.Utils;
 using BH.Services.Shared;
 using BH.Shared.Async;
 using BH.Shared.Extensions;
@@ -31,6 +37,9 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         protected readonly LevelResourcesService ResourcesService;
         private readonly FileSystemService _fileSystem;
         private readonly EditorSettings _editorSettings;
+        private readonly ResourceMetaEditorView _metaEditor;
+        private readonly LevelEditor _levelEditor;
+        private readonly OperationPool _operationPool;
 
         private readonly ListView _list;
         private readonly DropdownField _uriType;
@@ -49,6 +58,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
 
         protected BaseLevelResourceView(GameData gameData, LevelResourcesService resourcesService,
             FileSystemService fileSystem, EditorSettings editorSettings,
+            ResourceMetaEditorView metaEditor, LevelEditor levelEditor, OperationPool operationPool,
             string listName, string uriTypeName, string uriName, string browseName, string addName,
             VisualElement root) : base(root)
         {
@@ -56,6 +66,9 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             ResourcesService = resourcesService;
             _fileSystem = fileSystem;
             _editorSettings = editorSettings;
+            _metaEditor = metaEditor;
+            _levelEditor = levelEditor;
+            _operationPool = operationPool;
 
             _list = Root.Q<ListView>(listName);
             _uriType = Root.Q<DropdownField>(uriTypeName);
@@ -117,6 +130,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             element.userData = state;
             _pooledElements.Add(element);
 
+            element.Q<Button>("metadata").clicked += () => state.OnMetadata?.Invoke();
             element.Q<Button>("reimport").clicked += () => state.OnReimport?.Invoke();
             element.Q<Button>("remove").clicked += () => state.OnRemove?.Invoke();
             element.Q<Button>("preview-audio-play").clicked += () => state.OnPreviewClicked?.Invoke();
@@ -126,6 +140,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         {
             public Action OnRemove;
             public Action OnReimport;
+            public Action OnMetadata;
             public Action OnPreviewClicked;
         }
         private void BindItem(VisualElement element, int index)
@@ -137,8 +152,69 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             var state = (ItemState)element.userData;
             state.OnRemove = () => { Remove(resourceId); Refresh(); };
             state.OnReimport = () => ReimportImpl(resourceId).Forget();
+            state.OnMetadata = () => OpenMetadata(resourceId);
 
             BindPreview(element, state, resourceId);
+        }
+
+        // A resource's UGC record is edited from the resource itself rather than from a separate
+        // list on the Metadata tab: a record is only ever about one resource, and a list that has to
+        // be kept in step with the actual resources is a list that can drift out of step with them.
+        // ResourcesMeta stays where it is - only who opens the editor changed.
+        private void OpenMetadata(TId resourceId)
+        {
+            if (!GameData.ValidLevel) return;
+
+            var typedId = new TypedResourceId(resourceId.Value);
+            _metaEditor.Open(FindRecord(typedId), MetaResourceType, typedId,
+                committed => CommitRecord(typedId, committed), () => RemoveRecord(typedId));
+        }
+
+        private ResourceMeta FindRecord(TypedResourceId resourceId)
+        {
+            foreach (var record in GameData.MetaInfo.Meta.ResourcesMeta)
+            {
+                if (record.ResourceType == MetaResourceType && record.ResourceId == resourceId) return record;
+            }
+            return null;
+        }
+
+        private void CommitRecord(TypedResourceId resourceId, ResourceMeta committed)
+        {
+            var records = new List<ResourceMeta>();
+            var replaced = false;
+
+            foreach (var record in GameData.MetaInfo.Meta.ResourcesMeta)
+            {
+                if (record.ResourceType == MetaResourceType && record.ResourceId == resourceId)
+                {
+                    records.Add(committed);
+                    replaced = true;
+                    continue;
+                }
+                records.Add(record.Copy());
+            }
+            if (!replaced) records.Add(committed);
+
+            ExecuteRecords(records);
+        }
+
+        private void RemoveRecord(TypedResourceId resourceId)
+        {
+            var records = new List<ResourceMeta>();
+            foreach (var record in GameData.MetaInfo.Meta.ResourcesMeta)
+            {
+                if (record.ResourceType == MetaResourceType && record.ResourceId == resourceId) continue;
+                records.Add(record.Copy());
+            }
+            ExecuteRecords(records);
+        }
+
+        private void ExecuteRecords(List<ResourceMeta> records)
+        {
+            var operation = _operationPool.Get<OpMetaResourcesMeta>();
+            operation.Init(records);
+            _levelEditor.Execute(operation, GameData);
         }
         private void UnbindItem(VisualElement element, int index)
         {
@@ -175,6 +251,10 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
                 Refresh();
             }
         }
+
+        /// <summary> Which resource family this tab manages - the other half of a ResourceMeta
+        /// record's identity, alongside the resource id. </summary>
+        protected abstract ResourceType MetaResourceType { get; }
 
         protected abstract string BrowseTitle { get; }
         protected abstract string BrowseExtensions { get; }

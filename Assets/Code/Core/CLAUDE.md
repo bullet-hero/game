@@ -122,7 +122,12 @@ touching level load/save or the runtime data model, it's the map of which SDK ty
   `[Button("Regenerate")]` whenever `Utils/Easings.Get` changes — see its own doc comment),
   `EffectDataPresetScriptable`, `ThemeMatrixPresetScriptable` (game-defined `ThemeId → ThemeMatrix`
   preset, edited via `Services.UnityEditor`'s `ThemeMatrixPresetScriptableEditor`; consumed by
-  `ThemesGroup.AddGameDefined`).
+  `ThemesGroup.AddGameDefined`), `GameResourceMetaScriptable` (licensing/attribution for the
+  resources shipped with the game — **one asset per license**, covering id *ranges*, living in
+  `Assets/Settings/Licensing/`. Which resource family an asset applies to is decided by which
+  `GameResources` array holds it (`TextureMetas`/`AudioMetas`/`FontMetas`), not by a field on the
+  asset — so it cannot claim one family while listed under another. Read through
+  `Services/GameResourceMetaRegistry`, never off `GameResources` directly).
 - **Utils/** — static math/helper classes: `EffectGameStatic`/`AudioGameStatic` (shader-property/
   mixer-parameter index tables, see "Files that punch above their size"), `CameraMath`,
   `ComponentUtils`, `CompositeShapeUtils`, `Easings`, `LayerMath` (see below), `NoiseUtils`,
@@ -284,6 +289,15 @@ for level open/save/delete — see their SDK-facing `Level`/`LevelMeta`/`LevelMe
     added (`OpLevelObjectPrefabId`), not by re-validating the whole graph — the existing graph is
     assumed already acyclic. A level-hosted placement (`hostPrefabId == null`) can never create a
     prefab cycle; the transitive scan is bounded by `ResourceSettings.Prefabs_MaxInheritanceLevel`.
+- `GameResourceMetaRegistry` — resolves a game-defined resource id to the `GameResourceMetaScriptable`
+  covering it (linear scan over that family's list — the assets number in the tens, the ids they
+  cover in the hundreds). **A miss is not an error**: colliders/themes/effects have no list at all,
+  and even a covered family may hold ids that are the game's own work, so `TryGet` returning false
+  means "nothing to credit" and no caller logs it. `GetAll(ResourceType)` backs the credits screen,
+  which lists **every** licensing asset rather than only the ones a level uses: narrowing it would
+  mean opening `level.json`, and `metadata.json` exists precisely so presenting a level costs
+  nothing. Pairs with `Utils/LicensingDisplayUtils` (the display strings both the in-game editor
+  and the level preview show).
 - `FontCharacterCache` — collects the distinct-character set actually used by every `TextObject` per
   `FontResourceId`, into one shared fixed `char[] Buffer` sliced by `GetOffset`/`GetLength` — this is
   what lets `GamePlayer`'s text rendering glyph-atlas step avoid re-scanning full strings per frame.

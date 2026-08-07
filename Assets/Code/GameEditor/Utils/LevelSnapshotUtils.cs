@@ -37,6 +37,8 @@ namespace BH.GameEditor.Utils
             target.LevelLicense = source.LevelLicense.Copy();
             target.LevelAuthors = source.LevelAuthors.CopyList();
             target.ResourcesMeta = source.ResourcesMeta.CopyList();
+            target.LevelAgeRating = source.LevelAgeRating;
+            target.LevelContentDescriptors = source.LevelContentDescriptors;
         }
     }
 }

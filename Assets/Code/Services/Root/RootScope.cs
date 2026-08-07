@@ -61,6 +61,7 @@ namespace BH.Services.Root
             builder.Register<PrefabMaterializer>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
             builder.Register<ResourceManager>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
             builder.Register<RegistryManager>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
+            builder.Register<GameResourceMetaRegistry>(Lifetime.Singleton).AsSelf();
             builder.Register<FontCharacterCache>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
 
             var gameData = new GameData();

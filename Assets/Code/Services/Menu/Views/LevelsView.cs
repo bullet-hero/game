@@ -4,6 +4,8 @@ using System.Linq;
 using System.Threading;
 using BH.Core.Extensions;
 using BH.Core.Models;
+using BH.Core.Utils;
+using BH.SDK.Models.Enum.Meta;
 using BH.Services.Root;
 using BH.Services.Root.Services;
 using BH.Services.Shared;
@@ -69,11 +71,19 @@ namespace BH.Services.Menu.Views
             var logo = element.Q<Image>("logo");
             var label = element.Q<Label>("label");
             var description = element.Q<Label>("description");
+            var ageRating = element.Q<Label>("age-rating");
 
             var info = _levelsCache.List[index];
             logo.image = info.Logo;
             label.text = info.Meta.LevelName.ToStringItem();
             description.text = info.Meta.LevelDescription.ToStringItem();
+
+            // A row shows the rating straight off LevelMeta, which the browser already has in
+            // memory. Nothing here opens level.json - that is hundreds of files for one badge each.
+            var rating = info.Meta.LevelAgeRating;
+            ageRating.text = rating == AgeRating.Unrated
+                ? string.Empty
+                : LicensingDisplayUtils.GetAgeRatingLabel(rating);
         }
         private void ListViewOnItemsChosen(IEnumerable<object> selectedItems)
         {
