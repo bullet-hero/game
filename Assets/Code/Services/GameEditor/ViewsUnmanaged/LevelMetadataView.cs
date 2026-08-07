@@ -28,6 +28,9 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
     //
     // Every commit is one operation on the whole field/list (see OpMetaLevelAuthors' own comment on
     // why lists are replaced rather than patched), so one edit is one undo step.
+    //
+    // The level's own timeline shape (Level.Settings, level.json) is deliberately NOT here - it is
+    // a different aggregate entirely and lives on the Core tab next to this one (LevelCoreView).
 
     public class LevelMetadataView : View
     {

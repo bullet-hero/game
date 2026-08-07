@@ -37,6 +37,10 @@ namespace BH.Core.Utils
         // here. Three separator cases, which together reproduce every name the enum currently holds:
         // between digits it was a version dot (4_0 -> 4.0), between two uppercase tokens after the
         // family prefix it was a hyphen (CC_BY_NC -> CC BY-NC), and everything else was a space.
+        //
+        // Both the dot and the hyphen additionally require an EARLIER separator, i.e. neither can be
+        // the one that ends the family name. CC0_1_0 is why: its family already ends in a digit, so
+        // a digit-digit test alone reads the first underscore as a version dot and prints "CC0.1.0".
         public static string GetTypicalName(TypicalLicenseType type)
         {
             var name = type.ToString();
@@ -55,7 +59,7 @@ namespace BH.Core.Utils
                 var previous = i > 0 ? name[i - 1] : '\0';
                 var next = i + 1 < name.Length ? name[i + 1] : '\0';
 
-                if (char.IsDigit(previous) && char.IsDigit(next)) builder.Append('.');
+                if (seenSeparator && char.IsDigit(previous) && char.IsDigit(next)) builder.Append('.');
                 else if (seenSeparator && char.IsUpper(previous) && char.IsUpper(next)) builder.Append('-');
                 else builder.Append(' ');
 

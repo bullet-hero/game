@@ -178,6 +178,12 @@ namespace BH.Services.GameEditor.Utils
 
             var row = new GeneratorForm.Row(field, root, sectionKey);
             var editor = CreateEditor(generator, field, form, row);
+
+            // Only the editor is disabled, never the row: the label has to stay readable, since the
+            // whole point of a read-only field is being read (the level's current framerate beside
+            // the one being typed). Hidden would be the other hint - Visible - and means the opposite.
+            if (generator.Hints.IsReadOnly(field.Name)) editor.SetEnabled(false);
+
             root.Add(editor);
             return row;
         }

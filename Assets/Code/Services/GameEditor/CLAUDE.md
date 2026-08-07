@@ -292,8 +292,12 @@ adding a generator means adding a class in the SDK and nothing at all here.
   preview the Inspector shows beside them (atlas `Image` + `uv`, `ColliderPreviewCanvas` +
   `ColliderPreviewUtils.GetDisplayName`) — every other Guid id renders **in full**, never truncated
   to its first block. An unmapped type
-  degrades to a disabled placeholder row rather than throwing. Returns a `GeneratorForm` the caller
-  disposes; typed fields commit debounced through `AsyncRunner`+`EditorSettings.DirtyFieldDelay`,
+  degrades to a disabled placeholder row rather than throwing. A field in `Hints.ReadOnly` gets its
+  **editor** disabled but keeps its label live — it is there to be read (`mod_framerate_remap`'s
+  current framerate beside its target), which is why `GeneratorsView.Select` calls
+  `GeneratorExternalInputsService.Fill` **before** `Build`: a control reads its value once, at
+  creation, so filling afterwards would leave the author looking at a default. Returns a
+  `GeneratorForm` the caller disposes; typed fields commit debounced through `AsyncRunner`+`EditorSettings.DirtyFieldDelay`,
   toggles/dropdowns commit instantly, and every commit re-runs the `Visible` predicates (one field
   can show/hide another).
   **Every editor writes through `GeneratorForm.Write(fieldName, value)`, never `FieldInfo.SetValue`
@@ -322,10 +326,17 @@ adding a generator means adding a class in the SDK and nothing at all here.
   `EditorView`'s single-object create): a batch inheriting whatever happened to be selected takes on
   its transform, layer and lifetime, which reads as the generator having produced the wrong thing —
   it parents to the scope root, or to its own container. The selection still feeds a Modifier's
-  target set. A run that would add nothing is refused with the reason rather
+  target set. A **`Content`** run that would add nothing is refused with the reason rather
   than offered as a Generate that silently does nothing — which is what an `ExternalAnalysis`
   generator with no usable data looks like (`gen_beat_flash` needs **markers inside the window**:
-  markers are this project's beat grid, there is no detector). All four numeric fields are
+  markers are this project's beat grid, there is no detector). A `Modifier` is exempt from that
+  check, not as an edge case: it edits and deletes rather than adds, so `GeneratorCost.Zero` is its
+  correct estimate, and the check applied to it left every shipped `mod_*` permanently disabled.
+  "**Whole Level**" (`generators-whole-level`) is the third run-wide switch: it writes
+  `[0, FrameLength - 1]` of the active timeline into the two frame fields and **disables** them
+  rather than bypassing them, so everything downstream still reads the window from one place and the
+  author sees the numbers the run will actually get. It is what makes `mod_content_remover`'s
+  "clean the whole level" case one click instead of two typed numbers. All four numeric fields are
   clamped on edit, not on run: frames into `[0, FrameLength - 1]` of whichever timeline is active
   (the *template's* `FrameLength` inside Prefab Mode) and never crossing each other, layer into
   `ValueRules.[Min|Max]Layer` — an out-of-range window makes objects the format then rejects
@@ -345,7 +356,9 @@ adding a generator means adding a class in the SDK and nothing at all here.
   frames from the level's **markers** (there is no beat detector, and markers are what an author
   already places on the beat), pixels from a registered `Texture2D`. `GeneratorsView` calls `Fill`
   on every estimate refresh, not once on selection, because these inputs usually depend on a field
-  the author just edited (which texture, which track). Everything is best-effort and silent: a
+  the author just edited (which texture, which track) — and once more *before* building the form, for
+  `ICurrentFramerateInput`, the odd one out: not analysis at all, just the level's own framerate
+  mirrored in so a `Hints.ReadOnly` row can show it. Everything is best-effort and silent: a
   generator handed nothing produces nothing, and the estimate showing zero is the feedback.
   `EditorCreateLevelView` adds the one input that predates a level - the audio file picker for
   `gen_level_audio_file`; the clip's duration is deliberately left unmeasured (decoding is async and

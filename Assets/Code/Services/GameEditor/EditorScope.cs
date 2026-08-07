@@ -111,6 +111,7 @@ namespace BH.Services.GameEditor
             builder.RegisterViewUnmanaged<GradientEditorView>(root, "gradient-editor-view");
             builder.RegisterViewUnmanaged<StringLocalizedEditorView>(root, "string-localized-editor-container");
             builder.RegisterViewUnmanaged<GeneratorsView>(root, "generators-view");
+            builder.RegisterViewUnmanaged<DangerousActionView>(root, "dangerous-action-view");
 
             builder.RegisterView<EditorSettingsView>(root, "editor-settings-screen");
             builder.RegisterViewUnmanaged<EditorLevelsView>(root, "open-level-view");
@@ -119,6 +120,7 @@ namespace BH.Services.GameEditor
             builder.RegisterView<LevelSettingsView>(root, "level-settings-screen");
             builder.RegisterViewUnmanaged<EditorLevelView>(root, "play-view");
             builder.RegisterViewUnmanaged<ResourceMetaEditorView>(root, "resource-meta-editor-view");
+            builder.RegisterViewUnmanaged<LevelCoreView>(root, "core-view");
             builder.RegisterViewUnmanaged<LevelMetadataView>(root, "metadata-view");
             builder.RegisterViewUnmanaged<LevelTexturesView>(root, "textures-view");
             builder.RegisterViewUnmanaged<LevelFontsView>(root, "fonts-view");

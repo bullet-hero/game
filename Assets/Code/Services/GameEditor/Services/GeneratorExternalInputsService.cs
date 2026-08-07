@@ -50,6 +50,13 @@ namespace BH.Services.GameEditor.Services
 
             var supplied = new List<string>();
 
+            // Deliberately not counted as "supplied": this one is not analysis and not an input to
+            // the run at all - the generator reads the real framerate off its own context. It is
+            // mirrored in purely so the form can show it, so reporting it would make an
+            // ExternalAnalysis summary appear for a generator that needs nothing.
+            if (parameters is ICurrentFramerateInput framerate && _gameData.ValidLevel)
+                framerate.CurrentFramerate = _gameData.Level.Settings.Framerate;
+
             if (parameters is IWaveformInput waveform && TryFillPeaks(waveform))
                 supplied.Add($"{waveform.Peaks.Length} waveform peaks");
 

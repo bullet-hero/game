@@ -31,7 +31,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
     // The context block (start/end frame, layer, seed) is deliberately NOT part of any generator's
     // own parameters: every generator needs those four, and duplicating them into each parameters
     // class would be four fields of boilerplate per generator plus four chances to name them
-    // differently.
+    // differently. "Whole Level" belongs to the same block for the same reason - it is a statement
+    // about the window, not about any one generator, and mod_content_remover only reads a window.
 
     /// <summary> Modal host for Content/Modifier generators: pick one, fill its auto-built form,
     /// see what it will cost, run it as a single undoable step. </summary>
@@ -44,15 +45,18 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private readonly OperationPool _operationPool;
         private readonly GeneratorFormBuilder _formBuilder;
         private readonly GeneratorExternalInputsService _externalInputs;
+        private readonly DangerousActionView _dangerousAction;
 
         private readonly ScrollView _list;
         private readonly ScrollView _parameters;
         private readonly Label _title;
         private readonly Label _estimate;
+        private readonly Toggle _wholeLevel;
         private readonly IntegerField _startFrame;
         private readonly IntegerField _endFrame;
         private readonly IntegerField _layer;
         private readonly IntegerField _seed;
+        private readonly Button _seedRandom;
         private readonly Toggle _group;
         private readonly Toggle _splitLayers;
         private readonly Button _run;
@@ -71,7 +75,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
 
         public GeneratorsView(GameData gameData, PlayData playData, SelectionService selection,
             LevelEditor editor, OperationPool operationPool, GeneratorFormBuilder formBuilder,
-            GeneratorExternalInputsService externalInputs, VisualElement root) : base(root)
+            GeneratorExternalInputsService externalInputs, DangerousActionView dangerousAction,
+            VisualElement root) : base(root)
         {
             _gameData = gameData;
             _playData = playData;
@@ -80,15 +85,18 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _operationPool = operationPool;
             _formBuilder = formBuilder;
             _externalInputs = externalInputs;
+            _dangerousAction = dangerousAction;
 
             _list = Root.Q<ScrollView>("generators-list");
             _parameters = Root.Q<ScrollView>("generators-parameters");
             _title = Root.Q<Label>("generators-title");
             _estimate = Root.Q<Label>("generators-estimate");
+            _wholeLevel = Root.Q<Toggle>("generators-whole-level");
             _startFrame = Root.Q<IntegerField>("generators-start-frame");
             _endFrame = Root.Q<IntegerField>("generators-end-frame");
             _layer = Root.Q<IntegerField>("generators-layer");
             _seed = Root.Q<IntegerField>("generators-seed");
+            _seedRandom = Root.Q<Button>("generators-seed-random");
             _group = Root.Q<Toggle>("generators-group");
             _splitLayers = Root.Q<Toggle>("generators-split-layers");
             _run = Root.Q<Button>("generators-run");
@@ -105,12 +113,14 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _reset.SubscribeCallback<ClickEvent>(_ => ResetParameters()).AddTo(_disposables);
             _cancel.SubscribeCallback<ClickEvent>(_ => Hide()).AddTo(_disposables);
             _close.SubscribeCallback<ClickEvent>(_ => Hide()).AddTo(_disposables);
+            _seedRandom.SubscribeCallback<ClickEvent>(_ => RandomizeSeed()).AddTo(_disposables);
 
             _startFrame.isDelayed = true;
             _endFrame.isDelayed = true;
             _layer.isDelayed = true;
             _seed.isDelayed = true;
 
+            _wholeLevel.SubscribeCallbackValue<bool>(_ => ClampContext(clampEndToStart: false)).AddTo(_disposables);
             _startFrame.SubscribeCallbackValue<int>(_ => ClampContext(clampEndToStart: true)).AddTo(_disposables);
             _endFrame.SubscribeCallbackValue<int>(_ => ClampContext(clampEndToStart: false)).AddTo(_disposables);
             _layer.SubscribeCallbackValue<int>(_ => ClampContext(clampEndToStart: false)).AddTo(_disposables);
@@ -140,6 +150,18 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _current = null;
         }
 
+        // Routed through _currentKey rather than by selecting after Open: that is the same field the
+        // restore-what-you-were-on path reads (see RebuildList), so a key that isn't listed - a
+        // generator disabled or renamed - falls back to the usual behaviour instead of throwing.
+
+        /// <summary> Opens the modal already on a named generator, for a host UI pointing at one
+        /// (Level Settings' "Open Generator" buttons). </summary>
+        public void Open(string nameKey)
+        {
+            _currentKey = nameKey;
+            Open();
+        }
+
         /// <summary> Opens the modal, seeded from the current playhead and level. </summary>
         public void Open()
         {
@@ -165,6 +187,11 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         // Which end gives way depends on which end was just typed: editing Start pushes End along
         // (the author is moving the window), editing End pulls it back to Start (the author is
         // resizing it) - either way the two never cross.
+        //
+        // "Whole Level" writes the full range into the same two fields and disables them rather than
+        // bypassing them: every consumer downstream (CreateContext, Run, the estimate) keeps reading
+        // one place for the window, and the author can see the numbers the run will actually get
+        // instead of trusting a hidden switch. Disabled, not hidden, for the same reason.
         private void ClampContext(bool clampEndToStart, bool refresh = true)
         {
             if (!_gameData.ValidLevel) return;
@@ -172,10 +199,17 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             var maxFrame = ActiveFrameLength() - 1;
             if (maxFrame < 0) maxFrame = 0;
 
-            var start = Math.Clamp(_startFrame.value, 0, maxFrame);
-            var end = Math.Clamp(_endFrame.value, 0, maxFrame);
-            if (clampEndToStart) end = Math.Max(end, start);
-            else start = Math.Min(start, end);
+            var whole = _wholeLevel.value;
+            _startFrame.SetEnabled(!whole);
+            _endFrame.SetEnabled(!whole);
+
+            var start = whole ? 0 : Math.Clamp(_startFrame.value, 0, maxFrame);
+            var end = whole ? maxFrame : Math.Clamp(_endFrame.value, 0, maxFrame);
+            if (!whole)
+            {
+                if (clampEndToStart) end = Math.Max(end, start);
+                else start = Math.Min(start, end);
+            }
 
             var layer = Math.Clamp(_layer.value, ValueRules.MinLayer, ValueRules.MaxLayer);
 
@@ -184,6 +218,16 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _layer.SetValueWithoutNotify(layer);
 
             if (refresh) RefreshEstimate();
+        }
+
+        // Non-negative on purpose: the seed is handed over as a uint anyway (CreateContext/Run cast
+        // it), so a negative number would display as one thing and run as another - the author would
+        // be reading a seed the run never sees.
+        private void RandomizeSeed()
+        {
+            // Fully qualified: System is in scope here, so a bare Random would be ambiguous.
+            _seed.SetValueWithoutNotify(UnityEngine.Random.Range(0, int.MaxValue));
+            RefreshEstimate();
         }
 
         private int ActiveFrameLength()
@@ -259,6 +303,11 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _group.SetEnabled(creates);
             _splitLayers.SetEnabled(creates);
 
+            // Before Build, not only from RefreshEstimate afterwards: a host-filled field that the
+            // form renders read-only (the level's current framerate) is read once, when its control
+            // is created, so filling it after would leave the author looking at a default.
+            _externalInputs.Fill(parameters);
+
             _form = _formBuilder.Build(generator, parameters, _parameters, RefreshEstimate);
             RefreshEstimate();
         }
@@ -319,7 +368,12 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             // it drives off the level's MARKERS, and a level whose only marker sits outside the
             // window has no beats to flash on - the generator is right to produce nothing, but the
             // author needs to be told that rather than left pressing a button.
-            if (cost.Objects == 0 && cost.Keyframes == 0 && cost.Resources == 0)
+            //
+            // Modifiers are exempt, and not as an edge case: a Modifier edits and deletes what is
+            // already there, so GeneratorCost.Zero is its correct estimate, not a warning sign. Every
+            // shipped mod_* returns exactly that, so the check above disabled all of them.
+            if (cost.Objects == 0 && cost.Keyframes == 0 && cost.Resources == 0
+                && _current.Kind != GeneratorKind.Modifier)
             {
                 _estimate.text = EmptyRunReason();
                 _run.SetEnabled(false);
@@ -392,10 +446,34 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private bool SplitLayers()
             => _current != null && _splitLayers.value && _current.Kind == GeneratorKind.Content;
 
+        // A dangerous configuration is asked about, not refused: mod_content_remover's two headline
+        // uses (Invert on, or a whole-level window) are exactly the ones that delete far more than
+        // the window shows, and they are still what the author came for. The check runs against the
+        // same context the run will get, so it answers for THESE parameters, not for the generator.
         private void Run()
         {
             if (_current == null || !_gameData.ValidLevel) return;
             if (!CanRun(out _)) return;
+
+            if (_current.IsDangerous(CreateContext(), _parametersByKey[_current.NameKey]))
+            {
+                _dangerousAction.Open(DangerousMessage(), RunConfirmed);
+                return;
+            }
+
+            RunConfirmed();
+        }
+
+        private string DangerousMessage()
+            => $"\"{GeneratorTextService.GeneratorLabel(_current)}\" is configured to delete or rewrite "
+               + "existing content beyond the frame window shown here.\n\n"
+               + "It is one undo step, but nothing is previewed. Continue?";
+
+        // Split off Run so the confirmation path and the plain path can't drift: everything below
+        // happens identically whether or not a confirmation was shown.
+        private void RunConfirmed()
+        {
+            if (_current == null || !_gameData.ValidLevel) return;
 
             var before = SnapshotSelection();
             var operation = _operationPool.Get<OpRunGenerator>();

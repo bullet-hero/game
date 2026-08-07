@@ -33,7 +33,10 @@ namespace BH.Services.GameEditor.Views
         private readonly Button _openSaveFolder;
         private readonly ButtonMaskGroupWrapper _buttonGroupWrapper;
 
+        private readonly GeneratorsView _generatorsView;
+
         private readonly EditorLevelView _levelView;
+        private readonly LevelCoreView _coreView;
         private readonly LevelMetadataView _metadataView;
         private readonly ResourceMetaEditorView _resourceMetaEditorView;
         private readonly LevelTexturesView _texturesView;
@@ -55,7 +58,7 @@ namespace BH.Services.GameEditor.Views
 
         private readonly CompositeDisposable _disposables;
 
-        public LevelSettingsView(EditorLevelView levelView, LevelMetadataView metadataView,
+        public LevelSettingsView(EditorLevelView levelView, LevelCoreView coreView, LevelMetadataView metadataView,
             ResourceMetaEditorView resourceMetaEditorView, LevelTexturesView texturesView,
             LevelFontsView fontsView, LevelAudiosView audiosView, LevelCollidersView collidersView,
             CompositeColliderEditorView colliderEditorView, ColliderLibraryBrowserView colliderLibraryBrowserView,
@@ -64,6 +67,7 @@ namespace BH.Services.GameEditor.Views
             LevelEffectsView effectsView, EffectEditorView effectEditorView, EffectLibraryBrowserView effectLibraryBrowserView,
             LevelPrefabsView prefabsView, PrefabLibraryBrowserView prefabLibraryBrowserView,
             LevelRulesView rulesView, LevelDangerousView dangerousView,
+            GeneratorsView generatorsView,
             EditorService editor, KeybindingsService keybindings, FileSystemService fileSystem,
             ScopeManager scopeManager, VisualElement root) : base(root)
         {
@@ -76,7 +80,9 @@ namespace BH.Services.GameEditor.Views
             _save = Root.Q<Button>("save");
             _openSaveFolder = Root.Q<Button>("open-save-folder");
 
+            _generatorsView = generatorsView;
             _levelView = levelView;
+            _coreView = coreView;
             _metadataView = metadataView;
             _resourceMetaEditorView = resourceMetaEditorView;
             _texturesView = texturesView;
@@ -97,6 +103,7 @@ namespace BH.Services.GameEditor.Views
             _dangerousView = dangerousView;
 
             AddChild(_levelView);
+            AddChild(_coreView);
             AddChild(_metadataView);
             // Opened from the Metadata tab, never by the tab button group - same treatment as the
             // library browser modals below.
@@ -134,6 +141,7 @@ namespace BH.Services.GameEditor.Views
             _openSaveFolder.SubscribeCallback<ClickEvent>(OnOpenSaveFolderClicked).AddTo(_disposables);
             
             _buttonGroupWrapper.Add(Root, "play", _levelView);
+            _buttonGroupWrapper.Add(Root, "core", _coreView);
             _buttonGroupWrapper.Add(Root, "metadata", _metadataView);
             _buttonGroupWrapper.Add(Root, "textures", _texturesView);
             _buttonGroupWrapper.Add(Root, "fonts", _fontsView);
@@ -145,6 +153,17 @@ namespace BH.Services.GameEditor.Views
             _buttonGroupWrapper.Add(Root, "rules", _rulesView);
             _buttonGroupWrapper.Add(Root, "dangerous-zone", _dangerousView);
             _buttonGroupWrapper.AddTo(_disposables);
+
+            _coreView.OpenGeneratorRequested.Subscribe(OnOpenGeneratorRequested).AddTo(_disposables);
+        }
+
+        // The generators modal lives inside EditorView, which this screen covers completely, so it
+        // would open underneath and look like nothing happened - this screen closes first. Its own
+        // state survives: reopening Level Settings lands back on the same tab.
+        private void OnOpenGeneratorRequested(string nameKey)
+        {
+            Hide();
+            _generatorsView.Open(nameKey);
         }
         protected override void DisposeImpl()
         {
