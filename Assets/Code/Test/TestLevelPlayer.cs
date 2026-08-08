@@ -130,7 +130,7 @@ namespace Test
                 new StringValue("sugoma"), 
                 new StringValue(),
                 "https://www.youtube.com/watch?v=nFLjYnEba9E",
-                new TypicalLicense(TypicalLicenseType.YT),
+                new NoSpecifiedLicense(NoLicenseSourceType.YouTube),
                 new List<IString>
                 {
                     new StringValue("https://archive.org/details/amogus-audio-original"),

@@ -28,6 +28,8 @@ namespace BH.Core.Utils
             CustomLicense custom => string.IsNullOrWhiteSpace(custom.LicenseName)
                 ? "Custom license"
                 : custom.LicenseName,
+            NoSpecifiedLicense { Source: not NoLicenseSourceType.Undefined } unlicensed
+                => $"{UnknownLicense} ({unlicensed.Source})",
             _ => UnknownLicense,
         };
 

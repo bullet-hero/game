@@ -40,6 +40,20 @@ namespace BH.Core.Tests
                 LicensingDisplayUtils.GetShortName(null));
         }
 
+        // Naming the platform changes nothing about the terms - there are none either way - but it
+        // is the difference between a row a moderator can act on and one they have to open.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void TestShortNameNamesTheUnlicensedSource()
+        {
+            Assert.AreEqual($"{LicensingDisplayUtils.UnknownLicense} (YouTube)",
+                LicensingDisplayUtils.GetShortName(new NoSpecifiedLicense(NoLicenseSourceType.YouTube)));
+            Assert.AreEqual($"{LicensingDisplayUtils.UnknownLicense} (SoundCloud)",
+                LicensingDisplayUtils.GetShortName(new NoSpecifiedLicense(NoLicenseSourceType.SoundCloud)));
+        }
+
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]

@@ -15,6 +15,8 @@ using BH.SDK.Models.Interfaces.Primitives;
 using BH.SDK.Models.Primitives.Resources;
 using BH.SDK.Models.Resources;
 using BH.SDK.Rules;
+using BH.SDK.Utils;
+using BH.Shared.Logging;
 using BH.Services.GameEditor.Utils;
 using BH.Services.Shared;
 using Cysharp.Threading.Tasks;
@@ -66,8 +68,9 @@ namespace BH.Services.GameEditor.Services
             if (!await _registryManager.AddUserTexture(resource, _gameData.ResourceContext, token))
                 return false;
 
+            var hash = await ComputeContentHash(uriType, uri, token);
             var operation = _operationPool.Get<OpLevelAddTextureResource>();
-            operation.Init(resource, _registryManager);
+            operation.Init(resource, _registryManager, hash);
             _levelEditor.Execute(operation, _gameData);
             return true;
         }
@@ -106,8 +109,9 @@ namespace BH.Services.GameEditor.Services
             if (!await _registryManager.AddUserFont(resource, _gameData.ResourceContext, token))
                 return false;
 
+            var hash = await ComputeContentHash(uriType, uri, token);
             var operation = _operationPool.Get<OpLevelAddFontResource>();
-            operation.Init(resource, _registryManager);
+            operation.Init(resource, _registryManager, hash);
             _levelEditor.Execute(operation, _gameData);
             return true;
         }
@@ -142,8 +146,9 @@ namespace BH.Services.GameEditor.Services
             if (!await _registryManager.AddUserAudio(resource, _gameData.ResourceContext, token))
                 return false;
 
+            var hash = await ComputeContentHash(uriType, uri, token);
             var operation = _operationPool.Get<OpLevelAddAudioResource>();
-            operation.Init(resource, _registryManager);
+            operation.Init(resource, _registryManager, hash);
             _levelEditor.Execute(operation, _gameData);
             return true;
         }
@@ -176,6 +181,68 @@ namespace BH.Services.GameEditor.Services
             foreach (var id in existingIds)
                 if (id.Value < min) min = id.Value;
             return (TId)Activator.CreateInstance(typeof(TId), min - 1);
+        }
+
+        // Import is the one moment the bytes are guaranteed to be in hand, so it is the only place a
+        // content hash can be taken at all: the file can later move, be re-encoded, or sit behind a
+        // URL that stopped answering, and none of those can be hashed after the fact. What the hash
+        // buys is answering a takedown - given a digest, find every level carrying that same work,
+        // which by title alone is guesswork.
+        //
+        // Only local files are hashed. A DirectUrl resource has no bytes on this machine to read,
+        // and downloading it a second time purely to digest it would double the import's traffic for
+        // a value the record can gain later; an AddressableKey or StreamingAssets resource is the
+        // game's own content, which needs no UGC paperwork. All three simply produce no hash, and a
+        // record without one is refused only by a profile that requires hashes.
+        //
+        // Hashing runs off the main thread: it reads a whole audio file, and a multi-megabyte track
+        // read synchronously is a visible hitch right after the file picker closes.
+
+        /// <summary> Digest of the file behind a just-imported resource, or null when there is no
+        /// local file to read. </summary>
+        private async UniTask<string> ComputeContentHash(ResourceUriType uriType, string uri,
+            CancellationToken token)
+        {
+            var path = ResolveLocalPath(uriType, uri);
+            if (path == null) return null;
+
+            try
+            {
+                return await UniTask.RunOnThreadPool(() =>
+                {
+                    using var stream = File.OpenRead(path);
+                    return ContentHashUtils.Sha256(stream);
+                }, cancellationToken: token);
+            }
+            catch (OperationCanceledException)
+            {
+                throw;
+            }
+            catch (Exception exception)
+            {
+                // A resource that loaded but cannot be re-read (locked, removed between the two
+                // steps) still imports - it just arrives without a digest, same as a remote one.
+                BHLogger.LogWarning($"Failed to hash imported resource at '{path}': {exception.Message}");
+                return null;
+            }
+        }
+
+        private string ResolveLocalPath(ResourceUriType uriType, string uri)
+        {
+            switch (uriType)
+            {
+                case ResourceUriType.AbsolutePath:
+                    return File.Exists(uri) ? uri : null;
+
+                case ResourceUriType.LevelPath:
+                    var levelDirectory = PathUtils.GetPath(BasePathType.PersistentData,
+                        FileNames.LevelDirectory, _gameData.ResourceContext.IdentifierDirectory);
+                    var path = Path.Combine(levelDirectory, uri);
+                    return File.Exists(path) ? path : null;
+
+                default:
+                    return null;
+            }
         }
 
         // LevelPath is resolved relative to the level's own folder: if the given path already
