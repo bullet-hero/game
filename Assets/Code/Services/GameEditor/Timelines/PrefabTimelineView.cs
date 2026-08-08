@@ -36,12 +36,12 @@ namespace BH.Services.GameEditor.Timelines
     /// placement it was entered through - see PrefabModeService's own doc comment.
     ///
     /// Coordinates here are LOCAL to the template itself, exactly the same relationship a keyframe's
-    /// Frame has to its owning object's StartFrame (see FrameUtils.ToLocalFrame/ToGlobalFrame) - a
-    /// template's own RectObject.StartFrame/EndFrame ARE already stored local (0 = the template's own
+    /// Frame has to its owning object's span start (see FrameUtils.ToLocalFrame/ToGlobalFrame) - a
+    /// template's own RectObject.Span IS already stored local (0 = the template's own
     /// start, see PrefabMaterializer.ApplyPlacementFrameOffset's own comment), so item positions are
-    /// used as-is. The template's own editable frame range comes from Prefab.FrameLength (an
+    /// used as-is. The template's own editable frame range comes from Prefab.FrameDuration (an
     /// authored setting, editable via the right panel's "Prefab" tab - see InspectorPrefabModeView)
-    /// instead of any specific placement's StartFrame/EndFrame, since a template can be referenced
+    /// instead of any specific placement's own span, since a template can be referenced
     /// by many/zero placements and has no live one to derive a range from any more.
     ///
     /// Layer is local to a RectObject's immediate parent everywhere in the project (see
@@ -233,7 +233,7 @@ namespace BH.Services.GameEditor.Timelines
 
                 // Already local (0 = the template's own start) - see PrefabMaterializer.
                 // ApplyPlacementFrameOffset's comment - used as-is, no conversion needed here.
-                var duration = math.max(obj.EndFrame - obj.StartFrame, 1);
+                var duration = obj.Span.FrameDuration;
                 // Resolved WITHIN the template's own scope - a top-level object's parent chain
                 // terminates here (Null/PrefabRoot aren't keys in prefab.Objects), so "root = 0"
                 // falls out for free, see this type's header comment.
@@ -243,7 +243,7 @@ namespace BH.Services.GameEditor.Timelines
                 maxLane = math.max(maxLane, globalLayer);
 
                 var objectIdValue = obj.ObjectId.value;
-                var item = new TimelineItem(objectIdValue, obj.StartFrame, duration, globalLayer);
+                var item = new TimelineItem(objectIdValue, obj.Span.StartFrame, duration, globalLayer);
                 _items[objectIdValue] = item;
                 AddTimelineItem(item);
                 BindItem(objectIdValue, obj.ObjectId);
@@ -251,8 +251,8 @@ namespace BH.Services.GameEditor.Timelines
 
             // The virtual root anchor - context only, see PlacementRowId's own comment and this
             // type's header comment. Always pinned at frame 0/lane 0 - it has no real object, no
-            // StartFrame/EndFrame/Layer of its own to draw at.
-            var prefabDuration = math.max(prefab.FrameLength, FrameRules.MinFrameLength);
+            // span or Layer of its own to draw at.
+            var prefabDuration = math.max(prefab.FrameDuration, FrameRules.MinFrameDuration);
             _items[PlacementRowId] = new TimelineItem(PlacementRowId, 0, prefabDuration, 0);
             AddTimelineItem(_items[PlacementRowId]);
             minLane = math.min(minLane, 0);
@@ -338,14 +338,14 @@ namespace BH.Services.GameEditor.Timelines
         }
 
         // Same shape as LevelTimelineView.OnItemsDragged, bounded by the template's own
-        // Prefab.FrameLength instead of the active placement's own StartFrame/EndFrame. The root
+        // Prefab.FrameDuration instead of the active placement's own span. The root
         // anchor is never draggable - it's never in _bindings, so TryGet below simply skips it.
         private void OnItemsDragged((int[] ids, int deltaFrame, int deltaLane) drag)
         {
             var prefab = _prefabModeService.ActivePrefab;
             if (prefab == null) return;
 
-            var prefabDuration = math.max(prefab.FrameLength, FrameRules.MinFrameLength);
+            var prefabDuration = math.max(prefab.FrameDuration, FrameRules.MinFrameDuration);
 
             foreach (var id in drag.ids)
             {
@@ -357,10 +357,10 @@ namespace BH.Services.GameEditor.Timelines
 
                 // Objects here are already in the template's own local space (0 = its start) - see
                 // PrefabMaterializer.ApplyPlacementFrameOffset's comment - clamp against
-                // [0, prefabDuration], not any specific placement's absolute StartFrame/EndFrame.
-                var newStart = obj.StartFrame + deltaFrame;
+                // [0, prefabDuration), not any specific placement's absolute span.
+                var newStart = obj.Span.StartFrame + deltaFrame;
                 if (newStart < 0) deltaFrame -= newStart;
-                var newEnd = obj.EndFrame + deltaFrame;
+                var newEnd = obj.Span.EndFrame + deltaFrame;
                 if (newEnd > prefabDuration) deltaFrame -= newEnd - prefabDuration;
 
                 var newLayer = obj.Layer + deltaLane;
@@ -439,8 +439,8 @@ namespace BH.Services.GameEditor.Timelines
             if (!_itemsDrawer.TryContentToFrameLane(ContextMenuClickPosition, out var frameFloat, out var lane)) return false;
 
             // New objects are created directly into the template (TargetScope == the Prefab), so
-            // their StartFrame/EndFrame are stored LOCAL to it - clamp to [0, Prefab.FrameLength].
-            var prefabDuration = math.max(prefab.FrameLength, FrameRules.MinFrameLength);
+            // their span is stored LOCAL to it - clamp to [0, Prefab.FrameDuration).
+            var prefabDuration = math.max(prefab.FrameDuration, FrameRules.MinFrameDuration);
             frame = Mathf.Clamp(Mathf.RoundToInt(frameFloat), FrameRules.MinFrame, prefabDuration);
             var globalLayer = math.clamp(lane, ValueRules.MinLayer, ValueRules.MaxLayer);
 

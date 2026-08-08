@@ -98,7 +98,7 @@ namespace BH.Services.GameEditor.Inspector.Contextual
             _onPicked = onPicked;
             _search.SetValueWithoutNotify(string.Empty);
 
-            _noParent.text = $"No Parent (object is {child.StartFrame}-{child.EndFrame})";
+            _noParent.text = $"No Parent (object is {child.Span.StartFrame}-{child.Span.LastFrame})";
 
             // Prefab Root only makes sense inside a Prefab template (see ObjectId.PrefabRoot's own
             // doc comment); Camera is a level-global reserved object with no meaning inside one -
@@ -127,7 +127,7 @@ namespace BH.Services.GameEditor.Inspector.Contextual
         {
             var entry = _results[index];
             element.Q<Label>("name").text = $"{entry.Name} ({entry.ObjectId})";
-            element.Q<Label>("frame-range").text = $"{entry.StartFrame}-{entry.EndFrame}";
+            element.Q<Label>("frame-range").text = $"{entry.Span.StartFrame}-{entry.Span.LastFrame}";
 
             var logoType = FrameHierarchyEntry.ConvertObject(entry.Type);
             element.Q<Image>("logo").image = _editorSettings.ObjectTypeLogos[(int)logoType];

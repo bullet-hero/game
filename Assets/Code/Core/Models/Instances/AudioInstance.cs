@@ -18,10 +18,10 @@ namespace BH.Core.Models.Instances
         
         public AudioInstance(LevelTrack value, int framerate)
         {
-            StartFrame = value.StartFrame;
-            EndFrame = value.EndFrame;
-            StartTime = FrameUtils.ToTime(value.StartFrame, framerate);
-            EndTime = FrameUtils.ToTime(value.EndFrame, framerate);
+            StartFrame = value.Span.StartFrame;
+            EndFrame = value.Span.EndFrame;
+            StartTime = FrameUtils.ToTime(value.Span.StartFrame, framerate);
+            EndTime = FrameUtils.ToTime(value.Span.EndFrame, framerate);
             OffsetTime = value.OffsetTime;
             AudioResourceId = value.AudioResourceId;
             ActiveEffects = value.Effects.Active;

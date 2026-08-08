@@ -80,7 +80,7 @@ namespace BH.GameEditor
             //    LevelTimelineView, editing it via Inspector while its root row is selected in
             //    Prefab Mode - see IObjectTargetedOperation/EditorExtensions.Execute's host-scope
             //    redirect) - its own materialization anchor (PrefabMaterializer.
-            //    ApplyPlacementFrameOffset reads placement.StartFrame) just moved, so its
+            //    ApplyPlacementFrameOffset reads placement.Span.StartFrame) just moved, so its
             //    materialized children need refreshing even though nothing inside the referenced
             //    template itself changed.
             if (operation is IObjectTargetedOperation targeted

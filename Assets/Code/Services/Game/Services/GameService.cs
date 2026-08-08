@@ -29,9 +29,9 @@ namespace BH.Services.Game.Services
 
         private void OnTimeSimulated(PlayData playData)
         {
-            if (playData.timeLevel >= _playerService.SecondsLength)
+            if (playData.timeLevel >= _playerService.SecondsDuration)
             {
-                playData.timeLevel = _playerService.SecondsLength;
+                playData.timeLevel = _playerService.SecondsDuration;
                 _playerService.Stop();
             }
         }

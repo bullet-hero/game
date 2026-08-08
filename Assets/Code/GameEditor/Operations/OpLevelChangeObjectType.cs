@@ -55,7 +55,7 @@ namespace BH.GameEditor.Operations
             if (syncLevelState) StateBuilder.RemoveObject(ObjectId, ref levelState);
 
             scope.Objects.Add(_cachedNewObject.ObjectId, _cachedNewObject);
-            if (syncLevelState) StateBuilder.AddObject(_cachedNewObject, ref levelState, level.Settings.Framerate);
+            if (syncLevelState) StateBuilder.AddObject(_cachedNewObject, scope, ref levelState, level.Settings.Framerate);
         }
         public override void Undo(Level level, LevelMeta meta, ref LevelState levelState)
         {
@@ -66,7 +66,7 @@ namespace BH.GameEditor.Operations
             if (syncLevelState) StateBuilder.RemoveObject(ObjectId, ref levelState);
 
             scope.Objects.Add(_cachedOldObject.ObjectId, _cachedOldObject);
-            if (syncLevelState) StateBuilder.AddObject(_cachedOldObject, ref levelState, level.Settings.Framerate);
+            if (syncLevelState) StateBuilder.AddObject(_cachedOldObject, scope, ref levelState, level.Settings.Framerate);
         }
 
         private static RectObject CreateObject(ObjectType type) => type switch

@@ -159,11 +159,11 @@ namespace BH.Services.Shared.Avatars
             effectDirtyMask2.Set(EffectGameStatic.Index_Render, true);
             
             stateBuilder.AddInframeEffect(MoveId, ObjectId, MoveEffectId, true, effectDirtyMask1,
-                initData.moveEffectState, initData.moveEffectTransform, timeData, ref levelState);
+                Idle(initData.moveEffectState), initData.moveEffectTransform, timeData, ref levelState);
             stateBuilder.AddInframeEffect(DashId, ObjectId, DashEffectId, true, effectDirtyMask1,
-                initData.dashEffectState, initData.dashEffectTransform, timeData, ref levelState);
+                Idle(initData.dashEffectState), initData.dashEffectTransform, timeData, ref levelState);
             stateBuilder.AddInframeEffect(DamageId, ObjectId.Null, DamageEffectId, true, effectDirtyMask2,
-                initData.damageEffectState, initData.damageEffectTransform, timeData, ref levelState);
+                Idle(initData.damageEffectState), initData.damageEffectTransform, timeData, ref levelState);
             
             stateBuilder.AddInframe(EyesContainerId, ObjectId, true,
                 initData.eyesContainerTransform, ref levelState);
@@ -250,11 +250,11 @@ namespace BH.Services.Shared.Avatars
             levelState.Instances.SetInframe(BackgroundId, data.backgroundTransform);
             
             levelState.Instances.SetInframe(MoveId, data.moveEffectTransform);
-            levelState.EffectInstances.SetState(MoveEffectId, data.moveEffectState);
+            levelState.EffectInstances.SetState(MoveEffectId, Idle(data.moveEffectState));
             levelState.Instances.SetInframe(DashId, data.dashEffectTransform);
-            levelState.EffectInstances.SetState(DashEffectId, data.dashEffectState);
-            levelState.Instances.SetInframe(DamageId, data.dashEffectTransform);
-            levelState.EffectInstances.SetState(DamageEffectId, data.dashEffectState);
+            levelState.EffectInstances.SetState(DashEffectId, Idle(data.dashEffectState));
+            levelState.Instances.SetInframe(DamageId, data.damageEffectTransform);
+            levelState.EffectInstances.SetState(DamageEffectId, Idle(data.damageEffectState));
             
             levelState.Instances.SetInframe(EyesContainerId, data.eyesContainerTransform);
             
@@ -420,6 +420,21 @@ namespace BH.Services.Shared.Avatars
             levelState.TextInstances.Texts[TextRightTopId] = runData.textRightTop.TruncateToFixedString<FixedString512Bytes>();
             levelState.TextInstances.Texts[TextLeftBottomId] = runData.textLeftBottom.TruncateToFixedString<FixedString512Bytes>();
             levelState.TextInstances.Texts[TextRightBottomId] = runData.textRightBottom.TruncateToFixedString<FixedString512Bytes>();
+        }
+
+        // core.render is a per-frame runtime flag owned by AvatarRunData (renderMoveEffect/
+        // renderDashEffect/renderDamageEffect), NOT part of the authored layout - but EffectState
+        // serializes it alongside the rest of the effect config, so AvatarSettings.InitData carries
+        // whatever value the asset was last saved with (dash/move ship as true). Taking it at face
+        // value makes the effect emit from the moment the avatar spawns until the first SetRun
+        // overwrites it, which reads as a full dash burst fired on spawn. SetRun is the only writer
+        // of this flag; every other path into LevelState must strip it.
+
+        /// <summary> Effect state as spawned: authored config, emission off </summary>
+        private static EffectState Idle(EffectState state)
+        {
+            state.core.render = false;
+            return state;
         }
     }
 }

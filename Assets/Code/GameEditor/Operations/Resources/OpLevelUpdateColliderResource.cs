@@ -56,7 +56,7 @@ namespace BH.GameEditor.Operations.Resources
             SetState(ref levelState, _colliderId, _cachedOldTriangles);
         }
 
-        // Frame2Id-style remove+re-add — same technique OpLevelObjectStartFrame/EndFrame use for
+        // Frame2Id-style remove+re-add — same technique OpLevelObjectSpan uses for
         // updating a single-key entry in a NativeListedHashMap in place.
         private static void SetState(ref LevelState levelState, ColliderId colliderId, List<TriangleCollider> triangles)
         {

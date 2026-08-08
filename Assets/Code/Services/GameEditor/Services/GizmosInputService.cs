@@ -148,8 +148,8 @@ namespace BH.Services.GameEditor.Services
 
             var framerate = _gameData.Level.Settings.Framerate;
             var globalFrame = (int)math.round(_playData.timeLevel * framerate);
-            var clampedGlobalFrame = math.max(globalFrame, rectObject.StartFrame);
-            var localFrame = FrameUtils.ToLocalFrame(clampedGlobalFrame, rectObject.StartFrame);
+            var clampedGlobalFrame = math.max(globalFrame, rectObject.Span.StartFrame);
+            var localFrame = rectObject.Span.ToLocalFrame(clampedGlobalFrame);
 
             var addedKeyframe = false;
             var index = FindIndexByFrame(rectObject, track, localFrame, out var ease);

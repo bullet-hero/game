@@ -112,6 +112,52 @@ This project has an in-game level authoring tool that is easy to confuse with Un
 - `Assets/Code/GameEditor/` = the editing domain logic (undo/redo operation buffer, operation types).
 - `Assets/Code/Services/GameEditor/` = the VContainer scope + UI Toolkit screens wrapping it (`EditorScope`, `EditorView`, `InspectorView`, `LevelTimelineView`, `FrameHierarchyView`, camera/selection services, the viewport gizmo services). This is the level editor UI players/creators interact with inside the built game, not a Unity Editor extension. Its **viewport gizmos** (`GizmosModeService`/`GizmosOverlayService`/`GizmosInputService`) are likewise the in-game editor's own drag handles, unrelated to `MonoBehaviour.OnDrawGizmos` — they're built out of ordinary inframe render objects, not Unity Editor gizmo API calls.
 
+### Frames, spans and the timeline
+
+One convention, expressed by a type rather than by agreement. It replaced a `StartFrame`/`EndFrame`
+pair that playback read as inclusive and the editor as half-open, so two objects authored back to
+back both rendered on the frame they shared.
+
+- **A frame is a cell, time is a boundary.** Frame `f` covers `[f/fps, (f+1)/fps)`. A timeline of
+  `FrameDuration` frames holds `0 … FrameDuration-1`; `FrameDuration` itself is the end boundary,
+  not a frame. The playhead sits on a cell, the loop end and the ruler's right edge on the boundary.
+- **`FrameSpan`** (`BH.SDK.Models.Primitives`) is the only lifetime type: half-open
+  `[Start, Start + Duration)`, always `Start >= 0` and `Duration >= 1` - no illegal value is
+  representable, since the constructor clamps and the duration is stored biased by one. Two packed
+  ints, with the two anchor flags in their sign bits (`FrameRules.MaxFrameDuration` is ~2^20, so bit
+  31 is provably free). The wire form is always exactly two numbers, each negated when its own edge
+  is anchored (`FrameSpanConverter`) - the in-memory packing itself never reaches the file, and an
+  anchored start is offset by one on the negative branch alone, since `-0` exists in no format.
+- **`LastFrame` is the only `-1` in the project**, and the only consumer is `Core`'s `IdsGroup`,
+  which feeds the vendored interval tree - that tree matches on `[From, To]` with both ends included
+  and has no half-open query. Nothing else may convert.
+- **A child's span must lie inside its parent OBJECT's**; a root object is *not* bounded by the
+  level's own length - running past the end of the level is legal, it simply never plays. The
+  runtime's failure mode for a violated child is silent (`BuildInstancesParentingJob` composes an
+  orphaned child against the scope root), so containment is enforced by **resolving on read, never
+  by storing the clipped value**: `RectObject.Span` is the AUTHORED span and only an explicit edit of
+  that object writes to it, while `Core`'s `FrameSpanFitMath.TryResolve` computes what it actually
+  plays as (`false` = nothing of it plays), exactly like `LayerMath.GetGlobalLayer` computes an
+  effective layer without collapsing `obj.Layer`. That is what makes shrinking a parent reversible.
+  The split runs through `LevelState` too, and swapping the halves is silent: `Ids.Frame2Id` (which
+  frames an object is visible on) takes the resolved span, `RectInstance.startFrame` stays authored,
+  because keyframes are stored local to it. `GameEditor`'s `SpanStateResync` re-mirrors a subtree
+  after an edit (no model writes, so Undo just restores the model and resyncs again). **Validation
+  says nothing about an overhang**: it is legal authored data behaving exactly as designed, and
+  reporting it (`GraphRule.ChildSpanOutsideParent`, removed) meant an issue logged on every load of a
+  level that was fine. Fitting the lifetimes is an edit the author asks for - the SDK generator
+  `mod_span_fit` (`SpanFitGenerator`), which either clamps the children in or expands the parents
+  out, anchors untouched either way. **No graph finding carries a repair**: every one of them is a
+  content decision the author has to make, which is why `GraphIssue` has no fix machinery at all.
+- **Anchors** (`FrameAnchor.Start`/`End`) mean "this edge follows the parent's". Moving a start onto
+  the parent's own start anchors it - on the move, not on the state: an edge already sitting there
+  whose anchor the author explicitly unticks stays unticked (`FrameSpanView.Emit`). Forcing on the
+  state instead makes the Start toggle impossible to untick, since it re-ticks itself inside the very
+  emit that cleared it. Anchors are editor intent stored in the model; they change nothing at
+  playback time.
+- **Blending never involves a span.** `FrameMath.GetLerpT` interpolates by time between two
+  neighbouring keyframes; the span only clips which frames exist.
+
 ### Simulation pipeline
 
 Gameplay (`GamePlayer`) builds each frame's state via a chain of `IJobParallelFor`/DOTS jobs (`BuildInstancesJob`, `BuildAudioJob`, `BuildCameraJob`, `BuildCameraColorJob`, `BuildPlayerJob`, `BuildThemeJob`, `BuildPostProcessingJob`, `RenderTextureInstances*Job`, collision jobs) driven off `FrameData`/`LevelFrameState`. Collision uses the vendored `vertoker.CollisionDetection2D` package; spatial/timeline queries use the vendored `vertoker.UnityIntervalTree` package. Colors can be theme-referenced (`ColorType.ThemeRef`, resolved against a per-level `ThemeMatrix`) instead of literal — `BuildThemeJob` resolves the active theme once per frame, `BuildInstancesJob`/`BuildCameraColorJob`/`BuildPostProcessingJob` all read it back.

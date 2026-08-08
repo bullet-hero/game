@@ -216,7 +216,7 @@
                     <ui:Button text="Discard" name="rules-discard" class="btn-dangerous1" style="flex-grow: 1;"/>
                 </ui:VisualElement>
                 <ui:Label text="Not analyzed" name="rules-status" class="text1" style="font-size: 14px;"/>
-                <ui:ListView name="rules-issues-list" fixed-item-height="44" selection-type="None" class="scrollview1" style="flex-grow: 2;"/>
+                <ui:ListView name="rules-issues-list" virtualization-method="DynamicHeight" fixed-item-height="44" selection-type="None" class="scrollview1" style="flex-grow: 2;"/>
                 <ui:Label text="Applied fixes" class="text1" style="font-size: 14px;"/>
                 <ui:ListView name="rules-fixes-list" fixed-item-height="34" selection-type="None" class="scrollview1" style="flex-grow: 1;"/>
             </ui:VisualElement>

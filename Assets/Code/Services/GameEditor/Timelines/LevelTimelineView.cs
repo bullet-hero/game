@@ -162,20 +162,29 @@ namespace BH.Services.GameEditor.Timelines
                     _prefabTaggedIds.Add(outerId);
             }
 
+            // Clips are drawn over the RESOLVED span, not the authored one, so a clip always shows
+            // what the object actually plays as. The authored numbers stay in the inspector's own
+            // FrameSpanView - the two legitimately disagree once a parent clips a child, and the
+            // clip is the half that has to match the canvas. An object clipped away entirely gets no
+            // clip at all, matching it being absent from the interval tree.
+            var resolveCache = new Dictionary<ObjectId, FrameSpan>(_gameData.Level.Game.Objects.Count);
             foreach (var pair in _gameData.Level.Game.Objects)
             {
                 var obj = pair.Value;
                 if (!obj.ObjectId.IsValid()) continue;
                 // user objects only — camera/local-player/inframes aren't written via AddDefault anyway
 
-                var duration = math.max(obj.EndFrame - obj.StartFrame, 1);
+                if (!FrameSpanFitMath.TryResolve(_gameData.Level.Game, obj.ObjectId, resolveCache,
+                        out var played)) continue;
+
+                var duration = played.FrameDuration;
                 var globalLayer = LayerMath.GetGlobalLayer(obj, _gameData.Level.Game);
 
                 minLane = math.min(minLane, globalLayer);
                 maxLane = math.max(maxLane, globalLayer);
 
                 var objectIdValue = obj.ObjectId.value;
-                var item = new TimelineItem(objectIdValue, obj.StartFrame, duration, globalLayer);
+                var item = new TimelineItem(objectIdValue, played.StartFrame, duration, globalLayer);
                 _items[objectIdValue] = item;
                 AddTimelineItem(item);
 
@@ -192,9 +201,11 @@ namespace BH.Services.GameEditor.Timelines
             // StartPadFrames=1 mirrors the pre-existing end-of-timeline "grid but no addable
             // content" slack (see BaseTimelineView.StartPadFrames) so the time-arrow handle isn't
             // half-clipped when parked exactly on frame 0.
-            SetSizeHorizontal(_gameData.Level.Settings.FrameLength, startPadFrames: 1);
+            // The content is FrameDuration cells wide, so the cursor's own upper bound is one below
+            // that: FrameDuration is the boundary after the last frame, not a frame anyone can sit on.
+            SetSizeHorizontal(_gameData.Level.Settings.FrameDuration, startPadFrames: 1);
             SetLaneRange(minLane, maxLane);
-            _timeArrowDrawer.MaxFrame = _gameData.Level.Settings.FrameLength;
+            _timeArrowDrawer.MaxFrame = _gameData.Level.Settings.FrameDuration - 1;
 
             unchecked { _dataVersion++; }
         }
@@ -257,7 +268,7 @@ namespace BH.Services.GameEditor.Timelines
         // Drag-to-move: commits one OpLevelObjectMove per dragged object (so N simultaneously
         // dragged clips need N undos to fully revert — no batch/transaction operation exists
         // yet, see OpLevelObjectMove). The requested delta is clamped independently per object
-        // against level bounds (frame [0, +inf) - the upper FrameLength bound is intentionally
+        // against level bounds (frame [0, +inf) - the upper FrameDuration bound is intentionally
         // not enforced, layer [MinLayer, MaxLayer]) so an object already near an edge just stops
         // there instead of the whole group refusing to move.
         private void OnItemsDragged((int[] ids, int deltaFrame, int deltaLane) drag)
@@ -273,8 +284,8 @@ namespace BH.Services.GameEditor.Timelines
                 var deltaLane = drag.deltaLane;
 
                 // Only the lower bound (can't start before frame 0) is enforced - dragging past
-                // the level's own FrameLength on the other end is intentionally allowed.
-                var newStart = obj.StartFrame + deltaFrame;
+                // the level's own FrameDuration on the other end is intentionally allowed.
+                var newStart = obj.Span.StartFrame + deltaFrame;
                 if (newStart < FrameRules.MinFrame) deltaFrame -= newStart - FrameRules.MinFrame;
 
                 var newLayer = obj.Layer + deltaLane;
@@ -359,7 +370,8 @@ namespace BH.Services.GameEditor.Timelines
             if (_gameData.Level == null) return false;
             if (!_itemsDrawer.TryContentToFrameLane(ContextMenuClickPosition, out var frameFloat, out var lane)) return false;
 
-            frame = Mathf.Clamp(Mathf.RoundToInt(frameFloat), FrameRules.MinFrame, _gameData.Level.Settings.FrameLength);
+            frame = Mathf.Clamp(Mathf.RoundToInt(frameFloat), FrameRules.MinFrame,
+                _gameData.Level.Settings.FrameDuration - 1);
             var globalLayer = math.clamp(lane, ValueRules.MinLayer, ValueRules.MaxLayer);
 
             parentId = GetSelectedParentId();

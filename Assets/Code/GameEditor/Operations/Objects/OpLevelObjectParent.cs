@@ -1,14 +1,11 @@
-using System.Collections.Generic;
 using BH.Core;
 using BH.Core.Utils;
 using BH.GameEditor.Base;
 using BH.SDK.Models;
-using BH.SDK.Models.Interfaces;
 using BH.SDK.Models.Objects;
 using BH.SDK.Models.Primitives;
 using BH.SDK.Rules;
 using BH.Shared.Logging;
-using Unity.Mathematics;
 
 namespace BH.GameEditor.Operations.Objects
 {
@@ -22,14 +19,6 @@ namespace BH.GameEditor.Operations.Objects
         private ObjectId _newParentId;
         private ObjectId _cachedOldParentId;
         private int _cachedOldLayer;
-
-        // Iron rule: a parent must span the entire lifetime of its child, so assigning a new
-        // parent may need to stretch it (and, transitively, its own ancestors) to cover the
-        // child's [StartFrame, EndFrame]. Cached here (parallel lists) so Undo can restore
-        // exactly what changed, in one atomic undo step alongside the parent reassignment.
-        private readonly List<ObjectId> _stretchedAncestorIds = new();
-        private readonly List<int> _stretchedAncestorStarts = new();
-        private readonly List<int> _stretchedAncestorEnds = new();
 
         // Two independent fields overridden atomically by a reparent (Parent itself, and the
         // compensated Layer below) - see EditObjectOperation's own doc comment on
@@ -53,9 +42,6 @@ namespace BH.GameEditor.Operations.Objects
             _newParentId = ObjectId.Null;
             _cachedOldParentId = ObjectId.Null;
             _cachedOldLayer = 0;
-            _stretchedAncestorIds.Clear();
-            _stretchedAncestorStarts.Clear();
-            _stretchedAncestorEnds.Clear();
 
             _modifiedPlacementParent = null;
             _modifiedKeyParent = default;
@@ -115,18 +101,16 @@ namespace BH.GameEditor.Operations.Objects
             ModificationRecorder.Record(scope, ObjectId, Names.Layer, child.Layer,
                 out _modifiedPlacementLayer, out _modifiedKeyLayer, out _cachedModificationLayer);
 
-            _stretchedAncestorIds.Clear();
-            _stretchedAncestorStarts.Clear();
-            _stretchedAncestorEnds.Clear();
-            StretchAncestors(scope, syncLevelState, ref levelState, _newParentId, child.StartFrame, child.EndFrame);
+            // The child's own span is authored data and a reparent is not an edit of it, so it is
+            // left exactly as it is - the new parent decides which part of it plays, and moving the
+            // object back under a parent that covers it makes all of it play again. Resync is still
+            // needed because that answer just changed for the child and for everything under it.
+            if (syncLevelState) SpanStateResync.Resync(scope, ObjectId, ref levelState);
         }
         public override void Undo(Level level, LevelMeta meta, ref LevelState levelState)
         {
             var scope = TargetScope ?? level.Game;
             var syncLevelState = scope == level.Game;
-
-            for (var i = _stretchedAncestorIds.Count - 1; i >= 0; i--)
-                SetFrameRange(scope, syncLevelState, ref levelState, _stretchedAncestorIds[i], _stretchedAncestorStarts[i], _stretchedAncestorEnds[i]);
 
             var child = scope.Objects[ObjectId];
             child.ParentObjectId = _cachedOldParentId;
@@ -135,51 +119,12 @@ namespace BH.GameEditor.Operations.Objects
             {
                 levelState.Ids.Id2ParentId[ObjectId] = _cachedOldParentId;
                 levelState.Instances.Layers[ObjectId] = _cachedOldLayer;
+                SpanStateResync.Resync(scope, ObjectId, ref levelState);
             }
 
             ModificationRecorder.Revert(_modifiedPlacementParent, _modifiedKeyParent, _cachedModificationParent);
             ModificationRecorder.Revert(_modifiedPlacementLayer, _modifiedKeyLayer, _cachedModificationLayer);
         }
 
-        // Walks the ancestor chain starting at the new parent, stretching each one that doesn't
-        // already cover [minStart, maxEnd] and propagating the (possibly grown) range further up
-        // — stops as soon as an ancestor already covers it, since by the same invariant everything
-        // above it must already cover it too.
-        private void StretchAncestors(IObjectScope scope, bool syncLevelState,
-            ref LevelState levelState, ObjectId startAncestorId, int minStart, int maxEnd)
-        {
-            var currentId = startAncestorId;
-            while (currentId.IsValid())
-            {
-                if (!scope.Objects.TryGetValue(currentId, out var ancestor)) break;
-
-                var newStart = math.min(ancestor.StartFrame, minStart);
-                var newEnd = math.max(ancestor.EndFrame, maxEnd);
-
-                if (newStart == ancestor.StartFrame && newEnd == ancestor.EndFrame)
-                    break;
-
-                _stretchedAncestorIds.Add(currentId);
-                _stretchedAncestorStarts.Add(ancestor.StartFrame);
-                _stretchedAncestorEnds.Add(ancestor.EndFrame);
-
-                SetFrameRange(scope, syncLevelState, ref levelState, currentId, newStart, newEnd);
-
-                minStart = newStart;
-                maxEnd = newEnd;
-                currentId = ancestor.ParentObjectId;
-            }
-        }
-        private static void SetFrameRange(IObjectScope scope, bool syncLevelState,
-            ref LevelState levelState, ObjectId objectId, int start, int end)
-        {
-            var obj = scope.Objects[objectId];
-            obj.StartFrame = start;
-            obj.EndFrame = end;
-
-            if (!syncLevelState) return;
-            levelState.Ids.Frame2Id.Remove(objectId);
-            levelState.Ids.Frame2Id.Add(start, end, objectId);
-        }
     }
 }

@@ -5,8 +5,8 @@ using BH.SDK.Models.Primitives;
 
 namespace BH.GameEditor.Operations.Resources
 {
-    // The two directly resource-level-editable fields are Name and FrameLength (the template's own
-    // authored timeline length, see Prefab.FrameLength's own comment) - the template's Objects/
+    // The two directly resource-level-editable fields are Name and FrameDuration (the template's own
+    // authored timeline length, see Prefab.FrameDuration's own comment) - the template's Objects/
     // ObjectIdCounter are edited through Prefab Mode's own per-field/per-keyframe operations
     // (scoped via LevelEditorOperation.TargetScope), not through a bulk "update" op.
     public class OpLevelUpdatePrefabResource : LevelEditorOperation
@@ -15,23 +15,23 @@ namespace BH.GameEditor.Operations.Resources
 
         private PrefabId _prefabId;
         private string _newName;
-        private int _newFrameLength;
+        private int _newFrameDuration;
         private string _cachedOldName;
-        private int _cachedOldFrameLength;
+        private int _cachedOldFrameDuration;
 
-        public void Init(PrefabId prefabId, string newName, int newFrameLength)
+        public void Init(PrefabId prefabId, string newName, int newFrameDuration)
         {
             _prefabId = prefabId;
             _newName = newName;
-            _newFrameLength = newFrameLength;
+            _newFrameDuration = newFrameDuration;
         }
         public override void Reset()
         {
             _prefabId = PrefabId.Null;
             _newName = null;
-            _newFrameLength = 0;
+            _newFrameDuration = 0;
             _cachedOldName = null;
-            _cachedOldFrameLength = 0;
+            _cachedOldFrameDuration = 0;
         }
 
         public override void Redo(Level level, LevelMeta meta, ref LevelState levelState)
@@ -39,9 +39,9 @@ namespace BH.GameEditor.Operations.Resources
             if (!level.Resources.Prefabs.TryGetValue(_prefabId, out var prefab)) return;
 
             _cachedOldName = prefab.Name;
-            _cachedOldFrameLength = prefab.FrameLength;
+            _cachedOldFrameDuration = prefab.FrameDuration;
             prefab.Name = _newName;
-            prefab.FrameLength = _newFrameLength;
+            prefab.FrameDuration = _newFrameDuration;
         }
         public override void Undo(Level level, LevelMeta meta, ref LevelState levelState)
         {
@@ -49,7 +49,7 @@ namespace BH.GameEditor.Operations.Resources
             if (!level.Resources.Prefabs.TryGetValue(_prefabId, out var prefab)) return;
 
             prefab.Name = _cachedOldName;
-            prefab.FrameLength = _cachedOldFrameLength;
+            prefab.FrameDuration = _cachedOldFrameDuration;
         }
     }
 }

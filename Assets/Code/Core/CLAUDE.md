@@ -167,7 +167,12 @@ mutated in place as levels open/close. It's a flat bag of `Group` sub-structs, e
 
 - `Settings` (`SettingsGroup`) — `Framerate` + the per-level `FastNoise` seed (reseeded every
   `Set`/`SetDefault`, i.e. every level load).
-- `Ids` (`IdsGroup`) — `Frame2Id`/`Audio2Id` (`NativeQuickIntervalTree`, from the vendored
+- `Ids` (`IdsGroup`) — **`Frame2Id` holds the RESOLVED span** (`Utils/FrameSpanFitMath.TryResolve`:
+  the authored span clipped by every ancestor), while `Instances`' `RectInstance.startFrame` holds
+  the **authored** one, because keyframes are stored local to it — see `LevelStateBuilder.AddObject`,
+  swapping the two is silent. An object authored entirely outside its parent resolves to nothing and
+  never enters `Frame2Id` at all, which is why a level is torn down off `Instances.ObjectTypes`
+  rather than off the interval tree. `Frame2Id`/`Audio2Id` (`NativeQuickIntervalTree`, from the vendored
   `vertoker.UnityIntervalTree` package, keyed by frame range for spawn/despawn queries),
   `Id2ParentId` (hierarchy), `InframeIds` (objects created live in the editor, not from the level
   file — see below).

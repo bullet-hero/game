@@ -93,7 +93,7 @@ namespace BH.Services.GameEditor.Timelines
         private RectObject _boundObject;
         private AudioId _boundAudioId = AudioId.Null;
         private LevelTrack _boundAudioTrack;
-        // RectObject and LevelTrack both implement IFrameBounds (StartFrame/EndFrame) - this is
+        // RectObject and LevelTrack both implement IFrameBounds (one FrameSpan) - this is
         // the one bound-thing-agnostic reference used for frame-range math (GetBoundDurationFrames,
         // the time-arrow<->PlayData conversion), so that math doesn't need its own IsAudioBound
         // branch on top of the ones already needed for track lists/keyframe collection/CRUD.
@@ -338,8 +338,8 @@ namespace BH.Services.GameEditor.Timelines
             return _gameData.Level.Audio.Tracks.GetValueOrDefault(audioId);
         }
 
-        /// <summary> [0, EndFrame - StartFrame] вЂ” the bound thing's own local duration (via IFrameBounds), clamped to at least 1 frame. </summary>
-        private int GetBoundDurationFrames() => Mathf.Max(_boundBounds.EndFrame - _boundBounds.StartFrame, FrameRules.MinFrameLength);
+        /// <summary> The bound thing's own duration (via IFrameBounds), never below one frame. </summary>
+        private int GetBoundDurationFrames() => _boundBounds.Span.FrameDuration;
 
         // ==================== Rebuild (one TimelineItem per existing keyframe) ====================
 
@@ -371,7 +371,7 @@ namespace BH.Services.GameEditor.Timelines
             // TimeArrowDrawer both draw into that space), not just avoid scrollbar jitter.
             SetSizeHorizontal(GetBoundDurationFrames() + Mathf.CeilToInt(PointWidthFrames),
                 startPadFrames: Mathf.CeilToInt(PointWidthFrames));
-            _timeArrowDrawer.MaxFrame = GetBoundDurationFrames();
+            _timeArrowDrawer.MaxFrame = GetBoundDurationFrames() - 1;
 
             var nextId = 0;
             for (var lane = 0; lane < _activeTracks.Length; lane++)
@@ -648,13 +648,13 @@ namespace BH.Services.GameEditor.Timelines
         }
 
         // The arrow here is drawn in the SAME local frame-space as everything else on this
-        // timeline ([0, EndFrame - StartFrame], see RebuildTracks/GetBoundDurationFrames) -
+        // timeline ([0, FrameDuration), see RebuildTracks/GetBoundDurationFrames) -
         // PlayData.timeLevel is always a GLOBAL level time, so it has to be converted through
-        // the bound object's/audio track's own StartFrame each way, same as the runtime itself
+        // the bound object's/audio track's own span start each way, same as the runtime itself
         // does (see FrameMath.GetGlobalFloat2 -> FrameUtils.ToLocalFrame/ToGlobalFrame).
         private void OnArrowFrameChanged(int frame)
         {
-            // A template-scoped bound object's StartFrame is local to the template's own timeline,
+            // A template-scoped bound object's span start is local to the template's own timeline,
             // not a real level-absolute frame (see PrefabMaterializer.ApplyPlacementFrameOffset's own
             // comment) - converting it through here would scrub the shared level clock to a
             // nonsensical position. Prefab Mode has no live preview any more (see PrefabTimelineView's
@@ -663,7 +663,7 @@ namespace BH.Services.GameEditor.Timelines
 
             var framerate = _gameData.Level.Settings.Framerate;
             var localFrame = math.clamp(frame, 0, GetBoundDurationFrames()); // FrameUtils.AssertFrame rejects negatives
-            var globalFrame = FrameUtils.ToGlobalFrame(localFrame, _boundBounds.StartFrame);
+            var globalFrame = _boundBounds.Span.ToGlobalFrame(localFrame);
             _playData.timeLevel = globalFrame / (float)framerate;
         }
         private void SyncArrowFromPlayData()
@@ -673,14 +673,15 @@ namespace BH.Services.GameEditor.Timelines
 
             var framerate = _gameData.Level.Settings.Framerate;
             var globalFrame = (int)math.round(_playData.timeLevel * framerate);
-            var boundStartFrame = _boundBounds.StartFrame;
+            var boundStartFrame = _boundBounds.Span.StartFrame;
             // ToLocalFrame asserts its RESULT (frame - startFrame) isn't negative, so the global
-            // playhead has to be clamped up to the bound thing's own StartFrame BEFORE the
+            // playhead has to be clamped up to the bound thing's own span start BEFORE the
             // subtraction whenever the playhead sits earlier than its clip - clamping the local
             // frame afterwards (as done below for the upper bound) is too late, it would still
             // throw first. Mirrors OnArrowFrameChanged's pre-clamp for the opposite conversion.
             var clampedGlobalFrame = math.max(globalFrame, boundStartFrame);
-            var frame = math.clamp(FrameUtils.ToLocalFrame(clampedGlobalFrame, boundStartFrame), 0, GetBoundDurationFrames());
+            var frame = math.clamp(FrameUtils.ToLocalFrame(clampedGlobalFrame, boundStartFrame),
+                0, GetBoundDurationFrames() - 1);
             if (frame == _timeArrowDrawer.CurrentFrame) return;
 
             _timeArrowDrawer.SetFrame(frame);

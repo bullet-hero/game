@@ -110,7 +110,7 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
             // ThemeKeyframe.Frame is always GLOBAL (Theme is a level-wide GameEvents track, not
             // per-object) - this track's own frame is LOCAL to obj, so it must be converted before
             // any bound Color4ValueView can resolve/pick a ThemeRef correctly (see IThemeRefAware).
-            _globalFrame = obj.StartFrame + frame;
+            _globalFrame = obj.Span.ToGlobalFrame(frame);
             _ease = keyframe.Ease;
 
             _foldout.style.display = DisplayStyle.Flex;
@@ -130,7 +130,7 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
             _mode = Mode.Texture;
             _objectId = obj.ObjectId;
             _frame = frame;
-            _globalFrame = obj.StartFrame + frame;
+            _globalFrame = obj.Span.ToGlobalFrame(frame);
             _ease = keyframe.Ease;
             _currentShape = keyframe.GetModelType();
 

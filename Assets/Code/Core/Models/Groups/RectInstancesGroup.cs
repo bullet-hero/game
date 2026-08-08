@@ -81,15 +81,15 @@ namespace BH.Core.Models.Groups
         }
         // RectInstance.startFrame/endFrame/startTime/endTime is a standalone cache, set once at
         // AddDefault - FrameMath.GetGlobalFloat2 reads it (instance.GetStartFrame()) instead of
-        // RectObject.StartFrame directly, so any operation that moves/resizes an object's frame
-        // range (drag on LevelTimelineView, StartFrame/EndFrame inspector fields) must call this
-        // to keep the cache in sync - otherwise the simulation keeps evaluating keyframes against
-        // the OLD range, which can compute a negative local frame (ToLocalFrame asserts >= 0) the
-        // moment the object is dragged to start earlier than its stale cached startFrame.
-        public void SetFrameRange(ObjectId objectId, int startFrame, int endFrame, int framerate)
+        // RectObject.Span directly, so any operation that moves or resizes an object's span (drag on
+        // LevelTimelineView, the inspector's span field) must call this to keep the cache in sync -
+        // otherwise the simulation keeps evaluating keyframes against the OLD range, which can
+        // compute a negative local frame (ToLocalFrame asserts >= 0) the moment the object is
+        // dragged to start earlier than its stale cached startFrame.
+        public void SetFrameRange(ObjectId objectId, in FrameSpan span, int framerate)
         {
-            Instances[objectId] = new RectInstance(startFrame, endFrame,
-                FrameUtils.ToTime(startFrame, framerate), FrameUtils.ToTime(endFrame, framerate));
+            Instances[objectId] = new RectInstance(span.StartFrame, span.EndFrame,
+                FrameUtils.ToTime(span.StartFrame, framerate), FrameUtils.ToTime(span.EndFrame, framerate));
         }
         public void Remove(ObjectId objectId)
         {

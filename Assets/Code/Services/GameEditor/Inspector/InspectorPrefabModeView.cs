@@ -17,7 +17,7 @@ namespace BH.Services.GameEditor.Inspector
 {
     /// <summary>
     /// Right-panel "Prefab" tab - the active Prefab template's own resource-level settings
-    /// (PrefabId/Name/FrameLength, see Prefab.cs) plus a collapsed-by-default list of every object
+    /// (PrefabId/Name/FrameDuration, see Prefab.cs) plus a collapsed-by-default list of every object
     /// living in it, each clickable to highlight it (delegates to PrefabTimelineView.HighlightObject,
     /// the single owner of Prefab Mode's local highlight state - see that type's own header comment
     /// on why Prefab Mode never shares selection with the rest of the editor). Shown only while
@@ -36,13 +36,13 @@ namespace BH.Services.GameEditor.Inspector
         private readonly VisualElement _placeholder;
         private readonly TextField _prefabId;
         private readonly TextField _name;
-        private readonly IntegerField _frameLength;
+        private readonly IntegerField _frameDuration;
         private readonly Button _exit;
         private readonly VisualElement _objectsList;
 
         private readonly CompositeDisposable _disposables = new(6);
         private readonly AsyncRunner<ChangeEvent<string>> _nameChangedRunner;
-        private readonly AsyncRunner<ChangeEvent<int>> _frameLengthChangedRunner;
+        private readonly AsyncRunner<ChangeEvent<int>> _frameDurationChangedRunner;
 
         public InspectorPrefabModeView(GameData gameData, LevelEditor levelEditor, LevelPrefabsService levelPrefabs,
             EditorSettings editorSettings, PrefabModeService prefabModeService, PrefabTimelineView prefabTimeline,
@@ -58,16 +58,16 @@ namespace BH.Services.GameEditor.Inspector
             _placeholder = Root.Q<VisualElement>("prefab-mode-placeholder");
             _prefabId = Root.Q<TextField>("prefab-mode-id");
             _name = Root.Q<TextField>("prefab-mode-name");
-            _frameLength = Root.Q<IntegerField>("prefab-mode-frame-length");
+            _frameDuration = Root.Q<IntegerField>("prefab-mode-frame-length");
             _exit = Root.Q<Button>("prefab-mode-exit");
             _objectsList = Root.Q<VisualElement>("prefab-mode-objects-list");
 
             _prefabId.SetEnabled(false);
             _name.isDelayed = true;
-            _frameLength.isDelayed = true;
+            _frameDuration.isDelayed = true;
 
             _nameChangedRunner = new AsyncRunner<ChangeEvent<string>>(OnNameChanged, editorSettings.DirtyFieldDelay);
-            _frameLengthChangedRunner = new AsyncRunner<ChangeEvent<int>>(OnFrameLengthChanged, editorSettings.DirtyFieldDelay);
+            _frameDurationChangedRunner = new AsyncRunner<ChangeEvent<int>>(OnFrameDurationChanged, editorSettings.DirtyFieldDelay);
         }
 
         protected override void InitializeImpl()
@@ -76,7 +76,7 @@ namespace BH.Services.GameEditor.Inspector
 
             _exit.SubscribeCallback<ClickEvent>(_ => _prefabModeService.ExitPrefabMode()).AddTo(_disposables);
             _name.SubscribeCallbackValue(_nameChangedRunner.CallAsync).AddTo(_disposables);
-            _frameLength.SubscribeCallbackValue(_frameLengthChangedRunner.CallAsync).AddTo(_disposables);
+            _frameDuration.SubscribeCallbackValue(_frameDurationChangedRunner.CallAsync).AddTo(_disposables);
 
             _levelEditor.AnyApplied.Subscribe(_ => { if (_prefabModeService.IsActive) RefreshFields(); }).AddTo(_disposables);
             _prefabModeService.ModeChanged.Subscribe(_ => RefreshFields()).AddTo(_disposables);
@@ -88,7 +88,7 @@ namespace BH.Services.GameEditor.Inspector
             base.DisposeImpl();
             _disposables.Dispose();
             _nameChangedRunner.Dispose();
-            _frameLengthChangedRunner.Dispose();
+            _frameDurationChangedRunner.Dispose();
         }
 
         private void RefreshFields()
@@ -102,7 +102,7 @@ namespace BH.Services.GameEditor.Inspector
 
             _prefabId.SetValueWithoutNotify(prefab.PrefabId.ToString());
             _name.SetValueWithoutNotify(prefab.Name);
-            _frameLength.SetValueWithoutNotify(prefab.FrameLength);
+            _frameDuration.SetValueWithoutNotify(prefab.FrameDuration);
 
             _objectsList.Clear();
             foreach (var obj in prefab.Objects.Values)
@@ -125,10 +125,10 @@ namespace BH.Services.GameEditor.Inspector
             _levelPrefabs.RenamePrefab(prefab.PrefabId, _name.value);
             return UniTask.CompletedTask;
         }
-        private UniTask OnFrameLengthChanged(ChangeEvent<int> evt, CancellationToken token)
+        private UniTask OnFrameDurationChanged(ChangeEvent<int> evt, CancellationToken token)
         {
             if (_prefabModeService.ActivePrefab is not { } prefab) return UniTask.CompletedTask;
-            _levelPrefabs.SetFrameLength(prefab.PrefabId, _frameLength.value);
+            _levelPrefabs.SetFrameDuration(prefab.PrefabId, _frameDuration.value);
             return UniTask.CompletedTask;
         }
     }

@@ -258,19 +258,28 @@ namespace BH.Services.Root.Services
             _levelStopped.OnNext(Unit.Default);
         }
         
-        public int FrameLength => _gameData.Level.Settings.FrameLength;
+        public int FrameDuration => _gameData.Level.Settings.FrameDuration;
         public int Framerate => _gameData.Level.Settings.Framerate;
-        public int SecondsLength => FrameLength / Framerate;
+
+        // The end of the level is the BOUNDARY after its last frame, so it converts through
+        // FrameUtils.ToTime(FrameDuration) rather than ToTime(FrameDuration - 1) - a level of N
+        // frames lasts exactly N/framerate seconds. This used to be an integer division of
+        // FrameDuration by Framerate, which truncated every level whose length wasn't a whole
+        // number of seconds down to the previous one (90 frames at 60fps reported 1s, not 1.5s)
+        // and made GameService cut playback short by up to a second.
+
+        /// <summary> Level length in seconds, i.e. the time of its end boundary. </summary>
+        public float SecondsDuration => FrameUtils.ToTime(FrameDuration, Framerate);
         
-        public float GetLevelProgress(int frame) => frame / (float)FrameLength;
-        public float GetLevelProgress() => _data.frameLevel / (float)FrameLength;
+        public float GetLevelProgress(int frame) => frame / (float)FrameDuration;
+        public float GetLevelProgress() => _data.frameLevel / (float)FrameDuration;
         public float GetLevelPercent(int frame) => GetLevelProgress(frame) * 100f;
         public float GetLevelPercent() => GetLevelProgress() * 100f;
 
         // Populated externally (see PlayData.loopRangeActive) - GameEditor's EditorPanelsService is
-        // the only current writer, computing either the whole level [0, FrameLength] or, while the
+        // the only current writer, computing either the whole level [0, FrameDuration] or, while the
         // Local timeline tab is focused on a single selected object, that object's own
-        // [StartFrame, EndFrame]. Without this, playback just ran timeLevel past FrameLength
+        // [StartFrame, EndFrame]. Without this, playback just ran timeLevel past FrameDuration
         // forever with nothing pausing or wrapping it back.
         private void ApplyLoop()
         {
@@ -288,7 +297,11 @@ namespace BH.Services.Root.Services
             }
             else
             {
-                _data.timeLevel = endTime;
+                // Parked on the last FRAME, not on the end boundary: loopEndFrame is exclusive, so
+                // its own time converts back to a frame that is one past the end of the timeline -
+                // a level of 90 frames would sit on frame 90, which no timeline, ruler or interval
+                // tree has a cell for.
+                _data.timeLevel = FrameUtils.ToTime(_data.loopEndFrame - 1, Framerate);
                 Pause();
             }
         }
@@ -307,12 +320,23 @@ namespace BH.Services.Root.Services
             }
         }
         
+        // The last cell of a level of N frames is N-1; N itself is the end BOUNDARY, and simulating
+        // it means every consumer downstream (the interval tree query, the timeline cursor, the frame
+        // label) is handed a frame the timeline has no cell for. Time can legitimately run past that
+        // boundary - nothing pauses playback unless a loop range is set, and PlayData.timeLevel is
+        // free-running - so the clamp belongs here, at the one place time becomes a frame number,
+        // rather than at each of those consumers.
+
         private bool _forceFrameChanged;
         private bool ProcessFrame()
         {
             var frame = FrameRules.MinFrame;
             if (FrameRules.IsValidTime(_data.timeLevel))
                 frame = FrameUtils.ToFrame(_data.timeLevel, Framerate);
+
+            var lastFrame = FrameDuration - 1;
+            if (lastFrame < FrameRules.MinFrame) lastFrame = FrameRules.MinFrame;
+            if (frame > lastFrame) frame = lastFrame;
 
             var lastFrameLevel = _data.frameLevel;
             _data.frameLevel = frame;

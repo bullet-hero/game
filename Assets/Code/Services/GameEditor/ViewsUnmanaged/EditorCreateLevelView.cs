@@ -127,7 +127,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         //
         // Duration is deliberately left unmeasured: reading it means decoding the clip, which is
         // async and needs a loaded level to hang the resource off. The generator falls back to its
-        // own default length, and the author adjusts FrameLength in Level Settings afterwards.
+        // own default length, and the author adjusts FrameDuration in Level Settings afterwards.
         private void AddExternalInputControls(object parameters)
         {
             if (parameters is not IAudioFileInput audio) return;

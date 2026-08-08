@@ -8,7 +8,6 @@ using BH.SDK.Models.Objects;
 using BH.SDK.Models.Primitives;
 using BH.SDK.Rules;
 using BH.Shared.Utils;
-using Unity.Mathematics;
 
 namespace BH.GameEditor.Base
 {
@@ -66,21 +65,27 @@ namespace BH.GameEditor.Base
             }
             else
             {
-                var frameLength = FrameUtils.ToFrame(SecondsExists, framerate);
-                // frameLength = math.min(frameLength, level.Settings.FrameLength);
-
-                var endFrame = math.min(level.Settings.FrameLength, _startFrame + frameLength);
-                var startFrame = math.max(_startFrame, endFrame - frameLength);
+                // SecondsExists converts straight into a DURATION now - a new object simply lives
+                // for that many frames from where it was created. It used to be turned into an end
+                // frame clamped against the level's own length, which both shortened an object
+                // created near the end and pinned it to a bound that no longer applies: a root
+                // object is allowed to run past the end of the level. What it IS bounded by is its
+                // parent, which is what Fit below enforces.
+                var frameDuration = FrameUtils.ToFrame(SecondsExists, framerate);
                 var objectId = (TargetCounter ?? level.Settings).GetNextObjectId();
                 var layer = FindFirstFreeLayer(scope, _requestedLayer, _parentId);
+
+                var scopeDuration = scope is IFrameDuration ownTimeline
+                    ? ownTimeline.FrameDuration
+                    : level.Settings.FrameDuration;
+                var parentSpan = FrameSpanFitMath.GetParentSpan(scope, _parentId, scopeDuration);
 
                 obj = new TObject
                 {
                     ObjectId = objectId,
                     ParentObjectId = _parentId,
                     Name = $"{NewObjectNamePrefix}_{objectId.value}",
-                    StartFrame = startFrame,
-                    EndFrame = endFrame,
+                    Span = FrameSpanFitMath.Fit(new FrameSpan(_startFrame, frameDuration), parentSpan),
                     Layer = layer,
                 };
                 UpdateCreatedObject(obj);
@@ -90,7 +95,7 @@ namespace BH.GameEditor.Base
             scope.Objects.Add(obj.ObjectId, obj);
             // Only a level-hosted creation needs live LevelState - one nested inside a Prefab
             // template gets picked up by PrefabMaterializer.Resync instead (see EditorExtensions).
-            if (scope == level.Game) StateBuilder.AddObject(obj, ref levelState, framerate);
+            if (scope == level.Game) StateBuilder.AddObject(obj, scope, ref levelState, framerate);
         }
 
         public override void Undo(Level level, LevelMeta meta, ref LevelState levelState)

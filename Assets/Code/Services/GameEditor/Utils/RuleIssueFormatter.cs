@@ -45,6 +45,8 @@ namespace BH.Services.GameEditor.Utils
             }
         }
 
+        /// <summary> A graph finding never carries a repair, and has no single value to name either -
+        /// its Message is what the row shows instead. </summary>
         public static RuleIssueEntry BuildEntry(GraphIssue issue)
         {
             return new RuleIssueEntry(issue.Rule.GetKey(), issue.Group, RuleRoot.Level, issue.Path,

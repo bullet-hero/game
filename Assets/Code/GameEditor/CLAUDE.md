@@ -36,7 +36,7 @@ breaks undo/redo.
 - **`LevelState`** — the runtime/native-collection mirror (`NativeListedHashMap`s, `Frame2Id`
   interval index, `TextureInstances`, ...) that `GamePlayer`'s jobs actually read every frame.
 
-Most operations must keep both in sync in one atomic step (see `OpLevelObjectStartFrame`'s
+Most operations must keep both in sync in one atomic step (see `OpLevelObjectSpan`'s
 `Frame2Id` remove+re-add, `OpLevelAddTextureResource`'s `TextureInstances.AddTexture` alongside the
 `Level.Resources.Textures.Add`). `LevelStateBuilder` (`Core`, injected as `StateBuilder` on every
 operation via `Construct`) is what actually builds/adds/removes `LevelState` entries for a whole
@@ -130,7 +130,7 @@ none of these match (see "Direct `LevelEditorOperation`" below).
 - **`EditObjectOperation<TValue, TObject>`** — same idea as `UpdateValueOperation` but scoped to one
   `RectObject` by `ObjectId` (`ActiveLevel`/`ActiveState` only — no meta target). This is the
   workhorse for simple single-field object edits (`Operations/Objects/*` — Name, Visible, Layer,
-  ColliderId's siblings, StartFrame/EndFrame, TextureId). `ActiveState` writes are skipped whenever
+  ColliderId's siblings, the FrameSpan lifetime, TextureId). `ActiveState` writes are skipped whenever
   the edit's `TargetScope` isn't `level.Game` — see "Prefab Mode / `TargetScope`" above; `Resync`
   propagates the change to placements instead. Both `UpdateValueOperation` and `EditObjectOperation`
   cache the *previous* value in an `OperationValueCached<TValue>` on Redo so Undo can restore it
@@ -187,12 +187,17 @@ custom state bookkeeping the bases don't model:
   `PrefabMaterializer.MaterializePlacement`/`DestroyPlacement` to build/tear down the placement's
   materialized subtree, so it can't be an `EditObjectOperation<PrefabId, PrefabObject>` (see its own
   file-header comment).
-- `OpLevelObjectMove` — drag-gesture op: shifts `StartFrame`/`EndFrame`/`Layer` together in one undo
+- `OpLevelObjectMove` — drag-gesture op: shifts the whole `Span` and `Layer` together in one undo
   step (three separate `EditObjectOperation`s would need three undo presses to revert one drag).
-- `OpLevelObjectParent` — reparenting can transitively stretch ancestor frame ranges to keep the
-  invariant "a parent spans its child's full `[StartFrame, EndFrame]`"; caches every stretched
-  ancestor's old range (parallel lists) so Undo reverts the whole chain atomically. It also
-  **refuses** (no-op Redo + error log) a move that would push a chain past
+  The shifted span is stored as authored, unfitted — dragging a child past its parent's edge hides
+  what no longer fits, so dragging back brings it back.
+- `OpLevelObjectParent` — reparenting does **not** touch the child's own span: the span is authored
+  data and a reparent is not an edit of it, so the new parent just decides which part of it plays
+  (`Base/SpanStateResync` re-mirrors the child and its subtree into `LevelState`; nothing is cached
+  for Undo, since restoring the model and resyncing again *is* the revert). Two older designs are
+  gone: stretching the new parent to cover the child (which silently rewrote objects the author never
+  selected), and then fitting the child into the parent (which destroyed the author's own numbers).
+  It also **refuses** (no-op Redo + error log) a move that would push a chain past
   `LevelRules.MaxObjectDepth`: it's the one edit that can breach the depth the runtime can actually
   walk (`LevelPlayerSettings.MaxChildInherit`, a `stackalloc` in `BuildInstancesParentingJob`), and
   past it an object silently composes against a mid-chain ancestor. The check is `Core`'s
@@ -282,7 +287,7 @@ custom state bookkeeping the bases don't model:
   `EditorSettings`/the open `Level`) can be constructor-injected into `Color3ValueView`/
   `Color4ValueView` instead of reached via a static/global lookup. Both frame args are always
   **global** — a per-object color track must convert its local keyframe frame via
-  `obj.StartFrame + localFrame` first. (The older `Composites/Values/ThemeRefPickerBridge.cs` static
+  `obj.Span.ToGlobalFrame(localFrame)` first. (The older `Composites/Values/ThemeRefPickerBridge.cs` static
   bridge this replaced has been deleted — don't reintroduce one.)
 - **`Values/OperationValueCached<T>`** — the tiny "was this Set yet" cache struct
   (`UpdateValueOperation`/`EditObjectOperation`/`CreateObjectOperation` all hold one or more of

@@ -94,7 +94,7 @@ namespace BH.GameEditor.Operations
                 foreach (var child in _cachedChildren.Values)
                 {
                     scope.Objects.Add(child.ObjectId, child);
-                    if (syncLevelState) StateBuilder.AddObject(child, ref levelState, framerate);
+                    if (syncLevelState) StateBuilder.AddObject(child, scope, ref levelState, framerate);
                 }
                 foreach (var pair in _cachedObjectIds)
                     placement.ObjectIds[pair.Key] = pair.Value;
@@ -104,7 +104,7 @@ namespace BH.GameEditor.Operations
                 _owningPlacement.ObjectIds[_owningInnerId] = ObjectId;
             }
 
-            if (syncLevelState) StateBuilder.AddObject(_cachedObject, ref levelState, framerate);
+            if (syncLevelState) StateBuilder.AddObject(_cachedObject, scope, ref levelState, framerate);
         }
     }
 }

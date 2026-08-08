@@ -1,18 +1,20 @@
 using BH.Core;
 using BH.GameEditor.Base;
 using BH.SDK.Models;
+using BH.SDK.Models.Interfaces;
 using BH.SDK.Models.Objects;
 using BH.SDK.Models.Primitives;
 
 namespace BH.GameEditor.Operations.Objects
 {
     /// <summary>
-    /// Drag-to-move on LevelTimelineView: shifts StartFrame/EndFrame (preserving duration)
-    /// and Layer atomically in one undo step. Unlike OpLevelObjectStartFrame/EndFrame/Layer
-    /// (EditObjectOperation, one field each - dragging via those would need 3 separate undo
-    /// presses to fully revert one drag gesture), this is a direct LevelEditorOperation so all
-    /// 3 fields move together. Delta clamping (frame/layer bounds) happens in the caller before
-    /// Init, same convention as the single-field ops.
+    /// Drag-to-move on LevelTimelineView: shifts the object's whole span (duration is invariant
+    /// under a shift, which is the point of storing one) and its Layer atomically in one undo step.
+    /// Unlike OpLevelObjectSpan/OpLevelObjectLayer (EditObjectOperation, one field each - dragging
+    /// via those would need 2 separate undo presses to fully revert one drag gesture), this is a
+    /// direct LevelEditorOperation so both fields move together. Delta clamping (frame/layer bounds)
+    /// happens in the caller before Init, same convention as the single-field ops; the shifted span
+    /// is stored as authored, and what its descendants play as is re-resolved into LevelState.
     /// </summary>
     public class OpLevelObjectMove : LevelEditorOperation, IObjectTargetedOperation
     {
@@ -22,14 +24,13 @@ namespace BH.GameEditor.Operations.Objects
 
         ObjectId IObjectTargetedOperation.TargetObjectId => ObjectId;
 
-        private int _prevStart;
-        private int _prevEnd;
+        private FrameSpan _prevSpan;
         private int _prevLayer;
 
         // See EditObjectOperation's own doc comment on RecordModification - a drag that lands on a
         // materialized Prefab child needs the same per-instance override treatment as the equivalent
-        // numeric-field edit (OpLevelObjectLayer). Only Layer participates here, not StartFrame/
-        // EndFrame - dragging a child horizontally in time isn't in scope for the override system.
+        // numeric-field edit (OpLevelObjectLayer). Only Layer participates here, not the span -
+        // dragging a child horizontally in time isn't in scope for the override system.
         private PrefabObject _modifiedPlacement;
         private ModificationKey _modifiedKey;
         private Modification _cachedModification;
@@ -47,8 +48,7 @@ namespace BH.GameEditor.Operations.Objects
             ObjectId = ObjectId.Null;
             DeltaFrame = 0;
             DeltaLayer = 0;
-            _prevStart = 0;
-            _prevEnd = 0;
+            _prevSpan = default;
             _prevLayer = 0;
 
             _modifiedPlacement = null;
@@ -60,19 +60,21 @@ namespace BH.GameEditor.Operations.Objects
         {
             var scope = TargetScope ?? level.Game;
             var obj = scope.Objects[ObjectId];
-            _prevStart = obj.StartFrame;
-            _prevEnd = obj.EndFrame;
+            _prevSpan = obj.Span;
             _prevLayer = obj.Layer;
 
-            obj.StartFrame = _prevStart + DeltaFrame;
-            obj.EndFrame = _prevEnd + DeltaFrame;
+            // Shifted from the span the object had before this drag, never accumulated - and stored
+            // as authored, with no fitting into the parent. Dragging a child past its parent's edge
+            // hides the part that no longer fits instead of trimming it away, so dragging back brings
+            // it back (see Core's FrameSpanFitMath header).
+            obj.Span = _prevSpan.Shifted(DeltaFrame);
             obj.Layer = _prevLayer + DeltaLayer;
 
             // A moved object inside a Prefab template has no LevelState entry of its own to touch -
             // see KeyframeOperation's matching comment; the change reaches the canvas via
             // PrefabMaterializer.Resync instead (see EditorExtensions).
-            if (scope == level.Game)
-                Apply(ref levelState, obj.StartFrame, obj.EndFrame, obj.Layer, level.Settings.Framerate);
+            var syncsState = scope == level.Game;
+            if (syncsState) Apply(scope, ref levelState, obj.Span, obj.Layer, level.Settings.Framerate);
 
             ModificationRecorder.Record(scope, ObjectId, Names.Layer, obj.Layer,
                 out _modifiedPlacement, out _modifiedKey, out _cachedModification);
@@ -81,22 +83,24 @@ namespace BH.GameEditor.Operations.Objects
         {
             var scope = TargetScope ?? level.Game;
             var obj = scope.Objects[ObjectId];
-            obj.StartFrame = _prevStart;
-            obj.EndFrame = _prevEnd;
+            var syncsState = scope == level.Game;
+
+            obj.Span = _prevSpan;
             obj.Layer = _prevLayer;
 
-            if (scope == level.Game)
-                Apply(ref levelState, _prevStart, _prevEnd, _prevLayer, level.Settings.Framerate);
+            if (syncsState) Apply(scope, ref levelState, _prevSpan, _prevLayer, level.Settings.Framerate);
 
             ModificationRecorder.Revert(_modifiedPlacement, _modifiedKey, _cachedModification);
         }
 
-        private void Apply(ref LevelState levelState, int startFrame, int endFrame, int layer, int framerate)
+        // Undo runs exactly this too: LevelState is a function of the model, so restoring the model
+        // and re-resolving is the whole revert - there is nothing cached to put back.
+        private void Apply(IObjectScope scope, ref LevelState levelState, in FrameSpan span, int layer,
+            int framerate)
         {
-            levelState.Ids.Frame2Id.Remove(ObjectId);
-            levelState.Ids.Frame2Id.Add(startFrame, endFrame, ObjectId);
             levelState.Instances.Layers[ObjectId] = layer;
-            levelState.Instances.SetFrameRange(ObjectId, startFrame, endFrame, framerate);
+            SpanStateResync.SyncAuthored(ref levelState, ObjectId, span, framerate);
+            SpanStateResync.Resync(scope, ObjectId, ref levelState);
         }
     }
 }

@@ -11,7 +11,7 @@ namespace BH.GameEditor.Operations.Objects
     /// The Text object's alignment grid picker sets Horizontal+Vertical alignment together as one
     /// atomic undo step (a direct LevelEditorOperation, not two EditObjectOperations) since the 3x3
     /// grid is a single visual choice, not two independently-editable fields - same reasoning as
-    /// OpLevelObjectMove combining StartFrame/EndFrame/Layer.
+    /// OpLevelObjectMove combining the span and Layer.
     /// </summary>
     public class OpLevelObjectAlignment : LevelEditorOperation, IObjectTargetedOperation
     {

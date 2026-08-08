@@ -333,7 +333,7 @@ namespace BH.Services.GameEditor.InspectorKey
 
             if (key.IsAudioKey)
             {
-                _briefInfo.text = $"audioId={key.AsAudioId.value}, track={(KeyTrack)key.Track}, global-frame={_boundAudioTrack.StartFrame + key.Frame}";
+                _briefInfo.text = $"audioId={key.AsAudioId.value}, track={(KeyTrack)key.Track}, global-frame={_boundAudioTrack.Span.ToGlobalFrame(key.Frame)}";
                 _frameField.SetValueWithoutNotify(key.Frame);
 
                 _ease.SetEnabled(true);
@@ -343,7 +343,7 @@ namespace BH.Services.GameEditor.InspectorKey
                 return;
             }
 
-            _briefInfo.text = $"id={key.AsObjectId.value}, track={(KeyTrack)key.Track}, global-frame={_boundObject.StartFrame + key.Frame}";
+            _briefInfo.text = $"id={key.AsObjectId.value}, track={(KeyTrack)key.Track}, global-frame={_boundObject.Span.ToGlobalFrame(key.Frame)}";
             _frameField.SetValueWithoutNotify(key.Frame);
 
             _ease.SetEnabled(true);
@@ -424,7 +424,7 @@ namespace BH.Services.GameEditor.InspectorKey
         // Reads _frameField.value (the live field), NOT evt.newValue - ChangeEvent<T> is pooled by
         // UI Toolkit and its fields get reset once the event finishes dispatching, so reading
         // evt.newValue after the AsyncRunner's debounce delay reads stale/reset data (always 0) -
-        // same reasoning InspectorRectView's OnStartFrameChanged etc. already follow.
+        // same reasoning InspectorRectView's span field already follows.
         private UniTask OnFrameChanged(ChangeEvent<int> evt, CancellationToken token)
         {
             if (_boundKey == null) return UniTask.CompletedTask;
@@ -433,7 +433,7 @@ namespace BH.Services.GameEditor.InspectorKey
             if (key.IsEventKey)
             {
                 var track = (KeyTrack)key.Track;
-                var maxFrame = _gameData.Level.Settings.FrameLength - 1;
+                var maxFrame = _gameData.Level.Settings.FrameDuration - 1;
                 var newEventFrame = Mathf.Clamp(_frameField.value, FrameRules.MinFrame, maxFrame);
                 if (newEventFrame == key.Frame)
                 {
@@ -458,7 +458,7 @@ namespace BH.Services.GameEditor.InspectorKey
 
             if (key.IsAudioKey)
             {
-                var audioDuration = Mathf.Max(_boundAudioTrack.EndFrame - _boundAudioTrack.StartFrame, FrameRules.MinFrameLength);
+                var audioDuration = _boundAudioTrack.Span.FrameDuration;
                 var newAudioFrame = Mathf.Clamp(_frameField.value, FrameRules.MinFrame, audioDuration);
                 if (newAudioFrame == key.Frame)
                 {
@@ -481,7 +481,7 @@ namespace BH.Services.GameEditor.InspectorKey
                 return UniTask.CompletedTask;
             }
 
-            var duration = Mathf.Max(_boundObject.EndFrame - _boundObject.StartFrame, FrameRules.MinFrameLength);
+            var duration = _boundObject.Span.FrameDuration;
             var newFrame = Mathf.Clamp(_frameField.value, FrameRules.MinFrame, duration);
             if (newFrame == key.Frame)
             {

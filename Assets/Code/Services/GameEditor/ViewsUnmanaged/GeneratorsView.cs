@@ -54,6 +54,16 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private readonly Toggle _wholeLevel;
         private readonly IntegerField _startFrame;
         private readonly IntegerField _endFrame;
+        private readonly Toggle _startAnchor;
+        private readonly Toggle _endAnchor;
+
+        // What each anchor threw away when it was ticked, so unticking puts the window back. Same
+        // shape and same lifetime as FrameSpanView's - forgotten on Open, since the window is seeded
+        // from the playhead every time the modal opens.
+        private int _pendingStart;
+        private bool _hasPendingStart;
+        private int _pendingEnd;
+        private bool _hasPendingEnd;
         private readonly IntegerField _layer;
         private readonly IntegerField _seed;
         private readonly Button _seedRandom;
@@ -94,6 +104,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _wholeLevel = Root.Q<Toggle>("generators-whole-level");
             _startFrame = Root.Q<IntegerField>("generators-start-frame");
             _endFrame = Root.Q<IntegerField>("generators-end-frame");
+            _startAnchor = Root.Q<Toggle>("generators-start-anchor");
+            _endAnchor = Root.Q<Toggle>("generators-end-anchor");
             _layer = Root.Q<IntegerField>("generators-layer");
             _seed = Root.Q<IntegerField>("generators-seed");
             _seedRandom = Root.Q<Button>("generators-seed-random");
@@ -120,9 +132,11 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _layer.isDelayed = true;
             _seed.isDelayed = true;
 
-            _wholeLevel.SubscribeCallbackValue<bool>(_ => ClampContext(clampEndToStart: false)).AddTo(_disposables);
-            _startFrame.SubscribeCallbackValue<int>(_ => ClampContext(clampEndToStart: true)).AddTo(_disposables);
-            _endFrame.SubscribeCallbackValue<int>(_ => ClampContext(clampEndToStart: false)).AddTo(_disposables);
+            _wholeLevel.SubscribeCallbackValue<bool>(evt => WriteWholeLevel(evt.newValue)).AddTo(_disposables);
+            _startAnchor.SubscribeCallbackValue<bool>(evt => WriteAnchor(start: true, evt.newValue)).AddTo(_disposables);
+            _endAnchor.SubscribeCallbackValue<bool>(evt => WriteAnchor(start: false, evt.newValue)).AddTo(_disposables);
+            _startFrame.SubscribeCallbackValue<int>(_ => WriteFrame(start: true)).AddTo(_disposables);
+            _endFrame.SubscribeCallbackValue<int>(_ => WriteFrame(start: false)).AddTo(_disposables);
             _layer.SubscribeCallbackValue<int>(_ => ClampContext(clampEndToStart: false)).AddTo(_disposables);
             _seed.SubscribeCallbackValue<int>(_ => RefreshEstimate()).AddTo(_disposables);
             _group.SubscribeCallbackValue<bool>(_ => RefreshEstimate()).AddTo(_disposables);
@@ -172,6 +186,10 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _endFrame.SetValueWithoutNotify(_playData.frameLevel + framerate);
             _layer.SetValueWithoutNotify(ValueRules.DefaultLayer);
             _seed.SetValueWithoutNotify(0);
+            _startAnchor.SetValueWithoutNotify(false);
+            _endAnchor.SetValueWithoutNotify(false);
+            _hasPendingStart = false;
+            _hasPendingEnd = false;
             ClampContext(clampEndToStart: false, refresh: false);
 
             RebuildList();
@@ -181,43 +199,90 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         // The window is bounded by the timeline it writes into, not by whatever the author types: a
         // generator handed an out-of-range window writes objects the format itself rejects
         // (RuleLevelFrame), and the failure would only surface later, as a level that won't validate.
-        // FrameLength is a COUNT, so the last legal frame is one below it. Inside Prefab Mode the
-        // bound is the template's own FrameLength - that is the timeline being edited there.
+        // FrameDuration is a COUNT, so the last legal frame is one below it. Inside Prefab Mode the
+        // bound is the template's own FrameDuration - that is the timeline being edited there.
         //
         // Which end gives way depends on which end was just typed: editing Start pushes End along
         // (the author is moving the window), editing End pulls it back to Start (the author is
         // resizing it) - either way the two never cross.
         //
-        // "Whole Level" writes the full range into the same two fields and disables them rather than
-        // bypassing them: every consumer downstream (CreateContext, Run, the estimate) keeps reading
-        // one place for the window, and the author can see the numbers the run will actually get
-        // instead of trusting a hidden switch. Disabled, not hidden, for the same reason.
+        // An anchor pins one edge of the window to the timeline's own edge, the same way FrameSpanView
+        // pins one edge of a span to its parent's - and with the same rule: the field stays editable,
+        // and typing into it wins and unpins that edge. "Whole Level" is not a third mechanism, it is
+        // the pair of them: both anchors on. Whichever way it is set, every consumer downstream
+        // (CreateContext, Run, the estimate) keeps reading the window off these two fields, and the
+        // author sees the numbers the run will actually get instead of trusting a hidden switch.
         private void ClampContext(bool clampEndToStart, bool refresh = true)
         {
             if (!_gameData.ValidLevel) return;
 
-            var maxFrame = ActiveFrameLength() - 1;
+            var maxFrame = ActiveFrameDuration() - 1;
             if (maxFrame < 0) maxFrame = 0;
 
-            var whole = _wholeLevel.value;
-            _startFrame.SetEnabled(!whole);
-            _endFrame.SetEnabled(!whole);
+            var start = _startAnchor.value ? 0 : Math.Clamp(_startFrame.value, 0, maxFrame);
+            var end = _endAnchor.value ? maxFrame : Math.Clamp(_endFrame.value, 0, maxFrame);
 
-            var start = whole ? 0 : Math.Clamp(_startFrame.value, 0, maxFrame);
-            var end = whole ? maxFrame : Math.Clamp(_endFrame.value, 0, maxFrame);
-            if (!whole)
-            {
-                if (clampEndToStart) end = Math.Max(end, start);
-                else start = Math.Min(start, end);
-            }
+            // An anchored edge wins the crossing check outright: it is where the author pinned it,
+            // so the free edge is the one that gives way.
+            if (clampEndToStart || _startAnchor.value) end = Math.Max(end, start);
+            if (!clampEndToStart || _endAnchor.value) start = Math.Min(start, end);
 
             var layer = Math.Clamp(_layer.value, ValueRules.MinLayer, ValueRules.MaxLayer);
 
             _startFrame.SetValueWithoutNotify(start);
             _endFrame.SetValueWithoutNotify(end);
             _layer.SetValueWithoutNotify(layer);
+            _wholeLevel.SetValueWithoutNotify(_startAnchor.value && _endAnchor.value);
 
             if (refresh) RefreshEstimate();
+        }
+
+        // Editing an edge clears that edge's own anchor, exactly like FrameSpanView - an anchored
+        // field is editable, not read-only, so the author never has to untick before typing.
+        private void WriteFrame(bool start)
+        {
+            var anchor = start ? _startAnchor : _endAnchor;
+            if (anchor.value) anchor.SetValueWithoutNotify(false);
+
+            ClampContext(clampEndToStart: start);
+        }
+
+        // Ticking captures where the edge was so unticking can put it back; with nothing captured
+        // (a fresh Open) unticking leaves the edge exactly where the anchor had put it.
+        private void WriteAnchor(bool start, bool enabled)
+        {
+            CaptureOrRestore(start, enabled);
+            ClampContext(clampEndToStart: start);
+        }
+
+        // Kept as the one-click shortcut it always was, but it now sets the two anchors rather than
+        // owning a state of its own - so the fields it fills stay editable, and editing one leaves
+        // the other pinned instead of silently turning the whole thing off.
+        //
+        // The toggles are written BEFORE the single ClampContext: that pass reads them to decide
+        // where each edge goes, so restoring a field first and clamping against a still-ticked anchor
+        // would overwrite what was just restored.
+        private void WriteWholeLevel(bool enabled)
+        {
+            CaptureOrRestore(start: true, enabled);
+            CaptureOrRestore(start: false, enabled);
+
+            _startAnchor.SetValueWithoutNotify(enabled);
+            _endAnchor.SetValueWithoutNotify(enabled);
+            ClampContext(clampEndToStart: false);
+        }
+
+        private void CaptureOrRestore(bool start, bool enabled)
+        {
+            if (start)
+            {
+                if (enabled) { _pendingStart = _startFrame.value; _hasPendingStart = true; }
+                else if (_hasPendingStart) _startFrame.SetValueWithoutNotify(_pendingStart);
+                return;
+            }
+
+            if (enabled) { _pendingEnd = _endFrame.value; _hasPendingEnd = true; }
+            else if (_hasPendingEnd) _endFrame.SetValueWithoutNotify(_pendingEnd);
         }
 
         // Non-negative on purpose: the seed is handed over as a uint anyway (CreateContext/Run cast
@@ -230,10 +295,10 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             RefreshEstimate();
         }
 
-        private int ActiveFrameLength()
+        private int ActiveFrameDuration()
             => _gameData.ActiveObjectScope is Prefab prefab
-                ? prefab.FrameLength
-                : _gameData.Level.Settings.FrameLength;
+                ? prefab.FrameDuration
+                : _gameData.Level.Settings.FrameDuration;
 
         private void RebuildList()
         {
@@ -422,12 +487,12 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             var selection = SnapshotSelection();
 
             if (scope == level.Game)
-                return new GeneratorContext(level, _startFrame.value, _endFrame.value,
+                return new GeneratorContext(level, FrameSpan.FromBounds(_startFrame.value, _endFrame.value),
                     GeneratedParentId(), _layer.value, (uint)_seed.value, selection, GroupName(),
                     SplitLayers());
 
             return new GeneratorContext(scope, (IObjectIdCounter)scope,
-                level.Settings, level.Resources, _startFrame.value, _endFrame.value,
+                level.Settings, level.Resources, FrameSpan.FromBounds(_startFrame.value, _endFrame.value),
                 GeneratedParentId(), _layer.value, (uint)_seed.value, selection, GroupName(),
                 SplitLayers());
         }

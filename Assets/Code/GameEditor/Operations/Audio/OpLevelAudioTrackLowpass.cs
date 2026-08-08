@@ -12,7 +12,7 @@ namespace BH.GameEditor.Operations.Audio
     /// like Config/Core/Forces. State-side Undo cache reuses the Level-side GetValue's cached
     /// value instead of reconstructing an AudioLowpass back out of AudioLowpassState (Level and
     /// LevelState are always kept in sync together, so there's nothing new to read there) - same
-    /// convention OpLevelObjectStartFrame's GetValue(ref LevelState) uses.
+    /// convention OpLevelObjectSpan's GetValue(ref LevelState) uses.
     /// </summary>
     public class OpLevelAudioTrackLowpass : AudioTrackFieldOperation<AudioLowpass>
     {

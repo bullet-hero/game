@@ -145,6 +145,7 @@ namespace BH.Services.GameEditor.Services
             if (CurrentState != State.Analyzed) return false;
             if (index < 0 || index >= _entries.Count) return false;
 
+            // Always a RuleIssue: a graph finding carries no repair, so its row is never CanFix.
             var entry = _entries[index];
             if (!entry.CanFix) return false;
 

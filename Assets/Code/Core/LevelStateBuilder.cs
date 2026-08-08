@@ -1,20 +1,24 @@
-﻿using System.Linq;
+﻿using System.Collections.Generic;
+using System.Linq;
 using BH.Core.Models;
 using BH.Core.Models.Groups;
 using BH.Core.Models.Instances;
 using BH.Core.Models.KeyStates;
 using BH.Core.Models.States;
 using BH.Core.Services;
+using BH.Core.Utils;
 using BH.SDK.Models;
 using BH.SDK.Models.Audio;
 using BH.SDK.Models.Data;
 using BH.SDK.Models.Enum;
+using BH.SDK.Models.Interfaces;
 using BH.SDK.Models.Objects;
 using BH.SDK.Models.Primitives;
 using BH.SDK.Models.Primitives.Resources;
 using BH.Shared.Collections;
 using BH.Shared.Primitives;
 using BH.Shared.Transforms;
+using Unity.Collections;
 using Unity.Mathematics;
 
 namespace BH.Core
@@ -145,9 +149,23 @@ namespace BH.Core
             levelState.TextInstances.Remove(objectId);
         }
         
-        public void AddObject(RectObject obj, ref LevelState levelState, int framerate)
+        // The two frame ranges written here are deliberately NOT the same span, and swapping them is
+        // silent. Frame2Id decides which frames the object is visible on, so it takes the RESOLVED
+        // span - clipped by every ancestor. Instances (RectInstance.startFrame) is the base every
+        // keyframe of this object is stored local to, so it takes the AUTHORED one: clipping that
+        // would slide the whole animation earlier instead of just hiding the part the parent cut off.
+        //
+        // See FrameSpanFitMath's header for why the authored span is what the model stores.
+
+        /// <summary> Adds one object to the runtime state, visible over its resolved span. </summary>
+        public void AddObject(RectObject obj, IObjectScope scope, ref LevelState levelState, int framerate,
+            Dictionary<ObjectId, FrameSpan> resolveCache = null)
         {
-            levelState.Ids.AddDefault(obj.ObjectId, obj.ParentObjectId, obj.StartFrame, obj.EndFrame);
+            if (FrameSpanFitMath.TryResolve(scope, obj.ObjectId, resolveCache, out var played))
+                levelState.Ids.AddDefault(obj.ObjectId, obj.ParentObjectId, played);
+            else
+                levelState.Ids.AddDefault(obj.ObjectId, obj.ParentObjectId);
+
             switch (obj)
             {
                 case TextureObject textureObject:
@@ -214,7 +232,7 @@ namespace BH.Core
 
         public void AddAudioTrack(LevelTrack track, ref LevelState levelState, int framerate)
         {
-            levelState.Ids.AddAudio(track.AudioId, track.StartFrame, track.EndFrame);
+            levelState.Ids.AddAudio(track.AudioId, track.Span);
             levelState.Audio.Add(track, framerate);
         }
         public void RemoveAudioTrack(AudioId audioId, ref LevelState levelState)
@@ -230,16 +248,31 @@ namespace BH.Core
             // Placed PrefabObject instances are already fully materialized, permanent objects
             // living directly in srcLevel.Game.Objects (see BH.Core.Services.PrefabMaterializer) -
             // there is nothing prefab-specific left to resolve at load time.
+            //
+            // One cache for the whole sweep: resolving a span walks up the parent chain, and every
+            // parent is reached before its own children this way, so the walk stays one pass overall
+            // however the dictionary happens to be ordered.
+            var resolveCache = new Dictionary<ObjectId, FrameSpan>(srcLevel.Game.Objects.Count);
             foreach (var obj in srcLevel.Game.Objects.Values)
-                AddObject(obj, ref levelState, framerate);
+                AddObject(obj, srcLevel.Game, ref levelState, framerate, resolveCache);
 
             levelState.Ids.RebuildObjects();
         }
+
+        // Torn down off Instances rather than off Ids.Frame2Id: an object authored entirely outside
+        // its parent plays on no frame and so never enters the interval tree, but it is still fully
+        // added everywhere else - reading the roster off Frame2Id would leak exactly those objects.
+        // Inframe objects are skipped because they belong to the editor, not to the level being
+        // closed (see LevelStateBuilder's AddInframe* path).
         private void RemoveObjects(ref LevelState levelState)
         {
-            var ids = levelState.Ids.Frame2Id.Values.ToArray();
+            var ids = levelState.Instances.ObjectTypes.GetKeyArray(Allocator.Temp);
             foreach (var objectId in ids)
+            {
+                if (objectId.IsInframe()) continue;
                 RemoveObject(objectId, ref levelState);
+            }
+            ids.Dispose();
         }
         
         private void AddAudio(Level srcLevel, ref LevelState levelState, int framerate)

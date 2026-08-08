@@ -7,7 +7,7 @@ using BH.SDK.Models.Primitives;
 namespace BH.GameEditor.Operations.Audio
 {
     /// <summary>
-    /// Drag-to-move on AudioTimelineView: shifts StartFrame/EndFrame (preserving duration) and
+    /// Drag-to-move on AudioTimelineView: shifts the track's whole span (duration is invariant) and
     /// AudioLayer atomically in one undo step - same reasoning as OpLevelObjectMove
     /// (Operations/Objects), its RectObject counterpart. Delta clamping (frame/layer bounds)
     /// happens in the caller before Init, same convention as that operation. AudioLayer is
@@ -20,8 +20,7 @@ namespace BH.GameEditor.Operations.Audio
         public int DeltaFrame;
         public int DeltaLayer;
 
-        private int _prevStart;
-        private int _prevEnd;
+        private FrameSpan _prevSpan;
         private int _prevLayer;
 
         public override string OperationNameKey => "op_level_audio_track_move";
@@ -37,39 +36,34 @@ namespace BH.GameEditor.Operations.Audio
             AudioId = AudioId.Null;
             DeltaFrame = 0;
             DeltaLayer = 0;
-            _prevStart = 0;
-            _prevEnd = 0;
+            _prevSpan = default;
             _prevLayer = 0;
         }
 
         public override void Redo(Level level, LevelMeta meta, ref LevelState levelState)
         {
             var track = level.Audio.Tracks[AudioId];
-            _prevStart = track.StartFrame;
-            _prevEnd = track.EndFrame;
+            _prevSpan = track.Span;
             _prevLayer = track.AudioLayer;
 
-            track.StartFrame = _prevStart + DeltaFrame;
-            track.EndFrame = _prevEnd + DeltaFrame;
+            track.Span = _prevSpan.Shifted(DeltaFrame);
             track.AudioLayer = _prevLayer + DeltaLayer;
 
-            Apply(ref levelState, track.StartFrame, track.EndFrame, level.Settings.Framerate);
+            Apply(ref levelState, track.Span, level.Settings.Framerate);
         }
         public override void Undo(Level level, LevelMeta meta, ref LevelState levelState)
         {
             var track = level.Audio.Tracks[AudioId];
-            track.StartFrame = _prevStart;
-            track.EndFrame = _prevEnd;
+            track.Span = _prevSpan;
             track.AudioLayer = _prevLayer;
 
-            Apply(ref levelState, _prevStart, _prevEnd, level.Settings.Framerate);
+            Apply(ref levelState, _prevSpan, level.Settings.Framerate);
         }
 
-        private void Apply(ref LevelState levelState, int startFrame, int endFrame, int framerate)
+        private void Apply(ref LevelState levelState, in FrameSpan span, int framerate)
         {
-            levelState.Ids.Audio2Id.Remove(AudioId);
-            levelState.Ids.Audio2Id.Add(startFrame, endFrame, AudioId);
-            levelState.Audio.SetFrameRange(AudioId, startFrame, endFrame, framerate);
+            levelState.Ids.UpdateAudioSpan(AudioId, span);
+            levelState.Audio.SetFrameRange(AudioId, span, framerate);
         }
     }
 }

@@ -41,7 +41,7 @@ namespace BH.Core.Services
             {
                 var outerObj = innerObj.Copy();
                 outerObj.ObjectId = hostCounter.GetNextObjectId();
-                ApplyPlacementFrameOffset(outerObj, placement.StartFrame);
+                ApplyPlacementFrameOffset(outerObj, placement.Span.StartFrame);
                 hostScope.Objects.Add(outerObj.ObjectId, outerObj);
                 placement.ObjectIds[innerObj.ObjectId] = outerObj.ObjectId;
             }
@@ -52,7 +52,7 @@ namespace BH.Core.Services
             if (!syncLevelState) return;
             var framerate = level.Settings.Framerate;
             foreach (var outerId in placement.ObjectIds.Values)
-                _levelStateBuilder.AddObject(hostScope.Objects[outerId], ref levelState, framerate);
+                _levelStateBuilder.AddObject(hostScope.Objects[outerId], hostScope, ref levelState, framerate);
         }
 
         // Materialization is the second edit that can deepen a parent chain (reparenting is the
@@ -194,7 +194,7 @@ namespace BH.Core.Services
                     // regardless of concrete object type), preserving the stable outer id.
                     var refreshed = innerObj.Copy();
                     refreshed.ObjectId = outerId;
-                    ApplyPlacementFrameOffset(refreshed, placement.StartFrame);
+                    ApplyPlacementFrameOffset(refreshed, placement.Span.StartFrame);
                     hostScope.Objects[outerId] = refreshed;
                     changedOuterIds.Add(outerId);
                 }
@@ -203,7 +203,7 @@ namespace BH.Core.Services
                     // New inner object - mint a fresh, permanent outer id.
                     var outerObj = innerObj.Copy();
                     outerObj.ObjectId = hostCounter.GetNextObjectId();
-                    ApplyPlacementFrameOffset(outerObj, placement.StartFrame);
+                    ApplyPlacementFrameOffset(outerObj, placement.Span.StartFrame);
                     hostScope.Objects.Add(outerObj.ObjectId, outerObj);
                     placement.ObjectIds[innerObj.ObjectId] = outerObj.ObjectId;
                     changedOuterIds.Add(outerObj.ObjectId);
@@ -262,22 +262,24 @@ namespace BH.Core.Services
             {
                 if (levelState.Instances.Instances.ContainsKey(outerId))
                     _levelStateBuilder.RemoveObject(outerId, ref levelState);
-                _levelStateBuilder.AddObject(hostScope.Objects[outerId], ref levelState, framerate);
+                _levelStateBuilder.AddObject(hostScope.Objects[outerId], hostScope, ref levelState, framerate);
             }
         }
 
-        // A template's own objects store StartFrame/EndFrame LOCAL to the prefab's own timeline (0 =
+        // A template's own objects store their span LOCAL to the prefab's own timeline (0 =
         // the prefab's own start) - the exact same "local" relationship a keyframe's Frame has to
-        // its owning object's StartFrame (see FrameUtils.ToLocalFrame/ToGlobalFrame), and for the
-        // same reason: it's what makes one template placeable at multiple different StartFrames and
+        // its owning object's span start (see FrameUtils.ToLocalFrame/ToGlobalFrame), and for the
+        // same reason: it's what makes one template placeable at multiple different start frames and
         // still mean the same thing relative to each. Materialization is what resolves that into an
         // absolute frame in the hosting scope's own timeline, by adding the placement's own
-        // StartFrame as the anchor - keyframes themselves need no such adjustment, they're already
-        // local to the (about-to-be-shifted) object's own StartFrame regardless of what it becomes.
+        // span start as the anchor - keyframes themselves need no such adjustment, they're already
+        // local to the (about-to-be-shifted) object's own span regardless of what it becomes.
+        //
+        // Only the start moves: a duration is the same number in any coordinate system, which is one
+        // of the things the old start/end pair made easy to get wrong.
         private static void ApplyPlacementFrameOffset(RectObject outerObj, int placementStartFrame)
         {
-            outerObj.StartFrame = FrameUtils.ToGlobalFrame(outerObj.StartFrame, placementStartFrame);
-            outerObj.EndFrame = FrameUtils.ToGlobalFrame(outerObj.EndFrame, placementStartFrame);
+            outerObj.Span = outerObj.Span.Shifted(placementStartFrame);
         }
 
         // An inner object whose ParentObjectId is unset (Null) OR explicitly ObjectId.PrefabRoot both

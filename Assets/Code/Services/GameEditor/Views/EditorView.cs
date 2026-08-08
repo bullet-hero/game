@@ -303,7 +303,7 @@ namespace BH.Services.GameEditor.Views
             void SetTimelineProgress(ChangeEvent<float> progress)
             {
                 if (!_playData.levelInitialized) return;
-                _playData.timeLevel = progress.newValue * _playerService.SecondsLength;
+                _playData.timeLevel = progress.newValue * _playerService.SecondsDuration;
             }
             void SetFrame(int frame)
             {
@@ -483,9 +483,9 @@ namespace BH.Services.GameEditor.Views
             if (!_panels.IsPrefabTimelineActive || _prefabModeService.ActivePlacement is not { } placement)
                 return _playData.frameLevel;
 
-            var duration = math.max(placement.EndFrame - placement.StartFrame, 1);
-            var clampedGlobalFrame = math.max(_playData.frameLevel, placement.StartFrame);
-            return math.clamp(FrameUtils.ToLocalFrame(clampedGlobalFrame, placement.StartFrame), 0, duration);
+            var clampedGlobalFrame = math.max(_playData.frameLevel, placement.Span.StartFrame);
+            return math.clamp(placement.Span.ToLocalFrame(clampedGlobalFrame),
+                0, placement.Span.FrameDuration - 1);
         }
         private void OnAddAudio(ClickEvent evt)
         {

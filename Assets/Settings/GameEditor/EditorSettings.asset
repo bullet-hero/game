@@ -187,6 +187,7 @@ MonoBehaviour:
   <ColorWheelViewTemplate>k__BackingField: {fileID: 9197481963319205126, guid: 9be05b378de713b498dbafc01cb9ba60, type: 3}
   <AudioEffectSliderTemplate>k__BackingField: {fileID: 9197481963319205126, guid: 384be6cbe3d0753409bbdad4bb5e0a97, type: 3}
   <AudioEffectToggleTemplate>k__BackingField: {fileID: 9197481963319205126, guid: ff433a616fd15734886162bbf81e6de1, type: 3}
+  <FrameSpanViewTemplate>k__BackingField: {fileID: 9197481963319205126, guid: 9ef8c91694334502a5a2787a70057ec8, type: 3}
   <MarchingLineColorA>k__BackingField:
     x: 0
     y: 0

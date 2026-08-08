@@ -285,12 +285,8 @@
                         </ui:VisualElement>
                         <ui:Button text="Open Parent Prefab" name="inspector-open-parent-prefab" class="btn1 inspector-fields" style="font-size: 20px; min-height: 50px;"/>
                         <ui:VisualElement class="inspector-fields" style="flex-grow: 1; flex-direction: row;">
-                            <ui:IntegerField label="Start" value="42" name="inspector-start-frame" class="field1" style="flex-grow: 1;"/>
-                            <ui:Toggle name="inspector-start-frame-override" class="override-toggle"/>
-                        </ui:VisualElement>
-                        <ui:VisualElement name="" class="inspector-fields" style="flex-grow: 1; flex-direction: row;">
-                            <ui:IntegerField label="End" value="42" name="inspector-end-frame" class="field1" style="flex-grow: 1;"/>
-                            <ui:Toggle name="inspector-end-frame-override" class="override-toggle"/>
+                            <ui:VisualElement name="inspector-span" style="flex-grow: 1;"/>
+                            <ui:Toggle name="inspector-span-override" class="override-toggle"/>
                         </ui:VisualElement>
                         <ui:VisualElement name="" class="inspector-fields" style="flex-grow: 1; flex-direction: row;">
                             <ui:IntegerField label="Layer" value="42" name="inspector-layer" class="field1" style="flex-grow: 1;"/>
@@ -610,10 +606,7 @@
                             </ui:VisualElement>
                             <ui:TextField placeholder-text="Enter name..." name="inspector-audio-name" class="searchfield1 inspector-fields"/>
                             <ui:VisualElement class="inspector-fields" style="flex-grow: 1; flex-direction: row;">
-                                <ui:IntegerField label="Start" value="42" name="inspector-start-frame" class="field1" style="flex-grow: 1;"/>
-                            </ui:VisualElement>
-                            <ui:VisualElement name="" class="inspector-fields" style="flex-grow: 1; flex-direction: row;">
-                                <ui:IntegerField label="End" value="42" name="inspector-end-frame" class="field1" style="flex-grow: 1;"/>
+                                <ui:VisualElement name="inspector-audio-span" style="flex-grow: 1;"/>
                             </ui:VisualElement>
                             <ui:VisualElement name="" class="inspector-fields" style="flex-grow: 1; flex-direction: row;">
                                 <ui:FloatField label="Offset" value="42.2" name="inspector-offset-time" class="field1" style="flex-grow: 1;"/>
@@ -675,8 +668,14 @@
                     <ui:Label text="No generator selected" name="generators-title" class="text1" style="flex-shrink: 0; font-size: 28px;"/>
                     <ui:ScrollView name="generators-parameters" class="scrollview1" style="flex-grow: 1; flex-shrink: 1; min-height: 0;"/>
                     <ui:VisualElement name="generators-context" style="flex-shrink: 0; flex-direction: row; flex-wrap: wrap;">
-                        <ui:IntegerField label="Start Frame" name="generators-start-frame" class="field1" style="flex-grow: 1; min-width: 45%;"/>
-                        <ui:IntegerField label="End Frame" name="generators-end-frame" class="field1" style="flex-grow: 1; min-width: 45%;"/>
+                        <ui:VisualElement name="generators-start-row" style="flex-grow: 1; min-width: 45%; flex-direction: row; align-items: center;">
+                            <ui:IntegerField label="Start Frame" name="generators-start-frame" class="field1" style="flex-grow: 1; flex-shrink: 1; min-width: 0;"/>
+                            <ui:Toggle name="generators-start-anchor" tooltip="Pin to the timeline's start" class="toggle1" style="flex-shrink: 0;"/>
+                        </ui:VisualElement>
+                        <ui:VisualElement name="generators-end-row" style="flex-grow: 1; min-width: 45%; flex-direction: row; align-items: center;">
+                            <ui:IntegerField label="End Frame" name="generators-end-frame" class="field1" style="flex-grow: 1; flex-shrink: 1; min-width: 0;"/>
+                            <ui:Toggle name="generators-end-anchor" tooltip="Pin to the timeline's end" class="toggle1" style="flex-shrink: 0;"/>
+                        </ui:VisualElement>
                         <ui:Toggle label="Whole Level" name="generators-whole-level" class="toggle1 inspector-fields" style="flex-grow: 1; min-width: 45%;"/>
                         <ui:IntegerField label="Layer" name="generators-layer" class="field1" style="flex-grow: 1; min-width: 45%;"/>
                         <ui:VisualElement name="generators-seed-row" style="flex-grow: 1; min-width: 45%; flex-direction: row; align-items: center;">

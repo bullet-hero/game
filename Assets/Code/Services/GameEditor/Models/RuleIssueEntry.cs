@@ -1,5 +1,6 @@
 using BH.SDK.Rules;
 using BH.SDK.Validations;
+using BH.SDK.Validations.Graph;
 
 namespace BH.Services.GameEditor.Models
 {
@@ -17,7 +18,9 @@ namespace BH.Services.GameEditor.Models
     // alongside purely so a Fix button has something to apply.
     //
     // Graph findings share the row shape rather than getting a list of their own: to an author they
-    // are the same kind of news ("this is wrong, here"), they just never carry a Fix.
+    // are the same kind of news ("this is wrong, here"). They never carry a repair (see GraphIssue),
+    // so a graph row is always CanFix = false and keeps no finding of its own - IsGraph is what a row
+    // is asked, and it only decides whether the row reads its Message or its Value.
 
     /// <summary> One row of the rules list: a rule or graph finding, as it read when analyzed. </summary>
     public readonly struct RuleIssueEntry

@@ -150,6 +150,7 @@ namespace BH.Services.GameEditor.Settings
         [field: SerializeField] public VisualTreeAsset ColorWheelViewTemplate { get; private set; }
         [field: SerializeField] public VisualTreeAsset AudioEffectSliderTemplate { get; private set; }
         [field: SerializeField] public VisualTreeAsset AudioEffectToggleTemplate { get; private set; }
+        [field: SerializeField] public VisualTreeAsset FrameSpanViewTemplate { get; private set; }
 
         [field: Header("World")]
         [field: SerializeField] public float4 MarchingLineColorA { get; private set; } = color.black;

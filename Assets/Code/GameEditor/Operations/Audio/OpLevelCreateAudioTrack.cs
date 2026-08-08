@@ -3,10 +3,10 @@ using BH.GameEditor.Base;
 using BH.GameEditor.Values;
 using BH.SDK.Models;
 using BH.SDK.Models.Audio;
+using BH.SDK.Models.Primitives;
 using BH.SDK.Models.Primitives.Resources;
 using BH.SDK.Rules;
 using BH.Shared.Utils;
-using Unity.Mathematics;
 
 namespace BH.GameEditor.Operations.Audio
 {
@@ -52,12 +52,13 @@ namespace BH.GameEditor.Operations.Audio
             }
             else
             {
-                var frameLength = FrameUtils.ToFrame(SecondsExists, framerate);
-                var endFrame = math.min(level.Settings.FrameLength, _startFrame + frameLength);
-                var startFrame = math.max(_startFrame, endFrame - frameLength);
+                // SecondsExists is a DURATION, so it becomes one directly - see
+                // CreateObjectOperation for why the old clamp against the level's own length is
+                // gone.
+                var frameDuration = FrameUtils.ToFrame(SecondsExists, framerate);
                 var audioId = level.Settings.GetNextAudioId();
 
-                track = new LevelTrack(audioId, AudioResourceId.Null, startFrame, endFrame,
+                track = new LevelTrack(audioId, AudioResourceId.Null, new FrameSpan(_startFrame, frameDuration),
                     AudioRules.OffsetTimeDefault, _layer, string.Empty, new LevelTrackEffects());
             }
 

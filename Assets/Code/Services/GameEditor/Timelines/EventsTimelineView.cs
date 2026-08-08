@@ -187,8 +187,8 @@ namespace BH.Services.GameEditor.Timelines
             SetLaneRange(0, _lanes.Count);
             // +1 start pad mirrors PointWidthFrames so a point sitting exactly on frame 0 isn't
             // half-clipped by the ScrollView's own left edge (see BaseTimelineView.StartPadFrames).
-            SetSizeHorizontal(_gameData.Level.Settings.FrameLength, startPadFrames: Mathf.CeilToInt(PointWidthFrames));
-            _timeArrowDrawer.MaxFrame = _gameData.Level.Settings.FrameLength;
+            SetSizeHorizontal(_gameData.Level.Settings.FrameDuration, startPadFrames: Mathf.CeilToInt(PointWidthFrames));
+            _timeArrowDrawer.MaxFrame = _gameData.Level.Settings.FrameDuration - 1;
 
             var nextId = 0;
             for (var lane = 0; lane < _lanes.Count; lane++)
@@ -387,7 +387,7 @@ namespace BH.Services.GameEditor.Timelines
             if (info.IsHeader) return;
 
             var track = info.Track.Value;
-            var frame = Mathf.Clamp(Mathf.RoundToInt(click.frame), FrameRules.MinFrame, _gameData.Level.Settings.FrameLength - 1);
+            var frame = Mathf.Clamp(Mathf.RoundToInt(click.frame), FrameRules.MinFrame, _gameData.Level.Settings.FrameDuration - 1);
             var keyId = KeyId.Event((int)track, frame);
 
             if (_keyIdToTimelineId.ContainsKey(keyId)) return; // already a key there
@@ -410,7 +410,7 @@ namespace BH.Services.GameEditor.Timelines
         private void OnItemsDragged((int[] ids, int deltaFrame, int deltaLane) drag)
         {
             if (_gameData.Level == null || drag.deltaFrame == 0) return;
-            var maxFrame = _gameData.Level.Settings.FrameLength - 1;
+            var maxFrame = _gameData.Level.Settings.FrameDuration - 1;
 
             foreach (var id in drag.ids)
             {

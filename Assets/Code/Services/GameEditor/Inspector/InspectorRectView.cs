@@ -14,6 +14,7 @@ using BH.SDK.Rules;
 using BH.Services.GameEditor.Inspector.Contextual;
 using BH.Services.GameEditor.Models;
 using BH.Services.GameEditor.Services;
+using BH.Services.GameEditor.Views.Values;
 using BH.Services.GameEditor.Settings;
 using BH.Services.GameEditor.Utils;
 using BH.Services.Shared;
@@ -44,28 +45,28 @@ namespace BH.Services.GameEditor.Inspector
         private readonly DropdownField _objectType;
         private readonly TextField _objectName;
 
-        private readonly IntegerField _startFrame;
-        private readonly IntegerField _endFrame;
+        private readonly FrameSpanView _span;
         private readonly IntegerField _layer;
         private readonly IntegerField _globalLayer;
 
         private readonly OverrideToggle _nameOverride;
         private readonly OverrideToggle _visibleOverride;
         private readonly OverrideToggle _parentOverride;
-        private readonly OverrideToggle _startFrameOverride;
-        private readonly OverrideToggle _endFrameOverride;
+        private readonly OverrideToggle _spanOverride;
         private readonly OverrideToggle _layerOverride;
 
+        private readonly FrameSpanContextService _spanContext;
+
         private readonly AsyncRunner<ChangeEvent<string>> _nameChangedRunner;
-        private readonly AsyncRunner<ChangeEvent<int>> _startFrameChangedRunner;
-        private readonly AsyncRunner<ChangeEvent<int>> _endFrameChangedRunner;
         private readonly AsyncRunner<ChangeEvent<int>> _layerChangedRunner;
 
         public InspectorRectView(LevelEditor editor, OperationPool operationPool, EditorSettings editorSettings,
             GameData gameData, SelectionService selection, ParentSelectorView parentSelector,
-            PrefabModeService prefabModeService, EditorPanelsService panels, VisualElement root)
+            PrefabModeService prefabModeService, EditorPanelsService panels,
+            FrameSpanContextService spanContext, VisualElement root)
             : base(editor, operationPool, editorSettings, gameData, root)
         {
+            _spanContext = spanContext;
             _selection = selection;
             _parentSelector = parentSelector;
             _prefabModeService = prefabModeService;
@@ -82,26 +83,28 @@ namespace BH.Services.GameEditor.Inspector
             _objectType = root.Q<DropdownField>("inspector-type");
             _objectName = root.Q<TextField>("inspector-name");
 
-            _startFrame = root.Q<IntegerField>("inspector-start-frame");
-            _endFrame = root.Q<IntegerField>("inspector-end-frame");
+            _span = new FrameSpanView(editorSettings.FrameSpanViewTemplate, editorSettings.DirtyFieldDelay);
+            root.Q<VisualElement>("inspector-span")?.Add(_span);
             _layer = root.Q<IntegerField>("inspector-layer");
             _globalLayer = root.Q<IntegerField>("inspector-global-layer");
 
             _objectName.isDelayed = true;
-            _startFrame.isDelayed = true;
-            _endFrame.isDelayed = true;
             _layer.isDelayed = true;
 
             _nameChangedRunner = new AsyncRunner<ChangeEvent<string>>(OnNameChanged, editorSettings.DirtyFieldDelay);
-            _startFrameChangedRunner = new AsyncRunner<ChangeEvent<int>>(OnStartFrameChanged, editorSettings.DirtyFieldDelay);
-            _endFrameChangedRunner = new AsyncRunner<ChangeEvent<int>>(OnEndFrameChanged, editorSettings.DirtyFieldDelay);
             _layerChangedRunner = new AsyncRunner<ChangeEvent<int>>(OnLayerChanged, editorSettings.DirtyFieldDelay);
 
             _nameOverride = new OverrideToggle(editor, operationPool, gameData, root.Q<Toggle>("inspector-name-override"), Names.Name);
             _visibleOverride = new OverrideToggle(editor, operationPool, gameData, root.Q<Toggle>("inspector-visible-override"), Names.VisibleShort);
             _parentOverride = new OverrideToggle(editor, operationPool, gameData, root.Q<Toggle>("inspector-parent-override"), Names.ParentObjectId);
-            _startFrameOverride = new OverrideToggle(editor, operationPool, gameData, root.Q<Toggle>("inspector-start-frame-override"), Names.StartFrameShort);
-            _endFrameOverride = new OverrideToggle(editor, operationPool, gameData, root.Q<Toggle>("inspector-end-frame-override"), Names.EndFrameShort);
+
+            // The span block is three rows tall, so the dot's own `align-self: center` would put it
+            // level with End rather than with the field it describes. FrameSpanView owns a slot
+            // centred on the Start+End pair instead - moving the dot there rather than restyling it
+            // keeps every override dot in the inspector one identical control.
+            var spanOverrideToggle = root.Q<Toggle>("inspector-span-override");
+            if (spanOverrideToggle != null) _span.OverrideSlot?.Add(spanOverrideToggle);
+            _spanOverride = new OverrideToggle(editor, operationPool, gameData, spanOverrideToggle, Names.SpanShort);
             _layerOverride = new OverrideToggle(editor, operationPool, gameData, root.Q<Toggle>("inspector-layer-override"), Names.Layer);
         }
 
@@ -117,8 +120,7 @@ namespace BH.Services.GameEditor.Inspector
 
             _objectType.SubscribeCallbackValue(OnObjectTypeChanged).AddTo(BindDisposables);
             _objectName.SubscribeCallbackValue(_nameChangedRunner.CallAsync).AddTo(BindDisposables);
-            _startFrame.SubscribeCallbackValue(_startFrameChangedRunner.CallAsync).AddTo(BindDisposables);
-            _endFrame.SubscribeCallbackValue(_endFrameChangedRunner.CallAsync).AddTo(BindDisposables);
+            _span.ValueChanged.Subscribe(OnSpanChanged).AddTo(BindDisposables);
             _layer.SubscribeCallbackValue(_layerChangedRunner.CallAsync).AddTo(BindDisposables);
             
             Editor.AnyApplied.Subscribe(OnOperationApplied).AddTo(BindDisposables);
@@ -126,8 +128,7 @@ namespace BH.Services.GameEditor.Inspector
         protected override void UnbindImpl()
         {
             _nameChangedRunner.Cancel();
-            _startFrameChangedRunner.Cancel();
-            _endFrameChangedRunner.Cancel();
+            _span.Unbind();
             _layerChangedRunner.Cancel();
         }
 
@@ -150,16 +151,14 @@ namespace BH.Services.GameEditor.Inspector
             _objectType.SetEnabled(!isPrefabObject);
             _objectType.SetValueWithoutNotify(_objectType.choices[(int)Object.GetModelType()]);
             _objectName.SetValueWithoutNotify(Object.Name);
-            _startFrame.SetValueWithoutNotify(Object.StartFrame);
-            _endFrame.SetValueWithoutNotify(Object.EndFrame);
+            _span.Bind(Object.Span, _spanContext.GetParentSpan(Object), Object.ObjectId.value);
             _layer.SetValueWithoutNotify(Object.Layer);
             _globalLayer.SetValueWithoutNotify(LayerMath.GetGlobalLayer(Object, GameData.ActiveObjectScope));
 
             _nameOverride.Refresh(Object.ObjectId);
             _visibleOverride.Refresh(Object.ObjectId);
             _parentOverride.Refresh(Object.ObjectId);
-            _startFrameOverride.Refresh(Object.ObjectId);
-            _endFrameOverride.Refresh(Object.ObjectId);
+            _spanOverride.Refresh(Object.ObjectId);
             _layerOverride.Refresh(Object.ObjectId);
 
             RefreshOpenParentPrefab();
@@ -307,38 +306,14 @@ namespace BH.Services.GameEditor.Inspector
             Editor.Execute(operation, GameData);
             return UniTask.CompletedTask;
         }
-        // Clamped so the object always keeps at least FrameRules.MinFrameLength (1 frame) of
-        // lifetime and never starts before FrameRules.MinFrame (0) - going past the level's own
-        // FrameLength on the other end is intentionally allowed/not clamped here.
-        private UniTask OnStartFrameChanged(ChangeEvent<int> evt, CancellationToken token)
+        // No clamping here: FrameSpan cannot represent an illegal lifetime in the first place,
+        // and OpLevelObjectSpan fits the result into the parent object. Going past the level's
+        // own end stays deliberately allowed for a root object.
+        private void OnSpanChanged(FrameSpan span)
         {
-            var newStart = Mathf.Clamp(_startFrame.value, FrameRules.MinFrame, Object.EndFrame - FrameRules.MinFrameLength);
-            if (newStart == Object.StartFrame)
-            {
-                _startFrame.SetValueWithoutNotify(newStart);
-                return UniTask.CompletedTask;
-            }
-
-            var operation = OperationPool.Get<OpLevelObjectStartFrame>();
-            operation.Init(Object.ObjectId, newStart);
+            var operation = OperationPool.Get<OpLevelObjectSpan>();
+            operation.Init(Object.ObjectId, span);
             Editor.Execute(operation, GameData);
-            _startFrame.SetValueWithoutNotify(newStart);
-            return UniTask.CompletedTask;
-        }
-        private UniTask OnEndFrameChanged(ChangeEvent<int> evt, CancellationToken token)
-        {
-            var newEnd = Mathf.Max(_endFrame.value, Object.StartFrame + FrameRules.MinFrameLength);
-            if (newEnd == Object.EndFrame)
-            {
-                _endFrame.SetValueWithoutNotify(newEnd);
-                return UniTask.CompletedTask;
-            }
-
-            var operation = OperationPool.Get<OpLevelObjectEndFrame>();
-            operation.Init(Object.ObjectId, newEnd);
-            Editor.Execute(operation, GameData);
-            _endFrame.SetValueWithoutNotify(newEnd);
-            return UniTask.CompletedTask;
         }
         private UniTask OnLayerChanged(ChangeEvent<int> evt, CancellationToken token)
         {

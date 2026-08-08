@@ -1,0 +1,171 @@
+using System.Collections.Generic;
+using BH.SDK.Models.Enum;
+using BH.SDK.Models.Interfaces;
+using BH.SDK.Models.Objects;
+using BH.SDK.Models.Primitives;
+using BH.SDK.Rules;
+
+namespace BH.Core.Utils
+{
+    // The containment half of the frame standard, and the counterpart of LayerMath/HierarchyMath:
+    // where those answer "what is this object's effective layer/depth", this answers "where is this
+    // object's span allowed to be, given whose child it is".
+    //
+    // Two rules, and they are deliberately asymmetric. A child must lie inside its PARENT OBJECT's
+    // span - outside it the runtime drops the parent from the frame, and BuildInstancesParentingJob
+    // then composes the child as if it were a root (see its FrameIndex.Invalid branch), so an object
+    // outliving its parent teleports into local coordinates mid-animation. A ROOT object, on the
+    // other hand, is NOT bounded by the level's own timeline: running past the end of the level is
+    // legal, it simply never gets played.
+    //
+    // Nothing here is ever stored back onto an object. RectObject.Span is the AUTHORED span - what
+    // the author typed - and only an explicit edit of that object writes to it; what a span actually
+    // plays as is computed on read, by TryResolve, exactly like LayerMath.GetGlobalLayer computes an
+    // effective layer without ever collapsing obj.Layer. That is what makes shrinking a parent
+    // reversible: the child's authored 80 survives being clipped to 50, so regrowing the parent
+    // brings it back on its own, with no edit and no undo entry.
+    //
+    // The two halves of LevelState take different sides of that split, and getting them the wrong
+    // way round is silent: Frame2Id (which frames an object is VISIBLE on) takes the resolved span,
+    // while RectInstance.startFrame stays AUTHORED, because keyframes are stored local to it - a
+    // clipped base would slide an object's whole animation instead of just hiding its tail.
+
+    /// <summary> Fitting a child's FrameSpan into its parent's, honouring the child's anchors. </summary>
+    public static class FrameSpanFitMath
+    {
+        /// <summary>
+        /// The child span this parent allows: an anchored edge sits exactly on the parent's matching
+        /// edge, an unanchored one is clamped inside. Always returns a span with FrameDuration >= 1.
+        /// </summary>
+        public static FrameSpan Fit(in FrameSpan child, in FrameSpan parent)
+        {
+            var start = child.IsAnchoredStart
+                ? parent.StartFrame
+                : Clamp(child.StartFrame, parent.StartFrame, parent.LastFrame);
+
+            var end = child.IsAnchoredEnd
+                ? parent.EndFrame
+                : Clamp(child.EndFrame, start + FrameRules.MinFrameDuration, parent.EndFrame);
+
+            // An anchored start can overrun an unanchored end (the parent moved right past it), in
+            // which case the anchor wins and the object keeps the minimum lifetime it is entitled to.
+            if (end <= start) end = start + FrameRules.MinFrameDuration;
+
+            return FrameSpan.FromBounds(start, end, child.Anchors);
+        }
+
+        /// <summary> Whether a child span already satisfies the containment invariant. </summary>
+        public static bool IsInside(in FrameSpan child, in FrameSpan parent) => parent.Contains(child);
+
+        // False is not an error case, it is the fifth possible answer alongside a resolved span: an
+        // object whose authored span shares no frame with its parent's plays on no frame at all.
+        // Returning a clamped one-frame span instead - which is what Fit alone would do, since
+        // FrameDuration >= 1 leaves it no way to express "nothing" - makes such an object flicker for
+        // a single frame at its parent's edge, which reads as a rendering bug rather than as content
+        // the author placed outside its parent.
+        //
+        // An anchored edge is exempt: "follow the parent's edge" is an instruction to move, so an
+        // anchored object always plays, however far its authored span has drifted from its parent's.
+        //
+        // Resolving is memoised rather than iterative because an ancestor must be resolved before its
+        // descendant, and a caller sweeping a whole scope hits every parent before its children
+        // anyway - so the cache turns what looks like a per-object walk into one pass overall. The
+        // recursion is depth-capped like every other walk over author data, which can be cyclic.
+
+        /// <summary>
+        /// The span an object actually plays on - its authored span clipped by every ancestor's -
+        /// or false when no frame of it survives. Pass a cache to resolve a whole scope in one pass.
+        /// </summary>
+        public static bool TryResolve(IObjectScope scope, ObjectId objectId,
+            Dictionary<ObjectId, FrameSpan> cache, out FrameSpan resolved)
+        {
+            resolved = default;
+            if (scope?.Objects == null) return false;
+
+            return TryResolveImpl(scope, objectId, cache, 0, out resolved);
+        }
+
+        /// <summary> TryResolve for a caller that has no scope-wide sweep to share a cache with. </summary>
+        public static bool TryResolve(IObjectScope scope, ObjectId objectId, out FrameSpan resolved) =>
+            TryResolve(scope, objectId, null, out resolved);
+
+        private static bool TryResolveImpl(IObjectScope scope, ObjectId objectId,
+            Dictionary<ObjectId, FrameSpan> cache, int depth, out FrameSpan resolved)
+        {
+            resolved = default;
+            if (depth >= LevelRules.MaxObjectDepth) return false;
+            if (cache != null && cache.TryGetValue(objectId, out resolved)) return true;
+            if (!scope.Objects.TryGetValue(objectId, out var obj) || obj == null) return false;
+
+            var parentId = obj.ParentObjectId;
+            if (parentId.IsNotNull() && scope.Objects.ContainsKey(parentId))
+            {
+                if (!TryResolveImpl(scope, parentId, cache, depth + 1, out var parentSpan))
+                    return false; // a child of an object that never plays never plays either
+
+                if (obj.Span.Anchors == FrameAnchor.None && !obj.Span.Overlaps(parentSpan))
+                    return false;
+
+                resolved = Fit(obj.Span, parentSpan);
+            }
+            else
+            {
+                // A root object is not bounded by the scope's own timeline - running past the end of
+                // the level is legal, it simply never gets played.
+                resolved = obj.Span;
+            }
+
+            cache?.Add(objectId, resolved);
+            return true;
+        }
+
+        /// <summary>
+        /// The span an object is measured against: its parent object's span, or - for a root object,
+        /// or one whose parent is a reserved id - the scope's own timeline.
+        /// </summary>
+        public static FrameSpan GetParentSpan(IObjectScope scope, ObjectId parentObjectId, int frameDuration)
+        {
+            if (scope != null && parentObjectId.IsNotNull() &&
+                scope.Objects.TryGetValue(parentObjectId, out var parent))
+                return parent.Span;
+
+            return new FrameSpan(FrameRules.MinFrame, frameDuration);
+        }
+
+        /// <summary> The scope's whole timeline, i.e. the parent span of every root object. </summary>
+        public static FrameSpan GetScopeSpan(int frameDuration) =>
+            new(FrameRules.MinFrame, frameDuration);
+
+        // Parents strictly before children, so a child is always fitted against a parent that has
+        // already been fitted itself - the reason this is a breadth-first walk rather than a
+        // dictionary sweep. Bounded by MaxObjectDepth like every other walk over author data, which
+        // can be cyclic.
+
+        /// <summary> Every descendant of an object, parents before children. </summary>
+        public static List<ObjectId> GetSubtreeTopDown(IObjectScope scope, ObjectId rootId)
+        {
+            var result = new List<ObjectId>();
+            if (scope?.Objects == null) return result;
+
+            var frontier = new List<ObjectId> { rootId };
+            for (var depth = 0; depth < LevelRules.MaxObjectDepth && frontier.Count > 0; depth++)
+            {
+                var next = new List<ObjectId>();
+                foreach (var pair in scope.Objects)
+                {
+                    if (pair.Value == null) continue;
+                    if (!frontier.Contains(pair.Value.ParentObjectId)) continue;
+                    if (result.Contains(pair.Key)) continue; // a cycle in author data
+
+                    result.Add(pair.Key);
+                    next.Add(pair.Key);
+                }
+                frontier = next;
+            }
+            return result;
+        }
+
+        private static int Clamp(int value, int min, int max)
+            => value < min ? min : value > max ? max : value;
+    }
+}

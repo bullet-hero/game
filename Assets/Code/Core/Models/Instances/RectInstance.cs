@@ -17,10 +17,10 @@ namespace BH.Core.Models.Instances
         
         public RectInstance(RectObject obj, int framerate)
         {
-            startFrame = obj.StartFrame;
-            endFrame = obj.EndFrame;
-            startTime = FrameUtils.ToTime(obj.StartFrame, framerate);
-            endTime = FrameUtils.ToTime(obj.EndFrame, framerate);
+            startFrame = obj.Span.StartFrame;
+            endFrame = obj.Span.EndFrame;
+            startTime = FrameUtils.ToTime(obj.Span.StartFrame, framerate);
+            endTime = FrameUtils.ToTime(obj.Span.EndFrame, framerate);
         }
         public RectInstance(int startFrame, int endFrame, float startTime, float endTime)
         {

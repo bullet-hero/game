@@ -283,15 +283,15 @@ namespace BH.Services.GameEditor.Services
             {
                 _playData.loopRangeActive = true;
                 _playData.loopWraps = _editorSettings.LocalTimeLoop;
-                _playData.loopStartFrame = bounds.StartFrame;
-                _playData.loopEndFrame = bounds.EndFrame;
+                _playData.loopStartFrame = bounds.Span.StartFrame;
+                _playData.loopEndFrame = bounds.Span.EndFrame;
                 return;
             }
 
             _playData.loopRangeActive = true;
             _playData.loopWraps = _editorSettings.GlobalTimeLoop;
             _playData.loopStartFrame = 0;
-            _playData.loopEndFrame = _gameData.Level.Settings.FrameLength;
+            _playData.loopEndFrame = _gameData.Level.Settings.FrameDuration;
         }
         private bool TryGetSingleSelectedBounds(out IFrameBounds bounds)
         {

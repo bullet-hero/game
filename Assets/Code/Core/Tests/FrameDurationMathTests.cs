@@ -10,17 +10,18 @@ using NUnit.Framework;
 
 namespace BH.Core.Tests
 {
-    public class FrameLengthMathTests
+    public class FrameDurationMathTests
     {
         private static Level MakeLevel() => new();
 
+        // endFrame is EXCLUSIVE, like every span in the format: an object passed (10, 100) covers
+        // frames 10..99.
         private static void AddObject(Level level, int id, int startFrame, int endFrame)
         {
             var obj = new RectObject
             {
                 ObjectId = new ObjectId(id),
-                StartFrame = startFrame,
-                EndFrame = endFrame,
+                Span = FrameSpan.FromBounds(startFrame, endFrame),
             };
             level.Game.Objects.Add(obj.ObjectId, obj);
         }
@@ -29,8 +30,7 @@ namespace BH.Core.Tests
             var track = new LevelTrack
             {
                 AudioId = new AudioId(id),
-                StartFrame = startFrame,
-                EndFrame = endFrame,
+                Span = FrameSpan.FromBounds(startFrame, endFrame),
             };
             level.Audio.Tracks.Add(track.AudioId, track);
         }
@@ -39,111 +39,112 @@ namespace BH.Core.Tests
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
         [Category(Metadata.Category.VeryEasy)]
-        public void ClampFrameLength_BelowMin_ReturnsMin()
+        public void ClampFrameDuration_BelowMin_ReturnsMin()
         {
-            Assert.AreEqual(FrameRules.MinFrameLength, FrameLengthMath.ClampFrameLength(0));
-            Assert.AreEqual(FrameRules.MinFrameLength, FrameLengthMath.ClampFrameLength(-100));
+            Assert.AreEqual(FrameRules.MinFrameDuration, FrameDurationMath.ClampFrameDuration(0));
+            Assert.AreEqual(FrameRules.MinFrameDuration, FrameDurationMath.ClampFrameDuration(-100));
         }
 
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
         [Category(Metadata.Category.VeryEasy)]
-        public void ClampFrameLength_AboveMax_ReturnsMax()
+        public void ClampFrameDuration_AboveMax_ReturnsMax()
         {
-            Assert.AreEqual(FrameRules.MaxFrameLength, FrameLengthMath.ClampFrameLength(int.MaxValue));
+            Assert.AreEqual(FrameRules.MaxFrameDuration, FrameDurationMath.ClampFrameDuration(int.MaxValue));
         }
 
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
         [Category(Metadata.Category.VeryEasy)]
-        public void GetContentFrameLength_NullLevel_ReturnsMin()
+        public void GetContentFrameDuration_NullLevel_ReturnsMin()
         {
-            Assert.AreEqual(FrameRules.MinFrameLength, FrameLengthMath.GetContentFrameLength(null));
+            Assert.AreEqual(FrameRules.MinFrameDuration, FrameDurationMath.GetContentFrameDuration(null));
         }
 
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
         [Category(Metadata.Category.Easy)]
-        public void GetContentFrameLength_EmptyLevel_ReturnsMin()
+        public void GetContentFrameDuration_EmptyLevel_ReturnsMin()
         {
-            Assert.AreEqual(-1, FrameLengthMath.GetLastContentFrame(MakeLevel()));
-            Assert.AreEqual(FrameRules.MinFrameLength, FrameLengthMath.GetContentFrameLength(MakeLevel()));
+            Assert.AreEqual(-1, FrameDurationMath.GetLastContentFrame(MakeLevel()));
+            Assert.AreEqual(FrameRules.MinFrameDuration, FrameDurationMath.GetContentFrameDuration(MakeLevel()));
         }
 
-        // FrameLength is a count, so an object ending exactly on frame 99 needs a length of 100.
+        // FrameDuration is a count, and a span's end is exclusive, so an object covering frames
+        // 10..99 asks for exactly 100.
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
         [Category(Metadata.Category.Easy)]
-        public void GetContentFrameLength_Objects_TakesLatestEndFramePlusOne()
+        public void GetContentFrameDuration_Objects_TakesLatestSpanEnd()
         {
             var level = MakeLevel();
-            AddObject(level, 1, 0, 40);
-            AddObject(level, 2, 10, 99);
-            AddObject(level, 3, 5, 20);
+            AddObject(level, 1, 0, 41);
+            AddObject(level, 2, 10, 100);
+            AddObject(level, 3, 5, 21);
 
-            Assert.AreEqual(100, FrameLengthMath.GetContentFrameLength(level));
+            Assert.AreEqual(100, FrameDurationMath.GetContentFrameDuration(level));
         }
 
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
         [Category(Metadata.Category.Easy)]
-        public void GetContentFrameLength_AudioTrackOutlastsObjects_TakesTrack()
+        public void GetContentFrameDuration_AudioTrackOutlastsObjects_TakesTrack()
         {
             var level = MakeLevel();
-            AddObject(level, 1, 0, 40);
-            AddTrack(level, 1, 0, 500);
+            AddObject(level, 1, 0, 41);
+            AddTrack(level, 1, 0, 501);
 
-            Assert.AreEqual(501, FrameLengthMath.GetContentFrameLength(level));
+            Assert.AreEqual(501, FrameDurationMath.GetContentFrameDuration(level));
         }
 
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
         [Category(Metadata.Category.Normal)]
-        public void GetContentFrameLength_GlobalEventKeys_AreCounted()
+        public void GetContentFrameDuration_GlobalEventKeys_AreCounted()
         {
             var level = MakeLevel();
-            AddObject(level, 1, 0, 40);
+            AddObject(level, 1, 0, 41);
 
             level.Game.Events.Markers.Add(new Marker { Frame = 120 });
             level.Game.Events.Checkpoints.Add(new Checkpoint { Frame = 80 });
             level.Game.CameraEvents.Positions.Add(new PosKey { Frame = 300 });
             level.Game.PlayerEvents.Visibles.Add(new BoolKey { Frame = 250 });
 
-            Assert.AreEqual(300, FrameLengthMath.GetLastContentFrame(level));
-            Assert.AreEqual(301, FrameLengthMath.GetContentFrameLength(level));
+            Assert.AreEqual(300, FrameDurationMath.GetLastContentFrame(level));
+            Assert.AreEqual(301, FrameDurationMath.GetContentFrameDuration(level));
         }
 
         // Per-object keyframes are local to their object, so they never push the answer past the
-        // object's own EndFrame - see FrameLengthMath's own header comment.
+        // object's own span - see FrameDurationMath's own header comment.
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
         [Category(Metadata.Category.Easy)]
-        public void GetContentFrameLength_LocalObjectKeys_DontExtendLength()
+        public void GetContentFrameDuration_LocalObjectKeys_DontExtendLength()
         {
             var level = MakeLevel();
-            AddObject(level, 1, 100, 140);
+            AddObject(level, 1, 100, 141);
             level.Game.Objects[new ObjectId(1)].Positions.Add(new PosKey { Frame = 40 });
 
-            Assert.AreEqual(141, FrameLengthMath.GetContentFrameLength(level));
+            Assert.AreEqual(141, FrameDurationMath.GetContentFrameDuration(level));
         }
 
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
         [Category(Metadata.Category.Easy)]
-        public void GetContentFrameLength_ContentPastMax_ClampsToMax()
+        public void GetContentFrameDuration_ContentPastMax_ClampsToMax()
         {
             var level = MakeLevel();
-            AddObject(level, 1, 0, FrameRules.MaxFrameLength + 1000);
+            AddObject(level, 1, 0, FrameRules.MaxFrameDuration + 1000);
 
-            Assert.AreEqual(FrameRules.MaxFrameLength, FrameLengthMath.GetContentFrameLength(level));
+            Assert.AreEqual(FrameRules.MaxFrameDuration, FrameDurationMath.GetContentFrameDuration(level));
         }
     }
 }

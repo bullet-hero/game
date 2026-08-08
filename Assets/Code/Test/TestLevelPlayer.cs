@@ -170,7 +170,7 @@ namespace Test
             
             var textureObject1 = new TextureObject
             {
-                ObjectId = new ObjectId(1), ParentObjectId = ObjectId.Camera, StartFrame = 30, EndFrame = 120,
+                ObjectId = new ObjectId(1), ParentObjectId = ObjectId.Camera, Span = FrameSpan.FromBounds(30, 121),
                 TextureResourceId = new TextureResourceId(27), ColliderId = ColliderId.Null, Name = "TexObj1",
             };
             textureObject1.Positions.Add(new PosKey(new Vector2Value(0, 0), 0));
@@ -185,7 +185,7 @@ namespace Test
             
             var textureObject2 = new TextureObject
             {
-                ObjectId = new ObjectId(2), ParentObjectId = new ObjectId(1), StartFrame = 60, EndFrame = 90,
+                ObjectId = new ObjectId(2), ParentObjectId = new ObjectId(1), Span = FrameSpan.FromBounds(60, 91),
                 TextureResourceId = TextureResourceId.Square, ColliderId = ColliderId.NewGuid(), Name = "TexObj2",
             };
             textureObject2.Positions.Add(new PosKey(new Vector2Value(-1, 0), 0));
@@ -195,7 +195,7 @@ namespace Test
             
             var textureObject3 = new TextureObject
             {
-                ObjectId = new ObjectId(3), ParentObjectId = ObjectId.Null, StartFrame = 60, EndFrame = 90,
+                ObjectId = new ObjectId(3), ParentObjectId = ObjectId.Null, Span = FrameSpan.FromBounds(60, 91),
                 TextureResourceId = TextureResourceId.Square, ColliderId = ColliderId.NewGuid(),
             };
             textureObject2.Positions.Add(new PosKey(new Vector2Value(1, 0), 0));
@@ -231,7 +231,7 @@ namespace Test
             };
             var effectObject1 = new EffectObject
             {
-                ObjectId = new ObjectId(4), ParentObjectId = ObjectId.Null, StartFrame = 60, EndFrame = 660,
+                ObjectId = new ObjectId(4), ParentObjectId = ObjectId.Null, Span = FrameSpan.FromBounds(60, 661),
                 EffectId = EffectId.NewId(),
             };
             effectObject1.Positions.Add(new PosKey(new Vector2Value(2f, 0f), 0));
@@ -251,7 +251,7 @@ namespace Test
             
             var textObject1 = new TextObject
             {
-                ObjectId = new ObjectId(5), ParentObjectId = ObjectId.Null, StartFrame = 90, EndFrame = 120,
+                ObjectId = new ObjectId(5), ParentObjectId = ObjectId.Null, Span = FrameSpan.FromBounds(90, 121),
                 FontResourceId = FontResourceId.Default, Text = new StringValue(allText),
             };
             textObject1.Sizes.Add(new ScaKey(new Vector2Value(10f, 2f), 0));
@@ -263,7 +263,7 @@ namespace Test
             var track1 = new LevelTrack
             {
                 AudioId = new AudioId(1), AudioResourceId = new AudioResourceId(-2),
-                StartFrame = 0, EndFrame = 10000, OffsetTime = 0f,
+                Span = FrameSpan.FromBounds(0, 10001), OffsetTime = 0f,
                 Effects = new LevelTrackEffects
                 {
                     Volumes = new List<FloatKey>
@@ -280,7 +280,7 @@ namespace Test
             var track2 = new LevelTrack
             {
                 AudioId = new AudioId(2), AudioResourceId = new AudioResourceId(-3),
-                StartFrame = 500, EndFrame = 1000, OffsetTime = 0f,
+                Span = FrameSpan.FromBounds(500, 1001), OffsetTime = 0f,
                 Effects = new LevelTrackEffects
                 {
                     Volumes = new List<FloatKey>
@@ -293,7 +293,7 @@ namespace Test
             var track3 = new LevelTrack
             {
                 AudioId = new AudioId(3), AudioResourceId = new AudioResourceId(-4),
-                StartFrame = 580, EndFrame = 800, OffsetTime = 0f,
+                Span = FrameSpan.FromBounds(580, 801), OffsetTime = 0f,
                 Effects = new LevelTrackEffects
                 {
                     Volumes = new List<FloatKey>
@@ -306,7 +306,7 @@ namespace Test
             var track4 = new LevelTrack
             {
                 AudioId = new AudioId(5), AudioResourceId = new AudioResourceId(-1),
-                StartFrame = 200, EndFrame = 700, OffsetTime = 0f,
+                Span = FrameSpan.FromBounds(200, 701), OffsetTime = 0f,
                 Effects = new LevelTrackEffects
                 {
                     Volumes = new List<FloatKey>
@@ -357,7 +357,7 @@ namespace Test
                         {
                             ObjectId = new ObjectId(1), ParentObjectId = ObjectId.Null,
                             TextureResourceId = new TextureResourceId(79), ColliderId = ColliderId.NewGuid(),
-                            StartFrame = 150, EndFrame = 210, Name = "Prefab 1",
+                            Span = FrameSpan.FromBounds(150, 211), Name = "Prefab 1",
                         }
                     },
                     {
@@ -365,7 +365,7 @@ namespace Test
                         {
                             ObjectId = new ObjectId(2), ParentObjectId = new ObjectId(1),
                             TextureResourceId = new TextureResourceId(80), ColliderId = ColliderId.NewGuid(),
-                            StartFrame = 150, EndFrame = 210, Name = "Prefab 2",
+                            Span = FrameSpan.FromBounds(150, 211), Name = "Prefab 2",
                             Positions = new List<PosKey>
                             {
                                 new(new Vector2Value(2f, 2f), 150)

@@ -16,16 +16,14 @@ namespace BH.Services.GameEditor.Services
         public readonly ObjectId ObjectId;
         public readonly string Name;
         public readonly ObjectType Type;
-        public readonly int StartFrame;
-        public readonly int EndFrame;
+        public readonly FrameSpan Span;
 
-        public ObjectSearchEntry(ObjectId objectId, string name, ObjectType type, int startFrame, int endFrame)
+        public ObjectSearchEntry(ObjectId objectId, string name, ObjectType type, FrameSpan span)
         {
             ObjectId = objectId;
             Name = name;
             Type = type;
-            StartFrame = startFrame;
-            EndFrame = endFrame;
+            Span = span;
         }
     }
 
@@ -124,7 +122,7 @@ namespace BH.Services.GameEditor.Services
             if (!string.IsNullOrEmpty(filter)
                 && obj.Name.IndexOf(filter, StringComparison.OrdinalIgnoreCase) < 0) return;
 
-            results.Add(new ObjectSearchEntry(obj.ObjectId, obj.Name, obj.GetModelType(), obj.StartFrame, obj.EndFrame));
+            results.Add(new ObjectSearchEntry(obj.ObjectId, obj.Name, obj.GetModelType(), obj.Span));
         }
 
         /// <summary>

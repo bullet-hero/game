@@ -17,7 +17,7 @@ namespace BH.GameEditor.Composites.Values
     /// The frame passed here must always be GLOBAL, never local - ThemeKeyframe.Frame (what the
     /// picker compares against) is always global (Theme is a level-wide GameEvents track, not
     /// per-object), so a per-object color track (e.g. InspectorKeyColorView) must convert its own
-    /// local keyframe frame via `obj.StartFrame + localFrame` before calling SetGlobalFrame -
+    /// local keyframe frame via `obj.Span.ToGlobalFrame(localFrame)` before calling SetGlobalFrame -
     /// passing the raw local frame would compare against the wrong point on the Theme timeline for
     /// any object that doesn't start at frame 0.
     /// </summary>

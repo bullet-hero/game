@@ -26,7 +26,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
     // belongs here - Frame Length and Framerate today, the rest of LevelSettings as it gets UI.
     //
     // Both fields here CHANGE THE MEANING of every frame number already authored rather than moving
-    // any content: shrinking FrameLength strands keyframes past the new end, and rewriting Framerate
+    // any content: shrinking FrameDuration strands keyframes past the new end, and rewriting Framerate
     // replays the same frames at a different speed. Neither is a bug and neither is undone by
     // clamping - the fix is a generator that rewrites the content to match, so each field carries a
     // sentence saying so plus a button that opens the generators modal already on the right one.
@@ -40,7 +40,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         /// settings screen and hands it to GeneratorsView. </summary>
         public IObservable<string> OpenGeneratorRequested => _openGeneratorRequested;
 
-        private const string FrameLengthGeneratorKey = "mod_content_remover";
+        private const string FrameDurationGeneratorKey = "mod_content_remover";
         private const string FramerateGeneratorKey = "mod_framerate_remap";
 
         private readonly GameData _gameData;
@@ -97,7 +97,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _lengthMatch.SubscribeCallback<ClickEvent>(OnMatchContentClicked).AddTo(_disposables);
             _framerate.SubscribeCallbackValue(_framerateRunner.CallAsync).AddTo(_disposables);
 
-            _lengthGenerator.SubscribeCallback<ClickEvent>(_ => RequestGenerator(FrameLengthGeneratorKey))
+            _lengthGenerator.SubscribeCallback<ClickEvent>(_ => RequestGenerator(FrameDurationGeneratorKey))
                 .AddTo(_disposables);
             _framerateGenerator.SubscribeCallback<ClickEvent>(_ => RequestGenerator(FramerateGeneratorKey))
                 .AddTo(_disposables);
@@ -122,7 +122,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             RefreshFields();
         }
 
-        // The two length fields are two views of one stored int (Level.Settings.FrameLength), so
+        // The two length fields are two views of one stored int (Level.Settings.FrameDuration), so
         // both are always rewritten from the committed value - editing either one and reading the
         // other back mid-edit would otherwise show a length the level doesn't actually have.
         private void RefreshFields()
@@ -131,10 +131,10 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
 
             var settings = _gameData.Level.Settings;
             var framerate = FrameUtils.ClampFramerate(settings.Framerate);
-            var frameLength = FrameLengthMath.ClampFrameLength(settings.FrameLength);
+            var frameDuration = FrameDurationMath.ClampFrameDuration(settings.FrameDuration);
 
-            _lengthFrames.SetValueWithoutNotify(frameLength);
-            _lengthSeconds.SetValueWithoutNotify(FrameUtils.ToTime(frameLength, framerate));
+            _lengthFrames.SetValueWithoutNotify(frameDuration);
+            _lengthSeconds.SetValueWithoutNotify(FrameUtils.ToTime(frameDuration, framerate));
             _framerate.SetValueWithoutNotify(framerate);
         }
 
@@ -144,21 +144,21 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
 
             var framerate = FrameUtils.ClampFramerate(_gameData.Level.Settings.Framerate);
             var seconds = Mathf.Max(_lengthSeconds.value, FrameRules.MinTime);
-            ApplyFrameLength(FrameUtils.ToFrame(seconds, framerate));
+            ApplyFrameDuration(FrameUtils.ToFrame(seconds, framerate));
             return UniTask.CompletedTask;
         }
         private UniTask OnLengthFramesChanged(ChangeEvent<int> evt, CancellationToken token)
         {
             if (!_gameData.ValidLevel) return UniTask.CompletedTask;
 
-            ApplyFrameLength(_lengthFrames.value);
+            ApplyFrameDuration(_lengthFrames.value);
             return UniTask.CompletedTask;
         }
         private void OnMatchContentClicked(ClickEvent evt)
         {
             if (!_gameData.ValidLevel) return;
 
-            ApplyFrameLength(FrameLengthMath.GetContentFrameLength(_gameData.Level));
+            ApplyFrameDuration(FrameDurationMath.GetContentFrameDuration(_gameData.Level));
         }
 
         // Only the number is written: no keyframe moves, which is exactly what the hint beside the
@@ -186,14 +186,14 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         // Clamped here as well as inside the operation: an out-of-range length has to be reflected
         // back into both fields even when it resolves to the value already stored, which no
         // operation gets executed for.
-        private void ApplyFrameLength(int frameLength)
+        private void ApplyFrameDuration(int frameDuration)
         {
-            frameLength = FrameLengthMath.ClampFrameLength(frameLength);
+            frameDuration = FrameDurationMath.ClampFrameDuration(frameDuration);
 
-            if (frameLength != _gameData.Level.Settings.FrameLength)
+            if (frameDuration != _gameData.Level.Settings.FrameDuration)
             {
-                var operation = _operationPool.Get<OpLevelSettingsFrameLength>();
-                operation.Init(frameLength);
+                var operation = _operationPool.Get<OpLevelSettingsFrameDuration>();
+                operation.Init(frameDuration);
                 _levelEditor.Execute(operation, _gameData);
             }
 

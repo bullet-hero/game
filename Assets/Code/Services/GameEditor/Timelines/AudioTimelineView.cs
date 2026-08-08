@@ -167,10 +167,11 @@ namespace BH.Services.GameEditor.Timelines
             {
                 if (!track.AudioId.IsValid()) continue;
 
-                var duration = math.max(track.EndFrame - track.StartFrame, 1);
+                // FrameSpan guarantees at least one frame, so the old max(..., 1) guard is gone.
+                var duration = track.Span.FrameDuration;
 
                 var audioIdValue = track.AudioId.value;
-                var item = new TimelineItem(audioIdValue, track.StartFrame, duration, track.AudioLayer);
+                var item = new TimelineItem(audioIdValue, track.Span.StartFrame, duration, track.AudioLayer);
                 _items[audioIdValue] = item;
                 AddTimelineItem(item);
 
@@ -186,9 +187,9 @@ namespace BH.Services.GameEditor.Timelines
             // StartPadFrames=1 mirrors the pre-existing end-of-timeline "grid but no addable
             // content" slack (see BaseTimelineView.StartPadFrames) so the time-arrow handle isn't
             // half-clipped when parked exactly on frame 0.
-            SetSizeHorizontal(_gameData.Level.Settings.FrameLength, startPadFrames: 1);
+            SetSizeHorizontal(_gameData.Level.Settings.FrameDuration, startPadFrames: 1);
             SetLaneRange(AudioRules.MinAudioLayer, AudioRules.MaxFrameCount);
-            _timeArrowDrawer.MaxFrame = _gameData.Level.Settings.FrameLength;
+            _timeArrowDrawer.MaxFrame = _gameData.Level.Settings.FrameDuration - 1;
 
             unchecked { _dataVersion++; }
         }
@@ -231,12 +232,12 @@ namespace BH.Services.GameEditor.Timelines
 
         // Drag-to-move: one OpLevelAudioTrackMove per dragged track (same "N clips need N undos"
         // tradeoff OpLevelObjectMove accepts - no batch/transaction operation exists yet). Delta
-        // is clamped independently per track against level bounds (frame [0, FrameLength], layer
+        // is clamped independently per track against level bounds (frame [0, FrameDuration], layer
         // [MinAudioLayer, MaxAudioLayer]) so a track already near an edge just stops there.
         private void OnItemsDragged((int[] ids, int deltaFrame, int deltaLane) drag)
         {
             if (_gameData.Level == null) return;
-            var frameLength = _gameData.Level.Settings.FrameLength;
+            var frameDuration = _gameData.Level.Settings.FrameDuration;
 
             foreach (var id in drag.ids)
             {
@@ -244,8 +245,8 @@ namespace BH.Services.GameEditor.Timelines
                 var track = FindTrack(_gameData.Level, audioId);
                 if (track == null) continue;
 
-                var currentStart = track.StartFrame;
-                var currentEnd = track.EndFrame;
+                var currentStart = track.Span.StartFrame;
+                var currentEnd = track.Span.EndFrame;
                 var currentLayer = track.AudioLayer;
 
                 var deltaFrame = drag.deltaFrame;
@@ -254,7 +255,7 @@ namespace BH.Services.GameEditor.Timelines
                 var newStart = currentStart + deltaFrame;
                 if (newStart < FrameRules.MinFrame) deltaFrame -= newStart - FrameRules.MinFrame;
                 var newEnd = currentEnd + deltaFrame;
-                if (newEnd > frameLength) deltaFrame -= newEnd - frameLength;
+                if (newEnd > frameDuration) deltaFrame -= newEnd - frameDuration;
 
                 var newLayer = currentLayer + deltaLane;
                 if (newLayer < AudioRules.MinAudioLayer) deltaLane -= newLayer - AudioRules.MinAudioLayer;
@@ -275,11 +276,11 @@ namespace BH.Services.GameEditor.Timelines
 
         /// <summary>
         /// Fills in a clip's waveform, respecting LevelTrack.OffsetTime and the clip's own length -
-        /// see LevelTrack.OffsetTime's doc comment: at frame f (relative to the track's StartFrame),
+        /// see LevelTrack.OffsetTime's doc comment: at frame f (relative to the track's span start),
         /// the clip is playing back its OffsetTime + f/framerate second. That's only valid while it
         /// sits inside [0, clip.length] - a negative OffsetTime means playback doesn't reach frame 0
         /// of the clip until some frames into the track (silence before that, nothing drawn), and if
-        /// the clip runs out before the track's own EndFrame, nothing is drawn past that either.
+        /// the clip runs out before the track's own span ends, nothing is drawn past that either.
         /// Draws nothing (Clear) if the track has no resource, the resource's clip can't be found, or
         /// the clip's samples can't be read (see AudioWaveformCache.TryGetPeaks).
         /// </summary>
@@ -308,7 +309,7 @@ namespace BH.Services.GameEditor.Timelines
             }
 
             var framerate = _gameData.Level.Settings.Framerate;
-            var trackFrames = (float)math.max(track.EndFrame - track.StartFrame, 1);
+            var trackFrames = (float)track.Span.FrameDuration;
 
             var validStartFrame = math.max(0f, -track.OffsetTime * framerate);
             var validEndFrame = math.min(trackFrames, (clip.length - track.OffsetTime) * framerate);

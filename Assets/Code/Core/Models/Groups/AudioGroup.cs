@@ -91,13 +91,13 @@ namespace BH.Core.Models.Groups
             StereoPanStates.Clear();
         }
         
-        public void SetFrameRange(AudioId audioId, int startFrame, int endFrame, int framerate)
+        public void SetFrameRange(AudioId audioId, in FrameSpan span, int framerate)
         {
             var instance = Instances[audioId];
-            instance.StartFrame = startFrame;
-            instance.EndFrame = endFrame;
-            instance.StartTime = FrameUtils.ToTime(startFrame, framerate);
-            instance.EndTime = FrameUtils.ToTime(endFrame, framerate);
+            instance.StartFrame = span.StartFrame;
+            instance.EndFrame = span.EndFrame;
+            instance.StartTime = FrameUtils.ToTime(span.StartFrame, framerate);
+            instance.EndTime = FrameUtils.ToTime(span.EndFrame, framerate);
             Instances[audioId] = instance;
         }
         

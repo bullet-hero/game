@@ -39,13 +39,14 @@ namespace BH.Services.GameEditor.Inspector
             PrefabModeService prefabModeService,
             StringLocalizedEditorView stringLocalizedEditorView, FontSelectorView fontSelectorView,
             RegistryManager registryManager, GameResources gameResources, EditorPanelsService panels,
+            FrameSpanContextService spanContext,
             VisualElement root) : base(root)
         {
             _gameData = gameData;
             _selection = selection;
             _disposables = new CompositeDisposable(8);
 
-            _rectView = new InspectorRectView(editor, operationPool, editorSettings, gameData, selection, parentSelectorView, prefabModeService, panels, root);
+            _rectView = new InspectorRectView(editor, operationPool, editorSettings, gameData, selection, parentSelectorView, prefabModeService, panels, spanContext, root);
             _textureView = new InspectorTextureView(editor, operationPool, editorSettings, gameData, registryManager,
                 gameResources, textureSelectorView, colliderSelectorView, root);
             _effectView = new InspectorObjectEffectView(editor, operationPool, editorSettings, gameData,

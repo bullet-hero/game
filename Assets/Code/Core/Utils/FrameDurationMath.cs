@@ -6,40 +6,52 @@ using BH.SDK.Rules;
 
 namespace BH.Core.Utils
 {
-    // FrameLength is a COUNT, so the last legal frame is FrameLength - 1 (RuleLevelFrame's upper
-    // bound is exclusive) - "fit the content" is therefore lastFrame + 1, never lastFrame. Per-object
-    // keyframes are deliberately not scanned: their Frame is LOCAL to the owning object (the runtime
-    // reads obj.StartFrame + Frame), so an object's own EndFrame already bounds them - scanning them
-    // as if they were global would inflate the answer for every object that doesn't start at 0.
+    // FrameDuration is a COUNT, so the last legal frame is FrameDuration - 1 - and a FrameSpan's
+    // own EndFrame is already the boundary after its last frame, which is why "fit the content"
+    // takes the largest EndFrame as-is rather than adding one to a last frame. Level-global
+    // keyframes still need the +1, since a keyframe IS a frame rather than a boundary.
+    //
+    // Per-object keyframes are deliberately not scanned: their Frame is LOCAL to the owning object
+    // (the runtime reads obj.Span.StartFrame + Frame), so the object's own span already bounds them
+    // - scanning them as if they were global would inflate the answer for every object that doesn't
+    // start at 0.
 
     /// <summary>
-    /// Level-timeline length math: clamping an authored FrameLength into what the format allows, and
+    /// Level-timeline length math: clamping an authored FrameDuration into what the format allows, and
     /// computing the shortest length that still contains every piece of level content (objects, audio
     /// tracks, level-global event keyframes). Used by the editor's "Match Content" action.
     /// </summary>
-    public static class FrameLengthMath
+    public static class FrameDurationMath
     {
-        /// <summary> Clamps into [FrameRules.MinFrameLength, FrameRules.MaxFrameLength]. </summary>
-        public static int ClampFrameLength(int frameLength) =>
-            Math.Clamp(frameLength, FrameRules.MinFrameLength, FrameRules.MaxFrameLength);
+        /// <summary> Clamps into [FrameRules.MinFrameDuration, FrameRules.MaxFrameDuration]. </summary>
+        public static int ClampFrameDuration(int frameDuration) =>
+            Math.Clamp(frameDuration, FrameRules.MinFrameDuration, FrameRules.MaxFrameDuration);
 
-        /// <summary> Shortest legal FrameLength that still contains every piece of level content. An
-        /// empty level still needs a legal timeline, so the floor is FrameRules.MinFrameLength. </summary>
-        public static int GetContentFrameLength(Level level) =>
-            ClampFrameLength(GetLastContentFrame(level) + 1);
+        /// <summary> Shortest legal FrameDuration that still contains every piece of level content. An
+        /// empty level still needs a legal timeline, so the floor is FrameRules.MinFrameDuration. </summary>
+        public static int GetContentFrameDuration(Level level) =>
+            ClampFrameDuration(GetContentEndFrame(level));
 
         /// <summary> Last frame any content occupies, or -1 when the level holds no content at all. </summary>
-        public static int GetLastContentFrame(Level level)
+        public static int GetLastContentFrame(Level level) => GetContentEndFrame(level) - 1;
+
+        /// <summary> Boundary just past the last frame any content occupies, or 0 for an empty
+        /// level - i.e. the shortest timeline that still contains everything, before clamping. </summary>
+        public static int GetContentEndFrame(Level level)
         {
             var last = -1;
-            if (level == null) return last;
+            if (level == null) return last + 1;
 
             if (level.Game?.Objects != null)
             {
                 foreach (var pair in level.Game.Objects)
                 {
                     if (pair.Value == null) continue;
-                    if (pair.Value.EndFrame > last) last = pair.Value.EndFrame;
+
+                    // A span's EndFrame is exclusive, so it is already the "one past" number this
+                    // method wants - the last OCCUPIED frame is one below it.
+                    var end = pair.Value.Span.EndFrame - 1;
+                    if (end > last) last = end;
                 }
             }
 
@@ -48,12 +60,14 @@ namespace BH.Core.Utils
                 foreach (var pair in level.Audio.Tracks)
                 {
                     if (pair.Value == null) continue;
-                    if (pair.Value.EndFrame > last) last = pair.Value.EndFrame;
+
+                    var end = pair.Value.Span.EndFrame - 1;
+                    if (end > last) last = end;
                 }
             }
 
             var game = level.Game;
-            if (game == null) return last;
+            if (game == null) return last + 1;
 
             if (game.Events is { } events)
             {
@@ -96,7 +110,7 @@ namespace BH.Core.Utils
                 last = MaxFrame(player.Collisions, last);
             }
 
-            return last;
+            return last + 1;
         }
 
         private static int MaxFrame<TFrame>(List<TFrame> keys, int last) where TFrame : class, IFrame

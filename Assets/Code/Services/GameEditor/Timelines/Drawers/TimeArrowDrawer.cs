@@ -35,6 +35,7 @@ namespace BH.Services.GameEditor.Timelines.Drawers
         private BaseTimelineView _view;
         private VisualElement _line;
         private VisualElement _handle;
+        private VisualElement _frameBar;
 
         private float _lastContentHeight = -1f; // высоту линии трогаем только при её реальном изменении
         private float _cachedFrameWidth = 20f;  // используется и для драга ручки, и для скраба по линейке
@@ -43,8 +44,8 @@ namespace BH.Services.GameEditor.Timelines.Drawers
 
         /// <summary>
         /// Upper bound for SetFrame (lower bound is always 0) - set by the owning view to its
-        /// current valid range (LevelTimelineView: Level.Settings.FrameLength; LocalTimelineView:
-        /// EndFrame - StartFrame of the bound object) whenever that range changes. Every path that
+        /// current valid range (LevelTimelineView: Level.Settings.FrameDuration; LocalTimelineView:
+        /// the FrameDuration of the bound object) whenever that range changes. Every path that
         /// moves the cursor (handle drag, ruler scrub, external sync) funnels through SetFrame, so
         /// clamping there means dragging past the edge stops AT the edge instead of visually
         /// overshooting and snapping back on the next external sync tick.
@@ -75,7 +76,11 @@ namespace BH.Services.GameEditor.Timelines.Drawers
             _line = CreateLine();
             lineLayer.Add(_line);
 
+            // The bar goes in BEFORE the handle: sibling order is z-order in the same layer, and the
+            // handle is the part that gets grabbed, so it has to stay on top of the cell it marks.
             var handleLayer = view.CreateHorizontalLayer("timeline-arrow-handle-layer");
+            _frameBar = CreateFrameBar();
+            handleLayer.Add(_frameBar);
             _handle = CreateHandle();
             handleLayer.Add(_handle);
 
@@ -109,6 +114,12 @@ namespace BH.Services.GameEditor.Timelines.Drawers
 
             // центрируем квадрат ручки на линии
             _handle.style.translate = new Translate(x - _config.handleSizePx * 0.5f, 0f);
+
+            // The bar spans the CELL, not the boundary: it starts where the line sits and runs one
+            // frame to the right, so its width is the only thing here that scales with zoom - at any
+            // zoom it covers exactly the frame being played, the way a video editor shows one frame.
+            _frameBar.style.translate = new Translate(x, 0f);
+            _frameBar.style.width = frameWidth;
         }
 
         /// <summary> Переносит курсор и сразу переставляет оба элемента (не дожидаясь следующего Draw). </summary>
@@ -201,6 +212,40 @@ namespace BH.Services.GameEditor.Timelines.Drawers
             return line;
         }
 
+        // Sits at the bottom of the frame ruler rather than filling it: the ruler already carries the
+        // frame numbers, and a full-height block behind them would fight with the handle for the eye.
+        private VisualElement CreateFrameBar()
+        {
+            var bar = new VisualElement
+            {
+                pickingMode = PickingMode.Ignore, // the ruler underneath still has to take scrubs
+                usageHints = UsageHints.DynamicTransform,
+            };
+            bar.style.position = new StyleEnum<Position>(Position.Absolute);
+            bar.style.bottom = 0f;
+
+            // Every serialized Config predates these two fields and deserializes them as 0/transparent,
+            // which would leave the bar invisible on every existing settings asset. Falling back on
+            // the handle's own look instead of on nothing means the feature works before anyone opens
+            // the asset, and an explicit value there still wins.
+            bar.style.height = _config.frameBarHeightPx > 0f
+                ? _config.frameBarHeightPx
+                : Config.Default.frameBarHeightPx;
+
+            if (_config.frameBarTemplate != null)
+            {
+                _config.frameBarTemplate.CloneTree(bar);
+            }
+            else
+            {
+                var color = _config.frameBarColor;
+                if (color.a <= 0f) color = new Color(_config.handleColor.r, _config.handleColor.g,
+                    _config.handleColor.b, Config.Default.frameBarColor.a);
+                bar.style.backgroundColor = color;
+            }
+            return bar;
+        }
+
         private VisualElement CreateHandle()
         {
             var handle = new VisualElement
@@ -244,6 +289,18 @@ namespace BH.Services.GameEditor.Timelines.Drawers
             /// <summary> Цвет ручки — используется только если handleTemplate == null. </summary>
             public Color handleColor;
 
+            /// <summary> Опциональный UXML-шаблон полосы текущего кадра. null = закрашенная полоса
+            /// (frameBarHeightPx/frameBarColor). </summary>
+            public VisualTreeAsset frameBarTemplate;
+            /// <summary> Толщина полосы текущего кадра в px. Её ДЛИНА не настраивается — это всегда
+            /// ровно один кадр, поэтому она и масштабируется зумом. </summary>
+            public float frameBarHeightPx;
+            /// <summary> Цвет полосы — используется только если frameBarTemplate == null. </summary>
+            public Color frameBarColor;
+
+            // A freshly created/reset asset gets these; an EXISTING serialized config keeps whatever
+            // it has, so the two new fields read as 0/transparent until the asset is touched - set
+            // them by hand there, same caveat as TimelineItemsDrawerConfig's tintBackgroundColor.
             public static Config Default => new()
             {
                 lineTemplate = null,
@@ -253,6 +310,9 @@ namespace BH.Services.GameEditor.Timelines.Drawers
                 lineColor = new Color(1f, 0.25f, 0.2f, 0.9f),
                 handleSizePx = 14f,
                 handleColor = new Color(1f, 0.25f, 0.2f, 1f),
+                frameBarTemplate = null,
+                frameBarHeightPx = 4f,
+                frameBarColor = new Color(1f, 0.25f, 0.2f, 0.55f),
             };
         }
     }

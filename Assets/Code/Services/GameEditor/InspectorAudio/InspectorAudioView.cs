@@ -13,6 +13,7 @@ using BH.Services.GameEditor.Inspector.Contextual;
 using BH.Services.GameEditor.InspectorAudio.Groups;
 using BH.Services.GameEditor.Services;
 using BH.Services.GameEditor.Settings;
+using BH.Services.GameEditor.Views.Values;
 using BH.Services.GameEditor.Utils;
 using BH.Services.Shared;
 using BH.Shared.Async;
@@ -45,14 +46,14 @@ namespace BH.Services.GameEditor.InspectorAudio
         private readonly AudioSelectorView _audioSelector;
         private readonly EditorAudioService _editorAudio;
         private readonly EditorSettings _editorSettings;
+        private readonly FrameSpanContextService _spanContext;
 
         private readonly VisualElement _core;
         private readonly VisualElement _placeholder;
         private readonly Label _briefInfo;
         private readonly Button _delete;
         private readonly TextField _name;
-        private readonly IntegerField _startFrame;
-        private readonly IntegerField _endFrame;
+        private readonly FrameSpanView _span;
         private readonly FloatField _offsetTime;
         private readonly IntegerField _layer;
         private readonly Button _audioId;
@@ -72,8 +73,6 @@ namespace BH.Services.GameEditor.InspectorAudio
         private readonly InspectorAudioParamEQView _paramEQView;
 
         private readonly AsyncRunner<ChangeEvent<string>> _nameRunner;
-        private readonly AsyncRunner<ChangeEvent<int>> _startFrameRunner;
-        private readonly AsyncRunner<ChangeEvent<int>> _endFrameRunner;
         private readonly AsyncRunner<ChangeEvent<float>> _offsetTimeRunner;
         private readonly AsyncRunner<ChangeEvent<int>> _layerRunner;
 
@@ -89,8 +88,10 @@ namespace BH.Services.GameEditor.InspectorAudio
 
         public InspectorAudioView(GameData gameData, AudioSelectionService selection, LevelEditor editor,
             OperationPool operationPool, EditorSettings editorSettings, RegistryManager registryManager,
-            AudioSelectorView audioSelector, EditorAudioService editorAudio, VisualElement root) : base(root)
+            AudioSelectorView audioSelector, EditorAudioService editorAudio,
+            FrameSpanContextService spanContext, VisualElement root) : base(root)
         {
+            _spanContext = spanContext;
             _gameData = gameData;
             _selection = selection;
             _editor = editor;
@@ -107,8 +108,8 @@ namespace BH.Services.GameEditor.InspectorAudio
             _briefInfo = root.Q<Label>("brief-info");
             _delete = root.Q<Button>("inspector-delete");
             _name = root.Q<TextField>("inspector-audio-name");
-            _startFrame = root.Q<IntegerField>("inspector-start-frame");
-            _endFrame = root.Q<IntegerField>("inspector-end-frame");
+            _span = new FrameSpanView(editorSettings.FrameSpanViewTemplate, editorSettings.DirtyFieldDelay);
+            root.Q<VisualElement>("inspector-audio-span")?.Add(_span);
             _offsetTime = root.Q<FloatField>("inspector-offset-time");
             _layer = root.Q<IntegerField>("inspector-layer");
             _audioId = root.Q<Button>("inspector-audio-id");
@@ -116,14 +117,10 @@ namespace BH.Services.GameEditor.InspectorAudio
             _effectsActive = root.Q<Toggle>("inspector-audio-effects-active");
 
             _name.isDelayed = true;
-            _startFrame.isDelayed = true;
-            _endFrame.isDelayed = true;
             _offsetTime.isDelayed = true;
             _layer.isDelayed = true;
 
             _nameRunner = new AsyncRunner<ChangeEvent<string>>(OnNameChanged, editorSettings.DirtyFieldDelay);
-            _startFrameRunner = new AsyncRunner<ChangeEvent<int>>(OnStartFrameChanged, editorSettings.DirtyFieldDelay);
-            _endFrameRunner = new AsyncRunner<ChangeEvent<int>>(OnEndFrameChanged, editorSettings.DirtyFieldDelay);
             _offsetTimeRunner = new AsyncRunner<ChangeEvent<float>>(OnOffsetTimeChanged, editorSettings.DirtyFieldDelay);
             _layerRunner = new AsyncRunner<ChangeEvent<int>>(OnLayerChanged, editorSettings.DirtyFieldDelay);
 
@@ -151,8 +148,7 @@ namespace BH.Services.GameEditor.InspectorAudio
 
             _delete.SubscribeCallback<ClickEvent>(OnDeleteClicked).AddTo(_disposables);
             _name.SubscribeCallbackValue(_nameRunner.CallAsync).AddTo(_disposables);
-            _startFrame.SubscribeCallbackValue(_startFrameRunner.CallAsync).AddTo(_disposables);
-            _endFrame.SubscribeCallbackValue(_endFrameRunner.CallAsync).AddTo(_disposables);
+            _span.ValueChanged.Subscribe(OnSpanChanged).AddTo(_disposables);
             _offsetTime.SubscribeCallbackValue(_offsetTimeRunner.CallAsync).AddTo(_disposables);
             _layer.SubscribeCallbackValue(_layerRunner.CallAsync).AddTo(_disposables);
             _audioId.SubscribeCallback<ClickEvent>(OnAudioIdClicked).AddTo(_disposables);
@@ -255,8 +251,7 @@ namespace BH.Services.GameEditor.InspectorAudio
         {
             _briefInfo.text = $"AudioId={track.AudioId.value}";
             _name.SetValueWithoutNotify(track.Name);
-            _startFrame.SetValueWithoutNotify(track.StartFrame);
-            _endFrame.SetValueWithoutNotify(track.EndFrame);
+            _span.Bind(track.Span, _spanContext.GetTrackParentSpan(), track.AudioId.value);
             _offsetTime.SetValueWithoutNotify(track.OffsetTime);
             _layer.SetValueWithoutNotify(track.AudioLayer);
             _audioId.text = $"AudioResourceId={track.AudioResourceId.value}";
@@ -288,19 +283,13 @@ namespace BH.Services.GameEditor.InspectorAudio
             _editor.Execute(operation, _gameData);
             return UniTask.CompletedTask;
         }
-        private UniTask OnStartFrameChanged(ChangeEvent<int> evt, CancellationToken token)
+        // No clamping here: an illegal span is unrepresentable, and the track is bounded by
+        // nothing but the format's own limits - unlike an object, it has no parent.
+        private void OnSpanChanged(FrameSpan span)
         {
-            var operation = _operationPool.Get<OpLevelAudioTrackStartFrame>();
-            operation.Init(_boundAudioId, _startFrame.value);
+            var operation = _operationPool.Get<OpLevelAudioTrackSpan>();
+            operation.Init(_boundAudioId, span);
             _editor.Execute(operation, _gameData);
-            return UniTask.CompletedTask;
-        }
-        private UniTask OnEndFrameChanged(ChangeEvent<int> evt, CancellationToken token)
-        {
-            var operation = _operationPool.Get<OpLevelAudioTrackEndFrame>();
-            operation.Init(_boundAudioId, _endFrame.value);
-            _editor.Execute(operation, _gameData);
-            return UniTask.CompletedTask;
         }
         private UniTask OnOffsetTimeChanged(ChangeEvent<float> evt, CancellationToken token)
         {

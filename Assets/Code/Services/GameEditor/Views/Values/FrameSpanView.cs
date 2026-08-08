@@ -1,0 +1,263 @@
+using System;
+using BH.SDK.Models.Enum;
+using BH.SDK.Models.Primitives;
+using BH.SDK.Rules;
+using UniRx;
+using UnityEngine.UIElements;
+
+namespace BH.Services.GameEditor.Views.Values
+{
+    // One editor for the whole lifetime of anything that has one - an object or an audio track -
+    // replacing the two independent IntegerFields that used to sit in InspectorRectView and
+    // InspectorAudioView. Those were the visible half of the old two-field lifetime: they disagreed
+    // with playback about whether the end was inclusive, and the audio one clamped nothing at all.
+    //
+    // Numbers shown here are LOCAL to the parent span (an object's parent object, or the scope's own
+    // timeline for a root), which is what makes the anchors readable: an object pinned to its
+    // parent's start reads 0 whatever frame the parent sits on. The stored span stays absolute.
+    //
+    // An anchor never makes a field read-only. Typing into an anchored field is an explicit
+    // statement about where that edge goes, so the value applies immediately and the anchor unticks
+    // itself - "pinned" is a choice the author can override by simply editing, not a lock to undo
+    // first. Ticking an anchor therefore remembers where the edge WAS, and that is what unticking
+    // restores.
+    //
+    // That memory survives a rebind of the SAME owner, and only that. It has to: ticking an anchor
+    // executes an operation, the inspector rebinds off LevelEditor.AnyApplied, and a memory cleared
+    // by every Bind would already be gone by the time the author unticks - which is the whole
+    // double-click-the-toggle gesture. The model has nowhere to keep it (two ints and the anchor
+    // bits, see FrameSpan's own header), so the view does, keyed by owner: binding a different
+    // object drops it, because it was never that object's value.
+
+    /// <summary> Reusable editor for one FrameSpan, shown relative to its parent span. </summary>
+    public class FrameSpanView : VisualElement
+    {
+        private readonly IntegerField _start;
+        private readonly IntegerField _end;
+        private readonly IntegerField _duration;
+        private readonly Toggle _startAnchor;
+        private readonly Toggle _endAnchor;
+        private readonly Label _startGlobal;
+        private readonly Label _endGlobal;
+        private readonly Label _parentInfo;
+
+        // Centred on the three field rows, so a caller's own per-field decoration sits against the
+        // block as a whole rather than against whichever row happens to be last. InspectorRectView
+        // reparents its Prefab override dot in here.
+        //
+        // Everything in the template is positioned by NESTING, never by flex ratios across siblings:
+        // the Start toggle lives inside the Start line, and the End toggle beside a block holding
+        // End+Duration, so "centred on its own group" places each one without any element having to
+        // know how tall a row is. An earlier version divided one column by flex-grow 1:2 instead and
+        // collapsed outright - flex-basis: 0 on the fields left the whole block zero-width, and the
+        // fields vanished while the labels stayed. Widths are plain percentages for the same reason.
+        public VisualElement OverrideSlot { get; }
+
+        private readonly Subject<FrameSpan> _valueChanged = new();
+        public IObservable<FrameSpan> ValueChanged => _valueChanged;
+
+        public bool IsBind { get; private set; }
+
+        private FrameSpan _value;
+        private FrameSpan _parent;
+
+        // What each anchor threw away when it was ticked - see the header for why this outlives a
+        // rebind and what drops it.
+        private int _pendingLocalStart;
+        private bool _hasPendingStart;
+        private int _pendingLocalEnd;
+        private bool _hasPendingEnd;
+        private int _ownerKey;
+
+        public FrameSpanView(VisualTreeAsset template, float dirtyFieldDelay)
+        {
+            template?.CloneTree(this);
+
+            // Every field falls back to a hand-built one so the view is constructible without a
+            // VisualTreeAsset, which is what makes it testable outside a live UI Toolkit panel
+            // (same trick as Vector2Fields). A fallback is named and added to the hierarchy like the
+            // template's own, so `Q` finds it either way - without that the view would build without
+            // throwing and then answer null to everything that looks for its fields.
+            _start = Resolve<IntegerField>("span-start", () => new IntegerField("Start"));
+            _end = Resolve<IntegerField>("span-end", () => new IntegerField("End"));
+            _duration = Resolve<IntegerField>("span-duration", () => new IntegerField("Duration"));
+            _startAnchor = Resolve<Toggle>("span-start-anchor", () => new Toggle());
+            _endAnchor = Resolve<Toggle>("span-end-anchor", () => new Toggle());
+            _startGlobal = Resolve<Label>("span-start-global", () => new Label());
+            _endGlobal = Resolve<Label>("span-end-global", () => new Label());
+            _parentInfo = Resolve<Label>("span-parent-info", () => new Label());
+            OverrideSlot = Resolve<VisualElement>("span-override-slot", () => new VisualElement());
+
+            _start.isDelayed = true;
+            _end.isDelayed = true;
+            _duration.isDelayed = true;
+
+            _start.RegisterValueChangedCallback(evt => WriteStart(evt.newValue));
+            _end.RegisterValueChangedCallback(evt => WriteEnd(evt.newValue));
+            _duration.RegisterValueChangedCallback(evt => WriteDuration(evt.newValue));
+            _startAnchor.RegisterValueChangedCallback(evt => WriteAnchor(FrameAnchor.Start, evt.newValue));
+            _endAnchor.RegisterValueChangedCallback(evt => WriteAnchor(FrameAnchor.End, evt.newValue));
+        }
+
+        /// <param name="ownerKey"> Identifies whose span this is (an ObjectId/AudioId value). Rebinding
+        /// the same owner keeps what an anchor captured; a different one drops it. </param>
+        public void Bind(FrameSpan value, FrameSpan parentSpan, int ownerKey = 0)
+        {
+            if (ownerKey != _ownerKey)
+            {
+                _ownerKey = ownerKey;
+                _hasPendingStart = false;
+                _hasPendingEnd = false;
+            }
+
+            _value = value;
+            _parent = parentSpan;
+            IsBind = true;
+            Refresh();
+        }
+        public void Unbind()
+        {
+            IsBind = false;
+        }
+
+        // The fields read local, the labels beside them read global: the same edge in the two
+        // coordinate systems, side by side, so an author reading "Start 0" can see which frame of
+        // the level that actually is without doing the addition in their head.
+        public void Refresh()
+        {
+            _start.SetValueWithoutNotify(LocalStart());
+            _end.SetValueWithoutNotify(LocalEnd());
+            _duration.SetValueWithoutNotify(_value.FrameDuration);
+            _startAnchor.SetValueWithoutNotify(_value.IsAnchoredStart);
+            _endAnchor.SetValueWithoutNotify(_value.IsAnchoredEnd);
+
+            // Only the two edges get a global counterpart. A duration is a length, not a position -
+            // it reads the same in either coordinate system, so its row holds a bare spacer where the
+            // other two hold a label, and all three fields stay the same width.
+            _startGlobal.text = _value.StartFrame.ToString();
+            _endGlobal.text = _value.EndFrame.ToString();
+            _parentInfo.text = $"parent.duration = {_parent.FrameDuration}";
+        }
+
+        private TElement Resolve<TElement>(string name, System.Func<TElement> fallback)
+            where TElement : VisualElement
+        {
+            var existing = this.Q<TElement>(name);
+            if (existing != null) return existing;
+
+            var built = fallback();
+            built.name = name;
+            Add(built);
+            return built;
+        }
+
+        private int LocalStart() => _value.StartFrame - _parent.StartFrame;
+        private int LocalEnd() => _value.EndFrame - _parent.StartFrame;
+
+        // Every edit goes through one of these four rather than through the field callbacks, so the
+        // whole write path stays reachable without a live UI Toolkit panel - UI Toolkit dispatches a
+        // ChangeEvent only for an attached control, which is what makes a view untestable otherwise
+        // (the same reason GeneratorFormBuilder routes its writes through GeneratorForm.Write).
+
+        // Editing an edge clears that edge's own anchor and nothing else. The other edge keeps
+        // whatever it had, so pinning an end and then typing a start reads exactly as it looks.
+
+        public void WriteStart(int localStart)
+        {
+            if (!IsBind) return;
+
+            var anchors = _value.Anchors & ~FrameAnchor.Start;
+            Emit(FrameSpan.FromBounds(_parent.StartFrame + localStart, _value.EndFrame, anchors));
+        }
+
+        public void WriteEnd(int localEnd)
+        {
+            if (!IsBind) return;
+
+            var anchors = _value.Anchors & ~FrameAnchor.End;
+            Emit(FrameSpan.FromBounds(_value.StartFrame, _parent.StartFrame + localEnd, anchors));
+        }
+
+        // Duration is the one field with no anchor of its own, so it moves whichever edge is free,
+        // preferring the end because "make this two seconds long" reads as "extend it". With both
+        // edges pinned there is no free one, and the same rule as the other two fields applies: the
+        // typed value wins and the end unpins itself, rather than the edit being swallowed.
+        public void WriteDuration(int frameDuration)
+        {
+            if (!IsBind) return;
+
+            var duration = frameDuration < FrameRules.MinFrameDuration
+                ? FrameRules.MinFrameDuration
+                : frameDuration;
+
+            if (_value.IsAnchoredEnd && !_value.IsAnchoredStart)
+            {
+                Emit(FrameSpan.FromBounds(_value.EndFrame - duration, _value.EndFrame, _value.Anchors));
+                return;
+            }
+
+            var anchors = _value.Anchors & ~FrameAnchor.End;
+            Emit(new FrameSpan(_value.StartFrame, duration, anchors));
+        }
+
+        // Ticking an anchor snaps the edge onto the parent's, capturing where it was so unticking can
+        // put it back; unticking restores that, or - with nothing captured this binding - a default
+        // that leaves the edge exactly where the anchor had put it.
+        //
+        // The capture is guarded on the off -> on transition specifically. Re-ticking an anchor that
+        // is already on would read the parent's own edge back (that is where an anchored edge always
+        // sits) and overwrite the only copy of what there was to restore.
+        public void WriteAnchor(FrameAnchor anchor, bool enabled)
+        {
+            if (!IsBind) return;
+
+            var anchors = enabled ? _value.Anchors | anchor : _value.Anchors & ~anchor;
+
+            if (anchor == FrameAnchor.Start)
+            {
+                if (enabled && !_value.IsAnchoredStart)
+                {
+                    _pendingLocalStart = LocalStart();
+                    _hasPendingStart = true;
+                }
+
+                var localStart = enabled
+                    ? 0
+                    : _hasPendingStart ? _pendingLocalStart : 0;
+                Emit(FrameSpan.FromBounds(_parent.StartFrame + localStart, _value.EndFrame, anchors));
+                return;
+            }
+
+            if (enabled && !_value.IsAnchoredEnd)
+            {
+                _pendingLocalEnd = LocalEnd();
+                _hasPendingEnd = true;
+            }
+
+            var localEnd = enabled
+                ? _parent.FrameDuration
+                : _hasPendingEnd ? _pendingLocalEnd : _parent.FrameDuration;
+            Emit(FrameSpan.FromBounds(_value.StartFrame, _parent.StartFrame + localEnd, anchors));
+        }
+
+        // Putting a start exactly onto the parent's own start anchors it, so two objects that look
+        // identical on the timeline behave identically when the parent moves. It fires on the MOVE,
+        // not on the state: an edge that is already there and gets its anchor explicitly unticked
+        // stays unticked, and every later edit to the other fields leaves it that way. Forcing on the
+        // state instead makes the Start toggle impossible to untick at all - it would re-tick itself
+        // inside the very emit that cleared it.
+
+        /// <summary> Commits a span as this view's new value and publishes it. </summary>
+        private void Emit(FrameSpan span)
+        {
+            var movedOntoParentStart = _value.StartFrame != _parent.StartFrame &&
+                                       span.StartFrame == _parent.StartFrame;
+            if (movedOntoParentStart)
+                span = span.WithAnchors(span.Anchors | FrameAnchor.Start);
+
+            _value = span;
+            Refresh();
+            _valueChanged.OnNext(span);
+        }
+    }
+}

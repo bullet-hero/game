@@ -71,7 +71,7 @@ empty keyframe collections are valid data, etc.) — this file only adds folder-
   `PrefabModeService.EnterPrefabMode`/`ExitPrefabMode`). `InspectorPrefabModeView` also lives in this
   folder but is a **tab root of its own** (`inspector-prefab-mode-tab`, a fifth alongside
   `Inspector`/`InspectorKey`/`InspectorEffect`/`InspectorAudio`): the *active template's* own
-  resource-level settings (`PrefabId`/`Name`/`FrameLength`) plus a collapsed-by-default list of every
+  resource-level settings (`PrefabId`/`Name`/`FrameDuration`) plus a collapsed-by-default list of every
   object in it, each clickable to highlight via `PrefabTimelineView.HighlightObject` — the single
   owner of Prefab Mode's local highlight state, since Prefab Mode never shares `SelectionService`
   with the rest of the editor. Shown only while `PrefabModeService.IsActive`; a placeholder covers it
@@ -97,8 +97,8 @@ empty keyframe collections are valid data, etc.) — this file only adds folder-
   object, lane = `KeyTrack`), `AudioTimelineView` (`LevelTrack` clips, draws waveforms),
   `EventsTimelineView` (level-global event keyframes — Camera/PostProcessing/Player/`GameEvents`),
   `PrefabTimelineView` (Prefab Mode's own timeline - a self-contained data editor over the active
-  template's own `Objects`, bounded by the template's own authored `Prefab.FrameLength` rather than
-  any specific placement's `StartFrame`/`EndFrame`, with no shared selection or live-preview tie to
+  template's own `Objects`, bounded by the template's own authored `Prefab.FrameDuration` rather than
+  any specific placement's own `Span`, with no shared selection or live-preview tie to
   the rest of the editor - see that type's own header comment).
 - **Timelines/Drawers/** — `ITimelineDrawer` implementations (grid lines, frame labels, lane
   labels, clip/point items, the playhead arrow), each independently pooled/virtualized.
@@ -333,12 +333,12 @@ adding a generator means adding a class in the SDK and nothing at all here.
   check, not as an edge case: it edits and deletes rather than adds, so `GeneratorCost.Zero` is its
   correct estimate, and the check applied to it left every shipped `mod_*` permanently disabled.
   "**Whole Level**" (`generators-whole-level`) is the third run-wide switch: it writes
-  `[0, FrameLength - 1]` of the active timeline into the two frame fields and **disables** them
+  `[0, FrameDuration - 1]` of the active timeline into the two frame fields and **disables** them
   rather than bypassing them, so everything downstream still reads the window from one place and the
   author sees the numbers the run will actually get. It is what makes `mod_content_remover`'s
   "clean the whole level" case one click instead of two typed numbers. All four numeric fields are
-  clamped on edit, not on run: frames into `[0, FrameLength - 1]` of whichever timeline is active
-  (the *template's* `FrameLength` inside Prefab Mode) and never crossing each other, layer into
+  clamped on edit, not on run: frames into `[0, FrameDuration - 1]` of whichever timeline is active
+  (the *template's* `FrameDuration` inside Prefab Mode) and never crossing each other, layer into
   `ValueRules.[Min|Max]Layer` — an out-of-range window makes objects the format then rejects
   (`RuleLevelFrame`), which would only surface later as a level that won't validate. Parameters and
   the selected generator survive a close/reopen (`_parametersByKey`/`_currentKey`).
