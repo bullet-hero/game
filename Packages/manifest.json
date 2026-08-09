@@ -28,7 +28,7 @@
     "com.unity.visualeffectgraph": "17.5.0",
     "com.vertoker.assemblybuilder": "https://github.com/vertoker/assemblybuilder.git?path=/Assets/AssemblyBuilder",
     "jp.hadashikick.vcontainer": "https://github.com/hadashiA/VContainer.git?path=VContainer/Assets/VContainer",
-    "media.lightside.unitext": "3.0.0-pre.11",
+    "media.lightside.unitext": "3.0.0",
     "com.unity.modules.accessibility": "1.0.0",
     "com.unity.modules.adaptiveperformance": "1.0.0",
     "com.unity.modules.androidjni": "1.0.0",
@@ -51,17 +51,17 @@
   },
   "scopedRegistries": [
     {
-      "name": "Light Side",
-      "url": "https://registry.lightside.media/t/lst_yOU4q247UTU3rWeWjJNB12HSmI2gaIeg/pre",
-      "scopes": [
-        "media.lightside"
-      ]
-    },
-    {
       "name": "package.openupm.com",
       "url": "https://package.openupm.com",
       "scopes": [
         "com.github-glitchenzo.nugetforunity"
+      ]
+    },
+    {
+      "name": "Light Side",
+      "url": "https://registry.lightside.media/t/lst_yOU4q247UTU3rWeWjJNB12HSmI2gaIeg",
+      "scopes": [
+        "media.lightside"
       ]
     }
   ]

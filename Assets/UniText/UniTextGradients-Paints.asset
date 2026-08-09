@@ -15,63 +15,75 @@ MonoBehaviour:
   entries:
     items:
     - name: rainbow
-      kind: 1
-      color: {r: 1, g: 1, b: 1, a: 1}
-      gradient:
-        stops:
-        - time: 0
-          color: {r: 1, g: 0, b: 0, a: 1}
-        - time: 0.16739146
-          color: {r: 1, g: 0.35794666, b: 0, a: 1}
-        - time: 0.3320058
-          color: {r: 1, g: 0.7995194, b: 0, a: 1}
-        - time: 0.49799344
-          color: {r: 0.11779833, g: 1, b: 0, a: 1}
-        - time: 0.66399634
-          color: {r: 0, g: 0.99086285, b: 1, a: 1}
-        - time: 0.8299992
-          color: {r: 0, g: 0.17926931, b: 1, a: 1}
-        - time: 1
-          color: {r: 0.6855669, g: 0, b: 1, a: 1}
-        interpolation: 0
-      texture: {fileID: 0}
+      paint:
+        source:
+          kind: 1
+          color: {r: 1, g: 1, b: 1, a: 1}
+          gradient:
+            stops:
+            - time: 0
+              color: {r: 1, g: 0, b: 0, a: 1}
+            - time: 0.16739146
+              color: {r: 1, g: 0.35794666, b: 0, a: 1}
+            - time: 0.3320058
+              color: {r: 1, g: 0.7995194, b: 0, a: 1}
+            - time: 0.49799344
+              color: {r: 0.11779833, g: 1, b: 0, a: 1}
+            - time: 0.66399634
+              color: {r: 0, g: 0.99086285, b: 1, a: 1}
+            - time: 0.8299992
+              color: {r: 0, g: 0.17926931, b: 1, a: 1}
+            - time: 1
+              color: {r: 0.6855669, g: 0, b: 1, a: 1}
+            interpolation: 0
+          texture: {fileID: 0}
+        projection:
+          kind: 0
+          fit: 0
+          angle: 0
+          scale: 0
+          offset: {x: 0, y: 0}
+        blend: 0
       mapping: 0
-      shape: 0
-      fit: 0
-      angle: 0
-      scale: 0
-      offset: {x: 0, y: 0}
     - name: fire
-      kind: 1
-      color: {r: 1, g: 1, b: 1, a: 1}
-      gradient:
-        stops:
-        - time: 0
-          color: {r: 1, g: 0, b: 0, a: 1}
-        - time: 1
-          color: {r: 1, g: 0.7103611, b: 0, a: 1}
-        interpolation: 0
-      texture: {fileID: 0}
+      paint:
+        source:
+          kind: 1
+          color: {r: 1, g: 1, b: 1, a: 1}
+          gradient:
+            stops:
+            - time: 0
+              color: {r: 1, g: 0, b: 0, a: 1}
+            - time: 1
+              color: {r: 1, g: 0.7103611, b: 0, a: 1}
+            interpolation: 0
+          texture: {fileID: 0}
+        projection:
+          kind: 0
+          fit: 0
+          angle: 0
+          scale: 0
+          offset: {x: 0, y: 0}
+        blend: 0
       mapping: 0
-      shape: 0
-      fit: 0
-      angle: 0
-      scale: 0
-      offset: {x: 0, y: 0}
     - name: ocean
-      kind: 1
-      color: {r: 1, g: 1, b: 1, a: 1}
-      gradient:
-        stops:
-        - time: 0
-          color: {r: 0, g: 0.39399385, b: 1, a: 1}
-        - time: 1
-          color: {r: 0, g: 0.946707, b: 1, a: 1}
-        interpolation: 0
-      texture: {fileID: 0}
+      paint:
+        source:
+          kind: 1
+          color: {r: 1, g: 1, b: 1, a: 1}
+          gradient:
+            stops:
+            - time: 0
+              color: {r: 0, g: 0.39399385, b: 1, a: 1}
+            - time: 1
+              color: {r: 0, g: 0.946707, b: 1, a: 1}
+            interpolation: 0
+          texture: {fileID: 0}
+        projection:
+          kind: 0
+          fit: 0
+          angle: 0
+          scale: 0
+          offset: {x: 0, y: 0}
+        blend: 0
       mapping: 0
-      shape: 0
-      fit: 0
-      angle: 0
-      scale: 0
-      offset: {x: 0, y: 0}
