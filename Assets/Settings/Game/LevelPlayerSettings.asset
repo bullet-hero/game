@@ -10,7 +10,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: ae16f2026ede4555a70143c34d91d597, type: 3}
-  m_Name: LevelFrameStateSettings
+  m_Name: LevelPlayerSettings
   m_EditorClassIdentifier: Player::BH.Player.LevelFrameStateSettings
   _desktop:
     _recommended:

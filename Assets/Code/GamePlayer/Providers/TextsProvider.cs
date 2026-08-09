@@ -2,6 +2,7 @@
 using BH.Core;
 using BH.Core.Services.Registries;
 using BH.GamePlayer.Models;
+using BH.GamePlayer.Utils;
 using BH.SDK.Models.Primitives.Resources;
 using BH.SDK.Rules;
 using BH.Shared.Collections;
@@ -133,6 +134,8 @@ namespace BH.GamePlayer.Providers
                 var instanceTransform = state.FrameInstances.GlobalTransforms[instanceIndex];
                 instanceTransform.ApplyTo(text.rectTransform);
                 
+                text.SortingOrder = SortingOrderMath.FromLayerPosition(instanceTransform.layer);
+
                 text.SetText(_textBuffer, offset, length);
                 text.FontSize = frameData.FontSize;
                 text.color = frameData.Color.ToColor();

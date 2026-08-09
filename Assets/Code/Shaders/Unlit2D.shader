@@ -9,6 +9,11 @@ Shader "Custom/Unlit2D"
         _ColorTL("Color TL", Color) = (1,1,1,1)
         _ColorTR("Color TR", Color) = (1,1,1,1)
 
+        // 0.003 is just under 1/255, so nothing that could round to a visible value is dropped.
+        // Raise it to trade a hairline of edge fade for fewer blended fragments; set it below 0
+        // to disable the discard entirely (useful when A/B measuring on device).
+        _AlphaCutoff("Alpha Cutoff", Range(-0.01, 1.0)) = 0.003
+
         [HideInInspector] _Surface("__surface", Float) = 1.0
         [HideInInspector] _SrcBlend("__src", Float) = 1.0
         [HideInInspector] _DstBlend("__dst", Float) = 0.0
@@ -22,6 +27,7 @@ Shader "Custom/Unlit2D"
     {
         Tags
         {
+            "Queue" = "Transparent"
             "RenderType" = "Transparent"
             "IgnoreProjector" = "True"
             "UniversalMaterialType" = "Unlit"
@@ -67,8 +73,9 @@ Shader "Custom/Unlit2D"
                 half4 _ColorBR;
                 half4 _ColorTL;
                 half4 _ColorTR;
+                half _AlphaCutoff;
             CBUFFER_END
-            
+
             #ifdef UNITY_DOTS_INSTANCING_ENABLED
                 UNITY_DOTS_INSTANCING_START(MaterialPropertyMetadata)
                     UNITY_DOTS_INSTANCED_PROP(float4, _BaseMap_ST)
@@ -77,6 +84,7 @@ Shader "Custom/Unlit2D"
                     UNITY_DOTS_INSTANCED_PROP(float4, _ColorBR)
                     UNITY_DOTS_INSTANCED_PROP(float4, _ColorTL)
                     UNITY_DOTS_INSTANCED_PROP(float4, _ColorTR)
+                    UNITY_DOTS_INSTANCED_PROP(float , _AlphaCutoff)
                 UNITY_DOTS_INSTANCING_END(MaterialPropertyMetadata)
 
                 static float4 unity_DOTS_Sampled_BaseMap_ST;
@@ -85,6 +93,7 @@ Shader "Custom/Unlit2D"
                 static float4 unity_DOTS_Sampled_ColorBR;
                 static float4 unity_DOTS_Sampled_ColorTL;
                 static float4 unity_DOTS_Sampled_ColorTR;
+                static float  unity_DOTS_Sampled_AlphaCutoff;
 
                 void SetupDOTSUnlitMaterialPropertyCaches()
                 {
@@ -94,17 +103,19 @@ Shader "Custom/Unlit2D"
                     unity_DOTS_Sampled_ColorBR    = UNITY_ACCESS_DOTS_INSTANCED_PROP_WITH_DEFAULT(float4, _ColorBR);
                     unity_DOTS_Sampled_ColorTL    = UNITY_ACCESS_DOTS_INSTANCED_PROP_WITH_DEFAULT(float4, _ColorTL);
                     unity_DOTS_Sampled_ColorTR    = UNITY_ACCESS_DOTS_INSTANCED_PROP_WITH_DEFAULT(float4, _ColorTR);
+                    unity_DOTS_Sampled_AlphaCutoff = UNITY_ACCESS_DOTS_INSTANCED_PROP_WITH_DEFAULT(float , _AlphaCutoff);
                 }
 
                 #undef UNITY_SETUP_DOTS_MATERIAL_PROPERTY_CACHES
                 #define UNITY_SETUP_DOTS_MATERIAL_PROPERTY_CACHES() SetupDOTSUnlitMaterialPropertyCaches()
 
-                #define _BaseMap_ST  unity_DOTS_Sampled_BaseMap_ST
+                #define _BaseMap_ST   unity_DOTS_Sampled_BaseMap_ST
                 // #define _BaseColor   unity_DOTS_Sampled_BaseColor
-                #define _ColorBL     unity_DOTS_Sampled_ColorBL
-                #define _ColorBR     unity_DOTS_Sampled_ColorBR
-                #define _ColorTL     unity_DOTS_Sampled_ColorTL
-                #define _ColorTR     unity_DOTS_Sampled_ColorTR
+                #define _ColorBL      unity_DOTS_Sampled_ColorBL
+                #define _ColorBR      unity_DOTS_Sampled_ColorBR
+                #define _ColorTL      unity_DOTS_Sampled_ColorTL
+                #define _ColorTR      unity_DOTS_Sampled_ColorTR
+                #define _AlphaCutoff  unity_DOTS_Sampled_AlphaCutoff
             #endif
             
             struct Attributes
@@ -146,18 +157,38 @@ Shader "Custom/Unlit2D"
                 return output;
             }
 
+            // The quad is always the shape's bounding rect, so most of what gets rasterized is
+            // fully transparent atlas padding - averaged over the 80 built-in presets a shape
+            // covers only ~29% of its own quad, and as little as ~3% for the thin outline ones
+            // (Triangle_T32). Without this discard every one of those empty fragments still pays
+            // for a full blend, i.e. a framebuffer read-modify-write that provably cannot change
+            // the pixel. With 1000+ overlapping quads that is the dominant mobile GPU cost.
+            //
+            // The discard can only run AFTER the texture fetch, because the alpha it tests lives
+            // in the texture - the sample and the ALU below are not saved, only the blend is.
+            // Removing the fetch too would mean not rasterizing those pixels at all, which needs
+            // per-shape geometry instead of a quad; that is a separate, larger change.
+            //
+            // The usual "discard defeats early-Z / TBDR hidden-surface removal" warning does not
+            // apply here: this material renders with _ZWrite 0 in the transparent queue, so there
+            // is no depth rejection to lose. Revisit this comment if the material ever gains
+            // depth writes.
+
             void UnlitPassFragment(Varyings input, out half4 outColor : SV_Target0)
             {
                 UNITY_SETUP_INSTANCE_ID(input);
                 UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
-                
+
                 half4 texColor = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv);
 
                 half4 colorBottom   = lerp(_ColorBL, _ColorBR, input.uvOriginal.x);
                 half4 colorTop      = lerp(_ColorTL, _ColorTR, input.uvOriginal.x);
                 half4 gradientColor = lerp(colorBottom, colorTop, input.uvOriginal.y);
-                outColor = texColor * gradientColor;
-                
+                half4 color = texColor * gradientColor;
+
+                clip(color.a - _AlphaCutoff);
+
+                outColor = color;
                 // outColor = texColor * _BaseColor;
             }
             

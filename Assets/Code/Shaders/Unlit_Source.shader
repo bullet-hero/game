@@ -1,4 +1,4 @@
-﻿Shader "Custom/Unlit2D"
+﻿Shader "Custom/Unlit_Source"
 {
     Properties
     {

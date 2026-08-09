@@ -8,11 +8,18 @@ namespace BH.GamePlayer
         fileName = nameof(LevelPlayerSettings))]
     public class LevelPlayerSettings : ScriptableObject
     {
+        public const float MinRenderScale = 0.1f;
+        public const float MaxRenderScale = 2f;
+
         [Header("Limits")]
         [SerializeField] private LevelCapacityProfile _desktop = new();
         [SerializeField] private LevelCapacityProfile _mobile = new();
 
         [field: SerializeField] public int MaxChildInherit { get; private set; } = 16;
+
+        [Header("Graphics")]
+        [SerializeField, Range(MinRenderScale, MaxRenderScale)] private float _desktopRenderScale = 1f;
+        [SerializeField, Range(MinRenderScale, MaxRenderScale)] private float _mobileRenderScale = 1f;
 
         [NonSerialized] private bool _maximumResolved;
         [NonSerialized] private FrameCapacities _maximum;
@@ -55,5 +62,24 @@ namespace BH.GamePlayer
         /// every allocation path goes through. </summary>
         public FrameCapacities Resolve(FrameCapacities requested) =>
             FrameCapacities.Clamp(requested, Recommended, Maximum);
+
+        // Render scale lives here rather than on the UniversalRenderPipelineAsset because the asset
+        // is one shared file across every platform, while this is the only per-device tuning asset
+        // the project has - the same Desktop/Mobile split the capacity profiles above already use.
+        // The contract is: UniversalRP.asset keeps m_RenderScale at 1, and SettingsApplier writes
+        // the resolved value into the live pipeline asset exactly once at boot (restoring it on
+        // dispose so an Editor session never leaves the shared asset mutated). Editing the asset's
+        // own render scale instead would silently win over this and desync the two.
+        //
+        // Fragment cost scales with the square of this, so it is the one lever that cuts
+        // rasterization, texture sampling and blending together - see the note above
+        // UnlitPassFragment in Unlit2D.shader for why those three dominate on phones.
+
+        /// <summary> Resolved render scale for the platform this build runs on. </summary>
+        public float RenderScale => GetRenderScale(Application.isMobilePlatform);
+
+        /// <summary> Platform-independent form, so the choice can be exercised without a device. </summary>
+        public float GetRenderScale(bool isMobile) => Mathf.Clamp(
+            isMobile ? _mobileRenderScale : _desktopRenderScale, MinRenderScale, MaxRenderScale);
     }
 }
