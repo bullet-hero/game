@@ -171,6 +171,11 @@ a literal value, resolved against this matrix by index. This is why all three jo
   changed, otherwise only the incremental `EffectUpdateMasks` dirty bits — an important perf
   invariant) → schedule `RenderEffectSimulateJob` (builds an `EffectCommandBuffer` per effect) →
   `Simulate` (main-thread `VisualEffect.Simulate`/`Reinit`/`SendEvent` playback).
+  **A graph's own particle randomness is seeded here too**: `Enable` sets `resetSeedOnPlay = false`
+  and `startSeed` from `EffectControlData.RandomSeed` right before `Reinit`, so the same level plays
+  the same particle scatter. That seed is derived in `BuildInstancesJob` (which has the effect
+  object's layer/start frame; the pool slot doesn't) and carried through as plain data — which is why
+  `SetEffectsActive` takes the frame's `EffectData` array on the way up and nothing on the way down.
 - **`AudioProvider`** — mirrors `FrameAudio` onto a fixed pool of `AudioSource`s +
   `AudioMixer`/`AudioMixerGroup`. Uses `TrackTimeControl` per track to detect when the real
   `AudioSource.time` has drifted from predicted game time and needs a hard re-seek — scrubbing,
@@ -235,6 +240,14 @@ disposed field-by-field. They are structure-of-arrays per-object-type frame buff
   `BuildInstancesJob`. Both families share the same shape:
   `LevelPlayerMath.FindMatchIndexes` → single-keyframe evaluate vs. two-keyframe `GetLerpT` +
   `lerp`. A new keyframe-typed property needs a new `Get*`/`GetGlobal*` pair added here.
+- **Every resolver takes `(in RandomSource src, int track)`**, not a shared RNG — `src` is what the
+  object/track *is* (seed + effective layer, via `Core`'s native `LayerMath.GetGlobalLayer` over
+  `Id2ParentId`/`Layers`, + span start), `track` is which field is being read,
+  and a value is drawn at the **keyframe's** frame and then interpolated. Build jobs construct `src`
+  once per object (`BuildInstancesJob`) or per level (`RandomSource.Global`, camera/post-processing)
+  and pick the `track` from `Core`'s `RandomTracks`. Read `Core`'s CLAUDE.md "Determinism" before
+  adding a resolver or a track id — drop the track and two fields sharing a range draw the same
+  number, drop the source and every object on screen does. `GetShake` is the one per-frame exception.
 - **`LevelPlayerMath.FindMatchIndexes`** is the one index-resolution primitive every `FrameMath.Get*`
   builds on — currently a linear scan (`// TODO make version for binary search (there is guarantee
   for keyframes in sorted way)`). Has a regression test documenting a past bug where the

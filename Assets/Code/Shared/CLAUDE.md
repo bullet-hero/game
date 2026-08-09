@@ -34,7 +34,8 @@ directly (files are lowercase to mirror `Unity.Mathematics` naming, e.g. `float2
   for sizing `IJobParallelFor` batches consistently across `GamePlayer` jobs.
 - **`FastNoise.cs`** — vendored third-party noise library (MIT, Jordan Peck) ported to
   `Unity.Mathematics`. Treat as a black box; don't restructure, only consume `GetNoise`/fractal
-  variants.
+  variants. **No longer on the playback path**: level randomness moved to `Utils/HashRandom` (see
+  below), so this is now only used by the ad-hoc scripts under `Assets/Code/Test/`.
 - **`FpsCounter.cs`** — plain interval-averaged FPS counter (`Update()` each frame, reads `FPS`).
 - **`InstanceIdManager.cs`** — `IDisposable` allocator for reusable positive `int` instance ids
   (`NativeBitArray` + free-list `NativeQueue<int>`), grow-only `Resize`. `0` is always invalid/unset.
@@ -149,7 +150,9 @@ trivial.
   for the unsubscribe) — the standard way `Services.*` views wire up UI Toolkit events so they can be
   disposed alongside everything else, instead of raw `+=`/`-=` pairs. Also `Scroller.GetProgress()`
   (normalizes `value` into the scroller's `[lowValue, highValue]` range).
-- **`UnityValuesExtensions.cs`** — small `Rect` helpers: `Random()` (uniform point in rect),
+- **`UnityValuesExtensions.cs`** — small `Rect` helpers: `Random(xt, yt)` (point in rect at the given
+  interpolants — it takes them rather than drawing them; the parameterless `UnityEngine.Random`
+  overload was removed, see `Utils/HashRandom`),
   `Unlerp()` (world point → normalized `[0,1]` within the rect).
 
 ## `Logging/`
@@ -263,6 +266,12 @@ Static helper classes, one concern per file.
   GameObject when the pool itself is cleared/over capacity). All wire `collectionCheck` to
   `DebugUtils.IsDebug()` so double-release detection is free in Editor/dev builds and skipped in
   release.
+- **`HashRandom`** — the stateless xxHash32-mixing hash every random-tagged level value resolves
+  through (`Hash(seed, a, b, c, d, channel)` + `ToFloat01`/`ToFloatM11`). No state to advance, so the
+  same inputs give the same number from any thread, job or frame — which is what makes a level's
+  randomness replayable. `Core`'s `RandomSource`/`RandomKey`/`RandomTracks` decide what goes into
+  those five coordinates; see `Core`'s CLAUDE.md "Determinism". Don't reach for `UnityEngine.Random`
+  or `FastNoise` on anything a level has to replay.
 - **`DebugUtils.IsDebug()`** — single source of truth for "are we in a build configuration where
   extra validation is worth its cost" (Editor, dev build, or `DEBUG`/`UNITY_ASSERTIONS` defined) —
   prefer this over ad-hoc `#if UNITY_EDITOR` checks when the intent is specifically "debug-grade

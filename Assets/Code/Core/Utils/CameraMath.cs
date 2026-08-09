@@ -41,7 +41,7 @@ namespace BH.Core.Utils
         {
             var resolutionUI = panelSettings.GetResolutionUI();
             var cameraSize = camera.GetCameraHalfSize();
-            var localCameraWorld = BHMath.Redistribute(worldScreenPosition, float2.zero,
+            var localCameraWorld = BHMath.Remap(worldScreenPosition, float2.zero,
                 resolutionUI, cameraSize * BoundsMinMult, cameraSize * BoundsMaxMult);
             return localCameraWorld;
         }

@@ -1,7 +1,9 @@
 using BH.SDK.Models.Interfaces;
 using BH.SDK.Models.Objects;
 using BH.SDK.Models.Primitives;
+using BH.SDK.Rules;
 using BH.Shared.Logging;
+using Unity.Collections;
 
 namespace BH.Core.Utils
 {
@@ -36,6 +38,37 @@ namespace BH.Core.Utils
                     BHLogger.LogWarning($"Cycle detected resolving effective Layer from {obj.ObjectId}", null, nameof(LayerMath));
                     break;
                 }
+            }
+
+            return layer;
+        }
+
+        // The runtime twin of the two overloads above, walking LevelState's native maps instead of a
+        // managed IObjectScope. Deliberately walks the MODEL chain (Id2ParentId), not the frame's
+        // ParentFrameIndexes the way BuildInstancesParentingJob does: an ancestor that isn't alive
+        // this frame still contributes its layer, so a value keyed by this can't change just because
+        // a parent scrolled out of the frame.
+        //
+        // Bounded by MaxObjectDepth rather than by the object count - a per-frame path has no
+        // business counting the level, and author data can be cyclic. Stopping early yields a
+        // partial sum, which is the same bounded-and-wrong failure mode the parenting job takes.
+
+        /// <summary> Effective (parent-chain-summed) layer of one object, from LevelState's own maps. </summary>
+        public static float GetGlobalLayer(ObjectId objectId,
+            in NativeHashMap<ObjectId, ObjectId> id2ParentId, in NativeHashMap<ObjectId, float> layers)
+        {
+            var layer = 0f;
+            var id = objectId;
+
+            for (var guard = 0; guard < LevelRules.MaxObjectDepth; guard++)
+            {
+                if (!layers.TryGetValue(id, out var ownLayer)) break;
+                layer += ownLayer;
+
+                if (!id2ParentId.TryGetValue(id, out var parentId)) break;
+                if (!parentId.IsNotNull()) break;
+
+                id = parentId;
             }
 
             return layer;

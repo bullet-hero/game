@@ -3,6 +3,7 @@ using BH.Core.Models;
 using BH.Core.Models.Groups;
 using BH.Core.Models.Primitives;
 using BH.Core.Models.States;
+using BH.Core.Utils;
 using BH.GamePlayer.Models;
 using BH.GamePlayer.Models.Effects;
 using BH.GamePlayer.Models.Groups;
@@ -33,7 +34,7 @@ namespace BH.GamePlayer.Jobs
         [ReadOnly] public FrameData FrameData;
         [ReadOnly] public NativeReference<ThemeMatrix> FrameTheme;
         
-        [ReadOnly] public FastNoise Noise;
+        [ReadOnly] public uint Seed;
         [ReadOnly] public NativeHashMap<ObjectId, ObjectId> Id2ParentId;
         [ReadOnly] public RectInstancesGroup RectInstancesGroup;
         [ReadOnly] public TextureInstancesGroup TextureInstances;
@@ -94,8 +95,17 @@ namespace BH.GamePlayer.Jobs
             var instance = RectInstancesGroup.Instances[id];
             var objectType = RectInstancesGroup.ObjectTypes[id];
             var visible = RectInstancesGroup.Visibles[id];
-            var layer = RectInstancesGroup.Layers[id] * ValueRules.LayerCoefficient;
-            
+            var authoredLayer = RectInstancesGroup.Layers[id];
+            var layer = authoredLayer * ValueRules.LayerCoefficient;
+
+            // The EFFECTIVE layer - the object's own plus every ancestor's - and not the
+            // coefficient-scaled draw depth: the key is built from what an author reads as this
+            // object's layer, while nudging LayerCoefficient must never reroll a level. Authored
+            // layers are whole numbers, so the sum is too; the float is only how the transform math
+            // downstream wants it.
+            var globalLayer = LayerMath.GetGlobalLayer(id, Id2ParentId, RectInstancesGroup.Layers);
+            var src = RandomSource.ForObject(Seed, (int)math.round(globalLayer), instance.startFrame);
+
             var positionSlice = RectInstancesGroup.Positions.GetSlice(id);
             var rotationSlice = RectInstancesGroup.Rotations.GetSlice(id);
             var scaleSlice = RectInstancesGroup.Scales.GetSlice(id);
@@ -105,19 +115,19 @@ namespace BH.GamePlayer.Jobs
             var pivotSlice = RectInstancesGroup.Pivots.GetSlice(id);
 
             var position = FrameMath.GetGlobalFloat2(FrameData.Frame, FrameData.Time,
-                ref instance, ref positionSlice, ref Noise, defaults.position);
+                ref instance, ref positionSlice, src, RandomTracks.Object_Position, defaults.position);
             var rotation = FrameMath.GetGlobalFloat(FrameData.Frame, FrameData.Time,
-                ref instance, ref rotationSlice, ref Noise, defaults.rotation);
+                ref instance, ref rotationSlice, src, RandomTracks.Object_Rotation, defaults.rotation);
             var scale = FrameMath.GetGlobalFloat2(FrameData.Frame, FrameData.Time,
-                ref instance, ref scaleSlice, ref Noise, defaults.scale);
+                ref instance, ref scaleSlice, src, RandomTracks.Object_Scale, defaults.scale);
             var size = FrameMath.GetGlobalFloat2(FrameData.Frame, FrameData.Time,
-                ref instance, ref sizeSlice, ref Noise, defaults.size);
+                ref instance, ref sizeSlice, src, RandomTracks.Object_Size, defaults.size);
             var anchorMin = FrameMath.GetGlobalFloat2(FrameData.Frame, FrameData.Time,
-                ref instance, ref anchorMinSlice, ref Noise, defaults.anchor_min);
+                ref instance, ref anchorMinSlice, src, RandomTracks.Object_AnchorMin, defaults.anchor_min);
             var anchorMax = FrameMath.GetGlobalFloat2(FrameData.Frame, FrameData.Time,
-                ref instance, ref anchorMaxSlice, ref Noise, defaults.anchor_max);
+                ref instance, ref anchorMaxSlice, src, RandomTracks.Object_AnchorMax, defaults.anchor_max);
             var pivot = FrameMath.GetGlobalFloat2(FrameData.Frame, FrameData.Time,
-                ref instance, ref pivotSlice, ref Noise, defaults.pivot);
+                ref instance, ref pivotSlice, src, RandomTracks.Object_Pivot, defaults.pivot);
 
             var transform = new RectTransform2D(position, layer, rotation, size, scale, anchorMin, anchorMax, pivot);
             
@@ -147,10 +157,10 @@ namespace BH.GamePlayer.Jobs
                     MaterialIds[textureIndex] = TextureInstances.ResourceId2MaterialId[textureId];
                     
                     TextureUVs[textureIndex] = FrameMath.GetGlobalUV(FrameData.Frame,
-                        FrameData.Time, ref instance, ref uvSlice, ref Noise, defaultUV);
+                        FrameData.Time, ref instance, ref uvSlice, src, RandomTracks.Object_TextureUV, defaultUV);
                     
                     TextureColorMatrices[textureIndex] = FrameMath.GetGlobalColor4X4(FrameData.Frame,
-                        FrameData.Time, ref instance, ref clrSlice, ref Noise, ref themeThemeRef, defaults.color4x4);
+                        FrameData.Time, ref instance, ref clrSlice, src, RandomTracks.Object_TextureColor, ref themeThemeRef, defaults.color4x4);
                     break;
                 }
                 case ObjectType.EffectObject:
@@ -170,11 +180,11 @@ namespace BH.GamePlayer.Jobs
                     var localTime = effectInstance.UseSpawnRealTime
                         ? FrameUtils.ToLocalTime(FrameData.TimeData.Time, effectInstance.SpawnRealTime) // for inframe
                         : FrameUtils.ToLocalTime(FrameData.Time, instance.startTime); // for default
-                    var data = new EffectControlData(localTime, effectState.config);
+                    var data = new EffectControlData(localTime, effectState.config, src);
                     FrameRules.AssertTime(localTime);
                     
                     EffectMath.GetEffect(FrameData.Frame, ref effectState,
-                        ref Noise, ref themeThemeRef, out var properties);
+                        src, ref themeThemeRef, out var properties);
                     
                     EffectData[effectIndex] = data;
                     EffectProperties[effectIndex] = properties;
@@ -193,9 +203,9 @@ namespace BH.GamePlayer.Jobs
                     var fontSizeSlice = TextInstances.FontSizeStates.GetSlice(id);
                     
                     var color = FrameMath.GetGlobalColor4(FrameData.Frame, FrameData.Time, ref instance,
-                        ref clrSlice, ref Noise, ref themeThemeRef, defaults.color);
+                        ref clrSlice, src, RandomTracks.Object_TextColor, ref themeThemeRef, defaults.color);
                     var fontSize = FrameMath.GetGlobalFloat(FrameData.Frame, FrameData.Time, ref instance,
-                        ref fontSizeSlice, ref Noise, TextRules.FontSize_Fallback);
+                        ref fontSizeSlice, src, RandomTracks.Object_TextFontSize, TextRules.FontSize_Fallback);
                     
                     var frameData = new TextFrameData
                     {

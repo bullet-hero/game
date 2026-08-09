@@ -15,6 +15,7 @@ using BH.SDK.Models.Interfaces;
 using BH.SDK.Models.Objects;
 using BH.SDK.Models.Primitives;
 using BH.SDK.Models.Primitives.Resources;
+using BH.SDK.Rules;
 using BH.Shared.Collections;
 using BH.Shared.Primitives;
 using BH.Shared.Transforms;
@@ -45,12 +46,16 @@ namespace BH.Core
             levelState.Themes.AddGameDefined(_gameResources.ThemeMatrixPresets);
             levelState.EffectInstances.AddGameDefined(_gameResources.EffectDataPresets);
         }
-        public void AddLevel(Level srcLevel, ref LevelState levelState)
+        // seedOverride is whoever launched this run wanting one specific seed (the menu's and the
+        // editor's launch fields both feed it); LevelRules.NullSeed - the default - means they
+        // did not, and the level's own Seed, or a generated one, applies instead. Every other caller
+        // of AddLevel is an edit-time rebuild that has no launch to speak of, hence the default.
+        public void AddLevel(Level srcLevel, ref LevelState levelState, int seedOverride = LevelRules.NullSeed)
         {
             var framerate = srcLevel.Settings.Framerate;
             var textureRegistry = _registryManager.Textures;
-            
-            levelState.Settings.Set(srcLevel.Settings);
+
+            levelState.Settings.Set(srcLevel.Settings, seedOverride);
             levelState.Camera.Add(srcLevel.Game.CameraEvents, srcLevel.Game.Events, framerate);
             levelState.Player.Add(srcLevel.Game.PlayerEvents, srcLevel.Game.Events.Checkpoints, framerate);
             levelState.PostProcessing.Add(srcLevel.Game.PostProcessingEvents, framerate);

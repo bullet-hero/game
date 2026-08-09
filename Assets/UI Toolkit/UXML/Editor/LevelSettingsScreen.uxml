@@ -74,6 +74,13 @@
                         <ui:Toggle text="Checkpoints" name="checkpoints-toggle" class="toggle1"/>
                         <ui:Toggle text="Auto Level (Bot)" name="auto-level-toggle" class="toggle1"/>
                     </ui:VisualElement>
+                    <ui:Label text="Random Seed" class="text1"/>
+                    <ui:VisualElement name="seed-options" style="flex-grow: 0;">
+                        <ui:IntegerField label="Seed" value="0" name="seed-value" class="field1"/>
+                        <ui:Label text="0 = use the level&apos;s own seed, or a new one each run." name="seed-hint" class="text1" style="font-size: 20px; white-space: normal; -unity-text-align: middle-left;"/>
+                        <ui:Button text="Randomize" name="seed-randomize" class="btn1"/>
+                        <ui:Button text="Clear" name="seed-clear" class="btn1"/>
+                    </ui:VisualElement>
                 </ui:ScrollView>
             </ui:VisualElement>
             <ui:VisualElement name="core-view" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: flex;">
@@ -81,16 +88,34 @@
                 <ui:ScrollView vertical-scroller-visibility="Auto" class="scrollview1" style="flex-grow: 1;">
                     <ui:Label text="Frame Length" class="text1"/>
                     <ui:VisualElement name="core-frame-length" class="inspector-fields" style="flex-grow: 0;">
-                        <ui:FloatField label="Seconds" value="10" name="core-length-seconds" class="field1"/>
-                        <ui:IntegerField label="Frames" value="600" name="core-length-frames" class="field1"/>
-                        <ui:Button text="Match Content" name="core-length-match" class="btn1"/>
-                        <ui:Button text="Open Generator" name="core-length-generator" class="btn1"/>
+                        <ui:VisualElement style="flex-grow: 1; flex-direction: row;">
+                            <ui:FloatField label="Seconds" value="10" name="core-length-seconds" class="field1" style="flex-grow: 1;"/>
+                            <ui:IntegerField label="Frames" value="600" name="core-length-frames" class="field1" style="flex-grow: 1;"/>
+                        </ui:VisualElement>
+                        <ui:VisualElement style="flex-grow: 1; flex-direction: row;">
+                            <ui:Button text="Match Content" name="core-length-match" class="btn1" style="flex-grow: 1;"/>
+                            <ui:Button text="Open Generator" name="core-length-generator" class="btn1" style="flex-grow: 1;"/>
+                        </ui:VisualElement>
                     </ui:VisualElement>
                     <ui:Label text="Framerate" class="text1"/>
                     <ui:VisualElement name="core-framerate" class="inspector-fields" style="flex-grow: 0;">
                         <ui:IntegerField label="Frames Per Second" value="60" name="core-framerate-value" class="field1"/>
                         <ui:Label text="Changing this directly speeds every object up or down: keyframes keep their frame numbers, so the same level plays at a different speed. Use the generator to remap the content onto another framerate." name="core-framerate-hint" class="text1" style="font-size: 20px; white-space: normal; -unity-text-align: middle-left; color: rgb(173, 115, 116);"/>
                         <ui:Button text="Open Generator" name="core-framerate-generator" class="btn1"/>
+                    </ui:VisualElement>
+                    <ui:Label text="Seed" class="text1"/>
+                    <ui:VisualElement name="core-seed" class="inspector-fields" style="flex-grow: 0;">
+                        <ui:IntegerField label="Level Seed" value="0" name="core-seed-value" class="field1"/>
+                        <ui:Label text="Every random value in this level is drawn from this seed plus each object&apos;s own layer and start frame, so the same seed always plays the same. 0 means no seed: the game generates a new one on every launch." name="core-seed-hint" class="text1" style="font-size: 20px; white-space: normal; -unity-text-align: middle-left; color: rgb(173, 115, 116);"/>
+                        <ui:VisualElement style="flex-grow: 1; flex-direction: row;">
+                            <ui:Button text="Randomize" name="core-seed-randomize" class="btn1" style="flex-grow: 1;"/>
+                            <ui:Button text="Clear" name="core-seed-clear" class="btn1" style="flex-grow: 1;"/>
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+                    <ui:VisualElement name="core-runtime-seed" class="inspector-fields" style="flex-grow: 0;">
+                        <ui:TextField label="Runtime Seed" value="0" readonly="true" name="core-runtime-seed-value" class="field1"/>
+                        <ui:Label text="What this editor session is actually playing on right now. With no seed above it is a fresh number on every level load; Regenerate rolls another one without touching the level." name="core-runtime-seed-hint" class="text1" style="font-size: 20px; white-space: normal; -unity-text-align: middle-left;"/>
+                        <ui:Button text="Regenerate" name="core-runtime-seed-regenerate" class="btn1"/>
                     </ui:VisualElement>
                 </ui:ScrollView>
             </ui:VisualElement>

@@ -154,7 +154,7 @@ namespace BH.GamePlayer
             {
                 Data = data,
                 Camera = state.Camera,
-                Noise = state.Settings.Noise,
+                Seed = state.Settings.Seed,
                 FrameTheme = frameState.FrameTheme,
                 FrameBackground = frameState.FrameBackground,
             };
@@ -178,7 +178,7 @@ namespace BH.GamePlayer
             {
                 Data = data,
                 PostProcessing = state.PostProcessing,
-                Noise = state.Settings.Noise,
+                Seed = state.Settings.Seed,
                 FrameTheme = frameState.FrameTheme,
                 OutputFramePostProcessing = frameState.FramePostProcessing,
             };
@@ -195,7 +195,7 @@ namespace BH.GamePlayer
                 Data = data,
                 AudioIds = frameState.FrameIds.AudioIds,
                 Audio = state.Audio,
-                Noise = state.Settings.Noise,
+                Seed = state.Settings.Seed,
                 FrameAudio = frameState.FrameAudio,
             };
             var handle = job.Schedule(frameState.FrameIds.AudioTrackCount, constants.jobInnerBatchCount);
@@ -208,7 +208,7 @@ namespace BH.GamePlayer
                 FrameData = data,
                 FrameTheme = frameState.FrameTheme,
                 
-                Noise = state.Settings.Noise,
+                Seed = state.Settings.Seed,
                 Id2ParentId = state.Ids.Id2ParentId,
                 RectInstancesGroup = state.Instances,
                 TextureInstances = state.TextureInstances,

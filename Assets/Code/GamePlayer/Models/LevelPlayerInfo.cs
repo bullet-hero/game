@@ -1,4 +1,6 @@
-﻿namespace BH.GamePlayer.Models
+﻿using BH.SDK.Rules;
+
+namespace BH.GamePlayer.Models
 {
     public enum LaunchSource : byte
     {
@@ -17,12 +19,19 @@
         public readonly int LifeCount;
         public readonly float Speed;
 
+        // Highest tier of seed resolution: this run wants THIS seed, whatever the level says. Zero
+        // (LevelRules.NullSeed) is the default and means the launcher has no opinion, which is
+        // the ordinary case - the level's own seed, or a fresh one, applies instead.
+
+        /// <summary> Seed this launch pins playback to. 0 = not pinned. </summary>
+        public readonly int Seed;
+
         public readonly LaunchSource LaunchSource;
 
         public bool Immortality => LifeCount == 0;
 
         public LevelPlayerInfo(bool useCheckpoints, bool autoLevel, int lifeCount, float speed,
-            LaunchSource launchSource = LaunchSource.Unknown)
+            int seed = 0, LaunchSource launchSource = LaunchSource.Unknown)
         {
             Initialized = true;
             UseCheckpoints = useCheckpoints;
@@ -30,14 +39,19 @@
             LifeCount = lifeCount;
             Speed = speed;
             LaunchSource = launchSource;
+
+            // Caught at the launch screen that built this, not deep inside SettingsGroup.Resolve
+            // where the same number resurfaces one level load later with no trace of who supplied it.
+            LevelRules.AssertSeedInput(seed);
+            Seed = seed;
         }
 
-        public static LevelPlayerInfo Default => new(true, false, 3, 1f, LaunchSource.Unknown);
+        public static LevelPlayerInfo Default => new(true, false, 3, 1f, 0, LaunchSource.Unknown);
 
         public override string ToString()
         {
             return !Initialized ? "Not initialized"
-                : $"UseCheckpoints:{UseCheckpoints}, AutoLevel:{AutoLevel}, LifeCount:{LifeCount}, Speed:{Speed}, LaunchSource:{LaunchSource}";
+                : $"UseCheckpoints:{UseCheckpoints}, AutoLevel:{AutoLevel}, LifeCount:{LifeCount}, Speed:{Speed}, Seed:{Seed}, LaunchSource:{LaunchSource}";
         }
     }
 }

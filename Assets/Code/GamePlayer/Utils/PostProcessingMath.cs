@@ -16,7 +16,7 @@ namespace BH.GamePlayer.Utils
     public static class PostProcessingMath
     {
         public static BloomFrameData GetBloom(int frame, float time, ref NativeSortedList<int, BloomKeyState> states,
-            ref FastNoise noise, ref ThemeMatrix themeMatrix, BloomFrameData fallbackValue)
+            in RandomSource src, ref ThemeMatrix themeMatrix, BloomFrameData fallbackValue)
         {
             if (states.Length == 0) return fallbackValue;
             LevelPlayerMath.FindBoundIndexesSorted(ref states, frame, out var lowestIndex, out var highestIndex);
@@ -24,15 +24,15 @@ namespace BH.GamePlayer.Utils
             if (lowestIndex == highestIndex)
             {
                 var instance = states.GetValueAtIndex(lowestIndex);
-                instance.GetBloom(ref noise, ref themeMatrix, instance.frame, out var color, out var intensity, out var scatter);
+                instance.GetBloom(src, instance.frame, ref themeMatrix, out var color, out var intensity, out var scatter);
                 return new BloomFrameData { Color = color, Intensity = intensity, Scatter = scatter, Active = instance.active };
             }
 
             var startInstance = states.GetValueAtIndex(lowestIndex);
             var endInstance = states.GetValueAtIndex(highestIndex);
 
-            startInstance.GetBloom(ref noise, ref themeMatrix, startInstance.frame, out var startColor, out var startIntensity, out var startScatter);
-            endInstance.GetBloom(ref noise, ref themeMatrix, endInstance.frame, out var endColor, out var endIntensity, out var endScatter);
+            startInstance.GetBloom(src, startInstance.frame, ref themeMatrix, out var startColor, out var startIntensity, out var startScatter);
+            endInstance.GetBloom(src, endInstance.frame, ref themeMatrix, out var endColor, out var endIntensity, out var endScatter);
 
             var startData = new BloomFrameData { Color = startColor, Intensity = startIntensity, Scatter = startScatter, Active = startInstance.active };
             var endData = new BloomFrameData { Color = endColor, Intensity = endIntensity, Scatter = endScatter, Active = startInstance.active };
@@ -68,7 +68,7 @@ namespace BH.GamePlayer.Utils
         }
 
         public static VignetteFrameData GetVignette(int frame, float time, ref NativeSortedList<int, VignetteKeyState> states,
-            ref FastNoise noise, ref ThemeMatrix themeMatrix, VignetteFrameData fallbackValue)
+            in RandomSource src, ref ThemeMatrix themeMatrix, VignetteFrameData fallbackValue)
         {
             if (states.Length == 0) return fallbackValue;
             LevelPlayerMath.FindBoundIndexesSorted(ref states, frame, out var lowestIndex, out var highestIndex);
@@ -76,7 +76,7 @@ namespace BH.GamePlayer.Utils
             if (lowestIndex == highestIndex)
             {
                 var instance = states.GetValueAtIndex(lowestIndex);
-                instance.GetVignette(ref noise, ref themeMatrix, instance.frame,
+                instance.GetVignette(src, instance.frame, ref themeMatrix,
                     out var color, out var center, out var intensity, out var smoothness, out var rounded);
                 return new VignetteFrameData { Color = color, Center = center, Intensity = intensity, Smoothness = smoothness, Rounded = rounded, Active = instance.active };
             }
@@ -84,9 +84,9 @@ namespace BH.GamePlayer.Utils
             var startInstance = states.GetValueAtIndex(lowestIndex);
             var endInstance = states.GetValueAtIndex(highestIndex);
 
-            startInstance.GetVignette(ref noise, ref themeMatrix, startInstance.frame,
+            startInstance.GetVignette(src, startInstance.frame, ref themeMatrix,
                 out var startColor, out var startCenter, out var startIntensity, out var startSmoothness, out var startRounded);
-            endInstance.GetVignette(ref noise, ref themeMatrix, endInstance.frame,
+            endInstance.GetVignette(src, endInstance.frame, ref themeMatrix,
                 out var endColor, out var endCenter, out var endIntensity, out var endSmoothness, out var endRounded);
 
             var startData = new VignetteFrameData { Color = startColor, Center = startCenter, Intensity = startIntensity, Smoothness = startSmoothness, Rounded = startRounded, Active = startInstance.active };
@@ -97,7 +97,7 @@ namespace BH.GamePlayer.Utils
         }
 
         public static LensDistortionFrameData GetLensDistortion(int frame, float time, ref NativeSortedList<int, LensDistortionKeyState> states,
-            ref FastNoise noise, LensDistortionFrameData fallbackValue)
+            in RandomSource src, LensDistortionFrameData fallbackValue)
         {
             if (states.Length == 0) return fallbackValue;
             LevelPlayerMath.FindBoundIndexesSorted(ref states, frame, out var lowestIndex, out var highestIndex);
@@ -105,15 +105,15 @@ namespace BH.GamePlayer.Utils
             if (lowestIndex == highestIndex)
             {
                 var instance = states.GetValueAtIndex(lowestIndex);
-                instance.GetLensDistortion(ref noise, instance.frame, out var multiplier, out var center, out var intensity, out var scale);
+                instance.GetLensDistortion(src, instance.frame, out var multiplier, out var center, out var intensity, out var scale);
                 return new LensDistortionFrameData { Multiplier = multiplier, Center = center, Intensity = intensity, Scale = scale, Active = instance.active };
             }
 
             var startInstance = states.GetValueAtIndex(lowestIndex);
             var endInstance = states.GetValueAtIndex(highestIndex);
 
-            startInstance.GetLensDistortion(ref noise, startInstance.frame, out var startMultiplier, out var startCenter, out var startIntensity, out var startScale);
-            endInstance.GetLensDistortion(ref noise, endInstance.frame, out var endMultiplier, out var endCenter, out var endIntensity, out var endScale);
+            startInstance.GetLensDistortion(src, startInstance.frame, out var startMultiplier, out var startCenter, out var startIntensity, out var startScale);
+            endInstance.GetLensDistortion(src, endInstance.frame, out var endMultiplier, out var endCenter, out var endIntensity, out var endScale);
 
             var startData = new LensDistortionFrameData { Multiplier = startMultiplier, Center = startCenter, Intensity = startIntensity, Scale = startScale, Active = startInstance.active };
             var endData = new LensDistortionFrameData { Multiplier = endMultiplier, Center = endCenter, Intensity = endIntensity, Scale = endScale, Active = startInstance.active };
@@ -201,7 +201,7 @@ namespace BH.GamePlayer.Utils
         }
 
         public static LiftGammaGainFrameData GetLiftGammaGain(int frame, float time, ref NativeSortedList<int, LiftGammaGainKeyState> states,
-            ref FastNoise noise, ref ThemeMatrix themeMatrix, LiftGammaGainFrameData fallbackValue)
+            in RandomSource src, ref ThemeMatrix themeMatrix, LiftGammaGainFrameData fallbackValue)
         {
             if (states.Length == 0) return fallbackValue;
             LevelPlayerMath.FindBoundIndexesSorted(ref states, frame, out var lowestIndex, out var highestIndex);
@@ -209,7 +209,7 @@ namespace BH.GamePlayer.Utils
             if (lowestIndex == highestIndex)
             {
                 var instance = states.GetValueAtIndex(lowestIndex);
-                instance.GetLiftGammaGain(ref noise, ref themeMatrix, instance.frame,
+                instance.GetLiftGammaGain(src, instance.frame, ref themeMatrix,
                     out var lift, out var liftColor, out var gamma, out var gammaColor, out var gain, out var gainColor);
                 return new LiftGammaGainFrameData
                 {
@@ -221,9 +221,9 @@ namespace BH.GamePlayer.Utils
             var startInstance = states.GetValueAtIndex(lowestIndex);
             var endInstance = states.GetValueAtIndex(highestIndex);
 
-            startInstance.GetLiftGammaGain(ref noise, ref themeMatrix, startInstance.frame,
+            startInstance.GetLiftGammaGain(src, startInstance.frame, ref themeMatrix,
                 out var startLift, out var startLiftColor, out var startGamma, out var startGammaColor, out var startGain, out var startGainColor);
-            endInstance.GetLiftGammaGain(ref noise, ref themeMatrix, endInstance.frame,
+            endInstance.GetLiftGammaGain(src, endInstance.frame, ref themeMatrix,
                 out _, out var endLiftColor, out _, out var endGammaColor, out _, out var endGainColor);
 
             var startData = new LiftGammaGainFrameData
@@ -243,7 +243,7 @@ namespace BH.GamePlayer.Utils
 
         public static ShadowsMidtonesHighlightsFrameData GetShadowsMidtonesHighlights(int frame, float time,
             ref NativeSortedList<int, ShadowsMidtonesHighlightsKeyState> states,
-            ref FastNoise noise, ref ThemeMatrix themeMatrix, ShadowsMidtonesHighlightsFrameData fallbackValue)
+            in RandomSource src, ref ThemeMatrix themeMatrix, ShadowsMidtonesHighlightsFrameData fallbackValue)
         {
             if (states.Length == 0) return fallbackValue;
             LevelPlayerMath.FindBoundIndexesSorted(ref states, frame, out var lowestIndex, out var highestIndex);
@@ -251,7 +251,7 @@ namespace BH.GamePlayer.Utils
             if (lowestIndex == highestIndex)
             {
                 var instance = states.GetValueAtIndex(lowestIndex);
-                instance.GetShadowsMidtonesHighlights(ref noise, ref themeMatrix, instance.frame,
+                instance.GetShadowsMidtonesHighlights(src, instance.frame, ref themeMatrix,
                     out var shadows, out var shadowsColor, out var midtones, out var midtonesColor,
                     out var highlights, out var highlightsColor, out var shadowLimits, out var highlightLimits);
                 return new ShadowsMidtonesHighlightsFrameData
@@ -265,10 +265,10 @@ namespace BH.GamePlayer.Utils
             var startInstance = states.GetValueAtIndex(lowestIndex);
             var endInstance = states.GetValueAtIndex(highestIndex);
 
-            startInstance.GetShadowsMidtonesHighlights(ref noise, ref themeMatrix, startInstance.frame,
+            startInstance.GetShadowsMidtonesHighlights(src, startInstance.frame, ref themeMatrix,
                 out var startShadows, out var startShadowsColor, out var startMidtones, out var startMidtonesColor,
                 out var startHighlights, out var startHighlightsColor, out var startShadowLimits, out var startHighlightLimits);
-            endInstance.GetShadowsMidtonesHighlights(ref noise, ref themeMatrix, endInstance.frame,
+            endInstance.GetShadowsMidtonesHighlights(src, endInstance.frame, ref themeMatrix,
                 out _, out var endShadowsColor, out _, out var endMidtonesColor,
                 out _, out var endHighlightsColor, out var endShadowLimits, out var endHighlightLimits);
 

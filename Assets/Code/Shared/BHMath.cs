@@ -190,7 +190,7 @@ namespace BH.Shared
         /// <summary>value in bounds (srcStart, srcEnd)</summary>
         /// <returns>value in bounds (dstStart, dstEnd)</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static float Redistribute(float value, float srcStart, float srcEnd, float dstStart, float dstEnd)
+        public static float Remap(float value, float srcStart, float srcEnd, float dstStart, float dstEnd)
         {
             // result = (value - srcStart) * ((dstEnd - dstStart) / (srcEnd - srcStart)) + dstStart
             var invSrcRange = 1f / (srcEnd - srcStart); // optimization for compiler and CPU
@@ -200,16 +200,16 @@ namespace BH.Shared
         /// <summary>value.x in bounds (srcStart.x, srcEnd.x), value.y in bounds (srcStart.y, srcEnd.y)</summary>
         /// <returns>value.x in bounds (dstStart.x, dstEnd.x), value.y in bounds (dstStart.y, dstEnd.y)</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static float2 Redistribute(float2 value, float2 srcStart, float2 srcEnd, float2 dstStart, float2 dstEnd)
+        public static float2 Remap(float2 value, float2 srcStart, float2 srcEnd, float2 dstStart, float2 dstEnd)
         {
-            var x = Redistribute(value.x, srcStart.x, srcEnd.x, dstStart.x, dstEnd.x);
-            var y = Redistribute(value.y, srcStart.y, srcEnd.y, dstStart.y, dstEnd.y);
+            var x = Remap(value.x, srcStart.x, srcEnd.x, dstStart.x, dstEnd.x);
+            var y = Remap(value.y, srcStart.y, srcEnd.y, dstStart.y, dstEnd.y);
             return new float2(x, y);
         }
         
         /// <summary>Distribution (-1, 1) => (0, 1)</summary>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static float Redistribute_m11_01(float value) => value * 0.5f + 0.5f;
+        public static float Remap_m11_01(float value) => value * 0.5f + 0.5f;
         
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static float GetAngleZ(quaternion q)

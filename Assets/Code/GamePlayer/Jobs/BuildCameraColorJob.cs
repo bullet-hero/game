@@ -1,5 +1,6 @@
 ﻿using BH.Core.Models;
 using BH.Core.Models.Groups;
+using BH.Core.Utils;
 using BH.GamePlayer.Utils;
 using BH.Shared;
 using BH.Shared.Extensions;
@@ -16,17 +17,18 @@ namespace BH.GamePlayer.Jobs
     {
         [ReadOnly] public FrameData Data;
         [ReadOnly] public CameraGroup Camera;
-        [ReadOnly] public FastNoise Noise;
+        [ReadOnly] public uint Seed;
         [ReadOnly] public NativeReference<ThemeMatrix> FrameTheme;
-        
+
         public NativeReference<float4> FrameBackground;
-        
+
         public void Execute()
         {
             ref var themeThemeRef = ref FrameTheme.GetUnsafeReadOnlyRef();
 
             FrameBackground.Value = FrameMath.GetColor3(Data.Frame, Data.Time,
-                ref Camera.Backgrounds, ref Noise, ref themeThemeRef, color.black);
+                ref Camera.Backgrounds, RandomSource.Global(Seed), RandomTracks.Camera_Background,
+                ref themeThemeRef, color.black);
         }
     }
 }

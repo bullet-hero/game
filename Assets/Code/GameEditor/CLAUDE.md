@@ -119,7 +119,10 @@ none of these match (see "Direct `LevelEditorOperation`" below).
 - **`UpdateValueOperation<TValue>`** — single scalar/value edit across up to 3 independently
   toggleable targets (override `ActiveLevel`/`ActiveMeta`/`ActiveLevelState` + the matching
   `GetValue`/`SetValue` overload pair per target). Used for level-wide settings and meta fields
-  (`OpLevelSettingsFramerate`, `OpMetaLevelName`, `OpMetaLevelDescription`). Unused target overloads
+  (`OpLevelSettingsFramerate`, `OpLevelSettingsSeed`, `OpMetaLevelName`, `OpMetaLevelDescription`).
+  `OpLevelSettingsSeed` is the one where the two targets deliberately hold **different** numbers: the
+  model keeps what the author typed (0 included, meaning "reroll every run"), while `LevelState`
+  keeps what playback actually runs on, resolved through `SettingsGroup` and never zero. Unused target overloads
   default to `throw new NotImplementedOperation()` — only override the pair(s) you actually enabled.
 - **`IObjectTargetedOperation`** (`ObjectId TargetObjectId`) — not a base class, a marker interface
   implemented by `EditObjectOperation<,>` and every direct `LevelEditorOperation` subclass editing

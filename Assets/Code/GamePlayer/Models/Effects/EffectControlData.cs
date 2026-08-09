@@ -1,19 +1,33 @@
-﻿using BH.Core.Models.States;
-using BH.Shared.Collections;
+using BH.Core.Models;
+using BH.Core.Models.States;
+using BH.Core.Utils;
 
 namespace BH.GamePlayer.Models.Effects
 {
+    // RandomSeed rides along here rather than being derived inside EffectsProvider because a VFX
+    // graph is seeded once, at Reinit, from the pool slot - and the pool slot knows an effect index,
+    // not the object's layer or start frame. BuildInstancesJob has both in hand already, so the seed
+    // is computed where the inputs are and carried the rest of the way as plain data.
+
     public struct EffectControlData
     {
         public float LocalTime;
         public float StopLocalTime;
         public bool HasStopLocalTime;
 
-        public EffectControlData(float localTime, EffectConfigState configState)
+        /// <summary> Seed handed to VisualEffect.startSeed, so a graph's own particle randomness
+        /// replays with the level. Constant for one effect object across the whole level. </summary>
+        public uint RandomSeed;
+
+        public EffectControlData(float localTime, EffectConfigState configState, in RandomSource src)
         {
             LocalTime = localTime;
             HasStopLocalTime = configState.hasStopLocalTime;
             StopLocalTime = configState.stopLocalTime;
+
+            // Frame-independent on purpose: a graph reseeded every frame would restart its own
+            // random streams mid-flight. The effect object's identity is the whole key.
+            RandomSeed = src.Key(RandomTracks.Effect_Graph, 0).NextUInt(0);
         }
     }
 }

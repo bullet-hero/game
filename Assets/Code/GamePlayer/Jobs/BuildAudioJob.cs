@@ -1,5 +1,6 @@
 ﻿using BH.Core.Models;
 using BH.Core.Models.Groups;
+using BH.Core.Utils;
 using BH.GamePlayer.Models.Audio;
 using BH.GamePlayer.Models.Groups;
 using BH.GamePlayer.Utils;
@@ -22,7 +23,7 @@ namespace BH.GamePlayer.Jobs
     public struct BuildAudioJob : IJobParallelFor
     {
         [ReadOnly] public FrameData Data;
-        [ReadOnly] public FastNoise Noise;
+        [ReadOnly] public uint Seed;
         [ReadOnly] public NativeArray<AudioId> AudioIds;
         [ReadOnly] public AudioGroup Audio;
         
@@ -40,12 +41,14 @@ namespace BH.GamePlayer.Jobs
             // Debug.Log($"Local time: {localTime}, id: {audioId}, index: {audioIndex}," +
                       // $"time: {Data.Time}, start: {audioInstance.startTime}, end: {audioInstance.endTime}");
             
+            var src = RandomSource.ForTrack(Seed, audioInstance.AudioLayer, audioInstance.StartFrame);
+
             var volumeSlice = Audio.VolumeStates.GetSlice(audioId);
             var stereoPanSlice = Audio.StereoPanStates.GetSlice(audioId);
             var volume = FrameMath.GetGlobalFloat(Data.Frame, Data.Time, ref audioInstance,
-                ref volumeSlice, ref Noise, AudioRules.VolumeDefault);
+                ref volumeSlice, src, RandomTracks.Audio_Volume, AudioRules.VolumeDefault);
             var stereoPan = FrameMath.GetGlobalFloat(Data.Frame, Data.Time, ref audioInstance,
-                ref stereoPanSlice, ref Noise, AudioRules.StereoPanDefault);
+                ref stereoPanSlice, src, RandomTracks.Audio_StereoPan, AudioRules.StereoPanDefault);
             
             FrameAudio.AudioLocalTimes[audioIndex] = localTime;
             FrameAudio.AudioResourceIds[audioIndex] = audioInstance.AudioResourceId;

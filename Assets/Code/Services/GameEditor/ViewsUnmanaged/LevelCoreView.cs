@@ -1,5 +1,6 @@
 using System;
 using System.Threading;
+using BH.Core.Models.Groups;
 using BH.Core.Utils;
 using BH.GameEditor;
 using BH.GameEditor.Base;
@@ -8,6 +9,7 @@ using BH.GameEditor.Services;
 using BH.SDK.Rules;
 using BH.Services.GameEditor.Settings;
 using BH.Services.GameEditor.Utils;
+using BH.Services.Root.Services;
 using BH.Services.Shared;
 using BH.Shared.Async;
 using BH.Shared.Extensions;
@@ -46,6 +48,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private readonly GameData _gameData;
         private readonly LevelEditor _levelEditor;
         private readonly OperationPool _operationPool;
+        private readonly PlayerService _playerService;
 
         private readonly FloatField _lengthSeconds;
         private readonly IntegerField _lengthFrames;
@@ -55,19 +58,31 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private readonly IntegerField _framerate;
         private readonly Button _framerateGenerator;
 
+        private readonly IntegerField _seed;
+        private readonly Button _seedRandomize;
+        private readonly Button _seedClear;
+
+        // A TextField rather than an IntegerField because the runtime seed is a uint: half its range
+        // would display as a negative number through an int-shaped control, and this row exists
+        // precisely so an author can copy the number down and type it into the field above.
+        private readonly TextField _runtimeSeed;
+        private readonly Button _runtimeSeedRegenerate;
+
         private readonly AsyncRunner<ChangeEvent<float>> _lengthSecondsRunner;
         private readonly AsyncRunner<ChangeEvent<int>> _lengthFramesRunner;
         private readonly AsyncRunner<ChangeEvent<int>> _framerateRunner;
+        private readonly AsyncRunner<ChangeEvent<int>> _seedRunner;
 
         private readonly Subject<string> _openGeneratorRequested = new();
         private readonly CompositeDisposable _disposables;
 
         public LevelCoreView(GameData gameData, LevelEditor levelEditor, OperationPool operationPool,
-            EditorSettings editorSettings, VisualElement root) : base(root)
+            PlayerService playerService, EditorSettings editorSettings, VisualElement root) : base(root)
         {
             _gameData = gameData;
             _levelEditor = levelEditor;
             _operationPool = operationPool;
+            _playerService = playerService;
 
             _lengthSeconds = root.Q<FloatField>("core-length-seconds");
             _lengthFrames = root.Q<IntegerField>("core-length-frames");
@@ -77,15 +92,25 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _framerate = root.Q<IntegerField>("core-framerate-value");
             _framerateGenerator = root.Q<Button>("core-framerate-generator");
 
+            _seed = root.Q<IntegerField>("core-seed-value");
+            _seedRandomize = root.Q<Button>("core-seed-randomize");
+            _seedClear = root.Q<Button>("core-seed-clear");
+
+            _runtimeSeed = root.Q<TextField>("core-runtime-seed-value");
+            _runtimeSeedRegenerate = root.Q<Button>("core-runtime-seed-regenerate");
+            _runtimeSeed.isReadOnly = true;
+
             _lengthSeconds.isDelayed = true;
             _lengthFrames.isDelayed = true;
             _framerate.isDelayed = true;
+            _seed.isDelayed = true;
 
             _lengthSecondsRunner = new AsyncRunner<ChangeEvent<float>>(OnLengthSecondsChanged, editorSettings.DirtyFieldDelay);
             _lengthFramesRunner = new AsyncRunner<ChangeEvent<int>>(OnLengthFramesChanged, editorSettings.DirtyFieldDelay);
             _framerateRunner = new AsyncRunner<ChangeEvent<int>>(OnFramerateChanged, editorSettings.DirtyFieldDelay);
+            _seedRunner = new AsyncRunner<ChangeEvent<int>>(OnSeedChanged, editorSettings.DirtyFieldDelay);
 
-            _disposables = new CompositeDisposable(8);
+            _disposables = new CompositeDisposable(13);
         }
 
         protected override void InitializeImpl()
@@ -102,6 +127,17 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _framerateGenerator.SubscribeCallback<ClickEvent>(_ => RequestGenerator(FramerateGeneratorKey))
                 .AddTo(_disposables);
 
+            _seed.SubscribeCallbackValue(_seedRunner.CallAsync).AddTo(_disposables);
+            _seedRandomize.SubscribeCallback<ClickEvent>(OnSeedRandomizeClicked).AddTo(_disposables);
+            _seedClear.SubscribeCallback<ClickEvent>(OnSeedClearClicked).AddTo(_disposables);
+
+            _runtimeSeedRegenerate.SubscribeCallback<ClickEvent>(OnRuntimeSeedRegenerateClicked).AddTo(_disposables);
+
+            // The runtime seed is resolved during level load, which happens with this screen closed -
+            // so unlike every other row here it can change while nothing was edited, and RefreshFields
+            // on Show alone would show the previous level's number until something else moved.
+            _playerService.LevelInitialized.Subscribe(_ => RefreshRuntimeSeed()).AddTo(_disposables);
+
             _levelEditor.AnyApplied.Subscribe(AnyApplied).AddTo(_disposables);
 
             return;
@@ -114,6 +150,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _lengthSecondsRunner.Dispose();
             _lengthFramesRunner.Dispose();
             _framerateRunner.Dispose();
+            _seedRunner.Dispose();
             _openGeneratorRequested.Dispose();
         }
         protected override void ShowImpl()
@@ -136,6 +173,15 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _lengthFrames.SetValueWithoutNotify(frameDuration);
             _lengthSeconds.SetValueWithoutNotify(FrameUtils.ToTime(frameDuration, framerate));
             _framerate.SetValueWithoutNotify(framerate);
+            _seed.SetValueWithoutNotify(settings.Seed);
+            RefreshRuntimeSeed();
+        }
+
+        // Reads LevelState, not the model: this row shows what playback resolved, which is the
+        // authored seed only when there is one.
+        private void RefreshRuntimeSeed()
+        {
+            _runtimeSeed.SetValueWithoutNotify(_playerService.CurrentSeed.ToString());
         }
 
         private UniTask OnLengthSecondsChanged(ChangeEvent<float> evt, CancellationToken token)
@@ -179,6 +225,44 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             // Seconds are frames divided by this, so the length row has to be re-read too.
             RefreshFields();
             return UniTask.CompletedTask;
+        }
+
+        // Unlike the two fields above, this one changes nothing about what is authored - it only
+        // decides which numbers the level's random values land on. Clearing it back to
+        // LevelRules.NullSeed is a first-class action, not a mistake: an unpinned level is the
+        // normal state, and Randomize is here so pinning one down doesn't mean inventing a number.
+        private UniTask OnSeedChanged(ChangeEvent<int> evt, CancellationToken token)
+        {
+            ApplySeed(_seed.value);
+            return UniTask.CompletedTask;
+        }
+        private void OnSeedRandomizeClicked(ClickEvent evt) => ApplySeed(SettingsGroup.GenerateSeed());
+        private void OnSeedClearClicked(ClickEvent evt) => ApplySeed(LevelRules.NullSeed);
+
+        // Not an operation and not undoable, unlike everything else on this tab - it changes what
+        // this session plays on, not what the level stores. See PlayerService.RegenerateSeed.
+        private void OnRuntimeSeedRegenerateClicked(ClickEvent evt)
+        {
+            if (!_gameData.ValidLevel) return;
+
+            _playerService.RegenerateSeed();
+            RefreshRuntimeSeed();
+        }
+
+        private void ApplySeed(int seed)
+        {
+            if (!_gameData.ValidLevel) return;
+
+            seed = LevelRules.ClampSeed(seed);
+
+            if (seed != _gameData.Level.Settings.Seed)
+            {
+                var operation = _operationPool.Get<OpLevelSettingsSeed>();
+                operation.Init(seed);
+                _levelEditor.Execute(operation, _gameData);
+            }
+
+            RefreshFields();
         }
 
         private void RequestGenerator(string nameKey) => _openGeneratorRequested.OnNext(nameKey);

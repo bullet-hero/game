@@ -51,13 +51,14 @@ namespace BH.Shared.Tests
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
         [Category(Metadata.Category.Easy)]
-        public void Random_Parameterless_AlwaysStaysWithinRectBounds()
+        public void Random_SweptInterpolants_AlwaysStayWithinRectBounds()
         {
             var rect = new Rect(-5f, -5f, 10f, 10f);
 
             for (var i = 0; i < 50; i++)
             {
-                var point = rect.Random();
+                var t = i / 49f;
+                var point = rect.Random(t, 1f - t);
                 Assert.GreaterOrEqual(point.x, rect.xMin);
                 Assert.LessOrEqual(point.x, rect.xMax);
                 Assert.GreaterOrEqual(point.y, rect.yMin);

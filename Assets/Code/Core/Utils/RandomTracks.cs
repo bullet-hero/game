@@ -1,0 +1,77 @@
+using System.Runtime.CompilerServices;
+
+namespace BH.Core.Utils
+{
+    // These numbers are part of what a level LOOKS like, not an implementation detail: a value's
+    // random draw is addressed by (seed, frame, layer, start frame, TRACK, channel), so renumbering
+    // a track silently reshuffles every random value on it in every existing level. Append, never
+    // reorder - the same contract EffectGameStatic's Index_* constants already live under.
+    //
+    // The bands are spaced so a whole family can grow without colliding with the next one, and the
+    // effect band is computed rather than listed: an effect property already has a stable index in
+    // EffectGameStatic (which the VFX graph itself is keyed by), so restating fifty of them here
+    // would be a second list to keep in lockstep with the first.
+
+    /// <summary>
+    /// Track ids every random-tagged value is drawn against - the "which field" part of a random key.
+    /// </summary>
+    public static class RandomTracks
+    {
+        // Per-object keyframe tracks
+
+        public const int Object_Position =     0x0101;
+        public const int Object_Rotation =     0x0102;
+        public const int Object_Scale =        0x0103;
+        public const int Object_Size =         0x0104;
+        public const int Object_AnchorMin =    0x0105;
+        public const int Object_AnchorMax =    0x0106;
+        public const int Object_Pivot =        0x0107;
+        public const int Object_TextureColor = 0x0108;
+        public const int Object_TextureUV =    0x0109;
+        public const int Object_TextColor =    0x010A;
+        public const int Object_TextFontSize = 0x010B;
+
+        // Level-global camera tracks
+
+        public const int Camera_Position =   0x0201;
+        public const int Camera_Rotation =   0x0202;
+        public const int Camera_Zoom =       0x0203;
+        public const int Camera_Pivot =      0x0204;
+        public const int Camera_Shake =      0x0205;
+        public const int Camera_Background = 0x0206;
+
+        // Level-global post-processing tracks - only the tagged sub-fields appear here; a plain
+        // float like Bloom's intensity has nothing to draw.
+
+        public const int PostProcessing_BloomColor =               0x0301;
+        public const int PostProcessing_VignetteColor =            0x0302;
+        public const int PostProcessing_VignetteCenter =           0x0303;
+        public const int PostProcessing_LensDistortionMultiplier = 0x0304;
+        public const int PostProcessing_LensDistortionCenter =     0x0305;
+        public const int PostProcessing_LiftColor =                0x0306;
+        public const int PostProcessing_GammaColor =               0x0307;
+        public const int PostProcessing_GainColor =                0x0308;
+        public const int PostProcessing_ShadowsColor =             0x0309;
+        public const int PostProcessing_MidtonesColor =            0x030A;
+        public const int PostProcessing_HighlightsColor =          0x030B;
+        public const int PostProcessing_ShadowLimits =             0x030C;
+        public const int PostProcessing_HighlightLimits =          0x030D;
+
+        // Audio track keyframes
+
+        public const int Audio_Volume =    0x0401;
+        public const int Audio_StereoPan = 0x0402;
+
+        // Effect resource fields
+
+        /// <summary> The seed a VFX graph itself runs on - not a field of any effect resource, which
+        /// is why it sits in its own band rather than inside the computed one below. </summary>
+        public const int Effect_Graph = 0x0600;
+
+        private const int EffectBase = 0x0500;
+
+        /// <summary> Track for one effect property, keyed by its EffectGameStatic.Index_ constant. </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static int Effect(int propertyIndex) => EffectBase + propertyIndex;
+    }
+}

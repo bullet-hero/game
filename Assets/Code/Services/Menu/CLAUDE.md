@@ -37,7 +37,9 @@ empty keyframe collections are valid data, etc.) — this file only adds folder-
   per-row template. `_search` field's `SearchTextChanged` handler is currently a stub
   (`Debug.Log` only — not wired to actually filter `_listView`). Implements `ITickable` only to drive
   `LoadingImageView.Tick()` (a spinner) while visible.
-- **`Views/LevelView.cs`** — level details/play-setup screen (logo, name, description, life-count/
+- **`Views/LevelView.cs`** — level details/play-setup screen (logo, name, description, seed with its
+  own Randomize/Clear pair — field-only, nothing commits until Play; drawn via
+  `SettingsGroup.GenerateSeed` so it can never hand back `LevelRules.NullSeed`, life-count/
   speed options, checkpoints/auto-level toggles). Reads/writes `GameData.MetaInfo`/`SetPlayerInfo`.
   `Play` commits the configured `LevelPlayerInfo` to `GameData` then calls
   `_scopeManager.Load("Game")` — this is the only path into gameplay from the menu.

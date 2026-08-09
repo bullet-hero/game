@@ -1,4 +1,6 @@
+using BH.Core.Models.Groups;
 using BH.GamePlayer.Models;
+using BH.SDK.Rules;
 using BH.Services.GameEditor.Services;
 using BH.Services.Root.Services;
 using BH.Services.Shared;
@@ -26,6 +28,9 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private readonly PlayerSpeedOptionsView _speedOptionsView;
         private readonly Toggle _checkpointsToggle;
         private readonly Toggle _autoLevelToggle;
+        private readonly IntegerField _seed;
+        private readonly Button _seedRandomize;
+        private readonly Button _seedClear;
 
         public EditorLevelView(GameData gameData, EditorService editorService, ScopeManager scopeManager,
             VisualElement root) : base(root)
@@ -40,34 +45,52 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _speedOptionsView = new PlayerSpeedOptionsView(LevelPlayerInfo.Default.Speed, root.Q("speed-options"));
             _checkpointsToggle = root.Q<Toggle>("checkpoints-toggle");
             _autoLevelToggle = root.Q<Toggle>("auto-level-toggle");
+            _seed = root.Q<IntegerField>("seed-value");
+            _seedRandomize = root.Q<Button>("seed-randomize");
+            _seedClear = root.Q<Button>("seed-clear");
         }
 
         protected override void InitializeImpl()
         {
             base.InitializeImpl();
             _play.RegisterCallback<ClickEvent>(Play);
+            _seedRandomize.RegisterCallback<ClickEvent>(RandomizeSeed);
+            _seedClear.RegisterCallback<ClickEvent>(ClearSeed);
 
             _lifeOptionsView.Initialize();
             _speedOptionsView.Initialize();
 
             _checkpointsToggle.value = LevelPlayerInfo.Default.UseCheckpoints;
             _autoLevelToggle.value = LevelPlayerInfo.Default.AutoLevel;
+            _seed.value = LevelPlayerInfo.Default.Seed;
         }
         protected override void DisposeImpl()
         {
             base.DisposeImpl();
             _play.UnregisterCallback<ClickEvent>(Play);
+            _seedRandomize.UnregisterCallback<ClickEvent>(RandomizeSeed);
+            _seedClear.UnregisterCallback<ClickEvent>(ClearSeed);
 
             _lifeOptionsView.Dispose();
             _speedOptionsView.Dispose();
         }
 
+        // Both only touch the field - this screen commits nothing until Play, so there is no
+        // operation and nothing to undo, unlike the identically named pair on the Core tab which
+        // edits the level's own stored seed.
+        private void RandomizeSeed(ClickEvent e) => _seed.value = SettingsGroup.GenerateSeed();
+        private void ClearSeed(ClickEvent e) => _seed.value = LevelRules.NullSeed;
+
         private async void Play(ClickEvent e)
         {
             await _editorService.Save();
 
+            // A negative seed is not a second "unset" - it is a typo, and clamping it to unset is
+            // the only reading that cannot silently pin a run to a number nobody chose.
+            var seed = LevelRules.ClampSeed(_seed.value);
+
             _gameData.SetPlayerInfo(new LevelPlayerInfo(_checkpointsToggle.value, _autoLevelToggle.value,
-                _lifeOptionsView.LifeCount, _speedOptionsView.Speed, LaunchSource.Editor));
+                _lifeOptionsView.LifeCount, _speedOptionsView.Speed, seed, LaunchSource.Editor));
             _scopeManager.Load("Game");
         }
     }

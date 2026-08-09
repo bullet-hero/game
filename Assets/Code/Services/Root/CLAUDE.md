@@ -109,6 +109,15 @@ moved here from `Services.Shared` (`SettingsView`) or introduced fresh (`ErrorVi
   `ResumeExistingLevel(LevelPlayerInfo)` is the Editor→Game round-trip fast path — skips
   `InitLevel`'s disk/registry reload when the level is already loaded, ties into
   `GameData.IsEditorRoundTrip` (`Services.Game`'s `GameEntryPoint` is the caller).
+  **Both paths resolve the random seed**, and it is the one thing the fast path cannot skip:
+  `InitLevel` passes `PlayerInfo.Seed` into `LevelStateBuilder.AddLevel` as the highest-priority
+  override, `ResumeExistingLevel` re-resolves `LevelState.Settings.Seed` through
+  `SettingsGroup.ResolveSeed` (the editor session already resolved a different one). See `Core`'s
+  CLAUDE.md "Determinism" for the three tiers. `CurrentSeed`/`RegenerateSeed` expose that resolved
+  value to UI (the editor's Core tab shows it read-only): `RegenerateSeed` ignores **both** authored
+  tiers on purpose — it is "roll another one", which would do nothing on a seeded level otherwise —
+  writes only `LevelState`, and is not undoable, since a runtime seed is playback state rather than
+  level content.
 - `Services/ScopeManager.cs` — swaps the active child scope by string key, driven off
   `ScopeManagerSettings` (`BootKey` + `Key → LifetimeScope prefab` map). `Load(key)` always
   `Unload()`s first (only one child scope alive at a time), then

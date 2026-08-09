@@ -2,6 +2,7 @@
 using System.Threading;
 using BH.Core;
 using BH.Core.Models;
+using BH.Core.Models.Groups;
 using BH.Core.Models.Primitives;
 using BH.Core.Services;
 using BH.GamePlayer;
@@ -102,7 +103,12 @@ namespace BH.Services.Root.Services
             _gameData.AssertAll();
             
             await _registryManager.LoadUserDefined(_gameData.Level.Resources, _gameData.ResourceContext, token);
-            _levelStateBuilder.AddLevel(_gameData.Level, ref _gameData.LevelState);
+
+            // Highest tier of seed resolution - the launch screen's own field, if the player filled
+            // one in. PlayerInfo may be uninitialized here (a level opened straight into the editor
+            // never went through a launch screen), which reads as 0 and defers to the level.
+            var seedOverride = _gameData.PlayerInfo.Initialized ? _gameData.PlayerInfo.Seed : LevelRules.NullSeed;
+            _levelStateBuilder.AddLevel(_gameData.Level, ref _gameData.LevelState, seedOverride);
             _player.TextCharacterCache.UpdateCache();
 
             EnsureLevelCapacity();
@@ -189,10 +195,37 @@ namespace BH.Services.Root.Services
         // redundant disk reload + registry reload that InitLevel would otherwise do.
         public void ResumeExistingLevel(LevelPlayerInfo playerInfo)
         {
+            // The one thing this fast path cannot skip: LevelState already carries whatever seed the
+            // editor session resolved, which is not what this launch asked for. Re-resolving here
+            // covers all three cases at once - the launch field wins if set, the level's own seed
+            // otherwise, and a fresh one when neither is, exactly as a full InitLevel would.
+            _gameData.LevelState.Settings.Seed =
+                SettingsGroup.ResolveSeed(playerInfo.Seed, _gameData.Level.Settings.Seed);
+
             Apply(playerInfo);
             ResetLoopRange();
             Restart();
         }
+
+        // Deliberately ignores both authored tiers: this is "roll another one", and honouring
+        // Level.Settings.Seed here would make the button do nothing on exactly the levels whose
+        // randomness an author most wants to preview. It changes no model data and is not undoable -
+        // the runtime seed is playback state, not level content, so the level stays as authored and
+        // reloading it resolves the seed from scratch again.
+
+        /// <summary> Rolls a fresh runtime seed for the loaded level and re-renders the frame. </summary>
+        public uint RegenerateSeed()
+        {
+            var seed = SettingsGroup.GenerateSeed();
+            LevelRules.AssertSeed(seed);
+
+            _gameData.LevelState.Settings.Seed = unchecked((uint)seed);
+            ForceUpdate();
+            return _gameData.LevelState.Settings.Seed;
+        }
+
+        /// <summary> Seed playback is currently running on - never zero once a level is loaded. </summary>
+        public uint CurrentSeed => _gameData.LevelState.Initialized ? _gameData.LevelState.Settings.Seed : 0u;
 
         // See LevelPlayer.ClearFrame - forwarded here so callers only need PlayerService.
         public void ClearFrame() => _player.ClearFrame();

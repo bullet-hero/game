@@ -132,7 +132,7 @@ namespace BH.GamePlayer.Providers
         
         public void Apply(ref LevelFrameState state, FrameData data)
         {
-            SetEffectsActive(state.FrameIds.EffectInstanceCount);
+            SetEffectsActive(state.FrameIds.EffectInstanceCount, state.FrameEffectInstances.EffectData);
             RenderTransformsJob(ref state);
             UpdateProperties(ref state);
 
@@ -154,13 +154,17 @@ namespace BH.GamePlayer.Providers
         
         // Steps
         
-        private void SetEffectsActive(int count)
+        // controlData is only ever absent when the count is going DOWN (Clear, a capacity shrink) -
+        // the seed is read on the way up, right before Reinit, since a VFX graph latches startSeed
+        // there and re-seeding it later would restart streams mid-flight.
+        private void SetEffectsActive(int count, NativeArray<EffectControlData> controlData = default)
         {
             if (_currentCount < count) // to enable
             {
                 for (var effectIndex = _currentCount; effectIndex < count; effectIndex++)
                 {
-                    Enable(effectIndex);
+                    var seed = controlData.IsCreated ? controlData[effectIndex].RandomSeed : 0u;
+                    Enable(effectIndex, seed);
                     _activeTransforms.Add(_transforms[effectIndex]);
                 }
             }
@@ -289,9 +293,14 @@ namespace BH.GamePlayer.Providers
         
         // Effect
 
-        private void Enable(int effectIndex)
+        // resetSeedOnPlay is what Unity uses to make every play different; the level format promises
+        // the opposite, so it goes off and the graph runs on the seed BuildInstancesJob derived from
+        // the effect object's own layer/start frame (EffectControlData.RandomSeed).
+        private void Enable(int effectIndex, uint seed)
         {
             var effect = _effects[effectIndex];
+            effect.resetSeedOnPlay = false;
+            effect.startSeed = seed;
             effect.enabled = true;
             effect.Reinit();
         }

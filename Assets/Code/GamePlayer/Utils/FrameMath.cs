@@ -16,8 +16,17 @@ namespace BH.GamePlayer.Utils
 {
     public static class FrameMath
     {
-        // TODO solve random problem, create byte mask as a unique random pattern for each type
-        
+        // Every resolver takes the (src, track) pair rather than a shared noise generator: src is
+        // what the object or track IS (seed, layer, start frame), track is which field is being
+        // read. Both are needed - drop the track and an object's position and its scale draw the
+        // same number whenever their ranges match; drop the source and every object on screen does.
+        //
+        // A random value is resolved at the KEYFRAME's frame, not at the frame being played, so it
+        // is drawn once and then interpolated like any other keyframe pair - a RandomMinMax reads
+        // as a value the author placed, not as per-frame noise. GetShake is the deliberate
+        // exception, being a vibration rather than a value.
+
+
         // --------------------------------------------------------------------------------------------------
         // Local (with global time, for general purpose)
         // --------------------------------------------------------------------------------------------------
@@ -45,7 +54,7 @@ namespace BH.GamePlayer.Utils
         }
         
         public static int GetInt(int frame, float time, ref NativeList<IntKeyState> states,
-            ref FastNoise noise, int fallbackValue)
+            in RandomSource src, int track, int fallbackValue)
         {
             if (states.Length == 0) return fallbackValue;
             
@@ -55,22 +64,22 @@ namespace BH.GamePlayer.Utils
             if (lowestIndex == highestIndex) // 1 element case
             {
                 var instance = slice[lowestIndex];
-                return instance.GetInt(ref noise, instance.frame);
+                return instance.GetInt(src.Key(track, instance.frame));
             }
             
             // 2 elements case
             var startInstance = slice[lowestIndex];
             var endInstance = slice[highestIndex];
             
-            var startValue = startInstance.GetInt(ref noise, startInstance.frame);
-            var endValue = endInstance.GetInt(ref noise, endInstance.frame);
+            var startValue = startInstance.GetInt(src.Key(track, startInstance.frame));
+            var endValue = endInstance.GetInt(src.Key(track, endInstance.frame));
             
             var t = GetLerpT(time, startInstance.time, endInstance.time, endInstance.ease);
             return (int)math.lerp(startValue, endValue, t);
         }
         
         public static float GetFloat(int frame, float time, ref NativeList<FloatKeyState> states,
-            ref FastNoise noise, float fallbackValue)
+            in RandomSource src, int track, float fallbackValue)
         {
             if (states.Length == 0) return fallbackValue;
             
@@ -80,21 +89,21 @@ namespace BH.GamePlayer.Utils
             if (lowestIndex == highestIndex) // 1 element case
             {
                 var instance = slice[lowestIndex];
-                return instance.GetFloat(ref noise, instance.frame);
+                return instance.GetFloat(src.Key(track, instance.frame));
             }
             
             // 2 elements case
             var startInstance = slice[lowestIndex];
             var endInstance = slice[highestIndex];
             
-            var startValue = startInstance.GetFloat(ref noise, startInstance.frame);
-            var endValue = endInstance.GetFloat(ref noise, endInstance.frame);
+            var startValue = startInstance.GetFloat(src.Key(track, startInstance.frame));
+            var endValue = endInstance.GetFloat(src.Key(track, endInstance.frame));
             
             var t = GetLerpT(time, startInstance.time, endInstance.time, endInstance.ease);
             return math.lerp(startValue, endValue, t);
         }
         public static float GetFloat(int frame, float time, ref NativeSortedList<int, FloatKeyState> states,
-            ref FastNoise noise, float fallbackValue)
+            in RandomSource src, int track, float fallbackValue)
         {
             if (states.Length == 0) return fallbackValue;
             
@@ -103,22 +112,22 @@ namespace BH.GamePlayer.Utils
             if (lowestIndex == highestIndex) // 1 element case
             {
                 var instance = states.GetValueAtIndex(lowestIndex);
-                return instance.GetFloat(ref noise, instance.frame);
+                return instance.GetFloat(src.Key(track, instance.frame));
             }
 
             // 2 elements case
             var startInstance = states.GetValueAtIndex(lowestIndex);
             var endInstance = states.GetValueAtIndex(highestIndex);
             
-            var startValue = startInstance.GetFloat(ref noise, startInstance.frame);
-            var endValue = endInstance.GetFloat(ref noise, endInstance.frame);
+            var startValue = startInstance.GetFloat(src.Key(track, startInstance.frame));
+            var endValue = endInstance.GetFloat(src.Key(track, endInstance.frame));
             
             var t = GetLerpT(time, startInstance.time, endInstance.time, endInstance.ease);
             return math.lerp(startValue, endValue, t);
         }
         
         public static float2 GetFloat2(int frame, float time, ref NativeList<Float2KeyState> states,
-            ref FastNoise noise, float2 fallbackValue)
+            in RandomSource src, int track, float2 fallbackValue)
         {
             if (states.Length == 0) return fallbackValue;
             
@@ -128,21 +137,21 @@ namespace BH.GamePlayer.Utils
             if (lowestIndex == highestIndex) // 1 element case
             {
                 var instance = slice[lowestIndex];
-                return instance.GetFloat2(ref noise, instance.frame);
+                return instance.GetFloat2(src.Key(track, instance.frame));
             }
             
             // 2 elements case
             var startInstance = slice[lowestIndex];
             var endInstance = slice[highestIndex];
             
-            var startValue = startInstance.GetFloat2(ref noise, startInstance.frame);
-            var endValue = endInstance.GetFloat2(ref noise, endInstance.frame);
+            var startValue = startInstance.GetFloat2(src.Key(track, startInstance.frame));
+            var endValue = endInstance.GetFloat2(src.Key(track, endInstance.frame));
             
             var t = GetLerpT(time, startInstance.time, endInstance.time, endInstance.ease);
             return math.lerp(startValue, endValue, t);
         }
         public static float2 GetFloat2(int frame, float time, ref NativeSortedList<int, Float2KeyState> states,
-            ref FastNoise noise, float2 fallbackValue)
+            in RandomSource src, int track, float2 fallbackValue)
         {
             if (states.Length == 0) return fallbackValue;
             
@@ -151,22 +160,22 @@ namespace BH.GamePlayer.Utils
             if (lowestIndex == highestIndex) // 1 element case
             {
                 var instance = states.GetValueAtIndex(lowestIndex);
-                return instance.GetFloat2(ref noise, instance.frame);
+                return instance.GetFloat2(src.Key(track, instance.frame));
             }
 
             // 2 elements case
             var startInstance = states.GetValueAtIndex(lowestIndex);
             var endInstance = states.GetValueAtIndex(highestIndex);
             
-            var startValue = startInstance.GetFloat2(ref noise, startInstance.frame);
-            var endValue = endInstance.GetFloat2(ref noise, endInstance.frame);
+            var startValue = startInstance.GetFloat2(src.Key(track, startInstance.frame));
+            var endValue = endInstance.GetFloat2(src.Key(track, endInstance.frame));
             
             var t = GetLerpT(time, startInstance.time, endInstance.time, endInstance.ease);
             return math.lerp(startValue, endValue, t);
         }
         
         public static float3 GetFloat3(int frame, float time, ref NativeList<Float3KeyState> states,
-            ref FastNoise noise, float3 fallbackValue)
+            in RandomSource src, int track, float3 fallbackValue)
         {
             if (states.Length == 0) return fallbackValue;
             
@@ -176,22 +185,22 @@ namespace BH.GamePlayer.Utils
             if (lowestIndex == highestIndex) // 1 element case
             {
                 var instance = slice[lowestIndex];
-                return instance.GetFloat3(ref noise, instance.frame);
+                return instance.GetFloat3(src.Key(track, instance.frame));
             }
             
             // 2 elements case
             var startInstance = slice[lowestIndex];
             var endInstance = slice[highestIndex];
             
-            var startValue = startInstance.GetFloat3(ref noise, startInstance.frame);
-            var endValue = endInstance.GetFloat3(ref noise, endInstance.frame);
+            var startValue = startInstance.GetFloat3(src.Key(track, startInstance.frame));
+            var endValue = endInstance.GetFloat3(src.Key(track, endInstance.frame));
             
             var t = GetLerpT(time, startInstance.time, endInstance.time, endInstance.ease);
             return math.lerp(startValue, endValue, t);
         }
         
         public static float4 GetFloat4(int frame, float time, ref NativeList<Float4KeyState> states,
-            ref FastNoise noise, float4 fallbackValue)
+            in RandomSource src, int track, float4 fallbackValue)
         {
             if (states.Length == 0) return fallbackValue;
             
@@ -201,22 +210,22 @@ namespace BH.GamePlayer.Utils
             if (lowestIndex == highestIndex) // 1 element case
             {
                 var instance = slice[lowestIndex];
-                return instance.GetFloat4(ref noise, instance.frame);
+                return instance.GetFloat4(src.Key(track, instance.frame));
             }
             
             // 2 elements case
             var startInstance = slice[lowestIndex];
             var endInstance = slice[highestIndex];
             
-            var startValue = startInstance.GetFloat4(ref noise, startInstance.frame);
-            var endValue = endInstance.GetFloat4(ref noise, endInstance.frame);
+            var startValue = startInstance.GetFloat4(src.Key(track, startInstance.frame));
+            var endValue = endInstance.GetFloat4(src.Key(track, endInstance.frame));
             
             var t = GetLerpT(time, startInstance.time, endInstance.time, endInstance.ease);
             return math.lerp(startValue, endValue, t);
         }
         
         public static float4 GetColor3(int frame, float time, ref NativeList<Color3KeyState> states,
-            ref FastNoise noise, ref ThemeMatrix themeMatrix, float4 fallbackValue)
+            in RandomSource src, int track, ref ThemeMatrix themeMatrix, float4 fallbackValue)
         {
             if (states.Length == 0) return fallbackValue;
             
@@ -226,21 +235,21 @@ namespace BH.GamePlayer.Utils
             if (lowestIndex == highestIndex) // 1 element case
             {
                 var instance = slice[lowestIndex];
-                return instance.GetColor3(ref noise, ref themeMatrix, frame);
+                return instance.GetColor3(src.Key(track, instance.frame), ref themeMatrix);
             }
             
             // 2 elements case
             var startInstance = slice[lowestIndex];
             var endInstance = slice[highestIndex];
             
-            var startValue = startInstance.GetColor3(ref noise, ref themeMatrix, frame);
-            var endValue = endInstance.GetColor3(ref noise, ref themeMatrix, frame);
+            var startValue = startInstance.GetColor3(src.Key(track, startInstance.frame), ref themeMatrix);
+            var endValue = endInstance.GetColor3(src.Key(track, endInstance.frame), ref themeMatrix);
             
             var t = GetLerpT(time, startInstance.time, endInstance.time, endInstance.ease);
             return math.lerp(startValue, endValue, t);
         }
         public static float4 GetColor3(int frame, float time, ref NativeSortedList<int, Color3KeyState> states,
-            ref FastNoise noise, ref ThemeMatrix themeMatrix, float4 fallbackValue)
+            in RandomSource src, int track, ref ThemeMatrix themeMatrix, float4 fallbackValue)
         {
             if (states.Length == 0) return fallbackValue;
             
@@ -249,22 +258,22 @@ namespace BH.GamePlayer.Utils
             if (lowestIndex == highestIndex) // 1 element case
             {
                 var instance = states.GetValueAtIndex(lowestIndex);
-                return instance.GetColor3(ref noise, ref themeMatrix, frame);
+                return instance.GetColor3(src.Key(track, instance.frame), ref themeMatrix);
             }
 
             // 2 elements case
             var startInstance = states.GetValueAtIndex(lowestIndex);
             var endInstance = states.GetValueAtIndex(highestIndex);
 
-            var startValue = startInstance.GetColor3(ref noise, ref themeMatrix, frame);
-            var endValue = endInstance.GetColor3(ref noise, ref themeMatrix, frame);
+            var startValue = startInstance.GetColor3(src.Key(track, startInstance.frame), ref themeMatrix);
+            var endValue = endInstance.GetColor3(src.Key(track, endInstance.frame), ref themeMatrix);
 
             var t = GetLerpT(time, startInstance.time, endInstance.time, endInstance.ease);
             return math.lerp(startValue, endValue, t);
         }
         
         public static float4 GetColor4(int frame, float time, ref NativeList<Color4KeyState> states,
-            ref FastNoise noise, ref ThemeMatrix themeMatrix, float4 fallbackValue)
+            in RandomSource src, int track, ref ThemeMatrix themeMatrix, float4 fallbackValue)
         {
             if (states.Length == 0) return fallbackValue;
             
@@ -274,21 +283,21 @@ namespace BH.GamePlayer.Utils
             if (lowestIndex == highestIndex) // 1 element case
             {
                 var instance = slice[lowestIndex];
-                return instance.GetColor4(ref noise, ref themeMatrix, frame);
+                return instance.GetColor4(src.Key(track, instance.frame), ref themeMatrix);
             }
             
             // 2 elements case
             var startInstance = slice[lowestIndex];
             var endInstance = slice[highestIndex];
             
-            var startValue = startInstance.GetColor4(ref noise, ref themeMatrix, frame);
-            var endValue = endInstance.GetColor4(ref noise, ref themeMatrix, frame);
+            var startValue = startInstance.GetColor4(src.Key(track, startInstance.frame), ref themeMatrix);
+            var endValue = endInstance.GetColor4(src.Key(track, endInstance.frame), ref themeMatrix);
             
             var t = GetLerpT(time, startInstance.time, endInstance.time, endInstance.ease);
             return math.lerp(startValue, endValue, t);
         }
         public static float4 GetColor4(int frame, float time, ref NativeSortedList<int, Color4KeyState> states,
-            ref FastNoise noise, ref ThemeMatrix themeMatrix, float4 fallbackValue)
+            in RandomSource src, int track, ref ThemeMatrix themeMatrix, float4 fallbackValue)
         {
             if (states.Length == 0) return fallbackValue;
             
@@ -297,22 +306,22 @@ namespace BH.GamePlayer.Utils
             if (lowestIndex == highestIndex) // 1 element case
             {
                 var instance = states.GetValueAtIndex(lowestIndex);
-                return instance.GetColor4(ref noise, ref themeMatrix, frame);
+                return instance.GetColor4(src.Key(track, instance.frame), ref themeMatrix);
             }
 
             // 2 elements case
             var startInstance = states.GetValueAtIndex(lowestIndex);
             var endInstance = states.GetValueAtIndex(highestIndex);
 
-            var startValue = startInstance.GetColor4(ref noise, ref themeMatrix, frame);
-            var endValue = endInstance.GetColor4(ref noise, ref themeMatrix, frame);
+            var startValue = startInstance.GetColor4(src.Key(track, startInstance.frame), ref themeMatrix);
+            var endValue = endInstance.GetColor4(src.Key(track, endInstance.frame), ref themeMatrix);
 
             var t = GetLerpT(time, startInstance.time, endInstance.time, endInstance.ease);
             return math.lerp(startValue, endValue, t);
         }
 
         public static float4x4 GetColor4X4(int frame, float time, ref NativeList<Color4X4KeyState> states,
-            ref FastNoise noise, ref ThemeMatrix themeMatrix, float4x4 fallbackValue)
+            in RandomSource src, int track, ref ThemeMatrix themeMatrix, float4x4 fallbackValue)
         {
             if (states.Length == 0) return fallbackValue;
             
@@ -322,15 +331,15 @@ namespace BH.GamePlayer.Utils
             if (lowestIndex == highestIndex) // 1 element case
             {
                 var instance = slice[lowestIndex];
-                return instance.GetColor4X4(ref noise, ref themeMatrix, frame);
+                return instance.GetColor4X4(src.Key(track, instance.frame), ref themeMatrix);
             }
             
             // 2 elements case
             var startInstance = slice[lowestIndex];
             var endInstance = slice[highestIndex];
             
-            var startValue = startInstance.GetColor4X4(ref noise, ref themeMatrix, frame);
-            var endValue = endInstance.GetColor4X4(ref noise, ref themeMatrix, frame);
+            var startValue = startInstance.GetColor4X4(src.Key(track, startInstance.frame), ref themeMatrix);
+            var endValue = endInstance.GetColor4X4(src.Key(track, endInstance.frame), ref themeMatrix);
             
             var t = GetLerpT(time, startInstance.time, endInstance.time, endInstance.ease);
             return BHMath.Lerp(startValue, endValue, t);
@@ -367,7 +376,7 @@ namespace BH.GamePlayer.Utils
             themesGroup.Matrices.TryGetValue(themeId, out var matrix) ? matrix : ThemeMatrix.Default;
         
         public static float2 GetShake(int frame, float time, ref NativeList<ShakeState> states,
-            ref FastNoise noise, float2 fallbackValue)
+            in RandomSource src, float2 fallbackValue)
         {
             if (states.Length == 0) return fallbackValue;
             
@@ -377,7 +386,7 @@ namespace BH.GamePlayer.Utils
             if (lowestIndex == highestIndex) // 1 element case
             {
                 var instance = slice[lowestIndex];
-                return instance.GetShake(ref noise, frame);
+                return instance.GetShake(src, frame);
             }
             
             // 2 elements case
@@ -386,10 +395,10 @@ namespace BH.GamePlayer.Utils
             
             var t = GetLerpT(time, startInstance.time, endInstance.time, endInstance.ease);
             var instance2 = ShakeState.lerp(startInstance, endInstance, t);
-            return instance2.GetShake(ref noise, frame);
+            return instance2.GetShake(src, frame);
         }
         public static float2 GetShake(int frame, float time, ref NativeSortedList<int, ShakeState> states,
-            ref FastNoise noise, float2 fallbackValue)
+            in RandomSource src, float2 fallbackValue)
         {
             if (states.Length == 0) return fallbackValue;
             
@@ -398,7 +407,7 @@ namespace BH.GamePlayer.Utils
             if (lowestIndex == highestIndex) // 1 element case
             {
                 var instance = states.GetValueAtIndex(lowestIndex);
-                return instance.GetShake(ref noise, frame);
+                return instance.GetShake(src, frame);
             }
 
             // 2 elements case
@@ -407,7 +416,7 @@ namespace BH.GamePlayer.Utils
             
             var t = GetLerpT(time, startInstance.time, endInstance.time, endInstance.ease);
             var instance2 = ShakeState.lerp(startInstance, endInstance, t);
-            return instance2.GetShake(ref noise, frame);
+            return instance2.GetShake(src, frame);
         }
         
         public static float GetScreenLimit(int frame, float time, ref NativeSortedList<int, ScreenLimitKeyState> states)
@@ -438,7 +447,7 @@ namespace BH.GamePlayer.Utils
         // --------------------------------------------------------------------------------------------------
         
         public static int GetGlobalInt<TInstance>(int frame, float time, ref TInstance instance,
-            ref NativeSlice<IntKeyState> slice, ref FastNoise noise, int fallbackValue)
+            ref NativeSlice<IntKeyState> slice, in RandomSource src, int track, int fallbackValue)
             where TInstance : unmanaged, IInstanceState
         {
             if (slice.Length == 0) return fallbackValue;
@@ -450,7 +459,7 @@ namespace BH.GamePlayer.Utils
             {
                 var state = slice[lowestIndex];
                 var stateFrame = FrameUtils.ToGlobalFrame(state.frame, instance.GetStartFrame());
-                return state.GetInt(ref noise, stateFrame);
+                return state.GetInt(src.Key(track, stateFrame));
             }
             
             // 2 elements case
@@ -458,20 +467,20 @@ namespace BH.GamePlayer.Utils
             var endState = slice[highestIndex];
             
             var startStateFrame = FrameUtils.ToGlobalFrame(startState.frame, instance.GetStartFrame());
-            var startValue = startState.GetInt(ref noise, startStateFrame);
+            var startValue = startState.GetInt(src.Key(track, startStateFrame));
             
             // case if elements stay at same frame, lerp for them doesn't work, use start value
             if (startState.frame == endState.frame) return startValue;
             
             var endStateFrame = FrameUtils.ToGlobalFrame(endState.frame, instance.GetStartFrame());
-            var endValue = endState.GetInt(ref noise, endStateFrame);
+            var endValue = endState.GetInt(src.Key(track, endStateFrame));
             
             var t = GetLerpT(time, instance.GetStartTime(), startState.time, endState.time, endState.ease);
             return (int)math.lerp(startValue, endValue, t);
         }
         
         public static float GetGlobalFloat<TInstance>(int frame, float time, ref TInstance instance,
-            ref NativeSlice<FloatKeyState> slice, ref FastNoise noise, float fallbackValue)
+            ref NativeSlice<FloatKeyState> slice, in RandomSource src, int track, float fallbackValue)
             where TInstance : unmanaged, IInstanceState
         {
             if (slice.Length == 0) return fallbackValue;
@@ -483,7 +492,7 @@ namespace BH.GamePlayer.Utils
             {
                 var state = slice[lowestIndex];
                 var stateFrame = FrameUtils.ToGlobalFrame(state.frame, instance.GetStartFrame());
-                return state.GetFloat(ref noise, stateFrame);
+                return state.GetFloat(src.Key(track, stateFrame));
             }
             
             // 2 elements case
@@ -491,20 +500,20 @@ namespace BH.GamePlayer.Utils
             var endState = slice[highestIndex];
             
             var startStateFrame = FrameUtils.ToGlobalFrame(startState.frame, instance.GetStartFrame());
-            var startValue = startState.GetFloat(ref noise, startStateFrame);
+            var startValue = startState.GetFloat(src.Key(track, startStateFrame));
             
             // case if elements stay at same frame, lerp for them doesn't work, use start value
             if (startState.frame == endState.frame) return startValue;
             
             var endStateFrame = FrameUtils.ToGlobalFrame(endState.frame, instance.GetStartFrame());
-            var endValue = endState.GetFloat(ref noise, endStateFrame);
+            var endValue = endState.GetFloat(src.Key(track, endStateFrame));
             
             var t = GetLerpT(time, instance.GetStartTime(), startState.time, endState.time, endState.ease);
             return math.lerp(startValue, endValue, t);
         }
         
         public static float2 GetGlobalFloat2<TInstance>(int frame, float time, ref TInstance instance,
-            ref NativeSlice<Float2KeyState> slice, ref FastNoise noise, float2 fallbackValue)
+            ref NativeSlice<Float2KeyState> slice, in RandomSource src, int track, float2 fallbackValue)
             where TInstance : unmanaged, IInstanceState
         {
             if (slice.Length == 0) return fallbackValue;
@@ -516,7 +525,7 @@ namespace BH.GamePlayer.Utils
             {
                 var state = slice[lowestIndex];
                 var stateFrame = FrameUtils.ToGlobalFrame(state.frame, instance.GetStartFrame());
-                return state.GetFloat2(ref noise, stateFrame);
+                return state.GetFloat2(src.Key(track, stateFrame));
             }
             
             // 2 elements case
@@ -524,20 +533,20 @@ namespace BH.GamePlayer.Utils
             var endState = slice[highestIndex];
             
             var startStateFrame = FrameUtils.ToGlobalFrame(startState.frame, instance.GetStartFrame());
-            var startValue = startState.GetFloat2(ref noise, startStateFrame);
+            var startValue = startState.GetFloat2(src.Key(track, startStateFrame));
             
             // case if elements stay at same frame, lerp for them doesn't work, use start value
             if (startState.frame == endState.frame) return startValue;
             
             var endStateFrame = FrameUtils.ToGlobalFrame(endState.frame, instance.GetStartFrame());
-            var endValue = endState.GetFloat2(ref noise, endStateFrame);
+            var endValue = endState.GetFloat2(src.Key(track, endStateFrame));
             
             var t = GetLerpT(time, instance.GetStartTime(), startState.time, endState.time, endState.ease);
             return math.lerp(startValue, endValue, t);
         }
         
         public static float3 GetGlobalFloat3<TInstance>(int frame, float time, ref TInstance instance,
-            ref NativeSlice<Float3KeyState> slice, ref FastNoise noise, float3 fallbackValue)
+            ref NativeSlice<Float3KeyState> slice, in RandomSource src, int track, float3 fallbackValue)
             where TInstance : unmanaged, IInstanceState
         {
             if (slice.Length == 0) return fallbackValue;
@@ -549,7 +558,7 @@ namespace BH.GamePlayer.Utils
             {
                 var state = slice[lowestIndex];
                 var stateFrame = FrameUtils.ToGlobalFrame(state.frame, instance.GetStartFrame());
-                return state.GetFloat3(ref noise, stateFrame);
+                return state.GetFloat3(src.Key(track, stateFrame));
             }
             
             // 2 elements case
@@ -557,20 +566,20 @@ namespace BH.GamePlayer.Utils
             var endState = slice[highestIndex];
             
             var startStateFrame = FrameUtils.ToGlobalFrame(startState.frame, instance.GetStartFrame());
-            var startValue = startState.GetFloat3(ref noise, startStateFrame);
+            var startValue = startState.GetFloat3(src.Key(track, startStateFrame));
             
             // case if elements stay at same frame, lerp for them doesn't work, use start value
             if (startState.frame == endState.frame) return startValue;
             
             var endStateFrame = FrameUtils.ToGlobalFrame(endState.frame, instance.GetStartFrame());
-            var endValue = endState.GetFloat3(ref noise, endStateFrame);
+            var endValue = endState.GetFloat3(src.Key(track, endStateFrame));
             
             var t = GetLerpT(time, instance.GetStartTime(), startState.time, endState.time, endState.ease);
             return math.lerp(startValue, endValue, t);
         }
         
         public static float4 GetGlobalFloat4<TInstance>(int frame, float time, ref TInstance instance,
-            ref NativeSlice<Float4KeyState> slice, ref FastNoise noise, float4 fallbackValue)
+            ref NativeSlice<Float4KeyState> slice, in RandomSource src, int track, float4 fallbackValue)
             where TInstance : unmanaged, IInstanceState
         {
             if (slice.Length == 0) return fallbackValue;
@@ -582,7 +591,7 @@ namespace BH.GamePlayer.Utils
             {
                 var state = slice[lowestIndex];
                 var stateFrame = FrameUtils.ToGlobalFrame(state.frame, instance.GetStartFrame());
-                return state.GetFloat4(ref noise, stateFrame);
+                return state.GetFloat4(src.Key(track, stateFrame));
             }
             
             // 2 elements case
@@ -590,20 +599,20 @@ namespace BH.GamePlayer.Utils
             var endState = slice[highestIndex];
             
             var startStateFrame = FrameUtils.ToGlobalFrame(startState.frame, instance.GetStartFrame());
-            var startValue = startState.GetFloat4(ref noise, startStateFrame);
+            var startValue = startState.GetFloat4(src.Key(track, startStateFrame));
             
             // case if elements stay at same frame, lerp for them doesn't work, use start value
             if (startState.frame == endState.frame) return startValue;
             
             var endStateFrame = FrameUtils.ToGlobalFrame(endState.frame, instance.GetStartFrame());
-            var endValue = endState.GetFloat4(ref noise, endStateFrame);
+            var endValue = endState.GetFloat4(src.Key(track, endStateFrame));
             
             var t = GetLerpT(time, instance.GetStartTime(), startState.time, endState.time, endState.ease);
             return math.lerp(startValue, endValue, t);
         }
         
         public static float4 GetGlobalColor4<TInstance>(int frame, float time, ref TInstance instance,
-            ref NativeSlice<Color4KeyState> slice, ref FastNoise noise, ref ThemeMatrix themeMatrix, float4 fallbackValue)
+            ref NativeSlice<Color4KeyState> slice, in RandomSource src, int track, ref ThemeMatrix themeMatrix, float4 fallbackValue)
             where TInstance : unmanaged, IInstanceState
         {
             if (slice.Length == 0) return fallbackValue;
@@ -615,7 +624,7 @@ namespace BH.GamePlayer.Utils
             {
                 var state = slice[lowestIndex];
                 var stateFrame = FrameUtils.ToGlobalFrame(state.frame, instance.GetStartFrame());
-                return state.GetColor4(ref noise, ref themeMatrix, stateFrame);
+                return state.GetColor4(src.Key(track, stateFrame), ref themeMatrix);
             }
             
             // 2 elements case
@@ -623,20 +632,20 @@ namespace BH.GamePlayer.Utils
             var endState = slice[highestIndex];
             
             var startStateFrame = FrameUtils.ToGlobalFrame(startState.frame, instance.GetStartFrame());
-            var startValue = startState.GetColor4(ref noise, ref themeMatrix, startStateFrame);
+            var startValue = startState.GetColor4(src.Key(track, startStateFrame), ref themeMatrix);
             
             // case if elements stay at same frame, lerp for them doesn't work, use start value
             if (startState.frame == endState.frame) return startValue;
 
             var endStateFrame = FrameUtils.ToGlobalFrame(endState.frame, instance.GetStartFrame());
-            var endValue = endState.GetColor4(ref noise, ref themeMatrix, endStateFrame);
+            var endValue = endState.GetColor4(src.Key(track, endStateFrame), ref themeMatrix);
             
             var t = GetLerpT(time, instance.GetStartTime(), startState.time, endState.time, endState.ease);
             return math.lerp(startValue, endValue, t);
         }
         
         public static float4x4 GetGlobalColor4X4<TInstance>(int frame, float time, ref TInstance instance,
-            ref NativeSlice<Color4X4KeyState> slice, ref FastNoise noise, ref ThemeMatrix themeMatrix, float4x4 fallbackValue)
+            ref NativeSlice<Color4X4KeyState> slice, in RandomSource src, int track, ref ThemeMatrix themeMatrix, float4x4 fallbackValue)
             where TInstance : unmanaged, IInstanceState
         {
             if (slice.Length == 0) return fallbackValue;
@@ -648,7 +657,7 @@ namespace BH.GamePlayer.Utils
             {
                 var state = slice[lowestIndex];
                 var stateFrame = FrameUtils.ToGlobalFrame(state.frame, instance.GetStartFrame());
-                return state.GetColor4X4(ref noise, ref themeMatrix, stateFrame);
+                return state.GetColor4X4(src.Key(track, stateFrame), ref themeMatrix);
             }
             
             // 2 elements case
@@ -656,20 +665,20 @@ namespace BH.GamePlayer.Utils
             var endState = slice[highestIndex];
             
             var startStateFrame = FrameUtils.ToGlobalFrame(startState.frame, instance.GetStartFrame());
-            var startValue = startState.GetColor4X4(ref noise, ref themeMatrix, startStateFrame);
+            var startValue = startState.GetColor4X4(src.Key(track, startStateFrame), ref themeMatrix);
             
             // case if elements stay at same frame, lerp for them doesn't work, use start value
             if (startState.frame == endState.frame) return startValue;
 
             var endStateFrame = FrameUtils.ToGlobalFrame(endState.frame, instance.GetStartFrame());
-            var endValue = endState.GetColor4X4(ref noise, ref themeMatrix, endStateFrame);
+            var endValue = endState.GetColor4X4(src.Key(track, endStateFrame), ref themeMatrix);
             
             var t = GetLerpT(time, instance.GetStartTime(), startState.time, endState.time, endState.ease);
             return BHMath.Lerp(startValue, endValue, t);
         }
         
         public static float4 GetGlobalUV<TInstance>(int frame, float time, ref TInstance instance,
-            ref NativeSlice<Float4KeyState> slice, ref FastNoise noise, float4 fallbackValue)
+            ref NativeSlice<Float4KeyState> slice, in RandomSource src, int track, float4 fallbackValue)
             where TInstance : unmanaged, IInstanceState
         {
             if (slice.Length == 0) return fallbackValue;
@@ -681,7 +690,7 @@ namespace BH.GamePlayer.Utils
             {
                 var state = slice[lowestIndex];
                 var stateFrame = FrameUtils.ToGlobalFrame(state.frame, instance.GetStartFrame());
-                return state.GetFloat4(ref noise, stateFrame);
+                return state.GetFloat4(src.Key(track, stateFrame));
             }
             
             // 2 elements case
@@ -689,13 +698,13 @@ namespace BH.GamePlayer.Utils
             var endState = slice[highestIndex];
             
             var startStateFrame = FrameUtils.ToGlobalFrame(startState.frame, instance.GetStartFrame());
-            var startValue = startState.GetFloat4(ref noise, startStateFrame);
+            var startValue = startState.GetFloat4(src.Key(track, startStateFrame));
             
             // case if elements stay at same frame, lerp for them doesn't work, use start value
             if (startState.frame == endState.frame) return startValue;
 
             var endStateFrame = FrameUtils.ToGlobalFrame(endState.frame, instance.GetStartFrame());
-            var endValue = endState.GetFloat4(ref noise, endStateFrame);
+            var endValue = endState.GetFloat4(src.Key(track, endStateFrame));
             
             var t = GetLerpT(time, instance.GetStartTime(), startState.time, endState.time, endState.ease);
             return math.lerp(startValue, endValue, t);

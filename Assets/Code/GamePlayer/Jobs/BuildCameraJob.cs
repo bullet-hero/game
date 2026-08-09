@@ -1,5 +1,6 @@
 ﻿using BH.Core.Models;
 using BH.Core.Models.Groups;
+using BH.Core.Utils;
 using BH.GamePlayer.Models.Groups;
 using BH.GamePlayer.Utils;
 using BH.Shared;
@@ -22,11 +23,13 @@ namespace BH.GamePlayer.Jobs
 
         public void Execute()
         {
-            var position = FrameMath.GetFloat2(Data.Frame, Data.Time, ref Camera.Positions, ref Settings.Noise, defaults.position);
-            var rotation = FrameMath.GetFloat(Data.Frame, Data.Time, ref Camera.Rotations, ref Settings.Noise, defaults.rotation);
-            var zoom = FrameMath.GetFloat(Data.Frame, Data.Time, ref Camera.Zooms, ref Settings.Noise, defaults.cameraZoom);
-            var pivot = FrameMath.GetFloat2(Data.Frame, Data.Time, ref Camera.Pivots, ref Settings.Noise, defaults.pivot);
-            var shake = FrameMath.GetShake(Data.Frame, Data.Time, ref Camera.Shakes, ref Settings.Noise, defaults.shake);
+            var src = RandomSource.Global(Settings.Seed);
+
+            var position = FrameMath.GetFloat2(Data.Frame, Data.Time, ref Camera.Positions, src, RandomTracks.Camera_Position, defaults.position);
+            var rotation = FrameMath.GetFloat(Data.Frame, Data.Time, ref Camera.Rotations, src, RandomTracks.Camera_Rotation, defaults.rotation);
+            var zoom = FrameMath.GetFloat(Data.Frame, Data.Time, ref Camera.Zooms, src, RandomTracks.Camera_Zoom, defaults.cameraZoom);
+            var pivot = FrameMath.GetFloat2(Data.Frame, Data.Time, ref Camera.Pivots, src, RandomTracks.Camera_Pivot, defaults.pivot);
+            var shake = FrameMath.GetShake(Data.Frame, Data.Time, ref Camera.Shakes, src, defaults.shake);
             
             var targetAspect = FrameMath.GetScreenLimit(Data.Frame, Data.Time, ref Camera.ScreenLimits);
             var screenSize = new float2(targetAspect * zoom, zoom);

@@ -18,15 +18,15 @@ Almost everything in `Core` exists to convert between two shapes of the same dat
    managed-class, human-editable level format (`Level`, `RectObject`/`TextureObject`/`EffectObject`/
    `TextObject`, `LevelTrack`, keyframe/value types like `FloatKey`, `Vector2Value`, `FloatMinMax`).
    Values can be constants, `RandomMinMax[Step]`, or `RandomCircle` (see `IFloat`/`IInt`/`IVector2`
-   etc. in the SDK) — resolved *once* when loaded, via `LevelValuesExtensions`/`LevelStateValuesExtensions`
-   (`GetFloat`/`GetVector2`/... using `UnityEngine.Random`).
+   etc. in the SDK). `LevelStateValuesExtensions` converts them into runtime structs and **preserves
+   the tag** — it does not resolve anything; the parallel `UnityEngine.Random`-based resolvers that
+   used to live there are gone (see "Determinism" below).
 2. **Runtime state** (`Core.Models.*`) — flat, `unmanaged`, DOTS/Burst-friendly structs held in
    `NativeCollections` inside `LevelState`. Values keep their "random" tag alive as a `*KeyState`
-   (`FloatKeyState`, `Float2KeyState`, ...) so `GamePlayer`'s per-frame jobs can re-roll
-   noise-seeded randomness every frame via `StateValuesExtensions.GetFloat/GetFloat2/...(ref FastNoise, frame)`
-   instead of freezing it once at load — this is why `Core`'s conversion constructors
-   (`FloatKeyState(FloatKey, framerate)`, `Float2KeyState(...)`, ...) exist per-field, not as one
-   generic mapper.
+   (`FloatKeyState`, `Float2KeyState`, ...) so `GamePlayer`'s per-frame jobs resolve them by key
+   (`StateValuesExtensions.GetFloat/GetFloat2/...(in RandomKey)`) instead of freezing one roll at
+   load — this is why `Core`'s conversion constructors (`FloatKeyState(FloatKey, framerate)`,
+   `Float2KeyState(...)`, ...) exist per-field, not as one generic mapper.
 
 `LevelStateBuilder` (`Assets/Code/Core/LevelStateBuilder.cs`) is the single place that walks a
 freshly-loaded SDK `Level` and populates a `LevelState` with all of the above — read it first when
@@ -130,8 +130,8 @@ touching level load/save or the runtime data model, it's the map of which SDK ty
   `Services/GameResourceMetaRegistry`, never off `GameResources` directly).
 - **Utils/** — static math/helper classes: `EffectGameStatic`/`AudioGameStatic` (shader-property/
   mixer-parameter index tables, see "Files that punch above their size"), `CameraMath`,
-  `ComponentUtils`, `CompositeShapeUtils`, `Easings`, `LayerMath` (see below), `NoiseUtils`,
-  `PathUtils`, `ResourceUtils`, `StringMath`, `UIMath`, `WebRequestUtils`.
+  `ComponentUtils`, `CompositeShapeUtils`, `Easings`, `LayerMath` (see below), `RandomTracks`
+  (see "Determinism"), `PathUtils`, `ResourceUtils`, `StringMath`, `UIMath`, `WebRequestUtils`.
   - **`LayerMath.GetGlobalLayer(objectId|obj, IObjectScope)`** is the edit-time counterpart of what
     `RectTransform2D.Apply` already does at runtime (`layer += parent.layer`): `Layer` is local to an
     object's immediate parent *everywhere*, so anything that needs a real draw order must sum the
@@ -140,6 +140,10 @@ touching level load/save or the runtime data model, it's the map of which SDK ty
     for an object not yet inserted into the scope (timeline rebuild loops, creation previews). It
     guards against parent cycles by object count and `BHLogger.LogWarning`s instead of hanging —
     the SDK's `RuleParentObjectIdValid` doesn't check for cycles yet.
+    A third, **native** overload `(objectId, in NativeHashMap Id2ParentId, in NativeHashMap Layers)`
+    is the per-frame twin used by `BuildInstancesJob` to key randomness (see "Determinism") — same
+    result, bounded by `LevelRules.MaxObjectDepth` instead of by the object count, and silent rather
+    than logging, since it runs inside a job.
   - **`HierarchyMath`** is `LayerMath`'s depth counterpart and the single owner of the parent-depth
     budget: `GetDepth` (chain length **including the object itself** — so an object parented under X
     has exactly `GetDepth(X)` ancestors), `GetSubtreeHeight`, `GetTemplateDepth`, and the two
@@ -150,13 +154,15 @@ touching level load/save or the runtime data model, it's the map of which SDK ty
     occupy, and `GamePlayer.Tests/ParentDepthBudgetTests` pins the two constants together. Every walk
     is bounded, since author data can be cyclic.
 - **Extensions/** — static extension methods operating across the two data shapes (see "Mental
-  model" above): `LevelValuesExtensions`/`LevelStateValuesExtensions` (SDK value → `*State`, one-shot
-  `UnityEngine.Random`), `StateValuesExtensions` (noise-seeded per-frame resolver),
+  model" above): `LevelValuesExtensions`/`LevelStateValuesExtensions` (SDK value → `*State`,
+  tag-preserving conversion only), `StateValuesExtensions` (the key-addressed resolver, see
+  "Determinism"),
   `StateValuesEquatable` (generic `Equals`/`GetHashCode` per `*State`), `EffectStateValuesExtensions`/
   `PostProcessingStateValuesExtensions` (the reverse `*State` → SDK round-trip, used by the in-game
   editor's Effect/PostProcessing inspectors).
 - **Tests/** — `Core.Tests.asmdef`, EditMode/NUnit (`FileLoaderServiceEnvelopeTests`,
-  `LayerMathTests`, `PathUtilsTests`).
+  `LayerMathTests`, `PathUtilsTests`, `RandomResolveTests`/`SettingsGroupSeedTests` — the two that
+  pin "Determinism" below).
 
 ## `LevelState` and the Groups pattern
 
@@ -165,8 +171,8 @@ the whole app session (constructed once in `RootScope`/wherever `LevelPlayer` is
 mutated in place as levels open/close. It's a flat bag of `Group` sub-structs, each an independent
 `IDisposable` wrapper around one or more `NativeCollections`:
 
-- `Settings` (`SettingsGroup`) — `Framerate` + the per-level `FastNoise` seed (reseeded every
-  `Set`/`SetDefault`, i.e. every level load).
+- `Settings` (`SettingsGroup`) — `Framerate` + the level's resolved random `Seed` (see
+  "Determinism" below; never zero once resolved).
 - `Ids` (`IdsGroup`) — **`Frame2Id` holds the RESOLVED span** (`Utils/FrameSpanFitMath.TryResolve`:
   the authored span clipped by every ancestor), while `Instances`' `RectInstance.startFrame` holds
   the **authored** one, because keyframes are stored local to it — see `LevelStateBuilder.AddObject`,
@@ -314,6 +320,56 @@ for level open/save/delete — see their SDK-facing `Level`/`LevelMeta`/`LevelMe
   recycle the negative-range/Guid ids used by inframe objects (see "Inframe objects" above); `Get`/
   `Return` are the only entry points, never construct an inframe id by hand.
 
+## Determinism: how a random value is resolved
+
+Every `RandomMinMax[Step]`/`RandomRect[Step]`/`RandomCircle`/`Color*MinMax` in a level resolves to a
+number **addressed by what the author typed**, not drawn from a stream. Nothing advances, so order,
+threading and frame skipping change nothing:
+
+```
+value = HashRandom.Hash(seed, frame, layer, startFrame, track, channel)
+```
+
+- **`RandomSource`** (`Models/RandomSource.cs`) is the constant half — `Seed` plus the object's
+  **effective** `Layer` (its own plus every ancestor's) and its span's `StartFrame` (`ForObject`), an
+  audio track's `AudioLayer` plus its span start (`ForTrack`), or neither for level-global event
+  tracks (`Global`). Deliberately **not** `ObjectId`: an id is invisible in the editor and unstable
+  across copy/paste, so an author could never reproduce a roll by reproducing the layout. The
+  effective layer is what an author reads an object's depth as, so two children of different parents
+  differ even when both carry the same local number — and reparenting a subtree rerolls it, which is
+  consistent with a reparent moving the whole thing in draw order. The trade-off is real and
+  intended — two objects sharing an effective layer *and* a start frame draw the same numbers, which
+  one keystroke separates.
+  - At runtime it comes from **`Utils/LayerMath.GetGlobalLayer(objectId, id2ParentId, layers)`**, the
+    native twin of the managed `IObjectScope` overloads. It walks the **model** chain
+    (`LevelState.Ids.Id2ParentId`), not the frame's `ParentFrameIndexes` the way
+    `BuildInstancesParentingJob` does, so an ancestor that isn't alive this frame still contributes
+    and a value can't change just because a parent scrolled out of frame.
+- **`RandomKey`** (`Models/RandomKey.cs`) adds the track and the **keyframe's** frame. A random value
+  is drawn once per keyframe and then interpolated like any other keyframe pair, so it reads as a
+  value the author placed rather than as per-frame noise. `GetShake` is the deliberate exception.
+- **`Utils/RandomTracks.cs`** holds the track ids, banded per family (object / camera /
+  post-processing / audio / effect). Effect fields are computed from `EffectGameStatic.Index_*`
+  rather than restated. **Append, never renumber** — a track id is part of what a level looks like.
+- **Seed resolution has three tiers**, highest first: the launch override
+  (`LevelPlayerInfo.Seed`, threaded through `LevelStateBuilder.AddLevel(..., seedOverride)`), the
+  level's own `LevelSettings.Seed`, then a freshly generated number. `LevelRules.NullSeed` (0)
+  means "not set" at both authored tiers and is the default everywhere, so an ordinary level still
+  rerolls on every load. `SettingsGroup.Set`/`ResolveSeed` own that ladder, and both authored tiers
+  are `LevelRules.AssertSeedInput`ed rather than clamped — folding an out-of-range number to 0 would
+  turn a pinned run into an unpinned one, which is the failure the ladder exists to prevent.
+- **`SettingsGroup.GenerateSeed()` is the only place a seed is DRAWN.** Every "Randomize" button and
+  the generated tier alike go through it, so the `[LevelRules.MinValidSeed, MaxValidSeed]` guarantee
+  holds in one place instead of at each call site (a second `Random.Range` spelled out inline is how
+  one of them ends up able to produce `NullSeed`). It is also the **only** `UnityEngine.Random` call
+  left on the playback path, and it runs once per level load. `PlayerService.RegenerateSeed` is the
+  editor-only extra caller: it rerolls `LevelState`'s seed **without** touching the model, so it is
+  not undoable and a reload resolves the ladder from scratch again.
+
+`Shared`'s `HashRandom` is the hash itself (xxHash32 mixing, stateless, Burst-friendly). It replaced
+`FastNoise` white noise, which was a hash underneath but took float coordinates and forced callers to
+separate channels by argument position — hence the deleted `Utils/NoiseUtils.cs`.
+
 ## Conventions specific to this folder
 
 - **Groups own `NativeCollections`, always `Allocator.Persistent`, always disposed in `Dispose()`**
@@ -323,13 +379,8 @@ for level open/save/delete — see their SDK-facing `Level`/`LevelMeta`/`LevelMe
   in a `NativeListedHashMap` (one *list* per object, for animated fields); a plain `State` has no
   frame/time and lives in a `NativeHashMap` (one *value* per object/id, for non-animated config like
   `EffectCoreState` or `ScreenLimitState`). Don't reach for a `KeyState` where a `State` will do.
-- **Resolving a tagged value never bypasses `StateValuesExtensions`/`LevelStateValuesExtensions`.**
-  `StateValuesExtensions.GetFloat/GetFloat2/GetFloat3/GetFloat4/GetInt/GetColor4/GetColor4X4<T>(ref
-  FastNoise, frame)` is the noise-seeded per-frame resolver used at runtime (`Core.Models.KeyStates`,
-  called from `GamePlayer` jobs); `LevelStateValuesExtensions.GetFloat/GetVector2/...(this IFloat/...)`
-  is the one-shot `UnityEngine.Random`-based resolver used when first converting an SDK value into a
-  `*KeyState`/`*State` at load time (`LevelStateBuilder`'s call chain). Never call `UnityEngine.Random`
-  directly on a per-frame path — it isn't deterministic/replayable the way `FastNoise` is.
+- **`StateValuesExtensions.Get*(in RandomKey)` is the ONLY resolver.** There is no second way to
+  turn a tagged value into a number — see "Determinism" below for the key and where it comes from.
   `StateValuesEquatable` provides matching `EqualsXxx`/`GetHashCodeXxx<T>` — use these instead of
   hand-rolling equality for any `*State` used as a dictionary key or dirty-check.
   `EqualsColor4X4`/`GetHashCodeColor4X4` compare all four corners element-by-element — an 8-corner
@@ -362,7 +413,7 @@ for level open/save/delete — see their SDK-facing `Level`/`LevelMeta`/`LevelMe
   SDK type feeds which `Core.Models.Groups.*` field", and to add support for a new object/data type.
 - `LevelState.cs` — the root runtime struct; short, but its constructor/`Dispose` pairing is the
   template every Group and every future group addition must match exactly.
-- `Extensions/StateValuesExtensions.cs` — the noise-seeded per-frame resolver for every tagged value
+- `Extensions/StateValuesExtensions.cs` — the key-addressed resolver for every tagged value
   type (`Value`/`RandomMinMax[Step]`/`RandomCircle`); the one file that defines what "resolving a
   keyframe" actually means at runtime.
 - `Extensions/StateValuesEquatable.cs` — generic `Equals`/`GetHashCode` for every tagged `*State`

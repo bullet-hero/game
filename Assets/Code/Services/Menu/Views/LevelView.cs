@@ -1,6 +1,8 @@
 using BH.Core.Extensions;
+using BH.Core.Models.Groups;
 using BH.Core.Utils;
 using BH.GamePlayer.Models;
+using BH.SDK.Rules;
 using BH.Services.Root;
 using BH.Services.Root.Services;
 using BH.Services.Shared;
@@ -39,6 +41,9 @@ namespace BH.Services.Menu.Views
         private readonly PlayerSpeedOptionsView _speedOptionsView;
         private readonly Toggle _checkpointsToggle;
         private readonly Toggle _autoLevelToggle;
+        private readonly IntegerField _seed;
+        private readonly Button _seedRandomize;
+        private readonly Button _seedClear;
 
         public LevelView(GameData gameData, ScopeManager scopeManager,
             LevelAuthorsView authorsView, LevelLicensesView licensesView,
@@ -64,6 +69,9 @@ namespace BH.Services.Menu.Views
             _speedOptionsView = new PlayerSpeedOptionsView(_playerInfo.Speed, root.Q("speed-options"));
             _checkpointsToggle = root.Q<Toggle>("checkpoints-toggle");
             _autoLevelToggle = root.Q<Toggle>("auto-level-toggle");
+            _seed = root.Q<IntegerField>("seed-value");
+            _seedRandomize = root.Q<Button>("seed-randomize");
+            _seedClear = root.Q<Button>("seed-clear");
         }
 
         protected override void InitializeImpl()
@@ -73,6 +81,8 @@ namespace BH.Services.Menu.Views
             _play.RegisterCallback<ClickEvent>(Play);
             _authors.RegisterCallback<ClickEvent>(OpenAuthors);
             _licenses.RegisterCallback<ClickEvent>(OpenLicenses);
+            _seedRandomize.RegisterCallback<ClickEvent>(RandomizeSeed);
+            _seedClear.RegisterCallback<ClickEvent>(ClearSeed);
         }
         protected override void DisposeImpl()
         {
@@ -81,7 +91,15 @@ namespace BH.Services.Menu.Views
             _play.UnregisterCallback<ClickEvent>(Play);
             _authors.UnregisterCallback<ClickEvent>(OpenAuthors);
             _licenses.UnregisterCallback<ClickEvent>(OpenLicenses);
+            _seedRandomize.UnregisterCallback<ClickEvent>(RandomizeSeed);
+            _seedClear.UnregisterCallback<ClickEvent>(ClearSeed);
         }
+
+        // Both only touch the field - this screen commits nothing until Play, so there is no
+        // operation and nothing to undo, unlike the identically named pair on the editor's Core tab
+        // which edits the level's own stored seed.
+        private void RandomizeSeed(ClickEvent e) => _seed.value = SettingsGroup.GenerateSeed();
+        private void ClearSeed(ClickEvent e) => _seed.value = LevelRules.NullSeed;
 
         protected override void ShowImpl()
         {
@@ -104,6 +122,7 @@ namespace BH.Services.Menu.Views
             _speedOptionsView.SetValueWithoutNotify(_playerInfo.Speed);
             _checkpointsToggle.value = _playerInfo.UseCheckpoints;
             _autoLevelToggle.value = _playerInfo.AutoLevel;
+            _seed.value = _playerInfo.Seed;
         }
         protected override void HideImpl()
         {
@@ -145,8 +164,13 @@ namespace BH.Services.Menu.Views
         private void Play(ClickEvent e)
         {
             CloseModals();
+
+            // A negative seed is not a second "unset" - it is a typo, and clamping it to unset is
+            // the only reading that cannot silently pin a run to a number nobody chose.
+            var seed = LevelRules.ClampSeed(_seed.value);
+
             _gameData.SetPlayerInfo(new LevelPlayerInfo(_checkpointsToggle.value,
-                _autoLevelToggle.value, _lifeOptionsView.LifeCount, _speedOptionsView.Speed, LaunchSource.Menu));
+                _autoLevelToggle.value, _lifeOptionsView.LifeCount, _speedOptionsView.Speed, seed, LaunchSource.Menu));
             _scopeManager.Load("Game");
         }
     }

@@ -15,7 +15,11 @@ namespace BH.Core.Models.Instances
         public float OffsetTime;
         public AudioResourceId AudioResourceId;
         public bool ActiveEffects;
-        
+
+        /// <summary> Authored audio layer - carried only so this track's random values can be keyed
+        /// by it, exactly like an object's Layer keys its own (see RandomSource). </summary>
+        public int AudioLayer;
+
         public AudioInstance(LevelTrack value, int framerate)
         {
             StartFrame = value.Span.StartFrame;
@@ -25,6 +29,7 @@ namespace BH.Core.Models.Instances
             OffsetTime = value.OffsetTime;
             AudioResourceId = value.AudioResourceId;
             ActiveEffects = value.Effects.Active;
+            AudioLayer = value.AudioLayer;
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]

@@ -100,7 +100,7 @@ namespace Test
                     layer = index * TestRender.ZCoefficient, // test "orderInLayer" analog
                 };
                 _clr[index] = GetClr(index);
-                _speeds[index] = BHMath.Redistribute(_noise.GetWhiteNoise(index, index, 0f),
+                _speeds[index] = BHMath.Remap(_noise.GetWhiteNoise(index, index, 0f),
                     -1f, 1f, _speedRotate.x, _speedRotate.y);
                 
                 ecb.SetComponent(_entities[index], new LocalToWorld { Value = _transforms[index].GetRootMatrix() });
@@ -112,18 +112,18 @@ namespace Test
         }
         private float2 GetPos(int index)
         {
-            var lerpX = BHMath.Redistribute_m11_01(_noise.GetWhiteNoise(index, 0f, 0f));
-            var lerpY = BHMath.Redistribute_m11_01(_noise.GetWhiteNoise(0f, index, 0f));
+            var lerpX = BHMath.Remap_m11_01(_noise.GetWhiteNoise(index, 0f, 0f));
+            var lerpY = BHMath.Remap_m11_01(_noise.GetWhiteNoise(0f, index, 0f));
             var x = Mathf.LerpUnclamped(_borderX.x, _borderX.y, lerpX);
             var y = Mathf.LerpUnclamped(_borderY.x, _borderY.y, lerpY);
             return new float2(x, y);
         }
         private float4 GetClr(int index)
         {
-            var r = BHMath.Redistribute_m11_01(_noise.GetWhiteNoise(-index, 0f, 0f));
-            var g = BHMath.Redistribute_m11_01(_noise.GetWhiteNoise(0f, -index, 0f));
-            var b = BHMath.Redistribute_m11_01(_noise.GetWhiteNoise(0f, 0f, -index));
-            var a = BHMath.Redistribute_m11_01(_noise.GetWhiteNoise(0f, 0f, index));
+            var r = BHMath.Remap_m11_01(_noise.GetWhiteNoise(-index, 0f, 0f));
+            var g = BHMath.Remap_m11_01(_noise.GetWhiteNoise(0f, -index, 0f));
+            var b = BHMath.Remap_m11_01(_noise.GetWhiteNoise(0f, 0f, -index));
+            var a = BHMath.Remap_m11_01(_noise.GetWhiteNoise(0f, 0f, index));
             return new float4(r, g, b, a);
         }
 

@@ -427,7 +427,7 @@ namespace BH.Shared.Tests
         [Category(Metadata.Category.VeryEasy)]
         public void Redistribute_Float_MapsLinearly()
         {
-            Assert.AreEqual(50f, BHMath.Redistribute(5f, 0f, 10f, 0f, 100f), Epsilon);
+            Assert.AreEqual(50f, BHMath.Remap(5f, 0f, 10f, 0f, 100f), Epsilon);
         }
 
         [Test]
@@ -436,8 +436,8 @@ namespace BH.Shared.Tests
         [Category(Metadata.Category.VeryEasy)]
         public void Redistribute_Float_AtSourceBounds_MapsToDestBounds()
         {
-            Assert.AreEqual(-5f, BHMath.Redistribute(0f, 0f, 10f, -5f, 5f), Epsilon);
-            Assert.AreEqual(5f, BHMath.Redistribute(10f, 0f, 10f, -5f, 5f), Epsilon);
+            Assert.AreEqual(-5f, BHMath.Remap(0f, 0f, 10f, -5f, 5f), Epsilon);
+            Assert.AreEqual(5f, BHMath.Remap(10f, 0f, 10f, -5f, 5f), Epsilon);
         }
 
         [Test]
@@ -446,7 +446,7 @@ namespace BH.Shared.Tests
         [Category(Metadata.Category.VeryEasy)]
         public void Redistribute_Float2_MapsEachAxisIndependently()
         {
-            var result = BHMath.Redistribute(new float2(5f, 2f), float2.zero, new float2(10f, 4f), float2.zero, new float2(100f, 10f));
+            var result = BHMath.Remap(new float2(5f, 2f), float2.zero, new float2(10f, 4f), float2.zero, new float2(100f, 10f));
             Assert.AreEqual(new float2(50f, 5f), result);
         }
 
@@ -456,9 +456,9 @@ namespace BH.Shared.Tests
         [Category(Metadata.Category.VeryEasy)]
         public void Redistribute_m11_01_MapsRange()
         {
-            Assert.AreEqual(0f, BHMath.Redistribute_m11_01(-1f), Epsilon);
-            Assert.AreEqual(0.5f, BHMath.Redistribute_m11_01(0f), Epsilon);
-            Assert.AreEqual(1f, BHMath.Redistribute_m11_01(1f), Epsilon);
+            Assert.AreEqual(0f, BHMath.Remap_m11_01(-1f), Epsilon);
+            Assert.AreEqual(0.5f, BHMath.Remap_m11_01(0f), Epsilon);
+            Assert.AreEqual(1f, BHMath.Remap_m11_01(1f), Epsilon);
         }
 
         // ==================== GetAngleZ / RotateX/Y/Z ====================

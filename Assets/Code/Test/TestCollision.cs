@@ -39,7 +39,7 @@ namespace Test
             foreach (var body in _bodies)
             {
                 body.CreateShape(circleDefinition);
-                body.position = spawnBounds.Random();
+                body.position = spawnBounds.Random(Random.value, Random.value);
                 body.transformWriteMode = Unity.U2D.Physics.PhysicsBody.TransformWriteMode.Off;
                 body.enabled = false;
             }

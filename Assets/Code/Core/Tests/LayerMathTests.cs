@@ -4,6 +4,7 @@ using BH.SDK.Models.Interfaces;
 using BH.SDK.Models.Objects;
 using BH.SDK.Models.Primitives;
 using NUnit.Framework;
+using Unity.Collections;
 
 namespace BH.Core.Tests
 {
@@ -134,6 +135,132 @@ namespace BH.Core.Tests
             scope.Objects.Add(child.ObjectId, child);
 
             Assert.AreEqual(LayerMath.GetGlobalLayer(child, scope), LayerMath.GetGlobalLayer(child.ObjectId, scope));
+        }
+
+        // The native overload is what BuildInstancesJob keys randomness by, so it has to agree with
+        // the managed one object for object - a disagreement would mean a level's randomness differs
+        // between the editor's own idea of a layer and what actually plays.
+
+        private static void FillNative(IObjectScope scope,
+            out NativeHashMap<ObjectId, ObjectId> parents, out NativeHashMap<ObjectId, float> layers)
+        {
+            parents = new NativeHashMap<ObjectId, ObjectId>(scope.Objects.Count, Allocator.Temp);
+            layers = new NativeHashMap<ObjectId, float>(scope.Objects.Count, Allocator.Temp);
+
+            foreach (var pair in scope.Objects)
+            {
+                parents.Add(pair.Key, pair.Value.ParentObjectId);
+                layers.Add(pair.Key, pair.Value.Layer);
+            }
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void GetGlobalLayer_Native_MatchesManagedOverChain()
+        {
+            var scope = new TestScope();
+            var a = MakeObject(1, 10, parentId: ObjectId.Null.value);
+            var b = MakeObject(2, 20, parentId: 1);
+            var c = MakeObject(3, 30, parentId: 2);
+            scope.Objects.Add(a.ObjectId, a);
+            scope.Objects.Add(b.ObjectId, b);
+            scope.Objects.Add(c.ObjectId, c);
+
+            FillNative(scope, out var parents, out var layers);
+            try
+            {
+                Assert.AreEqual(10f, LayerMath.GetGlobalLayer(a.ObjectId, parents, layers));
+                Assert.AreEqual(30f, LayerMath.GetGlobalLayer(b.ObjectId, parents, layers));
+                Assert.AreEqual(60f, LayerMath.GetGlobalLayer(c.ObjectId, parents, layers));
+
+                Assert.AreEqual(LayerMath.GetGlobalLayer(c, scope), LayerMath.GetGlobalLayer(c.ObjectId, parents, layers));
+            }
+            finally
+            {
+                parents.Dispose();
+                layers.Dispose();
+            }
+        }
+
+        // Two children carrying the SAME local layer under different parents: the whole reason
+        // randomness keys off the effective layer instead of the authored one.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void GetGlobalLayer_Native_SameLocalLayerUnderDifferentParents_Differs()
+        {
+            var scope = new TestScope();
+            var parentA = MakeObject(1, 10, parentId: ObjectId.Null.value);
+            var parentB = MakeObject(2, 100, parentId: ObjectId.Null.value);
+            var childA = MakeObject(3, 5, parentId: 1);
+            var childB = MakeObject(4, 5, parentId: 2);
+            scope.Objects.Add(parentA.ObjectId, parentA);
+            scope.Objects.Add(parentB.ObjectId, parentB);
+            scope.Objects.Add(childA.ObjectId, childA);
+            scope.Objects.Add(childB.ObjectId, childB);
+
+            FillNative(scope, out var parents, out var layers);
+            try
+            {
+                Assert.AreNotEqual(LayerMath.GetGlobalLayer(childA.ObjectId, parents, layers),
+                    LayerMath.GetGlobalLayer(childB.ObjectId, parents, layers));
+            }
+            finally
+            {
+                parents.Dispose();
+                layers.Dispose();
+            }
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void GetGlobalLayer_Native_UnknownId_ReturnsZero()
+        {
+            var scope = new TestScope();
+            var a = MakeObject(1, 10, parentId: ObjectId.Null.value);
+            scope.Objects.Add(a.ObjectId, a);
+
+            FillNative(scope, out var parents, out var layers);
+            try
+            {
+                Assert.AreEqual(0f, LayerMath.GetGlobalLayer(new ObjectId(999), parents, layers));
+            }
+            finally
+            {
+                parents.Dispose();
+                layers.Dispose();
+            }
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void GetGlobalLayer_Native_ParentCycle_TerminatesInsteadOfHanging()
+        {
+            var scope = new TestScope();
+            var a = MakeObject(1, 1, parentId: 2);
+            var b = MakeObject(2, 1, parentId: 1);
+            scope.Objects.Add(a.ObjectId, a);
+            scope.Objects.Add(b.ObjectId, b);
+
+            FillNative(scope, out var parents, out var layers);
+            try
+            {
+                var result = 0f;
+                Assert.DoesNotThrow(() => result = LayerMath.GetGlobalLayer(a.ObjectId, parents, layers));
+                Assert.Greater(result, 0f);
+            }
+            finally
+            {
+                parents.Dispose();
+                layers.Dispose();
+            }
         }
     }
 }

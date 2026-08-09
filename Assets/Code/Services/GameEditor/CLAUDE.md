@@ -33,7 +33,20 @@ empty keyframe collections are valid data, etc.) — this file only adds folder-
 - **ViewsUnmanaged/** — sub-panels registered via `RegisterViewUnmanaged` (visibility driven by
   their own parent, e.g. a `TabView` or a modal open/close call) — hierarchy view, camera input,
   log/notifications, level create/open, level metadata/resources tabs, `LevelDangerousView`
-  ("dangerous actions" panel, e.g. level delete).
+  ("dangerous actions" panel, e.g. level delete). `LevelCoreView` is the Level Settings "Core" tab —
+  Frame Length, Framerate and **two separate seed rows**, which is the part worth reading twice:
+  - *Seed* is the level's own authored one (`OpLevelSettingsSeed`, undoable, Randomize/Clear;
+    0 means "reroll every run" and is the default).
+  - *Runtime Seed* is read-only and shows what this editor session actually resolved
+    (`PlayerService.CurrentSeed`, i.e. `LevelState.Settings.Seed`) — a `TextField` rather than an
+    `IntegerField` because it is a `uint`. Refreshed on `PlayerService.LevelInitialized` as well as
+    from `RefreshFields`, since a level load changes it with this screen closed. **Regenerate**
+    (`PlayerService.RegenerateSeed`) rolls a new one for the session only: no operation, no undo,
+    no model write — reloading the level resolves it from scratch again.
+
+  `EditorLevelView` is the editor's own launch screen and carries the per-launch seed override that
+  outranks both (with its own Randomize/Clear pair, field-only — nothing is committed until Play).
+  See `Core`'s CLAUDE.md "Determinism" for the three tiers.
 - **ViewsUnmanaged/Resources/** — the "Level Settings" resource-management tabs. Beyond the
   originally-documented textures/fonts/audios/colliders, this now also covers **Effects, Prefabs,
   and Themes** as first-class resource categories, each with the same
