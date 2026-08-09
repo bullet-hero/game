@@ -2,7 +2,6 @@
 using BH.Core;
 using BH.Core.Services.Registries;
 using BH.GamePlayer.Models;
-using BH.GamePlayer.Utils;
 using BH.SDK.Models.Primitives.Resources;
 using BH.SDK.Rules;
 using BH.Shared.Collections;
@@ -10,6 +9,7 @@ using BH.Shared.Extensions;
 using LightSide;
 using Unity.Collections;
 using UnityEngine;
+using UnityEngine.Rendering;
 using Object = UnityEngine.Object;
 
 namespace BH.GamePlayer.Providers
@@ -62,11 +62,42 @@ namespace BH.GamePlayer.Providers
             if (maxCount > previousCount) CreateTexts(previousCount, maxCount);
         }
 
+        // UniText world text does not render itself. Every UniTextWorld is fed into a shared
+        // WorldBatcher (media.lightside.core) that groups components by a BatchKey of
+        // (sortingLayerID, sortingOrder, sortingGroupID, unityLayer, sceneHandle, castShadows) and
+        // bakes each group into shard meshes drawn by one MeshRenderer each. World position is not
+        // in that key, so texts sharing a key collapse into a single draw and therefore a single
+        // sort position - they stop ordering against each other entirely, and against level content
+        // they all sort as one blob at their averaged depth. UniText's own docs state this
+        // (GettingStarted, "cross-component layer interleaving is not supported").
+        //
+        // A distinct SortingOrder per text would split them, but sorting order outranks distance in
+        // Unity's transparent sort key while the ECS quads carry no sorting order at all (Entities
+        // Graphics does not expose one, so they are all effectively 0). Any text on a non-zero order
+        // would therefore sort against every quad at once instead of interleaving by depth - the
+        // frame's whole text set ends up above or below all level content by the sign of its layer.
+        //
+        // A SortingGroup per text is what resolves both: it makes sortingGroupID unique, so each
+        // text becomes its own group/shard/renderer, AND WorldBatcher parents that shard under this
+        // very SortingGroup (WorldBatcher.Upload.cs, GetOrCreateGroup). With every group left on
+        // order 0 in the default sorting layer, the per-text renderers land in the same bucket as
+        // the quads and Unity resolves all of it by distance - which is exactly the layer-derived z
+        // the rest of the pipeline already sorts by. The cost is one draw call per text; the pool is
+        // bounded by FrameCapacities.Texts, so that is affordable.
+
+        /// <summary> Instantiates pool slots, each owning the SortingGroup that keeps it
+        /// independently sortable. </summary>
         private void CreateTexts(int fromIndex, int toIndex)
         {
             for (var textIndex = fromIndex; textIndex < toIndex; textIndex++)
             {
-                var text = Object.Instantiate(_prefab, Vector3.zero, Quaternion.identity, _root);
+                // Parentless on purpose: WorldBatcher resolves the owning SortingGroup once and only
+                // re-resolves when the transform's parent changes (WorldBatcher.cs, "tr.parent !=
+                // slot.lastParent"). Adding the component after the text already sat under _root
+                // would never be picked up, so the group has to exist before the reparent below.
+                var text = Object.Instantiate(_prefab, Vector3.zero, Quaternion.identity);
+                text.transform.SetParent(_root, false);
+
                 _texts[textIndex] = text;
 
                 ResetFont(textIndex);
@@ -134,7 +165,9 @@ namespace BH.GamePlayer.Providers
                 var instanceTransform = state.FrameInstances.GlobalTransforms[instanceIndex];
                 instanceTransform.ApplyTo(text.rectTransform);
                 
-                text.SortingOrder = SortingOrderMath.FromLayerPosition(instanceTransform.layer);
+                // TODO UniText author know about issue with batcher and ECS compatibility, when he fix it - delete SortingGroup from UniText
+                // TODO how he describe it: "I need to unify my batcher with Unity batcher for ECS and SpriteRenderer,
+                // TODO I'm not sure if I can do it, but I'll try."
 
                 text.SetText(_textBuffer, offset, length);
                 text.FontSize = frameData.FontSize;
