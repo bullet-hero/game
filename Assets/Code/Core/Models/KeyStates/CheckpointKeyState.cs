@@ -1,6 +1,5 @@
 using System;
 using System.Runtime.CompilerServices;
-using System.Runtime.InteropServices;
 using BH.Core.Models.Interfaces;
 using BH.SDK.Models.Enum;
 using BH.SDK.Models.Events;
@@ -10,15 +9,11 @@ using BH.Shared.Utils;
 namespace BH.Core.Models.KeyStates
 {
     [Serializable]
-    [StructLayout(LayoutKind.Sequential, Size = ByteSize)]
     public struct CheckpointKeyState : IKeyframeState
     {
-        // size = 16 bytes, elements size = 9 bytes, padding = 7 bytes
-        public const int ByteSize = 16;
-
-        public int frame; // 4 bytes
-        public float time; // 4 bytes
-        public bool active; // 1 byte
+        public int frame;
+        public float time;
+        public bool active;
 
         public CheckpointKeyState(Checkpoint checkpoint, int framerate)
         {

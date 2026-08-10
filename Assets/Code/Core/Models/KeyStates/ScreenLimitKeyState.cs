@@ -1,6 +1,5 @@
 using System;
 using System.Runtime.CompilerServices;
-using System.Runtime.InteropServices;
 using BH.Core.Models.Interfaces;
 using BH.SDK.Models.Enum;
 using BH.SDK.Models.Enum.Values;
@@ -12,24 +11,20 @@ using UnityEngine.Serialization;
 namespace BH.Core.Models.KeyStates
 {
     [Serializable]
-    [StructLayout(LayoutKind.Sequential, Size = ByteSize)]
     public struct ScreenLimitKeyState : IKeyframeState, IScreenLimitState
     {
-        // size = 20 bytes, elements size = 18 bytes, padding = 2 bytes
-        public const int ByteSize = 20;
-
         [FormerlySerializedAs("Value1")]
-        public float value1; // 4 bytes
+        public float value1;
         [FormerlySerializedAs("Value2")]
-        public float value2; // 4 bytes
+        public float value2;
         [FormerlySerializedAs("Frame")]
-        public int frame; // 4 bytes
+        public int frame;
         [FormerlySerializedAs("Time")]
-        public float time; // 4 bytes
+        public float time;
         [FormerlySerializedAs("Ease")]
-        public EaseType ease; // 1 byte
+        public EaseType ease;
         [FormerlySerializedAs("Type")]
-        public ScreenLimitType type; // 1 byte
+        public ScreenLimitType type;
 
         public bool HasLimit => type != ScreenLimitType.None;
 

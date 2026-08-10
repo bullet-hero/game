@@ -1,5 +1,4 @@
 ﻿using System;
-using System.Runtime.InteropServices;
 using BH.SDK.Models.Values;
 using Unity.Mathematics;
 using UnityEngine;
@@ -9,19 +8,14 @@ using UnityEngine.Serialization;
 namespace BH.Core.Models.States
 {
     [Serializable]
-    [StructLayout(LayoutKind.Sequential, Size = ByteSize, Pack = BytePack)]
     public struct TriangleColliderState
     {
-        // size = 32 bytes, elements size = 24 bytes, padding = 8 bytes
-        public const int ByteSize = 32;
-        public const int BytePack = 8;
-        
         [FormerlySerializedAs("Point1")]
-        public float2 point1; // 8 bytes
+        public float2 point1;
         [FormerlySerializedAs("Point2")]
-        public float2 point2; // 8 bytes
+        public float2 point2;
         [FormerlySerializedAs("Point3")]
-        public float2 point3; // 8 bytes
+        public float2 point3;
 
         public TriangleColliderState(float2 point1, float2 point2, float2 point3)
         {

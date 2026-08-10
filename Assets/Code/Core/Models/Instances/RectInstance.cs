@@ -10,10 +10,10 @@ namespace BH.Core.Models.Instances
     [Serializable]
     public struct RectInstance : IInstanceState
     {
-        public int startFrame; // 4 bytes
-        public int endFrame; // 4 bytes
-        public float startTime; // 4 bytes
-        public float endTime; // 4 bytes
+        public int startFrame;
+        public int endFrame;
+        public float startTime;
+        public float endTime;
         
         public RectInstance(RectObject obj, int framerate)
         {

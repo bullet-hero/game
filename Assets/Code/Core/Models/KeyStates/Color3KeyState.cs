@@ -1,6 +1,5 @@
 using System;
 using System.Runtime.CompilerServices;
-using System.Runtime.InteropServices;
 using BH.Core.Extensions;
 using BH.Core.Models.Interfaces;
 using BH.Core.Models.States;
@@ -18,28 +17,24 @@ namespace BH.Core.Models.KeyStates
 {
     // alpha is not stored: this state is implicitly fully opaque (alpha = 1)
     [Serializable]
-    [StructLayout(LayoutKind.Sequential, Size = ByteSize)]
     public struct Color3KeyState : IKeyframeState, IColor3State
     {
-        // size = 40 bytes, elements size = 38 bytes, padding = 2 bytes
-        public const int ByteSize = 40;
-
         [FormerlySerializedAs("Value")]
-        public float3 value; // 12 bytes
+        public float3 value;
         [FormerlySerializedAs("Value2")]
-        public float3 value2; // 12 bytes
+        public float3 value2;
 
         [FormerlySerializedAs("Additional")]
-        public int additional; // 4 bytes
+        public int additional;
         [FormerlySerializedAs("Frame")]
-        public int frame; // 4 bytes
+        public int frame;
         [FormerlySerializedAs("Time")]
-        public float time; // 4 bytes
+        public float time;
 
         [FormerlySerializedAs("Ease")]
-        public EaseType ease; // 1 byte
+        public EaseType ease;
         [FormerlySerializedAs("Type")]
-        public ColorType type; // 1 byte
+        public ColorType type;
         
         public Color3KeyState(Color3Key value, int framerate)
             : this(value.Value, value.Frame, FrameUtils.ToTime(value.Frame, framerate), value.Ease) { }

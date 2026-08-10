@@ -1,6 +1,5 @@
 using System;
 using System.Runtime.CompilerServices;
-using System.Runtime.InteropServices;
 using BH.Core.Models.Interfaces;
 using BH.Core.Models.Interfaces.PostProcessing;
 using BH.Core.Models.States;
@@ -11,19 +10,15 @@ using BH.Shared.Utils;
 namespace BH.Core.Models.KeyStates.PostProcessing
 {
     [Serializable]
-    [StructLayout(LayoutKind.Sequential, Size = ByteSize)]
     public struct BloomKeyState : IKeyframeState, IBloomState, IPostProcessingActiveState
     {
-        // size = 72 bytes, elements size = 66 bytes, padding = 6 bytes
-        public const int ByteSize = 72;
-
-        public Color4State color; // 48 bytes
-        public float intensity; // 4 bytes
-        public float scatter; // 4 bytes
-        public int frame; // 4 bytes
-        public float time; // 4 bytes
-        public EaseType ease; // 1 byte
-        public bool active; // 1 byte
+        public Color4State color;
+        public float intensity;
+        public float scatter;
+        public int frame;
+        public float time;
+        public EaseType ease;
+        public bool active;
 
         public BloomKeyState(BloomKey bloomKey, int framerate)
         {

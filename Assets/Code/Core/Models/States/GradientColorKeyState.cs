@@ -9,11 +9,16 @@ using UnityEngine.Serialization;
 
 namespace BH.Core.Models.States
 {
+    // Exempt from "let the compiler lay it out": GradientState maps four of these at hardcoded
+    // FieldOffsets (4/36/68/100 for alpha, 12/44/76/108 for color, KeyStride 32), so its slots are
+    // sized against this struct's exact byte count. Pack = 4 is what keeps float4 from claiming
+    // 16-byte alignment under Burst and pushing a color key from 20 bytes to 32 - which would run
+    // color0 straight into alpha1's slot.
+
     [Serializable]
     [StructLayout(LayoutKind.Sequential, Size = ByteSize, Pack = BytePack)]
     public struct GradientColorKeyState : IEquatable<GradientColorKeyState>
     {
-        // size = 20 bytes, elements size = 20 bytes, padding = 0 bytes
         public const int ByteSize = 20;
         public const int BytePack = 4;
 

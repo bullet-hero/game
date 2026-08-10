@@ -1,6 +1,5 @@
 using System;
 using System.Runtime.CompilerServices;
-using System.Runtime.InteropServices;
 using BH.Core.Models.Interfaces;
 using BH.SDK.Models.Enum;
 using BH.SDK.Models.Enum.Text;
@@ -25,21 +24,17 @@ namespace BH.Core.Models.KeyStates
     /// applies in.
     /// </summary>
     [Serializable]
-    [StructLayout(LayoutKind.Sequential, Size = ByteSize)]
     public struct TextEffectKeyState : IKeyframeState
     {
-        // size = 16 bytes, elements size = 14 bytes, padding = 2 bytes
-        public const int ByteSize = 16;
+        public float value;
+        public int frame;
+        public float time;
 
-        public float value; // 4 bytes
-        public int frame; // 4 bytes
-        public float time; // 4 bytes
-
-        public EaseType ease; // 1 byte
+        public EaseType ease;
 
         /// <summary> The track's own enum, stored width-erased - TextFillDirection on a fillment
         /// track, TextAppearingMode on an appearing one. </summary>
-        public byte mode; // 1 byte
+        public byte mode;
 
         public TextEffectKeyState(FillmentKey key, int framerate)
             : this(key.Value, (byte)key.Direction, key.Frame, FrameUtils.ToTime(key.Frame, framerate), key.Ease) { }

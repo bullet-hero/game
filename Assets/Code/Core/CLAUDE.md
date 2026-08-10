@@ -62,8 +62,8 @@ touching level load/save or the runtime data model, it's the map of which SDK ty
   (`RectInstance`'s cached frame/time range, `AudioInstance`, `EffectInstance`'s spawn-time flag,
   `TextInstance`, `AudioEffectsInstance`).
 - **Models/KeyStates/** — the `*KeyState` structs: SDK keyframe + resolved-but-still-tagged value,
-  `[StructLayout(LayoutKind.Sequential, Size = ByteSize)]` with a byte-accounted comment on top of
-  each (`FloatKeyState`, `Float2/3/4KeyState`, `Color3KeyState`, `Color4KeyState`, `Color4X4KeyState`,
+  laid out by the compiler with no `[StructLayout]` of their own (see "Conventions" below)
+  (`FloatKeyState`, `Float2/3/4KeyState`, `Color3KeyState`, `Color4KeyState`, `Color4X4KeyState`,
   `IntKeyState`, `BoolKeyState`, `ShakeState`, `ThemeKeyState`, `CheckpointKeyState`,
   `ScreenLimitKeyState`, plus `KeyStates/PostProcessing/*` — one per effect, see below). Every one
   carries `frame`/`time`/`ease` (via `IKeyframeState`) plus a `type` tag (`IFloatState`/
@@ -424,11 +424,21 @@ separate channels by argument position — hence the deleted `Utils/NoiseUtils.c
   gradient rect that's visually identical but stored with two different valid `ColorType`
   encodings per corner (e.g. `Value` vs. a degenerate `RandomMinMax` with equal min/max) is
   correctly treated as unequal.
-- **`[StructLayout(LayoutKind.Sequential, Size = ByteSize)]` + a byte-accounting comment is the norm**
-  for every `*KeyState`/`*State` struct (see `FloatKeyState`, `EffectCoreState`,
-  `ScreenLimitState`). When adding a new field to one of these, recompute `ByteSize` and update the
-  comment — these structs are stored in bulk inside `NativeCollections` and their layout is
-  performance-sensitive (cache-line packing), not just documentation.
+- **`*KeyState`/`*State` structs carry no `[StructLayout]` and no `ByteSize`** — the compiler lays
+  them out. It used to be the norm here (`Size = ByteSize` plus a hand-maintained byte-accounting
+  comment on every field), and the reason it isn't any more is that the constant is a second source
+  of truth nothing checks: `ThemeKeyState` kept `ByteSize = 16` after `ThemeId` became a `Guid`,
+  which C# ignores silently (an explicit size *below* the natural one is dropped) and Burst does not
+  — it computed 25, the CLR reported 28, and every job in the project failed to compile with
+  `BC0101`. Don't reintroduce either half; they are one thing, not two.
+- **Four structs are exempt, and only because something maps them at hardcoded offsets.**
+  `ThemeMatrix`, `CurveState`, `GradientState` and `CurveKeyState` are `LayoutKind.Explicit` with
+  real `[FieldOffset]`s, so their own size is load-bearing; `GradientAlphaKeyState`/
+  `GradientColorKeyState` keep `Size` + `Pack = 4` because `GradientState` slots four of each at
+  fixed offsets 32 bytes apart, and without `Pack` a `float4` claims 16-byte alignment under Burst
+  and grows a color key from 20 bytes to 32 — straight into the next slot. An explicit layout
+  anywhere is a claim that some *other* type depends on these exact bytes; if that isn't true, it
+  doesn't belong.
 - **`ResourceId` (runtime, `Core.Models.Primitives`) is not the SDK's `TypedResourceId`
   (persisted).** `ResourceId` is a load-session-scoped cheap lookup key minted by `ResourceRegistry`,
   reset every app run; never serialize it or compare it across sessions. The `TextureResourceId`/

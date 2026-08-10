@@ -1,6 +1,5 @@
 ﻿using System;
 using System.Runtime.CompilerServices;
-using System.Runtime.InteropServices;
 using BH.Core.Extensions;
 using BH.Core.Models.Interfaces;
 using BH.Core.Models.States;
@@ -18,28 +17,24 @@ using UnityEngine.Serialization;
 namespace BH.Core.Models.KeyStates
 {
     [Serializable]
-    [StructLayout(LayoutKind.Sequential, Size = ByteSize)]
     public struct Color4KeyState : IKeyframeState, IColor4State
     {
-        // size = 48 bytes, elements size = 46 bytes, padding = 2 bytes
-        public const int ByteSize = 48;
-        
         [FormerlySerializedAs("Value")]
-        public float4 value; // 16 bytes
+        public float4 value;
         [FormerlySerializedAs("Value2")]
-        public float4 value2; // 16 bytes
+        public float4 value2;
         
         [FormerlySerializedAs("Additional")]
-        public int additional; // 4 bytes
+        public int additional;
         [FormerlySerializedAs("Frame")]
-        public int frame; // 4 bytes
+        public int frame;
         [FormerlySerializedAs("Time")]
-        public float time; // 4 bytes
+        public float time;
         
         [FormerlySerializedAs("Ease")]
-        public EaseType ease; // 1 byte
+        public EaseType ease;
         [FormerlySerializedAs("Type")]
-        public ColorType type; // 1 byte
+        public ColorType type;
         
         public Color4KeyState(Color4Key value, int framerate)
             : this(value.Value, value.Frame, FrameUtils.ToTime(value.Frame, framerate), value.Ease) { }

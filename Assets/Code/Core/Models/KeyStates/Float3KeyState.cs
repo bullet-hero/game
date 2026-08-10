@@ -1,6 +1,5 @@
 ﻿using System;
 using System.Runtime.CompilerServices;
-using System.Runtime.InteropServices;
 using BH.Core.Extensions;
 using BH.Core.Models.Interfaces;
 using BH.Core.Models.States;
@@ -17,26 +16,22 @@ using UnityEngine.Serialization;
 namespace BH.Core.Models.KeyStates
 {
     [Serializable]
-    [StructLayout(LayoutKind.Sequential, Size = ByteSize)]
     public struct Float3KeyState : IKeyframeState, IVector3State
     {
-        // size = 40 bytes, elements size = 38 bytes, padding = 2 bytes
-        public const int ByteSize = 40;
-        
         [FormerlySerializedAs("Value1")]
-        public float3 value1; // 12 bytes
+        public float3 value1;
         [FormerlySerializedAs("Additional")]
-        public float additional; // 4 bytes
+        public float additional;
         [FormerlySerializedAs("Value2")]
-        public float3 value2; // 12 bytes
+        public float3 value2;
         [FormerlySerializedAs("Frame")]
-        public int frame; // 4 bytes
+        public int frame;
         [FormerlySerializedAs("Time")]
-        public float time; // 4 bytes
+        public float time;
         [FormerlySerializedAs("Ease")]
-        public EaseType ease; // 1 byte
+        public EaseType ease;
         [FormerlySerializedAs("Type")]
-        public VectorType type; // 1 byte
+        public VectorType type;
         
         public Float3KeyState(Vector3Key value, int framerate)
             : this(value.Value, value.Frame, FrameUtils.ToTime(value.Frame, framerate), value.Ease) { }

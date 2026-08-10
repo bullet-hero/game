@@ -1,6 +1,5 @@
 ﻿using System;
 using System.Runtime.CompilerServices;
-using System.Runtime.InteropServices;
 using BH.Core.Extensions;
 using BH.Core.Models.Interfaces;
 using BH.SDK.Models.Enum.Values;
@@ -12,20 +11,16 @@ using UnityEngine.Serialization;
 namespace BH.Core.Models.States
 {
     [Serializable]
-    [StructLayout(LayoutKind.Sequential, Size = ByteSize)]
     public struct Vector3State : IVector3State, IEquatable<Vector3State>
     {
-        // size = 32 bytes, elements size = 29 bytes, padding = 3 bytes
-        public const int ByteSize = 32;
-        
         [FormerlySerializedAs("Value1")]
-        public float3 value; // 12 bytes
+        public float3 value;
         [FormerlySerializedAs("Additional")]
-        public float additional; // 4 bytes
+        public float additional;
         [FormerlySerializedAs("Value2")]
-        public float3 value2; // 12 bytes
+        public float3 value2;
         [FormerlySerializedAs("Type")]
-        public VectorType type; // 1 byte
+        public VectorType type;
         
         public static readonly Vector3State Default = new();
         

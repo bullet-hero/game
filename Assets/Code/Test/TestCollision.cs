@@ -99,7 +99,9 @@ namespace Test
             results.Dispose();
         }
         
-        [BurstCompile(FloatPrecision.Low, FloatMode.Fast, OptimizeFor = OptimizeFor.Performance)]
+#if BH_USE_BURST
+        [Unity.Burst.BurstCompile(Unity.Burst.FloatPrecision.Low, Unity.Burst.FloatMode.Fast, OptimizeFor = Unity.Burst.OptimizeFor.Performance)]
+#endif
         private struct MoveJob : IJob
         {
             public uint Seed;

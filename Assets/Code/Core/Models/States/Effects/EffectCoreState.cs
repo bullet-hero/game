@@ -1,5 +1,4 @@
 ﻿using System;
-using System.Runtime.InteropServices;
 using BH.Core.Services.Registries;
 using BH.SDK.Models.Effects;
 using BH.SDK.Models.Primitives.Resources;
@@ -12,30 +11,26 @@ using UnityEngine.Serialization;
 namespace BH.Core.Models.States
 {
     [Serializable]
-    [StructLayout(LayoutKind.Sequential, Size = ByteSize)]
     public struct EffectCoreState
     {
-        // size = 80 bytes, elements size = 75 bytes, padding = 5 bytes
-        public const int ByteSize = 80;
-        
         [FormerlySerializedAs("LifetimeBounds")]
-        public Vector2State lifetimeBounds; // 24 bytes
+        public Vector2State lifetimeBounds;
         [FormerlySerializedAs("ParticlePivot")]
-        public AlignmentState particlePivot; // 24 bytes
+        public AlignmentState particlePivot;
         [FormerlySerializedAs("TextureResourceUV")]
-        public float4 textureResourceUV; // 16 bytes
+        public float4 textureResourceUV;
         
         [FormerlySerializedAs("TextureResourceId")]
-        public TextureResourceId textureResourceId; // 4 bytes
+        public TextureResourceId textureResourceId;
         [FormerlySerializedAs("ParticleCount")]
-        public uint particleCount; // 4 bytes
+        public uint particleCount;
         
         [FormerlySerializedAs("Loop")]
-        public bool loop; // 1 byte
+        public bool loop;
         [FormerlySerializedAs("IsLocal")]
-        public bool isLocal; // 1 byte
+        public bool isLocal;
         [FormerlySerializedAs("Render")]
-        public bool render; // 1 byte
+        public bool render;
 
         public static EffectCoreState Default = new()
         {

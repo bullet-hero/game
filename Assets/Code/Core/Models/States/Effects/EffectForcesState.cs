@@ -11,30 +11,30 @@ namespace BH.Core.Models.States
     public struct EffectForcesState
     {
         [FormerlySerializedAs("OrbitalVelocity")]
-        public Vector3State orbitalVelocity; // 32 bytes
+        public Vector3State orbitalVelocity;
         [FormerlySerializedAs("OrbitalCenterOffset")]
-        public Vector3State orbitalCenterOffset; // 32 bytes
+        public Vector3State orbitalCenterOffset;
         
         [FormerlySerializedAs("StartVelocityMin")]
-        public Vector2State startVelocityMin; // 24 bytes
+        public Vector2State startVelocityMin;
         [FormerlySerializedAs("StartVelocityMax")]
-        public Vector2State startVelocityMax; // 24 bytes
+        public Vector2State startVelocityMax;
         [FormerlySerializedAs("VelocitySpeed")]
-        public FloatState velocitySpeed; // 16 bytes
+        public FloatState velocitySpeed;
         
         [FormerlySerializedAs("LinearVelocity")]
-        public Vector2State linearVelocity; // 24 bytes
+        public Vector2State linearVelocity;
         [FormerlySerializedAs("LinearForce")]
-        public Vector2State linearForce; // 24 bytes
+        public Vector2State linearForce;
         [FormerlySerializedAs("StartGravityMin")]
-        public FloatState startGravityMin; // 16 bytes
+        public FloatState startGravityMin;
         
         [FormerlySerializedAs("StartGravityMax")]
-        public FloatState startGravityMax; // 16 bytes
+        public FloatState startGravityMax;
         [FormerlySerializedAs("StartAngularVelocityMin")]
-        public FloatState startAngularVelocityMin; // 16 bytes
+        public FloatState startAngularVelocityMin;
         [FormerlySerializedAs("StartAngularVelocityMax")]
-        public FloatState startAngularVelocityMax; // 16 bytes
+        public FloatState startAngularVelocityMax;
 
         public static EffectForcesState Default = new()
         {

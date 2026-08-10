@@ -1,6 +1,5 @@
 ﻿using System;
 using System.Runtime.CompilerServices;
-using System.Runtime.InteropServices;
 using BH.Core.Extensions;
 using BH.Core.Models.Interfaces;
 using BH.SDK.Models.Enum.Values;
@@ -13,46 +12,42 @@ using UnityEngine.Serialization;
 namespace BH.Core.Models.States
 {
     [Serializable]
-    [StructLayout(LayoutKind.Sequential, Size = ByteSize)]
     public struct Color4X4State : IColor4X4State, IEquatable<Color4X4State>
     {
-        // size = 160 bytes, elements size = 148 bytes, padding = 12 bytes
-        public const int ByteSize = 160;
-        
         [FormerlySerializedAs("ValueBL1")]
-        public float4 valueBL1; // 16 bytes
+        public float4 valueBL1;
         [FormerlySerializedAs("ValueBL2")]
-        public float4 valueBL2; // 16 bytes
+        public float4 valueBL2;
         [FormerlySerializedAs("ValueBR1")]
-        public float4 valueBR1; // 16 bytes
+        public float4 valueBR1;
         [FormerlySerializedAs("ValueBR2")]
-        public float4 valueBR2; // 16 bytes
+        public float4 valueBR2;
         [FormerlySerializedAs("ValueTL1")]
-        public float4 valueTL1; // 16 bytes
+        public float4 valueTL1;
         [FormerlySerializedAs("ValueTL2")]
-        public float4 valueTL2; // 16 bytes
+        public float4 valueTL2;
         [FormerlySerializedAs("ValueTR1")]
-        public float4 valueTR1; // 16 bytes
+        public float4 valueTR1;
         [FormerlySerializedAs("ValueTR2")]
-        public float4 valueTR2; // 16 bytes
+        public float4 valueTR2;
         
         [FormerlySerializedAs("AdditionalBL")]
-        public int additionalBL; // 4 bytes
+        public int additionalBL;
         [FormerlySerializedAs("AdditionalBR")]
-        public int additionalBR; // 4 bytes
+        public int additionalBR;
         [FormerlySerializedAs("AdditionalTL")]
-        public int additionalTL; // 4 bytes
+        public int additionalTL;
         [FormerlySerializedAs("AdditionalTR")]
-        public int additionalTR; // 4 bytes
+        public int additionalTR;
         
         [FormerlySerializedAs("TypeBL")]
-        public ColorType typeBL; // 1 byte
+        public ColorType typeBL;
         [FormerlySerializedAs("TypeBR")]
-        public ColorType typeBR; // 1 byte
+        public ColorType typeBR;
         [FormerlySerializedAs("TypeTL")]
-        public ColorType typeTL; // 1 byte
+        public ColorType typeTL;
         [FormerlySerializedAs("TypeTR")]
-        public ColorType typeTR; // 1 byte
+        public ColorType typeTR;
 
         public static readonly Color4X4State Default = GetValue(color.white);
         

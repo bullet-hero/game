@@ -1,6 +1,5 @@
 using System;
 using System.Runtime.CompilerServices;
-using System.Runtime.InteropServices;
 using BH.Core.Extensions;
 using BH.Core.Models.Interfaces;
 using BH.SDK.Models.Enum.Values;
@@ -14,20 +13,16 @@ namespace BH.Core.Models.States
 {
     // alpha is not stored: this state is implicitly fully opaque (alpha = 1)
     [Serializable]
-    [StructLayout(LayoutKind.Sequential, Size = ByteSize)]
     public struct Color3State : IColor3State, IEquatable<Color3State>
     {
-        // size = 32 bytes, elements size = 29 bytes, padding = 3 bytes
-        public const int ByteSize = 32;
-
         [FormerlySerializedAs("Value1")]
-        public float3 value1; // 12 bytes
+        public float3 value1;
         [FormerlySerializedAs("Value2")]
-        public float3 value2; // 12 bytes
+        public float3 value2;
         [FormerlySerializedAs("Additional")]
-        public int additional; // 4 bytes
+        public int additional;
         [FormerlySerializedAs("Type")]
-        public ColorType type; // 1 byte
+        public ColorType type;
 
         public static readonly Color3State Default = GetValue(color.white.xyz);
 

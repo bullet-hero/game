@@ -59,6 +59,9 @@ namespace Test
             _ecb.Dispose();
         }
         
+#if BH_USE_BURST
+        [Unity.Burst.BurstCompile(Unity.Burst.FloatPrecision.Low, Unity.Burst.FloatMode.Fast, OptimizeFor = Unity.Burst.OptimizeFor.Performance)]
+#endif
         [GenerateTestsForBurstCompatibility]
         public struct SpawnJob : IJobParallelFor
         {

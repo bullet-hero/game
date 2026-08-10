@@ -126,7 +126,9 @@ namespace BH.Services.Menu.Services
             job.Schedule(_settings.length, constants.jobInnerBatchCount).Complete();
         }
         
-        [BurstCompile]
+#if BH_USE_BURST
+        [Unity.Burst.BurstCompile(Unity.Burst.FloatPrecision.Low, Unity.Burst.FloatMode.Fast, OptimizeFor = Unity.Burst.OptimizeFor.Performance)]
+#endif
         private struct Job : IJobParallelFor
         {
             [ReadOnly] public float DeltaTime;

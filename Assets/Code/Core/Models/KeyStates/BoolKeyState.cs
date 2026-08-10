@@ -1,6 +1,5 @@
 ﻿using System;
 using System.Runtime.CompilerServices;
-using System.Runtime.InteropServices;
 using BH.Core.Models.Interfaces;
 using BH.SDK.Models.Enum;
 using BH.SDK.Models.Keyframes;
@@ -11,18 +10,14 @@ using UnityEngine.Serialization;
 namespace BH.Core.Models.KeyStates
 {
     [Serializable]
-    [StructLayout(LayoutKind.Sequential, Size = ByteSize)]
     public struct BoolKeyState : IKeyframeState
     {
-        // size = 16 bytes, elements size = 9 bytes, padding = 7 bytes
-        public const int ByteSize = 16;
-        
         [FormerlySerializedAs("Frame")]
-        public int frame; // 4 bytes
+        public int frame;
         [FormerlySerializedAs("Time")]
-        public float time; // 4 bytes
+        public float time;
         [FormerlySerializedAs("Value")]
-        public bool value; // 1 byte
+        public bool value;
         
         public BoolKeyState(BoolKey boolKey, int framerate)
         {

@@ -14,7 +14,7 @@ namespace BH.Core.Models.Instances
 
     public struct TextInstance
     {
-        public FontResourceId FontResourceId; // 4 bytes
+        public FontResourceId FontResourceId;
 
         public bool WordWrap;
         public TextObjectHorizontalAlignment HorizontalAlignment;
