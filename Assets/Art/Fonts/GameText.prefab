@@ -10,7 +10,6 @@ GameObject:
   m_Component:
   - component: {fileID: 7545302618897132816}
   - component: {fileID: 7847451546321311941}
-  - component: {fileID: -2487051769892475255}
   m_Layer: 0
   m_Name: GameText
   m_TagString: Untagged
@@ -68,6 +67,8 @@ MonoBehaviour:
   autoSize: 0
   minFontSize: 10
   maxFontSize: 72
+  fitSteps:
+    items: []
   styles:
     items: []
   stylePresets:
@@ -80,19 +81,7 @@ MonoBehaviour:
   raycastTarget: 0
   lit: 0
   castShadows: 0
+  standalone: 1
   references:
     version: 2
     RefIds: []
---- !u!210 &-2487051769892475255
-SortingGroup:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4512634578237808946}
-  m_Enabled: 1
-  m_SortingLayerID: 0
-  m_SortingLayer: 0
-  m_SortingOrder: 0
-  m_SortAtRoot: 0
-  m_Sort3DAs2D: 0

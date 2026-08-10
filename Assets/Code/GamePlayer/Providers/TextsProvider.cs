@@ -165,10 +165,6 @@ namespace BH.GamePlayer.Providers
                 var instanceTransform = state.FrameInstances.GlobalTransforms[instanceIndex];
                 instanceTransform.ApplyTo(text.rectTransform);
                 
-                // TODO UniText author know about issue with batcher and ECS compatibility, when he fix it - delete SortingGroup from UniText
-                // TODO how he describe it: "I need to unify my batcher with Unity batcher for ECS and SpriteRenderer,
-                // TODO I'm not sure if I can do it, but I'll try."
-
                 text.SetText(_textBuffer, offset, length);
                 text.FontSize = frameData.FontSize;
                 text.color = frameData.Color.ToColor();
