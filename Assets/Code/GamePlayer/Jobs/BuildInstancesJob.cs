@@ -176,11 +176,12 @@ namespace BH.GamePlayer.Jobs
                     // throwing on NativeHashMap's missing-key indexer.
                     if (!EffectInstances.States.TryGetValue(effectInstance.EffectId, out var effectState))
                         effectState = EffectState.Default;
+                    var stateVersion = EffectInstances.GetStateVersion(effectInstance.EffectId);
 
                     var localTime = effectInstance.UseSpawnRealTime
                         ? FrameUtils.ToLocalTime(FrameData.TimeData.Time, effectInstance.SpawnRealTime) // for inframe
                         : FrameUtils.ToLocalTime(FrameData.Time, instance.startTime); // for default
-                    var data = new EffectControlData(localTime, effectState.config, src);
+                    var data = new EffectControlData(localTime, effectState.config, src, stateVersion);
                     FrameRules.AssertTime(localTime);
                     
                     EffectMath.GetEffect(FrameData.Frame, ref effectState,

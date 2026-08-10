@@ -31,6 +31,7 @@ namespace BH.GamePlayer.Providers
         private VisualEffect[] _effects;
         private NativeArray<int> _effectIndexes;
         private NativeArray<ObjectId> _effectIds;
+        private NativeArray<uint> _effectVersions;
         private NativeArray<EffectTimeData> _timeData;
         private NativeArray<FixedBitArray64> _masks;
         private NativeArray<EffectCommandBuffer> _commandBuffers;
@@ -57,6 +58,7 @@ namespace BH.GamePlayer.Providers
             _effects = new VisualEffect[maxCount];
             _effectIndexes = new NativeArray<int>(maxCount, Allocator.Persistent);
             _effectIds = new NativeArray<ObjectId>(maxCount, Allocator.Persistent);
+            _effectVersions = new NativeArray<uint>(maxCount, Allocator.Persistent);
             _timeData = new NativeArray<EffectTimeData>(maxCount, Allocator.Persistent);
             _masks = new NativeArray<FixedBitArray64>(maxCount, Allocator.Persistent);
             _commandBuffers = new NativeArray<EffectCommandBuffer>(maxCount, Allocator.Persistent);
@@ -90,6 +92,7 @@ namespace BH.GamePlayer.Providers
             Array.Resize(ref _effects, maxCount);
             NativeArrayUtils.Resize(ref _effectIndexes, maxCount);
             NativeArrayUtils.Resize(ref _effectIds, maxCount);
+            NativeArrayUtils.Resize(ref _effectVersions, maxCount);
             NativeArrayUtils.Resize(ref _timeData, maxCount);
             NativeArrayUtils.Resize(ref _masks, maxCount);
             NativeArrayUtils.Resize(ref _commandBuffers, maxCount);
@@ -114,6 +117,7 @@ namespace BH.GamePlayer.Providers
                 Construct(effect);
                 _effects[effectIndex] = effect;
                 _effectIds[effectIndex] = ObjectId.Null;
+                _effectVersions[effectIndex] = 0u;
                 _timeData[effectIndex] = _defaultTimeData;
                 _transforms[effectIndex] = effect.transformHandle;
             }
@@ -122,6 +126,7 @@ namespace BH.GamePlayer.Providers
         {
             _effectIndexes.Dispose();
             _effectIds.Dispose();
+            _effectVersions.Dispose();
             _timeData.Dispose();
             _masks.Dispose();
             _commandBuffers.Dispose();
@@ -140,11 +145,16 @@ namespace BH.GamePlayer.Providers
             Simulate();
         }
 
-        /// <summary> For editor refreshing </summary>
+        /// <summary> For editor refreshing: drops both identity keys so the next Apply re-pushes
+        /// every property, and rewinds every live effect so the replay actually uses them. </summary>
         public void ForceRefreshAll()
         {
             for (var effectIndex = 0; effectIndex < _currentCount; effectIndex++)
+            {
                 _effectIds[effectIndex] = ObjectId.Null;
+                _effectVersions[effectIndex] = 0u;
+                RequestResimulate(effectIndex);
+            }
         }
 
         // Force every currently-active VFX instance disabled/reset immediately - see
@@ -194,14 +204,20 @@ namespace BH.GamePlayer.Providers
                 var index = state.FrameIds.EffectIndex2Index[effectIndex];
                 var id = state.FrameIds.Ids[index];
                 var effectId = _effectIds[effectIndex];
-                
-                // Process effect only if id is changed.
+
+                // Process effect only if its identity changed.
                 // Effect properties doesn't need to update every frame, only once.
-                // Case 1: effectId = NullResourceId, in previous frame it was disabled
-                // Case 2: effectId = some another id, in previous frame it was active different properties 
-                if (effectId != id)
+                // Case 1: the slot held ObjectId.Null, in previous frame it was disabled
+                // Case 2: the slot held another object, in previous frame it was active different properties
+                // Case 3: the state behind the same object was edited (or the object was pointed at
+                //   another EffectId) - the version is what catches both, see EffectControlData.StateVersion
+                var stateVersion = state.FrameEffectInstances.EffectData[effectIndex].StateVersion;
+                var versionChanged = _effectVersions[effectIndex] != stateVersion;
+
+                if (effectId != id || versionChanged)
                 {
-                    _effectIds[effectIndex] = id; // TODO this is ObjectId or ResourceId?
+                    _effectIds[effectIndex] = id;
+                    _effectVersions[effectIndex] = stateVersion;
 
                     var effect = _effects[effectIndex];
                     var properties = state.FrameEffectInstances.EffectProperties[effectIndex];
@@ -219,6 +235,13 @@ namespace BH.GamePlayer.Providers
                     ResetOverrides(effect, effectIndex, disableMask);
                     SetOverrides(effect, effectIndex, ref properties, nextMask);
                     _masks[effectIndex] = nextMask;
+
+                    // The graph has already played whatever it played with the old data - pushing
+                    // new properties changes nothing that is on screen right now. Rewind and replay
+                    // up to the current moment instead, which is what an author editing an effect
+                    // under a paused playhead expects to see. A slot that just came through Enable
+                    // is already reinited and at time zero, so this costs it one extra Reinit.
+                    RequestResimulate(effectIndex);
                 }
                 
                 var dirtyMask = state.FrameEffectInstances.EffectUpdateMasks[effectIndex];
@@ -276,6 +299,12 @@ namespace BH.GamePlayer.Providers
                 if (!enumerator.CurrentBit) continue;
                 effect.ResetEffect(effectIndex, enumerator.CurrentIndex, _curvePool, _gradientPool);
             }
+        }
+        private void RequestResimulate(int effectIndex)
+        {
+            var timeData = _timeData[effectIndex];
+            timeData.ForceResimulate = true;
+            _timeData[effectIndex] = timeData;
         }
         private void ClearOverrides(int effectIndex)
         {

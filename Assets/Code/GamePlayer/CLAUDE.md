@@ -171,6 +171,13 @@ a literal value, resolved against this matrix by index. This is why all three jo
   changed, otherwise only the incremental `EffectUpdateMasks` dirty bits — an important perf
   invariant) → schedule `RenderEffectSimulateJob` (builds an `EffectCommandBuffer` per effect) →
   `Simulate` (main-thread `VisualEffect.Simulate`/`Reinit`/`SendEvent` playback).
+  **Slot identity is `ObjectId` *plus* `EffectControlData.StateVersion`** (`Core`'s
+  `EffectInstancesGroup.StateVersions`) — an `ObjectId` alone never changes while the object stays
+  in frame, so an edit of the effect's own data used to reach the graph only after the object left
+  and re-entered the frame. A changed version re-pushes every property **and** sets
+  `EffectTimeData.ForceResimulate`, since pushing properties into a graph that already played
+  changes nothing on screen; the replay from zero is what makes the edit visible under a paused
+  playhead. `ForceRefreshAll` (editor refresh, Undo/Redo) does the same thing by hand.
   **A graph's own particle randomness is seeded here too**: `Enable` sets `resetSeedOnPlay = false`
   and `startSeed` from `EffectControlData.RandomSeed` right before `Reinit`, so the same level plays
   the same particle scatter. That seed is derived in `BuildInstancesJob` (which has the effect
@@ -299,6 +306,18 @@ disposed field-by-field. They are structure-of-arrays per-object-type frame buff
   inlined texture-matrix phone-perf optimization is easy to misread as dead code if skimmed.
 - `Providers/EffectsProvider.cs` — five-step `Apply` mixing jobs and main-thread VFX calls; the
   "effect identity changed" vs. "dirty mask only" distinction in `UpdateProperties` is easy to miss.
+- `Models/Effects/EffectTimeData.cs` — how a scrub is turned into `Simulate` calls, and the one place
+  where playback quality is traded against step count. **Every move backwards replays from zero**
+  (`Reinit` rewinds the graph), so the distance simulated grows with the playhead rather than with
+  how far it moved. That path splits into a coarse `head` (step quantized to `TargetDeltaTime * 2^k`,
+  aligned to zero, capped by a step budget derived from `MaxScrubTime / TargetDeltaTime`) and an
+  exact `tail` (the last `MaxScrubTime` seconds, always at the real step). Both properties are load
+  bearing: the quantized head is what makes two neighbouring scrub targets share their commands
+  (an unquantized step made every frame of a backward scrub a different simulation, so the particles
+  reshuffled at random), and the exact tail is what keeps what's actually on screen matching normal
+  forward playback. `MaxScrubTime` therefore means "length of the exact zone", not "far/close
+  threshold" — `EffectCommandBuffer` holds up to `MaxSegments` of them, since a stop event splits the
+  path in two and each half carries its own head and tail.
 - `Providers/TexturesProvider.cs` + `Providers/RenderInstancesSystem.cs` — the job-based-simulation
   → DOTS-presentation bridge; read as a pair.
 - `Providers/PostProcessingProvider.cs` — Volume/VolumeProfile bridge; the `FilmGrainType` →

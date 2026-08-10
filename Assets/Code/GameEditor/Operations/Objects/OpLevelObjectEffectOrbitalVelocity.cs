@@ -22,7 +22,7 @@ namespace BH.GameEditor.Operations.Objects
         {
             var state = levelState.EffectInstances.States[EffectId];
             state.forces.orbitalVelocity = new Vector3State(value);
-            levelState.EffectInstances.States[EffectId] = state;
+            levelState.EffectInstances.SetState(EffectId, state);
         }
     }
 }

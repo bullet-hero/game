@@ -23,7 +23,7 @@ namespace BH.GameEditor.Operations.Objects
         {
             var state = levelState.EffectInstances.States[EffectId];
             state.core.particlePivot = new AlignmentState(value);
-            levelState.EffectInstances.States[EffectId] = state;
+            levelState.EffectInstances.SetState(EffectId, state);
         }
     }
 }

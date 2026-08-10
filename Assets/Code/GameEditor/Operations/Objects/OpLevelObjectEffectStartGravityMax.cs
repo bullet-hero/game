@@ -22,7 +22,7 @@ namespace BH.GameEditor.Operations.Objects
         {
             var state = levelState.EffectInstances.States[EffectId];
             state.forces.startGravityMax = new FloatState(value);
-            levelState.EffectInstances.States[EffectId] = state;
+            levelState.EffectInstances.SetState(EffectId, state);
         }
     }
 }

@@ -19,11 +19,18 @@ namespace BH.GamePlayer.Models.Effects
         /// replays with the level. Constant for one effect object across the whole level. </summary>
         public uint RandomSeed;
 
-        public EffectControlData(float localTime, EffectConfigState configState, in RandomSource src)
+        /// <summary> Which EffectState this frame's properties were built from - see Core's
+        /// EffectInstancesGroup.StateVersions. EffectsProvider re-pushes the properties and replays
+        /// the effect whenever this changes, which is what makes an edit visible without scrubbing.
+        /// </summary>
+        public uint StateVersion;
+
+        public EffectControlData(float localTime, EffectConfigState configState, in RandomSource src, uint stateVersion)
         {
             LocalTime = localTime;
             HasStopLocalTime = configState.hasStopLocalTime;
             StopLocalTime = configState.stopLocalTime;
+            StateVersion = stateVersion;
 
             // Frame-independent on purpose: a graph reseeded every frame would restart its own
             // random streams mid-flight. The effect object's identity is the whole key.

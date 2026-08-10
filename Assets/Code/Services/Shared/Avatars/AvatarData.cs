@@ -313,9 +313,9 @@ namespace BH.Services.Shared.Avatars
             dashState.color.gradient.SetColor(0, new GradientColorKeyState(0f, skin.colorDashEffect));
             damageState.color.gradient.SetColor(0, new GradientColorKeyState(0f, skin.colorDamageEffect));
             
-            levelState.EffectInstances.States[MoveEffectId] = moveState;
-            levelState.EffectInstances.States[DashEffectId] = dashState;
-            levelState.EffectInstances.States[DamageEffectId] = damageState;
+            levelState.EffectInstances.SetState(MoveEffectId, moveState);
+            levelState.EffectInstances.SetState(DashEffectId, dashState);
+            levelState.EffectInstances.SetState(DamageEffectId, damageState);
         }
         public void SetRun(AvatarRunData runData, ref LevelState levelState)
         {
@@ -380,10 +380,14 @@ namespace BH.Services.Shared.Avatars
             dashState.scale.curveX = new CurveState(keys);
             dashState.scale.curveY = new CurveState(keys);
             
-            levelState.EffectInstances.States[MoveEffectId] = moveState;
-            levelState.EffectInstances.States[DashEffectId] = dashState;
-            levelState.EffectInstances.States[DamageEffectId] = damageState;
-            
+            // Per-frame path deliberately: these three are rewritten every single frame from the
+            // avatar's pose, and bumping the state version here would make EffectsProvider replay
+            // the graph from zero on every frame. They already reach the VisualEffect through the
+            // inframe EffectInstance.UpdateMask.
+            levelState.EffectInstances.SetStatePerFrame(MoveEffectId, moveState);
+            levelState.EffectInstances.SetStatePerFrame(DashEffectId, dashState);
+            levelState.EffectInstances.SetStatePerFrame(DamageEffectId, damageState);
+
             // Eyes
             levelState.Instances.Positions[EyesContainerId, 0] = new Float2KeyState(runData.eyesPosition);
             levelState.Instances.Rotations[EyesContainerId, 0] = new FloatKeyState(runData.eyesAngle);

@@ -189,6 +189,15 @@ mutated in place as levels open/close. It's a flat bag of `Group` sub-structs, e
   object type shares (Position/Rotation/Scale/Size/Anchors/Pivot); the other three groups hold only
   their type's *extra* fields (`TextureInstancesGroup` = texture/collider/color/UV,
   `EffectInstancesGroup` = the 7 `EffectXxxState`s, `TextInstancesGroup` = text/color/font size).
+  **`EffectInstancesGroup` additionally versions its `States`** (`StateVersions`, bumped from one
+  monotonic counter, so a version says *which* state this is rather than how many times it changed —
+  that is what lets `GamePlayer`'s `EffectsProvider` catch "the data was edited" and "the object was
+  pointed at another `EffectId`" by comparing a single `uint`). The two write methods are a real
+  distinction, not a style choice: `SetState` is a content edit and bumps the version, which makes
+  the provider replay the effect from its start; `SetStatePerFrame` is for a state re-derived every
+  frame (`Services.Shared`'s `AvatarData.SetRun`) and deliberately doesn't, since bumping there would
+  `Reinit` the graph every frame and leave the avatar with no particles at all — those states reach
+  the graph through `EffectInstance.UpdateMask` instead. Never index `States` to write.
 - `Camera`/`Player`/`Themes`/`PostProcessing` — level-global (not per-object) keyframe timelines,
   each field a `NativeSortedList<int, TKeyState>` keyed by frame (not a plain `NativeList<TKeyState>`)
   since there's only one camera/player/theme/post-processing-set per level. `CameraGroup`
