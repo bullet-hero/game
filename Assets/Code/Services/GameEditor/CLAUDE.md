@@ -71,7 +71,11 @@ empty keyframe collections are valid data, etc.) — this file only adds folder-
 - **InspectorAudio/** — same shape as `InspectorEffect/`, for `AudioEffects` on a `LevelTrack`:
   `InspectorAudioView` (tab root, `inspector-audio-tab`) + `InspectorAudioEffectGroupView` (generic
   per-effect-type row) + `InspectorAudio/Groups/*` (11 files: Chorus/Compressor/Distortion/Echo/
-  Flange/Highpass/Lowpass/Normalize/ParamEQ/PitchShifter/Reverb).
+  Flange/Highpass/Lowpass/Normalize/ParamEQ/PitchShifter/Reverb). Its own core fields are the usual
+  five-touch-point pattern (`inspector-audio-speed` is a `Slider` bounded by `AudioRules.Min/MaxSpeed`
+  rather than a bare `FloatField`, so the range is visible), plus one button that is not a field edit:
+  `inspector-audio-span-fit` runs `OpLevelAudioTrackSpanFit` with the clip's length and nothing else,
+  and is disabled without a resolvable clip or at `Speed == 0` (a frozen track has no length to fit).
 - **Inspector/** — right-panel "Object" tab: `InspectorView` routes to one/more
   `BaseInspectorObjectView<TObject>` leaves by `ObjectType` (every object type binds
   `InspectorRectView` as its base fields; Texture/Effect/Text/**Prefab** objects additionally bind
@@ -432,6 +436,21 @@ adding a generator means adding a class in the SDK and nothing at all here.
   `KeyTrackModificationPaths`), and revert through `OpLevelObjectRemoveModifications`/
   `ClearModifications`. Overrides are *created* only as a side effect of a normal field edit, by the
   operation's own `ModificationPath` — never by UI code writing `placement.Modifications` directly.
+- **Everything showing the playhead binds two ways, and only the user's direction may notify.** A
+  frame number is a *snapped* time, so writing one back into `PlayData.timeLevel` throws away
+  whatever the clock had accumulated past that frame's start. Do that on a timer and the master clock
+  bleeds real time: the level ran ~11-15% slow, and audio (which correctly follows the DSP clock)
+  hard-resynced every ~17 frames — heard as a stutter, and chased through two rewrites of
+  `GamePlayer`'s `AudioProvider` before the cause turned out to be here. Three bindings had it, all
+  now split into a notifying user path and a silent mirror path:
+  - every timeline's `SyncArrowFromPlayData` → `TimeArrowDrawer.SetFrameWithoutNotify`
+    (`OnArrowFrameChanged` stays the user path, as does `SetCurrentFrame` navigation),
+  - `EditorView.Tick` → `FrameLabelField.SetFrameWithoutNotify` + its `FrameEdited` subject,
+  - the same for `SpeedLabelField.SetSpeedWithoutNotify` / `SpeedEdited`, since that one quantizes
+    to `FrameRules.SpeedStep` on the way in.
+
+  `_timelineProgress` was always correct (`SetValueWithoutNotify`) — copy that shape. Anything new
+  that mirrors `PlayData` into the HUD or a timeline must not report it as an edit.
 - **Timeline drawers** never touch `VisualElement.style.left/top` for per-frame movement — always
   `style.translate` (transform-only, doesn't invalidate layout). Width/height changes are gated
   behind an explicit "did scale/data actually change" check for the same reason (see any

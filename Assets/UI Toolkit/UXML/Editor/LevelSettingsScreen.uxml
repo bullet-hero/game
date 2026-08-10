@@ -67,7 +67,7 @@
                                 <ui:Button name="two-option" text="2.0" style="width: 25%;"/>
                                 <ui:Button name="custom-option" text="Custom" style="width: 25%;"/>
                             </ui:ToggleButtonGroup>
-                            <ui:Slider label="1.00" value="1" high-value="3" name="speed-slider" class="slider1" style="flex-direction: row-reverse; flex-grow: 1;"/>
+                            <ui:Slider label="1.00" value="1" high-value="2" name="speed-slider" class="slider1" style="flex-direction: row-reverse; flex-grow: 1;"/>
                         </ui:VisualElement>
                     </ui:VisualElement>
                     <ui:VisualElement name="bool-options" style="flex-grow: 0;">

@@ -125,12 +125,26 @@ namespace BH.Services.GameEditor.Timelines.Drawers
         /// <summary> Переносит курсор и сразу переставляет оба элемента (не дожидаясь следующего Draw). </summary>
         public void SetFrame(int frame)
         {
+            var previous = CurrentFrame;
+            SetFrameWithoutNotify(frame);
+            if (CurrentFrame != previous) _currentFrameChanged.OnNext(CurrentFrame);
+        }
+
+        // For the "the clock moved, follow it" direction only, and it is not a nicety: the listeners
+        // of CurrentFrameChanged write PlayData.timeLevel back as frame/framerate, so a cursor moved
+        // BY the clock would snap the clock onto the frame grid ~30 times a second, throwing away the
+        // sub-frame remainder every time. That made the level clock run ~15% slower than real time,
+        // which the audio then chased with a hard re-seek every ~17 frames (heard as a stutter) -
+        // same shape as UI Toolkit's own SetValueWithoutNotify, and for the same reason.
+
+        /// <summary> Moves the cursor without reporting it as a user edit. </summary>
+        public void SetFrameWithoutNotify(int frame)
+        {
             frame = math.clamp(frame, 0, MaxFrame);
             if (frame == CurrentFrame) return;
-            
+
             CurrentFrame = frame;
             _view.MarkDirty();
-            _currentFrameChanged.OnNext(CurrentFrame);
         }
 
         // Скраб по линейке кадров: content-space X -> кадр. Тот же SetFrame, что и у ручки —

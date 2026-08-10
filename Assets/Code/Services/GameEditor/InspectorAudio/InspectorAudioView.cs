@@ -9,6 +9,7 @@ using BH.GameEditor.Services;
 using BH.SDK.Models.Audio;
 using BH.SDK.Models.Primitives;
 using BH.SDK.Models.Primitives.Resources;
+using BH.SDK.Rules;
 using BH.Services.GameEditor.Inspector.Contextual;
 using BH.Services.GameEditor.InspectorAudio.Groups;
 using BH.Services.GameEditor.Services;
@@ -54,7 +55,9 @@ namespace BH.Services.GameEditor.InspectorAudio
         private readonly Button _delete;
         private readonly TextField _name;
         private readonly FrameSpanView _span;
+        private readonly Button _spanFit;
         private readonly FloatField _offsetTime;
+        private readonly Slider _speed;
         private readonly IntegerField _layer;
         private readonly Button _audioId;
         private readonly Button _previewPlay;
@@ -74,6 +77,7 @@ namespace BH.Services.GameEditor.InspectorAudio
 
         private readonly AsyncRunner<ChangeEvent<string>> _nameRunner;
         private readonly AsyncRunner<ChangeEvent<float>> _offsetTimeRunner;
+        private readonly AsyncRunner<ChangeEvent<float>> _speedRunner;
         private readonly AsyncRunner<ChangeEvent<int>> _layerRunner;
 
         private readonly CompositeDisposable _disposables = new(16);
@@ -110,7 +114,9 @@ namespace BH.Services.GameEditor.InspectorAudio
             _name = root.Q<TextField>("inspector-audio-name");
             _span = new FrameSpanView(editorSettings.FrameSpanViewTemplate, editorSettings.DirtyFieldDelay);
             root.Q<VisualElement>("inspector-audio-span")?.Add(_span);
+            _spanFit = root.Q<Button>("inspector-audio-span-fit");
             _offsetTime = root.Q<FloatField>("inspector-offset-time");
+            _speed = root.Q<Slider>("inspector-audio-speed");
             _layer = root.Q<IntegerField>("inspector-layer");
             _audioId = root.Q<Button>("inspector-audio-id");
             _previewPlay = root.Q<Button>("inspector-audio-preview-play");
@@ -120,8 +126,12 @@ namespace BH.Services.GameEditor.InspectorAudio
             _offsetTime.isDelayed = true;
             _layer.isDelayed = true;
 
+            _speed.lowValue = AudioRules.MinSpeed;
+            _speed.highValue = AudioRules.MaxSpeed;
+
             _nameRunner = new AsyncRunner<ChangeEvent<string>>(OnNameChanged, editorSettings.DirtyFieldDelay);
             _offsetTimeRunner = new AsyncRunner<ChangeEvent<float>>(OnOffsetTimeChanged, editorSettings.DirtyFieldDelay);
+            _speedRunner = new AsyncRunner<ChangeEvent<float>>(OnSpeedChanged, editorSettings.DirtyFieldDelay);
             _layerRunner = new AsyncRunner<ChangeEvent<int>>(OnLayerChanged, editorSettings.DirtyFieldDelay);
 
             _lowpassView = new InspectorAudioLowpassView(root, editorSettings, editor, operationPool, gameData);
@@ -149,7 +159,9 @@ namespace BH.Services.GameEditor.InspectorAudio
             _delete.SubscribeCallback<ClickEvent>(OnDeleteClicked).AddTo(_disposables);
             _name.SubscribeCallbackValue(_nameRunner.CallAsync).AddTo(_disposables);
             _span.ValueChanged.Subscribe(OnSpanChanged).AddTo(_disposables);
+            _spanFit.SubscribeCallback<ClickEvent>(OnSpanFitClicked).AddTo(_disposables);
             _offsetTime.SubscribeCallbackValue(_offsetTimeRunner.CallAsync).AddTo(_disposables);
+            _speed.SubscribeCallbackValue(_speedRunner.CallAsync).AddTo(_disposables);
             _layer.SubscribeCallbackValue(_layerRunner.CallAsync).AddTo(_disposables);
             _audioId.SubscribeCallback<ClickEvent>(OnAudioIdClicked).AddTo(_disposables);
             _previewPlay.SubscribeCallback<ClickEvent>(OnPreviewPlayClicked).AddTo(_disposables);
@@ -253,7 +265,12 @@ namespace BH.Services.GameEditor.InspectorAudio
             _name.SetValueWithoutNotify(track.Name);
             _span.Bind(track.Span, _spanContext.GetTrackParentSpan(), track.AudioId.value);
             _offsetTime.SetValueWithoutNotify(track.OffsetTime);
+            _speed.SetValueWithoutNotify(track.Speed);
             _layer.SetValueWithoutNotify(track.AudioLayer);
+
+            // Nothing to fit against without a clip, and a frozen track has no length at all - its
+            // playhead never moves, so "as much as it can play" is undefined rather than infinite.
+            _spanFit.SetEnabled(TryGetClip(track, out _) && track.Speed != 0f);
             _audioId.text = $"AudioResourceId={track.AudioResourceId.value}";
             _effectsActive.SetValueWithoutNotify(track.Effects.Active);
         }
@@ -261,6 +278,10 @@ namespace BH.Services.GameEditor.InspectorAudio
         private LevelTrack FindTrack(AudioId audioId)
         {
             return _gameData.Level?.Audio.Tracks.GetValueOrDefault(audioId);
+        }
+        private bool TryGetClip(LevelTrack track, out AudioClip clip)
+        {
+            return _registryManager.Audios.TryGetClip(track.AudioResourceId, out clip);
         }
 
         // ==================== Field edits ====================
@@ -291,10 +312,29 @@ namespace BH.Services.GameEditor.InspectorAudio
             operation.Init(_boundAudioId, span);
             _editor.Execute(operation, _gameData);
         }
+        // The button only ever asks for the clip's own length - every other input (OffsetTime, Speed,
+        // the level's framerate and length) is the operation's own to read, see its Fit().
+        private void OnSpanFitClicked(ClickEvent evt)
+        {
+            if (!IsBound) return;
+            var track = FindTrack(_boundAudioId);
+            if (track == null || !TryGetClip(track, out var clip)) return;
+
+            var operation = _operationPool.Get<OpLevelAudioTrackSpanFit>();
+            operation.Init(_boundAudioId, clip.length);
+            _editor.Execute(operation, _gameData);
+        }
         private UniTask OnOffsetTimeChanged(ChangeEvent<float> evt, CancellationToken token)
         {
             var operation = _operationPool.Get<OpLevelAudioTrackOffsetTime>();
             operation.Init(_boundAudioId, _offsetTime.value);
+            _editor.Execute(operation, _gameData);
+            return UniTask.CompletedTask;
+        }
+        private UniTask OnSpeedChanged(ChangeEvent<float> evt, CancellationToken token)
+        {
+            var operation = _operationPool.Get<OpLevelAudioTrackSpeed>();
+            operation.Init(_boundAudioId, Mathf.Clamp(_speed.value, AudioRules.MinSpeed, AudioRules.MaxSpeed));
             _editor.Execute(operation, _gameData);
             return UniTask.CompletedTask;
         }
@@ -356,7 +396,7 @@ namespace BH.Services.GameEditor.InspectorAudio
             }
 
             var track = FindTrack(_boundAudioId);
-            if (track == null || !_registryManager.Audios.TryGetClip(track.AudioResourceId, out var clip)) return;
+            if (track == null || !TryGetClip(track, out var clip)) return;
 
             _previewSource = _editorAudio.Play(clip);
             SetPreviewIcon(true);

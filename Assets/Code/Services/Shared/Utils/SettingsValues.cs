@@ -26,7 +26,9 @@ namespace BH.Services.Shared.Utils
         
         public readonly Toggle Graphics_Audio_Render;
         public readonly Toggle Graphics_Audio_RenderEffects;
-        public readonly FloatField Graphics_Audio_MaxDiffTime;
+        public readonly Slider Graphics_Audio_ResyncJumpTime;
+        public readonly Slider Graphics_Audio_SyncDeadZone;
+        public readonly Slider Graphics_Audio_PitchCorrection;
         public readonly Toggle Graphics_Audio_UseScrub;
         public readonly FloatField Graphics_Audio_ScrubTime;
         
@@ -78,7 +80,9 @@ namespace BH.Services.Shared.Utils
             
             Graphics_Audio_Render = root.Q<Toggle>("graphics-audio-render");
             Graphics_Audio_RenderEffects = root.Q<Toggle>("graphics-audio-render-effects");
-            Graphics_Audio_MaxDiffTime = root.Q<FloatField>("graphics-audio-max-diff-time");
+            Graphics_Audio_ResyncJumpTime = root.Q<Slider>("graphics-audio-resync-jump-time");
+            Graphics_Audio_SyncDeadZone = root.Q<Slider>("graphics-audio-sync-dead-zone");
+            Graphics_Audio_PitchCorrection = root.Q<Slider>("graphics-audio-pitch-correction");
             Graphics_Audio_UseScrub = root.Q<Toggle>("graphics-audio-use-scrub");
             Graphics_Audio_ScrubTime = root.Q<FloatField>("graphics-audio-scrub-time");
             
@@ -124,7 +128,9 @@ namespace BH.Services.Shared.Utils
             
             Graphics_Audio_Render.SubscribeCallbackValue(Graphics_Audio_Render_Changed).AddTo(_disposables);
             Graphics_Audio_RenderEffects.SubscribeCallbackValue(Graphics_Audio_RenderEffects_Changed).AddTo(_disposables);
-            Graphics_Audio_MaxDiffTime.SubscribeCallbackValue(Graphics_Audio_MaxDiffTime_Changed).AddTo(_disposables);
+            Graphics_Audio_ResyncJumpTime.SubscribeCallbackValue(Graphics_Audio_ResyncJumpTime_Changed).AddTo(_disposables);
+            Graphics_Audio_SyncDeadZone.SubscribeCallbackValue(Graphics_Audio_SyncDeadZone_Changed).AddTo(_disposables);
+            Graphics_Audio_PitchCorrection.SubscribeCallbackValue(Graphics_Audio_PitchCorrection_Changed).AddTo(_disposables);
             Graphics_Audio_UseScrub.SubscribeCallbackValue(Graphics_Audio_UseScrub_Changed).AddTo(_disposables);
             Graphics_Audio_ScrubTime.SubscribeCallbackValue(Graphics_Audio_ScrubTime_Changed).AddTo(_disposables);
             
@@ -186,8 +192,12 @@ namespace BH.Services.Shared.Utils
             { _gameData.Settings.Graphics.Audio.Render = e.newValue; _onAnyChanged.OnNext(Unit.Default); }
         private void Graphics_Audio_RenderEffects_Changed(ChangeEvent<bool> e)
             { _gameData.Settings.Graphics.Audio.RenderEffects = e.newValue; _onAnyChanged.OnNext(Unit.Default); }
-        private void Graphics_Audio_MaxDiffTime_Changed(ChangeEvent<float> e)
-            { _gameData.Settings.Graphics.Audio.MaxDiffTime = e.newValue; _onAnyChanged.OnNext(Unit.Default); }
+        private void Graphics_Audio_ResyncJumpTime_Changed(ChangeEvent<float> e)
+            { _gameData.Settings.Graphics.Audio.ResyncJumpTime = e.newValue; _onAnyChanged.OnNext(Unit.Default); }
+        private void Graphics_Audio_SyncDeadZone_Changed(ChangeEvent<float> e)
+            { _gameData.Settings.Graphics.Audio.SyncDeadZone = e.newValue; _onAnyChanged.OnNext(Unit.Default); }
+        private void Graphics_Audio_PitchCorrection_Changed(ChangeEvent<float> e)
+            { _gameData.Settings.Graphics.Audio.PitchCorrection = e.newValue; _onAnyChanged.OnNext(Unit.Default); }
         private void Graphics_Audio_UseScrub_Changed(ChangeEvent<bool> e)
             { _gameData.Settings.Graphics.Audio.UseScrub = e.newValue; _onAnyChanged.OnNext(Unit.Default); }
         private void Graphics_Audio_ScrubTime_Changed(ChangeEvent<float> e)
@@ -257,7 +267,9 @@ namespace BH.Services.Shared.Utils
             
             Graphics_Audio_Render.value = _gameData.Settings.Graphics.Audio.Render;
             Graphics_Audio_RenderEffects.value = _gameData.Settings.Graphics.Audio.RenderEffects;
-            Graphics_Audio_MaxDiffTime.value = _gameData.Settings.Graphics.Audio.MaxDiffTime;
+            Graphics_Audio_ResyncJumpTime.value = _gameData.Settings.Graphics.Audio.ResyncJumpTime;
+            Graphics_Audio_SyncDeadZone.value = _gameData.Settings.Graphics.Audio.SyncDeadZone;
+            Graphics_Audio_PitchCorrection.value = _gameData.Settings.Graphics.Audio.PitchCorrection;
             Graphics_Audio_UseScrub.value = _gameData.Settings.Graphics.Audio.UseScrub;
             Graphics_Audio_ScrubTime.value = _gameData.Settings.Graphics.Audio.ScrubTime;
             
@@ -302,7 +314,9 @@ namespace BH.Services.Shared.Utils
 
             _gameData.Settings.Graphics.Audio.Render = Graphics_Audio_Render.value;
             _gameData.Settings.Graphics.Audio.RenderEffects = Graphics_Audio_RenderEffects.value;
-            _gameData.Settings.Graphics.Audio.MaxDiffTime = Graphics_Audio_MaxDiffTime.value;
+            _gameData.Settings.Graphics.Audio.ResyncJumpTime = Graphics_Audio_ResyncJumpTime.value;
+            _gameData.Settings.Graphics.Audio.SyncDeadZone = Graphics_Audio_SyncDeadZone.value;
+            _gameData.Settings.Graphics.Audio.PitchCorrection = Graphics_Audio_PitchCorrection.value;
             _gameData.Settings.Graphics.Audio.UseScrub = Graphics_Audio_UseScrub.value;
             _gameData.Settings.Graphics.Audio.ScrubTime = Graphics_Audio_ScrubTime.value;
 

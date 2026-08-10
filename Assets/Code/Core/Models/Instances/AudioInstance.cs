@@ -13,6 +13,10 @@ namespace BH.Core.Models.Instances
         public float StartTime;
         public float EndTime;
         public float OffsetTime;
+
+        /// <summary> Seconds of clip consumed per second of level time - see LevelTrack.Speed. </summary>
+        public float Speed;
+
         public AudioResourceId AudioResourceId;
         public bool ActiveEffects;
 
@@ -27,6 +31,7 @@ namespace BH.Core.Models.Instances
             StartTime = FrameUtils.ToTime(value.Span.StartFrame, framerate);
             EndTime = FrameUtils.ToTime(value.Span.EndFrame, framerate);
             OffsetTime = value.OffsetTime;
+            Speed = value.Speed;
             AudioResourceId = value.AudioResourceId;
             ActiveEffects = value.Effects.Active;
             AudioLayer = value.AudioLayer;

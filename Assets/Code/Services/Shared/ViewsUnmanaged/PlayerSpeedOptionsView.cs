@@ -1,4 +1,5 @@
 ﻿using System.Globalization;
+using BH.Shared.Utils;
 using SimpleUITK;
 using SimpleUITK.Extensions;
 using UnityEngine.UIElements;
@@ -49,14 +50,18 @@ namespace BH.Services.Shared.ViewsUnmanaged
             if (e.newValue[0]) Speed = 0.5f;
             else if (e.newValue[1]) Speed = 1.0f;
             else if (e.newValue[2]) Speed = 2.0f;
-            else Speed = 3.0f; // some random value
-            
+            // The 4th button is the "custom" bucket, so its value only has to be none of the three
+            // presets above - it must stay inside FrameRules' own range, which no longer reaches 3.
+            else Speed = 1.5f;
+
             UpdateSliderNoCallback();
         }
         private void SliderChanged(ChangeEvent<float> e)
         {
-            Speed = (int)(_speedSlider.value * 100f) / 100f;
-            
+            // Same quantize-then-clamp path the editor's own speed control uses (SpeedLabelField),
+            // so a speed picked here can never be one the editor would refuse to display.
+            Speed = FrameUtils.FormatSpeed(_speedSlider.value);
+
             UpdateOptionsNoCallback();
             UpdateSliderTextNoCallback();
         }

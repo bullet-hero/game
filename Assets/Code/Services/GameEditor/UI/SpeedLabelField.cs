@@ -25,6 +25,13 @@ namespace BH.Services.GameEditor.UI
 
         public readonly ReactiveProperty<float> Speed = new(FrameRules.DefaultSpeed);
 
+        private readonly Subject<float> _speedEdited = new();
+
+        /// <summary> Fires only when the AUTHOR moved this field, never when it is mirroring
+        /// PlayData - same two-way-binding rule as FrameLabelField.FrameEdited, and here the value
+        /// is quantized to SpeedStep on the way in, so echoing it back would edit playback. </summary>
+        public IObservable<float> SpeedEdited => _speedEdited;
+
         public SpeedLabelField(Label label, Button left, Button right)
         {
             _label = label;
@@ -44,6 +51,7 @@ namespace BH.Services.GameEditor.UI
             _label.EnableInClassList(BaseField<int>.labelDraggerVariantUssClassName, false);
             _left.UnregisterCallback<ClickEvent>(OnLeftClicked);
             _right.UnregisterCallback<ClickEvent>(OnRightClicked);
+            _speedEdited.Dispose();
         }
 
         public void ApplyInputDeviceDelta(Vector3 delta, DeltaSpeed speed, float startValue)
@@ -70,26 +78,34 @@ namespace BH.Services.GameEditor.UI
             _isDragUpdated = false;
         }
 
-        public void SetSpeed(float speed)
+        /// <summary> Mirrors PlayData into the field - display only, see SpeedEdited. </summary>
+        public void SetSpeedWithoutNotify(float speed)
         {
             if (_isDragging) return;
-            value = speed;
-            _label.text = FrameUtils.ToSpeedText(value);
+            Apply(speed);
         }
         private void SetSpeedDragging(float speed)
         {
             if (!_isDragging) return;
+            Apply(speed);
+            _speedEdited.OnNext(value);
+        }
+        private void Apply(float speed)
+        {
             value = speed;
             _label.text = FrameUtils.ToSpeedText(value);
         }
 
+        // The arrows ARE the author editing, so unlike the mirror path they report it.
         private void OnLeftClicked(ClickEvent evt)
         {
-            SetSpeed(value - FrameRules.SpeedStep);
+            Apply(value - FrameRules.SpeedStep);
+            _speedEdited.OnNext(value);
         }
         private void OnRightClicked(ClickEvent evt)
         {
-            SetSpeed(value + FrameRules.SpeedStep);
+            Apply(value + FrameRules.SpeedStep);
+            _speedEdited.OnNext(value);
         }
     }
 }

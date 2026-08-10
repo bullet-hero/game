@@ -23,7 +23,19 @@ namespace BH.Services.GameEditor.UI
         }
         
         public readonly ReactiveProperty<int> Frame = new(FrameRules.MinFrame);
-        
+
+        private readonly Subject<int> _frameEdited = new();
+
+        // Frame itself changes in BOTH directions - the author dragging the label, and the playhead
+        // being mirrored into it every Tick. A listener that writes the clock back must only ever see
+        // the first, since a frame number is a SNAPPED time: writing it back costs whatever the clock
+        // had accumulated past that frame's own start, ~11% of real time at 60fps, which desynced
+        // audio from the level (see TimeArrowDrawer.SetFrameWithoutNotify for the same trap).
+
+        /// <summary> Fires only when the AUTHOR moved this field, never when it is following the
+        /// playhead. Subscribe to this, not to Frame, to drive playback. </summary>
+        public IObservable<int> FrameEdited => _frameEdited;
+
         public FrameLabelField(Label label, PlayerService playerService)
         {
             _label = label;
@@ -38,6 +50,7 @@ namespace BH.Services.GameEditor.UI
         public void Dispose()
         {
             _label.EnableInClassList(BaseField<int>.labelDraggerVariantUssClassName, false);
+            _frameEdited.Dispose();
         }
 
         public void ApplyInputDeviceDelta(Vector3 delta, DeltaSpeed speed, int startValue)
@@ -56,15 +69,20 @@ namespace BH.Services.GameEditor.UI
             _isDragging = false;
         }
 
-        public void SetFrame(int frame)
+        /// <summary> Mirrors the playhead into the field - display only, see FrameEdited. </summary>
+        public void SetFrameWithoutNotify(int frame)
         {
             if (_isDragging) return;
-            value = frame;
-            _label.text = FrameUtils.ToTimeText(value, _playerService.Framerate);
+            Apply(frame);
         }
         private void SetFrameDragging(int frame)
         {
             if (!_isDragging) return;
+            Apply(frame);
+            _frameEdited.OnNext(value);
+        }
+        private void Apply(int frame)
+        {
             value = frame;
             _label.text = FrameUtils.ToTimeText(value, _playerService.Framerate);
         }

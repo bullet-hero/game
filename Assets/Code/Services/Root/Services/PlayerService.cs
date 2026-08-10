@@ -153,9 +153,11 @@ namespace BH.Services.Root.Services
             }
         }
         
+        // Clamped here rather than trusted: PlayerInfo.Speed comes from a launch screen's slider,
+        // and speedModifier feeds both the level clock and every AudioSource's pitch.
         public void Apply(LevelPlayerInfo playerInfo)
         {
-            _data.speedModifier = playerInfo.Speed;
+            _data.speedModifier = FrameUtils.ClampSpeed(playerInfo.Speed);
         }
 
         /// <summary>

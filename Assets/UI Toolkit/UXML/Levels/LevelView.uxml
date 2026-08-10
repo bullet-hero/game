@@ -75,7 +75,7 @@
                             </Bindings>
                         </ui:Button>
                     </ui:ToggleButtonGroup>
-                    <ui:Slider label="1.00" value="1" high-value="3" name="speed-slider" class="slider1" style="flex-direction: row-reverse;"/>
+                    <ui:Slider label="1.00" value="1" high-value="2" name="speed-slider" class="slider1" style="flex-direction: row-reverse;"/>
                 </ui:VisualElement>
                 <ui:VisualElement name="bool-options" style="flex-grow: 0;">
                     <ui:Toggle text="Checkpoints" name="checkpoints-toggle" class="toggle1">

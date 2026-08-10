@@ -133,7 +133,8 @@ a literal value, resolved against this matrix by index. This is why all three jo
   `AudioMath`, `EffectMath`, `PostProcessingMath` — parallel to `EffectMath`/`AudioMath`, one `Get*`
   per effect, theme-aware for Bloom/Vignette/LiftGammaGain/ShadowsMidtonesHighlights,
   `CollisionUtils`, `NameUtils`).
-- **Tests/** — `GamePlayer.Tests.asmdef`, EditMode/NUnit. Three files: `LevelPlayerMathTests`
+- **Tests/** — `GamePlayer.Tests.asmdef`, EditMode/NUnit. `TrackTimeControlTests` (the audio sync
+  decision struct — see `AudioProvider` below) plus `LevelPlayerMathTests`
   (`LevelPlayerMath.FindMatchIndexes`, including the regression case below), `FrameCapacitiesTests`
   (the whole `FrameCapacities` algebra — `Max`/`Clamp`/`Scale`/`AnyGreater`/`Plus`/`GetTotalBytes`,
   `FromHint`/`ToHint` round-trip, and `LevelCapacityProfile`'s memory-derived `Maximum` fallbacks)
@@ -184,10 +185,47 @@ a literal value, resolved against this matrix by index. This is why all three jo
   object's layer/start frame; the pool slot doesn't) and carried through as plain data — which is why
   `SetEffectsActive` takes the frame's `EffectData` array on the way up and nothing on the way down.
 - **`AudioProvider`** — mirrors `FrameAudio` onto a fixed pool of `AudioSource`s +
-  `AudioMixer`/`AudioMixerGroup`. Uses `TrackTimeControl` per track to detect when the real
-  `AudioSource.time` has drifted from predicted game time and needs a hard re-seek — scrubbing,
-  pausing, or speed changes desync Unity's own audio clock from the simulation clock, so this is
-  never skipped even though it's the one provider whose `Apply` is conditionally skipped upstream.
+  `AudioMixer`/`AudioMixerGroup`. Sync is **two-tier**, decided per track by `Models/Audio/
+  TrackTimeControl` (a pure struct, no `AudioSource` in it, covered by `Tests/TrackTimeControlTests`).
+  **`AudioSource.time` is never read** — it updates once per audio buffer (~21ms) and reports the
+  START of that buffer, so per frame it is a staircase offset from the truth, and comparing it to a
+  smooth game clock yields a sawtooth that periodically crosses any threshold and fires a hard seek
+  (heard as the audio stuttering every few frames; two rewrites chased that number before the signal
+  itself turned out to be the problem). Instead the source's position is INTEGRATED from
+  `AudioSettings.dspTime` — the same clock playback advances on — by re-anchoring
+  `(dspTime, clipTime, pitch)` every frame. Drift is `predicted - estimate`: past
+  `AudioGraphicsSettings.ResyncJumpTime` on the RAW value it hard-seeks (a scrub or loop wrap must
+  not be averaged away), and a smoothed value rides a `PitchCorrection` multiplier on the source's
+  pitch otherwise — smoothed because `dspTime` is itself buffer-quantized, and feeding that jitter
+  into the rate would wobble the pitch at frame rate. Those three (plus `SyncDeadZone`) reach the
+  struct as one `TrackSyncSettings`; the loop's own gain (`DriftSmoothing`) stays a private const,
+  since a wrong value there makes it oscillate rather than makes it tighter. **The dead zone
+  defaults wide (20ms)**: any pitch other than exactly 1 puts Unity's resampler in the signal path,
+  so under a healthy level clock the correction never engages and the resampler stays out of it —
+  and `PitchCorrection = 0` disables it outright, leaving the hard reseek as the only correction. When it *did* engage continuously, the cause was
+  never in this folder — `Services.GameEditor`'s timeline cursor was writing `PlayData.timeLevel`
+  back snapped to the frame grid ~30×/s (see `TimeArrowDrawer.SetFrameWithoutNotify`), which made the
+  level clock itself run ~15% slow. **While paused it compares against the last position
+  IT applied**, not against the source — a paused source's `time` is buffer-quantized, so a one-frame
+  scrub is invisible in it, and on the pause frame itself nothing moved, which is what keeps pausing
+  from firing an audible scrub burst. Effective pitch is `data.Speed * FrameAudio.Speeds[i] *
+  correction`, so it legitimately reaches past ±4 (Unity's own ±3 is an inspector slider, not an API
+  bound). **`FrameAudio.AudioLocalTimes` is not a clip position** — it is how far the track has
+  travelled into its clip from its own starting edge, and `ToClipTime` finishes the conversion here
+  because a reversed track (`LevelTrack.Speed < 0`) starts at the clip's END, which only the provider
+  can know (`clip.length` is a resource property; a job never sees one). Four invariants that each
+  fix a real bug, the first of them silently: **a position is only ever written AFTER `Play()`, and
+  `Play()` is only called on a source that isn't already running** (`SeekPlaying`) — `AudioSource
+  .Play()` restarts a playing source from zero and throws away a `time` written just before it, so
+  the write-then-play order left the source replaying its first audio buffer forever while the level
+  clock ran off, which then read as an ever-growing desync and re-seeked it every single frame.
+  Beyond that: pool slots are keyed by `FrameIds.AudioIds[i]`
+  and not by `AudioResourceId` alone (the dense index is reassigned as tracks enter/leave a frame),
+  `AudioSource.isPlaying` is only trusted as a self-stop signal when `_played[i]` says it should be
+  running (`isPlaying` is false for a PAUSED source too), and `UnPause` is never used — a start is
+  always `time = predicted; Play()`. Scrub bursts carry a version stamp plus the provider's
+  `CancellationTokenSource`, so one can never pause a track that has legitimately resumed or touch a
+  destroyed source.
 - **`PostProcessingProvider`** — main-thread bridge from `FramePostProcessing` into a real
   `UnityEngine.Rendering.Volume`/`VolumeProfile` (Bloom, ChromaticAberration, Vignette,
   LensDistortion, FilmGrain, MotionBlur, ColorCurves, LiftGammaGain, ShadowsMidtonesHighlights,

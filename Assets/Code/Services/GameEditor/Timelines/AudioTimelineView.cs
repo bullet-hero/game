@@ -275,12 +275,15 @@ namespace BH.Services.GameEditor.Timelines
         // ==================== Waveform background (TimelineItemsDrawer's item-content refresh hook) ====================
 
         /// <summary>
-        /// Fills in a clip's waveform, respecting LevelTrack.OffsetTime and the clip's own length -
-        /// see LevelTrack.OffsetTime's doc comment: at frame f (relative to the track's span start),
-        /// the clip is playing back its OffsetTime + f/framerate second. That's only valid while it
-        /// sits inside [0, clip.length] - a negative OffsetTime means playback doesn't reach frame 0
-        /// of the clip until some frames into the track (silence before that, nothing drawn), and if
-        /// the clip runs out before the track's own span ends, nothing is drawn past that either.
+        /// Fills in a clip's waveform, respecting LevelTrack.OffsetTime/Speed and the clip's own
+        /// length - the same mapping BuildAudioJob plays back: at frame f (relative to the track's
+        /// span start) the track has travelled OffsetTime + f/framerate * |Speed| seconds into the
+        /// clip from its own starting edge, which is the clip's start forwards and the clip's END
+        /// backwards. That's only valid while the resulting position sits inside [0, clip.length] -
+        /// a negative OffsetTime means playback doesn't reach that edge until some frames into the
+        /// track (silence before that, nothing drawn), and if the clip runs out before the track's
+        /// own span ends, nothing is drawn past that either. A reversed track therefore draws the
+        /// same range mirrored; Speed 0 freezes the playhead on one instant, which has no waveform.
         /// Draws nothing (Clear) if the track has no resource, the resource's clip can't be found, or
         /// the clip's samples can't be read (see AudioWaveformCache.TryGetPeaks).
         /// </summary>
@@ -310,9 +313,23 @@ namespace BH.Services.GameEditor.Timelines
 
             var framerate = _gameData.Level.Settings.Framerate;
             var trackFrames = (float)track.Span.FrameDuration;
+            var speed = track.Speed;
+            if (speed == 0f)
+            {
+                waveform.ClearWaveform();
+                return;
+            }
 
-            var validStartFrame = math.max(0f, -track.OffsetTime * framerate);
-            var validEndFrame = math.min(trackFrames, (clip.length - track.OffsetTime) * framerate);
+            // Inverse of BuildAudioJob's mapping, and it is direction-agnostic: what advances with
+            // the track is the distance travelled from its own starting edge of the clip, which
+            // grows at |Speed| either way. Only which edge that is differs, and ToClipTime below is
+            // where that lands.
+            var framesPerClipSecond = framerate / math.abs(speed);
+            var frameAtClipStart = -track.OffsetTime * framesPerClipSecond;
+            var frameAtClipEnd = (clip.length - track.OffsetTime) * framesPerClipSecond;
+
+            var validStartFrame = math.max(0f, frameAtClipStart);
+            var validEndFrame = math.min(trackFrames, frameAtClipEnd);
             if (validStartFrame >= validEndFrame)
             {
                 waveform.ClearWaveform();
@@ -321,8 +338,13 @@ namespace BH.Services.GameEditor.Timelines
 
             var startFrac = validStartFrame / trackFrames;
             var endFrac = validEndFrame / trackFrames;
-            var startClipTime = track.OffsetTime + validStartFrame / framerate;
-            var endClipTime = track.OffsetTime + validEndFrame / framerate;
+
+            // Descending for a reversed track - the waveform is drawn mirrored, which is what it
+            // actually sounds like (AudioWaveformElement orders its buckets for exactly this).
+            var startClipTime = ToClipTime(track.OffsetTime + validStartFrame / framerate * math.abs(speed));
+            var endClipTime = ToClipTime(track.OffsetTime + validEndFrame / framerate * math.abs(speed));
+
+            float ToClipTime(float travelled) => speed < 0f ? clip.length - travelled : travelled;
 
             waveform.SetData(peaks, startFrac, endFrac, startClipTime, endClipTime, _settings.AudioWaveformColor);
         }
@@ -356,7 +378,10 @@ namespace BH.Services.GameEditor.Timelines
             var frame = (int)math.round(_playData.timeLevel * framerate);
             if (frame == _timeArrowDrawer.CurrentFrame) return;
 
-            _timeArrowDrawer.SetFrame(frame);
+            // WithoutNotify: this direction is the clock driving the cursor, and reporting it back
+            // would have OnArrowFrameChanged snap the clock onto the frame grid - see
+            // TimeArrowDrawer.SetFrameWithoutNotify.
+            _timeArrowDrawer.SetFrameWithoutNotify(frame);
         }
 
         // ==================== ITimelineItemsSource ====================

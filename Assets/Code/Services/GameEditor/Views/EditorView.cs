@@ -276,11 +276,11 @@ namespace BH.Services.GameEditor.Views
 
             _frameLabelField.Initialize();
             _disposables.Add(_frameLabelField);
-            _frameLabelField.Frame.Subscribe(SetFrame).AddTo(_disposables);
+            _frameLabelField.FrameEdited.Subscribe(SetFrame).AddTo(_disposables);
 
             _speedLabelField.Initialize();
             _disposables.Add(_speedLabelField);
-            _speedLabelField.Speed.Subscribe(SetSpeed).AddTo(_disposables);
+            _speedLabelField.SpeedEdited.Subscribe(SetSpeed).AddTo(_disposables);
 
             _playButton.Register().AddTo(_disposables);
             _playButton.Value.Subscribe(SetPlay).AddTo(_disposables);
@@ -322,9 +322,13 @@ namespace BH.Services.GameEditor.Views
         {
             if (!_gameData.ValidLevel) return;
             _playButton.Value.Value = _playData.playLevel;
+            // All three mirror PlayData into the HUD and none of them may report it as an edit: the
+            // frame field in particular used to write the clock back as ToTime(frame), snapping it
+            // onto the frame grid every level frame and losing ~11% of real time (see
+            // FrameLabelField.FrameEdited).
             _timelineProgress.SetValueWithoutNotify(_playerService.GetLevelProgress());
-            _frameLabelField.SetFrame(_playData.frameLevel);
-            _speedLabelField.SetSpeed(_playData.speedModifier);
+            _frameLabelField.SetFrameWithoutNotify(_playData.frameLevel);
+            _speedLabelField.SetSpeedWithoutNotify(_playData.speedModifier);
         }
 
         // Toggles the same reactive Value the play button itself drives (see _playButton.Value

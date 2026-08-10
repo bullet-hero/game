@@ -37,7 +37,15 @@ namespace BH.GamePlayer.Jobs
             var localTime = FrameUtils.ToLocalTime(Data.Time, audioInstance.StartTime);
             var localEndTime = FrameUtils.ToLocalTime(audioInstance.EndTime, audioInstance.StartTime);
             localTime = math.clamp(localTime, 0, localEndTime);
-            localTime = audioInstance.OffsetTime + localTime;
+
+            // NOT a clip position - this is how far INTO the clip the track has travelled from its
+            // own starting edge, which is the clip's start when playing forwards and the clip's END
+            // when playing backwards. Only AudioProvider can finish the conversion, because only it
+            // knows clip.length; a job has the level's data, never the resource's. Span stays a
+            // window on the LEVEL timeline, Speed only decides how fast the clip is consumed inside
+            // it, OffsetTime how much of it is skipped at that starting edge - and both of those are
+            // edge-relative, so they mean the same thing in either direction.
+            localTime = audioInstance.OffsetTime + localTime * math.abs(audioInstance.Speed);
             // Debug.Log($"Local time: {localTime}, id: {audioId}, index: {audioIndex}," +
                       // $"time: {Data.Time}, start: {audioInstance.startTime}, end: {audioInstance.endTime}");
             
@@ -51,6 +59,7 @@ namespace BH.GamePlayer.Jobs
                 ref stereoPanSlice, src, RandomTracks.Audio_StereoPan, AudioRules.StereoPanDefault);
             
             FrameAudio.AudioLocalTimes[audioIndex] = localTime;
+            FrameAudio.Speeds[audioIndex] = audioInstance.Speed;
             FrameAudio.AudioResourceIds[audioIndex] = audioInstance.AudioResourceId;
             FrameAudio.Volumes[audioIndex] = volume;
             FrameAudio.StereoPans[audioIndex] = stereoPan;

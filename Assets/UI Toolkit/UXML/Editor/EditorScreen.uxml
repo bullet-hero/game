@@ -608,8 +608,14 @@
                             <ui:VisualElement class="inspector-fields" style="flex-grow: 1; flex-direction: row;">
                                 <ui:VisualElement name="inspector-audio-span" style="flex-grow: 1;"/>
                             </ui:VisualElement>
+                            <ui:VisualElement class="inspector-fields" style="flex-grow: 1; flex-direction: row;">
+                                <ui:Button text="Fit Frames" name="inspector-audio-span-fit" class="btn1" style="flex-grow: 1; font-size: 20px;"/>
+                            </ui:VisualElement>
                             <ui:VisualElement name="" class="inspector-fields" style="flex-grow: 1; flex-direction: row;">
                                 <ui:FloatField label="Offset" value="42.2" name="inspector-offset-time" class="field1" style="flex-grow: 1;"/>
+                            </ui:VisualElement>
+                            <ui:VisualElement name="" class="inspector-fields" style="flex-grow: 1; flex-direction: row;">
+                                <ui:Slider label="Speed" value="1" low-value="-2" high-value="2" show-input-field="true" name="inspector-audio-speed" class="slider1" style="flex-grow: 1;"/>
                             </ui:VisualElement>
                             <ui:VisualElement name="" class="inspector-fields" style="flex-grow: 1; flex-direction: row;">
                                 <ui:IntegerField label="Layer" value="42" name="inspector-layer" class="field1" style="flex-grow: 1;"/>

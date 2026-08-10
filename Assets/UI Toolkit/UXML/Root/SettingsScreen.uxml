@@ -98,11 +98,9 @@
                             <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(72473898381312)"/>
                         </Bindings>
                     </ui:Toggle>
-                    <ui:FloatField label="Max Diff Time" value="0.2" name="graphics-audio-max-diff-time" class="field1">
-                        <Bindings>
-                            <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(72589522759680)"/>
-                        </Bindings>
-                    </ui:FloatField>
+                    <ui:Slider label="Resync Jump Time" value="0.05" low-value="0.02" high-value="0.5" show-input-field="true" name="graphics-audio-resync-jump-time" class="slider1"/>
+                    <ui:Slider label="Sync Dead Zone" value="0.02" low-value="0.005" high-value="0.1" show-input-field="true" name="graphics-audio-sync-dead-zone" class="slider1"/>
+                    <ui:Slider label="Pitch Correction" value="0.02" low-value="0" high-value="0.05" show-input-field="true" name="graphics-audio-pitch-correction" class="slider1"/>
                     <ui:Label text="Graphics Effects" name="" class="header text1" style="-unity-font-style: bold;">
                         <Bindings>
                             <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(85935756144640)"/>

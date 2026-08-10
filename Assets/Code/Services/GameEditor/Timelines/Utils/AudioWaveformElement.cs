@@ -123,8 +123,14 @@ namespace BH.Services.GameEditor.Timelines.Utils
             var clipTime0 = Mathf.Lerp(_startClipTime, _endClipTime, column / (float)columns);
             var clipTime1 = Mathf.Lerp(_startClipTime, _endClipTime, (column + 1) / (float)columns);
 
-            var bucketStart = Mathf.Clamp(BucketAt(clipTime0), 0, _peaks.BucketCount - 1);
-            var bucketEnd = Mathf.Clamp(BucketAt(clipTime1), bucketStart, _peaks.BucketCount - 1);
+            // Ordered, not assumed ascending: a track with a negative LevelTrack.Speed walks the clip
+            // backwards, so its columns map left-to-right onto DEcreasing clip time. Without this the
+            // second Clamp would collapse every such column onto one bucket and drop the aggregation.
+            var bucket0 = BucketAt(clipTime0);
+            var bucket1 = BucketAt(clipTime1);
+
+            var bucketStart = Mathf.Clamp(Mathf.Min(bucket0, bucket1), 0, _peaks.BucketCount - 1);
+            var bucketEnd = Mathf.Clamp(Mathf.Max(bucket0, bucket1), bucketStart, _peaks.BucketCount - 1);
 
             peakMin = 0f;
             peakMax = 0f;

@@ -684,7 +684,10 @@ namespace BH.Services.GameEditor.Timelines
                 0, GetBoundDurationFrames() - 1);
             if (frame == _timeArrowDrawer.CurrentFrame) return;
 
-            _timeArrowDrawer.SetFrame(frame);
+            // WithoutNotify: this direction is the clock driving the cursor, and reporting it back
+            // would have OnArrowFrameChanged snap the clock onto the frame grid - see
+            // TimeArrowDrawer.SetFrameWithoutNotify.
+            _timeArrowDrawer.SetFrameWithoutNotify(frame);
         }
 
         // ==================== ITimelineItemsSource ====================

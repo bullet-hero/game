@@ -1,11 +1,13 @@
-﻿using System;
+using System;
 using System.Linq;
+using System.Threading;
 using BH.Core;
 using BH.Core.Models;
 using BH.Core.Services.Registries;
 using BH.GamePlayer.Models;
 using BH.GamePlayer.Models.Audio;
 using BH.GamePlayer.Utils;
+using BH.SDK.Models.Primitives;
 using BH.SDK.Models.Primitives.Resources;
 using BH.SDK.Models.SettingGroups.Graphics;
 using BH.SDK.Rules;
@@ -26,17 +28,24 @@ namespace BH.GamePlayer.Providers
         private AudioSource[] _sources;
         private readonly AudioMixer[] _mixers;
         private readonly AudioMixerGroup[] _mixerGroups;
+        private NativeArray<AudioId> _audioIds;
         private NativeArray<AudioResourceId> _resourceIds;
         private NativeArray<bool> _played;
         private NativeArray<TrackTimeControl> _timeControls;
         private NativeArray<FixedBitArray64> _masks;
 
+        // Bumped whenever a pending scrub burst must no longer fire: a newer scrub replaced it, real
+        // playback started, or the slot's clip/track/source changed under it. Managed (not native)
+        // because only the main thread and the UniTask continuation ever touch it.
+        private int[] _scrubVersions;
+
         private readonly Transform _root;
         private readonly bool _useScrubTime;
         private readonly float _scrubTime;
-        private readonly float _maxDiffTime;
+        private readonly TrackSyncSettings _syncSettings;
+        private readonly CancellationTokenSource _cts = new();
         private int _currentCount;
-        
+
         public AudioProvider(AudioGraphicsSettings audioSettings, GameResources gameResources,
             AudioRegistry audioRegistry, FrameCapacities capacities)
         {
@@ -45,11 +54,14 @@ namespace BH.GamePlayer.Providers
             _prefab = gameResources.TrackPrefab;
             _useScrubTime = audioSettings.UseScrub;
             _scrubTime = audioSettings.ScrubTime;
-            _maxDiffTime = audioSettings.MaxDiffTime;
+            _syncSettings = new TrackSyncSettings(audioSettings.ResyncJumpTime,
+                audioSettings.SyncDeadZone, audioSettings.PitchCorrection);
 
             _sources = new AudioSource[maxCount];
             _mixers = gameResources.AudioMixers.ToArray();
             _mixerGroups = gameResources.AudioMixerGroups.ToArray();
+            _scrubVersions = new int[maxCount];
+            _audioIds = new NativeArray<AudioId>(maxCount, Allocator.Persistent);
             _resourceIds = new NativeArray<AudioResourceId>(maxCount, Allocator.Persistent);
             _played = new NativeArray<bool>(maxCount, Allocator.Persistent);
             _timeControls = new NativeArray<TrackTimeControl>(maxCount, Allocator.Persistent);
@@ -70,11 +82,16 @@ namespace BH.GamePlayer.Providers
             var previousCount = _sources.Length;
             for (var trackIndex = maxCount; trackIndex < previousCount; trackIndex++)
             {
+                // The source is about to stop existing, so anything still waiting to touch it must
+                // not run - see _scrubVersions.
+                CancelScrub(trackIndex);
                 var source = _sources[trackIndex];
                 if (source) Object.Destroy(source.gameObject);
             }
 
             Array.Resize(ref _sources, maxCount);
+            Array.Resize(ref _scrubVersions, maxCount);
+            NativeArrayUtils.Resize(ref _audioIds, maxCount);
             NativeArrayUtils.Resize(ref _resourceIds, maxCount);
             NativeArrayUtils.Resize(ref _played, maxCount);
             NativeArrayUtils.Resize(ref _timeControls, maxCount);
@@ -89,6 +106,7 @@ namespace BH.GamePlayer.Providers
             {
                 var source = Object.Instantiate(_prefab, Vector3.zero, Quaternion.identity, _root);
 
+                _audioIds[trackIndex] = AudioId.Null;
                 _resourceIds[trackIndex] = AudioResourceId.Null;
                 _sources[trackIndex] = source;
                 source.enabled = false;
@@ -96,6 +114,10 @@ namespace BH.GamePlayer.Providers
         }
         public void Dispose()
         {
+            _cts.Cancel();
+            _cts.Dispose();
+
+            _audioIds.Dispose();
             _resourceIds.Dispose();
             _played.Dispose();
             _timeControls.Dispose();
@@ -107,7 +129,7 @@ namespace BH.GamePlayer.Providers
         {
             SetSourcesActive(state.FrameIds.AudioTrackCount);
             UpdateContent(ref state);
-            UpdateProperties(ref state, data);
+            UpdateProperties(ref state);
             UpdateSources(ref state, data);
         }
         public void Clear()
@@ -126,12 +148,16 @@ namespace BH.GamePlayer.Providers
             for (var trackIndex = 0; trackIndex < _resourceIds.Length; trackIndex++)
             {
                 if (_resourceIds[trackIndex] != audioResourceId) continue;
+                CancelScrub(trackIndex);
                 _sources[trackIndex].clip = _audioRegistry.GetClip(audioResourceId);
+                // A fresh clip instance carries no position of its own - the old source.time means
+                // nothing against it, so the next UpdateSources must place it explicitly.
+                RequestSeek(trackIndex);
             }
         }
-        
+
         // Steps
-        
+
         private void SetSourcesActive(int count)
         {
             if (_currentCount < count) // to enable
@@ -150,19 +176,38 @@ namespace BH.GamePlayer.Providers
             }
             _currentCount = count;
         }
+
+        // Pool slots are keyed by a DENSE frame index, and BuildIdsJob fills that index straight from
+        // interval-tree query order - so the track occupying slot N changes as tracks enter and leave
+        // a frame. Comparing AudioResourceId alone missed two tracks sharing one clip swapping slots:
+        // the source kept playing from the other track's position while every FrameAudio entry for
+        // that slot now belonged to this one. The AudioId is what actually identifies the track.
         private void UpdateContent(ref LevelFrameState state)
         {
             for (var trackIndex = 0; trackIndex < _currentCount; trackIndex++)
             {
-                var prevResourceId = _resourceIds[trackIndex];
-                var nextResourceId = state.FrameAudio.AudioResourceIds[trackIndex];
-                if (prevResourceId == nextResourceId) continue;
-                
                 var source = _sources[trackIndex];
-                ResetTimeControl(trackIndex);
-                RemoveClip(source, trackIndex);
-                AddClip(source, trackIndex, nextResourceId);
-                // Debug.Log($"set clip to index {trackIndex}, prev: {prevResourceId}, next: {nextResourceId}");
+                var nextAudioId = state.FrameIds.AudioIds[trackIndex];
+                var nextResourceId = state.FrameAudio.AudioResourceIds[trackIndex];
+
+                var trackChanged = _audioIds[trackIndex] != nextAudioId;
+                var resourceChanged = _resourceIds[trackIndex] != nextResourceId;
+                if (!trackChanged && !resourceChanged) continue;
+
+                _audioIds[trackIndex] = nextAudioId;
+                CancelScrub(trackIndex);
+
+                if (resourceChanged)
+                {
+                    RemoveClip(source, trackIndex);
+                    AddClip(source, trackIndex, nextResourceId);
+                }
+                else
+                {
+                    // Same clip, different track: the position it is standing on belongs to the
+                    // track that just left this slot.
+                    RequestSeek(trackIndex);
+                }
             }
         }
         // Editor-only override: forces every track silent regardless of its own keyframed volume,
@@ -172,23 +217,24 @@ namespace BH.GamePlayer.Providers
         // Dispose so the mute can never leak past the level editor's own lifetime.
         public bool Muted { get; set; }
 
-        private void UpdateProperties(ref LevelFrameState state, FrameData data)
+        // Pitch is deliberately NOT set here: it needs this frame's sync decision, which UpdateSources
+        // is the one that has.
+        private void UpdateProperties(ref LevelFrameState state)
         {
             for (var trackIndex = 0; trackIndex < _currentCount; trackIndex++)
             {
                 var source = _sources[trackIndex];
-                source.pitch = data.Speed;
                 source.volume = GetVolume(trackIndex, ref state);
                 source.panStereo = state.FrameAudio.StereoPans[trackIndex];
-                
+
                 var mixer = _mixers[trackIndex];
                 var properties = state.FrameAudio.AudioProperties[trackIndex];
-                
+
                 var prevMask = _masks[trackIndex];
                 var nextMask = state.FrameAudio.AudioMasks[trackIndex];
                 // enableMask is nextMask, because active PrevValue and active NextValue may be different
                 var disableMask = prevMask & ~nextMask;
-                
+
                 ResetOverrides(mixer, disableMask);
                 SetOverrides(mixer, ref properties, nextMask);
                 _masks[trackIndex] = nextMask;
@@ -196,51 +242,59 @@ namespace BH.GamePlayer.Providers
         }
         private void UpdateSources(ref LevelFrameState state, FrameData data)
         {
+            // Sampled once for the whole pass so every track is resolved against the same instant -
+            // and never per track, since dspTime can step between two reads.
+            var dspTime = AudioSettings.dspTime;
+
             for (var trackIndex = 0; trackIndex < _currentCount; trackIndex++)
             {
                 var source = _sources[trackIndex];
                 if (!source.clip) continue;
-                
-                if (!IsValidLocalTime(ref state, source, trackIndex))
+
+                // Level speed and the track's own speed compose into one resample rate. Unity has no
+                // API-level pitch limit (its +-3 is an inspector slider), so the product reaching 4 -
+                // or a little past it once the sync correction rides on top - is fine.
+                var trackSpeed = state.FrameAudio.Speeds[trackIndex];
+                var basePitch = data.Speed * trackSpeed;
+
+                var predictedTime = ToClipTime(source, state.FrameAudio.AudioLocalTimes[trackIndex], trackSpeed);
+                if (!IsValidLocalTime(source, predictedTime))
                 {
                     Pause(source, trackIndex);
+                    // Its position freezes here for however long it stays outside the clip. Without
+                    // this the track used to come back exactly that far behind.
+                    RequestSeek(trackIndex);
                     continue;
                 }
-                UpdateTimeControl(data, trackIndex);
-                
-                // Debug.Log($"index: {trackIndex}, prev: {IsPlaying(trackIndex)}, next: {data.Play}");
-                
-                // special case if AudioSource want to Stop() by itself
-                if (!source.isPlaying)
+                var shouldPlay = data.Play && basePitch != 0f;
+
+                // isPlaying is false for a PAUSED source too, so this must be gated on our own "we
+                // believe it is running" flag - otherwise every Apply while paused restarted the
+                // source for one buffer, which is audible as a click.
+                if (_played[trackIndex] && !source.isPlaying) RequestSeek(trackIndex);
+
+                var decision = Resolve(trackIndex, dspTime, predictedTime, shouldPlay, basePitch);
+
+                if (shouldPlay)
                 {
-                    UpdateLocalTime(ref state, source, trackIndex);
-                    source.Play();
-                    Pause(source, trackIndex);
-                }
-                
-                if (IsPlaying(trackIndex))
-                {
-                    if (!data.Play)
-                    {
-                        Pause(source, trackIndex);
-                    }
+                    source.pitch = basePitch * decision.PitchScale;
+                    // No "or it isn't running yet" case: a track without an anchor always resolves
+                    // to a seek, which is the same thing said in one place instead of two.
+                    if (decision.Seek) Play(source, trackIndex, predictedTime);
                 }
                 else
                 {
-                    if (data.Play)
-                    {
-                        UnPause(source, trackIndex);
-                    }
-                }
-                
-                if (_timeControls[trackIndex].HasTimeDiff)
-                {
-                    UpdateLocalTime(ref state, source, trackIndex);
-                    if (_useScrubTime && IsPaused(trackIndex))
-                    {
-                        UnPause(source, trackIndex);
-                        ScrubPauseAsync(source, trackIndex).Forget();
-                    }
+                    source.pitch = basePitch;
+                    Pause(source, trackIndex);
+
+                    if (!decision.Seek || !_useScrubTime) continue;
+                    // Scrubbing a paused timeline is meant to be audible - this is the burst that
+                    // makes it so. It can only be reached by the playhead actually moving, never by
+                    // the act of pausing. A stopped level clock zeroes basePitch, which would make
+                    // the burst silent, so the track's own speed stands in for it there.
+                    // The position is written inside the burst, not here: see SeekPlaying.
+                    ScrubAsync(source, trackIndex, predictedTime,
+                        basePitch != 0f ? basePitch : trackSpeed).Forget();
                 }
             }
         }
@@ -254,7 +308,7 @@ namespace BH.GamePlayer.Providers
         {
             if (enableMask.None()) return;
             var enumerator = enableMask.GetEnumerator();
-            
+
             while (enumerator.MoveNext())
             {
                 if (!enumerator.CurrentBit) continue;
@@ -265,98 +319,133 @@ namespace BH.GamePlayer.Providers
         {
             if (disableMask.None()) return;
             var enumerator = disableMask.GetEnumerator();
-            
+
             while (enumerator.MoveNext())
             {
                 if (!enumerator.CurrentBit) continue;
                 mixer.ResetMixer(enumerator.CurrentIndex);
             }
         }
-        
-        private void UpdateLocalTime(ref LevelFrameState state, AudioSource source, int trackIndex)
+
+        // A reversed track plays the clip end-to-start, so the distance BuildAudioJob travelled is
+        // measured down from the clip's end instead of up from its start. That is the whole of the
+        // reversal: the pitch sign (set in UpdateSources) is what actually plays the samples
+        // backwards, this only decides where it starts from.
+        private static float ToClipTime(AudioSource source, float travelledTime, float trackSpeed) =>
+            trackSpeed < 0f ? source.clip.length - travelledTime : travelledTime;
+
+        private static bool IsValidLocalTime(AudioSource source, float localTime) =>
+            localTime >= 0f && localTime < source.clip.length;
+
+        private TrackSyncDecision Resolve(int trackIndex, double dspTime, float predictedTime,
+            bool play, float basePitch)
         {
-            // var length = source.clip.length;
-            var localTime = state.FrameAudio.AudioLocalTimes[trackIndex];
-            // if (localTime >= length || localTime < 0) return;
-            // localTime = math.clamp(localTime, 0, length);
-            
-            // Debug.Log($"index: {trackIndex}, source: {source.time:F4}, predicted: {localTime:F4}");
+            var timeControl = _timeControls[trackIndex];
+            var decision = timeControl.Resolve(dspTime, predictedTime, play, basePitch, _syncSettings);
+            _timeControls[trackIndex] = timeControl;
+            return decision;
+        }
+        private void RequestSeek(int trackIndex)
+        {
+            var timeControl = _timeControls[trackIndex];
+            timeControl.RequestSeek();
+            _timeControls[trackIndex] = timeControl;
+        }
+
+        // Audio
+
+        // ORDER IS LOAD BEARING, and getting it wrong is silent: Play() restarts an already-playing
+        // source from zero and discards a position written just before it. Writing time first and
+        // then calling Play() therefore never moved the source at all - it replayed the first audio
+        // buffer forever while the level clock ran away from it, so every frame measured a bigger
+        // desync, seeked, and restarted it again. Seeking a source that is already running needs no
+        // Play() at all; that is also what keeps a re-seek from clicking.
+        private static void SeekPlaying(AudioSource source, float localTime)
+        {
+            if (!source.isPlaying) source.Play();
             source.time = localTime;
         }
 
-        private bool IsValidLocalTime(ref LevelFrameState state, AudioSource source, int trackIndex)
+        private void Play(AudioSource source, int trackIndex, float localTime)
         {
-            var length = source.clip.length;
-            var localTime = state.FrameAudio.AudioLocalTimes[trackIndex];
-            return localTime >= 0 && localTime < length;
+            CancelScrub(trackIndex);
+            SeekPlaying(source, localTime);
+            _played[trackIndex] = true;
         }
-        
-        private bool IsPlaying(int trackIndex) => _played[trackIndex];
-        private bool IsPaused(int trackIndex) => !_played[trackIndex];
-        
-        private void UpdateTimeControl(FrameData data, int trackIndex)
-        {
-            var timeControl = _timeControls[trackIndex];
-            timeControl.UpdateTime(data, _maxDiffTime);
-            _timeControls[trackIndex] = timeControl;
-        }
-        private void ResetTimeControl(int trackIndex)
-        {
-            var timeControl = _timeControls[trackIndex];
-            timeControl.ResetTime();
-            _timeControls[trackIndex] = timeControl;
-        }
-        
-        // Audio
-
-        private async UniTaskVoid ScrubPauseAsync(AudioSource source, int trackIndex)
-        {
-            await UniTask.WaitForSeconds(_scrubTime);
-            Pause(source, trackIndex);
-        }
+        // Unconditional, and it cancels any scrub burst in flight: while the author drags the
+        // playhead every Apply chops the previous burst and starts a fresh one at the new position,
+        // which is what makes scrubbing follow the cursor. Once dragging stops, no Apply runs and
+        // the last burst plays out its full ScrubTime.
         private void Pause(AudioSource source, int trackIndex)
         {
+            CancelScrub(trackIndex);
             _played[trackIndex] = false;
             source.Pause();
         }
-        private void UnPause(AudioSource source, int trackIndex)
+
+        private async UniTaskVoid ScrubAsync(AudioSource source, int trackIndex, float localTime, float scrubPitch)
         {
-            _played[trackIndex] = true;
-            source.UnPause();
+            if (scrubPitch == 0f) return;
+            var version = ++_scrubVersions[trackIndex];
+
+            source.pitch = scrubPitch;
+            SeekPlaying(source, localTime);
+
+            var canceled = await UniTask.WaitForSeconds(_scrubTime, cancellationToken: _cts.Token)
+                .SuppressCancellationThrow();
+            if (canceled) return;
+
+            // Anything that invalidated this burst - a newer scrub, real playback, a destroyed or
+            // reassigned slot - bumped the version. Without this the burst could pause a track that
+            // is legitimately playing again, or touch a destroyed AudioSource. The bounds check comes
+            // first: EnsureCapacity may have shrunk the pool out from under this index entirely.
+            if (trackIndex >= _sources.Length || !source || _sources[trackIndex] != source) return;
+            if (_scrubVersions[trackIndex] != version) return;
+
+            source.Pause();
+            _played[trackIndex] = false;
         }
+        private void CancelScrub(int trackIndex) => _scrubVersions[trackIndex]++;
 
         private void AddClip(AudioSource source, int trackIndex, AudioResourceId audioResourceId)
         {
             _resourceIds[trackIndex] = audioResourceId;
             _played[trackIndex] = false;
-            var clip = _audioRegistry.GetClip(audioResourceId);
-            
-            source.clip = clip;
-            source.time = 0f;
-            source.Play();
-            source.Pause();
+
+            source.clip = _audioRegistry.GetClip(audioResourceId);
+            // No time/Play/Pause dance here anymore - it only existed to make UnPause work, and it
+            // was what started every newly assigned clip at 0 instead of at its own OffsetTime.
+            RequestSeek(trackIndex);
         }
         private void RemoveClip(AudioSource source, int trackIndex)
         {
             _resourceIds[trackIndex] = AudioResourceId.Null;
-            
+            _played[trackIndex] = false;
+
             source.Stop();
             source.clip = null;
         }
-        
+
         private void Enable(int trackIndex)
         {
             var mixerGroup = _mixerGroups[trackIndex];
             var source = _sources[trackIndex];
-            
+
             source.outputAudioMixerGroup = mixerGroup;
             source.enabled = true;
         }
         private void Disable(int trackIndex)
         {
+            CancelScrub(trackIndex);
+            _audioIds[trackIndex] = AudioId.Null;
             _resourceIds[trackIndex] = AudioResourceId.Null;
+            _played[trackIndex] = false;
+            // The pool outlives a level, so a slot handed to the next one must not start out able to
+            // extrapolate from the previous one's anchor. UpdateContent's RequestSeek would cover it,
+            // but the invariant belongs where the slot is actually released.
+            RequestSeek(trackIndex);
             var source = _sources[trackIndex];
-            
+
             source.Stop();
             source.clip = null;
             source.outputAudioMixerGroup = null;

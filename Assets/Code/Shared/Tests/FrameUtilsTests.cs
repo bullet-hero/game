@@ -128,8 +128,8 @@ namespace BH.Shared.Tests
         [Category(Metadata.Category.VeryEasy)]
         public void ClampSpeed_ClampsToMinAndMax()
         {
-            Assert.AreEqual(-3f, FrameUtils.ClampSpeed(-10f), Epsilon);
-            Assert.AreEqual(3f, FrameUtils.ClampSpeed(10f), Epsilon);
+            Assert.AreEqual(-2f, FrameUtils.ClampSpeed(-10f), Epsilon);
+            Assert.AreEqual(2f, FrameUtils.ClampSpeed(10f), Epsilon);
             Assert.AreEqual(1.5f, FrameUtils.ClampSpeed(1.5f), Epsilon);
         }
 
@@ -150,7 +150,7 @@ namespace BH.Shared.Tests
         [Category(Metadata.Category.VeryEasy)]
         public void FormatSpeed_AboveMax_ClampsAfterRounding()
         {
-            Assert.AreEqual(3f, FrameUtils.FormatSpeed(5f), Epsilon);
+            Assert.AreEqual(2f, FrameUtils.FormatSpeed(5f), Epsilon);
         }
 
         [Test]
@@ -159,7 +159,7 @@ namespace BH.Shared.Tests
         [Category(Metadata.Category.VeryEasy)]
         public void FormatSpeed_BelowMin_ClampsAfterRounding()
         {
-            Assert.AreEqual(-3f, FrameUtils.FormatSpeed(-5f), Epsilon);
+            Assert.AreEqual(-2f, FrameUtils.FormatSpeed(-5f), Epsilon);
         }
 
         // ==================== Local/Global frame & time ====================

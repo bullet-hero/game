@@ -208,6 +208,12 @@ custom state bookkeeping the bases don't model:
   deepen a chain — and counts the new parent's depth **plus the moved subtree's height**, since
   moving a deep subtree is what actually breaches it.
 - `OpLevelObjectAlignment` — Text alignment's Horizontal+Vertical edited as one logical field.
+- `OpLevelAudioTrackSpanFit` — stretches a track to exactly the part of its clip it can still play,
+  cut at the level's end. Its `Init` takes the clip's length (an operation can't reach
+  `AudioRegistry`); everything else — `OffsetTime`, `Speed`, framerate, `FrameDuration` — it reads
+  itself, in the static `Fit` (`Tests/AudioTrackSpanFitTests`). The result is computed on the FIRST
+  `Redo` and cached: re-deriving it every time would let an `OffsetTime` edit made between an Undo
+  and a Redo change what the operation does.
 - `OpLevelObjectRemoveModifications` / `OpLevelObjectClearModifications` — per-instance override
   removal, see "Per-instance prefab overrides" above.
 - `OpRunGenerator` — **one operation for every SDK Content/Modifier generator**, present and future
@@ -316,6 +322,8 @@ custom state bookkeeping the bases don't model:
   minimal `PosKey`/`Float2KeyState` stand-in subclass. `GameEditor.Tests.asmdef` now exists (a
   structured test assembly alongside `Shared.Tests`/`Core.Tests` — see root CLAUDE.md's Testing
   section).
+- `Tests/AudioTrackSpanFitTests.cs` — `OpLevelAudioTrackSpanFit.Fit`'s clip-seconds→level-frames
+  math (Speed both ways, `OffsetTime`, round-up, the level-end cut, the degenerate one-frame cases).
 - `Tests/CreateObjectOperationTests.cs` — `CreateObjectOperation`'s `FindFirstFreeLayer`, through a
   minimal `TestOp`/`TestScope` pair: an occupied layer under the same parent pushes the new object
   apart, two different parents can reuse the same *local* layer without colliding, and two different
