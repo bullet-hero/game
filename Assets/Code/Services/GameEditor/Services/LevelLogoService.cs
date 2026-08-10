@@ -1,0 +1,193 @@
+using System;
+using System.IO;
+using System.Threading;
+using BH.Core.Models.Primitives;
+using BH.Core.Services;
+using BH.GameEditor;
+using BH.GameEditor.Base;
+using BH.GameEditor.Operations;
+using BH.GameEditor.Services;
+using BH.SDK.Models;
+using BH.SDK.Models.Enum.Resources;
+using BH.SDK.Models.Resources;
+using BH.Services.GameEditor.Utils;
+using BH.Services.Root.Services;
+using BH.Services.Shared;
+using BH.Shared.Logging;
+using Cysharp.Threading.Tasks;
+using UniRx;
+using UnityEngine;
+using VContainer.Unity;
+
+namespace BH.Services.GameEditor.Services
+{
+    // Not part of LevelResourcesService, and deliberately so: a logo is METADATA, not one of the
+    // level's own resources. It never reaches RegistryManager, carries no TextureResourceId, and
+    // loads through ResourceManager directly - the same path LevelLoaderService.LoadMetaInfo uses,
+    // which is what lets a level browser show a cover without opening the level at all.
+    //
+    // Two halves that must not be confused. The FILE is copied into the level folder under the one
+    // fixed name the format reserves (FileNames.LogoFileNamePng) and that copy is NOT undoable.
+    // The REFERENCE (LevelMeta.LevelLogo) is an ordinary operation, so undo/redo works on it - and
+    // because the reference can therefore move without this service being asked, the AnyApplied
+    // subscription below is what keeps the loaded texture honest.
+
+    /// <summary>
+    /// Setting, clearing and (re)loading the open level's cover image.
+    /// </summary>
+    public class LevelLogoService : IInitializable, IDisposable
+    {
+        private const string BrowseTitle = "Select Level Logo";
+        private const string BrowseExtensions = "png,jpg,jpeg";
+
+        private readonly GameData _gameData;
+        private readonly ResourceManager _resourceManager;
+        private readonly LevelsCache _levelsCache;
+        private readonly LevelEditor _levelEditor;
+        private readonly OperationPool _operationPool;
+        private readonly FileSystemService _fileSystem;
+
+        private readonly Subject<Unit> _changed = new();
+        /// <summary> Fires whenever the loaded logo texture changed - bind previews off this. </summary>
+        public IObservable<Unit> Changed => _changed;
+
+        private readonly CompositeDisposable _disposables = new(4);
+
+        // What GameData.MetaInfo's texture was actually loaded from, so an undo/redo that moves
+        // LevelMeta.LevelLogo somewhere else is recognizable as needing a reload.
+        private ResourceKey _loadedKey;
+
+        /// <summary> False on platforms with no native file picker (mobile/WebGL). </summary>
+        public bool CanBrowse => _fileSystem.IsSupported;
+
+        public LevelLogoService(GameData gameData, ResourceManager resourceManager, LevelsCache levelsCache,
+            LevelEditor levelEditor, OperationPool operationPool, FileSystemService fileSystem)
+        {
+            _gameData = gameData;
+            _resourceManager = resourceManager;
+            _levelsCache = levelsCache;
+            _levelEditor = levelEditor;
+            _operationPool = operationPool;
+            _fileSystem = fileSystem;
+        }
+
+        public void Initialize()
+        {
+            _levelEditor.AnyApplied.Subscribe(OnAnyApplied).AddTo(_disposables);
+        }
+        public void Dispose()
+        {
+            _disposables.Dispose();
+            _changed.Dispose();
+        }
+
+        /// <summary> Opens the OS picker, returning the chosen absolute path or null. </summary>
+        public string PickFile() => _fileSystem.OpenFile(BrowseTitle, BrowseExtensions);
+
+        /// <summary> Copies <paramref name="sourcePath"/> into the level folder as logo.png, points
+        /// the level's metadata at it, and reloads the preview texture. </summary>
+        public async UniTask<bool> SetFromFile(string sourcePath, CancellationToken token = default)
+        {
+            if (!_gameData.ValidLevel || _gameData.MetaInfo.IsNotValid()) return false;
+            if (string.IsNullOrWhiteSpace(sourcePath) || !File.Exists(sourcePath)) return false;
+
+            var levelDirectory = _gameData.MetaInfo.LevelDirectory;
+            var destination = Path.Combine(levelDirectory.FullName, FileNames.LogoFileNamePng);
+            try
+            {
+                Directory.CreateDirectory(levelDirectory.FullName);
+
+                // Overwrite rather than pick a free name like LevelResourcesService does: a level has
+                // exactly one logo, so a logo_1.png would be a file nothing ever reads.
+                File.Copy(sourcePath, destination, overwrite: true);
+            }
+            catch (Exception exception)
+            {
+                BHLogger.LogError<LevelLogoService>($"Can't copy logo from {sourcePath}: {exception.Message}");
+                return false;
+            }
+
+            Apply(new ResourceKey(ResourceUriType.LevelPath, FileNames.LogoFileNamePng));
+            await Reload(token);
+            return true;
+        }
+
+        /// <summary> Clears the reference. The file itself stays in the level folder - see the note
+        /// at the top of <see cref="OpMetaLevelLogo"/>. </summary>
+        public async UniTask Clear(CancellationToken token = default)
+        {
+            if (!_gameData.ValidLevel || _gameData.MetaInfo.IsNotValid()) return;
+
+            Apply(new ResourceKey(ResourceUriType.LevelPath, string.Empty));
+            await Reload(token);
+        }
+
+        /// <summary> Re-reads whatever LevelMeta.LevelLogo currently points at into
+        /// GameData.MetaInfo, releasing the texture that was there before. </summary>
+        public async UniTask Reload(CancellationToken token = default)
+        {
+            if (_gameData.MetaInfo.IsNotValid()) return;
+
+            var key = _gameData.MetaInfo.Meta.LevelLogo;
+            var resourceId = ResourceId.Null;
+            Texture logo = null;
+
+            if (key != null && !string.IsNullOrWhiteSpace(key.Uri))
+            {
+                resourceId = await _resourceManager.Load(key.Uri, key.UriType, ResourceType.Texture,
+                    _gameData.ResourceContext, token);
+                if (resourceId != ResourceId.Null) logo = _resourceManager.GetTexture(resourceId);
+            }
+
+            // The level can have been closed while the file was being read.
+            if (_gameData.MetaInfo.IsNotValid())
+            {
+                if (resourceId != ResourceId.Null) _resourceManager.Unload(resourceId);
+                return;
+            }
+
+            var previous = _gameData.MetaInfo.LogoResourceId;
+
+            // The browser's cached LevelMetaInfo holds the very Texture that is about to be
+            // destroyed, so it has to go first - dropped rather than patched, since re-scanning one
+            // folder is cheaper than keeping a second copy of this struct in step. Clear() unloads
+            // only what it currently LISTS, which in the editor is nothing (EditorService already
+            // called Clear(metaInfo)), hence the explicit Unload below rather than instead of it.
+            _levelsCache.Clear();
+            if (previous != ResourceId.Null && previous != resourceId) _resourceManager.Unload(previous);
+
+            _loadedKey = key?.Copy();
+            _gameData.SetMeta(_gameData.MetaInfo.WithLogo(logo, resourceId));
+            _changed.OnNext(Unit.Default);
+        }
+
+        private void Apply(ResourceKey key)
+        {
+            if (_gameData.MetaInfo.Meta.LevelLogo != null && _gameData.MetaInfo.Meta.LevelLogo.Equals(key)) return;
+
+            var operation = _operationPool.Get<OpMetaLevelLogo>();
+            operation.Init(key);
+            _levelEditor.Execute(operation, _gameData);
+        }
+
+        // Undo/redo of OpMetaLevelLogo moves the reference without going through Reload, and so does
+        // an imported/generated level rewriting its own metadata - comparing against what was
+        // actually loaded catches all of them without this service knowing which operation ran.
+        private void OnAnyApplied(LevelEditorOperation operation)
+        {
+            if (_gameData.MetaInfo.IsNotValid()) return;
+
+            var key = _gameData.MetaInfo.Meta.LevelLogo;
+            if (_loadedKey == null)
+            {
+                // First edit after a level load: LevelLoaderService already read whatever the
+                // metadata pointed at, so adopt that rather than loading a second copy of the file.
+                _loadedKey = key?.Copy();
+                return;
+            }
+            if (_loadedKey.Equals(key)) return;
+
+            Reload().Forget();
+        }
+    }
+}

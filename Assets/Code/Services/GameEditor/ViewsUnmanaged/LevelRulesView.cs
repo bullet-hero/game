@@ -213,7 +213,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             label.AddToClassList("text1");
             label.style.flexGrow = 1;
             label.style.flexShrink = 1;
-            label.style.fontSize = 14;
+            label.style.fontSize = 22;
             label.style.whiteSpace = WhiteSpace.Normal;
             label.style.unityTextAlign = TextAnchor.MiddleLeft;
             return label;

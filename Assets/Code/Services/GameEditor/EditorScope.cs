@@ -60,6 +60,7 @@ namespace BH.Services.GameEditor
             builder.Register<FrameSpanContextService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<LevelResourcesService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<LevelCollidersService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
+            builder.Register<LevelLogoService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<LevelThemesService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<LevelEffectsService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<LevelPrefabsService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
@@ -138,6 +139,7 @@ namespace BH.Services.GameEditor
             builder.RegisterViewUnmanaged<PrefabLibraryBrowserView>(root, "prefab-library-browser-view");
             builder.RegisterViewUnmanaged<LevelPrefabsView>(root, "prefabs-view");
             builder.RegisterViewUnmanaged<LevelRulesView>(root, "rules-view");
+            builder.RegisterViewUnmanaged<LevelFontCacheView>(root, "fontcache-view");
             builder.RegisterViewUnmanaged<LevelDangerousView>(root, "dangerous-view");
             
             builder.RegisterView<SettingsView>(root, "settings-screen");

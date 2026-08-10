@@ -53,6 +53,15 @@ namespace BH.Core.Models
         public LevelMetaInfo WithLevelFormat(SerializationType levelFormat) =>
             new(LevelDirectory, Meta, Logo, LogoResourceId, levelFormat, MetaFormat);
 
+        // The logo is the one part of this struct that can change while a level is open (the editor
+        // lets the author set it), and it is a pair - a Texture is meaningless without the
+        // ResourceId that owns its lifetime, so the two are always replaced together.
+
+        /// <summary> Repoints this info at a freshly loaded logo, everything else untouched. Pass
+        /// (null, ResourceId.Null) for "no logo". </summary>
+        public LevelMetaInfo WithLogo(Texture logo, ResourceId logoResourceId) =>
+            new(LevelDirectory, Meta, logo, logoResourceId, LevelFormat, MetaFormat);
+
         public bool Equals(LevelMetaInfo other)
         {
             return Equals(LevelDirectory, other.LevelDirectory)

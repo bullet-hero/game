@@ -4,7 +4,7 @@
     <Style src="project://database/Assets/UI%20Toolkit/UXML/Editor/EditorSettingsStyle.uss?fileID=7433441132597879392&amp;guid=c354999133b6e704e811be1b6f9119e2&amp;type=3#EditorSettingsStyle"/>
     <ui:VisualElement name="container" class="bg1" style="flex-grow: 1; flex-direction: row;">
         <ui:VisualElement name="buttons" style="width: 20%;">
-            <ui:Label text="Editor Settings" class="text1" style="-unity-text-align: middle-center; -unity-text-auto-size: best-fit 10px 30px; -unity-text-generator: advanced;"/>
+            <ui:Label text="Editor Settings" class="text1" style="-unity-text-align: middle-center; -unity-text-auto-size: best-fit 15px 30px; -unity-text-generator: advanced;"/>
             <ui:ScrollView vertical-scroller-visibility="Auto" class="scrollview1" style="flex-grow: 1;">
                 <ui:Button text="Home" name="home" class="btn-check1"/>
                 <ui:Button text="Open Level" name="open-level" class="btn-check1"/>

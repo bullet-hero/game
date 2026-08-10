@@ -10,6 +10,7 @@ using BH.SDK.Models.Enum.Meta;
 using BH.SDK.Models.Interfaces.Values;
 using BH.SDK.Models.Meta;
 using BH.Services.GameEditor.Inspector.Contextual;
+using BH.Services.GameEditor.Services;
 using BH.Services.GameEditor.Settings;
 using BH.Services.GameEditor.Utils;
 using BH.Services.Shared;
@@ -48,16 +49,23 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private readonly VisualElement _descriptors;
         private readonly Dictionary<ContentDescriptor, Toggle> _descriptorToggles = new();
 
+        private readonly LevelLogoService _logoService;
+        private readonly Image _logoPreview;
+        private readonly Label _logoStatus;
+        private readonly Button _logoBrowse;
+        private readonly Button _logoRemove;
+
         private readonly CompositeDisposable _disposables;
 
         public LevelMetadataView(GameData gameData, LevelEditor levelEditor, OperationPool operationPool,
             StringLocalizedEditorView localizedEditor, EditorSettings editorSettings,
-            VisualElement root) : base(root)
+            LevelLogoService logoService, VisualElement root) : base(root)
         {
             _gameData = gameData;
             _levelEditor = levelEditor;
             _operationPool = operationPool;
             _localizedEditor = localizedEditor;
+            _logoService = logoService;
 
             _levelName = new StringValueView(root.Q<VisualElement>("metadata-level-name-value"));
             _levelDescription = new StringValueView(root.Q<VisualElement>("metadata-level-description-value"));
@@ -65,6 +73,11 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _levelAuthors = new AuthorsEditorView(root.Q<VisualElement>("metadata-level-authors-list"),
                 root.Q<Button>("metadata-level-authors-add"), editorSettings.AuthorItemTemplate,
                 localizedEditor);
+
+            _logoPreview = root.Q<Image>("metadata-level-logo-preview");
+            _logoStatus = root.Q<Label>("metadata-level-logo-status");
+            _logoBrowse = root.Q<Button>("metadata-level-logo-browse");
+            _logoRemove = root.Q<Button>("metadata-level-logo-remove");
 
             _ageRating = root.Q<DropdownField>("metadata-level-age-rating");
             _descriptors = root.Q<VisualElement>("metadata-level-descriptors");
@@ -85,11 +98,17 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _levelAuthors.Changed.Subscribe(OnLevelAuthorsChanged).AddTo(_disposables);
             _ageRating.SubscribeCallbackValue(OnAgeRatingChanged).AddTo(_disposables);
 
+            _logoBrowse.SubscribeCallback<ClickEvent>(OnLogoBrowseClicked).AddTo(_disposables);
+            _logoRemove.SubscribeCallback<ClickEvent>(OnLogoRemoveClicked).AddTo(_disposables);
+            _logoBrowse.SetEnabled(_logoService.CanBrowse);
+            _logoService.Changed.Subscribe(LogoChanged).AddTo(_disposables);
+
             BuildDescriptorToggles();
 
             _levelEditor.AnyApplied.Subscribe(AnyApplied).AddTo(_disposables);
 
             return;
+            void LogoChanged(Unit _) => RefreshLogo();
             void NameRequested(Unit _) => OnEditLocalizedNameRequested();
             void DescriptionRequested(Unit _) => OnEditLocalizedDescriptionRequested();
             void AnyApplied(LevelEditorOperation _) => RefreshFields();
@@ -139,6 +158,38 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _ageRating.SetValueWithoutNotify(meta.LevelAgeRating.ToString());
             foreach (var (descriptor, toggle) in _descriptorToggles)
                 toggle.SetValueWithoutNotify((meta.LevelContentDescriptors & descriptor) != 0);
+
+            RefreshLogo();
+        }
+
+        // Reads GameData.MetaInfo rather than the model alone: the model only says WHERE the logo
+        // is, and "points at a file that isn't there" has to read differently from "no logo set".
+        private void RefreshLogo()
+        {
+            var metaInfo = _gameData.MetaInfo;
+            var uri = metaInfo.IsValid() ? metaInfo.Meta.LevelLogo?.Uri : null;
+            var hasFile = metaInfo.IsValid() && metaInfo.Logo != null;
+
+            _logoPreview.image = hasFile ? metaInfo.Logo : null;
+            _logoPreview.style.display = hasFile ? DisplayStyle.Flex : DisplayStyle.None;
+            _logoRemove.SetEnabled(!string.IsNullOrWhiteSpace(uri));
+
+            _logoStatus.text = !metaInfo.IsValid() ? "No level loaded"
+                : string.IsNullOrWhiteSpace(uri) ? "No logo"
+                : hasFile ? $"{uri} - {metaInfo.Logo.width}x{metaInfo.Logo.height}"
+                : $"{uri} - file not found";
+        }
+
+        private async void OnLogoBrowseClicked(ClickEvent evt)
+        {
+            var path = _logoService.PickFile();
+            if (string.IsNullOrEmpty(path)) return;
+
+            await _logoService.SetFromFile(path);
+        }
+        private async void OnLogoRemoveClicked(ClickEvent evt)
+        {
+            await _logoService.Clear();
         }
 
         private void OnLevelNameChanged(IString value)

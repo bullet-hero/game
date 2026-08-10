@@ -42,22 +42,41 @@
     --color-slider-dragger-hovered: rgb(207, 207, 207);
 
     --transition-duration: 0.15s;
-    
+
     --size-text-min: 30px;
     --size-image-width: 40px;
     --size-btngroup-min-height: 36px;
-    --size-checkbox-min-height: 36px;
-    --size-dropdown-min-height: 40px;
-    --size-slider-min-height: 40px;
-    --size-slider-min-width: 60px;
+    --size-checkbox-min-height: 54px;
+    --size-checkmark: 32px;
+    --size-dropdown-min-height: 60px;
+    --size-dropdown-arrow: 18px;
+    --size-field-min-height: 54px;
+    --size-field-label-width: 35%;
+    --size-composite-label-width: 200px;
+    --size-composite-sublabel-width: 72px;
+    --size-slider-min-height: 60px;
+    --size-slider-dragger: 36px;
+    --size-slider-dragger-radius: 18px;
+    /* Only slider-progressbar1 reads these, and its only user is the editor toolbar's fixed-height
+       transport bar - left at their original size deliberately, a taller tracker there is a
+       different control, not a bigger one. */
     --size-tracker-min-height: 24px;
     --size-tracker-margin-top: -12px;
-    --size-bg-min-height: 70px;
-    
+    --size-bg-min-height: 105px;
+
     --size-border-space: 25px;
     --size-border-thickness: 1px;
     --size-border-height-vertical: 40px;
     --size-border-width-horizontal: 90%;
+
+    /* A slider splits its own width 35 / 50 / 15 - caption, track, readout. The readout is a
+       grandchild (it sits beside the drag container inside the input box, not beside the label), so
+       its own share is of the remaining 65%: 0.65 * 23% is the 15% the split asks for. A slider that
+       shows its value in the LABEL instead (row-reverse, no caption) takes the readout share
+       directly, hence the third number. */
+    --size-slider-label-width: 35%;
+    --size-slider-value-width: 23%;
+    --size-slider-readout-width: 15%;
 }
 
 /* ============================================================
@@ -466,6 +485,7 @@
     padding: 0;
     align-self: center;
     min-height: var(--size-dropdown-min-height);
+    font-size: var(--size-text-min);
 }
 
 .dropdown1 .unity-popup-field__input {
@@ -508,6 +528,8 @@
 .dropdown1 .unity-base-popup-field__arrow {
     transition-duration: var(--transition-duration);
     -unity-background-image-tint-color: var(--color-foreground1);
+    width: var(--size-dropdown-arrow);
+    height: var(--size-dropdown-arrow);
     margin: 8px;
 }
 .dropdown1:enabled:hover .unity-base-popup-field__arrow {
@@ -525,6 +547,19 @@
     margin: 2px 0 2px 0;
     padding: 0 4px 0 2px;
     width: 100%;
+    min-height: var(--size-dropdown-min-height);
+    font-size: var(--size-text-min);
+}
+
+.dropdown2 .unity-base-popup-field__label {
+    transition-duration: var(--transition-duration);
+    color: var(--color-foreground1);
+    -unity-text-align: middle-left;
+    width: var(--size-field-label-width);
+    white-space: normal;
+    min-width: auto;
+    max-width: none;
+    flex-shrink: 0;
 }
 
 .dropdown2 .unity-popup-field__input {
@@ -577,6 +612,8 @@
 .dropdown2 .unity-base-popup-field__arrow {
     transition-duration: var(--transition-duration);
     -unity-background-image-tint-color: var(--color-foreground1);
+    width: var(--size-dropdown-arrow);
+    height: var(--size-dropdown-arrow);
 }
 .dropdown2:enabled:hover .unity-base-popup-field__arrow {
     transition-duration: var(--transition-duration);
@@ -599,6 +636,8 @@
     transition-duration: var(--transition-duration);
     background-color: var(--color-transparent);
     color: var(--color-foreground1);
+    font-size: var(--size-text-min);
+    min-height: var(--size-dropdown-min-height);
 }
 .unity-base-dropdown:hover .unity-base-dropdown__item:hover {
     transition-duration: var(--transition-duration);
@@ -733,11 +772,18 @@
 .toggle1 {
     transition-duration: var(--transition-duration);
     min-height: var(--size-checkbox-min-height);
+    font-size: var(--size-text-min);
 }
 
 .toggle1 > .unity-toggle__label {
     transition-duration: var(--transition-duration);
     color: var(--color-foreground1);
+    width: var(--size-field-label-width);
+    -unity-text-align: middle-left;
+    white-space: normal;
+    min-width: auto;
+    max-width: none;
+    flex-shrink: 0;
 }
 .toggle1:enabled:hover > .unity-toggle__label {
     transition-duration: var(--transition-duration);
@@ -780,7 +826,10 @@
     transition-duration: var(--transition-duration);
     background-color: var(--color-toggle-off-background);
     border-color: var(--color-toggle-off-border-background);
-    border-radius: 4px;
+    border-radius: 6px;
+    border-width: 2px;
+    width: var(--size-checkmark);
+    height: var(--size-checkmark);
 }
 .toggle1:enabled:hover > .unity-toggle__input > .unity-toggle__checkmark {
     transition-duration: var(--transition-duration);
@@ -817,14 +866,18 @@
 
 .slider1 {
     min-height: var(--size-slider-min-height);
+    font-size: var(--size-text-min);
 }
 
 .slider1 .unity-base-slider__label {
     transition-duration: var(--transition-duration);
     color: var(--color-foreground1);
-    width: var(--size-slider-min-width);
-    -unity-text-align: middle-center;
+    width: var(--size-slider-label-width);
+    -unity-text-align: middle-left;
+    white-space: normal;
     min-width: auto;
+    max-width: none;
+    flex-shrink: 0;
 }
 .slider1:enabled:hover .unity-base-slider__label {
     transition-duration: var(--transition-duration);
@@ -835,12 +888,42 @@
     color: var(--color-foreground2);
 }
 
-.slider1 .unity-base-slider__input {
+/* The slider that puts its value in the label and reverses the row, so the label reads as the
+   readout rather than as a caption - the value column's share, not the caption's. */
+.slider-readout1 .unity-base-slider__label {
+    width: var(--size-slider-readout-width);
+    -unity-text-align: middle-center;
+}
 
+.slider1 .unity-base-slider__input {
+    flex-grow: 1;
+    flex-shrink: 1;
 }
 
 .slider1 .unity-base-slider__drag-container {
+    flex-grow: 1;
+    flex-shrink: 1;
+}
 
+.slider1 .unity-base-slider__text-field {
+    width: var(--size-slider-value-width);
+    min-width: auto;
+    max-width: none;
+    flex-shrink: 0;
+    margin: 0 0 0 8px;
+}
+.slider1 .unity-base-slider__text-field .unity-base-text-field__input {
+    transition-duration: var(--transition-duration);
+    background-color: var(--color-field-background);
+    border-color: var(--color-field-background);
+    border-radius: 4px;
+}
+.slider1 .unity-base-slider__text-field:focus .unity-base-text-field__input {
+    transition-duration: var(--transition-duration);
+    border-color: var(--color-field-foreground);
+}
+.slider1 .unity-base-slider__text-field .unity-text-element--inner-input-field-component {
+    color: var(--color-foreground2);
 }
 
 .slider1 .unity-base-slider__tracker {
@@ -861,10 +944,10 @@
     transition-duration: var(--transition-duration);
     background-color: var(--color-foreground3);
     border-color: var(--color-field-border);
-    width: 24px;
-    height: 24px;
+    width: var(--size-slider-dragger);
+    height: var(--size-slider-dragger);
     border-width: 2px;
-    border-radius: 12px;
+    border-radius: var(--size-slider-dragger-radius);
 }
 .slider1:enabled:hover .unity-base-slider__dragger {
     transition-duration: var(--transition-duration);
@@ -888,11 +971,21 @@
 
 .slider-progressbar1 {
     min-height: var(--size-slider-min-height);
+    font-size: var(--size-text-min);
 }
 
 .slider-progressbar1 .unity-base-slider__label {
     transition-duration: var(--transition-duration);
     color: var(--color-foreground1);
+    width: var(--size-slider-label-width);
+    -unity-text-align: middle-left;
+    min-width: auto;
+    max-width: none;
+    flex-shrink: 0;
+}
+.slider-progressbar1 .unity-base-slider__input {
+    flex-grow: 1;
+    flex-shrink: 1;
 }
 .slider-progressbar1:enabled:hover .unity-base-slider__label {
     transition-duration: var(--transition-duration);
@@ -948,11 +1041,18 @@
 
 .slider-minmax1 {
     min-height: var(--size-slider-min-height);
+    font-size: var(--size-text-min);
 }
 
 .slider-minmax1 .unity-min-max-slider__label {
     transition-duration: var(--transition-duration);
     color: var(--color-foreground1);
+    width: var(--size-slider-label-width);
+    -unity-text-align: middle-left;
+    white-space: normal;
+    min-width: auto;
+    max-width: none;
+    flex-shrink: 0;
 }
 .slider-minmax1:enabled:hover .unity-min-max-slider__label {
     transition-duration: var(--transition-duration);
@@ -968,7 +1068,8 @@
 }
 
 .slider-minmax1 .unity-min-max-slider__input {
-    
+    flex-grow: 1;
+    flex-shrink: 1;
 }
 
 .slider-minmax1 .unity-min-max-slider__tracker {
@@ -995,10 +1096,10 @@
     transition-duration: var(--transition-duration);
     background-color: var(--color-foreground3);
     border-color: var(--color-field-border);
-    width: 24px;
-    height: 24px;
+    width: var(--size-slider-dragger);
+    height: var(--size-slider-dragger);
     border-width: 2px;
-    border-radius: 12px;
+    border-radius: var(--size-slider-dragger-radius);
 }
 .slider-minmax1:enabled:hover .unity-min-max-slider__min-thumb {
     transition-duration: var(--transition-duration);
@@ -1020,10 +1121,10 @@
     transition-duration: var(--transition-duration);
     background-color: var(--color-foreground3);
     border-color: var(--color-field-border);
-    width: 24px;
-    height: 24px;
+    width: var(--size-slider-dragger);
+    height: var(--size-slider-dragger);
     border-width: 2px;
-    border-radius: 12px;
+    border-radius: var(--size-slider-dragger-radius);
 }
 .slider-minmax1:enabled:hover .unity-min-max-slider__max-thumb {
     transition-duration: var(--transition-duration);
@@ -1053,6 +1154,8 @@
 .foldout1 > .unity-foldout__toggle {
     transition-duration: var(--transition-duration);
     background-color: var(--color-background3);
+    min-height: var(--size-checkbox-min-height);
+    font-size: var(--size-text-min);
 }
 .foldout1 > .unity-foldout__toggle:enabled:hover {
     transition-duration: var(--transition-duration);
@@ -1073,6 +1176,9 @@
 
 .foldout1 > .unity-foldout__toggle > .unity-foldout__input > .unity-foldout__checkmark {
     -unity-background-image-tint-color: var(--color-foreground2);
+    width: var(--size-checkmark);
+    height: var(--size-checkmark);
+    align-self: center;
 }
 
 .foldout1 > .unity-foldout__toggle > .unity-foldout__input > .unity-foldout__text {
@@ -1093,6 +1199,8 @@
 .searchfield1 {
     margin: 4px;
     padding: 0;
+    min-height: var(--size-field-min-height);
+    font-size: var(--size-text-min);
 }
 .searchfield1 .unity-text-field__input {
     transition-duration: var(--transition-duration);
@@ -1120,13 +1228,19 @@
    ============================================================ */
 
 .field1 {
-    
+    min-height: var(--size-field-min-height);
+    font-size: var(--size-text-min);
 }
 
 .field1 .unity-base-text-field__label {
     transition-duration: var(--transition-duration);
     color: var(--color-foreground1);
     -unity-text-align: middle-left;
+    width: var(--size-field-label-width);
+    white-space: normal;
+    min-width: auto;
+    max-width: none;
+    flex-shrink: 0;
 }
 .field1:enabled:hover .unity-base-text-field__label {
     transition-duration: var(--transition-duration);
@@ -1146,6 +1260,9 @@
     background-color: var(--color-field-background);
     border-color: var(--color-field-background);
     border-radius: 4px;
+    flex-grow: 1;
+    flex-shrink: 1;
+    padding: 4px 8px;
 }
 .field1:enabled:hover .unity-base-text-field__input {
     transition-duration: var(--transition-duration);
@@ -1171,7 +1288,7 @@
    ============================================================ */
 
 .field-description1 {
-    
+    font-size: var(--size-text-min);
 }
 
 .field-description1 .unity-base-text-field__input--multiline--scroll-view {
@@ -1210,9 +1327,10 @@
    field-composite
    ============================================================ */
 
-/* source min-width = 135px (also many margins/paddings) */
+/* source min-width = 135px (also many margins/paddings), scaled here like every other control */
 .field-composite1 {
-    
+    min-height: var(--size-field-min-height);
+    font-size: var(--size-text-min);
 }
 
 .field-composite1 .unity-composite-field__label {
@@ -1220,7 +1338,7 @@
     color: var(--color-foreground1);
     -unity-text-align: middle-left;
     white-space: normal;
-    width: 135px;
+    width: var(--size-composite-label-width);
 }
 .field-composite1:enabled:hover .unity-composite-field__label {
     transition-duration: var(--transition-duration);
@@ -1251,7 +1369,7 @@
     color: var(--color-field-scroll-foreground);
     background-color: var(--color-field-background);
     -unity-text-align: middle-center;
-    min-width: 48px;
+    min-width: var(--size-composite-sublabel-width);
     border-radius: 4px;
     margin: 0 2px 0 0;
     padding: 0;
@@ -1286,7 +1404,7 @@
    ============================================================ */
 
 .progress-bar1 {
-    
+    font-size: var(--size-text-min);
 }
 
 .progress-bar1 .unity-progress-bar__container {

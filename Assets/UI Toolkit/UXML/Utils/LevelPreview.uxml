@@ -4,10 +4,10 @@
         <ui:Image name="logo" style="aspect-ratio: 1;"/>
         <ui:VisualElement name="text-container" style="flex-grow: 1;">
             <ui:VisualElement name="title-container" style="flex-direction: row; align-items: center; height: 50%;">
-                <ui:Label text="Label " name="label" class="text1" style="font-size: 54px; -unity-text-align: middle-left; white-space: pre-wrap; text-overflow: ellipsis; height: 100%; -unity-font-style: bold; -unity-text-auto-size: best-fit 8px 54px; flex-grow: 1; flex-shrink: 1; -unity-text-generator: advanced;"/>
+                <ui:Label text="Label " name="label" class="text1" style="font-size: 54px; -unity-text-align: middle-left; white-space: pre-wrap; text-overflow: ellipsis; height: 100%; -unity-font-style: bold; -unity-text-auto-size: best-fit 12px 54px; flex-grow: 1; flex-shrink: 1; -unity-text-generator: advanced;"/>
                 <ui:Label text="" name="age-rating" class="text1" style="font-size: 28px; -unity-font-style: bold; margin-left: 8px; flex-shrink: 0;"/>
             </ui:VisualElement>
-            <ui:Label name="description" text="Description" class="text1" style="white-space: normal; text-overflow: ellipsis; height: 50%; -unity-text-align: upper-left; width: 100%; -unity-text-auto-size: best-fit 8px 32px; -unity-text-generator: advanced;"/>
+            <ui:Label name="description" text="Description" class="text1" style="white-space: normal; text-overflow: ellipsis; height: 50%; -unity-text-align: upper-left; width: 100%; -unity-text-auto-size: best-fit 12px 40px; -unity-text-generator: advanced;"/>
         </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>

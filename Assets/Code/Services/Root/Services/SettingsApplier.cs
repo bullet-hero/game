@@ -5,9 +5,12 @@ using BH.GamePlayer.Utils;
 using BH.SDK;
 using BH.SDK.Models;
 using BH.SDK.Models.SettingGroups;
+using BH.SDK.Rules;
 using BH.Services.Shared;
 using BH.Shared.Logging;
 using UnityEngine;
+using UnityEngine.Localization;
+using UnityEngine.Localization.Settings;
 using VContainer.Unity;
 
 namespace BH.Services.Root.Services
@@ -41,6 +44,12 @@ namespace BH.Services.Root.Services
             // Boot order matters here: settings are loaded before any level, so this only pins the
             // language for the first load rather than refreshing anything.
             _localization.Apply(_gameData.Settings?.General);
+
+            // Unconditionally, unlike UpdateLanguage below: Apply reports whether the language
+            // CHANGED, and at boot it usually has not - it was resolved to the same code by
+            // LocalizationService's own constructor. Unity Localization still starts on whichever
+            // locale its settings asset defaults to, so the two only agree once this has run.
+            ApplyUnityLocale();
         }
         public void Dispose()
         {
@@ -92,10 +101,51 @@ namespace BH.Services.Root.Services
             if (!_localization.Apply(generalSettings)) return;
 
             _textRegistry.RefreshLanguage();
+            ApplyUnityLocale();
 
             if (_gameData.ValidLevel)
                 _player.TextCharacterCache.UpdateCache(_gameData.Level.Resources);
         }
+
+        // Unity Localization keeps its own idea of the active language (LocalizationSettings
+        // .SelectedLocale), and that is what every UXML LocalizedString binding reads. Nothing kept
+        // the two in step, so the game's own text followed the setting while the UI chrome stayed on
+        // whichever locale the settings asset happened to default to. LocalizationService stays the
+        // single source of truth - this only mirrors its resolved code outwards.
+
+        /// <summary> Points Unity Localization's <see cref="LocalizationSettings.SelectedLocale"/> at
+        /// the language <see cref="LocalizationService.Current"/> resolved to. </summary>
+        private void ApplyUnityLocale()
+        {
+            // Deliberately not routed through LocalizationSettings.InitializationOperation, even
+            // though that is the documented "wait until locales exist" hook: its handle type lives in
+            // Unity.ResourceManager, which this assembly does not reference. It costs nothing here -
+            // ILocalesProvider.GetLocale force-loads the locale list on first access anyway, and the
+            // project ships two of them.
+            var code = _localization.Current;
+            if (!LocalizationSettings.HasSettings || string.IsNullOrEmpty(code)) return;
+
+            var locales = LocalizationSettings.AvailableLocales;
+            if (locales == null) return;
+
+            var locale = locales.GetLocale(new LocaleIdentifier(code));
+
+            // "zh-Hans" asked for with only "zh" shipped: a regional variant of the right language
+            // beats an unrelated one - the same fallback ladder IString resolution walks, so the UI
+            // and the level's own text never end up on different languages.
+            if (locale == null)
+            {
+                var separator = code.IndexOf('-');
+                if (separator > 0) locale = locales.GetLocale(new LocaleIdentifier(code[..separator]));
+            }
+            locale ??= locales.GetLocale(new LocaleIdentifier(ValueRules.DefaultLanguageCode));
+
+            if (locale == null || locale == LocalizationSettings.SelectedLocale) return;
+
+            LocalizationSettings.SelectedLocale = locale;
+            BHLogger.Log<SettingsApplier>($"Set UI locale: {locale.Identifier.Code}");
+        }
+
         private void UpdateGraphics(GraphicsSettings graphicsSettings)
         {
             // TODO implement VSync options

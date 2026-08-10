@@ -119,7 +119,7 @@ namespace BH.Services.GameEditor.Inspector
         {
             var label = new Label(text) { pickingMode = PickingMode.Ignore };
             label.AddToClassList("text1");
-            label.style.fontSize = 14;
+            label.style.fontSize = 22;
             label.style.whiteSpace = WhiteSpace.Normal;
             return label;
         }

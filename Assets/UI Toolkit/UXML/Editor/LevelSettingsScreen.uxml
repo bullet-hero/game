@@ -4,7 +4,7 @@
     <Style src="project://database/Assets/UI%20Toolkit/UXML/Editor/LevelSettingsStyle.uss?fileID=7433441132597879392&amp;guid=5eb9b8b7e49ca994ca60807863355fc6&amp;type=3#LevelSettingsStyle"/>
     <ui:VisualElement name="container" class="bg1" style="flex-grow: 1; flex-direction: row;">
         <ui:VisualElement name="buttons" style="width: 20%;">
-            <ui:Label text="Level Settings" class="text1" style="-unity-text-align: middle-center; -unity-text-auto-size: best-fit 10px 30px; -unity-text-generator: advanced;"/>
+            <ui:Label text="Level Settings" class="text1" style="-unity-text-align: middle-center; -unity-text-auto-size: best-fit 15px 30px; -unity-text-generator: advanced;"/>
             <ui:ScrollView vertical-scroller-visibility="Auto" class="scrollview1" style="flex-grow: 1;">
                 <ui:Button text="Play" name="play" class="btn-check1"/>
                 <ui:Button text="Core" name="core" class="btn-check1"/>
@@ -26,6 +26,7 @@
                     <ui:VisualElement name="border-line-horizontal4" class="border-line-horizontal1"/>
                 </ui:VisualElement>
                 <ui:Button text="Rules" name="rules" class="btn-check1"/>
+                <ui:Button text="Font Cache" name="fontcache" class="btn-check1"/>
                 <ui:VisualElement name="border-horizontal1" class="border-horizontal1">
                     <ui:VisualElement name="border-line-horizontal4" class="border-line-horizontal1"/>
                 </ui:VisualElement>
@@ -47,7 +48,7 @@
                 <ui:ScrollView vertical-scroller-visibility="Auto" class="scrollview1" style="flex-grow: 1;">
                     <ui:Button text="Play" name="play" class="btn1" style="margin-top: 8px;"/>
                     <ui:VisualElement name="life-options" style="flex-grow: 0;">
-                        <ui:Label text="Lifes" name="life-text" class="text1" style="font-size: 14px;"/>
+                        <ui:Label text="Lifes" name="life-text" class="text1" style="font-size: 22px;"/>
                         <ui:VisualElement style="flex-grow: 1; flex-direction: row;">
                             <ui:ToggleButtonGroup label="" name="life-options" value="0010" class="btngroup1" style="width: 50%;">
                                 <ui:Button name="zen-option" text="Zen" style="width: 25%;"/>
@@ -55,11 +56,11 @@
                                 <ui:Button name="three-option" text="Three Lifes" style="width: 25%;"/>
                                 <ui:Button name="custom-option" text="Custom" style="width: 25%;"/>
                             </ui:ToggleButtonGroup>
-                            <ui:SliderInt label="1" value="1" high-value="16" name="life-slider" class="slider1" style="flex-direction: row-reverse; flex-grow: 1;"/>
+                            <ui:SliderInt label="1" value="1" high-value="16" name="life-slider" class="slider1 slider-readout1" style="flex-direction: row-reverse; flex-grow: 1;"/>
                         </ui:VisualElement>
                     </ui:VisualElement>
                     <ui:VisualElement name="speed-options" style="flex-grow: 0;">
-                        <ui:Label text="Speed" name="speed-text" class="text1" style="font-size: 14px;"/>
+                        <ui:Label text="Speed" name="speed-text" class="text1" style="font-size: 22px;"/>
                         <ui:VisualElement style="flex-grow: 1; flex-direction: row;">
                             <ui:ToggleButtonGroup label="" name="speed-options" value="0010" class="btngroup1" style="width: 50%;">
                                 <ui:Button name="half-option" text="0.5" style="width: 25%;"/>
@@ -67,7 +68,7 @@
                                 <ui:Button name="two-option" text="2.0" style="width: 25%;"/>
                                 <ui:Button name="custom-option" text="Custom" style="width: 25%;"/>
                             </ui:ToggleButtonGroup>
-                            <ui:Slider label="1.00" value="1" high-value="2" name="speed-slider" class="slider1" style="flex-direction: row-reverse; flex-grow: 1;"/>
+                            <ui:Slider label="1.00" value="1" high-value="2" name="speed-slider" class="slider1 slider-readout1" style="flex-direction: row-reverse; flex-grow: 1;"/>
                         </ui:VisualElement>
                     </ui:VisualElement>
                     <ui:VisualElement name="bool-options" style="flex-grow: 0;">
@@ -77,7 +78,7 @@
                     <ui:Label text="Random Seed" class="text1"/>
                     <ui:VisualElement name="seed-options" style="flex-grow: 0;">
                         <ui:IntegerField label="Seed" value="0" name="seed-value" class="field1"/>
-                        <ui:Label text="0 = use the level&apos;s own seed, or a new one each run." name="seed-hint" class="text1" style="font-size: 20px; white-space: normal; -unity-text-align: middle-left;"/>
+                        <ui:Label text="0 = use the level&apos;s own seed, or a new one each run." name="seed-hint" class="text1" style="font-size: 26px; white-space: normal; -unity-text-align: middle-left;"/>
                         <ui:Button text="Randomize" name="seed-randomize" class="btn1"/>
                         <ui:Button text="Clear" name="seed-clear" class="btn1"/>
                     </ui:VisualElement>
@@ -100,13 +101,13 @@
                     <ui:Label text="Framerate" class="text1"/>
                     <ui:VisualElement name="core-framerate" class="inspector-fields" style="flex-grow: 0;">
                         <ui:IntegerField label="Frames Per Second" value="60" name="core-framerate-value" class="field1"/>
-                        <ui:Label text="Changing this directly speeds every object up or down: keyframes keep their frame numbers, so the same level plays at a different speed. Use the generator to remap the content onto another framerate." name="core-framerate-hint" class="text1" style="font-size: 20px; white-space: normal; -unity-text-align: middle-left; color: rgb(173, 115, 116);"/>
+                        <ui:Label text="Changing this directly speeds every object up or down: keyframes keep their frame numbers, so the same level plays at a different speed. Use the generator to remap the content onto another framerate." name="core-framerate-hint" class="text1" style="font-size: 26px; white-space: normal; -unity-text-align: middle-left; color: rgb(173, 115, 116);"/>
                         <ui:Button text="Open Generator" name="core-framerate-generator" class="btn1"/>
                     </ui:VisualElement>
                     <ui:Label text="Seed" class="text1"/>
                     <ui:VisualElement name="core-seed" class="inspector-fields" style="flex-grow: 0;">
                         <ui:IntegerField label="Level Seed" value="0" name="core-seed-value" class="field1"/>
-                        <ui:Label text="Every random value in this level is drawn from this seed plus each object&apos;s own layer and start frame, so the same seed always plays the same. 0 means no seed: the game generates a new one on every launch." name="core-seed-hint" class="text1" style="font-size: 20px; white-space: normal; -unity-text-align: middle-left; color: rgb(173, 115, 116);"/>
+                        <ui:Label text="Every random value in this level is drawn from this seed plus each object&apos;s own layer and start frame, so the same seed always plays the same. 0 means no seed: the game generates a new one on every launch." name="core-seed-hint" class="text1" style="font-size: 26px; white-space: normal; -unity-text-align: middle-left; color: rgb(173, 115, 116);"/>
                         <ui:VisualElement style="flex-grow: 1; flex-direction: row;">
                             <ui:Button text="Randomize" name="core-seed-randomize" class="btn1" style="flex-grow: 1;"/>
                             <ui:Button text="Clear" name="core-seed-clear" class="btn1" style="flex-grow: 1;"/>
@@ -114,13 +115,13 @@
                     </ui:VisualElement>
                     <ui:VisualElement name="core-runtime-seed" class="inspector-fields" style="flex-grow: 0;">
                         <ui:TextField label="Runtime Seed" value="0" readonly="true" name="core-runtime-seed-value" class="field1"/>
-                        <ui:Label text="What this editor session is actually playing on right now. With no seed above it is a fresh number on every level load; Regenerate rolls another one without touching the level." name="core-runtime-seed-hint" class="text1" style="font-size: 20px; white-space: normal; -unity-text-align: middle-left;"/>
+                        <ui:Label text="What this editor session is actually playing on right now. With no seed above it is a fresh number on every level load; Regenerate rolls another one without touching the level." name="core-runtime-seed-hint" class="text1" style="font-size: 26px; white-space: normal; -unity-text-align: middle-left;"/>
                         <ui:Button text="Regenerate" name="core-runtime-seed-regenerate" class="btn1"/>
                     </ui:VisualElement>
                     <ui:Label text="Identity" class="text1"/>
                     <ui:VisualElement name="core-level-id" class="inspector-fields" style="flex-grow: 0;">
                         <ui:TextField label="Level Id" value="" readonly="true" name="core-level-id-value" class="field1"/>
-                        <ui:Label text="This level&apos;s permanent identifier, generated once when it was created and never edited. Quote it when reporting a problem with the level, and use it to tell two copies of the same level apart." name="core-level-id-hint" class="text1" style="font-size: 20px; white-space: normal; -unity-text-align: middle-left;"/>
+                        <ui:Label text="This level&apos;s permanent identifier, generated once when it was created and never edited. Quote it when reporting a problem with the level, and use it to tell two copies of the same level apart." name="core-level-id-hint" class="text1" style="font-size: 26px; white-space: normal; -unity-text-align: middle-left;"/>
                     </ui:VisualElement>
                 </ui:ScrollView>
             </ui:VisualElement>
@@ -133,7 +134,7 @@
                         <ui:TextField placeholder-text="Enter name..." name="inspector-text-single" class="searchfield1"/>
                         <ui:VisualElement name="inspector-text-localized-panel" style="flex-direction: row; align-items: center; display: none;">
                             <ui:Label text="No languages yet" name="inspector-text-localized-summary" class="text1" style="flex-grow: 1; flex-shrink: 1;"/>
-                            <ui:Button text="Edit Localized Text..." name="inspector-text-localized-edit" class="btn1" style="font-size: 18px;"/>
+                            <ui:Button text="Edit Localized Text..." name="inspector-text-localized-edit" class="btn1" style="font-size: 24px;"/>
                         </ui:VisualElement>
                     </ui:VisualElement>
                     <ui:Label text="Level Description" class="text1"/>
@@ -142,8 +143,20 @@
                         <ui:TextField placeholder-text="Enter description..." name="inspector-text-single" multiline="true" class="searchfield1" style="height: 150px;"/>
                         <ui:VisualElement name="inspector-text-localized-panel" style="flex-direction: row; align-items: center; display: none;">
                             <ui:Label text="No languages yet" name="inspector-text-localized-summary" class="text1" style="flex-grow: 1; flex-shrink: 1;"/>
-                            <ui:Button text="Edit Localized Text..." name="inspector-text-localized-edit" class="btn1" style="font-size: 18px;"/>
+                            <ui:Button text="Edit Localized Text..." name="inspector-text-localized-edit" class="btn1" style="font-size: 24px;"/>
                         </ui:VisualElement>
+                    </ui:VisualElement>
+                    <ui:Label text="Level Logo" class="text1"/>
+                    <ui:VisualElement name="metadata-level-logo" class="inspector-fields" style="flex-grow: 0;">
+                        <ui:VisualElement style="flex-direction: row; align-items: flex-start;">
+                            <ui:Image name="metadata-level-logo-preview" class="bg2" style="width: 180px; height: 180px; flex-shrink: 0; margin-right: 8px;"/>
+                            <ui:VisualElement style="flex-grow: 1; flex-shrink: 1;">
+                                <ui:Label text="No logo" name="metadata-level-logo-status" class="text1" style="font-size: 26px; white-space: normal; -unity-text-align: middle-left;"/>
+                                <ui:Button text="Select Image..." name="metadata-level-logo-browse" class="btn1"/>
+                                <ui:Button text="Remove" name="metadata-level-logo-remove" class="btn-dangerous1"/>
+                            </ui:VisualElement>
+                        </ui:VisualElement>
+                        <ui:Label text="Copied into the level folder as logo.png and shown wherever the level is listed. Remove only clears the reference - the file itself stays in the folder." name="metadata-level-logo-hint" class="text1" style="font-size: 26px; white-space: normal; -unity-text-align: middle-left;"/>
                     </ui:VisualElement>
                     <ui:Label text="Level License" class="text1"/>
                     <ui:VisualElement name="metadata-level-license" class="inspector-fields" style="flex-grow: 0;">
@@ -176,7 +189,7 @@
             </ui:VisualElement>
             <ui:VisualElement name="textures-view" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: none;">
                 <ui:Label text="Textures" class="text1"/>
-                <ui:ListView name="resources-textures-list" fixed-item-height="44" class="scrollview1" style="flex-grow: 1;"/>
+                <ui:ListView name="resources-textures-list" fixed-item-height="60" class="scrollview1" style="flex-grow: 1;"/>
                 <ui:VisualElement style="flex-direction: row; align-items: center; margin-top: 4px;">
                     <ui:DropdownField index="0" choices="LevelPath,AbsolutePath,DirectUrl" name="resources-textures-uri-type" class="dropdown1" style="width: 160px;"/>
                     <ui:TextField placeholder-text="Uri / path..." name="resources-textures-uri" class="searchfield1" style="flex-grow: 1; margin-left: 4px; margin-right: 4px;"/>
@@ -186,7 +199,7 @@
             </ui:VisualElement>
             <ui:VisualElement name="fonts-view" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: none;">
                 <ui:Label text="Fonts" class="text1"/>
-                <ui:ListView name="resources-fonts-list" fixed-item-height="44" class="scrollview1" style="flex-grow: 1;"/>
+                <ui:ListView name="resources-fonts-list" fixed-item-height="60" class="scrollview1" style="flex-grow: 1;"/>
                 <ui:VisualElement style="flex-direction: row; align-items: center; margin-top: 4px;">
                     <ui:DropdownField index="0" choices="LevelPath,AbsolutePath,DirectUrl" name="resources-fonts-uri-type" class="dropdown1" style="width: 160px;"/>
                     <ui:TextField placeholder-text="Uri / path..." name="resources-fonts-uri" class="searchfield1" style="flex-grow: 1; margin-left: 4px; margin-right: 4px;"/>
@@ -196,7 +209,7 @@
             </ui:VisualElement>
             <ui:VisualElement name="audios-view" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: none;">
                 <ui:Label text="Audios" class="text1"/>
-                <ui:ListView name="resources-audios-list" fixed-item-height="44" class="scrollview1" style="flex-grow: 1;"/>
+                <ui:ListView name="resources-audios-list" fixed-item-height="60" class="scrollview1" style="flex-grow: 1;"/>
                 <ui:VisualElement style="flex-direction: row; align-items: center; margin-top: 4px;">
                     <ui:DropdownField index="0" choices="LevelPath,AbsolutePath,DirectUrl" name="resources-audios-uri-type" class="dropdown1" style="width: 160px;"/>
                     <ui:TextField placeholder-text="Uri / path..." name="resources-audios-uri" class="searchfield1" style="flex-grow: 1; margin-left: 4px; margin-right: 4px;"/>
@@ -206,7 +219,7 @@
             </ui:VisualElement>
             <ui:VisualElement name="colliders-view" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: none;">
                 <ui:Label text="Colliders" class="text1"/>
-                <ui:ListView name="resources-colliders-list" fixed-item-height="44" class="scrollview1" style="flex-grow: 1;"/>
+                <ui:ListView name="resources-colliders-list" fixed-item-height="60" class="scrollview1" style="flex-grow: 1;"/>
                 <ui:VisualElement style="flex-direction: row; margin-top: 4px;">
                     <ui:Button text="Create" name="resources-colliders-add" class="btn1" style="flex-grow: 1;"/>
                     <ui:Button text="Import" name="resources-colliders-import" class="btn1" style="flex-grow: 1;"/>
@@ -214,7 +227,7 @@
             </ui:VisualElement>
             <ui:VisualElement name="themes-view" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: none;">
                 <ui:Label text="Themes" class="text1"/>
-                <ui:ListView name="resources-themes-list" fixed-item-height="44" class="scrollview1" style="flex-grow: 1;"/>
+                <ui:ListView name="resources-themes-list" fixed-item-height="60" class="scrollview1" style="flex-grow: 1;"/>
                 <ui:VisualElement style="flex-direction: row; margin-top: 4px;">
                     <ui:Button text="Create" name="resources-themes-add" class="btn1" style="flex-grow: 1;"/>
                     <ui:Button text="Import" name="resources-themes-import" class="btn1" style="flex-grow: 1;"/>
@@ -222,7 +235,7 @@
             </ui:VisualElement>
             <ui:VisualElement name="effects-view" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: none;">
                 <ui:Label text="Effects" class="text1"/>
-                <ui:ListView name="resources-effects-list" fixed-item-height="44" class="scrollview1" style="flex-grow: 1;"/>
+                <ui:ListView name="resources-effects-list" fixed-item-height="60" class="scrollview1" style="flex-grow: 1;"/>
                 <ui:VisualElement style="flex-direction: row; margin-top: 4px;">
                     <ui:Button text="Create" name="resources-effects-add" class="btn1" style="flex-grow: 1;"/>
                     <ui:Button text="Import" name="resources-effects-import" class="btn1" style="flex-grow: 1;"/>
@@ -230,7 +243,7 @@
             </ui:VisualElement>
             <ui:VisualElement name="prefabs-view" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: none;">
                 <ui:Label text="Prefabs" class="text1"/>
-                <ui:ListView name="resources-prefabs-list" fixed-item-height="44" class="scrollview1" style="flex-grow: 1;"/>
+                <ui:ListView name="resources-prefabs-list" fixed-item-height="60" class="scrollview1" style="flex-grow: 1;"/>
                 <ui:VisualElement style="flex-direction: row; align-items: center; margin-top: 4px;">
                     <ui:TextField placeholder-text="New prefab name..." name="resources-prefabs-name" class="searchfield1" style="flex-grow: 1; margin-right: 4px;"/>
                     <ui:Button text="Create" name="resources-prefabs-add" class="btn1" style="width: 80px; margin-right: 4px;"/>
@@ -245,10 +258,19 @@
                     <ui:Button text="Save" name="rules-save" class="btn1" style="flex-grow: 1;"/>
                     <ui:Button text="Discard" name="rules-discard" class="btn-dangerous1" style="flex-grow: 1;"/>
                 </ui:VisualElement>
-                <ui:Label text="Not analyzed" name="rules-status" class="text1" style="font-size: 14px;"/>
-                <ui:ListView name="rules-issues-list" virtualization-method="DynamicHeight" fixed-item-height="44" selection-type="None" class="scrollview1" style="flex-grow: 2;"/>
-                <ui:Label text="Applied fixes" class="text1" style="font-size: 14px;"/>
-                <ui:ListView name="rules-fixes-list" fixed-item-height="34" selection-type="None" class="scrollview1" style="flex-grow: 1;"/>
+                <ui:Label text="Not analyzed" name="rules-status" class="text1" style="font-size: 22px;"/>
+                <ui:ListView name="rules-issues-list" virtualization-method="DynamicHeight" fixed-item-height="60" selection-type="None" class="scrollview1" style="flex-grow: 2;"/>
+                <ui:Label text="Applied fixes" class="text1" style="font-size: 22px;"/>
+                <ui:ListView name="rules-fixes-list" fixed-item-height="48" selection-type="None" class="scrollview1" style="flex-grow: 1;"/>
+            </ui:VisualElement>
+            <ui:VisualElement name="fontcache-view" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: none;">
+                <ui:Label text="Font Cache" class="text1" style="-unity-text-align: middle-center;"/>
+                <ui:Label text="Read-only. Which glyphs each font is warmed with, per language - an advisory hint the player preloads a glyph atlas from. Build it with the font cache generator; nothing here edits it." name="fontcache-hint" class="text1" style="font-size: 26px; white-space: normal; -unity-text-align: middle-left;"/>
+                <ui:VisualElement style="flex-direction: row; margin-bottom: 4px;">
+                    <ui:Button text="Refresh" name="fontcache-refresh" class="btn1" style="flex-grow: 1;"/>
+                </ui:VisualElement>
+                <ui:Label text="Not loaded" name="fontcache-status" class="text1" style="font-size: 22px;"/>
+                <ui:ListView name="fontcache-list" virtualization-method="DynamicHeight" fixed-item-height="60" selection-type="None" class="scrollview1" style="flex-grow: 1;"/>
             </ui:VisualElement>
             <ui:VisualElement name="dangerous-view" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: none;">
                 <ui:Label text="Dangerous Zone" class="text1" style="-unity-text-align: middle-center;"/>
@@ -275,7 +297,7 @@
                 </ui:Button>
                 <ui:VisualElement style="flex-grow: 1;"/>
             </ui:VisualElement>
-            <ui:Button text="" name="close" class="btn-icon1" style="font-size: 24px; position: absolute; -unity-text-align: middle-center; top: 5px; left: auto; right: 5px; width: 50px; aspect-ratio: 1; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Clear.psd?fileID=2800000&amp;guid=486f41415993c214fb4679ddbb568b1d&amp;type=3#Clear&quot;);"/>
+            <ui:Button text="" name="close" class="btn-icon1" style="font-size: 30px; position: absolute; -unity-text-align: middle-center; top: 5px; left: auto; right: 5px; width: 50px; aspect-ratio: 1; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Clear.psd?fileID=2800000&amp;guid=486f41415993c214fb4679ddbb568b1d&amp;type=3#Clear&quot;);"/>
         </ui:VisualElement>
     </ui:VisualElement>
     <ui:VisualElement name="collider-editor-view" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background-color: rgba(0, 0, 0, 0.2); display: none;">
@@ -368,7 +390,7 @@
                             <ui:VisualElement name="effect-core-particle-pivot" style="flex-grow: 1;"/>
                         </ui:VisualElement>
                         <ui:VisualElement class="inspector-fields" style="flex-grow: 1; flex-direction: row;">
-                            <ui:Button text="TextureId=1" name="effect-core-texture-id" class="btn1" style="flex-grow: 1; font-size: 20px;"/>
+                            <ui:Button text="TextureId=1" name="effect-core-texture-id" class="btn1" style="flex-grow: 1; font-size: 26px;"/>
                             <ui:Image name="effect-core-texture-preview" source="project://database/Assets/Art/Sprites/UI/Bit.psd?fileID=2800000&amp;guid=ff3ed6911060b0c45b5360cdc998b354&amp;type=3#Bit" class="img1" style="aspect-ratio: 1; width: 50px; height: auto; -unity-background-image-tint-color: rgb(255, 255, 255);"/>
                         </ui:VisualElement>
                     </ui:Foldout>
@@ -436,7 +458,7 @@
             <ui:VisualElement name="top" style="height: 8%; flex-direction: row;">
                 <ui:Label text="Theme Library" class="text1" style="flex-grow: 1; flex-shrink: 1; font-size: 36px; -unity-text-align: middle-center;"/>
             </ui:VisualElement>
-            <ui:ListView name="theme-library-browser-list" fixed-item-height="44" class="scrollview1" style="flex-grow: 1; margin-top: 4px; margin-right: 12px; margin-bottom: 4px; margin-left: 12px;"/>
+            <ui:ListView name="theme-library-browser-list" fixed-item-height="60" class="scrollview1" style="flex-grow: 1; margin-top: 4px; margin-right: 12px; margin-bottom: 4px; margin-left: 12px;"/>
             <ui:VisualElement name="buttons" style="height: 10%; flex-direction: row; justify-content: center; align-items: center;">
                 <ui:Button text="Refresh" name="refresh" class="btn1"/>
                 <ui:Button text="Cancel" name="cancel" class="btn1"/>
@@ -449,7 +471,7 @@
             <ui:VisualElement name="top" style="height: 8%; flex-direction: row;">
                 <ui:Label text="Effect Library" class="text1" style="flex-grow: 1; flex-shrink: 1; font-size: 36px; -unity-text-align: middle-center;"/>
             </ui:VisualElement>
-            <ui:ListView name="effect-library-browser-list" fixed-item-height="44" class="scrollview1" style="flex-grow: 1; margin-top: 4px; margin-right: 12px; margin-bottom: 4px; margin-left: 12px;"/>
+            <ui:ListView name="effect-library-browser-list" fixed-item-height="60" class="scrollview1" style="flex-grow: 1; margin-top: 4px; margin-right: 12px; margin-bottom: 4px; margin-left: 12px;"/>
             <ui:VisualElement name="buttons" style="height: 10%; flex-direction: row; justify-content: center; align-items: center;">
                 <ui:Button text="Refresh" name="refresh" class="btn1"/>
                 <ui:Button text="Cancel" name="cancel" class="btn1"/>
@@ -462,7 +484,7 @@
             <ui:VisualElement name="top" style="height: 8%; flex-direction: row;">
                 <ui:Label text="Collider Library" class="text1" style="flex-grow: 1; flex-shrink: 1; font-size: 36px; -unity-text-align: middle-center;"/>
             </ui:VisualElement>
-            <ui:ListView name="collider-library-browser-list" fixed-item-height="44" class="scrollview1" style="flex-grow: 1; margin-top: 4px; margin-right: 12px; margin-bottom: 4px; margin-left: 12px;"/>
+            <ui:ListView name="collider-library-browser-list" fixed-item-height="60" class="scrollview1" style="flex-grow: 1; margin-top: 4px; margin-right: 12px; margin-bottom: 4px; margin-left: 12px;"/>
             <ui:VisualElement name="buttons" style="height: 10%; flex-direction: row; justify-content: center; align-items: center;">
                 <ui:Button text="Refresh" name="refresh" class="btn1"/>
                 <ui:Button text="Cancel" name="cancel" class="btn1"/>
@@ -475,7 +497,7 @@
             <ui:VisualElement name="top" style="height: 8%; flex-direction: row;">
                 <ui:Label text="Prefab Library" class="text1" style="flex-grow: 1; flex-shrink: 1; font-size: 36px; -unity-text-align: middle-center;"/>
             </ui:VisualElement>
-            <ui:ListView name="prefab-library-browser-list" fixed-item-height="44" class="scrollview1" style="flex-grow: 1; margin-top: 4px; margin-right: 12px; margin-bottom: 4px; margin-left: 12px;"/>
+            <ui:ListView name="prefab-library-browser-list" fixed-item-height="60" class="scrollview1" style="flex-grow: 1; margin-top: 4px; margin-right: 12px; margin-bottom: 4px; margin-left: 12px;"/>
             <ui:VisualElement name="buttons" style="height: 10%; flex-direction: row; justify-content: center; align-items: center;">
                 <ui:Button text="Refresh" name="refresh" class="btn1"/>
                 <ui:Button text="Cancel" name="cancel" class="btn1"/>
@@ -495,7 +517,7 @@
                     <ui:TextField placeholder-text="Enter title..." name="inspector-text-single" class="searchfield1"/>
                     <ui:VisualElement name="inspector-text-localized-panel" style="flex-direction: row; align-items: center; display: none;">
                         <ui:Label text="No languages yet" name="inspector-text-localized-summary" class="text1" style="flex-grow: 1; flex-shrink: 1;"/>
-                        <ui:Button text="Edit Localized Text..." name="inspector-text-localized-edit" class="btn1" style="font-size: 18px;"/>
+                        <ui:Button text="Edit Localized Text..." name="inspector-text-localized-edit" class="btn1" style="font-size: 24px;"/>
                     </ui:VisualElement>
                 </ui:VisualElement>
                 <ui:Label text="Description" class="text1"/>
@@ -504,7 +526,7 @@
                     <ui:TextField placeholder-text="Enter description..." name="inspector-text-single" multiline="true" class="searchfield1" style="height: 100px;"/>
                     <ui:VisualElement name="inspector-text-localized-panel" style="flex-direction: row; align-items: center; display: none;">
                         <ui:Label text="No languages yet" name="inspector-text-localized-summary" class="text1" style="flex-grow: 1; flex-shrink: 1;"/>
-                        <ui:Button text="Edit Localized Text..." name="inspector-text-localized-edit" class="btn1" style="font-size: 18px;"/>
+                        <ui:Button text="Edit Localized Text..." name="inspector-text-localized-edit" class="btn1" style="font-size: 24px;"/>
                     </ui:VisualElement>
                 </ui:VisualElement>
                 <ui:Label text="Original Page (attribution url)" class="text1"/>

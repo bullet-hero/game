@@ -78,17 +78,17 @@
    bound materialized Prefab child; unchecking it reverts (removes) the override. Disabled whenever
    the bound object isn't currently a materialized Prefab child at all. */
 .override-toggle {
-    width: 20px;
-    height: 20px;
+    width: 30px;
+    height: 30px;
     flex-shrink: 0;
     flex-grow: 0;
     align-self: center;
     margin: 0 2px 0 2px;
 }
 .override-toggle .unity-toggle__checkmark {
-    width: 14px;
-    height: 14px;
-    border-radius: 7px;
+    width: 20px;
+    height: 20px;
+    border-radius: 10px;
     border-width: 2px;
     border-color: var(--color-foreground1);
     background-color: transparent;

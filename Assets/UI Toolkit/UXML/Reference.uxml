@@ -30,7 +30,7 @@
                 <ui:TextField placeholder-text="Search..." label="" value="" name="searchfield1" class="searchfield1"/>
             </ui:VisualElement>
             <ui:VisualElement style="flex-grow: 1;">
-                <ui:Label text="Here&apos;s should be TreeView, but it&apos;s impossible to implement it in reference file without scripts" class="text1" style="font-size: 15px; white-space: normal;"/>
+                <ui:Label text="Here&apos;s should be TreeView, but it&apos;s impossible to implement it in reference file without scripts" class="text1" style="font-size: 22px; white-space: normal;"/>
             </ui:VisualElement>
         </ui:VisualElement>
         <ui:VisualElement name="" style="height: 100%; align-self: center; justify-content: flex-start; flex-direction: column; flex-wrap: nowrap; align-content: flex-start; align-items: stretch; width: 50%;">
@@ -38,7 +38,7 @@
                 <ui:VisualElement name="container1" class="container1" style="flex-grow: 1; position: absolute; top: 15px; left: 15px; flex-direction: row;">
                     <ui:Button name="btn-icon1" class="btn-core-icon btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/UI/Bot.psd?fileID=2800000&amp;guid=1defd8578a4cf3c4d8f98f8739ef0361&amp;type=3#Bot&quot;); aspect-ratio: 1;"/>
                     <ui:Button name="btn-icon1" class="btn-core-icon btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/UI/Bot.psd?fileID=2800000&amp;guid=1defd8578a4cf3c4d8f98f8739ef0361&amp;type=3#Bot&quot;); aspect-ratio: 1;"/>
-                    <ui:Button text="Edit" name="btn-text1" class="btn-text1" style="font-size: 20px;"/>
+                    <ui:Button text="Edit" name="btn-text1" class="btn-text1" style="font-size: 26px;"/>
                     <ui:VisualElement name="border1" class="border1">
                         <ui:VisualElement name="border-line1" class="border-line1"/>
                     </ui:VisualElement>
@@ -46,12 +46,12 @@
                 </ui:VisualElement>
                 <ui:VisualElement name="container1" class="container1" style="position: absolute; flex-grow: 1; justify-content: center; flex-direction: row; top: 15px; right: 15px;">
                     <ui:Button name="btn-icon1" class="btn-core-icon btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/UI/Bot.psd?fileID=2800000&amp;guid=1defd8578a4cf3c4d8f98f8739ef0361&amp;type=3#Bot&quot;); aspect-ratio: 1;"/>
-                    <ui:Label text="Some cool info text" name="text1" class="text1" style="-unity-text-align: middle-left; font-size: 12px;"/>
+                    <ui:Label text="Some cool info text" name="text1" class="text1" style="-unity-text-align: middle-left; font-size: 18px;"/>
                 </ui:VisualElement>
                 <ui:ProgressBar value="52" title="my-progress" name="progress-bar1" class="progress-bar1" style="bottom: 15px; position: absolute; left: 15px; right: 15px;"/>
             </ui:VisualElement>
             <ui:VisualElement name="bg1" class="bg1" style="flex-grow: 1; height: 30%;">
-                <ui:TabView name="tabview1" tabindex="2" class="tabview1" style="font-size: 18px;">
+                <ui:TabView name="tabview1" tabindex="2" class="tabview1" style="font-size: 26px;">
                     <ui:Tab label="Tab 1" name="">
                         <ui:Button text="Test BUttON" name="btn1" class="btn1"/>
                     </ui:Tab>
@@ -75,7 +75,7 @@
             </ui:VisualElement>
             <ui:ScrollView name="scrollview1" class="scrollview1">
                 <ui:Foldout text="Component 1" name="foldout1" value="false" class="foldout1">
-                    <ui:Label text="Label" name="text1" class="text1" style="font-size: 18px; -unity-text-align: middle-left;"/>
+                    <ui:Label text="Label" name="text1" class="text1" style="font-size: 26px; -unity-text-align: middle-left;"/>
                     <ui:IntegerField label="Integer Field" value="42" name="field1" class="field1"/>
                     <ui:FloatField label="Float Field" value="42.2" name="field1" class="field1"/>
                     <ui:VisualElement name="border-horizontal1" class="border-horizontal1">

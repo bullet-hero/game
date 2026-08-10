@@ -1,16 +1,16 @@
 <ui:UXML xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" noNamespaceSchemaLocation="../../../../UIElementsSchema/UIElements.xsd" editor-extension-mode="False">
     <Style src="project://database/Assets/UI%20Toolkit/USS/Style.uss?fileID=7433441132597879392&amp;guid=43478bdec2f4eda43b9297ea2b8160d2&amp;type=3#Style"/>
     <ui:VisualElement name="container" class="container1" style="flex-grow: 0; padding-top: 4px; padding-right: 8px; padding-bottom: 4px; padding-left: 8px;">
-        <ui:Label text="Name" name="author-name-label" class="text1" style="font-size: 18px;"/>
+        <ui:Label text="Name" name="author-name-label" class="text1" style="font-size: 26px;"/>
         <ui:VisualElement name="author-name" class="inspector-fields" style="flex-grow: 0;">
             <ui:DropdownField index="0" choices="Value,Localized" name="inspector-text-type" class="dropdown1" style="width: 100%;"/>
             <ui:TextField placeholder-text="Enter author name..." name="inspector-text-single" class="searchfield1"/>
             <ui:VisualElement name="inspector-text-localized-panel" style="flex-direction: row; align-items: center; display: none;">
                 <ui:Label text="No languages yet" name="inspector-text-localized-summary" class="text1" style="flex-grow: 1; flex-shrink: 1;"/>
-                <ui:Button text="Edit Localized Text..." name="inspector-text-localized-edit" class="btn1" style="font-size: 18px;"/>
+                <ui:Button text="Edit Localized Text..." name="inspector-text-localized-edit" class="btn1" style="font-size: 24px;"/>
             </ui:VisualElement>
         </ui:VisualElement>
-        <ui:Label text="Url" name="author-url-label" class="text1" style="font-size: 18px;"/>
+        <ui:Label text="Url" name="author-url-label" class="text1" style="font-size: 26px;"/>
         <ui:TextField placeholder-text="https://..." name="author-url" class="searchfield1"/>
         <ui:Button text="Remove Author" name="author-remove" class="btn1"/>
     </ui:VisualElement>

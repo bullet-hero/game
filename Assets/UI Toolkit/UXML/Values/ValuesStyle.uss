@@ -2,7 +2,7 @@
     
 }
 .value-float-slider .unity-base-slider__input .unity-text-field {
-    width: 100px;
+    width: 160px;
 }
 .value-float-slider .unity-base-slider__input .unity-text-field__input {
     background-color: var(--color-background2);

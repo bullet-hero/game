@@ -35,7 +35,7 @@ namespace BH.Services.Menu.Views
 
             var titleLabel = new Label(title);
             titleLabel.AddToClassList("text1");
-            titleLabel.style.fontSize = 22;
+            titleLabel.style.fontSize = 30;
             row.Add(titleLabel);
 
             var joined = JoinNonEmpty(details);
@@ -43,7 +43,7 @@ namespace BH.Services.Menu.Views
             {
                 var detailsLabel = new Label(joined);
                 detailsLabel.AddToClassList("text1");
-                detailsLabel.style.fontSize = 16;
+                detailsLabel.style.fontSize = 24;
                 detailsLabel.style.whiteSpace = WhiteSpace.Normal;
                 row.Add(detailsLabel);
             }
@@ -60,7 +60,7 @@ namespace BH.Services.Menu.Views
         {
             var label = new Label(url);
             label.AddToClassList("text1");
-            label.style.fontSize = 16;
+            label.style.fontSize = 24;
             label.style.whiteSpace = WhiteSpace.Normal;
             label.style.color = LinkColor;
             label.RegisterCallback<ClickEvent>(_ => Application.OpenURL(url));
