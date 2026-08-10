@@ -4,6 +4,7 @@ using BH.Core.Models;
 using BH.Core.Models.Instances;
 using BH.Core.Models.KeyStates;
 using BH.Core.Models.States;
+using BH.Core.Services;
 using BH.Core.Services.Pools;
 using BH.Core.Utils;
 using BH.SDK.Models.Primitives;
@@ -11,7 +12,6 @@ using BH.SDK.Models.Primitives.Resources;
 using BH.Shared;
 using BH.Shared.Extensions;
 using BH.Shared.Primitives;
-using Unity.Collections;
 using Unity.Mathematics;
 using UnityEngine;
 
@@ -135,8 +135,16 @@ namespace BH.Services.Shared.Avatars
             inframeObjectIdPool.Return(ObjectId);
         }
 
+        // Captured here rather than passed to SetRun every frame: an avatar's texts are written per
+        // frame but the registry that holds them never changes, and SetRun's callers reach the avatar
+        // through InframeAvatarService without a LevelStateBuilder of their own. The field survives
+        // the struct copies AvatarData is passed around as, since it is a reference.
+        private TextRegistry _texts;
+
         public void Add(AvatarInitData initData, LevelStateBuilder stateBuilder, TimeData timeData, ref LevelState levelState)
         {
+            _texts = stateBuilder.Texts;
+
             var textInstance = new TextInstance(FontResourceId.Default);
             var textFontSize = new FloatKeyState(50f);
             var eyesTextFontSize = new FloatKeyState(20f);
@@ -393,8 +401,8 @@ namespace BH.Services.Shared.Avatars
             levelState.Instances.Rotations[EyesContainerId, 0] = new FloatKeyState(runData.eyesAngle);
             levelState.Instances.Scales[EyesContainerId, 0] = new Float2KeyState(runData.eyesScale);
             
-            levelState.TextInstances.Texts[LeftEyeTextId] = runData.leftEyeText.TruncateToFixedString<FixedString512Bytes>();
-            levelState.TextInstances.Texts[RightEyeTextId] = runData.rightEyeText.TruncateToFixedString<FixedString512Bytes>();
+            _texts.SetText(LeftEyeTextId, runData.leftEyeText);
+            _texts.SetText(RightEyeTextId, runData.rightEyeText);
 
             // Eyelids
             levelState.Instances.Scales[LeftUpperEyelidId, 0] = new Float2KeyState(new float2(1f, runData.leftUpperEyelid));
@@ -420,10 +428,10 @@ namespace BH.Services.Shared.Avatars
             levelState.Instances.Rotations[TextsContainerId, 0] = new FloatKeyState(runData.textsAngle);
             levelState.Instances.Scales[TextsContainerId, 0] = new Float2KeyState(runData.textsScale);
             
-            levelState.TextInstances.Texts[TextLeftTopId] = runData.textLeftTop.TruncateToFixedString<FixedString512Bytes>();
-            levelState.TextInstances.Texts[TextRightTopId] = runData.textRightTop.TruncateToFixedString<FixedString512Bytes>();
-            levelState.TextInstances.Texts[TextLeftBottomId] = runData.textLeftBottom.TruncateToFixedString<FixedString512Bytes>();
-            levelState.TextInstances.Texts[TextRightBottomId] = runData.textRightBottom.TruncateToFixedString<FixedString512Bytes>();
+            _texts.SetText(TextLeftTopId, runData.textLeftTop);
+            _texts.SetText(TextRightTopId, runData.textRightTop);
+            _texts.SetText(TextLeftBottomId, runData.textLeftBottom);
+            _texts.SetText(TextRightBottomId, runData.textRightBottom);
         }
 
         // core.render is a per-frame runtime flag owned by AvatarRunData (renderMoveEffect/

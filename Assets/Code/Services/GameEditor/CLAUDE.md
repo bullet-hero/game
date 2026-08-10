@@ -385,9 +385,10 @@ adding a generator means adding a class in the SDK and nothing at all here.
 
 ## Conventions specific to this folder
 
-- **`InspectorKeyView` routes through three dictionaries, not "one of 10 leaves"**: it holds
-  `Dictionary<KeyTrack, IInspectorKeyTrackView>` (exactly 10 entries — Position/Rotation/Scale/Size/
-  AnchorMin/AnchorMax/Pivot/Color/UV/FontSize, the per-object value tracks; the "10" is correct only
+- **`InspectorKeyView` routes through three dictionaries, not "one of 12 leaves"**: it holds
+  `Dictionary<KeyTrack, IInspectorKeyTrackView>` (12 entries — Position/Rotation/Scale/Size/
+  AnchorMin/AnchorMax/Pivot/Color/UV/FontSize plus TextObject's own Fillment/Appearing, the
+  per-object value tracks; the "10" is correct only
   for this one dictionary), `Dictionary<KeyTrack, IInspectorAudioKeyTrackView>` (2 entries — Volume,
   StereoPan), and `Dictionary<KeyTrack, IInspectorEventKeyTrackView>` (25 entries — CameraPosition/
   Rotation/Zoom/Pivot/Shake, Marker, Checkpoint, ScreenLimit, Background, Theme, the 12

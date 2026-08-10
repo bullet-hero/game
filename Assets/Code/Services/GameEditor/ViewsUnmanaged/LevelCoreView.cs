@@ -68,6 +68,12 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private readonly TextField _runtimeSeed;
         private readonly Button _runtimeSeedRegenerate;
 
+        // Lives on LevelMeta (metadata.json), not on LevelSettings like everything else here - it is
+        // shown on this tab anyway because an author looking for "what is this level" looks at Core,
+        // not at the Metadata tab's authoring fields. Read-only for good: the id is minted once at
+        // creation and anything referring to the level by it would be orphaned by an edit.
+        private readonly TextField _levelId;
+
         private readonly AsyncRunner<ChangeEvent<float>> _lengthSecondsRunner;
         private readonly AsyncRunner<ChangeEvent<int>> _lengthFramesRunner;
         private readonly AsyncRunner<ChangeEvent<int>> _framerateRunner;
@@ -99,6 +105,9 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _runtimeSeed = root.Q<TextField>("core-runtime-seed-value");
             _runtimeSeedRegenerate = root.Q<Button>("core-runtime-seed-regenerate");
             _runtimeSeed.isReadOnly = true;
+
+            _levelId = root.Q<TextField>("core-level-id-value");
+            _levelId.isReadOnly = true;
 
             _lengthSeconds.isDelayed = true;
             _lengthFrames.isDelayed = true;
@@ -175,6 +184,17 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _framerate.SetValueWithoutNotify(framerate);
             _seed.SetValueWithoutNotify(settings.Seed);
             RefreshRuntimeSeed();
+            RefreshLevelId();
+        }
+
+        // Guarded separately from the rest: this one reads LevelMeta, which is a wholly separate
+        // aggregate from Level and is not covered by ValidLevel. Prints the raw Guid rather than
+        // LevelId.ToString(), which prefixes it with the type name - this row exists to be copied out
+        // of, and "LevelId=..." is not what anyone would paste into a bug report.
+        private void RefreshLevelId()
+        {
+            var meta = _gameData.MetaInfo.Meta;
+            _levelId.SetValueWithoutNotify(meta == null ? string.Empty : meta.LevelId.value.ToString("D"));
         }
 
         // Reads LevelState, not the model: this row shows what playback resolved, which is the

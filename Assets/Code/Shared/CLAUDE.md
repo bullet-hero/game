@@ -80,6 +80,19 @@ here too but have moved to `Primitives/` (see below).
   composed together: a key maps to one variable-length value list. This is the actual backing type
   for `RectInstancesGroup`'s per-field keyframe slices (`Positions`, `Rotations`, ...) mentioned in
   root CLAUDE.md.
+- **`PagedBufferManaged<T>`** + **`PagedSlotView<T>`** — the one **managed** collection in this
+  folder, and the name says so: it owns `T[]` pages and their pinning `GCHandle`s, so it is a `class`
+  rather than a `struct` and is incompatible with DOTS in everything except the raw pointers
+  `PagedSlotView` hands a job. Managed pages are the requirement, not a compromise — UniText's only
+  zero-copy entry point (`SetText(char[], start, length)`) **retains** the array it is given.
+  Fixed-size slots laid out across fixed-size pages; growth appends a page and **never moves,
+  copies or frees an existing one**, which is what keeps a retained pointer (or a retained
+  `ReadOnlyMemory`) valid for the buffer's whole life — the failure a flat reallocating array causes
+  is exactly the "someone cached the old pointer" class of bug the per-frame buffers elsewhere need
+  an explicit rebind to survive. `PagedSlotView<T>` is the blittable half: one pointer per *page*
+  plus shift/mask constants, so `GetSlot(i)` is arithmetic and `Execute(i)` touching only slot `i` is
+  disjoint by construction rather than by a safety attribute. Take a fresh `View` per schedule -
+  growth rebuilds the page array. First consumer: `GamePlayer`'s `TextsProvider`/`TextComposeJob`.
 - **`NativeBlockAllocator<T>`** — free-list allocator over one flat `NativeList<T>`
   (FirstFit/BestFit/WorstFit), hands back a `SegmentHandle` (never a raw pointer/slice) specifically
   so growing the backing list can't invalidate anything a caller is holding.
@@ -139,9 +152,6 @@ trivial.
   existing per-type `#region` pattern rather than doing an inline cast at the call site.
 - **`ColorExtensions.cs`** — `ToHex()` for `float4`/`Color` (omits alpha channel from the hex string
   when alpha is opaque).
-- **`FixedStringExtensions.cs`** — UTF8/UTF16 conversion helpers for Unity's `FixedStringNBytes`
-  (`INativeList<byte>, IUTF8Bytes` generic constraint) — `TruncateToFixedString<T>` silently
-  truncates and logs a warning via `BHLogger` on overflow rather than throwing.
 - **`NativeCollectionsExtensions.cs`** — `NativeArray<T>.Fill(value)`, and `GetUnsafeRef`/
   `GetUnsafeReadOnlyRef` to get a `ref T`/`ref readonly T` directly out of a `NativeReference<T>`
   instead of round-tripping through `.Value`.

@@ -10,6 +10,7 @@ using BH.GamePlayer;
 using BH.GamePlayer.Models;
 using BH.SDK.Models;
 using BH.SDK.Rules;
+using BH.SDK.Services;
 using BH.SDK.Utils;
 using BH.SDK.Serialization.Serializers;
 using BH.Services.Root.Models;
@@ -147,6 +148,13 @@ namespace BH.Services.GameEditor.Services
             // the only place it's recomputed - it's a whole-level sweep, and a stale hint costs
             // nothing worse than one reallocation at load time.
             _gameData.Level.Settings.LimitHints = LevelCapacityUtils.GetPeakUsage(_gameData.Level);
+
+            // Same deal for the per-font character sets (see LevelResources.FontCharacters): also
+            // advisory, also a whole-level sweep, and also pointless to recompute on every keystroke
+            // - a set that lags the text by one save costs an unwarmed glyph, nothing more. The
+            // gen_font_cache generator is the on-demand rebuild for a level that arrived from
+            // elsewhere; this is what keeps the author's own levels current without them asking.
+            FontCharacterService.Apply(_gameData.Level.Resources, _gameData.Level.Game);
 
             var levelDirectory = _gameData.MetaInfo.LevelDirectory;
             _levelLoader.ValidateLevelDirectory(levelDirectory);

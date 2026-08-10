@@ -42,9 +42,9 @@ namespace BH.Core.Services
             _gameResources = gameResources;
             _resourceSettings = resourceSettings;
 
-            Textures = new TextureRegistry(gameResources.TextureMaterial, resourceSettings.MaxDefinedTexture);
-            Fonts = new FontRegistry(resourceSettings.MaxDefinedFont);
-            Audios = new AudioRegistry(resourceSettings.MaxDefinedAudio);
+            Textures = new TextureRegistry(gameResources.TextureMaterial, resourceSettings.InitialDefinedTextures);
+            Fonts = new FontRegistry(resourceSettings.InitialDefinedFonts);
+            Audios = new AudioRegistry(resourceSettings.InitialDefinedAudios);
             _id2TypedId = new Dictionary<ResourceId, TypedResourceId>(resourceSettings.DefaultUserResourcesCapacity);
             _textureId2Id = new Dictionary<TextureResourceId, ResourceId>(resourceSettings.DefaultUserResourcesCapacity);
             _fontId2Id = new Dictionary<FontResourceId, ResourceId>(resourceSettings.DefaultUserResourcesCapacity);

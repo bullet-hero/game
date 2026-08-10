@@ -26,6 +26,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
     public class EditorLevelsView : View, ITickable
     {
         private readonly GameData _gameData;
+        private readonly LocalizationService _localization;
         private readonly EditorSettings _editorSettings;
         private readonly ViewManager _manager;
         private readonly LevelsCache _levelsCache;
@@ -42,8 +43,9 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         
         public EditorLevelsView(GameData gameData, EditorSettings editorSettings, ViewManager manager,
             LevelsExplorer levelsExplorer, LevelsCache levelsCache, EditorService editorService,
-            VisualElement root) : base(root)
+            LocalizationService localization, VisualElement root) : base(root)
         {
+            _localization = localization;
             _gameData = gameData;
             _editorSettings = editorSettings;
             _manager = manager;
@@ -75,8 +77,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
 
             var info = _levelsCache.List[index];
             logo.image = info.Logo;
-            label.text = info.Meta.LevelName.ToStringItem();
-            description.text = info.Meta.LevelDescription.ToStringItem();
+            label.text = _localization.Resolve(info.Meta.LevelName);
+            description.text = _localization.Resolve(info.Meta.LevelDescription);
         }
         private void ListViewOnItemsChosen(IEnumerable<object> selectedItems)
         {

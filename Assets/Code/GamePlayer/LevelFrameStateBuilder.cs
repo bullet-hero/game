@@ -228,7 +228,7 @@ namespace BH.GamePlayer
                 EffectUpdateMasks = frameState.FrameEffectInstances.EffectUpdateMasks,
                 EffectProperties = frameState.FrameEffectInstances.EffectProperties,
                 
-                TextData = frameState.FrameTextInstances.TextData,
+                TextObjectIds = frameState.FrameTextInstances.TextObjectIds,
                 FrameTextData = frameState.FrameTextInstances.FrameTextData,
                 
                 ParentFrameIndexes = frameState.FrameIds.ParentFrameIndexes,

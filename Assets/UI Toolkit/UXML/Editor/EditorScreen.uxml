@@ -346,6 +346,10 @@
                                 <ui:Toggle name="inspector-word-wrap-override" class="override-toggle"/>
                             </ui:VisualElement>
                             <ui:VisualElement class="inspector-fields" style="flex-grow: 1; flex-direction: row;">
+                                <ui:TextField label="Appearing Mask" name="inspector-appearing-mask" class="field1" style="flex-grow: 1;"/>
+                                <ui:Toggle name="inspector-appearing-mask-override" class="override-toggle"/>
+                            </ui:VisualElement>
+                            <ui:VisualElement class="inspector-fields" style="flex-grow: 1; flex-direction: row;">
                                 <ui:Label text="Text Alignment" class="text1" style="flex-grow: 1;"/>
                                 <ui:Toggle name="inspector-alignment-override" class="override-toggle"/>
                                 <ui:VisualElement>
@@ -429,6 +433,12 @@
                         </ui:Foldout>
                         <ui:Foldout text="FontSize" name="keyframe-fontsize-foldout" value="true" class="foldout1">
                             <ui:Label text="FontSize" name="dummy-text" class="text1"/>
+                        </ui:Foldout>
+                        <ui:Foldout text="Fillment" name="keyframe-fillment-foldout" value="true" class="foldout1">
+                            <ui:Label text="Fillment" name="dummy-text" class="text1"/>
+                        </ui:Foldout>
+                        <ui:Foldout text="Appearing" name="keyframe-appearing-foldout" value="true" class="foldout1">
+                            <ui:Label text="Appearing" name="dummy-text" class="text1"/>
                         </ui:Foldout>
                         <ui:Foldout text="Volume" name="keyframe-volume-foldout" value="true" class="foldout1">
                             <ui:Label text="Volume" name="dummy-text" class="text1"/>

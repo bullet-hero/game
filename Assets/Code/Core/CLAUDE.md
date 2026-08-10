@@ -131,7 +131,7 @@ touching level load/save or the runtime data model, it's the map of which SDK ty
 - **Utils/** — static math/helper classes: `EffectGameStatic`/`AudioGameStatic` (shader-property/
   mixer-parameter index tables, see "Files that punch above their size"), `CameraMath`,
   `ComponentUtils`, `CompositeShapeUtils`, `Easings`, `LayerMath` (see below), `RandomTracks`
-  (see "Determinism"), `PathUtils`, `ResourceUtils`, `StringMath`, `UIMath`, `WebRequestUtils`.
+  (see "Determinism"), `PathUtils`, `ResourceUtils`, `UIMath`, `WebRequestUtils`.
   - **`LayerMath.GetGlobalLayer(objectId|obj, IObjectScope)`** is the edit-time counterpart of what
     `RectTransform2D.Apply` already does at runtime (`layer += parent.layer`): `Layer` is local to an
     object's immediate parent *everywhere*, so anything that needs a real draw order must sum the
@@ -189,15 +189,20 @@ mutated in place as levels open/close. It's a flat bag of `Group` sub-structs, e
   object type shares (Position/Rotation/Scale/Size/Anchors/Pivot); the other three groups hold only
   their type's *extra* fields (`TextureInstancesGroup` = texture/collider/color/UV,
   `EffectInstancesGroup` = the 7 `EffectXxxState`s, `TextInstancesGroup` = text/color/font size).
-  **`EffectInstancesGroup` additionally versions its `States`** (`StateVersions`, bumped from one
-  monotonic counter, so a version says *which* state this is rather than how many times it changed —
-  that is what lets `GamePlayer`'s `EffectsProvider` catch "the data was edited" and "the object was
-  pointed at another `EffectId`" by comparing a single `uint`). The two write methods are a real
-  distinction, not a style choice: `SetState` is a content edit and bumps the version, which makes
-  the provider replay the effect from its start; `SetStatePerFrame` is for a state re-derived every
-  frame (`Services.Shared`'s `AvatarData.SetRun`) and deliberately doesn't, since bumping there would
-  `Reinit` the graph every frame and leave the avatar with no particles at all — those states reach
-  the graph through `EffectInstance.UpdateMask` instead. Never index `States` to write.
+  **`EffectInstancesGroup` additionally versions its `States`** (`StateVersions`) — a version is the
+  state's **content**, `xxHash3`-hashed, not a count of writes, which is what lets `GamePlayer`'s
+  `EffectsProvider` catch "the data was edited" and "the object was pointed at another `EffectId`" by
+  comparing a single `uint`. Content addressing is load bearing, not tidiness: the avatar re-applies
+  its authored init data and skin **every frame** under `#if DEBUG`, and a monotonic counter turned
+  each of those into a fresh edit, so the provider `Reinit`ed and replayed the graph at frame rate and
+  the walk trail collapsed to one `MaxScrubTime` window. A 32-bit collision costs one edit its
+  refresh until the object leaves and re-enters the frame; nothing is corrupted, and `ForceRefreshAll`
+  repairs it. The two write methods are a real distinction on top of that: `SetState` is a content
+  edit; `SetStatePerFrame` is for a state re-derived every frame (`Services.Shared`'s
+  `AvatarData.SetRun`) whose pose genuinely differs every frame, so no hash would save it — it leaves
+  the version alone entirely, since moving it would `Reinit` the graph every frame and leave the
+  avatar with no particles at all, and those states reach the graph through
+  `EffectInstance.UpdateMask` instead. Never index `States` to write.
 - `Camera`/`Player`/`Themes`/`PostProcessing` — level-global (not per-object) keyframe timelines,
   each field a `NativeSortedList<int, TKeyState>` keyed by frame (not a plain `NativeList<TKeyState>`)
   since there's only one camera/player/theme/post-processing-set per level. `CameraGroup`
@@ -318,13 +323,36 @@ for level open/save/delete — see their SDK-facing `Level`/`LevelMeta`/`LevelMe
   mean opening `level.json`, and `metadata.json` exists precisely so presenting a level costs
   nothing. Pairs with `Utils/LicensingDisplayUtils` (the display strings both the in-game editor
   and the level preview show).
-- `FontCharacterCache` — collects the distinct-character set actually used by every `TextObject` per
-  `FontResourceId`, into one shared fixed `char[] Buffer` sliced by `GetOffset`/`GetLength` — this is
-  what lets `GamePlayer`'s text rendering glyph-atlas step avoid re-scanning full strings per frame.
-  `LevelStateBuilder.AddObject`/`TextInstancesGroup.AddDefault` populate it at level load; it is
-  **not** updated by the `AddInframe` path (inframe text objects skip it — see that call site's
-  comment) — an editor-created text object's glyphs must already be covered by the level's own
-  text/font set, or by explicitly calling `FontCharacterCache.Add` yourself.
+- `LocalizationService` — the active language (`GeneralSettings.Language`, empty = follow the device)
+  and `Resolve(IString)`. The resolution itself is a pure `Extensions/LevelStateValuesExtensions
+  .ToStringItem(IString, languageCode)` with a real fallback chain — exact code, then the language
+  without its region (`pt-BR` → `pt`), then `ValueRules.DefaultLanguageCode`, then the first authored
+  entry, then empty. It never gives up on showing something: a level authored in one language and
+  read in another is the ordinary case, and a blank line explains nothing. No event here —
+  `GameData.OnSettingsChanged` already exists, and `Services.Root`'s `SettingsApplier` is what turns
+  it into `SetLanguage` + `TextRegistry.RefreshLanguage`.
+- `TextRegistry` — per-`ObjectId` display text, deliberately **outside** `LevelState`. A group is read
+  by jobs and must stay unmanaged, a string is managed, so the string moved out rather than the group
+  giving up either property (it used to be a `NativeHashMap<ObjectId, FixedString512Bytes>` on
+  `TextInstancesGroup`, which cost a 512-byte copy per text per frame and capped a text at whatever
+  fitted in UTF-8). Registry rather than group is the same distinction drawn above: a registry maps an
+  id to a live managed object. Every entry carries a **version** off one monotonic counter, so a
+  consumer caching a copy can tell a re-typed string from an unchanged one — retyping the same text
+  still bumps it, and `Clear()` deliberately does **not** rewind the counter, since ids repeat across
+  level loads. Owned by `LevelStateBuilder` and reachable as `StateBuilder.Texts`, because everything
+  that adds or removes a text object already goes through the builder.
+  - An entry holds the **authored `IString`** beside the resolved string, plus the object's
+    **appearing mask**. That is what makes a language switch free: `RefreshLanguage()` re-resolves in
+    place and bumps every version, and the player's slots recopy themselves because a moved version
+    is already how they detect an edit. `Source` is null for text handed over already resolved (the
+    avatar's, rewritten every frame) — those are skipped rather than wrapped in a `StringValue`,
+    which would allocate one per text per frame for a value no language can change.
+  - The mask shares the entry and the version deliberately: a second store would mean a second
+    counter that could disagree with this one about whether a slot is current.
+  - The glyph-atlas warm-up sets that used to be computed here (the old `FontCharacterCache`) are
+    now authored data: `LevelResources.FontCharacters` in the SDK, built by `BH.SDK.Services
+    .FontCharacterService`, refreshed by the editor on save and by the `gen_font_cache` generator on
+    demand. The runtime never recomputes them and treats an absent set as "warm nothing".
 - `Services/Pools/BaseIdPool<TId>` subclasses (`InframeObjectIdPool`/`InframeEffectIdPool`) — issue/
   recycle the negative-range/Guid ids used by inframe objects (see "Inframe objects" above); `Get`/
   `Return` are the only entry points, never construct an inframe id by hand.

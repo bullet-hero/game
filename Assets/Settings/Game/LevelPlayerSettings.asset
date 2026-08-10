@@ -16,8 +16,8 @@ MonoBehaviour:
     _recommended:
       Instances: 1024
       Textures: 1024
-      Effects: 64
-      Texts: 64
+      Effects: 32
+      Texts: 32
       Tracks: 16
     _absoluteMax:
       Instances: 65536
@@ -37,8 +37,8 @@ MonoBehaviour:
     _recommended:
       Instances: 4096
       Textures: 4096
-      Effects: 128
-      Texts: 128
+      Effects: 32
+      Texts: 32
       Tracks: 16
     _absoluteMax:
       Instances: 16384
@@ -55,3 +55,5 @@ MonoBehaviour:
     _memoryBudgetRatio: 0.25
     _growthFactor: 1.5
   <MaxChildInherit>k__BackingField: 16
+  _desktopRenderScale: 1
+  _mobileRenderScale: 1

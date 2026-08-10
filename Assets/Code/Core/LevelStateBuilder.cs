@@ -29,15 +29,23 @@ namespace BH.Core
         private readonly GameResources _gameResources;
         private readonly ResourceSettings _resourceSettings;
         private readonly RegistryManager _registryManager;
-        private readonly FontCharacterCache _fontCharacterCache;
+
+        // Exposed rather than kept private because a text object's string is the one piece of
+        // LevelState that is managed and therefore does not live in LevelState (see TextRegistry).
+        // Everything that adds or removes a text object already goes through this builder, so
+        // hanging the registry off it keeps one owner instead of making every operation, provider
+        // and avatar inject a second service alongside the builder they already hold.
+
+        /// <summary> Per-object display text, the managed half of what AddObject/RemoveObject write. </summary>
+        public TextRegistry Texts { get; }
 
         public LevelStateBuilder(GameResources gameResources, ResourceSettings resourceSettings,
-            RegistryManager registryManager, FontCharacterCache fontCharacterCache)
+            RegistryManager registryManager, TextRegistry textRegistry)
         {
             _gameResources = gameResources;
             _resourceSettings = resourceSettings;
             _registryManager = registryManager;
-            _fontCharacterCache = fontCharacterCache;
+            Texts = textRegistry;
         }
 
         public void Create(ref LevelState levelState)
@@ -125,7 +133,7 @@ namespace BH.Core
         {
             levelState.Ids.AddInframe(objectId, parentObjectId);
             levelState.Instances.AddInframe(objectId, ObjectType.TextObject, visible, transform);
-            levelState.TextInstances.AddInframe(objectId, textInstance, text, color, fontSize);
+            levelState.TextInstances.AddInframe(objectId, textInstance, text, color, fontSize, Texts);
         }
         
         public void RemoveInframe(ObjectId objectId, ref LevelState levelState)
@@ -151,7 +159,7 @@ namespace BH.Core
         {
             levelState.Ids.RemoveInframe(objectId);
             levelState.Instances.Remove(objectId);
-            levelState.TextInstances.Remove(objectId);
+            levelState.TextInstances.Remove(objectId, Texts);
         }
         
         // The two frame ranges written here are deliberately NOT the same span, and swapping them is
@@ -183,7 +191,7 @@ namespace BH.Core
                     break;
                 case TextObject textObject:
                     levelState.Instances.AddDefault(textObject, ObjectType.TextObject, framerate);
-                    levelState.TextInstances.AddDefault(textObject, framerate, _fontCharacterCache);
+                    levelState.TextInstances.AddDefault(textObject, framerate, Texts);
                     break;
                 case PrefabObject prefabObject:
                     // Pure transform anchor for its already-materialized subtree, same as the bare
@@ -210,7 +218,7 @@ namespace BH.Core
                     break;
                 case ObjectType.TextObject:
                     levelState.Instances.Remove(objectId);
-                    levelState.TextInstances.Remove(objectId);
+                    levelState.TextInstances.Remove(objectId, Texts);
                     break;
                 case ObjectType.RectObject:
                 case ObjectType.PrefabObject:

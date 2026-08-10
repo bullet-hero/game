@@ -1,0 +1,31 @@
+using System.Collections.Generic;
+using BH.GameEditor;
+using BH.GameEditor.Operations.KeyframeValues;
+using BH.GameEditor.Services;
+using BH.SDK.Models;
+using BH.SDK.Models.Enum;
+using BH.SDK.Models.Enum.Text;
+using BH.SDK.Models.Keyframes;
+using BH.SDK.Models.Objects;
+using BH.SDK.Rules;
+using BH.Services.Shared;
+using UnityEngine.UIElements;
+
+namespace BH.Services.GameEditor.InspectorKey.Tracks
+{
+    public class InspectorKeyFillmentView : InspectorKeyTextEffectTrackView<FillmentKey, TextFillDirection>
+    {
+        public InspectorKeyFillmentView(VisualElement root, LevelEditor editor,
+            OperationPool operationPool, GameData gameData)
+            : base(root, "keyframe-fillment-foldout", "Written", "Direction",
+                TextRules.MinFillment, TextRules.MaxFillment,
+                typeof(OpKeyTextFillmentValue), editor, operationPool, gameData, Names.Fillment) { }
+
+        protected override List<FillmentKey> GetKeyframes(RectObject obj) => ((TextObject)obj).Fillments;
+        protected override float ExtractValue(FillmentKey keyframe) => keyframe.Value;
+        protected override TextFillDirection ExtractMode(FillmentKey keyframe) => keyframe.Direction;
+
+        protected override FillmentKey BuildKeyframe(float value, TextFillDirection mode, int frame, EaseType ease)
+            => new(value, frame, mode, ease);
+    }
+}

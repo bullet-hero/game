@@ -28,7 +28,6 @@ namespace BH.Services.Root.Services
         private readonly LevelPlayer _player;
         
         private readonly RegistryManager _registryManager;
-        private readonly FontCharacterCache _fontCharacterCache;
         private readonly LevelStateBuilder _levelStateBuilder;
         private readonly ResourceSettings _resourceSettings;
         private readonly IDisposable _capacityLimitSubscription;
@@ -52,15 +51,13 @@ namespace BH.Services.Root.Services
         public IObservable<PlayData> LevelTimeSimulated => _levelTimeSimulated;
         
         public PlayerService(GameData gameData, PlayData data, LevelPlayer player, RegistryManager registryManager,
-            FontCharacterCache fontCharacterCache, LevelStateBuilder levelStateBuilder,
-            ResourceSettings resourceSettings, UserLogger userLogger)
+            LevelStateBuilder levelStateBuilder, ResourceSettings resourceSettings, UserLogger userLogger)
         {
             _gameData = gameData;
             _data = data;
             _player = player;
 
             _registryManager = registryManager;
-            _fontCharacterCache = fontCharacterCache;
             _levelStateBuilder = levelStateBuilder;
             _resourceSettings = resourceSettings;
 
@@ -109,7 +106,7 @@ namespace BH.Services.Root.Services
             // never went through a launch screen), which reads as 0 and defers to the level.
             var seedOverride = _gameData.PlayerInfo.Initialized ? _gameData.PlayerInfo.Seed : LevelRules.NullSeed;
             _levelStateBuilder.AddLevel(_gameData.Level, ref _gameData.LevelState, seedOverride);
-            _player.TextCharacterCache.UpdateCache();
+            _player.TextCharacterCache.UpdateCache(_gameData.Level.Resources);
 
             EnsureLevelCapacity();
 
@@ -132,7 +129,10 @@ namespace BH.Services.Root.Services
             _levelStateBuilder.RemoveLevel(_gameData.Level, ref _gameData.LevelState);
             if (_gameData.Level != null)
                 _registryManager.UnloadUserDefined(_gameData.Level.Resources);
-            _fontCharacterCache.Clear();
+
+            // RemoveLevel drops each text object's entry as it goes; this catches anything an
+            // inframe object left behind, so a text id can never carry into the next level.
+            _levelStateBuilder.Texts.Clear();
         }
         public void Tick()
         {

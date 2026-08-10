@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Generic;
 using BH.SDK.Models.Enum.Settings;
 using BH.Shared.Extensions;
 using UniRx;
@@ -14,6 +15,13 @@ namespace BH.Services.Shared.Utils
 
         public readonly IntegerField General_ResourceParallelLoadCount;
         public readonly FloatField General_ResourceWebTimeout;
+        public readonly DropdownField General_Language;
+
+        // "System" plus the codes the format's own DefaultLanguageCode family is likely to name. The
+        // list is what the SETTINGS UI offers, not what a level may contain - a level is free to
+        // carry any BCP-47 code, and resolution falls back rather than rejecting it.
+        private const string SystemLanguageChoice = "System";
+        private static readonly string[] LanguageCodes = { "", "en", "ru", "uk", "de", "fr", "es", "pt", "it", "pl", "tr", "ja", "ko", "zh-Hans" };
         
         public readonly DropdownField Controls_ClassicControlsType;
         
@@ -68,6 +76,8 @@ namespace BH.Services.Shared.Utils
             
             General_ResourceParallelLoadCount = root.Q<IntegerField>("general-resource-parallel-load-count");
             General_ResourceWebTimeout = root.Q<FloatField>("general-resource-web-timeout");
+            General_Language = root.Q<DropdownField>("general-language");
+            General_Language.choices = BuildLanguageChoices();
             
             Controls_ClassicControlsType = root.Q<DropdownField>("controls-classic-controls-type");
             
@@ -116,6 +126,7 @@ namespace BH.Services.Shared.Utils
         {
             General_ResourceParallelLoadCount.SubscribeCallbackValue(General_ResourceParallelLoadCount_Changed).AddTo(_disposables);
             General_ResourceWebTimeout.SubscribeCallbackValue(General_ResourceWebTimeout_Changed).AddTo(_disposables);
+            General_Language.SubscribeCallbackValue(General_Language_Changed).AddTo(_disposables);
             
             Controls_ClassicControlsType.SubscribeCallbackValue(Controls_ClassicControlsType_Changed, Controls_ClassicControlsType).AddTo(_disposables);
             
@@ -163,6 +174,20 @@ namespace BH.Services.Shared.Utils
         {
             _disposables.Clear();
         }
+        // Empty code <-> "System": stored empty means "follow the device", and showing a blank
+        // dropdown row for it would read as a broken setting rather than as a choice.
+        private static List<string> BuildLanguageChoices()
+        {
+            var choices = new List<string>(LanguageCodes.Length);
+            foreach (var code in LanguageCodes)
+                choices.Add(string.IsNullOrEmpty(code) ? SystemLanguageChoice : code);
+            return choices;
+        }
+        private static string ChoiceOfCode(string code)
+            => string.IsNullOrEmpty(code) ? SystemLanguageChoice : code;
+        private static string CodeOfChoice(string choice)
+            => choice == SystemLanguageChoice ? string.Empty : choice;
+
         public void Dispose()
         {
             Unregister();
@@ -172,6 +197,8 @@ namespace BH.Services.Shared.Utils
             { _gameData.Settings.General.ResourceParallelLoadCount = e.newValue; _onAnyChanged.OnNext(Unit.Default); }
         private void General_ResourceWebTimeout_Changed(ChangeEvent<float> e)
             { _gameData.Settings.General.ResourceWebTimeout = e.newValue; _onAnyChanged.OnNext(Unit.Default); }
+        private void General_Language_Changed(ChangeEvent<string> e)
+            { _gameData.Settings.General.Language = CodeOfChoice(e.newValue); _onAnyChanged.OnNext(Unit.Default); }
         // TODO bug on start, it changes on loading, also for all other enums (i guess)
         private void Controls_ClassicControlsType_Changed(ChangeEvent<string> e, DropdownField field)
             { _gameData.Settings.Controls.ClassicControlsType = (ClassicControlsType)field.index; _onAnyChanged.OnNext(Unit.Default); }
@@ -255,6 +282,7 @@ namespace BH.Services.Shared.Utils
         {
             General_ResourceParallelLoadCount.value = _gameData.Settings.General.ResourceParallelLoadCount;
             General_ResourceWebTimeout.value = _gameData.Settings.General.ResourceWebTimeout;
+            General_Language.value = ChoiceOfCode(_gameData.Settings.General.Language);
 
             Controls_ClassicControlsType.index = (int)_gameData.Settings.Controls.ClassicControlsType;
             
@@ -302,6 +330,7 @@ namespace BH.Services.Shared.Utils
         {
             _gameData.Settings.General.ResourceParallelLoadCount = General_ResourceParallelLoadCount.value;
             _gameData.Settings.General.ResourceWebTimeout = General_ResourceWebTimeout.value;
+            _gameData.Settings.General.Language = CodeOfChoice(General_Language.value);
 
             _gameData.Settings.Controls.ClassicControlsType = (ClassicControlsType)Controls_ClassicControlsType.index;
 

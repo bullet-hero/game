@@ -173,7 +173,8 @@ a literal value, resolved against this matrix by index. This is why all three jo
   invariant) → schedule `RenderEffectSimulateJob` (builds an `EffectCommandBuffer` per effect) →
   `Simulate` (main-thread `VisualEffect.Simulate`/`Reinit`/`SendEvent` playback).
   **Slot identity is `ObjectId` *plus* `EffectControlData.StateVersion`** (`Core`'s
-  `EffectInstancesGroup.StateVersions`) — an `ObjectId` alone never changes while the object stays
+  `EffectInstancesGroup.StateVersions`, a content hash of the state — read that entry before assuming
+  a write moves it) — an `ObjectId` alone never changes while the object stays
   in frame, so an edit of the effect's own data used to reach the graph only after the object left
   and re-entered the frame. A changed version re-pushes every property **and** sets
   `EffectTimeData.ForceResimulate`, since pushing properties into a graph that already played
@@ -239,10 +240,36 @@ a literal value, resolved against this matrix by index. This is why all three jo
   radius, ...)`, `CollideTextures(point, ...)` (no radius), `CollideAll(point, ...)` (AABB-contains
   across *all* instances, not just textures — used for in-editor picking).
 - **`TextsProvider`** vs **`TextCharacterCache`** — easy to conflate. `TextsProvider` renders
-  per-frame `TextObject` instances (pool sized `FrameCapacities.Texts`, 254-char cap per text since the
-  SDK model is UTF-8 but Unity text is UTF-16), driven every `Simulate`. `TextCharacterCache` is the
-  font **glyph atlas warm-up cache** (keyed by `FontResourceId`), driven directly by `LevelPlayer`
-  at construction/`ClearLevel` — not part of the per-frame pipeline.
+  per-frame `TextObject` instances (pool sized `FrameCapacities.Texts`), driven every `Simulate`.
+  `TextCharacterCache` is the font **glyph atlas warm-up cache** (keyed by `FontResourceId`), driven
+  directly by `LevelPlayer` at construction/`ClearLevel` — not part of the per-frame pipeline. It
+  reads the level's own `LevelResources.FontCharacters` and never computes anything: an absent or
+  empty set means "warm nothing for this font", and text renders identically without it.
+  - **`TextsProvider` holds two `PagedBufferManaged<char>`** (`Shared.Collections`), one slot per
+    pool index, slot length `ValueRules.MaxGameString`: `_source` is what the author typed, `_output`
+    is what is drawn. They cannot be one buffer — the per-frame string operations are lossy, so
+    composing in place would consume the source the next frame still reads. **Paged is load
+    bearing**: `UniTextBase.SetText(char[], start, length)` *retains* the array, so a flat buffer
+    reallocated on growth would leave every live `UniTextWorld` reading a dropped one.
+  - **A string is copied only when a slot changes hands or its text version changes**
+    (`_slotOwners`/`_slotVersions` against `Core`'s `TextRegistry`) — a settled frame copies nothing.
+    `BuildInstancesJob` writes only the owning `ObjectId` into `TextInstancesFrameGroup
+    .TextObjectIds`; a job cannot touch a managed string.
+  - **A third buffer holds the appearing masks** (slot `TextRules.MaxAppearingMask`), refreshed by
+    the same trigger — the mask is a string, so it cannot live on the unmanaged `TextInstance` and
+    rides in `TextRegistry`'s entry beside the text.
+  - **`TextComposeJob`** (`IJobParallelFor`, Burst) turns each `_source` slot into its `_output` slot
+    and reports the drawn length — an *output*, since a fill operation shortens the text. It applies
+    **appearing then fillment**, and both predicates are asked about the ORIGINAL index and length,
+    so moving the fill can never reshuffle which characters are masked. Its per-character random
+    draws (`RandomTracks.Object_TextAppearingOrder`/`Glyph`) are keyed at **frame 0**, not at the
+    playhead — that is what makes the hidden set a property of the object, so raising the value
+    resolves the text instead of reshuffling it every frame. `GetShake` is the engine's one
+    deliberately frame-dependent draw; this is the opposite case. The `RandomSource` reaches the job
+    through `TextFrameData`, because only `BuildInstancesJob` can compute an effective layer.
+    Scheduled and completed inside `Apply`, and that placement is a requirement: UniText retains the
+    output pages and meshes them later in the frame, so the next frame's job must not start first.
+    Never move it into `LateUpdate` or defer it past `Apply`.
 - **`EffectPropertyPool<T>`** — tiny generic pool reusing `AnimationCurve`/`Gradient` instances
   instead of allocating one per effect-property assignment (VFX curve/gradient overrides need actual
   objects, not blittable data).

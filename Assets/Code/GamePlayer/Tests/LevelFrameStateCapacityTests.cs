@@ -33,7 +33,7 @@ namespace BH.GamePlayer.Tests
                 Assert.AreEqual(16, state.FrameInstances.LocalTransforms.Length);
                 Assert.AreEqual(8, state.FrameTextureInstances.TextureMatrices.Length);
                 Assert.AreEqual(4, state.FrameEffectInstances.EffectData.Length);
-                Assert.AreEqual(2, state.FrameTextInstances.TextData.Length);
+                Assert.AreEqual(2, state.FrameTextInstances.TextObjectIds.Length);
                 Assert.AreEqual(2, state.FrameAudio.Volumes.Length);
             }
             finally

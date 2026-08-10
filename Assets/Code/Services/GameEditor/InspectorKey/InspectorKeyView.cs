@@ -122,6 +122,8 @@ namespace BH.Services.GameEditor.InspectorKey
                 { KeyTrack.Color, new InspectorKeyColorView(root, settings, editor, operationPool, gameData, themeRefSelector) },
                 { KeyTrack.UV, new InspectorKeyUVView(root, settings, editor, operationPool, gameData) },
                 { KeyTrack.FontSize, new InspectorKeyFontSizeView(root, settings, editor, operationPool, gameData) },
+                { KeyTrack.Fillment, new InspectorKeyFillmentView(root, editor, operationPool, gameData) },
+                { KeyTrack.Appearing, new InspectorKeyAppearingView(root, editor, operationPool, gameData) },
             };
             _audioTrackViews = new Dictionary<KeyTrack, IInspectorAudioKeyTrackView>
             {

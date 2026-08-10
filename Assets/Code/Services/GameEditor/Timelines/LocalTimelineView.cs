@@ -60,6 +60,7 @@ namespace BH.Services.GameEditor.Timelines
         {
             KeyTrack.Position, KeyTrack.Rotation, KeyTrack.Scale, KeyTrack.Size,
             KeyTrack.AnchorMin, KeyTrack.AnchorMax, KeyTrack.Pivot, KeyTrack.Color, KeyTrack.FontSize,
+            KeyTrack.Fillment, KeyTrack.Appearing,
         };
         private static readonly KeyTrack[] AudioTracks =
         {
@@ -450,6 +451,8 @@ namespace BH.Services.GameEditor.Timelines
                     break;
                 case KeyTrack.UV: CollectFrames(levelStateInstances.TextureInstances.UVStates, _boundObjectId, buffer); break;
                 case KeyTrack.FontSize: CollectFrames(levelStateInstances.TextInstances.FontSizeStates, _boundObjectId, buffer); break;
+                case KeyTrack.Fillment: CollectFrames(levelStateInstances.TextInstances.FillmentStates, _boundObjectId, buffer); break;
+                case KeyTrack.Appearing: CollectFrames(levelStateInstances.TextInstances.AppearingStates, _boundObjectId, buffer); break;
                 default: throw new ArgumentOutOfRangeException(nameof(track), track, null);
             }
         }
@@ -482,6 +485,12 @@ namespace BH.Services.GameEditor.Timelines
                     break;
                 case KeyTrack.FontSize:
                     if (_boundObject is TextObject textFont) CollectFramesList(textFont.FontSizes, buffer);
+                    break;
+                case KeyTrack.Fillment:
+                    if (_boundObject is TextObject textFill) CollectFramesList(textFill.Fillments, buffer);
+                    break;
+                case KeyTrack.Appearing:
+                    if (_boundObject is TextObject textAppear) CollectFramesList(textAppear.Appearings, buffer);
                     break;
                 default: throw new ArgumentOutOfRangeException(nameof(track), track, null);
             }

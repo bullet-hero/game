@@ -9,6 +9,7 @@ using BH.GamePlayer.Models.Effects;
 using BH.GamePlayer.Models.Groups;
 using BH.GamePlayer.Utils;
 using BH.SDK.Models.Enum;
+using BH.SDK.Models.Enum.Text;
 using BH.SDK.Models.Primitives;
 using BH.SDK.Rules;
 using BH.Shared;
@@ -62,7 +63,7 @@ namespace BH.GamePlayer.Jobs
         public NativeArray<EffectProperties> EffectProperties;
         
         [NativeDisableParallelForRestriction]
-        public NativeArray<FixedString512Bytes> TextData;
+        public NativeArray<ObjectId> TextObjectIds;
         [NativeDisableParallelForRestriction]
         public NativeArray<TextFrameData> FrameTextData;
         
@@ -202,25 +203,49 @@ namespace BH.GamePlayer.Jobs
 
                     var clrSlice = TextInstances.ClrStates.GetSlice(id);
                     var fontSizeSlice = TextInstances.FontSizeStates.GetSlice(id);
-                    
+                    var fillmentSlice = TextInstances.FillmentStates.GetSlice(id);
+                    var appearingSlice = TextInstances.AppearingStates.GetSlice(id);
+
                     var color = FrameMath.GetGlobalColor4(FrameData.Frame, FrameData.Time, ref instance,
                         ref clrSlice, src, RandomTracks.Object_TextColor, ref themeThemeRef, defaults.color);
                     var fontSize = FrameMath.GetGlobalFloat(FrameData.Frame, FrameData.Time, ref instance,
                         ref fontSizeSlice, src, RandomTracks.Object_TextFontSize, TextRules.FontSize_Fallback);
-                    
+
+                    // An empty track resolves to the fallback, and both fallbacks mean "effect off"
+                    // (fully written, nothing hidden) - which is what keeps every text authored
+                    // before these tracks existed rendering exactly as it did. The mode comes out of
+                    // the same call because it lives on the keyframes, not on the object.
+                    var fillment = FrameMath.GetGlobalTextEffect(FrameData.Frame, FrameData.Time, ref instance,
+                        ref fillmentSlice, TextRules.Fillment_Fallback,
+                        (byte)TextRules.FillDirection_Default, out var fillDirection);
+                    var appearing = FrameMath.GetGlobalTextEffect(FrameData.Frame, FrameData.Time, ref instance,
+                        ref appearingSlice, TextRules.Appearing_Fallback,
+                        (byte)TextRules.AppearingMode_Default, out var appearingMode);
+
                     var frameData = new TextFrameData
                     {
                         Color = color,
                         FontSize = fontSize,
                         FontResourceId = textInstance.FontResourceId,
-                        
+
                         WordWrap = textInstance.WordWrap,
                         HorizontalAlignment = textInstance.HorizontalAlignment,
                         VerticalAlignment = textInstance.VerticalAlignment,
+
+                        Fillment = fillment,
+                        Appearing = appearing,
+                        FillDirection = (TextFillDirection)fillDirection,
+                        AppearingMode = (TextAppearingMode)appearingMode,
+                        Random = src,
                     };
                     
                     FrameTextData[textIndex] = frameData;
-                    TextData[textIndex] = TextInstances.Texts[id];
+
+                    // Only the owner, never the string: the text is managed and lives in Core's
+                    // TextRegistry, which a job cannot touch. TextsProvider resolves this id on the
+                    // main thread and copies the string into its slot only when the slot changed
+                    // hands or the author retyped it.
+                    TextObjectIds[textIndex] = id;
                     break;
                 }
                 case ObjectType.RectObject:

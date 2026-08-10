@@ -512,6 +512,51 @@ namespace BH.GamePlayer.Utils
             return math.lerp(startValue, endValue, t);
         }
         
+        // The per-character text effects (FillmentKey/AppearingKey). Two things make this its own
+        // resolver rather than a GetGlobalFloat overload:
+        //
+        // The value is a plain float with no RandomSource at all - a fraction of a string has no
+        // business being drawn per keyframe, so there is no track id to key a draw against.
+        //
+        // And it resolves a MODE alongside the number, taken from the LATER of the two keys, exactly
+        // as ease already is (see Keyframe.Ease and the GetLerpT call below, which reads endState).
+        // A mode describes the segment arriving at its key, so a track can start writing forward and
+        // finish from the centre; taking the earlier one instead would make the last key's setting
+        // unreachable.
+
+        /// <summary> Resolves a text-effect track to its value this frame, plus the mode in force. </summary>
+        public static float GetGlobalTextEffect<TInstance>(int frame, float time, ref TInstance instance,
+            ref NativeSlice<TextEffectKeyState> slice, float fallbackValue, byte fallbackMode, out byte mode)
+            where TInstance : unmanaged, IInstanceState
+        {
+            if (slice.Length == 0)
+            {
+                mode = fallbackMode;
+                return fallbackValue;
+            }
+
+            var localFrame = FrameUtils.ToLocalFrame(frame, instance.GetStartFrame());
+            LevelPlayerMath.FindBoundIndexes(ref slice, localFrame, out var lowestIndex, out var highestIndex);
+
+            if (lowestIndex == highestIndex) // 1 element case
+            {
+                var state = slice[lowestIndex];
+                mode = state.mode;
+                return state.value;
+            }
+
+            // 2 elements case
+            var startState = slice[lowestIndex];
+            var endState = slice[highestIndex];
+            mode = endState.mode;
+
+            // case if elements stay at same frame, lerp for them doesn't work, use start value
+            if (startState.frame == endState.frame) return startState.value;
+
+            var t = GetLerpT(time, instance.GetStartTime(), startState.time, endState.time, endState.ease);
+            return math.lerp(startState.value, endState.value, t);
+        }
+
         public static float2 GetGlobalFloat2<TInstance>(int frame, float time, ref TInstance instance,
             ref NativeSlice<Float2KeyState> slice, in RandomSource src, int track, float2 fallbackValue)
             where TInstance : unmanaged, IInstanceState

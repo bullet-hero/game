@@ -26,6 +26,8 @@ namespace BH.Services.GameEditor.Models
         Color,
         UV,
         FontSize,
+        Fillment,
+        Appearing,
         Volume,
         StereoPan,
 

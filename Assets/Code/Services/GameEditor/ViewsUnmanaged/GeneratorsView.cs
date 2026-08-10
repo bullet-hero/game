@@ -434,11 +434,13 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             // window has no beats to flash on - the generator is right to produce nothing, but the
             // author needs to be told that rather than left pressing a button.
             //
-            // Modifiers are exempt, and not as an edge case: a Modifier edits and deletes what is
-            // already there, so GeneratorCost.Zero is its correct estimate, not a warning sign. Every
-            // shipped mod_* returns exactly that, so the check above disabled all of them.
+            // The generator itself says whether an empty estimate is normal (IScopeGenerator
+            // .AllowsEmptyRun), rather than this deciding from Kind. Every Modifier edits and deletes
+            // what is already there, so Zero is its correct estimate - but so is a Content generator
+            // writing something GeneratorCost cannot measure, like gen_capacity_hint's bare advisory
+            // field, and keying off Kind alone left that one permanently disabled.
             if (cost.Objects == 0 && cost.Keyframes == 0 && cost.Resources == 0
-                && _current.Kind != GeneratorKind.Modifier)
+                && !_current.AllowsEmptyRun)
             {
                 _estimate.text = EmptyRunReason();
                 _run.SetEnabled(false);

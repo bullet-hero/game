@@ -1,10 +1,12 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 using BH.Core.Models.States;
 using BH.SDK.Models.Enum.Values;
 using BH.SDK.Models.Interfaces.Values;
 using BH.SDK.Models.Keyframes;
 using BH.SDK.Models.Values;
+using BH.SDK.Rules;
 using Unity.Mathematics;
 using UnityEngine;
 
@@ -109,29 +111,64 @@ namespace BH.Core.Extensions
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static float4 ToFloat4(this UVKey value) => new(value.Tilling.X, value.Tilling.Y, value.Offset.X, value.Offset.Y);
 
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static string ToStringItem(this IString value)
+        // Deliberately a pure function taking the language rather than reading a global: it is the
+        // whole of what "resolving a localized string" means in this project, and keeping it free of
+        // state is what lets every branch of the fallback chain be tested without a running game.
+        // Callers with DI use Core.Services.LocalizationService.Resolve, which is this plus the
+        // currently active language.
+        //
+        // The chain never gives up on showing SOMETHING. A level authored in one language and read
+        // in another is the normal case, not an error, and a blank line tells the player nothing
+        // about why.
+
+        /// <summary> Resolves a possibly-localized string for one language: exact code, then the
+        /// language without its region, then the default language, then whatever was authored first,
+        /// then empty. </summary>
+        public static string ToStringItem(this IString value, string languageCode)
         {
             switch (value.GetModelType())
             {
                 case StringType.Value:
                 {
                     var valueValue = (StringValue)value;
-                    return valueValue.Value;
+                    return valueValue.Value ?? string.Empty;
                 }
                 case StringType.Localized:
                 {
-                    // TODO: match Application.systemLanguage (or a user-selected locale) once
-                    // Unity Localization package integration lands - until then, fall back to the
-                    // first authored entry (matching neither locale nor Unity Localization) rather
-                    // than throwing, so a level/object with a Localized text doesn't crash on load
-                    // just because full locale resolution isn't implemented yet.
-                    var localizedValue = (StringLocalized)value;
-                    return localizedValue.Strings.Count > 0 ? localizedValue.Strings[0].Value : string.Empty;
+                    var strings = ((StringLocalized)value).Strings;
+                    if (strings == null || strings.Count == 0) return string.Empty;
+
+                    if (TryMatch(strings, languageCode, out var exact)) return exact;
+
+                    // "pt-BR" asked for, only "pt" authored: a regional variant of the right language
+                    // beats an unrelated one, and an author writing one Portuguese means it for both.
+                    var separator = languageCode?.IndexOf('-') ?? -1;
+                    if (separator > 0 && TryMatch(strings, languageCode[..separator], out var language))
+                        return language;
+
+                    if (TryMatch(strings, ValueRules.DefaultLanguageCode, out var fallback)) return fallback;
+
+                    return strings[0].Value ?? string.Empty;
                 }
                 default:
                     throw new ArgumentOutOfRangeException();
             }
+        }
+
+        private static bool TryMatch(List<StringLanguage> strings, string languageCode, out string result)
+        {
+            result = null;
+            if (string.IsNullOrEmpty(languageCode)) return false;
+
+            foreach (var entry in strings)
+            {
+                if (entry == null) continue;
+                if (!string.Equals(entry.LanguageCode, languageCode, StringComparison.OrdinalIgnoreCase)) continue;
+
+                result = entry.Value ?? string.Empty;
+                return true;
+            }
+            return false;
         }
         
         // ==================== State -> Value (reverse of Vector2State/Vector3State/FloatState's

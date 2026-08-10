@@ -30,6 +30,17 @@ namespace BH.Core.Utils
         public const int Object_TextureUV =    0x0109;
         public const int Object_TextColor =    0x010A;
         public const int Object_TextFontSize = 0x010B;
+        // The two below are not keyframe tracks - nothing on them is authored. The text job draws
+        // against them once per CHARACTER, with the keyframe frame pinned to 0, so which characters
+        // hide behind the appearing mask is a property of the object rather than of the playhead.
+        // Frame-dependent would mean the mask reshuffling every frame, which reads as noise instead
+        // of as text resolving out of it.
+
+        /// <summary> Per-character draw deciding whether a character is hidden. </summary>
+        public const int Object_TextAppearingOrder = 0x010C;
+
+        /// <summary> Per-character draw picking which mask character a hidden one shows. </summary>
+        public const int Object_TextAppearingGlyph = 0x010D;
 
         // Level-global camera tracks
 

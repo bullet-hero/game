@@ -18,12 +18,15 @@ namespace BH.GameEditor.Operations.Objects
         protected override string ModificationPath => Names.Text;
 
         public override bool ActiveState => true;
-        // GetValue caches the previous runtime-resolved text as a plain StringValue for undo -
-        // ToStringItem's own per-type resolution (see its TODO on the Localized branch) is what
-        // SetValue defers to either way, so undo/redo never needs to special-case the value's type.
+
+        // The registry now holds the AUTHORED IString rather than a resolved string, so undo restores
+        // the authored value with every language it carried - previously a Localized text survived an
+        // undo as whichever single language happened to be active.
         protected override IString GetValue(ref LevelState levelState)
-            => new StringValue(levelState.TextInstances.Texts[ObjectId].ToString());
+            => StateBuilder.Texts.TryGet(ObjectId, out var entry) && entry.Source != null
+                ? entry.Source.Copy()
+                : new StringValue(StateBuilder.Texts.Get(ObjectId));
         protected override void SetValue(ref LevelState levelState, IString value)
-            => levelState.TextInstances.SetText(ObjectId, value.ToStringItem());
+            => levelState.TextInstances.SetText(ObjectId, value, StateBuilder.Texts);
     }
 }

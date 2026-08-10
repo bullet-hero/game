@@ -26,6 +26,8 @@ namespace BH.Services.GameEditor.Utils
             KeyTrack.Pivot => typeof(OpKeyPivot),
             KeyTrack.UV => typeof(OpKeyTextureUV),
             KeyTrack.FontSize => typeof(OpKeyTextFontSize),
+            KeyTrack.Fillment => typeof(OpKeyTextFillment),
+            KeyTrack.Appearing => typeof(OpKeyTextAppearing),
             KeyTrack.Color => obj is TextureObject ? typeof(OpKeyTextureColor) : typeof(OpKeyTextColor),
             _ => throw new ArgumentOutOfRangeException(nameof(track), track, null),
         };

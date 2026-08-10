@@ -22,6 +22,7 @@
                             <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(71607652970496)"/>
                         </Bindings>
                     </ui:FloatField>
+                    <ui:DropdownField label="Language" name="general-language" class="dropdown2" style="width: 100%;"/>
                 </ui:ScrollView>
                 <Bindings>
                     <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(82159204823040)"/>

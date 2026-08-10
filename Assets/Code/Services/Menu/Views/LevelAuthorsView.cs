@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using BH.Core.Services;
 using BH.Core.Extensions;
 using BH.SDK.Models.Meta;
 using BH.SDK.Models.Values;
@@ -22,14 +23,17 @@ namespace BH.Services.Menu.Views
     public class LevelAuthorsView : View
     {
         private readonly GameData _gameData;
+        private readonly LocalizationService _localization;
         private readonly KeybindingsService _keybindings;
 
         private readonly ScrollView _list;
         private readonly Button _close;
 
-        public LevelAuthorsView(GameData gameData, KeybindingsService keybindings, VisualElement root)
+        public LevelAuthorsView(GameData gameData, KeybindingsService keybindings,
+            LocalizationService localization, VisualElement root)
             : base(root, ManagedMode.View)
         {
+            _localization = localization;
             _gameData = gameData;
             _keybindings = keybindings;
 
@@ -81,9 +85,9 @@ namespace BH.Services.Menu.Views
             }
         }
 
-        private static VisualElement CreateAuthorRow(Author author)
+        private VisualElement CreateAuthorRow(Author author)
         {
-            var name = author.Name.ToStringItem();
+            var name = _localization.Resolve(author.Name);
             if (string.IsNullOrWhiteSpace(name)) name = "Unnamed author";
 
             return CreditRowFactory.CreateRow(name, GetLocalizedSpellings(author), author.Url);
@@ -91,12 +95,12 @@ namespace BH.Services.Menu.Views
 
         /// <summary> The other spellings of a localized name, minus the one already used as the row
         /// title; empty for a plain name. </summary>
-        private static List<string> GetLocalizedSpellings(Author author)
+        private List<string> GetLocalizedSpellings(Author author)
         {
             var spellings = new List<string>();
             if (author.Name is not StringLocalized localized) return spellings;
 
-            var shown = author.Name.ToStringItem();
+            var shown = _localization.Resolve(author.Name);
             foreach (var entry in localized.Strings)
             {
                 if (string.IsNullOrWhiteSpace(entry.Value)) continue;

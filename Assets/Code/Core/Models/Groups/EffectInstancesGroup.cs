@@ -14,13 +14,15 @@ namespace BH.Core.Models.Groups
 {
     public struct EffectInstancesGroup : IDisposable
     {
+        /// <summary> What GetStateVersion answers for an EffectId that isn't registered. </summary>
+        public const uint NullVersion = 0u;
+
         public NativeHashMap<ObjectId, EffectInstance> Instances;
         public NativeHashMap<EffectId, EffectState> States;
-        
-        /// <summary> Bumped on every state write; a missing entry reads as 0, which is what an
-        /// unregistered EffectId resolves to. </summary>
+
+        /// <summary> Content hash of the state behind each EffectId; a missing entry reads as
+        /// NullVersion. </summary>
         public NativeHashMap<EffectId, uint> StateVersions;
-        private NativeReference<uint> _versionCounter;
 
         public void AddGameDefined(IReadOnlyList<EffectDataPresetScriptable> effects)
         {
@@ -65,34 +67,45 @@ namespace BH.Core.Models.Groups
         
         public void AddState(EffectDataPresetScriptable effectScriptable)
         {
-            States.Add(effectScriptable.EffectId, effectScriptable.State);
-            StateVersions[effectScriptable.EffectId] = NextVersion();
+            var state = effectScriptable.State;
+            States.Add(effectScriptable.EffectId, state);
+            StateVersions[effectScriptable.EffectId] = GetVersion(state);
         }
         public void AddState(EffectId effectId, EffectData effectData, TextureRegistry registry, int framerate)
         {
             var state = new EffectState(effectData, registry, framerate);
             States.Add(effectId, state);
-            StateVersions[effectId] = NextVersion();
+            StateVersions[effectId] = GetVersion(state);
         }
         public void AddState(EffectId effectId, EffectState effectState)
         {
             States.Add(effectId, effectState);
-            StateVersions[effectId] = NextVersion();
+            StateVersions[effectId] = GetVersion(effectState);
         }
 
-        // Two write paths on purpose, and the difference is not stylistic: a version bump means
-        // "the content changed, replay the effect from its start", so anything that rewrites a
-        // state every frame (the avatar's per-frame pose, AvatarData.SetRun) must NOT bump it -
-        // that would Reinit the graph on every single frame and leave the avatar with no particles
-        // at all. Those states already reach the VisualEffect through EffectInstance.UpdateMask,
+        // A version is the state's CONTENT, hashed - not a count of how many times it was written.
+        // A counter reads as equivalent until something re-applies the same data every frame: the
+        // avatar's debug path (Services.Game/Services.GameEditor's OnLevelSimulated, #if DEBUG)
+        // re-applies its authored init data and skin on every single frame, and a counter turns each
+        // of those into a fresh edit, so GamePlayer's EffectsProvider Reinits the graph and replays
+        // it from zero at frame rate - which collapses the avatar's walk trail to whatever fits in
+        // one MaxScrubTime window. Content addressing makes re-applying identical data free.
+        // A 32-bit collision would mean one edit reaching the graph only once the object leaves and
+        // re-enters the frame; nothing is corrupted by it, and ForceRefreshAll repairs it.
+        //
+        // Two write paths on top of that, and the difference is not stylistic: the avatar's per-frame
+        // pose (AvatarData.SetRun) genuinely differs every frame, so no hash would save it - it must
+        // NOT touch the version at all, or the graph Reinits every frame and the avatar is left with
+        // no particles. Those states reach the VisualEffect through EffectInstance.UpdateMask,
         // which is exactly what the inframe dirty mask exists for.
 
-        /// <summary> Content write: an authored edit of the state. Bumps the version, so
-        /// GamePlayer's EffectsProvider re-pushes the properties and replays the effect. </summary>
+        /// <summary> Content write: an authored edit of the state. A changed version makes
+        /// GamePlayer's EffectsProvider re-push the properties and replay the effect; rewriting
+        /// identical content deliberately isn't an edit - see the note above. </summary>
         public void SetState(EffectId effectId, EffectState effectState)
         {
             States[effectId] = effectState;
-            StateVersions[effectId] = NextVersion();
+            StateVersions[effectId] = GetVersion(effectState);
         }
 
         /// <summary> Per-frame write: the same state re-derived this frame (avatar pose and the
@@ -107,14 +120,16 @@ namespace BH.Core.Models.Groups
             StateVersions.Remove(effectId);
         }
 
-        /// <summary> Which write a state is from; 0 means it isn't registered. </summary>
+        /// <summary> Which state is behind an EffectId; NullVersion means it isn't registered. </summary>
         public uint GetStateVersion(EffectId effectId)
-            => StateVersions.TryGetValue(effectId, out var version) ? version : 0u;
+            => StateVersions.TryGetValue(effectId, out var version) ? version : NullVersion;
 
-        private uint NextVersion()
+        /// <summary> Content hash of a state, never NullVersion - that value is taken. </summary>
+        private static uint GetVersion(in EffectState effectState)
         {
-            _versionCounter.Value++;
-            return _versionCounter.Value;
+            var hash = xxHash3.Hash64(in effectState);
+            var version = hash.x ^ hash.y;
+            return version == NullVersion ? 1u : version;
         }
 
         public EffectInstancesGroup(int instancesCapacity)
@@ -122,14 +137,12 @@ namespace BH.Core.Models.Groups
             Instances = new NativeHashMap<ObjectId, EffectInstance>(instancesCapacity, Allocator.Persistent);
             States = new NativeHashMap<EffectId, EffectState>(instancesCapacity, Allocator.Persistent);
             StateVersions = new NativeHashMap<EffectId, uint>(instancesCapacity, Allocator.Persistent);
-            _versionCounter = new NativeReference<uint>(Allocator.Persistent);
         }
         public void Dispose()
         {
             Instances.Dispose();
             States.Dispose();
             StateVersions.Dispose();
-            _versionCounter.Dispose();
         }
     }
 }

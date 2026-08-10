@@ -21,6 +21,8 @@ namespace BH.Services.GameEditor.Utils
             KeyTrack.AnchorMax => Names.AnchorMax,
             KeyTrack.Pivot => Names.Pivot,
             KeyTrack.FontSize => Names.FontSize,
+            KeyTrack.Fillment => Names.Fillment,
+            KeyTrack.Appearing => Names.Appearing,
             KeyTrack.Color => Names.Color,
             KeyTrack.UV => Names.UV,
             _ => null, // Volume/StereoPan (audio) - not RectObject-scoped, no Modification path

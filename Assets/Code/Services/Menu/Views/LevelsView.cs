@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
+using BH.Core.Services;
 using BH.Core.Extensions;
 using BH.Core.Models;
 using BH.Core.Utils;
@@ -26,6 +27,7 @@ namespace BH.Services.Menu.Views
     public class LevelsView : View, ITickable
     {
         private readonly GameData _gameData;
+        private readonly LocalizationService _localization;
         private readonly MenuSettings _menuSettings;
         private readonly KeybindingsService _keybindings;
         private readonly LevelsCache _levelsCache;
@@ -41,8 +43,10 @@ namespace BH.Services.Menu.Views
         private readonly CompositeDisposable _disposables;
         
         public LevelsView(GameData gameData, MenuSettings menuSettings, KeybindingsService keybindings,
-            LevelsExplorer levelsExplorer, LevelsCache levelsCache, VisualElement root) : base(root)
+            LevelsExplorer levelsExplorer, LevelsCache levelsCache, LocalizationService localization,
+            VisualElement root) : base(root)
         {
+            _localization = localization;
             _gameData = gameData;
             _menuSettings = menuSettings;
             _keybindings = keybindings;
@@ -75,8 +79,8 @@ namespace BH.Services.Menu.Views
 
             var info = _levelsCache.List[index];
             logo.image = info.Logo;
-            label.text = info.Meta.LevelName.ToStringItem();
-            description.text = info.Meta.LevelDescription.ToStringItem();
+            label.text = _localization.Resolve(info.Meta.LevelName);
+            description.text = _localization.Resolve(info.Meta.LevelDescription);
 
             // A row shows the rating straight off LevelMeta, which the browser already has in
             // memory. Nothing here opens level.json - that is hundreds of files for one badge each.

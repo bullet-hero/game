@@ -1,13 +1,18 @@
-﻿using System;
+using System;
 using BH.Core;
+using BH.Core.Services;
 using BH.Core.Services.Registries;
+using BH.GamePlayer.Jobs;
 using BH.GamePlayer.Models;
+using BH.SDK.Models.Primitives;
 using BH.SDK.Models.Primitives.Resources;
 using BH.SDK.Rules;
+using BH.Shared;
 using BH.Shared.Collections;
 using BH.Shared.Extensions;
 using LightSide;
 using Unity.Collections;
+using Unity.Jobs;
 using UnityEngine;
 using UnityEngine.Rendering;
 using Object = UnityEngine.Object;
@@ -17,24 +22,68 @@ namespace BH.GamePlayer.Providers
     public class TextsProvider : IDisposable
     {
         private readonly FontRegistry _fontRegistry;
+        private readonly TextRegistry _textRegistry;
         private readonly UniTextWorld _prefab;
         private UniTextWorld[] _texts;
-        private char[] _textBuffer;
         private NativeArray<FontResourceId> _resourceIds;
+
+        // Two buffers, one layout. Source holds what the author typed, refreshed from TextRegistry
+        // only when a slot changes hands or its text is retyped; Output holds what is drawn, rebuilt
+        // by TextComposeJob every frame. They cannot be one buffer - the per-frame string operations
+        // are lossy, so composing in place would consume the source the next frame still needs.
+        //
+        // Paged, and that is load bearing rather than tidy: UniTextBase.SetText(char[], start, length)
+        // RETAINS the array it is handed ("must remain valid until the next text assignment"). A flat
+        // buffer reallocated on growth would leave every live UniTextWorld reading a dropped array;
+        // pages are only ever appended, so an address handed out once stays good for the level.
+        private readonly PagedBufferManaged<char> _source;
+        private readonly PagedBufferManaged<char> _output;
+
+        // The appearing mask gets its own buffer rather than a field on TextInstance, because it is
+        // a string and TextInstance has to stay unmanaged for BuildInstancesJob. Same slot indexing,
+        // same refresh trigger, far shorter slots - it is authored config, not content.
+        private readonly PagedBufferManaged<char> _masks;
+
+        private NativeArray<ObjectId> _slotOwners;
+        private NativeArray<int> _slotVersions;
+        private NativeArray<int> _sourceLengths;
+        private NativeArray<int> _maskLengths;
+        private NativeArray<int> _outputLengths;
 
         private readonly Transform _root;
         private int _currentCount;
-        private const int MaxSizePerText = 254; // 509 utf-8 => 254 utf-16
 
-        public TextsProvider(GameResources gameResources, FontRegistry fontRegistry, FrameCapacities capacities)
+        // One slot is exactly what the format lets a text hold, so a legal string can never overrun
+        // one and the two buffers index identically. It also has to be a power-of-two count of slots
+        // per page for the view's shift/mask addressing.
+        private const int SlotLength = ValueRules.MaxGameString;
+        private const int SlotsPerPage = 64;
+
+        // Masks are two orders of magnitude shorter, so they get their own slot size and a
+        // correspondingly larger page - one page covers the whole pool at any sane capacity.
+        private const int MaskSlotLength = TextRules.MaxAppearingMask;
+        private const int MaskSlotsPerPage = 1024;
+
+        public TextsProvider(GameResources gameResources, FontRegistry fontRegistry,
+            TextRegistry textRegistry, FrameCapacities capacities)
         {
             _fontRegistry = fontRegistry;
+            _textRegistry = textRegistry;
             var maxCount = capacities.Texts;
             _prefab = gameResources.TextPrefab;
 
             _texts = new UniTextWorld[maxCount];
             _resourceIds = new NativeArray<FontResourceId>(maxCount, Allocator.Persistent);
-            _textBuffer = new char[maxCount * MaxSizePerText];
+
+            _source = new PagedBufferManaged<char>(SlotLength, SlotsPerPage, maxCount);
+            _output = new PagedBufferManaged<char>(SlotLength, SlotsPerPage, maxCount);
+            _masks = new PagedBufferManaged<char>(MaskSlotLength, MaskSlotsPerPage, maxCount);
+
+            _slotOwners = new NativeArray<ObjectId>(maxCount, Allocator.Persistent);
+            _slotVersions = new NativeArray<int>(maxCount, Allocator.Persistent);
+            _sourceLengths = new NativeArray<int>(maxCount, Allocator.Persistent);
+            _maskLengths = new NativeArray<int>(maxCount, Allocator.Persistent);
+            _outputLengths = new NativeArray<int>(maxCount, Allocator.Persistent);
 
             _root = new GameObject("Texts").transform;
             CreateTexts(0, maxCount);
@@ -57,7 +106,18 @@ namespace BH.GamePlayer.Providers
 
             Array.Resize(ref _texts, maxCount);
             NativeArrayUtils.Resize(ref _resourceIds, maxCount);
-            _textBuffer = new char[maxCount * MaxSizePerText];
+            NativeArrayUtils.Resize(ref _slotOwners, maxCount);
+            NativeArrayUtils.Resize(ref _slotVersions, maxCount);
+            NativeArrayUtils.Resize(ref _sourceLengths, maxCount);
+            NativeArrayUtils.Resize(ref _maskLengths, maxCount);
+            NativeArrayUtils.Resize(ref _outputLengths, maxCount);
+
+            // Grow-only, and never shrunk back on the way down: the pages a shrink would free are
+            // exactly the ones a still-live UniTextWorld might be reading, and a text pool's ceiling
+            // is small enough that holding onto the high-water mark costs nothing worth the risk.
+            _source.EnsureSlots(maxCount);
+            _output.EnsureSlots(maxCount);
+            _masks.EnsureSlots(maxCount);
 
             if (maxCount > previousCount) CreateTexts(previousCount, maxCount);
         }
@@ -101,24 +161,51 @@ namespace BH.GamePlayer.Providers
                 _texts[textIndex] = text;
 
                 ResetFont(textIndex);
+                ResetSlot(textIndex);
                 Disable(textIndex);
             }
         }
         public void Dispose()
         {
             _resourceIds.Dispose();
+            _slotOwners.Dispose();
+            _slotVersions.Dispose();
+            _sourceLengths.Dispose();
+            _maskLengths.Dispose();
+            _outputLengths.Dispose();
+
+            _source.Dispose();
+            _output.Dispose();
+            _masks.Dispose();
+
             if (_root) Object.Destroy(_root.gameObject);
         }
-        
+
         public void Apply(ref LevelFrameState state)
         {
             SetTextsActive(state.FrameIds.TextInstanceCount);
+            RefreshSources(ref state);
+            Compose(ref state);
             Update(ref state);
         }
 
         // Force every currently-active text instance disabled/reset immediately - see
         // LevelPlayer.ClearFrame. The next Apply() re-enables whatever the current frame needs.
-        public void Clear() => SetTextsActive(0);
+        //
+        // Resetting the fonts and slot owners is what makes a level SWAP safe, not just a frame
+        // clear: FontResourceId values repeat across levels (every level's own first font is -1),
+        // so a slot that kept the previous level's id would compare equal to the next level's and
+        // never be reassigned onto the newly registered UniTextFont. The same holds for ObjectId,
+        // which every scope mints from 1.
+        public void Clear()
+        {
+            SetTextsActive(0);
+            for (var textIndex = 0; textIndex < _texts.Length; textIndex++)
+            {
+                ResetFont(textIndex);
+                ResetSlot(textIndex);
+            }
+        }
 
         // The per-text "prev == next resourceId" check in Update only detects a text switching to
         // a DIFFERENT font - it can't detect the same FontResourceId now pointing at a different
@@ -133,9 +220,9 @@ namespace BH.GamePlayer.Providers
                 _texts[textIndex].Font = _fontRegistry.GetFont(fontResourceId);
             }
         }
-        
+
         // Steps
-        
+
         private void SetTextsActive(int count)
         {
             if (_currentCount < count) // to enable
@@ -150,38 +237,104 @@ namespace BH.GamePlayer.Providers
             }
             _currentCount = count;
         }
+
+        // The only place a managed string is touched per frame, and it is skipped for every slot
+        // whose owner and text version both match what was copied last time - which, once a frame
+        // settles, is all of them.
+        private void RefreshSources(ref LevelFrameState state)
+        {
+            for (var textIndex = 0; textIndex < _currentCount; textIndex++)
+            {
+                var objectId = state.FrameTextInstances.TextObjectIds[textIndex];
+                if (!_textRegistry.TryGet(objectId, out var entry))
+                {
+                    _slotOwners[textIndex] = objectId;
+                    _slotVersions[textIndex] = 0;
+                    _sourceLengths[textIndex] = 0;
+                    _maskLengths[textIndex] = 0;
+                    continue;
+                }
+
+                if (_slotOwners[textIndex] == objectId && _slotVersions[textIndex] == entry.Version) continue;
+
+                _sourceLengths[textIndex] = CopyInto(_source, textIndex, entry.Text, SlotLength);
+                _maskLengths[textIndex] = CopyInto(_masks, textIndex, entry.Mask, MaskSlotLength);
+
+                _slotOwners[textIndex] = objectId;
+                _slotVersions[textIndex] = entry.Version;
+            }
+        }
+
+        /// <summary> Copies a managed string into one slot, clamped to what the slot holds, and
+        /// reports how much landed there. </summary>
+        private static int CopyInto(PagedBufferManaged<char> buffer, int slotIndex, string value, int slotLength)
+        {
+            if (string.IsNullOrEmpty(value)) return 0;
+
+            var length = value.Length;
+            if (length > slotLength) length = slotLength;
+
+            value.CopyTo(0, buffer.GetPage(slotIndex), buffer.GetOffsetInPage(slotIndex), length);
+            return length;
+        }
+
+        // Scheduled and completed inside Apply, which runs in Update. That placement is a
+        // requirement, not a convenience: UniText retains the output pages and meshes them later in
+        // the frame, so the next frame's job must not start before that has happened.
+        private void Compose(ref LevelFrameState state)
+        {
+            if (_currentCount <= 0) return;
+
+            var job = new TextComposeJob
+            {
+                Source = _source.View,
+                SourceLengths = _sourceLengths,
+                Masks = _masks.View,
+                MaskLengths = _maskLengths,
+                FrameTextData = state.FrameTextInstances.FrameTextData,
+                Output = _output.View,
+                OutputLengths = _outputLengths,
+            };
+            job.Schedule(_currentCount, constants.jobInnerBatchCount).Complete();
+        }
+
         private void Update(ref LevelFrameState state)
         {
             for (var textIndex = 0; textIndex < _currentCount; textIndex++)
             {
                 var frameData = state.FrameTextInstances.FrameTextData[textIndex];
-                var textData = state.FrameTextInstances.TextData[textIndex];
-                
-                var offset = textIndex * MaxSizePerText;
-                var length = textData.FillBuffer(_textBuffer, offset);
                 var text = _texts[textIndex];
-                
+
                 var instanceIndex = state.FrameIds.TextIndex2Index[textIndex];
+
+                // Textures have honoured this since they were written; text never did, so a text
+                // object switched invisible - or one whose parent was - kept rendering.
+                if (!state.FrameInstances.GlobalVisibleMasks[instanceIndex])
+                {
+                    text.SetText(_output.GetPage(textIndex), _output.GetOffsetInPage(textIndex), 0);
+                    continue;
+                }
+
                 var instanceTransform = state.FrameInstances.GlobalTransforms[instanceIndex];
                 instanceTransform.ApplyTo(text.rectTransform);
-                
-                text.SetText(_textBuffer, offset, length);
+
+                text.SetText(_output.GetPage(textIndex), _output.GetOffsetInPage(textIndex), _outputLengths[textIndex]);
                 text.FontSize = frameData.FontSize;
                 text.color = frameData.Color.ToColor();
-                
+
                 text.WordWrap = frameData.WordWrap;
                 text.VerticalAlignment = (VerticalAlignment)frameData.VerticalAlignment;
                 text.HorizontalAlignment = (HorizontalAlignment)frameData.HorizontalAlignment;
-                
+
                 var prevResourceId = _resourceIds[textIndex];
-                var nextResourceId = state.FrameTextInstances.FrameTextData[textIndex].FontResourceId;
+                var nextResourceId = frameData.FontResourceId;
                 if (prevResourceId != nextResourceId)
                     SetFont(textIndex, nextResourceId);
             }
         }
-        
+
         // Text
-        
+
         private void SetFont(int textIndex, FontResourceId fontResourceId)
         {
             _resourceIds[textIndex] = fontResourceId;
@@ -195,7 +348,15 @@ namespace BH.GamePlayer.Providers
             var text = _texts[textIndex];
             text.Font = null;
         }
-        
+        private void ResetSlot(int textIndex)
+        {
+            _slotOwners[textIndex] = ObjectId.Null;
+            _slotVersions[textIndex] = 0;
+            _sourceLengths[textIndex] = 0;
+            _maskLengths[textIndex] = 0;
+            _outputLengths[textIndex] = 0;
+        }
+
         private void Enable(int textIndex)
         {
             // var text = _texts[textIndex];
@@ -205,8 +366,7 @@ namespace BH.GamePlayer.Providers
         {
             var text = _texts[textIndex];
             // text.enabled = false;
-            var offset = textIndex * MaxSizePerText;
-            text.SetText(_textBuffer, offset, 0);
+            text.SetText(_output.GetPage(textIndex), _output.GetOffsetInPage(textIndex), 0);
         }
     }
 }

@@ -1,3 +1,4 @@
+using BH.Core.Services;
 using BH.Core.Extensions;
 using BH.Core.Models.Groups;
 using BH.Core.Utils;
@@ -21,6 +22,7 @@ namespace BH.Services.Menu.Views
     public class LevelView : View
     {
         private readonly GameData _gameData;
+        private readonly LocalizationService _localization;
         private readonly ScopeManager _scopeManager;
         private readonly LevelAuthorsView _authorsView;
         private readonly LevelLicensesView _licensesView;
@@ -47,8 +49,9 @@ namespace BH.Services.Menu.Views
 
         public LevelView(GameData gameData, ScopeManager scopeManager,
             LevelAuthorsView authorsView, LevelLicensesView licensesView,
-            VisualElement root) : base(root)
+            LocalizationService localization, VisualElement root) : base(root)
         {
+            _localization = localization;
             _gameData = gameData;
             _scopeManager = scopeManager;
             _authorsView = authorsView;
@@ -109,8 +112,8 @@ namespace BH.Services.Menu.Views
             var meta = _gameData.MetaInfo.Meta;
 
             _logo.image = _gameData.MetaInfo.Logo;
-            _name.text = meta.LevelName.ToStringItem();
-            _description.text = meta.LevelDescription.ToStringItem();
+            _name.text = _localization.Resolve(meta.LevelName);
+            _description.text = _localization.Resolve(meta.LevelDescription);
 
             _ageRating.text = LicensingDisplayUtils.GetAgeRatingLabel(meta.LevelAgeRating);
             _contentDescriptors.text = LicensingDisplayUtils.GetDescriptorsSummary(meta.LevelContentDescriptors);

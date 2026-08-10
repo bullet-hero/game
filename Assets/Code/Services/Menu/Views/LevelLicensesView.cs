@@ -35,6 +35,7 @@ namespace BH.Services.Menu.Views
         };
 
         private readonly GameData _gameData;
+        private readonly LocalizationService _localization;
         private readonly GameResourceMetaRegistry _gameResourceMeta;
         private readonly KeybindingsService _keybindings;
 
@@ -42,8 +43,10 @@ namespace BH.Services.Menu.Views
         private readonly Button _close;
 
         public LevelLicensesView(GameData gameData, GameResourceMetaRegistry gameResourceMeta,
-            KeybindingsService keybindings, VisualElement root) : base(root, ManagedMode.View)
+            KeybindingsService keybindings, LocalizationService localization,
+            VisualElement root) : base(root, ManagedMode.View)
         {
+            _localization = localization;
             _gameData = gameData;
             _gameResourceMeta = gameResourceMeta;
             _keybindings = keybindings;
@@ -163,9 +166,9 @@ namespace BH.Services.Menu.Views
             _ => resourceType + "s",
         };
 
-        private static VisualElement CreateRecordRow(ResourceMeta record)
+        private VisualElement CreateRecordRow(ResourceMeta record)
         {
-            var title = record.ResourceTitle.ToStringItem();
+            var title = _localization.Resolve(record.ResourceTitle);
             if (string.IsNullOrWhiteSpace(title))
                 title = $"{record.ResourceType} {record.ResourceId.value}";
 
@@ -191,14 +194,14 @@ namespace BH.Services.Menu.Views
                 entry.Url);
         }
 
-        private static string JoinAuthors(IReadOnlyList<Author> authors)
+        private string JoinAuthors(IReadOnlyList<Author> authors)
         {
             if (authors == null || authors.Count == 0) return string.Empty;
 
             var names = new List<string>(authors.Count);
             foreach (var author in authors)
             {
-                var name = author.Name.ToStringItem();
+                var name = _localization.Resolve(author.Name);
                 if (string.IsNullOrWhiteSpace(name)) continue;
                 names.Add(name);
             }

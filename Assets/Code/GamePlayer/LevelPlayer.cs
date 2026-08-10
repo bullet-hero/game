@@ -51,18 +51,19 @@ namespace BH.GamePlayer
 
         public LevelPlayer(UserSettings userSettings, ResourceSettings resourceSettings,
             GameResources gameResources, LevelPlayerSettings playerSettings,
-            RegistryManager registryManager, FontCharacterCache fontCharacterCache, Volume volume)
+            RegistryManager registryManager, TextRegistry textRegistry,
+            LocalizationService localization, Volume volume)
         {
             _playerSettings = playerSettings;
             var capacities = playerSettings.Recommended;
 
             LevelFrameState = new LevelFrameState(capacities);
-            TextCharacterCache = new TextCharacterCache(resourceSettings, gameResources, registryManager.Fonts, fontCharacterCache);
+            TextCharacterCache = new TextCharacterCache(resourceSettings, gameResources, registryManager.Fonts, localization);
 
             _frameStateBuilder = new LevelFrameStateBuilder(playerSettings);
             _texturesProvider = new TexturesProvider(gameResources, ref LevelFrameState);
             _effectsProvider = new EffectsProvider(userSettings.Graphics, gameResources, registryManager.Textures, capacities);
-            _textsProvider = new TextsProvider(gameResources, registryManager.Fonts, capacities);
+            _textsProvider = new TextsProvider(gameResources, registryManager.Fonts, textRegistry, capacities);
             _audioProvider = new AudioProvider(userSettings.Graphics.Audio, gameResources, registryManager.Audios, capacities);
             _postProcessingProvider = new PostProcessingProvider(volume);
             OverlapDetectionProvider = new OverlapDetectionProvider();

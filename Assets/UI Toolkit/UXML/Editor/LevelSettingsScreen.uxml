@@ -117,6 +117,11 @@
                         <ui:Label text="What this editor session is actually playing on right now. With no seed above it is a fresh number on every level load; Regenerate rolls another one without touching the level." name="core-runtime-seed-hint" class="text1" style="font-size: 20px; white-space: normal; -unity-text-align: middle-left;"/>
                         <ui:Button text="Regenerate" name="core-runtime-seed-regenerate" class="btn1"/>
                     </ui:VisualElement>
+                    <ui:Label text="Identity" class="text1"/>
+                    <ui:VisualElement name="core-level-id" class="inspector-fields" style="flex-grow: 0;">
+                        <ui:TextField label="Level Id" value="" readonly="true" name="core-level-id-value" class="field1"/>
+                        <ui:Label text="This level&apos;s permanent identifier, generated once when it was created and never edited. Quote it when reporting a problem with the level, and use it to tell two copies of the same level apart." name="core-level-id-hint" class="text1" style="font-size: 20px; white-space: normal; -unity-text-align: middle-left;"/>
+                    </ui:VisualElement>
                 </ui:ScrollView>
             </ui:VisualElement>
             <ui:VisualElement name="metadata-view" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: none;">

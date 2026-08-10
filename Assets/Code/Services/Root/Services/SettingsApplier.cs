@@ -1,4 +1,5 @@
 ﻿using System;
+using BH.Core.Services;
 using BH.GamePlayer;
 using BH.GamePlayer.Utils;
 using BH.SDK;
@@ -15,20 +16,31 @@ namespace BH.Services.Root.Services
     {
         private readonly GameData _gameData;
         private readonly LevelPlayerSettings _playerSettings;
+        private readonly LocalizationService _localization;
+        private readonly TextRegistry _textRegistry;
+        private readonly LevelPlayer _player;
 
         private bool _renderScaleApplied;
         private float _renderScaleBeforeApply;
 
-        public SettingsApplier(GameData gameData, LevelPlayerSettings playerSettings)
+        public SettingsApplier(GameData gameData, LevelPlayerSettings playerSettings,
+            LocalizationService localization, TextRegistry textRegistry, LevelPlayer player)
         {
             _gameData = gameData;
             _playerSettings = playerSettings;
+            _localization = localization;
+            _textRegistry = textRegistry;
+            _player = player;
         }
 
         public void Initialize()
         {
             _gameData.OnSettingsChanged += OnSettingsChanged;
             ApplyRenderScale();
+
+            // Boot order matters here: settings are loaded before any level, so this only pins the
+            // language for the first load rather than refreshing anything.
+            _localization.Apply(_gameData.Settings?.General);
         }
         public void Dispose()
         {
@@ -68,6 +80,21 @@ namespace BH.Services.Root.Services
         private void OnSettingsChanged(UserSettings settings)
         {
             UpdateGraphics(settings.Graphics);
+            UpdateLanguage(settings.General);
+        }
+
+        // The whole of "the language changed" from the game's point of view. Level text needs no walk
+        // of its own: TextRegistry re-resolves in place and bumps every version, and TextsProvider
+        // already recopies a slot whose version moved, so the next Apply picks it up. The glyph cache
+        // does need a nudge, because the character set it warmed is itself localized.
+        private void UpdateLanguage(GeneralSettings generalSettings)
+        {
+            if (!_localization.Apply(generalSettings)) return;
+
+            _textRegistry.RefreshLanguage();
+
+            if (_gameData.ValidLevel)
+                _player.TextCharacterCache.UpdateCache(_gameData.Level.Resources);
         }
         private void UpdateGraphics(GraphicsSettings graphicsSettings)
         {
