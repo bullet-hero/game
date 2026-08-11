@@ -1,4 +1,4 @@
-using BH.Core;
+﻿using BH.Core;
 using BH.Core.Services;
 using BH.GameEditor.Base;
 using BH.SDK.Models;
@@ -39,13 +39,14 @@ namespace BH.GameEditor.Operations.Resources
             // The runtime load/registration already happened via RegistryManager.AddUserTexture
             // BEFORE this operation was created (see LevelResourcesService.AddTexture) — loading
             // is async and this must stay synchronous, so the first Redo only records it in the
-            // persisted list and mirrors it into levelState.TextureInstances (material/UV lookup
+            // persisted list and mirrors it into levelState.ShapeInstances (material/UV lookup
             // used by BuildInstancesJob — without this, assigning the new texture to an object
             // throws a NativeHashMap KeyNotPresent on the next frame). A Redo after an Undo
             // (re-adding) does NOT reload it into memory — use the Reimport button to recover if
             // that specific sequence happens.
             level.Resources.Textures.Add(_resource.TextureResourceId, _resource);
-            levelState.TextureInstances.AddTexture(_resource.TextureResourceId, _registryManager.Textures);
+            levelState.ShapeInstances.AddTexture(_resource.TextureResourceId, _registryManager.Textures,
+                _registryManager.ShapeMeshes);
 
             var record = ResourceMetaSync.Ensure(meta, ResourceType.Texture,
                 new TypedResourceId(_resource.TextureResourceId), out _createdRecord);
@@ -55,7 +56,7 @@ namespace BH.GameEditor.Operations.Resources
         {
             level.Resources.Textures.Remove(_resource.TextureResourceId);
             _registryManager.RemoveUserTexture(_resource.TextureResourceId); // always synchronous, safe here
-            levelState.TextureInstances.RemoveTexture(_resource.TextureResourceId);
+            levelState.ShapeInstances.RemoveTexture(_resource.TextureResourceId);
 
             var resourceId = new TypedResourceId(_resource.TextureResourceId);
             if (_createdRecord) ResourceMetaSync.Remove(meta, ResourceType.Texture, resourceId);

@@ -36,23 +36,23 @@ namespace BH.GamePlayer.Providers
         public void UpdateData(ref LevelState state, ref LevelFrameState levelState)
         {
             if (!IsPlayerDirty) return;
-            var collisionResult = CollideTextures(CircleData, ref state, ref levelState);
+            var collisionResult = CollideShapes(CircleData, ref state, ref levelState);
             if (collisionResult.IsCollided) _isCollided.OnNext(collisionResult);
         }
         public void ForceUpdateData(ref LevelState state, ref LevelFrameState levelState)
         {
             IsPlayerDirty = false;
-            var collisionResult = CollideTextures(CircleData, ref state, ref levelState);
+            var collisionResult = CollideShapes(CircleData, ref state, ref levelState);
             if (collisionResult.IsCollided) _isCollided.OnNext(collisionResult);
         }
         
-        public static CollisionResult CollideTextures(float2 point, float radius,
+        public static CollisionResult CollideShapes(float2 point, float radius,
             ref LevelState levelState, ref LevelFrameState levelFrameState)
         {
             var circleData = new CircleCollisionData(point, radius);
-            return CollideTextures(circleData, ref levelState, ref levelFrameState);
+            return CollideShapes(circleData, ref levelState, ref levelFrameState);
         }
-        private static CollisionResult CollideTextures(CircleCollisionData circleData,
+        private static CollisionResult CollideShapes(CircleCollisionData circleData,
             ref LevelState levelState, ref LevelFrameState levelFrameState)
         {
             if (!circleData.IsValid()) return default;
@@ -60,20 +60,20 @@ namespace BH.GamePlayer.Providers
             var hitCounterRef = new NativeReference<int>(0, Allocator.TempJob);
             var resultRef = new NativeReference<CollisionResult>(Allocator.TempJob);
             
-            var job = new CollisionCircleTextureJob
+            var job = new CollisionCircleShapeJob
             {
                 CircleData = circleData,
                 
                 Ids = levelFrameState.FrameIds.Ids,
-                TextureIndex2Index = levelFrameState.FrameIds.TextureIndex2Index,
+                ShapeIndex2Index = levelFrameState.FrameIds.ShapeIndex2Index,
                 CompositeShapes = levelState.Colliders.CompositeShapes,
                 GlobalTransforms = levelFrameState.FrameInstances.GlobalTransforms,
-                ColliderIds = levelFrameState.FrameTextureInstances.ColliderIds,
+                ColliderIds = levelFrameState.FrameShapeInstances.ColliderIds,
                 
                 HitCounter = hitCounterRef,
                 Result = resultRef,
             };
-            var handle = job.Schedule(levelFrameState.FrameIds.TextureInstanceCount, constants.jobInnerBatchCount);
+            var handle = job.Schedule(levelFrameState.FrameIds.ShapeSpace.ScheduleCount, constants.jobInnerBatchCount);
             handle.Complete();
             
             var result = resultRef.Value;
@@ -82,26 +82,26 @@ namespace BH.GamePlayer.Providers
             return result;
         }
         
-        public static CollisionResult CollideTextures(float2 point,
+        public static CollisionResult CollideShapes(float2 point,
             ref LevelState levelState, ref LevelFrameState levelFrameState)
         {
             var hitCounterRef = new NativeReference<int>(0, Allocator.TempJob);
             var resultRef = new NativeReference<CollisionResult>(Allocator.TempJob);
             
-            var job = new CollisionPointTextureJob
+            var job = new CollisionPointShapeJob
             {
                 PositionData = point,
                 
                 Ids = levelFrameState.FrameIds.Ids,
-                TextureIndex2Index = levelFrameState.FrameIds.TextureIndex2Index,
+                ShapeIndex2Index = levelFrameState.FrameIds.ShapeIndex2Index,
                 CompositeShapes = levelState.Colliders.CompositeShapes,
                 GlobalTransforms = levelFrameState.FrameInstances.GlobalTransforms,
-                ColliderIds = levelFrameState.FrameTextureInstances.ColliderIds,
+                ColliderIds = levelFrameState.FrameShapeInstances.ColliderIds,
                 
                 HitCounter = hitCounterRef,
                 Result = resultRef,
             };
-            var handle = job.Schedule(levelFrameState.FrameIds.TextureInstanceCount, constants.jobInnerBatchCount);
+            var handle = job.Schedule(levelFrameState.FrameIds.ShapeSpace.ScheduleCount, constants.jobInnerBatchCount);
             handle.Complete();
 
             var result = resultRef.Value;

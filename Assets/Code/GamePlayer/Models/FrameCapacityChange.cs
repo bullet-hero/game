@@ -8,23 +8,36 @@ namespace BH.GamePlayer.Models
     public readonly struct FrameCapacityChange
     {
         public readonly bool Instances;
-        public readonly bool Textures;
+        public readonly bool ShapesOpaque;
+        public readonly bool ShapesTransparent;
         public readonly bool Effects;
         public readonly bool Texts;
         public readonly bool Tracks;
 
-        public bool Any => Instances || Textures || Effects || Texts || Tracks;
+        // The two shape pools share one dense index space, so growing EITHER of them reallocates the
+        // per-shape frame buffers and shifts where the transparent range starts. Consumers that care
+        // about "did the shape buffers move" must test Shapes, not one half - testing ShapesOpaque
+        // alone would leave RenderInstancesSystem reading freed memory after a transparent-only grow.
 
-        public FrameCapacityChange(bool instances, bool textures, bool effects, bool texts, bool tracks)
+        /// <summary> Did either shape pool move? </summary>
+        public bool Shapes => ShapesOpaque || ShapesTransparent;
+
+        public bool Any => Instances || Shapes || Effects || Texts || Tracks;
+
+        public FrameCapacityChange(bool instances, bool shapesOpaque, bool shapesTransparent,
+            bool effects, bool texts, bool tracks)
         {
             Instances = instances;
-            Textures = textures;
+            ShapesOpaque = shapesOpaque;
+            ShapesTransparent = shapesTransparent;
             Effects = effects;
             Texts = texts;
             Tracks = tracks;
         }
 
-        public override string ToString() => $"instances:{Instances}, textures:{Textures}, " +
-                                             $"effects:{Effects}, texts:{Texts}, tracks:{Tracks}";
+        public override string ToString() =>
+            $"instances:{Instances}, shapes_opaque:{ShapesOpaque}, " +
+            $"shapes_transparent:{ShapesTransparent}, effects:{Effects}, " +
+            $"texts:{Texts}, tracks:{Tracks}";
     }
 }

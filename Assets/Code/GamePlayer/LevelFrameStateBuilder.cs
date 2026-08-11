@@ -15,6 +15,14 @@ namespace BH.GamePlayer
     {
         private readonly LevelPlayerSettings _playerSettings;
 
+        // The quad's BatchMeshID, for every object without baked geometry - user-imported images
+        // above all. Pushed in rather than looked up because a job cannot touch a managed registry,
+        // and it never changes after the game-defined resources are registered.
+        private int _fallbackMeshId;
+
+        /// <summary> Set once the shape mesh registry has its fallback quad. </summary>
+        public void SetFallbackMeshId(int meshId) => _fallbackMeshId = meshId;
+
         public LevelFrameStateBuilder(LevelPlayerSettings playerSettings)
         {
             _playerSettings = playerSettings;
@@ -58,7 +66,7 @@ namespace BH.GamePlayer
                     handle.Complete();
                 }
                 {
-                    var instancesParentingJob = BuildInstancesParenting(ref frameState);
+                    var instancesParentingJob = BuildInstancesParenting(ref state, ref frameState);
                     instancesParentingJob.Complete();
                 }
             }
@@ -75,7 +83,7 @@ namespace BH.GamePlayer
                     handle.Complete();
                 }
                 {
-                    var instancesParentingJob = BuildInstancesParenting(ref frameState);
+                    var instancesParentingJob = BuildInstancesParenting(ref state, ref frameState);
                     instancesParentingJob.Complete();
                 }
             }
@@ -107,6 +115,7 @@ namespace BH.GamePlayer
                 InframeIds = state.Ids.InframeIds,
                 
                 ObjectTypes = state.Instances.ObjectTypes,
+                ShapeOpaque = state.ShapeInstances.Shaders,
                 
                 FrameIds = frameState.FrameIds,
             };
@@ -211,7 +220,7 @@ namespace BH.GamePlayer
                 Seed = state.Settings.Seed,
                 Id2ParentId = state.Ids.Id2ParentId,
                 RectInstancesGroup = state.Instances,
-                TextureInstances = state.TextureInstances,
+                ShapeInstances = state.ShapeInstances,
                 EffectInstances = state.EffectInstances,
                 TextInstances = state.TextInstances,
                 
@@ -219,10 +228,12 @@ namespace BH.GamePlayer
                 LocalVisibleMasks = frameState.FrameInstances.LocalVisibleMasks,
                 LocalTransforms = frameState.FrameInstances.LocalTransforms,
                 
-                ColliderIds = frameState.FrameTextureInstances.ColliderIds,
-                MaterialIds = frameState.FrameTextureInstances.MaterialIds,
-                TextureUVs = frameState.FrameTextureInstances.TextureUVs,
-                TextureColorMatrices = frameState.FrameTextureInstances.TextureColorMatrices,
+                ColliderIds = frameState.FrameShapeInstances.ColliderIds,
+                MaterialIds = frameState.FrameShapeInstances.MaterialIds,
+                MeshIds = frameState.FrameShapeInstances.MeshIds,
+                FallbackMeshId = _fallbackMeshId,
+                ShapeUVs = frameState.FrameShapeInstances.ShapeUVs,
+                ShapeColorMatrices = frameState.FrameShapeInstances.ShapeColorMatrices,
                 
                 EffectData = frameState.FrameEffectInstances.EffectData,
                 EffectUpdateMasks = frameState.FrameEffectInstances.EffectUpdateMasks,
@@ -235,7 +246,7 @@ namespace BH.GamePlayer
                 
                 Ids = frameState.FrameIds.Ids,
                 Id2Index = frameState.FrameIds.Id2Index,
-                Index2TextureIndex = frameState.FrameIds.Index2TextureIndex,
+                Index2ShapeIndex = frameState.FrameIds.Index2ShapeIndex,
                 Index2EffectIndex = frameState.FrameIds.Index2EffectIndex,
                 Index2TextIndex = frameState.FrameIds.Index2TextIndex,
             };
@@ -245,7 +256,7 @@ namespace BH.GamePlayer
         
         // Step 3
         
-        private JobHandle BuildInstancesParenting(ref LevelFrameState frameState)
+        private JobHandle BuildInstancesParenting(ref LevelState state, ref LevelFrameState frameState)
         {
             var job = new BuildInstancesParentingJob
             {
@@ -260,8 +271,9 @@ namespace BH.GamePlayer
                 GlobalVisibleMasks = frameState.FrameInstances.GlobalVisibleMasks,
                 GlobalTransforms = frameState.FrameInstances.GlobalTransforms,
                 
-                TextureVisibles = frameState.FrameTextureInstances.TextureVisibles,
-                TextureMatrices = frameState.FrameTextureInstances.TextureMatrices,
+                ShapeVisibles = frameState.FrameShapeInstances.ShapeVisibles,
+                ShapeMatrices = frameState.FrameShapeInstances.ShapeMatrices,
+                ShapeOpaque = state.ShapeInstances.Shaders,
             };
             var handle = job.Schedule(frameState.FrameIds.InstanceCount, constants.jobInnerBatchCount);
             return handle;

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using Unity.Mathematics;
 using UnityEngine;
 
@@ -14,15 +14,15 @@ namespace BH.GamePlayer.Models
     {
         [Tooltip("Startup capacities. Also the proportion the derived maximum keeps - a device with " +
                  "twice the memory budget gets twice of each of these, not twice of one of them.")]
-        [SerializeField] private FrameCapacities _recommended = new(1024, 1024, 256, 128, 16);
+        [SerializeField] private FrameCapacities _recommended = new(1024, 768, 512, 256, 128, 16);
 
         [Tooltip("Never allocate above this, no matter how much memory the device reports.")]
-        [SerializeField] private FrameCapacities _absoluteMax = new(65536, 65536, 4096, 2048, 64);
+        [SerializeField] private FrameCapacities _absoluteMax = new(65536, 49152, 32768, 4096, 2048, 64);
 
         [Tooltip("Rough cost of a single slot in bytes, including the GameObject/entity it owns " +
                  "(a VFX or text slot is orders of magnitude heavier than an instance slot). " +
                  "Only the ratios between these matter for the derived maximum.")]
-        [SerializeField] private FrameCapacities _bytesPerElement = new(256, 1024, 16384, 4096, 2048);
+        [SerializeField] private FrameCapacities _bytesPerElement = new(256, 1024, 1024, 16384, 4096, 2048);
 
         [Tooltip("Share of system memory the per-frame buffers may occupy at their derived maximum.")]
         [Range(0.01f, 1f)]
@@ -38,12 +38,19 @@ namespace BH.GamePlayer.Models
         // clamps to FrameCapacities.Min and grows from there - but only by reallocating constantly,
         // so an unconfigured profile falls back to these instead. Configure the real numbers on the
         // asset; these are just a safe floor.
-        private static readonly FrameCapacities FallbackRecommended = new(1024, 1024, 256, 128, 16);
-        private static readonly FrameCapacities FallbackAbsoluteMax = new(65536, 65536, 4096, 2048, 64);
-        private static readonly FrameCapacities FallbackBytesPerElement = new(256, 1024, 16384, 4096, 2048);
+        private static readonly FrameCapacities FallbackRecommended = new(1024, 768, 512, 256, 128, 16);
+        private static readonly FrameCapacities FallbackAbsoluteMax = new(65536, 49152, 32768, 4096, 2048, 64);
+        private static readonly FrameCapacities FallbackBytesPerElement = new(256, 1024, 1024, 16384, 4096, 2048);
         private const float FallbackMemoryBudgetRatio = 0.25f;
 
-        private bool IsConfigured => _recommended.Instances > 0 && _bytesPerElement.Instances > 0;
+        // The shape families are checked too, not just Instances. They were added after the asset
+        // was authored, so an existing profile deserializes them as 0 while Instances still looks
+        // configured - and a zero shape capacity clamps to FrameCapacities.Min and then reallocates
+        // on the very first frame that draws anything, forever. Checking only Instances would let
+        // that through silently.
+
+        private bool IsConfigured => _recommended.Instances > 0 && _bytesPerElement.Instances > 0
+                                     && _recommended.ShapesOpaque > 0 && _recommended.ShapesTransparent > 0;
 
         public FrameCapacities Recommended =>
             IsConfigured ? FrameCapacities.Max(_recommended, FrameCapacities.Min) : FallbackRecommended;

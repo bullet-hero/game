@@ -15,7 +15,7 @@ data, etc.) — this file only adds folder-local context.
 Almost everything in `Core` exists to convert between two shapes of the same data:
 
 1. **SDK model** (`BH.SDK.Models.*`, from the `BulletHeroSDK` submodule) — the serialized,
-   managed-class, human-editable level format (`Level`, `RectObject`/`TextureObject`/`EffectObject`/
+   managed-class, human-editable level format (`Level`, `RectObject`/`ShapeObject`/`EffectObject`/
    `TextObject`, `LevelTrack`, keyframe/value types like `FloatKey`, `Vector2Value`, `FloatMinMax`).
    Values can be constants, `RandomMinMax[Step]`, or `RandomCircle` (see `IFloat`/`IInt`/`IVector2`
    etc. in the SDK). `LevelStateValuesExtensions` converts them into runtime structs and **preserves
@@ -111,7 +111,7 @@ touching level load/save or the runtime data model, it's the map of which SDK ty
   persisted — distinct from the SDK's persisted `TypedResourceId`), `FrameIndex` (a *render-buffer*
   index, not a stable id; index `0` is reserved for the camera slot on rect instances only).
 - **Models/Components/** — `IComponentData`/`IEnableableComponent` ECS tag/value components for
-  `Entities.Graphics` (`TextureInstanceIndexComponent`, `URPMaterialPropertyColorBL/BR/TL/TR`,
+  `Entities.Graphics` (`ShapeInstanceIndexComponent`, `URPMaterialPropertyColorBL/BR/TL/TR`,
   `URPMaterialPropertyBaseMapUV`) — construct these via `Utils/ComponentUtils.CreateXxx`, don't
   build them inline in jobs.
 - **Models/Scriptables/** — author-configured `ScriptableObject` presets consumed by `GameResources`:
@@ -182,12 +182,12 @@ mutated in place as levels open/close. It's a flat bag of `Group` sub-structs, e
   `vertoker.UnityIntervalTree` package, keyed by frame range for spawn/despawn queries),
   `Id2ParentId` (hierarchy), `InframeIds` (objects created live in the editor, not from the level
   file — see below).
-- `Instances`/`TextureInstances`/`EffectInstances`/`TextInstances` — one group per `ObjectType`,
+- `Instances`/`ShapeInstances`/`EffectInstances`/`TextInstances` — one group per `ObjectType`,
   each holding that type's keyframed fields as `NativeListedHashMap<ObjectId, TKeyState>` (from
   `BH.Shared.Collections` — a hashmap of *variable-length* keyframe lists per id) plus non-keyframed
   per-object fields as plain `NativeHashMap<ObjectId, T>`. `RectInstancesGroup` is the base set every
   object type shares (Position/Rotation/Scale/Size/Anchors/Pivot); the other three groups hold only
-  their type's *extra* fields (`TextureInstancesGroup` = texture/collider/color/UV,
+  their type's *extra* fields (`ShapeInstancesGroup` = texture/collider/color/UV,
   `EffectInstancesGroup` = the 7 `EffectXxxState`s, `TextInstancesGroup` = text/color/font size).
   **`EffectInstancesGroup` additionally versions its `States`** (`StateVersions`) — a version is the
   state's **content**, `xxHash3`-hashed, not a count of writes, which is what lets `GamePlayer`'s
@@ -243,7 +243,7 @@ per-object keyframe data:
   `ResourceManager`, not meant to be used directly by anything else.
 - `TextureRegistry` — `TextureResourceId ↔ BatchMaterialID` (the `Entities.Graphics`
   `EntitiesGraphicsSystem.RegisterMaterial` handle) + cached `Texture`/UV. This is the only registry
-  that talks to ECS directly — `Register` clones `GameResources.TextureMaterial`, sets
+  that talks to ECS directly — `Register` clones `GameResources.ShapeMaterial`, sets
   `mainTextureScale`/`mainTextureOffset` from the UV rect, and registers it as a batch material.
 - `FontRegistry`/`AudioRegistry` — plain bidirectional `FontResourceId ↔ UniTextFont` /
   `AudioResourceId ↔ AudioClip` maps, no ECS involvement.
@@ -255,7 +255,7 @@ app session — see its own comment on why these bypass Addressables). `LoadUser
 (+ Font/Audio variants) are the **incremental single-resource** counterparts used when the in-game
 editor adds/removes one resource on an already-open level — callers must keep the level model's
 persisted `LevelResources` lists in sync themselves (see the doc comment above `LoadUserDefined`);
-`TextureInstancesGroup.AddTexture`/`RemoveTexture` is the matching incremental counterpart on the
+`ShapeInstancesGroup.AddTexture`/`RemoveTexture` is the matching incremental counterpart on the
 `LevelState` side (see `OpLevelAddTextureResource` in `GameEditor` for the full flow).
 
 ## Resource loading pipeline

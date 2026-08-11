@@ -1,4 +1,4 @@
-using BH.GamePlayer.Models;
+﻿using BH.GamePlayer.Models;
 using NUnit.Framework;
 
 namespace BH.GamePlayer.Tests
@@ -11,9 +11,9 @@ namespace BH.GamePlayer.Tests
     /// </summary>
     public class LevelFrameStateCapacityTests
     {
-        private static LevelFrameState Create(int instances = 16, int textures = 8,
+        private static LevelFrameState Create(int instances = 16, int shapes = 8,
             int effects = 4, int texts = 2, int tracks = 2) =>
-            new(new FrameCapacities(instances, textures, effects, texts, tracks));
+            new(new FrameCapacities(instances, shapes, shapes, effects, texts, tracks));
 
         [Test]
         [Author(Metadata.Author.Vertoker)]
@@ -25,13 +25,13 @@ namespace BH.GamePlayer.Tests
             try
             {
                 Assert.AreEqual(16, state.FrameIds.InstancesCapacity);
-                Assert.AreEqual(8, state.FrameIds.TexturesCapacity);
+                Assert.AreEqual(8, state.FrameIds.ShapesCapacity);
                 Assert.AreEqual(4, state.FrameIds.EffectsCapacity);
                 Assert.AreEqual(2, state.FrameIds.TextsCapacity);
                 Assert.AreEqual(2, state.FrameIds.TracksCapacity);
 
                 Assert.AreEqual(16, state.FrameInstances.LocalTransforms.Length);
-                Assert.AreEqual(8, state.FrameTextureInstances.TextureMatrices.Length);
+                Assert.AreEqual(8, state.FrameShapeInstances.ShapeMatrices.Length);
                 Assert.AreEqual(4, state.FrameEffectInstances.EffectData.Length);
                 Assert.AreEqual(2, state.FrameTextInstances.TextObjectIds.Length);
                 Assert.AreEqual(2, state.FrameAudio.Volumes.Length);
@@ -51,7 +51,7 @@ namespace BH.GamePlayer.Tests
             var state = Create();
             try
             {
-                var change = state.EnsureCapacity(new FrameCapacities(8, 4, 2, 1, 1));
+                var change = state.EnsureCapacity(new FrameCapacities(8, 4, 4, 2, 1, 1));
 
                 Assert.IsFalse(change.Any);
                 Assert.AreEqual(16, state.Capacities.Instances);
@@ -71,11 +71,11 @@ namespace BH.GamePlayer.Tests
             var state = Create();
             try
             {
-                var change = state.EnsureCapacity(new FrameCapacities(16, 8, 64, 2, 2));
+                var change = state.EnsureCapacity(new FrameCapacities(16, 8, 8, 64, 2, 2));
 
                 Assert.IsTrue(change.Effects);
                 Assert.IsFalse(change.Instances);
-                Assert.IsFalse(change.Textures);
+                Assert.IsFalse(change.Shapes);
                 Assert.IsFalse(change.Texts);
                 Assert.IsFalse(change.Tracks);
 
@@ -98,7 +98,7 @@ namespace BH.GamePlayer.Tests
             var state = Create();
             try
             {
-                state.EnsureCapacity(new FrameCapacities(16, 8, 64, 2, 2));
+                state.EnsureCapacity(new FrameCapacities(16, 8, 8, 64, 2, 2));
 
                 // the dense effect map lives in the effect index space, so it must have followed
                 Assert.AreEqual(64, state.FrameIds.EffectsCapacity);
@@ -119,10 +119,10 @@ namespace BH.GamePlayer.Tests
             var state = Create();
             try
             {
-                state.EnsureCapacity(new FrameCapacities(32, 1, 1, 1, 1));
+                state.EnsureCapacity(new FrameCapacities(32, 1, 1, 1, 1, 1));
 
                 Assert.AreEqual(32, state.Capacities.Instances);
-                Assert.AreEqual(8, state.Capacities.Textures);
+                Assert.AreEqual(8, state.Capacities.ShapesOpaque);
                 Assert.AreEqual(4, state.Capacities.Effects);
             }
             finally
@@ -140,10 +140,10 @@ namespace BH.GamePlayer.Tests
             var state = Create();
             try
             {
-                var change = state.Resize(new FrameCapacities(4, 4, 4, 2, 2));
+                var change = state.Resize(new FrameCapacities(4, 4, 4, 4, 2, 2));
 
                 Assert.IsTrue(change.Instances);
-                Assert.IsTrue(change.Textures);
+                Assert.IsTrue(change.Shapes);
                 Assert.IsFalse(change.Effects);
 
                 Assert.AreEqual(4, state.Capacities.Instances);
@@ -233,7 +233,7 @@ namespace BH.GamePlayer.Tests
             state.Dispose();
 
             FrameCapacityChange change = default;
-            Assert.DoesNotThrow(() => change = state.Resize(new FrameCapacities(999, 999, 999, 999, 999)));
+            Assert.DoesNotThrow(() => change = state.Resize(new FrameCapacities(999, 999, 999, 999, 999, 999)));
             Assert.IsFalse(change.Any);
         }
 
@@ -247,7 +247,7 @@ namespace BH.GamePlayer.Tests
             state.Dispose();
 
             FrameCapacityChange change = default;
-            Assert.DoesNotThrow(() => change = state.EnsureCapacity(new FrameCapacities(999, 999, 999, 999, 999)));
+            Assert.DoesNotThrow(() => change = state.EnsureCapacity(new FrameCapacities(999, 999, 999, 999, 999, 999)));
             Assert.IsFalse(change.Any);
         }
 
@@ -261,7 +261,7 @@ namespace BH.GamePlayer.Tests
             var state = Create();
             try
             {
-                var change = state.Resize(new FrameCapacities(64, 8, 4, 2, 2));
+                var change = state.Resize(new FrameCapacities(64, 8, 8, 4, 2, 2));
 
                 Assert.IsTrue(change.Any);
                 Assert.IsTrue(state.Initialized);

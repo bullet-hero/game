@@ -36,7 +36,7 @@ namespace BH.GameEditor.Base
     /// caching) lives here once.
     ///
     /// TKeyframe is constrained to IKeyframe (not the Keyframe base class) because
-    /// TextureObject.Colors is List&lt;IColor4X4Key&gt; - an interface list, not a List of a
+    /// ShapeObject.Colors is List&lt;IColor4X4Key&gt; - an interface list, not a List of a
     /// concrete Keyframe subclass.
     /// </summary>
     public abstract class KeyframeOperation<TObject, TKeyframe, TKeyState> : LevelEditorOperation, IKeyframeOperation

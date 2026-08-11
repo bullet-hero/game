@@ -16,7 +16,7 @@ namespace BH.Core
         
         // Game
         public RectInstancesGroup Instances;
-        public TextureInstancesGroup TextureInstances;
+        public ShapeInstancesGroup ShapeInstances;
         public EffectInstancesGroup EffectInstances;
         public TextInstancesGroup TextInstances;
         
@@ -27,7 +27,8 @@ namespace BH.Core
 
         public bool Initialized { get; internal set; }
 
-        public LevelState(ResourceSettings settings, GameResources resources, TextureRegistry textureRegistry)
+        public LevelState(ResourceSettings settings, GameResources resources,
+            TextureRegistry textureRegistry, ShapeMeshRegistry shapeMeshRegistry)
         {
             Settings = SettingsGroup.CreateDefault();
             Ids = new IdsGroup(settings.InstancesCapacity, settings.InframeCapacity, settings.AudioCapacity);
@@ -36,9 +37,9 @@ namespace BH.Core
             Player = new PlayerGroup(settings.PlayerKeysCapacity);
             
             Instances = new RectInstancesGroup(settings.InstancesCapacity, settings.InstanceKeysCapacity);
-            TextureInstances = new TextureInstancesGroup(settings.TextureInstancesCapacity,
+            ShapeInstances = new ShapeInstancesGroup(settings.ShapeInstancesCapacity,
                 settings.InstanceKeysCapacity, resources.TexturePresetsCount);
-            TextureInstances.AddGameDefined(resources, textureRegistry);
+            ShapeInstances.AddGameDefined(resources, textureRegistry, shapeMeshRegistry);
             EffectInstances = new EffectInstancesGroup(settings.EffectInstancesCapacity);
             TextInstances = new TextInstancesGroup(settings.TextInstancesCapacity, settings.InstanceKeysCapacity);
             
@@ -56,7 +57,7 @@ namespace BH.Core
             Player.Dispose();
             
             Instances.Dispose();
-            TextureInstances.Dispose();
+            ShapeInstances.Dispose();
             EffectInstances.Dispose();
             TextInstances.Dispose();
             

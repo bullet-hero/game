@@ -9,7 +9,7 @@ namespace BH.GameEditor.Operations.Objects
 {
     // Custom LevelEditorOperation (not EditEffectResourceOperation<TextureResourceId>) - applying
     // a new TextureResourceId also needs EffectCoreState.textureResourceUV refreshed in lockstep
-    // (the UV rect is cached on this state, unlike TextureInstancesGroup.Textures which is looked
+    // (the UV rect is cached on this state, unlike ShapeInstancesGroup.Textures which is looked
     // up fresh every frame - see EffectCoreState's own constructor). The caller resolves the UV via
     // RegistryManager.Textures.GetTextureUV before calling Init - operations don't depend on
     // RegistryManager themselves (only LevelStateBuilder is ever injected into them).

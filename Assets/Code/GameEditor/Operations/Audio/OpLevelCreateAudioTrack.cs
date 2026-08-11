@@ -13,7 +13,7 @@ namespace BH.GameEditor.Operations.Audio
     /// <summary>
     /// Creates a new blank LevelTrack (AudioResourceId.Null, no sound assigned yet - same
     /// "structurally valid but content-empty" convention as CreateObjectOperation's leaves, e.g.
-    /// OpLevelCreateTextureObject leaves TextureResourceId to its own default). Not a
+    /// OpLevelCreateShapeObject leaves TextureResourceId to its own default). Not a
     /// CreateObjectOperation&lt;TObject&gt; - LevelTrack isn't a RectObject (no ObjectId/parenting),
     /// and its persisted storage is Level.Audio.Tracks (a Dictionary&lt;AudioId, LevelTrack&gt;),
     /// so Redo/Undo add/remove by key like any other resource dictionary.

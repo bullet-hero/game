@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using BH.Core;
 using BH.Core.Services;
@@ -124,12 +124,12 @@ namespace BH.Services.GameEditor.Services
         {
             if (input.Source.value == TextureResourceId.NullValue) return false;
             if (!_registryManager.Textures.Indexes.TryGetValue(input.Source, out var entry)) return false;
-            if (entry.Item2 is not Texture2D texture) return false;
+            if (entry.Texture is not Texture2D texture) return false;
 
             try
             {
                 // (scale.x, scale.y, offset.z, offset.w) - see TextureRegistry.Register.
-                var uv = entry.Item3;
+                var uv = entry.UV;
                 input.Texture = ToPixelTexture(texture, new Rect(uv.z, uv.w, uv.x, uv.y));
                 return input.Texture != null;
             }
@@ -185,7 +185,7 @@ namespace BH.Services.GameEditor.Services
             }
         }
 
-        // The SDK caps a converted image at 256 a side anyway (TextureObjectsGenerator.MaxSide), and
+        // The SDK caps a converted image at 256 a side anyway (ShapeObjectsGenerator.MaxSide), and
         // an atlas read back at full size is a 4-megapixel allocation on every estimate refresh.
         private const int MaxSide = 256;
 

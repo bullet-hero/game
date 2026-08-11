@@ -24,6 +24,7 @@ namespace BH.Core.Services
         private readonly ResourceSettings _resourceSettings;
 
         public readonly TextureRegistry Textures;
+        public readonly ShapeMeshRegistry ShapeMeshes;
         public readonly FontRegistry Fonts;
         public readonly AudioRegistry Audios;
         
@@ -42,7 +43,20 @@ namespace BH.Core.Services
             _gameResources = gameResources;
             _resourceSettings = resourceSettings;
 
-            Textures = new TextureRegistry(gameResources.TextureMaterial, resourceSettings.InitialDefinedTextures);
+            // A missing opaque material is survivable, so it degrades to the transparent one and
+            // says so once, rather than throwing at composition time and taking the whole app with
+            // it over an asset reference that is trivial to fill in.
+            var opaqueTemplate = gameResources.ShapeMaterialOpaque;
+            if (opaqueTemplate == null)
+            {
+                opaqueTemplate = gameResources.ShapeMaterialTransparent;
+                BHLogger.LogWarning($"{nameof(GameResources)}.{nameof(GameResources.ShapeMaterialOpaque)} " +
+                                    "is not assigned - every shape falls back to the transparent path.");
+            }
+
+            Textures = new TextureRegistry(opaqueTemplate, gameResources.ShapeMaterialTransparent,
+                resourceSettings.InitialDefinedTextures);
+            ShapeMeshes = new ShapeMeshRegistry(resourceSettings.InitialDefinedTextures);
             Fonts = new FontRegistry(resourceSettings.InitialDefinedFonts);
             Audios = new AudioRegistry(resourceSettings.InitialDefinedAudios);
             _id2TypedId = new Dictionary<ResourceId, TypedResourceId>(resourceSettings.DefaultUserResourcesCapacity);
@@ -70,6 +84,8 @@ namespace BH.Core.Services
                 var textureResourceId = GameResources.GetTextureResourceId(textureResourceIndex);
                 Textures.Register(textureResourceId, _gameResources.TexturePresetsAtlas, uv);
             }
+            ShapeMeshes.RegisterFallback(_gameResources.ShapeMesh);
+            ShapeMeshes.RegisterGameDefined(_gameResources.ShapeMeshes, _gameResources.TexturePresetsCount);
             foreach (var fontResource in _gameResources.FontPresets)
             {
                 Fonts.Register(fontResource.FontResourceId, fontResource.Font);
@@ -81,6 +97,7 @@ namespace BH.Core.Services
         }
         public void UnregisterGameDefined()
         {
+            ShapeMeshes.Clear();
             for (var textureResourceIndex = 0; textureResourceIndex < _gameResources.TexturePresetsCount; textureResourceIndex++)
             {
                 var textureResourceId = GameResources.GetTextureResourceId(textureResourceIndex);

@@ -71,7 +71,7 @@ namespace BH.Services.GameEditor.Views
         private readonly Button _playerActive;
         private readonly Button _postProcessingActive;
 
-        private readonly Button _addTexture;
+        private readonly Button _addShape;
         private readonly Button _addEffect;
         private readonly Button _addText;
         private readonly Button _addRect;
@@ -166,7 +166,7 @@ namespace BH.Services.GameEditor.Views
             _playerActive = root.Q<Button>("editor-player-active");
             _postProcessingActive = root.Q<Button>("editor-postprocessing-active");
 
-            _addTexture = root.Q<Button>("add-texture");
+            _addShape = root.Q<Button>("add-shape");
             _addEffect = root.Q<Button>("add-effect");
             _addText = root.Q<Button>("add-text");
             _addRect = root.Q<Button>("add-rect");
@@ -245,7 +245,7 @@ namespace BH.Services.GameEditor.Views
             _camera.SubscribeCallback<ClickEvent>(OnCameraClicked).AddTo(_disposables);
             _search.SubscribeCallback<ClickEvent>(OnSearchClicked).AddTo(_disposables);
 
-            _addTexture.SubscribeCallback<ClickEvent>(OnAddTexture).AddTo(_disposables);
+            _addShape.SubscribeCallback<ClickEvent>(OnAddShape).AddTo(_disposables);
             _addEffect.SubscribeCallback<ClickEvent>(OnAddEffect).AddTo(_disposables);
             _addText.SubscribeCallback<ClickEvent>(OnAddText).AddTo(_disposables);
             _addRect.SubscribeCallback<ClickEvent>(OnAddRect).AddTo(_disposables);
@@ -443,9 +443,9 @@ namespace BH.Services.GameEditor.Views
             _gizmosPivot.SetCheckedPseudoState(mode == GizmosMode.Pivot);
         }
 
-        private void OnAddTexture(ClickEvent evt)
+        private void OnAddShape(ClickEvent evt)
         {
-            var operation = _operationPool.Get<OpLevelCreateTextureObject>();
+            var operation = _operationPool.Get<OpLevelCreateShapeObject>();
             operation.Init(GetCreateFrame(), GetSelectedParentId());
             _editor.Execute(operation, _gameData);
         }

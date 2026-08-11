@@ -168,7 +168,7 @@ namespace Test
 
             // TODO add object for IdRules.LocalPlayerObjectId
             
-            var textureObject1 = new TextureObject
+            var textureObject1 = new ShapeObject
             {
                 ObjectId = new ObjectId(1), ParentObjectId = ObjectId.Camera, Span = FrameSpan.FromBounds(30, 121),
                 TextureResourceId = new TextureResourceId(27), ColliderId = ColliderId.Null, Name = "TexObj1",
@@ -183,7 +183,7 @@ namespace Test
             textureObject1.Colors.Add(new Color4X4Key(new Color4Value(1f, 1f, 0f, 1f), 0));
             textureObject1.Colors.Add(new Color4X4Key(new Color4Value(1f, 0f, 0f, 1f), 90));
             
-            var textureObject2 = new TextureObject
+            var textureObject2 = new ShapeObject
             {
                 ObjectId = new ObjectId(2), ParentObjectId = new ObjectId(1), Span = FrameSpan.FromBounds(60, 91),
                 TextureResourceId = TextureResourceId.Square, ColliderId = ColliderId.NewGuid(), Name = "TexObj2",
@@ -193,7 +193,7 @@ namespace Test
             textureObject2.Scales.Add(new ScaKey(new Vector2Value(0.5f, 0.5f), 15));
             textureObject1.Pivots.Add(AlignmentKey.GetLeftBottom(0));
             
-            var textureObject3 = new TextureObject
+            var textureObject3 = new ShapeObject
             {
                 ObjectId = new ObjectId(3), ParentObjectId = ObjectId.Null, Span = FrameSpan.FromBounds(60, 91),
                 TextureResourceId = TextureResourceId.Square, ColliderId = ColliderId.NewGuid(),
@@ -353,7 +353,7 @@ namespace Test
                 Objects = new Dictionary<ObjectId, RectObject>()
                 {
                     {
-                        new ObjectId(1), new TextureObject
+                        new ObjectId(1), new ShapeObject
                         {
                             ObjectId = new ObjectId(1), ParentObjectId = ObjectId.Null,
                             TextureResourceId = new TextureResourceId(79), ColliderId = ColliderId.NewGuid(),
@@ -361,7 +361,7 @@ namespace Test
                         }
                     },
                     {
-                        new ObjectId(2), new TextureObject
+                        new ObjectId(2), new ShapeObject
                         {
                             ObjectId = new ObjectId(2), ParentObjectId = new ObjectId(1),
                             TextureResourceId = new TextureResourceId(80), ColliderId = ColliderId.NewGuid(),

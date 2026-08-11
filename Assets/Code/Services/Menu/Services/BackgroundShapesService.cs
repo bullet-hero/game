@@ -87,7 +87,7 @@ namespace BH.Services.Menu.Services
                 var transform = new RectTransform2D(defaults.position,
                     layer, rotation, size, defaults.scale, anchor, anchor, defaults.pivot);
                 
-                _builder.AddInframeTexture(id, ObjectId.Camera, true,
+                _builder.AddInframeShape(id, ObjectId.Camera, true,
                     textureResourceId, transform, colors, ref levelState);
                 
                 _ids[i] = id;
@@ -109,7 +109,7 @@ namespace BH.Services.Menu.Services
             for (var i = 0; i < _settings.length; i++)
             {
                 var id = _ids[i];
-                _builder.RemoveInframeTexture(id, ref levelState);
+                _builder.RemoveInframeShape(id, ref levelState);
                 _inframeObjectIdPool.Return(id);
             }
         }

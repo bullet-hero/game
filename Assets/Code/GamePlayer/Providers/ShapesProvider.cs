@@ -1,0 +1,194 @@
+using System;
+using BH.Core;
+using BH.Core.Models.Components;
+using BH.Core.Models.Primitives;
+using BH.Core.Utils;
+using BH.GamePlayer.Jobs;
+using BH.GamePlayer.Models;
+using BH.GamePlayer.Utils;
+using BH.SDK.Rules;
+using BH.Shared;
+using Unity.Collections;
+using Unity.Entities;
+using Unity.Mathematics;
+using Unity.Rendering;
+using Unity.Transforms;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace BH.GamePlayer.Providers
+{
+    // TWO prototypes, because the opaque/transparent split is an ARCHETYPE split, not a material one.
+    // RenderMeshUtility.AddComponents attaches Entities Graphics' DepthSorted_Tag when the template
+    // material's _Surface is 1, the tag is baked into the archetype at prototype creation, and adding
+    // or removing a component at runtime is a structural change - an EntityCommandBuffer, a sync
+    // point and a chunk move, per entity, per frame. So an object cannot switch pools; it can only be
+    // ASSIGNED to one while the frame is built, by being given an index in that pool's range.
+    //
+    // That tag is also why the split is worth having at all: it sorts back to front, which is the
+    // single worst order for early-Z. The opaque prototype exists to not have it.
+    //
+    // One entity array, partitioned rather than two arrays: opaque holds [0, ShapesOpaque) and
+    // transparent the rest, so every per-shape frame buffer stays a single array indexed one way, and
+    // BuildInstancesJob/BuildInstancesParentingJob did not have to learn about pools at all.
+
+    public class ShapesProvider : IDisposable
+    {
+        private readonly World _world;
+        private EntityManager _entityManager;
+        private NativeArray<Entity> _entities;
+
+        private readonly Material _materialOpaque;
+        private readonly Material _materialTransparent;
+        private readonly Mesh _fallbackMesh;
+        private readonly Bounds _renderBounds;
+
+        private int _opaqueCapacity;
+
+        public ShapesProvider(GameResources gameResources, ref LevelFrameState state)
+        {
+            _world = World.DefaultGameObjectInjectionWorld;
+            _entityManager = _world.EntityManager;
+
+            _materialTransparent = gameResources.ShapeMaterialTransparent;
+            _materialOpaque = gameResources.ShapeMaterialOpaque != null
+                ? gameResources.ShapeMaterialOpaque
+                : gameResources.ShapeMaterialTransparent;
+            _fallbackMesh = gameResources.ShapeMesh;
+
+            // RenderMeshUtility.AddComponents writes RenderBounds ONCE, from the prototype's own mesh,
+            // and nothing recomputes it when MaterialMeshInfo.Mesh changes per entity every frame. So
+            // the prototype gets the union of every baked shape instead of the quad's own bounds -
+            // too-small bounds make objects vanish near the frustum edge, which reads as a culling bug
+            // and is miserable to trace back to here.
+            _renderBounds = gameResources.ShapeMeshes != null
+                ? gameResources.ShapeMeshes.UnionBounds
+                : new Bounds(Vector3.zero, Vector3.one);
+
+            Rebuild(ref state);
+        }
+
+        /// <summary>
+        /// Matches the entity pool to the frame state's current shape capacities. Rebinding
+        /// RenderInstancesSystem is unconditional whenever anything was reallocated: the system
+        /// caches IdsFrameGroup/ShapeInstancesFrameGroup <b>by value</b>, so after a realloc it
+        /// would otherwise keep reading freed native memory.
+        /// </summary>
+        public void EnsureCapacity(ref LevelFrameState state, FrameCapacityChange change)
+        {
+            var opaque = state.Capacities.ShapesOpaque;
+            var total = state.Capacities.ShapesTotal;
+
+            // Growing either half moves the boundary between them, so every transparent entity's
+            // stamped index shifts. Rebuilding both pools wholesale is the honest way to handle that -
+            // patching indexes in place would leave the two halves disagreeing about where they start
+            // for exactly one frame, which is a class of bug not worth the allocation it saves.
+            if (opaque != _opaqueCapacity || total != _entities.Length)
+            {
+                Rebuild(ref state);
+                return;
+            }
+
+            if (change.Any) Rebind(ref state);
+        }
+
+        private void Rebuild(ref LevelFrameState state)
+        {
+            if (_entities.IsCreated)
+            {
+                if (_world.IsCreated) _entityManager.DestroyEntity(_entities);
+                _entities.Dispose();
+            }
+
+            _opaqueCapacity = state.Capacities.ShapesOpaque;
+            var total = state.Capacities.ShapesTotal;
+
+            _entities = new NativeArray<Entity>(total, Allocator.Persistent);
+            CreateInto(_entities, 0, _opaqueCapacity, true);
+            CreateInto(_entities, _opaqueCapacity, total - _opaqueCapacity, false);
+
+            Rebind(ref state);
+        }
+
+        private void CreateInto(NativeArray<Entity> target, int start, int count, bool opaque)
+        {
+            if (count <= 0) return;
+
+            var prototype = CreatePrototypeEntity(opaque);
+            var created = _entityManager.Instantiate(prototype, count, Allocator.Temp);
+
+            for (var i = 0; i < count; i++)
+            {
+                var entity = created[i];
+                var shapeIndex = start + i;
+                target[shapeIndex] = entity;
+                _entityManager.SetComponentData(entity, ComponentUtils.CreateShapeIndex(shapeIndex));
+#if DEBUG
+                _entityManager.SetName(entity, NameUtils.GetShapeName(shapeIndex));
+#endif
+            }
+
+            created.Dispose();
+            _entityManager.DestroyEntity(prototype);
+        }
+
+        private void Rebind(ref LevelFrameState state)
+        {
+            var handle = _world.GetOrCreateSystem<RenderInstancesSystem>();
+            ref var system = ref _world.Unmanaged.GetUnsafeSystemRef<RenderInstancesSystem>(handle);
+            system.Init(_entities, ref state);
+        }
+        public void Dispose()
+        {
+            if (!_entities.IsCreated) return;
+
+            if (_world.IsCreated) _entityManager.DestroyEntity(_entities);
+            _entities.Dispose();
+        }
+
+        // Force zero shapes to render immediately - see LevelPlayer.ClearFrame.
+        // RenderInstancesSystem reads the counts fresh every PresentationSystemGroup tick (no cached
+        // state of its own), so zeroing them here hides whatever was on screen; the next
+        // LevelFrameStateBuilder.Build recomputes them from the real simulated frame as usual.
+        public void Clear(ref LevelFrameState state)
+        {
+            state.FrameIds.ShapeOpaqueCount = 0;
+            state.FrameIds.ShapeTransparentCount = 0;
+        }
+
+        private Entity CreatePrototypeEntity(bool opaque)
+        {
+            var material = opaque ? _materialOpaque : _materialTransparent;
+            var desc = new RenderMeshDescription(ShadowCastingMode.Off);
+            var renderMeshArray = new RenderMeshArray(new[] { material }, new[] { _fallbackMesh });
+
+            // Both indices point at the single entry above. Nothing renders through the RenderMeshArray
+            // any more - MaterialMeshInfo is overwritten per entity every frame with runtime
+            // BatchMaterialID/BatchMeshID values - but AddComponents needs a valid pair to build the
+            // archetype from, and it is the material here that decides whether DepthSorted_Tag lands.
+            var materialMeshInfo = MaterialMeshInfo.FromRenderMeshArrayIndices(0, 0);
+
+            var prototype = _entityManager.CreateEntity();
+
+            _entityManager.AddComponentData(prototype, new LocalToWorld { Value = new float4x4() });
+            _entityManager.AddComponentData(prototype, ComponentUtils.CreateShapeIndex(FrameIndex.Invalid));
+            _entityManager.AddComponentData(prototype, ComponentUtils.CreateBaseMapUV(defaults.uv));
+            _entityManager.AddComponentData(prototype, ComponentUtils.CreateColorBL(color.white));
+            _entityManager.AddComponentData(prototype, ComponentUtils.CreateColorBR(color.white));
+            _entityManager.AddComponentData(prototype, ComponentUtils.CreateColorTL(color.white));
+            _entityManager.AddComponentData(prototype, ComponentUtils.CreateColorTR(color.white));
+            RenderMeshUtility.AddComponents(prototype, _entityManager, desc, renderMeshArray, materialMeshInfo);
+
+            _entityManager.SetComponentData(prototype, new RenderBounds
+            {
+                Value = new AABB
+                {
+                    Center = _renderBounds.center,
+                    Extents = _renderBounds.extents,
+                },
+            });
+
+            return prototype;
+        }
+    }
+}

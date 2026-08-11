@@ -169,7 +169,7 @@ namespace BH.Services.GameEditor.Settings
         [field: SerializeField] public Color ColliderDimColor { get; private set; } = new(0.6f, 0.6f, 0.6f, 1f);
         [field: SerializeField] public Color ColliderSelectedColor { get; private set; } = new(1f, 0.85f, 0.2f, 1f);
 
-        // Used by read-only collider previews (InspectorTextureView's collision preview,
+        // Used by read-only collider previews (InspectorShapeView's collision preview,
         // ColliderSelectorView's grid cells) — a light fill so tiny triangles stay legible,
         // ColliderDimColor is reused for the outline to match the full collider editor's look.
         [field: SerializeField] public Color ColliderPreviewFillColor { get; private set; } = new(0.6f, 0.6f, 0.6f, 0.35f);

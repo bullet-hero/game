@@ -34,10 +34,10 @@ breaks undo/redo.
 - **`Level`** (`BH.SDK.Models`) — the persisted/serialized model (what gets saved to disk).
 - **`LevelMeta`** — persisted level metadata (name, description) — separate from `Level` itself.
 - **`LevelState`** — the runtime/native-collection mirror (`NativeListedHashMap`s, `Frame2Id`
-  interval index, `TextureInstances`, ...) that `GamePlayer`'s jobs actually read every frame.
+  interval index, `ShapeInstances`, ...) that `GamePlayer`'s jobs actually read every frame.
 
 Most operations must keep both in sync in one atomic step (see `OpLevelObjectSpan`'s
-`Frame2Id` remove+re-add, `OpLevelAddTextureResource`'s `TextureInstances.AddTexture` alongside the
+`Frame2Id` remove+re-add, `OpLevelAddTextureResource`'s `ShapeInstances.AddTexture` alongside the
 `Level.Resources.Textures.Add`). `LevelStateBuilder` (`Core`, injected as `StateBuilder` on every
 operation via `Construct`) is what actually builds/adds/removes `LevelState` entries for a whole
 object (`AddObject`/`RemoveObject`) — reach for it before hand-rolling native-collection writes.
@@ -184,7 +184,7 @@ Reach past the bases above when an edit touches more than one field/target atomi
 custom state bookkeeping the bases don't model:
 - `OpLevelDeleteObject`, `OpLevelChangeObjectType` — whole-object remove/replace via
   `StateBuilder.AddObject`/`RemoveObject`.
-- `OpLevelObjectColliderId` — needs `levelState.TextureInstances.Colliders` updated in lockstep with
+- `OpLevelObjectColliderId` — needs `levelState.ShapeInstances.Colliders` updated in lockstep with
   the model field; `EditObjectOperation` has no hook for a side-channel state write like that.
 - `OpLevelObjectPrefabId` — none of null→X / X→Y / X→null is a plain field swap: it calls
   `PrefabMaterializer.MaterializePlacement`/`DestroyPlacement` to build/tear down the placement's

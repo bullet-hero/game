@@ -26,8 +26,8 @@ namespace BH.Core.Utils
         public const int Object_AnchorMin =    0x0105;
         public const int Object_AnchorMax =    0x0106;
         public const int Object_Pivot =        0x0107;
-        public const int Object_TextureColor = 0x0108;
-        public const int Object_TextureUV =    0x0109;
+        public const int Object_ShapeColor = 0x0108;
+        public const int Object_ShapeUV =    0x0109;
         public const int Object_TextColor =    0x010A;
         public const int Object_TextFontSize = 0x010B;
         // The two below are not keyframe tracks - nothing on them is authored. The text job draws

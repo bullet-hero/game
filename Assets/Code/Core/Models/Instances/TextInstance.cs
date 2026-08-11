@@ -23,7 +23,7 @@ namespace BH.Core.Models.Instances
         public TextInstance(TextObject textObj)
         {
             // textureId => (user-defined) -3, -2, -1 | 0, 1, 2, 3 (game-defined)
-            // textureIndex = textureId >= 0 ? textureId : <count of game-defined textures> - textureId - 1
+            // shapeIndex = textureId >= 0 ? textureId : <count of game-defined textures> - textureId - 1
             // FontResourceId = textObj.FontResourceId >= 0 ? textObj.FontResourceId
             // : settings.FontPresets.Count - textObj.FontResourceId - 1;
             FontResourceId = textObj.FontResourceId;

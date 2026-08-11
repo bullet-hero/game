@@ -11,7 +11,7 @@ namespace BH.Services.GameEditor.Models
     // exact number of dashes an offset needs is one lower half the time. An offset-derived count
     // crosses an integer boundary once per crawled cell - i.e. every 1/MarchingLineSpeed seconds,
     // simultaneously for every line on screen, since they all share one offset - and each crossing
-    // sent MarchingLinesPool.Resize through AddInframeTexture/RemoveInframeTexture for every line at
+    // sent MarchingLinesPool.Resize through AddInframeShape/RemoveInframeShape for every line at
     // once. With a large selection that is thousands of LevelState add/removes landing in a single
     // frame, on a strict beat. Holding the count at the offset-independent maximum costs one
     // degenerate (zero-length, invisible) dash per line and removes the churn entirely.

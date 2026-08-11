@@ -18,13 +18,14 @@ MonoBehaviour:
   <VisualPivot>k__BackingField:
     x: 0.5
     y: 0.35557
-  _triangles:
-  - point1:
-      x: -0.00000002523679
-      y: 0.5773505
-    point2:
-      x: -0.5000001
-      y: -0.2886753
-    point3:
-      x: 0.5000003
-      y: -0.2886753
+  _vertices:
+  - x: -2.52368e-08
+    y: 0.57735
+  - x: -0.5
+    y: -0.288675
+  - x: 0.5
+    y: -0.288675
+  _indices:
+  - 0
+  - 1
+  - 2

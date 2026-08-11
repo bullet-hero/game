@@ -50,7 +50,8 @@ namespace BH.Core
 
         public void Create(ref LevelState levelState)
         {
-            levelState = new LevelState(_resourceSettings, _gameResources, _registryManager.Textures);
+            levelState = new LevelState(_resourceSettings, _gameResources, _registryManager.Textures,
+                _registryManager.ShapeMeshes);
             levelState.Themes.AddGameDefined(_gameResources.ThemeMatrixPresets);
             levelState.EffectInstances.AddGameDefined(_gameResources.EffectDataPresets);
         }
@@ -69,7 +70,7 @@ namespace BH.Core
             levelState.PostProcessing.Add(srcLevel.Game.PostProcessingEvents, framerate);
             
             levelState.Themes.AddUserDefined(srcLevel.Resources.Themes, srcLevel.Game.Events.Themes, framerate);
-            levelState.TextureInstances.AddUserDefined(srcLevel.Resources, textureRegistry);
+            levelState.ShapeInstances.AddUserDefined(srcLevel.Resources, textureRegistry, _registryManager.ShapeMeshes);
             levelState.EffectInstances.AddUserDefined(srcLevel.Resources, textureRegistry, framerate);
             
             AddObjects(srcLevel, ref levelState, framerate);
@@ -86,7 +87,7 @@ namespace BH.Core
             RemoveObjects(ref levelState);
             
             levelState.EffectInstances.RemoveUserDefined(srcLevel.Resources);
-            levelState.TextureInstances.RemoveUserDefined(srcLevel.Resources);
+            levelState.ShapeInstances.RemoveUserDefined(srcLevel.Resources);
             levelState.Themes.RemoveUserDefined(srcLevel.Resources.Themes);
             
             levelState.PostProcessing.Clear();
@@ -102,19 +103,19 @@ namespace BH.Core
             levelState.Instances.AddInframe(objectId, ObjectType.RectObject, visible, transform);
         }
         
-        public void AddInframeTexture(ObjectId objectId, ObjectId parentObjectId, bool visible,
+        public void AddInframeShape(ObjectId objectId, ObjectId parentObjectId, bool visible,
             TextureResourceId textureResourceId, RectTransform2D transform, float4 color, ref LevelState levelState)
         {
             levelState.Ids.AddInframe(objectId, parentObjectId);
-            levelState.Instances.AddInframe(objectId, ObjectType.TextureObject, visible, transform);
-            levelState.TextureInstances.AddInframe(objectId, textureResourceId, color);
+            levelState.Instances.AddInframe(objectId, ObjectType.ShapeObject, visible, transform);
+            levelState.ShapeInstances.AddInframe(objectId, textureResourceId, color);
         }
-        public void AddInframeTexture(ObjectId objectId, ObjectId parentObjectId, bool visible,
+        public void AddInframeShape(ObjectId objectId, ObjectId parentObjectId, bool visible,
             TextureResourceId textureResourceId, RectTransform2D transform, float4x4 colors, ref LevelState levelState)
         {
             levelState.Ids.AddInframe(objectId, parentObjectId);
-            levelState.Instances.AddInframe(objectId, ObjectType.TextureObject, visible, transform);
-            levelState.TextureInstances.AddInframe(objectId, textureResourceId, colors);
+            levelState.Instances.AddInframe(objectId, ObjectType.ShapeObject, visible, transform);
+            levelState.ShapeInstances.AddInframe(objectId, textureResourceId, colors);
         }
         
         public void AddInframeEffect(ObjectId objectId, ObjectId parentObjectId, EffectId effectId, bool visible, FixedBitArray64 dirtyMask,
@@ -141,11 +142,11 @@ namespace BH.Core
             levelState.Ids.RemoveInframe(objectId);
             levelState.Instances.Remove(objectId);
         }
-        public void RemoveInframeTexture(ObjectId objectId, ref LevelState levelState)
+        public void RemoveInframeShape(ObjectId objectId, ref LevelState levelState)
         {
             levelState.Ids.RemoveInframe(objectId);
             levelState.Instances.Remove(objectId);
-            levelState.TextureInstances.Remove(objectId);
+            levelState.ShapeInstances.Remove(objectId);
         }
         public void RemoveInframeEffect(ObjectId objectId, EffectId effectId, ref LevelState levelState)
         {
@@ -181,9 +182,18 @@ namespace BH.Core
 
             switch (obj)
             {
-                case TextureObject textureObject:
-                    levelState.Instances.AddDefault(textureObject, ObjectType.TextureObject, framerate);
-                    levelState.TextureInstances.AddDefault(textureObject, framerate);
+                case ShapeObject shapeObject:
+                    levelState.Instances.AddDefault(shapeObject, ObjectType.ShapeObject, framerate);
+                    // Resolved here rather than per frame because the pool an object renders from
+                    // is fixed for its whole lifetime. It has to run AFTER the theme groups are
+                    // built - a ThemeRef colour is only decidable against the real matrices, and
+                    // Level.Resources.Themes alone would miss every game-defined theme.
+                    var shapeIndex = shapeObject.TextureResourceId.value - TextureResourceId.MinGameDefinedValue;
+                    var textureOpaque = _gameResources.ShapeMeshes != null
+                                        && _gameResources.ShapeMeshes.IsTextureOpaque(shapeIndex);
+                    var isOpaque = ShapeShaderResolver.ResolveOpaque(shapeObject, textureOpaque,
+                        levelState.Themes.Matrices);
+                    levelState.ShapeInstances.AddDefault(shapeObject, framerate, isOpaque);
                     break;
                 case EffectObject effectObject:
                     levelState.Instances.AddDefault(effectObject, ObjectType.EffectObject, framerate);
@@ -208,9 +218,9 @@ namespace BH.Core
         {
             switch (levelState.Instances.ObjectTypes[objectId])
             {
-                case ObjectType.TextureObject:
+                case ObjectType.ShapeObject:
                     levelState.Instances.Remove(objectId);
-                    levelState.TextureInstances.Remove(objectId);
+                    levelState.ShapeInstances.Remove(objectId);
                     break;
                 case ObjectType.EffectObject:
                     levelState.Instances.Remove(objectId);

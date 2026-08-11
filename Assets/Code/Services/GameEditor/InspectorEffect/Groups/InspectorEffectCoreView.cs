@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Threading;
 using BH.Core.Services;
 using BH.GameEditor;
@@ -28,7 +28,7 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
     /// EffectData.Core group - Render/Loop/ParticleCount/LifetimeBounds/ParticlePivot/
     /// TextureResourceId. LifetimeBounds and ParticlePivot are plain IVector2 on the SDK side
     /// (ParticlePivot via the Alignment wrapper) so they reuse Vector2ValueView unmodified, same
-    /// as Position/Scale/etc. keyframes. TextureResourceId mirrors InspectorTextureView's own
+    /// as Position/Scale/etc. keyframes. TextureResourceId mirrors InspectorShapeView's own
     /// texture-id button + preview. Bound by EffectId (resolved to EffectData via
     /// Level.Resources.Effects) rather than EffectObject - EffectData is a shared resource, not
     /// per-object-instance data - see InspectorEffectView (tab root) for the Bind/Unbind
@@ -131,9 +131,9 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
             _textureId.text = $"TextureId={effectData.Core.TextureResourceId.value}";
             if (_registryManager.Textures.Indexes.TryGetValue(effectData.Core.TextureResourceId, out var entry))
             {
-                var uv = entry.Item3;
+                var uv = entry.UV;
                 _texturePreview.image = null;
-                _texturePreview.image = entry.Item2;
+                _texturePreview.image = entry.Texture;
                 _texturePreview.uv = new Rect(uv.z, uv.w, uv.x, uv.y);
             }
             else
@@ -205,7 +205,7 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
         {
             if (!IsBind || !TryGetEffectData(out var effectData) || textureResourceId == effectData.Core.TextureResourceId) return;
 
-            var uv = _registryManager.Textures.Indexes.TryGetValue(textureResourceId, out var entry) ? entry.Item3 : default;
+            var uv = _registryManager.Textures.Indexes.TryGetValue(textureResourceId, out var entry) ? entry.UV : default;
 
             // Bespoke LevelEditorOperation (not EditEffectResourceOperation<TValue>, see its own
             // comment) - no ApplyTo to reuse, so deferred mode just writes both fields on the draft

@@ -24,7 +24,7 @@ namespace BH.Services.GameEditor.Inspector
         private readonly CompositeDisposable _disposables;
 
         private readonly InspectorRectView _rectView;
-        private readonly InspectorTextureView _textureView;
+        private readonly InspectorShapeView _shapeView;
         private readonly InspectorObjectEffectView _effectView;
         private readonly InspectorTextView _textView;
         private readonly InspectorPrefabView _prefabView;
@@ -47,7 +47,7 @@ namespace BH.Services.GameEditor.Inspector
             _disposables = new CompositeDisposable(8);
 
             _rectView = new InspectorRectView(editor, operationPool, editorSettings, gameData, selection, parentSelectorView, prefabModeService, panels, spanContext, root);
-            _textureView = new InspectorTextureView(editor, operationPool, editorSettings, gameData, registryManager,
+            _shapeView = new InspectorShapeView(editor, operationPool, editorSettings, gameData, registryManager,
                 gameResources, textureSelectorView, colliderSelectorView, root);
             _effectView = new InspectorObjectEffectView(editor, operationPool, editorSettings, gameData,
                 registryManager, textureSelectorView, effectSelectorView, panels, root);
@@ -69,13 +69,13 @@ namespace BH.Services.GameEditor.Inspector
             UpdateSelectionVisibility(_selection.SelectedCount > 0);
 
             _rectView.Initialize();
-            _textureView.Initialize();
+            _shapeView.Initialize();
             _effectView.Initialize();
             _textView.Initialize();
             _prefabView.Initialize();
 
             _rectView.AddTo(_disposables);
-            _textureView.AddTo(_disposables);
+            _shapeView.AddTo(_disposables);
             _effectView.AddTo(_disposables);
             _textView.AddTo(_disposables);
             _prefabView.AddTo(_disposables);
@@ -139,10 +139,10 @@ namespace BH.Services.GameEditor.Inspector
                     _rectView.Bind(obj);
                     break;
                 }
-                case ObjectType.TextureObject:
+                case ObjectType.ShapeObject:
                 {
                     _rectView.Bind(obj);
-                    _textureView.Bind((TextureObject)obj);
+                    _shapeView.Bind((ShapeObject)obj);
                     break;
                 }
                 case ObjectType.EffectObject:
@@ -170,7 +170,7 @@ namespace BH.Services.GameEditor.Inspector
         {
             _textView.Unbind();
             _effectView.Unbind();
-            _textureView.Unbind();
+            _shapeView.Unbind();
             _prefabView.Unbind();
             _rectView.Unbind();
         }

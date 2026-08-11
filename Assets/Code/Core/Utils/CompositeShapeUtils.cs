@@ -41,44 +41,14 @@ namespace BH.Core.Utils
         {
             var result = new List<TriangleColliderState>(polygons.Length * 3);
             
+            // This used to be a switch over counts 3..8 with no default case, so PhysicsComposer
+            // handing back any larger convex piece dropped it on the floor - no exception, no log,
+            // just a shape missing a chunk that only turned up by looking at it. The loop below is
+            // the same fan the six cases spelled out, for any count.
             foreach (var polygon in polygons)
             {
-                switch (polygon.count)
-                {
-                    case 3:
-                        AddTriangle(polygon.vertices, 1, 2, 0);
-                        break;
-                    case 4:
-                        AddTriangle(polygon.vertices, 1, 2, 0);
-                        AddTriangle(polygon.vertices, 2, 3, 0);
-                        break;
-                    case 5:
-                        AddTriangle(polygon.vertices, 1, 2, 0);
-                        AddTriangle(polygon.vertices, 2, 3, 0);
-                        AddTriangle(polygon.vertices, 3, 4, 0);
-                        break;
-                    case 6:
-                        AddTriangle(polygon.vertices, 1, 2, 0);
-                        AddTriangle(polygon.vertices, 2, 3, 0);
-                        AddTriangle(polygon.vertices, 3, 4, 0);
-                        AddTriangle(polygon.vertices, 4, 5, 0);
-                        break;
-                    case 7:
-                        AddTriangle(polygon.vertices, 1, 2, 0);
-                        AddTriangle(polygon.vertices, 2, 3, 0);
-                        AddTriangle(polygon.vertices, 3, 4, 0);
-                        AddTriangle(polygon.vertices, 4, 5, 0);
-                        AddTriangle(polygon.vertices, 5, 6, 0);
-                        break;
-                    case 8:
-                        AddTriangle(polygon.vertices, 1, 2, 0);
-                        AddTriangle(polygon.vertices, 2, 3, 0);
-                        AddTriangle(polygon.vertices, 3, 4, 0);
-                        AddTriangle(polygon.vertices, 4, 5, 0);
-                        AddTriangle(polygon.vertices, 5, 6, 0);
-                        AddTriangle(polygon.vertices, 6, 7, 0);
-                        break;
-                }
+                for (var i = 1; i + 1 < polygon.count; i++)
+                    AddTriangle(polygon.vertices, i, i + 1, 0);
             }
 
             return result;
@@ -88,8 +58,16 @@ namespace BH.Core.Utils
                 var point1 = vertices[index1];
                 var point2 = vertices[index2];
                 var point3 = vertices[index3];
-                var triangle = new TriangleColliderState(point1, point2, point3);
-                result.Add(triangle);
+
+                // Emitted counter-clockwise regardless of how the composer wound the source polygon.
+                // Collision does not care - it tests containment, not facing - but the same triangles
+                // become a render mesh now, and a back-facing one is culled away entirely. The NOT
+                // operation behind every _T ring reverses its inner loop, so without this half of
+                // every outline would be invisible.
+                if (ShapeMeshUtils.SignedDoubleArea(point1, point2, point3) < 0f)
+                    (point2, point3) = (point3, point2);
+
+                result.Add(new TriangleColliderState(point1, point2, point3));
             }
         }
 

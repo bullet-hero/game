@@ -15,19 +15,22 @@ MonoBehaviour:
   _desktop:
     _recommended:
       Instances: 1024
-      Textures: 1024
+      ShapesOpaque: 768
+      ShapesTransparent: 512
       Effects: 32
       Texts: 32
       Tracks: 16
     _absoluteMax:
       Instances: 65536
-      Textures: 65536
+      ShapesOpaque: 49152
+      ShapesTransparent: 32768
       Effects: 2048
       Texts: 2048
       Tracks: 16
     _bytesPerElement:
       Instances: 256
-      Textures: 1024
+      ShapesOpaque: 1024
+      ShapesTransparent: 1024
       Effects: 16384
       Texts: 4096
       Tracks: 2048
@@ -36,19 +39,22 @@ MonoBehaviour:
   _mobile:
     _recommended:
       Instances: 4096
-      Textures: 4096
+      ShapesOpaque: 3072
+      ShapesTransparent: 2048
       Effects: 32
       Texts: 32
       Tracks: 16
     _absoluteMax:
       Instances: 16384
-      Textures: 16384
+      ShapesOpaque: 12288
+      ShapesTransparent: 8192
       Effects: 1024
       Texts: 1024
       Tracks: 16
     _bytesPerElement:
       Instances: 256
-      Textures: 1024
+      ShapesOpaque: 1024
+      ShapesTransparent: 1024
       Effects: 16384
       Texts: 4096
       Tracks: 2048

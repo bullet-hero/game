@@ -73,7 +73,7 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
 
         public void Bind(RectObject obj, int frame)
         {
-            var list = ((TextureObject)obj).UVs;
+            var list = ((ShapeObject)obj).UVs;
             var index = FindIndexByFrame(list, frame);
             if (index < 0) return;
 
@@ -111,7 +111,7 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
             var (ox, oy) = _offset.GetValue();
             var keyframe = new UVKey(new Vector2Value(tx, ty), new Vector2Value(ox, oy), _frame, _ease);
 
-            var operation = _operationPool.Get<OpKeyTextureUVValue>();
+            var operation = _operationPool.Get<OpKeyShapeUVValue>();
             operation.Init(_objectId, _frame, keyframe);
             _editor.Execute(operation, _gameData);
         }

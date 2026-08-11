@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -85,15 +85,16 @@ namespace BH.Services.GameEditor.Services
             if (!_gameData.Level.Resources.Textures.TryGetValue(textureResourceId, out var resource)) return false;
 
             _registryManager.RemoveUserTexture(textureResourceId);
-            _gameData.LevelState.TextureInstances.RemoveTexture(textureResourceId);
+            _gameData.LevelState.ShapeInstances.RemoveTexture(textureResourceId);
             if (!await _registryManager.AddUserTexture(resource, _gameData.ResourceContext, token)) return false;
 
             // RemoveUserTexture/AddUserTexture re-register the resource under a fresh
             // BatchMaterialID (same TextureResourceId, different underlying Material) - without
             // re-syncing ResourceId2MaterialId/ResourceId2DefaultUV here, BuildInstancesJob would
             // keep reading the now-unregistered material id every frame (see TextureRegistry.Register
-            // and TextureInstancesGroup's own doc comment).
-            _gameData.LevelState.TextureInstances.AddTexture(textureResourceId, _registryManager.Textures);
+            // and ShapeInstancesGroup's own doc comment).
+            _gameData.LevelState.ShapeInstances.AddTexture(textureResourceId, _registryManager.Textures,
+                _registryManager.ShapeMeshes);
             return true;
         }
 

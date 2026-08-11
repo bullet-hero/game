@@ -47,7 +47,7 @@ namespace BH.Services.GameEditor.Services
     /// mode instead of always-4. Runs regardless of pause (BaseInframeService), same as the
     /// selection border - only the ABILITY TO DRAG is gated on pause, by GizmosInputService.
     ///
-    /// Handles are parented to the selected object itself (LevelStateBuilder.AddInframeTexture's
+    /// Handles are parented to the selected object itself (LevelStateBuilder.AddInframeShape's
     /// parentId), exactly like MarchingLinesPool's dashes - the engine's own
     /// BuildInstancesJob/BuildInstancesParentingJob compose their world transforms automatically,
     /// so this class only ever needs to think in the object's own LOCAL space, and
@@ -263,35 +263,35 @@ namespace BH.Services.GameEditor.Services
 
             var shaftXLayer = _layers.Get();
             var shaftX = _idPool.Get();
-            _builder.AddInframeTexture(shaftX, parentId, true, TextureResourceId.Square,
+            _builder.AddInframeShape(shaftX, parentId, true, TextureResourceId.Square,
                 GizmosShapeFactory.BuildAxisShaft(origin, new float2(1f, 0f), shaftXLayer, sizeMultiplier),
                 AxisColor(true, anchorPoint), ref levelState);
             list.Add(new GizmoHandleInstance(shaftX, GizmoHandlePart.ShaftX, anchorPoint, shaftXLayer));
 
             var headXLayer = _layers.Get();
             var headX = _idPool.Get();
-            _builder.AddInframeTexture(headX, parentId, true, TextureResourceId.Triangle,
+            _builder.AddInframeShape(headX, parentId, true, TextureResourceId.Triangle,
                 GizmosShapeFactory.BuildAxisArrowHead(origin, new float2(1f, 0f), headXLayer, sizeMultiplier),
                 AxisColor(true, anchorPoint), ref levelState);
             list.Add(new GizmoHandleInstance(headX, GizmoHandlePart.AxisX, anchorPoint, headXLayer));
 
             var shaftYLayer = _layers.Get();
             var shaftY = _idPool.Get();
-            _builder.AddInframeTexture(shaftY, parentId, true, TextureResourceId.Square,
+            _builder.AddInframeShape(shaftY, parentId, true, TextureResourceId.Square,
                 GizmosShapeFactory.BuildAxisShaft(origin, new float2(0f, 1f), shaftYLayer, sizeMultiplier),
                 AxisColor(false, anchorPoint), ref levelState);
             list.Add(new GizmoHandleInstance(shaftY, GizmoHandlePart.ShaftY, anchorPoint, shaftYLayer));
 
             var headYLayer = _layers.Get();
             var headY = _idPool.Get();
-            _builder.AddInframeTexture(headY, parentId, true, TextureResourceId.Triangle,
+            _builder.AddInframeShape(headY, parentId, true, TextureResourceId.Triangle,
                 GizmosShapeFactory.BuildAxisArrowHead(origin, new float2(0f, 1f), headYLayer, sizeMultiplier),
                 AxisColor(false, anchorPoint), ref levelState);
             list.Add(new GizmoHandleInstance(headY, GizmoHandlePart.AxisY, anchorPoint, headYLayer));
 
             var centerLayer = _layers.Get();
             var center = _idPool.Get();
-            _builder.AddInframeTexture(center, parentId, true, TextureResourceId.Square,
+            _builder.AddInframeShape(center, parentId, true, TextureResourceId.Square,
                 GizmosShapeFactory.BuildCenterHandle(origin, centerLayer, sizeMultiplier),
                 CenterColor(anchorPoint), ref levelState);
             list.Add(new GizmoHandleInstance(center, GizmoHandlePart.Center, anchorPoint, centerLayer));
@@ -319,7 +319,7 @@ namespace BH.Services.GameEditor.Services
 
             var layer = _layers.Get();
             var ring = _idPool.Get();
-            _builder.AddInframeTexture(ring, parentId, true, TextureResourceId.Circle_T16,
+            _builder.AddInframeShape(ring, parentId, true, TextureResourceId.Circle_T16,
                 GizmosShapeFactory.BuildRotationRing(origin, layer, sizeMultiplier),
                 _settings.GizmoRotationColor.ToFloat4(), ref levelState);
             list.Add(new GizmoHandleInstance(ring, GizmoHandlePart.Ring, AnchorPoint.None, layer));
@@ -341,35 +341,35 @@ namespace BH.Services.GameEditor.Services
 
             var shaftXLayer = _layers.Get();
             var shaftX = _idPool.Get();
-            _builder.AddInframeTexture(shaftX, parentId, true, TextureResourceId.Square,
+            _builder.AddInframeShape(shaftX, parentId, true, TextureResourceId.Square,
                 GizmosShapeFactory.BuildScaleShaft(origin, new float2(1f, 0f), shaftXLayer, sizeMultiplier),
                 _settings.GizmoAxisXColor.ToFloat4(), ref levelState);
             list.Add(new GizmoHandleInstance(shaftX, GizmoHandlePart.ShaftX, AnchorPoint.None, shaftXLayer));
 
             var boxXLayer = _layers.Get();
             var boxX = _idPool.Get();
-            _builder.AddInframeTexture(boxX, parentId, true, TextureResourceId.Square,
+            _builder.AddInframeShape(boxX, parentId, true, TextureResourceId.Square,
                 GizmosShapeFactory.BuildScaleHandleBox(origin, new float2(1f, 0f), boxXLayer, sizeMultiplier),
                 _settings.GizmoAxisXColor.ToFloat4(), ref levelState);
             list.Add(new GizmoHandleInstance(boxX, GizmoHandlePart.AxisX, AnchorPoint.None, boxXLayer));
 
             var shaftYLayer = _layers.Get();
             var shaftY = _idPool.Get();
-            _builder.AddInframeTexture(shaftY, parentId, true, TextureResourceId.Square,
+            _builder.AddInframeShape(shaftY, parentId, true, TextureResourceId.Square,
                 GizmosShapeFactory.BuildScaleShaft(origin, new float2(0f, 1f), shaftYLayer, sizeMultiplier),
                 _settings.GizmoAxisYColor.ToFloat4(), ref levelState);
             list.Add(new GizmoHandleInstance(shaftY, GizmoHandlePart.ShaftY, AnchorPoint.None, shaftYLayer));
 
             var boxYLayer = _layers.Get();
             var boxY = _idPool.Get();
-            _builder.AddInframeTexture(boxY, parentId, true, TextureResourceId.Square,
+            _builder.AddInframeShape(boxY, parentId, true, TextureResourceId.Square,
                 GizmosShapeFactory.BuildScaleHandleBox(origin, new float2(0f, 1f), boxYLayer, sizeMultiplier),
                 _settings.GizmoAxisYColor.ToFloat4(), ref levelState);
             list.Add(new GizmoHandleInstance(boxY, GizmoHandlePart.AxisY, AnchorPoint.None, boxYLayer));
 
             var centerLayer = _layers.Get();
             var center = _idPool.Get();
-            _builder.AddInframeTexture(center, parentId, true, TextureResourceId.Square,
+            _builder.AddInframeShape(center, parentId, true, TextureResourceId.Square,
                 GizmosShapeFactory.BuildScaleCenterHandle(origin, centerLayer, sizeMultiplier),
                 _settings.GizmoCenterColor.ToFloat4(), ref levelState);
             list.Add(new GizmoHandleInstance(center, GizmoHandlePart.Center, AnchorPoint.None, centerLayer));
@@ -427,7 +427,7 @@ namespace BH.Services.GameEditor.Services
         {
             foreach (var handle in handles)
             {
-                _builder.RemoveInframeTexture(handle.InframeId, ref levelState);
+                _builder.RemoveInframeShape(handle.InframeId, ref levelState);
                 _idPool.Return(handle.InframeId);
                 _layers.Release(handle.Layer);
             }

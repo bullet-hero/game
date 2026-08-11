@@ -52,12 +52,12 @@ straight into `Ids` — the `NativeArray` overload of `NativeTreeExtensions.Quer
 at all — then copies only what fits and records the exact demand into `Counts`' `Required*` slots.
 Each dense per-type index space is clamped separately; an object that doesn't fit gets
 `FrameIndex.Invalid` written into its `Index2XIndex` slot, and `BuildInstancesJob`/
-`BuildInstancesParentingJob` skip those. Any new consumer of `Index2TextureIndex`/`Index2EffectIndex`/
+`BuildInstancesParentingJob` skip those. Any new consumer of `Index2ShapeIndex`/`Index2EffectIndex`/
 `Index2TextIndex` must check for `FrameIndex.Invalid` too.
 
-**`RenderInstancesSystem` caches `IdsFrameGroup`/`TextureInstancesFrameGroup` by value** (the only
+**`RenderInstancesSystem` caches `IdsFrameGroup`/`ShapeInstancesFrameGroup` by value** (the only
 place in the codebase that does) — after any reallocation it would read freed native memory, so
-`TexturesProvider.EnsureCapacity` rebinds it unconditionally whenever anything changed
+`ShapesProvider.EnsureCapacity` rebinds it unconditionally whenever anything changed
 (`FrameCapacityChange.Any`). Keep that invariant if you add another by-value holder.
 
 ## Per-frame pipeline (read this before touching any Build/Render job)
@@ -80,7 +80,7 @@ returning):
 3. Phase C: `BuildInstancesParentingJob` runs after `BuildInstancesJob` (needs its local
    transforms, so only when `HasIds`) — walks each instance's parent chain and writes global
    transforms/visibility, and as a phone-perf special case also writes
-   `TextureMatrices`/`TextureVisibles` inline. `// TODO found a way to parallelize jobs` marks this
+   `ShapeMatrices`/`ShapeVisibles` inline. `// TODO found a way to parallelize jobs` marks this
    as intentionally conservative sequencing — don't reorder without re-checking the data
    dependencies above.
 
@@ -90,8 +90,8 @@ returning):
 `OverlapDetectionProvider.ForceUpdateData` (only when `FramePlayerData.Collision` is set).
 **Textures have no apply call here** — texture rendering is driven separately every
 `PresentationSystemGroup` tick by the DOTS `RenderInstancesSystem`, which reads
-`LevelFrameState.FrameTextureInstances`/`FrameIds` directly via a reference stashed by
-`TexturesProvider`.
+`LevelFrameState.FrameShapeInstances`/`FrameIds` directly via a reference stashed by
+`ShapesProvider`.
 
 - `LevelFrameState.cs` — the per-frame "blackboard": native containers sized from a
   `FrameCapacities` and reused every frame (no per-frame allocation; they are only ever resized
@@ -118,7 +118,7 @@ a literal value, resolved against this matrix by index. This is why all three jo
   OptimizeFor.Performance)] #endif` — copy this attribute verbatim for any new job. Two files have
   it **commented out**, not just gated: `BuildInstancesJob` (`// TODO fix bug with visual effects,
   it disable by itself because burst compiler (see EffectMath.SetEffect)`) and
-  `RenderTextureInstancesChunkJob` (no reason given) — check before assuming Burst is live there.
+  `RenderShapeInstancesChunkJob` (no reason given) — check before assuming Burst is live there.
 - **Models/** — plain data types: root-level (`AABB2D`, `CircleCollisionData`, `CollisionResult`,
   `LevelPlayerInfo`, `PlayerFrameData`, `TextFrameData`), `Audio/` (`AudioProperties`,
   `TrackTimeControl`), `Effects/` (`EffectCommandBuffer`, `EffectControlData`, `EffectProperties`,
@@ -151,8 +151,8 @@ a literal value, resolved against this matrix by index. This is why all three jo
 
 ## Central services (Providers/ — read these before touching the Apply step)
 
-- **`TexturesProvider`** — sets up the DOTS side: instantiates `FrameCapacities.Textures` render entities
-  from one prototype entity, tags each with a `TextureInstanceIndexComponent` (dense index), then
+- **`ShapesProvider`** — sets up the DOTS side: instantiates `FrameCapacities.Textures` render entities
+  from one prototype entity, tags each with a `ShapeInstanceIndexComponent` (dense index), then
   hands the entity array + a `LevelFrameState` reference to `RenderInstancesSystem.Init`. Read this
   together with `RenderInstancesSystem` — it's the bridge from job-based simulation into DOTS
   presentation.
@@ -160,12 +160,12 @@ a literal value, resolved against this matrix by index. This is why all three jo
   (`[UpdateInGroup(typeof(PresentationSystemGroup))]`); everything else in this folder schedules
   `Unity.Jobs` by hand and `.Complete()`s synchronously, this one runs automatically every ECS frame
   once `Init` has been called. Silently no-ops until then. Owns an `EntityQuery` over
-  `TextureInstanceIndexComponent` and schedules `RenderTextureInstancesChunkJob` each tick — the
+  `ShapeInstanceIndexComponent` and schedules `RenderShapeInstancesChunkJob` each tick — the
   only one of the three `RenderTextureInstances*Job` variants actually wired into production;
-  `RenderTextureInstancesEntityJob`/`RenderTextureInstancesParallelJob` are earlier perf experiments
+  `RenderShapeInstancesEntityJob`/`RenderShapeInstancesParallelJob` are earlier perf experiments
   (their comments record benchmark numbers) left in the codebase, not dead-obviously but worth
   confirming with the author before extending either.
-- **`EffectsProvider`** — the VFX Graph analog of `TexturesProvider`: pool of
+- **`EffectsProvider`** — the VFX Graph analog of `ShapesProvider`: pool of
   `FrameCapacities.Effects` VFX GameObjects. `Apply` pipeline: `SetEffectsActive` → schedule
   `RenderEffectTransformsJob` over the active `TransformAccessArray` → `UpdateProperties` (push
   changed `EffectProperties`; only re-pushes *all* properties when the pool slot's effect identity
@@ -236,8 +236,8 @@ a literal value, resolved against this matrix by index. This is why all three jo
   `Volume.weight`; `ForceDisabled` mirrors `AudioProvider`'s mute flag / `LevelPlayer.PostProcessingActive`.
 - **`OverlapDetectionProvider`** — player-vs-texture collision entry point,
   `IObservable<CollisionResult> IsCollided`. Also exposes three **static** helpers used elsewhere in
-  the codebase for ad-hoc queries outside the per-frame gameplay path: `CollideTextures(point,
-  radius, ...)`, `CollideTextures(point, ...)` (no radius), `CollideAll(point, ...)` (AABB-contains
+  the codebase for ad-hoc queries outside the per-frame gameplay path: `CollideShapes(point,
+  radius, ...)`, `CollideShapes(point, ...)` (no radius), `CollideAll(point, ...)` (AABB-contains
   across *all* instances, not just textures — used for in-editor picking).
 - **`TextsProvider`** vs **`TextCharacterCache`** — easy to conflate. `TextsProvider` renders
   per-frame `TextObject` instances (pool sized `FrameCapacities.Texts`), driven every `Simulate`.
@@ -281,8 +281,8 @@ every field as `NativeArray<T>(count, Allocator.Persistent)` (or `NativeHashMap`
 disposed field-by-field. They are structure-of-arrays per-object-type frame buffers, indexed by a
 **type-local dense index**, not by `ObjectId` or frame index directly.
 
-- **`IdsFrameGroup`** — the hub. `Counts` (indexed by `RectIndex`/`TextureIndex`/`EffectIndex`/
-  `TextIndex`/`AudioTrackIndex` constants, exposed as `InstanceCount`/`TextureInstanceCount`/..., plus
+- **`IdsFrameGroup`** — the hub. `Counts` (indexed by `RectIndex`/`ShapeIndex`/`EffectIndex`/
+  `TextIndex`/`AudioTrackIndex` constants, exposed as `InstanceCount`/`ShapeInstanceCount`/..., plus
   the five matching `Required*Index` slots holding the pre-clamp demand — see "Frame capacities"),
   `Id2Index`/`ParentFrameIndexes`, the bidirectional `Index2X`/`XIndex2Index` maps translating
   global frame index ↔ each type's dense index space, and the `QueryScratch`/`AudioQueryScratch`
@@ -293,7 +293,7 @@ disposed field-by-field. They are structure-of-arrays per-object-type frame buff
   `CameraTransform`/`CameraVisible` are indexer properties onto the reserved `FrameIndex.Camera`
   slot. Local and Global are deliberately separate arrays, not in-place updated
   (`// 2 array, 2 jobs, parenting requires precalculation in 1 job`).
-- **`TextureInstancesFrameGroup`** / **`EffectInstancesFrameGroup`** / **`TextInstancesFrameGroup`**
+- **`ShapeInstancesFrameGroup`** / **`EffectInstancesFrameGroup`** / **`TextInstancesFrameGroup`**
   / **`AudioFrameGroup`** — per-type payload, each consumed by its matching `Providers/*`, each sized
   by its own `FrameCapacities` family (`Textures`/`Effects`/`Texts`/`Tracks` respectively);
   `InstancesFrameGroup` by `Instances`.
@@ -351,7 +351,7 @@ disposed field-by-field. They are structure-of-arrays per-object-type frame buff
   (`OverlapDetectionProvider`'s result references), `Allocator.Temp` only inside tests /
   `CollisionUtils.GetAABB`'s 4-corner scratch. `[NativeDisableParallelForRestriction]` appears
   wherever a job writes into a type-local dense index different from its `Execute(int index)` loop
-  index (e.g. `BuildInstancesJob` writing `ColliderIds[textureIndex]` while looping `index`).
+  index (e.g. `BuildInstancesJob` writing `ColliderIds[shapeIndex]` while looping `index`).
 - **`struct` vs `class`**: `struct` for anything crossing into Burst/job land or stored in a
   `NativeArray` (models, groups, jobs); `class` reserved for main-thread-only orchestration/provider
   code (`LevelPlayer`, `LevelFrameStateBuilder`, all of `Providers/*` except `RenderInstancesSystem`).
@@ -383,7 +383,7 @@ disposed field-by-field. They are structure-of-arrays per-object-type frame buff
   forward playback. `MaxScrubTime` therefore means "length of the exact zone", not "far/close
   threshold" — `EffectCommandBuffer` holds up to `MaxSegments` of them, since a stop event splits the
   path in two and each half carries its own head and tail.
-- `Providers/TexturesProvider.cs` + `Providers/RenderInstancesSystem.cs` — the job-based-simulation
+- `Providers/ShapesProvider.cs` + `Providers/RenderInstancesSystem.cs` — the job-based-simulation
   → DOTS-presentation bridge; read as a pair.
 - `Providers/PostProcessingProvider.cs` — Volume/VolumeProfile bridge; the `FilmGrainType` →
   `FilmGrainLookup` off-by-one shim and `ColorCurves`' lazy `TextureCurve` rebuild-on-change are easy

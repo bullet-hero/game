@@ -38,7 +38,7 @@ namespace BH.GamePlayer.Jobs
         [ReadOnly] public uint Seed;
         [ReadOnly] public NativeHashMap<ObjectId, ObjectId> Id2ParentId;
         [ReadOnly] public RectInstancesGroup RectInstancesGroup;
-        [ReadOnly] public TextureInstancesGroup TextureInstances;
+        [ReadOnly] public ShapeInstancesGroup ShapeInstances;
         [ReadOnly] public EffectInstancesGroup EffectInstances;
         [ReadOnly] public TextInstancesGroup TextInstances;
         
@@ -50,10 +50,12 @@ namespace BH.GamePlayer.Jobs
         public NativeArray<ColliderId> ColliderIds;
         [NativeDisableParallelForRestriction]
         public NativeArray<int> MaterialIds;
+        [NativeDisableParallelForRestriction] public NativeArray<int> MeshIds;
+        [ReadOnly] public int FallbackMeshId;
         [NativeDisableParallelForRestriction]
-        public NativeArray<float4> TextureUVs;
+        public NativeArray<float4> ShapeUVs;
         [NativeDisableParallelForRestriction]
-        public NativeArray<float4x4> TextureColorMatrices;
+        public NativeArray<float4x4> ShapeColorMatrices;
         
         [NativeDisableParallelForRestriction]
         public NativeArray<EffectControlData> EffectData;
@@ -72,7 +74,7 @@ namespace BH.GamePlayer.Jobs
         
         [ReadOnly] public NativeArray<ObjectId> Ids;
         [ReadOnly] public NativeHashMap<ObjectId, int> Id2Index;
-        [ReadOnly] public NativeArray<int> Index2TextureIndex;
+        [ReadOnly] public NativeArray<int> Index2ShapeIndex;
         [ReadOnly] public NativeArray<int> Index2EffectIndex;
         [ReadOnly] public NativeArray<int> Index2TextIndex;
         
@@ -140,28 +142,33 @@ namespace BH.GamePlayer.Jobs
             
             switch (objectType)
             {
-                case ObjectType.TextureObject:
+                case ObjectType.ShapeObject:
                 {
                     // Invalid means the texture index space was full this frame and this object was
                     // dropped from it (see BuildIdsJob) - nothing to write until the capacity grows.
-                    var textureIndex = Index2TextureIndex[index];
-                    if (textureIndex == FrameIndex.Invalid) break;
+                    var shapeIndex = Index2ShapeIndex[index];
+                    if (shapeIndex == FrameIndex.Invalid) break;
 
-                    var textureId = TextureInstances.Textures[id];
-                    var colliderId = TextureInstances.Colliders[id];
+                    var textureId = ShapeInstances.Textures[id];
+                    var colliderId = ShapeInstances.Colliders[id];
                     
-                    var clrSlice = TextureInstances.ColorStates.GetSlice(id);
-                    var uvSlice = TextureInstances.UVStates.GetSlice(id);
-                    var defaultUV = TextureInstances.ResourceId2DefaultUV[textureId];
+                    var clrSlice = ShapeInstances.ColorStates.GetSlice(id);
+                    var uvSlice = ShapeInstances.UVStates.GetSlice(id);
+                    var defaultUV = ShapeInstances.ResourceId2DefaultUV[textureId];
                     
-                    ColliderIds[textureIndex] = colliderId;
-                    MaterialIds[textureIndex] = TextureInstances.ResourceId2MaterialId[textureId];
+                    ColliderIds[shapeIndex] = colliderId;
+                    // Opaque is resolved per object; until the Auto verdict lands every shape takes
+                    // the transparent path, which is exactly today's behaviour.
+                    MaterialIds[shapeIndex] = ShapeInstances.ResourceId2MaterialId[textureId];
+                    MeshIds[shapeIndex] = ShapeInstances.ResourceId2MeshId.TryGetValue(textureId, out var meshId)
+                        ? meshId
+                        : FallbackMeshId;
                     
-                    TextureUVs[textureIndex] = FrameMath.GetGlobalUV(FrameData.Frame,
-                        FrameData.Time, ref instance, ref uvSlice, src, RandomTracks.Object_TextureUV, defaultUV);
+                    ShapeUVs[shapeIndex] = FrameMath.GetGlobalUV(FrameData.Frame,
+                        FrameData.Time, ref instance, ref uvSlice, src, RandomTracks.Object_ShapeUV, defaultUV);
                     
-                    TextureColorMatrices[textureIndex] = FrameMath.GetGlobalColor4X4(FrameData.Frame,
-                        FrameData.Time, ref instance, ref clrSlice, src, RandomTracks.Object_TextureColor, ref themeThemeRef, defaults.color4x4);
+                    ShapeColorMatrices[shapeIndex] = FrameMath.GetGlobalColor4X4(FrameData.Frame,
+                        FrameData.Time, ref instance, ref clrSlice, src, RandomTracks.Object_ShapeColor, ref themeThemeRef, defaults.color4x4);
                     break;
                 }
                 case ObjectType.EffectObject:

@@ -78,7 +78,7 @@ namespace BH.Services.GameEditor.Inspector
         // default ShowImpl/HideImpl would set an inline style.display on it, which (being higher
         // specificity than USS) permanently overrides whatever class-based show/hide TabView applies
         // when switching tabs away from "Object". No-op here so the tab's own visibility is left
-        // entirely to TabView, exactly like InspectorTextureView already does for its own foldout.
+        // entirely to TabView, exactly like InspectorShapeView already does for its own foldout.
         protected override void ShowImpl() { }
         protected override void HideImpl() { }
     }

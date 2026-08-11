@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using BH.Core.Models;
 using BH.GamePlayer.Models;
 using BH.GamePlayer.Models.Groups;
@@ -16,7 +16,7 @@ namespace BH.GamePlayer
     {
         [ReadOnly] public IdsFrameGroup FrameIds;
         public InstancesFrameGroup FrameInstances;
-        public TextureInstancesFrameGroup FrameTextureInstances;
+        public ShapeInstancesFrameGroup FrameShapeInstances;
         public EffectInstancesFrameGroup FrameEffectInstances;
         public TextInstancesFrameGroup FrameTextInstances;
         public AudioFrameGroup FrameAudio;
@@ -50,7 +50,7 @@ namespace BH.GamePlayer
 
             FrameIds = new IdsFrameGroup(capacities);
             FrameInstances = new InstancesFrameGroup(capacities.Instances);
-            FrameTextureInstances = new TextureInstancesFrameGroup(capacities.Textures);
+            FrameShapeInstances = new ShapeInstancesFrameGroup(capacities.ShapesTotal);
             FrameEffectInstances = new EffectInstancesFrameGroup(capacities.Effects);
             FrameTextInstances = new TextInstancesFrameGroup(capacities.Texts);
             FrameAudio = new AudioFrameGroup(capacities.Tracks);
@@ -89,12 +89,14 @@ namespace BH.GamePlayer
             target = FrameCapacities.Max(target, FrameCapacities.Min);
 
             var instances = target.Instances != Capacities.Instances;
-            var textures = target.Textures != Capacities.Textures;
+            var shapesOpaque = target.ShapesOpaque != Capacities.ShapesOpaque;
+            var shapesTransparent = target.ShapesTransparent != Capacities.ShapesTransparent;
             var effects = target.Effects != Capacities.Effects;
             var texts = target.Texts != Capacities.Texts;
             var tracks = target.Tracks != Capacities.Tracks;
 
-            var change = new FrameCapacityChange(instances, textures, effects, texts, tracks);
+            var change = new FrameCapacityChange(instances, shapesOpaque, shapesTransparent,
+                effects, texts, tracks);
             if (!change.Any) return change;
 
             // FrameIds spans every index space at once (its Index2X/XIndex2Index maps are sized by
@@ -107,10 +109,12 @@ namespace BH.GamePlayer
                 FrameInstances.Dispose();
                 FrameInstances = new InstancesFrameGroup(target.Instances);
             }
-            if (textures)
+            // Either half moving reallocates the shared buffer AND shifts where the transparent
+            // range starts, so this follows change.Shapes rather than one of the two flags.
+            if (change.Shapes)
             {
-                FrameTextureInstances.Dispose();
-                FrameTextureInstances = new TextureInstancesFrameGroup(target.Textures);
+                FrameShapeInstances.Dispose();
+                FrameShapeInstances = new ShapeInstancesFrameGroup(target.ShapesTotal);
             }
             if (effects)
             {
@@ -139,7 +143,7 @@ namespace BH.GamePlayer
 
             FrameIds.Dispose();
             FrameInstances.Dispose();
-            FrameTextureInstances.Dispose();
+            FrameShapeInstances.Dispose();
             FrameEffectInstances.Dispose();
             FrameTextInstances.Dispose();
             FrameAudio.Dispose();

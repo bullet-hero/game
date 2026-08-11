@@ -28,7 +28,7 @@ namespace BH.Services.GameEditor.Models
 
         public void UpdateColor(float4 color, ref LevelState levelState)
         {
-            levelState.TextureInstances.ColorStates[ObjectId, 0] = Color4X4KeyState.GetDefault(color);
+            levelState.ShapeInstances.ColorStates[ObjectId, 0] = Color4X4KeyState.GetDefault(color);
         }
         public void UpdateTransform(float2 pointA, float2 pointB, float thickness, ref LevelState levelState)
         {
@@ -38,12 +38,12 @@ namespace BH.Services.GameEditor.Models
         public void Create(float2 pointA, float2 pointB, float thickness, float4 color, ObjectId parentId,
             LevelStateBuilder builder, ref LevelState levelState)
         {
-            builder.AddInframeTexture(ObjectId, parentId, true,
+            builder.AddInframeShape(ObjectId, parentId, true,
                 TextureResourceId.Square, BuildTransform(pointA, pointB, thickness, ValueRules.MaxLayer), color, ref levelState);
         }
         public void Destroy(LevelStateBuilder builder, ref LevelState levelState)
         {
-            builder.RemoveInframeTexture(ObjectId, ref levelState);
+            builder.RemoveInframeShape(ObjectId, ref levelState);
         }
 
         // Both current callers (InframeSelectionService/InframeCameraRectService) only ever draw

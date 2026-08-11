@@ -26,13 +26,13 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
 {
     /// <summary>
     /// Handles the single shared "Color" foldout for BOTH object types that have a Color track -
-    /// TextObject (plain Color4Key.Value: IColor) and TextureObject (IColor4X4Key: 1/2/4 corners
+    /// TextObject (plain Color4Key.Value: IColor) and ShapeObject (IColor4X4Key: 1/2/4 corners
     /// depending on Color4X4KeyType). Unlike every other track this can't be two separate
     /// InspectorKeyValueTrackView leaves, since both would fight over the same Foldout - only one
-    /// of {TextObject, TextureObject} is ever bound at a time anyway (a given ObjectId is only
+    /// of {TextObject, ShapeObject} is ever bound at a time anyway (a given ObjectId is only
     /// ever one concrete type), so one class owning the Foldout outright is simpler and correct.
     ///
-    /// The shape (Color4X4KeyType) shown for a TextureObject's Color key is derived purely from
+    /// The shape (Color4X4KeyType) shown for a ShapeObject's Color key is derived purely from
     /// the bound keyframe's own GetModelType() - there's no more author-facing switch for it (the
     /// old "keyframe-type" DropdownField was removed from EditorScreen.uxml in favor of the
     /// keyframe-prev/keyframe-next navigation buttons; see InspectorKeyView).
@@ -72,7 +72,7 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
             _operationPool = operationPool;
             _gameData = gameData;
 
-            // Same JsonProperty ("clr") on both TextObject and TextureObject - a given ObjectId is
+            // Same JsonProperty ("clr") on both TextObject and ShapeObject - a given ObjectId is
             // only ever one concrete type, so there's no collision recording overrides under it.
             var overrideToggle = new Toggle { label = "Override" };
             _foldout.Add(overrideToggle);
@@ -93,7 +93,7 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
 
         public void Bind(RectObject obj, int frame)
         {
-            if (obj is TextureObject) BindTexture(obj, frame);
+            if (obj is ShapeObject) BindShape(obj, frame);
             else BindText(obj, frame);
         }
 
@@ -120,9 +120,9 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
             _colorViews[0].Bind(keyframe.Value);
             _overrideToggle.Refresh(_objectId);
         }
-        private void BindTexture(RectObject obj, int frame)
+        private void BindShape(RectObject obj, int frame)
         {
-            var list = ((TextureObject)obj).Colors;
+            var list = ((ShapeObject)obj).Colors;
             var index = FindIndexByFrame(list, frame);
             if (index < 0) return;
             var keyframe = list[index];
@@ -211,7 +211,7 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
                 ExecuteText(_cornerColors[0]);
                 return;
             }
-            ExecuteTexture(BuildTextureKeyframeFromCorners());
+            ExecuteShape(BuildShapeKeyframeFromCorners());
         }
 
         private void OnColorChanged(int cornerIndex, IColor4 value)
@@ -224,10 +224,10 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
                 ExecuteText(value);
                 return;
             }
-            ExecuteTexture(BuildTextureKeyframeFromCorners());
+            ExecuteShape(BuildShapeKeyframeFromCorners());
         }
 
-        private IColor4X4Key BuildTextureKeyframeFromCorners() => _currentShape switch
+        private IColor4X4Key BuildShapeKeyframeFromCorners() => _currentShape switch
         {
             Color4X4KeyType.Value => new Color4Key(_cornerColors[0], _frame, _ease),
             Color4X4KeyType.Horizontal => new ColorHorizontalKey(_cornerColors[0], _cornerColors[1], _frame, _ease),
@@ -243,9 +243,9 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
             operation.Init(_objectId, _frame, keyframe);
             _editor.Execute(operation, _gameData);
         }
-        private void ExecuteTexture(IColor4X4Key keyframe)
+        private void ExecuteShape(IColor4X4Key keyframe)
         {
-            var operation = _operationPool.Get<OpKeyTextureColorValue>();
+            var operation = _operationPool.Get<OpKeyShapeColorValue>();
             operation.Init(_objectId, _frame, keyframe);
             _editor.Execute(operation, _gameData);
         }

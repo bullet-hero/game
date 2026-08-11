@@ -175,7 +175,12 @@ namespace BH.Services.Root.Services
             // the editor and the player avatar create live - those are never part of the level file
             // and are added on top of whatever it holds.
             var inframe = _resourceSettings.InframeCapacity;
-            var reserve = new FrameCapacities(FrameIndex.Reserved + inframe, inframe, inframe, inframe, 0);
+            // The whole shape reserve goes to the TRANSPARENT pool, not split between the two:
+            // every inframe object is an editor overlay - gizmo handles, selection borders,
+            // marching ants - and ShapeInstancesGroup.AddInframe hard-codes them transparent,
+            // because all of them are drawn on alpha and above content. Reserving opaque slots for
+            // them would allocate a pool nothing can ever enter.
+            var reserve = new FrameCapacities(FrameIndex.Reserved + inframe, 0, inframe, inframe, inframe, 0);
 
             _player.EnsureCapacity(FrameCapacities.Max(measured, hinted) + reserve);
         }

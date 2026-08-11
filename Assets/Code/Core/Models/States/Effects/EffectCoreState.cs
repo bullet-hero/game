@@ -62,7 +62,7 @@ namespace BH.Core.Models.States
             particlePivot = new AlignmentState(value.ParticlePivot);
             
             // textureId => (user-defined) -3, -2, -1 | 0, 1, 2, 3 (game-defined)
-            // textureIndex = textureId >= 0 ? textureId : <count of game-defined textures> - textureId - 1
+            // shapeIndex = textureId >= 0 ? textureId : <count of game-defined textures> - textureId - 1
             // ParticleTextureIndex = value.textureResourceId >= 0 ? value.textureResourceId
                 // : settings.TexturePresets.Count - value.textureResourceId - 1;
             textureResourceId = value.TextureResourceId;

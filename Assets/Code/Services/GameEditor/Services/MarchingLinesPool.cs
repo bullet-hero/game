@@ -112,7 +112,7 @@ namespace BH.Services.GameEditor.Services
                 Positions = levelState.Instances.Positions.AsDataArray(),
                 Rotations = levelState.Instances.Rotations.AsDataArray(),
                 Sizes = levelState.Instances.Sizes.AsDataArray(),
-                Colors = levelState.TextureInstances.ColorStates.AsDataArray(),
+                Colors = levelState.ShapeInstances.ColorStates.AsDataArray(),
                 WriteColors = writeColors,
             }.Schedule(_lines.Length, 1).Complete();
         }
@@ -139,7 +139,7 @@ namespace BH.Services.GameEditor.Services
             var positions = levelState.Instances.Positions;
             var rotations = levelState.Instances.Rotations;
             var sizes = levelState.Instances.Sizes;
-            var colors = levelState.TextureInstances.ColorStates;
+            var colors = levelState.ShapeInstances.ColorStates;
 
             if (_versionsInitialized
                 && _positionsVersion == positions.DataVersion
@@ -197,7 +197,7 @@ namespace BH.Services.GameEditor.Services
                 _dashes.Set(segment, i, NewSlot(objectId, i));
 
                 var color = ((i + phase) & 1) == 0 ? colorA : colorB;
-                _builder.AddInframeTexture(objectId, parentId, true, TextureResourceId.Square,
+                _builder.AddInframeShape(objectId, parentId, true, TextureResourceId.Square,
                     LineChildrenData.BuildTransform(a, b, thickness, layer), color, ref levelState);
             }
 
@@ -265,7 +265,7 @@ namespace BH.Services.GameEditor.Services
                     _dashes.Set(newSegment, i, NewSlot(objectId, i));
 
                     var color = (i & 1) == 0 ? colorA : colorB;
-                    _builder.AddInframeTexture(objectId, parentId, true, TextureResourceId.Square,
+                    _builder.AddInframeShape(objectId, parentId, true, TextureResourceId.Square,
                         LineChildrenData.BuildTransform(float2.zero, float2.zero, 0f, line.Layer), color, ref levelState);
                 }
             }
@@ -274,7 +274,7 @@ namespace BH.Services.GameEditor.Services
                 for (var i = shared; i < oldCount; i++)
                 {
                     var objectId = _dashes.Get(oldSegment, i).ObjectId;
-                    _builder.RemoveInframeTexture(objectId, ref levelState);
+                    _builder.RemoveInframeShape(objectId, ref levelState);
                     _inframeObjectIdPool.Return(objectId);
                 }
             }
@@ -296,7 +296,7 @@ namespace BH.Services.GameEditor.Services
                 for (var i = 0; i < line.Segment.Length; i++)
                 {
                     var objectId = _dashes.Get(line.Segment, i).ObjectId;
-                    _builder.RemoveInframeTexture(objectId, ref levelState);
+                    _builder.RemoveInframeShape(objectId, ref levelState);
                     _inframeObjectIdPool.Return(objectId);
                     _dashes.Set(line.Segment, i, default);
                 }

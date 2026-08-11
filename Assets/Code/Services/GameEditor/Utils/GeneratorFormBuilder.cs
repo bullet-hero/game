@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Reflection;
 using BH.Core;
@@ -448,7 +448,7 @@ namespace BH.Services.GameEditor.Utils
 
         // Texture and collider are the two ids nobody can read as a number: the same picker button
         // the other ids get, plus the preview the Inspector already shows next to them
-        // (InspectorTextureView) - a picked shape has to be recognisable without opening the picker
+        // (InspectorShapeView) - a picked shape has to be recognisable without opening the picker
         // again. Everything here degrades to the bare button when the registries aren't available,
         // which is what makes the builder constructible in an EditMode test.
         private VisualElement CreateTextureEditor(FieldInfo field, GeneratorForm form, TextureResourceId value)
@@ -474,16 +474,16 @@ namespace BH.Services.GameEditor.Utils
             return container;
         }
 
-        // Same two-step assignment as InspectorTextureView: every game-defined texture shares one
+        // Same two-step assignment as InspectorShapeView: every game-defined texture shares one
         // atlas Texture and differs only by uv, so re-assigning the identical reference doesn't
         // reliably repaint - clearing it first forces a real change.
         private void ApplyTexturePreview(Image preview, TextureResourceId id)
         {
             if (_registryManager != null && _registryManager.Textures.Indexes.TryGetValue(id, out var entry))
             {
-                var uv = entry.Item3;
+                var uv = entry.UV;
                 preview.image = null;
-                preview.image = entry.Item2;
+                preview.image = entry.Texture;
                 preview.uv = new Rect(uv.z, uv.w, uv.x, uv.y);
                 return;
             }

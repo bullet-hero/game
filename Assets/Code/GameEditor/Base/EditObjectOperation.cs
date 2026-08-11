@@ -49,7 +49,7 @@ namespace BH.GameEditor.Base
         public override void Redo(Level level, LevelMeta meta, ref LevelState levelState)
         {
             if (ActiveLevel) Redo(level);
-            // A side-channel LevelState write (e.g. OpLevelObjectColliderId's TextureInstances.Colliders)
+            // A side-channel LevelState write (e.g. OpLevelObjectColliderId's ShapeInstances.Colliders)
             // is keyed by ObjectId in the level's own LevelState - an inner template id scoped to a
             // Prefab has no entry there at all (only a placement's materialized copy does). Skip it;
             // PrefabMaterializer.Resync (see EditorExtensions) propagates the change instead.

@@ -16,7 +16,7 @@ using UnityEngine.UIElements;
 namespace BH.Services.GameEditor.Inspector
 {
     // Right-panel "Object" tab leaf for a placed PrefabObject instance - mirrors
-    // InspectorTextureView's "id-reference button + selector popup" shape for PrefabId, plus a
+    // InspectorShapeView's "id-reference button + selector popup" shape for PrefabId, plus a
     // read-only listing of the placement's ObjectIds (inner -> materialized outer id) and
     // Modifications (per-instance field overrides) - Modification values are shown via plain
     // ToString(), no typed value renderer needed. Clicking a Modification row selects the object it

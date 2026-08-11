@@ -1,4 +1,4 @@
-using System.Collections;
+﻿using System.Collections;
 using System.Collections.Generic;
 using System.Threading;
 using BH.Core.Services;
@@ -65,7 +65,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             var image = element.Q<Image>("preview-texture");
             if (_registryManager.Textures.Indexes.TryGetValue(resourceId, out var entry))
             {
-                image.image = entry.Item2;
+                image.image = entry.Texture;
                 image.style.display = DisplayStyle.Flex;
             }
             else

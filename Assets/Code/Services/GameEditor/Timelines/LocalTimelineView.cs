@@ -51,7 +51,7 @@ namespace BH.Services.GameEditor.Timelines
             KeyTrack.Position, KeyTrack.Rotation, KeyTrack.Scale, KeyTrack.Size,
             KeyTrack.AnchorMin, KeyTrack.AnchorMax, KeyTrack.Pivot,
         };
-        private static readonly KeyTrack[] TextureTracks =
+        private static readonly KeyTrack[] ShapeTracks =
         {
             KeyTrack.Position, KeyTrack.Rotation, KeyTrack.Scale, KeyTrack.Size,
             KeyTrack.AnchorMin, KeyTrack.AnchorMax, KeyTrack.Pivot, KeyTrack.Color, KeyTrack.UV,
@@ -328,7 +328,7 @@ namespace BH.Services.GameEditor.Timelines
 
         private static KeyTrack[] GetTracksFor(RectObject obj) => obj switch
         {
-            TextureObject => TextureTracks,
+            ShapeObject => ShapeTracks,
             TextObject => TextTracks,
             _ => RectTracks, // RectObject / EffectObject вЂ” base tracks only (EffectInstancesGroup has no keyframe tracks yet)
         };
@@ -446,10 +446,10 @@ namespace BH.Services.GameEditor.Timelines
                 case KeyTrack.AnchorMax: CollectFrames(levelStateInstances.Instances.AnchorsMax, _boundObjectId, buffer); break;
                 case KeyTrack.Pivot: CollectFrames(levelStateInstances.Instances.Pivots, _boundObjectId, buffer); break;
                 case KeyTrack.Color:
-                    if (_boundObject is TextureObject) CollectFrames(levelStateInstances.TextureInstances.ColorStates, _boundObjectId, buffer);
+                    if (_boundObject is ShapeObject) CollectFrames(levelStateInstances.ShapeInstances.ColorStates, _boundObjectId, buffer);
                     else CollectFrames(levelStateInstances.TextInstances.ClrStates, _boundObjectId, buffer);
                     break;
-                case KeyTrack.UV: CollectFrames(levelStateInstances.TextureInstances.UVStates, _boundObjectId, buffer); break;
+                case KeyTrack.UV: CollectFrames(levelStateInstances.ShapeInstances.UVStates, _boundObjectId, buffer); break;
                 case KeyTrack.FontSize: CollectFrames(levelStateInstances.TextInstances.FontSizeStates, _boundObjectId, buffer); break;
                 case KeyTrack.Fillment: CollectFrames(levelStateInstances.TextInstances.FillmentStates, _boundObjectId, buffer); break;
                 case KeyTrack.Appearing: CollectFrames(levelStateInstances.TextInstances.AppearingStates, _boundObjectId, buffer); break;
@@ -477,11 +477,11 @@ namespace BH.Services.GameEditor.Timelines
                 case KeyTrack.AnchorMax: CollectFramesList(_boundObject.AnchorsMax, buffer); break;
                 case KeyTrack.Pivot: CollectFramesList(_boundObject.Pivots, buffer); break;
                 case KeyTrack.Color:
-                    if (_boundObject is TextureObject texture) CollectFramesList(texture.Colors, buffer);
+                    if (_boundObject is ShapeObject texture) CollectFramesList(texture.Colors, buffer);
                     else if (_boundObject is TextObject text) CollectFramesList(text.Colors, buffer);
                     break;
                 case KeyTrack.UV:
-                    if (_boundObject is TextureObject textureUV) CollectFramesList(textureUV.UVs, buffer);
+                    if (_boundObject is ShapeObject textureUV) CollectFramesList(textureUV.UVs, buffer);
                     break;
                 case KeyTrack.FontSize:
                     if (_boundObject is TextObject textFont) CollectFramesList(textFont.FontSizes, buffer);

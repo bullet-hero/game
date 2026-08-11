@@ -381,7 +381,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private static bool IsInframe(FrameHierarchyType type)
         {
             return type is FrameHierarchyType.Inframe
-                or FrameHierarchyType.TextureInframe
+                or FrameHierarchyType.ShapeInframe
                 or FrameHierarchyType.EffectInframe
                 or FrameHierarchyType.TextInframe;
         }
@@ -401,12 +401,12 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
     public enum FrameHierarchyType : byte
     {
         Object = 0,
-        TextureObject = 1,
+        ShapeObject = 1,
         EffectObject = 2,
         TextObject = 3,
 
         Inframe = 4,
-        TextureInframe = 5,
+        ShapeInframe = 5,
         EffectInframe = 6,
         TextInframe = 7,
 
@@ -438,7 +438,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
                 return type switch
                 {
                     ObjectType.RectObject => FrameHierarchyType.Inframe,
-                    ObjectType.TextureObject => FrameHierarchyType.TextureInframe,
+                    ObjectType.ShapeObject => FrameHierarchyType.ShapeInframe,
                     ObjectType.EffectObject => FrameHierarchyType.EffectInframe,
                     ObjectType.TextObject => FrameHierarchyType.TextInframe,
                     // No PrefabInframe - see the enum's own comment. Falls back to the plain
@@ -450,7 +450,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             return type switch
             {
                 ObjectType.RectObject => FrameHierarchyType.Object,
-                ObjectType.TextureObject => FrameHierarchyType.TextureObject,
+                ObjectType.ShapeObject => FrameHierarchyType.ShapeObject,
                 ObjectType.EffectObject => FrameHierarchyType.EffectObject,
                 ObjectType.TextObject => FrameHierarchyType.TextObject,
                 ObjectType.PrefabObject => FrameHierarchyType.PrefabObject,
@@ -462,7 +462,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             return type switch
             {
                 ObjectType.RectObject => FrameHierarchyType.Object,
-                ObjectType.TextureObject => FrameHierarchyType.TextureObject,
+                ObjectType.ShapeObject => FrameHierarchyType.ShapeObject,
                 ObjectType.EffectObject => FrameHierarchyType.EffectObject,
                 ObjectType.TextObject => FrameHierarchyType.TextObject,
                 ObjectType.PrefabObject => FrameHierarchyType.PrefabObject,
@@ -474,7 +474,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             return type switch
             {
                 ObjectType.RectObject => FrameHierarchyType.Inframe,
-                ObjectType.TextureObject => FrameHierarchyType.TextureInframe,
+                ObjectType.ShapeObject => FrameHierarchyType.ShapeInframe,
                 ObjectType.EffectObject => FrameHierarchyType.EffectInframe,
                 ObjectType.TextObject => FrameHierarchyType.TextInframe,
                 ObjectType.PrefabObject => FrameHierarchyType.PrefabObject,

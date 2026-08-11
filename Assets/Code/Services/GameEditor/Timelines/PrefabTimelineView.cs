@@ -381,7 +381,7 @@ namespace BH.Services.GameEditor.Timelines
         private void SetupContextMenu()
         {
             AddContextMenuButton("Add Rect", OnAddRectFromContext);
-            AddContextMenuButton("Add Texture", OnAddTextureFromContext);
+            AddContextMenuButton("Add Texture", OnAddShapeFromContext);
             AddContextMenuButton("Add Effect", OnAddEffectFromContext);
             AddContextMenuButton("Add Text", OnAddTextFromContext);
             AddContextMenuButton("Add Prefab", OnAddPrefabFromContext);
@@ -394,10 +394,10 @@ namespace BH.Services.GameEditor.Timelines
             operation.Init(frame, layer, parentId);
             _levelEditor.Execute(operation, _gameData);
         }
-        private void OnAddTextureFromContext()
+        private void OnAddShapeFromContext()
         {
             if (!TryGetContextFrameLocalLayer(out var frame, out var layer, out var parentId)) return;
-            var operation = _operationPool.Get<OpLevelCreateTextureObject>();
+            var operation = _operationPool.Get<OpLevelCreateShapeObject>();
             operation.Init(frame, layer, parentId);
             _levelEditor.Execute(operation, _gameData);
         }

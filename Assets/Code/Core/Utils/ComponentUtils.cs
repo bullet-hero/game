@@ -10,7 +10,7 @@ namespace BH.Core.Utils
     public static class ComponentUtils
     {
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static TextureInstanceIndexComponent CreateTextureIndex(int index) => new() { Value = index };
+        public static ShapeInstanceIndexComponent CreateShapeIndex(int index) => new() { Value = index };
         
         
         [MethodImpl(MethodImplOptions.AggressiveInlining)]

@@ -24,11 +24,11 @@ namespace BH.Services.GameEditor.Utils
             KeyTrack.AnchorMin => typeof(OpKeyAnchorMin),
             KeyTrack.AnchorMax => typeof(OpKeyAnchorMax),
             KeyTrack.Pivot => typeof(OpKeyPivot),
-            KeyTrack.UV => typeof(OpKeyTextureUV),
+            KeyTrack.UV => typeof(OpKeyShapeUV),
             KeyTrack.FontSize => typeof(OpKeyTextFontSize),
             KeyTrack.Fillment => typeof(OpKeyTextFillment),
             KeyTrack.Appearing => typeof(OpKeyTextAppearing),
-            KeyTrack.Color => obj is TextureObject ? typeof(OpKeyTextureColor) : typeof(OpKeyTextColor),
+            KeyTrack.Color => obj is ShapeObject ? typeof(OpKeyShapeColor) : typeof(OpKeyTextColor),
             _ => throw new ArgumentOutOfRangeException(nameof(track), track, null),
         };
 

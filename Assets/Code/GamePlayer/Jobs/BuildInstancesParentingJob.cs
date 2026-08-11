@@ -2,6 +2,7 @@
 using BH.Core.Models.Primitives;
 using BH.GamePlayer.Models.Groups;
 using BH.SDK.Models.Enum;
+using BH.SDK.Models.Primitives;
 using BH.SDK.Rules;
 using BH.Shared.Transforms;
 using Unity.Assertions;
@@ -28,9 +29,12 @@ namespace BH.GamePlayer.Jobs
         public NativeArray<RectTransform2D> GlobalTransforms;
         
         [NativeDisableParallelForRestriction]
-        public NativeArray<bool> TextureVisibles;
+        public NativeArray<bool> ShapeVisibles;
         [NativeDisableParallelForRestriction]
-        public NativeArray<float4x4> TextureMatrices;
+        public NativeArray<float4x4> ShapeMatrices;
+
+        /// <summary> Per-object opaque verdict, resolved once at level load. </summary>
+        [ReadOnly] public NativeHashMap<ObjectId, bool> ShapeOpaque;
         
         // MaxChildInherit is enforced by the loop condition rather than by the assertion below,
         // because [Conditional("UNITY_ASSERTIONS")] takes the assertion out of player builds while
@@ -86,15 +90,32 @@ namespace BH.GamePlayer.Jobs
             GlobalVisibleMasks[index] = visible;
 
             // special optimization for texture processing (phones are struggling)
-            if (FrameObjectTypes[index] == ObjectType.TextureObject)
+            if (FrameObjectTypes[index] == ObjectType.ShapeObject)
             {
                 // Invalid means the texture index space was full this frame and this object was
                 // dropped from it (see BuildIdsJob).
-                var textureInstanceIndex = FrameIds.Index2TextureIndex[index];
-                if (textureInstanceIndex != FrameIndex.Invalid)
+                var shapeInstanceIndex = FrameIds.Index2ShapeIndex[index];
+                if (shapeInstanceIndex != FrameIndex.Invalid)
                 {
-                    TextureMatrices[textureInstanceIndex] = transform.GetRootMatrix();
-                    TextureVisibles[textureInstanceIndex] = visible;
+                    // Deterministic depth tie-break, applied to the COMPOSED global transform and
+                    // only to opaque objects. The ordinal comes from ObjectId rather than from the
+                    // frame index: a frame index is reassigned as objects enter and leave, and an
+                    // ordinal that moves between frames is exactly the flicker this exists to stop.
+                    // Two objects colliding on the same residue (~1/512) just lose early-Z against
+                    // each other, which is harmless.
+                    //
+                    // It must never reach RandomSource: BuildInstancesJob keys randomness off the
+                    // EFFECTIVE LAYER, deliberately not off this scaled Z, and leaking the offset in
+                    // would change the random content of every level ever authored.
+                    var objectId = FrameIds.Ids[index];
+                    if (ShapeOpaque.IsCreated && ShapeOpaque.TryGetValue(objectId, out var isOpaque) && isOpaque)
+                    {
+                        var ordinal = (uint)objectId.value % ValueRules.LayerZOffsetCount;
+                        transform.layer += ordinal * ValueRules.LayerZOffsetStep;
+                    }
+
+                    ShapeMatrices[shapeInstanceIndex] = transform.GetRootMatrix();
+                    ShapeVisibles[shapeInstanceIndex] = visible;
                 }
             }
         }

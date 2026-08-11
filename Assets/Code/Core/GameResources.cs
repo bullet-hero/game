@@ -8,7 +8,6 @@ using Unity.Mathematics;
 using UnityEngine;
 using UnityEngine.Assertions;
 using UnityEngine.Audio;
-using UnityEngine.U2D;
 using UnityEngine.VFX;
 
 namespace BH.Core
@@ -17,9 +16,22 @@ namespace BH.Core
         fileName = nameof(GameResources))]
     public class GameResources : ScriptableObject
     {
+        // ShapeMesh/ShapeMaterial were TextureMesh/TextureMaterial before the TextureObject ->
+        // ShapeObject rename, and GameResources.asset was rewritten in the same change. These are
+        // [field: SerializeField] auto-properties, so the serialized key is the compiler's
+        // "<Name>k__BackingField" - renaming the property renames the key, and the asset's own
+        // "<TextureMesh>k__BackingField" lines had to be renamed to match. Renaming either of them
+        // again means editing the asset again, or both references drop to null and every shape
+        // renders as a pink error quad with no compile error pointing at the cause.
+
         [field: Header("Resources")]
-        [field: SerializeField] public Mesh TextureMesh { get; private set; }
-        [field: SerializeField] public Material TextureMaterial { get; private set; }
+        [field: SerializeField] public Mesh ShapeMesh { get; private set; }
+        [field: SerializeField] public Material ShapeMaterialTransparent { get; private set; }
+
+        // Null until the opaque material asset exists. RegistryManager falls back to the
+        // transparent template and warns rather than failing, so the project keeps running with
+        // today's behaviour while the second material is still being authored.
+        [field: SerializeField] public Material ShapeMaterialOpaque { get; private set; }
         [field: SerializeField] public VisualEffect UniversalVFX { get; private set; }
         [field: SerializeField] public VisualEffectAsset[] Effects { get; private set; }
         [field: SerializeField] public AudioSource TrackPrefab { get; private set; }
@@ -63,6 +75,14 @@ namespace BH.Core
         
         [SerializeField] private CompositeColliderShapeScriptable[] _compositeShapes = Array.Empty<CompositeColliderShapeScriptable>();
         public IReadOnlyList<CompositeColliderShapeScriptable> CompositeShapes => _compositeShapes;
+
+        // Baked from _compositeShapes above by Services.UnityEditor's ShapeMeshBaker, and aligned
+        // with the atlas cell index rather than with that array - the two are the same 1:1 chain
+        // (cell i -> TextureResourceId i+1 -> preset "{i+1}_Name"), but the library is indexed the
+        // way the render path asks for it. Null until the first bake; the render path falls back to
+        // the quad mesh for any index it cannot resolve.
+        [SerializeField] private ShapeMeshLibraryScriptable _shapeMeshes;
+        public ShapeMeshLibraryScriptable ShapeMeshes => _shapeMeshes;
 
         [SerializeField] private EasePresetScriptable[] _easePresets = Array.Empty<EasePresetScriptable>();
         public IReadOnlyList<EasePresetScriptable> EasePresets => _easePresets;

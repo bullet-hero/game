@@ -73,7 +73,7 @@ namespace BH.Services.GameEditor.Inspector.Contextual
         }
 
         // allowNone is the caller's decision, not this view's: Null is a real authored state for
-        // TextureObject.ColliderId (decoration - drawn, never collided with) and for a spawning
+        // ShapeObject.ColliderId (decoration - drawn, never collided with) and for a spawning
         // generator's Collider, but a caller whose field must reference a real shape would get a
         // level its own rules reject. Off by default so a new caller has to think about it.
 

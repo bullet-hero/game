@@ -1,4 +1,4 @@
-using BH.GamePlayer.Models;
+﻿using BH.GamePlayer.Models;
 using BH.SDK.Models.SettingGroups;
 using NUnit.Framework;
 
@@ -6,7 +6,8 @@ namespace BH.GamePlayer.Tests
 {
     public class FrameCapacitiesTests
     {
-        private static FrameCapacities Of(int value) => new(value, value, value, value, value);
+        private static FrameCapacities Of(int value) => new(value,
+            value, value, value, value, value);
 
         // ==================== Max / Clamp ====================
 
@@ -16,12 +17,12 @@ namespace BH.GamePlayer.Tests
         [Category(Metadata.Category.Easy)]
         public void Max_TakesTheBiggerValuePerFamily()
         {
-            var a = new FrameCapacities(10, 1, 30, 1, 50);
-            var b = new FrameCapacities(1, 20, 3, 40, 5);
+            var a = new FrameCapacities(10, 1, 1, 30, 1, 50);
+            var b = new FrameCapacities(1, 20, 20, 3, 40, 5);
 
             var result = FrameCapacities.Max(a, b);
 
-            Assert.AreEqual(new FrameCapacities(10, 20, 30, 40, 50), result);
+            Assert.AreEqual(new FrameCapacities(10, 20, 20, 30, 40, 50), result);
         }
 
         [Test]
@@ -118,7 +119,7 @@ namespace BH.GamePlayer.Tests
         [Category(Metadata.Category.Easy)]
         public void AnyGreater_TrueWhenASingleFamilyExceeds()
         {
-            var a = new FrameCapacities(1, 1, 1, 1, 2);
+            var a = new FrameCapacities(1, 1, 1, 1, 1, 2);
             var b = Of(1);
 
             Assert.IsTrue(a.AnyGreater(b));
@@ -131,8 +132,8 @@ namespace BH.GamePlayer.Tests
         [Category(Metadata.Category.Easy)]
         public void Plus_AddsPerFamily()
         {
-            var result = new FrameCapacities(1, 2, 3, 4, 5) + new FrameCapacities(10, 20, 30, 40, 50);
-            Assert.AreEqual(new FrameCapacities(11, 22, 33, 44, 55), result);
+            var result = new FrameCapacities(1, 2, 2, 3, 4, 5) + new FrameCapacities(10, 20, 20, 30, 40, 50);
+            Assert.AreEqual(new FrameCapacities(11, 22, 22, 33, 44, 55), result);
         }
 
         [Test]
@@ -141,8 +142,8 @@ namespace BH.GamePlayer.Tests
         [Category(Metadata.Category.Easy)]
         public void GetTotalBytes_MultipliesPerFamily()
         {
-            var capacities = new FrameCapacities(2, 3, 4, 5, 6);
-            var cost = new FrameCapacities(10, 100, 1000, 10000, 100000);
+            var capacities = new FrameCapacities(2, 3, 3, 4, 5, 6);
+            var cost = new FrameCapacities(10, 100, 100, 1000, 10000, 100000);
 
             // 20 + 300 + 4000 + 50000 + 600000
             Assert.AreEqual(654320L, capacities.GetTotalBytes(cost));
@@ -163,7 +164,7 @@ namespace BH.GamePlayer.Tests
         [Category(Metadata.Category.Easy)]
         public void FromHint_RoundTripsThroughToHint()
         {
-            var source = new FrameCapacities(1, 2, 3, 4, 5);
+            var source = new FrameCapacities(1, 2, 2, 3, 4, 5);
             var restored = FrameCapacities.FromHint(source.ToHint());
 
             Assert.AreEqual(source, restored);
@@ -175,14 +176,15 @@ namespace BH.GamePlayer.Tests
         [Category(Metadata.Category.Easy)]
         public void FromHint_ReadsEveryFamily()
         {
-            var hint = new LevelLimitHints(1, 2, 3, 4, 5);
+            var hint = new LevelLimitHints(1, 2, 3, 4, 5, 6);
             var capacities = FrameCapacities.FromHint(hint);
 
             Assert.AreEqual(1, capacities.Instances);
-            Assert.AreEqual(2, capacities.Textures);
-            Assert.AreEqual(3, capacities.Effects);
-            Assert.AreEqual(4, capacities.Texts);
-            Assert.AreEqual(5, capacities.Tracks);
+            Assert.AreEqual(2, capacities.ShapesOpaque);
+            Assert.AreEqual(3, capacities.ShapesTransparent);
+            Assert.AreEqual(4, capacities.Effects);
+            Assert.AreEqual(5, capacities.Texts);
+            Assert.AreEqual(6, capacities.Tracks);
         }
 
         // ==================== profile ====================

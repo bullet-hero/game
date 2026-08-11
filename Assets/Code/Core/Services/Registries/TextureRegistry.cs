@@ -1,6 +1,5 @@
 ﻿using System.Collections.Generic;
 using BH.SDK.Models.Primitives.Resources;
-using BH.Shared;
 using Unity.Entities;
 using Unity.Mathematics;
 using Unity.Rendering;
@@ -9,76 +8,134 @@ using UnityEngine.Rendering;
 
 namespace BH.Core.Services.Registries
 {
+    // Materials are keyed by TEXTURE, not by texture resource id, and that one change is what
+    // collapses the 80 built-in presets into a single pair. They all share TexturePresetsAtlas, and
+    // the only thing the old per-preset clones varied was mainTextureScale/mainTextureOffset - which
+    // is already delivered per instance through _BaseMap_ST (URPMaterialPropertyBaseMapUV), so those
+    // clones were 80 batches' worth of redundancy. Distinct user textures still get their own pair,
+    // because a Texture genuinely cannot be set per instance in a DOTS-instanced batch.
+    //
+    // A pair, not a material: an object picks its render path per object (ShaderType), and render
+    // state comes from the material, so each texture needs an opaque and a transparent variant. Both
+    // are refcounted against the texture - unregistering one resource id must not pull the atlas out
+    // from under the other 79.
+
     public class TextureRegistry
     {
-        private readonly Dictionary<TextureResourceId, (BatchMaterialID, Texture, float4)> _indexes;
+        private readonly Dictionary<TextureResourceId, (BatchMaterialID Opaque, BatchMaterialID Transparent, Texture Texture, float4 UV)> _indexes;
         private readonly Dictionary<BatchMaterialID, TextureResourceId> _batchId2Id;
-        
-        private readonly Material _templateMaterial;
+        private readonly Dictionary<Texture, (BatchMaterialID Opaque, BatchMaterialID Transparent, int RefCount)> _materialsByTexture;
+
+        private readonly Material _templateOpaque;
+        private readonly Material _templateTransparent;
         private readonly EntitiesGraphicsSystem _entitiesGraphicsSystem;
-        
+
         public TextureResourceId GetTextureResourceId(BatchMaterialID batchMaterialId) => _batchId2Id[batchMaterialId];
-        public BatchMaterialID GetBatchMaterialID(TextureResourceId textureResourceId) => _indexes[textureResourceId].Item1;
-        public Texture GetTexture(TextureResourceId textureResourceId) => _indexes[textureResourceId].Item2;
-        public float4 GetTextureUV(TextureResourceId textureResourceId) => _indexes[textureResourceId].Item3;
-        
-        public IReadOnlyDictionary<TextureResourceId, (BatchMaterialID, Texture, float4)> Indexes => _indexes;
-        public IReadOnlyDictionary<BatchMaterialID, TextureResourceId> BatchId2Indexes => _batchId2Id;
-        
-        public TextureRegistry(Material templateMaterial, int initialCapacity = 16)
+
+        /// <summary> Transparent material for this texture - the default path, and what every
+        /// existing caller means when it asks for "the" material. </summary>
+        public BatchMaterialID GetBatchMaterialID(TextureResourceId textureResourceId) => _indexes[textureResourceId].Transparent;
+
+        public BatchMaterialID GetBatchMaterialID(TextureResourceId textureResourceId, bool opaque)
         {
-            _indexes = new Dictionary<TextureResourceId, (BatchMaterialID, Texture, float4)>(initialCapacity);
-            _batchId2Id = new Dictionary<BatchMaterialID, TextureResourceId>(initialCapacity);
-            
-            _templateMaterial = templateMaterial;
-            
+            var content = _indexes[textureResourceId];
+            return opaque ? content.Opaque : content.Transparent;
+        }
+
+        public Texture GetTexture(TextureResourceId textureResourceId) => _indexes[textureResourceId].Texture;
+        public float4 GetTextureUV(TextureResourceId textureResourceId) => _indexes[textureResourceId].UV;
+
+        public IReadOnlyDictionary<TextureResourceId, (BatchMaterialID Opaque, BatchMaterialID Transparent, Texture Texture, float4 UV)> Indexes => _indexes;
+        public IReadOnlyDictionary<BatchMaterialID, TextureResourceId> BatchId2Indexes => _batchId2Id;
+
+        public TextureRegistry(Material templateOpaque, Material templateTransparent, int initialCapacity = 16)
+        {
+            _indexes = new Dictionary<TextureResourceId, (BatchMaterialID, BatchMaterialID, Texture, float4)>(initialCapacity);
+            _batchId2Id = new Dictionary<BatchMaterialID, TextureResourceId>(initialCapacity * 2);
+            _materialsByTexture = new Dictionary<Texture, (BatchMaterialID, BatchMaterialID, int)>(initialCapacity);
+
+            _templateOpaque = templateOpaque;
+            _templateTransparent = templateTransparent;
+
             var world = World.DefaultGameObjectInjectionWorld;
             _entitiesGraphicsSystem = world.GetOrCreateSystemManaged<EntitiesGraphicsSystem>();
         }
 
         public BatchMaterialID Register(TextureResourceId textureResourceId, Texture texture, float4 uv)
         {
-            if (_indexes.TryGetValue(textureResourceId, out var content))
-                return content.Item1;
-            
-            var material = new Material(_templateMaterial)
-            {
-                mainTexture = texture,
-                mainTextureScale = new Vector2(uv.x, uv.y), // tilling - (x, y)
-                mainTextureOffset = new Vector2(uv.z, uv.w), // offset - (z, w)
-            };
-            var batchMaterialId = _entitiesGraphicsSystem.RegisterMaterial(material);
-            
-            _indexes[textureResourceId] = (batchMaterialId, texture, uv);
-            _batchId2Id[batchMaterialId] = textureResourceId;
-            // Debug.Log($"hashCode: {texture.GetHashCode()}, batchMaterialId: {batchMaterialId.value}");
-            
-            return batchMaterialId;
+            if (_indexes.TryGetValue(textureResourceId, out var existing))
+                return existing.Transparent;
+
+            var pair = Acquire(texture);
+
+            _indexes[textureResourceId] = (pair.Opaque, pair.Transparent, texture, uv);
+            _batchId2Id[pair.Opaque] = textureResourceId;
+            _batchId2Id[pair.Transparent] = textureResourceId;
+
+            return pair.Transparent;
         }
+
+        // The reverse map deliberately keeps only the LAST resource id registered against a shared
+        // pair. It exists for editor lookups off a material, and with the atlas shared by 80 presets
+        // there is no single right answer any more - the UV rect is what identifies a preset now, not
+        // the material. Nothing on the render path reads it.
+        private (BatchMaterialID Opaque, BatchMaterialID Transparent) Acquire(Texture texture)
+        {
+            if (texture != null && _materialsByTexture.TryGetValue(texture, out var cached))
+            {
+                _materialsByTexture[texture] = (cached.Opaque, cached.Transparent, cached.RefCount + 1);
+                return (cached.Opaque, cached.Transparent);
+            }
+
+            var opaque = _entitiesGraphicsSystem.RegisterMaterial(new Material(_templateOpaque) { mainTexture = texture });
+            var transparent = _entitiesGraphicsSystem.RegisterMaterial(new Material(_templateTransparent) { mainTexture = texture });
+
+            if (texture != null) _materialsByTexture[texture] = (opaque, transparent, 1);
+            return (opaque, transparent);
+        }
+
+        private void Release(Texture texture, BatchMaterialID opaque, BatchMaterialID transparent)
+        {
+            if (texture != null && _materialsByTexture.TryGetValue(texture, out var cached))
+            {
+                if (cached.RefCount > 1)
+                {
+                    _materialsByTexture[texture] = (cached.Opaque, cached.Transparent, cached.RefCount - 1);
+                    return;
+                }
+                _materialsByTexture.Remove(texture);
+            }
+
+            if (_entitiesGraphicsSystem.World == null) return;
+            _entitiesGraphicsSystem.UnregisterMaterial(opaque);
+            _entitiesGraphicsSystem.UnregisterMaterial(transparent);
+        }
+
         public void Unregister(TextureResourceId textureResourceId)
         {
             if (!_indexes.Remove(textureResourceId, out var content)) return;
-            
-            if (_entitiesGraphicsSystem.World != null)
-                _entitiesGraphicsSystem.UnregisterMaterial(content.Item1);
-            _batchId2Id.Remove(content.Item1);
+
+            _batchId2Id.Remove(content.Opaque);
+            _batchId2Id.Remove(content.Transparent);
+            Release(content.Texture, content.Opaque, content.Transparent);
         }
         public void Unregister(BatchMaterialID batchMaterialId)
         {
-            if (!_batchId2Id.Remove(batchMaterialId, out var textureResourceId)) return;
-
-            if (_entitiesGraphicsSystem.World != null)
-                _entitiesGraphicsSystem.UnregisterMaterial(batchMaterialId);
-            _indexes.Remove(textureResourceId);
+            if (!_batchId2Id.TryGetValue(batchMaterialId, out var textureResourceId)) return;
+            Unregister(textureResourceId);
         }
         public void Clear()
         {
             if (_entitiesGraphicsSystem.World != null)
             {
-                foreach (var (batchMaterialId, _, _) in _indexes.Values)
-                    _entitiesGraphicsSystem.UnregisterMaterial(batchMaterialId);
+                foreach (var pair in _materialsByTexture.Values)
+                {
+                    _entitiesGraphicsSystem.UnregisterMaterial(pair.Opaque);
+                    _entitiesGraphicsSystem.UnregisterMaterial(pair.Transparent);
+                }
             }
-            
+
+            _materialsByTexture.Clear();
             _indexes.Clear();
             _batchId2Id.Clear();
         }

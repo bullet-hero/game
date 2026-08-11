@@ -51,7 +51,7 @@ empty keyframe collections are valid data, etc.) — this file only adds folder-
   reintroduce a local delay here.
 - **`Services/MenuCameraService.cs`** — see MenuEntryPoint note above; trivial, one-shot camera reset.
 - **`Services/BackgroundShapesService.cs`** — spawns `_settings.length` random rotating textured
-  rects as decorative background (parented to `ObjectId.Camera` via `_builder.AddInframeTexture`,
+  rects as decorative background (parented to `ObjectId.Camera` via `_builder.AddInframeShape`,
   so they render/move with the menu camera). Subclasses `BaseInframeService`
   (`Services.Root.Utils`) — same base class `Services.GameEditor`'s selection/camera-bounds overlays
   use — implements `Create`/`Update`/`Destroy` against `LevelState`/`LevelFrameState`, with the

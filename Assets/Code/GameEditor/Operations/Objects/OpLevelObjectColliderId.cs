@@ -6,8 +6,8 @@ using BH.SDK.Models.Primitives;
 
 namespace BH.GameEditor.Operations.Objects
 {
-    // Custom LevelEditorOperation (not EditObjectOperation<ColliderId, TextureObject>) because
-    // applying the new ColliderId also needs to update levelState.TextureInstances.Colliders in
+    // Custom LevelEditorOperation (not EditObjectOperation<ColliderId, ShapeObject>) because
+    // applying the new ColliderId also needs to update levelState.ShapeInstances.Colliders in
     // lockstep with the model's own ColliderId field - see ApplyState below.
     public class OpLevelObjectColliderId : LevelEditorOperation, IObjectTargetedOperation
     {
@@ -44,7 +44,7 @@ namespace BH.GameEditor.Operations.Objects
         public override void Redo(Level level, LevelMeta meta, ref LevelState levelState)
         {
             var scope = TargetScope ?? level.Game;
-            var obj = (TextureObject)scope.Objects[ObjectId];
+            var obj = (ShapeObject)scope.Objects[ObjectId];
             _cachedValue = obj.ColliderId;
             obj.ColliderId = _value;
             // An object inside a Prefab template has no LevelState entry of its own to touch - see
@@ -58,14 +58,14 @@ namespace BH.GameEditor.Operations.Objects
         public override void Undo(Level level, LevelMeta meta, ref LevelState levelState)
         {
             var scope = TargetScope ?? level.Game;
-            var obj = (TextureObject)scope.Objects[ObjectId];
+            var obj = (ShapeObject)scope.Objects[ObjectId];
             obj.ColliderId = _cachedValue;
             if (scope == level.Game) ApplyState(obj, ref levelState);
 
             ModificationRecorder.Revert(_modifiedPlacement, _modifiedKey, _cachedModification);
         }
 
-        private static void ApplyState(TextureObject obj, ref LevelState levelState)
-            => levelState.TextureInstances.Colliders[obj.ObjectId] = obj.ColliderId;
+        private static void ApplyState(ShapeObject obj, ref LevelState levelState)
+            => levelState.ShapeInstances.Colliders[obj.ObjectId] = obj.ColliderId;
     }
 }

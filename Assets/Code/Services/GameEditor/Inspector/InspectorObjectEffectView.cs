@@ -1,4 +1,4 @@
-using System.Threading;
+﻿using System.Threading;
 using BH.Core;
 using BH.Core.Services;
 using BH.GameEditor;
@@ -152,9 +152,9 @@ namespace BH.Services.GameEditor.Inspector
             _textureId.text = $"TextureId={effectData.Core.TextureResourceId.value}";
             if (_registryManager.Textures.Indexes.TryGetValue(effectData.Core.TextureResourceId, out var entry))
             {
-                var uv = entry.Item3;
+                var uv = entry.UV;
                 _texturePreview.image = null;
-                _texturePreview.image = entry.Item2;
+                _texturePreview.image = entry.Texture;
                 _texturePreview.uv = new Rect(uv.z, uv.w, uv.x, uv.y);
             }
             else
@@ -234,7 +234,7 @@ namespace BH.Services.GameEditor.Inspector
         {
             if (!TryGetEffectData(out var effectData) || textureResourceId == effectData.Core.TextureResourceId) return;
 
-            var uv = _registryManager.Textures.Indexes.TryGetValue(textureResourceId, out var entry) ? entry.Item3 : default;
+            var uv = _registryManager.Textures.Indexes.TryGetValue(textureResourceId, out var entry) ? entry.UV : default;
             var operation = OperationPool.Get<OpLevelObjectEffectTextureResourceId>();
             operation.Init(Object.EffectId, textureResourceId, uv);
             Editor.Execute(operation, GameData);

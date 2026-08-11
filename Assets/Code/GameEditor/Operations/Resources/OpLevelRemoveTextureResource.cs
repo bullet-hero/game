@@ -34,7 +34,7 @@ namespace BH.GameEditor.Operations.Resources
 
             level.Resources.Textures.Remove(_textureResourceId);
             _registryManager.RemoveUserTexture(_cachedResource.TextureResourceId); // covers both first Redo and redo-after-undo
-            levelState.TextureInstances.RemoveTexture(_cachedResource.TextureResourceId);
+            levelState.ShapeInstances.RemoveTexture(_cachedResource.TextureResourceId);
         }
         public override void Undo(Level level, LevelMeta meta, ref LevelState levelState)
         {

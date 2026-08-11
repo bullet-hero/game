@@ -21,7 +21,7 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
     /// (Level.Resources.Themes), NOT an index into one theme's own 64-color matrix (that's
     /// Color4ThemeRef.ThemeColorIndex, a completely different concept edited by Color4ValueView's
     /// ColorThemeRef panel) - so this is a Button + ThemeSelectorView modal picker, same
-    /// Button-opens-grid-modal shape InspectorTextureView uses for TextureResourceId/ColliderId,
+    /// Button-opens-grid-modal shape InspectorShapeView uses for TextureResourceId/ColliderId,
     /// not a bounded IntegerField.
     /// </summary>
     public class InspectorEventKeyThemeView : IInspectorEventKeyTrackView

@@ -151,9 +151,9 @@ namespace BH.Services.Shared.Avatars
             
             stateBuilder.AddInframe(ObjectId, ObjectId.Null, true,
                 initData.objectTransform, ref levelState);
-            stateBuilder.AddInframeTexture(BackgroundShadowId, ObjectId, true,
+            stateBuilder.AddInframeShape(BackgroundShadowId, ObjectId, true,
                 TextureResourceId.Square, initData.backgroundShadowTransform, color.white, ref levelState);
-            stateBuilder.AddInframeTexture(BackgroundId, ObjectId, true,
+            stateBuilder.AddInframeShape(BackgroundId, ObjectId, true,
                 TextureResourceId.Square, initData.backgroundTransform, color.white, ref levelState);
             
             var effectDirtyMask1 = new FixedBitArray64();
@@ -178,22 +178,22 @@ namespace BH.Services.Shared.Avatars
             
             stateBuilder.AddInframe(LeftEyeContainerId, EyesContainerId, true,
                 initData.leftEyeContainerTransform, ref levelState);
-            stateBuilder.AddInframeTexture(LeftEyeId, LeftEyeContainerId, true,
+            stateBuilder.AddInframeShape(LeftEyeId, LeftEyeContainerId, true,
                 TextureResourceId.Circle, initData.leftEyeTransform, color.white, ref levelState);
-            stateBuilder.AddInframeTexture(LeftUpperEyelidId, LeftEyeId, true,
+            stateBuilder.AddInframeShape(LeftUpperEyelidId, LeftEyeId, true,
                 TextureResourceId.Square, initData.leftUpperEyelidTransform, color.white, ref levelState);
-            stateBuilder.AddInframeTexture(LeftLowerEyelidId, LeftEyeId, true,
+            stateBuilder.AddInframeShape(LeftLowerEyelidId, LeftEyeId, true,
                 TextureResourceId.Square, initData.leftLowerEyelidTransform, color.white, ref levelState);
             stateBuilder.AddInframeText(LeftEyeTextId, LeftEyeContainerId, true,
                 textInstance, initData.leftEyeTextTransform, string.Empty, color.white, eyesTextFontSize, ref levelState);
             
             stateBuilder.AddInframe(RightEyeContainerId, EyesContainerId, true,
                 initData.rightEyeContainerTransform, ref levelState);
-            stateBuilder.AddInframeTexture(RightEyeId, RightEyeContainerId, true,
+            stateBuilder.AddInframeShape(RightEyeId, RightEyeContainerId, true,
                 TextureResourceId.Circle, initData.rightEyeTransform, color.white, ref levelState);
-            stateBuilder.AddInframeTexture(RightUpperEyelidId, RightEyeId, true,
+            stateBuilder.AddInframeShape(RightUpperEyelidId, RightEyeId, true,
                 TextureResourceId.Square, initData.rightUpperEyelidTransform, color.white, ref levelState);
-            stateBuilder.AddInframeTexture(RightLowerEyelidId, RightEyeId, true,
+            stateBuilder.AddInframeShape(RightLowerEyelidId, RightEyeId, true,
                 TextureResourceId.Square, initData.rightLowerEyelidTransform, color.white, ref levelState);
             stateBuilder.AddInframeText(RightEyeTextId, RightEyeContainerId, true,
                 textInstance, initData.rightEyeTextTransform, string.Empty, color.white, eyesTextFontSize, ref levelState);
@@ -211,15 +211,15 @@ namespace BH.Services.Shared.Avatars
             
             stateBuilder.AddInframe(HandsContainerId, ObjectId, true,
                 initData.handsContainerTransform, ref levelState);
-            stateBuilder.AddInframeTexture(LeftHandId, HandsContainerId, true,
+            stateBuilder.AddInframeShape(LeftHandId, HandsContainerId, true,
                 TextureResourceId.Square, initData.leftHandTransform, color.white, ref levelState);
-            stateBuilder.AddInframeTexture(RightHandId, HandsContainerId, true,
+            stateBuilder.AddInframeShape(RightHandId, HandsContainerId, true,
                 TextureResourceId.Square, initData.rightHandTransform, color.white, ref levelState);
         }
         public void Remove(LevelStateBuilder stateBuilder, ref LevelState levelState)
         {
-            stateBuilder.RemoveInframeTexture(RightHandId, ref levelState);
-            stateBuilder.RemoveInframeTexture(LeftHandId, ref levelState);
+            stateBuilder.RemoveInframeShape(RightHandId, ref levelState);
+            stateBuilder.RemoveInframeShape(LeftHandId, ref levelState);
             stateBuilder.RemoveInframe(HandsContainerId, ref levelState);
             
             stateBuilder.RemoveInframeText(TextRightBottomId, ref levelState);
@@ -229,15 +229,15 @@ namespace BH.Services.Shared.Avatars
             stateBuilder.RemoveInframe(TextsContainerId, ref levelState);
             
             stateBuilder.RemoveInframeText(RightEyeTextId, ref levelState);
-            stateBuilder.RemoveInframeTexture(RightLowerEyelidId, ref levelState);
-            stateBuilder.RemoveInframeTexture(RightUpperEyelidId, ref levelState);
-            stateBuilder.RemoveInframeTexture(RightEyeId, ref levelState);
+            stateBuilder.RemoveInframeShape(RightLowerEyelidId, ref levelState);
+            stateBuilder.RemoveInframeShape(RightUpperEyelidId, ref levelState);
+            stateBuilder.RemoveInframeShape(RightEyeId, ref levelState);
             stateBuilder.RemoveInframe(RightEyeContainerId, ref levelState);
             
             stateBuilder.RemoveInframeText(LeftEyeTextId, ref levelState);
-            stateBuilder.RemoveInframeTexture(LeftLowerEyelidId, ref levelState);
-            stateBuilder.RemoveInframeTexture(LeftUpperEyelidId, ref levelState);
-            stateBuilder.RemoveInframeTexture(LeftEyeId, ref levelState);
+            stateBuilder.RemoveInframeShape(LeftLowerEyelidId, ref levelState);
+            stateBuilder.RemoveInframeShape(LeftUpperEyelidId, ref levelState);
+            stateBuilder.RemoveInframeShape(LeftEyeId, ref levelState);
             stateBuilder.RemoveInframe(LeftEyeContainerId, ref levelState);
             
             stateBuilder.RemoveInframe(EyesContainerId, ref levelState);
@@ -246,8 +246,8 @@ namespace BH.Services.Shared.Avatars
             stateBuilder.RemoveInframeEffect(DashId, DashEffectId, ref levelState);
             stateBuilder.RemoveInframeEffect(MoveId, MoveEffectId, ref levelState);
             
-            stateBuilder.RemoveInframeTexture(BackgroundId, ref levelState);
-            stateBuilder.RemoveInframeTexture(BackgroundShadowId, ref levelState);
+            stateBuilder.RemoveInframeShape(BackgroundId, ref levelState);
+            stateBuilder.RemoveInframeShape(BackgroundShadowId, ref levelState);
             stateBuilder.RemoveInframe(ObjectId, ref levelState);
         }
 
@@ -295,20 +295,20 @@ namespace BH.Services.Shared.Avatars
             var colorHandsState = Color4X4KeyState.GetDefault(skin.colorHands);
             var colorShadowState = Color4X4KeyState.GetDefault(skin.colorShadow);
             
-            levelState.TextureInstances.ColorStates.SetElement(BackgroundId, 0, colorBackgroundState);
-            levelState.TextureInstances.Textures[BackgroundId] = skin.backgroundTextureId;
-            levelState.TextureInstances.ColorStates.SetElement(LeftUpperEyelidId, 0, colorBackgroundState);
-            levelState.TextureInstances.ColorStates.SetElement(LeftLowerEyelidId, 0, colorBackgroundState);
-            levelState.TextureInstances.ColorStates.SetElement(RightUpperEyelidId, 0, colorBackgroundState);
-            levelState.TextureInstances.ColorStates.SetElement(RightLowerEyelidId, 0, colorBackgroundState);
+            levelState.ShapeInstances.ColorStates.SetElement(BackgroundId, 0, colorBackgroundState);
+            levelState.ShapeInstances.Textures[BackgroundId] = skin.backgroundTextureId;
+            levelState.ShapeInstances.ColorStates.SetElement(LeftUpperEyelidId, 0, colorBackgroundState);
+            levelState.ShapeInstances.ColorStates.SetElement(LeftLowerEyelidId, 0, colorBackgroundState);
+            levelState.ShapeInstances.ColorStates.SetElement(RightUpperEyelidId, 0, colorBackgroundState);
+            levelState.ShapeInstances.ColorStates.SetElement(RightLowerEyelidId, 0, colorBackgroundState);
             
-            levelState.TextureInstances.ColorStates.SetElement(LeftEyeId, 0, colorEyesState);
-            levelState.TextureInstances.ColorStates.SetElement(RightEyeId, 0, colorEyesState);
+            levelState.ShapeInstances.ColorStates.SetElement(LeftEyeId, 0, colorEyesState);
+            levelState.ShapeInstances.ColorStates.SetElement(RightEyeId, 0, colorEyesState);
             
-            levelState.TextureInstances.ColorStates.SetElement(LeftHandId, 0, colorHandsState);
-            levelState.TextureInstances.ColorStates.SetElement(RightHandId, 0, colorHandsState);
+            levelState.ShapeInstances.ColorStates.SetElement(LeftHandId, 0, colorHandsState);
+            levelState.ShapeInstances.ColorStates.SetElement(RightHandId, 0, colorHandsState);
             
-            levelState.TextureInstances.ColorStates.SetElement(BackgroundShadowId, 0, colorShadowState);
+            levelState.ShapeInstances.ColorStates.SetElement(BackgroundShadowId, 0, colorShadowState);
             
             var moveState = levelState.EffectInstances.States[MoveEffectId];
             var dashState = levelState.EffectInstances.States[DashEffectId];

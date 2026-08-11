@@ -12,8 +12,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ead36dd3ab48498282434dc214d0c704, type: 3}
   m_Name: GameResources
   m_EditorClassIdentifier: Core::Core.LevelStateSettings
-  <TextureMesh>k__BackingField: {fileID: 10210, guid: 0000000000000000e000000000000000, type: 0}
-  <TextureMaterial>k__BackingField: {fileID: 2100000, guid: 97c33895fe9fcf6449b0ed6f9e440a86, type: 2}
+  <ShapeMesh>k__BackingField: {fileID: 10210, guid: 0000000000000000e000000000000000, type: 0}
+  <ShapeMaterialTransparent>k__BackingField: {fileID: 2100000, guid: 97c33895fe9fcf6449b0ed6f9e440a86, type: 2}
+  <ShapeMaterialOpaque>k__BackingField: {fileID: 2100000, guid: dd8f27eb6bc9e5d4a8d90d89f7ad9893, type: 2}
   <UniversalVFX>k__BackingField: {fileID: 8647336407222653435, guid: a2d11ac4f4b72bb4883a13fce1ae24f3, type: 3}
   <Effects>k__BackingField:
   - {fileID: 8926484042661614526, guid: 0e1f7a88c365c1341a627d7a91b56792, type: 3}
@@ -272,6 +273,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 34c4b7091532bc841beb09e9cc9422bb, type: 2}
   - {fileID: 11400000, guid: 425c1871e6f71504eaa95c5ef87e1294, type: 2}
   - {fileID: 11400000, guid: 7391efb9b37c180478d8342b5ba57226, type: 2}
+  _shapeMeshes: {fileID: 11400000, guid: 0f794fade7303774d9802555697a9551, type: 2}
   _easePresets:
   - {fileID: 11400000, guid: 50ffcea651bd80c468b0662bd4ec41a1, type: 2}
   - {fileID: 11400000, guid: 29516c62e7a311e4f9a019d7104518fd, type: 2}

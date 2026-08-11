@@ -29,7 +29,7 @@ namespace BH.Core
         [field: SerializeField] public int CameraKeysCapacity { get; private set; } = 32;
         [field: SerializeField] public int PlayerKeysCapacity { get; private set; } = 16;
         
-        [field: SerializeField] public int TextureInstancesCapacity { get; private set; } = 192;
+        [field: SerializeField] public int ShapeInstancesCapacity { get; private set; } = 192;
         [field: SerializeField] public int EffectInstancesCapacity { get; private set; } = 32;
         [field: SerializeField] public int TextInstancesCapacity { get; private set; } = 32;
         [field: SerializeField] public int InstanceKeysCapacity { get; private set; } = 4;

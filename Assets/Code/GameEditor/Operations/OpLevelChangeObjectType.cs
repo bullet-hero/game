@@ -72,7 +72,7 @@ namespace BH.GameEditor.Operations
         private static RectObject CreateObject(ObjectType type) => type switch
         {
             ObjectType.RectObject => new RectObject(),
-            ObjectType.TextureObject => new TextureObject(),
+            ObjectType.ShapeObject => new ShapeObject(),
             ObjectType.EffectObject => new EffectObject(),
             ObjectType.TextObject => new TextObject(),
             _ => throw new ArgumentOutOfRangeException(nameof(type), type, null),

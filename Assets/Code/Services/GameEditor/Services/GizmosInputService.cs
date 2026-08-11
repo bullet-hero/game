@@ -459,7 +459,7 @@ namespace BH.Services.GameEditor.Services
             return hit;
         }
 
-        // Same pipeline every real texture object uses for click-testing (CollisionPointTextureJob):
+        // Same pipeline every real texture object uses for click-testing (CollisionPointShapeJob):
         // cheap AABB early-out, then PointTriangle against the shape's real collider triangles
         // (CollisionUtils.LocalToGlobalFast) - only Center/Ring ever reach this (ShaftX/ShaftY/
         // AxisX/AxisY are all covered by TryHitShaft's combined rect instead, see TryHitTest).

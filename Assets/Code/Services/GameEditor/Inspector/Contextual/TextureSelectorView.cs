@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using BH.Core;
 using BH.Core.Services;
 using BH.Core.Utils;
@@ -131,8 +131,8 @@ namespace BH.Services.GameEditor.Inspector.Contextual
             image.style.height = Length.Percent(100);
             if (_registryManager.Textures.Indexes.TryGetValue(textureResourceId, out var entry))
             {
-                image.image = entry.Item2;
-                var uv = entry.Item3; // (scale.x, scale.y, offset.z, offset.w) — see TextureRegistry.Register
+                image.image = entry.Texture;
+                var uv = entry.UV; // (scale.x, scale.y, offset.z, offset.w) — see TextureRegistry.Register
                 image.uv = new Rect(uv.z, uv.w, uv.x, uv.y);
             }
             cell.Add(image);

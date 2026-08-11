@@ -240,7 +240,7 @@ empty keyframe collections are valid data, etc.) — this file only adds folder-
 ## Viewport gizmos (read all four services together — they only make sense as a set)
 
 The editor's on-canvas drag handles. **Nothing here touches Unity's `OnDrawGizmos`/Editor gizmo
-API** — handles are ordinary inframe render objects (`LevelStateBuilder.AddInframeTexture`),
+API** — handles are ordinary inframe render objects (`LevelStateBuilder.AddInframeShape`),
 parented to the selected object itself exactly like `MarchingLinesPool`'s dashes, so
 `BuildInstancesJob`/`BuildInstancesParentingJob` compose their world transforms for free. That's the
 central design decision: the overlay only ever thinks in the object's own **local** space, and
@@ -415,7 +415,7 @@ adding a generator means adding a class in the SDK and nothing at all here.
   callback once; Cancel/Close just hide with no callback. Copy this shape for any new picker.
   `ColliderSelectorView`/`AudioSelectorView` add an opt-in `allowNone` that reveals a "None" button
   picking `Null` — **the caller decides, and it defaults to off**, because whether Null is legal is a
-  property of the *field*, not of the picker: `TextureObject.ColliderId` and a spawning generator's
+  property of the *field*, not of the picker: `ShapeObject.ColliderId` and a spawning generator's
   `Collider` treat Null as decoration, and a generator's clip parameter as "nothing to visualize",
   but `LevelTrack.AudioResourceId` carries `[RuleIPrimitiveIntNotNull]`, so `InspectorAudioView`
   leaves it off.

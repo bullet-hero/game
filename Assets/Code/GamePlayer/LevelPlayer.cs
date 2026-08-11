@@ -21,7 +21,7 @@ namespace BH.GamePlayer
         public readonly TextCharacterCache TextCharacterCache;
 
         private readonly LevelFrameStateBuilder _frameStateBuilder;
-        private readonly TexturesProvider _texturesProvider;
+        private readonly ShapesProvider _shapesProvider;
         private readonly EffectsProvider _effectsProvider;
         private readonly TextsProvider _textsProvider;
         private readonly AudioProvider _audioProvider;
@@ -61,7 +61,10 @@ namespace BH.GamePlayer
             TextCharacterCache = new TextCharacterCache(resourceSettings, gameResources, registryManager.Fonts, localization);
 
             _frameStateBuilder = new LevelFrameStateBuilder(playerSettings);
-            _texturesProvider = new TexturesProvider(gameResources, ref LevelFrameState);
+            // The quad's BatchMeshID, pushed in once - a job cannot reach a managed registry, and
+            // it is what every object without baked geometry renders on.
+            _frameStateBuilder.SetFallbackMeshId(registryManager.ShapeMeshes.FallbackMeshId);
+            _shapesProvider = new ShapesProvider(gameResources, ref LevelFrameState);
             _effectsProvider = new EffectsProvider(userSettings.Graphics, gameResources, registryManager.Textures, capacities);
             _textsProvider = new TextsProvider(gameResources, registryManager.Fonts, textRegistry, capacities);
             _audioProvider = new AudioProvider(userSettings.Graphics.Audio, gameResources, registryManager.Audios, capacities);
@@ -77,7 +80,7 @@ namespace BH.GamePlayer
             TextCharacterCache.Dispose();
 
             _frameStateBuilder.Dispose();
-            _texturesProvider.Dispose();
+            _shapesProvider.Dispose();
             _effectsProvider.Dispose();
             _textsProvider.Dispose();
             _audioProvider.Dispose();
@@ -118,9 +121,9 @@ namespace BH.GamePlayer
 
         private void ApplyCapacities(FrameCapacityChange change)
         {
-            // TexturesProvider goes first and takes the change itself: it also rebinds
+            // ShapesProvider goes first and takes the change itself: it also rebinds
             // RenderInstancesSystem, which caches the frame groups by value.
-            _texturesProvider.EnsureCapacity(ref LevelFrameState, change);
+            _shapesProvider.EnsureCapacity(ref LevelFrameState, change);
             _effectsProvider.EnsureCapacity(LevelFrameState.Capacities);
             _textsProvider.EnsureCapacity(LevelFrameState.Capacities);
             _audioProvider.EnsureCapacity(LevelFrameState.Capacities);
@@ -131,7 +134,8 @@ namespace BH.GamePlayer
         /// <summary> The capacities the last built frame actually demanded, before clamping. </summary>
         private FrameCapacities GetRequiredCapacities() => new(
             LevelFrameState.FrameIds.RequiredInstanceCount,
-            LevelFrameState.FrameIds.RequiredTextureInstanceCount,
+            LevelFrameState.FrameIds.RequiredShapeOpaqueCount,
+            LevelFrameState.FrameIds.RequiredShapeTransparentCount,
             LevelFrameState.FrameIds.RequiredEffectInstanceCount,
             LevelFrameState.FrameIds.RequiredTextInstanceCount,
             LevelFrameState.FrameIds.RequiredAudioTrackCount);
@@ -235,7 +239,7 @@ namespace BH.GamePlayer
         {
             _audioProvider.Clear();
             _effectsProvider.Clear();
-            _texturesProvider.Clear(ref LevelFrameState);
+            _shapesProvider.Clear(ref LevelFrameState);
             _textsProvider.Clear();
         }
     }
