@@ -10,11 +10,9 @@ namespace BH.Services.Root.Utils
     {
         public readonly GameData GameData;
         public readonly LevelPlayer Player;
-        
-#if UNITY_EDITOR
+
         private bool _disposed;
-#endif
-        
+
         protected BaseInframeService(GameData gameData, LevelPlayer player)
         {
             GameData = gameData;
@@ -27,17 +25,15 @@ namespace BH.Services.Root.Utils
         }
         public virtual void Dispose()
         {
-#if UNITY_EDITOR
             _disposed = true;
             if (!GameData.LevelState.Initialized) return;
-#endif
+
             Destroy(ref GameData.LevelState);
         }
         public virtual void Tick()
         {
-#if UNITY_EDITOR
             if (_disposed) return;
-#endif
+
             Update(ref GameData.LevelState, ref Player.LevelFrameState);
         }
 

@@ -815,7 +815,7 @@ PlayerSettings:
   webWasm2023: 0
   webEnableSubmoduleStrippingCompatibility: 0
   scriptingDefineSymbols:
-    Android: UNITEXT;BHSDK_UNITY;BH_USE_BURST
+    Android: UNITEXT;BHSDK_UNITY;BH_USE_BURST_
     Standalone: UNITEXT;BHSDK_UNITY
   additionalCompilerArguments: {}
   platformArchitecture: {}

@@ -12,6 +12,13 @@ Shader "Custom/Unlit2D"
         // 0.003 is just under 1/255, so nothing that could round to a visible value is dropped.
         // Raise it to trade a hairline of edge fade for fewer blended fragments; set it below 0
         // to disable the discard entirely (useful when A/B measuring on device).
+        //
+        // The discard tests texture alpha TIMES the authored colour's alpha, and level content
+        // authors low alphas deliberately - the menu background writes 0.1-0.3 across its 1000
+        // shapes - so any cutoff above that range discards the whole screen rather than a fringe.
+        // The materials serialize their own _AlphaCutoff for exactly that reason: a material that
+        // does not inherits whatever this line happens to say, which is how the opaque
+        // experiment's 0.5 followed the shader back here and rendered nothing at all.
         _AlphaCutoff("Alpha Cutoff", Range(-0.01, 1.0)) = 0.003
 
         [HideInInspector] _Surface("__surface", Float) = 1.0
@@ -130,30 +137,43 @@ Shader "Custom/Unlit2D"
             {
                 float4 positionCS : SV_POSITION;
                 float2 uv         : TEXCOORD0;   // transformed UV for texture
-                float2 uvOriginal : TEXCOORD1;   // original UV for gradient
-            
+                half4  color      : COLOR;       // corner gradient, resolved per vertex
+
                 UNITY_VERTEX_INPUT_INSTANCE_ID
                 UNITY_VERTEX_OUTPUT_STEREO
             };
 
+            // The four-corner gradient is resolved HERE rather than per fragment, and the
+            // rasterizer's own interpolation carries it across the triangle for free. Device
+            // counters are what decided this: on an Adreno 618 the fragment stage runs at 97% of
+            // GPU time with ALU at 69% capacity while the vertex stage sits at 2%, so the three
+            // lerps this used to cost per fragment were paid out of the one budget with nothing
+            // left, to spare the one budget nothing is using. Freeing that ALU counts twice over -
+            // texture latency can only hide underneath other work, and with the ALU saturated
+            // there was none, which is why the texture stall sat at 31% against a comparable
+            // game's 1%. See SHADER_FIX.md for the measurement this comes from.
+            //
+            // The result is exact only at the corners. A quad rasterizes as two triangles, so what
+            // reaches the fragment is piecewise-linear where it used to be bilinear; the two agree
+            // along every edge and along the shared diagonal, and differ inside by the bilinear
+            // twist term. Four sharply contrasting corners can show that as a faint seam on the
+            // diagonal. Per-shape geometry subdivides these quads, so it shrinks the error.
+
             Varyings UnlitPassVertex(Attributes input)
             {
-                Varyings output;
-                
+                Varyings output = (Varyings)0;
+
                 UNITY_SETUP_INSTANCE_ID(input);
                 UNITY_TRANSFER_INSTANCE_ID(input, output);
                 UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(output);
-            
-                // VertexPositionInputs vertexInput = GetVertexPositionInputs(input.positionOS.xyz);
-                // output.positionCS = vertexInput.positionCS;
-                
-                // float3 positionWS = TransformObjectToWorld(input.positionOS.xyz);
-                // output.positionCS = TransformWorldToHClip(positionWS);
-                
+
                 output.positionCS = TransformObjectToHClip(input.positionOS.xyz);
                 output.uv = TRANSFORM_TEX(input.uv, _BaseMap);
-                output.uvOriginal = input.uv;
-                
+
+                half4 colorBottom = lerp(_ColorBL, _ColorBR, input.uv.x);
+                half4 colorTop    = lerp(_ColorTL, _ColorTR, input.uv.x);
+                output.color      = lerp(colorBottom, colorTop, input.uv.y);
+
                 return output;
             }
 
@@ -165,9 +185,9 @@ Shader "Custom/Unlit2D"
             // the pixel. With 1000+ overlapping quads that is the dominant mobile GPU cost.
             //
             // The discard can only run AFTER the texture fetch, because the alpha it tests lives
-            // in the texture - the sample and the ALU below are not saved, only the blend is.
-            // Removing the fetch too would mean not rasterizing those pixels at all, which needs
-            // per-shape geometry instead of a quad; that is a separate, larger change.
+            // in the texture - the sample is not saved, only the blend is. Removing the fetch too
+            // would mean not rasterizing those pixels at all, which needs per-shape geometry
+            // instead of a quad; that is a separate, larger change.
             //
             // The usual "discard defeats early-Z / TBDR hidden-surface removal" warning does not
             // apply here: this material renders with _ZWrite 0 in the transparent queue, so there
@@ -180,16 +200,11 @@ Shader "Custom/Unlit2D"
                 UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
 
                 half4 texColor = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv);
-
-                half4 colorBottom   = lerp(_ColorBL, _ColorBR, input.uvOriginal.x);
-                half4 colorTop      = lerp(_ColorTL, _ColorTR, input.uvOriginal.x);
-                half4 gradientColor = lerp(colorBottom, colorTop, input.uvOriginal.y);
-                half4 color = texColor * gradientColor;
+                half4 color = texColor * input.color;
 
                 clip(color.a - _AlphaCutoff);
 
                 outColor = color;
-                // outColor = texColor * _BaseColor;
             }
             
             ENDHLSL
