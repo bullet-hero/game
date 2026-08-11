@@ -23,7 +23,7 @@ Main philosophy: no legacy — only Unity-native APIs that are new *and* proven 
 - **Platforms**: multiple, with mobile (Android/iOS) treated as a first-class target alongside PC (Windows/Linux/Mac) — see Project overview.
 - **Graphics pipeline**: URP. A custom SRP was considered but isn't technically justified — the game already runs great on URP, and URP's standard camera-effect templates (see below) would have to be reimplemented from scratch on a custom SRP.
 - **Game architecture**: Unity ECS + Jobs + Burst, chosen for its deep integration with the rest of the engine's subsystems, which gives a unique speed/stability synergy over hand-rolled alternatives.
-- **Rendering**: Unity Entities Graphics — the main technical reason this game should outperform competitors. Tested to support all major *Project Arrhythmya* rendering features while handling up to ~5k live objects on mobile and up to ~100k objects at 60 fps on PC.
+- **Rendering**: Unity Entities Graphics — the main technical reason this game should outperform competitors. Tested to support all major *Project Arrhythmya* rendering features while handling up to ~5k live objects on mobile and up to ~100k objects at 60 fps on PC. Level content draws through exactly **two** materials, an opaque and a transparent one, with per-shape baked geometry rather than textured quads — see "Shapes and the two render paths" below.
 - **Effects**: Unity VFX Graph. High potential to meaningfully enrich level content if used correctly, but treated as optional — it will be dropped if it doesn't work out.
 - **Text**: currently TextMeshPro rendered via `MeshRenderer` (works, but breaks batching since it sits as its own GameObject layer). Plan is to migrate to UniText (`media.lightside.unitext`) once its world-space/`UniTextWorld`-equivalent ships, and again once its author ships ECS-based rendering for it.
 - **Camera effects**: standard URP post-processing templates (also a reason to stay on URP rather than a custom SRP, which wouldn't have these).
@@ -85,9 +85,9 @@ Each top-level folder is its own asmdef, layered bottom-up (rootNamespace `BH` e
 
 - **Shared** — engine-light cross-cutting utilities: `Async`, `Collections` (native collection helpers), `Extensions`, `Logging` (`BHLogger` — use this instead of `Debug.Log`), `Primitives` (bitsets, 64-bit vector types, `SerializableGuid`), `Spatial`, `States` (generic FSM), `Transforms`, `Utils` (math/pooling/reflection helpers), plus an `AsmRefs/` folder that compiles one file into Unity's own `Unity.Collections` assembly. No dependents below it.
 
-- **Core** (depends on Shared) — engine-agnostic domain models/services: `Models` (instances, states, groups, ids, URP material components), `Services` (`ResourceManager`, Addressable/File/Web loaders, registries for colliders/textures/fonts), `Extensions`, `Utils`.
+- **Core** (depends on Shared) — engine-agnostic domain models/services: `Models` (instances, states, groups, ids, URP material components), `Services` (`ResourceManager`, Addressable/File/Web loaders, registries for colliders/textures/shape meshes/fonts), `Extensions`, `Utils`. It also owns the one Editor-only assembly that lives inside a runtime layer, `Core/Editor` (`Core.Editor.asmdef`) — the shape-mesh baker.
 
-- **GamePlayer** (depends on Core, Shared) — the runtime level-playback/simulation engine. Heavily Unity Jobs + Burst + DOTS: `Jobs/` (`BuildInstancesJob`, `RenderTextureInstances*Job`, collision jobs, etc.), `Providers/` (`RenderInstancesSystem : ISystem` using `Unity.Entities`), `Models/` (frame/effect/audio data), `PostProcessing`.
+- **GamePlayer** (depends on Core, Shared) — the runtime level-playback/simulation engine. Heavily Unity Jobs + Burst + DOTS: `Jobs/` (`BuildInstancesJob`, `RenderShapeInstances*Job`, collision jobs, etc.), `Providers/` (`RenderInstancesSystem : ISystem` using `Unity.Entities`), `Models/` (frame/effect/audio data), `PostProcessing`.
   - Burst compilation is gated behind the `BH_USE_BURST` scripting define (currently disabled by default due to a known VFX bug — see comment in `GamePlayer/Jobs/BuildInstancesJob.cs`).
 
 - **GameEditor** (depends on Core, Shared — NOT GamePlayer) — engine/UI-agnostic level-*editing* domain logic: an operation/command pattern (`LevelEditorOperation` and subclasses like `OpLevelCreateRectObject`) plus `OperationPool`/`OperationBuffer` implementing undo/redo, and `Composites`/`Values` (typed field wrappers).
@@ -104,7 +104,7 @@ Each top-level folder is its own asmdef, layered bottom-up (rootNamespace `BH` e
 - Three concrete screens derive from it, each its own asmdef: `Services/Menu/MenuScope.cs`, `Services/Game/GameScope.cs`, `Services/GameEditor/EditorScope.cs`. Each registers its own services and UI Toolkit views via `builder.RegisterView<T>(root, "element-name")` / `RegisterViewUnmanaged<T>(...)` (from the vendored `SimpleUITK` plugin).
 - `Services/Root/Services/ScopeManager.cs` swaps the active child scope at runtime by key, using prefab bindings defined on a `ScopeManagerSettings` asset (`BootKey` + `Key -> LifetimeScope prefab` map). This is how the game transitions between Menu / Game / in-game Editor.
 - `Services/Shared` holds cross-screen singletons/views used by more than one scope (`GameData`, `GameSettings`, `GameCycleService`, `KeybindingsService`, shared `SettingsView`).
-- `Services/UnityEditor` is genuine **Unity Editor** tooling (`StyleGenerator`, `PlayerPrefsViewer`, `AudioResourceGeneratorScriptable`, `ThemeMatrixPresetScriptableEditor`) — unrelated to the in-game level editor and small in scope. No `.asmdef` of its own; compiles into the default Editor assembly.
+- `Services/UnityEditor` is genuine **Unity Editor** tooling (`StyleGenerator`, `PlayerPrefsViewer`, `AudioResourceGeneratorScriptable`, `ThemeMatrixPresetScriptableEditor`) — unrelated to the in-game level editor and small in scope. No `.asmdef` of its own; compiles into the default Editor assembly. The one exception to "Editor tooling lives here" is `Assets/Code/Core/Editor` (`ShapeMeshBaker`, `ShapeMeshLibraryScriptableEditor`), which needs `Core`'s own types and therefore has a real `Core.Editor.asmdef`.
 
 ### In-game level editor vs. Unity Editor
 
@@ -160,7 +160,7 @@ back both rendered on the frame they shared.
 
 ### Simulation pipeline
 
-Gameplay (`GamePlayer`) builds each frame's state via a chain of `IJobParallelFor`/DOTS jobs (`BuildInstancesJob`, `BuildAudioJob`, `BuildCameraJob`, `BuildCameraColorJob`, `BuildPlayerJob`, `BuildThemeJob`, `BuildPostProcessingJob`, `RenderTextureInstances*Job`, collision jobs) driven off `FrameData`/`LevelFrameState`. Collision uses the vendored `vertoker.CollisionDetection2D` package; spatial/timeline queries use the vendored `vertoker.UnityIntervalTree` package. Colors can be theme-referenced (`ColorType.ThemeRef`, resolved against a per-level `ThemeMatrix`) instead of literal — `BuildThemeJob` resolves the active theme once per frame, `BuildInstancesJob`/`BuildCameraColorJob`/`BuildPostProcessingJob` all read it back.
+Gameplay (`GamePlayer`) builds each frame's state via a chain of `IJobParallelFor`/DOTS jobs (`BuildInstancesJob`, `BuildAudioJob`, `BuildCameraJob`, `BuildCameraColorJob`, `BuildPlayerJob`, `BuildThemeJob`, `BuildPostProcessingJob`, `RenderShapeInstances*Job`, collision jobs) driven off `FrameData`/`LevelFrameState`. Collision uses the vendored `vertoker.CollisionDetection2D` package; spatial/timeline queries use the vendored `vertoker.UnityIntervalTree` package. Colors can be theme-referenced (`ColorType.ThemeRef`, resolved against a per-level `ThemeMatrix`) instead of literal — `BuildThemeJob` resolves the active theme once per frame, `BuildInstancesJob`/`BuildCameraColorJob`/`BuildPostProcessingJob` all read it back.
 
 **Randomness is addressed, not drawn.** A `RandomMinMax[Step]`/`RandomRect[Step]`/`RandomCircle` value resolves to `Hash(seed, keyframe frame, effective layer, span start frame, track, channel)` — no generator state, so the same level plays the same on any device, in any job order (`Shared`'s `HashRandom`, `Core`'s `RandomSource`/`RandomKey`/`RandomTracks`). The key is built from numbers the **author edits in the editor**, never from an `ObjectId`, so a run is reproduced by reproducing the layout. The layer is the effective one (`Core`'s `LayerMath.GetGlobalLayer`, parent chain summed — so reparenting rerolls a subtree, same as it moves it in draw order); two objects sharing an effective layer *and* a start frame therefore draw the same numbers, which is a documented trade-off, not a bug. The seed itself resolves in three tiers — launch override (`LevelPlayerInfo.Seed`), then `Level.Settings.Seed`, then a freshly generated one; `LevelRules.NullSeed` (0) is "not set" and is the default everywhere, so an ordinary level still rerolls on every load. VFX Graph effects are seeded the same way through `VisualEffect.startSeed`. See `Core`'s CLAUDE.md, "Determinism".
 
@@ -172,6 +172,29 @@ and at edit time (`Core`'s `LayerMath.GetGlobalLayer` walks the `IObjectScope` p
 don't read `obj.Layer` and call it the answer). Authored layers are clamped to
 `ValueRules.[Min|Max]Layer`; the bands above that (`MinLayerSelection`, `MinLayerGizmos`) are reserved
 for the editor's own overlays so they always draw on top of level content.
+
+### Shapes and the two render paths
+
+What used to be a `TextureObject` — a quad with a shape painted into its texture — is now a
+`ShapeObject` with **real geometry**. The rename is project-wide and breaking by decision; no
+migration, no compatibility shim. The `ObjectType` value and every persisted key stayed put, so only
+names moved. Identifiers that genuinely mean a `Texture2D`/atlas/image (`TextureResourceId`,
+`TextureRegistry`, `AddTexture`, …) deliberately **keep** the Texture name.
+
+The motive is measured, not aesthetic: on an Adreno 618 the 1000-shape stress scene spends 95-97% of
+GPU time shading fragments at ~60-70x overdraw, and a shape covered only 29.4% of its quad — the rest
+was transparent padding thrown away by `clip()`, which also disables early-Z. Real geometry removes
+the padding *and* the `clip()`, which is what makes an opaque path possible at all.
+
+- Each of the 80 built-in shapes is authored once (`CompositeColliderShapeScriptable`, indexed
+  vertices + indices) and consumed twice: baked into a `Mesh` for rendering, expanded into a
+  triangle soup for collision. See `Core`'s CLAUDE.md, "Shapes: geometry and the two render paths".
+- `ShapeObject.ShaderType` (`Auto`/`Opaque`/`Transparent`, SDK) picks the path; `Auto` resolves once
+  at load under a hard contract — **it never changes how a level looks**, so anything unprovable
+  resolves to transparent.
+- Opaque and transparent shapes are separate entity archetypes sharing one partitioned index space,
+  which is why nothing may loop `[0, shapeCount)` over shapes any more. See `GamePlayer`'s CLAUDE.md,
+  "The opaque/transparent split".
 
 ### Prefab system
 

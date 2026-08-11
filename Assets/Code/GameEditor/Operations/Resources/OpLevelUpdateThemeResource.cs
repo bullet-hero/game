@@ -41,6 +41,9 @@ namespace BH.GameEditor.Operations.Resources
             theme.Name = _newName;
             theme.Matrix = _newMatrix;
             levelState.Themes.Matrices[_themeId] = new ThemeMatrix(theme);
+            // An alpha typed into one theme slot decides the Auto verdict of every ThemeRef object
+            // pointing at it - see OpLevelAddThemeResource for why the whole scope is walked.
+            ShapeVerdictResync.ResyncAll(level.Game, ref levelState);
         }
         public override void Undo(Level level, LevelMeta meta, ref LevelState levelState)
         {
@@ -50,6 +53,7 @@ namespace BH.GameEditor.Operations.Resources
             theme.Name = _cachedOldName;
             theme.Matrix = _cachedOldMatrix;
             levelState.Themes.Matrices[_themeId] = new ThemeMatrix(theme);
+            ShapeVerdictResync.ResyncAll(level.Game, ref levelState);
         }
     }
 }

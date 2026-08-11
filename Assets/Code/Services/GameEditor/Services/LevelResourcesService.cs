@@ -6,6 +6,7 @@ using System.Threading;
 using BH.Core.Services;
 using BH.Core.Utils;
 using BH.GameEditor;
+using BH.GameEditor.Base;
 using BH.GameEditor.Operations.Resources;
 using BH.GameEditor.Services;
 using BH.GamePlayer;
@@ -95,6 +96,11 @@ namespace BH.Services.GameEditor.Services
             // and ShapeInstancesGroup's own doc comment).
             _gameData.LevelState.ShapeInstances.AddTexture(textureResourceId, _registryManager.Textures,
                 _registryManager.ShapeMeshes);
+            // AddTexture restores this texture's opacity entry, which is an input of every Auto
+            // verdict resolved against it. The objects themselves were last resolved while the entry
+            // was missing (or against the previous image), so without this they keep whatever path
+            // they were left on until the level is reloaded.
+            ShapeVerdictResync.ResyncAll(_gameData.Level.Game, ref _gameData.LevelState);
             return true;
         }
 

@@ -3,6 +3,7 @@ using System.Linq;
 using BH.Core.Models.Instances;
 using BH.Core.Models.KeyStates;
 using BH.Core.Services.Registries;
+using BH.Core.Utils;
 using BH.SDK.Models.Objects;
 using BH.SDK.Models.Primitives;
 using BH.SDK.Models.Primitives.Resources;
@@ -11,6 +12,7 @@ using BH.Shared.Collections;
 using Unity.Collections;
 using Unity.Mathematics;
 using UnityEngine;
+using UnityEngine.Experimental.Rendering;
 
 namespace BH.Core.Models.Groups
 {
@@ -47,10 +49,16 @@ namespace BH.Core.Models.Groups
         /// from LevelState alone, which is all a LevelEditorOperation ever sees. </summary>
         public NativeHashMap<TextureResourceId, bool> ResourceId2TextureOpaque;
 
-        /// <summary> (Re)computes this object's opaque verdict from its current authored data.
-        /// Safe to call on an object already present - the verdict is overwritten, not added. </summary>
+        // Updates an EXISTING entry and adds none. An object living in a Prefab template has no
+        // LevelState entry of its own - only a placement's materialized copy does - and an editor
+        // resync reaches this with such an object routinely. Writing through the indexer regardless
+        // would mint a verdict for an id nothing renders, which nothing would ever remove.
+
+        /// <summary> Recomputes an object's opaque verdict from its current authored data. No-op
+        /// for an object this state knows nothing about. </summary>
         public void ResolveShader(ShapeObject shapeObject, in NativeHashMap<ThemeId, ThemeMatrix> themes)
         {
+            if (shapeObject == null || !Shaders.ContainsKey(shapeObject.ObjectId)) return;
             Shaders[shapeObject.ObjectId] = ResolveOpaque(shapeObject, themes);
         }
         private bool ResolveOpaque(ShapeObject shapeObject, in NativeHashMap<ThemeId, ThemeMatrix> themes)
@@ -138,6 +146,7 @@ namespace BH.Core.Models.Groups
                 ResourceId2MaterialIdOpaque.Remove(textureResourceId);
                 ResourceId2MeshId.Remove(textureResourceId);
                 ResourceId2DefaultUV.Remove(textureResourceId);
+                ResourceId2TextureOpaque.Remove(textureResourceId);
             }
         }
         public void ClearTextures()
@@ -146,8 +155,9 @@ namespace BH.Core.Models.Groups
             ResourceId2MaterialIdOpaque.Clear();
             ResourceId2MeshId.Clear();
             ResourceId2DefaultUV.Clear();
+            ResourceId2TextureOpaque.Clear();
         }
-        
+
         public void AddTexture(TextureResourceId textureResourceId, TextureRegistry textureRegistry,
             ShapeMeshRegistry shapeMeshRegistry)
         {
@@ -156,6 +166,7 @@ namespace BH.Core.Models.Groups
             ResourceId2MaterialIdOpaque.Add(textureResourceId, (int)entry.Opaque.value);
             ResourceId2MeshId.Add(textureResourceId, shapeMeshRegistry.GetMeshId(textureResourceId));
             ResourceId2DefaultUV.Add(textureResourceId, entry.UV);
+            ResourceId2TextureOpaque.Add(textureResourceId, IsFormatOpaque(entry.Texture));
         }
         // Incremental single-resource counterpart to AddTexture above.
         public void RemoveTexture(TextureResourceId textureResourceId)
@@ -164,7 +175,13 @@ namespace BH.Core.Models.Groups
             ResourceId2MaterialIdOpaque.Remove(textureResourceId);
             ResourceId2MeshId.Remove(textureResourceId);
             ResourceId2DefaultUV.Remove(textureResourceId);
+            ResourceId2TextureOpaque.Remove(textureResourceId);
         }
+
+        /// <summary> The one opacity question a user texture answers for free: a format with no
+        /// alpha channel cannot be transparent anywhere. Anything else answers no. </summary>
+        private static bool IsFormatOpaque(Texture texture)
+            => texture != null && !GraphicsFormatUtility.HasAlphaChannel(texture.graphicsFormat);
 
         public ShapeInstancesGroup(int instancesCapacity, int keyframesCapacity, int texturePresetsCount)
         {
@@ -178,6 +195,7 @@ namespace BH.Core.Models.Groups
             ResourceId2MaterialIdOpaque = new NativeHashMap<TextureResourceId, int>(texturePresetsCount, Allocator.Persistent);
             ResourceId2MeshId = new NativeHashMap<TextureResourceId, int>(texturePresetsCount, Allocator.Persistent);
             ResourceId2DefaultUV = new NativeHashMap<TextureResourceId, float4>(texturePresetsCount, Allocator.Persistent);
+            ResourceId2TextureOpaque = new NativeHashMap<TextureResourceId, bool>(texturePresetsCount, Allocator.Persistent);
         }
         public void Dispose()
         {
@@ -191,6 +209,7 @@ namespace BH.Core.Models.Groups
             ResourceId2MaterialIdOpaque.Dispose();
             ResourceId2MeshId.Dispose();
             ResourceId2DefaultUV.Dispose();
+            ResourceId2TextureOpaque.Dispose();
         }
     }
 }

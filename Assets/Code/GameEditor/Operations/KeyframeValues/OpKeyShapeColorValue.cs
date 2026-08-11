@@ -13,6 +13,10 @@ namespace BH.GameEditor.Operations.KeyframeValues
     public class OpKeyShapeColorValue : KeyframeValueOperation<ShapeObject, IColor4X4Key, Color4X4KeyState>
     {
         protected override string ModificationPath => Names.Color;
+
+        // Editing any corner's alpha is the textbook Auto flip - see ShapeVerdictResync.
+        protected override bool ResyncsShaderVerdict => true;
+
         protected override List<IColor4X4Key> GetKeyframes(ShapeObject obj) => obj.Colors;
         protected override NativeListedHashMap<ObjectId, Color4X4KeyState> GetGroup(ref LevelState levelState)
             => levelState.ShapeInstances.ColorStates;

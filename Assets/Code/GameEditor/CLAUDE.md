@@ -133,7 +133,7 @@ none of these match (see "Direct `LevelEditorOperation`" below).
 - **`EditObjectOperation<TValue, TObject>`** — same idea as `UpdateValueOperation` but scoped to one
   `RectObject` by `ObjectId` (`ActiveLevel`/`ActiveState` only — no meta target). This is the
   workhorse for simple single-field object edits (`Operations/Objects/*` — Name, Visible, Layer,
-  ColliderId's siblings, the FrameSpan lifetime, TextureId). `ActiveState` writes are skipped whenever
+  ColliderId's siblings, the FrameSpan lifetime, TextureId, `ShaderType`). `ActiveState` writes are skipped whenever
   the edit's `TargetScope` isn't `level.Game` — see "Prefab Mode / `TargetScope`" above; `Resync`
   propagates the change to placements instead. Both `UpdateValueOperation` and `EditObjectOperation`
   cache the *previous* value in an `OperationValueCached<TValue>` on Redo so Undo can restore it
@@ -174,6 +174,18 @@ none of these match (see "Direct `LevelEditorOperation`" below).
   OpLevelObjectEffectXxx` leaves subclass despite their `OpLevelObject...` name; don't model a new
   effect-field edit as an `EditObjectOperation<..., EffectObject>`.
 - **`ModificationRecorder`** — the per-instance prefab override recorder; see its own section below.
+- **`ShapeVerdictResync`** — the opaque/transparent counterpart of `SpanStateResync`: recomputes
+  `LevelState.ShapeInstances.Shaders` after an edit that could flip a `ShapeObject`'s `Auto` verdict
+  (colour alpha, UV track, texture, `ShaderType` itself). Nothing is cached for Undo — restoring the
+  model and resyncing again *is* the revert. Opt in per operation with `ResyncsShaderVerdict`
+  (`EditObjectOperation`/`KeyframeOperation`/`KeyframeValueOperation` all honour it), the same
+  opt-in shape as `ModificationPath`. `ResyncAll(level.Game, ...)` is the level-wide form the
+  texture/theme resource operations use, since those change the inputs of *every* object's verdict
+  at once. **Scope-gated exactly like every other `LevelState` write** (`TargetScope == level.Game`),
+  and here that is not merely a wasted lookup: `ObjectId` numbering is scope-relative, so a
+  template-inner id can collide with an unrelated level object's, and resyncing against the template
+  would overwrite *that* object's verdict with a reading taken from a different object. A template
+  edit reaches the canvas through `PrefabMaterializer.Resync` instead.
 - **`NotImplementedOperation`** — thrown by the unused `GetValue`/`SetValue` overload pair on
   `UpdateValueOperation`/`EditObjectOperation` when a target you didn't opt into gets called; not a
   general-purpose exception type.

@@ -29,6 +29,9 @@ namespace BH.GameEditor.Operations.Resources
             _cachedTheme = theme;
             level.Resources.Themes.Remove(_themeId);
             levelState.Themes.Matrices.Remove(_themeId);
+            // Dropping the one translucent theme can turn ThemeRef objects opaque - see
+            // OpLevelAddThemeResource for why the whole scope is walked.
+            ShapeVerdictResync.ResyncAll(level.Game, ref levelState);
         }
         public override void Undo(Level level, LevelMeta meta, ref LevelState levelState)
         {
@@ -36,6 +39,7 @@ namespace BH.GameEditor.Operations.Resources
 
             level.Resources.Themes.Add(_themeId, _cachedTheme);
             levelState.Themes.Matrices.Add(_themeId, new ThemeMatrix(_cachedTheme));
+            ShapeVerdictResync.ResyncAll(level.Game, ref levelState);
         }
     }
 }

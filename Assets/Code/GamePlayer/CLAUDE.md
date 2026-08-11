@@ -27,11 +27,17 @@ data, `BH_USE_BURST` gating, etc.) — this file only adds folder-local context.
 
 ## Frame capacities (read before touching any buffer size)
 
-Per-frame buffers are **not** one number anymore. `Models/FrameCapacities.cs` is a five-field struct
-(`Instances`/`Textures`/`Effects`/`Texts`/`Tracks`), each family sized independently: an instance
-slot is a few hundred bytes of native memory, but an effect or text slot also owns a real GameObject
-(VFX graph instance / `UniTextWorld`), so growing them in lockstep with the object count would
-instantiate thousands of objects nobody needs.
+Per-frame buffers are **not** one number anymore. `Models/FrameCapacities.cs` is a six-field struct
+(`Instances`/`ShapesOpaque`/`ShapesTransparent`/`Effects`/`Texts`/`Tracks`, plus the derived
+`ShapesTotal`), each family sized independently: an instance slot is a few hundred bytes of native
+memory, but an effect or text slot also owns a real GameObject (VFX graph instance /
+`UniTextWorld`), so growing them in lockstep with the object count would instantiate thousands of
+objects nobody needs.
+
+**The two shape families cannot borrow from each other** — they are separate entity archetypes
+(see "The opaque/transparent split" below), so a level that fits in `ShapesTotal` can still overflow
+one of them. Both are sized from `LevelLimitHints.ShapesOpaque`/`ShapesTransparent`, both get their
+own `Required*` counter, and their sum should exceed what the single old `Textures` number was.
 
 Capacity changes at three points, all of them going through `LevelPlayer`:
 1. **Preallocation** — `PlayerService.InitLevel` measures the level's heaviest frame
@@ -59,6 +65,51 @@ Each dense per-type index space is clamped separately; an object that doesn't fi
 place in the codebase that does) — after any reallocation it would read freed native memory, so
 `ShapesProvider.EnsureCapacity` rebinds it unconditionally whenever anything changed
 (`FrameCapacityChange.Any`). Keep that invariant if you add another by-value holder.
+
+## The opaque/transparent split (read before touching anything that loops over shapes)
+
+Shapes render through **two** pools. The point is early-Z: with real per-shape geometry there is no
+transparent padding left to `clip()` away, and dropping `clip()` is what lets an opaque material
+reject a fragment before shading it — the measured cost centre on mobile (95-97% of GPU time is
+fragment shading, ~60-70x overdraw in the 1000-shape stress scene).
+
+- **It is an archetype split, not a material one.** `RenderMeshUtility.AddComponents` bakes Entities
+  Graphics' `DepthSorted_Tag` into the archetype when the template material's `_Surface` is 1, and
+  an archetype is fixed at prototype creation. So `ShapesProvider` builds **two prototypes** from
+  `GameResources.ShapeMaterialOpaque`/`ShapeMaterialTransparent`; a shape picks its pool by picking
+  an index, never by adding or removing a component at runtime.
+- **One partitioned index space, one group.** Opaque occupies `[0, ShapesOpaqueCapacity)`,
+  transparent `[ShapesOpaqueCapacity, ShapesCapacity)`. `ShapeInstancesFrameGroup` stays a single
+  struct and `BuildInstancesJob`/`BuildInstancesParentingJob` are unchanged — they still write one
+  array at one index. `BuildIdsJob` is where the fork lives: it reads the per-object verdict
+  (`ShapeOpaque`, `ObjectId → bool`, resolved at load by `Core`'s `ShapeShaderResolver`) and runs
+  two cursors, two capacity clamps, two `Required*` counters, two overflow paths.
+- **There is no `[0, count)` loop over shapes any more.** Use `FrameIds.ShapeSpace`
+  (`ShapeOpaqueEnd`/`ShapeTransparentBase`/`ShapeTransparentEnd`). The failure mode of getting this
+  wrong is silent — collision that walks the count instead of the space simply stops seeing every
+  transparent object, and the player walks through bullets.
+- **Coplanar opaque objects get a deterministic micro Z offset** — without it, equal depths z-fight.
+  `BuildInstancesParentingJob.GetOpaqueZOffset` = `(uint)objectId.value % ValueRules
+  .LayerZOffsetCount * ValueRules.LayerZOffsetStep` (512 × 0.001, so it can never cross the 1.0 the
+  layer coefficient spaces layers by), applied to the composed global Z, once, **only** for opaque
+  objects. The ordinal comes from `ObjectId` rather than the frame index because a frame index is
+  unstable across frames and an unstable ordinal is precisely the flicker this exists to prevent.
+  It must never reach the randomness key — `BuildInstancesJob` builds `RandomSource.ForObject` from
+  the effective layer, deliberately not the offset Z, or every level's random content would change.
+- **Draw-call count does not drop, and is not meant to.** Variation moves from material to mesh
+  (2 materials × up to 80 meshes). The win being bought is fragment count.
+- **The pool and the material are two decisions off one verdict, and nothing reconciles them.**
+  `BuildIdsJob` picks the index range; `BuildInstancesJob.GetMaterialId` picks the batch material,
+  reading `ShapeInstances.Shaders` again rather than deriving it back out of the index. They must
+  agree — a shape in the opaque pool drawn by the transparent material has neither early-Z (no
+  `ZWrite`) nor per-entity depth sorting (no `DepthSorted_Tag`), i.e. strictly worse than before the
+  split existed. A texture with no opaque material registered (every user image) falls back to the
+  transparent one, which costs early-Z and nothing else. Pinned by `ShapeMaterialSelectionTests`.
+- **Preallocation measures with the same verdicts.** `PlayerService.EnsureLevelCapacity` passes an
+  `isOpaque` resolver built from `LevelState.ShapeInstances.Shaders` into
+  `LevelCapacityUtils.GetPeakUsage` (and `EditorService.Save` does the same when writing the hint).
+  Without it every `Auto` object — the default — measures into the transparent family and the opaque
+  pool stays at its recommended size.
 
 ## Per-frame pipeline (read this before touching any Build/Render job)
 
@@ -88,7 +139,7 @@ returning):
 `_effectsProvider.Apply` → `_textsProvider.Apply` → `_postProcessingProvider.Apply` →
 `_audioProvider.Apply` (only when time/speed/play actually changed) →
 `OverlapDetectionProvider.ForceUpdateData` (only when `FramePlayerData.Collision` is set).
-**Textures have no apply call here** — texture rendering is driven separately every
+**Shapes have no apply call here** — shape rendering is driven separately every
 `PresentationSystemGroup` tick by the DOTS `RenderInstancesSystem`, which reads
 `LevelFrameState.FrameShapeInstances`/`FrameIds` directly via a reference stashed by
 `ShapesProvider`.
@@ -151,17 +202,21 @@ a literal value, resolved against this matrix by index. This is why all three jo
 
 ## Central services (Providers/ — read these before touching the Apply step)
 
-- **`ShapesProvider`** — sets up the DOTS side: instantiates `FrameCapacities.Textures` render entities
-  from one prototype entity, tags each with a `ShapeInstanceIndexComponent` (dense index), then
-  hands the entity array + a `LevelFrameState` reference to `RenderInstancesSystem.Init`. Read this
-  together with `RenderInstancesSystem` — it's the bridge from job-based simulation into DOTS
-  presentation.
+- **`ShapesProvider`** — sets up the DOTS side: instantiates `FrameCapacities.ShapesTotal` render
+  entities from **two** prototype entities (opaque / transparent, see "The opaque/transparent split"
+  below), tags each with a `ShapeInstanceIndexComponent` (dense index), then hands the entity array
+  + a `LevelFrameState` reference to `RenderInstancesSystem.Init`. It also overwrites `RenderBounds`
+  on each prototype with the shape library's **union** bounds, because `RenderMeshUtility
+  .AddComponents` writes those once from the prototype's own mesh and nothing recomputes them when
+  `MaterialMeshInfo.Mesh` changes per entity every frame — wrong bounds make objects vanish near the
+  frustum edge and read as a culling bug. Read this together with `RenderInstancesSystem` — it's the
+  bridge from job-based simulation into DOTS presentation.
 - **`RenderInstancesSystem`** — the only `ISystem` in the folder
   (`[UpdateInGroup(typeof(PresentationSystemGroup))]`); everything else in this folder schedules
   `Unity.Jobs` by hand and `.Complete()`s synchronously, this one runs automatically every ECS frame
   once `Init` has been called. Silently no-ops until then. Owns an `EntityQuery` over
   `ShapeInstanceIndexComponent` and schedules `RenderShapeInstancesChunkJob` each tick — the
-  only one of the three `RenderTextureInstances*Job` variants actually wired into production;
+  only one of the three `RenderShapeInstances*Job` variants actually wired into production;
   `RenderShapeInstancesEntityJob`/`RenderShapeInstancesParallelJob` are earlier perf experiments
   (their comments record benchmark numbers) left in the codebase, not dead-obviously but worth
   confirming with the author before extending either.
@@ -234,11 +289,14 @@ a literal value, resolved against this matrix by index. This is why all three jo
   package — a plugin dependency not otherwise mentioned in this file). Force-overrides every
   parameter once at construction, then only writes `.value` per frame thereafter. `Enabled` drives
   `Volume.weight`; `ForceDisabled` mirrors `AudioProvider`'s mute flag / `LevelPlayer.PostProcessingActive`.
-- **`OverlapDetectionProvider`** — player-vs-texture collision entry point,
+- **`OverlapDetectionProvider`** — player-vs-shape collision entry point,
   `IObservable<CollisionResult> IsCollided`. Also exposes three **static** helpers used elsewhere in
   the codebase for ad-hoc queries outside the per-frame gameplay path: `CollideShapes(point,
   radius, ...)`, `CollideShapes(point, ...)` (no radius), `CollideAll(point, ...)` (AABB-contains
-  across *all* instances, not just textures — used for in-editor picking).
+  across *all* instances, not just shapes — used for in-editor picking). Every one of them schedules
+  over `FrameIds.ShapeSpace`, **not** over `[0, ShapeInstanceCount)` — the shape index space is
+  partitioned, and a plain count loop would walk the opaque range only, silently making every
+  transparent object non-collidable (see below).
 - **`TextsProvider`** vs **`TextCharacterCache`** — easy to conflate. `TextsProvider` renders
   per-frame `TextObject` instances (pool sized `FrameCapacities.Texts`), driven every `Simulate`.
   `TextCharacterCache` is the font **glyph atlas warm-up cache** (keyed by `FontResourceId`), driven
@@ -281,9 +339,12 @@ every field as `NativeArray<T>(count, Allocator.Persistent)` (or `NativeHashMap`
 disposed field-by-field. They are structure-of-arrays per-object-type frame buffers, indexed by a
 **type-local dense index**, not by `ObjectId` or frame index directly.
 
-- **`IdsFrameGroup`** — the hub. `Counts` (indexed by `RectIndex`/`ShapeIndex`/`EffectIndex`/
-  `TextIndex`/`AudioTrackIndex` constants, exposed as `InstanceCount`/`ShapeInstanceCount`/..., plus
-  the five matching `Required*Index` slots holding the pre-clamp demand — see "Frame capacities"),
+- **`IdsFrameGroup`** — the hub. `Counts` (indexed by `RectIndex`/`ShapeOpaqueIndex`/
+  `ShapeTransparentIndex`/`EffectIndex`/`TextIndex`/`AudioTrackIndex` constants, exposed as
+  `InstanceCount`/`ShapeOpaqueCount`/`ShapeTransparentCount`/... with `ShapeInstanceCount` the sum
+  of the two, plus the six matching `Required*Index` slots holding the pre-clamp demand — see
+  "Frame capacities"), the partition accessors `ShapeTransparentBase`/`ShapeOpaqueEnd`/
+  `ShapeTransparentEnd` and their blittable roll-up `ShapeSpace` (`Models/ShapeIndexSpace.cs`),
   `Id2Index`/`ParentFrameIndexes`, the bidirectional `Index2X`/`XIndex2Index` maps translating
   global frame index ↔ each type's dense index space, and the `QueryScratch`/`AudioQueryScratch`
   lists `BuildIdsJob` queries into. `HasIds`/`HasAudioIds` gate the builder's job-scheduling branch
@@ -295,8 +356,9 @@ disposed field-by-field. They are structure-of-arrays per-object-type frame buff
   (`// 2 array, 2 jobs, parenting requires precalculation in 1 job`).
 - **`ShapeInstancesFrameGroup`** / **`EffectInstancesFrameGroup`** / **`TextInstancesFrameGroup`**
   / **`AudioFrameGroup`** — per-type payload, each consumed by its matching `Providers/*`, each sized
-  by its own `FrameCapacities` family (`Textures`/`Effects`/`Texts`/`Tracks` respectively);
-  `InstancesFrameGroup` by `Instances`.
+  by its own `FrameCapacities` family (`ShapesTotal`/`Effects`/`Texts`/`Tracks` respectively);
+  `InstancesFrameGroup` by `Instances`. `ShapeInstancesFrameGroup` stays **one** struct across both
+  render paths — the split is an index range inside it, not a second group (see below).
 
 ## Conventions specific to this folder
 

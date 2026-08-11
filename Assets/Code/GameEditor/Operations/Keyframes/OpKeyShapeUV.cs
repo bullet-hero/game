@@ -16,6 +16,11 @@ namespace BH.GameEditor.Operations.Keyframes
     public class OpKeyShapeUV : KeyframeOperation<ShapeObject, UVKey, Float4KeyState>
     {
         protected override string ModificationPath => Names.UV;
+
+        // A UV track flips the verdict by merely EXISTING - any key at all lets the shape sample a
+        // neighbouring atlas cell's padding - so the first Add and the last Remove are the change.
+        protected override bool ResyncsShaderVerdict => true;
+
         protected override List<UVKey> GetKeyframes(ShapeObject obj) => obj.UVs;
         protected override NativeListedHashMap<ObjectId, Float4KeyState> GetGroup(ref LevelState levelState)
             => levelState.ShapeInstances.UVStates;

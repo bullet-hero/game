@@ -17,6 +17,11 @@ namespace BH.GameEditor.Operations.Keyframes
     public class OpKeyShapeColor : KeyframeOperation<ShapeObject, IColor4X4Key, Color4X4KeyState>
     {
         protected override string ModificationPath => Names.Color;
+
+        // An emptied colour track falls back to defaults (alpha 1) and a repopulated one need not,
+        // so Add and Remove both move the Auto verdict on their own.
+        protected override bool ResyncsShaderVerdict => true;
+
         protected override List<IColor4X4Key> GetKeyframes(ShapeObject obj) => obj.Colors;
         protected override NativeListedHashMap<ObjectId, Color4X4KeyState> GetGroup(ref LevelState levelState)
             => levelState.ShapeInstances.ColorStates;

@@ -35,8 +35,10 @@ touching level load/save or the runtime data model, it's the map of which SDK ty
 
 ## Layer map (folders)
 
-- **(root)** — `GameResources` (ScriptableObject: mesh/material/VFX/audio/text prefabs, texture
-  atlas + preset counts, per-category preset arrays), `ResourceSettings` (ScriptableObject: every
+- **(root)** — `GameResources` (ScriptableObject: fallback quad mesh, the **two** shape materials
+  (`ShapeMaterialOpaque`/`ShapeMaterialTransparent`), VFX/audio/text prefabs, texture atlas + preset
+  counts, `ShapeMeshes` (the baked `ShapeMeshLibraryScriptable`), per-category preset arrays),
+  `ResourceSettings` (ScriptableObject: every
   `NativeCollection` capacity used to construct `LevelState`/registries/pools — read this before
   changing any group's initial capacity), `LevelState` (the root runtime struct, see below),
   `LevelStateBuilder` (SDK `Level` → `LevelState` conversion, see above).
@@ -53,6 +55,11 @@ touching level load/save or the runtime data model, it's the map of which SDK ty
   `Texture2D`/`AudioClip`/`UniTextFont`/`byte[]`/`string`) so `ResourceManager` can stay
   type-erased; `ResourceManager.Get*` unboxes.
 - **Services/Registries/** — in-memory id ↔ engine-object lookup tables (see "Registries" below).
+- **Editor/** — the layer's own Unity Editor tooling, in its **own assembly** (`Core.Editor.asmdef`,
+  `includePlatforms: Editor`): `ShapeMeshBaker` (turns the 80 `CompositeColliderShapeScriptable`
+  assets + the atlas into `ShapeMeshLibraryScriptable`'s baked meshes/opacity flags) and
+  `ShapeMeshLibraryScriptableEditor`. It is the only Editor-only code that lives inside a runtime
+  layer's folder — everything else Editor-shaped sits in `Services/UnityEditor`.
 - **Models/** — the runtime data model (see below). Root-level files (no subfolder):
   `EffectPropertyType`, `FrameData`, `LevelMetaInfo`, `ResourceContext`, `ThemeMatrix` (the
   `[StructLayout(Explicit)]` fixed-buffer struct `ColorType.ThemeRef` resolves against, one per
@@ -60,7 +67,8 @@ touching level load/save or the runtime data model, it's the map of which SDK ty
 - **Models/Groups/** — the `LevelState` sub-structs, one per data domain (see "Groups" below).
 - **Models/Instances/** — small per-object runtime-only structs cached alongside keyframe data
   (`RectInstance`'s cached frame/time range, `AudioInstance`, `EffectInstance`'s spawn-time flag,
-  `TextInstance`, `AudioEffectsInstance`).
+  `TextInstance`). Audio *effect* state is not an instance struct — it lives as one
+  `NativeHashMap<AudioId, Audio*State>` per effect kind on `AudioGroup`.
 - **Models/KeyStates/** — the `*KeyState` structs: SDK keyframe + resolved-but-still-tagged value,
   laid out by the compiler with no `[StructLayout]` of their own (see "Conventions" below)
   (`FloatKeyState`, `Float2/3/4KeyState`, `Color3KeyState`, `Color4KeyState`, `Color4X4KeyState`,
@@ -116,9 +124,16 @@ touching level load/save or the runtime data model, it's the map of which SDK ty
   build them inline in jobs.
 - **Models/Scriptables/** — author-configured `ScriptableObject` presets consumed by `GameResources`:
   `FontResourceScriptable`/`AudioResourceScriptable`/`AudioResourceGroupScriptable` (game-defined
-  resource + its `*ResourceId`), `CompositeColliderShapeScriptable` (pre-triangulated collider shape,
-  built in the Unity Editor via `CompositeShapeUtils` from `Unity.U2D.Physics.PhysicsComposer`, not
-  at runtime), `EasePresetScriptable` (one baked preview curve per `EaseType`, regenerated via its
+  resource + its `*ResourceId`), `CompositeColliderShapeScriptable` (one shape's geometry in
+  **indexed** form — `float2[] Vertices` + `int[] Indices` + `VisualPivot` — authored in the Unity
+  Editor via `CompositeShapeUtils` from `Unity.U2D.Physics.PhysicsComposer`, never at runtime; the
+  contiguous `Triangles` soup collision wants is expanded from it on read, so the collision layout
+  stays byte-for-byte what `vertoker.CollisionDetection2D` always got),
+  `ShapeMeshLibraryScriptable` (the baked render side of the same 80 shapes: a `Mesh[]`
+  index-aligned with the atlas cell index, a per-cell `IsTextureOpaque` flag feeding
+  `ShapeShaderResolver`, and the union `Bounds` every render prototype gets — meshes are
+  **sub-assets** of the library, not loose files; baked by `Editor/ShapeMeshBaker`),
+  `EasePresetScriptable` (one baked preview curve per `EaseType`, regenerated via its
   `[Button("Regenerate")]` whenever `Utils/Easings.Get` changes — see its own doc comment),
   `EffectDataPresetScriptable`, `ThemeMatrixPresetScriptable` (game-defined `ThemeId → ThemeMatrix`
   preset, edited via `Services.UnityEditor`'s `ThemeMatrixPresetScriptableEditor`; consumed by
@@ -131,7 +146,8 @@ touching level load/save or the runtime data model, it's the map of which SDK ty
 - **Utils/** — static math/helper classes: `EffectGameStatic`/`AudioGameStatic` (shader-property/
   mixer-parameter index tables, see "Files that punch above their size"), `CameraMath`,
   `ComponentUtils`, `CompositeShapeUtils`, `Easings`, `LayerMath` (see below), `RandomTracks`
-  (see "Determinism"), `PathUtils`, `ResourceUtils`, `UIMath`, `WebRequestUtils`.
+  (see "Determinism"), `ShapeMeshUtils`/`ShapeShaderResolver` (see "Shapes: geometry and the two
+  render paths"), `PathUtils`, `ResourceUtils`, `UIMath`, `WebRequestUtils`.
   - **`LayerMath.GetGlobalLayer(objectId|obj, IObjectScope)`** is the edit-time counterpart of what
     `RectTransform2D.Apply` already does at runtime (`layer += parent.layer`): `Layer` is local to an
     object's immediate parent *everywhere*, so anything that needs a real draw order must sum the
@@ -187,7 +203,8 @@ mutated in place as levels open/close. It's a flat bag of `Group` sub-structs, e
   `BH.Shared.Collections` — a hashmap of *variable-length* keyframe lists per id) plus non-keyframed
   per-object fields as plain `NativeHashMap<ObjectId, T>`. `RectInstancesGroup` is the base set every
   object type shares (Position/Rotation/Scale/Size/Anchors/Pivot); the other three groups hold only
-  their type's *extra* fields (`ShapeInstancesGroup` = texture/collider/color/UV,
+  their type's *extra* fields (`ShapeInstancesGroup` = texture/collider/color/UV + the resolved
+  opaque verdict, see "Shapes: geometry and the two render paths",
   `EffectInstancesGroup` = the 7 `EffectXxxState`s, `TextInstancesGroup` = text/color/font size).
   **`EffectInstancesGroup` additionally versions its `States`** (`StateVersions`) — a version is the
   state's **content**, `xxHash3`-hashed, not a count of writes, which is what lets `GamePlayer`'s
@@ -234,6 +251,46 @@ level file) — see `AddInframeXxx`/`RemoveInframeXxx` on `LevelStateBuilder` an
 file-persisted ids, and they get exactly one keyframe per field (frame 0) instead of a full
 keyframe list — see `ObjectId.IsInframe()`.
 
+## Shapes: geometry and the two render paths
+
+A `ShapeObject` is no longer a textured quad. Each of the 80 built-in shapes carries **real
+geometry**, and the render path it takes is a per-object decision made once, at load.
+
+- **One authored asset, two consumers.** `CompositeColliderShapeScriptable` stores the shape
+  **indexed** (`Vertices` + `Indices` + `VisualPivot`). Rendering wants that form directly;
+  collision wants contiguous triples, so `ColliderGroup` expands it through
+  `ShapeMeshUtils.ExpandTriangles` at load and the vendored collision package sees exactly the
+  layout it always did. `ShapeMeshUtils` is the whole conversion surface and is pure/testable:
+  `BuildIndexed` (soup → indexed, used by the baker), `ExpandTriangles` (indexed → soup),
+  `CreateMesh`, `CountBackFacing` (a flipped triangle vanishes under `Cull Back`, so winding is
+  asserted, not assumed), `GetNormalization`, `SignedDoubleArea`. The mesh carries **no UV
+  channel** — the shader derives it from `positionOS.xy + 0.5`, which is the same bounding-box
+  coordinate the old quad's UV supplied, so gradients stay pixel-identical.
+- **`ShaderType` (SDK) is authored, the verdict is derived.** `Auto`/`Opaque`/`Transparent` on the
+  object; `ShapeShaderResolver.ResolveOpaque` turns it into one `bool`. Its contract is one
+  sentence — **`Auto` never changes how a level looks** — so it goes opaque only when every alpha
+  it can *prove* resolves to 1: literal alpha, both ends of a `RandomMinMax`, a `ThemeRef` slot
+  checked against **every reachable theme** (a `ThemeKeyframe` can switch mid-level and the pool is
+  fixed for the object's lifetime), an **empty** colour track (empty = defaults = alpha 1, not
+  "unknown"), and a fully opaque texture. Any non-empty **UV** track forces transparent, because
+  `_BaseMap_ST` is overridden per instance and can sample a neighbouring cell's padding.
+- **The verdict is stored, not recomputed.** `ShapeInstancesGroup.Shaders`
+  (`ObjectId → bool`) holds it; `ResolveShader` is what an editor operation calls after touching
+  colour/UV/texture/`ShaderType`, and it deliberately **updates only an existing entry** (a Prefab
+  *template* object has no `LevelState` entry — only a placement's materialized copy does).
+  Inframe objects hard-code `false`: gizmos, selection outlines and marching ants all live on alpha.
+- **Per-texture lookups all key off `TextureResourceId`**: `ResourceId2MaterialId` /
+  `ResourceId2MaterialIdOpaque` (one batch material per render path, picked per object by
+  `BuildInstancesJob.GetMaterialId`), `ResourceId2MeshId`,
+  `ResourceId2DefaultUV`, `ResourceId2TextureOpaque`. The last one answers "yes" for a user image
+  only when its format carries no alpha channel at all — a format that *has* alpha is never scanned
+  (that would be a CPU read of every user texture at load), so it is conservatively transparent and
+  loses nothing but early-Z. Keeping opacity here rather than in `GameResources` is what makes the
+  verdict computable from `LevelState` alone, which is all a `LevelEditorOperation` ever sees.
+
+`GamePlayer` owns what happens with the verdict (two entity pools, the partitioned index space, the
+depth tie-break) — see its CLAUDE.md.
+
 ## Registries (`Services/Registries/`)
 
 Registries are the in-memory id → live-engine-object lookup tables, separate from `LevelState`'s
@@ -242,13 +299,21 @@ per-object keyframe data:
 - `ResourceRegistry` — generic `ResourceId → (uri, ResourceType, boxed object)` map; owned by
   `ResourceManager`, not meant to be used directly by anything else.
 - `TextureRegistry` — `TextureResourceId ↔ BatchMaterialID` (the `Entities.Graphics`
-  `EntitiesGraphicsSystem.RegisterMaterial` handle) + cached `Texture`/UV. This is the only registry
-  that talks to ECS directly — `Register` clones `GameResources.ShapeMaterial`, sets
-  `mainTextureScale`/`mainTextureOffset` from the UV rect, and registers it as a batch material.
+  `EntitiesGraphicsSystem.RegisterMaterial` handle) + cached `Texture`/UV. One resource registers
+  **a pair** of batch materials, one per template (`(Opaque, Transparent)`); `GetBatchMaterialID`
+  without the `bool opaque` argument still answers the transparent one, so old call sites keep the
+  behaviour they had. Both talk to ECS directly — this and `ShapeMeshRegistry` are the only two
+  registries that do.
+- `ShapeMeshRegistry` — `TextureResourceId → BatchMeshID`, the mesh half of what `TextureRegistry`
+  does for materials: `RegisterGameDefined` walks the baked `ShapeMeshLibraryScriptable` cell by
+  cell, `RegisterFallback` registers `GameResources.ShapeMesh` (the plain quad) as the answer for
+  every **user** texture, which has no authored geometry. `GetMeshId` returns that fallback for an
+  unregistered id rather than throwing, so a missing bake degrades to today's quad instead of an
+  invisible object.
 - `FontRegistry`/`AudioRegistry` — plain bidirectional `FontResourceId ↔ UniTextFont` /
   `AudioResourceId ↔ AudioClip` maps, no ECS involvement.
 
-`RegistryManager` is the DI-facing service wrapping all three: `RegisterGameDefined`/
+`RegistryManager` is the DI-facing service wrapping all of them: `RegisterGameDefined`/
 `UnregisterGameDefined` handle `GameResources`' built-in presets (loaded once, live for the whole
 app session — see its own comment on why these bypass Addressables). `LoadUserDefined`/
 `UnloadUserDefined` handle a level's full resource set on open/close. `AddUserTexture`/`RemoveUserTexture`
@@ -466,7 +531,13 @@ separate channels by argument position — hence the deleted `Utils/NoiseUtils.c
 - `Extensions/StateValuesEquatable.cs` — generic `Equals`/`GetHashCode` for every tagged `*State`
   type; needed anywhere a `*State` is dirty-checked or used as a key (undo/redo diffing, inspector
   change detection).
-- `Services/RegistryManager.cs` — resource lifecycle for the three registries plus the incremental
+- `Utils/ShapeShaderResolver.cs` — 100 lines deciding one `bool`, and every one of its branches is
+  the "Auto never changes how a level looks" contract; read the comment block on top before adding
+  a case, since the default for anything it hasn't been taught is deliberately transparent.
+- `Utils/ShapeMeshUtils.cs` — the only converter between the authored indexed geometry, the render
+  mesh, and the collision soup; the pivot fold and the winding assert in here are what keep the 31
+  odd-vertex shapes centred and visible.
+- `Services/RegistryManager.cs` — resource lifecycle for every registry plus the incremental
   single-resource add/remove API the in-game editor's `LevelResourcesService` depends on; read the
   comment above `LoadUserDefined` before touching level-open/close resource flow.
 - `Services/PrefabMaterializer.cs` — the edit-time prefab placement/sync engine (materialize, destroy,

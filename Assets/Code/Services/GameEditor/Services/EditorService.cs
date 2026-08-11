@@ -146,8 +146,12 @@ namespace BH.Services.GameEditor.Services
 
             // Refresh the advisory per-frame capacity measurement (see LevelCapacityHint). Saving is
             // the only place it's recomputed - it's a whole-level sweep, and a stale hint costs
-            // nothing worse than one reallocation at load time.
-            _gameData.Level.Settings.LimitHints = LevelCapacityUtils.GetPeakUsage(_gameData.Level);
+            // nothing worse than one reallocation at load time. The Auto verdicts come from
+            // LevelState rather than being re-derived, so the hint splits the two shape pools the
+            // same way the running player does (see PlayerService.EnsureLevelCapacity).
+            var shaders = _gameData.LevelState.ShapeInstances.Shaders;
+            _gameData.Level.Settings.LimitHints = LevelCapacityUtils.GetPeakUsage(_gameData.Level,
+                shape => shaders.TryGetValue(shape.ObjectId, out var opaque) && opaque);
 
             // Same deal for the per-font character sets (see LevelResources.FontCharacters): also
             // advisory, also a whole-level sweep, and also pointless to recompute on every keystroke

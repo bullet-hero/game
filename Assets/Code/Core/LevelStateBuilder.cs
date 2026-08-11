@@ -185,15 +185,11 @@ namespace BH.Core
                 case ShapeObject shapeObject:
                     levelState.Instances.AddDefault(shapeObject, ObjectType.ShapeObject, framerate);
                     // Resolved here rather than per frame because the pool an object renders from
-                    // is fixed for its whole lifetime. It has to run AFTER the theme groups are
-                    // built - a ThemeRef colour is only decidable against the real matrices, and
-                    // Level.Resources.Themes alone would miss every game-defined theme.
-                    var shapeIndex = shapeObject.TextureResourceId.value - TextureResourceId.MinGameDefinedValue;
-                    var textureOpaque = _gameResources.ShapeMeshes != null
-                                        && _gameResources.ShapeMeshes.IsTextureOpaque(shapeIndex);
-                    var isOpaque = ShapeShaderResolver.ResolveOpaque(shapeObject, textureOpaque,
-                        levelState.Themes.Matrices);
-                    levelState.ShapeInstances.AddDefault(shapeObject, framerate, isOpaque);
+                    // is fixed for its whole lifetime. It has to run AFTER the theme groups AND the
+                    // texture maps are built - a ThemeRef colour is only decidable against the real
+                    // matrices (Level.Resources.Themes alone would miss every game-defined theme),
+                    // and the texture's own opacity comes from ResourceId2TextureOpaque.
+                    levelState.ShapeInstances.AddDefault(shapeObject, framerate, levelState.Themes.Matrices);
                     break;
                 case EffectObject effectObject:
                     levelState.Instances.AddDefault(effectObject, ObjectType.EffectObject, framerate);

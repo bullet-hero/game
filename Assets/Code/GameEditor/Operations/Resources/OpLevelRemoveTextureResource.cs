@@ -35,6 +35,9 @@ namespace BH.GameEditor.Operations.Resources
             level.Resources.Textures.Remove(_textureResourceId);
             _registryManager.RemoveUserTexture(_cachedResource.TextureResourceId); // covers both first Redo and redo-after-undo
             levelState.ShapeInstances.RemoveTexture(_cachedResource.TextureResourceId);
+            // Objects still pointing at the removed texture lose the entry their Auto verdict was
+            // resolved from, so they have to be re-resolved rather than left on their old path.
+            ShapeVerdictResync.ResyncAll(level.Game, ref levelState);
         }
         public override void Undo(Level level, LevelMeta meta, ref LevelState levelState)
         {
@@ -43,6 +46,10 @@ namespace BH.GameEditor.Operations.Resources
             level.Resources.Textures.Add(_textureResourceId, _cachedResource);
             // NOTE: does not reload into RegistryManager — reloading is async and Undo must stay
             // synchronous. Use Reimport to actually get it back into memory after undoing this.
+            // Symmetric with Redo, and it is the state right after this Undo that has to be right:
+            // the texture's opacity entry is still gone, so the objects on it stay transparent
+            // until Reimport puts it back and resyncs them again (see LevelResourcesService).
+            ShapeVerdictResync.ResyncAll(level.Game, ref levelState);
         }
     }
 }

@@ -307,6 +307,13 @@
                                 <ui:VisualElement name="inspector-collision-preview" class="img1" style="aspect-ratio: 1; width: 50px; height: auto;"/>
                                 <ui:Toggle name="inspector-collision-id-override" class="override-toggle"/>
                             </ui:VisualElement>
+                            <ui:VisualElement class="inspector-fields" style="flex-grow: 1; flex-direction: row;">
+                                <ui:DropdownField index="0" choices="Auto,Opaque,Transparent" name="inspector-shape-shader" class="dropdown1" style="flex-grow: 1; margin-top: 0; margin-right: 0; margin-bottom: 0; margin-left: 0; padding-top: 1px; padding-right: 1px; padding-bottom: 1px; padding-left: 1px;"/>
+                                <ui:Toggle name="inspector-shape-shader-override" class="override-toggle"/>
+                            </ui:VisualElement>
+                            <ui:VisualElement class="inspector-fields" style="flex-grow: 1; flex-direction: row;">
+                                <ui:TextField label="Renders" value="Auto" name="inspector-shape-shader-resolved" enabled="false" class="field1" style="flex-grow: 1;"/>
+                            </ui:VisualElement>
                         </ui:Foldout>
                         <ui:Foldout text="Effect" name="inspector-effect-foldout" value="true" class="foldout1">
                             <ui:VisualElement class="inspector-fields" style="flex-grow: 1; flex-direction: row;">

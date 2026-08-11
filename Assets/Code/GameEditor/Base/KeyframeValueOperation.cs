@@ -47,6 +47,11 @@ namespace BH.GameEditor.Base
         // See KeyframeOperation's own doc comment on ModificationPath - same whole-track-override
         // machinery, just triggered from an in-place value edit instead of Add/Remove/Move.
         protected virtual string ModificationPath => null;
+
+        // See KeyframeOperation's own doc comment on ResyncsShaderVerdict - same opt-in, same
+        // scope gate, triggered from an in-place value edit instead of Add/Remove/Move.
+        protected virtual bool ResyncsShaderVerdict => false;
+
         private PrefabObject _modifiedPlacement;
         private ModificationKey _modifiedKey;
         private Modification _cachedModification;
@@ -77,11 +82,20 @@ namespace BH.GameEditor.Base
         {
             var obj = Apply(NewKeyframe, level, ref levelState);
             RecordModification(level, obj);
+            ResyncShaderVerdict(level, ref levelState);
         }
         public override void Undo(Level level, LevelMeta meta, ref LevelState levelState)
         {
             Apply(_previousKeyframe, level, ref levelState);
             RevertModification();
+            ResyncShaderVerdict(level, ref levelState);
+        }
+
+        private void ResyncShaderVerdict(Level level, ref LevelState levelState)
+        {
+            if (!ResyncsShaderVerdict) return;
+            if ((TargetScope ?? level.Game) != level.Game) return;
+            ShapeVerdictResync.Resync(level.Game, ObjectId, ref levelState);
         }
 
         private TObject Apply(TKeyframe keyframe, Level level, ref LevelState levelState)

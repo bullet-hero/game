@@ -71,6 +71,9 @@ namespace BH.Services.Root.Services
         public void InitGame()
         {
             _registryManager.RegisterGameDefined();
+            // Only now does the shape mesh registry hold the fallback quad - the player was
+            // constructed by DI long before this call, so it cannot read the id in its constructor.
+            _player.RefreshFallbackMesh();
             _levelStateBuilder.Create(ref _gameData.LevelState);
             
             _data.initialized = true;
@@ -168,7 +171,14 @@ namespace BH.Services.Root.Services
         /// </summary>
         private void EnsureLevelCapacity()
         {
-            var measured = FrameCapacities.FromHint(LevelCapacityUtils.GetPeakUsage(_gameData.Level));
+            // Measured with the SAME verdicts the renderer will use - LevelState was populated by
+            // AddLevel just above, so every shape already carries its resolved opaque/transparent
+            // decision. Without the resolver every Auto object (the default) counts as transparent,
+            // which leaves the opaque pool at its recommended size and drops the overflow on the
+            // heaviest frame - the exact stutter this preallocation exists to prevent.
+            var shaders = _gameData.LevelState.ShapeInstances.Shaders;
+            var measured = FrameCapacities.FromHint(LevelCapacityUtils.GetPeakUsage(_gameData.Level,
+                shape => shaders.TryGetValue(shape.ObjectId, out var opaque) && opaque));
             var hinted = FrameCapacities.FromHint(_gameData.Level.Settings.LimitHints);
 
             // Room on top of the level itself: the reserved camera slot, plus the "inframe" objects

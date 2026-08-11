@@ -13,6 +13,12 @@ namespace BH.GameEditor.Operations.KeyframeValues
     public class OpKeyShapeUVValue : KeyframeValueOperation<ShapeObject, UVKey, Float4KeyState>
     {
         protected override string ModificationPath => Names.UV;
+
+        // Kept in step with OpKeyShapeUV: the track's mere existence decides the verdict, so an
+        // in-place edit cannot flip it today - but a resolver that ever reads the VALUES would make
+        // this the one call site nobody thinks to add, and it costs a hash lookup.
+        protected override bool ResyncsShaderVerdict => true;
+
         protected override List<UVKey> GetKeyframes(ShapeObject obj) => obj.UVs;
         protected override NativeListedHashMap<ObjectId, Float4KeyState> GetGroup(ref LevelState levelState)
             => levelState.ShapeInstances.UVStates;

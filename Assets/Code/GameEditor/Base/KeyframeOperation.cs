@@ -65,6 +65,18 @@ namespace BH.GameEditor.Base
         // WHOLE current keyframe list (a track-level override, not a per-keyframe one) - see this
         // class's own RecordModification.
         protected virtual string ModificationPath => null;
+
+        // Opt-in exactly like ModificationPath above: a track whose keyframes can move a
+        // ShapeObject's Auto shader verdict says so here. Structural edits matter as much as value
+        // edits do - a UV track flips the verdict by merely becoming non-empty, so adding the first
+        // key or removing the last one is the whole change. See ShapeVerdictResync.
+        //
+        // Honoured only under syncLevelState, i.e. never for an edit pinned to a Prefab template:
+        // ObjectId numbering is scope-relative, so a template-inner id can collide with an unrelated
+        // level object's, and resyncing then overwrites that object's verdict from the wrong source.
+        // PrefabMaterializer.Resync is what carries a template edit to the canvas.
+        protected virtual bool ResyncsShaderVerdict => false;
+
         private PrefabObject _modifiedPlacement;
         private ModificationKey _modifiedKey;
         private Modification _cachedModification;
@@ -149,6 +161,7 @@ namespace BH.GameEditor.Base
             }
 
             RecordModification(level, obj);
+            if (ResyncsShaderVerdict && syncLevelState) ShapeVerdictResync.Resync(level.Game, ObjectId, ref levelState);
         }
         public override void Undo(Level level, LevelMeta meta, ref LevelState levelState)
         {
@@ -177,6 +190,7 @@ namespace BH.GameEditor.Base
             }
 
             RevertModification();
+            if (ResyncsShaderVerdict && syncLevelState) ShapeVerdictResync.Resync(level.Game, ObjectId, ref levelState);
         }
 
         // A whole-track override, not per-keyframe (see this class's own ModificationPath doc

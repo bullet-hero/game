@@ -23,6 +23,13 @@ namespace BH.GameEditor.Base
         // ModificationUtils/Names) - null (the default) means this field never participates in
         // Modification recording. See RecordModification's own comment for why/when this matters.
         protected virtual string ModificationPath => null;
+
+        // Opt-in exactly like ModificationPath above: a field whose value can move a ShapeObject's
+        // Auto shader verdict says so here and the base keeps LevelState in step. Declared on the
+        // base rather than left to each leaf's Redo/Undo because forgetting it is silent - see
+        // ShapeVerdictResync, and ResyncShaderVerdict below for why it is scope-gated.
+        protected virtual bool ResyncsShaderVerdict => false;
+
         private PrefabObject _modifiedPlacement;
         private ModificationKey _modifiedKey;
         private Modification _cachedModification;
@@ -54,11 +61,27 @@ namespace BH.GameEditor.Base
             // Prefab has no entry there at all (only a placement's materialized copy does). Skip it;
             // PrefabMaterializer.Resync (see EditorExtensions) propagates the change instead.
             if (ActiveState && (TargetScope ?? level.Game).Equals(level.Game)) Redo(ref levelState);
+            ResyncShaderVerdict(level, ref levelState);
         }
         public override void Undo(Level level, LevelMeta meta, ref LevelState levelState)
         {
             if (ActiveLevel) Undo(level);
             if (ActiveState && (TargetScope ?? level.Game).Equals(level.Game)) Undo(ref levelState);
+            ResyncShaderVerdict(level, ref levelState);
+        }
+
+        // Gated on the scope for the same reason every other LevelState write above is, and here it
+        // is not merely a wasted lookup: ObjectId numbering is scope-relative (every IObjectScope
+        // mints from 1), so a template-inner id can collide with an unrelated level object's id.
+        // Resyncing against the template's object would then overwrite THAT object's verdict with a
+        // reading taken from a different object entirely. A template edit reaches the canvas through
+        // PrefabMaterializer.Resync instead, which re-adds every materialized copy through
+        // StateBuilder.AddObject and resolves the verdict there.
+        private void ResyncShaderVerdict(Level level, ref LevelState levelState)
+        {
+            if (!ResyncsShaderVerdict) return;
+            if (!(TargetScope ?? level.Game).Equals(level.Game)) return;
+            ShapeVerdictResync.Resync(level.Game, ObjectId, ref levelState);
         }
 
         public void Redo(Level level)

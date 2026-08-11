@@ -78,8 +78,13 @@ empty keyframe collections are valid data, etc.) — this file only adds folder-
   and is disabled without a resolvable clip or at `Speed == 0` (a frozen track has no length to fit).
 - **Inspector/** — right-panel "Object" tab: `InspectorView` routes to one/more
   `BaseInspectorObjectView<TObject>` leaves by `ObjectType` (every object type binds
-  `InspectorRectView` as its base fields; Texture/Effect/Text/**Prefab** objects additionally bind
-  their own type-specific leaf — `InspectorPrefabView` is a placed `PrefabObject`'s leaf: an
+  `InspectorRectView` as its base fields; Shape/Effect/Text/**Prefab** objects additionally bind
+  their own type-specific leaf — `InspectorShapeView` is a `ShapeObject`'s: texture/collider pickers,
+  the `ShaderType` dropdown (`inspector-shape-shader`), and next to it a **read-only** resolved
+  label (`inspector-shape-shader-resolved`, "Auto → Opaque"/"Auto → Transparent") read straight off
+  `LevelState.ShapeInstances.Shaders` — the same map the renderer consumes, never a re-derivation,
+  since a label that disagrees with the pixels is the exact bug it exists to prevent.
+  `InspectorPrefabView` is a placed `PrefabObject`'s leaf: an
   id-reference button to pick which `Prefab` template it points at, a read-only inner→materialized
   `ObjectId` list, the placement's own `Modifications` list — one row per per-instance override,
   value rendered via plain `ToString()`, clicking a row selects the object it targets, each row's

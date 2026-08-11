@@ -1,0 +1,181 @@
+using System;
+using BH.Core.Models;
+using BH.Core.Models.Groups;
+using BH.SDK.Models.Enum;
+using BH.SDK.Models.Keyframes;
+using BH.SDK.Models.Objects;
+using BH.SDK.Models.Primitives;
+using BH.SDK.Models.Primitives.Resources;
+using BH.SDK.Models.Values;
+using NUnit.Framework;
+using Unity.Collections;
+using Unity.Mathematics;
+
+namespace BH.Core.Tests
+{
+    // The cached half of the Auto verdict. Resolution itself is covered by ShapeShaderResolverTests;
+    // what is pinned here is the cache's own contract - it updates what exists and invents nothing -
+    // because a resync runs against objects that legitimately have no entry (anything living in a
+    // Prefab template) and an indexer write would mint a verdict for an id nothing renders.
+
+    public class ShapeInstancesGroupVerdictTests
+    {
+        private const int Framerate = 60;
+        private static readonly TextureResourceId OpaqueTexture = TextureResourceId.Square;
+
+        private static ShapeInstancesGroup MakeGroup(bool textureOpaque)
+        {
+            var group = new ShapeInstancesGroup(8, 32, 8);
+            group.ResourceId2TextureOpaque.Add(OpaqueTexture, textureOpaque);
+            return group;
+        }
+
+        private static ShapeObject MakeShape(int id, float alpha)
+        {
+            var shape = new ShapeObject { ObjectId = new ObjectId(id), TextureResourceId = OpaqueTexture };
+            shape.Colors.Add(new Color4Key(new Color4Value(1f, 1f, 1f, alpha), 0));
+            return shape;
+        }
+
+        private static NativeHashMap<ThemeId, ThemeMatrix> MakeThemes()
+        {
+            var themes = new NativeHashMap<ThemeId, ThemeMatrix>(1, Allocator.Temp);
+            themes.Add(new ThemeId(Guid.NewGuid()), new ThemeMatrix(new float4(1f, 1f, 1f, 1f)));
+            return themes;
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void AddDefault_OpaqueData_StoresOpaqueVerdict()
+        {
+            using var group = MakeGroup(textureOpaque: true);
+            using var themes = MakeThemes();
+            var shape = MakeShape(1, alpha: 1f);
+
+            group.AddDefault(shape, Framerate, themes);
+
+            Assert.IsTrue(group.Shaders[shape.ObjectId]);
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void AddDefault_TranslucentTexture_StoresTransparentVerdict()
+        {
+            using var group = MakeGroup(textureOpaque: false);
+            using var themes = MakeThemes();
+            var shape = MakeShape(1, alpha: 1f);
+
+            group.AddDefault(shape, Framerate, themes);
+
+            Assert.IsFalse(group.Shaders[shape.ObjectId]);
+        }
+
+        // The whole point of the hybrid invalidation: an edit lands on the model and the cache has
+        // to follow, without a level reload.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void ResolveShader_AfterAlphaEdit_FlipsTheVerdict()
+        {
+            using var group = MakeGroup(textureOpaque: true);
+            using var themes = MakeThemes();
+            var shape = MakeShape(1, alpha: 1f);
+
+            group.AddDefault(shape, Framerate, themes);
+            Assert.IsTrue(group.Shaders[shape.ObjectId]);
+
+            shape.Colors.Clear();
+            shape.Colors.Add(new Color4Key(new Color4Value(1f, 1f, 1f, 0.5f), 0));
+            group.ResolveShader(shape, themes);
+
+            Assert.IsFalse(group.Shaders[shape.ObjectId]);
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void ResolveShader_AfterUndoingTheEdit_FlipsBack()
+        {
+            using var group = MakeGroup(textureOpaque: true);
+            using var themes = MakeThemes();
+            var shape = MakeShape(1, alpha: 0.5f);
+
+            group.AddDefault(shape, Framerate, themes);
+            Assert.IsFalse(group.Shaders[shape.ObjectId]);
+
+            shape.Colors.Clear();
+            shape.Colors.Add(new Color4Key(new Color4Value(1f, 1f, 1f, 1f), 0));
+            group.ResolveShader(shape, themes);
+
+            Assert.IsTrue(group.Shaders[shape.ObjectId]);
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void ResolveShader_ExplicitShaderType_OverridesTheData()
+        {
+            using var group = MakeGroup(textureOpaque: true);
+            using var themes = MakeThemes();
+            var shape = MakeShape(1, alpha: 0.5f);
+
+            group.AddDefault(shape, Framerate, themes);
+            Assert.IsFalse(group.Shaders[shape.ObjectId]);
+
+            shape.ShaderType = ShaderType.Opaque;
+            group.ResolveShader(shape, themes);
+
+            Assert.IsTrue(group.Shaders[shape.ObjectId]);
+        }
+
+        // An object inside a Prefab template reaches a resync routinely and has no entry of its
+        // own. Minting one here would leave a verdict nothing renders and nothing ever removes.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void ResolveShader_UnknownObject_AddsNothing()
+        {
+            using var group = MakeGroup(textureOpaque: true);
+            using var themes = MakeThemes();
+
+            group.ResolveShader(MakeShape(42, alpha: 1f), themes);
+
+            Assert.AreEqual(0, group.Shaders.Count);
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void ResolveShader_NullObject_DoesNotThrow()
+        {
+            using var group = MakeGroup(textureOpaque: true);
+            using var themes = MakeThemes();
+
+            Assert.DoesNotThrow(() => group.ResolveShader(null, themes));
+        }
+
+        // Editor overlays live on alpha and are never opaque, whatever their texture says.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void AddInframe_IsAlwaysTransparent()
+        {
+            using var group = MakeGroup(textureOpaque: true);
+            var objectId = new ObjectId(-1);
+
+            group.AddInframe(objectId, OpaqueTexture, new float4(1f, 1f, 1f, 1f));
+
+            Assert.IsFalse(group.Shaders[objectId]);
+        }
+    }
+}

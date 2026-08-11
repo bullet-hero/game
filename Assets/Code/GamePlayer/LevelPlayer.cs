@@ -28,6 +28,7 @@ namespace BH.GamePlayer
         private readonly PostProcessingProvider _postProcessingProvider;
 
         private readonly LevelPlayerSettings _playerSettings;
+        private readonly RegistryManager _registryManager;
 
         private FrameData _current = new(0f, -1, false, 1f, TimeData.Default);
         private bool _limitReported;
@@ -55,15 +56,13 @@ namespace BH.GamePlayer
             LocalizationService localization, Volume volume)
         {
             _playerSettings = playerSettings;
+            _registryManager = registryManager;
             var capacities = playerSettings.Recommended;
 
             LevelFrameState = new LevelFrameState(capacities);
             TextCharacterCache = new TextCharacterCache(resourceSettings, gameResources, registryManager.Fonts, localization);
 
             _frameStateBuilder = new LevelFrameStateBuilder(playerSettings);
-            // The quad's BatchMeshID, pushed in once - a job cannot reach a managed registry, and
-            // it is what every object without baked geometry renders on.
-            _frameStateBuilder.SetFallbackMeshId(registryManager.ShapeMeshes.FallbackMeshId);
             _shapesProvider = new ShapesProvider(gameResources, ref LevelFrameState);
             _effectsProvider = new EffectsProvider(userSettings.Graphics, gameResources, registryManager.Textures, capacities);
             _textsProvider = new TextsProvider(gameResources, registryManager.Fonts, textRegistry, capacities);
@@ -87,6 +86,19 @@ namespace BH.GamePlayer
             _postProcessingProvider.Dispose();
             OverlapDetectionProvider.Dispose();
         }
+
+        // Deliberately NOT done in the constructor: the fallback quad is registered by
+        // RegistryManager.RegisterGameDefined, and this player is constructed by DI before anything
+        // calls it, so reading the id there always yielded 0 (an invalid BatchMeshID). The failure
+        // was silent because ShapeMeshRegistry.GetMeshId hands out the same fallback itself, which
+        // covers every built-in shape - only a texture with no mesh entry at all reached the job's
+        // copy of it.
+
+        /// <summary> Pushes the fallback quad's BatchMeshID into the frame builder. Call once the
+        /// shape mesh registry has been populated (see PlayerService.InitGame) - a job cannot reach
+        /// a managed registry, so the id has to be copied in. </summary>
+        public void RefreshFallbackMesh() =>
+            _frameStateBuilder.SetFallbackMeshId(_registryManager.ShapeMeshes.FallbackMeshId);
 
         /// <summary>
         /// Grows every per-frame buffer family that <paramref name="requested"/> doesn't fit into,

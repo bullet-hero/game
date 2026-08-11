@@ -169,6 +169,12 @@ namespace BH.Core.Editor
                 var b = (vertices[indices[i + 1]] + offset) * scale;
                 var c = (vertices[indices[i + 2]] + offset) * scale;
 
+                // A zero-area triangle (duplicated or collinear vertices) contains nothing. Without
+                // this the sign test below answers "inside" for it - every edge test degenerates to
+                // zero, which is neither negative nor positive - and the coverage report, which is
+                // this bake's whole acceptance check, would call a clipped shape fully covered.
+                if (ShapeMeshUtils.SignedDoubleArea(a, b, c) == 0f) continue;
+
                 var d1 = ShapeMeshUtils.SignedDoubleArea(point, a, b);
                 var d2 = ShapeMeshUtils.SignedDoubleArea(point, b, c);
                 var d3 = ShapeMeshUtils.SignedDoubleArea(point, c, a);

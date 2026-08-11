@@ -11,6 +11,7 @@ using BH.GamePlayer.Utils;
 using BH.SDK.Models.Enum;
 using BH.SDK.Models.Enum.Text;
 using BH.SDK.Models.Primitives;
+using BH.SDK.Models.Primitives.Resources;
 using BH.SDK.Rules;
 using BH.Shared;
 using BH.Shared.Collections;
@@ -157,9 +158,7 @@ namespace BH.GamePlayer.Jobs
                     var defaultUV = ShapeInstances.ResourceId2DefaultUV[textureId];
                     
                     ColliderIds[shapeIndex] = colliderId;
-                    // Opaque is resolved per object; until the Auto verdict lands every shape takes
-                    // the transparent path, which is exactly today's behaviour.
-                    MaterialIds[shapeIndex] = ShapeInstances.ResourceId2MaterialId[textureId];
+                    MaterialIds[shapeIndex] = GetMaterialId(ShapeInstances, id, textureId);
                     MeshIds[shapeIndex] = ShapeInstances.ResourceId2MeshId.TryGetValue(textureId, out var meshId)
                         ? meshId
                         : FallbackMeshId;
@@ -263,6 +262,25 @@ namespace BH.GamePlayer.Jobs
                 }
                 default: throw new ArgumentOutOfRangeException();
             }
+        }
+
+        // Reads the SAME per-object verdict BuildIdsJob used to pick this object's index range,
+        // rather than deriving it back out of the index: the two must agree, and a shape drawn by the
+        // transparent material out of the opaque pool gets neither early-Z (its material has no
+        // ZWrite) nor per-entity depth sorting (its archetype has no DepthSorted_Tag) - strictly
+        // worse than what it had before the split existed. Static so it can be pinned by a test
+        // without standing up a whole frame, same as GetOpaqueZOffset in BuildInstancesParentingJob.
+
+        /// <summary> Which batch material one shape draws with. Falls back to the transparent
+        /// material whenever the opaque one is missing - that costs early-Z and nothing else,
+        /// whereas an unregistered material id would not draw at all. </summary>
+        public static int GetMaterialId(in ShapeInstancesGroup shapeInstances, ObjectId objectId,
+            TextureResourceId textureId)
+        {
+            var opaque = shapeInstances.Shaders.TryGetValue(objectId, out var isOpaque) && isOpaque;
+            return opaque && shapeInstances.ResourceId2MaterialIdOpaque.TryGetValue(textureId, out var opaqueMaterialId)
+                ? opaqueMaterialId
+                : shapeInstances.ResourceId2MaterialId[textureId];
         }
     }
 }

@@ -109,15 +109,23 @@ namespace BH.GamePlayer.Jobs
                     // would change the random content of every level ever authored.
                     var objectId = FrameIds.Ids[index];
                     if (ShapeOpaque.IsCreated && ShapeOpaque.TryGetValue(objectId, out var isOpaque) && isOpaque)
-                    {
-                        var ordinal = (uint)objectId.value % ValueRules.LayerZOffsetCount;
-                        transform.layer += ordinal * ValueRules.LayerZOffsetStep;
-                    }
+                        transform.layer += GetOpaqueZOffset(objectId);
 
                     ShapeMatrices[shapeInstanceIndex] = transform.GetRootMatrix();
                     ShapeVisibles[shapeInstanceIndex] = visible;
                 }
             }
         }
+
+        // A separate function purely so it is reachable from a test - the property that matters is
+        // that the SAME ObjectId always yields the SAME offset, and an inlined expression inside an
+        // IJobParallelFor cannot be asserted on. The bound (step * count < 1) is the other half:
+        // LayerCoefficient = -1 puts consecutive layers exactly 1.0 apart, so an offset that could
+        // reach 1.0 would let an object cross into the neighbouring layer's depth - reordering the
+        // scene rather than tie-breaking within it.
+
+        /// <summary> The deterministic depth tie-break for one opaque object. </summary>
+        public static float GetOpaqueZOffset(ObjectId objectId)
+            => (uint)objectId.value % ValueRules.LayerZOffsetCount * ValueRules.LayerZOffsetStep;
     }
 }

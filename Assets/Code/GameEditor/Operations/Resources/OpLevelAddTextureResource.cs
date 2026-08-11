@@ -48,6 +48,12 @@ namespace BH.GameEditor.Operations.Resources
             levelState.ShapeInstances.AddTexture(_resource.TextureResourceId, _registryManager.Textures,
                 _registryManager.ShapeMeshes);
 
+            // A texture's own opacity feeds the Auto shader verdict, and this pair adds/removes the
+            // entry that answers it. Redo's walk is very nearly a no-op - nothing references a
+            // brand-new resource yet - but Undo's is not, and keeping the two symmetric is what
+            // stops a redo-after-undo from leaving half the objects on the wrong render path.
+            ShapeVerdictResync.ResyncAll(level.Game, ref levelState);
+
             var record = ResourceMetaSync.Ensure(meta, ResourceType.Texture,
                 new TypedResourceId(_resource.TextureResourceId), out _createdRecord);
             _addedHash = ResourceMetaSync.AddHash(record, _contentHash);
@@ -57,6 +63,7 @@ namespace BH.GameEditor.Operations.Resources
             level.Resources.Textures.Remove(_resource.TextureResourceId);
             _registryManager.RemoveUserTexture(_resource.TextureResourceId); // always synchronous, safe here
             levelState.ShapeInstances.RemoveTexture(_resource.TextureResourceId);
+            ShapeVerdictResync.ResyncAll(level.Game, ref levelState);
 
             var resourceId = new TypedResourceId(_resource.TextureResourceId);
             if (_createdRecord) ResourceMetaSync.Remove(meta, ResourceType.Texture, resourceId);

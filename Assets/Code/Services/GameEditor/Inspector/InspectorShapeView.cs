@@ -5,6 +5,7 @@ using BH.GameEditor.Base;
 using BH.GameEditor.Operations.Objects;
 using BH.GameEditor.Services;
 using BH.SDK.Models;
+using BH.SDK.Models.Enum;
 using BH.SDK.Models.Objects;
 using BH.SDK.Models.Primitives;
 using BH.SDK.Models.Primitives.Resources;
@@ -33,6 +34,9 @@ namespace BH.Services.GameEditor.Inspector
         private readonly Button _textureId;
         private readonly Image _texturePreview;
 
+        private readonly DropdownField _shaderType;
+        private readonly TextField _shaderResolved;
+
         private readonly Button _collisionActive;
         private readonly Button _collisionId;
         private readonly ColliderPreviewCanvas _collisionPreview;
@@ -48,6 +52,7 @@ namespace BH.Services.GameEditor.Inspector
 
         private readonly OverrideToggle _textureIdOverride;
         private readonly OverrideToggle _colliderIdOverride;
+        private readonly OverrideToggle _shaderTypeOverride;
 
         public InspectorShapeView(LevelEditor editor, OperationPool operationPool, EditorSettings editorSettings,
             GameData gameData, RegistryManager registryManager, GameResources gameResources,
@@ -65,6 +70,9 @@ namespace BH.Services.GameEditor.Inspector
             _textureId = root.Q<Button>("inspector-texture-id");
             _texturePreview = root.Q<Image>("inspector-texture-preview");
 
+            _shaderType = root.Q<DropdownField>("inspector-shape-shader");
+            _shaderResolved = root.Q<TextField>("inspector-shape-shader-resolved");
+
             _collisionActive = root.Q<Button>("inspector-collision");
             _collisionId = root.Q<Button>("inspector-collision-id");
 
@@ -75,6 +83,7 @@ namespace BH.Services.GameEditor.Inspector
 
             _textureIdOverride = new OverrideToggle(editor, operationPool, gameData, root.Q<Toggle>("inspector-texture-id-override"), Names.TextureResourceId);
             _colliderIdOverride = new OverrideToggle(editor, operationPool, gameData, root.Q<Toggle>("inspector-collision-id-override"), Names.ColliderId);
+            _shaderTypeOverride = new OverrideToggle(editor, operationPool, gameData, root.Q<Toggle>("inspector-shape-shader-override"), Names.Shader);
 
             Hide();
         }
@@ -89,6 +98,7 @@ namespace BH.Services.GameEditor.Inspector
             _textureId.SubscribeCallback<ClickEvent>(OnTextureIdClicked).AddTo(BindDisposables);
             _collisionActive.SubscribeCallback<ClickEvent>(OnCollisionActiveClicked).AddTo(BindDisposables);
             _collisionId.SubscribeCallback<ClickEvent>(OnCollisionIdClicked).AddTo(BindDisposables);
+            _shaderType.SubscribeCallbackValue(OnShaderTypeChanged).AddTo(BindDisposables);
             Editor.AnyApplied.Subscribe(OnOperationApplied).AddTo(BindDisposables);
         }
         protected override void UnbindImpl()
@@ -123,8 +133,38 @@ namespace BH.Services.GameEditor.Inspector
             _collisionId.text = ColliderPreviewUtils.GetDisplayName(_gameResources, GameData, Object.ColliderId);
             _collisionPreview.SetTriangles(ColliderPreviewUtils.GetTriangles(_gameResources, GameData, Object.ColliderId));
 
+            _shaderType.SetValueWithoutNotify(_shaderType.choices[(int)Object.ShaderType]);
+            _shaderResolved.SetValueWithoutNotify(DescribeResolvedShader());
+
             _textureIdOverride.Refresh(Object.ObjectId);
             _colliderIdOverride.Refresh(Object.ObjectId);
+            _shaderTypeOverride.Refresh(Object.ObjectId);
+        }
+
+        // Read back from the SAME native map the render path reads (ShapeInstances.Shaders), never
+        // re-derived here. This row exists to answer "what did Auto decide?", and a second copy of
+        // that decision could disagree with the pixels - which is the exact confusion it is meant to
+        // remove. An object with no entry is one Prefab Mode is showing from a template, which has
+        // no LevelState of its own; there is nothing to report rather than something to guess.
+        private string DescribeResolvedShader()
+        {
+            if (Object.ShaderType != ShaderType.Auto) return Object.ShaderType.ToString();
+
+            ref var levelState = ref GameData.LevelState;
+            if (!levelState.Initialized) return "Auto";
+            if (!levelState.ShapeInstances.Shaders.TryGetValue(Object.ObjectId, out var isOpaque)) return "Auto";
+
+            return isOpaque ? "Auto → Opaque" : "Auto → Transparent";
+        }
+
+        private void OnShaderTypeChanged(ChangeEvent<string> evt)
+        {
+            var shaderType = (ShaderType)_shaderType.index;
+            if (shaderType == Object.ShaderType) return;
+
+            var operation = OperationPool.Get<OpLevelObjectShaderType>();
+            operation.Init(Object.ObjectId, shaderType);
+            Editor.Execute(operation, GameData);
         }
 
         private void OnTextureIdClicked(ClickEvent evt)
