@@ -107,8 +107,8 @@ namespace BH.GamePlayer
                 InframeIds = state.Ids.InframeIds,
                 
                 ObjectTypes = state.Instances.ObjectTypes,
-                ShapeOpaque = state.ShapeInstances.Shaders,
-                
+                ShapeInstances = state.ShapeInstances,
+
                 FrameIds = frameState.FrameIds,
             };
             var handle = job.Schedule();

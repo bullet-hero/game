@@ -226,7 +226,7 @@ namespace BH.GamePlayer
             
             if (LevelFrameState.FramePlayerData.Value.Collision)
                 OverlapDetectionProvider.ForceUpdateData(ref state, ref LevelFrameState);
-            
+
             _current = data;
         }
         public void ClearLevel()

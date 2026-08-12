@@ -3,9 +3,11 @@ using BH.Core.Models;
 using BH.Core.Models.Groups;
 using BH.Core.Models.Primitives;
 using BH.Core.Utils;
+using BH.GamePlayer.Models;
 using BH.GamePlayer.Models.Groups;
 using BH.SDK.Models.Enum;
 using BH.SDK.Models.Primitives;
+using BH.SDK.Models.Primitives.Resources;
 using BH.SDK.Rules;
 using Unity.Collections;
 using Unity.Jobs;
@@ -27,10 +29,15 @@ namespace BH.GamePlayer.Jobs
 
         [ReadOnly] public NativeHashMap<ObjectId, ObjectType> ObjectTypes;
 
-        /// <summary> Per-object opaque verdict from ShapeShaderResolver, resolved at level load.
-        /// Missing means transparent - inframe objects and anything added outside the normal load
-        /// path land there, which is the safe side. </summary>
-        [ReadOnly] public NativeHashMap<ObjectId, bool> ShapeOpaque;
+        // Read for two things that have to stay consistent with each other: Shaders is the opaque
+        // verdict (missing means transparent - inframe objects and anything added outside the normal
+        // load path land there, which is the safe side), and the material/mesh maps build the sort
+        // key. The key deliberately goes through BuildInstancesJob.GetMaterialId rather than
+        // re-deriving the material here, so the order this job sorts into and the material that job
+        // draws with can never come from two different rules.
+
+        /// <summary> The whole shape group: the opaque verdict plus the material/mesh lookups. </summary>
+        [ReadOnly] public ShapeInstancesGroup ShapeInstances;
 
         public IdsFrameGroup FrameIds;
 
@@ -43,6 +50,7 @@ namespace BH.GamePlayer.Jobs
             // that's what drives capacity growth in LevelPlayer.
             Frame2Id.Query(Data.Frame, ref FrameIds.QueryScratch);
             Audio2Id.Query(Data.Frame, ref FrameIds.AudioQueryScratch);
+            FrameIds.ShapeOpaqueOrder.Clear();
 
             var instancesCapacity = FrameIds.InstancesCapacity;
 
@@ -80,17 +88,13 @@ namespace BH.GamePlayer.Jobs
 
             // Camera.type = RectObject (id = IdRules.Camera, instanceIndex = IdRules.Camera)
 
-            // Until the Auto verdict exists every shape is classified transparent, so the opaque
-            // range stays empty and the transparent one starts where it always did in the shared
-            // index space. Phase 6 replaces the constant below with the per-object verdict; the
-            // ranges, the clamps and the two Required counters are already in their final shape.
             var shapesTransparentBase = FrameIds.ShapeTransparentBase;
             var shapesTransparentCapacity = FrameIds.ShapesTransparentCapacity;
             var shapesOpaqueCapacity = FrameIds.ShapesOpaqueCapacity;
             var effectsCapacity = FrameIds.EffectsCapacity;
             var textsCapacity = FrameIds.TextsCapacity;
 
-            int shapeOpaqueCount = 0, shapeTransparentCount = 0, effectIndex = 0, textIndex = 0;
+            int shapeTransparentCount = 0, effectIndex = 0, textIndex = 0;
             int requiredShapes = 0, requiredEffects = 0, requiredTexts = 0;
             for (var index = FrameIndex.Reserved; index < instanceCount; index++)
             {
@@ -109,19 +113,21 @@ namespace BH.GamePlayer.Jobs
                         // is handed. Its archetype cannot change afterwards, so a wrong answer is
                         // wrong for the whole frame - and a missing verdict deliberately reads as
                         // transparent, which renders correctly and merely gives up early-Z.
-                        var wantsOpaque = ShapeOpaque.IsCreated
-                                          && ShapeOpaque.TryGetValue(instanceId, out var opaque) && opaque;
+                        var wantsOpaque = ShapeInstances.Shaders.IsCreated
+                                          && ShapeInstances.Shaders.TryGetValue(instanceId, out var opaque) && opaque;
                         if (wantsOpaque)
                         {
-                            if (shapeOpaqueCount >= shapesOpaqueCapacity)
+                            if (FrameIds.ShapeOpaqueOrder.Length >= shapesOpaqueCapacity)
                             {
                                 FrameIds.Index2ShapeIndex[index] = FrameIndex.Invalid;
                                 break;
                             }
-                            var opaqueIndex = shapeOpaqueCount;
-                            FrameIds.Index2ShapeIndex[index] = opaqueIndex;
-                            FrameIds.ShapeIndex2Index[opaqueIndex] = index;
-                            shapeOpaqueCount++;
+                            // Collected rather than assigned: which dense index this object gets
+                            // depends on the sort below, and the sort needs the whole frame first.
+                            // The capacity test above still runs in arrival order, so WHICH objects
+                            // are dropped on overflow is unchanged - only their order is.
+                            FrameIds.ShapeOpaqueOrder.Add(new ShapeBatchOrder(
+                                GetBatchMaterialId(instanceId), GetBatchMeshId(instanceId), index));
                             break;
                         }
                         if (shapeTransparentCount >= shapesTransparentCapacity)
@@ -164,6 +170,19 @@ namespace BH.GamePlayer.Jobs
                 }
             }
 
+            // The whole point of the collect-then-sort: equal (material, mesh) pairs end up on
+            // adjacent dense indices, adjacent indices sit in the same ECS chunk, and Entities
+            // Graphics can only merge a draw inside one chunk. Arrival order left every chunk holding
+            // a random mix of the 80 shape meshes, which is how 1000 shapes became 968 draw calls.
+            FrameIds.ShapeOpaqueOrder.Sort();
+            var shapeOpaqueCount = FrameIds.ShapeOpaqueOrder.Length;
+            for (var opaqueIndex = 0; opaqueIndex < shapeOpaqueCount; opaqueIndex++)
+            {
+                var frameIndex = FrameIds.ShapeOpaqueOrder[opaqueIndex].FrameIndex;
+                FrameIds.Index2ShapeIndex[frameIndex] = opaqueIndex;
+                FrameIds.ShapeIndex2Index[opaqueIndex] = frameIndex;
+            }
+
             var requiredInstanceCount = FrameIndex.Reserved + FrameIds.QueryScratch.Length + InframeIds.Count;
             if (requiredInstanceCount > instanceCount)
             {
@@ -200,6 +219,27 @@ namespace BH.GamePlayer.Jobs
             FrameIds.RequiredEffectInstanceCount = requiredEffects;
             FrameIds.RequiredTextInstanceCount = requiredTexts;
             FrameIds.RequiredAudioTrackCount = FrameIds.AudioQueryScratch.Length;
+        }
+
+        // Both lookups fall back to a valid key rather than throwing: this is a SORT key, and an
+        // object whose texture or shape cannot be resolved still has to get an index - it just sorts
+        // next to the others that could not be resolved either. Rendering decides separately what a
+        // missing shape looks like (nothing, see BuildInstancesJob).
+
+        /// <summary> The batch material this object will draw with, via the same rule the render job uses. </summary>
+        private int GetBatchMaterialId(ObjectId objectId)
+        {
+            var textureId = ShapeInstances.Textures.TryGetValue(objectId, out var id)
+                ? id
+                : TextureResourceId.Null;
+            return BuildInstancesJob.GetMaterialId(ShapeInstances, objectId, textureId);
+        }
+
+        /// <summary> The batch mesh this object will draw with; 0 is "no mesh", same as the render job. </summary>
+        private int GetBatchMeshId(ObjectId objectId)
+        {
+            if (!ShapeInstances.Shapes.TryGetValue(objectId, out var shapeId)) return 0;
+            return ShapeInstances.ShapeId2MeshId.TryGetValue(shapeId, out var meshId) ? meshId : 0;
         }
 
         private void CountDroppedTypes(int coreCount, int inframeCount,

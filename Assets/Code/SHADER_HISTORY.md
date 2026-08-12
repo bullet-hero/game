@@ -486,6 +486,15 @@ samples).
 | GPU Temperature | 55.0 C | 51.1 C | **45.9 C** |
 | Clocks / Second | 650.0 MHz | 800.0 MHz | 774.4 MHz |
 
+**RETRACTION, added after the control point below.** The mechanism claimed in this section - that
+Forward sorts opaque front-to-back where the 2D renderer did not - was NOT in effect when these
+numbers were taken. `ReleaseOpaque.mat` carried `_Surface: 1`, which put `DepthSorted_Tag` on the
+opaque prototype, so Entities Graphics kept sorting those objects **back to front** regardless of
+which renderer was active. The 21x -> 8x drop measured here is therefore mostly the authored shape
+sizes shrinking (`Average Polygon Area` 1.6k -> 622 px), not the draw order. What the renderer swap
+did buy is real but different: it is what makes a depth prepass possible at all, and it separates the
+two queues. Read the rest of this section with that correction in mind.
+
 **Fragment work halved while the clock went UP, which is the cleanest signal in this whole file.**
 Overdraw 21.0x -> 8.0x with no depth prepass at all: the entire gain is the Forward renderer sorting
 opaque geometry front-to-back where the 2D renderer sorted it by its own transparency axis. The Frame
@@ -520,7 +529,192 @@ effect is actually on - so it allocates a full-screen texture and blits every fr
 full load/store of the target. This predates the renderer swap and is not caused by it, but with
 fragment cost cut in half it is now a visible share of the frame (`FinishFrameRendering` 6.88 ms).
 
-## Open question, answered: early-Z was the missing half
+## Mesh grouping shipped: 17.71 ms median, and the GPU idles 59% of the time
+
+`BuildIdsJob` now hands out opaque dense indices sorted by (material, mesh) instead of by arrival, so
+equal keys land on adjacent indices and Entities Graphics can merge them into one instanced draw (see
+`GamePlayer`'s CLAUDE.md). 700 / 300, Forward, Depth Priming **off**, render scale 1
+(`SDP_2026-08-12_19-01-03.sdp`, 26 s active, 489 samples).
+
+| Counter (median) | 0/1000, before grouping | **700/300 + grouping** |
+|---|---:|---:|
+| frame, `.highlights` median | 24.96 ms | **17.71 ms** |
+| **ALU / Fragment** | 24.58 | **12.01** |
+| % Shader ALU Capacity Utilized | 26.98 | **10.82** |
+| % Shaders Stalled | 40.72 | **58.86** |
+| % Time Shading Fragments | 72.03 | 51.16 |
+| % Time Shading Vertices | 24.29 | **42.25** |
+| Fragments Shaded / Second | 814.2M | 576.3M |
+| Vertices Shaded / Second | 1.95M | 2.27M |
+| Write Total | 1.55G | **773.5M** |
+| Read Total | 1.42G | 693.5M |
+| Clocks / Second | 800.0 MHz | 662.7 MHz |
+| GPU Temperature | 49.5 C | 44.9 C |
+
+**ALU per fragment landed exactly where the opaque/transparent A/B predicted it would.** That A/B
+extrapolated an opaque fragment at ~11.8 ALU from the 700/300 mix against 27.45 for a transparent one;
+this run, with the opaque path actually active, measures **12.01**. A model built from two mixed
+measurements predicting a third to within 2% is the strongest confirmation in this file that the
+opaque path does what it claims.
+
+**Write bandwidth halved** (1.55G -> 773.5M) - the signature of 70% of the content no longer reading
+the framebuffer back to blend into it.
+
+**The GPU is now idle most of the time.** `% Shaders Stalled` 58.9%, ALU capacity 10.8%, the governor
+dropped the clock to 662 MHz on its own and the chip runs at 44.9 C - down from 63.4 C when this file
+started. Whatever the ceiling is now, it is not fragment work.
+
+**Vertex work is 42% of GPU time and is the largest remaining GPU item.** Not because it grew much in
+absolute terms (1.95M -> 2.27M vertices/s) but because fragments shrank around it. Remember the tile
+multiplier while reading that: Unity reports 12.09k triangles and 13.32k vertices for the frame, the
+GPU counters report 2.42x and 3.02x that, because a tile-based renderer bills geometry once per tile
+it touches.
+
+**Not measured yet: the draw call count**, which is the number this change exists to move. The
+Rendering module was showing SetPass Calls 6 and the Frame Debugger's batch groups dropped from 4 to 2,
+but the Draw Calls figure itself has not been read off the device since the change.
+
+### A caveat that invalidates part of the earlier reasoning
+
+**Comparisons of overdraw across these sessions are not sound, because the CONTENT changed between
+them.** `Average Polygon Area` reads 2.1k / 1.6k / 622 / 594 / 368 px across the five captures - the
+background's authored sizes were being tuned in parallel with the renderer work. Overdraw computed
+per session (37x / 21x / 8.0x / 7.8x / 3.9x) therefore mixes two effects and cannot be attributed to
+the renderer alone. Ratios that do NOT depend on shape size - ALU per fragment, bytes written per
+frame, the shares of fragment vs vertex time - are the honest ones, and they are what the tables above
+lead with.
+
+**A second casualty: `shaded / rasterised coverage` is not an early-Z indicator.** It reads 93-97% in
+EVERY session, including the ones where overdraw demonstrably fell, which means `Average Polygon Area`
+x `Pre-clipped Polygons` is already counting post-rejection work rather than submitted work. The
+conclusion "early-Z rejects essentially nothing" was drawn from that ratio and should be treated as
+unproven, not as a finding. What IS still supported: the opaque path pays off through a cheaper
+fragment and less bandwidth, both measured directly.
+
+## Control point: the material was the bug, and draw calls fell 968 -> ~380
+
+Two edits in `Assets/Art/Materials/ReleaseOpaque.mat` - the asset `GameResources._shapeMaterialOpaque`
+points at - explain every failure of the two preceding sections at once.
+
+**`_Surface: 1` on the OPAQUE material.** The shader declares `0.0` and its own header warns why:
+`RenderMeshUtility.AddComponents` reads `_Surface` off the template and attaches `DepthSorted_Tag`
+when it is 1. So the opaque prototype carried that tag all along, with three consequences:
+`EmitDrawCommandsJob` flagged every opaque entity `HasSortingPosition` (`DrawCommandGeneration
+.cs:1180`), a command carrying a per-instance sorting position cannot merge with anything, and
+depth-sorted means **back to front** - the single worst order for early-Z, which is what the move to
+the Forward renderer was supposed to fix. Measured proof of the first: `DrawInstanced Calls 175 /
+Instances 175`, one instance per call, four groups x 175 = the 700 opaque shapes.
+
+**`disabledShaderPasses: DepthOnly` on the same material.** The `DepthOnly` pass added to
+`Unlit2D_Opaque.shader` could never execute, so the prepass stayed empty and `ZTest Equal` rejected
+the whole frame. That, and not the shader, is why Depth Priming painted the screen black.
+
+After `_Surface: 0` and removing `DepthOnly` from the disabled list, with nothing else changed:
+
+| | before | after |
+|---|---:|---:|
+| opaque draw calls (per batch x batches) | 175 x 4 = ~700 | **40 x 2 = 80** |
+| instances per opaque call | 1 | **~9** |
+| total draw calls | 968 | **~380** (80 opaque + 300 transparent) |
+
+**80 is exactly the number of distinct meshes**, and the sort is why: 40 meshes fall in the first
+batch and 40 in the second, so the batch boundary cuts through one group instead of through all of
+them. The in-editor diagnostic confirmed the sort itself was always correct - `opaque=700
+transparent=300 runs=80 distinct=80`, i.e. every equal key contiguous - before the material was
+touched. **The grouping work was never broken; it was blocked by a flag.**
+
+Transparent stays at one instance per call (150 / 150) and always will: `DepthSorted_Tag` is correct
+for that archetype, and a per-instance sorting position is what forbids merging.
+
+### The control point itself, with Depth Priming ON
+
+`SDP_2026-08-12_20-02-37.sdp`, 700 / 300, Forward, priming Forced, render scale 1.
+
+| Counter (median) | grouping only, priming off | **+ priming, material fixed** |
+|---|---:|---:|
+| frame, `.highlights` median | 17.71 ms | 19.60 ms |
+| Fragments Shaded / Second | 576.3M | **304.0M** |
+| Pre-clipped Polygons / Second | 1.65M | **2.62M** |
+| Vertices Shaded / Second | 2.27M | **3.49M** |
+| % Time Shading Fragments | 51.16 | 42.45 |
+| % Time Shading Vertices | 42.25 | **48.36** |
+| % Shaders Busy | 88.98 | 64.01 |
+| % Shaders Stalled | 58.86 | 43.62 |
+| ALU / Fragment | 12.01 | 14.57 |
+| Read / Write Total | 693.5M / 773.5M | **1.53G / 1.77G** |
+| GPU % Bus Busy | 3.63 | 7.70 |
+| Clocks / Second | 662.7 MHz | 690.7 MHz |
+| GPU Temperature | 44.9 C | 43.3 C |
+
+**Fragment work halved again** (576M -> 304M) - the prepass is doing exactly what a prepass does.
+
+**And the frame got slightly WORSE, 17.71 -> 19.60 ms.** The prepass is a second pass over all
+geometry: polygons 1.65M -> 2.62M, vertices 2.27M -> 3.49M, and - the expensive part on a tile-based
+GPU - write bandwidth 773.5M -> 1.77G with `GPU % Bus Busy` doubling to 7.7%. Vertex time is now
+**48% of GPU time, more than fragment time**. On this device, with this content, priming pays more
+than it saves. The caveat from the earlier sections applies again and has to be stated: authored
+shape sizes moved between these two captures (`Average Polygon Area` 368 -> 123), so this is not a
+clean A/B either. **The clean experiment is one field - priming Forced vs Disabled on identical
+content - and it is the next thing worth running.**
+
+Methodological note: the activity gate this file has used since the beginning (`% Time Shading
+Fragments > 50`) selected **zero** buckets in this session, because fragment time no longer reaches
+50%. That is a result in itself - and future aggregation has to gate on `% Shaders Busy` instead.
+
+## The clean A/B: Depth Priming costs 1.5x on this device, and is switched OFF
+
+Same build, same content, one field: `m_DepthPrimingMode` Forced against Disabled
+(`SDP_2026-08-12_20-23-19.sdp` against `SDP_2026-08-12_20-02-37.sdp`, minutes apart, 700 / 300,
+Forward, render scale 1). The author reports the two are **graphically identical**, which is the
+precondition for the comparison to mean anything.
+
+| Counter (median) | priming ON | **priming OFF** |
+|---|---:|---:|
+| **frame, `.highlights` median** | 19.60 ms | **12.94 ms** |
+| second block | 16.51 ms | 12.51 ms |
+| Fragments Shaded / Second | 304.0M | 735.2M |
+| Pre-clipped Polygons / Second | 2.62M | 2.28M |
+| Vertices Shaded / Second | 3.49M | 3.08M |
+| Average Polygon Area | 123 px | 334 px |
+| % Time Shading Fragments | 42.45 | 56.88 |
+| % Time Shading Vertices | 48.36 | 35.52 |
+| % Shaders Busy | 64.01 | 85.89 |
+| **Read / Write Total** | 1.53G / 1.77G | **735.9M / 999.6M** |
+| GPU % Bus Busy | 7.70 | 4.53 |
+| Clocks / Second | 690.7 MHz | 636.8 MHz |
+| GPU Temperature | 43.3 C | 48.2 C |
+
+**The prepass works, and the price is higher than the prize.** It genuinely rejects: fragments drop
+2.4x (735M -> 304M) and `Average Polygon Area` falls from 334 to 123 px, which is the same fact seen
+from the other side - a polygon partially hidden behind nearer depth rasterises fewer pixels. But the
+frame gets **34% slower** (12.94 -> 19.60 ms), because the second geometry pass and the depth
+resolve cost more bandwidth than the saved fragments were worth: read and write both roughly double
+(736M -> 1.53G, 1.0G -> 1.77G) and `GPU % Bus Busy` goes 4.5% -> 7.7%.
+
+This is the tile-based-renderer outcome the earlier section flagged as possible: on a TBDR the depth
+buffer lives in tile memory, so a prepass forces a resolve to system memory that an immediate-mode
+GPU would not pay. **Depth Priming stays Disabled.** The `DepthOnly` pass added to
+`Unlit2D_Opaque.shader` stays - it costs nothing when no prepass runs, and it is what makes flipping
+the setting a one-field experiment rather than a debugging session.
+
+**Where the frame stands at 12.94 ms (77 fps), from 52.19 ms when this file opened - 4x.** The
+Hierarchy breakdown of a sampled frame no longer looks like a GPU-bound one at all:
+
+| Marker | ms |
+|---|---:|
+| `PostLateUpdate.FinishFrameRendering` | 5.70 |
+| `PreLateUpdate.EndGraphicsJobsAfterScriptUpdate` | 4.33 |
+| `VContainerUpdate` | 4.32 |
+| `PresentationSystemGroup` | 3.67 |
+| `PreLateUpdate.UIElementsUpdatePanels` | 1.01 |
+
+**`EndGraphicsJobsAfterScriptUpdate` - the render sync, 64-72% of every frame for this file's whole
+history - is down to 4.33 ms.** The GPU is no longer what the main thread waits for. What is left is
+CPU work: `VContainerUpdate` (the whole `PlayerService.Tick` -> `LevelPlayer.Simulate` job chain) and
+`PresentationSystemGroup` (`RenderShapeInstancesChunkJob`) together are 8 ms, and **every job in both
+still runs unburst-compiled** - which promotes the Burst define from "cheapest item" to "the item".
+
+## Open question, re-opened: how much does early-Z actually reject?
 
 Early-Z only rejects what differs in depth. If every shape sits in the same Z plane, the depth buffer
 discards nothing and the whole benefit of the opaque switch reduces to "no blending". If `Layer` maps
@@ -529,13 +723,17 @@ cost is exactly the quad padding per-shape geometry removes. `RectTransform2D.Ap
 parent chain and `LayerMath.GetGlobalLayer` computes the same at edit time - what needed checking was
 what that effective layer becomes at raster time.
 
-**Measured answer: rejection is not happening.** The depth spread exists - `Layer` is summed down the
-chain and `BuildInstancesParentingJob.GetOpaqueZOffset` separates coplanar opaques - but 97% of
-rasterised fragments still reach the shader (see the section above). Depth values differing is not
-sufficient; the draw ORDER has to let the depth buffer be populated by nearer geometry first, and
-under the 2D Renderer's transparency sort it is not. The question was worth answering before
-per-shape geometry and the answer arrived after it - it paid off anyway, because removing padding is
-independent of rejection.
+**The depth spread exists** - `Layer` is summed down the chain and `BuildInstancesParentingJob
+.GetOpaqueZOffset` separates coplanar opaques - and the draw ORDER is now front-to-back, since that is
+what the Forward renderer sorts the opaque queue by. Both preconditions are therefore met.
+
+**How much it actually rejects is still unmeasured.** This section previously answered "nothing",
+on the strength of the shaded-over-coverage ratio; that ratio turned out to sit at 93-97% in every
+session including ones where overdraw fell by half, so it measures nothing about rejection (see the
+caveat above). Depth Priming would settle it by making rejection total, but it currently paints the
+screen black - `DrawOpaqueObjects` renders nothing at all with it on, even after
+`Unlit2D_Opaque.shader` gained a `DepthOnly` pass, so that route is itself an open bug rather than an
+answer. A clean measurement needs the same scene, the same authored shape sizes, and one variable.
 
 ## The work list
 
@@ -566,7 +764,9 @@ the CPU behind it. Everything below is ordered by that.
 
 ### Left, in order
 
-1. **Burst is switched off project-wide, and this is the cheapest item on the list.**
+1. **Burst is switched off project-wide. As of the clean A/B this is THE item, not the cheapest one**
+   - the render sync fell to 4.33 ms, so the frame is now bounded by the CPU work below.
+
    `ProjectSettings.asset` carries `BH_USE_BURST_` for Android - with a trailing underscore, so
    `BH_USE_BURST` is not defined, and Standalone has no entry at all. **25 files** sit behind that
    gate: the whole build chain (`BuildIdsJob`, `BuildInstancesParentingJob`, `BuildAudioJob`,
@@ -578,15 +778,30 @@ the CPU behind it. Everything below is ordered by that.
    their attribute **commented out** (the first with a reason - `EffectMath.SetEffect` and the VFX bug
    - the second with none), and turning the define on is precisely what surfaced that VFX bug, so it
    needs a run with effects on screen, not just a build.
-2. **968 draw calls -> ~80.** `RenderShapeInstancesChunkJob` writes `MaterialMeshInfo.Mesh` per entity,
-   chunks end up heterogeneous, and Entities Graphics emits one draw per shape. Entities have to be
-   **grouped by (material, mesh)** for the floor of one draw per distinct mesh to be reachable.
-   Collapsing the 80 cloned materials in `TextureRegistry.Register` is part of this, not an
-   alternative to it - `SetPass Calls` is already only 9, the cost is in the submissions. Largest and
-   most architectural item left, and the only one that does not shrink when the content does.
-3. **Depth Priming = Forced, but only after (2).** At 8x overdraw a prepass takes rejection most of the
-   way to 1x, at the price of a second geometry pass - which is +968 draws today and +80 after (2).
-   Running it first measures noise.
+2. **DONE: 968 -> ~380 draw calls** (80 opaque + 300 transparent), see the control point above. The
+   opaque figure is exactly the mesh count, and the transparent one cannot go lower while
+   `DepthSorted_Tag` gives each instance its own sorting position. Next lever there, if it is ever
+   worth it: shrink per-instance data (four `float4` colours are 64 of ~176 bytes) so more instances
+   fit one constant-buffer window and the batch count drops from 2. Original description: `BuildIdsJob` now collects the frame's
+   opaque shapes into `IdsFrameGroup.ShapeOpaqueOrder`, sorts them by (material, mesh) via
+   `Models/ShapeBatchOrder.cs`, and only then hands out dense indices - so equal keys land on
+   adjacent indices, adjacent indices sit in one ECS chunk, and Entities Graphics can merge them.
+   The capacity clamp still runs in arrival order (which objects drop on overflow is unchanged), and
+   the key is built through `BuildInstancesJob.GetMaterialId` so the sort and the draw cannot
+   disagree. Only the opaque pool is sorted; `DepthSorted_Tag` re-sorts the transparent one by depth
+   anyway. Collapsing the 80 cloned materials in `TextureRegistry.Register` remains worth doing on
+   top, but it was never the lever on its own - `SetPass Calls` was already 9 while draws were 968.
+   **What is needed now is a Rendering-module reading of Draw Calls on device.**
+3. **CLOSED, negative: Depth Priming stays Disabled.** The clean one-field A/B measured it costing
+   **34% of frame time** (12.94 -> 19.60 ms) while genuinely rejecting 2.4x of the fragments - the
+   depth resolve out of tile memory costs more bandwidth than the fragments were worth. Do not
+   re-open without a reason specific to another device. Original description: At 8x overdraw a prepass takes rejection most of the way to 1x, at the
+   price of a second geometry pass. **Both shaders lacked a `DepthOnly` pass, which is why turning
+   priming on made opaque shapes disappear rather than speed up**: URP's prepass draws only materials
+   owning a `"LightMode" = "DepthOnly"` pass, then re-draws the opaque queue with `ZTest Equal`
+   against depth that was never written. `Unlit2D_Opaque.shader` now has that pass, with a vertex
+   stage deliberately identical to the main one - a single reordered MAD there shows up as holes.
+   The transparent shader deliberately gets none: prepass covers the opaque queue only.
 4. **Content budget.** 1000 shapes at `boundsSize` 3-6 is where the remaining 8x comes from, and that
    is authored data, not an engine failure. The 5000-object target has to be designed against
    *object count x average screen coverage*, not object count - 5000 shapes this size is hundreds of

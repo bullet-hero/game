@@ -15,6 +15,14 @@
 // _Surface must stay 0. RenderMeshUtility.AddComponents reads it off the TEMPLATE material and
 // attaches DepthSorted_Tag when it is 1 - and that tag sorts back to front, the single worst order
 // for early-Z. The opaque prototype exists precisely to not have it.
+//
+// The DepthOnly pass below is what makes Depth Priming legal on this shader, and without it priming
+// does not merely fail to help - it makes the object VANISH. URP's prepass draws only materials that
+// own a "LightMode" = "DepthOnly" pass, then re-draws the opaque queue with ZTest Equal against the
+// depth that prepass wrote. A shader with no DepthOnly pass contributes nothing to the prepass, so
+// every one of its fragments fails the Equal test afterwards. Its vertex stage must therefore stay
+// arithmetically IDENTICAL to the main pass - one reordered MAD and the two passes disagree on the
+// last bit of Z, which reads as holes rather than as a shader bug.
 
 Shader "Custom/Unlit2D_Opaque"
 {
@@ -166,6 +174,91 @@ Shader "Custom/Unlit2D_Opaque"
 
                 half3 texColor = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv).rgb;
                 outColor = half4(texColor * input.color, 1.0h);
+            }
+
+            ENDHLSL
+        }
+
+        Pass
+        {
+            Name "DepthOnly"
+            Tags
+            {
+                "LightMode" = "DepthOnly"
+            }
+
+            ZWrite On
+            ColorMask R
+            Cull [_Cull]
+
+            HLSLPROGRAM
+            #pragma target 2.0
+
+            #pragma vertex DepthOnlyVertex
+            #pragma fragment DepthOnlyFragment
+
+            #pragma multi_compile_instancing
+            #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DOTS.hlsl"
+
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+
+            // The same CBUFFER and the same DOTS instancing block as the main pass, even though depth
+            // needs none of the colours. Entities Graphics matches a material's property metadata per
+            // pass; a pass declaring a shorter block reads its instance data at different offsets.
+
+            CBUFFER_START(UnityPerMaterial)
+                float4 _BaseMap_ST;
+                half4 _ColorBL;
+                half4 _ColorBR;
+                half4 _ColorTL;
+                half4 _ColorTR;
+            CBUFFER_END
+
+            #ifdef UNITY_DOTS_INSTANCING_ENABLED
+                UNITY_DOTS_INSTANCING_START(MaterialPropertyMetadata)
+                    UNITY_DOTS_INSTANCED_PROP(float4, _BaseMap_ST)
+                    UNITY_DOTS_INSTANCED_PROP(float4, _ColorBL)
+                    UNITY_DOTS_INSTANCED_PROP(float4, _ColorBR)
+                    UNITY_DOTS_INSTANCED_PROP(float4, _ColorTL)
+                    UNITY_DOTS_INSTANCED_PROP(float4, _ColorTR)
+                UNITY_DOTS_INSTANCING_END(MaterialPropertyMetadata)
+            #endif
+
+            struct DepthAttributes
+            {
+                float4 positionOS : POSITION;
+
+                UNITY_VERTEX_INPUT_INSTANCE_ID
+            };
+
+            struct DepthVaryings
+            {
+                float4 positionCS : SV_POSITION;
+
+                UNITY_VERTEX_INPUT_INSTANCE_ID
+                UNITY_VERTEX_OUTPUT_STEREO
+            };
+
+            DepthVaryings DepthOnlyVertex(DepthAttributes input)
+            {
+                DepthVaryings output = (DepthVaryings)0;
+
+                UNITY_SETUP_INSTANCE_ID(input);
+                UNITY_TRANSFER_INSTANCE_ID(input, output);
+                UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(output);
+
+                // Byte-for-byte the main pass's transform, see the note at the top of the file.
+                output.positionCS = TransformObjectToHClip(input.positionOS.xyz);
+
+                return output;
+            }
+
+            half4 DepthOnlyFragment(DepthVaryings input) : SV_TARGET
+            {
+                UNITY_SETUP_INSTANCE_ID(input);
+                UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
+
+                return 0;
             }
 
             ENDHLSL

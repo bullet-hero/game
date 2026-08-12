@@ -1,6 +1,7 @@
 ﻿using System;
 using BH.Core.Models.Primitives;
 using BH.Core.Utils;
+using BH.GamePlayer.Models;
 using BH.SDK.Models.Primitives;
 using BH.SDK.Rules;
 using Unity.Collections;
@@ -45,6 +46,15 @@ namespace BH.GamePlayer.Models.Groups
         /// its only other purpose is reporting the exact per-frame demand.</summary>
         public NativeList<ObjectId> QueryScratch;
         public NativeList<AudioId> AudioQueryScratch;
+
+        // Only the opaque pool is collected and sorted. The transparent one is handed its indices in
+        // arrival order as it always was, because Entities Graphics re-sorts that archetype by depth
+        // anyway (DepthSorted_Tag) - any batching order built here would not survive it, and building
+        // it would cost a sort per frame for nothing.
+
+        /// <summary>Scratch BuildIdsJob collects this frame's opaque shapes into, then sorts by
+        /// (material, mesh) before handing out dense indices. Never read outside that job.</summary>
+        public NativeList<ShapeBatchOrder> ShapeOpaqueOrder;
 
         /// <summary>Converter from objectId to frameIndex for frame</summary>
         public NativeHashMap<ObjectId, int> Id2Index;
@@ -139,6 +149,7 @@ namespace BH.GamePlayer.Models.Groups
             AudioIds = new NativeArray<AudioId>(capacities.Tracks, Allocator.Persistent);
             QueryScratch = new NativeList<ObjectId>(maxInstances, Allocator.Persistent);
             AudioQueryScratch = new NativeList<AudioId>(capacities.Tracks, Allocator.Persistent);
+            ShapeOpaqueOrder = new NativeList<ShapeBatchOrder>(capacities.ShapesOpaque, Allocator.Persistent);
             Id2Index = new NativeHashMap<ObjectId, int>(maxInstances, Allocator.Persistent);
             ParentFrameIndexes = new NativeArray<int>(maxInstances, Allocator.Persistent);
 
@@ -158,6 +169,7 @@ namespace BH.GamePlayer.Models.Groups
             AudioIds.Dispose();
             QueryScratch.Dispose();
             AudioQueryScratch.Dispose();
+            ShapeOpaqueOrder.Dispose();
             Id2Index.Dispose();
             ParentFrameIndexes.Dispose();
 

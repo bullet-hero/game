@@ -96,8 +96,25 @@ fragment shading, ~60-70x overdraw in the 1000-shape stress scene).
   unstable across frames and an unstable ordinal is precisely the flicker this exists to prevent.
   It must never reach the randomness key — `BuildInstancesJob` builds `RandomSource.ForObject` from
   the effective layer, deliberately not the offset Z, or every level's random content would change.
-- **Draw-call count does not drop, and is not meant to.** Variation moves from material to mesh
-  (2 materials × up to 80 meshes). The win being bought is fragment count.
+- **Dense opaque indices are handed out SORTED by (material, mesh), not in arrival order.** Entities
+  Graphics merges a draw only across adjacent entities of one chunk, and render entities are created
+  once in index order — so which object gets which dense index decides whether anything can be
+  instanced at all. Arrival order filled every chunk with a random mix of the 80 shape meshes and
+  measured **968 draw calls for 1000 shapes**; sorting turns each run of equal keys into one
+  instanced draw. `BuildIdsJob` collects the frame's opaque shapes into `IdsFrameGroup
+  .ShapeOpaqueOrder` (`Models/ShapeBatchOrder.cs`, material packed high, mesh low, one 64-bit
+  compare), sorts, then assigns. Two properties are load bearing: the capacity clamp still runs in
+  **arrival** order, so *which* objects are dropped on overflow is unchanged and only their order
+  moves; and the sort key comes from `BuildInstancesJob.GetMaterialId`, so the order sorted into and
+  the material drawn with can never diverge. Only the **opaque** pool is sorted — the transparent
+  archetype carries `DepthSorted_Tag` and Entities Graphics re-sorts it by depth, so any batching
+  order built for it would not survive.
+- **Nothing may assume a dense shape index is stable between frames** — it never was (`GetOpaqueZOffset`
+  takes its ordinal from `ObjectId` for exactly this reason), and the sort above makes it move for
+  ordinary content, not just when objects enter or leave the frame.
+- **Draw-call count is a mesh-and-material grouping problem, not a material count.** Variation moved
+  from material to mesh (2 materials × up to 80 meshes), so collapsing the cloned materials alone
+  changes nothing without the grouping above; `SetPass Calls` was already 9 while draws were 968.
 - **A shape with no mesh still takes a slot.** `ShapeId` Null - or an id resolving to no registered
   mesh - means "draw nothing", and `BuildInstancesParentingJob` turns that into
   `ShapeVisibles = false` (`MeshIds[i] == 0`). It does NOT drop the object from the index space: the
