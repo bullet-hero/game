@@ -27,7 +27,6 @@ namespace URPGlitch
         private RTHandle _trashFrame1;
         private RTHandle _trashFrame2;
 
-        private readonly DigitalGlitchVolume _volume;
         private static Vector4 scaleBias = new Vector4(1, 1, 0, 0);
 
         public DigitalGlitchRenderPass(Shader shader, Shader compatShader)
@@ -47,18 +46,21 @@ namespace URPGlitch
                 filterMode = FilterMode.Point
             };
 
-            var volumeStack = VolumeManager.instance.stack;
-
-            if (volumeStack == null)
-            {
-                return;
-            }
-            else
-            {
-                _volume = volumeStack.GetComponent<DigitalGlitchVolume>();
-            }
-
             UpdateNoiseTexture();
+        }
+
+        // Same reasoning as AnalogGlitchPass.GetActiveVolume - see the comment there. The volume is
+        // looked up per frame rather than cached in the constructor because URP swaps
+        // VolumeManager.instance.stack for a per-camera stack whenever a camera's volume update mode
+        // is not "every frame" (UniversalRenderPipeline.UpdateVolumeFramework), so a cached component
+        // can end up being the one nothing is blending into.
+
+        /// <summary> The blended DigitalGlitchVolume of the camera currently being rendered, or null
+        /// when the effect is inactive and the pass should be skipped entirely. </summary>
+        public static DigitalGlitchVolume GetActiveVolume()
+        {
+            var volume = VolumeManager.instance.stack?.GetComponent<DigitalGlitchVolume>();
+            return volume != null && volume.IsActive ? volume : null;
         }
 
         /*#region Non-render graph code
@@ -168,15 +170,22 @@ namespace URPGlitch
                 return;
             }
 
+            var volume = GetActiveVolume();
+            if (volume == null)
+            {
+                return;
+            }
+
             if (resourceData.isActiveTargetBackBuffer)
             {
                 Debug.LogError($"Skipping render pass. BlitAndSwapColorRendererFeature requires an intermediate ColorTexture, we can't use the BackBuffer as a texture input.");
                 return;
             }
 
+            var intensity = volume.intensity.value;
             var r = (float)_random.NextDouble();
 
-            if (r > Mathf.Lerp(0.9f, 0.5f, _volume.intensity.value))
+            if (r > Mathf.Lerp(0.9f, 0.5f, intensity))
             {
                 UpdateNoiseTexture();
             }
@@ -225,7 +234,7 @@ namespace URPGlitch
 
             var blitTrashHandle = r > 0.5f ? trashFrame1 : trashFrame2;
 
-            material.SetFloat(IntensityID, _volume.intensity.value);
+            material.SetFloat(IntensityID, intensity);
             material.SetTexture(NoiseTexID, _noiseTexture);
 
 

@@ -19,6 +19,7 @@ namespace BH.GamePlayer.Providers
         private static readonly Vector4 NeutralColorWeight = new(1f, 1f, 1f, 0f);
 
         private readonly Volume _volume;
+        private readonly UniversalAdditionalCameraData _cameraData;
 
         private readonly Bloom _bloom;
         private readonly ChromaticAberration _chromaticAberration;
@@ -38,13 +39,31 @@ namespace BH.GamePlayer.Providers
         private float _hueVsHue = float.NaN;
         private float _satVsSat = float.NaN;
 
+        // Weight alone only silences the EFFECTS, not the RENDERING: URP schedules its color-grading
+        // LUT pass and the UberPost full-screen pass purely off UniversalCameraData.postProcessEnabled,
+        // and every custom ScriptableRendererFeature gated on the same flag (the two URPGlitch ones)
+        // does the same. A weight-0 volume therefore still cost several full-screen passes per frame -
+        // measured on an Adreno 618 as visible AnalogGlitchRenderPass/DigitalGlitchRenderPass entries
+        // in the Frame Debugger while sitting in the main menu with no level loaded. Mirroring the
+        // switch onto the camera removes that work at the source instead of neutralising it per effect.
+        // The visual result is identical ONLY because a weight-0 stack resolves to URP's defaults;
+        // the flag also owns FXAA/SMAA, dithering and Stop NaN, so if any of those is ever turned on
+        // for the camera, this mirroring is what would silently disable them while the level's own
+        // post-processing is off.
+
         /// <summary> Global on/off switch for the whole post-processing stack (e.g. a graphics setting) -
         /// drives Volume.weight directly rather than disabling the GameObject, so it stays cheap to flip
-        /// every frame and doesn't fight with ScopeManager/scene lifetime. </summary>
+        /// every frame and doesn't fight with ScopeManager/scene lifetime, and mirrors the same state
+        /// onto the camera so URP skips the post-processing passes entirely while it is off. </summary>
         public bool Enabled
         {
             get => _volume.weight > 0f;
-            set => _volume.weight = value ? 1f : 0f;
+            set
+            {
+                _volume.weight = value ? 1f : 0f;
+                if (_cameraData != null && _cameraData.renderPostProcessing != value)
+                    _cameraData.renderPostProcessing = value;
+            }
         }
 
         /// <summary> Forces the whole stack off regardless of the level's own FramePostProcessing.Active
@@ -53,9 +72,12 @@ namespace BH.GamePlayer.Providers
         /// too rather than just set once via Enabled. </summary>
         public bool ForceDisabled { get; set; }
 
-        public PostProcessingProvider(Volume volume)
+        public PostProcessingProvider(Volume volume, Camera camera)
         {
             _volume = volume;
+            // Optional on purpose: a scene without the game camera (ad-hoc test scenes) still gets a
+            // working provider, it just leaves URP's own post-processing flag as authored.
+            _cameraData = camera == null ? null : camera.GetUniversalAdditionalCameraData();
             var profile = volume.profile;
 
             _bloom = GetOrAdd<Bloom>(profile);

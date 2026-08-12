@@ -14,7 +14,7 @@ using Random = Unity.Mathematics.Random;
 namespace BH.GamePlayer.Jobs
 {
 #if BH_USE_BURST
-    // [Unity.Burst.BurstCompile(Unity.Burst.FloatPrecision.Low, Unity.Burst.FloatMode.Fast, OptimizeFor = Unity.Burst.OptimizeFor.Performance)]
+    [Unity.Burst.BurstCompile(Unity.Burst.FloatPrecision.Low, Unity.Burst.FloatMode.Fast, OptimizeFor = Unity.Burst.OptimizeFor.Performance)]
 #endif
     public struct RenderShapeInstancesChunkJob : IJobChunk
     {

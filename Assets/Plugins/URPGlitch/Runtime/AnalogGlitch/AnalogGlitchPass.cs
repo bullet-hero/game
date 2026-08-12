@@ -28,7 +28,25 @@ namespace URPGlitch
             requiresIntermediateTexture = true;
         }
 
-        private void UpdateSettings()
+        // The pass is a full-screen blit into a freshly created texture, i.e. on a tiled mobile GPU a
+        // whole extra render pass with a load and a store of the entire target. Nothing about that
+        // cost scales with the effect's intensity, so a glitch sitting at zero used to pay full price
+        // on every frame of every scene, including the main menu with no level loaded at all. The
+        // volume is therefore asked whether it would change a pixel BEFORE any resource is created,
+        // and the answer is used twice: here (so a directly enqueued pass still bails) and in
+        // AnalogGlitchRenderFeature.AddRenderPasses (so the pass is never enqueued in the first
+        // place, which is what also keeps requiresIntermediateTexture from forcing an off-screen
+        // camera color target for a pass that does nothing).
+
+        /// <summary> The blended AnalogGlitchVolume of the camera currently being rendered, or null
+        /// when the effect is inactive and the pass should be skipped entirely. </summary>
+        public static AnalogGlitchVolume GetActiveVolume()
+        {
+            var volume = VolumeManager.instance.stack?.GetComponent<AnalogGlitchVolume>();
+            return volume != null && volume.IsActive ? volume : null;
+        }
+
+        private void UpdateSettings(AnalogGlitchVolume volume)
         {
             if (analogGlitchMat == null)
             {
@@ -36,12 +54,10 @@ namespace URPGlitch
                 return;
             }
 
-            var _volume = VolumeManager.instance.stack.GetComponent<AnalogGlitchVolume>();
-
-            var scanLineJitter = _volume.scanLineJitter.value;
-            var verticalJump = _volume.verticalJump.value;
-            var horizontalShake = _volume.horizontalShake.value;
-            var colorDrift = _volume.colorDrift.value;
+            var scanLineJitter = volume.scanLineJitter.value;
+            var verticalJump = volume.verticalJump.value;
+            var horizontalShake = volume.horizontalShake.value;
+            var colorDrift = volume.colorDrift.value;
 
             //Scanline Jitter
             if (scanLineJitter > 0f)
@@ -159,6 +175,12 @@ namespace URPGlitch
                 return;
             }
 
+            var volume = GetActiveVolume();
+            if (volume == null)
+            {
+                return;
+            }
+
             if (resourceData.isActiveTargetBackBuffer)
             {
                 Debug.LogError($"Skipping render pass. BlitAndSwapColorRendererFeature requires an intermediate ColorTexture, we can't use the BackBuffer as a texture input.");
@@ -171,7 +193,7 @@ namespace URPGlitch
 
             TextureHandle dst = renderGraph.CreateTexture(destinationDesc);
 
-            UpdateSettings();
+            UpdateSettings(volume);
 
             using (IRasterRenderGraphBuilder builder = renderGraph.AddRasterRenderPass(k_AnalogPassName, out PassData passData, profilingSampler))
             {

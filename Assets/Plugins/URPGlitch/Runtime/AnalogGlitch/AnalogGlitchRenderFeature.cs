@@ -25,10 +25,28 @@ namespace URPGlitch
                 return;
             }
 
-            if (renderingData.cameraData.cameraType == CameraType.Game)
+            if (renderingData.cameraData.cameraType != CameraType.Game)
             {
-                renderer.EnqueuePass(analogGlitchPass);
+                return;
             }
+
+            // Enqueueing is not free even when the pass itself bails out inside RecordRenderGraph:
+            // AnalogGlitchPass sets requiresIntermediateTexture, and UniversalRenderer only has to
+            // find ONE enqueued pass asking for it to force an off-screen camera color target for
+            // the whole frame. Both conditions are therefore evaluated here, before the enqueue -
+            // the volume framework is already updated for this camera at this point
+            // (UniversalRenderPipeline calls UpdateVolumeFramework before ScriptableRenderer
+            // .AddRenderPasses), so the blended values read here are the ones the pass would use.
+            if (!renderingData.cameraData.postProcessEnabled)
+            {
+                return;
+            }
+            if (AnalogGlitchPass.GetActiveVolume() == null)
+            {
+                return;
+            }
+
+            renderer.EnqueuePass(analogGlitchPass);
         }
 
         protected override void Dispose(bool disposing)

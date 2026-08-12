@@ -289,6 +289,12 @@ a literal value, resolved against this matrix by index. This is why all three jo
   package — a plugin dependency not otherwise mentioned in this file). Force-overrides every
   parameter once at construction, then only writes `.value` per frame thereafter. `Enabled` drives
   `Volume.weight`; `ForceDisabled` mirrors `AudioProvider`'s mute flag / `LevelPlayer.PostProcessingActive`.
+  **`Enabled` also mirrors onto the camera's `UniversalAdditionalCameraData.renderPostProcessing`**,
+  because a weight-0 volume only silences the *effects* — URP still schedules its color-grading LUT
+  and UberPost passes, and every `ScriptableRendererFeature` gated on `postProcessEnabled` (both
+  `URPGlitch` ones) still runs, so the menu paid several full-screen passes per frame for a stack
+  that resolved to defaults. That flag also owns FXAA/SMAA, dithering and Stop NaN — all off on this
+  project's camera, which is the only reason the mirroring is visually free.
 - **`OverlapDetectionProvider`** — player-vs-shape collision entry point,
   `IObservable<CollisionResult> IsCollided`. Also exposes three **static** helpers used elsewhere in
   the codebase for ad-hoc queries outside the per-frame gameplay path: `CollideShapes(point,

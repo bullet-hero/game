@@ -30,10 +30,24 @@ namespace URPGlitch
                 return;
             }
 
-            if (renderingData.cameraData.cameraType == CameraType.Game)
+            if (renderingData.cameraData.cameraType != CameraType.Game)
             {
-                renderer.EnqueuePass(_scriptablePass);
+                return;
             }
+
+            // See AnalogGlitchRenderFeature.AddRenderPasses - an enqueued pass that bails out inside
+            // RecordRenderGraph still forces an intermediate camera color target through
+            // requiresIntermediateTexture, so both conditions are checked before the enqueue.
+            if (!renderingData.cameraData.postProcessEnabled)
+            {
+                return;
+            }
+            if (DigitalGlitchRenderPass.GetActiveVolume() == null)
+            {
+                return;
+            }
+
+            renderer.EnqueuePass(_scriptablePass);
         }
 
         protected override void Dispose(bool disposing)

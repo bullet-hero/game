@@ -29,7 +29,7 @@ namespace BH.GamePlayer.Jobs
 {
 #if BH_USE_BURST
     // TODO fix bug with visual effects, it disable by itself because burst compiler (see EffectMath.SetEffect)
-    // [Unity.Burst.BurstCompile(Unity.Burst.FloatPrecision.Low, Unity.Burst.FloatMode.Fast, OptimizeFor = Unity.Burst.OptimizeFor.Performance)]
+    [Unity.Burst.BurstCompile(Unity.Burst.FloatPrecision.Low, Unity.Burst.FloatMode.Fast, OptimizeFor = Unity.Burst.OptimizeFor.Performance)]
 #endif
     public struct BuildInstancesJob : IJobParallelFor
     {

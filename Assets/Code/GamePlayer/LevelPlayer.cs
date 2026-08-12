@@ -10,6 +10,7 @@ using BH.Shared;
 using BH.Shared.Logging;
 using BH.Shared.Utils;
 using UniRx;
+using UnityEngine;
 using UnityEngine.Rendering;
 
 namespace BH.GamePlayer
@@ -53,7 +54,7 @@ namespace BH.GamePlayer
         public LevelPlayer(UserSettings userSettings, ResourceSettings resourceSettings,
             GameResources gameResources, LevelPlayerSettings playerSettings,
             RegistryManager registryManager, TextRegistry textRegistry,
-            LocalizationService localization, Volume volume)
+            LocalizationService localization, Volume volume, Camera camera)
         {
             _playerSettings = playerSettings;
             _registryManager = registryManager;
@@ -67,7 +68,7 @@ namespace BH.GamePlayer
             _effectsProvider = new EffectsProvider(userSettings.Graphics, gameResources, registryManager.Textures, capacities);
             _textsProvider = new TextsProvider(gameResources, registryManager.Fonts, textRegistry, capacities);
             _audioProvider = new AudioProvider(userSettings.Graphics.Audio, gameResources, registryManager.Audios, capacities);
-            _postProcessingProvider = new PostProcessingProvider(volume);
+            _postProcessingProvider = new PostProcessingProvider(volume, camera);
             OverlapDetectionProvider = new OverlapDetectionProvider();
         }
         public void Dispose()
