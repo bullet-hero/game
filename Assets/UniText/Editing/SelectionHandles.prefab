@@ -47,7 +47,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: c4a71cff54320464fa1c847509d943ce, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: LightSide.UniText::LightSide.DefaultSelectionHandles
+  m_EditorClassIdentifier: LightSide.UniText::LightSide.UniTextSelectionHandles
   handleSize: 44
   selectionHandlePrefab: {fileID: 7988895771036105283, guid: fee8334900fdf41409c42b791e3edf5f, type: 3}
   insertionHandlePrefab: {fileID: 8785451600373878973, guid: d6c158df283d7f644b4aa67d432192f8, type: 3}

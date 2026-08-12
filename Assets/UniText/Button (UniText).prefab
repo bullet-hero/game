@@ -209,6 +209,3 @@ MonoBehaviour:
     items: []
   useGlobalStylePreset: 1
   renderMode: 0
-  references:
-    version: 2
-    RefIds:

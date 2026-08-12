@@ -101,7 +101,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: LightSide.UniText::LightSide.UniTextSelectable
   selectionHighlight:
     provider:
-      rid: 1713739026647483729
+      rid: -2
     paint:
       kind: 1
       color:
@@ -123,21 +123,31 @@ MonoBehaviour:
       value: 0
       unit: 2
     mergeThreshold:
-      value: -1
+      value: 0
       unit: 2
     order: 0
     tint:
       serializedVersion: 2
       rgba: 4294967295
-  selectionHandles: {fileID: 169224010249758145, guid: 950131bcf4d81a14f85e2ed9ae38ee42, type: 3}
-  magnifier: {fileID: 0}
-  contextMenu: {fileID: 5908307679084167090, guid: 0a611fc55084c6049a7bf7794b596adf, type: 3}
+  selectionHandles:
+    rid: 9100000000000000001
+  magnifier:
+    rid: -2
+  contextMenu:
+    rid: 9100000000000000002
   references:
     version: 2
     RefIds:
-    - rid: 1713739026647483729
-      type: {class: GlobalSettingsPaintProvider, ns: LightSide, asm: LightSide.UniText}
-      data: 
+    - rid: -2
+      type: {class: , ns: , asm: }
+    - rid: 9100000000000000001
+      type: {class: PrefabSelectionHandles, ns: LightSide, asm: LightSide.UniText}
+      data:
+        prefab: {fileID: 169224010249758145, guid: 950131bcf4d81a14f85e2ed9ae38ee42, type: 3}
+    - rid: 9100000000000000002
+      type: {class: PrefabTextContextMenu, ns: LightSide, asm: LightSide.UniText}
+      data:
+        prefab: {fileID: 5908307679084167090, guid: 0a611fc55084c6049a7bf7794b596adf, type: 3}
 --- !u!114 &5201000000000000006
 MonoBehaviour:
   m_ObjectHideFlags: 0

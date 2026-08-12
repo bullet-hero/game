@@ -60,16 +60,10 @@ MonoBehaviour:
   font: {fileID: 0}
   fontStack: {fileID: 0}
   fontSize: 36
-  baseDirection: 2
   wordWrap: 1
   padding: {x: 0, y: 0, z: 0, w: 0}
   horizontalAlignment: 1
   verticalAlignment: 1
-  textJustify: 0
-  lastLineAlignment: 0
-  overEdge: 0
-  underEdge: 0
-  leadingDistribution: 0
   autoSize: 0
   minFontSize: 10
   maxFontSize: 72
@@ -81,7 +75,9 @@ MonoBehaviour:
   renderMode: 0
   sortingOrder: 0
   sortingLayerID: 0
-  raycastTarget: 1
+  raycastTarget: 0
+  lit: 0
+  castShadows: 0
   references:
     version: 2
-    RefIds:
+    RefIds: []

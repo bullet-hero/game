@@ -106,7 +106,7 @@ MonoBehaviour:
       color:
         serializedVersion: 2
         rgba: 1728020531
-      swatch: 
+      swatch:
     geometryMapping: 2
     paintMapping: 0
     shape: 0
@@ -128,12 +128,25 @@ MonoBehaviour:
     tint:
       serializedVersion: 2
       rgba: 4294967295
-  selectionHandles: {fileID: 169224010249758145, guid: 950131bcf4d81a14f85e2ed9ae38ee42, type: 3}
-  magnifier: {fileID: 0}
-  contextMenu: {fileID: 5908307679084167090, guid: 0a611fc55084c6049a7bf7794b596adf, type: 3}
+  selectionHandles:
+    rid: 9100000000000000001
+  magnifier:
+    rid: -2
+  contextMenu:
+    rid: 9100000000000000002
   references:
     version: 2
     RefIds:
+    - rid: -2
+      type: {class: , ns: , asm: }
+    - rid: 9100000000000000001
+      type: {class: PrefabSelectionHandles, ns: LightSide, asm: LightSide.UniText}
+      data:
+        prefab: {fileID: 169224010249758145, guid: 950131bcf4d81a14f85e2ed9ae38ee42, type: 3}
+    - rid: 9100000000000000002
+      type: {class: PrefabTextContextMenu, ns: LightSide, asm: LightSide.UniText}
+      data:
+        prefab: {fileID: 5908307679084167090, guid: 0a611fc55084c6049a7bf7794b596adf, type: 3}
     - rid: 9223372036851175807
       type: {class: GlobalSettingsPaintProvider, ns: LightSide, asm: LightSide.UniText}
-      data: 
+      data:
