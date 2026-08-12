@@ -12,6 +12,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5f60295289744c928fa61cb1d0f76c47, type: 3}
   m_Name: 2_Roboto
   m_EditorClassIdentifier: Core::BH.Core.Models.Scriptables.FontResourceScriptable
-  <FontResourceId>k__BackingField:
+  _fontResourceId:
     value: 2
-  <Font>k__BackingField: {fileID: 11400000, guid: 96cee531f2331c74b9f2eb1d9d51ca3a, type: 2}
+  _font: {fileID: 11400000, guid: 96cee531f2331c74b9f2eb1d9d51ca3a, type: 2}

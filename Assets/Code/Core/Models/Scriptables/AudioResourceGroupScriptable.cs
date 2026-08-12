@@ -1,4 +1,4 @@
-﻿using UnityEngine;
+using UnityEngine;
 
 namespace BH.Core.Models.Scriptables
 {
@@ -6,7 +6,8 @@ namespace BH.Core.Models.Scriptables
         fileName = nameof(AudioResourceGroupScriptable))]
     public class AudioResourceGroupScriptable : ScriptableObject
     {
-        [field: SerializeField] public string GroupName { get; private set; } // TODO make localization
+        [SerializeField] private string _groupName;
+        public string GroupName => _groupName; // TODO make localization
         // TODO add proper credits
     }
 }

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using BH.Core;
 using BH.Core.Models;
 using BH.Core.Services;
@@ -94,12 +94,6 @@ namespace BH.GamePlayer
         // was silent because ShapeMeshRegistry.GetMeshId hands out the same fallback itself, which
         // covers every built-in shape - only a texture with no mesh entry at all reached the job's
         // copy of it.
-
-        /// <summary> Pushes the fallback quad's BatchMeshID into the frame builder. Call once the
-        /// shape mesh registry has been populated (see PlayerService.InitGame) - a job cannot reach
-        /// a managed registry, so the id has to be copied in. </summary>
-        public void RefreshFallbackMesh() =>
-            _frameStateBuilder.SetFallbackMeshId(_registryManager.ShapeMeshes.FallbackMeshId);
 
         /// <summary>
         /// Grows every per-frame buffer family that <paramref name="requested"/> doesn't fit into,

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using BH.Core.Models.Primitives;
 using BH.Core.Utils;
 using BH.SDK.Models.Enum;
@@ -11,8 +11,8 @@ namespace BH.GamePlayer.Models.Groups
     public struct InstancesFrameGroup : IDisposable
     {
         public NativeArray<ObjectType> FrameObjectTypes;
-        public NativeArray<bool> LocalVisibleMasks;
-        public NativeArray<bool> GlobalVisibleMasks;
+        public NativeArray<bool> LocalActiveMasks;
+        public NativeArray<bool> GlobalActiveMasks;
         
         // 2 array, 2 jobs, parenting requires precalculation in 1 job
         public NativeArray<RectTransform2D> LocalTransforms;
@@ -23,25 +23,25 @@ namespace BH.GamePlayer.Models.Groups
             get => LocalTransforms[FrameIndex.Camera];
             set => LocalTransforms[FrameIndex.Camera] = value;
         }
-        public bool CameraVisible
+        public bool CameraActive
         {
-            get => LocalVisibleMasks[FrameIndex.Camera];
-            set => LocalVisibleMasks[FrameIndex.Camera] = value;
+            get => LocalActiveMasks[FrameIndex.Camera];
+            set => LocalActiveMasks[FrameIndex.Camera] = value;
         }
 
         public InstancesFrameGroup(int maxInstances)
         {
             FrameObjectTypes = new NativeArray<ObjectType>(maxInstances, Allocator.Persistent);
-            LocalVisibleMasks = new NativeArray<bool>(maxInstances, Allocator.Persistent);
-            GlobalVisibleMasks = new NativeArray<bool>(maxInstances, Allocator.Persistent);
+            LocalActiveMasks = new NativeArray<bool>(maxInstances, Allocator.Persistent);
+            GlobalActiveMasks = new NativeArray<bool>(maxInstances, Allocator.Persistent);
             LocalTransforms = new NativeArray<RectTransform2D>(maxInstances, Allocator.Persistent);
             GlobalTransforms = new NativeArray<RectTransform2D>(maxInstances, Allocator.Persistent);
         }
         public void Dispose()
         {
             FrameObjectTypes.Dispose();
-            LocalVisibleMasks.Dispose();
-            GlobalVisibleMasks.Dispose();
+            LocalActiveMasks.Dispose();
+            GlobalActiveMasks.Dispose();
             LocalTransforms.Dispose();
             GlobalTransforms.Dispose();
         }

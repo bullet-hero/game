@@ -12,6 +12,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5f60295289744c928fa61cb1d0f76c47, type: 3}
   m_Name: 4_Play-Regular
   m_EditorClassIdentifier: Core::BH.Core.Models.Scriptables.FontResourceScriptable
-  <FontResourceId>k__BackingField:
+  _fontResourceId:
     value: 4
-  <Font>k__BackingField: {fileID: 11400000, guid: 53be72acb19e5784ca05b4d25a44a49f, type: 2}
+  _font: {fileID: 11400000, guid: 53be72acb19e5784ca05b4d25a44a49f, type: 2}

@@ -12,4 +12,4 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 64dee60de20849ffa9f9f508768bb0c8, type: 3}
   m_Name: GameSettings
   m_EditorClassIdentifier: Services.Shared::BH.Services.Shared.GameSettings
-  <DamageTimeout>k__BackingField: 1
+  _damageTimeout: 1

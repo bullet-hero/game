@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using BH.Core;
 using BH.Core.Models;
 using BH.Core.Models.Groups;
@@ -14,14 +14,6 @@ namespace BH.GamePlayer
     public class LevelFrameStateBuilder : IDisposable
     {
         private readonly LevelPlayerSettings _playerSettings;
-
-        // The quad's BatchMeshID, for every object without baked geometry - user-imported images
-        // above all. Pushed in rather than looked up because a job cannot touch a managed registry,
-        // and it never changes after the game-defined resources are registered.
-        private int _fallbackMeshId;
-
-        /// <summary> Set once the shape mesh registry has its fallback quad. </summary>
-        public void SetFallbackMeshId(int meshId) => _fallbackMeshId = meshId;
 
         public LevelFrameStateBuilder(LevelPlayerSettings playerSettings)
         {
@@ -225,13 +217,12 @@ namespace BH.GamePlayer
                 TextInstances = state.TextInstances,
                 
                 FrameObjectTypes = frameState.FrameInstances.FrameObjectTypes,
-                LocalVisibleMasks = frameState.FrameInstances.LocalVisibleMasks,
+                LocalActiveMasks = frameState.FrameInstances.LocalActiveMasks,
                 LocalTransforms = frameState.FrameInstances.LocalTransforms,
                 
                 ColliderIds = frameState.FrameShapeInstances.ColliderIds,
                 MaterialIds = frameState.FrameShapeInstances.MaterialIds,
                 MeshIds = frameState.FrameShapeInstances.MeshIds,
-                FallbackMeshId = _fallbackMeshId,
                 ShapeUVs = frameState.FrameShapeInstances.ShapeUVs,
                 ShapeColorMatrices = frameState.FrameShapeInstances.ShapeColorMatrices,
                 
@@ -265,14 +256,15 @@ namespace BH.GamePlayer
                 FrameIds = frameState.FrameIds,
                 
                 FrameObjectTypes = frameState.FrameInstances.FrameObjectTypes,
-                LocalVisibleMasks = frameState.FrameInstances.LocalVisibleMasks,
+                LocalActiveMasks = frameState.FrameInstances.LocalActiveMasks,
                 LocalTransforms = frameState.FrameInstances.LocalTransforms,
                 
-                GlobalVisibleMasks = frameState.FrameInstances.GlobalVisibleMasks,
+                GlobalActiveMasks = frameState.FrameInstances.GlobalActiveMasks,
                 GlobalTransforms = frameState.FrameInstances.GlobalTransforms,
                 
                 ShapeVisibles = frameState.FrameShapeInstances.ShapeVisibles,
                 ShapeMatrices = frameState.FrameShapeInstances.ShapeMatrices,
+                MeshIds = frameState.FrameShapeInstances.MeshIds,
                 ShapeOpaque = state.ShapeInstances.Shaders,
             };
             var handle = job.Schedule(frameState.FrameIds.InstanceCount, constants.jobInnerBatchCount);

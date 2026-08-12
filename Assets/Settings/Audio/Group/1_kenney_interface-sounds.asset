@@ -12,4 +12,4 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ef19077889384860b7b999be707ce311, type: 3}
   m_Name: 1_kenney_interface-sounds
   m_EditorClassIdentifier: Core::BH.Core.Models.Scriptables.AudioResourceGroupScriptable
-  <GroupName>k__BackingField: kenney_interface-sounds
+  _groupName: kenney_interface-sounds

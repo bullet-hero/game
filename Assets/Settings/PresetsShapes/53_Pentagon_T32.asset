@@ -1,0 +1,72 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 36cf4ff675eb4502a4fcf0c864d0932a, type: 3}
+  m_Name: 53_Pentagon_T32
+  m_EditorClassIdentifier: Core::Core.Models.Scriptables.CompositeShapeScriptable
+  _guid:
+    m_SerializedGuid: 00000000-0000-0000-0000-000000000035
+  _shapeIndex: 53
+  _visualPivot:
+    x: 0.5
+    y: 0.449739
+  _vertices:
+  - x: -2.29804e-08
+    y: 0.525731
+  - x: -0.5
+    y: 0.16246
+  - x: -2.29804e-08
+    y: 0.509602
+  - x: -0.484375
+    y: 0.157683
+  - x: -0.309017
+    y: -0.425325
+  - x: -0.29936
+    y: -0.412142
+  - x: 0.309017
+    y: -0.425325
+  - x: 0.29936
+    y: -0.412142
+  - x: 0.484375
+    y: 0.157683
+  - x: 0.5
+    y: 0.16246
+  _indices:
+  - 0
+  - 1
+  - 2
+  - 3
+  - 2
+  - 1
+  - 3
+  - 1
+  - 4
+  - 3
+  - 4
+  - 5
+  - 6
+  - 5
+  - 4
+  - 6
+  - 7
+  - 5
+  - 6
+  - 8
+  - 7
+  - 6
+  - 9
+  - 8
+  - 2
+  - 8
+  - 9
+  - 2
+  - 9
+  - 0

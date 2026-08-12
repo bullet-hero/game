@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using BH.SDK.Models.Primitives;
 using Unity.Collections;
 using Unity.Mathematics;
@@ -9,7 +9,7 @@ namespace BH.GamePlayer.Models.Groups
     {
         // access by shapeIndex (objectId => instanceIndex => shapeInstanceIndex)
         
-        public NativeArray<ColliderId> ColliderIds;
+        public NativeArray<ShapeId> ColliderIds;
         public NativeArray<float4> ShapeUVs;
         // Both are runtime Batch*ID values written per entity every frame. MaterialMeshInfo treats
         // a positive Material as a BatchMaterialID and a positive Mesh as a BatchMeshID, which is
@@ -24,7 +24,7 @@ namespace BH.GamePlayer.Models.Groups
 
         public ShapeInstancesFrameGroup(int maxInstances)
         {
-            ColliderIds = new NativeArray<ColliderId>(maxInstances, Allocator.Persistent);
+            ColliderIds = new NativeArray<ShapeId>(maxInstances, Allocator.Persistent);
             MaterialIds = new NativeArray<int>(maxInstances, Allocator.Persistent);
             MeshIds = new NativeArray<int>(maxInstances, Allocator.Persistent);
             ShapeUVs = new NativeArray<float4>(maxInstances, Allocator.Persistent);

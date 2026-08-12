@@ -1,4 +1,4 @@
-﻿using BH.Core;
+using BH.Core;
 using BH.Core.Services;
 using BH.GameEditor;
 using BH.GameEditor.Base;
@@ -27,7 +27,11 @@ namespace BH.Services.GameEditor.Inspector
         private readonly RegistryManager _registryManager;
         private readonly GameResources _gameResources;
         private readonly TextureSelectorView _textureSelector;
-        private readonly ColliderSelectorView _colliderSelector;
+
+        // One picker instance serves both rows. A shape and a hitbox are the same kind of value and
+        // resolve against the same two collections, so a second selector would only be able to show
+        // the same grid twice.
+        private readonly ShapeSelectorView _shapeSelector;
 
         private readonly Foldout _foldout;
 
@@ -37,33 +41,37 @@ namespace BH.Services.GameEditor.Inspector
         private readonly DropdownField _shaderType;
         private readonly TextField _shaderResolved;
 
+        private readonly Button _shapeId;
+        private readonly ShapePreviewCanvas _shapePreview;
+
         private readonly Button _collisionActive;
         private readonly Button _collisionId;
-        private readonly ColliderPreviewCanvas _collisionPreview;
+        private readonly ShapePreviewCanvas _collisionPreview;
 
-        // Remembers the last enabled ColliderId while collision is toggled off, so re-enabling
+        // Remembers the last enabled ShapeId while collision is toggled off, so re-enabling
         // restores it instead of always falling back to Null. Reset on every (re)bind since a
-        // freshly bound object's disabled ColliderId doesn't carry any prior "was enabled" value.
-        // Unlike the old int-based ColliderId, there's no compile-time-stable "default shape" id to
+        // freshly bound object's disabled ShapeId doesn't carry any prior "was enabled" value.
+        // Unlike the old int-based ShapeId, there's no compile-time-stable "default shape" id to
         // fall back to anymore (game-defined shapes each get their own author-assigned Guid) - an
         // object enabling collision with nothing cached still needs an explicit pick via the
         // collider selector.
-        private ColliderId _cachedColliderId = ColliderId.Null;
+        private ShapeId _cachedColliderId = ShapeId.Null;
 
         private readonly OverrideToggle _textureIdOverride;
+        private readonly OverrideToggle _shapeIdOverride;
         private readonly OverrideToggle _colliderIdOverride;
         private readonly OverrideToggle _shaderTypeOverride;
 
         public InspectorShapeView(LevelEditor editor, OperationPool operationPool, EditorSettings editorSettings,
             GameData gameData, RegistryManager registryManager, GameResources gameResources,
-            TextureSelectorView textureSelector, ColliderSelectorView colliderSelector,
+            TextureSelectorView textureSelector, ShapeSelectorView shapeSelector,
             VisualElement root)
             : base(editor, operationPool, editorSettings, gameData, root)
         {
             _registryManager = registryManager;
             _gameResources = gameResources;
             _textureSelector = textureSelector;
-            _colliderSelector = colliderSelector;
+            _shapeSelector = shapeSelector;
 
             _foldout = root.Q<Foldout>("inspector-shape-foldout");
 
@@ -73,15 +81,22 @@ namespace BH.Services.GameEditor.Inspector
             _shaderType = root.Q<DropdownField>("inspector-shape-shader");
             _shaderResolved = root.Q<TextField>("inspector-shape-shader-resolved");
 
+            _shapeId = root.Q<Button>("inspector-shape-id");
+            _shapePreview = new ShapePreviewCanvas(editorSettings);
+            _shapePreview.style.width = Length.Percent(100);
+            _shapePreview.style.height = Length.Percent(100);
+            root.Q<VisualElement>("inspector-shape-preview").Add(_shapePreview);
+
             _collisionActive = root.Q<Button>("inspector-collision");
             _collisionId = root.Q<Button>("inspector-collision-id");
 
-            _collisionPreview = new ColliderPreviewCanvas(editorSettings);
+            _collisionPreview = new ShapePreviewCanvas(editorSettings);
             _collisionPreview.style.width = Length.Percent(100);
             _collisionPreview.style.height = Length.Percent(100);
             root.Q<VisualElement>("inspector-collision-preview").Add(_collisionPreview);
 
             _textureIdOverride = new OverrideToggle(editor, operationPool, gameData, root.Q<Toggle>("inspector-texture-id-override"), Names.TextureResourceId);
+            _shapeIdOverride = new OverrideToggle(editor, operationPool, gameData, root.Q<Toggle>("inspector-shape-id-override"), Names.ShapeId);
             _colliderIdOverride = new OverrideToggle(editor, operationPool, gameData, root.Q<Toggle>("inspector-collision-id-override"), Names.ColliderId);
             _shaderTypeOverride = new OverrideToggle(editor, operationPool, gameData, root.Q<Toggle>("inspector-shape-shader-override"), Names.Shader);
 
@@ -93,9 +108,10 @@ namespace BH.Services.GameEditor.Inspector
             // Seed from the bound object's own collider when it's already enabled; otherwise there's
             // nothing to fall back to (see field doc comment) - enabling collision on such an object
             // still requires picking a shape via the collider selector.
-            _cachedColliderId = Object.ColliderId.IsEnabled() ? Object.ColliderId : ColliderId.Null;
+            _cachedColliderId = Object.ColliderId.IsEnabled() ? Object.ColliderId : ShapeId.Null;
             RefreshFields();
             _textureId.SubscribeCallback<ClickEvent>(OnTextureIdClicked).AddTo(BindDisposables);
+            _shapeId.SubscribeCallback<ClickEvent>(OnShapeIdClicked).AddTo(BindDisposables);
             _collisionActive.SubscribeCallback<ClickEvent>(OnCollisionActiveClicked).AddTo(BindDisposables);
             _collisionId.SubscribeCallback<ClickEvent>(OnCollisionIdClicked).AddTo(BindDisposables);
             _shaderType.SubscribeCallbackValue(OnShaderTypeChanged).AddTo(BindDisposables);
@@ -128,15 +144,19 @@ namespace BH.Services.GameEditor.Inspector
                 _texturePreview.image = null;
             }
 
+            _shapeId.text = ShapePreviewUtils.GetDisplayName(_gameResources, GameData, Object.ShapeId);
+            _shapePreview.SetTriangles(ShapePreviewUtils.GetTriangles(_gameResources, GameData, Object.ShapeId));
+
             _collisionActive.style.backgroundImage = Object.ColliderId.IsEnabled()
                 ? EditorSettings.CollisionEnable : EditorSettings.CollisionDisable;
-            _collisionId.text = ColliderPreviewUtils.GetDisplayName(_gameResources, GameData, Object.ColliderId);
-            _collisionPreview.SetTriangles(ColliderPreviewUtils.GetTriangles(_gameResources, GameData, Object.ColliderId));
+            _collisionId.text = ShapePreviewUtils.GetDisplayName(_gameResources, GameData, Object.ColliderId);
+            _collisionPreview.SetTriangles(ShapePreviewUtils.GetTriangles(_gameResources, GameData, Object.ColliderId));
 
             _shaderType.SetValueWithoutNotify(_shaderType.choices[(int)Object.ShaderType]);
             _shaderResolved.SetValueWithoutNotify(DescribeResolvedShader());
 
             _textureIdOverride.Refresh(Object.ObjectId);
+            _shapeIdOverride.Refresh(Object.ObjectId);
             _colliderIdOverride.Refresh(Object.ObjectId);
             _shaderTypeOverride.Refresh(Object.ObjectId);
         }
@@ -184,11 +204,11 @@ namespace BH.Services.GameEditor.Inspector
         {
             var operation = OperationPool.Get<OpLevelObjectColliderId>();
 
-            ColliderId colliderId;
+            ShapeId colliderId;
             if (Object.ColliderId.IsEnabled())
             {
                 _cachedColliderId = Object.ColliderId; // remember before disabling
-                colliderId = ColliderId.Null;
+                colliderId = ShapeId.Null;
             }
             else
             {
@@ -201,12 +221,12 @@ namespace BH.Services.GameEditor.Inspector
 
         // Null is offered in the picker as well as through the collision toggle next to it: the
         // toggle is the shortcut that remembers what to restore, picking None is the explicit
-        // "this object is decoration" - both write the same ColliderId.Null.
+        // "this object is decoration" - both write the same ShapeId.Null.
         private void OnCollisionIdClicked(ClickEvent evt)
         {
-            _colliderSelector.Open(Object.ColliderId, OnColliderPicked, allowNone: true);
+            _shapeSelector.Open(Object.ColliderId, OnColliderPicked, allowNone: true);
         }
-        private void OnColliderPicked(ColliderId colliderId)
+        private void OnColliderPicked(ShapeId colliderId)
         {
             if (colliderId == Object.ColliderId) return;
 
@@ -214,6 +234,22 @@ namespace BH.Services.GameEditor.Inspector
 
             var operation = OperationPool.Get<OpLevelObjectColliderId>();
             operation.Init(Object.ObjectId, colliderId);
+            Editor.Execute(operation, GameData);
+        }
+
+        // None is legal here too, and means something different from the collision row's None: this
+        // object is not drawn at all. Paired with a real ColliderId that is exactly how an invisible
+        // hitbox is authored, so the picker must offer it rather than force a silhouette.
+        private void OnShapeIdClicked(ClickEvent evt)
+        {
+            _shapeSelector.Open(Object.ShapeId, OnShapePicked, allowNone: true);
+        }
+        private void OnShapePicked(ShapeId shapeId)
+        {
+            if (shapeId == Object.ShapeId) return;
+
+            var operation = OperationPool.Get<OpLevelObjectShapeId>();
+            operation.Init(Object.ObjectId, shapeId);
             Editor.Execute(operation, GameData);
         }
 

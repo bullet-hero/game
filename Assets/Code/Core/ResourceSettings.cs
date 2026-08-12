@@ -1,4 +1,4 @@
-﻿using BH.SDK.Rules;
+using BH.SDK.Rules;
 using UnityEngine;
 
 namespace BH.Core
@@ -7,38 +7,59 @@ namespace BH.Core
         fileName = nameof(ResourceSettings))]
     public class ResourceSettings : ScriptableObject
     {
-        [field: Header("Resource Limits")]
-        [field: SerializeField] public int InitialDefinedTextures { get; private set; } = 16;
-        [field: SerializeField] public int InitialDefinedFonts { get; private set; } = 4;
-        [field: SerializeField] public int InitialDefinedAudios { get; private set; } = 8;
+        [Header("Resource Limits")]
+        [SerializeField] private int _initialDefinedTextures = 16;
+        public int InitialDefinedTextures => _initialDefinedTextures;
+        [SerializeField] private int _initialDefinedFonts = 4;
+        public int InitialDefinedFonts => _initialDefinedFonts;
+        [SerializeField] private int _initialDefinedAudios = 8;
+        public int InitialDefinedAudios => _initialDefinedAudios;
         
-        [field: Header("Values")]
-        [field: SerializeField] public int DefaultUserResourcesCapacity { get; private set; } = 32;
-        [field: SerializeField] public int ResourcePoolCapacity { get; private set; } = 16;
+        [Header("Values")]
+        [SerializeField] private int _defaultUserResourcesCapacity = 32;
+        public int DefaultUserResourcesCapacity => _defaultUserResourcesCapacity;
+        [SerializeField] private int _resourcePoolCapacity = 16;
+        public int ResourcePoolCapacity => _resourcePoolCapacity;
         
-        [field: SerializeField] public int ResourceLoadingLimitCount { get; private set; } = 2;
-        [field: SerializeField] public int ResourceDefaultWebTimeout { get; private set; } = 5;
+        [SerializeField] private int _resourceLoadingLimitCount = 2;
+        public int ResourceLoadingLimitCount => _resourceLoadingLimitCount;
+        [SerializeField] private int _resourceDefaultWebTimeout = 5;
+        public int ResourceDefaultWebTimeout => _resourceDefaultWebTimeout;
         
-        [field: Header("LevelBuilder Values")]
-        [field: SerializeField] public int InstancesCapacity { get; private set; } = 1000;
-        [field: SerializeField] public int AudioCapacity { get; private set; } = 8;
-        [field: SerializeField] public int InframeCapacity { get; private set; } = 32;
+        [Header("LevelBuilder Values")]
+        [SerializeField] private int _instancesCapacity = 1000;
+        public int InstancesCapacity => _instancesCapacity;
+        [SerializeField] private int _audioCapacity = 8;
+        public int AudioCapacity => _audioCapacity;
+        [SerializeField] private int _inframeCapacity = 32;
+        public int InframeCapacity => _inframeCapacity;
         
-        [field: SerializeField] public int ThemesCapacity { get; private set; } = 2;
-        [field: SerializeField] public int ThemeKeysCapacity { get; private set; } = 4;
-        [field: SerializeField] public int CameraKeysCapacity { get; private set; } = 32;
-        [field: SerializeField] public int PlayerKeysCapacity { get; private set; } = 16;
+        [SerializeField] private int _themesCapacity = 2;
+        public int ThemesCapacity => _themesCapacity;
+        [SerializeField] private int _themeKeysCapacity = 4;
+        public int ThemeKeysCapacity => _themeKeysCapacity;
+        [SerializeField] private int _cameraKeysCapacity = 32;
+        public int CameraKeysCapacity => _cameraKeysCapacity;
+        [SerializeField] private int _playerKeysCapacity = 16;
+        public int PlayerKeysCapacity => _playerKeysCapacity;
         
-        [field: SerializeField] public int ShapeInstancesCapacity { get; private set; } = 192;
-        [field: SerializeField] public int EffectInstancesCapacity { get; private set; } = 32;
-        [field: SerializeField] public int TextInstancesCapacity { get; private set; } = 32;
-        [field: SerializeField] public int InstanceKeysCapacity { get; private set; } = 4;
+        [SerializeField] private int _shapeInstancesCapacity = 192;
+        public int ShapeInstancesCapacity => _shapeInstancesCapacity;
+        [SerializeField] private int _effectInstancesCapacity = 32;
+        public int EffectInstancesCapacity => _effectInstancesCapacity;
+        [SerializeField] private int _textInstancesCapacity = 32;
+        public int TextInstancesCapacity => _textInstancesCapacity;
+        [SerializeField] private int _instanceKeysCapacity = 4;
+        public int InstanceKeysCapacity => _instanceKeysCapacity;
         
-        [field: SerializeField] public int CompositeShapeCapacity { get; private set; } = 16;
-        [field: SerializeField] public int ShapeKeysCapacity { get; private set; } = 16;
-        [field: SerializeField] public int PostProcessingCapacity { get; private set; } = 4;
+        [SerializeField] private int _compositeShapeCapacity = 16;
+        public int CompositeShapeCapacity => _compositeShapeCapacity;
+        [SerializeField] private int _shapeKeysCapacity = 16;
+        public int ShapeKeysCapacity => _shapeKeysCapacity;
+        [SerializeField] private int _postProcessingCapacity = 4;
+        public int PostProcessingCapacity => _postProcessingCapacity;
         
-        [field: Header("Prefab Values")]
+        [Header("Prefab Values")]
         // Bounds nested-prefab recursion depth for both PrefabMaterializer.Resync's outward
         // propagation and its cycle check - materialization has no per-level-load object pools to
         // size anymore (see PrefabMaterializer's own doc comment: it only runs at edit time).
@@ -48,7 +69,7 @@ namespace BH.Core
         // the SDK is the source of truth and this field only exists to let a device go LOWER. Don't
         // raise it above the SDK constant - the level would then be one this game accepts and every
         // other tool rejects.
-        [field: SerializeField] public int Prefabs_MaxInheritanceLevel { get; private set; }
-            = PrefabRules.MaxInheritanceLevel;
+        [SerializeField] private int _prefabs_MaxInheritanceLevel = PrefabRules.MaxInheritanceLevel;
+        public int Prefabs_MaxInheritanceLevel => _prefabs_MaxInheritanceLevel;
     }
 }

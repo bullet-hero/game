@@ -71,9 +71,6 @@ namespace BH.Services.Root.Services
         public void InitGame()
         {
             _registryManager.RegisterGameDefined();
-            // Only now does the shape mesh registry hold the fallback quad - the player was
-            // constructed by DI long before this call, so it cannot read the id in its constructor.
-            _player.RefreshFallbackMesh();
             _levelStateBuilder.Create(ref _gameData.LevelState);
             
             _data.initialized = true;

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Text;
 using BH.Core.Models.States;
@@ -10,11 +10,11 @@ namespace BH.Core.Utils
 {
     public static class CompositeShapeUtils
     {
-        public static List<TriangleColliderState> CreateCompositeShape(ColliderConstructor<Unity.U2D.Physics.PhysicsComposer> constructor)
+        public static List<TriangleShapeState> CreateCompositeShape(ColliderConstructor<Unity.U2D.Physics.PhysicsComposer> constructor)
         {
             return CreateCompositeShape(constructor, new Vector2(1f, 1f));
         }
-        public static List<TriangleColliderState> CreateCompositeShape(ColliderConstructor<Unity.U2D.Physics.PhysicsComposer> constructor, Vector2 vertexScale)
+        public static List<TriangleShapeState> CreateCompositeShape(ColliderConstructor<Unity.U2D.Physics.PhysicsComposer> constructor, Vector2 vertexScale)
         {
             var composer = Unity.U2D.Physics.PhysicsComposer.Create();
 
@@ -37,9 +37,9 @@ namespace BH.Core.Utils
             return result;
         }
 
-        public static List<TriangleColliderState> ConvertToShapeStates(NativeArray<Unity.U2D.Physics.PolygonGeometry> polygons)
+        public static List<TriangleShapeState> ConvertToShapeStates(NativeArray<Unity.U2D.Physics.PolygonGeometry> polygons)
         {
-            var result = new List<TriangleColliderState>(polygons.Length * 3);
+            var result = new List<TriangleShapeState>(polygons.Length * 3);
             
             // This used to be a switch over counts 3..8 with no default case, so PhysicsComposer
             // handing back any larger convex piece dropped it on the floor - no exception, no log,
@@ -67,7 +67,7 @@ namespace BH.Core.Utils
                 if (ShapeMeshUtils.SignedDoubleArea(point1, point2, point3) < 0f)
                     (point2, point3) = (point3, point2);
 
-                result.Add(new TriangleColliderState(point1, point2, point3));
+                result.Add(new TriangleShapeState(point1, point2, point3));
             }
         }
 

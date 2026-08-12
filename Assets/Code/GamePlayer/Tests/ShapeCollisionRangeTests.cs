@@ -41,8 +41,9 @@ namespace BH.GamePlayer.Tests
             public NativeArray<ObjectId> Ids;
             public NativeArray<int> ShapeIndex2Index;
             public NativeArray<RectTransform2D> GlobalTransforms;
-            public NativeArray<ColliderId> ColliderIds;
-            public NativeListedHashMap<ColliderId, TriangleColliderState> CompositeShapes;
+            public NativeArray<ShapeId> ColliderIds;
+            public NativeArray<bool> GlobalActiveMasks;
+            public NativeListedHashMap<ShapeId, TriangleShapeState> CompositeShapes;
 
             public void Dispose()
             {
@@ -50,6 +51,7 @@ namespace BH.GamePlayer.Tests
                 ShapeIndex2Index.Dispose();
                 GlobalTransforms.Dispose();
                 ColliderIds.Dispose();
+                GlobalActiveMasks.Dispose();
                 CompositeShapes.Dispose();
             }
         }
@@ -61,8 +63,9 @@ namespace BH.GamePlayer.Tests
                 Ids = new NativeArray<ObjectId>(4, Allocator.Temp),
                 ShapeIndex2Index = new NativeArray<int>(4, Allocator.Temp),
                 GlobalTransforms = new NativeArray<RectTransform2D>(4, Allocator.Temp),
-                ColliderIds = new NativeArray<ColliderId>(4, Allocator.Temp),
-                CompositeShapes = new NativeListedHashMap<ColliderId, TriangleColliderState>(4, 8, Allocator.Temp),
+                ColliderIds = new NativeArray<ShapeId>(4, Allocator.Temp),
+                GlobalActiveMasks = new NativeArray<bool>(4, Allocator.Temp),
+                CompositeShapes = new NativeListedHashMap<ShapeId, TriangleShapeState>(4, 8, Allocator.Temp),
             };
 
             fixture.Ids[0] = OpaqueObject;
@@ -73,7 +76,8 @@ namespace BH.GamePlayer.Tests
             for (var index = 0; index < 4; index++)
             {
                 fixture.ShapeIndex2Index[index] = index;
-                fixture.ColliderIds[index] = ColliderId.Square;
+                fixture.ColliderIds[index] = ShapeId.Square;
+                fixture.GlobalActiveMasks[index] = true;
             }
 
             fixture.GlobalTransforms[0] = MakeTransform(OpaquePosition);
@@ -82,8 +86,8 @@ namespace BH.GamePlayer.Tests
             fixture.GlobalTransforms[3] = MakeTransform(TransparentPosition);
 
             // One triangle straddling the local origin, so the object's own position is a hit.
-            fixture.CompositeShapes.Add(ColliderId.Square,
-                new TriangleColliderState(-0.5f, -0.5f, 0.5f, -0.5f, 0f, 0.5f));
+            fixture.CompositeShapes.Add(ShapeId.Square,
+                new TriangleShapeState(-0.5f, -0.5f, 0.5f, -0.5f, 0f, 0.5f));
 
             return fixture;
         }
@@ -107,6 +111,7 @@ namespace BH.GamePlayer.Tests
                 CompositeShapes = fixture.CompositeShapes,
                 GlobalTransforms = fixture.GlobalTransforms,
                 ColliderIds = fixture.ColliderIds,
+                GlobalActiveMasks = fixture.GlobalActiveMasks,
                 HitCounter = hitCounter,
                 Result = result,
             };
@@ -176,6 +181,59 @@ namespace BH.GamePlayer.Tests
             var space = new ShapeIndexSpace(0, TransparentBase, TransparentBase);
 
             Assert.IsFalse(TryHit(fixture, space, OpaquePosition, out _));
+
+            fixture.Dispose();
+        }
+
+        // Active gates collision, not just rendering. The flag it replaced (Visible) gated drawing
+        // only, so an object hidden in the editor went on killing the player with nothing on screen
+        // to explain it - a failure mode with no error and no log, found only by being hit by
+        // something invisible.
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void PointShape_InactiveObject_IsNotCollidable()
+        {
+            var fixture = MakeFixture();
+            var space = new ShapeIndexSpace(OpaqueEnd, TransparentBase, TransparentEnd);
+            fixture.GlobalActiveMasks[0] = false;
+
+            Assert.IsFalse(TryHit(fixture, space, OpaquePosition, out _));
+
+            fixture.Dispose();
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void PointShape_InactiveObject_DoesNotShadowAnActiveOne()
+        {
+            var fixture = MakeFixture();
+            var space = new ShapeIndexSpace(OpaqueEnd, TransparentBase, TransparentEnd);
+            fixture.GlobalActiveMasks[0] = false;
+
+            Assert.IsTrue(TryHit(fixture, space, TransparentPosition, out var hit));
+            Assert.AreEqual(TransparentObject, hit);
+
+            fixture.Dispose();
+        }
+
+        // A default-constructed ShapeIndexSpace reports NOTHING live, which is what made the
+        // provider's missing assignment invisible: the pass scheduled over the full range, walked
+        // every slot and reported no hit, exactly like a scene with nothing in it.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
+        public void PointShape_DefaultIndexSpace_FindsNothingAtAll()
+        {
+            var fixture = MakeFixture();
+
+            Assert.AreEqual(0, default(ShapeIndexSpace).ScheduleCount);
+            Assert.IsFalse(TryHit(fixture, default, OpaquePosition, out _));
 
             fixture.Dispose();
         }

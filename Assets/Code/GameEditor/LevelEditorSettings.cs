@@ -1,4 +1,4 @@
-﻿using UnityEngine;
+using UnityEngine;
 
 namespace BH.GameEditor
 {
@@ -6,8 +6,10 @@ namespace BH.GameEditor
         fileName = nameof(LevelEditorSettings))]
     public class LevelEditorSettings : ScriptableObject
     {
-        [field: Header("Values Capacity")]
-        [field: SerializeField] public int OperationBufferLength { get; private set; } = 128;
-        [field: SerializeField] public int OperationPoolCapacity { get; private set; } = 4;
+        [Header("Values Capacity")]
+        [SerializeField] private int _operationBufferLength = 128;
+        public int OperationBufferLength => _operationBufferLength;
+        [SerializeField] private int _operationPoolCapacity = 4;
+        public int OperationPoolCapacity => _operationPoolCapacity;
     }
 }

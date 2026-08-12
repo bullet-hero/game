@@ -1,5 +1,6 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using BH.Core.Models.States;
+using BH.SDK.Models.Values;
 using Unity.Mathematics;
 using UnityEngine;
 
@@ -27,27 +28,17 @@ namespace BH.Core.Utils
         /// finer than any authored detail and far coarser than the noise it is meant to absorb. </summary>
         private const float WeldPrecision = 100000f;
 
-        // A baked mesh is NORMALIZED into [-0.5, 0.5] - centred on its own bounding box, and scaled
-        // down if it is somehow larger than the box. Storage and expansion are untouched by this, so
-        // collision and the editor's preview keep seeing byte-identical authored coordinates.
+        // NOTHING here moves a shape's coordinates. Both consumers - the render mesh and the
+        // collision soup - get exactly what was authored, so they agree by construction rather than
+        // by two call sites remembering to pass the same flag.
         //
-        // The normalization exists because a mesh replaces the ATLAS CELL: the art is drawn inside
-        // the cell, i.e. inside [-0.5, 0.5], and the geometry has to occupy the same box or every
-        // authored level shifts. It is deliberately derived from the geometry itself rather than from
-        // VisualPivot - that field is UI-only, nothing at runtime reads it, and hanging render
-        // correctness off a field maintained for previews would break silently the first time one of
-        // them disagreed. For the shipped shapes the two happen to produce the same offset, which is
-        // a coincidence worth not depending on.
-        //
-        // 31 of the 80 presets need this: every odd-vertex polygon (Triangle, Pentagon, Heptagon,
-        // Nonagon and their families) is authored off-centre, reaching 0.577 on one side while
-        // staying well inside the box on the other. Their EXTENT already fits - Triangle spans 0.866
-        // - so centring alone is what brings them in, and the scale branch below never fires on
-        // current data. It is there so a future shape that genuinely is too big fails visibly small
-        // rather than invisibly clipped.
+        // A shape is allowed to reach outside [-0.5, 0.5]; 31 of the 80 presets do, and that is not a
+        // mistake to correct here. Where a shape sits inside its object is decided by the object's
+        // own pivot against the quad bounds, not by re-centring the geometry - re-centring moved
+        // every one of those presets off the reference points they were authored against.
 
         /// <summary> Welds a triangle soup into indexed geometry, in authored coordinates. </summary>
-        public static void BuildIndexed(IReadOnlyList<TriangleColliderState> triangles,
+        public static void BuildIndexed(IReadOnlyList<TriangleShapeState> triangles,
             List<float2> vertices, List<int> indices)
         {
             vertices.Clear();
@@ -106,23 +97,42 @@ namespace BH.Core.Utils
         }
 
         /// <summary>
-        /// Expands indexed geometry back into the flat triples the collision jobs read. This is what
-        /// keeps the vendored collision package untouched by the storage change.
+        /// Expands indexed geometry back into the flat triples the collision jobs read, in authored
+        /// coordinates. This is what keeps the vendored collision package untouched by the storage
+        /// change.
         /// </summary>
         public static void ExpandTriangles(IReadOnlyList<float2> vertices, IReadOnlyList<int> indices,
-            List<TriangleColliderState> triangles)
+            List<TriangleShapeState> triangles)
         {
             triangles.Clear();
             if (vertices == null || indices == null) return;
 
             for (var i = 0; i + 2 < indices.Count; i += 3)
             {
-                triangles.Add(new TriangleColliderState(
+                triangles.Add(new TriangleShapeState(
                     vertices[indices[i]],
                     vertices[indices[i + 1]],
                     vertices[indices[i + 2]]));
             }
         }
+
+        /// <summary> The SDK-model overload: a user-authored shape's corners are Vector2Value. </summary>
+        public static void ExpandTriangles(IReadOnlyList<Vector2Value> vertices, IReadOnlyList<int> indices,
+            List<TriangleShapeState> triangles)
+        {
+            triangles.Clear();
+            if (vertices == null || indices == null) return;
+
+            for (var i = 0; i + 2 < indices.Count; i += 3)
+            {
+                triangles.Add(new TriangleShapeState(
+                    ToFloat2(vertices[indices[i]]),
+                    ToFloat2(vertices[indices[i + 1]]),
+                    ToFloat2(vertices[indices[i + 2]])));
+            }
+        }
+
+        private static float2 ToFloat2(Vector2Value value) => new(value.X, value.Y);
 
         /// <summary>
         /// Builds the render mesh. Position only - no UV channel, because the fragment shader derives
@@ -133,14 +143,9 @@ namespace BH.Core.Utils
         {
             var mesh = new Mesh { name = name };
 
-            GetNormalization(vertices, out var offset, out var scale);
-
             var positions = new Vector3[vertices.Count];
             for (var i = 0; i < vertices.Count; i++)
-            {
-                var vertex = (vertices[i] + offset) * scale;
-                positions[i] = new Vector3(vertex.x, vertex.y, 0f);
-            }
+                positions[i] = new Vector3(vertices[i].x, vertices[i].y, 0f);
 
             var triangleIndices = new int[indices.Count];
             for (var i = 0; i < indices.Count; i++)
@@ -149,15 +154,47 @@ namespace BH.Core.Utils
             mesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt16;
             mesh.vertices = positions;
             mesh.triangles = triangleIndices;
-            mesh.bounds = new Bounds(Vector3.zero, new Vector3(1f, 1f, 0f));
+
+            // Measured, not assumed to be the unit box. That assumption held only while every mesh
+            // was normalized into [-0.5, 0.5]; a preset reaching 0.577 would now claim bounds smaller
+            // than itself, and ShapeMeshBaker folds these into the union bounds every render
+            // prototype gets - too-small bounds make objects vanish near the frustum edge, which
+            // reads as a culling bug and is miserable to trace back to here.
+            mesh.RecalculateBounds();
 
             return mesh;
         }
 
         /// <summary>
-        /// Offset and uniform scale that put a shape's authored geometry inside [-0.5, 0.5], centred
-        /// on its own bounding box. Scale is 1 unless the shape is genuinely wider or taller than the
-        /// box, which none of the shipped ones are.
+        /// The SDK-model overload: builds a user-authored shape's mesh from its stored corners. Same
+        /// rule as the built-in path above - what was authored is what is drawn.
+        /// </summary>
+        public static Mesh CreateMesh(IReadOnlyList<Vector2Value> vertices, IReadOnlyList<int> indices,
+            string name)
+        {
+            var positions = new Vector3[vertices.Count];
+            for (var i = 0; i < vertices.Count; i++)
+                positions[i] = new Vector3(vertices[i].X, vertices[i].Y, 0f);
+
+            var triangleIndices = new int[indices.Count];
+            for (var i = 0; i < indices.Count; i++)
+                triangleIndices[i] = indices[i];
+
+            var mesh = new Mesh { name = name, indexFormat = UnityEngine.Rendering.IndexFormat.UInt16 };
+            mesh.vertices = positions;
+            mesh.triangles = triangleIndices;
+            mesh.RecalculateBounds();
+            return mesh;
+        }
+
+        // NOT applied to any rendered or collided geometry - see the header. Its one caller is the
+        // baker's atlas-coverage measurement, which needs to line the artwork up against the mesh in
+        // cell space and is a diagnostic rather than a transform of the data.
+
+        /// <summary>
+        /// Offset and uniform scale that would put a shape's authored geometry inside [-0.5, 0.5],
+        /// centred on its own bounding box. Scale is 1 unless the shape is genuinely wider or taller
+        /// than the box, which none of the shipped ones are.
         /// </summary>
         public static void GetNormalization(IReadOnlyList<float2> vertices, out float2 offset, out float scale)
         {

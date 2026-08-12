@@ -15,7 +15,8 @@ namespace BH.GamePlayer
         [SerializeField] private LevelCapacityProfile _desktop = new();
         [SerializeField] private LevelCapacityProfile _mobile = new();
 
-        [field: SerializeField] public int MaxChildInherit { get; private set; } = 16;
+        [SerializeField] private int _maxChildInherit = 16;
+        public int MaxChildInherit => _maxChildInherit;
 
         [Header("Graphics")]
         [SerializeField, Range(MinRenderScale, MaxRenderScale)] private float _desktopRenderScale = 1f;

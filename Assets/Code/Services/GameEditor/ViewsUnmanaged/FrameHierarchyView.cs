@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using BH.Core.Models.Instances;
@@ -139,8 +139,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             
             EventCallback<ClickEvent> clickHandler = _ =>
             {
-                var visible = _gameData.ActiveObjectScope.Objects[objectId].Visible;
-                var operation = _operationPool.Get<OpLevelObjectVisible>();
+                var visible = _gameData.ActiveObjectScope.Objects[objectId].Active;
+                var operation = _operationPool.Get<OpLevelObjectActive>();
                 operation.Init(objectId, !visible);
                 _editor.Execute(operation, _gameData);
                 
@@ -150,7 +150,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             
             {
                 visibleButton.style.display = DisplayStyle.Flex;
-                var visible = _gameData.ActiveObjectScope.Objects[objectId].Visible;
+                var visible = _gameData.ActiveObjectScope.Objects[objectId].Active;
                 visibleButton.style.backgroundImage = visible
                     ? _editorSettings.VisibleEnable : _editorSettings.VisibleDisable;
             }

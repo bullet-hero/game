@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using BH.Core;
 using BH.Core.Models;
 using BH.Core.Models.Instances;
@@ -152,9 +152,9 @@ namespace BH.Services.Shared.Avatars
             stateBuilder.AddInframe(ObjectId, ObjectId.Null, true,
                 initData.objectTransform, ref levelState);
             stateBuilder.AddInframeShape(BackgroundShadowId, ObjectId, true,
-                TextureResourceId.Square, initData.backgroundShadowTransform, color.white, ref levelState);
+                ShapeId.Square, initData.backgroundShadowTransform, color.white, ref levelState);
             stateBuilder.AddInframeShape(BackgroundId, ObjectId, true,
-                TextureResourceId.Square, initData.backgroundTransform, color.white, ref levelState);
+                ShapeId.Square, initData.backgroundTransform, color.white, ref levelState);
             
             var effectDirtyMask1 = new FixedBitArray64();
             effectDirtyMask1.Set(EffectGameStatic.Index_Render, true);
@@ -179,22 +179,22 @@ namespace BH.Services.Shared.Avatars
             stateBuilder.AddInframe(LeftEyeContainerId, EyesContainerId, true,
                 initData.leftEyeContainerTransform, ref levelState);
             stateBuilder.AddInframeShape(LeftEyeId, LeftEyeContainerId, true,
-                TextureResourceId.Circle, initData.leftEyeTransform, color.white, ref levelState);
+                ShapeId.Circle, initData.leftEyeTransform, color.white, ref levelState);
             stateBuilder.AddInframeShape(LeftUpperEyelidId, LeftEyeId, true,
-                TextureResourceId.Square, initData.leftUpperEyelidTransform, color.white, ref levelState);
+                ShapeId.Square, initData.leftUpperEyelidTransform, color.white, ref levelState);
             stateBuilder.AddInframeShape(LeftLowerEyelidId, LeftEyeId, true,
-                TextureResourceId.Square, initData.leftLowerEyelidTransform, color.white, ref levelState);
+                ShapeId.Square, initData.leftLowerEyelidTransform, color.white, ref levelState);
             stateBuilder.AddInframeText(LeftEyeTextId, LeftEyeContainerId, true,
                 textInstance, initData.leftEyeTextTransform, string.Empty, color.white, eyesTextFontSize, ref levelState);
             
             stateBuilder.AddInframe(RightEyeContainerId, EyesContainerId, true,
                 initData.rightEyeContainerTransform, ref levelState);
             stateBuilder.AddInframeShape(RightEyeId, RightEyeContainerId, true,
-                TextureResourceId.Circle, initData.rightEyeTransform, color.white, ref levelState);
+                ShapeId.Circle, initData.rightEyeTransform, color.white, ref levelState);
             stateBuilder.AddInframeShape(RightUpperEyelidId, RightEyeId, true,
-                TextureResourceId.Square, initData.rightUpperEyelidTransform, color.white, ref levelState);
+                ShapeId.Square, initData.rightUpperEyelidTransform, color.white, ref levelState);
             stateBuilder.AddInframeShape(RightLowerEyelidId, RightEyeId, true,
-                TextureResourceId.Square, initData.rightLowerEyelidTransform, color.white, ref levelState);
+                ShapeId.Square, initData.rightLowerEyelidTransform, color.white, ref levelState);
             stateBuilder.AddInframeText(RightEyeTextId, RightEyeContainerId, true,
                 textInstance, initData.rightEyeTextTransform, string.Empty, color.white, eyesTextFontSize, ref levelState);
             
@@ -212,9 +212,9 @@ namespace BH.Services.Shared.Avatars
             stateBuilder.AddInframe(HandsContainerId, ObjectId, true,
                 initData.handsContainerTransform, ref levelState);
             stateBuilder.AddInframeShape(LeftHandId, HandsContainerId, true,
-                TextureResourceId.Square, initData.leftHandTransform, color.white, ref levelState);
+                ShapeId.Square, initData.leftHandTransform, color.white, ref levelState);
             stateBuilder.AddInframeShape(RightHandId, HandsContainerId, true,
-                TextureResourceId.Square, initData.rightHandTransform, color.white, ref levelState);
+                ShapeId.Square, initData.rightHandTransform, color.white, ref levelState);
         }
         public void Remove(LevelStateBuilder stateBuilder, ref LevelState levelState)
         {
@@ -296,7 +296,7 @@ namespace BH.Services.Shared.Avatars
             var colorShadowState = Color4X4KeyState.GetDefault(skin.colorShadow);
             
             levelState.ShapeInstances.ColorStates.SetElement(BackgroundId, 0, colorBackgroundState);
-            levelState.ShapeInstances.Textures[BackgroundId] = skin.backgroundTextureId;
+            levelState.ShapeInstances.Shapes[BackgroundId] = skin.BackgroundShapeId;
             levelState.ShapeInstances.ColorStates.SetElement(LeftUpperEyelidId, 0, colorBackgroundState);
             levelState.ShapeInstances.ColorStates.SetElement(LeftLowerEyelidId, 0, colorBackgroundState);
             levelState.ShapeInstances.ColorStates.SetElement(RightUpperEyelidId, 0, colorBackgroundState);
@@ -336,20 +336,20 @@ namespace BH.Services.Shared.Avatars
             var showCornerTexts = (runData.showMask & AvatarShowMask.CornerTexts) == AvatarShowMask.CornerTexts;
             var showShadows = (runData.showMask & AvatarShowMask.Shadows) == AvatarShowMask.Shadows;
 
-            levelState.Instances.Visibles[BackgroundId] = showBackground;
-            levelState.Instances.Visibles[BackgroundShadowId] = showShadows;
-            levelState.Instances.Visibles[EyesContainerId] = showEyes;
+            levelState.Instances.Actives[BackgroundId] = showBackground;
+            levelState.Instances.Actives[BackgroundShadowId] = showShadows;
+            levelState.Instances.Actives[EyesContainerId] = showEyes;
             
-            levelState.Instances.Visibles[LeftUpperEyelidId] = showEyelids;
-            levelState.Instances.Visibles[LeftLowerEyelidId] = showEyelids;
-            levelState.Instances.Visibles[RightUpperEyelidId] = showEyelids;
-            levelState.Instances.Visibles[RightLowerEyelidId] = showEyelids;
+            levelState.Instances.Actives[LeftUpperEyelidId] = showEyelids;
+            levelState.Instances.Actives[LeftLowerEyelidId] = showEyelids;
+            levelState.Instances.Actives[RightUpperEyelidId] = showEyelids;
+            levelState.Instances.Actives[RightLowerEyelidId] = showEyelids;
             
-            levelState.Instances.Visibles[LeftEyeTextId] = showEyeTexts;
-            levelState.Instances.Visibles[RightEyeTextId] = showEyeTexts;
+            levelState.Instances.Actives[LeftEyeTextId] = showEyeTexts;
+            levelState.Instances.Actives[RightEyeTextId] = showEyeTexts;
             
-            levelState.Instances.Visibles[HandsContainerId] = showHands;
-            levelState.Instances.Visibles[TextsContainerId] = showCornerTexts;
+            levelState.Instances.Actives[HandsContainerId] = showHands;
+            levelState.Instances.Actives[TextsContainerId] = showCornerTexts;
             
             // Core
             levelState.Instances.Positions[ObjectId, 0] = new Float2KeyState(runData.avatarPosition);

@@ -16,7 +16,7 @@ using UnityEngine;
 namespace BH.Core.Editor
 {
     // Adding one shape used to be six manual steps across five files: draw it in TestCollision.unity,
-    // paste the triangle list into a new asset, type _colliderIndex, press "Set Guid From Index",
+    // paste the triangle list into a new asset, type _shapeIndex, press "Set Guid From Index",
     // append the asset to GameResources, paint the atlas cell, then hand-add two SDK constants.
     // Nothing validated any of it, and every step is silent when it goes wrong - a preset registered
     // out of order still compiles, still loads, and simply draws the wrong shape.
@@ -24,7 +24,7 @@ namespace BH.Core.Editor
     // What actually holds the system together is ONE chain, and this window exists to make it
     // impossible to break by hand:
     //
-    //     array slot i  ->  asset "{i+1}_Name"  ->  _colliderIndex i+1  ->  ColliderId.FromIntAtEnd(i+1)
+    //     array slot i  ->  asset "{i+1}_Name"  ->  _shapeIndex i+1  ->  ShapeId.FromIntAtEnd(i+1)
     //                   ->  atlas cell i        ->  TextureResourceId(MinGameDefinedValue + i)
     //
     // The off-by-one is real and deliberate: the atlas is 0-based because it is a grid, the collider
@@ -40,7 +40,7 @@ namespace BH.Core.Editor
     public class ShapeAuthoringWindow : EditorWindow
     {
         private const string MenuPath = "Game/Shapes/Shape Authoring";
-        private const string PresetsFolder = "Assets/Settings/PresetsShapeColliders";
+        private const string PresetsFolder = "Assets/Settings/PresetsShapes";
 
         private GameResources _gameResources;
         private ShapeMeshLibraryScriptable _library;
@@ -141,7 +141,7 @@ namespace BH.Core.Editor
             }
 
             EditorGUILayout.HelpBox(broken == 0
-                    ? $"{_report.Count} slots, every one consistent with its atlas cell and ColliderId."
+                    ? $"{_report.Count} slots, every one consistent with its atlas cell and ShapeId."
                     : $"{broken} of {_report.Count} slots have a problem - listed below.",
                 broken == 0 ? MessageType.Info : MessageType.Error);
 
@@ -165,7 +165,7 @@ namespace BH.Core.Editor
             _reportBuilt = true;
 
             var shapes = _gameResources.CompositeShapes;
-            var seenIds = new Dictionary<ColliderId, int>();
+            var seenIds = new Dictionary<ShapeId, int>();
 
             // TexturePresetsCount is what the render path iterates, the array is what the editor
             // registers into. They are two numbers describing one thing, so they disagree silently.
@@ -187,17 +187,17 @@ namespace BH.Core.Editor
 
                 var problems = new StringBuilder();
 
-                var expectedId = new ColliderId(GuidHelper.FromIntAtEnd(slot + 1));
-                if (!shape.ColliderId.Equals(expectedId))
+                var expectedId = new ShapeId(GuidHelper.FromIntAtEnd(slot + 1));
+                if (!shape.ShapeId.Equals(expectedId))
                 {
-                    problems.Append($"ColliderId is {shape.ColliderId} but slot {slot} must be {expectedId} " +
+                    problems.Append($"ShapeId is {shape.ShapeId} but slot {slot} must be {expectedId} " +
                                     "(press Set Guid From Index on the asset); ");
                 }
 
-                if (seenIds.TryGetValue(shape.ColliderId, out var firstSlot))
-                    problems.Append($"same ColliderId as slot {firstSlot}; ");
+                if (seenIds.TryGetValue(shape.ShapeId, out var firstSlot))
+                    problems.Append($"same ShapeId as slot {firstSlot}; ");
                 else
-                    seenIds.Add(shape.ColliderId, slot);
+                    seenIds.Add(shape.ShapeId, slot);
 
                 var expectedPrefix = (slot + 1).ToString(CultureInfo.InvariantCulture) + "_";
                 if (!shape.name.StartsWith(expectedPrefix, StringComparison.Ordinal))
@@ -228,12 +228,12 @@ namespace BH.Core.Editor
             if (unnamed.Length > 0)
             {
                 _report.Add(new SlotReport(-1, "(constants)", 0, 0, 0,
-                    $"no named ColliderId/TextureResourceId constant in the SDK for: {unnamed}"));
+                    $"no named ShapeId/TextureResourceId constant in the SDK for: {unnamed}"));
             }
         }
 
         // How many of the presets the SDK actually names. Kept as a number rather than reflected out
-        // of ColliderId, because the point is to notice when the two drift apart, and a reflection
+        // of ShapeId, because the point is to notice when the two drift apart, and a reflection
         // that follows the SDK automatically would never notice anything.
         private const int NamedColliderConstants = 78;
 
@@ -274,18 +274,18 @@ namespace BH.Core.Editor
                 return;
             }
 
-            var asset = CreateInstance<CompositeColliderShapeScriptable>();
+            var asset = CreateInstance<CompositeShapeScriptable>();
             asset.name = $"{slot + 1}_{_newShapeName}";
             if (triangles.Count > 0) asset.SetTriangles(triangles);
 
             var path = AssetDatabase.GenerateUniqueAssetPath($"{PresetsFolder}/{asset.name}.asset");
             AssetDatabase.CreateAsset(asset, path);
 
-            // _guid and _colliderIndex are private and the whole point of this window is that they
+            // _guid and _shapeIndex are private and the whole point of this window is that they
             // are never typed by hand, so they are written through SerializedObject rather than
             // through the asset's own [Button].
             var assetObject = new SerializedObject(asset);
-            assetObject.FindProperty("_colliderIndex").intValue = slot + 1;
+            assetObject.FindProperty("_shapeIndex").intValue = slot + 1;
             var guidProperty = assetObject.FindProperty("_guid").FindPropertyRelative("m_SerializedGuid");
             if (guidProperty != null) guidProperty.stringValue = GuidHelper.FromIntAtEnd(slot + 1).ToString();
             assetObject.ApplyModifiedPropertiesWithoutUndo();
@@ -296,7 +296,7 @@ namespace BH.Core.Editor
             var array = resourcesObject.FindProperty("_compositeShapes");
             array.InsertArrayElementAtIndex(slot);
             array.GetArrayElementAtIndex(slot).objectReferenceValue = asset;
-            var countProperty = resourcesObject.FindProperty("<TexturePresetsCount>k__BackingField");
+            var countProperty = resourcesObject.FindProperty("_texturePresetsCount");
             if (countProperty != null) countProperty.intValue = slot + 1;
             resourcesObject.ApplyModifiedProperties();
 
@@ -315,7 +315,7 @@ namespace BH.Core.Editor
         private static string BuildConstants(int slot, string shapeName)
         {
             var number = (slot + 1).ToString(CultureInfo.InvariantCulture);
-            return $"// ColliderId.cs\npublic static readonly ColliderId {shapeName} = new(GuidHelper.FromIntAtEnd({number}));\n\n" +
+            return $"// ShapeId.cs\npublic static readonly ShapeId {shapeName} = new(GuidHelper.FromIntAtEnd({number}));\n\n" +
                    $"// TextureResourceId.cs\npublic static readonly TextureResourceId {shapeName} = " +
                    $"new({nameof(TextureResourceId.MinGameDefinedValue)} + {slot});";
         }
@@ -323,9 +323,9 @@ namespace BH.Core.Editor
         // Deliberately the dumbest possible format: six numbers a line, whitespace or commas. The
         // source is a scene the author drew by hand, so anything structured would mean maintaining a
         // second exporter to match it.
-        private static bool TryParseTriangles(string text, out List<TriangleColliderState> triangles, out string error)
+        private static bool TryParseTriangles(string text, out List<TriangleShapeState> triangles, out string error)
         {
-            triangles = new List<TriangleColliderState>();
+            triangles = new List<TriangleShapeState>();
             error = null;
             if (string.IsNullOrWhiteSpace(text)) return true;
 
@@ -351,7 +351,7 @@ namespace BH.Core.Editor
                     return false;
                 }
 
-                triangles.Add(new TriangleColliderState(
+                triangles.Add(new TriangleShapeState(
                     new float2(numbers[0], numbers[1]),
                     new float2(numbers[2], numbers[3]),
                     new float2(numbers[4], numbers[5])));

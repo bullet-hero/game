@@ -60,6 +60,6 @@ MonoBehaviour:
       Tracks: 2048
     _memoryBudgetRatio: 0.25
     _growthFactor: 1.5
-  <MaxChildInherit>k__BackingField: 16
+  _maxChildInherit: 16
   _desktopRenderScale: 1
   _mobileRenderScale: 1

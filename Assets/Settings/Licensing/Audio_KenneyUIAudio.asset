@@ -12,25 +12,25 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: db96c4c59f666a14584820cac6931639, type: 3}
   m_Name: Audio_KenneyUIAudio
   m_EditorClassIdentifier: Core::BH.Core.Models.Scriptables.GameResourceMetaScriptable
-  <Title>k__BackingField: Kenney UI Audio
-  <Description>k__BackingField: UI SFX Set shipped with the game as built-in audio presets.
-  <Url>k__BackingField: https://kenney.nl/assets/ui-audio
-  <Authors>k__BackingField:
-  - <Name>k__BackingField: Kenney Vleugels
-    <Url>k__BackingField: https://kenney.nl
-  <License>k__BackingField: 100
-  <UseCustomLicense>k__BackingField: 0
-  <CustomLicense>k__BackingField:
-    <Name>k__BackingField:
-    <Url>k__BackingField:
-    <Text>k__BackingField:
-    <Aggressive>k__BackingField: 0
-    <AllowsDistribution>k__BackingField: 1
-    <AllowsModification>k__BackingField: 1
-    <AllowsCommercialUse>k__BackingField: 1
-    <RequiresAttribution>k__BackingField: 0
-    <RequiresSourceDisclosure>k__BackingField: 0
-    <RequiresSameLicense>k__BackingField: 0
-  <Ranges>k__BackingField:
+  _title: Kenney UI Audio
+  _description: UI SFX Set shipped with the game as built-in audio presets.
+  _url: https://kenney.nl/assets/ui-audio
+  _authors:
+  - _name: Kenney Vleugels
+    _url: https://kenney.nl
+  _license: 100
+  _useCustomLicense: 0
+  _customLicense:
+    _name:
+    _url:
+    _text:
+    _aggressive: 0
+    _allowsDistribution: 1
+    _allowsModification: 1
+    _allowsCommercialUse: 1
+    _requiresAttribution: 0
+    _requiresSourceDisclosure: 0
+    _requiresSameLicense: 0
+  _ranges:
   - From: 101
     To: 121

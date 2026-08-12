@@ -98,6 +98,15 @@ fragment shading, ~60-70x overdraw in the 1000-shape stress scene).
   the effective layer, deliberately not the offset Z, or every level's random content would change.
 - **Draw-call count does not drop, and is not meant to.** Variation moves from material to mesh
   (2 materials × up to 80 meshes). The win being bought is fragment count.
+- **A shape with no mesh still takes a slot.** `ShapeId` Null - or an id resolving to no registered
+  mesh - means "draw nothing", and `BuildInstancesParentingJob` turns that into
+  `ShapeVisibles = false` (`MeshIds[i] == 0`). It does NOT drop the object from the index space: the
+  same slot is what collision walks, and such an object routinely carries a real `ColliderId`. That
+  pairing is how an invisible hitbox is authored.
+- **Collision reads `GlobalActiveMasks`.** `Active` (the flag that replaced `Visible`) gates both
+  paths and composes down the parent chain, so an inactive parent removes its whole subtree from
+  collision as well as from the screen. Before this, nothing in the collision path read visibility at
+  all and a hidden object went on killing the player.
 - **The pool and the material are two decisions off one verdict, and nothing reconciles them.**
   `BuildIdsJob` picks the index range; `BuildInstancesJob.GetMaterialId` picks the batch material,
   reading `ShapeInstances.Shaders` again rather than deriving it back out of the index. They must

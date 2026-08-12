@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using BH.Core;
 using BH.GamePlayer.Jobs;
 using BH.GamePlayer.Models;
@@ -65,9 +65,13 @@ namespace BH.GamePlayer.Providers
                 CircleData = circleData,
                 
                 Ids = levelFrameState.FrameIds.Ids,
+                // Without this the job's own ShapeSpace stays default, and IsLive answers false for
+                // every index - the pass schedules, walks the whole range and reports no hit ever.
+                ShapeSpace = levelFrameState.FrameIds.ShapeSpace,
                 ShapeIndex2Index = levelFrameState.FrameIds.ShapeIndex2Index,
-                CompositeShapes = levelState.Colliders.CompositeShapes,
+                CompositeShapes = levelState.CompositeShapes.CompositeShapes,
                 GlobalTransforms = levelFrameState.FrameInstances.GlobalTransforms,
+                GlobalActiveMasks = levelFrameState.FrameInstances.GlobalActiveMasks,
                 ColliderIds = levelFrameState.FrameShapeInstances.ColliderIds,
                 
                 HitCounter = hitCounterRef,
@@ -93,9 +97,13 @@ namespace BH.GamePlayer.Providers
                 PositionData = point,
                 
                 Ids = levelFrameState.FrameIds.Ids,
+                // Without this the job's own ShapeSpace stays default, and IsLive answers false for
+                // every index - the pass schedules, walks the whole range and reports no hit ever.
+                ShapeSpace = levelFrameState.FrameIds.ShapeSpace,
                 ShapeIndex2Index = levelFrameState.FrameIds.ShapeIndex2Index,
-                CompositeShapes = levelState.Colliders.CompositeShapes,
+                CompositeShapes = levelState.CompositeShapes.CompositeShapes,
                 GlobalTransforms = levelFrameState.FrameInstances.GlobalTransforms,
+                GlobalActiveMasks = levelFrameState.FrameInstances.GlobalActiveMasks,
                 ColliderIds = levelFrameState.FrameShapeInstances.ColliderIds,
                 
                 HitCounter = hitCounterRef,

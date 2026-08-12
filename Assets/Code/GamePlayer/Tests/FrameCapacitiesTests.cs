@@ -1,4 +1,4 @@
-﻿using BH.GamePlayer.Models;
+using BH.GamePlayer.Models;
 using BH.SDK.Models.SettingGroups;
 using NUnit.Framework;
 
@@ -145,8 +145,9 @@ namespace BH.GamePlayer.Tests
             var capacities = new FrameCapacities(2, 3, 3, 4, 5, 6);
             var cost = new FrameCapacities(10, 100, 100, 1000, 10000, 100000);
 
-            // 20 + 300 + 4000 + 50000 + 600000
-            Assert.AreEqual(654320L, capacities.GetTotalBytes(cost));
+            // Six terms, not five: the two shape pools are separate families and each is charged for
+            // its own capacity. 20 + 300 + 300 + 4000 + 50000 + 600000
+            Assert.AreEqual(654620L, capacities.GetTotalBytes(cost));
         }
 
         [Test]

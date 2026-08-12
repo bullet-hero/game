@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using BH.SDK.Models.Primitives;
 using BH.SDK.Rules;
 using BH.Shared;
@@ -13,15 +13,16 @@ namespace BH.Core.Models.Scriptables
     public class ThemeMatrixPresetScriptable : ScriptableObject
     {
         [SerializeField] private SerializableGuid _guid = new();
-        [field: SerializeField] public float4[] Matrix { get; private set; }
+        [SerializeField] private float4[] _matrix;
+        public float4[] Matrix => _matrix;
 
         public ThemeId ThemeId => new(_guid);
 
         // [Button]
         private void ResetColors()
         {
-            Matrix = new float4[ValueRules.ThemeCount];
-            Array.Fill(Matrix, color.white);
+            _matrix = new float4[ValueRules.ThemeCount];
+            Array.Fill(_matrix, color.white);
 #if UNITY_EDITOR
             UnityEditor.EditorUtility.SetDirty(this);
 #endif

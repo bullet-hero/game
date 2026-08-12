@@ -13,7 +13,7 @@ using UnityEngine.UIElements;
 namespace BH.Services.GameEditor.Inspector.Contextual
 {
     /// <summary>
-    /// Modal Ease picker - mirrors ColliderSelectorView's grid/cell/Open/Pick pattern, one cell
+    /// Modal Ease picker - mirrors ShapeSelectorView's grid/cell/Open/Pick pattern, one cell
     /// per GameResources.EasePresets entry, each rendering its baked curve via EasePreviewCanvas
     /// instead of a texture/triangle preview.
     /// </summary>

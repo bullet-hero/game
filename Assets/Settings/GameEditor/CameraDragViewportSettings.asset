@@ -12,11 +12,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5443dbf47d33463395b709ebfc30354d, type: 3}
   m_Name: CameraDragViewportSettings
   m_EditorClassIdentifier: UI::UI.CameraDragViewportProperties
-  <MinSize>k__BackingField: 0.1
-  <MaxSize>k__BackingField: 100
-  <WheelMultiplier>k__BackingField: 0.05
-  <MoveSensitivity>k__BackingField: {x: 1, y: 1}
-  <Invert>k__BackingField: 1
-  <ZoomToMouse>k__BackingField: 1
-  <DefaultPosition>k__BackingField: {x: 0, y: 0}
-  <DefaultSize>k__BackingField: 5
+  _minSize: 0.1
+  _maxSize: 100
+  _wheelMultiplier: 0.05
+  _moveSensitivity: {x: 1, y: 1}
+  _invert: 1
+  _zoomToMouse: 1
+  _defaultPosition: {x: 0, y: 0}
+  _defaultSize: 5

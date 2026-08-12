@@ -12,6 +12,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5f60295289744c928fa61cb1d0f76c47, type: 3}
   m_Name: 7_PressStart2P-Regular
   m_EditorClassIdentifier: Core::BH.Core.Models.Scriptables.FontResourceScriptable
-  <FontResourceId>k__BackingField:
+  _fontResourceId:
     value: 7
-  <Font>k__BackingField: {fileID: 11400000, guid: f127ff6a7a0417344b394970019cfa2f, type: 2}
+  _font: {fileID: 11400000, guid: f127ff6a7a0417344b394970019cfa2f, type: 2}

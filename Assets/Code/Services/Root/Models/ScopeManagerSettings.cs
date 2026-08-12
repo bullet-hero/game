@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using UnityEngine;
 using VContainer.Unity;
 
@@ -8,14 +8,18 @@ namespace BH.Services.Root.Models
         fileName = nameof(ScopeManagerSettings))]
     public class ScopeManagerSettings : ScriptableObject
     {
-        [field: SerializeField] public string BootKey { get; private set; }
-        [field: SerializeField] public ScopeBinding[] Bindings { get; private set; } = Array.Empty<ScopeBinding>();
+        [SerializeField] private string _bootKey;
+        public string BootKey => _bootKey;
+        [SerializeField] private ScopeBinding[] _bindings = Array.Empty<ScopeBinding>();
+        public ScopeBinding[] Bindings => _bindings;
 
         [Serializable]
         public struct ScopeBinding
         {
-            [field: SerializeField] public string Key { get; private set; }
-            [field: SerializeField] public LifetimeScope Scope { get; private set; }
+            [SerializeField] private string _key;
+            public string Key => _key;
+            [SerializeField] private LifetimeScope _scope;
+            public LifetimeScope Scope => _scope;
         }
     }
 }

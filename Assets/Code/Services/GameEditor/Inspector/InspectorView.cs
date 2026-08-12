@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using BH.Core;
 using BH.Core.Services;
 using BH.GameEditor;
@@ -34,7 +34,7 @@ namespace BH.Services.GameEditor.Inspector
 
         public InspectorView(GameData gameData, SelectionService selection, LevelEditor editor,
             OperationPool operationPool, EditorSettings editorSettings, ParentSelectorView parentSelectorView,
-            TextureSelectorView textureSelectorView, ColliderSelectorView colliderSelectorView,
+            TextureSelectorView textureSelectorView, ShapeSelectorView colliderSelectorView,
             EffectSelectorView effectSelectorView, PrefabSelectorView prefabSelectorView,
             PrefabModeService prefabModeService,
             StringLocalizedEditorView stringLocalizedEditorView, FontSelectorView fontSelectorView,

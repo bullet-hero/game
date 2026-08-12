@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using BH.Core.Models.Groups;
 using BH.Core.Services.Registries;
 
@@ -23,7 +23,7 @@ namespace BH.Core
         // Other
         public AudioGroup Audio;
         public PostProcessingGroup PostProcessing;
-        public ColliderGroup Colliders;
+        public CompositeShapeGroup CompositeShapes;
 
         public bool Initialized { get; internal set; }
 
@@ -38,14 +38,15 @@ namespace BH.Core
             
             Instances = new RectInstancesGroup(settings.InstancesCapacity, settings.InstanceKeysCapacity);
             ShapeInstances = new ShapeInstancesGroup(settings.ShapeInstancesCapacity,
-                settings.InstanceKeysCapacity, resources.TexturePresetsCount);
+                settings.InstanceKeysCapacity, resources.TexturePresetsCount,
+                resources.CompositeShapes.Count + settings.CompositeShapeCapacity);
             ShapeInstances.AddGameDefined(resources, textureRegistry, shapeMeshRegistry);
             EffectInstances = new EffectInstancesGroup(settings.EffectInstancesCapacity);
             TextInstances = new TextInstancesGroup(settings.TextInstancesCapacity, settings.InstanceKeysCapacity);
             
             Audio = new AudioGroup(settings.AudioCapacity, settings.InstanceKeysCapacity);
             PostProcessing = new PostProcessingGroup(settings.PostProcessingCapacity);
-            Colliders = new ColliderGroup(settings.CompositeShapeCapacity, settings.ShapeKeysCapacity);
+            CompositeShapes = new CompositeShapeGroup(settings.CompositeShapeCapacity, settings.ShapeKeysCapacity);
             Initialized = true;
         }
         public void Dispose()
@@ -63,7 +64,7 @@ namespace BH.Core
             
             Audio.Dispose();
             PostProcessing.Dispose();
-            Colliders.Dispose();
+            CompositeShapes.Dispose();
         }
     }
 }

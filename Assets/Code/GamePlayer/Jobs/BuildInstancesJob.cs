@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using BH.Core.Models;
 using BH.Core.Models.Groups;
 using BH.Core.Models.Primitives;
@@ -44,15 +44,14 @@ namespace BH.GamePlayer.Jobs
         [ReadOnly] public TextInstancesGroup TextInstances;
         
         public NativeArray<ObjectType> FrameObjectTypes;
-        public NativeArray<bool> LocalVisibleMasks;
+        public NativeArray<bool> LocalActiveMasks;
         public NativeArray<RectTransform2D> LocalTransforms;
         
         [NativeDisableParallelForRestriction]
-        public NativeArray<ColliderId> ColliderIds;
+        public NativeArray<ShapeId> ColliderIds;
         [NativeDisableParallelForRestriction]
         public NativeArray<int> MaterialIds;
         [NativeDisableParallelForRestriction] public NativeArray<int> MeshIds;
-        [ReadOnly] public int FallbackMeshId;
         [NativeDisableParallelForRestriction]
         public NativeArray<float4> ShapeUVs;
         [NativeDisableParallelForRestriction]
@@ -98,7 +97,7 @@ namespace BH.GamePlayer.Jobs
             // core
             var instance = RectInstancesGroup.Instances[id];
             var objectType = RectInstancesGroup.ObjectTypes[id];
-            var visible = RectInstancesGroup.Visibles[id];
+            var visible = RectInstancesGroup.Actives[id];
             var authoredLayer = RectInstancesGroup.Layers[id];
             var layer = authoredLayer * ValueRules.LayerCoefficient;
 
@@ -137,7 +136,7 @@ namespace BH.GamePlayer.Jobs
             
             FrameObjectTypes[index] = objectType;
             LocalTransforms[index] = transform;
-            LocalVisibleMasks[index] = visible;
+            LocalActiveMasks[index] = visible;
             
             ref var themeThemeRef = ref FrameTheme.GetUnsafeReadOnlyRef();
             
@@ -151,18 +150,26 @@ namespace BH.GamePlayer.Jobs
                     if (shapeIndex == FrameIndex.Invalid) break;
 
                     var textureId = ShapeInstances.Textures[id];
+                    var shapeId = ShapeInstances.Shapes[id];
                     var colliderId = ShapeInstances.Colliders[id];
-                    
+
                     var clrSlice = ShapeInstances.ColorStates.GetSlice(id);
                     var uvSlice = ShapeInstances.UVStates.GetSlice(id);
                     var defaultUV = ShapeInstances.ResourceId2DefaultUV[textureId];
-                    
+
                     ColliderIds[shapeIndex] = colliderId;
                     MaterialIds[shapeIndex] = GetMaterialId(ShapeInstances, id, textureId);
-                    MeshIds[shapeIndex] = ShapeInstances.ResourceId2MeshId.TryGetValue(textureId, out var meshId)
+
+                    // Geometry comes from the SHAPE now, not from the texture. Zero means "no mesh"
+                    // and is what a Null - or dangling - ShapeId resolves to; BuildInstancesParentingJob
+                    // turns that into an invisible object rather than a substitute quad, so a missing
+                    // shape reads as missing instead of as a square nobody authored. The slot is still
+                    // taken, because collision walks this same index space and the object may well
+                    // carry a real ColliderId.
+                    MeshIds[shapeIndex] = ShapeInstances.ShapeId2MeshId.TryGetValue(shapeId, out var meshId)
                         ? meshId
-                        : FallbackMeshId;
-                    
+                        : 0;
+
                     ShapeUVs[shapeIndex] = FrameMath.GetGlobalUV(FrameData.Frame,
                         FrameData.Time, ref instance, ref uvSlice, src, RandomTracks.Object_ShapeUV, defaultUV);
                     

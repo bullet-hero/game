@@ -12,41 +12,41 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: cf9548bffcdf4dc081b3d55a0ee3f90a, type: 3}
   m_Name: EditorSettings
   m_EditorClassIdentifier: Services.GameEditor::BH.Services.GameEditor.GameEditorSettings
-  <DirtyFieldDelay>k__BackingField: 0.05
-  <LevelPreviewTemplate>k__BackingField: {fileID: 9197481963319205126, guid: 0f1424347d3342c42bcc882dfb589ea4, type: 3}
-  <LeftWidthPercent>k__BackingField: 25
-  <RightWidthPercent>k__BackingField: 40
-  <BottomHeightPercent>k__BackingField: 35
-  <PlayEnable>k__BackingField: {fileID: 2800000, guid: 4663b37d62b56de48a7fc6bc8946c202, type: 3}
-  <PlayDisable>k__BackingField: {fileID: 2800000, guid: 8ff545ee24587674598fe20e69dbc25e, type: 3}
-  <EditorMuteEnable>k__BackingField: {fileID: 2800000, guid: 5bc82deb064683c48a82cec749489611, type: 3}
-  <EditorMuteDisable>k__BackingField: {fileID: 2800000, guid: 14556eed78a935746b7ff55001a2be1b, type: 3}
-  <ConsoleMessageTemplate>k__BackingField: {fileID: 9197481963319205126, guid: cf636d686ecc839418013d473965a1a6, type: 3}
-  <ParentSelectorItemTemplate>k__BackingField: {fileID: 9197481963319205126, guid: f9e4b1104ff5975459fdeed787262fdd, type: 3}
-  <LevelResourceItemTemplate>k__BackingField: {fileID: 9197481963319205126, guid: b82a892d7d2af7144ba242c3fc43a5c9, type: 3}
-  <AuthorItemTemplate>k__BackingField: {fileID: 9197481963319205126, guid: 6d1f8a3c2b7e4f5a9c0d1e2f3a4b5c6d, type: 3}
-  <SourceItemTemplate>k__BackingField: {fileID: 9197481963319205126, guid: 7e2f9b4d3c8f5a6b0d1e2f3a4b5c6d7e, type: 3}
-  <LevelColliderItemTemplate>k__BackingField: {fileID: 9197481963319205126, guid: 7a23a7584cb4b9e4fac0e185b33a6fde, type: 3}
-  <LevelThemeItemTemplate>k__BackingField: {fileID: 9197481963319205126, guid: 7e31a62b706ea9b458dd110d8b019bb5, type: 3}
-  <LevelEffectItemTemplate>k__BackingField: {fileID: 9197481963319205126, guid: 6451d0ac8ec95c7439526aa56ed70537, type: 3}
-  <ThemeLibraryItemTemplate>k__BackingField: {fileID: 9197481963319205126, guid: 978713371d59a7047b939f1afb2246fb, type: 3}
-  <EffectLibraryItemTemplate>k__BackingField: {fileID: 9197481963319205126, guid: fef6f69d577af9a45b5a03b26eed23e8, type: 3}
-  <ColliderLibraryItemTemplate>k__BackingField: {fileID: 9197481963319205126, guid: 6edb8b109c0d5074e8bfcfc9a18f3085, type: 3}
-  <LevelPrefabItemTemplate>k__BackingField: {fileID: 9197481963319205126, guid: 3adee58c3cc2c7841becc131a1b9ec63, type: 3}
-  <PrefabLibraryItemTemplate>k__BackingField: {fileID: 9197481963319205126, guid: a73ad40d69290f24d9731f2646f58b5f, type: 3}
-  <ModificationItemTemplate>k__BackingField: {fileID: 9197481963319205126, guid: 6646df7781c06ab4382eb5c1fe2969f5, type: 3}
-  <RuleIssueItemTemplate>k__BackingField: {fileID: 9197481963319205126, guid: 920010ec6f442e647a9ce81343f24347, type: 3}
-  <ConsoleMessageExistTime>k__BackingField: 3
-  <FrameHierarchyElementIcons>k__BackingField:
+  _dirtyFieldDelay: 0.05
+  _levelPreviewTemplate: {fileID: 9197481963319205126, guid: 0f1424347d3342c42bcc882dfb589ea4, type: 3}
+  _leftWidthPercent: 25
+  _rightWidthPercent: 40
+  _bottomHeightPercent: 35
+  _playEnable: {fileID: 2800000, guid: 4663b37d62b56de48a7fc6bc8946c202, type: 3}
+  _playDisable: {fileID: 2800000, guid: 8ff545ee24587674598fe20e69dbc25e, type: 3}
+  _editorMuteEnable: {fileID: 2800000, guid: 5bc82deb064683c48a82cec749489611, type: 3}
+  _editorMuteDisable: {fileID: 2800000, guid: 14556eed78a935746b7ff55001a2be1b, type: 3}
+  _consoleMessageTemplate: {fileID: 9197481963319205126, guid: cf636d686ecc839418013d473965a1a6, type: 3}
+  _parentSelectorItemTemplate: {fileID: 9197481963319205126, guid: f9e4b1104ff5975459fdeed787262fdd, type: 3}
+  _levelResourceItemTemplate: {fileID: 9197481963319205126, guid: b82a892d7d2af7144ba242c3fc43a5c9, type: 3}
+  _authorItemTemplate: {fileID: 9197481963319205126, guid: 6d1f8a3c2b7e4f5a9c0d1e2f3a4b5c6d, type: 3}
+  _sourceItemTemplate: {fileID: 9197481963319205126, guid: 7e2f9b4d3c8f5a6b0d1e2f3a4b5c6d7e, type: 3}
+  _levelShapeItemTemplate: {fileID: 9197481963319205126, guid: 7a23a7584cb4b9e4fac0e185b33a6fde, type: 3}
+  _levelThemeItemTemplate: {fileID: 9197481963319205126, guid: 7e31a62b706ea9b458dd110d8b019bb5, type: 3}
+  _levelEffectItemTemplate: {fileID: 9197481963319205126, guid: 6451d0ac8ec95c7439526aa56ed70537, type: 3}
+  _themeLibraryItemTemplate: {fileID: 9197481963319205126, guid: 978713371d59a7047b939f1afb2246fb, type: 3}
+  _effectLibraryItemTemplate: {fileID: 9197481963319205126, guid: fef6f69d577af9a45b5a03b26eed23e8, type: 3}
+  _shapeLibraryItemTemplate: {fileID: 9197481963319205126, guid: 6edb8b109c0d5074e8bfcfc9a18f3085, type: 3}
+  _levelPrefabItemTemplate: {fileID: 9197481963319205126, guid: 3adee58c3cc2c7841becc131a1b9ec63, type: 3}
+  _prefabLibraryItemTemplate: {fileID: 9197481963319205126, guid: a73ad40d69290f24d9731f2646f58b5f, type: 3}
+  _modificationItemTemplate: {fileID: 9197481963319205126, guid: 6646df7781c06ab4382eb5c1fe2969f5, type: 3}
+  _ruleIssueItemTemplate: {fileID: 9197481963319205126, guid: 920010ec6f442e647a9ce81343f24347, type: 3}
+  _consoleMessageExistTime: 3
+  _frameHierarchyElementIcons:
   - {fileID: 2800000, guid: 6dcd89d28d2e8034bae0e9c6b33a6b03, type: 3}
   - {fileID: 2800000, guid: 66c57aa3683ab4a409dd45b0e380e7e5, type: 3}
   - {fileID: 2800000, guid: 160585a3d28daed418fedb2c1cd51dd4, type: 3}
   - {fileID: 2800000, guid: 1baa8a1b4e4f1944a97d1024416eaca2, type: 3}
-  <VisibleEnable>k__BackingField: {fileID: 2800000, guid: 387f904ec07b08348a0c3dbb37c2e2de, type: 3}
-  <VisibleDisable>k__BackingField: {fileID: 2800000, guid: b43cbec45c0ae0a4988779ce038bac6a, type: 3}
-  <CollisionEnable>k__BackingField: {fileID: 2800000, guid: d036a18f0e7bb594589dfd0e614213c9, type: 3}
-  <CollisionDisable>k__BackingField: {fileID: 2800000, guid: 5013813f818efd34b91909a7093e8e6b, type: 3}
-  <ObjectTypeLogos>k__BackingField:
+  _visibleEnable: {fileID: 2800000, guid: 387f904ec07b08348a0c3dbb37c2e2de, type: 3}
+  _visibleDisable: {fileID: 2800000, guid: b43cbec45c0ae0a4988779ce038bac6a, type: 3}
+  _collisionEnable: {fileID: 2800000, guid: d036a18f0e7bb594589dfd0e614213c9, type: 3}
+  _collisionDisable: {fileID: 2800000, guid: 5013813f818efd34b91909a7093e8e6b, type: 3}
+  _objectTypeLogos:
   - {fileID: 2800000, guid: 6dcd89d28d2e8034bae0e9c6b33a6b03, type: 3}
   - {fileID: 2800000, guid: 66c57aa3683ab4a409dd45b0e380e7e5, type: 3}
   - {fileID: 2800000, guid: 160585a3d28daed418fedb2c1cd51dd4, type: 3}
@@ -58,7 +58,7 @@ MonoBehaviour:
   - {fileID: 2800000, guid: aa4c8646edea3964d9e91492ed667875, type: 3}
   - {fileID: 2800000, guid: 7d8b19274e134654f876eda18390f2a1, type: 3}
   - {fileID: 2800000, guid: c29a0981aa119f04685581e66bc1cfb9, type: 3}
-  <TimelineConfig>k__BackingField:
+  _timelineConfig:
     minScale: 0.1
     maxScale: 4
     zoomWheelSensitivity: 0.01
@@ -68,36 +68,36 @@ MonoBehaviour:
     defaultMinLane: -10
     defaultMaxLane: 10
     focusMarkerHoldDelay: 0.5
-  <DefaultMinLayer>k__BackingField: 0
-  <DefaultMaxLayer>k__BackingField: 10
-  <FrameLinesDrawerConfig>k__BackingField:
+  _defaultMinLayer: 0
+  _defaultMaxLayer: 10
+  _frameLinesDrawerConfig:
     pixelsPerFrame: 20
     minLineSpacingPx: 60
     overscanPx: 200
     lineWidthPx: 3
     lineColor: {r: 1, g: 1, b: 1, a: 0.19607843}
     warmupCount: 32
-  <FrameTextDrawerConfig>k__BackingField:
+  _frameTextDrawerConfig:
     template: {fileID: 9197481963319205126, guid: 62a46853f73716746901d1ef8700ce35, type: 3}
     pixelsPerFrame: 20
     minLabelSpacingPx: 60
     overscanPx: 200
     warmupCount: 32
-  <LaneTextDrawerConfig>k__BackingField:
+  _laneTextDrawerConfig:
     template: {fileID: 9197481963319205126, guid: ce1ac9506cbbd5c43bb63e64c49b8d1e, type: 3}
     headerTemplate: {fileID: 0}
     laneHeight: 24
     overscanPx: 200
     warmupCount: 32
     headerWarmupCount: 4
-  <LaneLinesDrawerConfig>k__BackingField:
+  _laneLinesDrawerConfig:
     laneHeight: 24
     overscanPx: 200
     lineWidthPx: 1
     lineColor: {r: 1, g: 1, b: 1, a: 0.12}
     warmupCount: 32
     mode: 1
-  <TimelineItemsDrawerConfig>k__BackingField:
+  _timelineItemsDrawerConfig:
     template: {fileID: 9197481963319205126, guid: a597e2c4b013277419dc74a86e3059ab, type: 3}
     pixelsPerFrame: 20
     laneHeight: 24
@@ -106,7 +106,7 @@ MonoBehaviour:
     allowVerticalDrag: 1
     allowHorizontalDrag: 1
     tintBackgroundColor: 1
-  <TimeArrowDrawerConfig>k__BackingField:
+  _timeArrowDrawerConfig:
     lineTemplate: {fileID: 0}
     handleTemplate: {fileID: 9197481963319205126, guid: 72a3c3494a4dbe442a02e51f49977915, type: 3}
     pixelsPerFrame: 20
@@ -114,10 +114,10 @@ MonoBehaviour:
     lineColor: {r: 1, g: 0.25, b: 0.2, a: 0.9}
     handleSizePx: 14
     handleColor: {r: 1, g: 0.25, b: 0.2, a: 1}
-  <PrefabItemTintColor>k__BackingField: {r: 0.55, g: 0.35, b: 0.85, a: 0.85}
-  <AudioLaneHeight>k__BackingField: 64
-  <AudioWaveformColor>k__BackingField: {r: 1, g: 1, b: 1, a: 1}
-  <LocalTimelineItemsDrawerConfig>k__BackingField:
+  _prefabItemTintColor: {r: 0.55, g: 0.35, b: 0.85, a: 0.85}
+  _audioLaneHeight: 64
+  _audioWaveformColor: {r: 1, g: 1, b: 1, a: 1}
+  _localTimelineItemsDrawerConfig:
     template: {fileID: 9197481963319205126, guid: e27bfcffa6d24344ba0df7a78370f0ce, type: 3}
     pixelsPerFrame: 20
     laneHeight: 16
@@ -126,21 +126,21 @@ MonoBehaviour:
     allowVerticalDrag: 0
     allowHorizontalDrag: 1
     tintBackgroundColor: 0
-  <LocalLaneTextDrawerConfig>k__BackingField:
+  _localLaneTextDrawerConfig:
     template: {fileID: 9197481963319205126, guid: ce1ac9506cbbd5c43bb63e64c49b8d1e, type: 3}
     headerTemplate: {fileID: 9197481963319205126, guid: ad472bdf352449eba1eca5d34e816307, type: 3}
     laneHeight: 16
     overscanPx: 200
     warmupCount: 16
     headerWarmupCount: 4
-  <LocalLaneLinesDrawerConfig>k__BackingField:
+  _localLaneLinesDrawerConfig:
     laneHeight: 16
     overscanPx: 200
     lineWidthPx: 1
     lineColor: {r: 1, g: 1, b: 1, a: 0.12}
     warmupCount: 16
     mode: 0
-  <EventsTimelineConfig>k__BackingField:
+  _eventsTimelineConfig:
     minScale: 0.1
     maxScale: 4
     zoomWheelSensitivity: 0.01
@@ -150,7 +150,7 @@ MonoBehaviour:
     defaultMinLane: -10
     defaultMaxLane: 10
     focusMarkerHoldDelay: 0.5
-  <EventsTimelineItemsDrawerConfig>k__BackingField:
+  _eventsTimelineItemsDrawerConfig:
     template: {fileID: 9197481963319205126, guid: e27bfcffa6d24344ba0df7a78370f0ce, type: 3}
     pixelsPerFrame: 20
     laneHeight: 18
@@ -159,75 +159,75 @@ MonoBehaviour:
     allowVerticalDrag: 0
     allowHorizontalDrag: 1
     tintBackgroundColor: 0
-  <EventsLaneTextDrawerConfig>k__BackingField:
+  _eventsLaneTextDrawerConfig:
     template: {fileID: 9197481963319205126, guid: ce1ac9506cbbd5c43bb63e64c49b8d1e, type: 3}
     headerTemplate: {fileID: 0}
     laneHeight: 18
     overscanPx: 200
     warmupCount: 32
     headerWarmupCount: 4
-  <EventsLaneLinesDrawerConfig>k__BackingField:
+  _eventsLaneLinesDrawerConfig:
     laneHeight: 18
     overscanPx: 200
     lineWidthPx: 1
     lineColor: {r: 1, g: 1, b: 1, a: 0.12}
     warmupCount: 32
     mode: 0
-  <GlobalTimeLoop>k__BackingField: 1
-  <LocalTimeLoop>k__BackingField: 1
-  <RotationDisplayUnit>k__BackingField: 1
-  <Vector2FieldsTemplate>k__BackingField: {fileID: 9197481963319205126, guid: fd2b59dee7686e14989e85fc30c1fe8d, type: 3}
-  <FloatValueViewTemplate>k__BackingField: {fileID: 9197481963319205126, guid: baec4258b89bc6c42a8db0bf66067244, type: 3}
-  <Vector2ValueViewTemplate>k__BackingField: {fileID: 9197481963319205126, guid: 721096b5a4e267c45be137b2ea9b2af1, type: 3}
-  <AlignmentValueViewTemplate>k__BackingField: {fileID: 9197481963319205126, guid: 8ae7a08e4a3a7f144b0de48f9ff1c1c7, type: 3}
-  <AlignmentPresetsViewTemplate>k__BackingField: {fileID: 9197481963319205126, guid: 79333a72efd0ed545ac2cf29747c285c, type: 3}
-  <Vector3ValueViewTemplate>k__BackingField: {fileID: 9197481963319205126, guid: 66c2abd0750025f4490f103cf9d31240, type: 3}
-  <Color4ValueViewTemplate>k__BackingField: {fileID: 9197481963319205126, guid: e40b1fcd793131244bb0ebae418dd421, type: 3}
-  <Color3ValueViewTemplate>k__BackingField: {fileID: 9197481963319205126, guid: 87ea6ffcadb0a0f4a8701bd524d99701, type: 3}
-  <ColorWheelViewTemplate>k__BackingField: {fileID: 9197481963319205126, guid: 9be05b378de713b498dbafc01cb9ba60, type: 3}
-  <AudioEffectSliderTemplate>k__BackingField: {fileID: 9197481963319205126, guid: 384be6cbe3d0753409bbdad4bb5e0a97, type: 3}
-  <AudioEffectToggleTemplate>k__BackingField: {fileID: 9197481963319205126, guid: ff433a616fd15734886162bbf81e6de1, type: 3}
-  <FrameSpanViewTemplate>k__BackingField: {fileID: 9197481963319205126, guid: 9ef8c91694334502a5a2787a70057ec8, type: 3}
-  <MarchingLineColorA>k__BackingField:
+  _globalTimeLoop: 1
+  _localTimeLoop: 1
+  _rotationDisplayUnit: 1
+  _vector2FieldsTemplate: {fileID: 9197481963319205126, guid: fd2b59dee7686e14989e85fc30c1fe8d, type: 3}
+  _floatValueViewTemplate: {fileID: 9197481963319205126, guid: baec4258b89bc6c42a8db0bf66067244, type: 3}
+  _vector2ValueViewTemplate: {fileID: 9197481963319205126, guid: 721096b5a4e267c45be137b2ea9b2af1, type: 3}
+  _alignmentValueViewTemplate: {fileID: 9197481963319205126, guid: 8ae7a08e4a3a7f144b0de48f9ff1c1c7, type: 3}
+  _alignmentPresetsViewTemplate: {fileID: 9197481963319205126, guid: 79333a72efd0ed545ac2cf29747c285c, type: 3}
+  _vector3ValueViewTemplate: {fileID: 9197481963319205126, guid: 66c2abd0750025f4490f103cf9d31240, type: 3}
+  _color4ValueViewTemplate: {fileID: 9197481963319205126, guid: e40b1fcd793131244bb0ebae418dd421, type: 3}
+  _color3ValueViewTemplate: {fileID: 9197481963319205126, guid: 87ea6ffcadb0a0f4a8701bd524d99701, type: 3}
+  _colorWheelViewTemplate: {fileID: 9197481963319205126, guid: 9be05b378de713b498dbafc01cb9ba60, type: 3}
+  _audioEffectSliderTemplate: {fileID: 9197481963319205126, guid: 384be6cbe3d0753409bbdad4bb5e0a97, type: 3}
+  _audioEffectToggleTemplate: {fileID: 9197481963319205126, guid: ff433a616fd15734886162bbf81e6de1, type: 3}
+  _frameSpanViewTemplate: {fileID: 9197481963319205126, guid: 9ef8c91694334502a5a2787a70057ec8, type: 3}
+  _marchingLineColorA:
     x: 0
     y: 0
     z: 0
     w: 1
-  <MarchingLineColorB>k__BackingField:
+  _marchingLineColorB:
     x: 1
     y: 1
     z: 1
     w: 1
-  <MarchingLineSpeed>k__BackingField: 1.5
-  <MarchingLinePoolCapacity>k__BackingField: 32
-  <InframeCameraLineThickness>k__BackingField: 0.25
-  <InframeCameraLineStepLength>k__BackingField: 0.5
-  <InframeSelectionLineThickness>k__BackingField: 0.05
-  <InframeSelectionLineStepLength>k__BackingField: 0.25
-  <ColliderVertexHandleRadius>k__BackingField: 6
-  <ColliderDimColor>k__BackingField: {r: 0.6, g: 0.6, b: 0.6, a: 1}
-  <ColliderSelectedColor>k__BackingField: {r: 1, g: 0.85, b: 0.2, a: 1}
-  <ColliderPreviewFillColor>k__BackingField: {r: 0.6, g: 0.6, b: 0.6, a: 0.35}
-  <SelectorCurrentColor>k__BackingField: {r: 1, g: 0.85, b: 0.2, a: 1}
-  <SelectorCurrentBorderWidth>k__BackingField: 3
-  <ColliderPointColors>k__BackingField:
-  - {r: 0.95, g: 0.3, b: 0.3, a: 1}
-  - {r: 0.35, g: 0.9, b: 0.35, a: 1}
-  - {r: 0.35, g: 0.55, b: 1, a: 1}
-  <CurvePointHandleRadius>k__BackingField: 6
-  <CurvePointColor>k__BackingField: {r: 0.6, g: 0.6, b: 0.6, a: 1}
-  <CurveSelectedPointColor>k__BackingField: {r: 1, g: 0.85, b: 0.2, a: 1}
-  <CurveLineColor>k__BackingField: {r: 0.35, g: 0.75, b: 1, a: 1}
-  <CurveLineWidth>k__BackingField: 2
-  <GradientBarHeight>k__BackingField: 40
-  <GradientStopHandleRadius>k__BackingField: 6
-  <GizmoAxisXColor>k__BackingField: {r: 0.85, g: 0.25, b: 0.25, a: 1}
-  <GizmoAxisYColor>k__BackingField: {r: 0.35, g: 0.85, b: 0.35, a: 1}
-  <GizmoRotationColor>k__BackingField: {r: 0.35, g: 0.55, b: 1, a: 1}
-  <GizmoCenterColor>k__BackingField: {r: 1, g: 1, b: 1, a: 0.35}
-  <GizmoAnchorMinColor>k__BackingField: {r: 0.3, g: 0.8, b: 0.9, a: 1}
-  <GizmoAnchorMaxColor>k__BackingField: {r: 0.95, g: 0.55, b: 0.15, a: 1}
-  <GizmoReserveGradient>k__BackingField:
+  _marchingLineSpeed: 1.5
+  _marchingLinePoolCapacity: 32
+  _inframeCameraLineThickness: 0.25
+  _inframeCameraLineStepLength: 0.5
+  _inframeSelectionLineThickness: 0.05
+  _inframeSelectionLineStepLength: 0.25
+  _shapePointHandleRadius: 6
+  _shapeDimColor: {r: 0.6, g: 0.6, b: 0.6, a: 1}
+  _shapeSelectedColor: {r: 1, g: 0.85, b: 0.2, a: 1}
+  _shapeEdgeColor: {r: 0.8, g: 0.8, b: 0.85, a: 1}
+  _shapeTriangleFillColor: {r: 0.35, g: 0.55, b: 1, a: 0.28}
+  _shapeInvalidColor: {r: 0.95, g: 0.35, b: 0.3, a: 1}
+  _shapeGridSnapStep: 0.05
+  _shapePreviewFillColor: {r: 0.6, g: 0.6, b: 0.6, a: 0.35}
+  _selectorCurrentColor: {r: 1, g: 0.85, b: 0.2, a: 1}
+  _selectorCurrentBorderWidth: 3
+  _curvePointHandleRadius: 6
+  _curvePointColor: {r: 0.6, g: 0.6, b: 0.6, a: 1}
+  _curveSelectedPointColor: {r: 1, g: 0.85, b: 0.2, a: 1}
+  _curveLineColor: {r: 0.35, g: 0.75, b: 1, a: 1}
+  _curveLineWidth: 2
+  _gradientBarHeight: 40
+  _gradientStopHandleRadius: 6
+  _gizmoAxisXColor: {r: 0.85, g: 0.25, b: 0.25, a: 1}
+  _gizmoAxisYColor: {r: 0.35, g: 0.85, b: 0.35, a: 1}
+  _gizmoRotationColor: {r: 0.35, g: 0.55, b: 1, a: 1}
+  _gizmoCenterColor: {r: 1, g: 1, b: 1, a: 0.35}
+  _gizmoAnchorMinColor: {r: 0.3, g: 0.8, b: 0.9, a: 1}
+  _gizmoAnchorMaxColor: {r: 0.95, g: 0.55, b: 0.15, a: 1}
+  _gizmoReserveGradient:
     serializedVersion: 2
     key0: {r: 1, g: 1, b: 1, a: 1}
     key1: {r: 1, g: 1, b: 1, a: 1}
@@ -257,14 +257,14 @@ MonoBehaviour:
     m_ColorSpace: -1
     m_NumColorKeys: 2
     m_NumAlphaKeys: 2
-  <GizmosSnapConfig>k__BackingField:
+  _gizmosSnapConfig:
     positionStep: 0.25
     rotationDegreesStep: 15
     rotationRadiansStep: 0.2617994
     scaleStep: 0.1
     anchorPivotStep: 0.5
-  <GizmoScaleModifier>k__BackingField: 1
-  <GizmosHitTestConfig>k__BackingField:
+  _gizmoScaleModifier: 1
+  _gizmosHitTestConfig:
     hitSizeOffset:
       x: 3
       y: 3

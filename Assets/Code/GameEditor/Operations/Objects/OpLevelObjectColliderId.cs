@@ -6,17 +6,17 @@ using BH.SDK.Models.Primitives;
 
 namespace BH.GameEditor.Operations.Objects
 {
-    // Custom LevelEditorOperation (not EditObjectOperation<ColliderId, ShapeObject>) because
-    // applying the new ColliderId also needs to update levelState.ShapeInstances.Colliders in
-    // lockstep with the model's own ColliderId field - see ApplyState below.
+    // Custom LevelEditorOperation (not EditObjectOperation<ShapeId, ShapeObject>) because
+    // applying the new ShapeId also needs to update levelState.ShapeInstances.Colliders in
+    // lockstep with the model's own ShapeId field - see ApplyState below.
     public class OpLevelObjectColliderId : LevelEditorOperation, IObjectTargetedOperation
     {
         public override string OperationNameKey => "op_level_object_collider_id";
 
         public ObjectId ObjectId { get; private set; } = ObjectId.Null;
         ObjectId IObjectTargetedOperation.TargetObjectId => ObjectId;
-        private ColliderId _value;
-        private ColliderId _cachedValue;
+        private ShapeId _value;
+        private ShapeId _cachedValue;
 
         // See EditObjectOperation's own doc comment on RecordModification - a direct-scope edit on
         // a materialized Prefab child needs the same per-instance override treatment as any
@@ -25,7 +25,7 @@ namespace BH.GameEditor.Operations.Objects
         private ModificationKey _modifiedKey;
         private Modification _cachedModification;
 
-        public void Init(ObjectId objectId, ColliderId value)
+        public void Init(ObjectId objectId, ShapeId value)
         {
             ObjectId = objectId;
             _value = value;
@@ -33,8 +33,8 @@ namespace BH.GameEditor.Operations.Objects
         public override void Reset()
         {
             ObjectId = ObjectId.Null;
-            _value = ColliderId.Null;
-            _cachedValue = ColliderId.Null;
+            _value = ShapeId.Null;
+            _cachedValue = ShapeId.Null;
 
             _modifiedPlacement = null;
             _modifiedKey = default;

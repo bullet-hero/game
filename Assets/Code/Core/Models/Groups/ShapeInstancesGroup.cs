@@ -1,6 +1,5 @@
-﻿using System;
+using System;
 using System.Linq;
-using BH.Core.Models.Instances;
 using BH.Core.Models.KeyStates;
 using BH.Core.Services.Registries;
 using BH.Core.Utils;
@@ -18,16 +17,15 @@ namespace BH.Core.Models.Groups
 {
     public struct ShapeInstancesGroup : IDisposable
     {
+        // Two ShapeId maps, because a ShapeObject answers two independent questions with the same
+        // kind of value: Shapes is what it draws, Colliders is what it hits. Neither derives from
+        // the other - see ShapeObject in the SDK.
+
+        public NativeHashMap<ObjectId, ShapeId> Shapes;
+        public NativeHashMap<ObjectId, ShapeId> Colliders;
         public NativeHashMap<ObjectId, TextureResourceId> Textures;
-        public NativeHashMap<ObjectId, ColliderId> Colliders;
         public NativeListedHashMap<ObjectId, Color4X4KeyState> ColorStates;
         public NativeListedHashMap<ObjectId, Float4KeyState> UVStates;
-        
-        // Four maps keyed by the same texture resource id, because that one integer is what the
-        // whole render path resolves from: which material (per render path), which baked mesh,
-        // which atlas rect, and whether the art in it is opaque. Anything without baked geometry -
-        // every user-imported image - resolves to the shared quad, which is why the quad path never
-        // goes away.
 
         /// <summary> Per-object opaque verdict - see ShapeShaderResolver. Written here rather than
         /// derived per frame because the pool an object lives in is fixed for its whole lifetime,
@@ -36,9 +34,17 @@ namespace BH.Core.Models.Groups
         /// to keep this current. </summary>
         public NativeHashMap<ObjectId, bool> Shaders;
 
+        // Geometry is keyed by SHAPE and appearance by TEXTURE, and that separation is the point of
+        // the split: a triangle mesh painted with a user's PNG is now expressible, where before the
+        // mesh was implied by the texture and the two could never disagree. Both tiers (game
+        // presets, level resources) land in the same map, so nothing downstream knows which is
+        // which - and a shape with no registered mesh is simply not drawn.
+
+        /// <summary> Baked or runtime-built mesh per shape id. </summary>
+        public NativeHashMap<ShapeId, int> ShapeId2MeshId;
+
         public NativeHashMap<TextureResourceId, int> ResourceId2MaterialId;
         public NativeHashMap<TextureResourceId, int> ResourceId2MaterialIdOpaque;
-        public NativeHashMap<TextureResourceId, int> ResourceId2MeshId;
         public NativeHashMap<TextureResourceId, float4> ResourceId2DefaultUV;
 
         /// <summary> Is this texture's art fully opaque? Built-ins answer from the bake; a user
@@ -76,36 +82,43 @@ namespace BH.Core.Models.Groups
                 .Select(color => new Color4X4KeyState(color, framerate));
             var uvStates = shapeObject.UVs
                 .Select(uv => new Float4KeyState(uv, framerate));
-            
-            Textures.Add(shapeObject.ObjectId, shapeObject.TextureResourceId);
+
+            Shapes.Add(shapeObject.ObjectId, shapeObject.ShapeId);
             Colliders.Add(shapeObject.ObjectId, shapeObject.ColliderId);
+            Textures.Add(shapeObject.ObjectId, shapeObject.TextureResourceId);
             ColorStates.AddRange(shapeObject.ObjectId, color4X4States, shapeObject.Colors.Count);
             UVStates.AddRange(shapeObject.ObjectId, uvStates, shapeObject.UVs.Count);
         }
+
         // An inframe object carries no ShapeObject to resolve a verdict from, so the caller states
         // it. The default is transparent because that is what every editor overlay needs - gizmo
         // handles, selection borders and marching ants are all drawn on alpha - and a caller that
         // asks for opaque is asserting the same thing ShapeShaderResolver would have to prove:
         // every alpha it draws with is 1. Nothing re-checks that here.
+        //
+        // Collision stays Null for every overlay: a gizmo handle the player could be killed by would
+        // be a bug rather than a feature.
 
         /// <summary> Adds one editor/menu-owned object with a single flat colour. </summary>
-        public void AddInframe(ObjectId objectId, TextureResourceId textureResourceId, float4 color,
-            bool opaque = false)
+        public void AddInframe(ObjectId objectId, ShapeId shapeId, TextureResourceId textureResourceId,
+            float4 color, bool opaque = false)
         {
             Shaders.Add(objectId, opaque);
+            Shapes.Add(objectId, shapeId);
+            Colliders.Add(objectId, ShapeId.Null);
             Textures.Add(objectId, textureResourceId);
-            Colliders.Add(objectId, ColliderId.Null); // collision supported only for core textures
             var colorState = Color4X4KeyState.GetDefault(color);
             ColorStates.Add(objectId, colorState);
             UVStates.AddRange(objectId);
         }
         /// <summary> Adds one editor/menu-owned object with a per-corner colour matrix. </summary>
-        public void AddInframe(ObjectId objectId, TextureResourceId textureResourceId, float4x4 colors,
-            bool opaque = false)
+        public void AddInframe(ObjectId objectId, ShapeId shapeId, TextureResourceId textureResourceId,
+            float4x4 colors, bool opaque = false)
         {
             Shaders.Add(objectId, opaque);
+            Shapes.Add(objectId, shapeId);
+            Colliders.Add(objectId, ShapeId.Null);
             Textures.Add(objectId, textureResourceId);
-            Colliders.Add(objectId, ColliderId.Null); // collision supported only for core textures
             var colorState = Color4X4KeyState.GetDefault(colors);
             ColorStates.Add(objectId, colorState);
             UVStates.AddRange(objectId);
@@ -113,8 +126,9 @@ namespace BH.Core.Models.Groups
         public void Remove(ObjectId objectId)
         {
             Shaders.Remove(objectId);
-            Textures.Remove(objectId);
+            Shapes.Remove(objectId);
             Colliders.Remove(objectId);
+            Textures.Remove(objectId);
             ColorStates.Remove(objectId);
             UVStates.Remove(objectId);
         }
@@ -123,11 +137,19 @@ namespace BH.Core.Models.Groups
             ShapeMeshRegistry shapeMeshRegistry)
         {
             foreach (var textureResourceId in levelResources.Textures.Keys)
-                AddTexture(textureResourceId, textureRegistry, shapeMeshRegistry);
+                AddTexture(textureResourceId, textureRegistry);
+
+            foreach (var shapeId in levelResources.CompositeShapes.Keys)
+                AddShape(shapeId, shapeMeshRegistry);
         }
         public void AddGameDefined(GameResources gameResources, TextureRegistry textureRegistry,
             ShapeMeshRegistry shapeMeshRegistry)
         {
+            // The "no texture" entry is registered like any other, so an object drawing a bare
+            // tinted shape - every editor overlay, most of the avatar - resolves its material
+            // through exactly the same lookup a textured object does.
+            AddTexture(TextureResourceId.Null, textureRegistry);
+
             for (var textureResourceIndex = 0; textureResourceIndex < gameResources.TexturePresetsCount; textureResourceIndex++)
             {
                 var textureResourceId = GameResources.GetTextureResourceId(textureResourceIndex);
@@ -136,45 +158,55 @@ namespace BH.Core.Models.Groups
                 var defaultUV = textureRegistry.GetTextureUV(textureResourceId);
                 ResourceId2MaterialId.Add(textureResourceId, (int)materialId.value);
                 ResourceId2MaterialIdOpaque.Add(textureResourceId, (int)materialIdOpaque.value);
-                ResourceId2MeshId.Add(textureResourceId, shapeMeshRegistry.GetMeshId(textureResourceId));
                 ResourceId2DefaultUV.Add(textureResourceId, defaultUV);
                 ResourceId2TextureOpaque.Add(textureResourceId, gameResources.ShapeMeshes != null
                     && gameResources.ShapeMeshes.IsTextureOpaque(textureResourceIndex));
+            }
+
+            foreach (var shapeScriptable in gameResources.CompositeShapes)
+            {
+                if (shapeScriptable == null) continue;
+                AddShape(shapeScriptable.ShapeId, shapeMeshRegistry);
             }
         }
         public void RemoveUserDefined(LevelResources levelResources)
         {
             foreach (var textureResourceId in levelResources.Textures.Keys)
                 RemoveTexture(textureResourceId);
+
+            foreach (var shapeId in levelResources.CompositeShapes.Keys)
+                RemoveShape(shapeId);
         }
         public void RemoveGameDefined(GameResources gameResources)
         {
+            RemoveTexture(TextureResourceId.Null);
+
             for (var textureResourceIndex = 0; textureResourceIndex < gameResources.TexturePresetsCount; textureResourceIndex++)
             {
                 var textureResourceId = GameResources.GetTextureResourceId(textureResourceIndex);
-                ResourceId2MaterialId.Remove(textureResourceId);
-                ResourceId2MaterialIdOpaque.Remove(textureResourceId);
-                ResourceId2MeshId.Remove(textureResourceId);
-                ResourceId2DefaultUV.Remove(textureResourceId);
-                ResourceId2TextureOpaque.Remove(textureResourceId);
+                RemoveTexture(textureResourceId);
+            }
+
+            foreach (var shapeScriptable in gameResources.CompositeShapes)
+            {
+                if (shapeScriptable == null) continue;
+                RemoveShape(shapeScriptable.ShapeId);
             }
         }
         public void ClearTextures()
         {
             ResourceId2MaterialId.Clear();
             ResourceId2MaterialIdOpaque.Clear();
-            ResourceId2MeshId.Clear();
             ResourceId2DefaultUV.Clear();
             ResourceId2TextureOpaque.Clear();
+            ShapeId2MeshId.Clear();
         }
 
-        public void AddTexture(TextureResourceId textureResourceId, TextureRegistry textureRegistry,
-            ShapeMeshRegistry shapeMeshRegistry)
+        public void AddTexture(TextureResourceId textureResourceId, TextureRegistry textureRegistry)
         {
             if (!textureRegistry.Indexes.TryGetValue(textureResourceId, out var entry)) return;
             ResourceId2MaterialId.Add(textureResourceId, (int)entry.Transparent.value);
             ResourceId2MaterialIdOpaque.Add(textureResourceId, (int)entry.Opaque.value);
-            ResourceId2MeshId.Add(textureResourceId, shapeMeshRegistry.GetMeshId(textureResourceId));
             ResourceId2DefaultUV.Add(textureResourceId, entry.UV);
             ResourceId2TextureOpaque.Add(textureResourceId, IsFormatOpaque(entry.Texture));
         }
@@ -183,41 +215,65 @@ namespace BH.Core.Models.Groups
         {
             ResourceId2MaterialId.Remove(textureResourceId);
             ResourceId2MaterialIdOpaque.Remove(textureResourceId);
-            ResourceId2MeshId.Remove(textureResourceId);
             ResourceId2DefaultUV.Remove(textureResourceId);
             ResourceId2TextureOpaque.Remove(textureResourceId);
         }
 
-        /// <summary> The one opacity question a user texture answers for free: a format with no
-        /// alpha channel cannot be transparent anywhere. Anything else answers no. </summary>
-        private static bool IsFormatOpaque(Texture texture)
-            => texture != null && !GraphicsFormatUtility.HasAlphaChannel(texture.graphicsFormat);
+        // The shape counterparts of AddTexture/RemoveTexture, and what lets the in-game editor add
+        // or edit a shape on an already-open level: a mesh registered after load reaches the render
+        // path only through this map. Written through the indexer rather than Add, since a resync
+        // re-registers an id that is already present.
 
-        public ShapeInstancesGroup(int instancesCapacity, int keyframesCapacity, int texturePresetsCount)
+        public void AddShape(ShapeId shapeId, ShapeMeshRegistry shapeMeshRegistry)
         {
+            if (!shapeId.IsEnabled()) return;
+            if (!shapeMeshRegistry.TryGetMeshId(shapeId, out var meshId)) return;
+            ShapeId2MeshId[shapeId] = meshId;
+        }
+        public void UpdateShape(ShapeId shapeId, ShapeMeshRegistry shapeMeshRegistry)
+        {
+            RemoveShape(shapeId);
+            AddShape(shapeId, shapeMeshRegistry);
+        }
+        public void RemoveShape(ShapeId shapeId)
+        {
+            ShapeId2MeshId.Remove(shapeId);
+        }
+
+        /// <summary> The one opacity question a user texture answers for free: a format with no
+        /// alpha channel cannot be transparent anywhere. The "no image" entry has no texture at all,
+        /// so nothing can make it transparent either - it counts as opaque. </summary>
+        private static bool IsFormatOpaque(Texture texture)
+            => texture == null || !GraphicsFormatUtility.HasAlphaChannel(texture.graphicsFormat);
+
+        public ShapeInstancesGroup(int instancesCapacity, int keyframesCapacity, int texturePresetsCount,
+            int shapeCapacity)
+        {
+            Shapes = new NativeHashMap<ObjectId, ShapeId>(instancesCapacity, Allocator.Persistent);
+            Colliders = new NativeHashMap<ObjectId, ShapeId>(instancesCapacity, Allocator.Persistent);
             Textures = new NativeHashMap<ObjectId, TextureResourceId>(instancesCapacity, Allocator.Persistent);
-            Colliders = new NativeHashMap<ObjectId, ColliderId>(instancesCapacity, Allocator.Persistent);
             ColorStates = new NativeListedHashMap<ObjectId, Color4X4KeyState>(instancesCapacity, keyframesCapacity, Allocator.Persistent);
             UVStates = new NativeListedHashMap<ObjectId, Float4KeyState>(instancesCapacity, keyframesCapacity, Allocator.Persistent);
-            
+
             Shaders = new NativeHashMap<ObjectId, bool>(instancesCapacity, Allocator.Persistent);
+            ShapeId2MeshId = new NativeHashMap<ShapeId, int>(shapeCapacity, Allocator.Persistent);
             ResourceId2MaterialId = new NativeHashMap<TextureResourceId, int>(texturePresetsCount, Allocator.Persistent);
             ResourceId2MaterialIdOpaque = new NativeHashMap<TextureResourceId, int>(texturePresetsCount, Allocator.Persistent);
-            ResourceId2MeshId = new NativeHashMap<TextureResourceId, int>(texturePresetsCount, Allocator.Persistent);
             ResourceId2DefaultUV = new NativeHashMap<TextureResourceId, float4>(texturePresetsCount, Allocator.Persistent);
             ResourceId2TextureOpaque = new NativeHashMap<TextureResourceId, bool>(texturePresetsCount, Allocator.Persistent);
         }
         public void Dispose()
         {
-            Textures.Dispose();
+            Shapes.Dispose();
             Colliders.Dispose();
+            Textures.Dispose();
             ColorStates.Dispose();
             UVStates.Dispose();
-            
+
             Shaders.Dispose();
+            ShapeId2MeshId.Dispose();
             ResourceId2MaterialId.Dispose();
             ResourceId2MaterialIdOpaque.Dispose();
-            ResourceId2MeshId.Dispose();
             ResourceId2DefaultUV.Dispose();
             ResourceId2TextureOpaque.Dispose();
         }

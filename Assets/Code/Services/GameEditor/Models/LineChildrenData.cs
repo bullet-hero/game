@@ -39,7 +39,7 @@ namespace BH.Services.GameEditor.Models
             LevelStateBuilder builder, ref LevelState levelState)
         {
             builder.AddInframeShape(ObjectId, parentId, true,
-                TextureResourceId.Square, BuildTransform(pointA, pointB, thickness, ValueRules.MaxLayer), color, ref levelState);
+                ShapeId.Square, BuildTransform(pointA, pointB, thickness, ValueRules.MaxLayer), color, ref levelState);
         }
         public void Destroy(LevelStateBuilder builder, ref LevelState levelState)
         {

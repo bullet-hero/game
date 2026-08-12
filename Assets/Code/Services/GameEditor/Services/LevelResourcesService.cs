@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -94,8 +94,7 @@ namespace BH.Services.GameEditor.Services
             // re-syncing ResourceId2MaterialId/ResourceId2DefaultUV here, BuildInstancesJob would
             // keep reading the now-unregistered material id every frame (see TextureRegistry.Register
             // and ShapeInstancesGroup's own doc comment).
-            _gameData.LevelState.ShapeInstances.AddTexture(textureResourceId, _registryManager.Textures,
-                _registryManager.ShapeMeshes);
+            _gameData.LevelState.ShapeInstances.AddTexture(textureResourceId, _registryManager.Textures);
             // AddTexture restores this texture's opacity entry, which is an input of every Auto
             // verdict resolved against it. The objects themselves were last resolved while the entry
             // was missing (or against the previous image), so without this they keep whatever path

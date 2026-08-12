@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 158cd93e63094c07a0840e10969bdef2, type: 3}
   m_Name: 42_maximize_002
   m_EditorClassIdentifier: Core::BH.Core.Models.Scriptables.AudioResourceScriptable
-  <AudioResourceId>k__BackingField:
+  _audioResourceId:
     value: 42
-  <Clip>k__BackingField: {fileID: 8300000, guid: bba01bf60516e4a4c9e5784596ebe9f7, type: 3}
-  <Group>k__BackingField: {fileID: 11400000, guid: 0f153b43097c0564cba11e67bc624e82, type: 2}
+  _clip: {fileID: 8300000, guid: bba01bf60516e4a4c9e5784596ebe9f7, type: 3}
+  _group: {fileID: 11400000, guid: 0f153b43097c0564cba11e67bc624e82, type: 2}

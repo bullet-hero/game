@@ -56,7 +56,7 @@ touching level load/save or the runtime data model, it's the map of which SDK ty
   type-erased; `ResourceManager.Get*` unboxes.
 - **Services/Registries/** — in-memory id ↔ engine-object lookup tables (see "Registries" below).
 - **Editor/** — the layer's own Unity Editor tooling, in its **own assembly** (`Core.Editor.asmdef`,
-  `includePlatforms: Editor`): `ShapeMeshBaker` (turns the 80 `CompositeColliderShapeScriptable`
+  `includePlatforms: Editor`): `ShapeMeshBaker` (turns the 80 `CompositeShapeScriptable`
   assets + the atlas into `ShapeMeshLibraryScriptable`'s baked meshes/opacity flags) and
   `ShapeMeshLibraryScriptableEditor`. It is the only Editor-only code that lives inside a runtime
   layer's folder — everything else Editor-shaped sits in `Services/UnityEditor`.
@@ -124,7 +124,7 @@ touching level load/save or the runtime data model, it's the map of which SDK ty
   build them inline in jobs.
 - **Models/Scriptables/** — author-configured `ScriptableObject` presets consumed by `GameResources`:
   `FontResourceScriptable`/`AudioResourceScriptable`/`AudioResourceGroupScriptable` (game-defined
-  resource + its `*ResourceId`), `CompositeColliderShapeScriptable` (one shape's geometry in
+  resource + its `*ResourceId`), `CompositeShapeScriptable` (one shape's geometry in
   **indexed** form — `float2[] Vertices` + `int[] Indices` + `VisualPivot` — authored in the Unity
   Editor via `CompositeShapeUtils` from `Unity.U2D.Physics.PhysicsComposer`, never at runtime; the
   contiguous `Triangles` soup collision wants is expanded from it on read, so the collision layout
@@ -234,9 +234,10 @@ mutated in place as levels open/close. It's a flat bag of `Group` sub-structs, e
   consumers.
 - `Audio` (`AudioGroup`) — one `AudioInstance` + optional `AudioEffectsInstance` per `AudioId`, plus
   keyframed volume/stereo-pan.
-- `Colliders` (`ColliderGroup`) — `NativeListedHashMap<ColliderId, TriangleColliderState>`, shared
-  by both game-defined (`GameResources.CompositeShapes`) and level-defined
-  (`srcLevel.Resources.CompositeShapes`) composite collider shapes — see `LevelStateBuilder.AddColliders`.
+- `CompositeShapes` (`CompositeShapeGroup`) — `NativeListedHashMap<ShapeId, TriangleShapeState>`,
+  shared by both game-defined (`GameResources.CompositeShapes`) and level-defined
+  (`srcLevel.Resources.CompositeShapes`) shapes — see `LevelStateBuilder.AddCompositeShapes`. Only
+  collision reads it; a mesh is an engine object and lives in `ShapeMeshRegistry` instead.
 
 **Every Group follows the same shape**: a constructor taking capacities that allocates every
 `NativeCollection` with `Allocator.Persistent`, an `Add`/`AddDefault` (+ `AddInframe` where
@@ -256,11 +257,26 @@ keyframe list — see `ObjectId.IsInframe()`.
 A `ShapeObject` is no longer a textured quad. Each of the 80 built-in shapes carries **real
 geometry**, and the render path it takes is a per-object decision made once, at load.
 
-- **One authored asset, two consumers.** `CompositeColliderShapeScriptable` stores the shape
+- **One authored asset, two consumers.** `CompositeShapeScriptable` stores the shape
   **indexed** (`Vertices` + `Indices` + `VisualPivot`). Rendering wants that form directly;
-  collision wants contiguous triples, so `ColliderGroup` expands it through
+  collision wants contiguous triples, so `CompositeShapeGroup` expands it through
   `ShapeMeshUtils.ExpandTriangles` at load and the vendored collision package sees exactly the
-  layout it always did. `ShapeMeshUtils` is the whole conversion surface and is pure/testable:
+  layout it always did.
+- **Coordinates are AUTHORED everywhere, and nothing re-centres them.** The mesh, the collision
+  soup and the editor's preview are all built from the same stored numbers, so they agree because
+  they are the same data rather than because three call sites apply the same transform. A preset
+  reaching past `[-0.5, 0.5]` is intentional (31 of the 80 do, up to 0.577): where a shape sits
+  inside its object is the object's **pivot against the quad bounds**, not a property of the
+  geometry. Centring the mesh on its own bounding box was tried and moved every one of those presets
+  off their authored reference points — `ShapeMeshUtils.GetNormalization` survives only as the
+  baker's atlas-coverage *measurement* and is applied to nothing. `VisualPivot` is likewise an
+  authoring hint with no consumer in either path — do not wire render correctness to it.
+- **Geometry is keyed by SHAPE, appearance by TEXTURE.** `ShapeInstancesGroup.ShapeId2MeshId` holds
+  the mesh per `ShapeId` (built-ins from the bake, level shapes built at load by
+  `ShapeMeshRegistry.RegisterUserDefined`); the `ResourceId2*` maps stay keyed by texture. The mesh
+  used to be implied by the texture, which is what made "a triangle painted with my own PNG"
+  inexpressible. An unresolvable `ShapeId` draws NOTHING rather than falling back to a quad — a
+  substitute square would hide the bug behind plausible output. `ShapeMeshUtils` is the whole conversion surface and is pure/testable:
   `BuildIndexed` (soup → indexed, used by the baker), `ExpandTriangles` (indexed → soup),
   `CreateMesh`, `CountBackFacing` (a flipped triangle vanishes under `Cull Back`, so winding is
   asserted, not assumed), `GetNormalization`, `SignedDoubleArea`. The mesh carries **no UV

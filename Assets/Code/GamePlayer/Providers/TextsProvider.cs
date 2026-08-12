@@ -309,7 +309,7 @@ namespace BH.GamePlayer.Providers
 
                 // Textures have honoured this since they were written; text never did, so a text
                 // object switched invisible - or one whose parent was - kept rendering.
-                if (!state.FrameInstances.GlobalVisibleMasks[instanceIndex])
+                if (!state.FrameInstances.GlobalActiveMasks[instanceIndex])
                 {
                     text.SetText(_output.GetPage(textIndex), _output.GetOffsetInPage(textIndex), 0);
                     continue;

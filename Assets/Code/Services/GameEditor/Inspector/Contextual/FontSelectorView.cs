@@ -16,7 +16,7 @@ namespace BH.Services.GameEditor.Inspector.Contextual
     /// <summary>
     /// Modal font picker - a vertical list of (name, id) rows, split into Game-defined
     /// (GameResources.FontPresets) and User-defined (the current level's Resources.Fonts) groups,
-    /// same Game-defined-then-User-defined split as TextureSelectorView/ColliderSelectorView.
+    /// same Game-defined-then-User-defined split as TextureSelectorView/ShapeSelectorView.
     /// Game-defined rows show RegistryManager.Fonts' registered UniTextFont asset name; user-defined
     /// rows show ResourceManager.GetUri instead, since that's the identifier the level author
     /// actually recognizes (the asset name is just whatever the imported file happened to be called).

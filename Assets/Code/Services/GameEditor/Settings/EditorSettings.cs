@@ -1,4 +1,4 @@
-﻿using BH.Services.GameEditor.Services;
+using BH.Services.GameEditor.Services;
 using BH.Services.GameEditor.Timelines;
 using BH.Services.GameEditor.Timelines.Drawers;
 using BH.Services.GameEditor.Timelines.Utils;
@@ -16,215 +16,320 @@ namespace BH.Services.GameEditor.Settings
         fileName = nameof(EditorSettings))]
     public class EditorSettings : ScriptableObject
     {
-        [field: Header("UI")]
-        [field: SerializeField] public float DirtyFieldDelay { get; private set; } = 1f;
-        [field: SerializeField] public VisualTreeAsset LevelPreviewTemplate { get; private set; }
-        [field: SerializeField] public float LeftWidthPercent { get; private set; } = 25f;
-        [field: SerializeField] public float RightWidthPercent { get; private set; } = 25f;
-        [field: SerializeField] public float BottomHeightPercent { get; private set; } = 50f;
-        [field: SerializeField] public Texture2D PlayEnable { get; private set; }
-        [field: SerializeField] public Texture2D PlayDisable { get; private set; }
+        [Header("UI")]
+        [SerializeField] private float _dirtyFieldDelay = 1f;
+        public float DirtyFieldDelay => _dirtyFieldDelay;
+        [SerializeField] private VisualTreeAsset _levelPreviewTemplate;
+        public VisualTreeAsset LevelPreviewTemplate => _levelPreviewTemplate;
+        [SerializeField] private float _leftWidthPercent = 25f;
+        public float LeftWidthPercent => _leftWidthPercent;
+        [SerializeField] private float _rightWidthPercent = 25f;
+        public float RightWidthPercent => _rightWidthPercent;
+        [SerializeField] private float _bottomHeightPercent = 50f;
+        public float BottomHeightPercent => _bottomHeightPercent;
+        [SerializeField] private Texture2D _playEnable;
+        public Texture2D PlayEnable => _playEnable;
+        [SerializeField] private Texture2D _playDisable;
+        public Texture2D PlayDisable => _playDisable;
         // Shown when EditorAudioMuteService.Muted is true/false respectively - see the
         // "editor-mute" button in EditorView.
-        [field: SerializeField] public Texture2D EditorMuteEnable { get; private set; }
-        [field: SerializeField] public Texture2D EditorMuteDisable { get; private set; }
-        [field: SerializeField] public VisualTreeAsset ConsoleMessageTemplate { get; private set; }
-        [field: SerializeField] public VisualTreeAsset ParentSelectorItemTemplate { get; private set; }
-        [field: SerializeField] public VisualTreeAsset LevelResourceItemTemplate { get; private set; }
-        [field: SerializeField] public VisualTreeAsset AuthorItemTemplate { get; private set; }
-        [field: SerializeField] public VisualTreeAsset SourceItemTemplate { get; private set; }
-        [field: SerializeField] public VisualTreeAsset LevelColliderItemTemplate { get; private set; }
-        [field: SerializeField] public VisualTreeAsset LevelThemeItemTemplate { get; private set; }
-        [field: SerializeField] public VisualTreeAsset LevelEffectItemTemplate { get; private set; }
-        [field: SerializeField] public VisualTreeAsset ThemeLibraryItemTemplate { get; private set; }
-        [field: SerializeField] public VisualTreeAsset EffectLibraryItemTemplate { get; private set; }
-        [field: SerializeField] public VisualTreeAsset ColliderLibraryItemTemplate { get; private set; }
+        [SerializeField] private Texture2D _editorMuteEnable;
+        public Texture2D EditorMuteEnable => _editorMuteEnable;
+        [SerializeField] private Texture2D _editorMuteDisable;
+        public Texture2D EditorMuteDisable => _editorMuteDisable;
+        [SerializeField] private VisualTreeAsset _consoleMessageTemplate;
+        public VisualTreeAsset ConsoleMessageTemplate => _consoleMessageTemplate;
+        [SerializeField] private VisualTreeAsset _parentSelectorItemTemplate;
+        public VisualTreeAsset ParentSelectorItemTemplate => _parentSelectorItemTemplate;
+        [SerializeField] private VisualTreeAsset _levelResourceItemTemplate;
+        public VisualTreeAsset LevelResourceItemTemplate => _levelResourceItemTemplate;
+        [SerializeField] private VisualTreeAsset _authorItemTemplate;
+        public VisualTreeAsset AuthorItemTemplate => _authorItemTemplate;
+        [SerializeField] private VisualTreeAsset _sourceItemTemplate;
+        public VisualTreeAsset SourceItemTemplate => _sourceItemTemplate;
+        [SerializeField] private VisualTreeAsset _levelShapeItemTemplate;
+        public VisualTreeAsset LevelShapeItemTemplate => _levelShapeItemTemplate;
+        [SerializeField] private VisualTreeAsset _levelThemeItemTemplate;
+        public VisualTreeAsset LevelThemeItemTemplate => _levelThemeItemTemplate;
+        [SerializeField] private VisualTreeAsset _levelEffectItemTemplate;
+        public VisualTreeAsset LevelEffectItemTemplate => _levelEffectItemTemplate;
+        [SerializeField] private VisualTreeAsset _themeLibraryItemTemplate;
+        public VisualTreeAsset ThemeLibraryItemTemplate => _themeLibraryItemTemplate;
+        [SerializeField] private VisualTreeAsset _effectLibraryItemTemplate;
+        public VisualTreeAsset EffectLibraryItemTemplate => _effectLibraryItemTemplate;
+        [SerializeField] private VisualTreeAsset _shapeLibraryItemTemplate;
+        public VisualTreeAsset ShapeLibraryItemTemplate => _shapeLibraryItemTemplate;
         // NEW fields - null until the author assigns Assets/UI Toolkit/UXML/Utils/LevelPrefabItem.uxml
         // and PrefabLibraryItem.uxml to these two slots in the Inspector (a brand-new SerializeField
         // on an already-serialized asset picks up this C# default of null, not a resized-array
         // situation like ObjectTypeLogos - but a null VisualTreeAsset still needs to be assigned
         // manually, ListView.MakeItem would otherwise instantiate nothing).
-        [field: SerializeField] public VisualTreeAsset LevelPrefabItemTemplate { get; private set; }
-        [field: SerializeField] public VisualTreeAsset PrefabLibraryItemTemplate { get; private set; }
+        [SerializeField] private VisualTreeAsset _levelPrefabItemTemplate;
+        public VisualTreeAsset LevelPrefabItemTemplate => _levelPrefabItemTemplate;
+        [SerializeField] private VisualTreeAsset _prefabLibraryItemTemplate;
+        public VisualTreeAsset PrefabLibraryItemTemplate => _prefabLibraryItemTemplate;
         // NEW field - null until the author assigns Assets/UI Toolkit/UXML/Utils/ModificationItem.uxml
         // to this slot in the Inspector, same caveat as LevelPrefabItemTemplate/PrefabLibraryItemTemplate
         // above. Used by InspectorPrefabView's per-row Modifications list ("text" Label + "delete" Button).
-        [field: SerializeField] public VisualTreeAsset ModificationItemTemplate { get; private set; }
+        [SerializeField] private VisualTreeAsset _modificationItemTemplate;
+        public VisualTreeAsset ModificationItemTemplate => _modificationItemTemplate;
         // Assets/UI Toolkit/UXML/Utils/RuleIssueItem.uxml - one row of the Level Settings "Rules"
         // tab's findings list ("rule-key"/"rule-path"/"rule-value" Labels + a "rule-fix" Button),
         // same assign-it-in-the-Inspector caveat as the three slots above.
-        [field: SerializeField] public VisualTreeAsset RuleIssueItemTemplate { get; private set; }
-        [field: SerializeField] public float ConsoleMessageExistTime { get; private set; } = 3f;
+        [SerializeField] private VisualTreeAsset _ruleIssueItemTemplate;
+        public VisualTreeAsset RuleIssueItemTemplate => _ruleIssueItemTemplate;
+        [SerializeField] private float _consoleMessageExistTime = 3f;
+        public float ConsoleMessageExistTime => _consoleMessageExistTime;
         
-        [field: SerializeField] public Texture[] FrameHierarchyElementIcons { get; private set; } = new Texture[4];
-        [field: SerializeField] public Texture2D VisibleEnable { get; private set; }
-        [field: SerializeField] public Texture2D VisibleDisable { get; private set; }
-        [field: SerializeField] public Texture2D CollisionEnable { get; private set; }
-        [field: SerializeField] public Texture2D CollisionDisable { get; private set; }
+        [SerializeField] private Texture[] _frameHierarchyElementIcons = new Texture[4];
+        public Texture[] FrameHierarchyElementIcons => _frameHierarchyElementIcons;
+        [SerializeField] private Texture2D _visibleEnable;
+        public Texture2D VisibleEnable => _visibleEnable;
+        [SerializeField] private Texture2D _visibleDisable;
+        public Texture2D VisibleDisable => _visibleDisable;
+        [SerializeField] private Texture2D _collisionEnable;
+        public Texture2D CollisionEnable => _collisionEnable;
+        [SerializeField] private Texture2D _collisionDisable;
+        public Texture2D CollisionDisable => _collisionDisable;
         
         // FrameHierarchyType - IMPORTANT: bumped from 10 to 11 (added PrefabObject) - an ALREADY
         // SERIALIZED EditorSettings.asset keeps its old 10-element array until the author manually
         // resizes it to 11 in the Inspector and assigns a logo for the new PrefabObject slot, or
         // FrameHierarchyView throws IndexOutOfRangeException the moment a PrefabObject placement
         // appears in a level.
-        [field: SerializeField] public Texture2D[] ObjectTypeLogos { get; private set; } = new Texture2D[11];
+        [SerializeField] private Texture2D[] _objectTypeLogos = new Texture2D[11];
+        public Texture2D[] ObjectTypeLogos => _objectTypeLogos;
 
-        [field: Header("Timeline")]
-        [field: SerializeField] public BaseTimelineView.Config TimelineConfig { get; private set; } = BaseTimelineView.Config.Default;
+        [Header("Timeline")]
+        [SerializeField] private BaseTimelineView.Config _timelineConfig = BaseTimelineView.Config.Default;
+        public BaseTimelineView.Config TimelineConfig => _timelineConfig;
         // LevelTimelineView's Layer-range floor/ceiling shown before real level data arrives (and
         // the floor/ceiling real data still expands to fit, see LevelTimelineView.
         // RebuildFromLevelState) - separate from TimelineConfig.defaultMinLane/defaultMaxLane
         // (that struct's own generic scratch bounds, still used as-is by other lane-based
         // timelines like EventsTimelineConfig, whose lanes aren't Layer values at all).
-        [field: SerializeField] public int DefaultMinLayer { get; private set; } = 0;
-        [field: SerializeField] public int DefaultMaxLayer { get; private set; } = 10;
-        [field: SerializeField] public FrameLinesDrawer.Config FrameLinesDrawerConfig { get; private set; } = FrameLinesDrawer.Config.Default;
-        [field: SerializeField] public FrameTextDrawer.Config FrameTextDrawerConfig { get; private set; } = FrameTextDrawer.Config.Default;
-        [field: SerializeField] public LaneTextDrawer.Config LaneTextDrawerConfig { get; private set; } = LaneTextDrawer.Config.Default;
+        [SerializeField] private int _defaultMinLayer = 0;
+        public int DefaultMinLayer => _defaultMinLayer;
+        [SerializeField] private int _defaultMaxLayer = 10;
+        public int DefaultMaxLayer => _defaultMaxLayer;
+        [SerializeField] private FrameLinesDrawer.Config _frameLinesDrawerConfig = FrameLinesDrawer.Config.Default;
+        public FrameLinesDrawer.Config FrameLinesDrawerConfig => _frameLinesDrawerConfig;
+        [SerializeField] private FrameTextDrawer.Config _frameTextDrawerConfig = FrameTextDrawer.Config.Default;
+        public FrameTextDrawer.Config FrameTextDrawerConfig => _frameTextDrawerConfig;
+        [SerializeField] private LaneTextDrawer.Config _laneTextDrawerConfig = LaneTextDrawer.Config.Default;
+        public LaneTextDrawer.Config LaneTextDrawerConfig => _laneTextDrawerConfig;
         // Boundaries: one line at every Layer row's edge (including the two outer edges) - separates rows in LevelTimelineView.
-        [field: SerializeField] public LaneLinesDrawer.Config LaneLinesDrawerConfig { get; private set; } = LaneLinesDrawer.Config.DefaultBoundaries;
-        [field: SerializeField] public TimelineItemsDrawer.Config TimelineItemsDrawerConfig { get; private set; } = TimelineItemsDrawer.Config.Default;
-        [field: SerializeField] public TimeArrowDrawer.Config TimeArrowDrawerConfig { get; private set; } = TimeArrowDrawer.Config.Default;
+        [SerializeField] private LaneLinesDrawer.Config _laneLinesDrawerConfig = LaneLinesDrawer.Config.DefaultBoundaries;
+        public LaneLinesDrawer.Config LaneLinesDrawerConfig => _laneLinesDrawerConfig;
+        [SerializeField] private TimelineItemsDrawer.Config _timelineItemsDrawerConfig = TimelineItemsDrawer.Config.Default;
+        public TimelineItemsDrawer.Config TimelineItemsDrawerConfig => _timelineItemsDrawerConfig;
+        [SerializeField] private TimeArrowDrawer.Config _timeArrowDrawerConfig = TimeArrowDrawer.Config.Default;
+        public TimeArrowDrawer.Config TimeArrowDrawerConfig => _timeArrowDrawerConfig;
         // LevelTimelineView clip tint for an object that came from a placed PrefabObject instance
         // (the placement itself, or one of its materialized children) - see LevelTimelineView.
         // RebuildFromLevelState/ITimelineItemsSource.GetItemTint.
-        [field: SerializeField] public Color PrefabItemTintColor { get; private set; } = new(0.55f, 0.35f, 0.85f, 0.85f);
+        [SerializeField] private Color _prefabItemTintColor = new(0.55f, 0.35f, 0.85f, 0.85f);
+        public Color PrefabItemTintColor => _prefabItemTintColor;
 
-        [field: Header("Audio Timeline")]
+        [Header("Audio Timeline")]
         // Taller than the shared Timeline section's laneHeight (24f) so a waveform has room to
         // read - AudioTimelineView builds its own copy of every laneHeight-bearing Config
         // (TimelineConfig/TimelineItemsDrawerConfig/LaneLinesDrawerConfig/LaneTextDrawerConfig)
         // from this single value, so scroll content sizing and every drawer stay in agreement.
-        [field: SerializeField] public float AudioLaneHeight { get; private set; } = 64f;
+        [SerializeField] private float _audioLaneHeight = 64f;
+        public float AudioLaneHeight => _audioLaneHeight;
         // Waveform fill color, drawn over a clip's own background - AudioWaveformElement.
-        [field: SerializeField] public Color AudioWaveformColor { get; private set; } = new(0.85f, 0.9f, 1f, 0.5f);
+        [SerializeField] private Color _audioWaveformColor = new(0.85f, 0.9f, 1f, 0.5f);
+        public Color AudioWaveformColor => _audioWaveformColor;
 
-        [field: Header("Local Timeline")]
+        [Header("Local Timeline")]
         // allowVerticalDrag: false - lanes here are field tracks (Position/Rotation/...), not
         // something a keyframe can be dragged between, so dragging a point only ever changes Frame.
-        [field: SerializeField] public TimelineItemsDrawer.Config LocalTimelineItemsDrawerConfig { get; private set; } = new(null, 20f, 16f, 200f, 32, false);
-        [field: SerializeField] public LaneTextDrawer.Config LocalLaneTextDrawerConfig { get; private set; } = new(null, 16f, 200f, 16);
+        [SerializeField] private TimelineItemsDrawer.Config _localTimelineItemsDrawerConfig = new(null, 20f, 16f, 200f, 32, false);
+        public TimelineItemsDrawer.Config LocalTimelineItemsDrawerConfig => _localTimelineItemsDrawerConfig;
+        [SerializeField] private LaneTextDrawer.Config _localLaneTextDrawerConfig = new(null, 16f, 200f, 16);
+        public LaneTextDrawer.Config LocalLaneTextDrawerConfig => _localLaneTextDrawerConfig;
         // Centered: one line through the middle of each field track row in LocalTimelineView.
-        [field: SerializeField] public LaneLinesDrawer.Config LocalLaneLinesDrawerConfig { get; private set; } = new(16f, 200f, 16, LaneLinesDrawer.LineMode.Centered);
+        [SerializeField] private LaneLinesDrawer.Config _localLaneLinesDrawerConfig = new(16f, 200f, 16, LaneLinesDrawer.LineMode.Centered);
+        public LaneLinesDrawer.Config LocalLaneLinesDrawerConfig => _localLaneLinesDrawerConfig;
 
-        [field: Header("Events Timeline")]
+        [Header("Events Timeline")]
         // Own BaseTimelineView.Config (not the shared TimelineConfig) so ConfigData.laneHeight
         // always matches the drawer configs below - EventsTimelineView has far more lanes
         // (every GameEvents/CameraEvents/PostProcessingEvents/PlayerEvents track, plus one
         // group-header/spacer lane per group) than Global/Local, so a smaller laneHeight keeps
         // the whole set reasonably scannable.
-        [field: SerializeField] public BaseTimelineView.Config EventsTimelineConfig { get; private set; } = new(0.1f, 4f, 0.01f, 10f, 20f, 18f);
+        [SerializeField] private BaseTimelineView.Config _eventsTimelineConfig = new(0.1f, 4f, 0.01f, 10f, 20f, 18f);
+        public BaseTimelineView.Config EventsTimelineConfig => _eventsTimelineConfig;
         // allowVerticalDrag: false - lanes here are level-global tracks (CameraPosition/Marker/
         // Bloom/...), not something a keyframe can be dragged between, so dragging a point only
         // ever changes Frame (via the OpXxx family in LevelKeyOperationTypes, same idea as
         // LocalTimelineItemsDrawerConfig for object-bound tracks).
-        [field: SerializeField] public TimelineItemsDrawer.Config EventsTimelineItemsDrawerConfig { get; private set; } = new(null, 20f, 18f, 200f, 64, false, true);
+        [SerializeField] private TimelineItemsDrawer.Config _eventsTimelineItemsDrawerConfig = new(null, 20f, 18f, 200f, 64, false, true);
+        public TimelineItemsDrawer.Config EventsTimelineItemsDrawerConfig => _eventsTimelineItemsDrawerConfig;
         // headerTemplate should be assigned to TimelineLaneGroupText.uxml in the Inspector - a
         // visually distinct (bigger/brighter) Label for the group-header/spacer lane's name,
         // pooled separately from the regular per-track template (see LaneTextDrawer.Config).
-        [field: SerializeField] public LaneTextDrawer.Config EventsLaneTextDrawerConfig { get; private set; } = new(null, null, 18f, 200f, 32);
+        [SerializeField] private LaneTextDrawer.Config _eventsLaneTextDrawerConfig = new(null, null, 18f, 200f, 32);
+        public LaneTextDrawer.Config EventsLaneTextDrawerConfig => _eventsLaneTextDrawerConfig;
         // Centered: one line through the middle of each track row - group-header/spacer rows get
         // no line at all (LaneLinesDrawer skips any lane EventsTimelineView.IsHeaderLane reports true for).
-        [field: SerializeField] public LaneLinesDrawer.Config EventsLaneLinesDrawerConfig { get; private set; } = new(18f, 200f, 32, LaneLinesDrawer.LineMode.Centered);
+        [SerializeField] private LaneLinesDrawer.Config _eventsLaneLinesDrawerConfig = new(18f, 200f, 32, LaneLinesDrawer.LineMode.Centered);
+        public LaneLinesDrawer.Config EventsLaneLinesDrawerConfig => _eventsLaneLinesDrawerConfig;
 
-        [field: Header("Timeline Loop")]
-        [field: SerializeField] public bool GlobalTimeLoop { get; private set; } = true;
-        [field: SerializeField] public bool LocalTimeLoop { get; private set; } = true;
+        [Header("Timeline Loop")]
+        [SerializeField] private bool _globalTimeLoop = true;
+        public bool GlobalTimeLoop => _globalTimeLoop;
+        [SerializeField] private bool _localTimeLoop = true;
+        public bool LocalTimeLoop => _localTimeLoop;
 
-        [field: Header("Keyframe Inspector")]
+        [Header("Keyframe Inspector")]
         // Display-only - Rotation keyframes (AngleKey.Angle) are stored/processed in radians
         // everywhere else (jobs, SDK), this only controls what InspectorKeyRotationView shows/
         // accepts, converting at that one boundary (see AngleUnits.ToDisplay/ToRadians).
-        [field: SerializeField] public AngleDisplayUnit RotationDisplayUnit { get; private set; } = AngleDisplayUnit.Degrees;
+        [SerializeField] private AngleDisplayUnit _rotationDisplayUnit = AngleDisplayUnit.Degrees;
+        public AngleDisplayUnit RotationDisplayUnit => _rotationDisplayUnit;
         // Generic Value editors (Assets/UI Toolkit/UXML/Values/*.uxml) - shared across every
         // InspectorKeyXxxView track that happens to use that shape (see BH.GameEditor.Composites.Values).
-        [field: SerializeField] public VisualTreeAsset Vector2FieldsTemplate { get; private set; }
-        [field: SerializeField] public VisualTreeAsset FloatValueViewTemplate { get; private set; }
-        [field: SerializeField] public VisualTreeAsset Vector2ValueViewTemplate { get; private set; }
-        [field: SerializeField] public VisualTreeAsset AlignmentValueViewTemplate { get; private set; }
-        [field: SerializeField] public VisualTreeAsset AlignmentPresetsViewTemplate { get; private set; }
-        [field: SerializeField] public VisualTreeAsset Vector3ValueViewTemplate { get; private set; }
-        [field: FormerlySerializedAs("<ColorValueViewTemplate>k__BackingField")]
-        [field: SerializeField] public VisualTreeAsset Color4ValueViewTemplate { get; private set; }
-        [field: SerializeField] public VisualTreeAsset Color3ValueViewTemplate { get; private set; }
-        [field: SerializeField] public VisualTreeAsset ColorWheelViewTemplate { get; private set; }
-        [field: SerializeField] public VisualTreeAsset AudioEffectSliderTemplate { get; private set; }
-        [field: SerializeField] public VisualTreeAsset AudioEffectToggleTemplate { get; private set; }
-        [field: SerializeField] public VisualTreeAsset FrameSpanViewTemplate { get; private set; }
+        [SerializeField] private VisualTreeAsset _vector2FieldsTemplate;
+        public VisualTreeAsset Vector2FieldsTemplate => _vector2FieldsTemplate;
+        [SerializeField] private VisualTreeAsset _floatValueViewTemplate;
+        public VisualTreeAsset FloatValueViewTemplate => _floatValueViewTemplate;
+        [SerializeField] private VisualTreeAsset _vector2ValueViewTemplate;
+        public VisualTreeAsset Vector2ValueViewTemplate => _vector2ValueViewTemplate;
+        [SerializeField] private VisualTreeAsset _alignmentValueViewTemplate;
+        public VisualTreeAsset AlignmentValueViewTemplate => _alignmentValueViewTemplate;
+        [SerializeField] private VisualTreeAsset _alignmentPresetsViewTemplate;
+        public VisualTreeAsset AlignmentPresetsViewTemplate => _alignmentPresetsViewTemplate;
+        [SerializeField] private VisualTreeAsset _vector3ValueViewTemplate;
+        public VisualTreeAsset Vector3ValueViewTemplate => _vector3ValueViewTemplate;
+        [FormerlySerializedAs("<ColorValueViewTemplate>k__BackingField")]
+        [SerializeField] private VisualTreeAsset _color4ValueViewTemplate;
+        public VisualTreeAsset Color4ValueViewTemplate => _color4ValueViewTemplate;
+        [SerializeField] private VisualTreeAsset _color3ValueViewTemplate;
+        public VisualTreeAsset Color3ValueViewTemplate => _color3ValueViewTemplate;
+        [SerializeField] private VisualTreeAsset _colorWheelViewTemplate;
+        public VisualTreeAsset ColorWheelViewTemplate => _colorWheelViewTemplate;
+        [SerializeField] private VisualTreeAsset _audioEffectSliderTemplate;
+        public VisualTreeAsset AudioEffectSliderTemplate => _audioEffectSliderTemplate;
+        [SerializeField] private VisualTreeAsset _audioEffectToggleTemplate;
+        public VisualTreeAsset AudioEffectToggleTemplate => _audioEffectToggleTemplate;
+        [SerializeField] private VisualTreeAsset _frameSpanViewTemplate;
+        public VisualTreeAsset FrameSpanViewTemplate => _frameSpanViewTemplate;
 
-        [field: Header("World")]
-        [field: SerializeField] public float4 MarchingLineColorA { get; private set; } = color.black;
-        [field: SerializeField] public float4 MarchingLineColorB { get; private set; } = color.white;
-        [field: SerializeField] public float MarchingLineSpeed { get; private set; } = 1.5f; // dash cells crawled per second
-        [field: SerializeField] public int MarchingLinePoolCapacity { get; private set; } = 128;
+        [Header("World")]
+        [SerializeField] private float4 _marchingLineColorA = color.black;
+        public float4 MarchingLineColorA => _marchingLineColorA;
+        [SerializeField] private float4 _marchingLineColorB = color.white;
+        public float4 MarchingLineColorB => _marchingLineColorB;
+        [SerializeField] private float _marchingLineSpeed = 1.5f;
+        public float MarchingLineSpeed => _marchingLineSpeed; // dash cells crawled per second
+        [SerializeField] private int _marchingLinePoolCapacity = 128;
+        public int MarchingLinePoolCapacity => _marchingLinePoolCapacity;
 
-        [field: SerializeField] public float InframeCameraLineThickness { get; private set; } = 0.25f;
-        [field: SerializeField] public float InframeCameraLineStepLength { get; private set; } = 0.5f;
+        [SerializeField] private float _inframeCameraLineThickness = 0.25f;
+        public float InframeCameraLineThickness => _inframeCameraLineThickness;
+        [SerializeField] private float _inframeCameraLineStepLength = 0.5f;
+        public float InframeCameraLineStepLength => _inframeCameraLineStepLength;
 
-        [field: SerializeField] public float InframeSelectionLineThickness { get; private set; } = 0.25f;
-        [field: SerializeField] public float InframeSelectionLineStepLength { get; private set; } = 0.5f;
+        [SerializeField] private float _inframeSelectionLineThickness = 0.25f;
+        public float InframeSelectionLineThickness => _inframeSelectionLineThickness;
+        [SerializeField] private float _inframeSelectionLineStepLength = 0.5f;
+        public float InframeSelectionLineStepLength => _inframeSelectionLineStepLength;
 
-        [field: Header("Collider Editor")]
-        [field: SerializeField] public float ColliderVertexHandleRadius { get; private set; } = 6f;
-        [field: SerializeField] public Color ColliderDimColor { get; private set; } = new(0.6f, 0.6f, 0.6f, 1f);
-        [field: SerializeField] public Color ColliderSelectedColor { get; private set; } = new(1f, 0.85f, 0.2f, 1f);
+        // Project-wide convention now, not a local choice: every serialized member is a plain
+        // [SerializeField] field with a property over it. See GameResources' header for what the
+        // [field: SerializeField] form cost.
 
-        // Used by read-only collider previews (InspectorShapeView's collision preview,
-        // ColliderSelectorView's grid cells) — a light fill so tiny triangles stay legible,
-        // ColliderDimColor is reused for the outline to match the full collider editor's look.
-        [field: SerializeField] public Color ColliderPreviewFillColor { get; private set; } = new(0.6f, 0.6f, 0.6f, 0.35f);
+        [Header("Shape Editor")]
+        [SerializeField] private float _shapePointHandleRadius = 6f;
+        [SerializeField] private Color _shapeDimColor = new(0.6f, 0.6f, 0.6f, 1f);
+        [SerializeField] private Color _shapeSelectedColor = new(1f, 0.85f, 0.2f, 1f);
+        [SerializeField] private Color _shapeEdgeColor = new(0.8f, 0.8f, 0.85f, 1f);
+        [SerializeField] private Color _shapeTriangleFillColor = new(0.35f, 0.55f, 1f, 0.28f);
 
-        [field: Header("Selectors")]
-        // Border drawn around a TextureSelectorView/ColliderSelectorView cell matching the
+        // Anything the Save pipeline is about to drop or repair - a point connected to nothing, an
+        // edge closing no triangle - is drawn in this colour while editing. It never blocks: the
+        // author sees what will happen, the code does the work.
+        [SerializeField] private Color _shapeInvalidColor = new(0.95f, 0.35f, 0.3f, 1f);
+
+        // Grid a dragged point snaps to, in the shape's own [-0.5, 0.5] space. 0 disables snapping.
+        [SerializeField] private float _shapeGridSnapStep = 0.05f;
+
+        // Used by read-only shape previews (InspectorShapeView's shape/collision previews,
+        // ShapeSelectorView's grid cells) — a light fill so tiny triangles stay legible, with
+        // ShapeDimColor reused for the outline to match the full editor's look.
+        [SerializeField] private Color _shapePreviewFillColor = new(0.6f, 0.6f, 0.6f, 0.35f);
+
+        public float ShapePointHandleRadius => _shapePointHandleRadius;
+        public Color ShapeDimColor => _shapeDimColor;
+        public Color ShapeSelectedColor => _shapeSelectedColor;
+        public Color ShapeEdgeColor => _shapeEdgeColor;
+        public Color ShapeTriangleFillColor => _shapeTriangleFillColor;
+        public Color ShapeInvalidColor => _shapeInvalidColor;
+        public float ShapeGridSnapStep => _shapeGridSnapStep;
+        public Color ShapePreviewFillColor => _shapePreviewFillColor;
+
+        [Header("Selectors")]
+        // Border drawn around a TextureSelectorView/ShapeSelectorView cell matching the
         // object's currently assigned id — only shown when that id actually exists in the grid.
-        [field: SerializeField] public Color SelectorCurrentColor { get; private set; } = new(1f, 0.85f, 0.2f, 1f);
-        [field: SerializeField] public float SelectorCurrentBorderWidth { get; private set; } = 3f;
+        [SerializeField] private Color _selectorCurrentColor = new(1f, 0.85f, 0.2f, 1f);
+        public Color SelectorCurrentColor => _selectorCurrentColor;
+        [SerializeField] private float _selectorCurrentBorderWidth = 3f;
+        public float SelectorCurrentBorderWidth => _selectorCurrentBorderWidth;
         
-        // Point1/Point2/Point3 each get a fixed, distinct color (red/green/blue by default) — used
-        // both for the canvas vertex handles and the matching coordinate fields/labels in
-        // CompositeColliderEditorView, so a vertex is visually traceable to its fields.
-        [field: SerializeField] public Color[] ColliderPointColors { get; private set; } =
-        {
-            new(0.95f, 0.3f, 0.3f, 1f),  // Point1 — red
-            new(0.35f, 0.9f, 0.35f, 1f), // Point2 — green
-            new(0.35f, 0.55f, 1f, 1f),   // Point3 — blue
-        };
-
-        [field: Header("Curve/Gradient Editor")]
+        [Header("Curve/Gradient Editor")]
         // CurveEditCanvas (key point handles) and GradientEditCanvas (color/alpha stop handles)
         // share this color pair — both are the same "draggable point on a Painter2D canvas" shape.
-        [field: SerializeField] public float CurvePointHandleRadius { get; private set; } = 6f;
-        [field: SerializeField] public Color CurvePointColor { get; private set; } = new(0.6f, 0.6f, 0.6f, 1f);
-        [field: SerializeField] public Color CurveSelectedPointColor { get; private set; } = new(1f, 0.85f, 0.2f, 1f);
-        [field: SerializeField] public Color CurveLineColor { get; private set; } = new(0.35f, 0.75f, 1f, 1f);
-        [field: SerializeField] public float CurveLineWidth { get; private set; } = 2f;
+        [SerializeField] private float _curvePointHandleRadius = 6f;
+        public float CurvePointHandleRadius => _curvePointHandleRadius;
+        [SerializeField] private Color _curvePointColor = new(0.6f, 0.6f, 0.6f, 1f);
+        public Color CurvePointColor => _curvePointColor;
+        [SerializeField] private Color _curveSelectedPointColor = new(1f, 0.85f, 0.2f, 1f);
+        public Color CurveSelectedPointColor => _curveSelectedPointColor;
+        [SerializeField] private Color _curveLineColor = new(0.35f, 0.75f, 1f, 1f);
+        public Color CurveLineColor => _curveLineColor;
+        [SerializeField] private float _curveLineWidth = 2f;
+        public float CurveLineWidth => _curveLineWidth;
 
-        [field: SerializeField] public float GradientBarHeight { get; private set; } = 40f;
-        [field: SerializeField] public float GradientStopHandleRadius { get; private set; } = 6f;
+        [SerializeField] private float _gradientBarHeight = 40f;
+        public float GradientBarHeight => _gradientBarHeight;
+        [SerializeField] private float _gradientStopHandleRadius = 6f;
+        public float GradientStopHandleRadius => _gradientStopHandleRadius;
 
-        [field: Header("Gizmos")]
+        [Header("Gizmos")]
         // Matches Unity's own convention: X = red, Y = green, rotation/Z = blue.
-        [field: SerializeField] public Color GizmoAxisXColor { get; private set; } = new(0.85f, 0.25f, 0.25f, 1f);
-        [field: SerializeField] public Color GizmoAxisYColor { get; private set; } = new(0.35f, 0.85f, 0.35f, 1f);
-        [field: SerializeField] public Color GizmoRotationColor { get; private set; } = new(0.35f, 0.55f, 1f, 1f);
+        [SerializeField] private Color _gizmoAxisXColor = new(0.85f, 0.25f, 0.25f, 1f);
+        public Color GizmoAxisXColor => _gizmoAxisXColor;
+        [SerializeField] private Color _gizmoAxisYColor = new(0.35f, 0.85f, 0.35f, 1f);
+        public Color GizmoAxisYColor => _gizmoAxisYColor;
+        [SerializeField] private Color _gizmoRotationColor = new(0.35f, 0.55f, 1f, 1f);
+        public Color GizmoRotationColor => _gizmoRotationColor;
         // Position/Scale/Size's uniform-drag center handle.
-        [field: SerializeField] public Color GizmoCenterColor { get; private set; } = new(1f, 1f, 1f, 0.35f);
+        [SerializeField] private Color _gizmoCenterColor = new(1f, 1f, 1f, 0.35f);
+        public Color GizmoCenterColor => _gizmoCenterColor;
         // Anchors mode overrides the axis/center colors above entirely with these two, per point -
         // AnchorMin's whole handle (shaft/head/center) is one flat color, AnchorMax's is the other,
         // so the two points read as distinct even though they're the same shape.
-        [field: SerializeField] public Color GizmoAnchorMinColor { get; private set; } = new(0.3f, 0.8f, 0.9f, 1f);
-        [field: SerializeField] public Color GizmoAnchorMaxColor { get; private set; } = new(0.95f, 0.55f, 0.15f, 1f);
+        [SerializeField] private Color _gizmoAnchorMinColor = new(0.3f, 0.8f, 0.9f, 1f);
+        public Color GizmoAnchorMinColor => _gizmoAnchorMinColor;
+        [SerializeField] private Color _gizmoAnchorMaxColor = new(0.95f, 0.55f, 0.15f, 1f);
+        public Color GizmoAnchorMaxColor => _gizmoAnchorMaxColor;
         // Reserved for future gradient-based gizmo coloring - not wired to a specific visual yet.
-        [field: SerializeField] public Gradient GizmoReserveGradient { get; private set; }
-        [field: SerializeField] public GizmosOverlayService.Config GizmosSnapConfig { get; private set; } = GizmosOverlayService.Config.Default;
+        [SerializeField] private Gradient _gizmoReserveGradient;
+        public Gradient GizmoReserveGradient => _gizmoReserveGradient;
+        [SerializeField] private GizmosOverlayService.Config _gizmosSnapConfig = GizmosOverlayService.Config.Default;
+        public GizmosOverlayService.Config GizmosSnapConfig => _gizmosSnapConfig;
         // Multiplies every gizmo handle's world-space size by (camera.orthographicSize /
         // CameraDragViewportSettings.DefaultSize) * this - keeps handles a roughly constant ON-SCREEN
         // size across zoom levels (1 = today's tuned sizes at the default zoom), same idea as
         // Unity's own move/rotate/scale gizmos staying a fixed screen size regardless of distance.
-        [field: SerializeField] public float GizmoScaleModifier { get; private set; } = 1f;
+        [SerializeField] private float _gizmoScaleModifier = 1f;
+        public float GizmoScaleModifier => _gizmoScaleModifier;
         // Hit-test-only margins (shaft grab width, arrow tip reach, real-collider inflate) - see
         // GizmosInputService.HitTestConfig's own field comments. Purely how generous clicking is;
         // never affects the rendered gizmo shapes themselves.
-        [field: SerializeField] public GizmosInputService.HitTestConfig GizmosHitTestConfig { get; private set; } = GizmosInputService.HitTestConfig.Default;
+        [SerializeField] private GizmosInputService.HitTestConfig _gizmosHitTestConfig = GizmosInputService.HitTestConfig.Default;
+        public GizmosInputService.HitTestConfig GizmosHitTestConfig => _gizmosHitTestConfig;
     }
 }

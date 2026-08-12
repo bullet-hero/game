@@ -15,7 +15,7 @@ using Cysharp.Threading.Tasks;
 namespace BH.Services.GameEditor.Services
 {
     /// <summary>
-    /// Add/remove/update a Theme on the currently open level. Same shape as LevelCollidersService —
+    /// Add/remove/update a Theme on the currently open level. Same shape as LevelShapesService —
     /// themes are pure in-editor-authored data (see ThemeEditorView), no file/URI/async load step,
     /// just operation dispatch + id allocation. AddFromLibrary/ExportToLibrary are the exception —
     /// they bridge to ThemeLibraryService's device-wide file library (see that class).

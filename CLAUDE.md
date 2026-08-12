@@ -186,12 +186,21 @@ GPU time shading fragments at ~60-70x overdraw, and a shape covered only 29.4% o
 was transparent padding thrown away by `clip()`, which also disables early-Z. Real geometry removes
 the padding *and* the `clip()`, which is what makes an opaque path possible at all.
 
-- Each of the 80 built-in shapes is authored once (`CompositeColliderShapeScriptable`, indexed
+- Each of the 80 built-in shapes is authored once (`CompositeShapeScriptable`, indexed
   vertices + indices) and consumed twice: baked into a `Mesh` for rendering, expanded into a
   triangle soup for collision. See `Core`'s CLAUDE.md, "Shapes: geometry and the two render paths".
+- **A shape and a hitbox are the same kind of data**, so one id type (`ShapeId`, SDK) describes both,
+  and `ShapeObject` carries **two** of them: `ShapeId` is what is drawn, `ColliderId` is what is hit.
+  Neither derives from the other — a telegraph beam that is drawn but harmless, a hitbox simpler than
+  the art it guards, and an invisible wall (`ShapeId` Null + a real `ColliderId`) are all ordinary
+  authored content. Both resolve against the same two collections: the game's own presets, or
+  `Level.Resources.CompositeShapes`, which is why a level-authored shape is usable for either or both.
+- **`RectObject.Active` replaced `Visible`**, and it gates rendering *and* collision, inherited down
+  the hierarchy. The old flag gated rendering only, so an object hidden in the editor went on killing
+  the player.
 - `ShapeObject.ShaderType` (`Auto`/`Opaque`/`Transparent`, SDK) picks the path; `Auto` resolves once
   at load under a hard contract — **it never changes how a level looks**, so anything unprovable
-  resolves to transparent.
+  resolves to transparent. Geometry is not an input: the resolver reasons about alpha only.
 - Opaque and transparent shapes are separate entity archetypes sharing one partitioned index space,
   which is why nothing may loop `[0, shapeCount)` over shapes any more. See `GamePlayer`'s CLAUDE.md,
   "The opaque/transparent split".

@@ -1,4 +1,4 @@
-﻿using Unity.Mathematics;
+using Unity.Mathematics;
 using UnityEngine;
 
 namespace BH.Services.GameEditor.Settings
@@ -7,19 +7,28 @@ namespace BH.Services.GameEditor.Settings
         fileName = nameof(CameraDragViewportSettings))]
     public class CameraDragViewportSettings : ScriptableObject
     {
-        [field: Header("Settings")]
-        [field: SerializeField] public float MinSize { get; private set; } = 0.1f;
-        [field: SerializeField] public float MaxSize { get; private set; } = 100f;
-        [field: SerializeField] public float WheelMultiplier { get; private set; } = 0.1f;
-        [field: SerializeField] public Vector2 MoveSensitivity { get; private set; } = new(1f, 1f);
-        [field: SerializeField] public bool Invert { get; private set; } = true;
-        [field: SerializeField] public bool ZoomToMouse { get; private set; } = true;
-        [field: SerializeField] public float PinchToZoomEpsilon { get; private set; } = 0.001f;
+        [Header("Settings")]
+        [SerializeField] private float _minSize = 0.1f;
+        public float MinSize => _minSize;
+        [SerializeField] private float _maxSize = 100f;
+        public float MaxSize => _maxSize;
+        [SerializeField] private float _wheelMultiplier = 0.1f;
+        public float WheelMultiplier => _wheelMultiplier;
+        [SerializeField] private Vector2 _moveSensitivity = new(1f, 1f);
+        public Vector2 MoveSensitivity => _moveSensitivity;
+        [SerializeField] private bool _invert = true;
+        public bool Invert => _invert;
+        [SerializeField] private bool _zoomToMouse = true;
+        public bool ZoomToMouse => _zoomToMouse;
+        [SerializeField] private float _pinchToZoomEpsilon = 0.001f;
+        public float PinchToZoomEpsilon => _pinchToZoomEpsilon;
 
         public float2 InvertMultiplier => Invert ? new float2(-1) : new float2(1f);
         
-        [field: Header("Defaults")]
-        [field: SerializeField] public Vector2 DefaultPosition { get; private set; } = Vector2.zero;
-        [field: SerializeField] public float DefaultSize { get; private set; } = 5f;
+        [Header("Defaults")]
+        [SerializeField] private Vector2 _defaultPosition = Vector2.zero;
+        public Vector2 DefaultPosition => _defaultPosition;
+        [SerializeField] private float _defaultSize = 5f;
+        public float DefaultSize => _defaultSize;
     }
 }

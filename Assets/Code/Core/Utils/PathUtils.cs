@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.IO;
 using BH.SDK.Models;
 using BH.SDK.Models.Primitives;
@@ -47,9 +47,9 @@ namespace BH.Core.Utils
             var path = GetPath(BasePathType.PersistentData, FileNames.ResourcesDirectory, FileNames.EffectsDirectory);
             return new DirectoryInfo(path);
         }
-        public static DirectoryInfo GetCollidersDirectoryInfo()
+        public static DirectoryInfo GetShapesDirectoryInfo()
         {
-            var path = GetPath(BasePathType.PersistentData, FileNames.ResourcesDirectory, FileNames.CollidersDirectory);
+            var path = GetPath(BasePathType.PersistentData, FileNames.ResourcesDirectory, FileNames.ShapesDirectory);
             return new DirectoryInfo(path);
         }
         public static DirectoryInfo GetPrefabsDirectoryInfo()

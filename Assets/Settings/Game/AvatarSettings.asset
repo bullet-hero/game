@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ea2dd5e8e6cb419c96c7c57dfa0846b7, type: 3}
   m_Name: AvatarSettings
   m_EditorClassIdentifier: Services.Game::BH.Services.Game.Models.AvatarSettings
-  <InitData>k__BackingField:
+  _initData:
     objectTransform:
       position:
         x: 0
@@ -1774,7 +1774,9 @@ MonoBehaviour:
       pivot:
         x: 0.5
         y: 0.5
-  <FallbackSkin>k__BackingField:
+  _fallbackSkin:
+    _backgroundShape:
+      m_SerializedGuid: 00000000-0000-0000-0000-000000000001
     backgroundTextureId: 0
     colorBackground:
       x: 0.5137255
@@ -1811,7 +1813,7 @@ MonoBehaviour:
       y: 0
       z: 0
       w: 0.5
-  <ControllerSettings>k__BackingField:
+  _controllerSettings:
     showMask: 111
     avatarScale: 0.5
     collisionScale: 0.4
@@ -1870,7 +1872,7 @@ MonoBehaviour:
     emoteEyelidsLerpSpeed: 10
     knockoutSpeed: 50
     damageTime: 0.2
-  <FallbackEmote>k__BackingField:
+  _fallbackEmote:
     leftUpperEyelid: 0.4
     leftLowerEyelid: 0.25
     rightUpperEyelid: 0.4
@@ -1881,7 +1883,7 @@ MonoBehaviour:
     textRightTop: 
     textLeftBottom: 
     textRightBottom: 
-  <DefaultRunData>k__BackingField:
+  _defaultRunData:
     showMask: 111
     avatarPosition:
       x: 0

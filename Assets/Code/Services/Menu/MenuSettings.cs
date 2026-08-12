@@ -1,4 +1,4 @@
-﻿using BH.Services.Menu.Services;
+using BH.Services.Menu.Services;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -8,6 +8,7 @@ namespace BH.Services.Menu
         fileName = nameof(MenuSettings))]
     public class MenuSettings : ScriptableObject
     {
-        [field: SerializeField] public VisualTreeAsset LevelPreviewTemplate { get; private set; }
+        [SerializeField] private VisualTreeAsset _levelPreviewTemplate;
+        public VisualTreeAsset LevelPreviewTemplate => _levelPreviewTemplate;
     }
 }

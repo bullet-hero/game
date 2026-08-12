@@ -12,25 +12,25 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: db96c4c59f666a14584820cac6931639, type: 3}
   m_Name: Font_Oi
   m_EditorClassIdentifier: Core::BH.Core.Models.Scriptables.GameResourceMetaScriptable
-  <Title>k__BackingField: Oi
-  <Description>k__BackingField: Built-in font preset, distributed through Google Fonts under the SIL Open Font License 1.1.
-  <Url>k__BackingField: https://fonts.google.com/specimen/Oi
-  <Authors>k__BackingField:
-  - <Name>k__BackingField: Google Fonts
-    <Url>k__BackingField: https://fonts.google.com
-  <License>k__BackingField: 7
-  <UseCustomLicense>k__BackingField: 0
-  <CustomLicense>k__BackingField:
-    <Name>k__BackingField:
-    <Url>k__BackingField:
-    <Text>k__BackingField:
-    <Aggressive>k__BackingField: 0
-    <AllowsDistribution>k__BackingField: 1
-    <AllowsModification>k__BackingField: 1
-    <AllowsCommercialUse>k__BackingField: 1
-    <RequiresAttribution>k__BackingField: 0
-    <RequiresSourceDisclosure>k__BackingField: 0
-    <RequiresSameLicense>k__BackingField: 0
-  <Ranges>k__BackingField:
+  _title: Oi
+  _description: Built-in font preset, distributed through Google Fonts under the SIL Open Font License 1.1.
+  _url: https://fonts.google.com/specimen/Oi
+  _authors:
+  - _name: Google Fonts
+    _url: https://fonts.google.com
+  _license: 7
+  _useCustomLicense: 0
+  _customLicense:
+    _name:
+    _url:
+    _text:
+    _aggressive: 0
+    _allowsDistribution: 1
+    _allowsModification: 1
+    _allowsCommercialUse: 1
+    _requiresAttribution: 0
+    _requiresSourceDisclosure: 0
+    _requiresSameLicense: 0
+  _ranges:
   - From: 6
     To: 6

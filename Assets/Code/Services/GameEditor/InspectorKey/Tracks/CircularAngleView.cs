@@ -7,7 +7,7 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
 {
     /// <summary>
     /// Read-only square indicator: a circle outline with one or more arrows pointing at an angle,
-    /// same normalized-square + Painter2D polyline pattern as EasePreviewCanvas/ColliderPreviewCanvas
+    /// same normalized-square + Painter2D polyline pattern as EasePreviewCanvas/ShapePreviewCanvas
     /// (Assets/Code/Services/GameEditor/ViewsUnmanaged/Resources/*.cs). Not tied to
     /// InspectorKeyRotationView specifically - SetAngle takes any IFloat (Value/RandomMinMax/
     /// RandomMinMaxStep, same variants AngleUnits.Scale switches on). FloatValue draws a single

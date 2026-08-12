@@ -1,4 +1,4 @@
-﻿using BH.Core;
+using BH.Core;
 using BH.Core.Services;
 using BH.Core.Services.Pools;
 using BH.GamePlayer;
@@ -75,7 +75,7 @@ namespace BH.Services.Root
             builder.Register<LevelsExplorer>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<ThemeLibraryService>(Lifetime.Singleton).AsSelf();
             builder.Register<EffectLibraryService>(Lifetime.Singleton).AsSelf();
-            builder.Register<ColliderLibraryService>(Lifetime.Singleton).AsSelf();
+            builder.Register<ShapeLibraryService>(Lifetime.Singleton).AsSelf();
             builder.Register<PrefabLibraryService>(Lifetime.Singleton).AsSelf();
             
             builder.Register<ViewManager>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();

@@ -29,29 +29,33 @@ namespace BH.Core.Models.Scriptables
         fileName = nameof(GameResourceMetaScriptable))]
     public class GameResourceMetaScriptable : ScriptableObject
     {
-        [field: SerializeField] public string Title { get; private set; } = string.Empty;
-        [field: SerializeField, TextArea] public string Description { get; private set; } = string.Empty;
+        [SerializeField] private string _title = string.Empty;
+        public string Title => _title;
+        [SerializeField, TextArea] private string _description = string.Empty;
+        public string Description => _description;
 
         /// <summary> Canonical page of the work, for attribution - the pack's own page, not a
         /// download link. </summary>
-        [field: SerializeField] public string Url { get; private set; } = string.Empty;
+        [SerializeField] private string _url = string.Empty;
+        public string Url => _url;
 
-        [field: SerializeField] public GameResourceAuthor[] Authors { get; private set; }
-            = Array.Empty<GameResourceAuthor>();
+        [SerializeField] private GameResourceAuthor[] _authors = Array.Empty<GameResourceAuthor>();
+        public GameResourceAuthor[] Authors => _authors;
 
         /// <summary> Terms no preset covers. Off by default - a shipped resource that needs this is
         /// the exception, and License above is what every asset normally states. </summary>
-        [field: SerializeField] public bool UseCustomLicense { get; private set; }
+        [SerializeField] private bool _useCustomLicense;
+        public bool UseCustomLicense => _useCustomLicense;
 
-        [field: SerializeField, DisableIf(nameof(UseCustomLicense))]
-        public TypicalLicenseType License { get; private set; } = TypicalLicenseType.CC0_1_0;
+        [SerializeField, DisableIf(nameof(UseCustomLicense))] private TypicalLicenseType _license = TypicalLicenseType.CC0_1_0;
+        public TypicalLicenseType License => _license;
 
-        [field: SerializeField, EnableIf(nameof(UseCustomLicense))]
-        public GameResourceCustomLicense CustomLicense { get; private set; } = new();
+        [SerializeField, EnableIf(nameof(UseCustomLicense))] private GameResourceCustomLicense _customLicense = new();
+        public GameResourceCustomLicense CustomLicense => _customLicense;
 
         /// <summary> The game-defined ids this asset covers, within its own resource family. </summary>
-        [field: SerializeField] public GameResourceIdRange[] Ranges { get; private set; }
-            = Array.Empty<GameResourceIdRange>();
+        [SerializeField] private GameResourceIdRange[] _ranges = Array.Empty<GameResourceIdRange>();
+        public GameResourceIdRange[] Ranges => _ranges;
 
         public bool Covers(int id)
         {
@@ -72,8 +76,10 @@ namespace BH.Core.Models.Scriptables
     [Serializable]
     public class GameResourceAuthor
     {
-        [field: SerializeField] public string Name { get; private set; } = string.Empty;
-        [field: SerializeField] public string Url { get; private set; } = string.Empty;
+        [SerializeField] private string _name = string.Empty;
+        public string Name => _name;
+        [SerializeField] private string _url = string.Empty;
+        public string Url => _url;
     }
 
     /// <summary> Inclusive id range within one resource family. </summary>
@@ -100,17 +106,27 @@ namespace BH.Core.Models.Scriptables
     [Serializable]
     public class GameResourceCustomLicense
     {
-        [field: SerializeField] public string Name { get; private set; } = string.Empty;
-        [field: SerializeField] public string Url { get; private set; } = string.Empty;
-        [field: SerializeField, TextArea] public string Text { get; private set; } = string.Empty;
+        [SerializeField] private string _name = string.Empty;
+        public string Name => _name;
+        [SerializeField] private string _url = string.Empty;
+        public string Url => _url;
+        [SerializeField, TextArea] private string _text = string.Empty;
+        public string Text => _text;
 
-        [field: SerializeField] public bool Aggressive { get; private set; }
-        [field: SerializeField] public bool AllowsDistribution { get; private set; } = true;
-        [field: SerializeField] public bool AllowsModification { get; private set; } = true;
-        [field: SerializeField] public bool AllowsCommercialUse { get; private set; } = true;
-        [field: SerializeField] public bool RequiresAttribution { get; private set; }
-        [field: SerializeField] public bool RequiresSourceDisclosure { get; private set; }
-        [field: SerializeField] public bool RequiresSameLicense { get; private set; }
+        [SerializeField] private bool _aggressive;
+        public bool Aggressive => _aggressive;
+        [SerializeField] private bool _allowsDistribution = true;
+        public bool AllowsDistribution => _allowsDistribution;
+        [SerializeField] private bool _allowsModification = true;
+        public bool AllowsModification => _allowsModification;
+        [SerializeField] private bool _allowsCommercialUse = true;
+        public bool AllowsCommercialUse => _allowsCommercialUse;
+        [SerializeField] private bool _requiresAttribution;
+        public bool RequiresAttribution => _requiresAttribution;
+        [SerializeField] private bool _requiresSourceDisclosure;
+        public bool RequiresSourceDisclosure => _requiresSourceDisclosure;
+        [SerializeField] private bool _requiresSameLicense;
+        public bool RequiresSameLicense => _requiresSameLicense;
 
         public ILicense ToLicense() => new CustomLicense(Name, Url, Text, Aggressive,
             AllowsDistribution, AllowsModification, AllowsCommercialUse,

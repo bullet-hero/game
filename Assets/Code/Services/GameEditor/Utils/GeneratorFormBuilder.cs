@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Reflection;
 using BH.Core;
@@ -57,7 +57,7 @@ namespace BH.Services.GameEditor.Utils
         private readonly PrefabSelectorView _prefabSelector;
         private readonly ThemeSelectorView _themeSelector;
         private readonly EffectSelectorView _effectSelector;
-        private readonly ColliderSelectorView _colliderSelector;
+        private readonly ShapeSelectorView _colliderSelector;
         private readonly ParentSelectorView _parentSelector;
         private readonly EaseSelectorView _easeSelector;
         private readonly StringLocalizedEditorView _localizedEditor;
@@ -66,7 +66,7 @@ namespace BH.Services.GameEditor.Utils
             GameResources gameResources, GameData gameData, IThemeRefPicker themeRefPicker,
             TextureSelectorView textureSelector, FontSelectorView fontSelector, AudioSelectorView audioSelector,
             PrefabSelectorView prefabSelector, ThemeSelectorView themeSelector, EffectSelectorView effectSelector,
-            ColliderSelectorView colliderSelector, ParentSelectorView parentSelector, EaseSelectorView easeSelector,
+            ShapeSelectorView colliderSelector, ParentSelectorView parentSelector, EaseSelectorView easeSelector,
             StringLocalizedEditorView localizedEditor)
         {
             _settings = settings;
@@ -253,8 +253,8 @@ namespace BH.Services.GameEditor.Utils
                     _effectSelector.Open((EffectId)field.GetValue(form.Parameters), picked =>
                         Assign(field, form, button, picked, GuidLabel(picked.value))));
 
-            if (type == typeof(ColliderId))
-                return CreateColliderEditor(field, form, (ColliderId)value);
+            if (type == typeof(ShapeId))
+                return CreateColliderEditor(field, form, (ShapeId)value);
 
             if (type == typeof(ObjectId))
                 return CreatePickerButton(ObjectLabel((ObjectId)value), button =>
@@ -490,11 +490,11 @@ namespace BH.Services.GameEditor.Utils
             preview.image = null;
         }
 
-        private VisualElement CreateColliderEditor(FieldInfo field, GeneratorForm form, ColliderId value)
+        private VisualElement CreateColliderEditor(FieldInfo field, GeneratorForm form, ShapeId value)
         {
             var container = new VisualElement { style = { flexGrow = 1, flexDirection = FlexDirection.Row } };
 
-            var preview = new ColliderPreviewCanvas(_settings);
+            var preview = new ShapePreviewCanvas(_settings);
             preview.style.width = PreviewSize;
             preview.style.height = PreviewSize;
             preview.style.marginRight = 4;
@@ -502,7 +502,7 @@ namespace BH.Services.GameEditor.Utils
 
             // Null is a real choice for a spawned object - decoration, drawn but never collided with.
             var button = CreatePickerButton(ColliderLabel(value), picker =>
-                _colliderSelector.Open((ColliderId)field.GetValue(form.Parameters), picked =>
+                _colliderSelector.Open((ShapeId)field.GetValue(form.Parameters), picked =>
                 {
                     Assign(field, form, picker, picked, ColliderLabel(picked));
                     ApplyColliderPreview(preview, picked);
@@ -513,16 +513,16 @@ namespace BH.Services.GameEditor.Utils
             return container;
         }
 
-        private void ApplyColliderPreview(ColliderPreviewCanvas preview, ColliderId id)
+        private void ApplyColliderPreview(ShapePreviewCanvas preview, ShapeId id)
         {
             if (_gameResources == null || _gameData == null) return;
-            preview.SetTriangles(ColliderPreviewUtils.GetTriangles(_gameResources, _gameData, id));
+            preview.SetTriangles(ShapePreviewUtils.GetTriangles(_gameResources, _gameData, id));
         }
 
-        private string ColliderLabel(ColliderId id)
+        private string ColliderLabel(ShapeId id)
             => _gameResources == null || _gameData == null
                 ? GuidLabel(id.value)
-                : ColliderPreviewUtils.GetDisplayName(_gameResources, _gameData, id);
+                : ShapePreviewUtils.GetDisplayName(_gameResources, _gameData, id);
 
         private static Button CreatePickerButton(string text, Action<Button> onClick)
         {

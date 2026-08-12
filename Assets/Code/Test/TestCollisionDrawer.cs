@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using BH.Core.Models.Interfaces;
 using BH.Core.Models.Scriptables;
 using UnityEngine;
@@ -9,7 +9,7 @@ namespace Test
     {
         [SerializeField] private bool _renderOnSelected;
         [SerializeField] private Color _color = Color.red;
-        [SerializeField] private CompositeColliderShapeScriptable _scriptable;
+        [SerializeField] private CompositeShapeScriptable _scriptable;
         [SerializeField] private TestCollisionGenerator _generator;
 
         private void OnDrawGizmos()
@@ -25,7 +25,7 @@ namespace Test
 
         private void Render()
         {
-            ICompositeColliderShape source;
+            ICompositeShape source;
             if (_scriptable)
                 source = _scriptable;
             else if (_generator)

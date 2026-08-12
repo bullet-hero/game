@@ -17,7 +17,7 @@ namespace BH.Services.GameEditor.Inspector.Contextual
     /// Composites is Operation/DI-agnostic).
     ///
     /// Unlike the other Contextual pickers (ParentSelectorView/TextureSelectorView/
-    /// ColliderSelectorView/EaseSelectorView - single "pick once" callback), this one live-applies
+    /// ShapeSelectorView/EaseSelectorView - single "pick once" callback), this one live-applies
     /// on every row edit/add/remove via onChanged, since it edits a compound value in place rather
     /// than selecting one atomic option - matches how every other Inspector field in this codebase
     /// commits live (debounced text fields, etc.) rather than needing an explicit Save. Cancel/

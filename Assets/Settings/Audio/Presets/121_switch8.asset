@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 158cd93e63094c07a0840e10969bdef2, type: 3}
   m_Name: 121_switch8
   m_EditorClassIdentifier: Core::BH.Core.Models.Scriptables.AudioResourceScriptable
-  <AudioResourceId>k__BackingField:
+  _audioResourceId:
     value: 121
-  <Clip>k__BackingField: {fileID: 8300000, guid: 7955d011eb00a5c458701a032147d6de, type: 3}
-  <Group>k__BackingField: {fileID: 11400000, guid: 2e989ba350d2b2f489ba46310347a21e, type: 2}
+  _clip: {fileID: 8300000, guid: 7955d011eb00a5c458701a032147d6de, type: 3}
+  _group: {fileID: 11400000, guid: 2e989ba350d2b2f489ba46310347a21e, type: 2}

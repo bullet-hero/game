@@ -1,4 +1,4 @@
-﻿using BH.GamePlayer.Models;
+using BH.GamePlayer.Models;
 using NUnit.Framework;
 
 namespace BH.GamePlayer.Tests
@@ -25,13 +25,15 @@ namespace BH.GamePlayer.Tests
             try
             {
                 Assert.AreEqual(16, state.FrameIds.InstancesCapacity);
-                Assert.AreEqual(8, state.FrameIds.ShapesCapacity);
+                // Both pools share one dense index space, so the shape buffers are sized by their
+                // SUM - Create passes `shapes` as opaque AND transparent.
+                Assert.AreEqual(16, state.FrameIds.ShapesCapacity);
                 Assert.AreEqual(4, state.FrameIds.EffectsCapacity);
                 Assert.AreEqual(2, state.FrameIds.TextsCapacity);
                 Assert.AreEqual(2, state.FrameIds.TracksCapacity);
 
                 Assert.AreEqual(16, state.FrameInstances.LocalTransforms.Length);
-                Assert.AreEqual(8, state.FrameShapeInstances.ShapeMatrices.Length);
+                Assert.AreEqual(16, state.FrameShapeInstances.ShapeMatrices.Length);
                 Assert.AreEqual(4, state.FrameEffectInstances.EffectData.Length);
                 Assert.AreEqual(2, state.FrameTextInstances.TextObjectIds.Length);
                 Assert.AreEqual(2, state.FrameAudio.Volumes.Length);

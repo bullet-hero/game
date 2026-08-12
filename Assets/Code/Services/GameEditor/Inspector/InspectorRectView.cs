@@ -95,7 +95,7 @@ namespace BH.Services.GameEditor.Inspector
             _layerChangedRunner = new AsyncRunner<ChangeEvent<int>>(OnLayerChanged, editorSettings.DirtyFieldDelay);
 
             _nameOverride = new OverrideToggle(editor, operationPool, gameData, root.Q<Toggle>("inspector-name-override"), Names.Name);
-            _visibleOverride = new OverrideToggle(editor, operationPool, gameData, root.Q<Toggle>("inspector-visible-override"), Names.VisibleShort);
+            _visibleOverride = new OverrideToggle(editor, operationPool, gameData, root.Q<Toggle>("inspector-visible-override"), Names.Active);
             _parentOverride = new OverrideToggle(editor, operationPool, gameData, root.Q<Toggle>("inspector-parent-override"), Names.ParentObjectId);
 
             // The span block is three rows tall, so the dot's own `align-self: center` would put it
@@ -192,8 +192,8 @@ namespace BH.Services.GameEditor.Inspector
 
         private void OnVisibleClicked(ClickEvent evt)
         {
-            var operation = OperationPool.Get<OpLevelObjectVisible>();
-            operation.Init(Object.ObjectId, !Object.Visible);
+            var operation = OperationPool.Get<OpLevelObjectActive>();
+            operation.Init(Object.ObjectId, !Object.Active);
             Editor.Execute(operation, GameData);
             RefreshVisibleIcon();
         }
@@ -325,7 +325,7 @@ namespace BH.Services.GameEditor.Inspector
 
         private void RefreshVisibleIcon()
         {
-            _visible.style.backgroundImage = Object.Visible ? EditorSettings.VisibleEnable : EditorSettings.VisibleDisable;
+            _visible.style.backgroundImage = Object.Active ? EditorSettings.VisibleEnable : EditorSettings.VisibleDisable;
         }
     }
 }

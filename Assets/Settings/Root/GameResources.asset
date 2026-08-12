@@ -12,16 +12,16 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ead36dd3ab48498282434dc214d0c704, type: 3}
   m_Name: GameResources
   m_EditorClassIdentifier: Core::Core.LevelStateSettings
-  <ShapeMesh>k__BackingField: {fileID: 10210, guid: 0000000000000000e000000000000000, type: 0}
-  <ShapeMaterialTransparent>k__BackingField: {fileID: 2100000, guid: 97c33895fe9fcf6449b0ed6f9e440a86, type: 2}
-  <ShapeMaterialOpaque>k__BackingField: {fileID: 2100000, guid: dd8f27eb6bc9e5d4a8d90d89f7ad9893, type: 2}
-  <UniversalVFX>k__BackingField: {fileID: 8647336407222653435, guid: a2d11ac4f4b72bb4883a13fce1ae24f3, type: 3}
-  <Effects>k__BackingField:
+  _shapeMesh: {fileID: 10210, guid: 0000000000000000e000000000000000, type: 0}
+  _shapeMaterialTransparent: {fileID: 2100000, guid: 97c33895fe9fcf6449b0ed6f9e440a86, type: 2}
+  _shapeMaterialOpaque: {fileID: 2100000, guid: dd8f27eb6bc9e5d4a8d90d89f7ad9893, type: 2}
+  _universalVFX: {fileID: 8647336407222653435, guid: a2d11ac4f4b72bb4883a13fce1ae24f3, type: 3}
+  _effects:
   - {fileID: 8926484042661614526, guid: 0e1f7a88c365c1341a627d7a91b56792, type: 3}
   - {fileID: 8926484042661614526, guid: 1fa227476a68a2e48a9f23556d1c4a12, type: 3}
-  <TrackPrefab>k__BackingField: {fileID: 5538059159220819465, guid: 2817f01ef8a0d754992d15bb36502bd2, type: 3}
-  <TextPrefab>k__BackingField: {fileID: 7847451546321311941, guid: b92b6f62f561eb64da2c2a2f111291a0, type: 3}
-  <TextCachePrefab>k__BackingField: {fileID: 7561210351241695812, guid: e8476f43423494b4b8964f49b65f7af6, type: 3}
+  _trackPrefab: {fileID: 5538059159220819465, guid: 2817f01ef8a0d754992d15bb36502bd2, type: 3}
+  _textPrefab: {fileID: 7847451546321311941, guid: b92b6f62f561eb64da2c2a2f111291a0, type: 3}
+  _textCachePrefab: {fileID: 7561210351241695812, guid: e8476f43423494b4b8964f49b65f7af6, type: 3}
   _audioMixers:
   - {fileID: 24100000, guid: 795d63df05423b3438d1c851a0bf44c5, type: 2}
   - {fileID: 24100000, guid: 8c87788901d2b5c46bf8b8785567afce, type: 2}
@@ -56,9 +56,9 @@ MonoBehaviour:
   - {fileID: 24300002, guid: 26d86ac29698e9b4983216d3c8797385, type: 2}
   - {fileID: 24300002, guid: 656e7b79d7afba44b93106ba180934e3, type: 2}
   - {fileID: 24300002, guid: ba1160293e22a2447b8452f1d738eaf7, type: 2}
-  <TexturePresetsCount>k__BackingField: 80
-  <TexturePresetsAtlas>k__BackingField: {fileID: 2800000, guid: 4fdf377a0891896408cc646e6b826bac, type: 3}
-  <SplitCount>k__BackingField: 16
+  _texturePresetsCount: 80
+  _texturePresetsAtlas: {fileID: 2800000, guid: 4fdf377a0891896408cc646e6b826bac, type: 3}
+  _splitCount: 16
   _fontPresets:
   - {fileID: 11400000, guid: a9358bf6f95ac744b9ed0fca99321605, type: 2}
   - {fileID: 11400000, guid: 7a12228131dd4d74eb450a6e964869e2, type: 2}

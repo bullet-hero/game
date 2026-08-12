@@ -1,4 +1,4 @@
-﻿using UnityEngine;
+using UnityEngine;
 
 namespace BH.Services.Shared
 {
@@ -6,6 +6,7 @@ namespace BH.Services.Shared
         fileName = nameof(GameSettings))]
     public class GameSettings : ScriptableObject
     {
-        [field: SerializeField] public float DamageTimeout { get; private set; } = 1f;
+        [SerializeField] private float _damageTimeout = 1f;
+        public float DamageTimeout => _damageTimeout;
     }
 }

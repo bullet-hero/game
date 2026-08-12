@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Runtime.CompilerServices;
 using BH.Core.Models.States;
 using BH.GamePlayer.Models;
@@ -59,21 +59,21 @@ namespace BH.GamePlayer.Utils
             localRadius = globalRadius / minAbsScale;
         }
 
-        public static TriangleColliderState LocalToGlobal(this RectTransform2D transform,
-            TriangleColliderState triangle)
+        public static TriangleShapeState LocalToGlobal(this RectTransform2D transform,
+            TriangleShapeState triangle)
         {
             math.sincos(transform.rotation, out var sin, out var cos);
-            return new TriangleColliderState
+            return new TriangleShapeState
             {
                 point1 = (triangle.point1 * transform.scale).RotateVectorFast(sin, cos) + transform.position,
                 point2 = (triangle.point2 * transform.scale).RotateVectorFast(sin, cos) + transform.position,
                 point3 = (triangle.point3 * transform.scale).RotateVectorFast(sin, cos) + transform.position
             };
         }
-        public static TriangleColliderState LocalToGlobalFast(this RectTransform2D transform,
-            TriangleColliderState triangle, float sin, float cos)
+        public static TriangleShapeState LocalToGlobalFast(this RectTransform2D transform,
+            TriangleShapeState triangle, float sin, float cos)
         {
-            return new TriangleColliderState
+            return new TriangleShapeState
             {
                 point1 = (triangle.point1 * transform.scale).RotateVectorFast(sin, cos) + transform.position,
                 point2 = (triangle.point2 * transform.scale).RotateVectorFast(sin, cos) + transform.position,

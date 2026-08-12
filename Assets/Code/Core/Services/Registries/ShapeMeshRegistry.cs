@@ -1,6 +1,9 @@
 using System.Collections.Generic;
 using BH.Core.Models.Scriptables;
-using BH.SDK.Models.Primitives.Resources;
+using BH.Core.Utils;
+using BH.SDK.Models.Data;
+using BH.SDK.Models.Primitives;
+using BH.Shared.Logging;
 using Unity.Entities;
 using Unity.Rendering;
 using UnityEngine;
@@ -8,58 +11,103 @@ using UnityEngine.Rendering;
 
 namespace BH.Core.Services.Registries
 {
-    // Mirrors TextureRegistry, for meshes: a texture resource id resolves to the BatchMeshID of the
-    // baked geometry for that shape. The id is the same single integer the atlas cell, the collider
-    // preset and the ColliderId already share, so nothing new has to be threaded through the model.
+    // Mirrors TextureRegistry, for meshes: a SHAPE id resolves to the BatchMeshID of that shape's
+    // geometry. It used to be keyed by texture, which is what made a level unable to draw a triangle
+    // painted with its own image - the mesh was implied by the atlas cell, so the two could never
+    // disagree. Keying by shape is what separates them.
     //
-    // Everything unresolvable falls back to the quad, and that is a feature rather than a guard: a
-    // user-imported PNG has no baked shape and never will, so the quad path has to survive
-    // permanently alongside the per-shape one.
+    // Two tiers, one map. A built-in shape resolves to a mesh baked at edit time
+    // (ShapeMeshLibraryScriptable); a level's own CompositeShape gets one built here at load and
+    // destroyed at unload. Nothing downstream can tell them apart, which is the point - the same
+    // ShapeId field accepts either.
+    //
+    // An unresolvable id is NOT substituted with a quad. Under the old texture keying a fallback was
+    // required, because a user-imported PNG genuinely had no geometry of its own; now every shape
+    // either has a mesh or is deliberately Null, and quietly drawing a square in place of a missing
+    // one would hide the bug behind plausible-looking output.
 
     public class ShapeMeshRegistry
     {
-        private readonly Dictionary<TextureResourceId, int> _meshIds;
+        private readonly Dictionary<ShapeId, int> _meshIds;
+
+        // Only the meshes this registry BUILT, so unregistering destroys exactly those and never a
+        // baked sub-asset of the shape library - destroying one of those would empty the asset on
+        // disk for every level afterwards.
+        private readonly Dictionary<ShapeId, Mesh> _ownedMeshes;
+
         private readonly EntitiesGraphicsSystem _entitiesGraphicsSystem;
-
-        private BatchMeshID _fallbackMeshId;
-        private bool _hasFallback;
-
-        /// <summary> BatchMeshID of the shared quad, used by anything without baked geometry. </summary>
-        public int FallbackMeshId => _hasFallback ? (int)_fallbackMeshId.value : 0;
 
         public ShapeMeshRegistry(int initialCapacity = 128)
         {
-            _meshIds = new Dictionary<TextureResourceId, int>(initialCapacity);
+            _meshIds = new Dictionary<ShapeId, int>(initialCapacity);
+            _ownedMeshes = new Dictionary<ShapeId, Mesh>(initialCapacity);
 
             var world = World.DefaultGameObjectInjectionWorld;
             _entitiesGraphicsSystem = world.GetOrCreateSystemManaged<EntitiesGraphicsSystem>();
         }
 
-        public int GetMeshId(TextureResourceId textureResourceId) =>
-            _meshIds.TryGetValue(textureResourceId, out var meshId) ? meshId : FallbackMeshId;
+        /// <summary> Mesh registered for this shape, if any. False means "draw nothing", which is
+        /// also what ShapeId.Null means - the caller does not distinguish. </summary>
+        public bool TryGetMeshId(ShapeId shapeId, out int meshId) => _meshIds.TryGetValue(shapeId, out meshId);
 
-        public void RegisterFallback(Mesh quad)
+        /// <summary> Registers every baked shape mesh. The library is indexed the way the bake
+        /// produced it - aligned with the atlas cell index - while the map is keyed by the preset's
+        /// own ShapeId, which is the identity a level file actually stores. </summary>
+        public void RegisterGameDefined(ShapeMeshLibraryScriptable library,
+            IReadOnlyList<CompositeShapeScriptable> shapes)
         {
-            if (_hasFallback || quad == null) return;
-            _fallbackMeshId = _entitiesGraphicsSystem.RegisterMesh(quad);
-            _hasFallback = true;
-        }
+            if (library == null || shapes == null) return;
 
-        /// <summary> Registers every baked shape mesh, index-aligned with the atlas cells. </summary>
-        public void RegisterGameDefined(ShapeMeshLibraryScriptable library, int presetsCount)
-        {
-            if (library == null) return;
-
-            for (var index = 0; index < presetsCount; index++)
+            for (var index = 0; index < shapes.Count; index++)
             {
+                var shape = shapes[index];
+                if (shape == null) continue;
+
                 var mesh = library.GetMesh(index);
                 if (mesh == null) continue;
 
-                var textureResourceId = GameResources.GetTextureResourceId(index);
-                if (_meshIds.ContainsKey(textureResourceId)) continue;
+                var shapeId = shape.ShapeId;
+                if (_meshIds.ContainsKey(shapeId)) continue;
 
-                _meshIds[textureResourceId] = (int)_entitiesGraphicsSystem.RegisterMesh(mesh).value;
+                _meshIds[shapeId] = (int)_entitiesGraphicsSystem.RegisterMesh(mesh).value;
             }
+        }
+
+        /// <summary> Builds and registers a mesh for a level-defined shape, from the authored
+        /// coordinates - same rule the built-in presets follow. </summary>
+        public void RegisterUserDefined(CompositeShape shape)
+        {
+            if (shape == null || !shape.ShapeId.IsEnabled()) return;
+            if (_meshIds.ContainsKey(shape.ShapeId)) return;
+            if (shape.Indices.Count < 3) return;
+
+            var mesh = ShapeMeshUtils.CreateMesh(shape.Vertices, shape.Indices,
+                $"Shape_{shape.ShapeId.value}");
+
+            _ownedMeshes[shape.ShapeId] = mesh;
+            _meshIds[shape.ShapeId] = (int)_entitiesGraphicsSystem.RegisterMesh(mesh).value;
+        }
+
+        /// <summary> Drops a level-defined shape's mesh. Leaves a game-defined id alone - those live
+        /// for the whole app session. </summary>
+        public void UnregisterUserDefined(ShapeId shapeId)
+        {
+            if (!_ownedMeshes.TryGetValue(shapeId, out var mesh)) return;
+
+            if (_meshIds.TryGetValue(shapeId, out var meshId) && _entitiesGraphicsSystem.World != null)
+                _entitiesGraphicsSystem.UnregisterMesh(new BatchMeshID { value = (uint)meshId });
+
+            _meshIds.Remove(shapeId);
+            _ownedMeshes.Remove(shapeId);
+            if (mesh != null) Object.Destroy(mesh);
+        }
+
+        /// <summary> Rebuilds one level-defined shape's mesh after an edit. </summary>
+        public void UpdateUserDefined(CompositeShape shape)
+        {
+            if (shape == null) return;
+            UnregisterUserDefined(shape.ShapeId);
+            RegisterUserDefined(shape);
         }
 
         public void Clear()
@@ -68,12 +116,24 @@ namespace BH.Core.Services.Registries
             {
                 foreach (var meshId in _meshIds.Values)
                     _entitiesGraphicsSystem.UnregisterMesh(new BatchMeshID { value = (uint)meshId });
+            }
 
-                if (_hasFallback) _entitiesGraphicsSystem.UnregisterMesh(_fallbackMeshId);
+            foreach (var mesh in _ownedMeshes.Values)
+            {
+                if (mesh != null) Object.Destroy(mesh);
             }
 
             _meshIds.Clear();
-            _hasFallback = false;
+            _ownedMeshes.Clear();
+        }
+
+        /// <summary> Reports a shape referenced by an object that resolves to no mesh. Called on
+        /// level load rather than per frame - a job cannot log. </summary>
+        public void WarnUnresolved(ShapeId shapeId)
+        {
+            if (!shapeId.IsEnabled() || _meshIds.ContainsKey(shapeId)) return;
+            BHLogger.LogWarning($"No mesh registered for {shapeId} - objects using it draw nothing.",
+                null, nameof(ShapeMeshRegistry));
         }
     }
 }

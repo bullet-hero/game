@@ -1,4 +1,4 @@
-﻿using BH.Core.Models;
+using BH.Core.Models;
 using BH.Core.Models.Groups;
 using BH.Core.Utils;
 using BH.GamePlayer.Models.Groups;
@@ -36,7 +36,7 @@ namespace BH.GamePlayer.Jobs
 
             FrameInstances.CameraTransform = new RectTransform2D(position + shake, defaults.layer, rotation,
                 screenSize, defaults.scale, defaults.anchor_min, defaults.anchor_max, pivot);
-            FrameInstances.CameraVisible = true;
+            FrameInstances.CameraActive = true;
         }
     }
 }

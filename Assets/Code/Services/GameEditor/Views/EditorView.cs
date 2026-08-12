@@ -114,7 +114,7 @@ namespace BH.Services.GameEditor.Views
             InspectorAudioView inspectorAudioView, InspectorPrefabModeView inspectorPrefabModeView,
             ParentSelectorView parentSelectorView, TextureSelectorView textureSelectorView,
             AudioSelectorView audioSelectorView,
-            ColliderSelectorView colliderSelectorView, EaseSelectorView easeSelectorView,
+            ShapeSelectorView colliderSelectorView, EaseSelectorView easeSelectorView,
             ThemeSelectorView themeSelectorView, ThemeRefSelectorView themeRefSelectorView,
             EffectSelectorView effectSelectorView, PrefabSelectorView prefabSelectorView,
             FontSelectorView fontSelectorView, StringLocalizedEditorView stringLocalizedEditorView,

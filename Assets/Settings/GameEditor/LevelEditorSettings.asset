@@ -12,5 +12,5 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 31a6466bbf7042db91a15369f91c16aa, type: 3}
   m_Name: LevelEditorSettings
   m_EditorClassIdentifier: GameEditor::BH.GameEditor.LevelEditorSettings
-  <OperationBufferLength>k__BackingField: 128
-  <OperationPoolCapacity>k__BackingField: 4
+  _operationBufferLength: 128
+  _operationPoolCapacity: 4

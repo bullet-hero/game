@@ -1,4 +1,4 @@
-﻿using System.Threading;
+using System.Threading;
 using BH.Core.Models.Groups;
 using BH.Core.Models.States;
 using BH.GamePlayer.Models;
@@ -26,9 +26,16 @@ namespace BH.GamePlayer.Jobs
         [ReadOnly] public NativeArray<ObjectId> Ids;
         [ReadOnly] public ShapeIndexSpace ShapeSpace;
         [ReadOnly] public NativeArray<int> ShapeIndex2Index;
-        [ReadOnly] public NativeListedHashMap<ColliderId, TriangleColliderState> CompositeShapes;
+        [ReadOnly] public NativeListedHashMap<ShapeId, TriangleShapeState> CompositeShapes;
         [ReadOnly] public NativeArray<RectTransform2D> GlobalTransforms;
-        [ReadOnly] public NativeArray<ColliderId> ColliderIds;
+        [ReadOnly] public NativeArray<ShapeId> ColliderIds;
+
+        // Active is what "this object exists" means now, and it gates collision as well as drawing -
+        // the flag it replaced (Visible) gated only drawing, so an object hidden in the editor went
+        // on killing the player with nothing on screen to explain it. Composed down the parent chain
+        // by BuildInstancesParentingJob, so an inactive parent takes its whole subtree out of
+        // collision too.
+        [ReadOnly] public NativeArray<bool> GlobalActiveMasks;
         
         [NativeDisableParallelForRestriction] public NativeReference<int> HitCounter;
         [NativeDisableParallelForRestriction] public NativeReference<CollisionResult> Result;
@@ -45,6 +52,8 @@ namespace BH.GamePlayer.Jobs
             if (!colliderId.IsEnabled()) return;
             
             var instanceIndex = ShapeIndex2Index[shapeIndex];
+            if (!GlobalActiveMasks[instanceIndex]) return;
+
             var transform = GlobalTransforms[instanceIndex];
             
             var aabb = transform.GetAABB();

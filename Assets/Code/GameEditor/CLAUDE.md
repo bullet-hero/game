@@ -196,8 +196,11 @@ Reach past the bases above when an edit touches more than one field/target atomi
 custom state bookkeeping the bases don't model:
 - `OpLevelDeleteObject`, `OpLevelChangeObjectType` — whole-object remove/replace via
   `StateBuilder.AddObject`/`RemoveObject`.
-- `OpLevelObjectColliderId` — needs `levelState.ShapeInstances.Colliders` updated in lockstep with
-  the model field; `EditObjectOperation` has no hook for a side-channel state write like that.
+- `OpLevelObjectColliderId` / `OpLevelObjectShapeId` — one pair, one shape per question: what the
+  object is HIT as, what it is DRAWN as. Both need a `levelState.ShapeInstances` map updated in
+  lockstep with the model field (`Colliders` / `Shapes`), and `EditObjectOperation` has no hook for a
+  side-channel state write like that. Neither sets `ResyncsShaderVerdict`: `ShapeShaderResolver`
+  reasons about alpha, and geometry contributes none.
 - `OpLevelObjectPrefabId` — none of null→X / X→Y / X→null is a plain field swap: it calls
   `PrefabMaterializer.MaterializePlacement`/`DestroyPlacement` to build/tear down the placement's
   materialized subtree, so it can't be an `EditObjectOperation<PrefabId, PrefabObject>` (see its own
@@ -239,9 +242,13 @@ custom state bookkeeping the bases don't model:
   works for free off `TargetScope`/`TargetCounter`; a generator declaring
   `GeneratorRequirements.LevelScope` is refused there (the UI disables it first — see
   `Services.GameEditor`'s `GeneratorsView`).
-- `Operations/Resources/*` — resource add/remove/update (textures/fonts/audio/colliders/effects/
+- `Operations/Resources/*` — resource add/remove/update (textures/fonts/audio/shapes/effects/
   themes/prefabs) via `RegistryManager` (`Core.Services`) or the matching `Level*Service`
-  (`Services.GameEditor`). **Redo/Undo are asymmetric by design**: Add's first Redo
+  (`Services.GameEditor`). The `Op*ShapeResource` trio is the one family that keeps **three** things
+  in lockstep rather than one: the persisted list, the collision triangles
+  (`LevelState.CompositeShapes`) and the render mesh registered with Entities Graphics. It is also
+  the only family that is fully synchronous - a shape has no file behind it, so it registers its own
+  runtime state instead of inheriting work a service already did asynchronously. **Redo/Undo are asymmetric by design**: Add's first Redo
   performs the actual (async-triggered-elsewhere, but already-completed-by-the-time-this-runs)
   registration; Undo only removes the persisted-list entry, it does **not** reload memory on a
   subsequent Redo — a redo-after-undo relies on the level's "Reimport" flow to actually get the

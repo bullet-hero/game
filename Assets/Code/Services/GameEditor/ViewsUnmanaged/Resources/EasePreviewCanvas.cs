@@ -7,7 +7,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
 {
     /// <summary>
     /// Read-only square canvas drawing an EasePresetScriptable's baked curve via Painter2D - same
-    /// normalized-square + Painter2D pattern as ColliderPreviewCanvas, but a polyline instead of
+    /// normalized-square + Painter2D pattern as ShapePreviewCanvas, but a polyline instead of
     /// filled triangles. X (time, [0,1]) maps directly across the square; Y is normalized against
     /// a fixed [YMin, YMax] range wide enough to show Back/Elastic overshoot without clipping.
     /// </summary>
@@ -46,7 +46,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             if (_points.Count < 2) return;
 
             var painter = ctx.painter2D;
-            painter.strokeColor = _settings.ColliderDimColor;
+            painter.strokeColor = _settings.ShapeDimColor;
             painter.lineWidth = 2f;
 
             painter.BeginPath();

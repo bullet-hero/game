@@ -20,7 +20,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
     /// existing one. Clicking a cell only selects it (shows its index, loads its color into the
     /// wheel below the grid) - nothing becomes a LevelEditorOperation until Save, which is
     /// the one and only point this talks to LevelThemesService, same "local working copy, one
-    /// atomic op on Save" philosophy as CompositeColliderEditorView.
+    /// atomic op on Save" philosophy as ShapeEditorView.
     /// </summary>
     public class ThemeEditorView : View
     {

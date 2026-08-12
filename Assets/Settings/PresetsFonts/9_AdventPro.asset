@@ -12,6 +12,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5f60295289744c928fa61cb1d0f76c47, type: 3}
   m_Name: 9_AdventPro
   m_EditorClassIdentifier: Core::BH.Core.Models.Scriptables.FontResourceScriptable
-  <FontResourceId>k__BackingField:
+  _fontResourceId:
     value: 9
-  <Font>k__BackingField: {fileID: 11400000, guid: c97ba196d9706dc449e3fef07a28bb12, type: 2}
+  _font: {fileID: 11400000, guid: c97ba196d9706dc449e3fef07a28bb12, type: 2}

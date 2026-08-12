@@ -12,6 +12,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5f60295289744c928fa61cb1d0f76c47, type: 3}
   m_Name: 5_ComicRelief-Regular
   m_EditorClassIdentifier: Core::BH.Core.Models.Scriptables.FontResourceScriptable
-  <FontResourceId>k__BackingField:
+  _fontResourceId:
     value: 5
-  <Font>k__BackingField: {fileID: 11400000, guid: ba329154585d0f74bbf357974838d340, type: 2}
+  _font: {fileID: 11400000, guid: ba329154585d0f74bbf357974838d340, type: 2}

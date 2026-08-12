@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Core::BH.Core.Models.Scriptables.ThemeMatrixPresetScriptable
   _guid:
     m_SerializedGuid: e3482490-3d7b-482c-aca3-5b2ffd948309
-  <Matrix>k__BackingField:
+  _matrix:
   - x: 0
     y: 0
     z: 0

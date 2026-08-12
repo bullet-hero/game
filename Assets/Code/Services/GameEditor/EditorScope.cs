@@ -1,4 +1,4 @@
-﻿using BH.GameEditor;
+using BH.GameEditor;
 using BH.GameEditor.Services;
 using BH.Services.GameEditor.Inspector;
 using BH.Services.GameEditor.Inspector.Contextual;
@@ -59,7 +59,7 @@ namespace BH.Services.GameEditor
             builder.Register<ObjectSearchService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<FrameSpanContextService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<LevelResourcesService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
-            builder.Register<LevelCollidersService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
+            builder.Register<LevelShapesService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<LevelLogoService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<LevelThemesService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<LevelEffectsService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
@@ -102,7 +102,7 @@ namespace BH.Services.GameEditor
             builder.RegisterViewUnmanaged<ParentSelectorView>(root, "parent-selector-view");
             builder.RegisterViewUnmanaged<TextureSelectorView>(root, "texture-selector-view");
             builder.RegisterViewUnmanaged<AudioSelectorView>(root, "audio-selector-view");
-            builder.RegisterViewUnmanaged<ColliderSelectorView>(root, "collider-selector-view");
+            builder.RegisterViewUnmanaged<ShapeSelectorView>(root, "shape-selector-view");
             builder.RegisterViewUnmanaged<PrefabSelectorView>(root, "prefab-selector-view");
             builder.RegisterViewUnmanaged<ThemeSelectorView>(root, "theme-selector-view");
             builder.RegisterViewUnmanaged<EffectSelectorView>(root, "effect-selector-view");
@@ -127,9 +127,9 @@ namespace BH.Services.GameEditor
             builder.RegisterViewUnmanaged<LevelTexturesView>(root, "textures-view");
             builder.RegisterViewUnmanaged<LevelFontsView>(root, "fonts-view");
             builder.RegisterViewUnmanaged<LevelAudiosView>(root, "audios-view");
-            builder.RegisterViewUnmanaged<CompositeColliderEditorView>(root, "collider-editor-view");
-            builder.RegisterViewUnmanaged<ColliderLibraryBrowserView>(root, "collider-library-browser-view");
-            builder.RegisterViewUnmanaged<LevelCollidersView>(root, "colliders-view");
+            builder.RegisterViewUnmanaged<ShapeEditorView>(root, "shape-editor-view");
+            builder.RegisterViewUnmanaged<ShapeLibraryBrowserView>(root, "shape-library-browser-view");
+            builder.RegisterViewUnmanaged<LevelShapesView>(root, "shapes-view");
             builder.RegisterViewUnmanaged<ThemeEditorView>(root, "theme-editor-view");
             builder.RegisterViewUnmanaged<ThemeLibraryBrowserView>(root, "theme-library-browser-view");
             builder.RegisterViewUnmanaged<LevelThemesView>(root, "themes-view");

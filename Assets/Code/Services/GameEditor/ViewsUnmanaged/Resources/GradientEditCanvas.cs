@@ -12,7 +12,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
 {
     /// <summary>
     /// Draggable gradient-bar editor for a GradientValue's ColorKeys/AlphaKeys - same interactive
-    /// Painter2D shape as CompositeColliderCanvas/CurveEditCanvas, laid out as a horizontal bar
+    /// Painter2D shape as ShapeMeshCanvas/CurveEditCanvas, laid out as a horizontal bar
     /// (rasterized as adjacent filled rects sampling both key lists independently, since Painter2D
     /// has no native gradient fill) with diamond color-stop handles above it and triangular
     /// alpha-stop handles below it - Unity's own gradient editor layout. Color/alpha keys are two
@@ -347,7 +347,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
                 painter.Fill();
             }
 
-            painter.strokeColor = _settings.ColliderDimColor;
+            painter.strokeColor = _settings.ShapeDimColor;
             painter.lineWidth = 1f;
             painter.BeginPath();
             painter.MoveTo(new Vector2(0f, barTop));

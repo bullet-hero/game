@@ -20,7 +20,7 @@ namespace BH.GamePlayer.Tests
 
         private static ShapeInstancesGroup MakeGroup(bool registerOpaqueMaterial)
         {
-            var group = new ShapeInstancesGroup(8, 32, 8);
+            var group = new ShapeInstancesGroup(8, 32, 8, 8);
             group.ResourceId2MaterialId.Add(Texture, TransparentMaterial);
             if (registerOpaqueMaterial) group.ResourceId2MaterialIdOpaque.Add(Texture, OpaqueMaterial);
             return group;

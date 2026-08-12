@@ -1,4 +1,4 @@
-﻿using BH.SDK.Models.Primitives.Resources;
+using BH.SDK.Models.Primitives.Resources;
 using UnityEngine;
 
 namespace BH.Core.Models.Scriptables
@@ -7,16 +7,19 @@ namespace BH.Core.Models.Scriptables
         fileName = nameof(AudioResourceScriptable))]
     public class AudioResourceScriptable : ScriptableObject
     {
-        [field: SerializeField] public AudioResourceId AudioResourceId { get; private set; }
-        [field: SerializeField] public AudioClip Clip { get; private set; }
-        [field: SerializeField] public AudioResourceGroupScriptable Group { get; private set; }
+        [SerializeField] private AudioResourceId _audioResourceId;
+        public AudioResourceId AudioResourceId => _audioResourceId;
+        [SerializeField] private AudioClip _clip;
+        public AudioClip Clip => _clip;
+        [SerializeField] private AudioResourceGroupScriptable _group;
+        public AudioResourceGroupScriptable Group => _group;
 
 #if UNITY_EDITOR
         public void EditorSetData(AudioResourceId audioResourceId, AudioClip clip, AudioResourceGroupScriptable group)
         {
-            AudioResourceId = audioResourceId;
-            Clip = clip;
-            Group = group;
+            _audioResourceId = audioResourceId;
+            _clip = clip;
+            _group = group;
         }
 #endif
     }

@@ -13,7 +13,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
 {
     /// <summary>
     /// Draggable-point graph editor for a CurveValue's KeyFrames - same interactive Painter2D
-    /// shape as CompositeColliderCanvas (nearest-handle hit test, PointerDown/Move/Up drag via
+    /// shape as ShapeMeshCanvas (nearest-handle hit test, PointerDown/Move/Up drag via
     /// CapturePointer, UniRx Changed/SelectionChanged outputs), adapted for a fixed [0,1] time
     /// axis and an auto-fit value axis instead of a fixed [-0.5,0.5] world square. Pre/PostWrapMode
     /// aren't handled here - the owning CurveEditorView keeps those as plain DropdownFields and
@@ -256,7 +256,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         {
             var painter = ctx.painter2D;
 
-            painter.strokeColor = _settings.ColliderDimColor;
+            painter.strokeColor = _settings.ShapeDimColor;
             painter.lineWidth = 1f;
             painter.BeginPath();
             painter.MoveTo(new Vector2(0f, 0f));

@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 158cd93e63094c07a0840e10969bdef2, type: 3}
   m_Name: 25_error_003
   m_EditorClassIdentifier: Core::BH.Core.Models.Scriptables.AudioResourceScriptable
-  <AudioResourceId>k__BackingField:
+  _audioResourceId:
     value: 25
-  <Clip>k__BackingField: {fileID: 8300000, guid: 67c5f868c591e34418acff0fe0808f85, type: 3}
-  <Group>k__BackingField: {fileID: 11400000, guid: 0f153b43097c0564cba11e67bc624e82, type: 2}
+  _clip: {fileID: 8300000, guid: 67c5f868c591e34418acff0fe0808f85, type: 3}
+  _group: {fileID: 11400000, guid: 0f153b43097c0564cba11e67bc624e82, type: 2}

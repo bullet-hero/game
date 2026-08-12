@@ -8,7 +8,9 @@ using BH.Core.Models.Primitives;
 using BH.Core.Models.Scriptables;
 using BH.Core.Services.Registries;
 using BH.SDK.Models;
+using BH.SDK.Models.Data;
 using BH.SDK.Models.Interfaces.Primitives;
+using BH.SDK.Models.Primitives;
 using BH.SDK.Models.Primitives.Resources;
 using BH.SDK.Models.Resources;
 using BH.SDK.Rules;
@@ -84,8 +86,10 @@ namespace BH.Core.Services
                 var textureResourceId = GameResources.GetTextureResourceId(textureResourceIndex);
                 Textures.Register(textureResourceId, _gameResources.TexturePresetsAtlas, uv);
             }
-            ShapeMeshes.RegisterFallback(_gameResources.ShapeMesh);
-            ShapeMeshes.RegisterGameDefined(_gameResources.ShapeMeshes, _gameResources.TexturePresetsCount);
+            // The "no texture" material pair: every editor overlay and most of the avatar draw a
+            // bare tinted shape, and without an entry here they would resolve no material at all.
+            Textures.RegisterNull();
+            ShapeMeshes.RegisterGameDefined(_gameResources.ShapeMeshes, _gameResources.CompositeShapes);
             foreach (var fontResource in _gameResources.FontPresets)
             {
                 Fonts.Register(fontResource.FontResourceId, fontResource.Font);
@@ -103,6 +107,7 @@ namespace BH.Core.Services
                 var textureResourceId = GameResources.GetTextureResourceId(textureResourceIndex);
                 Textures.Unregister(textureResourceId);
             }
+            Textures.Unregister(TextureResourceId.Null);
             foreach (var fontResource in _gameResources.FontPresets)
             {
                 Fonts.Unregister(fontResource.FontResourceId);
@@ -115,6 +120,11 @@ namespace BH.Core.Services
 
         public async UniTask LoadUserDefined(LevelResources resources, ResourceContext context, CancellationToken token = new())
         {
+            // Shapes are pure authored data - no file, no URI, nothing to await - so they register
+            // synchronously alongside the three async families rather than joining the WhenAll.
+            foreach (var shape in resources.CompositeShapes.Values)
+                ShapeMeshes.RegisterUserDefined(shape);
+
             var textureTask = LoadTexturesAsync(resources.Textures, context, token);
             var fontTask = LoadFontsAsync(resources.Fonts, context, token);
             var audioTask = LoadAudiosAsync(resources.Audios, context, token);
@@ -128,6 +138,8 @@ namespace BH.Core.Services
                 RemoveUserFont(fontResource.FontResourceId);
             foreach (var audioResource in resources.Audios.Values)
                 RemoveUserAudio(audioResource.AudioResourceId);
+            foreach (var shape in resources.CompositeShapes.Values)
+                ShapeMeshes.UnregisterUserDefined(shape.ShapeId);
         }
 
         // Incremental add/remove of a SINGLE user resource, for editing an already-open level
@@ -155,6 +167,13 @@ namespace BH.Core.Services
                 RemoveUnloadImpl(resourceId);
             Textures.Unregister(textureResourceId);
         }
+
+        // A shape has no file behind it, so unlike the three families above these are not async and
+        // have nothing to unload - only a mesh to build, rebuild or destroy.
+
+        public void AddUserShape(CompositeShape shape) => ShapeMeshes.RegisterUserDefined(shape);
+        public void UpdateUserShape(CompositeShape shape) => ShapeMeshes.UpdateUserDefined(shape);
+        public void RemoveUserShape(ShapeId shapeId) => ShapeMeshes.UnregisterUserDefined(shapeId);
 
         public async UniTask<bool> AddUserFont(FontResource resource, ResourceContext context, CancellationToken token = default)
         {

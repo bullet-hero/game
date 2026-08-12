@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Linq;
 using BH.Core.Models.Instances;
 using BH.Core.Models.KeyStates;
@@ -16,7 +16,7 @@ namespace BH.Core.Models.Groups
     {
         public NativeHashMap<ObjectId, RectInstance> Instances;
         public NativeHashMap<ObjectId, ObjectType> ObjectTypes;
-        public NativeHashMap<ObjectId, bool> Visibles;
+        public NativeHashMap<ObjectId, bool> Actives;
         public NativeHashMap<ObjectId, float> Layers;
         
         public NativeListedHashMap<ObjectId, Float2KeyState> Positions;
@@ -41,7 +41,7 @@ namespace BH.Core.Models.Groups
             
             Instances.Add(rectObject.ObjectId, instance);
             ObjectTypes.Add(rectObject.ObjectId, objectType);
-            Visibles.Add(rectObject.ObjectId, rectObject.Visible);
+            Actives.Add(rectObject.ObjectId, rectObject.Active);
             Layers.Add(rectObject.ObjectId, rectObject.Layer);
             
             Positions.AddRange(rectObject.ObjectId, positions, rectObject.Positions.Count);
@@ -56,7 +56,7 @@ namespace BH.Core.Models.Groups
         {
             Instances.Add(objectId, RectInstance.DefaultInframe);
             ObjectTypes.Add(objectId, type);
-            Visibles.Add(objectId, visible);
+            Actives.Add(objectId, visible);
             Layers.Add(objectId, transform.layer);
             
             Positions.Add(objectId, new Float2KeyState(transform.position));
@@ -95,7 +95,7 @@ namespace BH.Core.Models.Groups
         {
             Instances.Remove(objectId);
             ObjectTypes.Remove(objectId);
-            Visibles.Remove(objectId);
+            Actives.Remove(objectId);
             Layers.Remove(objectId);
             
             Positions.Remove(objectId);
@@ -112,7 +112,7 @@ namespace BH.Core.Models.Groups
         {
             Instances = new NativeHashMap<ObjectId, RectInstance>(instancesCapacity, Allocator.Persistent);
             ObjectTypes = new NativeHashMap<ObjectId, ObjectType>(instancesCapacity, Allocator.Persistent);
-            Visibles = new NativeHashMap<ObjectId, bool>(instancesCapacity, Allocator.Persistent);
+            Actives = new NativeHashMap<ObjectId, bool>(instancesCapacity, Allocator.Persistent);
             Layers = new NativeHashMap<ObjectId, float>(instancesCapacity, Allocator.Persistent);
             
             Positions = new NativeListedHashMap<ObjectId, Float2KeyState>(instancesCapacity, keyframesCapacity, Allocator.Persistent);
@@ -127,7 +127,7 @@ namespace BH.Core.Models.Groups
         {
             Instances.Dispose();
             ObjectTypes.Dispose();
-            Visibles.Dispose();
+            Actives.Dispose();
             Layers.Dispose();
             
             Positions.Dispose();

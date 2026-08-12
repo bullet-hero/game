@@ -12,6 +12,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5f60295289744c928fa61cb1d0f76c47, type: 3}
   m_Name: 10_RubikStorm-Regular
   m_EditorClassIdentifier: Core::BH.Core.Models.Scriptables.FontResourceScriptable
-  <FontResourceId>k__BackingField:
+  _fontResourceId:
     value: 10
-  <Font>k__BackingField: {fileID: 11400000, guid: 0bfac57e5166dea40a3fc68d22a3439c, type: 2}
+  _font: {fileID: 11400000, guid: 0bfac57e5166dea40a3fc68d22a3439c, type: 2}

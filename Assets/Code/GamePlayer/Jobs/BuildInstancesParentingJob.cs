@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using BH.Core.Models.Primitives;
 using BH.GamePlayer.Models.Groups;
 using BH.SDK.Models.Enum;
@@ -22,16 +22,22 @@ namespace BH.GamePlayer.Jobs
         [ReadOnly] public IdsFrameGroup FrameIds;
         
         public NativeArray<ObjectType> FrameObjectTypes;
-        [ReadOnly] public NativeArray<bool> LocalVisibleMasks;
+        [ReadOnly] public NativeArray<bool> LocalActiveMasks;
         [ReadOnly] public NativeArray<RectTransform2D> LocalTransforms;
         
-        public NativeArray<bool> GlobalVisibleMasks;
+        public NativeArray<bool> GlobalActiveMasks;
         public NativeArray<RectTransform2D> GlobalTransforms;
         
         [NativeDisableParallelForRestriction]
         public NativeArray<bool> ShapeVisibles;
         [NativeDisableParallelForRestriction]
         public NativeArray<float4x4> ShapeMatrices;
+
+        // Read-only here, written by BuildInstancesJob. Needed because "is this object drawn" is two
+        // questions now: Active (which composes down the chain, above) and "does its ShapeId resolve
+        // to a mesh" - a Null or dangling shape draws nothing while the object itself stays alive,
+        // keeps its slot, and goes on colliding. Zero is the no-mesh value.
+        [ReadOnly] public NativeArray<int> MeshIds;
 
         /// <summary> Per-object opaque verdict, resolved once at level load. </summary>
         [ReadOnly] public NativeHashMap<ObjectId, bool> ShapeOpaque;
@@ -73,7 +79,7 @@ namespace BH.GamePlayer.Jobs
             Assert.IsTrue(FrameIds.ParentFrameIndexes[currentIndex] == FrameIndex.Invalid, TooDeepMessage);
 
             var transform = LocalTransforms[currentIndex];
-            var visible = LocalVisibleMasks[currentIndex];
+            var visible = LocalActiveMasks[currentIndex];
             while (stackCounter > 0)
             {
                 var childIndex = childIndexStack[--stackCounter];
@@ -82,12 +88,12 @@ namespace BH.GamePlayer.Jobs
                 transform = LocalTransforms[childIndex];
                 transform.Apply(parentTransform);
                 
-                var childVisible = LocalVisibleMasks[childIndex];
+                var childVisible = LocalActiveMasks[childIndex];
                 visible = visible && childVisible;
             }
             
             GlobalTransforms[index] = transform;
-            GlobalVisibleMasks[index] = visible;
+            GlobalActiveMasks[index] = visible;
 
             // special optimization for texture processing (phones are struggling)
             if (FrameObjectTypes[index] == ObjectType.ShapeObject)
@@ -112,7 +118,7 @@ namespace BH.GamePlayer.Jobs
                         transform.layer += GetOpaqueZOffset(objectId);
 
                     ShapeMatrices[shapeInstanceIndex] = transform.GetRootMatrix();
-                    ShapeVisibles[shapeInstanceIndex] = visible;
+                    ShapeVisibles[shapeInstanceIndex] = visible && MeshIds[shapeInstanceIndex] != 0;
                 }
             }
         }

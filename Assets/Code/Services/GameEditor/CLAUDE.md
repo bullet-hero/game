@@ -54,8 +54,8 @@ empty keyframe collections are valid data, etc.) — this file only adds folder-
   editor-with-canvas: `LevelEffectsView`/`EffectEditorView`/`EffectLibraryBrowserView`,
   `LevelThemesView`/`ThemeEditorView`/`ThemeLibraryBrowserView`, `LevelPrefabsView`/
   `PrefabLibraryBrowserView` (no editor view — a Prefab's content is edited through Prefab Mode
-  itself, not a resource-tab editor), `CompositeColliderEditorView`/`ColliderLibraryBrowserView`.
-  Plus the shared canvases: `ColliderPreviewCanvas`, `CompositeColliderCanvas`, `EasePreviewCanvas`,
+  itself, not a resource-tab editor), `ShapeEditorView`/`ShapeLibraryBrowserView`.
+  Plus the shared canvases: `ShapePreviewCanvas`, `ShapeMeshCanvas`, `EasePreviewCanvas`,
   and two newer ones, `CurveEditCanvas`/`GradientEditCanvas` (backing `Inspector/Contextual/
   CurveEditorView`/`GradientEditorView`) — all draw directly via `Painter2D`/`generateVisualContent`.
 - **InspectorEffect/** — a third right-panel tab-root, alongside `Inspector/`/`InspectorKey/`, not
@@ -79,7 +79,8 @@ empty keyframe collections are valid data, etc.) — this file only adds folder-
 - **Inspector/** — right-panel "Object" tab: `InspectorView` routes to one/more
   `BaseInspectorObjectView<TObject>` leaves by `ObjectType` (every object type binds
   `InspectorRectView` as its base fields; Shape/Effect/Text/**Prefab** objects additionally bind
-  their own type-specific leaf — `InspectorShapeView` is a `ShapeObject`'s: texture/collider pickers,
+  their own type-specific leaf — `InspectorShapeView` is a `ShapeObject`'s: shape/texture/collider pickers (the shape and collider
+  rows share ONE `ShapeSelectorView` — same values, same two collections),
   the `ShaderType` dropdown (`inspector-shape-shader`), and next to it a **read-only** resolved
   label (`inspector-shape-shader-resolved`, "Auto → Opaque"/"Auto → Transparent") read straight off
   `LevelState.ShapeInstances.Shaders` — the same map the renderer consumes, never a re-derivation,
@@ -130,6 +131,17 @@ empty keyframe collections are valid data, etc.) — this file only adds folder-
   `AudioWaveformElement` (downsampled bipolar waveform peaks + `Painter2D` rendering, used by
   `AudioTimelineView`), `ITimelineKeyNavigation` (shared by `LocalTimelineView`/`EventsTimelineView`
   so `InspectorKeyView`'s prev/next buttons work uniformly across both).
+- **Models/ShapeMeshGraph.cs** — the shape editor's whole working model, deliberately outside the
+  canvas that draws it: points, the edges between them, and the triangles those edges close (every
+  3-cycle, rebuilt whole on each edge edit). The author edits points and edges; **triangles are
+  derived, never edited**, which is what makes a corner shared by three triangles one thing to drag
+  instead of three that come apart. Edges are editor-only — the format stores triangles — so an edge
+  closing no loop is dropped on Save and reported rather than swallowed. `Build` runs the SDK's
+  `ShapeGeometryUtils.Sanitize`, the same call `RuleShapeGeometry.Fix` makes, so a shape the editor
+  accepts is by construction one the format accepts. It lives here rather than inside
+  `ShapeMeshCanvas` for the reason `GeneratorFormBuilder` documents: UI Toolkit dispatches
+  `ChangeEvent` only for a control on a live panel, so logic inside a `VisualElement` is untestable
+  in EditMode by construction (`Tests/ShapeMeshGraphTests`).
 - **Models/** — plain data types local to this assembly: `KeyId`/`KeyTrack` (keyframe identity —
   see InspectorKey), `SelectionData` (raycast-stack cycling for click-to-select), `LineChildrenData`/
   `MarchingLineChildrenHandle` (marching-ants overlay geometry handles), `GizmosMode`/
@@ -155,7 +167,9 @@ empty keyframe collections are valid data, etc.) — this file only adds folder-
   `OpKeyXxx` declares as its `ModificationPath`; lets `LocalTimelineView` ask "does this track carry
   a per-instance override?" via `ModificationRecorder.TryFind` without renting a pooled operation
   just to read a constant off it — returns `null` for the two audio tracks, which aren't
-  `RectObject`-scoped), `ColliderPreviewUtils` (resolve a `ColliderId` to triangles for preview),
+  `RectObject`-scoped), `ShapePreviewUtils` (resolve a `ShapeId` to triangles for preview — applies NO offset of its own;
+  see `Core`'s CLAUDE.md on normalization, a `VisualPivot` shift here is what used to put the preview
+  somewhere the renderer never drew),
   `EditorExtensions` (`LevelEditor.Execute/Undo/Redo` overloads taking `GameData` directly, and the
   entry point that pins `TargetScope`/`TargetCounter` on an operation before its first `Execute` —
   see `GameEditor`'s CLAUDE.md "Prefab Mode / `TargetScope`" section), `KeyOperationTypes` (`KeyTrack`
@@ -217,7 +231,7 @@ empty keyframe collections are valid data, etc.) — this file only adds folder-
   `LevelResourcesService`/`LevelCollidersService` below (add/remove/rename a resource, routed through
   `OperationPool`/`LevelEditor.Execute`), plus `AddFromLibrary`/`ExportToLibrary` bridging to the
   device-wide library services in `Services.Root` (`ThemeLibraryService`/`EffectLibraryService`/
-  `PrefabLibraryService`). `LevelPrefabsService` differs from Theme/Effect/Collider: prefabs have no
+  `PrefabLibraryService`). `LevelPrefabsService` differs from Theme/Effect/Shape: prefabs have no
   game-defined preset tier ("prefabs are always per-level authored data"), so `AddFromLibrary`/
   `ExportToLibrary` are its only bridge to reuse across levels.
 - `EditorAudioMuteService`, `EditorPostProcessingService` — tiny editor-preview-toggle services (mute
@@ -231,8 +245,8 @@ empty keyframe collections are valid data, etc.) — this file only adds folder-
 - `FileSystemService` — native OS file-picker/reveal-in-explorer wrapper (desktop + Editor only,
   no-op on mobile/WebGL).
 - `ObjectSearchService` — object search/lookup across the currently open level.
-- `LevelResourcesService` / `LevelCollidersService` — add/remove/reimport a single custom
-  texture/font/audio/collider on the currently open level, keeping `GameData.Level.Resources` (the
+- `LevelResourcesService` / `LevelShapesService` — add/remove/reimport a single custom
+  texture/font/audio/shape on the currently open level, keeping `GameData.Level.Resources` (the
   persisted model) and `RegistryManager` (in-memory registries) in sync, routed through
   `OperationPool`/`LevelEditor.Execute` for undo/redo.
 - `GizmosModeService` / `GizmosOverlayService` / `GizmosInputService` /
@@ -418,7 +432,7 @@ adding a generator means adding a class in the SDK and nothing at all here.
 - **Contextual pickers** (`Inspector/Contextual/*`) all share one shape: `Open(current, Action<T>
   onPicked)` populates a grid/list and shows the view; `Pick(value)` hides first, then invokes the
   callback once; Cancel/Close just hide with no callback. Copy this shape for any new picker.
-  `ColliderSelectorView`/`AudioSelectorView` add an opt-in `allowNone` that reveals a "None" button
+  `ShapeSelectorView`/`AudioSelectorView` add an opt-in `allowNone` that reveals a "None" button
   picking `Null` — **the caller decides, and it defaults to off**, because whether Null is legal is a
   property of the *field*, not of the picker: `ShapeObject.ColliderId` and a spawning generator's
   `Collider` treat Null as decoration, and a generator's clip parameter as "nothing to visualize",

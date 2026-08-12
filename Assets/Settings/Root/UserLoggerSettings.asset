@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: adc49172a0084ae7a87d2b84db8fccf9, type: 3}
   m_Name: UserLoggerSettings
   m_EditorClassIdentifier: Services.Root::BH.Services.Root.Models.UserLoggerSettings
-  <Capacity>k__BackingField: 1024
+  _capacity: 1024
   _colors:
   - {r: 0, g: 0.3137255, b: 1, a: 1}
   - {r: 0.5882353, g: 0.78431374, b: 1, a: 1}

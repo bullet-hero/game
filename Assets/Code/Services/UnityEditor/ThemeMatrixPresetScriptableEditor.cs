@@ -32,7 +32,7 @@ namespace Services.UnityEditor
         protected override void OnEnable()
         {
             base.OnEnable();
-            _matrix = serializedObject.FindProperty("<" + nameof(ThemeMatrixPresetScriptable.Matrix) + ">k__BackingField");
+            _matrix = serializedObject.FindProperty("_matrix");
         }
 
         public override void OnInspectorGUI()

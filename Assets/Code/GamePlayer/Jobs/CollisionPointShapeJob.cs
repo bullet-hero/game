@@ -1,4 +1,4 @@
-﻿using System.Threading;
+using System.Threading;
 using BH.Core.Models.Groups;
 using BH.Core.Models.States;
 using BH.GamePlayer.Models;
@@ -26,9 +26,13 @@ namespace BH.GamePlayer.Jobs
         [ReadOnly] public NativeArray<ObjectId> Ids;
         [ReadOnly] public ShapeIndexSpace ShapeSpace;
         [ReadOnly] public NativeArray<int> ShapeIndex2Index;
-        [ReadOnly] public NativeListedHashMap<ColliderId, TriangleColliderState> CompositeShapes;
+        [ReadOnly] public NativeListedHashMap<ShapeId, TriangleShapeState> CompositeShapes;
         [ReadOnly] public NativeArray<RectTransform2D> GlobalTransforms;
-        [ReadOnly] public NativeArray<ColliderId> ColliderIds;
+        [ReadOnly] public NativeArray<ShapeId> ColliderIds;
+
+        // See CollisionCircleShapeJob for why collision reads Active: the flag it replaced gated
+        // drawing only, so a hidden object went on killing the player.
+        [ReadOnly] public NativeArray<bool> GlobalActiveMasks;
         
         [NativeDisableParallelForRestriction] public NativeReference<int> HitCounter;
         [NativeDisableParallelForRestriction] public NativeReference<CollisionResult> Result;
@@ -45,6 +49,8 @@ namespace BH.GamePlayer.Jobs
             if (!colliderId.IsEnabled()) return;
             
             var index = ShapeIndex2Index[shapeIndex];
+            if (!GlobalActiveMasks[index]) return;
+
             var transform = GlobalTransforms[index];
             
             var aabb = transform.GetAABB();

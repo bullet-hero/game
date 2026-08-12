@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using BH.Core.Models.Interfaces;
 using BH.Core.Models.States;
@@ -9,9 +9,9 @@ using UnityEngine;
 
 namespace Test
 {
-    public class TestCollisionGenerator : MonoBehaviour, ICompositeColliderShape
+    public class TestCollisionGenerator : MonoBehaviour, ICompositeShape
     {
-        [SerializeField] private List<TriangleColliderState> _triangles = new();
+        [SerializeField] private List<TriangleShapeState> _triangles = new();
         [Header("Parameters")]
         [SerializeField] private ConstructType _type = ConstructType.CircleFill;
         [SerializeField] private Vector2 _vertexScale = new(0.5f, 0.5f);
@@ -19,8 +19,8 @@ namespace Test
         [SerializeField] private float _curveStride = 0.06f;
         [SerializeField] private float _thickness = 16f;
         [SerializeField] private FillType _fill = FillType.Full;
-        [SerializeField] private List<TriangleColliderState> _include = new();
-        [SerializeField] private List<TriangleColliderState> _exclude = new();
+        [SerializeField] private List<TriangleShapeState> _include = new();
+        [SerializeField] private List<TriangleShapeState> _exclude = new();
 
         private enum ConstructType
         {
@@ -37,7 +37,7 @@ namespace Test
             Eighth = 3,
         }
         
-        public IReadOnlyList<TriangleColliderState> Triangles => _triangles;
+        public IReadOnlyList<TriangleShapeState> Triangles => _triangles;
 
         [Button]
         private void UpdateColliders()

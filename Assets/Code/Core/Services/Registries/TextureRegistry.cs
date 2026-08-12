@@ -61,6 +61,17 @@ namespace BH.Core.Services.Registries
             _entitiesGraphicsSystem = world.GetOrCreateSystemManaged<EntitiesGraphicsSystem>();
         }
 
+        // "No texture" is a real, registrable resource here rather than a special case downstream.
+        // Every editor overlay and most of the avatar draw a bare tinted shape, and the split of
+        // geometry from image made that the ordinary case rather than an exotic one - so it resolves
+        // a material through the same lookup a textured object does. Acquire already tolerates a
+        // null texture (the material simply has no mainTexture), and the full-cell UV is what a
+        // shape covering its own box wants.
+
+        /// <summary> Registers the pair used by objects that draw a shape with no image on it. </summary>
+        public BatchMaterialID RegisterNull()
+            => Register(TextureResourceId.Null, null, new float4(1f, 1f, 0f, 0f));
+
         public BatchMaterialID Register(TextureResourceId textureResourceId, Texture texture, float4 uv)
         {
             if (_indexes.TryGetValue(textureResourceId, out var existing))

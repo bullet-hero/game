@@ -6,7 +6,7 @@ namespace BH.Core.Models.Scriptables
     // Baked output, never hand-edited: ShapeMeshBaker regenerates the whole asset from
     // GameResources.CompositeShapes plus the atlas. Everything here is index-aligned with the atlas
     // cell index (TextureResourceId minus MinGameDefinedValue), which is the same single integer
-    // that already ties an atlas cell, a collider preset asset and a ColliderId together.
+    // that already ties an atlas cell, a collider preset asset and a ShapeId together.
     //
     // The meshes live as SUB-ASSETS of this one file rather than as 80 loose .mesh files, so a
     // re-bake is one atomic write and adding a shape does not add two more files to review.

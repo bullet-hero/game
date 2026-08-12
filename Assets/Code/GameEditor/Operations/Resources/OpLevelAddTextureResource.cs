@@ -1,4 +1,4 @@
-﻿using BH.Core;
+using BH.Core;
 using BH.Core.Services;
 using BH.GameEditor.Base;
 using BH.SDK.Models;
@@ -45,8 +45,7 @@ namespace BH.GameEditor.Operations.Resources
             // (re-adding) does NOT reload it into memory — use the Reimport button to recover if
             // that specific sequence happens.
             level.Resources.Textures.Add(_resource.TextureResourceId, _resource);
-            levelState.ShapeInstances.AddTexture(_resource.TextureResourceId, _registryManager.Textures,
-                _registryManager.ShapeMeshes);
+            levelState.ShapeInstances.AddTexture(_resource.TextureResourceId, _registryManager.Textures);
 
             // A texture's own opacity feeds the Auto shader verdict, and this pair adds/removes the
             // entry that answers it. Redo's walk is very nearly a no-op - nothing references a

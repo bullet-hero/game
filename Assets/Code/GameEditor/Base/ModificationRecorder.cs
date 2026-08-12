@@ -8,7 +8,7 @@ namespace BH.GameEditor.Base
     // Shared record/revert/query logic for turning a direct edit on a materialized Prefab child
     // into a per-instance override (Modification) on the owning placement - used by
     // EditObjectOperation<,>, KeyframeOperation<,,>/KeyframeValueOperation<,,>'s opted-in leaves,
-    // a handful of direct LevelEditorOperations (OpLevelObjectMove/ColliderId/EffectId/Alignment/
+    // a handful of direct LevelEditorOperations (OpLevelObjectMove/ShapeId/EffectId/Alignment/
     // Parent), and Services.GameEditor's OverrideToggle/LocalTimelineView (read-only status
     // queries). A plain static class rather than living on LevelEditorOperation itself, so it can
     // call PrefabMaterializer.TryFindOwningPlacement directly without the CS0176 shadowing

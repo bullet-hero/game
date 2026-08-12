@@ -1,4 +1,4 @@
-﻿#if UNITY_EDITOR
+#if UNITY_EDITOR
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -122,7 +122,7 @@ namespace BH.Core.Editor
         }
 
         private static CellCoverage MeasureCell(Texture2D atlas, float4 uv,
-            CompositeColliderShapeScriptable shape)
+            CompositeShapeScriptable shape)
         {
             if (atlas == null) return new CellCoverage(0, false);
 
@@ -138,6 +138,13 @@ namespace BH.Core.Editor
             if (w <= 0 || h <= 0) return new CellCoverage(0, false);
 
             var pixels = atlas.GetPixels(x0, y0, w, h);
+
+            // The one place normalization still runs, and only as a MEASUREMENT: the artwork is drawn
+            // inside its cell while a preset's geometry is authored wherever it was authored, so
+            // lining the two up needs the offset even though nothing applies it to the shape any
+            // more. Read the resulting coverage number as "does the art match the shape's outline",
+            // not as "does the art match where the shape is drawn" - the second question belongs to
+            // the object's pivot and is not answered here.
             ShapeMeshUtils.GetNormalization(shape.Vertices, out var offset, out var scale);
 
             var fullyOpaque = true;
@@ -149,7 +156,7 @@ namespace BH.Core.Editor
                     var alpha = pixels[y * w + x].a;
                     if (alpha <= 0.5f) continue;
 
-                    // Cell space is [0, 1]; a normalized mesh lives in [-0.5, 0.5].
+                    // Cell space is [0, 1]; the normalized outline lives in [-0.5, 0.5].
                     var point = new float2((x + 0.5f) / w - 0.5f, (y + 0.5f) / h - 0.5f);
                     if (!ContainsPoint(shape, offset, scale, point)) outside++;
                     if (alpha < 0.999f) fullyOpaque = false;
@@ -158,7 +165,7 @@ namespace BH.Core.Editor
             return new CellCoverage(outside, fullyOpaque);
         }
 
-        private static bool ContainsPoint(CompositeColliderShapeScriptable shape,
+        private static bool ContainsPoint(CompositeShapeScriptable shape,
             float2 offset, float scale, float2 point)
         {
             var vertices = shape.Vertices;

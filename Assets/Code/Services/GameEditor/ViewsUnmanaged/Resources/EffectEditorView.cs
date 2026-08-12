@@ -17,7 +17,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
 {
     /// <summary>
     /// Modal editor for a single Effect resource's full field set - "local working copy, one
-    /// atomic op on Save" (same philosophy as ThemeEditorView/CompositeColliderEditorView), unlike
+    /// atomic op on Save" (same philosophy as ThemeEditorView/ShapeEditorView), unlike
     /// the docked Inspector's "Effect" tab (InspectorEffectView), which still edits the same
     /// InspectorEffectConfig/Core/Forces/Shape/Angle/Scale/ColorView group classes live,
     /// field-by-field. Open() clones the current EffectData into a private draft and rebinds every

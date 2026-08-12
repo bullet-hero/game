@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 075201e9f2646874eb447bf887d1c880, type: 3}
   m_Name: 5_InQuad
   m_EditorClassIdentifier: Core::BH.Core.Models.Scriptables.EasePresetScriptable
-  <Ease>k__BackingField: 5
+  _ease: 5
   _points:
   - {x: 0, y: 0}
   - {x: 0.032258064, y: 0.0010405827}

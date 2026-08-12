@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using BH.SDK.Models;
@@ -171,7 +171,7 @@ namespace Test
             var textureObject1 = new ShapeObject
             {
                 ObjectId = new ObjectId(1), ParentObjectId = ObjectId.Camera, Span = FrameSpan.FromBounds(30, 121),
-                TextureResourceId = new TextureResourceId(27), ColliderId = ColliderId.Null, Name = "TexObj1",
+                TextureResourceId = new TextureResourceId(27), ColliderId = ShapeId.Null, Name = "TexObj1",
             };
             textureObject1.Positions.Add(new PosKey(new Vector2Value(0, 0), 0));
             textureObject1.Positions.Add(new PosKey(new Vector2Value(1, 1), 90));
@@ -186,7 +186,7 @@ namespace Test
             var textureObject2 = new ShapeObject
             {
                 ObjectId = new ObjectId(2), ParentObjectId = new ObjectId(1), Span = FrameSpan.FromBounds(60, 91),
-                TextureResourceId = TextureResourceId.Square, ColliderId = ColliderId.NewGuid(), Name = "TexObj2",
+                TextureResourceId = TextureResourceId.Square, ColliderId = ShapeId.NewGuid(), Name = "TexObj2",
             };
             textureObject2.Positions.Add(new PosKey(new Vector2Value(-1, 0), 0));
             textureObject2.Positions.Add(new PosKey(new Vector2Value(1, 0), 30));
@@ -196,7 +196,7 @@ namespace Test
             var textureObject3 = new ShapeObject
             {
                 ObjectId = new ObjectId(3), ParentObjectId = ObjectId.Null, Span = FrameSpan.FromBounds(60, 91),
-                TextureResourceId = TextureResourceId.Square, ColliderId = ColliderId.NewGuid(),
+                TextureResourceId = TextureResourceId.Square, ColliderId = ShapeId.NewGuid(),
             };
             textureObject2.Positions.Add(new PosKey(new Vector2Value(1, 0), 0));
             textureObject2.Positions.Add(new PosKey(new Vector2Value(1, 0), 30));
@@ -356,7 +356,7 @@ namespace Test
                         new ObjectId(1), new ShapeObject
                         {
                             ObjectId = new ObjectId(1), ParentObjectId = ObjectId.Null,
-                            TextureResourceId = new TextureResourceId(79), ColliderId = ColliderId.NewGuid(),
+                            TextureResourceId = new TextureResourceId(79), ColliderId = ShapeId.NewGuid(),
                             Span = FrameSpan.FromBounds(150, 211), Name = "Prefab 1",
                         }
                     },
@@ -364,7 +364,7 @@ namespace Test
                         new ObjectId(2), new ShapeObject
                         {
                             ObjectId = new ObjectId(2), ParentObjectId = new ObjectId(1),
-                            TextureResourceId = new TextureResourceId(80), ColliderId = ColliderId.NewGuid(),
+                            TextureResourceId = new TextureResourceId(80), ColliderId = ShapeId.NewGuid(),
                             Span = FrameSpan.FromBounds(150, 211), Name = "Prefab 2",
                             Positions = new List<PosKey>
                             {

@@ -1,4 +1,4 @@
-﻿using BH.SDK.Models.Primitives.Resources;
+using BH.SDK.Models.Primitives.Resources;
 using LightSide;
 using UnityEngine;
 
@@ -8,7 +8,9 @@ namespace BH.Core.Models.Scriptables
         fileName = nameof(FontResourceScriptable))]
     public class FontResourceScriptable : ScriptableObject
     {
-        [field: SerializeField] public FontResourceId FontResourceId { get; private set; }
-        [field: SerializeField] public UniTextFont Font { get; private set; }
+        [SerializeField] private FontResourceId _fontResourceId;
+        public FontResourceId FontResourceId => _fontResourceId;
+        [SerializeField] private UniTextFont _font;
+        public UniTextFont Font => _font;
     }
 }

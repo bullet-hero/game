@@ -12,4 +12,4 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 71539766b96746288df251cd7102e7d2, type: 3}
   m_Name: MenuSettings
   m_EditorClassIdentifier: Assembly-CSharp::Services.Menu.MenuSettings
-  <LevelPreviewTemplate>k__BackingField: {fileID: 9197481963319205126, guid: 0f1424347d3342c42bcc882dfb589ea4, type: 3}
+  _levelPreviewTemplate: {fileID: 9197481963319205126, guid: 0f1424347d3342c42bcc882dfb589ea4, type: 3}

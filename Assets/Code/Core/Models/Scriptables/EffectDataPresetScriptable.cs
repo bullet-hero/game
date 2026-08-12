@@ -1,4 +1,4 @@
-﻿using BH.Core.Models.States;
+using BH.Core.Models.States;
 using BH.SDK.Models.Primitives;
 using BH.Shared.Primitives;
 using UnityEngine;
@@ -10,7 +10,8 @@ namespace BH.Core.Models.Scriptables
     public class EffectDataPresetScriptable : ScriptableObject
     {
         [SerializeField] private SerializableGuid _guid = new();
-        [field: SerializeField] public EffectState State { get; private set; } = EffectState.Default;
+        [SerializeField] private EffectState _state = EffectState.Default;
+        public EffectState State => _state;
 
         public EffectId EffectId => new(_guid);
     }

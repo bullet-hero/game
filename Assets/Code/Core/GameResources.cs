@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using BH.Core.Models.Scriptables;
 using BH.SDK.Models.Primitives.Resources;
@@ -16,27 +16,34 @@ namespace BH.Core
         fileName = nameof(GameResources))]
     public class GameResources : ScriptableObject
     {
-        // ShapeMesh/ShapeMaterial were TextureMesh/TextureMaterial before the TextureObject ->
-        // ShapeObject rename, and GameResources.asset was rewritten in the same change. These are
-        // [field: SerializeField] auto-properties, so the serialized key is the compiler's
-        // "<Name>k__BackingField" - renaming the property renames the key, and the asset's own
-        // "<TextureMesh>k__BackingField" lines had to be renamed to match. Renaming either of them
-        // again means editing the asset again, or both references drop to null and every shape
-        // renders as a pink error quad with no compile error pointing at the cause.
+        // Every serialized member here is a plain [SerializeField] field with a read-only property
+        // over it, never a [field: SerializeField] auto-property. The auto-property form serializes
+        // under the compiler's "<Name>k__BackingField" key, so renaming the property silently renamed
+        // the key and dropped the stored reference - no compile error, just every shape rendering as
+        // a pink error quad. Renaming a field still means editing the .asset, but the key is now the
+        // field name, which is greppable and says what it is.
 
-        [field: Header("Resources")]
-        [field: SerializeField] public Mesh ShapeMesh { get; private set; }
-        [field: SerializeField] public Material ShapeMaterialTransparent { get; private set; }
+        [Header("Resources")]
+        [SerializeField] private Mesh _shapeMesh;
+        public Mesh ShapeMesh => _shapeMesh;
+        [SerializeField] private Material _shapeMaterialTransparent;
+        public Material ShapeMaterialTransparent => _shapeMaterialTransparent;
 
         // Null until the opaque material asset exists. RegistryManager falls back to the
         // transparent template and warns rather than failing, so the project keeps running with
         // today's behaviour while the second material is still being authored.
-        [field: SerializeField] public Material ShapeMaterialOpaque { get; private set; }
-        [field: SerializeField] public VisualEffect UniversalVFX { get; private set; }
-        [field: SerializeField] public VisualEffectAsset[] Effects { get; private set; }
-        [field: SerializeField] public AudioSource TrackPrefab { get; private set; }
-        [field: SerializeField] public UniTextWorld TextPrefab { get; private set; }
-        [field: SerializeField] public UniTextWorld TextCachePrefab { get; private set; }
+        [SerializeField] private Material _shapeMaterialOpaque;
+        public Material ShapeMaterialOpaque => _shapeMaterialOpaque;
+        [SerializeField] private VisualEffect _universalVFX;
+        public VisualEffect UniversalVFX => _universalVFX;
+        [SerializeField] private VisualEffectAsset[] _effects;
+        public VisualEffectAsset[] Effects => _effects;
+        [SerializeField] private AudioSource _trackPrefab;
+        public AudioSource TrackPrefab => _trackPrefab;
+        [SerializeField] private UniTextWorld _textPrefab;
+        public UniTextWorld TextPrefab => _textPrefab;
+        [SerializeField] private UniTextWorld _textCachePrefab;
+        public UniTextWorld TextCachePrefab => _textCachePrefab;
         
         [SerializeField] private AudioMixer[] _audioMixers = Array.Empty<AudioMixer>();
         public IReadOnlyList<AudioMixer> AudioMixers => _audioMixers;
@@ -44,10 +51,13 @@ namespace BH.Core
         [SerializeField] private AudioMixerGroup[] _audioMixerGroups = Array.Empty<AudioMixerGroup>();
         public IReadOnlyList<AudioMixerGroup> AudioMixerGroups => _audioMixerGroups;
         
-        [field: Header("Default Presets")]
-        [field: SerializeField] public int TexturePresetsCount { get; private set; }
-        [field: SerializeField] public Texture2D TexturePresetsAtlas { get; private set; }
-        [field: SerializeField] public int SplitCount { get; private set; } = 16;
+        [Header("Default Presets")]
+        [SerializeField] private int _texturePresetsCount;
+        public int TexturePresetsCount => _texturePresetsCount;
+        [SerializeField] private Texture2D _texturePresetsAtlas;
+        public Texture2D TexturePresetsAtlas => _texturePresetsAtlas;
+        [SerializeField] private int _splitCount = 16;
+        public int SplitCount => _splitCount;
         
         public float4 CalculateAtlasUV(int textureResourceIndex)
         {
@@ -73,8 +83,8 @@ namespace BH.Core
         [SerializeField] private AudioResourceScriptable[] _audioPresets = Array.Empty<AudioResourceScriptable>();
         public IReadOnlyList<AudioResourceScriptable> AudioPresets => _audioPresets;
         
-        [SerializeField] private CompositeColliderShapeScriptable[] _compositeShapes = Array.Empty<CompositeColliderShapeScriptable>();
-        public IReadOnlyList<CompositeColliderShapeScriptable> CompositeShapes => _compositeShapes;
+        [SerializeField] private CompositeShapeScriptable[] _compositeShapes = Array.Empty<CompositeShapeScriptable>();
+        public IReadOnlyList<CompositeShapeScriptable> CompositeShapes => _compositeShapes;
 
         // Baked from _compositeShapes above by Services.UnityEditor's ShapeMeshBaker, and aligned
         // with the atlas cell index rather than with that array - the two are the same 1:1 chain

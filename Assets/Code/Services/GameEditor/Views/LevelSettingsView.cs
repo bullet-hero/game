@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using BH.Core.Services;
 using BH.Core.Utils;
 using BH.GameEditor;
@@ -42,9 +42,9 @@ namespace BH.Services.GameEditor.Views
         private readonly LevelTexturesView _texturesView;
         private readonly LevelFontsView _fontsView;
         private readonly LevelAudiosView _audiosView;
-        private readonly LevelCollidersView _collidersView;
-        private readonly CompositeColliderEditorView _colliderEditorView;
-        private readonly ColliderLibraryBrowserView _colliderLibraryBrowserView;
+        private readonly LevelShapesView _shapesView;
+        private readonly ShapeEditorView _shapeEditorView;
+        private readonly ShapeLibraryBrowserView _shapeLibraryBrowserView;
         private readonly LevelThemesView _themesView;
         private readonly ThemeEditorView _themeEditorView;
         private readonly ThemeLibraryBrowserView _themeLibraryBrowserView;
@@ -61,8 +61,8 @@ namespace BH.Services.GameEditor.Views
 
         public LevelSettingsView(EditorLevelView levelView, LevelCoreView coreView, LevelMetadataView metadataView,
             ResourceMetaEditorView resourceMetaEditorView, LevelTexturesView texturesView,
-            LevelFontsView fontsView, LevelAudiosView audiosView, LevelCollidersView collidersView,
-            CompositeColliderEditorView colliderEditorView, ColliderLibraryBrowserView colliderLibraryBrowserView,
+            LevelFontsView fontsView, LevelAudiosView audiosView, LevelShapesView shapesView,
+            ShapeEditorView shapeEditorView, ShapeLibraryBrowserView shapeLibraryBrowserView,
             LevelThemesView themesView,
             ThemeEditorView themeEditorView, ThemeLibraryBrowserView themeLibraryBrowserView,
             LevelEffectsView effectsView, EffectEditorView effectEditorView, EffectLibraryBrowserView effectLibraryBrowserView,
@@ -89,9 +89,9 @@ namespace BH.Services.GameEditor.Views
             _texturesView = texturesView;
             _fontsView = fontsView;
             _audiosView = audiosView;
-            _collidersView = collidersView;
-            _colliderEditorView = colliderEditorView;
-            _colliderLibraryBrowserView = colliderLibraryBrowserView;
+            _shapesView = shapesView;
+            _shapeEditorView = shapeEditorView;
+            _shapeLibraryBrowserView = shapeLibraryBrowserView;
             _themesView = themesView;
             _themeEditorView = themeEditorView;
             _themeLibraryBrowserView = themeLibraryBrowserView;
@@ -113,9 +113,9 @@ namespace BH.Services.GameEditor.Views
             AddChild(_texturesView);
             AddChild(_fontsView);
             AddChild(_audiosView);
-            AddChild(_collidersView);
-            AddChild(_colliderEditorView);
-            AddChild(_colliderLibraryBrowserView);
+            AddChild(_shapesView);
+            AddChild(_shapeEditorView);
+            AddChild(_shapeLibraryBrowserView);
             AddChild(_themesView);
             AddChild(_themeEditorView);
             AddChild(_themeLibraryBrowserView);
@@ -149,7 +149,7 @@ namespace BH.Services.GameEditor.Views
             _buttonGroupWrapper.Add(Root, "textures", _texturesView);
             _buttonGroupWrapper.Add(Root, "fonts", _fontsView);
             _buttonGroupWrapper.Add(Root, "audios", _audiosView);
-            _buttonGroupWrapper.Add(Root, "colliders", _collidersView);
+            _buttonGroupWrapper.Add(Root, "shapes", _shapesView);
             _buttonGroupWrapper.Add(Root, "themes", _themesView);
             _buttonGroupWrapper.Add(Root, "effects", _effectsView);
             _buttonGroupWrapper.Add(Root, "prefabs", _prefabsView);

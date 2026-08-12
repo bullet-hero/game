@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using System.Linq;
 using BH.Core.Models;
 using BH.Core.Models.Groups;
@@ -75,14 +75,14 @@ namespace BH.Core
             
             AddObjects(srcLevel, ref levelState, framerate);
             AddAudio(srcLevel, ref levelState, framerate);
-            AddColliders(srcLevel, ref levelState.Colliders);
+            AddCompositeShapes(srcLevel, ref levelState.CompositeShapes);
         }
         public void RemoveLevel(Level srcLevel, ref LevelState levelState)
         {
             if (srcLevel == null) return;
             if (!levelState.Initialized) return;
             
-            RemoveColliders(ref levelState.Colliders);
+            RemoveCompositeShapes(ref levelState.CompositeShapes);
             RemoveAudio(ref levelState.Audio, ref levelState.Ids);
             RemoveObjects(ref levelState);
             
@@ -103,27 +103,29 @@ namespace BH.Core
             levelState.Instances.AddInframe(objectId, ObjectType.RectObject, visible, transform);
         }
         
-        // opaque is opt-in and last, so every existing overlay call site keeps the transparent path
-        // it needs without being touched. See ShapeInstancesGroup.AddInframe for what a caller
-        // takes on by asking for the opaque one.
+        // An overlay says WHICH SHAPE it is and, almost always, nothing about a texture: it wants an
+        // arrow, a ring, a bar, and a flat colour on it. So textureResourceId defaults to Null (no
+        // image, just the tint) and opaque stays opt-in and last, keeping every existing call site's
+        // transparent path - see ShapeInstancesGroup.AddInframe for what asking for the opaque one
+        // takes on.
 
         /// <summary> Adds one inframe shape with a single flat colour. </summary>
-        public void AddInframeShape(ObjectId objectId, ObjectId parentObjectId, bool visible,
-            TextureResourceId textureResourceId, RectTransform2D transform, float4 color,
-            ref LevelState levelState, bool opaque = false)
+        public void AddInframeShape(ObjectId objectId, ObjectId parentObjectId, bool active,
+            ShapeId shapeId, RectTransform2D transform, float4 color, ref LevelState levelState,
+            TextureResourceId textureResourceId = default, bool opaque = false)
         {
             levelState.Ids.AddInframe(objectId, parentObjectId);
-            levelState.Instances.AddInframe(objectId, ObjectType.ShapeObject, visible, transform);
-            levelState.ShapeInstances.AddInframe(objectId, textureResourceId, color, opaque);
+            levelState.Instances.AddInframe(objectId, ObjectType.ShapeObject, active, transform);
+            levelState.ShapeInstances.AddInframe(objectId, shapeId, textureResourceId, color, opaque);
         }
         /// <summary> Adds one inframe shape with a per-corner colour matrix. </summary>
-        public void AddInframeShape(ObjectId objectId, ObjectId parentObjectId, bool visible,
-            TextureResourceId textureResourceId, RectTransform2D transform, float4x4 colors,
-            ref LevelState levelState, bool opaque = false)
+        public void AddInframeShape(ObjectId objectId, ObjectId parentObjectId, bool active,
+            ShapeId shapeId, RectTransform2D transform, float4x4 colors, ref LevelState levelState,
+            TextureResourceId textureResourceId = default, bool opaque = false)
         {
             levelState.Ids.AddInframe(objectId, parentObjectId);
-            levelState.Instances.AddInframe(objectId, ObjectType.ShapeObject, visible, transform);
-            levelState.ShapeInstances.AddInframe(objectId, textureResourceId, colors, opaque);
+            levelState.Instances.AddInframe(objectId, ObjectType.ShapeObject, active, transform);
+            levelState.ShapeInstances.AddInframe(objectId, shapeId, textureResourceId, colors, opaque);
         }
         
         public void AddInframeEffect(ObjectId objectId, ObjectId parentObjectId, EffectId effectId, bool visible, FixedBitArray64 dirtyMask,
@@ -314,24 +316,29 @@ namespace BH.Core
             audioGroup.Clear();
         }
         
-        private void AddColliders(Level srcLevel, ref ColliderGroup colliderGroup)
+        // Both tiers land in the same group and are indistinguishable afterwards, which is what lets
+        // one ShapeId field reference either. They differ only in how the triangles are produced:
+        // a built-in preset expands its stored index buffer NORMALIZED (matching the mesh the baker
+        // built from the same data), a level-defined shape expands it as authored.
+
+        private void AddCompositeShapes(Level srcLevel, ref CompositeShapeGroup compositeShapeGroup)
         {
             foreach (var compositeShape in _gameResources.CompositeShapes)
             {
-                colliderGroup.Add(compositeShape.ColliderId, compositeShape.Triangles, compositeShape.Triangles.Count);
+                var presetTriangles = compositeShape.Triangles;
+                compositeShapeGroup.Add(compositeShape.ShapeId, presetTriangles, presetTriangles.Count);
             }
 
+            var triangles = new List<TriangleShapeState>();
             foreach (var compositeShape in srcLevel.Resources.CompositeShapes.Values)
             {
-                var compositeShapeState = compositeShape
-                    .Triangles.Select(shape => new TriangleColliderState(shape));
-                
-                colliderGroup.Add(compositeShape.ColliderId, compositeShapeState, compositeShape.Triangles.Count);
+                ShapeMeshUtils.ExpandTriangles(compositeShape.Vertices, compositeShape.Indices, triangles);
+                compositeShapeGroup.Add(compositeShape.ShapeId, triangles, triangles.Count);
             }
         }
-        private void RemoveColliders(ref ColliderGroup colliderGroup)
+        private void RemoveCompositeShapes(ref CompositeShapeGroup compositeShapeGroup)
         {
-            colliderGroup.Clear();
+            compositeShapeGroup.Clear();
         }
     }
 }

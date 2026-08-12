@@ -81,10 +81,14 @@ namespace BH.Services.Menu.Services
                     Speed = _random.NextFloat(_settings.boundsSpeed.x, _settings.boundsSpeed.y)
                 };
 
-                var textureId = _random.NextInt(TextureResourceId.MinGameDefinedValue,
-                    TextureResourceId.MinGameDefinedValue + _resources.TexturePresetsCount);
-                var textureResourceId = new TextureResourceId(textureId);
-                
+                // A random SHAPE, drawn bare. The background used to pick a random atlas cell and
+                // draw it on a quad, which measured the wrong thing once geometry became real: the
+                // stress this scene exists to produce is fragment overdraw, and a quad's transparent
+                // padding is exactly what the shape path removes. Picking the shape keeps the scene
+                // representative of what a level now costs.
+                var shapeIndex = _random.NextInt(0, _resources.CompositeShapes.Count);
+                var shapeId = _resources.CompositeShapes[shapeIndex].ShapeId;
+
                 // Alpha 1 on the opaque half, and not as decoration: an opaque material has no
                 // blending, so an authored alpha below 1 would be silently ignored and the shape
                 // would draw solid anyway. Writing the alpha it actually renders with keeps the
@@ -108,7 +112,7 @@ namespace BH.Services.Menu.Services
                     layer, rotation, size, defaults.scale, anchor, anchor, defaults.pivot);
                 
                 _builder.AddInframeShape(id, ObjectId.Camera, true,
-                    textureResourceId, transform, colors, ref levelState, opaque);
+                    shapeId, transform, colors, ref levelState, opaque: opaque);
                 
                 _ids[i] = id;
                 _transforms[i] = transform;

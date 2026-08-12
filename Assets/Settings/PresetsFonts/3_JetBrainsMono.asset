@@ -12,6 +12,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5f60295289744c928fa61cb1d0f76c47, type: 3}
   m_Name: 3_JetBrainsMono
   m_EditorClassIdentifier: Core::BH.Core.Models.Scriptables.FontResourceScriptable
-  <FontResourceId>k__BackingField:
+  _fontResourceId:
     value: 3
-  <Font>k__BackingField: {fileID: 11400000, guid: fffaeb4b8c9d1e849a33beb04af522f3, type: 2}
+  _font: {fileID: 11400000, guid: fffaeb4b8c9d1e849a33beb04af522f3, type: 2}

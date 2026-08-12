@@ -17,7 +17,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
 {
     /// <summary>
     /// Lists the current level's Themes (Level.Resources.Themes / LevelState.Themes.Matrices). Same
-    /// shape as LevelCollidersView - no file/URI/browse/reimport concept, themes are pure
+    /// shape as LevelShapesView - no file/URI/browse/reimport concept, themes are pure
     /// in-editor-authored data - so this is a standalone View; Add/Edit both hand off to
     /// ThemeEditorView, Remove goes straight through LevelThemesService.
     /// </summary>
@@ -36,7 +36,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
 
         // Level.Resources.Themes is a Dictionary<ThemeId,Theme> (unordered, not IList) - ListView needs
         // an IList itemsSource, so this is a rebuilt-on-Refresh snapshot, same role as
-        // LevelCollidersView's direct list reference but materialized instead of aliased.
+        // LevelShapesView's direct list reference but materialized instead of aliased.
         private readonly List<ThemeData> _themes = new();
 
         private readonly CompositeDisposable _disposables = new(8);
@@ -89,7 +89,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         }
 
         // Same "wire once in MakeItem, repoint via ItemState in BindItem" pattern as
-        // LevelCollidersView - avoids stacking click handlers on pooled/reused rows. The row
+        // LevelShapesView - avoids stacking click handlers on pooled/reused rows. The row
         // itself is the "open editor" button; remove stops propagation so it doesn't also open it.
         private VisualElement MakeItem()
         {

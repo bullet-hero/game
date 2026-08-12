@@ -339,8 +339,8 @@ namespace BH.Services.GameEditor.Services
         // Ring uses the plain filled Circle collider, not the thin Circle_T16 it's drawn with -
         // the whole disc is grabbable, not just a thin band near the rendered ring (visual is
         // untouched, this only affects what counts as a hit).
-        private static ColliderId ColliderIdFor(GizmoHandlePart part)
-            => part == GizmoHandlePart.Ring ? ColliderId.Circle : ColliderId.Square;
+        private static ShapeId ColliderIdFor(GizmoHandlePart part)
+            => part == GizmoHandlePart.Ring ? ShapeId.Circle : ShapeId.Square;
 
         // Grabbing a shaft behaves exactly like grabbing its own head/box - translate the part
         // before it's ever seen by the drag/track logic below.
@@ -479,7 +479,7 @@ namespace BH.Services.GameEditor.Services
             }
 
             var colliderId = ColliderIdFor(part);
-            if (!levelState.Colliders.CompositeShapes.TryGetSlice(colliderId, out var triangles))
+            if (!levelState.CompositeShapes.CompositeShapes.TryGetSlice(colliderId, out var triangles))
             {
                 // debug = $"no collider triangles for {colliderId}";
                 return false;

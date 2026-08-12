@@ -19,10 +19,10 @@ namespace BH.Core.Tests
         private static readonly float2 D = new(0f, 1f);
 
         // A unit quad as two triangles sharing the A-C diagonal: 6 corners, 4 distinct points.
-        private static List<TriangleColliderState> MakeQuadSoup() => new()
+        private static List<TriangleShapeState> MakeQuadSoup() => new()
         {
-            new TriangleColliderState(A, B, C),
-            new TriangleColliderState(A, C, D),
+            new TriangleShapeState(A, B, C),
+            new TriangleShapeState(A, C, D),
         };
 
         [Test]
@@ -48,7 +48,7 @@ namespace BH.Core.Tests
         [Category(Metadata.Category.Easy)]
         public void BuildIndexed_PointsWithinGridPrecision_WeldTogether()
         {
-            var soup = new List<TriangleColliderState>
+            var soup = new List<TriangleShapeState>
             {
                 new(A, B, C),
                 new(new float2(1e-7f, 1e-7f), C, D),
@@ -67,7 +67,7 @@ namespace BH.Core.Tests
         [Category(Metadata.Category.Easy)]
         public void BuildIndexed_PointsFurtherApartThanTheGrid_StaySeparate()
         {
-            var soup = new List<TriangleColliderState>
+            var soup = new List<TriangleShapeState>
             {
                 new(A, B, C),
                 new(new float2(0.01f, 0.01f), C, D),
@@ -88,7 +88,7 @@ namespace BH.Core.Tests
         [Category(Metadata.Category.Easy)]
         public void BuildIndexed_ClockwiseInput_IsReWoundCounterClockwise()
         {
-            var soup = new List<TriangleColliderState> { new(A, C, B) }; // clockwise
+            var soup = new List<TriangleShapeState> { new(A, C, B) }; // clockwise
             Assert.Less(ShapeMeshUtils.SignedDoubleArea(A, C, B), 0f, "test fixture is not clockwise");
 
             var vertices = new List<float2>();
@@ -104,7 +104,7 @@ namespace BH.Core.Tests
         [Category(Metadata.Category.Easy)]
         public void BuildIndexed_MixedWinding_LeavesNoBackFaces()
         {
-            var soup = new List<TriangleColliderState>
+            var soup = new List<TriangleShapeState>
             {
                 new(A, B, C), // counter-clockwise
                 new(A, D, C), // clockwise
@@ -129,7 +129,7 @@ namespace BH.Core.Tests
             var indices = new List<int>();
             ShapeMeshUtils.BuildIndexed(MakeQuadSoup(), vertices, indices);
 
-            var expanded = new List<TriangleColliderState>();
+            var expanded = new List<TriangleShapeState>();
             ShapeMeshUtils.ExpandTriangles(vertices, indices, expanded);
 
             Assert.AreEqual(2, expanded.Count);
@@ -150,7 +150,7 @@ namespace BH.Core.Tests
             var vertices = new List<float2> { A };
             var indices = new List<int> { 0 };
 
-            ShapeMeshUtils.BuildIndexed(new List<TriangleColliderState>(), vertices, indices);
+            ShapeMeshUtils.BuildIndexed(new List<TriangleShapeState>(), vertices, indices);
 
             Assert.AreEqual(0, vertices.Count);
             Assert.AreEqual(0, indices.Count);

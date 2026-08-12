@@ -1,4 +1,4 @@
-﻿using UnityEngine;
+using UnityEngine;
 
 namespace BH.Services.Shared.Avatars
 {
@@ -6,11 +6,16 @@ namespace BH.Services.Shared.Avatars
         fileName = nameof(AvatarSettings))]
     public class AvatarSettings : ScriptableObject
     {
-        [field: SerializeField] public AvatarInitData InitData { get; private set; } = AvatarInitData.Default;
-        [field: SerializeField] public AvatarSkinState FallbackSkin { get; private set; } = AvatarSkinState.Default;
+        [SerializeField] private AvatarInitData _initData = AvatarInitData.Default;
+        public AvatarInitData InitData => _initData;
+        [SerializeField] private AvatarSkinState _fallbackSkin = AvatarSkinState.Default;
+        public AvatarSkinState FallbackSkin => _fallbackSkin;
         
-        [field: SerializeField] public AvatarController.Settings ControllerSettings { get; private set; } = new();
-        [field: SerializeField] public AvatarEmote FallbackEmote { get; private set; } = AvatarEmote.Default;
-        [field: SerializeField] public AvatarRunData DefaultRunData { get; private set; } = AvatarRunData.Default;
+        [SerializeField] private AvatarController.Settings _controllerSettings = new();
+        public AvatarController.Settings ControllerSettings => _controllerSettings;
+        [SerializeField] private AvatarEmote _fallbackEmote = AvatarEmote.Default;
+        public AvatarEmote FallbackEmote => _fallbackEmote;
+        [SerializeField] private AvatarRunData _defaultRunData = AvatarRunData.Default;
+        public AvatarRunData DefaultRunData => _defaultRunData;
     }
 }
