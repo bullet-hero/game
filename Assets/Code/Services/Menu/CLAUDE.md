@@ -50,9 +50,21 @@ empty keyframe collections are valid data, etc.) — this file only adds folder-
   that shared helper (also used by `Services.Game`'s `GamePauseView` exit-game path), don't
   reintroduce a local delay here.
 - **`Services/MenuCameraService.cs`** — see MenuEntryPoint note above; trivial, one-shot camera reset.
-- **`Services/BackgroundShapesService.cs`** — spawns `_settings.length` random rotating textured
-  rects as decorative background (parented to `ObjectId.Camera` via `_builder.AddInframeShape`,
-  so they render/move with the menu camera). Subclasses `BaseInframeService`
+- **`Services/BackgroundShapesService.cs`** — spawns `_settings.Total` random rotating textured
+  shapes as decorative background (parented to `ObjectId.Camera` via `_builder.AddInframeShape`,
+  so they render/move with the menu camera). The count is **split by render path**:
+  `lengthOpaque` (700) shapes take the opaque path and `lengthTransparent` (300) the transparent
+  one, **interleaved**, not split into two contiguous blocks: the layer is the loop index, so a
+  contiguous split would draw every opaque shape in front of every transparent one — the most
+  favourable order early-Z can possibly get, and nothing a real level reproduces. The interleave
+  is Knuth's selection sampling (`_random.NextFloat() * remainingTotal < remainingOpaque`), which
+  still lands on exactly `lengthOpaque` opaque shapes. This is the project's standing
+  overdraw stress scene, which is why the ratio is a dialable pair here rather than one number —
+  see `GamePlayer`'s CLAUDE.md, "The opaque/transparent split". The opaque half is generated at
+  **alpha 1** on purpose: an opaque material does not blend, so a lower authored alpha would be
+  ignored at draw time and the stored colour would be a lie. Note the pool sizing consequence —
+  the menu never loads a level, so it never runs `PlayerService`'s preallocation and both shape
+  pools grow from `LevelPlayerSettings.Recommended` on entry. Subclasses `BaseInframeService`
   (`Services.Root.Utils`) — same base class `Services.GameEditor`'s selection/camera-bounds overlays
   use — implements `Create`/`Update`/`Destroy` against `LevelState`/`LevelFrameState`, with the
   actual per-shape rotation done in a Burst `IJobParallelFor`. `Transform`/rotation math here follows

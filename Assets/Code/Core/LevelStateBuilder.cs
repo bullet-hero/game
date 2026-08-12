@@ -103,19 +103,27 @@ namespace BH.Core
             levelState.Instances.AddInframe(objectId, ObjectType.RectObject, visible, transform);
         }
         
+        // opaque is opt-in and last, so every existing overlay call site keeps the transparent path
+        // it needs without being touched. See ShapeInstancesGroup.AddInframe for what a caller
+        // takes on by asking for the opaque one.
+
+        /// <summary> Adds one inframe shape with a single flat colour. </summary>
         public void AddInframeShape(ObjectId objectId, ObjectId parentObjectId, bool visible,
-            TextureResourceId textureResourceId, RectTransform2D transform, float4 color, ref LevelState levelState)
+            TextureResourceId textureResourceId, RectTransform2D transform, float4 color,
+            ref LevelState levelState, bool opaque = false)
         {
             levelState.Ids.AddInframe(objectId, parentObjectId);
             levelState.Instances.AddInframe(objectId, ObjectType.ShapeObject, visible, transform);
-            levelState.ShapeInstances.AddInframe(objectId, textureResourceId, color);
+            levelState.ShapeInstances.AddInframe(objectId, textureResourceId, color, opaque);
         }
+        /// <summary> Adds one inframe shape with a per-corner colour matrix. </summary>
         public void AddInframeShape(ObjectId objectId, ObjectId parentObjectId, bool visible,
-            TextureResourceId textureResourceId, RectTransform2D transform, float4x4 colors, ref LevelState levelState)
+            TextureResourceId textureResourceId, RectTransform2D transform, float4x4 colors,
+            ref LevelState levelState, bool opaque = false)
         {
             levelState.Ids.AddInframe(objectId, parentObjectId);
             levelState.Instances.AddInframe(objectId, ObjectType.ShapeObject, visible, transform);
-            levelState.ShapeInstances.AddInframe(objectId, textureResourceId, colors);
+            levelState.ShapeInstances.AddInframe(objectId, textureResourceId, colors, opaque);
         }
         
         public void AddInframeEffect(ObjectId objectId, ObjectId parentObjectId, EffectId effectId, bool visible, FixedBitArray64 dirtyMask,

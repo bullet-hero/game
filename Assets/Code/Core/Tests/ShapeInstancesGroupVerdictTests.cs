@@ -135,6 +135,41 @@ namespace BH.Core.Tests
             Assert.IsTrue(group.Shaders[shape.ObjectId]);
         }
 
+        // Inframe objects carry no ShapeObject to resolve from, so their verdict is whatever the
+        // caller states. The default has to stay transparent: every editor overlay - gizmo handles,
+        // selection borders, marching ants - is drawn on alpha, and they are the majority of the
+        // callers. Only a caller that knows it draws at alpha 1 (the menu background) opts out.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void AddInframe_ByDefault_IsTransparent()
+        {
+            using var group = MakeGroup(textureOpaque: true);
+            var objectId = new ObjectId(1);
+
+            group.AddInframe(objectId, OpaqueTexture, new float4(1f, 1f, 1f, 1f));
+
+            Assert.IsFalse(group.Shaders[objectId]);
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void AddInframe_RequestedOpaque_StoresOpaqueVerdict()
+        {
+            using var group = MakeGroup(textureOpaque: true);
+            var single = new ObjectId(1);
+            var matrix = new ObjectId(2);
+
+            group.AddInframe(single, OpaqueTexture, new float4(1f, 1f, 1f, 1f), opaque: true);
+            group.AddInframe(matrix, OpaqueTexture, new float4x4(1f), opaque: true);
+
+            Assert.IsTrue(group.Shaders[single]);
+            Assert.IsTrue(group.Shaders[matrix]);
+        }
+
         // An object inside a Prefab template reaches a resync routinely and has no entry of its
         // own. Minting one here would leave a verdict nothing renders and nothing ever removes.
         [Test]

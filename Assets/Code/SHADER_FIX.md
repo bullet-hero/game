@@ -348,15 +348,123 @@ therefore still a live optimisation, and packing `uv` + colour tighter is the ch
   which no amount of shader work survives. Object count times average screen coverage is the budget
   that actually has to be designed against.
 
-## Open question, worth answering before decision 1
+## Result: decision 1 shipped - 77.12 -> 33.01 ms, and early-Z contributes nothing
+
+Fifth session (`SDP_2026-08-12_04-56-05.sdp`, 539 s recorded, 28 s of it active after gating on
+`% Time Shading Fragments > 50` in 1-second buckets, 493 samples per counter), against the same menu
+with 1000 background shapes - now **700 opaque / 300 transparent, interleaved**
+(`BackgroundShapesService`) - at render scale **1**, MSAA off. Per-shape geometry, the two-shader
+split and the vertex-stage gradient are all live. Unity Profiler over `adb forward` alongside it.
+
+| Marker | scale 1, before | scale 1, now | |
+|---|---:|---:|---:|
+| `PlayerLoop` | 77.12 | **33.01** | 2.34x |
+| `EndGraphicsJobsAfterScriptUpdate` | 64.26 | 23.48 | |
+| `FinishFrameRendering` | 4.42 | 2.91 | |
+| **render sync (sum of the two)** | 68.68 | **26.39** | 2.60x |
+| `PresentationSystemGroup` | 1.87 | 1.77 | |
+| `VContainerUpdate` | 3.24 | 1.98 | |
+
+| Counter (median, active) | before | now | Geometry Dash |
+|---|---:|---:|---:|
+| % Time Shading Fragments | 92.24 † | 84.60 | 99.77 |
+| % Time Shading Vertices | 6.45 † | 13.43 | 0.22 |
+| % Shaders Busy | 94.93 ‡ | 90.44 | 92.95 |
+| % Shader ALU Capacity Utilized | 55.75 † | **38.06** | 46.86 |
+| **ALU / Fragment** | 27.4 | **16.47** | - |
+| ALU / Vertex | 191.3 | 183.40 | - |
+| **Fragments Shaded / Second** | 2.34G | **1.65G** | - |
+| Vertices Shaded / Second | 371k | **1.45M** | - |
+| Pre-clipped Polygons / Second | - | 1.06M | - |
+| Average Polygon Area | - | 1.6k px | - |
+| Textures / Fragment | 1.10 | 1.27 | - |
+| % Shaders Stalled | 9.80 | 28.31 | - |
+| % Texture Fetch Stall | 2.36 | 2.42 | 1.23 |
+| % Texture L1 / L2 Miss | 8.99 † / 9.77 | 17.35 / 7.13 | 13.11 / - |
+| % Vertex Fetch Stall | 0.84 † | 0.93 | - |
+| Avg Bytes / Fragment | 0.13 † | 0.10 | 0.26 |
+| Avg Bytes / Vertex | 10.73 † | 15.15 | 26.15 |
+| GPU % Bus Busy | 3.85 † | 5.53 | - |
+| Read / Write Total | 1068 † / 626 † MB/s | 1.42G / 864 MB/s | 962 / 392 MB/s |
+| GPU Temperature | 63.4 C | 55.0 C | - |
+| Clocks / Second | 800.0 MHz | 650.0 MHz | 565.1 MHz |
+
+The "before" column is not one capture, and mixing them silently would be the same confounding this
+file already got burned by once. Unmarked values come from the scale-1 counter set in "The
+render-scale A/B" above, which is the like-for-like point. **†** marks a counter only ever captured
+at scale **0.5** (the fourth capture) - directionally usable, not comparable in magnitude. **‡** marks
+the third session, whose render scale was never recorded.
+
+**Decision 1 delivered what it promised, to the digit.** Overdraw is now 1.65G fragments/s at 30.3 fps
+= 54.5M fragments per frame against 2.59 million screen pixels: **21.0x, down from ~70x**. The
+Revisions section above predicted "from ~70x toward ~21x". The 3.3x drop in fragments matches the
+3.2x drop in clock-normalised GPU time (26.39 ms at 650 MHz is 21.44 ms of 800 MHz work, against
+68.68), so the frame is accounted for by fragment count alone.
+
+**`GPU % Utilization` is not an occupancy figure, and the earlier tables should be read accordingly.**
+The metric's own description in `sdp.db` says it is computed against the maximum clock rate and that
+this GPU could not report one, so a default is substituted - 650/800 = 81.25%, which is exactly the
+81.16 measured. The real occupancy counter is `% Shaders Busy`, and at 90.4% it has not moved. The GPU
+is still the ceiling: 26.39 of 33.01 ms, i.e. 80% of the frame, is render sync. The CPU floor is
+6.62 ms.
+
+**Early-Z rejects essentially nothing, and that is the whole remaining opportunity.** Rasterised
+coverage is `Average Polygon Area` x `Pre-clipped Polygons/Second` = 1.6k x 1.06M = 1.70G pixels per
+second, against 1.65G fragments actually shaded - 97% of what is rasterised reaches the shader. At
+21x overdraw an unordered opaque pass should survive H(21) = 3.6 of every 21, i.e. reject some 83%.
+`ZWrite On` is currently running for free on the device: the win measured above came from deleting
+padding fragments and from a cheaper fragment (ALU/fragment 27.4 -> 16.5), not from depth rejection.
+
+**The likely cause is the active renderer.** `UniversalRP.asset` has `m_RendererType: 1` and its
+`m_RendererDataList` points at `Assets/Settings/Graphics/Renderer2D.asset` - the **2D Renderer**, not
+the UniversalRenderer. Depth Priming does not exist as an option on it, and its draw ordering is the
+2D transparency sort rather than a front-to-back depth sort, which is the worst possible order for
+early-Z and fits the 97% figure. Two things have to be measured before acting on this, in order:
+
+- **A/B the ratio, one field, two sessions.** `lengthOpaque` 1000 / `lengthTransparent` 0 against
+  0 / 1000 in `MenuScope.prefab`. If the frame time is the same either way, the opaque path is
+  currently buying nothing on this renderer and the diagnosis is confirmed.
+- **Then evaluate UniversalRenderer (Forward) + Depth Priming.** Whether the 2D Renderer is needed at
+  all is a separate question - nothing in the project uses `Light2D` or sorting layers - and it is
+  the only route to what the opaque path was built for. Upside on this same content is another
+  4-6x on the per-pixel term.
+
+**A second unexplained number: 2.7x more geometry than the content implies.** 1.06M polygons/s and
+1.45M vertices/s at 30.3 fps is 35k polygons and 47.9k vertices per frame, against the 12.8k / 13.5k
+that 1000 shapes should cost (the 80 presets in `Assets/Settings/PresetsShapeColliders/` average 13.5
+vertices and 12.8 triangles each). Unindexed meshes would explain the vertex side (12.8 triangles x 3
+= 38.4) but not the polygon side. Vertex work is 13.4% of GPU time so this is not urgent, but it is
+unexplained, and the cheap way to close it is the Profiler's **Rendering** module - `Triangles Count`,
+`Batches Count`, `SetPass Calls` - which was present but not collecting during this capture.
+
+### Where this leaves the decisions
+
+- **Decision 1 is done and measured.** 2.34x on the frame at equal render scale, overdraw 70x -> 21x.
+- **The opaque path is shipped but inert.** It costs nothing and currently returns nothing; the two
+  measurements above decide whether that changes or whether `ZWrite` is dead weight on this renderer.
+- **Decision 4 (the 80 cloned materials) moves up.** With the per-pixel term cut 3.2x, the
+  resolution-independent term is a larger share of what is left.
+- **The fragment shader itself is finished as a target.** ALU/fragment 16.5 and ALU capacity 38.1%
+  now sit **below** Geometry Dash's 46.9% - the goal recorded earlier in this file as "strictly below
+  their per-fragment cost rather than merely near it". Further shader work is not where the next
+  factor comes from.
+
+## Open question, answered: early-Z was the missing half
 
 Early-Z only rejects what differs in depth. If every shape sits in the same Z plane, the depth buffer
 discards nothing and the whole benefit of the opaque switch reduces to "no blending". If `Layer` maps
 to a real Z spread and content sorts front-to-back, rejection is already working and the remaining
 cost is exactly the quad padding decision 1 removes. `RectTransform2D.Apply` sums `layer` down the
-parent chain and `LayerMath.GetGlobalLayer` computes the same at edit time - what needs checking is
-what that effective layer becomes at raster time. This is cheap to answer and it changes how much
-decision 1 is expected to return.
+parent chain and `LayerMath.GetGlobalLayer` computes the same at edit time - what needed checking was
+what that effective layer becomes at raster time.
+
+**Measured answer: rejection is not happening.** The depth spread exists - `Layer` is summed down the
+chain and `BuildInstancesParentingJob.GetOpaqueZOffset` separates coplanar opaques - but 97% of
+rasterised fragments still reach the shader (see the section above). Depth values differing is not
+sufficient; the draw ORDER has to let the depth buffer be populated by nearer geometry first, and
+under the 2D Renderer's transparency sort it is not. The question was worth answering before
+decision 1 and the answer arrived after it - decision 1 paid off anyway, because removing padding is
+independent of rejection.
 
 ## Re-running this measurement
 

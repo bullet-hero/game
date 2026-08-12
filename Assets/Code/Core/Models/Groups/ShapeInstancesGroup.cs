@@ -82,18 +82,28 @@ namespace BH.Core.Models.Groups
             ColorStates.AddRange(shapeObject.ObjectId, color4X4States, shapeObject.Colors.Count);
             UVStates.AddRange(shapeObject.ObjectId, uvStates, shapeObject.UVs.Count);
         }
-        public void AddInframe(ObjectId objectId, TextureResourceId textureResourceId, float4 color)
+        // An inframe object carries no ShapeObject to resolve a verdict from, so the caller states
+        // it. The default is transparent because that is what every editor overlay needs - gizmo
+        // handles, selection borders and marching ants are all drawn on alpha - and a caller that
+        // asks for opaque is asserting the same thing ShapeShaderResolver would have to prove:
+        // every alpha it draws with is 1. Nothing re-checks that here.
+
+        /// <summary> Adds one editor/menu-owned object with a single flat colour. </summary>
+        public void AddInframe(ObjectId objectId, TextureResourceId textureResourceId, float4 color,
+            bool opaque = false)
         {
-            Shaders.Add(objectId, false); // editor overlays live on alpha - never opaque
+            Shaders.Add(objectId, opaque);
             Textures.Add(objectId, textureResourceId);
             Colliders.Add(objectId, ColliderId.Null); // collision supported only for core textures
             var colorState = Color4X4KeyState.GetDefault(color);
             ColorStates.Add(objectId, colorState);
             UVStates.AddRange(objectId);
         }
-        public void AddInframe(ObjectId objectId, TextureResourceId textureResourceId, float4x4 colors)
+        /// <summary> Adds one editor/menu-owned object with a per-corner colour matrix. </summary>
+        public void AddInframe(ObjectId objectId, TextureResourceId textureResourceId, float4x4 colors,
+            bool opaque = false)
         {
-            Shaders.Add(objectId, false); // editor overlays live on alpha - never opaque
+            Shaders.Add(objectId, opaque);
             Textures.Add(objectId, textureResourceId);
             Colliders.Add(objectId, ColliderId.Null); // collision supported only for core textures
             var colorState = Color4X4KeyState.GetDefault(colors);

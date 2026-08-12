@@ -51,7 +51,8 @@ MonoBehaviour:
   _rootAsset: {fileID: 9197481963319205126, guid: 97facc2a9d6ff5848a159d5ee4d6f6f8, type: 3}
   _panelSettings: {fileID: 11400000, guid: 3be19a23238770e4aa403dc581adb9fd, type: 2}
   _backgroundSettings:
-    length: 1000
+    lengthOpaque: 700
+    lengthTransparent: 300
     boundsRbg:
       x: 0.5
       y: 1

@@ -187,9 +187,10 @@ namespace BH.Services.Root.Services
             var inframe = _resourceSettings.InframeCapacity;
             // The whole shape reserve goes to the TRANSPARENT pool, not split between the two:
             // every inframe object is an editor overlay - gizmo handles, selection borders,
-            // marching ants - and ShapeInstancesGroup.AddInframe hard-codes them transparent,
-            // because all of them are drawn on alpha and above content. Reserving opaque slots for
-            // them would allocate a pool nothing can ever enter.
+            // marching ants - and every one of them is drawn on alpha and above content, so they
+            // take AddInframe's transparent default. Reserving opaque slots for them would
+            // allocate a pool nothing here can enter. (The menu background is inframe too and does
+            // ask for opaque, but it lives outside any level and never reaches this reserve.)
             var reserve = new FrameCapacities(FrameIndex.Reserved + inframe, 0, inframe, inframe, inframe, 0);
 
             _player.EnsureCapacity(FrameCapacities.Max(measured, hinted) + reserve);

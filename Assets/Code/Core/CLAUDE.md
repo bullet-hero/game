@@ -278,7 +278,10 @@ geometry**, and the render path it takes is a per-object decision made once, at 
   (`ObjectId → bool`) holds it; `ResolveShader` is what an editor operation calls after touching
   colour/UV/texture/`ShaderType`, and it deliberately **updates only an existing entry** (a Prefab
   *template* object has no `LevelState` entry — only a placement's materialized copy does).
-  Inframe objects hard-code `false`: gizmos, selection outlines and marching ants all live on alpha.
+  Inframe objects have no `ShapeObject` to resolve from, so `AddInframe` takes the verdict as an
+  argument, defaulting to transparent — gizmos, selection outlines and marching ants all live on
+  alpha. A caller passing `opaque: true` (the menu background) asserts what the resolver would
+  otherwise have to prove: every alpha it draws with is 1. Nothing re-checks it.
 - **Per-texture lookups all key off `TextureResourceId`**: `ResourceId2MaterialId` /
   `ResourceId2MaterialIdOpaque` (one batch material per render path, picked per object by
   `BuildInstancesJob.GetMaterialId`), `ResourceId2MeshId`,

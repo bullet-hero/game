@@ -41,9 +41,9 @@ namespace BH.Services.Menu.Services
 
             var seed = UnityEngine.Random.Range(int.MinValue, int.MaxValue);
             _random = new Unity.Mathematics.Random(unchecked((uint)seed));
-            _ids = new NativeArray<ObjectId>(_settings.length, Allocator.Persistent);
-            _transforms = new NativeArray<RectTransform2D>(_settings.length, Allocator.Persistent);
-            _entries = new NativeArray<Entry>(_settings.length, Allocator.Persistent);
+            _ids = new NativeArray<ObjectId>(_settings.Total, Allocator.Persistent);
+            _transforms = new NativeArray<RectTransform2D>(_settings.Total, Allocator.Persistent);
+            _entries = new NativeArray<Entry>(_settings.Total, Allocator.Persistent);
         }
         public override void Dispose()
         {
@@ -56,10 +56,26 @@ namespace BH.Services.Menu.Services
         
         protected override void Create(ref LevelState levelState)
         {
-            for (var i = 0; i < _settings.length; i++)
+            // Which half a shape lands in is decided here and nowhere else - an inframe object has
+            // no ShapeObject for ShapeShaderResolver to read, so the verdict is asserted rather
+            // than resolved.
+            //
+            // Interleaved rather than "the first lengthOpaque of them", because the layer is the
+            // loop index: a contiguous split would put every opaque shape in front of every
+            // transparent one, which is the single most favourable order early-Z can get and
+            // measures nothing a real level would reproduce. Knuth's selection sampling gives the
+            // interleave while still ending on exactly lengthOpaque opaque shapes - the running
+            // quotient is the probability that the next shape has to be one of the ones left.
+            var remainingOpaque = _settings.lengthOpaque;
+
+            for (var i = 0; i < _settings.Total; i++)
             {
+                var remainingTotal = _settings.Total - i;
+                var opaque = _random.NextFloat() * remainingTotal < remainingOpaque;
+                if (opaque) remainingOpaque--;
+
                 var id = _inframeObjectIdPool.Get();
-                
+
                 var entry = new Entry
                 {
                     Speed = _random.NextFloat(_settings.boundsSpeed.x, _settings.boundsSpeed.y)
@@ -69,10 +85,14 @@ namespace BH.Services.Menu.Services
                     TextureResourceId.MinGameDefinedValue + _resources.TexturePresetsCount);
                 var textureResourceId = new TextureResourceId(textureId);
                 
-                var color1 = GenerateRandomColor();
-                var color2 = GenerateRandomColor();
-                var color3 = GenerateRandomColor();
-                var color4 = GenerateRandomColor();
+                // Alpha 1 on the opaque half, and not as decoration: an opaque material has no
+                // blending, so an authored alpha below 1 would be silently ignored and the shape
+                // would draw solid anyway. Writing the alpha it actually renders with keeps the
+                // stored colour honest - and keeps the two halves comparable when the ratio moves.
+                var color1 = GenerateRandomColor(opaque);
+                var color2 = GenerateRandomColor(opaque);
+                var color3 = GenerateRandomColor(opaque);
+                var color4 = GenerateRandomColor(opaque);
                 var colors = new float4x4(color1, color2, color3, color4);
 
                 var layer = i * ValueRules.LayerCoefficient;
@@ -88,25 +108,25 @@ namespace BH.Services.Menu.Services
                     layer, rotation, size, defaults.scale, anchor, anchor, defaults.pivot);
                 
                 _builder.AddInframeShape(id, ObjectId.Camera, true,
-                    textureResourceId, transform, colors, ref levelState);
+                    textureResourceId, transform, colors, ref levelState, opaque);
                 
                 _ids[i] = id;
                 _transforms[i] = transform;
                 _entries[i] = entry;
             }
         }
-        private float4 GenerateRandomColor()
+        private float4 GenerateRandomColor(bool opaque)
         {
             var colorR1 = _random.NextFloat(_settings.boundsRbg.x, _settings.boundsRbg.y);
             var colorG1 = _random.NextFloat(_settings.boundsRbg.x, _settings.boundsRbg.y);
             var colorB1 = _random.NextFloat(_settings.boundsRbg.x, _settings.boundsRbg.y);
-            var colorA1 = _random.NextFloat(_settings.boundsA.x, _settings.boundsA.y);
+            var colorA1 = opaque ? 1f : _random.NextFloat(_settings.boundsA.x, _settings.boundsA.y);
             return new float4(colorR1, colorG1, colorB1, colorA1);
         }
 
         protected override void Destroy(ref LevelState levelState)
         {
-            for (var i = 0; i < _settings.length; i++)
+            for (var i = 0; i < _settings.Total; i++)
             {
                 var id = _ids[i];
                 _builder.RemoveInframeShape(id, ref levelState);
@@ -123,7 +143,7 @@ namespace BH.Services.Menu.Services
                 Transforms = _transforms,
                 rectInstances = levelState.Instances,
             };
-            job.Schedule(_settings.length, constants.jobInnerBatchCount).Complete();
+            job.Schedule(_settings.Total, constants.jobInnerBatchCount).Complete();
         }
         
 #if BH_USE_BURST
@@ -154,7 +174,14 @@ namespace BH.Services.Menu.Services
         [System.Serializable]
         public class Settings
         {
-            public int length = 32;
+            // Split rather than one count, because the two halves exercise different render paths
+            // (see GamePlayer's CLAUDE.md, "The opaque/transparent split") and this background is
+            // the project's standing overdraw stress scene - the one place the ratio is worth
+            // dialing by hand instead of resolving per object.
+            public int lengthOpaque = 700;
+            public int lengthTransparent = 300;
+            public int Total => lengthOpaque + lengthTransparent;
+
             public float2 boundsRbg = new(0.5f, 1f);
             public float2 boundsA = new(0.1f, 0.5f);
             public float2 boundsSize = new(0.5f, 2f);
