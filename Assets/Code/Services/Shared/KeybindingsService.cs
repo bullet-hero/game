@@ -33,13 +33,33 @@ namespace BH.Services.Shared
         public readonly InputAction Digit7Action = InputSystem.actions.FindAction("7");
 
         private readonly CompositeDisposable _disposables = new(4);
-        
+
+        private readonly Subject<Unit> _virtualSpace = new();
+
         public void Dispose()
         {
             _disposables.Dispose();
+            _virtualSpace.Dispose();
         }
-        
-        public Vector2 MoveDirection => MoveAction.ReadValue<Vector2>().normalized;
+
+        // TODO temporary. The virtual layer below exists only for the on-screen phone controls
+        // (Services.Game's TouchControlsView) and is a placeholder for real mobile input: the
+        // proper fix is a synthesized InputSystem device, which would need no special case here at
+        // all - every SubscribeXxx/ReadValue path would simply see it. Until then this is the one
+        // seam, so that nothing downstream of KeybindingsService has to know touch exists.
+
+        /// <summary>
+        /// Extra movement input merged into <see cref="MoveDirection"/>, in the same
+        /// [-1, 1] per-axis space an InputAction reports. Written by on-screen controls; zero
+        /// means "no virtual input", which is the state on every platform without them.
+        /// </summary>
+        public Vector2 VirtualMoveDirection { get; set; }
+
+        /// <summary> Fires when an on-screen control stands in for a Space press. </summary>
+        public IObservable<Unit> VirtualSpace => _virtualSpace;
+        public void PressVirtualSpace() => _virtualSpace.OnNext(Unit.Default);
+
+        public Vector2 MoveDirection => (MoveAction.ReadValue<Vector2>() + VirtualMoveDirection).normalized;
         public Vector2 LookDirection => LookAction.ReadValue<Vector2>().normalized;
 
         public IDisposable SubscribeMove(Handler handler) => SubscribeImpl(MoveAction, handler);

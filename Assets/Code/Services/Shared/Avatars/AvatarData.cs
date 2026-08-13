@@ -156,15 +156,16 @@ namespace BH.Services.Shared.Avatars
             stateBuilder.AddInframeShape(BackgroundId, ObjectId, true,
                 ShapeId.Square, initData.backgroundTransform, color.white, ref levelState);
             
+            // Render is deliberately absent from both masks: it is no longer a graph property, so
+            // marking it dirty would push a bool nothing consumes. EffectsProvider.SyncRender reads
+            // the flag straight off the frame's properties instead, every frame, for every effect.
             var effectDirtyMask1 = new FixedBitArray64();
-            effectDirtyMask1.Set(EffectGameStatic.Index_Render, true);
             effectDirtyMask1.Set(EffectGameStatic.Index_StartVelocityMin, true);
             effectDirtyMask1.Set(EffectGameStatic.Index_StartVelocityMax, true);
             effectDirtyMask1.Set(EffectGameStatic.Index_ScaleCurveX, true);
             effectDirtyMask1.Set(EffectGameStatic.Index_ScaleCurveY, true);
             
             var effectDirtyMask2 = new FixedBitArray64();
-            effectDirtyMask2.Set(EffectGameStatic.Index_Render, true);
             
             stateBuilder.AddInframeEffect(MoveId, ObjectId, MoveEffectId, true, effectDirtyMask1,
                 Idle(initData.moveEffectState), initData.moveEffectTransform, timeData, ref levelState);

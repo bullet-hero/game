@@ -16,7 +16,7 @@ using VContainer.Unity;
 
 namespace BH.Services.Game.Views
 {
-    public class GameView : View, ITickable
+    public class GameView : ViewParent, ITickable
     {
         private readonly GameData _gameData;
         private readonly KeybindingsService _keybindings;
@@ -32,9 +32,13 @@ namespace BH.Services.Game.Views
         
         private readonly CompositeDisposable _disposables = new();
         
-        public GameView(GameData gameData, KeybindingsService keybindings,
-            PlayerService service, PlayData playData, VisualElement root) : base(root)
+        public GameView(GameData gameData, KeybindingsService keybindings, PlayerService service,
+            PlayData playData, TouchControlsView touchControls, VisualElement root) : base(root)
         {
+            // TODO temporary - see TouchControlsView. Nothing else here knows about it; it just
+            // needs an initialize/dispose owner, and this is the view that owns its element.
+            AddChild(touchControls);
+
             _gameData = gameData;
             _keybindings = keybindings;
             _service = service;

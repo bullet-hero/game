@@ -249,7 +249,44 @@ namespace BH.GamePlayer.Tests
             Assert.AreEqual(0, fixture.OutputLengths[0]);
         }
 
+        // Both fractions scale by the length and round, and a half falls out of ordinary authored
+        // values - 0.5 of an odd length is the commonest of them. Rounding half to even (which is
+        // what math.round does) makes that case depend on the parity of the product: 5 characters
+        // would keep 2 and 7 would keep 4, so "half" is on the short side of one string and the long
+        // side of the next. The tests above cannot see it - an 8-character string only lands on a
+        // half at 0.0625 and its odd multiples.
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void Execute_FillHalfOfAnOddLength_RoundsUp()
+        {
+            var data = Off;
+            data.Fillment = 0.5f;
+            data.FillDirection = TextFillDirection.Forward;
+
+            using var fixture = Create("abcde", data);
+
+            Assert.AreEqual("abc", fixture.Run());
+        }
+
         // ==================== Appearing ====================
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void Execute_AppearingHalfOfAnOddLength_RoundsUp()
+        {
+            var data = Off;
+            data.Appearing = 0.5f;
+            data.AppearingMode = TextAppearingMode.Forward;
+
+            using var fixture = Create("abcde", data);
+
+            Assert.AreEqual("abXXX", fixture.Run());
+        }
 
         [Test]
         [Author(Metadata.Author.Vertoker)]

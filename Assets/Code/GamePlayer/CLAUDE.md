@@ -247,12 +247,27 @@ a literal value, resolved against this matrix by index. This is why all three jo
   (their comments record benchmark numbers) left in the codebase, not dead-obviously but worth
   confirming with the author before extending either.
 - **`EffectsProvider`** — the VFX Graph analog of `ShapesProvider`: pool of
-  `FrameCapacities.Effects` VFX GameObjects. `Apply` pipeline: `SetEffectsActive` → schedule
-  `RenderEffectTransformsJob` over the active `TransformAccessArray` → `UpdateProperties` (push
-  changed `EffectProperties`; only re-pushes *all* properties when the pool slot's effect identity
-  changed, otherwise only the incremental `EffectUpdateMasks` dirty bits — an important perf
-  invariant) → schedule `RenderEffectSimulateJob` (builds an `EffectCommandBuffer` per effect) →
-  `Simulate` (main-thread `VisualEffect.Simulate`/`Reinit`/`SendEvent` playback).
+  `FrameCapacities.Effects` VFX GameObjects. `Apply` pipeline: `SetEffectsActive` → `SyncRender` →
+  schedule `RenderEffectTransformsJob` over the active `TransformAccessArray` → `UpdateProperties`
+  (push changed `EffectProperties`; only re-pushes *all* properties when the pool slot's effect
+  identity changed, otherwise only the incremental `EffectUpdateMasks` dirty bits — an important
+  perf invariant) → schedule `RenderEffectSimulateJob` (builds an `EffectCommandBuffer` per effect)
+  → `Simulate` (main-thread `VisualEffect.Simulate`/`Reinit`/`SendEvent` playback).
+  **Three slot operations, not two, and conflating them is a real regression**: `AcquireSlot`/
+  `ReleaseSlot` are the pool's own count changing (seed, `Reinit`, identity and clock reset), while
+  `SetSlotVisible` is the authored `Render` flag and touches nothing but the enabled bit. A paused,
+  disabled graph stands where it was left, so a slot coming back needs no rewind — and
+  `RenderEffectSimulateJob` skips hidden slots entirely so their `EffectTimeData.CurrentTime` stays
+  in step with the graph across the gap. Folding hiding into `Acquire`/`Release` made a strobing
+  `Render` flag cost two `Reinit`s and a replay from zero every frame.
+  **Nothing but `EffectCommandBuffer.MaxStepsPerFrame` bounds a frame's total dispatch count** —
+  `EffectTimeData.MaxStepsPerSegment` bounds one segment, and the pool multiplies it by the active
+  count. Over budget, `Simulate` compresses every segment by one frame-wide factor: same duration,
+  fewer steps. It cannot skip commands — `CurrentTime` has already moved, so an unplayed command
+  desyncs the graph permanently.
+  **Whether the graph exposes a property is cached per ASSET** (`EffectMath.GetSupportedMask`, two
+  assets), and `_masks` stores the EFFECTIVE mask — what was really pushed — so the curve/gradient
+  pool never sees a return without a matching get.
   **Slot identity is `ObjectId` *plus* `EffectControlData.StateVersion`** (`Core`'s
   `EffectInstancesGroup.StateVersions`, a content hash of the state — read that entry before assuming
   a write moves it) — an `ObjectId` alone never changes while the object stays
@@ -261,7 +276,7 @@ a literal value, resolved against this matrix by index. This is why all three jo
   `EffectTimeData.ForceResimulate`, since pushing properties into a graph that already played
   changes nothing on screen; the replay from zero is what makes the edit visible under a paused
   playhead. `ForceRefreshAll` (editor refresh, Undo/Redo) does the same thing by hand.
-  **A graph's own particle randomness is seeded here too**: `Enable` sets `resetSeedOnPlay = false`
+  **A graph's own particle randomness is seeded here too**: `AcquireSlot` sets `resetSeedOnPlay = false`
   and `startSeed` from `EffectControlData.RandomSeed` right before `Reinit`, so the same level plays
   the same particle scatter. That seed is derived in `BuildInstancesJob` (which has the effect
   object's layer/start frame; the pool slot doesn't) and carried through as plain data — which is why

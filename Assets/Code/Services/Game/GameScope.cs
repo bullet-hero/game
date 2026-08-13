@@ -34,6 +34,11 @@ namespace BH.Services.Game
         private static void ConfigureUI(IContainerBuilder builder, UIDocument document)
         {
             var root = document.rootVisualElement;
+            // TODO temporary, see TouchControlsView. Both are unmanaged: GameView adopts
+            // TouchControlsView, which in turn adopts TouchJoystickView, so each gets an
+            // initialize/dispose lifecycle without entering the ViewManager's show/hide stack.
+            builder.RegisterViewUnmanaged<TouchJoystickView>(root, "touch-joystick");
+            builder.RegisterViewUnmanaged<TouchControlsView>(root, "touch-controls");
             builder.RegisterView<GameView>(root, "game-screen");
             builder.RegisterView<GamePauseView>(root, "game-pause-view");
             builder.RegisterView<GameResultView>(root, "game-result-screen");

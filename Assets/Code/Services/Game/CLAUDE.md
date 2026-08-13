@@ -10,9 +10,10 @@ Read root `CLAUDE.md` first for project-wide rules (code/text first, Unity asset
 reported edits, no `.asmdef` creation, English-only comments, empty keyframe collections are valid
 data, etc.) — this file only adds folder-local context.
 
-This is now a very small assembly (8 files total): `GameScope.cs`/`GameEntryPoint.cs` plus
+This is now a very small assembly (10 files total): `GameScope.cs`/`GameEntryPoint.cs` plus
 `Services/GameAvatarService.cs`/`GameCameraService.cs`/`GameService.cs` and
-`Views/GameView.cs`/`GamePauseView.cs`/`GameResultView.cs`. The avatar model/data types and the
+`Views/GameView.cs`/`GamePauseView.cs`/`GameResultView.cs`/`TouchControlsView.cs`/
+`TouchJoystickView.cs`. The avatar model/data types and the
 generic per-frame-avatar plumbing used to live here (`Models/`, `Utils/`) but have moved out to
 `Services.Shared.Avatars` (data + `AvatarController`) and `Services.Root` (`InframeAvatarService`,
 `BaseAvatarService`) so `Services.GameEditor` can share the same avatar pipeline for in-editor
@@ -61,9 +62,30 @@ preview — see those two folders' own `CLAUDE.md`s for that side.
     (`ClampToCameraView`, a `BaseAvatarService` helper) before pushing collision overlap and the
     resulting `AvatarRunData` into `InframeAvatarService.GetAvatar(_avatarId)`.
 - **Views/** — `GameView` (main HUD: progress bar + checkpoint tick marks driven off
-  `_gameData.Level.Game.Events.Checkpoints`, pause button, `ITickable` for the progress fill),
+  `_gameData.Level.Game.Events.Checkpoints`, pause button, `ITickable` for the progress fill; a
+  `ViewParent` rather than a plain `View`, only so it can adopt `TouchControlsView` below),
   `GamePauseView`/`GameResultView` (modal-style `View`s with continue/restart/settings + a
-  **three-way exit** — see Conventions below).
+  **three-way exit** — see Conventions below), and `TouchControlsView`.
+- **`TouchControlsView` + `TouchJoystickView` are explicitly temporary** — the on-screen phone
+  controls: a virtual movement stick and a dash button. `TouchControlsView` owns the dash button and
+  hosts the stick as its child; `GameView` is a `ViewParent` solely to own `TouchControlsView`'s
+  initialize/dispose lifecycle, and `TouchControlsView` is one for the same reason. Neither holds
+  input state anyone reads: both write into `Services.Shared`'s
+  `KeybindingsService.VirtualMoveDirection`/`PressVirtualSpace` (that service's own temporary
+  virtual-input layer), so **no gameplay code in this assembly knows touch exists** —
+  `GameAvatarService` is untouched and still just reads `GetDirection()`/`Keybindings.MoveDirection`.
+  Three details worth keeping if this is reworked rather than deleted:
+  - pointer callbacks register with `TrickleDown.TrickleDown`, because a `Button`'s `Clickable`
+    handles the same events on the same element and stops propagation;
+  - `HideImpl`/`DisposeImpl` zero the virtual direction, since a hidden element can never receive
+    the `PointerUp` that would release a held stick;
+  - the stick's `touch-joystick` element is the whole pick area, so its two visual children stay
+    `picking-mode="Ignore"` — the pointer position it reads is local to whichever element got picked.
+
+  The stick's tuning (`MaxTravelPixels`, `DeadZone`) is a pair of `const`s with their own `TODO`:
+  they belong on a settings asset once this stops being a placeholder, since a thumb control has to
+  be resizable per device. It is fixed-origin and its analog magnitude is discarded — deliberately,
+  since `KeybindingsService.MoveDirection` normalizes, exactly as it must for a keyboard.
 
 ## Avatar pipeline — now split across three assemblies
 

@@ -90,8 +90,12 @@ namespace BH.GamePlayer.Jobs
             var orderKey = data.Random.Key(RandomTracks.Object_TextAppearingOrder, 0);
             var glyphKey = data.Random.Key(RandomTracks.Object_TextAppearingGlyph, 0);
 
-            var hidden = (int)math.round(appearing * length);
-            var keep = (int)math.round(fillment * length);
+            // Explicit half-up rather than math.round, which rounds half to EVEN - an authored 0.5
+            // would then hide 2 of 5 characters but 4 of 7, and an even sweep from 0 to 1 would
+            // advance in uneven steps. Both fractions land on a half exactly when the author picks
+            // (2k+1)/(2*length), which is precisely the round numbers a human types.
+            var hidden = (int)math.floor(appearing * length + 0.5f);
+            var keep = (int)math.floor(fillment * length + 0.5f);
 
             // Conceptually appearing runs over the whole string first and the fill then keeps a
             // subset; the loop fuses the two, which is the same thing because both predicates are

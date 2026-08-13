@@ -168,6 +168,10 @@ create/dispose/tick plumbing. Picking the right one matters:
   in-frame player avatar. Wires `PlayerService.LevelStarted`/`LevelStopped`/`LevelSimulated` plus
   `Keybindings.SubscribeInteract`/`SubscribeSpace`/`SubscribeShift` (all gated behind
   `PlayerService.AllowInput`), and exposes `GetDirection()`/`ClampToCameraView(...)` helpers.
+  It also subscribes `Keybindings.VirtualSpace` into the same gated `SpaceOnPerformed` (a `TODO`
+  temporary line — see `Services.Shared`'s virtual input layer): an on-screen button has no
+  `InputAction` behind it, so it passes `default` for the `CallbackContext` every implementation
+  ignores anyway.
   `Services.Game`'s `GameAvatarService` and `Services.GameEditor`'s in-editor-preview avatar service
   both subclass this instead of duplicating the wiring.
 

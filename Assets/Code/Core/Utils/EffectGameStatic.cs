@@ -166,7 +166,7 @@ namespace BH.Core.Utils
             new(OrbitalVelocity,         EffectPropertyType.Vector3, Index_OrbitalVelocity),
             new(LinearVelocity,          EffectPropertyType.Vector2, Index_LinearVelocity),
             new(OrbitalCenterOffset,     EffectPropertyType.Vector3, Index_OrbitalCenterOffset),
-            new(VelocitySpeed,           EffectPropertyType.Vector2, Index_VelocitySpeed),
+            new(VelocitySpeed,           EffectPropertyType.Float,   Index_VelocitySpeed),
             new(LinearForce,             EffectPropertyType.Vector2, Index_LinearForce),
             
             // Shape

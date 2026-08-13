@@ -87,6 +87,13 @@ gets its own instance:
   `UIFocusUtils.IsEditingText` or typing a digit into any number field also triggers it.
   `MoveDirection`/`LookDirection` return the
   *normalized* `Vector2` read each call — don't cache these across frames if the stick could move.
+  **Temporary virtual input layer** (`TODO` on the block): `VirtualMoveDirection` (a settable
+  `Vector2` summed into `MoveDirection` before normalization) and `VirtualSpace`/`PressVirtualSpace`
+  (a `Subject<Unit>` standing in for a Space press, consumed by `Services.Root`'s
+  `BaseAvatarService`) exist so `Services.Game`'s on-screen phone controls (`TouchControlsView`) can
+  feed input without any gameplay code knowing touch exists. It is a placeholder for a synthesized
+  InputSystem device, which would need no seam here at all — don't grow it into a general
+  "alternative input" API.
   Action names here must exactly match action map entries in the Input System asset; if you need a
   new bindable action, add it to the asset first, then add the matching field/`SubscribeXxx` pair here
   following the existing naming.

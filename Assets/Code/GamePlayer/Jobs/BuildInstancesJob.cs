@@ -63,7 +63,9 @@ namespace BH.GamePlayer.Jobs
         public NativeArray<FixedBitArray64> EffectUpdateMasks;
         [NativeDisableParallelForRestriction]
         public NativeArray<EffectProperties> EffectProperties;
-        
+        [NativeDisableParallelForRestriction]
+        public NativeArray<bool> EffectRenders;
+
         [NativeDisableParallelForRestriction]
         public NativeArray<ObjectId> TextObjectIds;
         [NativeDisableParallelForRestriction]
@@ -203,6 +205,7 @@ namespace BH.GamePlayer.Jobs
                     
                     EffectData[effectIndex] = data;
                     EffectProperties[effectIndex] = properties;
+                    EffectRenders[effectIndex] = properties.Core_Render;
                     EffectUpdateMasks[effectIndex] = effectInstance.UpdateMask;
                     
                     break;

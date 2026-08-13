@@ -1,4 +1,5 @@
 using Unity.Collections;
+using Unity.Mathematics;
 using UnityEngine;
 using UnityEngine.VFX;
 
@@ -9,6 +10,10 @@ namespace BH.GamePlayer.Models.Effects
     {
         public float StepDeltaTime;
         public uint StepCount;
+
+        /// <summary> The time this segment advances the graph by - the quantity compression has to
+        /// preserve. </summary>
+        public float Duration => StepDeltaTime * StepCount;
     }
 
     // A scrub is no longer at most two Simulate calls. EffectTimeData splits every time segment
@@ -24,9 +29,19 @@ namespace BH.GamePlayer.Models.Effects
     public struct EffectCommandBuffer
     {
         public const int MaxSegments = 8;
+        
+        /// <summary> Total Simulate steps the whole pool may queue in one frame before playback
+        /// starts compressing them. Normal playback sits far below this (an effect at the default
+        /// 50 Hz step advances on roughly every third 60 fps frame), so the budget only ever engages
+        /// on a catch-up. It is a target rather than a hard ceiling: compression cannot take a
+        /// segment below one step, so the real floor is MaxSegments per active slot - a segment
+        /// boundary is a stop event or a step-size change and merging across one would move the
+        /// event. </summary>
+        public const int MaxStepsPerFrame = 256;
 
         private FixedList128Bytes<EffectSimulateSegment> _segments;
         private int _stopSegmentIndex;
+        private int _totalSteps;
 
         public bool SendReinit;
 
@@ -35,6 +50,10 @@ namespace BH.GamePlayer.Models.Effects
         public int Count => _segments.Length;
         public bool HasStop => _stopSegmentIndex > 0;
         public EffectSimulateSegment GetSegment(int index) => _segments[index];
+
+        /// <summary> Simulate steps this buffer will dispatch uncompressed - what the frame budget
+        /// is measured against. </summary>
+        public int TotalSteps => _totalSteps;
 
         public void WriteReinit()
         {
@@ -56,15 +75,44 @@ namespace BH.GamePlayer.Models.Effects
                 StepDeltaTime = stepDeltaTime,
                 StepCount = stepCount,
             });
+            _totalSteps += (int)stepCount;
         }
         public void Reset()
         {
             _segments.Clear();
             _stopSegmentIndex = 0;
+            _totalSteps = 0;
             SendReinit = false;
         }
 
-        public void Playback(VisualEffect effect)
+        /// <summary> How much every segment of this frame has to shrink for the pool to fit its
+        /// step budget - 1 when it already does. One factor for the whole pool, so the outcome
+        /// depends on the frame's total demand and not on which slot is played back first. </summary>
+        public static float GetCompression(int totalSteps, int stepBudget)
+        {
+            if (totalSteps <= stepBudget || totalSteps <= 0) return 1f;
+            return stepBudget / (float)totalSteps;
+        }
+
+        /// <summary> Fewer, longer steps covering the same duration. Never drops below one step, so
+        /// a segment is coarsened, never lost. </summary>
+        public static EffectSimulateSegment Compress(EffectSimulateSegment segment, float compression)
+        {
+            if (compression >= 1f || segment.StepCount <= 1) return segment;
+
+            // Explicit half-up rather than math.round, which rounds half to EVEN - that would make
+            // the result depend on the step count's parity (10 x 0.25 -> 2, but 14 x 0.25 -> 4).
+            var count = (uint)math.max(1f, math.floor(segment.StepCount * compression + 0.5f));
+            if (count >= segment.StepCount) return segment;
+
+            return new EffectSimulateSegment
+            {
+                StepDeltaTime = segment.Duration / count,
+                StepCount = count,
+            };
+        }
+
+        public void Playback(VisualEffect effect, float compression = 1f)
         {
             if (SendReinit) effect.Reinit();
 
@@ -73,7 +121,7 @@ namespace BH.GamePlayer.Models.Effects
             {
                 if (index == stopIndex) effect.SendEvent(StopEventId);
 
-                var segment = _segments[index];
+                var segment = Compress(_segments[index], compression);
                 effect.Simulate(segment.StepDeltaTime, segment.StepCount);
             }
             // A stop queued past the last segment still has to fire - it happens whenever the walk

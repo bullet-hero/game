@@ -6,4 +6,17 @@
         <ui:VisualElement name="checkpoint_marker" style="flex-grow: 1; position: absolute; width: 3px; height: 100%; background-color: rgb(33, 33, 33); left: 0%; right: auto; display: none;"/>
     </ui:VisualElement>
     <ui:Button icon-image="project://database/Assets/Art/Sprites/EditorUI/Pause.psd?fileID=2800000&amp;guid=4663b37d62b56de48a7fc6bc8946c202&amp;type=3#Pause" name="pause" style="background-color: rgba(0, 0, 0, 0); aspect-ratio: 1; position: absolute; margin-top: 0; margin-right: 0; margin-bottom: 0; margin-left: 0; padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; top: 5px; right: 5px; opacity: 0.25;"/>
+    <!-- TODO temporary on-screen controls for phones - a placeholder until real touch input lands.
+         Sizes are in the PanelSettings reference space (1920x1080, ScaleWithScreenSize), so the
+         360px stick and 280px dash read as comfortable thumb targets on a phone. "touch-joystick"
+         is the whole pick area, so its two children must stay picking-mode="Ignore" - the pointer
+         position TouchJoystickView reads is local to whichever element got picked. Bound by
+         TouchControlsView / TouchJoystickView; delete all of them together. -->
+    <ui:VisualElement name="touch-controls" picking-mode="Ignore" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; opacity: 0.4;">
+        <ui:VisualElement name="touch-joystick" style="position: absolute; left: 60px; bottom: 60px; width: 360px; height: 360px;">
+            <ui:VisualElement name="touch-joystick-base" picking-mode="Ignore" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; border-radius: 180px; background-color: rgb(46, 46, 46); border-width: 6px; border-color: rgb(140, 140, 140);"/>
+            <ui:VisualElement name="touch-joystick-knob" picking-mode="Ignore" style="position: absolute; left: 105px; top: 105px; width: 150px; height: 150px; border-radius: 75px; background-color: rgb(180, 180, 180);"/>
+        </ui:VisualElement>
+        <ui:Button text="DASH" name="touch-dash" class="btn1" style="position: absolute; right: 60px; bottom: 110px; width: 280px; height: 280px; border-radius: 140px; margin: 0; padding: 0; font-size: 48px;"/>
+    </ui:VisualElement>
 </ui:UXML>

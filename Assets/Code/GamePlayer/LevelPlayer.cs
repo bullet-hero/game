@@ -1,9 +1,10 @@
-using System;
+﻿using System;
 using BH.Core;
 using BH.Core.Models;
 using BH.Core.Services;
 using BH.GamePlayer.Models;
 using BH.GamePlayer.Providers;
+using BH.GamePlayer.Utils;
 using BH.SDK.Models;
 using BH.SDK.Models.Primitives.Resources;
 using BH.Shared;
@@ -189,6 +190,23 @@ namespace BH.GamePlayer
             get => _audioProvider.Muted;
             set => _audioProvider.Muted = value;
         }
+
+        /// <summary> Whether VFX effects render at all - see EffectsProvider.Render. False disables
+        /// every live instance and skips the effect pipeline entirely; driven by the user's own
+        /// GraphicsSettings.Effects.Render through SettingsApplier. </summary>
+        public bool EffectsActive
+        {
+            get => _effectsProvider.Render;
+            set => _effectsProvider.Render = value;
+        }
+
+        /// <summary> Pushes the effect framerate/scrub settings into the live VFX pool - see
+        /// EffectsProvider.SetSettings. Without this the pair is read once at construction and a
+        /// mid-session change does nothing. </summary>
+        // Fully qualified: UnityEngine.Rendering (imported here for Volume) has a GraphicsSettings
+        // of its own, and it is not this one.
+        public void ApplyGraphicsSettings(BH.SDK.Models.SettingGroups.GraphicsSettings graphicsSettings)
+            => _effectsProvider.SetSettings(graphicsSettings);
 
         /// <summary> Forces post-processing off regardless of the level's own Active keyframe - see
         /// PostProcessingProvider.ForceDisabled. True (the default) means post-processing follows the

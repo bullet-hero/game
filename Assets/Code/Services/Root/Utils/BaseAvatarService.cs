@@ -42,6 +42,11 @@ namespace BH.Services.Root.Utils
             Keybindings.SubscribeInteract(InteractOnPerformed).AddTo(Disposables);
             Keybindings.SubscribeSpace(SpaceOnPerformed).AddTo(Disposables);
             Keybindings.SubscribeShift(SprintOnPerformed).AddTo(Disposables);
+
+            // TODO temporary, see KeybindingsService's virtual input layer. An on-screen button has
+            // no InputAction behind it, so it cannot produce a CallbackContext - the struct is
+            // ignored by every implementation, so default stands in for it.
+            Keybindings.VirtualSpace.Subscribe(_ => SpaceOnPerformed(default)).AddTo(Disposables);
         }
         public void Dispose()
         {

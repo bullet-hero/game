@@ -1,0 +1,212 @@
+# EFFECTS_FIXES
+
+Record of the 2026-08-13 investigation into a device-level GPU failure caused by the VFX effect
+pipeline, written so the remaining items can be picked up without redoing the diagnosis. Companion
+to `SHADER_HISTORY.md`, which covers the shape/render side of the same performance work.
+
+Device under test: Xiaomi sweet (Redmi Note 10 Pro), Adreno 618, Android, Vulkan, Unity 6.
+Everything below was measured on that device unless stated otherwise.
+
+## 1. The failure
+
+Reproduced by opening the game and starting any level (menu Play or the in-editor Play — the editor
+was not involved). A few frames after the player avatar appeared, the log went:
+
+```
+IOCTL_KGSL_GPU_COMMAND failed  errno 71 (EPROTO)      <- the driver refuses a submission
+IOCTL_KGSL_GPU_COMMAND failed  errno 35 (EDEADLK)     <- recovery loop it never leaves
+kgsl_sharedmem_gpumem_alloc    errno 12 (ENOMEM)      <- allocations start failing
+std::bad_alloc                                        <- process dies
+```
+
+The visible crash was a null-ish dereference inside `vk::OnscreenSwapChain::AcquireNextImage`. That
+is **not** the bug: register state proved it indexes a `fixed_array<VkSemaphore_T*, 2>` with
+`0xFFFFFFFF` (fault address − x8 = 0x7FFFFFFF8 = 0xFFFFFFFF × 8, x2 = 0xFFFFFFFF), i.e. Unity's own
+error handling after `AcquireNextImage` already failed. Chasing the swapchain is a dead end — the
+first `errno 71` is where the failure actually starts.
+
+## 2. Root cause
+
+`EffectCoreState.render` was pushed into the graph as an exposed bool. In
+`UniversalVFX_World.vfx` / `UniversalVFX_Local.vfx` that parameter is wired into
+`m_InputSlots[0]` of a `SetAttribute` block with `attribute: alive`, inside `VFXBasicInitialize` —
+so the graph literally computes `alive = Render`. Pushing `false` makes every particle spawn dead
+while `VFXSpawnerConstantRate` keeps spawning them, and this driver answers that with the sequence
+above.
+
+Only one effect in the whole avatar pushed it: the Damage effect (`render: 0` in
+`Assets/Settings/Game/AvatarSettings.asset`), plus `AvatarData` marking `Index_Render` dirty every
+frame. That is how a single bool killed the device.
+
+**Do not re-read this as an activation-slot problem** — that was an intermediate misreading. The
+block's `m_ActivationSlot` is a separate slot and is unconnected. Only `Loop` sits in a real
+activation slot (see Open risks).
+
+## 3. Fixes that landed
+
+| Where | What |
+|---|---|
+| `GamePlayer/Utils/EffectMath.cs` (`GetEffectCore`) | `Render` and `IsLocal` removed from the override mask — neither is a graph property. Long comment there records why. |
+| `GamePlayer/Providers/EffectsProvider.cs` | `SyncRender` mirrors the authored flag onto the pool slot's enabled bit instead of into the graph; hidden slots are skipped by the push and simulate paths. Originally routed through the pool's own `Enable`/`Disable`, which turned out to be a distinct operation — see section 8, item 1. |
+| `Services/Shared/Avatars/AvatarData.cs` | Both `Index_Render` dirty bits dropped; `SetRun` still writes the flag per frame and `SyncRender` reads it. |
+| `GamePlayer/Tests/EffectCoreOverrideMaskTests.cs` (new) | Pins the invariant: `Render`/`IsLocal` never enter the mask, `Loop` still does. |
+
+Not rendering is now a state of the **pool slot**, which costs no spawn, no simulation, no property
+push and no draw — strictly cheaper than the flag ever was. `Disable` clears the slot's `ObjectId`,
+so a slot coming back takes the identity branch and re-pushes everything.
+
+Verified on device: level start plus movement/dash/damage, no `errno`, effects play.
+
+## 4. Real bugs found along the way (all fixed, all independent of the hang)
+
+These were each a genuine defect that the investigation surfaced. They are listed so nobody
+"rediscovers" them.
+
+1. **`_effectIndexes` was never assigned** (`EffectsProvider`). Allocated, resized, disposed and
+   read — never written. Both halves were wrong in opposite directions: a slot wanting asset index 1
+   re-assigned `visualEffectAsset` on *every* identity/version change (each assignment tears the
+   graph down and reallocates its GPU buffers, so it never converged), while a slot wanting index 0
+   compared 0 against 0 and never got an asset at all. Fixed with an `AssetIndexUnknown = -1`
+   sentinel written at creation and a real write on swap.
+2. **`VelocitySpeed` declared as `Vector2` against a 4-byte `float` field.** `EffectProperties
+   .GetData<Vector2>` reinterprets raw bytes at a registered offset, so it read the float plus
+   whatever followed it (`Angle_A`). Fixed in `Core/Utils/EffectGameStatic.cs`; pinned by
+   `GamePlayer/Tests/EffectPropertyLayoutTests.cs`, which cross-checks the declared type against the
+   actual field size at the registered offset. That test must use `UnsafeUtility.SizeOf`, not
+   `Marshal.SizeOf` — the latter reports 4 for `bool`.
+3. **Curves, gradients and textures were re-pushed every frame.** `EffectUpdateMasks` means "which
+   properties are OVERRIDDEN", not "which CHANGED", so a static effect re-pushed them forever, and
+   `SetAnimationCurve`/`SetGradient` bake their argument into GPU memory on *every* call. Fixed with
+   `IsGpuResource`, which excludes the three from the per-frame path only — content can only change
+   through `EffectControlData.StateVersion`, which already re-pushes everything via the identity
+   branch. This one alone was measured to exhaust GPU memory in ~4 seconds and is the likeliest
+   cause of some earlier, differently-shaped device failures.
+4. **Backward scrub cost grew with the playhead, not with the distance moved.** Every move backwards
+   replays from zero, so a catch-up could queue thousands of `Simulate` steps. `EffectTimeData
+   .MaxStepsPerSegment` (10) now bounds it. **The cap shortens the EXACT ZONE, never the step
+   size** — the first attempt coarsened the tail's `StepDeltaTime` and broke
+   `Backward_TailIsAlwaysExactStep` / `Backward_LongDistance_TailStillExact`. It is **not** a no-op
+   at the shipped defaults, which is what the first version of this note and the comment in the file
+   both claimed: `EffectsGraphicsSettings` ships `Fixed 50` + `MaxScrubTime 0.5`, so the budget it
+   replaced was 25, not 10, and the exact zone of a backward scrub goes from 0.5s down to 0.2s. A
+   knowing visual trade, corrected in both places rather than argued away.
+5. **`GraphicsSettings.Effects.Render` was a dead setting** — nothing applied it. `SettingsApplier
+   .UpdateGraphics` now drives `LevelPlayer.EffectsActive` → `EffectsProvider.Render`.
+6. **Undrawable shape data reached the draw call.** `RenderShapeInstancesChunkJob.IsDrawable` skips
+   slots with a non-finite matrix or an unresolved material/mesh id — same class of device kill on
+   the shape path, kept as a guard even though shapes turned out innocent here.
+
+## 5. Hypotheses ruled out by measurement — do not re-test these
+
+- **Swappy / frame pacing, Graphics Jobs.** Disabling them removed the *crash* but not the hang.
+- **`#if DEBUG` avatar re-apply** (`EditorAvatarService`). A release build behaved identically.
+- **Particle capacity.** 32768 → 512 changed nothing.
+- **Number of `Simulate` dispatches.** Collapsing a whole frame into one dispatch killed the device
+  exactly the same as the real ~45.
+- **Manual stepping vs. Unity's own clock.** Lifting `pause` and letting the native update drive the
+  graphs failed too, so it was never about `Simulate` as a mechanism.
+- **Type mismatches between the property table and the graph.** A YAML audit of the `.vfx` against
+  `EffectGameStatic` found 51 exposed parameters, 50 declared, **0 mismatches** (the extra is
+  `GravityConstant`, which nothing pushes). `Color`/`SetVector4` specifically was clean.
+- **NaN/Inf values, or out-of-range curve/gradient lengths.** Instrumented every push; none found.
+- **Shapes / the renderer refactor.** A per-frame validator stayed silent, and launching from the
+  menu (no editor involved) failed identically.
+- **The in-game editor.** Same failure from a plain Play session.
+
+One run on an intermediate rung came out clean where an identical rerun failed, so **single clean
+runs prove nothing here** — repeat 3-4 times before concluding.
+
+## 6. Method that actually worked (rebuild it if this recurs)
+
+Two throwaway mechanisms, both since removed, both cheap to reinstate:
+
+1. **A stage ladder** read once per session from `<persistentDataPath>/vfx_debug.txt`, gating
+   `EffectsProvider.Apply`: 0 = effects never enabled, 1 = enabled + transforms only, 2 = + property
+   pushes, 3 = + one collapsed `Simulate`, 4 = full, 5 = native update instead of manual stepping.
+   One build answers five questions.
+2. **A push limit** — a second number in the same file, stopping `EffectMath.SetEffect` above a
+   property index, which makes the pushed set bisectable. Six runs narrow 50 properties to one; here
+   it took two (limit 0 clean, limit 1 broken → property index 0).
+
+Both were static and read once, so **force-stop the app between runs**
+(`adb shell am force-stop com.vertoker.BulletHero`) and confirm the echoed values in the log —
+editing the file under a live process changes nothing.
+
+A per-frame counter dump (asset swaps, identity refreshes, reinits, simulate steps, curve/gradient/
+texture sets, active slot count) was what proved items 1 and 3 of section 4. Report per frame with a
+budget, not aggregated: the device died ~25 frames in, and a 60-frame window printed nothing.
+
+## 7. Open risks and follow-ups
+
+- **`Loop` is the same shape of bomb, unfixed.** It drives `VFXSpawnerConstantRate`'s real
+  `m_ActivationSlot`, and it is still pushed — unlike `Render`/`IsLocal` it has nowhere else to live,
+  since a non-looping spawn is graph behaviour. The avatar always leaves it at its default, so it
+  never fires today, but **a level authoring `Loop = false` is the prime candidate for a repeat of
+  this whole failure**. Test: one effect, `Loop = false`, on the same device. If it reproduces, the
+  fix is in the asset (a Branch on the spawn rate instead of an activation link), which is the
+  author's call — both `UniversalVFX_World.vfx` and `UniversalVFX_Local.vfx`.
+- **`IsLocal` is a dead parameter inside the graphs.** It selects *which asset* the slot runs
+  (`EffectsProvider.GetAssetIndex`, world vs local are two files); the exposed parameter of that name
+  is connected to nothing in either. Harmless now that it is not pushed, but it should probably stop
+  being exposed at all.
+- **`EffectUpdateMasks` still means "overridden", not "changed".** After the fix it re-pushes a
+  handful of plain floats per frame for nothing (`StartVelocityMin`/`Max`, GPU resources excluded by
+  `GpuResourceMask`). Cheap, but it is the wrong semantics and it is what made item 3 above fatal.
+- **The `.vfx`-vs-table type audit should become an editor check.** It was a one-off script; the
+  layout test covers the C# side only, and nothing checks the C# table against the graph.
+  `EffectMath.GetSupportedMask` now logs every mismatch once per asset at runtime, which narrows the
+  gap but is not the same as catching it at author time.
+- **Unrelated but surfaced here:** the settings dropdowns reset on load (`Services/Shared/Utils/
+  SettingsValues.cs`), which then writes the reset values back into `settings.json`.
+
+## 8. The efficiency pass that followed
+
+The fixes above were about survival; this pass was about the 100-200 simultaneous effects the engine
+targets. Measured shape of the per-frame cost at 200 slots before it: ~0.03-0.08 ms of pure
+bookkeeping (0.2-0.5% of a 16.6 ms frame) — i.e. the survival fixes were already a net win, and the
+only real regression they introduced was the first item here.
+
+1. **An authored `Render` flag cost two `Reinit`s, a full property re-push and a replay from zero,
+   every frame it changed.** `Disable` cleared the slot's `ObjectId` and `Enable` called `Reinit`, so
+   hiding a slot and handing it to another object were the same operation — and a strobe is ordinary
+   authored content. Split into `AcquireSlot`/`ReleaseSlot` (identity + clock reset, the pool's own
+   count changing) versus `SetSlotVisible` (the enabled bit and nothing else). A paused, disabled
+   graph stands exactly where it was left, so a returning slot needs no rewind; the frames it missed
+   are caught up by the ordinary forward walk. `RenderEffectSimulateJob` now leaves a hidden slot's
+   `TimeData` alone, which is what keeps the graph and `CurrentTime` in step across the gap.
+2. **Nothing bounded a frame's total `Simulate` count.** `MaxStepsPerSegment` bounds one segment and
+   `MaxSegments` bounds the segments, but a slot still queues up to ~42 steps and the pool multiplies
+   that by the active count — ~8400 compute dispatches in one frame at 200 effects on a level start
+   or a backward scrub. Skipping the excess is not available (`CurrentTime` has already moved, so an
+   unplayed command desyncs the graph permanently), so `EffectCommandBuffer` **compresses** instead:
+   one factor for the whole frame, each segment keeping its DURATION and losing only step count.
+   `MaxStepsPerFrame` is 256; the real floor is `MaxSegments` per slot, since a segment cannot go
+   below one step and merging across a segment boundary would move a stop event.
+3. **`EffectProperties` is ~800 bytes and `NativeArray`'s indexer returns it by value.** Reading
+   `Core_Render` per slot copied the whole struct — 160 KB a frame at 200 effects for 200 bits. It is
+   mirrored into its own `EffectInstancesFrameGroup.EffectRenders` array, and the remaining reads go
+   through a `ref` (`GetPropertiesRef`).
+4. **`HasEffect` was asked per property per push.** The answer depends on the ASSET alone and the
+   game ships two, so `EffectMath.GetSupportedMask` builds one mask per asset, cached in
+   `EffectsProvider`, and every push path intersects with it. `SetEffect`/`ResetEffect` are now pure
+   writes. `_masks` stores the EFFECTIVE mask (what was really pushed), so the curve/gradient pool
+   can never see a return without a matching get.
+5. **`IsGpuResource` was a table lookup per dirty bit** — replaced by the constant `GpuResourceMask`,
+   applied to the whole mask before it is tested, so the common static effect skips the loop outright.
+6. **`VisualEffect.enabled` was read three times per slot per frame** — the provider owns that state,
+   so it keeps it (`_enabled`), and the jobs read the same array.
+7. **`math.round` rounds half to EVEN, which is not what compression wanted.** `Compress` scaled the
+   step count with it, so the result depended on the count's parity — 10 steps at 0.25 gave 2
+   (x0.2) while 14 at the same factor gave 4 (x0.286). Replaced by an explicit
+   `floor(x + 0.5f)`. Worth remembering beyond this file: `math.round` is `roundeven`, not the
+   half-up rounding the name suggests, everywhere in `Unity.Mathematics`.
+7. **`EffectTimeData.SetSettings` was dead code with consequences.** The effect framerate and scrub
+   window reached the pool once, at construction, so changing either in the options screen did
+   nothing until restart — and the SDK calls that pair the main lever for keeping heavy levels
+   playable on phones. `EffectsProvider.SetSettings` → `LevelPlayer.ApplyGraphicsSettings` →
+   `SettingsApplier.UpdateGraphics`. `ClearOverrides` was dead with no consequences and is gone.
+
+Not attempted, and deliberately: **one graph driving every effect**. It is the only thing that would
+lift the 200-draw-call/200-dispatch floor, and it is incompatible with what this engine asks of an
+effect — arbitrary time scrubbing, per-instance parameters, two asset variants, graph-internal
+predefined parameters, and backward simulation.

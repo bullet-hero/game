@@ -160,6 +160,21 @@ namespace BH.Services.Root.Services
                 Application.targetFrameRate = targetHz;
                 BHLogger.Log<SettingsApplier>($"Set target FPS: {targetHz}");
             }
+
+            // This setting existed with no consumer at all - SettingsValues wrote it, Push/Pull
+            // round-tripped it, and nothing ever read it, so the whole VFX pipeline ran regardless.
+            // It is also the only device-side switch for the effect pipeline, which is what makes it
+            // worth wiring rather than deleting.
+            if (_player.EffectsActive != graphicsSettings.Effects.Render)
+            {
+                _player.EffectsActive = graphicsSettings.Effects.Render;
+                BHLogger.Log<SettingsApplier>($"Set effects render: {graphicsSettings.Effects.Render}");
+            }
+
+            // Unconditional: the effect framerate and scrub window are two values living on every
+            // live pool slot, so there is no single flag here to compare against. Cheap - one sweep
+            // over the pool, and only when the settings actually changed.
+            _player.ApplyGraphicsSettings(graphicsSettings);
         }
     }
 }

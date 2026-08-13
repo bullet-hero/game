@@ -162,6 +162,48 @@ namespace BH.GamePlayer.Tests
             Assert.IsFalse(timeData.ForceResimulate);
         }
 
+        // A step is a GPU compute dispatch inside the current frame, so the count is a workload and
+        // has to stay bounded by a constant - not by maxScrubTime / targetDeltaTime, which is 10 at
+        // the 0.05 step this fixture uses and 60 on a 120 Hz screen. Unbounded it feeds back on
+        // itself (longer frame -> longer distance -> more dispatches -> longer frame) and takes the
+        // device down; these two pin the ceiling at both ends of the range.
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void Simulate_LongCatchUpAtScreenStep_StaysWithinStepBudget()
+        {
+            var timeData = new EffectTimeData(1f / 120f, Scrub);
+            var controlData = new EffectControlData { LocalTime = 30f };
+            var frameData = new FrameData(30f, false, 1f, default);
+            var buffer = new EffectCommandBuffer();
+
+            timeData.WriteSimulate(ref controlData, ref buffer, ref frameData);
+
+            for (var index = 0; index < buffer.Count; index++)
+            {
+                Assert.LessOrEqual(buffer.GetSegment(index).StepCount, EffectTimeData.MaxStepsPerSegment,
+                    $"Segment {index} queues more dispatches than the per-segment ceiling");
+            }
+            Assert.AreEqual(30f, GetTotalTime(buffer), 1e-2f,
+                "Capping the step COUNT must not change the time span covered");
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void Simulate_OneOrdinaryFrame_IsNotCapped()
+        {
+            var buffer = Simulate(1f, 1f + Dt * 2f);
+
+            Assert.AreEqual(Dt * 2f, GetTotalTime(buffer), 1e-3f);
+            for (var index = 0; index < buffer.Count; index++)
+                Assert.AreEqual(Dt, buffer.GetSegment(index).StepDeltaTime, 1e-5f,
+                    "An ordinary forward step must keep the real step size");
+        }
+
         private static EffectCommandBuffer Simulate(float from, float to, bool hasStop = false, float stopTime = 0f)
         {
             var timeData = new EffectTimeData(Dt, Scrub) { CurrentTime = from };

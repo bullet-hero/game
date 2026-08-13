@@ -11,6 +11,8 @@ using BH.SDK.Models.Primitives.Resources;
 using BH.SDK.Rules;
 using BH.Shared;
 using BH.Shared.Extensions;
+using BH.Shared.Logging;
+using BH.Shared.Primitives;
 using BH.Shared.Utils;
 using UnityEngine;
 using UnityEngine.VFX;
@@ -19,7 +21,70 @@ namespace BH.GamePlayer.Utils
 {
     public static class EffectMath
     {
-        public static void SetEffect(this VisualEffect effect, ref EffectProperties properties, int effectIndex, int propertyIndex, 
+        // A graph is not obliged to expose the properties this table describes - UniversalVFX does,
+        // any other asset need not, and writing into one that does not exist is an error per call
+        // per frame rather than a one-off. Asking at all is what makes an arbitrary VFX asset usable
+        // instead of only the two the game ships, which is the direction level-authored effects go.
+        // Ask through GetSupportedMask, not one property at a time - see the note there.
+
+        /// <summary> Does the graph currently on this effect actually expose that property? </summary>
+        public static bool HasEffect(this VisualEffect effect, int propertyIndex)
+        {
+            var userProperty = EffectGameStatic.UserProperties[propertyIndex];
+            var id = userProperty.ShaderID;
+
+            return userProperty.PropertyType switch
+            {
+                EffectPropertyType.Bool => effect.HasBool(id),
+                EffectPropertyType.Byte => effect.HasInt(id),
+                EffectPropertyType.Int => effect.HasInt(id),
+                EffectPropertyType.UInt => effect.HasUInt(id),
+                EffectPropertyType.Float => effect.HasFloat(id),
+                EffectPropertyType.Vector2 => effect.HasVector2(id),
+                EffectPropertyType.Vector3 => effect.HasVector3(id),
+                EffectPropertyType.Vector4 => effect.HasVector4(id),
+                EffectPropertyType.Color => effect.HasVector4(id),
+                EffectPropertyType.Texture => effect.HasTexture(id),
+                EffectPropertyType.Curve => effect.HasAnimationCurve(id),
+                EffectPropertyType.Gradient => effect.HasGradient(id),
+                _ => false,
+            };
+        }
+
+        // Whether a graph exposes a property is a property of the ASSET, not of the slot or the
+        // frame - it can only change when visualEffectAsset is assigned, and the game ships two
+        // assets. Asking per push meant one extra managed-to-native call per property per slot, and
+        // the answer was identical every time; asking once per asset and intersecting the masks
+        // removes every one of them from the per-frame path. EffectsProvider owns the cache.
+
+        /// <summary> Which of EffectGameStatic's properties this effect's current graph actually
+        /// exposes under the declared type. Build once per asset - a missing bit is a table/graph
+        /// mismatch, so it is reported here rather than swallowed per call. </summary>
+        public static FixedBitArray64 GetSupportedMask(this VisualEffect effect)
+        {
+            var mask = new FixedBitArray64();
+            for (var propertyIndex = 0; propertyIndex < EffectGameStatic.UserPropertyCount; propertyIndex++)
+            {
+                var supported = effect.HasEffect(propertyIndex);
+                mask.Set(propertyIndex, supported);
+
+                // A skip here is NOT a fix, it is a symptom: the graph exposes that name under a
+                // different type than EffectGameStatic declares, so the value never reaches it and
+                // the feature is silently dead. Name it, then correct the table.
+                if (!supported)
+                {
+                    BHLogger.LogWarning($"Property {propertyIndex} declared " +
+                                        $"{EffectGameStatic.UserProperties[propertyIndex].PropertyType} is not " +
+                                        $"exposed by graph {effect.visualEffectAsset} under that type - " +
+                                        "skipped, and never applied", null, nameof(EffectMath));
+                }
+            }
+            return mask;
+        }
+
+        // Callers push only what GetSupportedMask allowed, so neither SetEffect nor ResetEffect
+        // asks the graph anything - they are pure writes.
+        public static void SetEffect(this VisualEffect effect, ref EffectProperties properties, int effectIndex, int propertyIndex,
             TextureRegistry registry, EffectPropertyPool<AnimationCurve> curvePool, EffectPropertyPool<Gradient> gradientPool)
         {
             var userProperty = EffectGameStatic.UserProperties[propertyIndex];
@@ -124,8 +189,11 @@ namespace BH.GamePlayer.Utils
             // { effect.SetGraphicsBuffer(userProperty.ShaderID, value); }
         }
 
+        /// <summary> resetOverride false returns the pooled objects without touching the graph - for
+        /// a property the graph currently on this effect does not expose. </summary>
         public static void ResetEffect(this VisualEffect effect, int effectIndex, int propertyIndex,
-            EffectPropertyPool<AnimationCurve> curvePool, EffectPropertyPool<Gradient> gradientPool)
+            EffectPropertyPool<AnimationCurve> curvePool, EffectPropertyPool<Gradient> gradientPool,
+            bool resetOverride = true)
         {
             var userProperty = EffectGameStatic.UserProperties[propertyIndex];
 
@@ -142,7 +210,7 @@ namespace BH.GamePlayer.Utils
                     break;
                 }
             }
-            effect.ResetOverride(userProperty.ShaderID);
+            if (resetOverride) effect.ResetOverride(userProperty.ShaderID);
         }
         
         public static void GetEffect(int frame, ref EffectState effectState,
@@ -173,12 +241,27 @@ namespace BH.GamePlayer.Utils
             properties.Core_TextureResourceId = state.textureResourceId;
             properties.Core_ParticleTextureUV = state.textureResourceUV;
             
-            properties.Mask.Set(EffectGameStatic.Index_Render,
-                properties.Core_Render != EffectRules.Core.Render_Default);
+            // .
+            // IsLocal picks WHICH graph the slot runs (EffectsProvider.GetAssetIndex - world and
+            // local are two separate assets), and the parameter of that name inside them is wired to
+            // nothing. Render feeds the `alive` attribute of a SetAttribute block in
+            // VFXBasicInitialize, so pushing false made every particle spawn dead while the
+            // constant-rate spawner went on spawning them: on an Adreno 618 that single
+            // SetBool(Render, false) was answered with a failed command submission and then ENOMEM,
+            // killing the app a few frames later. Drawing nothing is a state of the POOL SLOT, so
+            // EffectsProvider disables the slot instead of telling the graph about it - which also
+            // costs no spawn, no simulation and no draw, where the flag cost all three.
+            //
+            // Loop is still pushed, because unlike the other two it has nowhere else to live - a
+            // non-looping spawn is graph behaviour. It drives VFXSpawnerConstantRate's ACTIVATION
+            // slot, an even more invasive thing to switch per frame than an attribute, so a level
+            // authoring Loop = false is the next candidate for the same driver failure. Verify
+            // before trusting it, and if it reproduces the fix is in the asset: a Branch on the
+            // spawn rate rather than an activation link.
+            
+            // Render and IsLocal are NOT graph properties and must never enter the override mask
             properties.Mask.Set(EffectGameStatic.Index_Loop,
                 properties.Core_Loop != EffectRules.Core.Loop_Default);
-            properties.Mask.Set(EffectGameStatic.Index_IsLocal,
-                properties.Core_IsLocal != EffectRules.Core.IsLocal_Default);
             properties.Mask.Set(EffectGameStatic.Index_ParticleCount,
                 properties.Core_ParticleCount != EffectRules.Core.ParticleCount_Default);
             properties.Mask.Set(EffectGameStatic.Index_LifetimeBounds,

@@ -57,12 +57,12 @@ namespace BH.GamePlayer.Jobs
             {
                 var shapeIndex = indicesArray[index].Value;
                 
-                if (!ShapeSpace.IsLive(shapeIndex) || !ShapeVisibles[shapeIndex])
+                if (!ShapeSpace.IsLive(shapeIndex) || !ShapeVisibles[shapeIndex] || !IsDrawable(shapeIndex))
                 {
                     transformsArray[index] = new LocalToWorld { Value = Invisible };
                     continue;
                 }
-                
+
                 transformsArray[index] = new LocalToWorld { Value = ShapeMatrices[shapeIndex] };
                 // Mesh was hardcoded to -1, which decodes to RenderMeshArray.Meshes[0] - the shared
                 // quad, for every object in the game. A POSITIVE value is a runtime BatchMeshID
@@ -80,6 +80,16 @@ namespace BH.GamePlayer.Jobs
                 colorsTLArray[index] = ComponentUtils.CreateColorTL(colorMatrix.c2);
                 colorsTRArray[index] = ComponentUtils.CreateColorTR(colorMatrix.c3);
             }
+        }
+        
+        /// <summary> Is this slot's data something a draw call can survive? </summary>
+        private bool IsDrawable(int shapeIndex)
+        {
+            if (MaterialIds[shapeIndex] <= 0 || MeshIds[shapeIndex] <= 0) return false;
+
+            var matrix = ShapeMatrices[shapeIndex];
+            return math.all(math.isfinite(matrix.c0)) && math.all(math.isfinite(matrix.c1))
+                && math.all(math.isfinite(matrix.c2)) && math.all(math.isfinite(matrix.c3));
         }
     }
 }

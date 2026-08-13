@@ -121,10 +121,6 @@ namespace BH.Services.GameEditor.Services
             Player.OverlapDetectionProvider.UpdateOverlap(Controller.RunData.avatarPosition, radius);
 
             var avatarData = InframeAvatar.GetAvatar(_avatarId);
-#if DEBUG // useful for debug purposes
-            avatarData.SetInitData(_settings.InitData, ref GameData.LevelState);
-            avatarData.SetSkin(_settings.FallbackSkin, ref GameData.LevelState);
-#endif
             avatarData.SetRun(Controller.RunData, ref GameData.LevelState);
         }
 
