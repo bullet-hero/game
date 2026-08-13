@@ -1,5 +1,6 @@
 using BH.Core.Models.States;
 using BH.SDK.Models.Primitives;
+using BH.SDK.Rules;
 using BH.Shared.Primitives;
 using UnityEngine;
 
@@ -30,9 +31,14 @@ namespace BH.Core.Models.Scriptables
         // Guid, which Unity serializes only through SerializableGuid - a managed class, so it cannot
         // live inside a state struct that jobs read. The runtime field is filled at registration
         // (EffectInstancesGroup.AddState), exactly like curvesHash.
+        //
+        // It defaults to the SAME value an authored effect does (the quad), not to Empty: Empty is
+        // ShapeId.Null, which means "draw no particles at all", so a preset created with it would
+        // come out invisible with nothing to point at.
 
-        /// <summary> Geometry each particle draws with. Empty means the quad. </summary>
-        [SerializeField] private SerializableGuid _particleShapeGuid = SerializableGuid.GetEmpty();
+        /// <summary> Geometry each particle draws with. Null draws nothing. </summary>
+        [SerializeField] private SerializableGuid _particleShapeGuid =
+            new(EffectRules.Core.ParticleShapeId_Default.value);
 
         public EffectState State => _state;
         public ShapeId ParticleShapeId => new(_particleShapeGuid);

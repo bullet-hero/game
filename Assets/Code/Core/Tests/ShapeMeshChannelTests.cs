@@ -161,5 +161,36 @@ namespace BH.Core.Tests
                 Object.DestroyImmediate(mesh);
             }
         }
+
+        // The shape of ShapeMeshRegistry.EmptyMesh, which is what an effect authored with ShapeId
+        // Null pushes into its graph - VisualEffect.SetMesh throws on null, so "draw nothing" has to
+        // be a real mesh with real buffers and zero rasterized area. Building it must not degenerate
+        // into a mesh Unity drops a channel from, since a mesh output binds the vertex stream whole.
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void CreateMesh_CoincidentVertices_StaysAValidZeroAreaMesh()
+        {
+            var vertices = new List<float2> { float2.zero, float2.zero, float2.zero };
+            var mesh = ShapeMeshUtils.CreateMesh(vertices, Indices, "empty");
+
+            try
+            {
+                Assert.AreEqual(3, mesh.vertexCount, "the vertex buffer has to be real");
+                Assert.AreEqual(3, mesh.triangles.Length, "so does the index buffer");
+                Assert.AreEqual(3, mesh.uv.Length, "a dropped channel is what a mesh output notices");
+                Assert.AreEqual(3, mesh.normals.Length);
+                Assert.AreEqual(3, mesh.tangents.Length);
+
+                Assert.AreEqual(0f, ShapeMeshUtils.SignedDoubleArea(vertices[0], vertices[1], vertices[2]),
+                    1e-6f, "zero area is the whole point - no fragment may ever be shaded");
+            }
+            finally
+            {
+                Object.DestroyImmediate(mesh);
+            }
+        }
     }
 }

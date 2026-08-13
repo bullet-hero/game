@@ -122,6 +122,24 @@ namespace BH.GamePlayer.Tests
                 "the packed slot must read back what the field holds - SetEffect goes through it");
         }
 
+        // Null is not "unset" on this field - it is the authored "draw no particles", which only
+        // reaches the graph if the mask carries it (SetEffect then pushes a null mesh). Reading it as
+        // unset is what made the picker's None indistinguishable from the quad.
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void GetEffect_NullParticleShape_IsPushed()
+        {
+            var properties = BuildWithShape(ShapeId.Null);
+
+            Assert.IsTrue(properties.Mask.Get(EffectGameStatic.Index_ParticleMesh),
+                "Null has to be pushed - unpushed leaves the graph drawing its own quad");
+            Assert.AreEqual(ShapeId.Null, EffectProperties.GetData<ShapeId>(ref properties,
+                EffectGameStatic.Index_ParticleMesh));
+        }
+
         private static EffectProperties BuildWithShape(ShapeId shapeId)
         {
             var state = EffectState.Default;

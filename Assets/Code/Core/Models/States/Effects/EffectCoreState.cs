@@ -27,7 +27,7 @@ namespace BH.Core.Models.States
         // (EffectDataPresetScriptable.ParticleShapeId, applied in EffectInstancesGroup.AddState),
         // the same arrangement the curves already use.
 
-        /// <summary> Geometry each particle draws with. Null means the quad - see
+        /// <summary> Geometry each particle draws with. Null draws nothing - see
         /// EffectObjectCore.ParticleShapeId. </summary>
         [NonSerialized] public ShapeId particleShapeId;
 

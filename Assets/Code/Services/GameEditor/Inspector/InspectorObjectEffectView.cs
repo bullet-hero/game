@@ -245,8 +245,9 @@ namespace BH.Services.GameEditor.Inspector
             return UniTask.CompletedTask;
         }
 
-        // Both rows allow None: an effect's shape falls back to the graph's own quad and its texture
-        // to no image at all, which are the two defaults - see EffectRules.Core.
+        // Both rows allow None, for two different reasons: a None shape draws no particles at all
+        // (the quad is ShapeId.Square, the field's default), a None texture is the default and draws
+        // an untextured particle - see EffectRules.Core.
         private void OnShapeIdClicked(ClickEvent evt)
         {
             if (!TryGetEffectData(out var effectData)) return;

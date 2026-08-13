@@ -12,6 +12,7 @@ using BH.SDK.Models.Enum.Values;
 using BH.SDK.Models.Primitives;
 using BH.SDK.Models.Primitives.Resources;
 using BH.SDK.Models.Values;
+using BH.SDK.Rules;
 using BH.Shared;
 using BH.Shared.Extensions;
 using BH.Shared.Primitives;
@@ -473,12 +474,21 @@ namespace BH.Services.Shared.Avatars
         // value makes the effect emit from the moment the avatar spawns until the first SetRun
         // overwrites it, which reads as a full dash burst fired on spawn. SetRun is the only writer
         // of this flag; every other path into LevelState must strip it.
+        //
+        // core.particleShapeId is the opposite problem: it is [NonSerialized] (a ShapeId is a Guid,
+        // which cannot ride in a struct jobs read - see EffectCoreState), so an EffectState loaded
+        // out of AvatarSettings always arrives as Guid.Empty, i.e. ShapeId.Null. Null now means
+        // "draw no particles" rather than "fall back to the graph's quad", so taking it at face
+        // value would silently delete all three avatar effects. The authored default is restored
+        // here - if an avatar ever needs a real shape, it belongs on AvatarInitData beside the
+        // state, exactly like EffectDataPresetScriptable stores it beside its own.
 
-        /// <summary> Effect state as spawned: authored config, emission off, curve hash matching
-        /// whatever this avatar registered for that effect. </summary>
+        /// <summary> Effect state as spawned: authored config, emission off, the default particle
+        /// shape, curve hash matching whatever this avatar registered for that effect. </summary>
         private static EffectState Idle(EffectState state, EffectCurveRegistry curves, EffectId effectId)
         {
             state.core.render = false;
+            state.core.particleShapeId = EffectRules.Core.ParticleShapeId_Default;
             state.curvesHash = curves.GetContentHash(effectId);
             return state;
         }

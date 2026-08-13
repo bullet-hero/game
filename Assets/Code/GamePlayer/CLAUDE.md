@@ -124,6 +124,12 @@ fragment shading, ~60-70x overdraw in the 1000-shape stress scene).
   paths and composes down the parent chain, so an inactive parent removes its whole subtree from
   collision as well as from the screen. Before this, nothing in the collision path read visibility at
   all and a hidden object went on killing the player.
+- **The composed mask reaches a per-type array, never a provider.** `BuildInstancesParentingJob`
+  folds it into `ShapeVisibles` for shapes and into `EffectRenders` for effects
+  (`EffectRenders[i] && visible` — `BuildInstancesJob` wrote the effect RESOURCE's own `Render` flag
+  there, and `Active` is per OBJECT, so an effect placed twice needs both). Effects went without it
+  for a while and an inactive one kept emitting; **`TextsProvider` still reads no visibility at all**,
+  so `Active` currently does nothing to a `TextObject`.
 - **The pool and the material are two decisions off one verdict, and nothing reconciles them.**
   `BuildIdsJob` picks the index range; `BuildInstancesJob.GetMaterialId` picks the batch material,
   reading `ShapeInstances.Shaders` again rather than deriving it back out of the index. They must
@@ -288,9 +294,21 @@ a literal value, resolved against this matrix by index. This is why all three jo
   `EffectObjectCore.ParticleShapeId` (SDK) → `EffectCoreState.particleShapeId` (`Core`) →
   `EffectProperties.Core_ParticleShapeId`; only `EffectMath.SetEffect` resolves it, through
   `ShapeMeshRegistry.TryGetMesh`, because a `Mesh` is an engine object and cannot ride in a frame
-  buffer. **`ShapeId.Null` is the default and pushes NOTHING** — the graph keeps its own authored
-  mesh, the quad, so every effect predating the field looks exactly as it did; an id that resolves
-  to no mesh does the same, deliberately indistinguishable. It is in `GpuResourceMask` alongside
+  buffer. **`ShapeId.Square` — the quad — is the default and pushes NOTHING**, since the quad is
+  what the graph is authored with; **`ShapeId.Null` is pushed and draws nothing**, the same verdict
+  `MeshIds[i] == 0` reaches on the object path, and an id resolving to no mesh is deliberately
+  indistinguishable from it. Null used to reset the override instead, which handed the slot back to
+  the graph's quad and made "None" in the picker unreachable. What is pushed is
+  `ShapeMeshRegistry.EmptyMesh` — one degenerate triangle, session-lived, registered under no id —
+  because **`VisualEffect.SetMesh` throws `ArgumentNullException` on null**: a graph cannot be told
+  "no mesh" the way an ECS slot can. The **texture** case next
+  to it still resets, because there the graph's own default (a white map) *is* the neutral value.
+  Two consequences of Null meaning something: `EffectDataPresetScriptable` seeds its own
+  `_particleShapeGuid` with Square rather than `Empty`, and an `EffectState` deserialized out of a
+  Unity asset arrives with `particleShapeId` at Null whatever the author set (the field is
+  `[NonSerialized]` — a `Guid` cannot live in a struct jobs read), which is why `Services.Shared`'s
+  `AvatarData.Idle` restores the default explicitly for all three avatar effects.
+  It is in `GpuResourceMask` alongside
   texture/curve/gradient: `SetMesh` rebinds a vertex/index buffer, so it must never ride the
   per-frame dirty path. The mesh's UV channel is what makes the texture land on a particle the way
   it lands on an object — see `Core`'s CLAUDE.md on `ShapeMeshUtils.CreateMesh`.

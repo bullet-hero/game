@@ -5,6 +5,7 @@ using BH.SDK.Models.Data;
 using BH.SDK.Models.Primitives;
 using BH.Shared.Logging;
 using Unity.Entities;
+using Unity.Mathematics;
 using Unity.Rendering;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -42,6 +43,8 @@ namespace BH.Core.Services.Registries
 
         private readonly EntitiesGraphicsSystem _entitiesGraphicsSystem;
 
+        private Mesh _emptyMesh;
+
         public ShapeMeshRegistry(int initialCapacity = 128)
         {
             _meshIds = new Dictionary<ShapeId, int>(initialCapacity);
@@ -59,6 +62,31 @@ namespace BH.Core.Services.Registries
         /// <summary> The mesh object itself, for consumers outside ECS (a VFX graph's particle
         /// geometry). Same answer as TryGetMeshId, in the other currency. </summary>
         public bool TryGetMesh(ShapeId shapeId, out Mesh mesh) => _meshes.TryGetValue(shapeId, out mesh);
+
+        // ECS says "draw nothing" by absence - MeshIds[i] == 0 and the slot is skipped. A VFX graph
+        // has no such option: VisualEffect.SetMesh THROWS ArgumentNullException on null, and leaving
+        // the property unpushed hands the slot back to the graph's own authored mesh, which is the
+        // quad. So the absence needs an object, and one degenerate triangle is the smallest thing
+        // that is unambiguously valid - three coincident vertices give the rasterizer zero area, so
+        // not one fragment is ever shaded, while every buffer a mesh output binds is real. A mesh
+        // with no vertices at all is the tempting version and is not worth it: a zero-length vertex
+        // or index buffer is not guaranteed to survive being bound.
+        //
+        // It outlives Clear deliberately. Clear drops the id registrations for a level, but a pool
+        // slot can still be holding this mesh when it runs, and handing a VisualEffect a destroyed
+        // Mesh is the failure this whole member exists to avoid. One mesh per session, no id.
+
+        /// <summary> A mesh that draws nothing, for a consumer that cannot express the absence of
+        /// one. Never registered under any ShapeId - ask for it explicitly. </summary>
+        public Mesh EmptyMesh => _emptyMesh != null ? _emptyMesh : _emptyMesh = CreateEmptyMesh();
+
+        private static Mesh CreateEmptyMesh()
+        {
+            var vertices = new[] { float2.zero, float2.zero, float2.zero };
+            var mesh = ShapeMeshUtils.CreateMesh(vertices, new[] { 0, 1, 2 }, "Shape_Empty");
+            mesh.hideFlags = HideFlags.HideAndDontSave;
+            return mesh;
+        }
 
         /// <summary> Registers every baked shape mesh. The library is indexed the way the bake
         /// produced it - aligned with the atlas cell index - while the map is keyed by the preset's

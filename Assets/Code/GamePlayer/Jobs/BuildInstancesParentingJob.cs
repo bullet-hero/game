@@ -33,6 +33,13 @@ namespace BH.GamePlayer.Jobs
         [NativeDisableParallelForRestriction]
         public NativeArray<float4x4> ShapeMatrices;
 
+        // Written by BuildInstancesJob as the effect RESOURCE's own Render flag, folded together
+        // with the composed Active here - the same two-questions shape ShapeVisibles has. Active is
+        // per OBJECT and Render is per EffectData, so an effect placed twice with one copy switched
+        // off needs both, and only this job knows the composed answer.
+        [NativeDisableParallelForRestriction]
+        public NativeArray<bool> EffectRenders;
+
         // Read-only here, written by BuildInstancesJob. Needed because "is this object drawn" is two
         // questions now: Active (which composes down the chain, above) and "does its ShapeId resolve
         // to a mesh" - a Null or dangling shape draws nothing while the object itself stays alive,
@@ -120,6 +127,17 @@ namespace BH.GamePlayer.Jobs
                     ShapeMatrices[shapeInstanceIndex] = transform.GetRootMatrix();
                     ShapeVisibles[shapeInstanceIndex] = visible && MeshIds[shapeInstanceIndex] != 0;
                 }
+            }
+            // An inactive effect used to go on emitting: nothing outside the collision jobs read the
+            // composed mask, so Active reached the screen for shapes only and the editor's own
+            // checkbox did nothing to an effect. EffectsProvider.SyncRender drives the pool slot's
+            // enabled bit off this array, which costs the hidden effect no spawn, no simulation and
+            // no draw - the same state an authored Render = false lands in.
+            else if (FrameObjectTypes[index] == ObjectType.EffectObject)
+            {
+                var effectIndex = FrameIds.Index2EffectIndex[index];
+                if (effectIndex != FrameIndex.Invalid)
+                    EffectRenders[effectIndex] = EffectRenders[effectIndex] && visible;
             }
         }
 

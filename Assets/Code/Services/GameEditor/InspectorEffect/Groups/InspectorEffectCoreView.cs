@@ -215,8 +215,8 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
             operation.Init(_effectId, value);
             ExecuteOrApply(operation);
         }
-        // allowNone: Null is what an effect that draws the plain quad carries, and it is the default -
-        // see EffectObjectCore.ParticleShapeId.
+        // allowNone: Null draws no particles at all, which is a legal authored state - the quad is
+        // ShapeId.Square and is the default, not None. See EffectObjectCore.ParticleShapeId.
         private void OnShapeIdClicked(ClickEvent evt)
         {
             if (!IsBind || !TryGetEffectData(out var effectData)) return;

@@ -267,6 +267,8 @@ namespace BH.GamePlayer
                 ShapeMatrices = frameState.FrameShapeInstances.ShapeMatrices,
                 MeshIds = frameState.FrameShapeInstances.MeshIds,
                 ShapeOpaque = state.ShapeInstances.Shaders,
+
+                EffectRenders = frameState.FrameEffectInstances.EffectRenders,
             };
             var handle = job.Schedule(frameState.FrameIds.InstanceCount, constants.jobInnerBatchCount);
             return handle;

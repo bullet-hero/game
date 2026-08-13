@@ -149,15 +149,13 @@ namespace BH.GamePlayer.Utils
                     effect.SetVector4(userProperty.ShaderID, value);
                     break;
                 }
-                // These two RESET rather than substitute, and that is the difference from the curve
+                // A texture RESETS rather than substitutes, and that is the difference from the curve
                 // and gradient cases below: leaving a stale GPU resource bound is not harmless here.
                 // The graph multiplies its base colour map into colour AND alpha, so a slot still
                 // holding the previous occupant's texture tints every colour authored on this
-                // effect, and one still holding its mesh draws the wrong shape outright. Resetting
-                // hands the slot back to the graph's own default - the white map and the quad it is
-                // authored with - which is exactly what "no texture" and "no shape" mean. Naming
-                // those defaults on our side too (a white texture on GameResources, Square through
-                // the registry) only created a second place for them to be wrong.
+                // effect. Resetting hands the slot back to the graph's own white map, which is
+                // exactly what "no texture" means. Naming that default on our side too (a white
+                // texture on GameResources) only created a second place for it to be wrong.
                 case EffectPropertyType.Texture:
                 {
                     var textureId = EffectProperties.GetData<TextureResourceId>(ref properties, propertyIndex);
@@ -167,13 +165,22 @@ namespace BH.GamePlayer.Utils
                         effect.ResetOverride(userProperty.ShaderID);
                     break;
                 }
+                // The mesh does NOT reset, and the asymmetry with the texture above is the whole
+                // point: the graph's own default IS the quad, so handing the slot back would draw a
+                // quad for an author who asked for nothing. A shape resolving to no mesh - Null, or
+                // an id this level never registered - draws nothing instead, the same verdict the
+                // object path reaches through MeshIds[i] == 0 (Core's ShapeMeshRegistry substitutes
+                // no quad either). The quad stays reachable as an ordinary authored value,
+                // ShapeId.Square, which is also this field's default.
+                //
+                // "Nothing" is a real mesh rather than null because SetMesh THROWS
+                // ArgumentNullException on null - see ShapeMeshRegistry.EmptyMesh for what it is and
+                // why it is shaped that way.
                 case EffectPropertyType.Mesh:
                 {
                     var shapeId = EffectProperties.GetData<ShapeId>(ref properties, propertyIndex);
-                    if (meshes.TryGetMesh(shapeId, out var mesh))
-                        effect.SetMesh(userProperty.ShaderID, mesh);
-                    else
-                        effect.ResetOverride(userProperty.ShaderID);
+                    effect.SetMesh(userProperty.ShaderID,
+                        meshes.TryGetMesh(shapeId, out var mesh) ? mesh : meshes.EmptyMesh);
                     break;
                 }
                 // A curve or a gradient is CONTENT keyed by EffectId, not per-slot data - it is the
@@ -305,6 +312,10 @@ namespace BH.GamePlayer.Utils
             // effect does not leak into an untextured one - EffectsProvider.ResetOverrides drops
             // exactly the bits that left the mask, which restores the graph's default rather than
             // leaving the last value bound.
+            //
+            // Null is NOT the default here and is not silence either - it is the authored "draw no
+            // particles at all", so it leaves the mask set and SetEffect pushes a null mesh. Reading
+            // it as "unset" is what used to make the picker's None indistinguishable from the quad.
             properties.Mask.Set(EffectGameStatic.Index_ParticleMesh,
                 properties.Core_ParticleShapeId != EffectRules.Core.ParticleShapeId_Default);
         }
