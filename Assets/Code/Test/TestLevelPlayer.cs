@@ -186,7 +186,7 @@ namespace Test
             var textureObject2 = new ShapeObject
             {
                 ObjectId = new ObjectId(2), ParentObjectId = new ObjectId(1), Span = FrameSpan.FromBounds(60, 91),
-                TextureResourceId = TextureResourceId.Square, ColliderId = ShapeId.NewGuid(), Name = "TexObj2",
+                TextureResourceId = TextureResourceId.Null, ColliderId = ShapeId.NewGuid(), Name = "TexObj2",
             };
             textureObject2.Positions.Add(new PosKey(new Vector2Value(-1, 0), 0));
             textureObject2.Positions.Add(new PosKey(new Vector2Value(1, 0), 30));
@@ -196,7 +196,7 @@ namespace Test
             var textureObject3 = new ShapeObject
             {
                 ObjectId = new ObjectId(3), ParentObjectId = ObjectId.Null, Span = FrameSpan.FromBounds(60, 91),
-                TextureResourceId = TextureResourceId.Square, ColliderId = ShapeId.NewGuid(),
+                TextureResourceId = TextureResourceId.Null, ColliderId = ShapeId.NewGuid(),
             };
             textureObject2.Positions.Add(new PosKey(new Vector2Value(1, 0), 0));
             textureObject2.Positions.Add(new PosKey(new Vector2Value(1, 0), 30));
@@ -212,7 +212,7 @@ namespace Test
                     ParticleCount = 25,
                     LifetimeBounds = new Vector2Value(3f, 15f),
                     ParticlePivot = Alignment.Equilateral3,
-                    TextureResourceId = TextureResourceId.Circle,
+                    TextureResourceId = TextureResourceId.Null,
                 },
                 Forces = new EffectObjectForces
                 {

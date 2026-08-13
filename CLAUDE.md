@@ -189,6 +189,11 @@ the padding *and* the `clip()`, which is what makes an opaque path possible at a
 - Each of the 80 built-in shapes is authored once (`CompositeShapeScriptable`, indexed
   vertices + indices) and consumed twice: baked into a `Mesh` for rendering, expanded into a
   triangle soup for collision. See `Core`'s CLAUDE.md, "Shapes: geometry and the two render paths".
+- **The game ships no texture of its own.** The same 80 shapes also existed as cells of a 2048 atlas,
+  and that second copy is deleted — the atlas' preset tier, `TextureResourceId`'s 78 named ids and
+  the bake's per-cell opacity measurement are all gone (`Core`'s CLAUDE.md, "The texture preset tier
+  is gone"). Every texture a level sees is its own; the atlas and its `.psd` sources stay on disk,
+  referenced by nothing.
 - **A shape and a hitbox are the same kind of data**, so one id type (`ShapeId`, SDK) describes both,
   and `ShapeObject` carries **two** of them: `ShapeId` is what is drawn, `ColliderId` is what is hit.
   Neither derives from the other — a telegraph beam that is drawn but harmless, a hitbox simpler than

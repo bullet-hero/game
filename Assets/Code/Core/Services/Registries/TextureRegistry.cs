@@ -8,17 +8,19 @@ using UnityEngine.Rendering;
 
 namespace BH.Core.Services.Registries
 {
-    // Materials are keyed by TEXTURE, not by texture resource id, and that one change is what
-    // collapses the 80 built-in presets into a single pair. They all share TexturePresetsAtlas, and
-    // the only thing the old per-preset clones varied was mainTextureScale/mainTextureOffset - which
-    // is already delivered per instance through _BaseMap_ST (URPMaterialPropertyBaseMapUV), so those
-    // clones were 80 batches' worth of redundancy. Distinct user textures still get their own pair,
-    // because a Texture genuinely cannot be set per instance in a DOTS-instanced batch.
+    // Materials are keyed by TEXTURE, not by texture resource id. That collapsed the 80 built-in
+    // presets - all of them cells of one shared atlas - into a single material pair, since the only
+    // thing the per-preset clones varied was mainTextureScale/mainTextureOffset, already delivered
+    // per instance through _BaseMap_ST (URPMaterialPropertyBaseMapUV). Those presets are gone
+    // entirely now (they were the built-in shapes, and a shape is geometry), so what the keying buys
+    // today is a level packing several of its own images into one file. Distinct textures still get
+    // their own pair, because a Texture genuinely cannot be set per instance in a DOTS-instanced
+    // batch.
     //
     // A pair, not a material: an object picks its render path per object (ShaderType), and render
     // state comes from the material, so each texture needs an opaque and a transparent variant. Both
-    // are refcounted against the texture - unregistering one resource id must not pull the atlas out
-    // from under the other 79.
+    // are refcounted against the texture - unregistering one resource id must not pull a shared
+    // texture out from under the ids still on it.
 
     public class TextureRegistry
     {

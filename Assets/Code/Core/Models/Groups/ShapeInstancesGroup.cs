@@ -47,8 +47,9 @@ namespace BH.Core.Models.Groups
         public NativeHashMap<TextureResourceId, int> ResourceId2MaterialIdOpaque;
         public NativeHashMap<TextureResourceId, float4> ResourceId2DefaultUV;
 
-        /// <summary> Is this texture's art fully opaque? Built-ins answer from the bake; a user
-        /// image answers yes only when its format carries no alpha channel at all. A format that
+        /// <summary> Is this texture's art fully opaque? Every texture here is a level's own now
+        /// (or the "no image" entry), and one answers yes only when its format carries no alpha
+        /// channel at all - the built-in atlas that used to answer from a bake is gone. A format that
         /// HAS alpha is not scanned - that would mean a CPU read of every user texture at load -
         /// so such an image is conservatively not opaque, which costs it early-Z and nothing else.
         /// Lives here rather than being looked up from GameResources so the verdict is computable
@@ -147,21 +148,10 @@ namespace BH.Core.Models.Groups
         {
             // The "no texture" entry is registered like any other, so an object drawing a bare
             // tinted shape - every editor overlay, most of the avatar - resolves its material
-            // through exactly the same lookup a textured object does.
+            // through exactly the same lookup a textured object does. It is also the ONLY texture
+            // the game itself contributes now: the 80 atlas presets that used to be added here were
+            // the built-in shapes, and those come through CompositeShapes below as geometry.
             AddTexture(TextureResourceId.Null, textureRegistry);
-
-            for (var textureResourceIndex = 0; textureResourceIndex < gameResources.TexturePresetsCount; textureResourceIndex++)
-            {
-                var textureResourceId = GameResources.GetTextureResourceId(textureResourceIndex);
-                var materialId = textureRegistry.GetBatchMaterialID(textureResourceId, false);
-                var materialIdOpaque = textureRegistry.GetBatchMaterialID(textureResourceId, true);
-                var defaultUV = textureRegistry.GetTextureUV(textureResourceId);
-                ResourceId2MaterialId.Add(textureResourceId, (int)materialId.value);
-                ResourceId2MaterialIdOpaque.Add(textureResourceId, (int)materialIdOpaque.value);
-                ResourceId2DefaultUV.Add(textureResourceId, defaultUV);
-                ResourceId2TextureOpaque.Add(textureResourceId, gameResources.ShapeMeshes != null
-                    && gameResources.ShapeMeshes.IsTextureOpaque(textureResourceIndex));
-            }
 
             foreach (var shapeScriptable in gameResources.CompositeShapes)
             {
@@ -180,12 +170,6 @@ namespace BH.Core.Models.Groups
         public void RemoveGameDefined(GameResources gameResources)
         {
             RemoveTexture(TextureResourceId.Null);
-
-            for (var textureResourceIndex = 0; textureResourceIndex < gameResources.TexturePresetsCount; textureResourceIndex++)
-            {
-                var textureResourceId = GameResources.GetTextureResourceId(textureResourceIndex);
-                RemoveTexture(textureResourceId);
-            }
 
             foreach (var shapeScriptable in gameResources.CompositeShapes)
             {
@@ -246,7 +230,11 @@ namespace BH.Core.Models.Groups
         private static bool IsFormatOpaque(Texture texture)
             => texture == null || !GraphicsFormatUtility.HasAlphaChannel(texture.graphicsFormat);
 
-        public ShapeInstancesGroup(int instancesCapacity, int keyframesCapacity, int texturePresetsCount,
+        // textureCapacity used to be GameResources.TexturePresetsCount - the 80 atlas cells that were
+        // added at construction and made the real starting size of the four ResourceId2* maps. With
+        // the preset tier gone those maps start with one entry (Null) and grow with whatever textures
+        // the level itself brings, so the number now comes from ResourceSettings.InitialDefinedTextures.
+        public ShapeInstancesGroup(int instancesCapacity, int keyframesCapacity, int textureCapacity,
             int shapeCapacity)
         {
             Shapes = new NativeHashMap<ObjectId, ShapeId>(instancesCapacity, Allocator.Persistent);
@@ -257,10 +245,10 @@ namespace BH.Core.Models.Groups
 
             Shaders = new NativeHashMap<ObjectId, bool>(instancesCapacity, Allocator.Persistent);
             ShapeId2MeshId = new NativeHashMap<ShapeId, int>(shapeCapacity, Allocator.Persistent);
-            ResourceId2MaterialId = new NativeHashMap<TextureResourceId, int>(texturePresetsCount, Allocator.Persistent);
-            ResourceId2MaterialIdOpaque = new NativeHashMap<TextureResourceId, int>(texturePresetsCount, Allocator.Persistent);
-            ResourceId2DefaultUV = new NativeHashMap<TextureResourceId, float4>(texturePresetsCount, Allocator.Persistent);
-            ResourceId2TextureOpaque = new NativeHashMap<TextureResourceId, bool>(texturePresetsCount, Allocator.Persistent);
+            ResourceId2MaterialId = new NativeHashMap<TextureResourceId, int>(textureCapacity, Allocator.Persistent);
+            ResourceId2MaterialIdOpaque = new NativeHashMap<TextureResourceId, int>(textureCapacity, Allocator.Persistent);
+            ResourceId2DefaultUV = new NativeHashMap<TextureResourceId, float4>(textureCapacity, Allocator.Persistent);
+            ResourceId2TextureOpaque = new NativeHashMap<TextureResourceId, bool>(textureCapacity, Allocator.Persistent);
         }
         public void Dispose()
         {

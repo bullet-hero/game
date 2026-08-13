@@ -73,13 +73,10 @@ namespace BH.Core.Models.States
             lifetimeBounds = new Vector2State(value.LifetimeBounds);
             particlePivot = new AlignmentState(value.ParticlePivot);
             
-            // textureId => (user-defined) -3, -2, -1 | 0, 1, 2, 3 (game-defined)
-            // shapeIndex = textureId >= 0 ? textureId : <count of game-defined textures> - textureId - 1
-            // ParticleTextureIndex = value.textureResourceId >= 0 ? value.textureResourceId
-                // : settings.TexturePresets.Count - value.textureResourceId - 1;
             textureResourceId = value.TextureResourceId;
-            // An effect pointing at a texture that failed to load keeps its id and falls back to the
-            // full cell - the particle simply draws untextured, same as the object path does.
+            // An effect pointing at a texture that failed to load - or at none at all, which is the
+            // default now that the game ships no image of its own - keeps its id and falls back to
+            // the full rect, so the particle draws untextured, same as the object path does.
             registry.TryGetTextureUV(textureResourceId, out var uv);
             textureResourceUV = uv;
 

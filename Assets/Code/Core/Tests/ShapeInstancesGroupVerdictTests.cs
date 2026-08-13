@@ -21,7 +21,7 @@ namespace BH.Core.Tests
     public class ShapeInstancesGroupVerdictTests
     {
         private const int Framerate = 60;
-        private static readonly TextureResourceId OpaqueTexture = TextureResourceId.Square;
+        private static readonly TextureResourceId OpaqueTexture = new(-1);
 
         private static ShapeInstancesGroup MakeGroup(bool textureOpaque)
         {

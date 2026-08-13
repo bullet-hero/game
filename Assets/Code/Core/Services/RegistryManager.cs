@@ -92,12 +92,11 @@ namespace BH.Core.Services
         
         public void RegisterGameDefined()
         {
-            for (var textureResourceIndex = 0; textureResourceIndex < _gameResources.TexturePresetsCount; textureResourceIndex++)
-            {
-                var uv = _gameResources.CalculateAtlasUV(textureResourceIndex);
-                var textureResourceId = GameResources.GetTextureResourceId(textureResourceIndex);
-                Textures.Register(textureResourceId, _gameResources.TexturePresetsAtlas, uv);
-            }
+            // The game ships no texture of its own any more - the 80 atlas cells this used to
+            // register were the built-in shapes, and those are geometry now (ShapeMeshes below). So
+            // "no texture" is the only entry the game contributes, and every other texture in the
+            // registry comes from a level.
+            //
             // The "no texture" material pair: every editor overlay and most of the avatar draw a
             // bare tinted shape, and without an entry here they would resolve no material at all.
             Textures.RegisterNull();
@@ -114,11 +113,6 @@ namespace BH.Core.Services
         public void UnregisterGameDefined()
         {
             ShapeMeshes.Clear();
-            for (var textureResourceIndex = 0; textureResourceIndex < _gameResources.TexturePresetsCount; textureResourceIndex++)
-            {
-                var textureResourceId = GameResources.GetTextureResourceId(textureResourceIndex);
-                Textures.Unregister(textureResourceId);
-            }
             Textures.Unregister(TextureResourceId.Null);
             foreach (var fontResource in _gameResources.FontPresets)
             {

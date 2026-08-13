@@ -36,8 +36,9 @@ touching level load/save or the runtime data model, it's the map of which SDK ty
 ## Layer map (folders)
 
 - **(root)** — `GameResources` (ScriptableObject: fallback quad mesh, the **two** shape materials
-  (`ShapeMaterialOpaque`/`ShapeMaterialTransparent`), VFX/audio/text prefabs, texture atlas + preset
-  counts, `ShapeMeshes` (the baked `ShapeMeshLibraryScriptable`), per-category preset arrays),
+  (`ShapeMaterialOpaque`/`ShapeMaterialTransparent`), VFX/audio/text prefabs, `ShapeMeshes` (the
+  baked `ShapeMeshLibraryScriptable`), per-category preset arrays — **no texture presets and no
+  atlas any more**, see "The texture preset tier is gone" below),
   `ResourceSettings` (ScriptableObject: every
   `NativeCollection` capacity used to construct `LevelState`/registries/pools — read this before
   changing any group's initial capacity), `LevelState` (the root runtime struct, see below),
@@ -57,7 +58,7 @@ touching level load/save or the runtime data model, it's the map of which SDK ty
 - **Services/Registries/** — in-memory id ↔ engine-object lookup tables (see "Registries" below).
 - **Editor/** — the layer's own Unity Editor tooling, in its **own assembly** (`Core.Editor.asmdef`,
   `includePlatforms: Editor`): `ShapeMeshBaker` (turns the 80 `CompositeShapeScriptable`
-  assets + the atlas into `ShapeMeshLibraryScriptable`'s baked meshes/opacity flags) and
+  assets into `ShapeMeshLibraryScriptable`'s baked meshes) and
   `ShapeMeshLibraryScriptableEditor`. It is the only Editor-only code that lives inside a runtime
   layer's folder — everything else Editor-shaped sits in `Services/UnityEditor`.
 - **Models/** — the runtime data model (see below). Root-level files (no subfolder):
@@ -128,9 +129,9 @@ touching level load/save or the runtime data model, it's the map of which SDK ty
   contiguous `Triangles` soup collision wants is expanded from it on read, so the collision layout
   stays byte-for-byte what `vertoker.CollisionDetection2D` always got),
   `ShapeMeshLibraryScriptable` (the baked render side of the same 80 shapes: a `Mesh[]`
-  index-aligned with the atlas cell index, a per-cell `IsTextureOpaque` flag feeding
-  `ShapeShaderResolver`, and the union `Bounds` every render prototype gets — meshes are
-  **sub-assets** of the library, not loose files; baked by `Editor/ShapeMeshBaker`),
+  index-aligned with `GameResources.CompositeShapes`, plus the union `Bounds` every render prototype
+  gets — meshes are **sub-assets** of the library, not loose files; baked by
+  `Editor/ShapeMeshBaker`),
   `EasePresetScriptable` (one baked preview curve per `EaseType`, regenerated via its
   `[Button("Regenerate")]` whenever `Utils/Easings.Get` changes — see its own doc comment),
   `EffectDataPresetScriptable`, `ThemeMatrixPresetScriptable` (game-defined `ThemeId → ThemeMatrix`
@@ -266,9 +267,10 @@ geometry**, and the render path it takes is a per-object decision made once, at 
   reaching past `[-0.5, 0.5]` is intentional (31 of the 80 do, up to 0.577): where a shape sits
   inside its object is the object's **pivot against the quad bounds**, not a property of the
   geometry. Centring the mesh on its own bounding box was tried and moved every one of those presets
-  off their authored reference points — `ShapeMeshUtils.GetNormalization` survives only as the
-  baker's atlas-coverage *measurement* and is applied to nothing. `VisualPivot` is likewise an
-  authoring hint with no consumer in either path — do not wire render correctness to it.
+  off their authored reference points — `ShapeMeshUtils.GetNormalization` is applied to nothing at
+  all now (its one consumer was the baker's atlas-coverage measurement, removed with the atlas), and
+  survives only as a tested pure function. `VisualPivot` is likewise an authoring hint with no
+  consumer in either path — do not wire render correctness to it.
 - **Geometry is keyed by SHAPE, appearance by TEXTURE.** `ShapeInstancesGroup.ShapeId2MeshId` holds
   the mesh per `ShapeId` (built-ins from the bake, level shapes built at load by
   `ShapeMeshRegistry.RegisterUserDefined`); the `ResourceId2*` maps stay keyed by texture. The mesh
@@ -278,6 +280,20 @@ geometry**, and the render path it takes is a per-object decision made once, at 
   `BuildIndexed` (soup → indexed, used by the baker), `ExpandTriangles` (indexed → soup),
   `CreateMesh`, `CountBackFacing` (how many triangles disagree with the authored winding — the
   source does not agree with itself, see `BuildIndexed`), `GetNormalization`, `SignedDoubleArea`.
+- **The texture preset tier is gone, and with it every game-defined texture.** The 80 built-in shapes
+  used to exist twice — once as geometry, once as cells of a 2048 atlas — so the second copy was
+  deleted: `GameResources` no longer carries `_texturePresetsCount`/`_texturePresetsAtlas`/
+  `_splitCount`/`CalculateAtlasUV`/`GetTextureResourceId`, `TextureResourceId` no longer declares its
+  78 named ids (`Square`, `Circle_T32`, …), `RegistryManager.RegisterGameDefined` registers only
+  `TextureResourceId.Null`, and `ShapeMeshBaker` no longer reads the atlas back off the GPU to
+  measure per-cell opacity (`ShapeMeshLibraryScriptable.IsTextureOpaque` went with it). **The atlas
+  and the 80 `.psd` sources are untouched on disk** — nothing references them.
+  Consequences worth knowing: every texture in `TextureRegistry` is now either a level's own or the
+  `Null` entry; `ResourceId2TextureOpaque` answers from `IsFormatOpaque` alone, so a shape is opaque
+  only with no texture or an alpha-less one; a level authored against an old build keeps its
+  game-defined `TextureResourceId` in the file, resolves to nothing and draws its shape untextured;
+  and `TextureSelectorView`'s Game-defined group hides itself while empty. The int RANGE stays a
+  format contract (`IsGameDefined`, `MinGameDefinedValue`) — a future build may ship images again.
 - **The render mesh carries three channels and a winding the authored data does not**, all of them
   for consumers other than this game's own shader:
   - **UV** is the shader's own formula materialized, `positionOS.xy + 0.5` — unnormalized, so the 31

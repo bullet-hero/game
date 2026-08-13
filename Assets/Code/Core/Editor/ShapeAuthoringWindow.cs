@@ -167,14 +167,11 @@ namespace BH.Core.Editor
             var shapes = _gameResources.CompositeShapes;
             var seenIds = new Dictionary<ShapeId, int>();
 
-            // TexturePresetsCount is what the render path iterates, the array is what the editor
-            // registers into. They are two numbers describing one thing, so they disagree silently.
-            if (shapes.Count != _gameResources.TexturePresetsCount)
-            {
-                _report.Add(new SlotReport(-1, "(counts)", 0, 0, 0,
-                    $"CompositeShapes holds {shapes.Count} presets but TexturePresetsCount is " +
-                    $"{_gameResources.TexturePresetsCount} - the tail of whichever is longer is never used."));
-            }
+            // There used to be a counts check here: GameResources carried a separate
+            // TexturePresetsCount that the render path iterated while this array was what the editor
+            // registered into, and the two disagreed silently. Both the field and the texture preset
+            // tier it counted are gone - the array is the only number now, so there is nothing left
+            // to disagree with.
 
             for (var slot = 0; slot < shapes.Count; slot++)
             {
@@ -290,14 +287,10 @@ namespace BH.Core.Editor
             if (guidProperty != null) guidProperty.stringValue = GuidHelper.FromIntAtEnd(slot + 1).ToString();
             assetObject.ApplyModifiedPropertiesWithoutUndo();
 
-            // TexturePresetsCount moves with the array, or the render path iterates a range the
-            // array does not cover - see BuildReport's counts check.
             var resourcesObject = new SerializedObject(_gameResources);
             var array = resourcesObject.FindProperty("_compositeShapes");
             array.InsertArrayElementAtIndex(slot);
             array.GetArrayElementAtIndex(slot).objectReferenceValue = asset;
-            var countProperty = resourcesObject.FindProperty("_texturePresetsCount");
-            if (countProperty != null) countProperty.intValue = slot + 1;
             resourcesObject.ApplyModifiedProperties();
 
             AssetDatabase.SaveAssets();

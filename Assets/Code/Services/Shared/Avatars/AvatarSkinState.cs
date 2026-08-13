@@ -36,7 +36,9 @@ namespace BH.Services.Shared.Avatars
         public ShapeId BackgroundShapeId =>
             _backgroundShape is null ? ShapeId.Null : new ShapeId(_backgroundShape);
 
-        /// <summary> Sprite the move/dash/damage particle effects draw with. </summary>
+        /// <summary> Image the move/dash/damage particle effects draw with. Null by default - the
+        /// game ships no texture of its own, so a skin only carries one if a level supplies it.
+        /// </summary>
         public TextureResourceId backgroundTextureId;
         public float4 colorBackground;
         public float4 colorEyes;
@@ -49,7 +51,7 @@ namespace BH.Services.Shared.Avatars
         public static AvatarSkinState Default = new()
         {
             _backgroundShape = new SerializableGuid(ShapeId.Square.value),
-            backgroundTextureId = TextureResourceId.Square,
+            backgroundTextureId = TextureResourceId.Null,
             colorBackground = new float4(0.5137255f, 0.7607844f, 0.9568628f, 1f),
             colorEyes = new float4(1f, 1f, 1f, 1f),
             colorHands = new float4(0.8039216f, 0.9254903f, 0.9529412f, 1f),

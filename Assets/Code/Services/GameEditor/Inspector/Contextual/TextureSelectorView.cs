@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using BH.Core;
 using BH.Core.Services;
 using BH.Core.Utils;
@@ -14,25 +14,27 @@ using UnityEngine.UIElements;
 
 namespace BH.Services.GameEditor.Inspector.Contextual
 {
+    // The Game-defined half of this picker is empty by construction now: the game ships no texture
+    // of its own since the built-in shapes became geometry, so every cell here comes from the
+    // current level. The grid element and the id-range check are kept rather than deleted - the
+    // format still has a game-defined range (TextureResourceId.IsGameDefined) and a future build may
+    // ship images again - but the group hides itself while nothing fills it.
+
     /// <summary>
     /// Modal texture picker — a grid of plain images (no search, unlike ParentSelectorView),
-    /// split into Game-defined (GameResources presets, ids 0..TexturePresetsCount-1) and
-    /// User-defined (the current level's custom Resources.Textures, negative ids) groups.
+    /// listing the current level's own Resources.Textures (negative ids).
     ///
-    /// Both a texture's cell here and the caller's own preview need to show only the texture's
-    /// registered sub-rect (built-in presets are packed into one shared atlas, see
-    /// RegistryManager.RegisterGameDefined/GameResources.CalculateAtlasUV) rather than the whole
-    /// backing texture — done via UI Toolkit's Image.uv (normalized, bottom-left origin), which
-    /// is exactly the space TextureRegistry already stores tiling/offset in (Unity Material-style:
-    /// scale=(uv.x,uv.y), offset=(uv.z,uv.w)), so no space-conversion math is needed — it's a
-    /// direct assignment. (Image.sourceRect is the other option UI Toolkit offers, but that one
-    /// is pixel-space with a top-left origin — it would need an extra UV-to-pixel round trip for
-    /// data already sitting in the exact space .uv wants.)
+    /// A texture's cell here and the caller's own preview both show only the texture's registered
+    /// sub-rect rather than the whole backing texture — done via UI Toolkit's Image.uv (normalized,
+    /// bottom-left origin), which is exactly the space TextureRegistry already stores tiling/offset
+    /// in (Unity Material-style: scale=(uv.x,uv.y), offset=(uv.z,uv.w)), so no space-conversion math
+    /// is needed — it's a direct assignment. (Image.sourceRect is the other option UI Toolkit offers,
+    /// but that one is pixel-space with a top-left origin — it would need an extra UV-to-pixel round
+    /// trip for data already sitting in the exact space .uv wants.)
     /// </summary>
     public class TextureSelectorView : View
     {
         private readonly GameData _gameData;
-        private readonly GameResources _gameResources;
         private readonly RegistryManager _registryManager;
         private readonly GameResourceMetaRegistry _gameResourceMeta;
         private readonly EditorSettings _editorSettings;
@@ -47,12 +49,11 @@ namespace BH.Services.GameEditor.Inspector.Contextual
         private Action<TextureResourceId> _onPicked;
         private TextureResourceId _currentTextureResourceId = TextureResourceId.Null;
 
-        public TextureSelectorView(GameData gameData, GameResources gameResources,
+        public TextureSelectorView(GameData gameData,
             RegistryManager registryManager, GameResourceMetaRegistry gameResourceMeta,
             EditorSettings editorSettings, VisualElement root) : base(root)
         {
             _gameData = gameData;
-            _gameResources = gameResources;
             _registryManager = registryManager;
             _gameResourceMeta = gameResourceMeta;
             _editorSettings = editorSettings;
@@ -112,12 +113,16 @@ namespace BH.Services.GameEditor.Inspector.Contextual
             _gameDefinedGrid.Clear();
             _userDefinedGrid.Clear();
 
-            for (var textureResourceIndex = 0; textureResourceIndex < _gameResources.TexturePresetsCount; textureResourceIndex++)
-                _gameDefinedGrid.Add(CreateCell(GameResources.GetTextureResourceId(textureResourceIndex)));
-
             if (_gameData.ValidLevel)
                 foreach (var resource in _gameData.Level.Resources.Textures.Values)
                     _userDefinedGrid.Add(CreateCell(resource.TextureResourceId));
+
+            // Nothing registers a game-defined texture any more, so the group would otherwise be a
+            // permanently empty header. Driven off the child count rather than off a constant, so it
+            // comes back on its own the day something fills it.
+            _gameDefinedGrid.style.display = _gameDefinedGrid.childCount > 0
+                ? DisplayStyle.Flex
+                : DisplayStyle.None;
         }
 
         private VisualElement CreateCell(TextureResourceId textureResourceId)

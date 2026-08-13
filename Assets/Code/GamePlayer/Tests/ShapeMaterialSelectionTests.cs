@@ -16,7 +16,7 @@ namespace BH.GamePlayer.Tests
 
     public class ShapeMaterialSelectionTests
     {
-        private static readonly TextureResourceId Texture = TextureResourceId.Square;
+        private static readonly TextureResourceId Texture = new(-1);
         private const int TransparentMaterial = 11;
         private const int OpaqueMaterial = 22;
         private const int NullMaterial = 33;

@@ -1,12 +1,8 @@
 using System;
 using System.Collections.Generic;
 using BH.Core.Models.Scriptables;
-using BH.SDK.Models.Primitives.Resources;
-using BH.SDK.Utils;
 using LightSide;
-using Unity.Mathematics;
 using UnityEngine;
-using UnityEngine.Assertions;
 using UnityEngine.Audio;
 using UnityEngine.VFX;
 
@@ -51,32 +47,14 @@ namespace BH.Core
         [SerializeField] private AudioMixerGroup[] _audioMixerGroups = Array.Empty<AudioMixerGroup>();
         public IReadOnlyList<AudioMixerGroup> AudioMixerGroups => _audioMixerGroups;
         
+        // The texture preset tier is gone: _texturePresetsCount, _texturePresetsAtlas, _splitCount,
+        // CalculateAtlasUV and GetTextureResourceId all described the 80 built-in shapes painted into
+        // one 2048 atlas, and a shape is real geometry now (_compositeShapes -> _shapeMeshes). The
+        // game ships no image of its own any more, so the ONLY textures a level ever sees are its
+        // own user-defined ones plus TextureResourceId.Null. The atlas asset itself is untouched on
+        // disk - it is simply referenced by nothing here.
+
         [Header("Default Presets")]
-        [SerializeField] private int _texturePresetsCount;
-        public int TexturePresetsCount => _texturePresetsCount;
-        [SerializeField] private Texture2D _texturePresetsAtlas;
-        public Texture2D TexturePresetsAtlas => _texturePresetsAtlas;
-        [SerializeField] private int _splitCount = 16;
-        public int SplitCount => _splitCount;
-        
-        public float4 CalculateAtlasUV(int textureResourceIndex)
-        {
-            var maxCount = SplitCount * SplitCount;
-            Assert.IsTrue(textureResourceIndex < maxCount,
-                $"Index texture out of bounds, {textureResourceIndex} < {maxCount}");
-            
-            var unit = 1f / SplitCount;
-            DimensionalIndexer2.GetIndexes(textureResourceIndex,
-                SplitCount, out var indexWidth, out var indexHeight);
-            
-            var xOffset = unit * indexWidth;
-            var yOffset = 1f - unit * (indexHeight + 1);
-            // Debug.Log($"index={textureResourceId}, unit={unit}, xOffset={xOffset}, yOffset={yOffset}");
-            return new float4(unit, unit, xOffset, yOffset);
-        }
-        public static TextureResourceId GetTextureResourceId(int textureResourceIndex)
-            => new(TextureResourceId.MinGameDefinedValue + textureResourceIndex);
-        
         [SerializeField] private FontResourceScriptable[] _fontPresets = Array.Empty<FontResourceScriptable>();
         public IReadOnlyList<FontResourceScriptable> FontPresets => _fontPresets;
         
@@ -86,11 +64,11 @@ namespace BH.Core
         [SerializeField] private CompositeShapeScriptable[] _compositeShapes = Array.Empty<CompositeShapeScriptable>();
         public IReadOnlyList<CompositeShapeScriptable> CompositeShapes => _compositeShapes;
 
-        // Baked from _compositeShapes above by Services.UnityEditor's ShapeMeshBaker, and aligned
-        // with the atlas cell index rather than with that array - the two are the same 1:1 chain
-        // (cell i -> TextureResourceId i+1 -> preset "{i+1}_Name"), but the library is indexed the
-        // way the render path asks for it. Null until the first bake; the render path falls back to
-        // the quad mesh for any index it cannot resolve.
+        // Baked from _compositeShapes above by Core.Editor's ShapeMeshBaker, index-aligned with that
+        // array. It used to be aligned with the atlas cell index instead, which was the same number
+        // by construction (cell i -> TextureResourceId i+1 -> preset "{i+1}_Name") - with the atlas
+        // gone the array is the only ordering left, and it is the one the bake already walked.
+        // Null until the first bake; an index that resolves to no mesh draws nothing.
         [SerializeField] private ShapeMeshLibraryScriptable _shapeMeshes;
         public ShapeMeshLibraryScriptable ShapeMeshes => _shapeMeshes;
 
