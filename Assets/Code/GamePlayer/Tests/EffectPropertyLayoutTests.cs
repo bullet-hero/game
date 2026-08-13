@@ -30,6 +30,7 @@ namespace BH.GamePlayer.Tests
             { EffectPropertyType.Vector3, 12 },
             { EffectPropertyType.Vector4, 16 },
             { EffectPropertyType.Color, 16 },
+            { EffectPropertyType.Mesh, 16 }, // a ShapeId travels here, not the Mesh itself
         };
 
         // Curve and Gradient are deliberately absent from the table above: they have no field in the

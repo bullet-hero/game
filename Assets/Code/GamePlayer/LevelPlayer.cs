@@ -68,7 +68,7 @@ namespace BH.GamePlayer
             _frameStateBuilder = new LevelFrameStateBuilder(playerSettings);
             _shapesProvider = new ShapesProvider(gameResources, ref LevelFrameState);
             _effectsProvider = new EffectsProvider(userSettings.Graphics, gameResources,
-                registryManager.Textures, curveRegistry, capacities);
+                registryManager.Textures, registryManager.ShapeMeshes, curveRegistry, capacities);
             _textsProvider = new TextsProvider(gameResources, registryManager.Fonts, textRegistry, capacities);
             _audioProvider = new AudioProvider(userSettings.Graphics.Audio, gameResources, registryManager.Audios, capacities);
             _postProcessingProvider = new PostProcessingProvider(volume, camera);

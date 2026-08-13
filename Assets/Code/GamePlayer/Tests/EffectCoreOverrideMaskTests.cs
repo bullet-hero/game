@@ -3,6 +3,8 @@ using BH.Core.Models.States;
 using BH.Core.Utils;
 using BH.GamePlayer.Models.Effects;
 using BH.GamePlayer.Utils;
+using BH.SDK.Models.Primitives;
+using BH.SDK.Rules;
 using NUnit.Framework;
 
 namespace BH.GamePlayer.Tests
@@ -81,6 +83,53 @@ namespace BH.GamePlayer.Tests
             Assert.IsFalse(properties.Mask.Get(EffectGameStatic.Index_Render));
             Assert.IsFalse(properties.Mask.Get(EffectGameStatic.Index_IsLocal));
             Assert.IsFalse(properties.Mask.Get(EffectGameStatic.Index_Loop));
+        }
+
+        // The mesh and the texture follow the same rule as everything above - a default pushes
+        // nothing - which puts the burden on the GRAPH's own defaults for those two slots: a white
+        // base colour map (it multiplies into colour AND alpha, so a darker one tints every colour
+        // authored on the effect) and the quad. Nothing here can check the asset, so this only pins
+        // the mask side.
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void GetEffect_DefaultParticleShape_StaysOutOfOverrideMask()
+        {
+            var properties = BuildWithShape(EffectRules.Core.ParticleShapeId_Default);
+
+            Assert.IsFalse(properties.Mask.Get(EffectGameStatic.Index_ParticleMesh),
+                "the default is the quad, which is what the graph already carries");
+            Assert.IsFalse(properties.Mask.Get(EffectGameStatic.Index_ParticleTexture),
+                "no texture authored - the graph's own white map is what should draw");
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void GetEffect_AuthoredParticleShape_IsPushedUnchanged()
+        {
+            var shapeId = ShapeId.Triangle;
+            var properties = BuildWithShape(shapeId);
+
+            Assert.IsTrue(properties.Mask.Get(EffectGameStatic.Index_ParticleMesh),
+                "an authored shape is what the graph draws with");
+            Assert.AreEqual(shapeId, properties.Core_ParticleShapeId);
+            Assert.AreEqual(shapeId, EffectProperties.GetData<ShapeId>(ref properties,
+                EffectGameStatic.Index_ParticleMesh),
+                "the packed slot must read back what the field holds - SetEffect goes through it");
+        }
+
+        private static EffectProperties BuildWithShape(ShapeId shapeId)
+        {
+            var state = EffectState.Default;
+            state.core.particleShapeId = shapeId;
+
+            var theme = new ThemeMatrix();
+            EffectMath.GetEffect(ref state, RandomSource.Global(0u), ref theme, out var properties);
+            return properties;
         }
     }
 }

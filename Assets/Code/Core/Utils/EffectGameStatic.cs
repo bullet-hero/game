@@ -18,6 +18,7 @@ namespace BH.Core.Utils
         public static readonly int Render = Shader.PropertyToID(nameof(Render));
         public static readonly int Loop = Shader.PropertyToID(nameof(Loop));
         public static readonly int IsLocal = Shader.PropertyToID(nameof(IsLocal));
+        public static readonly int ParticleMesh = Shader.PropertyToID(nameof(ParticleMesh));
         public static readonly int ParticleCount = Shader.PropertyToID(nameof(ParticleCount));
         public static readonly int LifetimeBounds = Shader.PropertyToID(nameof(LifetimeBounds));
         public static readonly int Pivot = Shader.PropertyToID(nameof(Pivot));
@@ -84,64 +85,65 @@ namespace BH.Core.Utils
         public const int Index_Render =            00;
         public const int Index_Loop =              01;
         public const int Index_IsLocal =           02;
-        public const int Index_ParticleCount =     03;
-        public const int Index_LifetimeBounds =    04;
-        public const int Index_Pivot =             05;
-        public const int Index_ParticleTexture =   06;
-        public const int Index_ParticleTextureUV = 07;
-        
-        public const int Index_StartGravityMin =         08;
-        public const int Index_StartGravityMax =         09;
-        public const int Index_StartVelocityMin =        10;
-        public const int Index_StartVelocityMax =        11;
-        public const int Index_StartAngularVelocityMin = 12;
-        public const int Index_StartAngularVelocityMax = 13;
-        public const int Index_OrbitalVelocity =         14;
-        public const int Index_LinearVelocity =          15;
-        public const int Index_OrbitalCenterOffset =     16;
-        public const int Index_VelocitySpeed =           17;
-        public const int Index_LinearForce =             18;
-        
-        public const int Index_ShapeType =        19;
-        public const int Index_CircleRadius =     20;
-        public const int Index_ShapeArc =         21;
-        public const int Index_CircleThickness =  22;
-        public const int Index_LineStart =        23;
-        public const int Index_LineEnd =          24;
-        public const int Index_BoxSize =          25;
-        public const int Index_ConeBaseRadius =   26;
-        public const int Index_ConeTopRadius =    27;
-        public const int Index_ConeHeight =       28;
-        public const int Index_TorusRadiusMinor = 29;
-        public const int Index_TorusRadiusMajor = 30;
-        public const int Index_ShapeSpreadType =  31;
-        public const int Index_ShapeSpread =      32;
-        public const int Index_ShapeSpreadSpeed = 33;
-        
-        public const int Index_ColorType =         34;
-        public const int Index_ColorA =            35;
-        public const int Index_ColorB =            36;
-        public const int Index_Gradient =          37;
-        public const int Index_ColorBySpeedRange = 38;
-        
-        public const int Index_ScaleType =         39;
-        public const int Index_ScaleA =            40;
-        public const int Index_ScaleB =            41;
-        public const int Index_ScaleCurveX =       42;
-        public const int Index_ScaleCurveY =       43;
-        public const int Index_ScaleBySpeedRange = 44;
-        
-        public const int Index_AngleType =         45;
-        public const int Index_AngleA =            46;
-        public const int Index_AngleB =            47;
-        public const int Index_AngleCurve =        48;
-        public const int Index_AngleBySpeedRange = 49;
-        
+        public const int Index_ParticleMesh =      03;
+        public const int Index_ParticleCount =     04;
+        public const int Index_LifetimeBounds =    05;
+        public const int Index_Pivot =             06;
+        public const int Index_ParticleTexture =   07;
+        public const int Index_ParticleTextureUV = 08;
+
+        public const int Index_StartGravityMin =         09;
+        public const int Index_StartGravityMax =         10;
+        public const int Index_StartVelocityMin =        11;
+        public const int Index_StartVelocityMax =        12;
+        public const int Index_StartAngularVelocityMin = 13;
+        public const int Index_StartAngularVelocityMax = 14;
+        public const int Index_OrbitalVelocity =         15;
+        public const int Index_LinearVelocity =          16;
+        public const int Index_OrbitalCenterOffset =     17;
+        public const int Index_VelocitySpeed =           18;
+        public const int Index_LinearForce =             19;
+
+        public const int Index_ShapeType =        20;
+        public const int Index_CircleRadius =     21;
+        public const int Index_ShapeArc =         22;
+        public const int Index_CircleThickness =  23;
+        public const int Index_LineStart =        24;
+        public const int Index_LineEnd =          25;
+        public const int Index_BoxSize =          26;
+        public const int Index_ConeBaseRadius =   27;
+        public const int Index_ConeTopRadius =    28;
+        public const int Index_ConeHeight =       29;
+        public const int Index_TorusRadiusMinor = 30;
+        public const int Index_TorusRadiusMajor = 31;
+        public const int Index_ShapeSpreadType =  32;
+        public const int Index_ShapeSpread =      33;
+        public const int Index_ShapeSpreadSpeed = 34;
+
+        public const int Index_ColorType =         35;
+        public const int Index_ColorA =            36;
+        public const int Index_ColorB =            37;
+        public const int Index_Gradient =          38;
+        public const int Index_ColorBySpeedRange = 39;
+
+        public const int Index_ScaleType =         40;
+        public const int Index_ScaleA =            41;
+        public const int Index_ScaleB =            42;
+        public const int Index_ScaleCurveX =       43;
+        public const int Index_ScaleCurveY =       44;
+        public const int Index_ScaleBySpeedRange = 45;
+
+        public const int Index_AngleType =         46;
+        public const int Index_AngleA =            47;
+        public const int Index_AngleB =            48;
+        public const int Index_AngleCurve =        49;
+        public const int Index_AngleBySpeedRange = 50;
+
         // -----------------------------------------------------------------------------
         // Properties
         // -----------------------------------------------------------------------------
         
-        public const int UserPropertyCount = 50;
+        public const int UserPropertyCount = 51;
         public const int UserPropertyCountToAlloc = 64; // to prevent cache misses
         
         public static readonly EffectProperty[] UserProperties = new EffectProperty[UserPropertyCount]
@@ -150,6 +152,7 @@ namespace BH.Core.Utils
             new(Render,            EffectPropertyType.Bool,    Index_Render),
             new(Loop,              EffectPropertyType.Bool,    Index_Loop),
             new(IsLocal,           EffectPropertyType.Bool,    Index_IsLocal),
+            new(ParticleMesh,      EffectPropertyType.Mesh,    Index_ParticleMesh),
             new(ParticleCount,     EffectPropertyType.UInt,    Index_ParticleCount),
             new(LifetimeBounds,    EffectPropertyType.Vector2, Index_LifetimeBounds),
             new(Pivot,             EffectPropertyType.Vector2, Index_Pivot),

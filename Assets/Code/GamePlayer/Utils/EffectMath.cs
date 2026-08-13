@@ -48,6 +48,7 @@ namespace BH.GamePlayer.Utils
                 EffectPropertyType.Texture => effect.HasTexture(id),
                 EffectPropertyType.Curve => effect.HasAnimationCurve(id),
                 EffectPropertyType.Gradient => effect.HasGradient(id),
+                EffectPropertyType.Mesh => effect.HasMesh(id),
                 _ => false,
             };
         }
@@ -86,7 +87,8 @@ namespace BH.GamePlayer.Utils
         // Callers push only what GetSupportedMask allowed, so neither SetEffect nor ResetEffect
         // asks the graph anything - they are pure writes.
         public static void SetEffect(this VisualEffect effect, ref EffectProperties properties,
-            EffectId effectId, int propertyIndex, TextureRegistry registry, EffectCurveRegistry curves)
+            EffectId effectId, int propertyIndex, TextureRegistry registry, ShapeMeshRegistry meshes,
+            EffectCurveRegistry curves)
         {
             var userProperty = EffectGameStatic.UserProperties[propertyIndex];
 
@@ -147,14 +149,31 @@ namespace BH.GamePlayer.Utils
                     effect.SetVector4(userProperty.ShaderID, value);
                     break;
                 }
+                // These two RESET rather than substitute, and that is the difference from the curve
+                // and gradient cases below: leaving a stale GPU resource bound is not harmless here.
+                // The graph multiplies its base colour map into colour AND alpha, so a slot still
+                // holding the previous occupant's texture tints every colour authored on this
+                // effect, and one still holding its mesh draws the wrong shape outright. Resetting
+                // hands the slot back to the graph's own default - the white map and the quad it is
+                // authored with - which is exactly what "no texture" and "no shape" mean. Naming
+                // those defaults on our side too (a white texture on GameResources, Square through
+                // the registry) only created a second place for them to be wrong.
                 case EffectPropertyType.Texture:
                 {
                     var textureId = EffectProperties.GetData<TextureResourceId>(ref properties, propertyIndex);
-                    // Same rule as the curve/gradient cases below: a texture that failed to load is
-                    // ordinary content, and leaving the graph's own default in place is what it
-                    // costs - not a per-frame exception out of the effect pool.
                     if (registry.TryGetTexture(textureId, out var texture))
                         effect.SetTexture(userProperty.ShaderID, texture);
+                    else
+                        effect.ResetOverride(userProperty.ShaderID);
+                    break;
+                }
+                case EffectPropertyType.Mesh:
+                {
+                    var shapeId = EffectProperties.GetData<ShapeId>(ref properties, propertyIndex);
+                    if (meshes.TryGetMesh(shapeId, out var mesh))
+                        effect.SetMesh(userProperty.ShaderID, mesh);
+                    else
+                        effect.ResetOverride(userProperty.ShaderID);
                     break;
                 }
                 // A curve or a gradient is CONTENT keyed by EffectId, not per-slot data - it is the
@@ -185,8 +204,6 @@ namespace BH.GamePlayer.Utils
                 // var value = EffectProperties.GetData<Matrix4x4>(ref properties, propertyIndex);
                 // effect.SetMatrix4x4(userProperty.ShaderID, value);
             // }
-            // else if (userProperty.PropertyType == typeof(Mesh))
-            // { effect.SetMesh(userProperty.ShaderID, value); }
             // else if (userProperty.PropertyType == typeof(SkinnedMeshRenderer))
             // { effect.SetSkinnedMeshRenderer(userProperty.ShaderID, value); }
             // else if (userProperty.PropertyType == typeof(GraphicsBuffer))
@@ -247,6 +264,7 @@ namespace BH.GamePlayer.Utils
             properties.Core_ParticlePivot = state.particlePivot.GetFloat2(src.Key(RandomTracks.Effect(EffectGameStatic.Index_Pivot), RandomFrame));
             properties.Core_TextureResourceId = state.textureResourceId;
             properties.Core_ParticleTextureUV = state.textureResourceUV;
+            properties.Core_ParticleShapeId = state.particleShapeId;
             
             // .
             // IsLocal picks WHICH graph the slot runs (EffectsProvider.GetAssetIndex - world and
@@ -279,6 +297,16 @@ namespace BH.GamePlayer.Utils
                 properties.Core_TextureResourceId != EffectRules.Core.TextureResourceId_Default);
             properties.Mask.Set(EffectGameStatic.Index_ParticleTextureUV,
                 properties.Core_ParticleTextureUV != EffectGameStatic.Core_ParticleTextureUV_Default);
+
+            // Both defaults push nothing, like every value above them, and both therefore rest on
+            // the GRAPH's own default for that slot being the neutral one: a white base colour map
+            // (the graph multiplies it into colour AND alpha, so anything darker tints every colour
+            // authored on the effect) and the quad. A pool slot that previously played a textured
+            // effect does not leak into an untextured one - EffectsProvider.ResetOverrides drops
+            // exactly the bits that left the mask, which restores the graph's default rather than
+            // leaving the last value bound.
+            properties.Mask.Set(EffectGameStatic.Index_ParticleMesh,
+                properties.Core_ParticleShapeId != EffectRules.Core.ParticleShapeId_Default);
         }
         
         private static void GetEffectForces(ref EffectProperties properties,

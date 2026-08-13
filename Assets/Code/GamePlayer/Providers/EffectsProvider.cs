@@ -29,6 +29,7 @@ namespace BH.GamePlayer.Providers
     {
         private readonly VisualEffectAsset[] _effectAssets;
         private readonly TextureRegistry _textureRegistry;
+        private readonly ShapeMeshRegistry _shapeMeshRegistry;
         private readonly VisualEffect _prefab;
         private EffectTimeData _defaultTimeData;
         private VisualEffect[] _effects;
@@ -55,9 +56,11 @@ namespace BH.GamePlayer.Providers
         private int _frameStepBudget;
 
         public EffectsProvider(GraphicsSettings graphicsSettings, GameResources gameResources,
-            TextureRegistry textureRegistry, EffectCurveRegistry curveRegistry, FrameCapacities capacities)
+            TextureRegistry textureRegistry, ShapeMeshRegistry shapeMeshRegistry,
+            EffectCurveRegistry curveRegistry, FrameCapacities capacities)
         {
             _textureRegistry = textureRegistry;
+            _shapeMeshRegistry = shapeMeshRegistry;
             _curveRegistry = curveRegistry;
             var maxCount = capacities.Effects;
             _effectAssets = gameResources.Effects;
@@ -436,15 +439,16 @@ namespace BH.GamePlayer.Providers
                 if (!enumerator.CurrentBit) continue;
 
                 effect.SetEffect(ref properties, effectId, enumerator.CurrentIndex,
-                    _textureRegistry, _curveRegistry);
+                    _textureRegistry, _shapeMeshRegistry, _curveRegistry);
             }
         }
 
         // The per-frame mask is "which properties are OVERRIDDEN", not "which properties CHANGED" -
         // EffectMath's Get* helpers build it from an is-this-non-default test per sub-property. Used
         // as a dirty mask it re-pushes the same unchanged values every frame, which is free for a
-        // float and fatal for these three: SetAnimationCurve and SetGradient bake their argument
-        // into GPU memory on every call and SetTexture rebinds one, so a static effect leaked four
+        // float and fatal for these four: SetAnimationCurve and SetGradient bake their argument
+        // into GPU memory on every call, SetTexture rebinds one and SetMesh rebinds a vertex/index
+        // buffer, so a static effect leaked four
         // curve bakes per frame until the device ran out - measured as kgsl_sharedmem_alloc
         // returning ENOMEM after ~4 seconds, with the Adreno command-submission failures that
         // precede it being the symptom rather than the cause.
@@ -465,7 +469,7 @@ namespace BH.GamePlayer.Providers
             {
                 var type = EffectGameStatic.UserProperties[propertyIndex].PropertyType;
                 mask.Set(propertyIndex, type is EffectPropertyType.Curve or EffectPropertyType.Gradient
-                    or EffectPropertyType.Texture);
+                    or EffectPropertyType.Texture or EffectPropertyType.Mesh);
             }
             return mask;
         }

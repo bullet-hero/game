@@ -125,10 +125,9 @@ namespace BH.Services.GameEditor.Inspector
 
         private void RefreshFields()
         {
-            // "(none)" rather than TextureResourceId=0: no image is the DEFAULT state of a shape now,
-            // so this row reads as an ordinary value, matching the shape/collider rows' own wording.
-            _textureId.text = Object.TextureResourceId.IsValid()
-                ? Object.TextureResourceId.ToString() : "(none)";
+            // "(none)" rather than an id: no image is the DEFAULT state of a shape now, so this row
+            // reads as an ordinary value - and all three rows share one format (ReferenceLabels).
+            _textureId.text = ReferenceLabels.Format("Texture", Object.TextureResourceId);
 
             if (_registryManager.Textures.Indexes.TryGetValue(Object.TextureResourceId, out var entry))
             {
@@ -147,12 +146,12 @@ namespace BH.Services.GameEditor.Inspector
                 _texturePreview.image = null;
             }
 
-            _shapeId.text = ShapePreviewUtils.GetDisplayName(_gameResources, GameData, Object.ShapeId);
+            _shapeId.text = ReferenceLabels.Format("Shape", Object.ShapeId);
             _shapePreview.SetTriangles(ShapePreviewUtils.GetTriangles(_gameResources, GameData, Object.ShapeId));
 
             _collisionActive.style.backgroundImage = Object.ColliderId.IsEnabled()
                 ? EditorSettings.CollisionEnable : EditorSettings.CollisionDisable;
-            _collisionId.text = ShapePreviewUtils.GetDisplayName(_gameResources, GameData, Object.ColliderId);
+            _collisionId.text = ReferenceLabels.Format("Collision", Object.ColliderId);
             _collisionPreview.SetTriangles(ShapePreviewUtils.GetTriangles(_gameResources, GameData, Object.ColliderId));
 
             _shaderType.SetValueWithoutNotify(_shaderType.choices[(int)Object.ShaderType]);

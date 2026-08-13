@@ -30,6 +30,11 @@ namespace BH.Core.Services.Registries
     {
         private readonly Dictionary<ShapeId, int> _meshIds;
 
+        // The managed Mesh behind every registered id, baked and built alike. ECS draws off the
+        // BatchMeshID above and needs none of these, but a VFX graph is handed the object itself
+        // (VisualEffect.SetMesh), and there is no way back from a batch id to it.
+        private readonly Dictionary<ShapeId, Mesh> _meshes;
+
         // Only the meshes this registry BUILT, so unregistering destroys exactly those and never a
         // baked sub-asset of the shape library - destroying one of those would empty the asset on
         // disk for every level afterwards.
@@ -40,6 +45,7 @@ namespace BH.Core.Services.Registries
         public ShapeMeshRegistry(int initialCapacity = 128)
         {
             _meshIds = new Dictionary<ShapeId, int>(initialCapacity);
+            _meshes = new Dictionary<ShapeId, Mesh>(initialCapacity);
             _ownedMeshes = new Dictionary<ShapeId, Mesh>(initialCapacity);
 
             var world = World.DefaultGameObjectInjectionWorld;
@@ -49,6 +55,10 @@ namespace BH.Core.Services.Registries
         /// <summary> Mesh registered for this shape, if any. False means "draw nothing", which is
         /// also what ShapeId.Null means - the caller does not distinguish. </summary>
         public bool TryGetMeshId(ShapeId shapeId, out int meshId) => _meshIds.TryGetValue(shapeId, out meshId);
+
+        /// <summary> The mesh object itself, for consumers outside ECS (a VFX graph's particle
+        /// geometry). Same answer as TryGetMeshId, in the other currency. </summary>
+        public bool TryGetMesh(ShapeId shapeId, out Mesh mesh) => _meshes.TryGetValue(shapeId, out mesh);
 
         /// <summary> Registers every baked shape mesh. The library is indexed the way the bake
         /// produced it - aligned with the atlas cell index - while the map is keyed by the preset's
@@ -70,6 +80,7 @@ namespace BH.Core.Services.Registries
                 if (_meshIds.ContainsKey(shapeId)) continue;
 
                 _meshIds[shapeId] = (int)_entitiesGraphicsSystem.RegisterMesh(mesh).value;
+                _meshes[shapeId] = mesh;
             }
         }
 
@@ -85,6 +96,7 @@ namespace BH.Core.Services.Registries
                 $"Shape_{shape.ShapeId.value}");
 
             _ownedMeshes[shape.ShapeId] = mesh;
+            _meshes[shape.ShapeId] = mesh;
             _meshIds[shape.ShapeId] = (int)_entitiesGraphicsSystem.RegisterMesh(mesh).value;
         }
 
@@ -98,6 +110,7 @@ namespace BH.Core.Services.Registries
                 _entitiesGraphicsSystem.UnregisterMesh(new BatchMeshID { value = (uint)meshId });
 
             _meshIds.Remove(shapeId);
+            _meshes.Remove(shapeId);
             _ownedMeshes.Remove(shapeId);
             if (mesh != null) Object.Destroy(mesh);
         }
@@ -124,6 +137,7 @@ namespace BH.Core.Services.Registries
             }
 
             _meshIds.Clear();
+            _meshes.Clear();
             _ownedMeshes.Clear();
         }
 

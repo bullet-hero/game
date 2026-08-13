@@ -284,6 +284,16 @@ a literal value, resolved against this matrix by index. This is why all three jo
   another enters, which is the ordinary case), leaving the newcomer replaying with its predecessor's
   seed. The seed itself is derived in `BuildInstancesJob` (which has the effect object's layer/start
   frame; the pool slot doesn't) and carried through as plain data.
+  **Particle geometry (`ParticleMesh`) is a shape, not a mesh, until the last moment.**
+  `EffectObjectCore.ParticleShapeId` (SDK) → `EffectCoreState.particleShapeId` (`Core`) →
+  `EffectProperties.Core_ParticleShapeId`; only `EffectMath.SetEffect` resolves it, through
+  `ShapeMeshRegistry.TryGetMesh`, because a `Mesh` is an engine object and cannot ride in a frame
+  buffer. **`ShapeId.Null` is the default and pushes NOTHING** — the graph keeps its own authored
+  mesh, the quad, so every effect predating the field looks exactly as it did; an id that resolves
+  to no mesh does the same, deliberately indistinguishable. It is in `GpuResourceMask` alongside
+  texture/curve/gradient: `SetMesh` rebinds a vertex/index buffer, so it must never ride the
+  per-frame dirty path. The mesh's UV channel is what makes the texture land on a particle the way
+  it lands on an object — see `Core`'s CLAUDE.md on `ShapeMeshUtils.CreateMesh`.
 - **`AudioProvider`** — mirrors `FrameAudio` onto a fixed pool of `AudioSource`s +
   `AudioMixer`/`AudioMixerGroup`. Sync is **two-tier**, decided per track by `Models/Audio/
   TrackTimeControl` (a pure struct, no `AudioSource` in it, covered by `Tests/TrackTimeControlTests`).

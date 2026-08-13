@@ -60,7 +60,8 @@ namespace BH.Services.GameEditor.InspectorEffect
 
         public InspectorEffectView(GameData gameData, SelectionService selection, LevelEditor editor,
             OperationPool operationPool, EditorSettings settings, EditorPanelsService panels,
-            RegistryManager registryManager, TextureSelectorView textureSelector,
+            RegistryManager registryManager, GameResources gameResources,
+            TextureSelectorView textureSelector, ShapeSelectorView shapeSelector,
             CurveEditorView curveEditor, GradientEditorView gradientEditor, ThemeRefSelectorView themeRefSelector,
             VisualElement root) : base(root)
         {
@@ -80,7 +81,8 @@ namespace BH.Services.GameEditor.InspectorEffect
             _toObject = root.Q<Button>("effect-to-object");
 
             _configView = new InspectorEffectConfigView(root, settings, editor, operationPool, gameData);
-            _coreView = new InspectorEffectCoreView(root, settings, registryManager, textureSelector, editor, operationPool, gameData);
+            _coreView = new InspectorEffectCoreView(root, settings, registryManager, textureSelector, shapeSelector,
+                editor, operationPool, gameData, gameResources);
             _forcesView = new InspectorEffectForcesView(root, settings, editor, operationPool, gameData);
             _shapeView = new InspectorEffectShapeView(root, settings, editor, operationPool, gameData);
             _angleView = new InspectorEffectAngleView(root, settings, editor, operationPool, gameData, curveEditor);

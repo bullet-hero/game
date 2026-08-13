@@ -16,6 +16,7 @@ using BH.Services.GameEditor.Models;
 using BH.Services.GameEditor.Services;
 using BH.Services.GameEditor.Settings;
 using BH.Services.GameEditor.Utils;
+using BH.Services.GameEditor.ViewsUnmanaged.Resources;
 using BH.Services.Shared;
 using BH.Shared.Async;
 using BH.Shared.Extensions;
@@ -37,8 +38,10 @@ namespace BH.Services.GameEditor.Inspector
     /// </summary>
     public class InspectorObjectEffectView : BaseInspectorObjectView<EffectObject>
     {
+        private readonly GameResources _gameResources;
         private readonly RegistryManager _registryManager;
         private readonly TextureSelectorView _textureSelector;
+        private readonly ShapeSelectorView _shapeSelector;
         private readonly EffectSelectorView _effectSelector;
         private readonly EditorPanelsService _panels;
 
@@ -51,6 +54,8 @@ namespace BH.Services.GameEditor.Inspector
         private readonly IntegerField _stopTime;
 
         private readonly IntegerField _particleCount;
+        private readonly Button _shapeId;
+        private readonly ShapePreviewCanvas _shapePreview;
         private readonly Button _textureId;
         private readonly Image _texturePreview;
 
@@ -63,12 +68,15 @@ namespace BH.Services.GameEditor.Inspector
 
         public InspectorObjectEffectView(LevelEditor editor, OperationPool operationPool,
             EditorSettings editorSettings, GameData gameData, RegistryManager registryManager,
-            TextureSelectorView textureSelector, EffectSelectorView effectSelector,
+            GameResources gameResources, TextureSelectorView textureSelector,
+            ShapeSelectorView shapeSelector, EffectSelectorView effectSelector,
             EditorPanelsService panels, VisualElement root)
             : base(editor, operationPool, editorSettings, gameData, root)
         {
+            _gameResources = gameResources;
             _registryManager = registryManager;
             _textureSelector = textureSelector;
+            _shapeSelector = shapeSelector;
             _effectSelector = effectSelector;
             _panels = panels;
 
@@ -86,6 +94,12 @@ namespace BH.Services.GameEditor.Inspector
             _particleCount.isDelayed = true;
             _textureId = root.Q<Button>("inspector-effect-texture-id");
             _texturePreview = root.Q<Image>("inspector-effect-texture-preview");
+
+            _shapeId = root.Q<Button>("inspector-effect-shape-id");
+            _shapePreview = new ShapePreviewCanvas(editorSettings);
+            _shapePreview.style.width = Length.Percent(100);
+            _shapePreview.style.height = Length.Percent(100);
+            root.Q<VisualElement>("inspector-effect-shape-preview").Add(_shapePreview);
 
             _parameters = root.Q<Button>("inspector-effect-parameters");
 
@@ -105,6 +119,7 @@ namespace BH.Services.GameEditor.Inspector
             _hasStopTime.SubscribeCallback<ClickEvent>(OnHasStopTimeClicked).AddTo(BindDisposables);
             _stopTime.SubscribeCallbackValue(_stopTimeRunner.CallAsync).AddTo(BindDisposables);
             _particleCount.SubscribeCallbackValue(_particleCountRunner.CallAsync).AddTo(BindDisposables);
+            _shapeId.SubscribeCallback<ClickEvent>(OnShapeIdClicked).AddTo(BindDisposables);
             _textureId.SubscribeCallback<ClickEvent>(OnTextureIdClicked).AddTo(BindDisposables);
             _parameters.SubscribeCallback<ClickEvent>(OnParametersClicked).AddTo(BindDisposables);
             Editor.AnyApplied.Subscribe(OnOperationApplied).AddTo(BindDisposables);
@@ -132,6 +147,7 @@ namespace BH.Services.GameEditor.Inspector
                 _hasStopTime.SetEnabled(false);
                 _stopTime.SetEnabled(false);
                 _particleCount.SetEnabled(false);
+                _shapeId.SetEnabled(false);
                 _textureId.SetEnabled(false);
                 return;
             }
@@ -139,6 +155,7 @@ namespace BH.Services.GameEditor.Inspector
             _hasStopTime.SetEnabled(true);
             _stopTime.SetEnabled(true);
             _particleCount.SetEnabled(true);
+            _shapeId.SetEnabled(true);
             _textureId.SetEnabled(true);
 
             _nameField.SetValueWithoutNotify(effectData.Name);
@@ -149,7 +166,10 @@ namespace BH.Services.GameEditor.Inspector
 
             _particleCount.SetValueWithoutNotify((int)effectData.Core.ParticleCount);
 
-            _textureId.text = $"TextureId={effectData.Core.TextureResourceId.value}";
+            _shapeId.text = ReferenceLabels.Format("Shape", effectData.Core.ParticleShapeId);
+            _shapePreview.SetTriangles(ShapePreviewUtils.GetTriangles(_gameResources, GameData, effectData.Core.ParticleShapeId));
+
+            _textureId.text = ReferenceLabels.Format("Texture", effectData.Core.TextureResourceId);
             if (_registryManager.Textures.Indexes.TryGetValue(effectData.Core.TextureResourceId, out var entry))
             {
                 var uv = entry.UV;
@@ -225,10 +245,26 @@ namespace BH.Services.GameEditor.Inspector
             return UniTask.CompletedTask;
         }
 
+        // Both rows allow None: an effect's shape falls back to the graph's own quad and its texture
+        // to no image at all, which are the two defaults - see EffectRules.Core.
+        private void OnShapeIdClicked(ClickEvent evt)
+        {
+            if (!TryGetEffectData(out var effectData)) return;
+            _shapeSelector.Open(effectData.Core.ParticleShapeId, OnShapePicked, allowNone: true);
+        }
+        private void OnShapePicked(ShapeId shapeId)
+        {
+            if (!TryGetEffectData(out var effectData) || shapeId == effectData.Core.ParticleShapeId) return;
+
+            var operation = OperationPool.Get<OpLevelObjectEffectParticleShapeId>();
+            operation.Init(Object.EffectId, shapeId);
+            Editor.Execute(operation, GameData);
+        }
+
         private void OnTextureIdClicked(ClickEvent evt)
         {
             if (!TryGetEffectData(out var effectData)) return;
-            _textureSelector.Open(effectData.Core.TextureResourceId, OnTexturePicked);
+            _textureSelector.Open(effectData.Core.TextureResourceId, OnTexturePicked, allowNone: true);
         }
         private void OnTexturePicked(TextureResourceId textureResourceId)
         {

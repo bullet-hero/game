@@ -1,6 +1,7 @@
 ﻿using System;
 using BH.Core.Services.Registries;
 using BH.SDK.Models.Effects;
+using BH.SDK.Models.Primitives;
 using BH.SDK.Models.Primitives.Resources;
 using BH.SDK.Rules;
 using BH.Shared.Utils;
@@ -20,6 +21,16 @@ namespace BH.Core.Models.States
         [FormerlySerializedAs("TextureResourceUV")]
         public float4 textureResourceUV;
         
+        // NonSerialized is the accurate label rather than a suppression: a ShapeId is a Guid, and
+        // Unity cannot serialize one without SerializableGuid, a managed class that has no business
+        // in a struct jobs read. A preset stores it beside this state instead
+        // (EffectDataPresetScriptable.ParticleShapeId, applied in EffectInstancesGroup.AddState),
+        // the same arrangement the curves already use.
+
+        /// <summary> Geometry each particle draws with. Null means the quad - see
+        /// EffectObjectCore.ParticleShapeId. </summary>
+        [NonSerialized] public ShapeId particleShapeId;
+
         [FormerlySerializedAs("TextureResourceId")]
         public TextureResourceId textureResourceId;
         [FormerlySerializedAs("ParticleCount")]
@@ -38,6 +49,7 @@ namespace BH.Core.Models.States
                 EffectRules.Core.LifetimeBounds_X_Default,
                 EffectRules.Core.LifetimeBounds_Y_Default)),
             textureResourceId = EffectRules.Core.TextureResourceId_Default,
+            particleShapeId = EffectRules.Core.ParticleShapeId_Default,
             textureResourceUV = new float4(
                 EffectRules.Core.TextureResourceUV_X_Default,
                 EffectRules.Core.TextureResourceUV_Y_Default,
@@ -70,6 +82,10 @@ namespace BH.Core.Models.States
             // full cell - the particle simply draws untextured, same as the object path does.
             registry.TryGetTextureUV(textureResourceId, out var uv);
             textureResourceUV = uv;
+
+            // No lookup companion here, unlike the texture above: a shape resolves to a Mesh, which
+            // is an engine object, so it stays in ShapeMeshRegistry and only the id travels.
+            particleShapeId = value.ParticleShapeId;
         }
     }
 }

@@ -26,7 +26,16 @@ namespace BH.Core.Models.Scriptables
         /// <summary> Colour ramp, when State.color.type is a gradient type. </summary>
         [SerializeField] private Gradient _colorGradient = new();
 
+        // Beside the state for the same reason the curves are, and a different cause: a ShapeId is a
+        // Guid, which Unity serializes only through SerializableGuid - a managed class, so it cannot
+        // live inside a state struct that jobs read. The runtime field is filled at registration
+        // (EffectInstancesGroup.AddState), exactly like curvesHash.
+
+        /// <summary> Geometry each particle draws with. Empty means the quad. </summary>
+        [SerializeField] private SerializableGuid _particleShapeGuid = SerializableGuid.GetEmpty();
+
         public EffectState State => _state;
+        public ShapeId ParticleShapeId => new(_particleShapeGuid);
         public AnimationCurve ScaleCurveX => _scaleCurveX;
         public AnimationCurve ScaleCurveY => _scaleCurveY;
         public AnimationCurve AngleCurve => _angleCurve;

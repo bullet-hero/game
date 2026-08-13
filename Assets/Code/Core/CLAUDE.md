@@ -276,10 +276,27 @@ geometry**, and the render path it takes is a per-object decision made once, at 
   inexpressible. An unresolvable `ShapeId` draws NOTHING rather than falling back to a quad — a
   substitute square would hide the bug behind plausible output. `ShapeMeshUtils` is the whole conversion surface and is pure/testable:
   `BuildIndexed` (soup → indexed, used by the baker), `ExpandTriangles` (indexed → soup),
-  `CreateMesh`, `CountBackFacing` (a flipped triangle vanishes under `Cull Back`, so winding is
-  asserted, not assumed), `GetNormalization`, `SignedDoubleArea`. The mesh carries **no UV
-  channel** — the shader derives it from `positionOS.xy + 0.5`, which is the same bounding-box
-  coordinate the old quad's UV supplied, so gradients stay pixel-identical.
+  `CreateMesh`, `CountBackFacing` (how many triangles disagree with the authored winding — the
+  source does not agree with itself, see `BuildIndexed`), `GetNormalization`, `SignedDoubleArea`.
+- **The render mesh carries three channels and a winding the authored data does not**, all of them
+  for consumers other than this game's own shader:
+  - **UV** is the shader's own formula materialized, `positionOS.xy + 0.5` — unnormalized, so the 31
+    presets reaching past `[-0.5, 0.5]` sample past `[0, 1]` too. `Unlit2D_*.shader` never reads it
+    (it computes the same value in the vertex stage, so ECS rendering is unchanged); a mesh without
+    it draws a particle sampling a single texel.
+  - **Triangles are flipped to clockwise** (`BuildFrontFacingIndices`, by measured sign per
+    triangle, not blindly). Authored geometry is counter-clockwise and Unity's front face is
+    clockwise, so every one of these meshes was back-face-first — invisible to this game only
+    because **both shape materials set `_Cull Off`** (the shader's own default of `Back` is
+    overridden in `ReleaseOpaque.mat`/`ReleaseTransparent.mat`). A plain `MeshRenderer` and a VFX
+    mesh output both cull back faces and drew nothing at all. The flip lives here rather than in
+    `BuildIndexed` because collision reads those same indices, and they are what a level file and
+    every shape preset already store.
+  - **Normal `-Z` and tangent `(1,0,0,-1)`** — the face the flipped winding presents, matching
+    Unity's own Quad. Nothing in this game reads either, which is why only `Core.Tests`'
+    `ShapeMeshChannelTests` can notice them going missing.
+
+  See `GamePlayer`'s "Particle geometry" for the consumer that forced all four.
 - **`ShaderType` (SDK) is authored, the verdict is derived.** `Auto`/`Opaque`/`Transparent` on the
   object; `ShapeShaderResolver.ResolveOpaque` turns it into one `bool`. Its contract is one
   sentence — **`Auto` never changes how a level looks** — so it goes opaque only when every alpha
@@ -481,8 +498,12 @@ value = HashRandom.Hash(seed, frame, layer, startFrame, track, channel)
   is drawn once per keyframe and then interpolated like any other keyframe pair, so it reads as a
   value the author placed rather than as per-frame noise. `GetShake` is the deliberate exception.
 - **`Utils/RandomTracks.cs`** holds the track ids, banded per family (object / camera /
-  post-processing / audio / effect). Effect fields are computed from `EffectGameStatic.Index_*`
-  rather than restated. **Append, never renumber** — a track id is part of what a level looks like.
+  post-processing / audio / effect). **Append, never renumber** — a track id is part of what a level
+  looks like. The effect band is the one exception, and a deliberate one: it is computed from
+  `EffectGameStatic.Index_*` rather than restated, and those constants are grouped for readability
+  and may be renumbered by the author (`Index_ParticleMesh` was inserted at 3, next to
+  `Index_ParticleCount`, shifting everything after it). That reshuffles the random values of effect
+  resource fields — and only those — in levels authored before the change.
 - **Seed resolution has three tiers**, highest first: the launch override
   (`LevelPlayerInfo.Seed`, threaded through `LevelStateBuilder.AddLevel(..., seedOverride)`), the
   level's own `LevelSettings.Seed`, then a freshly generated number. `LevelRules.NullSeed` (0)

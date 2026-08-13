@@ -78,7 +78,9 @@ namespace BH.Core.Models.Groups
         // A preset authors its curves as Unity's own types (see EffectDataPresetScriptable) and its
         // serialized EffectState carries whatever curvesHash it was saved with - which is nothing,
         // for an asset made before the split. Converting here and re-stamping the hash is what keeps
-        // a preset's version answering for its curves the same way a level effect's does.
+        // a preset's version answering for its curves the same way a level effect's does. The
+        // particle shape rides along for a related reason: a Guid needs SerializableGuid to survive
+        // a Unity asset, and that is a managed class, so it is stored beside the state too.
         public void AddState(EffectDataPresetScriptable effectScriptable, EffectCurveRegistry curves)
         {
             var effectId = effectScriptable.EffectId;
@@ -91,6 +93,7 @@ namespace BH.Core.Models.Groups
 
             var state = effectScriptable.State;
             state.curvesHash = EffectCurveRegistry.GetContentHash(scaleX, scaleY, angle, color);
+            state.core.particleShapeId = effectScriptable.ParticleShapeId;
 
             States.Add(effectId, state);
             StateVersions[effectId] = GetVersion(state);

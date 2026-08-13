@@ -1,5 +1,6 @@
 ﻿using System.Runtime.InteropServices;
 using BH.Core.Utils;
+using BH.SDK.Models.Primitives;
 using BH.SDK.Models.Primitives.Resources;
 using BH.Shared.Collections;
 using BH.Shared.Primitives;
@@ -18,6 +19,7 @@ namespace BH.GamePlayer.Models.Effects
         [FieldOffset(Offset_Color_B)]                    public Color Color_B; // 16 bytes
         [FieldOffset(Offset_Forces_OrbitalVelocity)]     public Vector3 Forces_OrbitalVelocity; // 12 bytes + 4 padding
         [FieldOffset(Offset_Forces_OrbitalCenterOffset)] public Vector3 Forces_OrbitalCenterOffset; // 12 bytes + 4 padding
+        [FieldOffset(Offset_Core_ParticleShapeId)]       public ShapeId Core_ParticleShapeId; // 16 bytes (Guid)
         
         [FieldOffset(Offset_Mask)]                    public FixedBitArray64 Mask; // 8 bytes
         [FieldOffset(Offset_Core_LifetimeBounds)]     public Vector2 Core_LifetimeBounds; // 8 bytes
@@ -81,7 +83,8 @@ namespace BH.GamePlayer.Models.Effects
         private const int Offset_Color_B =                    OffsetStart + 16 * 2;
         private const int Offset_Forces_OrbitalVelocity =     OffsetStart + 16 * 3;
         private const int Offset_Forces_OrbitalCenterOffset = OffsetStart + 16 * 4;
-        private const int OffsetEnd16 =                       OffsetStart + 16 * 5;
+        private const int Offset_Core_ParticleShapeId =       OffsetStart + 16 * 5;
+        private const int OffsetEnd16 =                       OffsetStart + 16 * 6;
         
         private const int Offset_Mask =                    OffsetEnd16 + 8 * 00;
         private const int Offset_Core_LifetimeBounds =     OffsetEnd16 + 8 * 01;
@@ -185,53 +188,54 @@ namespace BH.GamePlayer.Models.Effects
             Add(02, Offset_Color_B, EffectGameStatic.Index_ColorB);
             Add(03, Offset_Forces_OrbitalVelocity, EffectGameStatic.Index_OrbitalVelocity);
             Add(04, Offset_Forces_OrbitalCenterOffset, EffectGameStatic.Index_OrbitalCenterOffset);
-            
+            Add(05, Offset_Core_ParticleShapeId, EffectGameStatic.Index_ParticleMesh);
+
             // 8
-            Add(05, Offset_Core_LifetimeBounds, EffectGameStatic.Index_LifetimeBounds);
-            Add(06, Offset_Core_ParticlePivot, EffectGameStatic.Index_Pivot);
-            Add(07, Offset_Shape_LineStart, EffectGameStatic.Index_LineStart);
-            Add(08, Offset_Shape_LineEnd, EffectGameStatic.Index_LineEnd);
-            Add(09, Offset_Shape_BoxSize, EffectGameStatic.Index_BoxSize);
-            Add(10, Offset_Forces_StartVelocityMin, EffectGameStatic.Index_StartVelocityMin);
-            Add(11, Offset_Forces_StartVelocityMax, EffectGameStatic.Index_StartVelocityMax);
-            Add(12, Offset_Forces_LinearVelocity, EffectGameStatic.Index_LinearVelocity);
-            Add(13, Offset_Forces_LinearForce, EffectGameStatic.Index_LinearForce);
-            Add(14, Offset_Color_BySpeedRange, EffectGameStatic.Index_ColorBySpeedRange);
-            Add(15, Offset_Scale_A, EffectGameStatic.Index_ScaleA);
-            Add(16, Offset_Scale_B, EffectGameStatic.Index_ScaleB);
-            Add(17, Offset_Scale_BySpeedRange, EffectGameStatic.Index_ScaleBySpeedRange);
-            Add(18, Offset_Angle_BySpeedRange, EffectGameStatic.Index_AngleBySpeedRange);
-            
+            Add(06, Offset_Core_LifetimeBounds, EffectGameStatic.Index_LifetimeBounds);
+            Add(07, Offset_Core_ParticlePivot, EffectGameStatic.Index_Pivot);
+            Add(08, Offset_Shape_LineStart, EffectGameStatic.Index_LineStart);
+            Add(09, Offset_Shape_LineEnd, EffectGameStatic.Index_LineEnd);
+            Add(10, Offset_Shape_BoxSize, EffectGameStatic.Index_BoxSize);
+            Add(11, Offset_Forces_StartVelocityMin, EffectGameStatic.Index_StartVelocityMin);
+            Add(12, Offset_Forces_StartVelocityMax, EffectGameStatic.Index_StartVelocityMax);
+            Add(13, Offset_Forces_LinearVelocity, EffectGameStatic.Index_LinearVelocity);
+            Add(14, Offset_Forces_LinearForce, EffectGameStatic.Index_LinearForce);
+            Add(15, Offset_Color_BySpeedRange, EffectGameStatic.Index_ColorBySpeedRange);
+            Add(16, Offset_Scale_A, EffectGameStatic.Index_ScaleA);
+            Add(17, Offset_Scale_B, EffectGameStatic.Index_ScaleB);
+            Add(18, Offset_Scale_BySpeedRange, EffectGameStatic.Index_ScaleBySpeedRange);
+            Add(19, Offset_Angle_BySpeedRange, EffectGameStatic.Index_AngleBySpeedRange);
+
             // 4
-            Add(19, Offset_Core_ParticleCount, EffectGameStatic.Index_ParticleCount);
-            Add(20, Offset_Core_TextureResourceId, EffectGameStatic.Index_ParticleTexture);
-            Add(21, Offset_Shape_CircleRadius, EffectGameStatic.Index_CircleRadius);
-            Add(22, Offset_Shape_Arc, EffectGameStatic.Index_ShapeArc);
-            Add(23, Offset_Shape_CircleThickness, EffectGameStatic.Index_CircleThickness);
-            Add(24, Offset_Shape_ConeBaseRadius, EffectGameStatic.Index_ConeBaseRadius);
-            Add(25, Offset_Shape_ConeTopRadius, EffectGameStatic.Index_ConeTopRadius);
-            Add(26, Offset_Shape_ConeHeight, EffectGameStatic.Index_ConeHeight);
-            Add(27, Offset_Shape_TorusRadiusMinor, EffectGameStatic.Index_TorusRadiusMinor);
-            Add(28, Offset_Shape_TorusRadiusMajor, EffectGameStatic.Index_TorusRadiusMajor);
-            Add(29, Offset_ShapeSpread_Spread, EffectGameStatic.Index_ShapeSpread);
-            Add(30, Offset_ShapeSpread_Speed, EffectGameStatic.Index_ShapeSpreadSpeed);
-            Add(31, Offset_Forces_StartGravityMin, EffectGameStatic.Index_StartGravityMin);
-            Add(32, Offset_Forces_StartGravityMax, EffectGameStatic.Index_StartGravityMax);
-            Add(33, Offset_Forces_StartAngularVelocityMin, EffectGameStatic.Index_StartAngularVelocityMin);
-            Add(34, Offset_Forces_StartAngularVelocityMax, EffectGameStatic.Index_StartAngularVelocityMax);
-            Add(35, Offset_Forces_VelocitySpeed, EffectGameStatic.Index_VelocitySpeed);
-            Add(36, Offset_Angle_A, EffectGameStatic.Index_AngleA);
-            Add(37, Offset_Angle_B, EffectGameStatic.Index_AngleB);
-            
+            Add(20, Offset_Core_ParticleCount, EffectGameStatic.Index_ParticleCount);
+            Add(21, Offset_Core_TextureResourceId, EffectGameStatic.Index_ParticleTexture);
+            Add(22, Offset_Shape_CircleRadius, EffectGameStatic.Index_CircleRadius);
+            Add(23, Offset_Shape_Arc, EffectGameStatic.Index_ShapeArc);
+            Add(24, Offset_Shape_CircleThickness, EffectGameStatic.Index_CircleThickness);
+            Add(25, Offset_Shape_ConeBaseRadius, EffectGameStatic.Index_ConeBaseRadius);
+            Add(26, Offset_Shape_ConeTopRadius, EffectGameStatic.Index_ConeTopRadius);
+            Add(27, Offset_Shape_ConeHeight, EffectGameStatic.Index_ConeHeight);
+            Add(28, Offset_Shape_TorusRadiusMinor, EffectGameStatic.Index_TorusRadiusMinor);
+            Add(29, Offset_Shape_TorusRadiusMajor, EffectGameStatic.Index_TorusRadiusMajor);
+            Add(30, Offset_ShapeSpread_Spread, EffectGameStatic.Index_ShapeSpread);
+            Add(31, Offset_ShapeSpread_Speed, EffectGameStatic.Index_ShapeSpreadSpeed);
+            Add(32, Offset_Forces_StartGravityMin, EffectGameStatic.Index_StartGravityMin);
+            Add(33, Offset_Forces_StartGravityMax, EffectGameStatic.Index_StartGravityMax);
+            Add(34, Offset_Forces_StartAngularVelocityMin, EffectGameStatic.Index_StartAngularVelocityMin);
+            Add(35, Offset_Forces_StartAngularVelocityMax, EffectGameStatic.Index_StartAngularVelocityMax);
+            Add(36, Offset_Forces_VelocitySpeed, EffectGameStatic.Index_VelocitySpeed);
+            Add(37, Offset_Angle_A, EffectGameStatic.Index_AngleA);
+            Add(38, Offset_Angle_B, EffectGameStatic.Index_AngleB);
+
             // 1
-            Add(38, Offset_Shape_Type, EffectGameStatic.Index_ShapeType);
-            Add(39, Offset_ShapeSpread_Type, EffectGameStatic.Index_ShapeSpreadType);
-            Add(40, Offset_Color_Type, EffectGameStatic.Index_ColorType);
-            Add(41, Offset_Scale_Type, EffectGameStatic.Index_ScaleType);
-            Add(42, Offset_Angle_Type, EffectGameStatic.Index_AngleType);
-            Add(43, Offset_Core_Loop, EffectGameStatic.Index_Loop);
-            Add(44, Offset_Core_IsLocal, EffectGameStatic.Index_IsLocal);
-            Add(45, Offset_Core_Render, EffectGameStatic.Index_Render);
+            Add(39, Offset_Shape_Type, EffectGameStatic.Index_ShapeType);
+            Add(40, Offset_ShapeSpread_Type, EffectGameStatic.Index_ShapeSpreadType);
+            Add(41, Offset_Color_Type, EffectGameStatic.Index_ColorType);
+            Add(42, Offset_Scale_Type, EffectGameStatic.Index_ScaleType);
+            Add(43, Offset_Angle_Type, EffectGameStatic.Index_AngleType);
+            Add(44, Offset_Core_Loop, EffectGameStatic.Index_Loop);
+            Add(45, Offset_Core_IsLocal, EffectGameStatic.Index_IsLocal);
+            Add(46, Offset_Core_Render, EffectGameStatic.Index_Render);
         }
         private static void Add(int dataIndex, int offset, int propertyIndex)
         {

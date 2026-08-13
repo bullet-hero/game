@@ -15,5 +15,6 @@
         Texture = 10,
         Curve = 11,
         Gradient = 12,
+        Mesh = 13,
     }
 }

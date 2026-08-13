@@ -50,7 +50,8 @@ namespace BH.Services.GameEditor.Inspector
             _shapeView = new InspectorShapeView(editor, operationPool, editorSettings, gameData, registryManager,
                 gameResources, textureSelectorView, colliderSelectorView, root);
             _effectView = new InspectorObjectEffectView(editor, operationPool, editorSettings, gameData,
-                registryManager, textureSelectorView, effectSelectorView, panels, root);
+                registryManager, gameResources, textureSelectorView, colliderSelectorView,
+                effectSelectorView, panels, root);
             _textView = new InspectorTextView(editor, operationPool, editorSettings, gameData,
                 stringLocalizedEditorView, fontSelectorView, root);
             _prefabView = new InspectorPrefabView(editor, operationPool, editorSettings, gameData,

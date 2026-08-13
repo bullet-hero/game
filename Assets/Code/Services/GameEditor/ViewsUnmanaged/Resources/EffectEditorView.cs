@@ -1,3 +1,4 @@
+using BH.Core;
 using BH.Core.Services;
 using BH.GameEditor;
 using BH.GameEditor.Services;
@@ -56,7 +57,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         private bool IsBound => _effectId != EffectId.Null;
 
         public EffectEditorView(GameData gameData, LevelEditor editor, OperationPool operationPool, EditorSettings settings,
-            LevelEffectsService effectsService, RegistryManager registryManager, TextureSelectorView textureSelector,
+            LevelEffectsService effectsService, RegistryManager registryManager, GameResources gameResources,
+            TextureSelectorView textureSelector, ShapeSelectorView shapeSelector,
             CurveEditorView curveEditor, GradientEditorView gradientEditor, ThemeRefSelectorView themeRefSelector,
             VisualElement root) : base(root)
         {
@@ -72,7 +74,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             _regenerateId = Root.Q<Button>("effect-editor-regenerate-id");
 
             _configView = new InspectorEffectConfigView(root, settings, editor, operationPool, gameData);
-            _coreView = new InspectorEffectCoreView(root, settings, registryManager, textureSelector, editor, operationPool, gameData);
+            _coreView = new InspectorEffectCoreView(root, settings, registryManager, textureSelector, shapeSelector,
+                editor, operationPool, gameData, gameResources);
             _forcesView = new InspectorEffectForcesView(root, settings, editor, operationPool, gameData);
             _shapeView = new InspectorEffectShapeView(root, settings, editor, operationPool, gameData);
             _angleView = new InspectorEffectAngleView(root, settings, editor, operationPool, gameData, curveEditor);

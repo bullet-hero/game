@@ -16,9 +16,10 @@ MonoBehaviour:
   _shapeMaterialTransparent: {fileID: 2100000, guid: 97c33895fe9fcf6449b0ed6f9e440a86, type: 2}
   _shapeMaterialOpaque: {fileID: 2100000, guid: dd8f27eb6bc9e5d4a8d90d89f7ad9893, type: 2}
   _universalVFX: {fileID: 8647336407222653435, guid: a2d11ac4f4b72bb4883a13fce1ae24f3, type: 3}
+  _whiteTexture: {fileID: 2800000, guid: ff3ed6911060b0c45b5360cdc998b354, type: 3}
   _effects:
   - {fileID: 8926484042661614526, guid: 0e1f7a88c365c1341a627d7a91b56792, type: 3}
-  - {fileID: 8926484042661614526, guid: 1fa227476a68a2e48a9f23556d1c4a12, type: 3}
+  - {fileID: 8926484042661614526, guid: f15960958fe043a478454e50409581ca, type: 3}
   _trackPrefab: {fileID: 5538059159220819465, guid: 2817f01ef8a0d754992d15bb36502bd2, type: 3}
   _textPrefab: {fileID: 7847451546321311941, guid: b92b6f62f561eb64da2c2a2f111291a0, type: 3}
   _textCachePrefab: {fileID: 7561210351241695812, guid: e8476f43423494b4b8964f49b65f7af6, type: 3}

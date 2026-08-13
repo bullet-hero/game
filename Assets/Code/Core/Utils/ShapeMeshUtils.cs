@@ -57,10 +57,11 @@ namespace BH.Core.Utils
                 // Winding is normalized on the way in, because the source does not agree with itself.
                 // PhysicsComposer's NOT operation - what every _T outline is built from - leaves the
                 // inner fan wound opposite to the outer one, so a ring arrives half clockwise and half
-                // counter-clockwise. That is invisible to collision, which never asks which side a
-                // triangle faces, and fatal to rendering: the materials cull back faces, so half of
-                // every ring would simply not be drawn. 117 of the 1020 shipped triangles were in that
-                // state before this existed.
+                // counter-clockwise. Collision never asks which side a triangle faces, so what this
+                // buys is one convention to convert FROM: 117 of the 1020 shipped triangles were
+                // wound the other way, and a renderer that culls anything would have dropped exactly
+                // those. Counter-clockwise here is the authored convention, and it is the OPPOSITE of
+                // what Unity calls front-facing - CreateMesh flips each triangle on the way out.
                 if (SignedDoubleArea(triangle.point1, triangle.point2, triangle.point3) < 0f)
                     (b, c) = (c, b);
 
@@ -70,8 +71,9 @@ namespace BH.Core.Utils
             }
         }
 
-        /// <summary> How many triangles face away from the camera - see BuildIndexed. Zero is the
-        /// invariant every baked shape has to satisfy. </summary>
+        /// <summary> How many triangles disagree with the authored counter-clockwise convention -
+        /// see BuildIndexed. Zero is the invariant every baked shape has to satisfy; it says nothing
+        /// about which way the RENDER mesh faces, since CreateMesh flips it. </summary>
         public static int CountBackFacing(IReadOnlyList<float2> vertices, IReadOnlyList<int> indices)
         {
             if (vertices == null || indices == null) return 0;
@@ -134,10 +136,33 @@ namespace BH.Core.Utils
 
         private static float2 ToFloat2(Vector2Value value) => new(value.X, value.Y);
 
+        // Every channel past POSITION is here for a consumer OTHER than the game's own shape shader.
+        // Unlit2D_*.shader computes positionOS.xy + 0.5 in the vertex stage and reads neither
+        // TEXCOORD0, NORMAL nor TANGENT, so ECS rendering is byte-for-byte what it always was; a VFX
+        // graph's mesh output has no such freedom - the vertex stream is its only source, and a mesh
+        // missing a channel it expects either samples one texel (UV) or does not draw at all.
+        //
+        // The triangle order is FLIPPED against the authored data, and that is the whole reason a
+        // shape mesh renders anywhere except this game. Authored geometry is counter-clockwise
+        // (BuildIndexed), Unity's front face is clockwise, and the two shape materials happen to set
+        // _Cull Off - so every one of these meshes has been drawn back-face-first all along and
+        // nothing here could notice. A plain MeshRenderer notices, and so does a VFX mesh output:
+        // both cull back faces by default and drew nothing at all.
+        //
+        // Flipping here rather than in BuildIndexed keeps the authored indices untouched - collision
+        // reads the same list, and it is what a level file and every shape preset already store.
+        //
+        // The normal then points -Z, the side the flipped winding presents and the side a 2D camera
+        // looks from - the same value Unity's own Quad carries, now for the same reason.
+        //
+        // The cost is 24 bytes per vertex on a mesh of a few dozen, and these are drawn instanced -
+        // measured against a particle system that draws nothing at all, it is not a trade.
+
         /// <summary>
-        /// Builds the render mesh. Position only - no UV channel, because the fragment shader derives
-        /// its gradient/atlas coordinate from <c>positionOS.xy + 0.5</c>, which is exactly the
-        /// bounding-box coordinate the quad's UV used to supply, so authored levels look identical.
+        /// Builds the render mesh: positions, the bounding-box UV (<c>positionOS.xy + 0.5</c>, the
+        /// coordinate the old quad's UV carried, deliberately unnormalized so the 31 presets
+        /// reaching past [-0.5, 0.5] keep landing where they always did), the flat normal and tangent
+        /// every general-purpose renderer expects, and clockwise triangles.
         /// </summary>
         public static Mesh CreateMesh(IReadOnlyList<float2> vertices, IReadOnlyList<int> indices, string name)
         {
@@ -147,12 +172,13 @@ namespace BH.Core.Utils
             for (var i = 0; i < vertices.Count; i++)
                 positions[i] = new Vector3(vertices[i].x, vertices[i].y, 0f);
 
-            var triangleIndices = new int[indices.Count];
-            for (var i = 0; i < indices.Count; i++)
-                triangleIndices[i] = indices[i];
+            var triangleIndices = BuildFrontFacingIndices(positions, indices);
 
             mesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt16;
             mesh.vertices = positions;
+            mesh.uv = BuildBoundingBoxUV(positions);
+            mesh.normals = BuildFlatNormals(positions.Length);
+            mesh.tangents = BuildFlatTangents(positions.Length);
             mesh.triangles = triangleIndices;
 
             // Measured, not assumed to be the unit box. That assumption held only while every mesh
@@ -176,15 +202,75 @@ namespace BH.Core.Utils
             for (var i = 0; i < vertices.Count; i++)
                 positions[i] = new Vector3(vertices[i].X, vertices[i].Y, 0f);
 
-            var triangleIndices = new int[indices.Count];
-            for (var i = 0; i < indices.Count; i++)
-                triangleIndices[i] = indices[i];
+            var triangleIndices = BuildFrontFacingIndices(positions, indices);
 
             var mesh = new Mesh { name = name, indexFormat = UnityEngine.Rendering.IndexFormat.UInt16 };
             mesh.vertices = positions;
+            mesh.uv = BuildBoundingBoxUV(positions);
+            mesh.normals = BuildFlatNormals(positions.Length);
+            mesh.tangents = BuildFlatTangents(positions.Length);
             mesh.triangles = triangleIndices;
             mesh.RecalculateBounds();
             return mesh;
+        }
+
+        // Each triangle is emitted in whichever order gives a NEGATIVE signed area (clockwise in XY),
+        // rather than reversed blindly: authored data is normalized counter-clockwise by
+        // BuildIndexed, but a level's own shape reaches here through the SDK's Sanitize instead, and
+        // a mesh must not depend on two separate normalizers agreeing forever.
+
+        /// <summary> The authored indices, re-ordered so every triangle faces the camera under
+        /// Unity's clockwise front-face rule. </summary>
+        private static int[] BuildFrontFacingIndices(IReadOnlyList<Vector3> positions,
+            IReadOnlyList<int> indices)
+        {
+            var result = new int[indices.Count];
+            for (var i = 0; i + 2 < indices.Count; i += 3)
+            {
+                int a = indices[i], b = indices[i + 1], c = indices[i + 2];
+
+                if (a >= 0 && b >= 0 && c >= 0 &&
+                    a < positions.Count && b < positions.Count && c < positions.Count &&
+                    SignedDoubleArea(ToFloat2(positions[a]), ToFloat2(positions[b]), ToFloat2(positions[c])) > 0f)
+                    (b, c) = (c, b);
+
+                result[i] = a;
+                result[i + 1] = b;
+                result[i + 2] = c;
+            }
+            return result;
+        }
+
+        private static float2 ToFloat2(Vector3 value) => new(value.x, value.y);
+
+        /// <summary> Facing -Z, the side the flipped winding presents and the side a 2D camera looks
+        /// from. Every shape is flat in XY, so there is nothing per-vertex to compute. </summary>
+        private static Vector3[] BuildFlatNormals(int vertexCount)
+        {
+            var normals = new Vector3[vertexCount];
+            for (var i = 0; i < vertexCount; i++)
+                normals[i] = new Vector3(0f, 0f, -1f);
+            return normals;
+        }
+
+        /// <summary> +X, with the binormal sign that keeps the TBN basis right-handed against the
+        /// -Z normal above - flip one and the other has to follow. </summary>
+        private static Vector4[] BuildFlatTangents(int vertexCount)
+        {
+            var tangents = new Vector4[vertexCount];
+            for (var i = 0; i < vertexCount; i++)
+                tangents[i] = new Vector4(1f, 0f, 0f, -1f);
+            return tangents;
+        }
+
+        /// <summary> The shape shader's own texture coordinate, materialized into a vertex channel -
+        /// see the block above CreateMesh. </summary>
+        private static Vector2[] BuildBoundingBoxUV(IReadOnlyList<Vector3> positions)
+        {
+            var uv = new Vector2[positions.Count];
+            for (var i = 0; i < positions.Count; i++)
+                uv[i] = new Vector2(positions[i].x + 0.5f, positions[i].y + 0.5f);
+            return uv;
         }
 
         // NOT applied to any rendered or collided geometry - see the header. Its one caller is the

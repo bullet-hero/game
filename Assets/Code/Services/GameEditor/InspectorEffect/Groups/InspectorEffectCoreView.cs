@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Threading;
+using BH.Core;
 using BH.Core.Services;
 using BH.GameEditor;
 using BH.GameEditor.Base;
@@ -14,6 +15,7 @@ using BH.SDK.Rules;
 using BH.Services.GameEditor.Inspector.Contextual;
 using BH.Services.GameEditor.Settings;
 using BH.Services.GameEditor.Utils;
+using BH.Services.GameEditor.ViewsUnmanaged.Resources;
 using BH.Services.Shared;
 using BH.Shared.Async;
 using BH.Shared.Extensions;
@@ -26,7 +28,7 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
 {
     /// <summary>
     /// EffectData.Core group - Render/Loop/ParticleCount/LifetimeBounds/ParticlePivot/
-    /// TextureResourceId. LifetimeBounds and ParticlePivot are plain IVector2 on the SDK side
+    /// ParticleShapeId/TextureResourceId. LifetimeBounds and ParticlePivot are plain IVector2 on the SDK side
     /// (ParticlePivot via the Alignment wrapper) so they reuse Vector2ValueView unmodified, same
     /// as Position/Scale/etc. keyframes. TextureResourceId mirrors InspectorShapeView's own
     /// texture-id button + preview. Bound by EffectId (resolved to EffectData via
@@ -37,8 +39,10 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
     public class InspectorEffectCoreView : IDisposable
     {
         private readonly GameData _gameData;
+        private readonly GameResources _gameResources;
         private readonly RegistryManager _registryManager;
         private readonly TextureSelectorView _textureSelector;
+        private readonly ShapeSelectorView _shapeSelector;
         private readonly LevelEditor _editor;
         private readonly OperationPool _operationPool;
 
@@ -48,6 +52,8 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
         private readonly IntegerField _particleCount;
         private readonly Vector2ValueView _lifetimeBounds;
         private readonly Vector2ValueView _particlePivot;
+        private readonly Button _shapeId;
+        private readonly ShapePreviewCanvas _shapePreview;
         private readonly Button _textureId;
         private readonly Image _texturePreview;
 
@@ -59,11 +65,14 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
         public bool IsBind { get; private set; }
 
         public InspectorEffectCoreView(VisualElement root, EditorSettings settings, RegistryManager registryManager,
-            TextureSelectorView textureSelector, LevelEditor editor, OperationPool operationPool, GameData gameData)
+            TextureSelectorView textureSelector, ShapeSelectorView shapeSelector, LevelEditor editor,
+            OperationPool operationPool, GameData gameData, GameResources gameResources)
         {
             _gameData = gameData;
+            _gameResources = gameResources;
             _registryManager = registryManager;
             _textureSelector = textureSelector;
+            _shapeSelector = shapeSelector;
             _editor = editor;
             _operationPool = operationPool;
 
@@ -74,6 +83,12 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
             _particleCount.isDelayed = true;
             _textureId = root.Q<Button>("effect-core-texture-id");
             _texturePreview = root.Q<Image>("effect-core-texture-preview");
+
+            _shapeId = root.Q<Button>("effect-core-shape-id");
+            _shapePreview = new ShapePreviewCanvas(settings);
+            _shapePreview.style.width = Length.Percent(100);
+            _shapePreview.style.height = Length.Percent(100);
+            root.Q<VisualElement>("effect-core-shape-preview").Add(_shapePreview);
 
             _lifetimeBounds = new Vector2ValueView(settings.Vector2ValueViewTemplate, settings.DirtyFieldDelay) { style = { flexGrow = 1 } };
             root.Q<VisualElement>("effect-core-lifetime-bounds").Add(_lifetimeBounds);
@@ -88,6 +103,7 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
             _lifetimeBounds.ValueChanged.Subscribe(OnLifetimeBoundsChanged).AddTo(_disposables);
             _particlePivot.ValueChanged.Subscribe(OnParticlePivotChanged).AddTo(_disposables);
             _textureId.SubscribeCallback<ClickEvent>(OnTextureIdClicked).AddTo(_disposables);
+            _shapeId.SubscribeCallback<ClickEvent>(OnShapeIdClicked).AddTo(_disposables);
             _disposables.Add(_particleCountRunner);
 
             _foldout.style.display = DisplayStyle.None;
@@ -128,7 +144,10 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
             _lifetimeBounds.Bind(effectData.Core.LifetimeBounds);
             _particlePivot.Bind(effectData.Core.ParticlePivot.Value);
 
-            _textureId.text = $"TextureId={effectData.Core.TextureResourceId.value}";
+            _shapeId.text = ReferenceLabels.Format("Shape", effectData.Core.ParticleShapeId);
+            _shapePreview.SetTriangles(ShapePreviewUtils.GetTriangles(_gameResources, _gameData, effectData.Core.ParticleShapeId));
+
+            _textureId.text = ReferenceLabels.Format("Texture", effectData.Core.TextureResourceId);
             if (_registryManager.Textures.Indexes.TryGetValue(effectData.Core.TextureResourceId, out var entry))
             {
                 var uv = entry.UV;
@@ -196,10 +215,28 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
             operation.Init(_effectId, value);
             ExecuteOrApply(operation);
         }
+        // allowNone: Null is what an effect that draws the plain quad carries, and it is the default -
+        // see EffectObjectCore.ParticleShapeId.
+        private void OnShapeIdClicked(ClickEvent evt)
+        {
+            if (!IsBind || !TryGetEffectData(out var effectData)) return;
+            _shapeSelector.Open(effectData.Core.ParticleShapeId, OnShapePicked, allowNone: true);
+        }
+        private void OnShapePicked(ShapeId shapeId)
+        {
+            if (!IsBind || !TryGetEffectData(out var effectData) || shapeId == effectData.Core.ParticleShapeId) return;
+
+            var operation = _operationPool.Get<OpLevelObjectEffectParticleShapeId>();
+            operation.Init(_effectId, shapeId);
+            ExecuteOrApply(operation);
+            Refresh();
+        }
         private void OnTextureIdClicked(ClickEvent evt)
         {
             if (!IsBind || !TryGetEffectData(out var effectData)) return;
-            _textureSelector.Open(effectData.Core.TextureResourceId, OnTexturePicked);
+            // Null is this field's default now - an untextured particle - so the picker has to be
+            // able to get back to it (same call ShapeObject's texture row makes).
+            _textureSelector.Open(effectData.Core.TextureResourceId, OnTexturePicked, allowNone: true);
         }
         private void OnTexturePicked(TextureResourceId textureResourceId)
         {

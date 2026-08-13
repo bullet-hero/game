@@ -4,13 +4,16 @@ namespace BH.Core.Utils
 {
     // These numbers are part of what a level LOOKS like, not an implementation detail: a value's
     // random draw is addressed by (seed, frame, layer, start frame, TRACK, channel), so renumbering
-    // a track silently reshuffles every random value on it in every existing level. Append, never
-    // reorder - the same contract EffectGameStatic's Index_* constants already live under.
+    // a track silently reshuffles every random value on it in every existing level. The constants
+    // below are therefore append-only.
     //
     // The bands are spaced so a whole family can grow without colliding with the next one, and the
-    // effect band is computed rather than listed: an effect property already has a stable index in
+    // effect band is computed rather than listed: an effect property already has an index in
     // EffectGameStatic (which the VFX graph itself is keyed by), so restating fifty of them here
-    // would be a second list to keep in lockstep with the first.
+    // would be a second list to keep in lockstep with the first. That band is the one place the
+    // append-only rule is NOT enforced by this file: EffectGameStatic's Index_* constants are
+    // grouped for readability and the author may renumber them, which reshuffles the random values
+    // of effect resource fields - and only those - in levels authored before the change.
 
     /// <summary>
     /// Track ids every random-tagged value is drawn against - the "which field" part of a random key.
