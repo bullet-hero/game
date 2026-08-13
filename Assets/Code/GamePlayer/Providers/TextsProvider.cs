@@ -10,6 +10,7 @@ using BH.SDK.Rules;
 using BH.Shared;
 using BH.Shared.Collections;
 using BH.Shared.Extensions;
+using BH.Shared.Logging;
 using LightSide;
 using Unity.Collections;
 using Unity.Jobs;
@@ -217,7 +218,8 @@ namespace BH.GamePlayer.Providers
             for (var textIndex = 0; textIndex < _resourceIds.Length; textIndex++)
             {
                 if (_resourceIds[textIndex] != fontResourceId) continue;
-                _texts[textIndex].Font = _fontRegistry.GetFont(fontResourceId);
+                _fontRegistry.TryGetFont(fontResourceId, out var font);
+                _texts[textIndex].Font = font;
             }
         }
 
@@ -335,11 +337,16 @@ namespace BH.GamePlayer.Providers
 
         // Text
 
+        // A font whose file failed to load never reaches FontRegistry (RegistryManager keeps the
+        // level open without it), while every text object still references its id. A miss leaves the
+        // slot without a font - that text draws nothing and the rest of the level plays on.
         private void SetFont(int textIndex, FontResourceId fontResourceId)
         {
             _resourceIds[textIndex] = fontResourceId;
             var text = _texts[textIndex];
-            var font = _fontRegistry.GetFont(fontResourceId);
+            if (!_fontRegistry.TryGetFont(fontResourceId, out var font))
+                BHLogger.LogWarning<TextsProvider>($"No font registered for {fontResourceId}, " +
+                                                   $"text {textIndex} draws nothing");
             text.Font = font;
         }
         private void ResetFont(int textIndex)

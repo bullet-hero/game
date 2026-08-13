@@ -44,6 +44,8 @@ namespace BH.Services.Shared.Utils
         public readonly DropdownField Graphics_Effects_FramerateTarget;
         public readonly IntegerField Graphics_Effects_FixedFramerate;
         public readonly FloatField Graphics_Effects_MaxScrubTime;
+        public readonly IntegerField Graphics_Effects_ReplayStepBudget;
+        public readonly IntegerField Graphics_Effects_FrameStepBudget;
         
         public readonly Toggle Graphics_PostProcessing_Render;
         public readonly Toggle Graphics_PostProcessing_RenderBloom;
@@ -100,6 +102,8 @@ namespace BH.Services.Shared.Utils
             Graphics_Effects_FramerateTarget = root.Q<DropdownField>("graphics-effects-framerate-target");
             Graphics_Effects_FixedFramerate = root.Q<IntegerField>("graphics-effects-fixed-framerate");
             Graphics_Effects_MaxScrubTime = root.Q<FloatField>("graphics-effects-max-scrub-time");
+            Graphics_Effects_ReplayStepBudget = root.Q<IntegerField>("graphics-effects-replay-step-budget");
+            Graphics_Effects_FrameStepBudget = root.Q<IntegerField>("graphics-effects-frame-step-budget");
             
             Graphics_PostProcessing_Render = root.Q<Toggle>("graphics-postprocessing-render");
             Graphics_PostProcessing_RenderBloom = root.Q<Toggle>("graphics-postprocessing-render-bloom");
@@ -149,6 +153,8 @@ namespace BH.Services.Shared.Utils
             Graphics_Effects_FramerateTarget.SubscribeCallbackValue(Graphics_Effects_FramerateTarget_Changed, Graphics_Effects_FramerateTarget).AddTo(_disposables);
             Graphics_Effects_FixedFramerate.SubscribeCallbackValue(Graphics_Effects_FixedFramerate_Changed).AddTo(_disposables);
             Graphics_Effects_MaxScrubTime.SubscribeCallbackValue(Graphics_Effects_MaxScrubTime_Changed).AddTo(_disposables);
+            Graphics_Effects_ReplayStepBudget.SubscribeCallbackValue(Graphics_Effects_ReplayStepBudget_Changed).AddTo(_disposables);
+            Graphics_Effects_FrameStepBudget.SubscribeCallbackValue(Graphics_Effects_FrameStepBudget_Changed).AddTo(_disposables);
             
             Graphics_PostProcessing_Render.SubscribeCallbackValue(Graphics_PostProcessing_Render_Changed).AddTo(_disposables);
             Graphics_PostProcessing_RenderBloom.SubscribeCallbackValue(Graphics_PostProcessing_RenderBloom_Changed).AddTo(_disposables);
@@ -238,6 +244,10 @@ namespace BH.Services.Shared.Utils
             { _gameData.Settings.Graphics.Effects.FixedFramerate = e.newValue; _onAnyChanged.OnNext(Unit.Default); }
         private void Graphics_Effects_MaxScrubTime_Changed(ChangeEvent<float> e)
             { _gameData.Settings.Graphics.Effects.MaxScrubTime = e.newValue; _onAnyChanged.OnNext(Unit.Default); }
+        private void Graphics_Effects_ReplayStepBudget_Changed(ChangeEvent<int> e)
+            { _gameData.Settings.Graphics.Effects.ReplayStepBudget = e.newValue; _onAnyChanged.OnNext(Unit.Default); }
+        private void Graphics_Effects_FrameStepBudget_Changed(ChangeEvent<int> e)
+            { _gameData.Settings.Graphics.Effects.FrameStepBudget = e.newValue; _onAnyChanged.OnNext(Unit.Default); }
         
         private void Graphics_PostProcessing_Render_Changed(ChangeEvent<bool> e)
             { _gameData.Settings.Graphics.PostProcessing.Render = e.newValue; _onAnyChanged.OnNext(Unit.Default); }
@@ -305,6 +315,8 @@ namespace BH.Services.Shared.Utils
             Graphics_Effects_FramerateTarget.index = (int)_gameData.Settings.Graphics.Effects.FramerateTarget;
             Graphics_Effects_FixedFramerate.value = _gameData.Settings.Graphics.Effects.FixedFramerate;
             Graphics_Effects_MaxScrubTime.value = _gameData.Settings.Graphics.Effects.MaxScrubTime;
+            Graphics_Effects_ReplayStepBudget.value = _gameData.Settings.Graphics.Effects.ReplayStepBudget;
+            Graphics_Effects_FrameStepBudget.value = _gameData.Settings.Graphics.Effects.FrameStepBudget;
             
             Graphics_PostProcessing_Render.value = _gameData.Settings.Graphics.PostProcessing.Render;
             Graphics_PostProcessing_RenderBloom.value = _gameData.Settings.Graphics.PostProcessing.RenderBloom;
@@ -353,6 +365,8 @@ namespace BH.Services.Shared.Utils
             _gameData.Settings.Graphics.Effects.FramerateTarget = (FramerateTarget)Graphics_Effects_FramerateTarget.index;
             _gameData.Settings.Graphics.Effects.FixedFramerate = Graphics_Effects_FixedFramerate.value;
             _gameData.Settings.Graphics.Effects.MaxScrubTime = Graphics_Effects_MaxScrubTime.value;
+            _gameData.Settings.Graphics.Effects.ReplayStepBudget = Graphics_Effects_ReplayStepBudget.value;
+            _gameData.Settings.Graphics.Effects.FrameStepBudget = Graphics_Effects_FrameStepBudget.value;
 
             _gameData.Settings.Graphics.PostProcessing.Render = Graphics_PostProcessing_Render.value;
             _gameData.Settings.Graphics.PostProcessing.RenderBloom = Graphics_PostProcessing_RenderBloom.value;

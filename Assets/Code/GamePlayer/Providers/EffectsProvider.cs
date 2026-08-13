@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using BH.Core;
 using BH.Core.Extensions;
 using BH.Core.Models;
@@ -50,6 +50,10 @@ namespace BH.GamePlayer.Providers
         private readonly Transform _root;
         private int _currentCount;
 
+        /// <summary> EffectsGraphicsSettings.FrameStepBudget - what the whole pool may dispatch in
+        /// one frame before Simulate starts compressing every segment of it. </summary>
+        private int _frameStepBudget;
+
         public EffectsProvider(GraphicsSettings graphicsSettings, GameResources gameResources,
             TextureRegistry textureRegistry, EffectCurveRegistry curveRegistry, FrameCapacities capacities)
         {
@@ -60,7 +64,9 @@ namespace BH.GamePlayer.Providers
             _prefab = gameResources.UniversalVFX;
 
             var targetDeltaTime = graphicsSettings.Effects.GetDeltaTime(graphicsSettings);
-            _defaultTimeData = new EffectTimeData(targetDeltaTime, graphicsSettings.Effects.MaxScrubTime);
+            _defaultTimeData = new EffectTimeData(targetDeltaTime, graphicsSettings.Effects.MaxScrubTime,
+                (uint)graphicsSettings.Effects.ReplayStepBudget);
+            _frameStepBudget = graphicsSettings.Effects.FrameStepBudget;
 
             _effects = new VisualEffect[maxCount];
             _effectIndexes = new NativeArray<int>(maxCount, Allocator.Persistent);
@@ -168,13 +174,15 @@ namespace BH.GamePlayer.Providers
         {
             var targetDeltaTime = graphicsSettings.Effects.GetDeltaTime(graphicsSettings);
             var maxScrubTime = graphicsSettings.Effects.MaxScrubTime;
+            var replayStepBudget = (uint)graphicsSettings.Effects.ReplayStepBudget;
 
-            _defaultTimeData.SetSettings(targetDeltaTime, maxScrubTime);
+            _defaultTimeData.SetSettings(targetDeltaTime, maxScrubTime, replayStepBudget);
+            _frameStepBudget = graphicsSettings.Effects.FrameStepBudget;
 
             for (var effectIndex = 0; effectIndex < _effects.Length; effectIndex++)
             {
                 var timeData = _timeData[effectIndex];
-                timeData.SetSettings(targetDeltaTime, maxScrubTime);
+                timeData.SetSettings(targetDeltaTime, maxScrubTime, replayStepBudget);
                 _timeData[effectIndex] = timeData;
             }
         }
@@ -187,7 +195,7 @@ namespace BH.GamePlayer.Providers
                 return;
             }
 
-            SetEffectsActive(state.FrameIds.EffectInstanceCount, state.FrameEffectInstances.EffectData);
+            SetEffectsActive(state.FrameIds.EffectInstanceCount);
             SyncRender(ref state);
             RenderTransformsJob(ref state);
             UpdateProperties(ref state);
@@ -215,17 +223,20 @@ namespace BH.GamePlayer.Providers
 
         // Steps
 
-        // controlData is only ever absent when the count is going DOWN (Clear, a capacity shrink) -
-        // the seed is read on the way up, right before Reinit, since a VFX graph latches startSeed
-        // there and re-seeding it later would restart streams mid-flight.
-        private void SetEffectsActive(int count, NativeArray<EffectControlData> controlData = default)
+        // The seed does NOT belong here, even though this is where a slot is first switched on. A
+        // pool slot changes hands whenever the frame's dense effect index is reassigned, and that
+        // happens with the COUNT UNCHANGED all the time - one object leaves the frame as another
+        // enters. Seeding on the way up therefore left the newcomer replaying with its predecessor's
+        // seed, and the same object drew a different scatter depending on how the count moved around
+        // it. UpdateProperties owns it now: it is the one place that sees an identity change,
+        // whichever way the count went.
+        private void SetEffectsActive(int count)
         {
             if (_currentCount < count) // to enable
             {
                 for (var effectIndex = _currentCount; effectIndex < count; effectIndex++)
                 {
-                    var seed = controlData.IsCreated ? controlData[effectIndex].RandomSeed : 0u;
-                    AcquireSlot(effectIndex, seed);
+                    AcquireSlot(effectIndex);
                     _activeTransforms.Add(_transforms[effectIndex]);
                 }
             }
@@ -326,11 +337,20 @@ namespace BH.GamePlayer.Providers
                 //   another EffectId) - the version is what catches both, see EffectControlData.StateVersion
                 var stateVersion = state.FrameEffectInstances.EffectData[effectIndex].StateVersion;
                 var versionChanged = _effectVersions[effectIndex] != stateVersion;
+                var identityChanged = _effectIds[effectIndex] != id;
 
-                if (_effectIds[effectIndex] != id || versionChanged)
+                if (identityChanged || versionChanged)
                 {
                     _effectIds[effectIndex] = id;
                     _effectVersions[effectIndex] = stateVersion;
+
+                    // Only on an identity change, and only here: a graph latches startSeed at
+                    // Reinit, so writing it while the same object keeps playing would restart its
+                    // streams mid-flight. The Reinit this branch asks for through RequestResimulate
+                    // happens later in the frame (EffectCommandBuffer.Playback), so the write lands
+                    // before the latch either way.
+                    if (identityChanged)
+                        effect.startSeed = state.FrameEffectInstances.EffectData[effectIndex].RandomSeed;
 
                     var prevMask = _masks[effectIndex];
                     // enableMask is nextMask, because active PrevValue and active NextValue may be different
@@ -384,7 +404,7 @@ namespace BH.GamePlayer.Providers
                 totalSteps += _commandBuffers[effectIndex].TotalSteps;
             }
 
-            var compression = EffectCommandBuffer.GetCompression(totalSteps, EffectCommandBuffer.MaxStepsPerFrame);
+            var compression = EffectCommandBuffer.GetCompression(totalSteps, _frameStepBudget);
 
             for (var effectIndex = 0; effectIndex < _currentCount; effectIndex++)
             {
@@ -491,24 +511,17 @@ namespace BH.GamePlayer.Providers
 
         // Effect
 
-        // resetSeedOnPlay is what Unity uses to make every play different; the level format promises
-        // the opposite, so it goes off and the graph runs on the seed BuildInstancesJob derived from
-        // the effect object's own layer/start frame (EffectControlData.RandomSeed).
-
-        /// <summary> The slot is handed a new object: seed, rewind and drop the identity keys so the
-        /// next UpdateProperties pushes everything. </summary>
-        private void AcquireSlot(int effectIndex, uint seed)
+        /// <summary> The slot is handed a new object: rewind and drop the identity keys so the next
+        /// UpdateProperties pushes everything, seed included. </summary>
+        private void AcquireSlot(int effectIndex)
         {
             var timeData = _timeData[effectIndex];
             timeData.Reset();
             _timeData[effectIndex] = timeData;
             _effectIds[effectIndex] = ObjectId.Null;
 
-            var effect = _effects[effectIndex];
-            effect.resetSeedOnPlay = false;
-            effect.startSeed = seed;
             SetSlotVisible(effectIndex, true);
-            effect.Reinit();
+            _effects[effectIndex].Reinit();
         }
 
         /// <summary> The slot leaves the active range - it holds no object until it is acquired
@@ -532,11 +545,15 @@ namespace BH.GamePlayer.Providers
         }
 
         // pause is what makes Simulate the only thing that advances a graph - the level's own clock
-        // drives playback, scrubbing included, so Unity's must not.
+        // drives playback, scrubbing included, so Unity's must not. resetSeedOnPlay is what Unity
+        // uses to make every play different; the level format promises the opposite, so it goes off
+        // once per pooled instance and the graph runs on whatever startSeed UpdateProperties last
+        // wrote (EffectControlData.RandomSeed, derived from the object's own layer/start frame).
         private void Construct(VisualEffect effect)
         {
             effect.pause = true;
             effect.enabled = false;
+            effect.resetSeedOnPlay = false;
         }
 
         /// <summary> No asset assigned to this slot yet - never equal to a real index, so the first

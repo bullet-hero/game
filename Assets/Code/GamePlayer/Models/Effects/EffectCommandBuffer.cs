@@ -1,4 +1,4 @@
-using Unity.Collections;
+﻿using Unity.Collections;
 using Unity.Mathematics;
 using UnityEngine;
 using UnityEngine.VFX;
@@ -30,14 +30,14 @@ namespace BH.GamePlayer.Models.Effects
     {
         public const int MaxSegments = 8;
         
-        /// <summary> Total Simulate steps the whole pool may queue in one frame before playback
-        /// starts compressing them. Normal playback sits far below this (an effect at the default
-        /// 50 Hz step advances on roughly every third 60 fps frame), so the budget only ever engages
-        /// on a catch-up. It is a target rather than a hard ceiling: compression cannot take a
-        /// segment below one step, so the real floor is MaxSegments per active slot - a segment
-        /// boundary is a stop event or a step-size change and merging across one would move the
-        /// event. </summary>
-        public const int MaxStepsPerFrame = 256;
+        // The per-frame budget itself lives in EffectsGraphicsSettings.FrameStepBudget and reaches
+        // GetCompression through EffectsProvider - it is the phone lever for what the worst effect
+        // frame costs. What stays here is the floor it cannot go below, since it is a property of
+        // this buffer rather than a setting: compression never takes a segment under one step, and a
+        // segment boundary is a stop event or a step-size change, so merging across one would move
+        // the event. Normal playback sits far below any sane budget (an effect at the shipped 50 Hz
+        // step advances on roughly every third 60 fps frame) - it only engages on replays and
+        // catch-ups.
 
         private FixedList128Bytes<EffectSimulateSegment> _segments;
         private int _stopSegmentIndex;

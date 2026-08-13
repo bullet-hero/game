@@ -234,7 +234,8 @@ namespace BH.Services.GameEditor.Inspector
         {
             if (!TryGetEffectData(out var effectData) || textureResourceId == effectData.Core.TextureResourceId) return;
 
-            var uv = _registryManager.Textures.Indexes.TryGetValue(textureResourceId, out var entry) ? entry.UV : default;
+            // Full cell when the texture never loaded - a zero rect would sample nothing at all.
+            _registryManager.Textures.TryGetTextureUV(textureResourceId, out var uv);
             var operation = OperationPool.Get<OpLevelObjectEffectTextureResourceId>();
             operation.Init(Object.EffectId, textureResourceId, uv);
             Editor.Execute(operation, GameData);

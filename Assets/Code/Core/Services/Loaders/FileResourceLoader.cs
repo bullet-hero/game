@@ -67,7 +67,7 @@ namespace BH.Core.Services.Loaders
                     
                     try
                     {
-                        using var request = UnityWebRequestMultimedia.GetAudioClip(uri, audioType);
+                        using var request = UnityWebRequestMultimedia.GetAudioClip(ResourceUtils.ToFileUri(uri), audioType);
                         request.timeout = _defaultTimeout;
                         await request.SendWebRequest().ToUniTask();
                         

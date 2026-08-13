@@ -111,6 +111,10 @@ namespace BH.GamePlayer.Providers
                 var characters = _localization.Resolve(cached?.Characters);
                 if (string.IsNullOrEmpty(characters)) continue;
 
+                // A font whose file failed to load never reaches FontRegistry, and a slot with no
+                // font rasterizes nothing - so it is skipped for the same reason an empty set is.
+                if (!_fontRegistry.TryGetFont(fontResourceId, out _)) continue;
+
                 // Grown here rather than up front: the count is only known once the unusable entries
                 // (empty sets, fonts resolving to nothing in this language) have been skipped, so
                 // sizing off FontCharacters.Count would over-allocate on exactly the levels that
@@ -162,7 +166,7 @@ namespace BH.GamePlayer.Providers
         {
             _resourceIds[textIndex] = fontResourceId;
             var text = _texts[textIndex];
-            var font = _fontRegistry.GetFont(fontResourceId);
+            _fontRegistry.TryGetFont(fontResourceId, out var font);
             text.Font = font;
         }
         private void ResetFont(int textIndex)

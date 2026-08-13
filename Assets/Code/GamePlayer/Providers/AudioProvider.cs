@@ -12,6 +12,7 @@ using BH.SDK.Models.Primitives.Resources;
 using BH.SDK.Models.SettingGroups.Graphics;
 using BH.SDK.Rules;
 using BH.Shared.Collections;
+using BH.Shared.Logging;
 using BH.Shared.Primitives;
 using Cysharp.Threading.Tasks;
 using Unity.Collections;
@@ -149,7 +150,8 @@ namespace BH.GamePlayer.Providers
             {
                 if (_resourceIds[trackIndex] != audioResourceId) continue;
                 CancelScrub(trackIndex);
-                _sources[trackIndex].clip = _audioRegistry.GetClip(audioResourceId);
+                _audioRegistry.TryGetClip(audioResourceId, out var clip);
+                _sources[trackIndex].clip = clip;
                 // A fresh clip instance carries no position of its own - the old source.time means
                 // nothing against it, so the next UpdateSources must place it explicitly.
                 RequestSeek(trackIndex);
@@ -407,12 +409,21 @@ namespace BH.GamePlayer.Providers
         }
         private void CancelScrub(int trackIndex) => _scrubVersions[trackIndex]++;
 
+        // A resource whose file failed to load never reaches AudioRegistry at all (RegistryManager
+        // skips it and keeps the level open), and a track can outlive the resource it points at, so
+        // a registry miss is ordinary content - not a broken invariant. Indexing the registry here
+        // threw a KeyNotFoundException out of Simulate every frame and took the whole level down;
+        // a missing clip must cost that one track its sound and nothing else.
         private void AddClip(AudioSource source, int trackIndex, AudioResourceId audioResourceId)
         {
             _resourceIds[trackIndex] = audioResourceId;
             _played[trackIndex] = false;
 
-            source.clip = _audioRegistry.GetClip(audioResourceId);
+            if (!_audioRegistry.TryGetClip(audioResourceId, out var clip))
+                BHLogger.LogWarning<AudioProvider>($"No clip registered for {audioResourceId}, " +
+                                                   $"track {trackIndex} plays silent");
+
+            source.clip = clip;
             // No time/Play/Pause dance here anymore - it only existed to make UnPause work, and it
             // was what started every newly assigned clip at 0 instead of at its own OffsetTime.
             RequestSeek(trackIndex);

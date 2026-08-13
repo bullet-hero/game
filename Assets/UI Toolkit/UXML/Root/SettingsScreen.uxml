@@ -127,6 +127,8 @@
                             <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(73112971898880)"/>
                         </Bindings>
                     </ui:FloatField>
+                    <ui:IntegerField label="Replay Step Budget" value="32" name="graphics-effects-replay-step-budget" class="field1"/>
+                    <ui:IntegerField label="Frame Step Budget" value="256" name="graphics-effects-frame-step-budget" class="field1"/>
                     <ui:Label text="Graphics Post Processing" name="" class="header text1" style="-unity-font-style: bold;">
                         <Bindings>
                             <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(73112971898880)"/>

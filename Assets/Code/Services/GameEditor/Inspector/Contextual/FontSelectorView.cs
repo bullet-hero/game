@@ -102,8 +102,12 @@ namespace BH.Services.GameEditor.Inspector.Contextual
 
         private Button CreateRow(FontResourceId fontResourceId)
         {
+            // A level's font resource whose file failed to load has no id entry at all, so the row
+            // names it as missing instead of throwing the whole picker away.
             var name = fontResourceId.IsUserDefined()
-                ? _resourceManager.GetUri(_registryManager.GetResourceId_Font(fontResourceId))
+                ? _registryManager.TryGetResourceId_Font(fontResourceId, out var resourceId)
+                    ? _resourceManager.GetUri(resourceId)
+                    : "(not loaded)"
                 : _registryManager.Fonts.TryGetFont(fontResourceId, out var font) ? font.name : "?";
             // Licensing is shown only for game-defined fonts: a level's own font is described by
             // its ResourceMeta record, which the author edits on the Metadata tab.

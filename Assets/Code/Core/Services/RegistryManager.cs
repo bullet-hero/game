@@ -74,6 +74,18 @@ namespace BH.Core.Services
         public ResourceId GetResourceId_Font(FontResourceId fontResourceId) => _fontId2Id[fontResourceId];
         public ResourceId GetResourceId_Audio(AudioResourceId audioResourceId) => _audioId2Id[audioResourceId];
 
+        // A resource declared by the level model is not necessarily a resource that loaded: the
+        // three Load*Async passes below skip whatever failed and keep the level open, so an id read
+        // out of LevelResources may have no entry in these maps at all. Anything walking the level's
+        // own resource dictionaries takes these instead of the three indexers above.
+
+        public bool TryGetResourceId_Texture(TextureResourceId textureResourceId, out ResourceId resourceId)
+            => _textureId2Id.TryGetValue(textureResourceId, out resourceId);
+        public bool TryGetResourceId_Font(FontResourceId fontResourceId, out ResourceId resourceId)
+            => _fontId2Id.TryGetValue(fontResourceId, out resourceId);
+        public bool TryGetResourceId_Audio(AudioResourceId audioResourceId, out ResourceId resourceId)
+            => _audioId2Id.TryGetValue(audioResourceId, out resourceId);
+
         // Game defined resources loads with default Unity loader, there's no need Addressables
         // Why? Because LevelPlayer exists and play all game time, for player required this game resources,
         // therefore best way to load them - with default Unity method

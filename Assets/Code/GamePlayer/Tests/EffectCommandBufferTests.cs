@@ -1,4 +1,5 @@
-using BH.GamePlayer.Models.Effects;
+﻿using BH.GamePlayer.Models.Effects;
+using BH.SDK.Rules;
 using NUnit.Framework;
 
 namespace BH.GamePlayer.Tests
@@ -160,6 +161,11 @@ namespace BH.GamePlayer.Tests
             Assert.AreEqual(segment.StepDeltaTime, result.StepDeltaTime);
         }
 
+        /// <summary> EffectsGraphicsSettings.FrameStepBudget's shipped default - the pool's own
+        /// per-frame ceiling, which EffectsProvider now reads from settings rather than a constant.
+        /// </summary>
+        private const int FrameBudget = EffectRules.FrameStepBudget_Default;
+
         // The worst case the budget exists for: EffectTimeData caps ONE segment at
         // MaxStepsPerSegment, and a slot can queue MaxSegments of them, so the pool's demand scales
         // with the active effect count and nothing below this class bounds it.
@@ -176,7 +182,7 @@ namespace BH.GamePlayer.Tests
                 buffer.WriteSimulate(0.02f, EffectTimeData.MaxStepsPerSegment);
 
             var totalSteps = buffer.TotalSteps * effectCount;
-            var compression = EffectCommandBuffer.GetCompression(totalSteps, EffectCommandBuffer.MaxStepsPerFrame);
+            var compression = EffectCommandBuffer.GetCompression(totalSteps, FrameBudget);
 
             var compressedTotal = 0;
             for (var i = 0; i < buffer.Count; i++)

@@ -276,11 +276,14 @@ a literal value, resolved against this matrix by index. This is why all three jo
   `EffectTimeData.ForceResimulate`, since pushing properties into a graph that already played
   changes nothing on screen; the replay from zero is what makes the edit visible under a paused
   playhead. `ForceRefreshAll` (editor refresh, Undo/Redo) does the same thing by hand.
-  **A graph's own particle randomness is seeded here too**: `AcquireSlot` sets `resetSeedOnPlay = false`
-  and `startSeed` from `EffectControlData.RandomSeed` right before `Reinit`, so the same level plays
-  the same particle scatter. That seed is derived in `BuildInstancesJob` (which has the effect
-  object's layer/start frame; the pool slot doesn't) and carried through as plain data — which is why
-  `SetEffectsActive` takes the frame's `EffectData` array on the way up and nothing on the way down.
+  **A graph's own particle randomness is seeded in `UpdateProperties`, on an identity change** —
+  deliberately not in `AcquireSlot`. `resetSeedOnPlay` goes off once per pooled instance in
+  `Construct`, and `startSeed` is written from `EffectControlData.RandomSeed` whenever a slot's
+  `ObjectId` moves, so the `Reinit` that same branch queues latches it. Seeding on the way up instead
+  missed every slot that changes hands **with the count unchanged** (one object leaves the frame as
+  another enters, which is the ordinary case), leaving the newcomer replaying with its predecessor's
+  seed. The seed itself is derived in `BuildInstancesJob` (which has the effect object's layer/start
+  frame; the pool slot doesn't) and carried through as plain data.
 - **`AudioProvider`** — mirrors `FrameAudio` onto a fixed pool of `AudioSource`s +
   `AudioMixer`/`AudioMixerGroup`. Sync is **two-tier**, decided per track by `Models/Audio/
   TrackTimeControl` (a pure struct, no `AudioSource` in it, covered by `Tests/TrackTimeControlTests`).
@@ -483,9 +486,31 @@ disposed field-by-field. They are structure-of-arrays per-object-type frame buff
 - `Providers/EffectsProvider.cs` — five-step `Apply` mixing jobs and main-thread VFX calls; the
   "effect identity changed" vs. "dirty mask only" distinction in `UpdateProperties` is easy to miss.
 - `Models/Effects/EffectTimeData.cs` — how a scrub is turned into `Simulate` calls, and the one place
-  where playback quality is traded against step count. **Every move backwards replays from zero**
-  (`Reinit` rewinds the graph), so the distance simulated grows with the playhead rather than with
-  how far it moved. That path splits into a coarse `head` (step quantized to `TargetDeltaTime * 2^k`,
+  where playback quality is traded against step count. **A replay covers the last `LifetimeMax`
+  seconds, not the whole history** (`GetReplayWindow`/`GetReplayStart`): a particle older than its own
+  lifetime is gone, and `Core_Loop` gates both of the graph's spawners (constant rate when set, one
+  burst at zero when not — see the asset's `Loop` parameter), so a looping effect's window is
+  stationary and a one-shot past its lifetime replays *nothing at all*. Before this, the distance
+  simulated grew with the playhead, and since VFX Graph spawns one `Simulate` step's worth of
+  particles at a single age, the resulting coarse step collapsed a spawn stream into same-age packets
+  — read on screen as the effect losing its randomness, though the graph's own per-particle draws
+  (all 8 `Operator.Random` nodes are PerParticle, non-constant, and feed only `Initialize`) were never
+  involved. `LifetimeMax = 0` means "unknown" and keeps the old full replay. The same window turns a
+  long forward jump into a replay too — everything alive dies inside such a jump anyway.
+  **The step budget is split by what a coarse step COSTS, not by how often the path runs.**
+  `EffectTimeData.ReplayStepBudget` (from `EffectsGraphicsSettings.ReplayStepBudget`, 32 by default,
+  reaching the pool through `LevelPlayer.ApplyGraphicsSettings`) covers every replay — an edit's, a backward scrub's, a long forward
+  jump's, and a catch-up on a slot sitting at `CurrentTime == 0` (freshly acquired, or scrubbed out of
+  its span and back in): all of those rebuild the graph from empty, so every step is a spawn cohort
+  and quantizing them returns the whole stream as that many visible packets. `MaxStepsPerSegment` (10)
+  is left to a catch-up on a graph that is genuinely mid-flight, where a coarse step costs one gap in
+  an otherwise intact stream — that is also the path the GPU feedback-spiral cap was written for, and
+  the reason it stays a constant while the replay budget is a setting.
+  **The pool's per-frame ceiling is a setting too** (`EffectsGraphicsSettings.FrameStepBudget`, 256 by
+  default, held as `EffectsProvider._frameStepBudget` and passed to `EffectCommandBuffer
+  .GetCompression`): the replay budget decides how one effect LOOKS, this one decides what the worst
+  frame COSTS, and a device that cannot afford the accuracy lowers either.
+  Whatever the budget, that path splits into a coarse `head` (step quantized to `TargetDeltaTime * 2^k`,
   aligned to zero, capped by a step budget derived from `MaxScrubTime / TargetDeltaTime`) and an
   exact `tail` (the last `MaxScrubTime` seconds, always at the real step). Both properties are load
   bearing: the quantized head is what makes two neighbouring scrub targets share their commands

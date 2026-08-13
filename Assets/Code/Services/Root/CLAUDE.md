@@ -82,8 +82,15 @@ moved here from `Services.Shared` (`SettingsView`) or introduced fresh (`ErrorVi
   game-defined preset tier (unlike Theme/Effect/Collider), so this is the only cross-level sharing
   mechanism for prefabs — consumed by `Services.GameEditor`'s `Level*Service`s'
   `AddFromLibrary`/`ExportToLibrary`.
-- `Services/InframeAvatarService.cs` — `CreateAvatar()`/`DestroyAvatar(id)`/`GetAvatar(id)`, owns a
-  `Dictionary<int, AvatarData>` keyed by an incrementing counter; each avatar's `AvatarData`
+- `Services/InframeAvatarService.cs` — `CreateAvatar()`/`DestroyAvatar(id)`/`GetAvatar(id)`/
+  `SetAvatar(id, data)`, owns a `Dictionary<int, AvatarData>` keyed by an incrementing counter.
+  **`AvatarData` is a struct, so `GetAvatar` returns a COPY and every mutation must be stored back
+  with `SetAvatar`** — the avatar writes per-frame bookkeeping into itself (`_moveCurveScales`/
+  `_dashCurveScales`, the "what did I last write the scale curves with" guard), and dropping that
+  write made `SyncScaleCurves` rebuild the curves and bump the effect's `StateVersion` every single
+  frame, which made `EffectsProvider` `Reinit` and replay the graph at frame rate — the avatar's move
+  trail could never outlive one frame of simulation. A ref-returning getter would remove the round
+  trip, but `CollectionsMarshal.GetValueRefOrNullRef` is not in Unity's .NET profile. each avatar's `AvatarData`
   (`Services.Shared.Avatars`) takes/returns ids from `InframeObjectIdPool`/`InframeEffectIdPool` and
   is added/removed against `GameData.LevelState` via `LevelStateBuilder`. Registered as a true
   app-wide singleton (unlike the old per-scope `Services.Game`-local `AvatarService`) so both

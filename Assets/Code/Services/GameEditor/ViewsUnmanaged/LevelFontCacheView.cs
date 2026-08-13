@@ -119,15 +119,16 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         }
 
         // A cache entry can outlive the font it names (the hint is never recomputed on load, and
-        // removing a font doesn't touch it), so the user-defined lookup is guarded by the level's own
-        // resource dictionary - RegistryManager's id map throws on an id it never registered.
+        // removing a font doesn't touch it), and a font the level still declares may have failed to
+        // load - two different absences, both of which the id map answers with nothing.
         private string GetFontName(FontResourceId fontResourceId)
         {
             if (fontResourceId.IsUserDefined())
             {
-                return _gameData.Level.Resources.Fonts.ContainsKey(fontResourceId)
-                    ? _resourceManager.GetUri(_registryManager.GetResourceId_Font(fontResourceId))
-                    : "(missing font)";
+                if (!_gameData.Level.Resources.Fonts.ContainsKey(fontResourceId)) return "(missing font)";
+                return _registryManager.TryGetResourceId_Font(fontResourceId, out var resourceId)
+                    ? _resourceManager.GetUri(resourceId)
+                    : "(not loaded)";
             }
             return _registryManager.Fonts.TryGetFont(fontResourceId, out var font) ? font.name : "?";
         }

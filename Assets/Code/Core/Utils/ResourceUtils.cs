@@ -13,6 +13,18 @@ namespace BH.Core.Utils
     {
         public const string FilePathPrefix = "file://";
 
+        // UnityWebRequest needs a real scheme for a local file. Windows tolerates a bare drive path,
+        // Android does not - a bare "/storage/..." fails the request outright, which is what made
+        // every level-local audio file load on PC and silently fail on phones. Every filesystem read
+        // in this project goes through here rather than concatenating the prefix at the call site,
+        // since the paths that already carry a scheme (Android's StreamingAssets is a jar: URI) must
+        // pass through untouched - prefixing one produces "file://jar:file://..." and fails too.
+        public static string ToFileUri(string path)
+        {
+            if (string.IsNullOrEmpty(path)) return path;
+            return path.Contains("://") ? path : FilePathPrefix + path;
+        }
+
         public static ResourceContext CreateContext(LevelMetaInfo metaInfo)
         {
             return new ResourceContext(metaInfo.LevelDirectory.Name);

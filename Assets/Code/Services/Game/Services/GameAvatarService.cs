@@ -57,12 +57,15 @@ namespace BH.Services.Game.Services
             _controller.RunData.avatarPosition = ClampToCameraView(_controller.RunData.avatarPosition, radius);
             Player.OverlapDetectionProvider.UpdateOverlap(_controller.RunData.avatarPosition, radius);
 
+            // Stored back on purpose - AvatarData is a struct and SetRun writes its own per-frame
+            // bookkeeping into it (see InframeAvatarService.GetAvatar).
             var avatarData = InframeAvatar.GetAvatar(_avatarId);
 #if DEBUG // useful for debug purposes
             avatarData.SetInitData(_settings.InitData, ref GameData.LevelState);
             avatarData.SetSkin(_settings.FallbackSkin, ref GameData.LevelState);
 #endif
             avatarData.SetRun(_controller.RunData, ref GameData.LevelState);
+            InframeAvatar.SetAvatar(_avatarId, avatarData);
         }
 
         protected override void InteractOnPerformedImpl(InputAction.CallbackContext ctx)

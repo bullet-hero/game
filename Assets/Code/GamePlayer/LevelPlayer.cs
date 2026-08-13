@@ -202,9 +202,9 @@ namespace BH.GamePlayer
             set => _effectsProvider.Render = value;
         }
 
-        /// <summary> Pushes the effect framerate/scrub settings into the live VFX pool - see
-        /// EffectsProvider.SetSettings. Without this the pair is read once at construction and a
-        /// mid-session change does nothing. </summary>
+        /// <summary> Pushes the effect framerate/scrub settings and both step budgets into the live
+        /// VFX pool - see EffectsProvider.SetSettings. Without this they are read once at
+        /// construction and a mid-session change does nothing. </summary>
         // Fully qualified: UnityEngine.Rendering (imported here for Volume) has a GraphicsSettings
         // of its own, and it is not this one.
         public void ApplyGraphicsSettings(BH.SDK.Models.SettingGroups.GraphicsSettings graphicsSettings)

@@ -45,6 +45,33 @@ namespace BH.Core.Services.Registries
         public Texture GetTexture(TextureResourceId textureResourceId) => _indexes[textureResourceId].Texture;
         public float4 GetTextureUV(TextureResourceId textureResourceId) => _indexes[textureResourceId].UV;
 
+        // A user-defined texture whose file failed to load never reaches this registry at all
+        // (RegistryManager.LoadTexturesAsync skips it and keeps the level open), while the level
+        // model still references its id from every object that used it. So a miss here is ordinary
+        // content rather than a broken invariant, and anything reading an id that came out of a
+        // LEVEL - as opposed to out of GameResources - has to take the Try variant.
+
+        public bool TryGetTexture(TextureResourceId textureResourceId, out Texture texture)
+        {
+            if (!_indexes.TryGetValue(textureResourceId, out var content))
+            {
+                texture = null;
+                return false;
+            }
+            texture = content.Texture;
+            return true;
+        }
+        public bool TryGetTextureUV(TextureResourceId textureResourceId, out float4 uv)
+        {
+            if (!_indexes.TryGetValue(textureResourceId, out var content))
+            {
+                uv = new float4(1f, 1f, 0f, 0f);
+                return false;
+            }
+            uv = content.UV;
+            return true;
+        }
+
         public IReadOnlyDictionary<TextureResourceId, (BatchMaterialID Opaque, BatchMaterialID Transparent, Texture Texture, float4 UV)> Indexes => _indexes;
         public IReadOnlyDictionary<BatchMaterialID, TextureResourceId> BatchId2Indexes => _batchId2Id;
 

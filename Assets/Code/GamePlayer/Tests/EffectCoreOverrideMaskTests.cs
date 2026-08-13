@@ -28,7 +28,7 @@ namespace BH.GamePlayer.Tests
             state.core.loop = loop;
 
             var theme = new ThemeMatrix();
-            EffectMath.GetEffect(0, ref state, RandomSource.Global(0u), ref theme, out var properties);
+            EffectMath.GetEffect(ref state, RandomSource.Global(0u), ref theme, out var properties);
             return properties;
         }
 

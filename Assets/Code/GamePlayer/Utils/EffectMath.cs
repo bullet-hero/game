@@ -150,8 +150,11 @@ namespace BH.GamePlayer.Utils
                 case EffectPropertyType.Texture:
                 {
                     var textureId = EffectProperties.GetData<TextureResourceId>(ref properties, propertyIndex);
-                    var texture = registry.GetTexture(textureId);
-                    effect.SetTexture(userProperty.ShaderID, texture);
+                    // Same rule as the curve/gradient cases below: a texture that failed to load is
+                    // ordinary content, and leaving the graph's own default in place is what it
+                    // costs - not a per-frame exception out of the effect pool.
+                    if (registry.TryGetTexture(textureId, out var texture))
+                        effect.SetTexture(userProperty.ShaderID, texture);
                     break;
                 }
                 // A curve or a gradient is CONTENT keyed by EffectId, not per-slot data - it is the
@@ -202,32 +205,46 @@ namespace BH.GamePlayer.Utils
             if (!resetOverride) return;
             effect.ResetOverride(EffectGameStatic.UserProperties[propertyIndex].ShaderID);
         }
-        
-        public static void GetEffect(int frame, ref EffectState effectState,
+
+        // An effect state carries no keyframes, so there is no keyframe frame to draw its random
+        // values at - and the playhead is NOT a substitute. These properties reach the graph only
+        // when the slot re-pushes them (an identity change or a moved StateVersion), so keying them
+        // on the current frame made the value that actually plays a property of WHICH FRAME the
+        // author happened to edit on: the same effect resolved differently after every edit, and the
+        // roll could not be reproduced by reproducing the layout, which is the whole contract (see
+        // Core's CLAUDE.md, "Determinism"). It is the same reason TextComposeJob keys its per-
+        // character draws at frame 0 rather than at the playhead. Constant here, and deliberately
+        // not a parameter - a caller with a frame in hand would pass it.
+
+        /// <summary> The frame every effect property's random draw is addressed at. Matches
+        /// EffectControlData.RandomSeed, which keys the graph seed the same way. </summary>
+        private const int RandomFrame = 0;
+
+        public static void GetEffect(ref EffectState effectState,
             in RandomSource src, ref ThemeMatrix themeMatrix, out EffectProperties properties)
         {
             properties = new EffectProperties();
             
-            GetEffectCore(frame, ref properties, ref effectState.core, src);
-            GetEffectForces(frame, ref properties, ref effectState.forces, src);
+            GetEffectCore(ref properties, ref effectState.core, src);
+            GetEffectForces(ref properties, ref effectState.forces, src);
             
-            GetEffectShape(frame, ref properties, ref effectState.shape, src);
-            GetEffectShapeSpread(frame, ref properties, ref effectState.shape.spread, src);
+            GetEffectShape(ref properties, ref effectState.shape, src);
+            GetEffectShapeSpread(ref properties, ref effectState.shape.spread, src);
             
-            GetEffectColor(frame, ref properties, ref effectState.color, src, ref themeMatrix);
-            GetEffectScale(frame, ref properties, ref effectState.scale, src);
-            GetEffectAngle(frame, ref properties, ref effectState.angle, src);
+            GetEffectColor(ref properties, ref effectState.color, src, ref themeMatrix);
+            GetEffectScale(ref properties, ref effectState.scale, src);
+            GetEffectAngle(ref properties, ref effectState.angle, src);
         }
 
-        private static void GetEffectCore(int frame, ref EffectProperties properties,
+        private static void GetEffectCore(ref EffectProperties properties,
             ref EffectCoreState state, in RandomSource src)
         {
             properties.Core_Render = state.render;
             properties.Core_Loop = state.loop;
             properties.Core_IsLocal = state.isLocal;
             properties.Core_ParticleCount = state.particleCount;
-            properties.Core_LifetimeBounds = state.lifetimeBounds.GetFloat2(src.Key(RandomTracks.Effect(EffectGameStatic.Index_LifetimeBounds), frame));
-            properties.Core_ParticlePivot = state.particlePivot.GetFloat2(src.Key(RandomTracks.Effect(EffectGameStatic.Index_Pivot), frame));
+            properties.Core_LifetimeBounds = state.lifetimeBounds.GetFloat2(src.Key(RandomTracks.Effect(EffectGameStatic.Index_LifetimeBounds), RandomFrame));
+            properties.Core_ParticlePivot = state.particlePivot.GetFloat2(src.Key(RandomTracks.Effect(EffectGameStatic.Index_Pivot), RandomFrame));
             properties.Core_TextureResourceId = state.textureResourceId;
             properties.Core_ParticleTextureUV = state.textureResourceUV;
             
@@ -264,20 +281,20 @@ namespace BH.GamePlayer.Utils
                 properties.Core_ParticleTextureUV != EffectGameStatic.Core_ParticleTextureUV_Default);
         }
         
-        private static void GetEffectForces(int frame, ref EffectProperties properties,
+        private static void GetEffectForces(ref EffectProperties properties,
             ref EffectForcesState state, in RandomSource src)
         {
-            properties.Forces_StartGravityMin = state.startGravityMin.GetFloat(src.Key(RandomTracks.Effect(EffectGameStatic.Index_StartGravityMin), frame));
-            properties.Forces_StartGravityMax = state.startGravityMax.GetFloat(src.Key(RandomTracks.Effect(EffectGameStatic.Index_StartGravityMax), frame));
-            properties.Forces_StartVelocityMin = state.startVelocityMin.GetFloat2(src.Key(RandomTracks.Effect(EffectGameStatic.Index_StartVelocityMin), frame));
-            properties.Forces_StartVelocityMax = state.startVelocityMax.GetFloat2(src.Key(RandomTracks.Effect(EffectGameStatic.Index_StartVelocityMax), frame));
-            properties.Forces_StartAngularVelocityMin = state.startAngularVelocityMin.GetFloat(src.Key(RandomTracks.Effect(EffectGameStatic.Index_StartAngularVelocityMin), frame));
-            properties.Forces_StartAngularVelocityMax = state.startAngularVelocityMax.GetFloat(src.Key(RandomTracks.Effect(EffectGameStatic.Index_StartAngularVelocityMax), frame));
-            properties.Forces_OrbitalVelocity = state.orbitalVelocity.GetFloat3(src.Key(RandomTracks.Effect(EffectGameStatic.Index_OrbitalVelocity), frame));
-            properties.Forces_LinearVelocity = state.linearVelocity.GetFloat2(src.Key(RandomTracks.Effect(EffectGameStatic.Index_LinearVelocity), frame));
-            properties.Forces_OrbitalCenterOffset = state.orbitalCenterOffset.GetFloat3(src.Key(RandomTracks.Effect(EffectGameStatic.Index_OrbitalCenterOffset), frame));
-            properties.Forces_VelocitySpeed = state.velocitySpeed.GetFloat(src.Key(RandomTracks.Effect(EffectGameStatic.Index_VelocitySpeed), frame));
-            properties.Forces_LinearForce = state.linearForce.GetFloat2(src.Key(RandomTracks.Effect(EffectGameStatic.Index_LinearForce), frame));
+            properties.Forces_StartGravityMin = state.startGravityMin.GetFloat(src.Key(RandomTracks.Effect(EffectGameStatic.Index_StartGravityMin), RandomFrame));
+            properties.Forces_StartGravityMax = state.startGravityMax.GetFloat(src.Key(RandomTracks.Effect(EffectGameStatic.Index_StartGravityMax), RandomFrame));
+            properties.Forces_StartVelocityMin = state.startVelocityMin.GetFloat2(src.Key(RandomTracks.Effect(EffectGameStatic.Index_StartVelocityMin), RandomFrame));
+            properties.Forces_StartVelocityMax = state.startVelocityMax.GetFloat2(src.Key(RandomTracks.Effect(EffectGameStatic.Index_StartVelocityMax), RandomFrame));
+            properties.Forces_StartAngularVelocityMin = state.startAngularVelocityMin.GetFloat(src.Key(RandomTracks.Effect(EffectGameStatic.Index_StartAngularVelocityMin), RandomFrame));
+            properties.Forces_StartAngularVelocityMax = state.startAngularVelocityMax.GetFloat(src.Key(RandomTracks.Effect(EffectGameStatic.Index_StartAngularVelocityMax), RandomFrame));
+            properties.Forces_OrbitalVelocity = state.orbitalVelocity.GetFloat3(src.Key(RandomTracks.Effect(EffectGameStatic.Index_OrbitalVelocity), RandomFrame));
+            properties.Forces_LinearVelocity = state.linearVelocity.GetFloat2(src.Key(RandomTracks.Effect(EffectGameStatic.Index_LinearVelocity), RandomFrame));
+            properties.Forces_OrbitalCenterOffset = state.orbitalCenterOffset.GetFloat3(src.Key(RandomTracks.Effect(EffectGameStatic.Index_OrbitalCenterOffset), RandomFrame));
+            properties.Forces_VelocitySpeed = state.velocitySpeed.GetFloat(src.Key(RandomTracks.Effect(EffectGameStatic.Index_VelocitySpeed), RandomFrame));
+            properties.Forces_LinearForce = state.linearForce.GetFloat2(src.Key(RandomTracks.Effect(EffectGameStatic.Index_LinearForce), RandomFrame));
             
             properties.Mask.Set(EffectGameStatic.Index_StartGravityMin,
                 HasDiff(properties.Forces_StartGravityMin, EffectRules.Forces.StartGravityMin_Default));
@@ -303,16 +320,16 @@ namespace BH.GamePlayer.Utils
                 properties.Forces_LinearForce != EffectGameStatic.Forces_LinearForce_Default);
         }
         
-        private static void GetEffectShape(int frame, ref EffectProperties properties,
+        private static void GetEffectShape(ref EffectProperties properties,
             ref EffectShapeState state, in RandomSource src)
         {
             properties.Shape_Type = (byte)state.type;
             switch (state.type)
             {
                 case EffectShapeType.Circle:
-                    properties.Shape_CircleRadius = state.value1.GetFloat(src.Key(RandomTracks.Effect(EffectGameStatic.Index_CircleRadius), frame));
-                    properties.Shape_Arc = state.arc.GetFloat(src.Key(RandomTracks.Effect(EffectGameStatic.Index_ShapeArc), frame));
-                    properties.Shape_CircleThickness = state.value2.GetFloat(src.Key(RandomTracks.Effect(EffectGameStatic.Index_CircleThickness), frame));
+                    properties.Shape_CircleRadius = state.value1.GetFloat(src.Key(RandomTracks.Effect(EffectGameStatic.Index_CircleRadius), RandomFrame));
+                    properties.Shape_Arc = state.arc.GetFloat(src.Key(RandomTracks.Effect(EffectGameStatic.Index_ShapeArc), RandomFrame));
+                    properties.Shape_CircleThickness = state.value2.GetFloat(src.Key(RandomTracks.Effect(EffectGameStatic.Index_CircleThickness), RandomFrame));
                     properties.Shape_LineStart = EffectGameStatic.Shape_LineStart_Default;
                     properties.Shape_LineEnd = EffectGameStatic.Shape_LineEnd_Default;
                     properties.Shape_BoxSize = EffectGameStatic.Shape_BoxSize_Default;
@@ -326,8 +343,8 @@ namespace BH.GamePlayer.Utils
                     properties.Shape_CircleRadius = EffectRules.Shape.CircleRadius_Default;
                     properties.Shape_Arc = EffectRules.Shape.Arc_Default;
                     properties.Shape_CircleThickness = EffectRules.Shape.CircleThickness_Default;
-                    properties.Shape_LineStart = state.vector1.GetFloat2(src.Key(RandomTracks.Effect(EffectGameStatic.Index_LineStart), frame));
-                    properties.Shape_LineEnd = state.vector2.GetFloat2(src.Key(RandomTracks.Effect(EffectGameStatic.Index_LineEnd), frame));
+                    properties.Shape_LineStart = state.vector1.GetFloat2(src.Key(RandomTracks.Effect(EffectGameStatic.Index_LineStart), RandomFrame));
+                    properties.Shape_LineEnd = state.vector2.GetFloat2(src.Key(RandomTracks.Effect(EffectGameStatic.Index_LineEnd), RandomFrame));
                     properties.Shape_BoxSize = EffectGameStatic.Shape_BoxSize_Default;
                     properties.Shape_ConeBaseRadius = EffectRules.Shape.ConeBaseRadius_Default;
                     properties.Shape_ConeTopRadius = EffectRules.Shape.ConeTopRadius_Default;
@@ -337,20 +354,20 @@ namespace BH.GamePlayer.Utils
                     break;
                 case EffectShapeType.Cone:
                     properties.Shape_CircleRadius = EffectRules.Shape.CircleRadius_Default;
-                    properties.Shape_Arc = state.arc.GetFloat(src.Key(RandomTracks.Effect(EffectGameStatic.Index_ShapeArc), frame));
+                    properties.Shape_Arc = state.arc.GetFloat(src.Key(RandomTracks.Effect(EffectGameStatic.Index_ShapeArc), RandomFrame));
                     properties.Shape_CircleThickness = EffectRules.Shape.CircleThickness_Default;
                     properties.Shape_LineStart = EffectGameStatic.Shape_LineStart_Default;
                     properties.Shape_LineEnd = EffectGameStatic.Shape_LineEnd_Default;
                     properties.Shape_BoxSize = EffectGameStatic.Shape_BoxSize_Default;
-                    properties.Shape_ConeBaseRadius = state.value2.GetFloat(src.Key(RandomTracks.Effect(EffectGameStatic.Index_ConeBaseRadius), frame));
-                    properties.Shape_ConeTopRadius = state.value1.GetFloat(src.Key(RandomTracks.Effect(EffectGameStatic.Index_ConeTopRadius), frame));
-                    properties.Shape_ConeHeight = state.height.GetFloat(src.Key(RandomTracks.Effect(EffectGameStatic.Index_ConeHeight), frame));
+                    properties.Shape_ConeBaseRadius = state.value2.GetFloat(src.Key(RandomTracks.Effect(EffectGameStatic.Index_ConeBaseRadius), RandomFrame));
+                    properties.Shape_ConeTopRadius = state.value1.GetFloat(src.Key(RandomTracks.Effect(EffectGameStatic.Index_ConeTopRadius), RandomFrame));
+                    properties.Shape_ConeHeight = state.height.GetFloat(src.Key(RandomTracks.Effect(EffectGameStatic.Index_ConeHeight), RandomFrame));
                     properties.Shape_TorusRadiusMinor = EffectRules.Shape.TorusRadiusMinor_Default;
                     properties.Shape_TorusRadiusMajor = EffectRules.Shape.TorusRadiusMajor_Default;
                     break;
                 case EffectShapeType.Torus:
                     properties.Shape_CircleRadius = EffectRules.Shape.CircleRadius_Default;
-                    properties.Shape_Arc = state.arc.GetFloat(src.Key(RandomTracks.Effect(EffectGameStatic.Index_ShapeArc), frame));
+                    properties.Shape_Arc = state.arc.GetFloat(src.Key(RandomTracks.Effect(EffectGameStatic.Index_ShapeArc), RandomFrame));
                     properties.Shape_CircleThickness = EffectRules.Shape.CircleThickness_Default;
                     properties.Shape_LineStart = EffectGameStatic.Shape_LineStart_Default;
                     properties.Shape_LineEnd = EffectGameStatic.Shape_LineEnd_Default;
@@ -358,8 +375,8 @@ namespace BH.GamePlayer.Utils
                     properties.Shape_ConeBaseRadius = EffectRules.Shape.ConeBaseRadius_Default;
                     properties.Shape_ConeTopRadius = EffectRules.Shape.ConeTopRadius_Default;
                     properties.Shape_ConeHeight = EffectRules.Shape.ConeHeight_Default;
-                    properties.Shape_TorusRadiusMinor = state.value1.GetFloat(src.Key(RandomTracks.Effect(EffectGameStatic.Index_TorusRadiusMinor), frame));
-                    properties.Shape_TorusRadiusMajor = state.value2.GetFloat(src.Key(RandomTracks.Effect(EffectGameStatic.Index_TorusRadiusMajor), frame));
+                    properties.Shape_TorusRadiusMinor = state.value1.GetFloat(src.Key(RandomTracks.Effect(EffectGameStatic.Index_TorusRadiusMinor), RandomFrame));
+                    properties.Shape_TorusRadiusMajor = state.value2.GetFloat(src.Key(RandomTracks.Effect(EffectGameStatic.Index_TorusRadiusMajor), RandomFrame));
                     break;
                 case EffectShapeType.Rectangle:
                     properties.Shape_CircleRadius = EffectRules.Shape.CircleRadius_Default;
@@ -367,7 +384,7 @@ namespace BH.GamePlayer.Utils
                     properties.Shape_CircleThickness = EffectRules.Shape.CircleThickness_Default;
                     properties.Shape_LineStart = EffectGameStatic.Shape_LineStart_Default;
                     properties.Shape_LineEnd = EffectGameStatic.Shape_LineEnd_Default;
-                    properties.Shape_BoxSize = state.vector1.GetFloat2(src.Key(RandomTracks.Effect(EffectGameStatic.Index_BoxSize), frame));
+                    properties.Shape_BoxSize = state.vector1.GetFloat2(src.Key(RandomTracks.Effect(EffectGameStatic.Index_BoxSize), RandomFrame));
                     properties.Shape_ConeBaseRadius = EffectRules.Shape.ConeBaseRadius_Default;
                     properties.Shape_ConeTopRadius = EffectRules.Shape.ConeTopRadius_Default;
                     properties.Shape_ConeHeight = EffectRules.Shape.ConeHeight_Default;
@@ -416,20 +433,20 @@ namespace BH.GamePlayer.Utils
                 HasDiff(properties.Shape_TorusRadiusMajor, EffectRules.Shape.TorusRadiusMajor_Default));
         }
         
-        private static void GetEffectShapeSpread(int frame, ref EffectProperties properties,
+        private static void GetEffectShapeSpread(ref EffectProperties properties,
             ref EffectShapeSpreadState state, in RandomSource src)
         {
             properties.ShapeSpread_Type = (byte)state.type;
             switch (state.type)
             {
                 case EffectShapeSpreadType.Random:
-                    properties.ShapeSpread_Spread = state.spread.GetFloat(src.Key(RandomTracks.Effect(EffectGameStatic.Index_ShapeSpread), frame));
+                    properties.ShapeSpread_Spread = state.spread.GetFloat(src.Key(RandomTracks.Effect(EffectGameStatic.Index_ShapeSpread), RandomFrame));
                     properties.ShapeSpread_Speed = EffectRules.ShapeSpread.Speed_Default;
                     break;
                 case EffectShapeSpreadType.Loop:
                 case EffectShapeSpreadType.PingPong:
-                    properties.ShapeSpread_Spread = state.spread.GetFloat(src.Key(RandomTracks.Effect(EffectGameStatic.Index_ShapeSpread), frame));
-                    properties.ShapeSpread_Speed = state.speed.GetFloat(src.Key(RandomTracks.Effect(EffectGameStatic.Index_ShapeSpreadSpeed), frame));
+                    properties.ShapeSpread_Spread = state.spread.GetFloat(src.Key(RandomTracks.Effect(EffectGameStatic.Index_ShapeSpread), RandomFrame));
+                    properties.ShapeSpread_Speed = state.speed.GetFloat(src.Key(RandomTracks.Effect(EffectGameStatic.Index_ShapeSpreadSpeed), RandomFrame));
                     break;
                 case EffectShapeSpreadType.Sine:
                 default:
@@ -446,21 +463,21 @@ namespace BH.GamePlayer.Utils
                 HasDiff(properties.ShapeSpread_Speed, EffectRules.ShapeSpread.Speed_Default));
         }
         
-        private static void GetEffectColor(int frame, ref EffectProperties properties,
+        private static void GetEffectColor(ref EffectProperties properties,
             ref EffectColorState state, in RandomSource src, ref ThemeMatrix themeMatrix)
         {
             properties.Color_Type = (byte)state.type;
             switch (state.type)
             {
                 case EffectColorType.Value:
-                    properties.Color_A = state.colorA.GetColor4(src.Key(RandomTracks.Effect(EffectGameStatic.Index_ColorA), frame), ref themeMatrix).ToColor();
+                    properties.Color_A = state.colorA.GetColor4(src.Key(RandomTracks.Effect(EffectGameStatic.Index_ColorA), RandomFrame), ref themeMatrix).ToColor();
                     properties.Color_B = EffectGameStatic.Color_B_Default;
                     properties.Color_BySpeedRange = EffectGameStatic.Color_BySpeedRange_Default;
                     break;
                 case EffectColorType.GradientBySpeed:
                     properties.Color_A = EffectGameStatic.Color_A_Default;
                     properties.Color_B = EffectGameStatic.Color_B_Default;
-                    properties.Color_BySpeedRange = state.speedRange.GetFloat2(src.Key(RandomTracks.Effect(EffectGameStatic.Index_ColorBySpeedRange), frame));
+                    properties.Color_BySpeedRange = state.speedRange.GetFloat2(src.Key(RandomTracks.Effect(EffectGameStatic.Index_ColorBySpeedRange), RandomFrame));
                     break;
                 case EffectColorType.GradientOverLife:
                 case EffectColorType.GradientRandom:
@@ -470,8 +487,8 @@ namespace BH.GamePlayer.Utils
                     break;
                 case EffectColorType.RandomUniform:
                 case EffectColorType.RandomPerComponent:
-                    properties.Color_A = state.colorA.GetColor4(src.Key(RandomTracks.Effect(EffectGameStatic.Index_ColorA), frame), ref themeMatrix).ToColor();
-                    properties.Color_B = state.colorB.GetColor4(src.Key(RandomTracks.Effect(EffectGameStatic.Index_ColorB), frame), ref themeMatrix).ToColor();
+                    properties.Color_A = state.colorA.GetColor4(src.Key(RandomTracks.Effect(EffectGameStatic.Index_ColorA), RandomFrame), ref themeMatrix).ToColor();
+                    properties.Color_B = state.colorB.GetColor4(src.Key(RandomTracks.Effect(EffectGameStatic.Index_ColorB), RandomFrame), ref themeMatrix).ToColor();
                     properties.Color_BySpeedRange = EffectGameStatic.Color_BySpeedRange_Default;
                     break;
                 default:
@@ -498,14 +515,14 @@ namespace BH.GamePlayer.Utils
                 properties.Color_Type != EffectRules.Color.Type_Default);
         }
         
-        private static void GetEffectScale(int frame, ref EffectProperties properties,
+        private static void GetEffectScale(ref EffectProperties properties,
             ref EffectScaleState state, in RandomSource src)
         {
             properties.Scale_Type = (byte)state.type;
             switch (state.type)
             {
                 case EffectScaleType.Value:
-                    properties.Scale_A = state.scaleA.GetFloat2(src.Key(RandomTracks.Effect(EffectGameStatic.Index_ScaleA), frame));
+                    properties.Scale_A = state.scaleA.GetFloat2(src.Key(RandomTracks.Effect(EffectGameStatic.Index_ScaleA), RandomFrame));
                     properties.Scale_B = EffectGameStatic.Scale_B_Default;
                     properties.Scale_BySpeedRange = EffectGameStatic.Scale_BySpeedRange_Default;
                     break;
@@ -517,12 +534,12 @@ namespace BH.GamePlayer.Utils
                 case EffectScaleType.CurvesBySpeed:
                     properties.Scale_A = EffectGameStatic.Scale_A_Default;
                     properties.Scale_B = EffectGameStatic.Scale_B_Default;
-                    properties.Scale_BySpeedRange = state.scaleA.GetFloat2(src.Key(RandomTracks.Effect(EffectGameStatic.Index_ScaleBySpeedRange), frame));
+                    properties.Scale_BySpeedRange = state.scaleA.GetFloat2(src.Key(RandomTracks.Effect(EffectGameStatic.Index_ScaleBySpeedRange), RandomFrame));
                     break;
                 case EffectScaleType.RandomUniform:
                 case EffectScaleType.RandomPerComponent:
-                    properties.Scale_A = state.scaleA.GetFloat2(src.Key(RandomTracks.Effect(EffectGameStatic.Index_ScaleA), frame));
-                    properties.Scale_B = state.scaleB.GetFloat2(src.Key(RandomTracks.Effect(EffectGameStatic.Index_ScaleB), frame));
+                    properties.Scale_A = state.scaleA.GetFloat2(src.Key(RandomTracks.Effect(EffectGameStatic.Index_ScaleA), RandomFrame));
+                    properties.Scale_B = state.scaleB.GetFloat2(src.Key(RandomTracks.Effect(EffectGameStatic.Index_ScaleB), RandomFrame));
                     properties.Scale_BySpeedRange = EffectGameStatic.Scale_BySpeedRange_Default;
                     break;
                 default:
@@ -546,14 +563,14 @@ namespace BH.GamePlayer.Utils
                 properties.Scale_BySpeedRange != EffectGameStatic.Scale_BySpeedRange_Default);
         }
         
-        private static void GetEffectAngle(int frame, ref EffectProperties properties,
+        private static void GetEffectAngle(ref EffectProperties properties,
             ref EffectAngleState state, in RandomSource src)
         {
             properties.Angle_Type = (byte)state.type;
             switch (state.type)
             {
                 case EffectAngleType.Value:
-                    properties.Angle_A = state.angleA.GetFloat(src.Key(RandomTracks.Effect(EffectGameStatic.Index_AngleA), frame));
+                    properties.Angle_A = state.angleA.GetFloat(src.Key(RandomTracks.Effect(EffectGameStatic.Index_AngleA), RandomFrame));
                     properties.Angle_B = EffectRules.Angle.B_Default;
                     properties.Angle_BySpeedRange = EffectGameStatic.Angle_BySpeedRange_Default;
                     break;
@@ -565,12 +582,12 @@ namespace BH.GamePlayer.Utils
                 case EffectAngleType.CurvesBySpeed:
                     properties.Angle_A = EffectRules.Angle.A_Default;
                     properties.Angle_B = EffectRules.Angle.B_Default;
-                    properties.Angle_BySpeedRange = state.speedRange.GetFloat2(src.Key(RandomTracks.Effect(EffectGameStatic.Index_AngleBySpeedRange), frame));
+                    properties.Angle_BySpeedRange = state.speedRange.GetFloat2(src.Key(RandomTracks.Effect(EffectGameStatic.Index_AngleBySpeedRange), RandomFrame));
                     break;
                 case EffectAngleType.RandomUniform:
                 case EffectAngleType.RandomPerComponent:
-                    properties.Angle_A = state.angleA.GetFloat(src.Key(RandomTracks.Effect(EffectGameStatic.Index_AngleA), frame));
-                    properties.Angle_B = state.angleB.GetFloat(src.Key(RandomTracks.Effect(EffectGameStatic.Index_AngleB), frame));
+                    properties.Angle_A = state.angleA.GetFloat(src.Key(RandomTracks.Effect(EffectGameStatic.Index_AngleA), RandomFrame));
+                    properties.Angle_B = state.angleB.GetFloat(src.Key(RandomTracks.Effect(EffectGameStatic.Index_AngleB), RandomFrame));
                     properties.Angle_BySpeedRange = EffectGameStatic.Angle_BySpeedRange_Default;
                     break;
                 default:

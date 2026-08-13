@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using BH.Services.GameEditor.Settings;
+using BH.Services.GameEditor.Utils;
 using BH.Services.GameEditor.Views;
 using BH.Services.Root.Models;
 using BH.Services.Shared;
@@ -12,7 +13,6 @@ using BH.SDK.Models.Primitives;
 using JetBrains.Annotations;
 using UniRx;
 using Unity.Collections;
-using Unity.Mathematics;
 using UnityEngine.UIElements;
 using VContainer.Unity;
 
@@ -53,8 +53,9 @@ namespace BH.Services.GameEditor.Services
         private readonly LevelSettingsView _levelSettingsView;
         private readonly EditorSettingsView _editorSettingsView;
 
+        private readonly VisualElement _mainPanel;
+        private readonly VisualElement _topPanel;
         private readonly VisualElement _containerPanel;
-        private readonly VisualElement _previewPanel;
 
         private Panel _leftPanel;
         private Panel _rightPanel;
@@ -114,8 +115,9 @@ namespace BH.Services.GameEditor.Services
             _levelSettingsView = levelSettingsView;
             _editorSettingsView = editorSettingsView;
 
+            _mainPanel = root.Q<VisualElement>("main-panel");
+            _topPanel = root.Q<VisualElement>("top-panel");
             _containerPanel = root.Q<VisualElement>("container-panel");
-            _previewPanel = root.Q<VisualElement>("preview-panel");
             _leftPanel = new Panel(root, "left-panel", "left-panel-open", "left-panel-open", "left-panel-close");
             _rightPanel = new Panel(root, "right-panel", "right-panel-open", "right-panel-open", "right-panel-close");
             _bottomPanel = new Panel(root, "bottom-panel", "bottom-panel-open", "bottom-panel-open", "bottom-panel-close");
@@ -244,24 +246,23 @@ namespace BH.Services.GameEditor.Services
             UpdatePanelSizes();
         }
 
+        // Shares go to flex-grow, never to width/height - see Utils/PanelLayoutMath's own note for
+        // why a percentage cannot be used at this nesting depth.
         private void UpdatePanelSizes()
         {
-            var inputPercentSize = new float2(100f, 100f);
-            if (_leftPanel.IsOpen) inputPercentSize.x -= _editorSettings.LeftWidthPercent;
-            if (_rightPanel.IsOpen) inputPercentSize.x -= _editorSettings.RightWidthPercent;
-            if (_bottomPanel.IsOpen) inputPercentSize.y -= _editorSettings.BottomHeightPercent;
+            var layout = PanelLayoutMath.Resolve(
+                _leftPanel.IsOpen ? _editorSettings.LeftWidthPercent : 0f,
+                _rightPanel.IsOpen ? _editorSettings.RightWidthPercent : 0f,
+                _bottomPanel.IsOpen ? _editorSettings.BottomHeightPercent : 0f);
 
-            if (_leftPanel.OnOpenPanel != null) _leftPanel.OnOpenPanel.style.width =
-                GetPercent(_leftPanel.IsOpen ? _editorSettings.LeftWidthPercent : 0f);
-            if (_rightPanel.OnOpenPanel != null) _rightPanel.OnOpenPanel.style.width =
-                GetPercent(_rightPanel.IsOpen ? _editorSettings.RightWidthPercent : 0f);
-            if (_bottomPanel.OnOpenPanel != null) _bottomPanel.OnOpenPanel.style.height =
-                GetPercent(_bottomPanel.IsOpen ? _editorSettings.BottomHeightPercent : 0f);
-            
-            _containerPanel.style.width = GetPercent(inputPercentSize.x);
-            _previewPanel.style.height = GetPercent(inputPercentSize.y);
+            if (_leftPanel.OnOpenPanel != null) _leftPanel.OnOpenPanel.style.flexGrow = layout.LeftWidth;
+            if (_rightPanel.OnOpenPanel != null) _rightPanel.OnOpenPanel.style.flexGrow = layout.RightWidth;
+            if (_bottomPanel.OnOpenPanel != null) _bottomPanel.OnOpenPanel.style.flexGrow = layout.BottomHeight;
+
+            _mainPanel.style.flexGrow = layout.MainWidth;
+            _topPanel.style.flexGrow = layout.TopHeight;
+            _containerPanel.style.flexGrow = layout.ContainerWidth;
         }
-        private static StyleLength GetPercent(float value) => new(new Length(value, LengthUnit.Percent));
 
         // ==================== Loop range ====================
 

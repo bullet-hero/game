@@ -177,15 +177,17 @@ empty keyframe collections are valid data, etc.) — this file only adds folder-
   for the 2 audio tracks), `LevelKeyOperationTypes`/`LevelKeyValueOperationTypes` (same, for the 25
   level-global event tracks — structural vs. in-place-value-edit respectively),
   `GeneratorFormBuilder`/`GeneratorTextService` (the generator system's UI half — see "Generators"
-  below), `ThemeDisplayUtils`
+  below), `PanelLayoutMath` (the editor panel frame's share math, and the whole reason
+  `EditorPanelsService`'s sizing is testable at all), `ThemeDisplayUtils`
   (`Exists(gameData, themeId)` checked against the runtime `GameData.LevelState.Themes.Matrices`;
   `TryGetName(...)` is a separate best-effort lookup against game-defined/user-defined resources — a
   theme can `Exist` without a resolvable name; a past bug gated existence on the name lookup, making
   every game-defined theme read as "not found" — don't reintroduce that coupling), `UIFocusUtils`
   (guards raw InputSystem shortcuts like Delete/Space from firing while a text field has focus).
 - **Tests/** — `Services.GameEditor.Tests.asmdef`, `Shared.Tests`-style EditMode tests for this
-  assembly's non-Unity-touching types: `KeyIdTests` and `GizmosMathTests` (every
-  `WorldDeltaTo*` conversion against rotated/scaled parents, plus the snap helpers). Per root
+  assembly's non-Unity-touching types: `KeyIdTests`, `GizmosMathTests` (every
+  `WorldDeltaTo*` conversion against rotated/scaled parents, plus the snap helpers) and
+  `PanelLayoutMathTests` (the panel frame's share math, including the left-panel rescale). Per root
   CLAUDE.md's Testing section, `Models`/`Utils` stay the highest-value target here — `AngleUnits`,
   `KeyTrackModificationPaths` and `TimelineRulerMath` are the obvious next candidates.
 
@@ -213,7 +215,17 @@ empty keyframe collections are valid data, etc.) — this file only adds folder-
   "Frame capacities".
 - `EditorPanelsService` — single source of truth for left/right/bottom panel open state + which tab
   each is on + whether the two full-screen settings screens are up; also computes `PlayData`'s
-  loop range (local-object loop vs. whole-level loop) every tick.
+  loop range (local-object loop vs. whole-level loop) every tick. The panel frame it sizes is
+  **nested, not a flat row**: `container` is `[main-panel, right-panel]`, `main-panel` is
+  `[top-panel, bottom-panel]`, `top-panel` is `[left-panel, container-panel]` — so the bottom panel
+  runs under the left one and is narrowed only by the right one, while the left one is shortened by
+  the bottom one. The share math is `Utils/PanelLayoutMath`; this service only assigns the results,
+  and it assigns them to **`style.flexGrow`, never to `style.width`/`style.height`** — every element
+  in the frame is authored `flex-basis: 0` / `min-width: 0` / `min-height: 0` so the ratios are the
+  only thing sizing it. Read that file's header comment before touching either side: it covers the
+  left panel's rescale and, more importantly, why a percentage cannot be used here (two flex levels
+  deep it stops resolving, `bottom-panel` falls back to its content height, and the timelines
+  silently draw nothing while their tab headers, buttons and scrollbars all still look fine).
 - `DeleteSelectionService` — routes the global Delete keybinding: selected keyframes take priority
   over the selected object(s) that own them.
 - `PrefabModeService` — enters/exits **Prefab Mode**: editing a `Prefab` template's content through

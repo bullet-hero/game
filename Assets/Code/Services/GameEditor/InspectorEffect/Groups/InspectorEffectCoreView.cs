@@ -205,7 +205,8 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
         {
             if (!IsBind || !TryGetEffectData(out var effectData) || textureResourceId == effectData.Core.TextureResourceId) return;
 
-            var uv = _registryManager.Textures.Indexes.TryGetValue(textureResourceId, out var entry) ? entry.UV : default;
+            // Full cell when the texture never loaded - a zero rect would sample nothing at all.
+            _registryManager.Textures.TryGetTextureUV(textureResourceId, out var uv);
 
             // Bespoke LevelEditorOperation (not EditEffectResourceOperation<TValue>, see its own
             // comment) - no ApplyTo to reuse, so deferred mode just writes both fields on the draft

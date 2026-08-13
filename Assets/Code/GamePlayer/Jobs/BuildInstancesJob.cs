@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using BH.Core.Models;
 using BH.Core.Models.Groups;
 using BH.Core.Models.Primitives;
@@ -157,7 +157,7 @@ namespace BH.GamePlayer.Jobs
 
                     var clrSlice = ShapeInstances.ColorStates.GetSlice(id);
                     var uvSlice = ShapeInstances.UVStates.GetSlice(id);
-                    var defaultUV = ShapeInstances.ResourceId2DefaultUV[textureId];
+                    var defaultUV = GetDefaultUV(ShapeInstances, textureId);
 
                     ColliderIds[shapeIndex] = colliderId;
                     MaterialIds[shapeIndex] = GetMaterialId(ShapeInstances, id, textureId);
@@ -197,13 +197,18 @@ namespace BH.GamePlayer.Jobs
                     var localTime = effectInstance.UseSpawnRealTime
                         ? FrameUtils.ToLocalTime(FrameData.TimeData.Time, effectInstance.SpawnRealTime) // for inframe
                         : FrameUtils.ToLocalTime(FrameData.Time, instance.startTime); // for default
-                    var data = new EffectControlData(localTime, effectState.config, src, stateVersion,
-                        effectInstance.EffectId);
                     FrameRules.AssertTime(localTime);
-                    
-                    EffectMath.GetEffect(FrameData.Frame, ref effectState,
-                        src, ref themeThemeRef, out var properties);
-                    
+
+                    EffectMath.GetEffect(ref effectState, src, ref themeThemeRef, out var properties);
+
+                    // Properties first: the control data carries this frame's resolved lifetime and
+                    // loop flag, which is what lets EffectTimeData bound a replay by how long a
+                    // particle can live instead of by how far the playhead has travelled.
+                    var data = new EffectControlData(localTime, effectState.config, src, stateVersion,
+                        effectInstance.EffectId,
+                        math.max(properties.Core_LifetimeBounds.x, properties.Core_LifetimeBounds.y),
+                        properties.Core_Loop);
+
                     EffectData[effectIndex] = data;
                     EffectProperties[effectIndex] = properties;
                     EffectRenders[effectIndex] = properties.Core_Render;
@@ -289,9 +294,26 @@ namespace BH.GamePlayer.Jobs
             TextureResourceId textureId)
         {
             var opaque = shapeInstances.Shaders.TryGetValue(objectId, out var isOpaque) && isOpaque;
-            return opaque && shapeInstances.ResourceId2MaterialIdOpaque.TryGetValue(textureId, out var opaqueMaterialId)
-                ? opaqueMaterialId
-                : shapeInstances.ResourceId2MaterialId[textureId];
+            if (opaque && shapeInstances.ResourceId2MaterialIdOpaque.TryGetValue(textureId, out var opaqueMaterialId))
+                return opaqueMaterialId;
+            if (shapeInstances.ResourceId2MaterialId.TryGetValue(textureId, out var materialId))
+                return materialId;
+
+            // The texture itself never registered - its file failed to load, and RegistryManager
+            // keeps the level open without it. The Null texture is registered unconditionally
+            // (AddGameDefined), so the object draws its shape untextured instead of taking the frame
+            // down with it from inside a job, where nothing can be caught or logged.
+            return shapeInstances.ResourceId2MaterialId.TryGetValue(TextureResourceId.Null, out var nullMaterialId)
+                ? nullMaterialId
+                : 0;
+        }
+
+        /// <summary> The texture's own UV rect, i.e. what an object with no UV track of its own
+        /// draws. A texture that failed to load has none, and the full cell is what the Null texture
+        /// carries anyway. </summary>
+        public static float4 GetDefaultUV(in ShapeInstancesGroup shapeInstances, TextureResourceId textureId)
+        {
+            return shapeInstances.ResourceId2DefaultUV.TryGetValue(textureId, out var uv) ? uv : defaults.uv;
         }
     }
 }

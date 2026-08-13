@@ -66,7 +66,10 @@ namespace BH.Core.Models.States
             // ParticleTextureIndex = value.textureResourceId >= 0 ? value.textureResourceId
                 // : settings.TexturePresets.Count - value.textureResourceId - 1;
             textureResourceId = value.TextureResourceId;
-            textureResourceUV = registry.GetTextureUV(textureResourceId);
+            // An effect pointing at a texture that failed to load keeps its id and falls back to the
+            // full cell - the particle simply draws untextured, same as the object path does.
+            registry.TryGetTextureUV(textureResourceId, out var uv);
+            textureResourceUV = uv;
         }
     }
 }
