@@ -74,6 +74,29 @@ namespace BH.Core.Tests
             Assert.IsFalse(group.Shaders[shape.ObjectId]);
         }
 
+        // What a create operation actually produces: no colour keyframes (empty = defaults = alpha
+        // 1), no UV track, and no texture at all - nothing in that object can be translucent, so it
+        // belongs on the opaque path from the first frame. Registering Null as opaque mirrors
+        // production exactly: the "no image" entry is registered like any other texture and
+        // IsFormatOpaque answers true for a texture that does not exist.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void AddDefault_FreshlyCreatedObject_IsOpaque()
+        {
+            using var group = MakeGroup(textureOpaque: true);
+            group.ResourceId2TextureOpaque.Add(TextureResourceId.Null, true);
+            using var themes = MakeThemes();
+            var shape = new ShapeObject { ObjectId = new ObjectId(1) };
+
+            Assert.AreEqual(TextureResourceId.Null, shape.TextureResourceId); // the SDK default this rests on
+
+            group.AddDefault(shape, Framerate, themes);
+
+            Assert.IsTrue(group.Shaders[shape.ObjectId]);
+        }
+
         // The whole point of the hybrid invalidation: an edit lands on the model and the cache has
         // to follow, without a level reload.
         [Test]

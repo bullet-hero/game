@@ -1,0 +1,48 @@
+/* Frame Hierarchy. Referenced by BOTH `Utils/FrameHierarchyButton.uxml` (one row) and
+   `Editor/EditorScreen.uxml` (the TreeView those rows live in) - the row is its own `.uxml`, and the
+   tree that hosts it is not, so neither file can carry all of these on its own. */
+
+/* The per-row Active checkbox. Shares toggle1's colours and keeps its own geometry: 30% off the
+   shared checkmark (32px -> 22px), so a row of them reads as a column of marks rather than a column
+   of boxes, and centred in its own fixed-width slot instead of sitting wherever the toggle's input
+   row leaves it. */
+.hierarchy-active-toggle.toggle1 {
+    min-height: 0;
+    width: 34px;
+    flex-shrink: 0;
+    flex-grow: 0;
+    align-self: center;
+    justify-content: center;
+    margin: 0 4px 0 2px;
+    padding: 0;
+}
+.hierarchy-active-toggle.toggle1 > .unity-toggle__input {
+    flex-grow: 1;
+    justify-content: center;
+    align-items: center;
+}
+.hierarchy-active-toggle.toggle1 > .unity-toggle__input > .unity-toggle__checkmark {
+    width: 22px;
+    height: 22px;
+    margin: 0;
+}
+
+/* A hierarchy row is mostly text, and the theme's saturated selection blue wins the contrast fight
+   against it - so selection is a grey one shade off the row instead, present enough to locate and
+   quiet enough to read through. */
+#frame-hierarchy-tree .unity-collection-view__item--selected,
+#frame-hierarchy-tree .unity-collection-view__item--selected:hover,
+#frame-hierarchy-tree .unity-collection-view__item--selected:focus {
+    background-color: var(--color-btn-background-hovered);
+}
+#frame-hierarchy-tree .unity-collection-view__item:hover {
+    background-color: var(--color-background-hovered);
+}
+
+/* The expand arrow belongs to the label it precedes, so it takes the label's colour rather than the
+   theme's own. Its toggle is not a checkbox - the box and border toggle1 draws are wrong here. */
+#frame-hierarchy-tree .unity-tree-view__item-toggle > .unity-toggle__input > .unity-toggle__checkmark {
+    background-color: rgba(0, 0, 0, 0);
+    border-width: 0;
+    -unity-background-image-tint-color: var(--color-foreground1);
+}

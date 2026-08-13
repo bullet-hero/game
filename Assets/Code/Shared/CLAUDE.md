@@ -155,7 +155,9 @@ trivial.
 - **`NativeCollectionsExtensions.cs`** — `NativeArray<T>.Fill(value)`, and `GetUnsafeRef`/
   `GetUnsafeReadOnlyRef` to get a `ref T`/`ref readonly T` directly out of a `NativeReference<T>`
   instead of round-tripping through `.Value`.
-- **`UIElementsExtensions.cs`** — `IDisposable`-returning `SubscribeCallback`/`SubscribeValueChanged`
+- **`UIElementsExtensions.cs`** — also `ClearGroupTransform`/`ClearGroupTransforms`, the one-line fix
+  behind every ScrollView in the project clipping at all (read its own comment; `Services.Root`'s
+  `PanelClipFix` is what applies it per screen). Plus `IDisposable`-returning `SubscribeCallback`/`SubscribeValueChanged`
   wrappers around UI Toolkit's `RegisterCallback`/`Scroller.valueChanged` (UniRx `Disposable.Create`
   for the unsubscribe) — the standard way `Services.*` views wire up UI Toolkit events so they can be
   disposed alongside everything else, instead of raw `+=`/`-=` pairs. Also `Scroller.GetProgress()`

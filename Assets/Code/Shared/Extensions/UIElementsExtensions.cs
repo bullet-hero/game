@@ -62,6 +62,56 @@ namespace BH.Shared.Extensions
             return Disposable.Create(() => handler.UnregisterCallback(callback, useTrickleDown));
         }
         
+        // A per-element display check is NOT a substitute for this one: UI Toolkit resolves
+        // display:none by skipping the whole subtree, so a hidden ancestor leaves every descendant's
+        // own resolvedStyle.display at Flex and its layout at whatever it was before it went hidden.
+        // Reading either of those on the element itself therefore reports "visible" for a subtree
+        // that is not being laid out at all - which is exactly the case per-frame work wants to skip.
+
+        /// <summary>
+        /// True when this element and every one of its ancestors is displayed (nothing in the chain
+        /// sits at display:none), i.e. this subtree is actually being laid out. Says nothing about
+        /// panel attachment - check <c>panel != null</c> separately when that matters.
+        /// </summary>
+        public static bool IsDisplayedInHierarchy(this VisualElement element)
+        {
+            if (element == null) return false;
+
+            for (var current = element; current != null; current = current.hierarchy.parent)
+                if (current.resolvedStyle.display == DisplayStyle.None) return false;
+            return true;
+        }
+
+        // UI Toolkit cannot scissor-clip across a group transform, so a ScrollView's own clip falls
+        // back to a STENCIL mask - and off Renderer2D that mask does not work: the content is laid
+        // out, hit-testable and correctly positioned, and either never appears or is never clipped,
+        // with nothing logged either way. Every symptom of it looks like a layout bug (a panel's
+        // content drawn over the tab bar above it, a settings list spilling under the buttons below
+        // it, an open dropdown showing no text) and none of them are.
+        //
+        // ScrollView tags its OWN contentContainer with GroupTransform, in its constructor. That
+        // element exists in no `.uxml`, and `usage-hints` is an element attribute rather than a USS
+        // property, so no selector reaches it either - clearing the hint in code is the only way.
+        // Nothing depends on it for correctness; it is a scroll-performance optimization, and
+        // dropping it puts the clip back on the scissor path, which needs no stencil and is
+        // therefore independent of whichever renderer the project ships with.
+
+        /// <summary> Puts this ScrollView's clipping back on the scissor path. </summary>
+        public static void ClearGroupTransform(this ScrollView view)
+        {
+            if (view?.contentContainer == null) return;
+            view.contentContainer.usageHints &= ~UsageHints.GroupTransform;
+        }
+
+        /// <summary> The same, for every ScrollView in a subtree (this element included). Safe to
+        /// re-run: clearing an already-cleared hint is a no-op. </summary>
+        public static void ClearGroupTransforms(this VisualElement root)
+        {
+            if (root == null) return;
+            if (root is ScrollView self) self.ClearGroupTransform();
+            root.Query<ScrollView>().ForEach(view => view.ClearGroupTransform());
+        }
+
         public static float GetProgress(this Scroller scroller)
             => math.unlerp(scroller.lowValue, scroller.highValue, scroller.value);
         

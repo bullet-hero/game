@@ -178,7 +178,8 @@ empty keyframe collections are valid data, etc.) — this file only adds folder-
   level-global event tracks — structural vs. in-place-value-edit respectively),
   `GeneratorFormBuilder`/`GeneratorTextService` (the generator system's UI half — see "Generators"
   below), `PanelLayoutMath` (the editor panel frame's share math, and the whole reason
-  `EditorPanelsService`'s sizing is testable at all), `ThemeDisplayUtils`
+  `EditorPanelsService`'s sizing is testable at all), `PanelTabMath` (its counterpart for which tab
+  survives a tab going unavailable — see the tab-visibility note under `EditorPanelsService`), `ThemeDisplayUtils`
   (`Exists(gameData, themeId)` checked against the runtime `GameData.LevelState.Themes.Matrices`;
   `TryGetName(...)` is a separate best-effort lookup against game-defined/user-defined resources — a
   theme can `Exist` without a resolvable name; a past bug gated existence on the name lookup, making
@@ -215,7 +216,16 @@ empty keyframe collections are valid data, etc.) — this file only adds folder-
   "Frame capacities".
 - `EditorPanelsService` — single source of truth for left/right/bottom panel open state + which tab
   each is on + whether the two full-screen settings screens are up; also computes `PlayData`'s
-  loop range (local-object loop vs. whole-level loop) every tick. The panel frame it sizes is
+  loop range (local-object loop vs. whole-level loop) every tick.
+  **A right-panel tab is hidden while its own placeholder is showing** (`UpdateRightTabAvailability`,
+  polled with the rest): the five inspector tabs are empty independently and often all at once, and a
+  tab that costs a click to discover it has nothing is worse than no tab. The condition is read off
+  each tab's placeholder element rather than re-derived, so the tab and its content can never
+  disagree — the owning view stays the only thing that decides. All five empty hides the `TabView`
+  itself behind one "No inspectors" (`right-panel-placeholder`), and a selection that empties the
+  *current* tab moves it to the first tab that has something. Tab headers are reached by USS class
+  (`unity-tab__header`) since a `Tab`'s header is not inside the `Tab`; a count mismatch there logs
+  once and leaves every tab visible rather than guessing. The panel frame it sizes is
   **nested, not a flat row**: `container` is `[main-panel, right-panel]`, `main-panel` is
   `[top-panel, bottom-panel]`, `top-panel` is `[left-panel, container-panel]` — so the bottom panel
   runs under the left one and is narrowed only by the right one, while the left one is shortened by
@@ -444,10 +454,14 @@ adding a generator means adding a class in the SDK and nothing at all here.
 - **Contextual pickers** (`Inspector/Contextual/*`) all share one shape: `Open(current, Action<T>
   onPicked)` populates a grid/list and shows the view; `Pick(value)` hides first, then invokes the
   callback once; Cancel/Close just hide with no callback. Copy this shape for any new picker.
-  `ShapeSelectorView`/`AudioSelectorView` add an opt-in `allowNone` that reveals a "None" button
+  `ShapeSelectorView`/`TextureSelectorView`/`AudioSelectorView` add an opt-in `allowNone` that
+  reveals a "None" button
   picking `Null` — **the caller decides, and it defaults to off**, because whether Null is legal is a
   property of the *field*, not of the picker: `ShapeObject.ColliderId` and a spawning generator's
-  `Collider` treat Null as decoration, and a generator's clip parameter as "nothing to visualize",
+  `Collider` treat Null as decoration, `ShapeObject.ShapeId` Null is an invisible hitbox and
+  `ShapeObject.TextureResourceId` Null is the *default* (an untextured shape — the SDK dropped that
+  field's `[RuleIPrimitiveIntNotNull]` for it), and a generator's clip parameter reads Null as
+  "nothing to visualize",
   but `LevelTrack.AudioResourceId` carries `[RuleIPrimitiveIntNotNull]`, so `InspectorAudioView`
   leaves it off.
 - **`OperationPool.Get<TOp>()` + `Init(...)` + `LevelEditor.Execute(op, gameData)`** is the only way
@@ -488,6 +502,33 @@ adding a generator means adding a class in the SDK and nothing at all here.
   behind an explicit "did scale/data actually change" check for the same reason (see any
   `Drawers/*.cs` `Draw()` method for the pattern: pool `Rent`/`Release` by a `_needed` vs `_active`
   diff, then position every needed element every `Draw`).
+- **Moving the playhead is `MarkArrowDirty`, not `MarkDirty`.** A full `BaseTimelineView.Redraw`
+  queries the segment tree and walks every drawer's pool, and a pool `Rent`/`Release` flips
+  `display`, which invalidates the whole timeline's layout — for a cursor that moves on *every*
+  changed frame (scrub, playback) across all four timelines. No drawer other than `TimeArrowDrawer`
+  reads the current frame, so `MarkArrowDirty` redraws that one alone; a `MarkDirty` arriving
+  afterwards upgrades the already-scheduled pass to a full one (never the reverse).
+- **Per-frame UI work is gated on real visibility, and "real" means the ancestor chain.** A
+  collapsed panel or an unselected tab keeps ticking a view's scheduled items and its VContainer
+  `Tick`, while a hidden subtree's own layout stays frozen — so `resolvedStyle.display` *on the
+  element itself* still reads `Flex`. Use `Shared`'s `VisualElement.IsDisplayedInHierarchy()`.
+  Nothing notifies an element that an ancestor became visible again (a restored layout identical to
+  the frozen one fires no `GeometryChangedEvent`), so a skipped update records a debt and a cheap
+  parent-chain poll repays it — see `BaseTimelineView.CheckBecameVisible` /
+  `FrameHierarchyView.CheckBecameVisible`.
+- **`FrameHierarchyView` rebuilds on a composition signature, not on every simulated frame.** Its
+  `SetRootItems` + `RefreshItems` rebinds every visible row, and each rebind writes a `Label`'s text,
+  so the cost lands in UI Toolkit layout + text shaping rather than in anything the view appears to
+  do. `ComputeFrameSignature` fingerprints exactly what the tree is built from (ids, types,
+  parenting, the inframe filter); anything else a row shows (the `Active` checkbox, and object names once they
+  stop being derived from the id) is invisible to it and is covered by the `LevelEditor.AnyApplied` /
+  `PlayerService.LevelInitialized` subscriptions that invalidate it outright. Extend both together.
+- **The hierarchy's own styling lives in `UXML/Utils/FrameHierarchyStyle.uss`**, referenced by BOTH
+  `FrameHierarchyButton.uxml` (one row: the Active checkbox's size and centring) and
+  `EditorScreen.uxml` (the `TreeView` those rows sit in: the muted grey selection, the label-coloured
+  expand arrow). Neither file can carry all of it — the row is its own `.uxml` and the tree is not —
+  which is why it is a shared sheet rather than a per-screen one. Per root CLAUDE.md's Rule 6, a new
+  sibling sheet is how this folder gets styling `Style.uss` doesn't cover; don't edit the shared one.
 - **Generic keyframe value tracks** (Position/Rotation/Scale/Size/Anchors/Pivot/FontSize) all
   subclass `InspectorKeyValueTrackView<TValue, TKeyframe, TValueViewImpl>` — only implement
   `GetKeyframes`/`ExtractValue`/`BuildKeyframe`. Color and UV are hand-rolled

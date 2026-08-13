@@ -639,9 +639,12 @@
     font-size: var(--size-text-min);
     min-height: var(--size-dropdown-min-height);
 }
+/* The hovered row paints the SELECTION blue, not --color-foreground1: the item's own text is
+   --color-foreground1, so a background of the same variable made the row under the cursor read as
+   empty - and a menu opens right under the cursor, so that is the first row an author sees. */
 .unity-base-dropdown:hover .unity-base-dropdown__item:hover {
     transition-duration: var(--transition-duration);
-    background-color: var(--color-foreground1);
+    background-color: var(--color-background-checked);
 }
 
 .unity-base-dropdown .unity-base-dropdown__checkmark {

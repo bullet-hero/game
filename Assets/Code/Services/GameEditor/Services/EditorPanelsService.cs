@@ -6,6 +6,7 @@ using BH.Services.GameEditor.Views;
 using BH.Services.Root.Models;
 using BH.Services.Shared;
 using BH.Shared.Extensions;
+using BH.Shared.Logging;
 using BH.SDK.Models.Audio;
 using BH.SDK.Models.Interfaces;
 using BH.SDK.Models.Objects;
@@ -64,6 +65,20 @@ namespace BH.Services.GameEditor.Services
         private readonly TabView _leftTabView;
         private readonly TabView _rightTabView;
         private readonly TabView _bottomTabView;
+
+        // A right-panel tab is available exactly when its own placeholder is hidden - the tab's owning
+        // view already decides that, and asking it here keeps ONE condition per tab instead of a
+        // second copy of "is there anything to inspect" that can disagree with what the tab shows.
+        // Index-aligned with RightPanelTab, which is also the TabView's own index space.
+        private readonly VisualElement[] _rightTabPlaceholders;
+        private readonly VisualElement _rightPanelPlaceholder;
+
+        // A Tab's header lives in the TabView's header container, not inside the Tab, so it can only
+        // be reached by its USS class. Resolved once, and if the count doesn't match the tabs (a
+        // future UI Toolkit renaming this class), the feature turns itself off instead of guessing.
+        private const string TabHeaderClass = "unity-tab__header";
+        private VisualElement[] _rightTabHeaders;
+        private bool[] _rightTabAvailable;
 
         private readonly CompositeDisposable _disposables = new(8);
 
@@ -125,6 +140,17 @@ namespace BH.Services.GameEditor.Services
             _leftTabView = root.Q<TabView>("left-panel-tabview");
             _rightTabView = root.Q<TabView>("right-panel-tabview");
             _bottomTabView = root.Q<TabView>("bottom-panel-tabview");
+
+            _rightTabPlaceholders = new[]
+            {
+                root.Q<VisualElement>("inspector-object-placeholder"), // Object
+                root.Q<VisualElement>("keyframe-placeholder"),         // Keyframe
+                root.Q<VisualElement>("effect-placeholder"),           // Effect
+                root.Q<VisualElement>("audio-placeholder"),            // Audio
+                root.Q<VisualElement>("prefab-mode-placeholder"),      // Prefab
+            };
+            _rightPanelPlaceholder = root.Q<VisualElement>("right-panel-placeholder");
+            _rightTabAvailable = new bool[_rightTabPlaceholders.Length];
         }
 
         public void Initialize()
@@ -140,6 +166,7 @@ namespace BH.Services.GameEditor.Services
             _rightPanel.SetClose();
             _bottomPanel.SetClose();
             UpdatePanelSizes();
+            PanelsMinimized.Value = true; // the editor opens with everything closed - say so
             
             _objectSelection.OnAdd.Subscribe(OnObjectSelectionAdd).AddTo(_disposables);
             _objectSelection.OnRemove.Subscribe(id => _knownSelectedObjects.Remove(id)).AddTo(_disposables);
@@ -180,6 +207,8 @@ namespace BH.Services.GameEditor.Services
             RightPanelOpen.Value = _rightPanel.IsOpen;
             BottomPanelOpen.Value = _bottomPanel.IsOpen;
 
+            UpdateRightTabAvailability(); // may move the selection, so it runs before RightTab is read
+
             LeftTab.Value = (LeftPanelTab)_leftTabView.selectedTabIndex;
             RightTab.Value = (RightPanelTab)_rightTabView.selectedTabIndex;
             BottomTab.Value = (BottomPanelTab)_bottomTabView.selectedTabIndex;
@@ -203,10 +232,15 @@ namespace BH.Services.GameEditor.Services
 
         // ==================== Minimize all ====================
 
+        // Which way the button goes is read off the PANELS, not off the flag: the editor opens with
+        // all three closed, so a flag starting at "not minimized" spent the first press minimizing
+        // what was already minimized - visibly nothing, and only the second press did anything. The
+        // same mismatch appears whenever the author closes the last panel by hand.
         public void ToggleMinimizeAllPanels()
         {
-            if (PanelsMinimized.Value) RestoreAllPanels();
-            else MinimizeAllPanels();
+            var anyOpen = _leftPanel.IsOpen || _rightPanel.IsOpen || _bottomPanel.IsOpen;
+            if (anyOpen) MinimizeAllPanels();
+            else RestoreAllPanels();
         }
 
         private void MinimizeAllPanels()
@@ -244,6 +278,65 @@ namespace BH.Services.GameEditor.Services
             if (panel.IsOpen) return;
             panel.SetOpen();
             UpdatePanelSizes();
+        }
+
+        // A tab whose content is a placeholder is worse than no tab: it costs a click to find out
+        // there is nothing there, and every one of the five can be empty at once. So the header goes
+        // away with the content, and a panel with nothing to inspect says so once instead of five
+        // times. Polled with the rest of this service's state - the placeholders are written by five
+        // independent views and none of them announces it.
+        private void UpdateRightTabAvailability()
+        {
+            var headers = GetRightTabHeaders();
+            if (headers == null) return;
+
+            for (var i = 0; i < headers.Length; i++)
+            {
+                _rightTabAvailable[i] = IsTabAvailable(_rightTabPlaceholders[i]);
+                headers[i].style.display = _rightTabAvailable[i] ? DisplayStyle.Flex : DisplayStyle.None;
+            }
+
+            // The selected tab going unavailable is the ordinary case (deselecting an object), not an
+            // edge one - land on the first tab that has something rather than on a hidden header.
+            var target = PanelTabMath.ResolveSelection(_rightTabAvailable, _rightTabView.selectedTabIndex);
+            var anyAvailable = target >= 0;
+
+            _rightTabView.style.display = anyAvailable ? DisplayStyle.Flex : DisplayStyle.None;
+            if (_rightPanelPlaceholder != null)
+                _rightPanelPlaceholder.style.display = anyAvailable ? DisplayStyle.None : DisplayStyle.Flex;
+
+            if (anyAvailable && target != _rightTabView.selectedTabIndex)
+                _rightTabView.selectedTabIndex = target;
+        }
+
+        // The INLINE display, not the resolved one: an unselected tab is itself display:none, and UI
+        // Toolkit stops resolving a hidden subtree, so its placeholder's resolvedStyle is whatever it
+        // was when the tab was last visible. Every placeholder carries an inline value from the
+        // moment the UXML loads, so there is nothing to fall back to.
+        private static bool IsTabAvailable(VisualElement placeholder)
+            => placeholder == null || placeholder.style.display.value == DisplayStyle.None;
+
+        private VisualElement[] GetRightTabHeaders()
+        {
+            if (_rightTabHeaders != null)
+                return _rightTabHeaders.Length > 0 ? _rightTabHeaders : null;
+
+            var headers = _rightTabView.Query<VisualElement>(className: TabHeaderClass).ToList();
+            if (headers.Count != _rightTabPlaceholders.Length)
+            {
+                // Retried rather than given up on until the TabView is on a panel: a tree that has
+                // not been attached yet is not the same answer as a class that no longer exists.
+                if (_rightTabView.panel == null) return null;
+
+                BHLogger.LogWarning<EditorPanelsService>($"Right panel tab headers not resolved " +
+                    $"(found {headers.Count}, expected {_rightTabPlaceholders.Length}) - " +
+                    $"every tab stays visible");
+                _rightTabHeaders = Array.Empty<VisualElement>();
+                return null;
+            }
+
+            _rightTabHeaders = headers.ToArray();
+            return _rightTabHeaders;
         }
 
         // Shares go to flex-grow, never to width/height - see Utils/PanelLayoutMath's own note for

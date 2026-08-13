@@ -116,6 +116,7 @@ namespace BH.Services.GameEditor.Timelines
             base.DisposeImpl();
 
             StopFocusMarkerFollow();
+            StopHiddenRetry();
 
             for (var i = 0; i < _drawers.Count; i++)
                 _drawers[i].Dispose();
@@ -712,6 +713,13 @@ namespace BH.Services.GameEditor.Timelines
 
         private readonly List<ITimelineDrawer> _drawers = new();
         private bool _redrawScheduled;
+        private bool _redrawArrowOnly;
+        private bool _redrawMissed;
+        private IVisualElementScheduledItem _hiddenRetry;
+
+        /// <summary> How often a timeline that skipped a redraw while hidden re-checks whether it
+        /// became visible again. Only walks the parent chain - no layout, no drawing. </summary>
+        private const long HiddenRetryIntervalMs = 200;
 
         /// <summary>
         /// Регистрирует отрисовщик. Инициализация происходит сразу (drawer создаёт
@@ -733,22 +741,62 @@ namespace BH.Services.GameEditor.Timelines
         /// </summary>
         public void MarkDirty()
         {
+            _redrawArrowOnly = false; // повышаем уже запланированную отрисовку маркера до полной
             if (_redrawScheduled) return;
             _redrawScheduled = true;
             Root.schedule.Execute(ExecuteScheduledRedraw);
         }
 
-        private void ExecuteScheduledRedraw()
+        // Отделено от MarkDirty не ради микрооптимизации: курсор двигается на КАЖДОМ изменении
+        // кадра (драг маркера, проигрывание), а полный Redraw — это Query по дереву отрезков плюс
+        // проход пулов ВСЕХ дроверов, включая перевод элементов в display:none/flex, который
+        // инвалидирует layout всей таймлайны. Ни один дровер, кроме самого маркера, от текущего
+        // кадра не зависит, поэтому такая перерисовка была чистой потерей.
+
+        /// <summary>
+        /// Инвалидация ТОЛЬКО курсора времени. Схлопывается с полной инвалидацией так же, как
+        /// MarkDirty схлопывается сама с собой: пришедший следом MarkDirty повышает запланированную
+        /// отрисовку до полной, обратное повышение невозможно.
+        /// </summary>
+        public void MarkArrowDirty()
         {
-            _redrawScheduled = false;
-            Redraw();
+            if (_redrawScheduled) return; // полная (или такая же) отрисовка уже запланирована — она нарисует и маркер
+            _redrawScheduled = true;
+            _redrawArrowOnly = true;
+            Root.schedule.Execute(ExecuteScheduledRedraw);
         }
 
-        private void Redraw()
+        private void ExecuteScheduledRedraw()
         {
+            var arrowOnly = _redrawArrowOnly;
+            _redrawScheduled = false;
+            _redrawArrowOnly = false;
+            Redraw(arrowOnly);
+        }
+
+        private void Redraw(bool arrowOnly)
+        {
+            // A collapsed panel / unselected tab keeps ticking this view's scheduled items, and a
+            // hidden subtree's own layout values stay frozen at whatever they were - so the work
+            // would be done against stale geometry and thrown away. Nothing tells a VisualElement
+            // "an ancestor became visible again", hence the cheap parent-chain poll below rather
+            // than a GeometryChangedEvent (which does not fire when the restored layout matches
+            // the frozen one).
+            if (!Root.IsDisplayedInHierarchy())
+            {
+                _redrawMissed = true;
+                StartHiddenRetry();
+                return;
+            }
+
             var viewportLayout = _view.contentViewport.layout;
             if (float.IsNaN(viewportLayout.width) || float.IsNaN(viewportLayout.height))
                 return; // layout ещё не рассчитан — дождёмся GeometryChangedEvent
+
+            // Долг полной отрисовки, накопленный в скрытом состоянии, старше любой отрисовки
+            // маркера: та рисует подмножество, поэтому погасить им долг нельзя.
+            if (_redrawMissed) arrowOnly = false;
+            _redrawMissed = false;
 
             var context = new TimelineDrawContext(
                 new float2(_view.horizontalScroller.value, _view.verticalScroller.value),
@@ -756,8 +804,34 @@ namespace BH.Services.GameEditor.Timelines
                 _sizeDelta * _scale,
                 _scale);
 
+            if (arrowOnly)
+            {
+                _timeArrow?.Draw(in context);
+                return;
+            }
+
             for (var i = 0; i < _drawers.Count; i++)
                 _drawers[i].Draw(in context);
+        }
+
+        private void StartHiddenRetry()
+        {
+            if (_hiddenRetry != null) return;
+            _hiddenRetry = Root.schedule.Execute(CheckBecameVisible).Every(HiddenRetryIntervalMs);
+        }
+        private void StopHiddenRetry()
+        {
+            _hiddenRetry?.Pause();
+            _hiddenRetry = null;
+        }
+        private void CheckBecameVisible()
+        {
+            if (!Root.IsDisplayedInHierarchy()) return;
+
+            StopHiddenRetry();
+            if (!_redrawMissed) return;
+            _redrawMissed = false;
+            MarkDirty();
         }
 
         private void OnViewportGeometryChanged(GeometryChangedEvent e)
@@ -819,22 +893,13 @@ namespace BH.Services.GameEditor.Timelines
         /// <summary> То же самое, но для _containerVertical (панель дорожек). </summary>
         public VisualElement CreateVerticalLayer(string layerName = null) => CreateLayer(_containerVertical, layerName);
 
-        // UI Toolkit cannot scissor-clip across a group transform, so a ScrollView's own clip falls
-        // back to a STENCIL mask - and under URP's UniversalRenderer that mask discards everything
-        // inside it, silently. The whole timeline stays laid out, hit-testable and correctly
-        // positioned, and simply never appears: no exception, no warning, nothing in the console.
-        // Renderer2D was unaffected, which is why this only surfaced once the pipeline moved off it
-        // (and why setting the viewport's overflow to Visible "fixes" it - at the cost of the
-        // content spilling over its neighbours, so that is a diagnosis, not an option).
-        //
-        // ScrollView tags its OWN contentContainer with GroupTransform, in its constructor. That
-        // element exists in no `.uxml`, and `usage-hints` is an element attribute rather than a USS
-        // property, so no selector reaches it either - this is the only place the hint can be
-        // cleared. Nothing depends on it for correctness; it is a scroll-performance optimization,
-        // and dropping it puts the clip back on the scissor path, which needs no stencil and is
-        // therefore independent of whichever renderer the project ships with.
-        private static void ClearGroupTransform(ScrollView view)
-            => view.contentContainer.usageHints &= ~UsageHints.GroupTransform;
+        // Was this file's own private helper, and the timelines were the first place the broken clip
+        // surfaced - but it is a panel-wide problem (it also spills the inspector over its tab bar
+        // and empties an open dropdown), so the implementation and the full explanation moved to
+        // Shared's UIElementsExtensions.ClearGroupTransform. Every screen now gets one pass from
+        // Services.Root's PanelClipFix; these three calls stay because a timeline is unusable
+        // without them and must not depend on that pass having run first.
+        private static void ClearGroupTransform(ScrollView view) => view.ClearGroupTransform();
 
         private static VisualElement CreateLayer(VisualElement parent, string layerName)
         {

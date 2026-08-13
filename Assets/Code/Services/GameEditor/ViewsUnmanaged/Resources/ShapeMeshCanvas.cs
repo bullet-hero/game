@@ -154,6 +154,16 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
                 return;
             }
 
+            // Empty space with a point selected DESELECTS instead of adding one. The coordinate
+            // fields and Delete Point below the canvas act on the selection, and there was no
+            // gesture that ended it short of deleting the point they were editing. Adding still
+            // costs one click - two only in the moment right after a selection.
+            if (_selectedPoint >= 0)
+            {
+                SetSelected(-1);
+                return;
+            }
+
             _editStarting.OnNext(Unit.Default);
             var added = _graph.AddPoint(world);
             if (added < 0) return; // at the point cap

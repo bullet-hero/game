@@ -165,12 +165,17 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
 
         #region Modes and undo
 
+        // The `selected` class this used to toggle is styled by nothing, so the active mode was
+        // invisible - and a modal editor whose every click does something different depending on an
+        // invisible state is the one place that cannot afford it. `:checked` is the project's own
+        // convention for a button showing a state (ButtonMaskGroupWrapper, TextAlignmentGridWrapper),
+        // and `btn-check1` - which all three already wear - styles it.
         private void SetMode(ShapeMeshCanvas.Mode mode)
         {
             _canvas.ActiveMode = mode;
-            _modePoints.EnableInClassList("selected", mode == ShapeMeshCanvas.Mode.Points);
-            _modeEdges.EnableInClassList("selected", mode == ShapeMeshCanvas.Mode.Edges);
-            _modeDelete.EnableInClassList("selected", mode == ShapeMeshCanvas.Mode.Delete);
+            _modePoints.SetCheckedPseudoState(mode == ShapeMeshCanvas.Mode.Points);
+            _modeEdges.SetCheckedPseudoState(mode == ShapeMeshCanvas.Mode.Edges);
+            _modeDelete.SetCheckedPseudoState(mode == ShapeMeshCanvas.Mode.Delete);
         }
 
         private void PushUndo()

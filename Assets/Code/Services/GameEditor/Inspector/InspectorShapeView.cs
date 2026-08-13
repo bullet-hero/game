@@ -125,7 +125,10 @@ namespace BH.Services.GameEditor.Inspector
 
         private void RefreshFields()
         {
-            _textureId.text = Object.TextureResourceId.ToString();
+            // "(none)" rather than TextureResourceId=0: no image is the DEFAULT state of a shape now,
+            // so this row reads as an ordinary value, matching the shape/collider rows' own wording.
+            _textureId.text = Object.TextureResourceId.IsValid()
+                ? Object.TextureResourceId.ToString() : "(none)";
 
             if (_registryManager.Textures.Indexes.TryGetValue(Object.TextureResourceId, out var entry))
             {
@@ -187,9 +190,11 @@ namespace BH.Services.GameEditor.Inspector
             Editor.Execute(operation, GameData);
         }
 
+        // Null is legal and is what a fresh object carries: the shape supplies the silhouette, the
+        // texture only paints it, so "no image" has to be reachable back from the picker as well.
         private void OnTextureIdClicked(ClickEvent evt)
         {
-            _textureSelector.Open(Object.TextureResourceId, OnTexturePicked);
+            _textureSelector.Open(Object.TextureResourceId, OnTexturePicked, allowNone: true);
         }
         private void OnTexturePicked(TextureResourceId textureResourceId)
         {
@@ -224,7 +229,8 @@ namespace BH.Services.GameEditor.Inspector
         // "this object is decoration" - both write the same ShapeId.Null.
         private void OnCollisionIdClicked(ClickEvent evt)
         {
-            _shapeSelector.Open(Object.ColliderId, OnColliderPicked, allowNone: true);
+            _shapeSelector.Open(Object.ColliderId, OnColliderPicked, allowNone: true,
+                title: ShapeSelectorView.ColliderTitle);
         }
         private void OnColliderPicked(ShapeId colliderId)
         {

@@ -1,6 +1,7 @@
 <ui:UXML xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" noNamespaceSchemaLocation="../../../UIElementsSchema/UIElements.xsd" editor-extension-mode="False">
     <Style src="project://database/Assets/UI%20Toolkit/USS/Style.uss?fileID=7433441132597879392&amp;guid=43478bdec2f4eda43b9297ea2b8160d2&amp;type=3#Style"/>
     <Style src="project://database/Assets/UI%20Toolkit/UXML/Editor/EditorStyle.uss?fileID=7433441132597879392&amp;guid=1dbca10fdebe9ed4bbaf035252518ad3&amp;type=3#EditorStyle"/>
+    <Style src="project://database/Assets/UI%20Toolkit/UXML/Utils/FrameHierarchyStyle.uss?fileID=7433441132597879392&amp;guid=4c1f8ba26d3e7f04ab52c9d17e6f30a8&amp;type=3#FrameHierarchyStyle"/>
     <ui:VisualElement name="input-camera" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0;"/>
     <ui:VisualElement name="container" picking-mode="Ignore" style="flex-grow: 1; flex-direction: row;">
         <ui:VisualElement name="main-panel" picking-mode="Ignore" style="flex-grow: 60; flex-shrink: 1; flex-basis: 0; flex-direction: column; min-width: 0;">
@@ -273,10 +274,10 @@
                     <ui:ScrollView name="inspector-scrollview" class="scrollview1" style="flex-grow: 1; height: 100%;">
                         <ui:Label text="id=12, pid=0" name="brief-info" class="text1 inspector-fields"/>
                         <ui:VisualElement class="inspector-fields" style="flex-grow: 1; flex-direction: row;">
-                            <ui:Button text="" name="inspector-visible" class="btn-check1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/StatusVisible.psd?fileID=2800000&amp;guid=387f904ec07b08348a0c3dbb37c2e2de&amp;type=3#StatusVisible&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; aspect-ratio: 1; height: 100%; background-size: 70% 70%; display: flex;"/>
+                            <ui:Toggle name="inspector-active" class="toggle1" tooltip="Active" style="min-height: 0; flex-shrink: 0; align-self: center; margin-top: 1px; margin-right: 4px; margin-bottom: 1px; margin-left: 1px;"/>
                             <ui:Button text="↑" name="inspector-select-parent" class="btn1" style="flex-shrink: 0; aspect-ratio: 1; height: 100%; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; font-size: 30px; -unity-text-align: middle-center;"/>
                             <ui:Button text="No Parent" name="inspector-parent-btn" class="btn1" style="flex-shrink: 1; flex-grow: 1; font-size: 26px;"/>
-                            <ui:Toggle name="inspector-visible-override" class="override-toggle"/>
+                            <ui:Toggle name="inspector-active-override" class="override-toggle"/>
                             <ui:Toggle name="inspector-parent-override" class="override-toggle"/>
                         </ui:VisualElement>
                         <ui:VisualElement class="inspector-fields" style="flex-grow: 1; flex-direction: row;">
@@ -683,6 +684,7 @@
                     <ui:Label text="Not editing a Prefab" name="prefab-mode-placeholder" class="text1" style="flex-grow: 1; height: 100%; -unity-text-align: middle-center; display: none;"/>
                 </ui:Tab>
             </ui:TabView>
+            <ui:Label text="No inspectors" name="right-panel-placeholder" class="text1" style="flex-grow: 1; height: 100%; -unity-text-align: middle-center; display: none;"/>
             <ui:Button text="" name="right-panel-close" class="btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Clear.psd?fileID=2800000&amp;guid=486f41415993c214fb4679ddbb568b1d&amp;type=3#Clear&quot;); position: absolute; top: 0; right: 0; width: 40px; height: 40px;"/>
         </ui:VisualElement>
     </ui:VisualElement>
@@ -748,10 +750,11 @@
     </ui:VisualElement>
     <ui:VisualElement name="texture-selector-view" style="flex-grow: 1; position: absolute; top: -2px; left: 0; right: 0; bottom: 3px; background-color: rgba(0, 0, 0, 0.2); display: none;">
         <ui:VisualElement name="window" class="background bg1" style="position: absolute; top: 15%; right: 30%; bottom: 15%; left: 30%;">
-            <ui:VisualElement name="top" style="height: 10%; flex-direction: row;">
+            <ui:VisualElement name="top" style="height: auto; min-height: 15%; flex-shrink: 0; flex-direction: row; padding-top: 8px; padding-bottom: 8px;">
                 <ui:Label text="Select Texture" class="text1" style="flex-grow: 1; flex-shrink: 1; font-size: 36px; -unity-text-align: middle-center;"/>
             </ui:VisualElement>
             <ui:VisualElement name="content" style="flex-grow: 1; padding-top: 4px; padding-right: 12px; padding-bottom: 4px; padding-left: 12px;">
+                <ui:Button text="None" name="texture-selector-none" class="btn1" style="font-size: 28px; margin-bottom: 4px; display: none;"/>
                 <ui:ScrollView class="scrollview1" style="flex-grow: 1;">
                     <ui:Foldout text="Game-defined" value="true" class="foldout1">
                         <ui:VisualElement name="texture-selector-gamedefined-grid" style="flex-direction: row; flex-wrap: wrap;"/>
@@ -791,8 +794,8 @@
     </ui:VisualElement>
     <ui:VisualElement name="shape-selector-view" style="flex-grow: 1; position: absolute; top: -2px; left: 0; right: 0; bottom: 3px; background-color: rgba(0, 0, 0, 0.2); display: none;">
         <ui:VisualElement name="window" class="background bg1" style="position: absolute; top: 15%; right: 30%; bottom: 15%; left: 30%;">
-            <ui:VisualElement name="top" style="height: 10%; flex-direction: row;">
-                <ui:Label text="Select Shape" class="text1" style="flex-grow: 1; flex-shrink: 1; font-size: 36px; -unity-text-align: middle-center;"/>
+            <ui:VisualElement name="top" style="height: auto; min-height: 15%; flex-shrink: 0; flex-direction: row; padding-top: 8px; padding-bottom: 8px;">
+                <ui:Label text="Select Shape" name="shape-selector-title" class="text1" style="flex-grow: 1; flex-shrink: 1; font-size: 36px; -unity-text-align: middle-center;"/>
             </ui:VisualElement>
             <ui:VisualElement name="content" style="flex-grow: 1; padding-top: 4px; padding-right: 12px; padding-bottom: 4px; padding-left: 12px;">
                 <ui:Button text="None" name="shape-selector-none" class="btn1" style="font-size: 28px; margin-bottom: 4px; display: none;"/>

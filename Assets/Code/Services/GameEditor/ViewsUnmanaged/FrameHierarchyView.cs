@@ -52,8 +52,32 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private readonly TreeView _treeView;
         private readonly List<ItemData> _treeSource;
         private readonly Dictionary<ObjectId, Bind> _childrenRegistry;
+        private readonly Dictionary<ObjectId, NameCacheEntry> _nameCache;
         private readonly ObjectPool<List<ItemData>> _childrenPool;
         private readonly CompositeDisposable _disposables;
+
+        // This view rebuilds on EVERY simulated frame the playhead moves through, which during a
+        // timeline scrub is every single Unity frame. A rebuild is SetRootItems + RefreshItems, and
+        // RefreshItems rebinds every visible row - each rebind writes a Label's text, so the cost
+        // lands as UI Toolkit layout + text shaping, not as anything this file appears to do. Two
+        // gates keep that off the scrub path: the frame's own composition signature (an unchanged
+        // composition needs no rebuild at all, and consecutive frames are almost always identical),
+        // and actual visibility (a collapsed panel / unselected tab still gets ticked here).
+        //
+        // The signature covers what the TREE is built from - composition, parenting, types. Anything
+        // else a row displays (a name, the Active flag its checkbox mirrors) can change with
+        // the signature untouched, which is what the LevelEditor.AnyApplied subscription is for: any
+        // operation invalidates it outright. Keep both in lockstep if a row ever shows something new
+        // (real object names, per the TODO in UpdateFramePrePass, would have to join the signature).
+
+        private ulong _lastSignature;
+        private bool _signatureValid;
+        private bool _rebuildMissed;
+        private IVisualElementScheduledItem _hiddenRetry;
+
+        /// <summary> How often a view that skipped a rebuild while hidden re-checks whether it became
+        /// visible again. Only walks the parent chain - nothing else. </summary>
+        private const long HiddenRetryIntervalMs = 200;
 
         // Guards OnSelectedIndexesChanged against its own programmatic TreeView mutations below
         // (OnAdd/OnRemove/OnFocusOut) - TreeView.AddToSelectionById/RemoveFromSelectionById/
@@ -91,6 +115,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             var instancesCapacity = playerSettings.Recommended.Instances;
             _treeSource = new List<ItemData>(instancesCapacity);
             _childrenRegistry = new Dictionary<ObjectId, Bind>(instancesCapacity);
+            _nameCache = new Dictionary<ObjectId, NameCacheEntry>(instancesCapacity);
             _childrenPool = ObjectPoolFactory.CreateDefault(CreateList, GetList, null, null,
                 instancesCapacity, instancesCapacity);
             
@@ -105,70 +130,102 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             void GetList(List<ItemData> value) => value.Clear();
         }
 
+        // One Row per recycled element, created on its first bind and kept in userData: the three
+        // Q<> lookups and the change handler registration are per-ELEMENT work, while bind/unbind run
+        // per REBIND (every visible row, on every rebuild). The handler reads its target off the Row
+        // instead of capturing it, so it registers exactly once and can never be double-registered
+        // or left holding a stale ObjectId - the failure mode the previous per-bind lambda had to
+        // unregister in three places to avoid.
+        private sealed class Row
+        {
+            public readonly Label Name;
+            public readonly Toggle Active;
+            public readonly Image Logo;
+
+            /// <summary> The object this element currently shows, Null while unbound or while it
+            /// shows a non-user row (the Active checkbox is hidden for those). </summary>
+            public ObjectId Id;
+
+            public Row(Label name, Toggle active, Image logo)
+            {
+                Name = name;
+                Active = active;
+                Logo = logo;
+                Id = ObjectId.Null;
+            }
+        }
+
+        // The CHECKBOX's userData is the source of truth, the row element's is only a lookup
+        // shortcut: registering the change handler twice on one element would toggle two objects per
+        // click (the exact bug the previous per-bind lambda existed to work around), so the check
+        // that decides whether to register has to sit on the element the handler is registered on.
+        private Row GetRow(VisualElement element)
+        {
+            if (element.userData is Row cached) return cached;
+
+            var active = element.Q<Toggle>("active");
+            if (active.userData is Row registered)
+            {
+                element.userData = registered;
+                return registered;
+            }
+
+            var row = new Row(element.Q<Label>("name"), active, element.Q<Image>("logo"));
+            element.userData = row;
+            active.userData = row;
+            active.RegisterCallback<ChangeEvent<bool>>(OnActiveChanged);
+            return row;
+        }
+
+        // A checkbox rather than the old eye icon: this writes RectObject.Active, which gates
+        // rendering AND collision, so a row switched off here can no longer kill the player while
+        // looking gone.
+        private void OnActiveChanged(ChangeEvent<bool> evt)
+        {
+            if (evt.currentTarget is not Toggle toggle) return;
+            if (toggle.userData is not Row row) return;
+
+            var objectId = row.Id;
+            if (!objectId.IsValid()) return; // unbound row, or a non-user one whose checkbox is hidden anyway
+            if (evt.newValue == _gameData.ActiveObjectScope.Objects[objectId].Active) return;
+
+            var operation = _operationPool.Get<OpLevelObjectActive>();
+            operation.Init(objectId, evt.newValue);
+            _editor.Execute(operation, _gameData);
+        }
+
         private void OnBindItem(VisualElement element, int index)
         {
-            var name = element.Q<Label>("name");
-            var visibleButton = element.Q<Button>("visible");
-            var logoImage = element.Q<Image>("logo");
-            
+            var row = GetRow(element);
             var item = _treeView.GetItemDataForIndex<Entry>(index);
-            name.text = item.Name;
 
-            var type = item.Type;
-            logoImage.style.backgroundImage = _editorSettings.ObjectTypeLogos[(int)type];
-            
+            // Guarded rather than assigned blindly: an unchanged assignment is a no-op inside UI
+            // Toolkit too, but text is the one property here whose change costs a re-shape, so the
+            // comparison is worth making explicit at the call site.
+            if (row.Name.text != item.Name) row.Name.text = item.Name;
+            row.Logo.style.backgroundImage = _editorSettings.ObjectTypeLogos[(int)item.Type];
+
             var objectId = item.ObjectId;
-            
+            row.Id = objectId;
+
             if (!objectId.IsValid())
             {
-                visibleButton.style.display = DisplayStyle.None;
-
-                // Fix: this row can be a RECYCLED element (TreeView virtualization) that previously
-                // held a valid object with a registered click handler. Without clearing it here,
-                // the early return below leaves that stale handler (capturing the OLD objectId)
-                // permanently attached — if this same row later gets rebound to another valid
-                // object, a SECOND handler gets registered on top of it, so a single click ends up
-                // toggling visibility for two unrelated objects at once.
-                if (visibleButton.userData is EventCallback<ClickEvent> staleHandler)
-                {
-                    visibleButton.UnregisterCallback(staleHandler);
-                    visibleButton.userData = null;
-                }
+                row.Active.style.display = DisplayStyle.None;
                 return; // early quit for non-user objects
             }
-            
-            EventCallback<ClickEvent> clickHandler = _ =>
-            {
-                var visible = _gameData.ActiveObjectScope.Objects[objectId].Active;
-                var operation = _operationPool.Get<OpLevelObjectActive>();
-                operation.Init(objectId, !visible);
-                _editor.Execute(operation, _gameData);
-                
-                visibleButton.style.backgroundImage = operation.Value
-                    ? _editorSettings.VisibleEnable : _editorSettings.VisibleDisable;
-            };
-            
-            {
-                visibleButton.style.display = DisplayStyle.Flex;
-                var visible = _gameData.ActiveObjectScope.Objects[objectId].Active;
-                visibleButton.style.backgroundImage = visible
-                    ? _editorSettings.VisibleEnable : _editorSettings.VisibleDisable;
-            }
-            
-            visibleButton.RegisterCallback(clickHandler);
-            visibleButton.userData = clickHandler;
+
+            row.Active.style.display = DisplayStyle.Flex;
+            // WithoutNotify: a bind is a mirror of the model, never an edit of it - notifying here
+            // would run OpLevelObjectActive on every rebuild of every visible row.
+            row.Active.SetValueWithoutNotify(_gameData.ActiveObjectScope.Objects[objectId].Active);
         }
+
+        // Deliberately does NOT clear the label: an unbind is always followed by a bind on the same
+        // element, so blanking the text here only buys a second re-shape of a row nobody saw empty.
         private void OnUnbindItem(VisualElement element, int index)
         {
-            var name = element.Q<Label>("name");
-            name.text = string.Empty;
-            
-            var visibleButton = element.Q<Button>("visible");
-            if (visibleButton.userData is EventCallback<ClickEvent> handler)
-            {
-                visibleButton.UnregisterCallback(handler);
-                visibleButton.userData = null;
-            }
+            if (element.userData is Row row)
+                row.Id = ObjectId.Null;
         }
         private void OnSelectedIndexesChanged(IEnumerable<int> indexes) // one click, selection
         {
@@ -200,7 +257,13 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         {
             base.InitializeImpl();
             _playerService.LevelSimulated.Subscribe(UpdateFrame).AddTo(_disposables);
-            
+            // Everything a row shows that the composition signature can't see (Active, and names
+            // once they stop being derived from the id) changes only through an operation. A level
+            // load is the other one: the frame number can land on the same composition signature the
+            // previous level happened to have.
+            _editor.AnyApplied.Subscribe(_ => ForceUpdateFrame()).AddTo(_disposables);
+            _playerService.LevelInitialized.Subscribe(_ => ForceUpdateFrame()).AddTo(_disposables);
+
             _options.SubscribeCallback<ClickEvent>(ToggleWindowOptions).AddTo(_disposables);
             _optionsClose.SubscribeCallback<ClickEvent>(CloseWindowOptions).AddTo(_disposables);
             _renderInframes.SubscribeCallback<ClickEvent>(OnRenderInframesUpdated).AddTo(_disposables);
@@ -213,6 +276,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         protected override void DisposeImpl()
         {
             base.DisposeImpl();
+            StopHiddenRetry();
             _disposables.Dispose();
         }
         protected override void HideImpl()
@@ -269,12 +333,34 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _suppressSelectionSync = false;
         }
 
-        private void ForceUpdateFrame() => UpdateFrame(true);
+        /// <summary> Rebuilds regardless of whether the frame's composition changed - for everything
+        /// the signature can't see (an operation's edit, the inframe toggle). </summary>
+        private void ForceUpdateFrame()
+        {
+            _signatureValid = false;
+            _nameCache.Clear(); // a name is data too: an edit may have changed one without touching composition
+            UpdateFrame(true);
+        }
         private void UpdateFrame(bool frameChanged)
         {
             if (!_playData.levelInitialized) return;
             if (!frameChanged) return;
-            
+
+            // A hidden subtree's layout is frozen, so a rebuild done now would be thrown away and
+            // repeated anyway; the debt is repaid by CheckBecameVisible.
+            if (!Root.IsDisplayedInHierarchy())
+            {
+                _rebuildMissed = true;
+                StartHiddenRetry();
+                return;
+            }
+
+            var signature = ComputeFrameSignature();
+            if (_signatureValid && signature == _lastSignature) return;
+            _lastSignature = signature;
+            _signatureValid = true;
+            _rebuildMissed = false;
+
             // Clear
             foreach (var kvp in _childrenRegistry)
                 _childrenPool.Release(kvp.Value.Children);
@@ -316,6 +402,76 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _suppressSelectionSync = false;
         }
 
+        private void StartHiddenRetry()
+        {
+            if (_hiddenRetry != null) return;
+            _hiddenRetry = Root.schedule.Execute(CheckBecameVisible).Every(HiddenRetryIntervalMs);
+        }
+        private void StopHiddenRetry()
+        {
+            _hiddenRetry?.Pause();
+            _hiddenRetry = null;
+        }
+        private void CheckBecameVisible()
+        {
+            if (!Root.IsDisplayedInHierarchy()) return;
+
+            StopHiddenRetry();
+            if (!_rebuildMissed) return;
+            _rebuildMissed = false;
+            ForceUpdateFrame();
+        }
+
+        // FNV-1a over exactly what UpdateFramePrePass/UpdateFramePass read, in the order they read
+        // it - order is part of the tree, so it is part of the hash. 64-bit specifically because a
+        // collision here is silent: the tree would keep showing the previous frame's composition.
+
+        /// <summary> Cheap fingerprint of the frame's object composition (ids, types, parenting,
+        /// inframe filter). Equal signatures mean an identical tree, so the rebuild can be skipped. </summary>
+        private ulong ComputeFrameSignature()
+        {
+            const ulong offsetBasis = 14695981039346656037UL;
+            const ulong prime = 1099511628211UL;
+
+            var instanceCount = _player.LevelFrameState.FrameIds.InstanceCount;
+            var frameIds = _player.LevelFrameState.FrameIds.Ids;
+            var objectTypes = _gameData.LevelState.Instances.ObjectTypes;
+            var parentMap = _gameData.LevelState.Ids.Id2ParentId;
+
+            var hash = offsetBasis;
+            unchecked
+            {
+                hash = (hash ^ (_renderInframes.value ? 1ul : 0ul)) * prime;
+                hash = (hash ^ (uint)instanceCount) * prime;
+
+                for (var i = FrameIndex.Reserved; i < instanceCount; i++)
+                {
+                    var objectId = frameIds[i];
+                    hash = (hash ^ (uint)objectId.value) * prime;
+                    hash = (hash ^ (uint)objectTypes[objectId]) * prime;
+                    hash = (hash ^ (uint)parentMap[objectId].value) * prime;
+                }
+            }
+            return hash;
+        }
+
+        // TODO replace with the object's real name; when that lands, the name has to join
+        // ComputeFrameSignature (or stay covered by the AnyApplied invalidation, which already
+        // clears this cache).
+
+        /// <summary> Display name for a row, cached per object so a rebuild allocates nothing.
+        /// The type is part of the key's validity: an id reused by a different object type
+        /// (e.g. across a level reload) must not keep the previous name. </summary>
+        private string GetName(ObjectId objectId, FrameHierarchyType type)
+        {
+            if (_nameCache.TryGetValue(objectId, out var cached) && cached.Type == type)
+                return cached.Name;
+
+            var name = $"{type.ToString()} - {objectId}";
+            _nameCache[objectId] = new NameCacheEntry(type, name);
+            return name;
+        }
+
         private void UpdateFramePrePass()
         {
             var instanceCount = _player.LevelFrameState.FrameIds.InstanceCount;
@@ -330,8 +486,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
                 var type = GetType(objectId, objectType);
                 if (!renderInframes && IsInframe(type)) continue;
                 
-                var name = $"{type.ToString()} - {objectId}"; // TODO replace to real name
-                var entry = new Entry(type, objectId, name);
+                var entry = new Entry(type, objectId, GetName(objectId, type));
                 
                 var children = _childrenPool.Get();
                 var data = new ItemData(objectId.value, entry, children);
@@ -394,6 +549,17 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             {
                 Data = data;
                 Children = children;
+            }
+        }
+        private readonly struct NameCacheEntry
+        {
+            public readonly FrameHierarchyType Type;
+            public readonly string Name;
+
+            public NameCacheEntry(FrameHierarchyType type, string name)
+            {
+                Type = type;
+                Name = name;
             }
         }
     }

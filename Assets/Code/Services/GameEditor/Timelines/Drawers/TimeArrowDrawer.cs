@@ -144,7 +144,9 @@ namespace BH.Services.GameEditor.Timelines.Drawers
             if (frame == CurrentFrame) return;
 
             CurrentFrame = frame;
-            _view.MarkDirty();
+            // MarkArrowDirty, не MarkDirty: ни один другой дровер от текущего кадра не зависит, а
+            // курсор двигается на каждом изменении кадра — см. BaseTimelineView.MarkArrowDirty.
+            _view.MarkArrowDirty();
         }
 
         // Скраб по линейке кадров: content-space X -> кадр. Тот же SetFrame, что и у ручки —

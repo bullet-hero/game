@@ -83,10 +83,10 @@ namespace BH.Services.GameEditor.Settings
         
         [SerializeField] private Texture[] _frameHierarchyElementIcons = new Texture[4];
         public Texture[] FrameHierarchyElementIcons => _frameHierarchyElementIcons;
-        [SerializeField] private Texture2D _visibleEnable;
-        public Texture2D VisibleEnable => _visibleEnable;
-        [SerializeField] private Texture2D _visibleDisable;
-        public Texture2D VisibleDisable => _visibleDisable;
+        // The eye pair that used to live here is gone: RectObject.Active gates rendering AND
+        // collision, so the inspector/hierarchy control for it is an ordinary checkbox (styled by
+        // `toggle1`) rather than a two-texture icon button pretending to be one.
+
         [SerializeField] private Texture2D _collisionEnable;
         public Texture2D CollisionEnable => _collisionEnable;
         [SerializeField] private Texture2D _collisionDisable;

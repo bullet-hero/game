@@ -23,12 +23,16 @@ namespace BH.Services.GameEditor.Inspector.Contextual
     /// </summary>
     public class ShapeSelectorView : View
     {
+        public const string DefaultTitle = "Select Shape";
+        public const string ColliderTitle = "Select Collider";
+
         private readonly GameData _gameData;
         private readonly GameResources _gameResources;
         private readonly EditorSettings _editorSettings;
 
         private readonly VisualElement _gameDefinedGrid;
         private readonly VisualElement _userDefinedGrid;
+        private readonly Label _title;
         private readonly Button _none;
         private readonly Button _cancel;
         private readonly Button _close;
@@ -46,6 +50,7 @@ namespace BH.Services.GameEditor.Inspector.Contextual
 
             _gameDefinedGrid = Root.Q<VisualElement>("shape-selector-gamedefined-grid");
             _userDefinedGrid = Root.Q<VisualElement>("shape-selector-userdefined-grid");
+            _title = Root.Q<Label>("shape-selector-title");
             _none = Root.Q<Button>("shape-selector-none");
             _cancel = Root.Q<Button>("cancel");
             _close = Root.Q<Button>("close");
@@ -78,11 +83,18 @@ namespace BH.Services.GameEditor.Inspector.Contextual
         // must reference a real shape would get a
         // level its own rules reject. Off by default so a new caller has to think about it.
 
+        // One picker, two questions - so the caller names the one it is asking. A collider row
+        // titled "Select Shape" reads as the wrong field being edited, and the two rows sit next to
+        // each other in the Inspector, which is exactly where that confusion costs something.
+
         /// <summary> Opens the picker, highlighting currentShapeId's cell if it's in the grid (no
         /// highlight otherwise), invoking onPicked with the chosen shapeId once, or never if
-        /// cancelled/closed. With allowNone the picker also offers Null ("no shape"). </summary>
-        public void Open(ShapeId currentShapeId, Action<ShapeId> onPicked, bool allowNone = false)
+        /// cancelled/closed. With allowNone the picker also offers Null ("no shape"); title
+        /// overrides the header, which otherwise keeps whatever it last said. </summary>
+        public void Open(ShapeId currentShapeId, Action<ShapeId> onPicked, bool allowNone = false,
+            string title = DefaultTitle)
         {
+            if (_title != null && title != null) _title.text = title;
             _currentShapeId = currentShapeId;
             _onPicked = onPicked;
             _none.style.display = allowNone ? DisplayStyle.Flex : DisplayStyle.None;

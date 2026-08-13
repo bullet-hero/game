@@ -95,6 +95,13 @@ namespace BH.Services.GameEditor.Views
         private readonly ToggleImageButtonWrapper _muteButton;
         private readonly Slider _timelineProgress;
 
+        // Tick runs every Unity frame, these three change only when playback actually moves. Each
+        // write costs more than the comparison guarding it: the frame label re-formats a string and
+        // re-shapes its text, and the slider repositions its dragger.
+        private int _lastShownFrame = -1;
+        private float _lastShownSpeed = float.NaN;
+        private float _lastShownProgress = float.NaN;
+
         private readonly EditorInputCameraView _editorInputCameraView;
 
         private readonly SelectionService _selection;
@@ -298,6 +305,9 @@ namespace BH.Services.GameEditor.Views
             UpdateUndoRedo();
 
             _keybindings.SubscribeSpace(OnSpacePerformed).AddTo(_disposables);
+            // The frame label reads as time, so its text depends on the level's framerate as well as
+            // on the frame number - a new level can change the former while the latter stays 0.
+            _playerService.LevelInitialized.Subscribe(_ => InvalidateShownPlayback()).AddTo(_disposables);
             return;
 
             void SetTimelineProgress(ChangeEvent<float> progress)
@@ -318,6 +328,12 @@ namespace BH.Services.GameEditor.Views
             base.DisposeImpl();
             _disposables.Dispose();
         }
+        private void InvalidateShownPlayback()
+        {
+            _lastShownFrame = -1;
+            _lastShownSpeed = float.NaN;
+            _lastShownProgress = float.NaN;
+        }
         public void Tick()
         {
             if (!_gameData.ValidLevel) return;
@@ -326,9 +342,22 @@ namespace BH.Services.GameEditor.Views
             // frame field in particular used to write the clock back as ToTime(frame), snapping it
             // onto the frame grid every level frame and losing ~11% of real time (see
             // FrameLabelField.FrameEdited).
-            _timelineProgress.SetValueWithoutNotify(_playerService.GetLevelProgress());
-            _frameLabelField.SetFrameWithoutNotify(_playData.frameLevel);
-            _speedLabelField.SetSpeedWithoutNotify(_playData.speedModifier);
+            var progress = _playerService.GetLevelProgress();
+            if (progress != _lastShownProgress)
+            {
+                _lastShownProgress = progress;
+                _timelineProgress.SetValueWithoutNotify(progress);
+            }
+            if (_playData.frameLevel != _lastShownFrame)
+            {
+                _lastShownFrame = _playData.frameLevel;
+                _frameLabelField.SetFrameWithoutNotify(_playData.frameLevel);
+            }
+            if (_playData.speedModifier != _lastShownSpeed)
+            {
+                _lastShownSpeed = _playData.speedModifier;
+                _speedLabelField.SetSpeedWithoutNotify(_playData.speedModifier);
+            }
         }
 
         // Toggles the same reactive Value the play button itself drives (see _playButton.Value

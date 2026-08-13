@@ -145,5 +145,71 @@ namespace BH.Shared.Tests
             var scroller = new Scroller();
             Assert.Throws<ArgumentNullException>(() => scroller.SubscribeProgressChanged(null));
         }
+
+        // ==================== IsDisplayedInHierarchy ====================
+
+        private static (VisualElement root, VisualElement middle, VisualElement leaf) MakeChain()
+        {
+            var root = new VisualElement();
+            var middle = new VisualElement();
+            var leaf = new VisualElement();
+            root.Add(middle);
+            middle.Add(leaf);
+            return (root, middle, leaf);
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void IsDisplayedInHierarchy_NothingHidden_ReturnsTrue()
+        {
+            var (_, _, leaf) = MakeChain();
+            Assert.IsTrue(leaf.IsDisplayedInHierarchy());
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void IsDisplayedInHierarchy_ElementItselfHidden_ReturnsFalse()
+        {
+            var (_, _, leaf) = MakeChain();
+            leaf.style.display = DisplayStyle.None;
+            Assert.IsFalse(leaf.IsDisplayedInHierarchy());
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void IsDisplayedInHierarchy_AncestorHidden_ReturnsFalse()
+        {
+            var (root, _, leaf) = MakeChain();
+            root.style.display = DisplayStyle.None;
+            Assert.IsFalse(leaf.IsDisplayedInHierarchy());
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void IsDisplayedInHierarchy_HiddenAncestorReshown_ReturnsTrue()
+        {
+            var (root, _, leaf) = MakeChain();
+            root.style.display = DisplayStyle.None;
+            root.style.display = DisplayStyle.Flex;
+            Assert.IsTrue(leaf.IsDisplayedInHierarchy());
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void IsDisplayedInHierarchy_NullElement_ReturnsFalse()
+        {
+            VisualElement element = null;
+            Assert.IsFalse(element.IsDisplayedInHierarchy());
+        }
     }
 }

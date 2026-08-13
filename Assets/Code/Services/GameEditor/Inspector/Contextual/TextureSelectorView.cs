@@ -39,6 +39,7 @@ namespace BH.Services.GameEditor.Inspector.Contextual
 
         private readonly VisualElement _gameDefinedGrid;
         private readonly VisualElement _userDefinedGrid;
+        private readonly Button _none;
         private readonly Button _cancel;
         private readonly Button _close;
 
@@ -58,6 +59,7 @@ namespace BH.Services.GameEditor.Inspector.Contextual
 
             _gameDefinedGrid = Root.Q<VisualElement>("texture-selector-gamedefined-grid");
             _userDefinedGrid = Root.Q<VisualElement>("texture-selector-userdefined-grid");
+            _none = Root.Q<Button>("texture-selector-none");
             _cancel = Root.Q<Button>("cancel");
             _close = Root.Q<Button>("close");
         }
@@ -65,6 +67,7 @@ namespace BH.Services.GameEditor.Inspector.Contextual
         protected override void InitializeImpl()
         {
             base.InitializeImpl();
+            _none.SubscribeCallback<ClickEvent>(_ => Pick(TextureResourceId.Null)).AddTo(_disposables);
             _cancel.SubscribeCallback<ClickEvent>(OnCancelClicked).AddTo(_disposables);
             _close.SubscribeCallback<ClickEvent>(OnCancelClicked).AddTo(_disposables);
         }
@@ -82,11 +85,24 @@ namespace BH.Services.GameEditor.Inspector.Contextual
             _userDefinedGrid.Clear();
         }
 
-        /// <summary> Opens the picker, highlighting currentTextureResourceId's cell if it's in the grid (no highlight otherwise), invoking onPicked with the chosen textureResourceId once, or never if cancelled/closed. </summary>
-        public void Open(TextureResourceId currentTextureResourceId, Action<TextureResourceId> onPicked)
+        // allowNone follows ShapeSelectorView's shape - the caller decides, off by default - but for
+        // a texture Null is the ordinary authored state rather than an exotic one: a ShapeObject
+        // draws its own geometry and only optionally has an image painted onto it.
+
+        /// <summary> Opens the picker, highlighting currentTextureResourceId's cell if it's in the
+        /// grid (no highlight otherwise), invoking onPicked with the chosen textureResourceId once,
+        /// or never if cancelled/closed. With allowNone the picker also offers Null ("no image"). </summary>
+        public void Open(TextureResourceId currentTextureResourceId, Action<TextureResourceId> onPicked,
+            bool allowNone = false)
         {
             _currentTextureResourceId = currentTextureResourceId;
             _onPicked = onPicked;
+            _none.style.display = allowNone ? DisplayStyle.Flex : DisplayStyle.None;
+            if (currentTextureResourceId.IsValid())
+                _none.SetBorderColor(Color.clear, 0f); // same "current" marker every cell uses
+            else
+                _none.SetBorderColor(_editorSettings.SelectorCurrentColor,
+                    _editorSettings.SelectorCurrentBorderWidth);
             Rebuild();
             Show();
         }

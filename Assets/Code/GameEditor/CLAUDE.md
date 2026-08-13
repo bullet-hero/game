@@ -132,7 +132,7 @@ none of these match (see "Direct `LevelEditorOperation`" below).
   operation case in that switch. **Implement it on any new single-object-targeted operation.**
 - **`EditObjectOperation<TValue, TObject>`** — same idea as `UpdateValueOperation` but scoped to one
   `RectObject` by `ObjectId` (`ActiveLevel`/`ActiveState` only — no meta target). This is the
-  workhorse for simple single-field object edits (`Operations/Objects/*` — Name, Visible, Layer,
+  workhorse for simple single-field object edits (`Operations/Objects/*` — Name, Active, Layer,
   ColliderId's siblings, the FrameSpan lifetime, TextureId, `ShaderType`). `ActiveState` writes are skipped whenever
   the edit's `TargetScope` isn't `level.Game` — see "Prefab Mode / `TargetScope`" above; `Resync`
   propagates the change to placements instead. Both `UpdateValueOperation` and `EditObjectOperation`

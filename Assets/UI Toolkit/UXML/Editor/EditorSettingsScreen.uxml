@@ -4,8 +4,8 @@
     <Style src="project://database/Assets/UI%20Toolkit/UXML/Editor/EditorSettingsStyle.uss?fileID=7433441132597879392&amp;guid=c354999133b6e704e811be1b6f9119e2&amp;type=3#EditorSettingsStyle"/>
     <ui:VisualElement name="container" class="bg1" style="flex-grow: 1; flex-direction: row;">
         <ui:VisualElement name="buttons" style="width: 20%;">
-            <ui:Label text="Editor Settings" class="text1" style="-unity-text-align: middle-center; -unity-text-auto-size: best-fit 15px 30px; -unity-text-generator: advanced;"/>
-            <ui:ScrollView vertical-scroller-visibility="Auto" class="scrollview1" style="flex-grow: 1;">
+            <ui:Label text="Editor Settings" class="text1" style="-unity-text-align: middle-center; -unity-text-auto-size: best-fit 15px 30px; -unity-text-generator: advanced; flex-shrink: 0;"/>
+            <ui:ScrollView vertical-scroller-visibility="Auto" class="scrollview1" style="flex-grow: 1; flex-shrink: 1; min-height: 0;">
                 <ui:Button text="Home" name="home" class="btn-check1"/>
                 <ui:Button text="Open Level" name="open-level" class="btn-check1"/>
                 <ui:Button text="Create Level" name="create-level" class="btn-check1"/>
@@ -15,7 +15,7 @@
                 <ui:Button text="Community" name="community" class="btn-check1"/>
                 <ui:Button text="Guidelines" name="guidelines" class="btn-check1"/>
             </ui:ScrollView>
-            <ui:VisualElement name="bottom-container" style="flex-direction: column;">
+            <ui:VisualElement name="bottom-container" class="bg1" style="flex-direction: column; flex-shrink: 0;">
                 <ui:Button text="Quit" name="quit" class="btn-dangerous1"/>
                 <ui:Button text="Close" name="close" class="btn1"/>
             </ui:VisualElement>

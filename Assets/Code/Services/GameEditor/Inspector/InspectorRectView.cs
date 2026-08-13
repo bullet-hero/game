@@ -36,7 +36,10 @@ namespace BH.Services.GameEditor.Inspector
 
         private readonly Label _briefInfo;
 
-        private readonly Button _visible;
+        // A checkbox, not the old eye icon: RectObject.Active gates rendering AND collision, so the
+        // control has to read as a state of the object rather than as "shown in the editor".
+
+        private readonly Toggle _active;
         private readonly Button _selectParent;
         private readonly Button _parent;
         private readonly Button _delete;
@@ -50,7 +53,7 @@ namespace BH.Services.GameEditor.Inspector
         private readonly IntegerField _globalLayer;
 
         private readonly OverrideToggle _nameOverride;
-        private readonly OverrideToggle _visibleOverride;
+        private readonly OverrideToggle _activeOverride;
         private readonly OverrideToggle _parentOverride;
         private readonly OverrideToggle _spanOverride;
         private readonly OverrideToggle _layerOverride;
@@ -74,7 +77,7 @@ namespace BH.Services.GameEditor.Inspector
 
             _briefInfo = root.Q<Label>("brief-info");
 
-            _visible = root.Q<Button>("inspector-visible");
+            _active = root.Q<Toggle>("inspector-active");
             _selectParent = root.Q<Button>("inspector-select-parent");
             _parent = root.Q<Button>("inspector-parent-btn");
             _delete = root.Q<Button>("inspector-delete");
@@ -95,7 +98,7 @@ namespace BH.Services.GameEditor.Inspector
             _layerChangedRunner = new AsyncRunner<ChangeEvent<int>>(OnLayerChanged, editorSettings.DirtyFieldDelay);
 
             _nameOverride = new OverrideToggle(editor, operationPool, gameData, root.Q<Toggle>("inspector-name-override"), Names.Name);
-            _visibleOverride = new OverrideToggle(editor, operationPool, gameData, root.Q<Toggle>("inspector-visible-override"), Names.Active);
+            _activeOverride = new OverrideToggle(editor, operationPool, gameData, root.Q<Toggle>("inspector-active-override"), Names.Active);
             _parentOverride = new OverrideToggle(editor, operationPool, gameData, root.Q<Toggle>("inspector-parent-override"), Names.ParentObjectId);
 
             // The span block is three rows tall, so the dot's own `align-self: center` would put it
@@ -112,7 +115,7 @@ namespace BH.Services.GameEditor.Inspector
         {
             RefreshFields();
 
-            _visible.SubscribeCallback<ClickEvent>(OnVisibleClicked).AddTo(BindDisposables);
+            _active.SubscribeCallbackValue(OnActiveChanged).AddTo(BindDisposables);
             _selectParent.SubscribeCallback<ClickEvent>(OnSelectParentClicked).AddTo(BindDisposables);
             _parent.SubscribeCallback<ClickEvent>(OnParentClicked).AddTo(BindDisposables);
             _delete.SubscribeCallback<ClickEvent>(OnDeleteClicked).AddTo(BindDisposables);
@@ -137,7 +140,7 @@ namespace BH.Services.GameEditor.Inspector
         private void RefreshFields()
         {
             _briefInfo.text = $"id={Object.ObjectId.value} · pid={Object.ParentObjectId.value}";
-            RefreshVisibleIcon();
+            RefreshActive();
             _parent.text = GetParentText();
             _selectParent.SetEnabled(TryResolveSelectableParentId(out _) || IsUnparentedInPrefabMode());
             _parent.SetEnabled(true);
@@ -156,7 +159,7 @@ namespace BH.Services.GameEditor.Inspector
             _globalLayer.SetValueWithoutNotify(LayerMath.GetGlobalLayer(Object, GameData.ActiveObjectScope));
 
             _nameOverride.Refresh(Object.ObjectId);
-            _visibleOverride.Refresh(Object.ObjectId);
+            _activeOverride.Refresh(Object.ObjectId);
             _parentOverride.Refresh(Object.ObjectId);
             _spanOverride.Refresh(Object.ObjectId);
             _layerOverride.Refresh(Object.ObjectId);
@@ -190,12 +193,13 @@ namespace BH.Services.GameEditor.Inspector
                 && PrefabMaterializer.TryFindOwningPlacement(GameData.ActiveObjectScope, Object.ObjectId, out placement);
         }
 
-        private void OnVisibleClicked(ClickEvent evt)
+        private void OnActiveChanged(ChangeEvent<bool> evt)
         {
+            if (evt.newValue == Object.Active) return;
+
             var operation = OperationPool.Get<OpLevelObjectActive>();
-            operation.Init(Object.ObjectId, !Object.Active);
+            operation.Init(Object.ObjectId, evt.newValue);
             Editor.Execute(operation, GameData);
-            RefreshVisibleIcon();
         }
         private void OnObjectTypeChanged(ChangeEvent<string> evt)
         {
@@ -323,9 +327,6 @@ namespace BH.Services.GameEditor.Inspector
             return UniTask.CompletedTask;
         }
 
-        private void RefreshVisibleIcon()
-        {
-            _visible.style.backgroundImage = Object.Active ? EditorSettings.VisibleEnable : EditorSettings.VisibleDisable;
-        }
+        private void RefreshActive() => _active.SetValueWithoutNotify(Object.Active);
     }
 }
