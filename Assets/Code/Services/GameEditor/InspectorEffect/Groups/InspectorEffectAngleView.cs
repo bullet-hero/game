@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using BH.Core.Extensions;
 using BH.Core.Models.States;
+using BH.Core.Services;
 using BH.GameEditor;
 using BH.GameEditor.Base;
 using BH.GameEditor.Composites;
@@ -167,7 +168,7 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
 
             var state = new EffectAngleState(effectData.Angle);
             _currentType = state.type;
-            _curve = state.curve.ToCurveValue();
+            _curve = EffectCurveRegistry.ExtractAngle(effectData.Angle) ?? new CurveValue();
             _speedRange = state.speedRange.ToIVector2();
             _angleA = state.angleA.ToIFloat();
             _angleB = state.angleB.ToIFloat();
@@ -238,14 +239,13 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
             var state = new EffectAngleState
             {
                 type = _currentType,
-                curve = new CurveState(_curve),
                 speedRange = new Vector2State(_speedRange),
                 angleA = new FloatState(_angleA),
                 angleB = new FloatState(_angleB),
             };
 
             var operation = _operationPool.Get<OpLevelObjectEffectAngle>();
-            operation.Init(_effectId, state.ToIEffectAngle());
+            operation.Init(_effectId, state.ToIEffectAngle(_curve));
             ExecuteOrApply(operation);
         }
 

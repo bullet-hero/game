@@ -30,9 +30,12 @@ namespace BH.GamePlayer.Tests
             { EffectPropertyType.Vector3, 12 },
             { EffectPropertyType.Vector4, 16 },
             { EffectPropertyType.Color, 16 },
-            { EffectPropertyType.Curve, 128 },
-            { EffectPropertyType.Gradient, 128 },
         };
+
+        // Curve and Gradient are deliberately absent from the table above: they have no field in the
+        // struct at all any more (EffectCurveRegistry holds them), so there is no size to agree on.
+        private static bool IsRegistryBacked(EffectPropertyType type)
+            => type is EffectPropertyType.Curve or EffectPropertyType.Gradient;
 
         private static Dictionary<int, FieldInfo> FieldsByOffset()
         {
@@ -59,6 +62,8 @@ namespace BH.GamePlayer.Tests
             for (var propertyIndex = 0; propertyIndex < EffectGameStatic.UserPropertyCount; propertyIndex++)
             {
                 var declared = EffectGameStatic.UserProperties[propertyIndex];
+                if (IsRegistryBacked(declared.PropertyType)) continue;
+
                 var offset = EffectProperties.Offsets[EffectProperties.Property2Data[propertyIndex]];
 
                 Assert.IsTrue(fieldsByOffset.TryGetValue(offset, out var field),
@@ -77,8 +82,9 @@ namespace BH.GamePlayer.Tests
             }
         }
 
-        // Property2Data is written by Add() one property at a time; a propertyIndex nobody calls
-        // Add for keeps the default 0 and silently reads Color_Gradient's 128 bytes.
+        // Property2Data is written by Add() one property at a time. A propertyIndex nobody calls Add
+        // for used to keep the default 0 and silently read the first field's bytes; it now keeps the
+        // NoData sentinel, and these two tests are what hold that apart from a real slot.
 
         [Test]
         [Author(Metadata.Author.Vertoker)]
@@ -91,11 +97,33 @@ namespace BH.GamePlayer.Tests
             for (var propertyIndex = 0; propertyIndex < EffectGameStatic.UserPropertyCount; propertyIndex++)
             {
                 var dataIndex = EffectProperties.Property2Data[propertyIndex];
+                if (dataIndex == EffectProperties.NoData) continue;
+
                 Assert.IsTrue(seen.Add(dataIndex),
                     $"Property {propertyIndex} shares data slot {dataIndex} with an earlier " +
                     "property - one of them was never registered");
                 Assert.AreEqual(propertyIndex, EffectProperties.Data2Property[dataIndex],
                     $"Property {propertyIndex} and data slot {dataIndex} disagree about each other");
+            }
+        }
+
+        // The sentinel is the whole guard against a curve property reading whatever sits at offset
+        // zero - a real dataIndex, and a plausible one.
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void RegistryBackedProperties_HaveNoDataSlot()
+        {
+            for (var propertyIndex = 0; propertyIndex < EffectGameStatic.UserPropertyCount; propertyIndex++)
+            {
+                var declared = EffectGameStatic.UserProperties[propertyIndex];
+                var registryBacked = IsRegistryBacked(declared.PropertyType);
+
+                Assert.AreEqual(!registryBacked, EffectProperties.HasData(propertyIndex),
+                    $"Property {propertyIndex} is declared {declared.PropertyType}, so HasData " +
+                    $"should be {!registryBacked}");
             }
         }
 
@@ -105,8 +133,11 @@ namespace BH.GamePlayer.Tests
         [Category(Metadata.Category.VeryEasy)]
         public void EveryOffset_FitsInsideTheStruct()
         {
-            for (var dataIndex = 0; dataIndex < EffectGameStatic.UserPropertyCount; dataIndex++)
+            for (var propertyIndex = 0; propertyIndex < EffectGameStatic.UserPropertyCount; propertyIndex++)
             {
+                var dataIndex = EffectProperties.Property2Data[propertyIndex];
+                if (dataIndex == EffectProperties.NoData) continue;
+
                 var offset = EffectProperties.Offsets[dataIndex];
                 Assert.GreaterOrEqual(offset, 0, $"Data slot {dataIndex} has a negative offset");
                 Assert.Less(offset, EffectProperties.ByteSize,

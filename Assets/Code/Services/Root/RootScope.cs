@@ -64,6 +64,7 @@ namespace BH.Services.Root
             builder.Register<GameResourceMetaRegistry>(Lifetime.Singleton).AsSelf();
             builder.Register<LocalizationService>(Lifetime.Singleton).AsSelf();
             builder.Register<TextRegistry>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
+            builder.Register<EffectCurveRegistry>(Lifetime.Singleton).AsSelf();
 
             var gameData = new GameData();
             builder.Register<LevelStateBuilder>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();

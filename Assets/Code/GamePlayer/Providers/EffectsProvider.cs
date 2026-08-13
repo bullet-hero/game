@@ -2,6 +2,7 @@ using System;
 using BH.Core;
 using BH.Core.Extensions;
 using BH.Core.Models;
+using BH.Core.Services;
 using BH.Core.Services.Registries;
 using BH.Core.Utils;
 using BH.GamePlayer.Jobs;
@@ -44,16 +45,16 @@ namespace BH.GamePlayer.Providers
         private readonly FixedBitArray64[] _assetSupportMasks;
         private readonly bool[] _assetSupportBuilt;
 
-        private readonly EffectPropertyPool<AnimationCurve> _curvePool;
-        private readonly EffectPropertyPool<Gradient> _gradientPool;
+        private readonly EffectCurveRegistry _curveRegistry;
 
         private readonly Transform _root;
         private int _currentCount;
 
         public EffectsProvider(GraphicsSettings graphicsSettings, GameResources gameResources,
-            TextureRegistry textureRegistry, FrameCapacities capacities)
+            TextureRegistry textureRegistry, EffectCurveRegistry curveRegistry, FrameCapacities capacities)
         {
             _textureRegistry = textureRegistry;
+            _curveRegistry = curveRegistry;
             var maxCount = capacities.Effects;
             _effectAssets = gameResources.Effects;
             _prefab = gameResources.UniversalVFX;
@@ -74,9 +75,6 @@ namespace BH.GamePlayer.Providers
 
             _assetSupportMasks = new FixedBitArray64[_effectAssets.Length];
             _assetSupportBuilt = new bool[_effectAssets.Length];
-
-            _curvePool = new EffectPropertyPool<AnimationCurve>(StateValuesExtensions.CreateDefaultCurve);
-            _gradientPool = new EffectPropertyPool<Gradient>(StateValuesExtensions.CreateDefaultGradient);
 
             _root = new GameObject("Effects").transform;
             CreateEffects(0, maxCount);
@@ -302,6 +300,7 @@ namespace BH.GamePlayer.Providers
 
                 var index = state.FrameIds.EffectIndex2Index[effectIndex];
                 var id = state.FrameIds.Ids[index];
+                var effectId = state.FrameEffectInstances.EffectData[effectIndex].EffectId;
 
                 // _effectIndexes was allocated, resized, disposed and read - and assigned nowhere,
                 // so it held 0 for every slot forever. Both halves of that were wrong and in
@@ -340,8 +339,8 @@ namespace BH.GamePlayer.Providers
 
                     // The stored mask is the EFFECTIVE one - what was really pushed - so a bit the
                     // graph never took can never come back as a pool return without a matching get.
-                    ResetOverrides(effect, effectIndex, disableMask, supportMask);
-                    SetOverrides(effect, effectIndex, ref properties, nextMask);
+                    ResetOverrides(effect, disableMask, supportMask);
+                    SetOverrides(effect, effectId, ref properties, nextMask);
                     _masks[effectIndex] = nextMask;
 
                     // The graph has already played whatever it played with the old data - pushing
@@ -357,7 +356,7 @@ namespace BH.GamePlayer.Providers
                 // effect skip the loop entirely, before the per-asset intersection is even needed.
                 var dirtyMask = state.FrameEffectInstances.EffectUpdateMasks[effectIndex] & ~GpuResourceMask;
                 if (dirtyMask.Any())
-                    SetOverrides(effect, effectIndex, ref properties, dirtyMask & supportMask);
+                    SetOverrides(effect, effectId, ref properties, dirtyMask & supportMask);
             }
         }
         private void PreSimulateJob(ref LevelFrameState state, FrameData data)
@@ -406,7 +405,7 @@ namespace BH.GamePlayer.Providers
             return ref UnsafeUtility.ArrayElementAsRef<EffectProperties>(pointer, index);
         }
 
-        private void SetOverrides(VisualEffect effect, int effectIndex, ref EffectProperties properties,
+        private void SetOverrides(VisualEffect effect, EffectId effectId, ref EffectProperties properties,
             FixedBitArray64 enableMask)
         {
             if (enableMask.None()) return;
@@ -416,8 +415,8 @@ namespace BH.GamePlayer.Providers
             {
                 if (!enumerator.CurrentBit) continue;
 
-                effect.SetEffect(ref properties, effectIndex, enumerator.CurrentIndex,
-                    _textureRegistry, _curvePool, _gradientPool);
+                effect.SetEffect(ref properties, effectId, enumerator.CurrentIndex,
+                    _textureRegistry, _curveRegistry);
             }
         }
 
@@ -465,11 +464,11 @@ namespace BH.GamePlayer.Providers
             return mask;
         }
 
-        // The pooled curve/gradient objects are returned for every bit that was really pushed -
-        // they are ours - but only a property the CURRENT graph exposes is reset on the graph
-        // itself, which is what keeps a slot that just swapped assets from writing into a name the
-        // new asset does not have.
-        private void ResetOverrides(VisualEffect effect, int effectIndex, FixedBitArray64 disableMask,
+        // Only a property the CURRENT graph exposes is reset on the graph itself, which is what
+        // keeps a slot that just swapped assets from writing into a name the new asset does not
+        // have. Nothing else happens here any more - a curve is the registry's object, shared by
+        // every slot playing that effect, so there is nothing per-slot to hand back.
+        private static void ResetOverrides(VisualEffect effect, FixedBitArray64 disableMask,
             FixedBitArray64 supportMask)
         {
             if (disableMask.None()) return;
@@ -480,8 +479,7 @@ namespace BH.GamePlayer.Providers
                 if (!enumerator.CurrentBit) continue;
 
                 var propertyIndex = enumerator.CurrentIndex;
-                effect.ResetEffect(effectIndex, propertyIndex, _curvePool, _gradientPool,
-                    supportMask.Get(propertyIndex));
+                effect.ResetEffect(propertyIndex, supportMask.Get(propertyIndex));
             }
         }
         private void RequestResimulate(int effectIndex)

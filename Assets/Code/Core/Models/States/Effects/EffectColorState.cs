@@ -12,10 +12,6 @@ namespace BH.Core.Models.States
     [Serializable]
     public struct EffectColorState
     {
-        [AllowNesting, EnableIf(nameof(ShowGradient))]
-        [FormerlySerializedAs("Gradient")]
-        public GradientState gradient;
-        
         [AllowNesting, EnableIf(nameof(ShowColorA))]
         [FormerlySerializedAs("ColorA")]
         public Color4State colorA;
@@ -38,14 +34,12 @@ namespace BH.Core.Models.States
         private bool IsRandomPerComponent => type == EffectColorType.RandomPerComponent;
         private bool IsGradientRandom => type == EffectColorType.GradientRandom;
         
-        private bool ShowGradient => IsGradientOverLife || IsGradientBySpeed || IsGradientRandom;
         private bool ShowColorA => IsValue || IsRandomUniform || IsRandomPerComponent;
         private bool ShowColorB => IsRandomUniform || IsRandomPerComponent;
         private bool ShowSpeedRange => IsGradientBySpeed;
         
         public static readonly EffectColorState Default = new()
         {
-            gradient = GradientState.Default,
             colorA = new Color4State(new float4(
                 EffectRules.Color.A_R_Default,
                 EffectRules.Color.A_G_Default,
@@ -70,42 +64,34 @@ namespace BH.Core.Models.States
             {
                 case EffectColorType.Value:
                     var valueValue = (EffectColorValue)value;
-                    gradient = GradientState.Default;
                     colorA = new Color4State(valueValue.Color4);
                     colorB = Color4State.Default;
                     speedRange = Vector2State.Default;
                     break;
                 case EffectColorType.GradientOverLife:
-                    var lifeValue = (EffectColorGradientOverLife)value;
-                    gradient = new GradientState(lifeValue.Gradient);
                     colorA = Color4State.Default;
                     colorB = Color4State.Default;
                     speedRange = Vector2State.Default;
                     break;
                 case EffectColorType.GradientBySpeed:
                     var speedValue = (EffectColorGradientBySpeed)value;
-                    gradient = new GradientState(speedValue.Gradient);
                     colorA = Color4State.Default;
                     colorB = Color4State.Default;
                     speedRange = new Vector2State(speedValue.SpeedRange);
                     break;
                 case EffectColorType.RandomUniform:
                     var randomUniformValue = (EffectColorRandomUniform)value;
-                    gradient = GradientState.Default;
                     colorA = new Color4State(randomUniformValue.Color4A);
                     colorB = new Color4State(randomUniformValue.Color4B);
                     speedRange = Vector2State.Default;
                     break;
                 case EffectColorType.RandomPerComponent:
                     var randomPerComponentValue = (EffectColorRandomPerComponent)value;
-                    gradient = GradientState.Default;
                     colorA = new Color4State(randomPerComponentValue.Color4A);
                     colorB = new Color4State(randomPerComponentValue.Color4B);
                     speedRange = Vector2State.Default;
                     break;
                 case EffectColorType.GradientRandom:
-                    var randomGradientValue = (EffectColorGradientRandom)value;
-                    gradient = new GradientState(randomGradientValue.Gradient);
                     colorA = Color4State.Default;
                     colorB = Color4State.Default;
                     speedRange = Vector2State.Default;
@@ -116,27 +102,25 @@ namespace BH.Core.Models.States
         }
         public EffectColorState(Color4State color)
         {
-            gradient = GradientState.Default;
             colorA = color;
             colorB = Color4State.Default;
             speedRange = Vector2State.Default;
             type = EffectColorType.Value;
         }
-        public EffectColorState(GradientState gradient)
+
+        // The two gradient-taking constructors are gone with the field: a gradient is content and
+        // lives in EffectCurveRegistry, so "make a gradient colour state" is now two writes at two
+        // different addresses and cannot be one constructor call. Set the type here, write the
+        // gradient there.
+
+        /// <summary> A gradient-typed colour state. The gradient itself goes into
+        /// EffectCurveRegistry under the same EffectId. </summary>
+        public EffectColorState(EffectColorType gradientType, Vector2State speedRange)
         {
-            this.gradient = gradient;
-            colorA = Color4State.Default;
-            colorB = Color4State.Default;
-            speedRange = Vector2State.Default;
-            type = EffectColorType.GradientOverLife;
-        }
-        public EffectColorState(GradientState gradient, Vector2State speedRange)
-        {
-            this.gradient = gradient;
             colorA = Color4State.Default;
             colorB = Color4State.Default;
             this.speedRange = speedRange;
-            type = EffectColorType.GradientBySpeed;
+            type = gradientType;
         }
     }
 }

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using BH.Core;
 using BH.Core.Models;
 using BH.Core.Models.Instances;
@@ -7,8 +8,10 @@ using BH.Core.Models.States;
 using BH.Core.Services;
 using BH.Core.Services.Pools;
 using BH.Core.Utils;
+using BH.SDK.Models.Enum.Values;
 using BH.SDK.Models.Primitives;
 using BH.SDK.Models.Primitives.Resources;
+using BH.SDK.Models.Values;
 using BH.Shared;
 using BH.Shared.Extensions;
 using BH.Shared.Primitives;
@@ -141,9 +144,25 @@ namespace BH.Services.Shared.Avatars
         // the struct copies AvatarData is passed around as, since it is a reference.
         private TextRegistry _texts;
 
+        // Same arrangement, same reason: an effect's curves and gradient live in a registry outside
+        // LevelState (see EffectCurveRegistry) and SetSkin/SetRun have no LevelStateBuilder of their
+        // own.
+        private EffectCurveRegistry _curves;
+
+        // What the scale curves were last WRITTEN with. The curve is a function of the avatar's
+        // scale alone, so comparing against this is what turns a per-frame rewrite into a write on
+        // change - and it has to be a write, not a per-frame one: a curve is baked into GPU memory
+        // on assignment, so re-pushing it every frame is what exhausted the device (see
+        // docs/fixed-issues/EFFECTS_FIXES.md). Between the guard and the version bump, changing the
+        // avatar's scale reaches the particles again, which it had stopped doing when GPU resources
+        // left the per-frame dirty path.
+        private float2 _moveCurveScales;
+        private float2 _dashCurveScales;
+
         public void Add(AvatarInitData initData, LevelStateBuilder stateBuilder, TimeData timeData, ref LevelState levelState)
         {
             _texts = stateBuilder.Texts;
+            _curves = stateBuilder.Curves;
 
             var textInstance = new TextInstance(FontResourceId.Default);
             var textFontSize = new FloatKeyState(50f);
@@ -167,12 +186,22 @@ namespace BH.Services.Shared.Avatars
             
             var effectDirtyMask2 = new FixedBitArray64();
             
+            // The avatar's curve content is entirely derived - the fade envelope is fixed and the
+            // colour comes from the skin, the scale curve from the avatar's own scale - so it is
+            // built here rather than authored in AvatarSettings. That is also why nothing was lost
+            // when the unmanaged mirrors went: the asset's copies were these same values.
+            _moveCurveScales = DefaultCurveScales;
+            _dashCurveScales = DefaultCurveScales;
+            RegisterCurves(MoveEffectId, _moveCurveScales);
+            RegisterCurves(DashEffectId, _dashCurveScales);
+            RegisterCurves(DamageEffectId, DefaultCurveScales);
+
             stateBuilder.AddInframeEffect(MoveId, ObjectId, MoveEffectId, true, effectDirtyMask1,
-                Idle(initData.moveEffectState), initData.moveEffectTransform, timeData, ref levelState);
+                Idle(initData.moveEffectState, _curves, MoveEffectId), initData.moveEffectTransform, timeData, ref levelState);
             stateBuilder.AddInframeEffect(DashId, ObjectId, DashEffectId, true, effectDirtyMask1,
-                Idle(initData.dashEffectState), initData.dashEffectTransform, timeData, ref levelState);
+                Idle(initData.dashEffectState, _curves, DashEffectId), initData.dashEffectTransform, timeData, ref levelState);
             stateBuilder.AddInframeEffect(DamageId, ObjectId.Null, DamageEffectId, true, effectDirtyMask2,
-                Idle(initData.damageEffectState), initData.damageEffectTransform, timeData, ref levelState);
+                Idle(initData.damageEffectState, _curves, DamageEffectId), initData.damageEffectTransform, timeData, ref levelState);
             
             stateBuilder.AddInframe(EyesContainerId, ObjectId, true,
                 initData.eyesContainerTransform, ref levelState);
@@ -259,11 +288,11 @@ namespace BH.Services.Shared.Avatars
             levelState.Instances.SetInframe(BackgroundId, data.backgroundTransform);
             
             levelState.Instances.SetInframe(MoveId, data.moveEffectTransform);
-            levelState.EffectInstances.SetState(MoveEffectId, Idle(data.moveEffectState));
+            levelState.EffectInstances.SetState(MoveEffectId, Idle(data.moveEffectState, _curves, MoveEffectId));
             levelState.Instances.SetInframe(DashId, data.dashEffectTransform);
-            levelState.EffectInstances.SetState(DashEffectId, Idle(data.dashEffectState));
+            levelState.EffectInstances.SetState(DashEffectId, Idle(data.dashEffectState, _curves, DashEffectId));
             levelState.Instances.SetInframe(DamageId, data.damageEffectTransform);
-            levelState.EffectInstances.SetState(DamageEffectId, Idle(data.damageEffectState));
+            levelState.EffectInstances.SetState(DamageEffectId, Idle(data.damageEffectState, _curves, DamageEffectId));
             
             levelState.Instances.SetInframe(EyesContainerId, data.eyesContainerTransform);
             
@@ -318,10 +347,14 @@ namespace BH.Services.Shared.Avatars
             moveState.core.textureResourceId = skin.backgroundTextureId;
             dashState.core.textureResourceId = skin.backgroundTextureId;
             damageState.core.textureResourceId = skin.backgroundTextureId;
-            moveState.color.gradient.SetColor(0, new GradientColorKeyState(0f, skin.colorMoveEffect));
-            dashState.color.gradient.SetColor(0, new GradientColorKeyState(0f, skin.colorDashEffect));
-            damageState.color.gradient.SetColor(0, new GradientColorKeyState(0f, skin.colorDamageEffect));
-            
+            _curves.SetColorGradient(MoveEffectId, BuildEffectGradient(skin.colorMoveEffect));
+            _curves.SetColorGradient(DashEffectId, BuildEffectGradient(skin.colorDashEffect));
+            _curves.SetColorGradient(DamageEffectId, BuildEffectGradient(skin.colorDamageEffect));
+
+            moveState.curvesHash = _curves.GetContentHash(MoveEffectId);
+            dashState.curvesHash = _curves.GetContentHash(DashEffectId);
+            damageState.curvesHash = _curves.GetContentHash(DamageEffectId);
+
             levelState.EffectInstances.SetState(MoveEffectId, moveState);
             levelState.EffectInstances.SetState(DashEffectId, dashState);
             levelState.EffectInstances.SetState(DamageEffectId, damageState);
@@ -379,16 +412,9 @@ namespace BH.Services.Shared.Avatars
             dashState.forces.startVelocityMin = new Vector2State(runData.dashEffectStartVelocityMin);
             dashState.forces.startVelocityMax = new Vector2State(runData.dashEffectStartVelocityMax);
             
-            Span<CurveKeyState> keys = stackalloc CurveKeyState[2];
-            keys[0] = new CurveKeyState(runData.moveEffectScales.x * runData.avatarScale, 0f);
-            keys[1] = new CurveKeyState(runData.moveEffectScales.y * runData.avatarScale, 1f);
-            moveState.scale.curveX = new CurveState(keys);
-            moveState.scale.curveY = new CurveState(keys);
-            keys[0] = new CurveKeyState(runData.dashEffectScales.x * runData.avatarScale, 0f);
-            keys[1] = new CurveKeyState(runData.dashEffectScales.y * runData.avatarScale, 1f);
-            dashState.scale.curveX = new CurveState(keys);
-            dashState.scale.curveY = new CurveState(keys);
-            
+            var moveScales = runData.moveEffectScales * runData.avatarScale;
+            var dashScales = runData.dashEffectScales * runData.avatarScale;
+
             // Per-frame path deliberately: these three are rewritten every single frame from the
             // avatar's pose, and bumping the state version here would make EffectsProvider replay
             // the graph from zero on every frame. They already reach the VisualEffect through the
@@ -396,6 +422,11 @@ namespace BH.Services.Shared.Avatars
             levelState.EffectInstances.SetStatePerFrame(MoveEffectId, moveState);
             levelState.EffectInstances.SetStatePerFrame(DashEffectId, dashState);
             levelState.EffectInstances.SetStatePerFrame(DamageEffectId, damageState);
+
+            // After the per-frame writes on purpose: this one moves the version, so it must not be
+            // undone by a SetStatePerFrame landing on top of it with a stale hash.
+            SyncScaleCurves(MoveEffectId, moveScales, ref _moveCurveScales, ref levelState);
+            SyncScaleCurves(DashEffectId, dashScales, ref _dashCurveScales, ref levelState);
 
             // Eyes
             levelState.Instances.Positions[EyesContainerId, 0] = new Float2KeyState(runData.eyesPosition);
@@ -443,11 +474,62 @@ namespace BH.Services.Shared.Avatars
         // overwrites it, which reads as a full dash burst fired on spawn. SetRun is the only writer
         // of this flag; every other path into LevelState must strip it.
 
-        /// <summary> Effect state as spawned: authored config, emission off </summary>
-        private static EffectState Idle(EffectState state)
+        /// <summary> Effect state as spawned: authored config, emission off, curve hash matching
+        /// whatever this avatar registered for that effect. </summary>
+        private static EffectState Idle(EffectState state, EffectCurveRegistry curves, EffectId effectId)
         {
             state.core.render = false;
+            state.curvesHash = curves.GetContentHash(effectId);
             return state;
         }
+
+        // Avatar curve content
+
+        /// <summary> Scale curve endpoints an effect starts with, matching what AvatarSettings used
+        /// to carry: three times size at birth, one at death. SetRun replaces them as soon as it
+        /// knows the avatar's real scale. </summary>
+        private static readonly float2 DefaultCurveScales = new(3f, 1f);
+
+        private void RegisterCurves(EffectId effectId, float2 scales)
+            => _curves.Set(effectId, BuildScaleCurve(scales), BuildScaleCurve(scales),
+                null, BuildEffectGradient(new float4(1f, 1f, 1f, 1f)));
+
+        private void SyncScaleCurves(EffectId effectId, float2 scales, ref float2 written,
+            ref LevelState levelState)
+        {
+            if (scales.Equals(written)) return;
+            written = scales;
+
+            // Both axes get their own CurveValue rather than one shared instance: the registry
+            // converts each into its own AnimationCurve, and sharing would only save an allocation
+            // on a path that runs when the avatar's scale changes.
+            _curves.SetScaleCurves(effectId, BuildScaleCurve(scales), BuildScaleCurve(scales));
+
+            var state = levelState.EffectInstances.States[effectId];
+            state.curvesHash = _curves.GetContentHash(effectId);
+            levelState.EffectInstances.SetState(effectId, state);
+        }
+
+        /// <summary> A particle's size over its life: from x at birth to y at death. </summary>
+        private static CurveValue BuildScaleCurve(float2 scales) => new(new List<CurveKeyframeValue>
+        {
+            new(0f, scales.x),
+            new(1f, scales.y),
+        }, CurveWrapMode.Default, CurveWrapMode.Default);
+
+        // The alpha envelope is fixed (full until half-life, then out) and the colour is the skin's,
+        // which is exactly what AvatarSettings stored - so the whole gradient is derivable and none
+        // of it needs authoring.
+
+        /// <summary> The avatar's particle ramp: one colour stop from the skin, a fixed fade. </summary>
+        private static GradientValue BuildEffectGradient(float4 color) => new(
+            new List<GradientColorKeyValue> { new(new Color4Value(color.x, color.y, color.z, color.w), 0f) },
+            new List<GradientAlphaKeyValue>
+            {
+                new(1f, 0f),
+                new(1f, 0.5f),
+                new(0f, 1f),
+            },
+            GradientInterpolationMode.Blend, GradientColorSpace.Linear);
     }
 }

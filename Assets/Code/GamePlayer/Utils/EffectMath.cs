@@ -2,11 +2,12 @@
 using BH.Core.Extensions;
 using BH.Core.Models;
 using BH.Core.Models.States;
+using BH.Core.Services;
 using BH.Core.Services.Registries;
 using BH.Core.Utils;
 using BH.GamePlayer.Models.Effects;
-using BH.GamePlayer.Providers;
 using BH.SDK.Models.Enum.Effects;
+using BH.SDK.Models.Primitives;
 using BH.SDK.Models.Primitives.Resources;
 using BH.SDK.Rules;
 using BH.Shared;
@@ -84,8 +85,8 @@ namespace BH.GamePlayer.Utils
 
         // Callers push only what GetSupportedMask allowed, so neither SetEffect nor ResetEffect
         // asks the graph anything - they are pure writes.
-        public static void SetEffect(this VisualEffect effect, ref EffectProperties properties, int effectIndex, int propertyIndex,
-            TextureRegistry registry, EffectPropertyPool<AnimationCurve> curvePool, EffectPropertyPool<Gradient> gradientPool)
+        public static void SetEffect(this VisualEffect effect, ref EffectProperties properties,
+            EffectId effectId, int propertyIndex, TextureRegistry registry, EffectCurveRegistry curves)
         {
             var userProperty = EffectGameStatic.UserProperties[propertyIndex];
 
@@ -153,20 +154,20 @@ namespace BH.GamePlayer.Utils
                     effect.SetTexture(userProperty.ShaderID, texture);
                     break;
                 }
+                // A curve or a gradient is CONTENT keyed by EffectId, not per-slot data - it is the
+                // registry's object that goes in, no conversion and no pooling. A missing one is
+                // ordinary: the mask says the effect is of a curve type, and an effect whose curve
+                // failed to resolve simply leaves the graph's own default in place.
                 case EffectPropertyType.Curve:
                 {
-                    var state = EffectProperties.GetData<CurveState>(ref properties, propertyIndex);
-                    var curve = curvePool.Get(effectIndex, propertyIndex);
-                    curve.Initialize(ref state);
-                    effect.SetAnimationCurve(userProperty.ShaderID, curve);
+                    if (curves.TryGetCurve(effectId, propertyIndex, out var curve))
+                        effect.SetAnimationCurve(userProperty.ShaderID, curve);
                     break;
                 }
                 case EffectPropertyType.Gradient:
                 {
-                    var state = EffectProperties.GetData<GradientState>(ref properties, propertyIndex);
-                    var gradient = gradientPool.Get(effectIndex, propertyIndex);
-                    gradient.Initialize(ref state);
-                    effect.SetGradient(userProperty.ShaderID, gradient);
+                    if (curves.TryGetGradient(effectId, out var gradient))
+                        effect.SetGradient(userProperty.ShaderID, gradient);
                     break;
                 }
                 case EffectPropertyType.None:
@@ -189,28 +190,17 @@ namespace BH.GamePlayer.Utils
             // { effect.SetGraphicsBuffer(userProperty.ShaderID, value); }
         }
 
-        /// <summary> resetOverride false returns the pooled objects without touching the graph - for
-        /// a property the graph currently on this effect does not expose. </summary>
-        public static void ResetEffect(this VisualEffect effect, int effectIndex, int propertyIndex,
-            EffectPropertyPool<AnimationCurve> curvePool, EffectPropertyPool<Gradient> gradientPool,
-            bool resetOverride = true)
-        {
-            var userProperty = EffectGameStatic.UserProperties[propertyIndex];
+        // Curves and gradients used to be pooled AnimationCurve/Gradient instances materialized per
+        // slot out of unmanaged state, so a reset had to hand them back. They are the registry's own
+        // objects now, shared by every slot playing that effect and owned for as long as the effect
+        // is registered - there is nothing here to return.
 
-            switch (userProperty.PropertyType)
-            {
-                case EffectPropertyType.Curve:
-                {
-                    curvePool.Return(effectIndex, propertyIndex);
-                    break;
-                }
-                case EffectPropertyType.Gradient:
-                {
-                    gradientPool.Return(effectIndex, propertyIndex);
-                    break;
-                }
-            }
-            if (resetOverride) effect.ResetOverride(userProperty.ShaderID);
+        /// <summary> Drops one property's override. Pass false for a property the graph currently on
+        /// this effect does not expose. </summary>
+        public static void ResetEffect(this VisualEffect effect, int propertyIndex, bool resetOverride = true)
+        {
+            if (!resetOverride) return;
+            effect.ResetOverride(EffectGameStatic.UserProperties[propertyIndex].ShaderID);
         }
         
         public static void GetEffect(int frame, ref EffectState effectState,
@@ -465,33 +455,28 @@ namespace BH.GamePlayer.Utils
                 case EffectColorType.Value:
                     properties.Color_A = state.colorA.GetColor4(src.Key(RandomTracks.Effect(EffectGameStatic.Index_ColorA), frame), ref themeMatrix).ToColor();
                     properties.Color_B = EffectGameStatic.Color_B_Default;
-                    properties.Color_Gradient = GradientState.Default;
                     properties.Color_BySpeedRange = EffectGameStatic.Color_BySpeedRange_Default;
                     break;
                 case EffectColorType.GradientBySpeed:
                     properties.Color_A = EffectGameStatic.Color_A_Default;
                     properties.Color_B = EffectGameStatic.Color_B_Default;
-                    properties.Color_Gradient = state.gradient;
                     properties.Color_BySpeedRange = state.speedRange.GetFloat2(src.Key(RandomTracks.Effect(EffectGameStatic.Index_ColorBySpeedRange), frame));
                     break;
                 case EffectColorType.GradientOverLife:
                 case EffectColorType.GradientRandom:
                     properties.Color_A = EffectGameStatic.Color_A_Default;
                     properties.Color_B = EffectGameStatic.Color_B_Default;
-                    properties.Color_Gradient = state.gradient;
                     properties.Color_BySpeedRange = EffectGameStatic.Color_BySpeedRange_Default;
                     break;
                 case EffectColorType.RandomUniform:
                 case EffectColorType.RandomPerComponent:
                     properties.Color_A = state.colorA.GetColor4(src.Key(RandomTracks.Effect(EffectGameStatic.Index_ColorA), frame), ref themeMatrix).ToColor();
                     properties.Color_B = state.colorB.GetColor4(src.Key(RandomTracks.Effect(EffectGameStatic.Index_ColorB), frame), ref themeMatrix).ToColor();
-                    properties.Color_Gradient = GradientState.Default;
                     properties.Color_BySpeedRange = EffectGameStatic.Color_BySpeedRange_Default;
                     break;
                 default:
                     properties.Color_A = EffectGameStatic.Color_A_Default;
                     properties.Color_B = EffectGameStatic.Color_B_Default;
-                    properties.Color_Gradient = GradientState.Default;
                     properties.Color_BySpeedRange = EffectGameStatic.Color_BySpeedRange_Default;
                     break;
             }
@@ -502,8 +487,13 @@ namespace BH.GamePlayer.Utils
                 properties.Color_A != EffectGameStatic.Color_A_Default);
             properties.Mask.Set(EffectGameStatic.Index_ColorB,
                 properties.Color_B != EffectGameStatic.Color_B_Default);
+            // The bit is set from the TYPE, not from the content: the gradient itself no longer
+            // passes through here (it lives in EffectCurveRegistry), and the type is the same
+            // answer - these are exactly the branches that carry one, and the SDK requires at least
+            // two stops, so a gradient type with no stops is invalid data rather than a live case.
             properties.Mask.Set(EffectGameStatic.Index_Gradient,
-                properties.Color_Gradient.Any()); // empty gradient is default
+                state.type is EffectColorType.GradientOverLife or EffectColorType.GradientBySpeed
+                    or EffectColorType.GradientRandom);
             properties.Mask.Set(EffectGameStatic.Index_ColorBySpeedRange,
                 properties.Color_Type != EffectRules.Color.Type_Default);
         }
@@ -517,37 +507,27 @@ namespace BH.GamePlayer.Utils
                 case EffectScaleType.Value:
                     properties.Scale_A = state.scaleA.GetFloat2(src.Key(RandomTracks.Effect(EffectGameStatic.Index_ScaleA), frame));
                     properties.Scale_B = EffectGameStatic.Scale_B_Default;
-                    properties.Scale_CurveX = CurveState.Default;
-                    properties.Scale_CurveY = CurveState.Default;
                     properties.Scale_BySpeedRange = EffectGameStatic.Scale_BySpeedRange_Default;
                     break;
                 case EffectScaleType.CurvesOverLife:
                     properties.Scale_A = EffectGameStatic.Scale_A_Default;
                     properties.Scale_B = EffectGameStatic.Scale_B_Default;
-                    properties.Scale_CurveX = state.curveX;
-                    properties.Scale_CurveY = state.curveY;
                     properties.Scale_BySpeedRange = EffectGameStatic.Scale_BySpeedRange_Default;
                     break;
                 case EffectScaleType.CurvesBySpeed:
                     properties.Scale_A = EffectGameStatic.Scale_A_Default;
                     properties.Scale_B = EffectGameStatic.Scale_B_Default;
-                    properties.Scale_CurveX = state.curveX;
-                    properties.Scale_CurveY = state.curveY;
                     properties.Scale_BySpeedRange = state.scaleA.GetFloat2(src.Key(RandomTracks.Effect(EffectGameStatic.Index_ScaleBySpeedRange), frame));
                     break;
                 case EffectScaleType.RandomUniform:
                 case EffectScaleType.RandomPerComponent:
                     properties.Scale_A = state.scaleA.GetFloat2(src.Key(RandomTracks.Effect(EffectGameStatic.Index_ScaleA), frame));
                     properties.Scale_B = state.scaleB.GetFloat2(src.Key(RandomTracks.Effect(EffectGameStatic.Index_ScaleB), frame));
-                    properties.Scale_CurveX = CurveState.Default;
-                    properties.Scale_CurveY = CurveState.Default;
                     properties.Scale_BySpeedRange = EffectGameStatic.Scale_BySpeedRange_Default;
                     break;
                 default:
                     properties.Scale_A = EffectGameStatic.Scale_A_Default;
                     properties.Scale_B = EffectGameStatic.Scale_B_Default;
-                    properties.Scale_CurveX = CurveState.Default;
-                    properties.Scale_CurveY = CurveState.Default;
                     properties.Scale_BySpeedRange = EffectGameStatic.Scale_BySpeedRange_Default;
                     break;
             }
@@ -558,10 +538,10 @@ namespace BH.GamePlayer.Utils
                 properties.Scale_A != EffectGameStatic.Scale_A_Default);
             properties.Mask.Set(EffectGameStatic.Index_ScaleB,
                 properties.Scale_B != EffectGameStatic.Scale_B_Default);
-            properties.Mask.Set(EffectGameStatic.Index_ScaleCurveX,
-                properties.Scale_CurveX.Any()); // empty curve is default
-            properties.Mask.Set(EffectGameStatic.Index_ScaleCurveY,
-                properties.Scale_CurveY.Any()); // empty curve is default
+            // Set from the TYPE - see the note in GetEffectColor.
+            var scaleHasCurves = state.type is EffectScaleType.CurvesOverLife or EffectScaleType.CurvesBySpeed;
+            properties.Mask.Set(EffectGameStatic.Index_ScaleCurveX, scaleHasCurves);
+            properties.Mask.Set(EffectGameStatic.Index_ScaleCurveY, scaleHasCurves);
             properties.Mask.Set(EffectGameStatic.Index_ScaleBySpeedRange,
                 properties.Scale_BySpeedRange != EffectGameStatic.Scale_BySpeedRange_Default);
         }
@@ -575,32 +555,27 @@ namespace BH.GamePlayer.Utils
                 case EffectAngleType.Value:
                     properties.Angle_A = state.angleA.GetFloat(src.Key(RandomTracks.Effect(EffectGameStatic.Index_AngleA), frame));
                     properties.Angle_B = EffectRules.Angle.B_Default;
-                    properties.Angle_Curve = CurveState.Default;
                     properties.Angle_BySpeedRange = EffectGameStatic.Angle_BySpeedRange_Default;
                     break;
                 case EffectAngleType.CurvesOverLife:
                     properties.Angle_A = EffectRules.Angle.A_Default;
                     properties.Angle_B = EffectRules.Angle.B_Default;
-                    properties.Angle_Curve = state.curve;
                     properties.Angle_BySpeedRange = EffectGameStatic.Angle_BySpeedRange_Default;
                     break;
                 case EffectAngleType.CurvesBySpeed:
                     properties.Angle_A = EffectRules.Angle.A_Default;
                     properties.Angle_B = EffectRules.Angle.B_Default;
-                    properties.Angle_Curve = state.curve;
                     properties.Angle_BySpeedRange = state.speedRange.GetFloat2(src.Key(RandomTracks.Effect(EffectGameStatic.Index_AngleBySpeedRange), frame));
                     break;
                 case EffectAngleType.RandomUniform:
                 case EffectAngleType.RandomPerComponent:
                     properties.Angle_A = state.angleA.GetFloat(src.Key(RandomTracks.Effect(EffectGameStatic.Index_AngleA), frame));
                     properties.Angle_B = state.angleB.GetFloat(src.Key(RandomTracks.Effect(EffectGameStatic.Index_AngleB), frame));
-                    properties.Angle_Curve = CurveState.Default;
                     properties.Angle_BySpeedRange = EffectGameStatic.Angle_BySpeedRange_Default;
                     break;
                 default:
                     properties.Angle_A = EffectRules.Angle.A_Default;
                     properties.Angle_B = EffectRules.Angle.B_Default;
-                    properties.Angle_Curve = CurveState.Default;
                     properties.Angle_BySpeedRange = EffectGameStatic.Angle_BySpeedRange_Default;
                     break;
             }
@@ -611,8 +586,9 @@ namespace BH.GamePlayer.Utils
                 HasDiff(properties.Angle_A, EffectRules.Angle.A_Default));
             properties.Mask.Set(EffectGameStatic.Index_AngleB,
                 HasDiff(properties.Angle_B, EffectRules.Angle.B_Default));
+            // Set from the TYPE - see the note in GetEffectColor.
             properties.Mask.Set(EffectGameStatic.Index_AngleCurve,
-                properties.Angle_Curve.Any()); // empty curve is default
+                state.type is EffectAngleType.CurvesOverLife or EffectAngleType.CurvesBySpeed);
             properties.Mask.Set(EffectGameStatic.Index_AngleBySpeedRange,
                 properties.Angle_BySpeedRange != EffectGameStatic.Angle_BySpeedRange_Default);
         }

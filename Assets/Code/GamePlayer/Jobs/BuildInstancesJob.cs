@@ -197,7 +197,8 @@ namespace BH.GamePlayer.Jobs
                     var localTime = effectInstance.UseSpawnRealTime
                         ? FrameUtils.ToLocalTime(FrameData.TimeData.Time, effectInstance.SpawnRealTime) // for inframe
                         : FrameUtils.ToLocalTime(FrameData.Time, instance.startTime); // for default
-                    var data = new EffectControlData(localTime, effectState.config, src, stateVersion);
+                    var data = new EffectControlData(localTime, effectState.config, src, stateVersion,
+                        effectInstance.EffectId);
                     FrameRules.AssertTime(localTime);
                     
                     EffectMath.GetEffect(FrameData.Frame, ref effectState,

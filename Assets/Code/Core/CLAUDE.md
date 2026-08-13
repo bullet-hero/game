@@ -83,9 +83,7 @@ touching level load/save or the runtime data model, it's the map of which SDK ty
   configs), `Color3State`/`Color4State`/`Color4X4State` (opaque RGB / RGBA / 4-corner texture
   coloring; all three support `ColorType.ThemeRef`, reading the active `ThemeMatrix` by index —
   `Color3` has no `RandomMinMaxStep`/gradient variant and an implicit alpha of 1.0, see its own doc
-  comment), `CurveState`/`GradientState`/`CurveKeyState`/`GradientColorKeyState`/
-  `GradientAlphaKeyState` (fixed-capacity inline curve/gradient storage, converted to/from
-  `AnimationCurve`/`Gradient` via `StateValuesExtensions.Initialize`), `ScreenLimitState` (aspect
+  comment), `ScreenLimitState` (aspect
   clamp for the game camera), `TriangleColliderState` (one collision triangle), `AlignmentState`.
 - **Models/States/Effects/** — the 7 `EffectXxxState` structs (`EffectConfigState`, `EffectCoreState`,
   `EffectForcesState`, `EffectShapeState`, `EffectAngleState`, `EffectScaleState`, `EffectColorState`,
@@ -415,6 +413,19 @@ for level open/save/delete — see their SDK-facing `Level`/`LevelMeta`/`LevelMe
   read in another is the ordinary case, and a blank line explains nothing. No event here —
   `GameData.OnSettingsChanged` already exists, and `Services.Root`'s `SettingsApplier` is what turns
   it into `SetLanguage` + `TextRegistry.RefreshLanguage`.
+- `EffectCurveRegistry` — per-`EffectId` curves and gradient, deliberately **outside** `LevelState`,
+  for the same reason `TextRegistry` is (below): a group is read by jobs and must stay unmanaged, an
+  `AnimationCurve` is managed. It replaced `CurveState`/`GradientState`, 128-byte unmanaged mirrors
+  whose fixed size was the only thing capping a curve at 4 keys and a gradient at 4 stops, and whose
+  512 bytes rode through `EffectProperties` into the per-frame buffer for content that can only
+  change through a version bump. Every entry holds **both** forms — the SDK `CurveValue`/
+  `GradientValue` the editor edits and a save writes, and the `AnimationCurve`/`Gradient` the VFX
+  graph is handed, converted once on write. `EffectState.curvesHash` is the load-bearing companion:
+  a version is a hash of the state's bytes, so without folding the curve content back in, editing a
+  curve would move no version and the graph would keep playing the old one. Every `AddState`/
+  `RemoveState`/`Clear` on `EffectInstancesGroup` takes the registry as a parameter so the two
+  cannot drift; owned by `LevelStateBuilder` and reachable as `StateBuilder.Curves`, exactly like
+  `Texts`.
 - `TextRegistry` — per-`ObjectId` display text, deliberately **outside** `LevelState`. A group is read
   by jobs and must stay unmanaged, a string is managed, so the string moved out rather than the group
   giving up either property (it used to be a `NativeHashMap<ObjectId, FixedString512Bytes>` on
@@ -515,14 +526,14 @@ separate channels by argument position — hence the deleted `Utils/NoiseUtils.c
   which C# ignores silently (an explicit size *below* the natural one is dropped) and Burst does not
   — it computed 25, the CLR reported 28, and every job in the project failed to compile with
   `BC0101`. Don't reintroduce either half; they are one thing, not two.
-- **Four structs are exempt, and only because something maps them at hardcoded offsets.**
-  `ThemeMatrix`, `CurveState`, `GradientState` and `CurveKeyState` are `LayoutKind.Explicit` with
-  real `[FieldOffset]`s, so their own size is load-bearing; `GradientAlphaKeyState`/
-  `GradientColorKeyState` keep `Size` + `Pack = 4` because `GradientState` slots four of each at
-  fixed offsets 32 bytes apart, and without `Pack` a `float4` claims 16-byte alignment under Burst
-  and grows a color key from 20 bytes to 32 — straight into the next slot. An explicit layout
-  anywhere is a claim that some *other* type depends on these exact bytes; if that isn't true, it
-  doesn't belong.
+- **One struct is exempt, and only because something maps it at hardcoded offsets.** `ThemeMatrix`
+  is `LayoutKind.Explicit` with real `[FieldOffset]`s, so its own size is load-bearing. An explicit
+  layout anywhere is a claim that some *other* type depends on these exact bytes; if that isn't
+  true, it doesn't belong. That is what emptied this list: `CurveState`/`GradientState` were removed
+  outright rather than shrunk (the only thing depending on their bytes was `EffectProperties`, and a
+  curve had no business being in a per-frame buffer), and `CurveKeyState`/`GradientColorKeyState`/
+  `GradientAlphaKeyState` went with them — their whole reason for a hand-packed layout was being
+  slotted four at a time at fixed offsets inside those two containers.
 - **`ResourceId` (runtime, `Core.Models.Primitives`) is not the SDK's `TypedResourceId`
   (persisted).** `ResourceId` is a load-session-scoped cheap lookup key minted by `ResourceRegistry`,
   reset every app run; never serialize it or compare it across sessions. The `TextureResourceId`/

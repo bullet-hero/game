@@ -497,7 +497,14 @@ adding a generator means adding a class in the SDK and nothing at all here.
   keyframe inspector's routing/generic-track-base pair; read both together.
 - `Timelines/BaseTimelineView.cs` — pan/zoom/pinch/click/scroll input handling and the layered
   z-order trick (`CreateContentLayer`/`CreateHorizontalLayer`/`CreateVerticalLayer`) every drawer
-  depends on.
+  depends on. Also `ClearGroupTransform`, called on all three ScrollViews at init: **without it the
+  timelines draw nothing at all** under URP's `UniversalRenderer`. A `ScrollView` tags its own
+  `unity-content-container` with `UsageHints.GroupTransform`, UI Toolkit cannot scissor-clip across
+  a group transform and falls back to a stencil mask, and that mask silently discards everything
+  inside it — content stays laid out, hit-testable and correctly positioned, and simply never
+  appears, with nothing logged. Read that method's comment before touching it; the hint can't be
+  cleared from `.uxml`/`.uss` (the element it sits on is created in `ScrollView`'s constructor), and
+  it is a scroll-performance optimization nothing depends on for correctness.
 - `Timelines/Drawers/TimelineItemsDrawer.cs` — clip/point rendering, click resolution via
   point-query against the same spatial tree, and the drag-to-move gesture (threshold, cosmetic
   live-preview, commit as `ItemsDragged`).

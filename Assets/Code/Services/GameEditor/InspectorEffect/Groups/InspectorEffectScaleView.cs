@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using BH.Core.Extensions;
 using BH.Core.Models.States;
+using BH.Core.Services;
 using BH.GameEditor;
 using BH.GameEditor.Base;
 using BH.GameEditor.Composites;
@@ -166,8 +167,9 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
 
             var state = new EffectScaleState(effectData.Scale);
             _currentType = state.type;
-            _curveX = state.curveX.ToCurveValue();
-            _curveY = state.curveY.ToCurveValue();
+            EffectCurveRegistry.ExtractScale(effectData.Scale, out var authoredX, out var authoredY);
+            _curveX = authoredX ?? new CurveValue();
+            _curveY = authoredY ?? new CurveValue();
             _scaleA = state.scaleA.ToIVector2();
             _scaleB = state.scaleB.ToIVector2();
 
@@ -253,14 +255,12 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
             var state = new EffectScaleState
             {
                 type = _currentType,
-                curveX = new CurveState(_curveX),
-                curveY = new CurveState(_curveY),
                 scaleA = new Vector2State(_scaleA),
                 scaleB = new Vector2State(_scaleB),
             };
 
             var operation = _operationPool.Get<OpLevelObjectEffectScale>();
-            operation.Init(_effectId, state.ToIEffectScale());
+            operation.Init(_effectId, state.ToIEffectScale(_curveX, _curveY));
             ExecuteOrApply(operation);
         }
 

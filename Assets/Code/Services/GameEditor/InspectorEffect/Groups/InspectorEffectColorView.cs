@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using BH.Core.Extensions;
 using BH.Core.Models.States;
+using BH.Core.Services;
 using BH.GameEditor;
 using BH.GameEditor.Base;
 using BH.GameEditor.Composites;
@@ -168,7 +169,7 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
 
             var state = new EffectColorState(effectData.Color);
             _currentType = state.type;
-            _gradient = state.gradient.ToGradientValue();
+            _gradient = EffectCurveRegistry.ExtractColor(effectData.Color) ?? new GradientValue();
             _color4A = state.colorA.ToIColor();
             _color4B = state.colorB.ToIColor();
             _speedRange = state.speedRange.ToIVector2();
@@ -244,14 +245,13 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
             var state = new EffectColorState
             {
                 type = _currentType,
-                gradient = new GradientState(_gradient),
                 colorA = new Color4State(_color4A),
                 colorB = new Color4State(_color4B),
                 speedRange = new Vector2State(_speedRange),
             };
 
             var operation = _operationPool.Get<OpLevelObjectEffectColor>();
-            operation.Init(_effectId, state.ToIEffectColor());
+            operation.Init(_effectId, state.ToIEffectColor(_gradient));
             ExecuteOrApply(operation);
         }
 

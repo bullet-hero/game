@@ -55,7 +55,8 @@ namespace BH.GamePlayer
         public LevelPlayer(UserSettings userSettings, ResourceSettings resourceSettings,
             GameResources gameResources, LevelPlayerSettings playerSettings,
             RegistryManager registryManager, TextRegistry textRegistry,
-            LocalizationService localization, Volume volume, Camera camera)
+            EffectCurveRegistry curveRegistry, LocalizationService localization,
+            Volume volume, Camera camera)
         {
             _playerSettings = playerSettings;
             _registryManager = registryManager;
@@ -66,7 +67,8 @@ namespace BH.GamePlayer
 
             _frameStateBuilder = new LevelFrameStateBuilder(playerSettings);
             _shapesProvider = new ShapesProvider(gameResources, ref LevelFrameState);
-            _effectsProvider = new EffectsProvider(userSettings.Graphics, gameResources, registryManager.Textures, capacities);
+            _effectsProvider = new EffectsProvider(userSettings.Graphics, gameResources,
+                registryManager.Textures, curveRegistry, capacities);
             _textsProvider = new TextsProvider(gameResources, registryManager.Fonts, textRegistry, capacities);
             _audioProvider = new AudioProvider(userSettings.Graphics.Audio, gameResources, registryManager.Audios, capacities);
             _postProcessingProvider = new PostProcessingProvider(volume, camera);

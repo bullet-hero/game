@@ -62,6 +62,12 @@ namespace BH.Services.GameEditor.Timelines
 
         protected override void InitializeImpl()
         {
+            // Not optional and not a micro-optimization: without these three the timeline renders
+            // nothing at all. See ClearGroupTransform.
+            ClearGroupTransform(_view);
+            ClearGroupTransform(_viewHorizontal);
+            ClearGroupTransform(_viewVertical);
+
             _view.SubscribeCallback<PointerDownEvent>(View_OnDownEvent).AddTo(Disposables);
             _view.SubscribeCallback<PointerMoveEvent>(View_OnMoveEvent).AddTo(Disposables);
             _view.SubscribeCallback<PointerUpEvent>(View_OnUpEvent).AddTo(Disposables);
@@ -812,6 +818,23 @@ namespace BH.Services.GameEditor.Timelines
 
         /// <summary> То же самое, но для _containerVertical (панель дорожек). </summary>
         public VisualElement CreateVerticalLayer(string layerName = null) => CreateLayer(_containerVertical, layerName);
+
+        // UI Toolkit cannot scissor-clip across a group transform, so a ScrollView's own clip falls
+        // back to a STENCIL mask - and under URP's UniversalRenderer that mask discards everything
+        // inside it, silently. The whole timeline stays laid out, hit-testable and correctly
+        // positioned, and simply never appears: no exception, no warning, nothing in the console.
+        // Renderer2D was unaffected, which is why this only surfaced once the pipeline moved off it
+        // (and why setting the viewport's overflow to Visible "fixes" it - at the cost of the
+        // content spilling over its neighbours, so that is a diagnosis, not an option).
+        //
+        // ScrollView tags its OWN contentContainer with GroupTransform, in its constructor. That
+        // element exists in no `.uxml`, and `usage-hints` is an element attribute rather than a USS
+        // property, so no selector reaches it either - this is the only place the hint can be
+        // cleared. Nothing depends on it for correctness; it is a scroll-performance optimization,
+        // and dropping it puts the clip back on the scissor path, which needs no stencil and is
+        // therefore independent of whichever renderer the project ships with.
+        private static void ClearGroupTransform(ScrollView view)
+            => view.contentContainer.usageHints &= ~UsageHints.GroupTransform;
 
         private static VisualElement CreateLayer(VisualElement parent, string layerName)
         {

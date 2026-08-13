@@ -375,9 +375,11 @@ a literal value, resolved against this matrix by index. This is why all three jo
     Scheduled and completed inside `Apply`, and that placement is a requirement: UniText retains the
     output pages and meshes them later in the frame, so the next frame's job must not start first.
     Never move it into `LateUpdate` or defer it past `Apply`.
-- **`EffectPropertyPool<T>`** — tiny generic pool reusing `AnimationCurve`/`Gradient` instances
-  instead of allocating one per effect-property assignment (VFX curve/gradient overrides need actual
-  objects, not blittable data).
+- **`EffectPropertyPool<T>` is gone.** It existed to materialize a managed `AnimationCurve`/
+  `Gradient` per slot out of unmanaged state; curves now live in `Core`'s `EffectCurveRegistry` as
+  real objects keyed by `EffectId`, shared by every slot playing that effect, so there is nothing to
+  pool and nothing to hand back. `EffectMath.SetEffect` takes the registry and an `EffectId`
+  (carried on `EffectControlData`) instead.
 
 ## `Models/Groups/*FrameGroup` pattern
 

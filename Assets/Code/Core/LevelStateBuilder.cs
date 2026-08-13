@@ -39,13 +39,18 @@ namespace BH.Core
         /// <summary> Per-object display text, the managed half of what AddObject/RemoveObject write. </summary>
         public TextRegistry Texts { get; }
 
+        /// <summary> Per-effect curves and gradient, the managed half of what the effect Add/Remove
+        /// methods write - same arrangement as Texts, same reason (see EffectCurveRegistry). </summary>
+        public EffectCurveRegistry Curves { get; }
+
         public LevelStateBuilder(GameResources gameResources, ResourceSettings resourceSettings,
-            RegistryManager registryManager, TextRegistry textRegistry)
+            RegistryManager registryManager, TextRegistry textRegistry, EffectCurveRegistry curveRegistry)
         {
             _gameResources = gameResources;
             _resourceSettings = resourceSettings;
             _registryManager = registryManager;
             Texts = textRegistry;
+            Curves = curveRegistry;
         }
 
         public void Create(ref LevelState levelState)
@@ -53,7 +58,7 @@ namespace BH.Core
             levelState = new LevelState(_resourceSettings, _gameResources, _registryManager.Textures,
                 _registryManager.ShapeMeshes);
             levelState.Themes.AddGameDefined(_gameResources.ThemeMatrixPresets);
-            levelState.EffectInstances.AddGameDefined(_gameResources.EffectDataPresets);
+            levelState.EffectInstances.AddGameDefined(_gameResources.EffectDataPresets, Curves);
         }
         // seedOverride is whoever launched this run wanting one specific seed (the menu's and the
         // editor's launch fields both feed it); LevelRules.NullSeed - the default - means they
@@ -71,7 +76,7 @@ namespace BH.Core
             
             levelState.Themes.AddUserDefined(srcLevel.Resources.Themes, srcLevel.Game.Events.Themes, framerate);
             levelState.ShapeInstances.AddUserDefined(srcLevel.Resources, textureRegistry, _registryManager.ShapeMeshes);
-            levelState.EffectInstances.AddUserDefined(srcLevel.Resources, textureRegistry, framerate);
+            levelState.EffectInstances.AddUserDefined(srcLevel.Resources, textureRegistry, Curves, framerate);
             
             AddObjects(srcLevel, ref levelState, framerate);
             AddAudio(srcLevel, ref levelState, framerate);
@@ -86,7 +91,7 @@ namespace BH.Core
             RemoveAudio(ref levelState.Audio, ref levelState.Ids);
             RemoveObjects(ref levelState);
             
-            levelState.EffectInstances.RemoveUserDefined(srcLevel.Resources);
+            levelState.EffectInstances.RemoveUserDefined(srcLevel.Resources, Curves);
             levelState.ShapeInstances.RemoveUserDefined(srcLevel.Resources);
             levelState.Themes.RemoveUserDefined(srcLevel.Resources.Themes);
             
@@ -163,7 +168,7 @@ namespace BH.Core
             levelState.Ids.RemoveInframe(objectId);
             levelState.Instances.Remove(objectId);
             
-            levelState.EffectInstances.RemoveState(effectId);
+            levelState.EffectInstances.RemoveState(effectId, Curves);
             levelState.EffectInstances.RemoveInstance(objectId);
         }
         public void RemoveInframeText(ObjectId objectId, ref LevelState levelState)
@@ -252,11 +257,11 @@ namespace BH.Core
         // Instances.
         public void AddEffectResource(EffectId effectId, EffectData effectData, ref LevelState levelState, int framerate)
         {
-            levelState.EffectInstances.AddState(effectId, effectData, _registryManager.Textures, framerate);
+            levelState.EffectInstances.AddState(effectId, effectData, _registryManager.Textures, Curves, framerate);
         }
         public void RemoveEffectResource(EffectId effectId, ref LevelState levelState)
         {
-            levelState.EffectInstances.RemoveState(effectId);
+            levelState.EffectInstances.RemoveState(effectId, Curves);
         }
 
         public void AddAudioTrack(LevelTrack track, ref LevelState levelState, int framerate)

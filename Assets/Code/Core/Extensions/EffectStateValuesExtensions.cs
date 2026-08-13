@@ -17,9 +17,11 @@ namespace BH.Core.Extensions
     /// constructor) back into an editable SDK object for the in-game level editor's effect
     /// inspector. Each method mirrors, in reverse, the switch statement inside the matching
     /// EffectXxxState(IEffectXxx) constructor - keep the two in lockstep if a variant's field
-    /// mapping ever changes. Also includes Color4State/CurveState/GradientState reverse converters
-    /// (same reasoning as LevelStateValuesExtensions.ToIFloat/ToIVector2/ToIVector3, just for the
-    /// effect-specific tagged types that live here instead).
+    /// mapping ever changes. Also includes the Color4State reverse converter (same reasoning as
+    /// LevelStateValuesExtensions.ToIFloat/ToIVector2/ToIVector3, just for the effect-specific
+    /// tagged types that live here instead). Curves and gradients are NOT converted back from
+    /// state - they never went in; the caller reads them from EffectCurveRegistry and passes them
+    /// to the three sub-shape converters that take one.
     /// </summary>
     public static class EffectStateValuesExtensions
     {
@@ -65,16 +67,20 @@ namespace BH.Core.Extensions
             }
         }
 
-        public static IEffectAngle ToIEffectAngle(this EffectAngleState state)
+        // The curve/gradient argument comes from EffectCurveRegistry - a state no longer carries
+        // one, so the caller reads it by EffectId and hands it in. Null is legitimate for a state
+        // whose type has no curve, and the switch simply never looks at it there.
+
+        public static IEffectAngle ToIEffectAngle(this EffectAngleState state, CurveValue curve)
         {
             switch (state.type)
             {
                 case EffectAngleType.Value:
                     return new EffectAngleValue(state.angleA.ToIFloat());
                 case EffectAngleType.CurvesOverLife:
-                    return new EffectAngleCurvesOverLife(state.curve.ToCurveValue());
+                    return new EffectAngleCurvesOverLife(curve);
                 case EffectAngleType.CurvesBySpeed:
-                    return new EffectAngleCurvesBySpeed(state.curve.ToCurveValue(), state.speedRange.ToIVector2());
+                    return new EffectAngleCurvesBySpeed(curve, state.speedRange.ToIVector2());
                 case EffectAngleType.RandomUniform:
                     return new EffectAngleRandomUniform(state.angleA.ToIFloat(), state.angleB.ToIFloat());
                 case EffectAngleType.RandomPerComponent:
@@ -84,16 +90,17 @@ namespace BH.Core.Extensions
             }
         }
 
-        public static IEffectScale ToIEffectScale(this EffectScaleState state)
+        public static IEffectScale ToIEffectScale(this EffectScaleState state,
+            CurveValue curveX, CurveValue curveY)
         {
             switch (state.type)
             {
                 case EffectScaleType.Value:
                     return new EffectScaleValue(state.scaleA.ToIVector2());
                 case EffectScaleType.CurvesOverLife:
-                    return new EffectScaleCurvesOverLife(state.curveX.ToCurveValue(), state.curveY.ToCurveValue());
+                    return new EffectScaleCurvesOverLife(curveX, curveY);
                 case EffectScaleType.CurvesBySpeed:
-                    return new EffectScaleCurvesBySpeed(state.curveX.ToCurveValue(), state.curveY.ToCurveValue(), state.scaleA.ToIVector2());
+                    return new EffectScaleCurvesBySpeed(curveX, curveY, state.scaleA.ToIVector2());
                 case EffectScaleType.RandomUniform:
                     return new EffectScaleRandomUniform(state.scaleA.ToIVector2(), state.scaleB.ToIVector2());
                 case EffectScaleType.RandomPerComponent:
@@ -103,22 +110,22 @@ namespace BH.Core.Extensions
             }
         }
 
-        public static IEffectColor ToIEffectColor(this EffectColorState state)
+        public static IEffectColor ToIEffectColor(this EffectColorState state, GradientValue gradient)
         {
             switch (state.type)
             {
                 case EffectColorType.Value:
                     return new EffectColorValue(state.colorA.ToIColor());
                 case EffectColorType.GradientOverLife:
-                    return new EffectColorGradientOverLife(state.gradient.ToGradientValue());
+                    return new EffectColorGradientOverLife(gradient);
                 case EffectColorType.GradientBySpeed:
-                    return new EffectColorGradientBySpeed(state.gradient.ToGradientValue(), state.speedRange.ToIVector2());
+                    return new EffectColorGradientBySpeed(gradient, state.speedRange.ToIVector2());
                 case EffectColorType.RandomUniform:
                     return new EffectColorRandomUniform(state.colorA.ToIColor(), state.colorB.ToIColor());
                 case EffectColorType.RandomPerComponent:
                     return new EffectColorRandomPerComponent(state.colorA.ToIColor(), state.colorB.ToIColor());
                 case EffectColorType.GradientRandom:
-                    return new EffectColorGradientRandom(state.gradient.ToGradientValue());
+                    return new EffectColorGradientRandom(gradient);
                 default:
                     throw new ArgumentOutOfRangeException();
             }
@@ -142,34 +149,5 @@ namespace BH.Core.Extensions
             }
         }
 
-        public static CurveValue ToCurveValue(this CurveState state)
-        {
-            var keys = new List<CurveKeyframeValue>(state.Length);
-            for (var i = 0; i < state.Length; i++)
-            {
-                var key = state.Get(i);
-                keys.Add(new CurveKeyframeValue(key.time, key.value, key.weightedMode, key.tangentMode,
-                    key.inTangent, key.outTangent, key.inWeight, key.outWeight));
-            }
-            return new CurveValue(keys, state.PreWrapMode, state.PostWrapMode);
-        }
-
-        public static GradientValue ToGradientValue(this GradientState state)
-        {
-            var colorKeys = new List<GradientColorKeyValue>(state.ColorLength);
-            for (var i = 0; i < state.ColorLength; i++)
-            {
-                var key = state.GetColor(i);
-                var color = key.colorHDR;
-                colorKeys.Add(new GradientColorKeyValue(new Color4Value(color.x, color.y, color.z, color.w), key.time));
-            }
-            var alphaKeys = new List<GradientAlphaKeyValue>(state.AlphaLength);
-            for (var i = 0; i < state.AlphaLength; i++)
-            {
-                var key = state.GetAlpha(i);
-                alphaKeys.Add(new GradientAlphaKeyValue { Alpha = key.alpha, Time = key.time });
-            }
-            return new GradientValue(colorKeys, alphaKeys, state.Mode, state.ColorSpace);
-        }
     }
 }
