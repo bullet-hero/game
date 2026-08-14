@@ -41,21 +41,16 @@ empty keyframe collections are valid data, etc.) — this file only adds folder-
   `RootChildService`, then hands off to the subclass's `ConfigureChild(builder, document)`. This is
   the file to read to understand how a screen's UI root gets created — it's not visible from inside
   any individual screen's own `*Scope.cs`.
-- `Utils/PanelClipFix.cs` — one call from `RootChildService.Initialize` per screen, and the reason
-  every `ScrollView` in the project clips at all. UI Toolkit cannot scissor-clip across a group
-  transform, and `ScrollView` tags its own `contentContainer` with `UsageHints.GroupTransform` in its
-  constructor, so its clip falls back to a stencil mask — which does not work off Renderer2D. The
-  symptoms all read as layout bugs and none are: a timeline that draws nothing, an inspector spilling
-  over the tab bar above it, a settings list running under the buttons below it, an open dropdown
-  showing no text. The hint is not reachable from `.uxml`/`.uss` (it is an element attribute on an
-  element no selector reaches), so it is cleared in code — `Shared`'s
-  `UIElementsExtensions.ClearGroupTransforms`, applied here to the whole screen tree at startup.
-  **A dropdown menu needs a second pass**: `GenericDropdownMenu` attaches it to the *panel* root
-  rather than to the screen, and builds it fresh on every open, so a pointer-down hook re-runs the
-  pass one frame after any click that lands on a popup field.
+- **UI clipping is not this layer's problem any more.** `Utils/PanelClipFix.cs` used to sweep
+  `UsageHints.GroupTransform` off every `ScrollView` here, per screen and again per popup click,
+  because UI Toolkit's stencil-based clipping did not work off Renderer2D. It is deleted, along with
+  `Shared`'s `ClearGroupTransform*` helpers: the cause was never the hint but the fact that URP drew
+  the overlay UI itself, and the fix lives in `Shared/Rendering/OverlayUIOwnershipFeature.cs` (read
+  its header). Don't reintroduce a UI-side sweep — the hint is re-applied by controls this project
+  does not own, which made every such pass a race it sometimes lost.
 - `Services/RootChildService.cs` — `IInitializable`/`IDisposable` companion `RootChildLifetimeScope`
-  always registers: on `Initialize`, applies `PanelClipFix` to the document root (see above), then
-  registers every `View` in the child scope's container with
+  always registers: on `Initialize`, hands the document root to `ControlService` (the one place that
+  knows which screen is up), then registers every `View` in the child scope's container with
   `ViewManager`; on `Dispose`, clears the `ViewManager` and destroys the `UIDocument` GameObject.
   This is what makes tearing down a screen (e.g. `ScopeManager.Unload()`) clean up its whole UI tree
   without each screen having to do it manually.

@@ -87,7 +87,9 @@ supersedes what is written further down:
    per-monitor DPI), so a delta-driven cursor drifts away from the arrow at exactly the rate those
    settings say and no `Sensitivity` number corrects it. Reading positions is only safe because nothing
    captures the cursor any more - that is what the original note in §8 was protecting against.
-4. **The editor's camera pans on the RIGHT and MIDDLE mouse buttons.** The left one now steers the
+4. **The editor's camera pans on the RIGHT and MIDDLE mouse buttons.** *(Superseded by item 19 - the
+   two buttons are swapped now, and the mechanism that made the swap possible is described there.)*
+   The left one now steers the
    preview avatar (Absolute mode holds a button, and the driver reads the mouse with no idea the editor
    exists), so a left drag would have panned the viewport and moved the avatar at once.
    `EditorInputCameraView.Entry` gained `Pans`/`Interacts`/`Selects`, assigned once per gesture: on a
@@ -200,6 +202,12 @@ supersedes what is written further down:
     a clip lives) and clears the bit on every element. `PanelClipFix` no longer guesses which controls
     open popups either: it sweeps whatever the panel holds beside the current screen, on pointer down
     and pointer up alike, which is nothing at all on almost every click.
+    **Superseded, and the whole entry was treating a symptom**: the hint was never the cause, and no
+    sweep could win reliably (a `ScrollView` re-applies it, and a rounded corner picks the stencil path
+    regardless of any hint) - which is why the same dropdowns worked or broke seemingly at random. UI
+    Toolkit's stencil masks simply do not work while URP draws the overlay UI, and taking that job back
+    from URP fixed every case at once: `Shared/Rendering/OverlayUIOwnershipFeature.cs`. Both
+    `PanelClipFix` and the `ClearGroupTransform*` helpers are deleted.
 17. **The cursor exists only while something steers with it.** `HasCursor` was a stored flag, and a
     stored flag outlives what set it: toggling the editor's preview avatar off, or a level ending and
     the game's avatar being destroyed, left the cursor drawn alone over a level with no player in it -
@@ -216,6 +224,37 @@ supersedes what is written further down:
    consequence is a real one and intended: a dash under a follow-cursor overshoots by
    `dashSpeed * dashTime` minus the gap and then walks back to the pointer, because the pointer is
    still where the hand left it.
+19. **The editor's two mouse buttons are swapped, 2026-08-15 - the primary one is the AUTHOR's.**
+    Item 4 solved the collision by giving the left button to whichever side could not be moved, and the
+    avatar could not be moved, so the author got the right one. That is backwards for a tool: panning,
+    selecting and grabbing a handle are what the editor is *for*, they are done thousands of times per
+    session, and every editor a level author has ever used puts them on the primary button. Steering a
+    preview avatar is the occasional thing. So the left button now does all three
+    (`Entry.Pans`/`Interacts`/`Selects` are all "left mouse or any touch/pen", middle still pans) and
+    steering moved to the right one.
+
+    Steering could be moved at all only because the driver stopped being the one that decides.
+    `ControlService.OverrideHoldButton`/`ClearHoldButtonOverride` is the mouse-button counterpart of
+    item 6's `ClaimKeys` (threaded to drivers as `ControlContextData.HoldButtonOverride`, read by
+    `KeyboardMouseDriver` for both the hold and the double-click-to-dash), and `EditorAvatarService`
+    sets it for as long as the editor scope is up. It **moves** rather than removes, unlike a claimed
+    key: a claimed dash key leaves the player their other dash keys, while the hold button is the only
+    way Absolute mode steers at all. It is not a settings write either - the authored button is what the
+    game screen keeps using, and a screen-scoped override must never reach the save file or the settings
+    screen showing it.
+
+    One consequence had to be handled explicitly: every mouse button shares ONE `pointerId`, so
+    `EditorInputCameraView` now drops a press it has no role for *before* it becomes an entry. Left as
+    it was, holding the steering button would have made the next real press read as "PointerId already
+    in entries" and do nothing - silently disabling panning, selecting and gizmos for as long as the
+    avatar was being driven. The same reason moves that check ahead of the duplicate check and makes a
+    role-less pointer-up a silent return: pressing the steering button while already panning is an
+    ordinary two-handed gesture, not something to warn about.
+
+    `GizmosInputService.IsDragging`/`EditorAvatarService.AllowInput` (item 4's second half) is **kept**,
+    with a different justification: the two no longer fight over one press, but a handle drag is an
+    authoring gesture and an avatar wandering off mid-drag because the other button happened to be down
+    is never what was asked for.
 
 ## 1. Why
 
@@ -684,7 +723,9 @@ answer:
 7. **Priority and activity.** Clear every device but one — the last checkbox refuses to clear. Hand
    edit `PersistentData/settings` so every `Active` is false — the game starts on platform defaults
    and says so in `UserLogger`.
-8. **Editor.** Open the in-game editor and drive the preview avatar. Cursor modes do not interfere
-   with dragging gizmos or panning the viewport. Gameplay-only methods (gyro, touchpad) never
-   activate there at all.
+8. **Editor.** Open the in-game editor. LMB pans, selects and drags gizmos; RMB drives the preview
+   avatar and nothing else. Hold RMB to steer and press LMB while holding it — panning still starts,
+   with no warning in the console. Cursor modes do not interfere with gizmos or the viewport, and
+   gameplay-only methods (gyro, touchpad) never activate there at all. Leave the editor and check the
+   game screen still steers on the authored button (LMB by default).
 9. **Menu.** Mouse and touch always work. Gyro and touchpad have no effect on navigation.

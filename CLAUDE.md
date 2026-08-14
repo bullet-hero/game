@@ -28,7 +28,7 @@ Main philosophy: no legacy — only Unity-native APIs that are new *and* proven 
 - **Text**: currently TextMeshPro rendered via `MeshRenderer` (works, but breaks batching since it sits as its own GameObject layer). Plan is to migrate to UniText (`media.lightside.unitext`) once its world-space/`UniTextWorld`-equivalent ships, and again once its author ships ECS-based rendering for it.
 - **Camera effects**: standard URP post-processing templates (also a reason to stay on URP rather than a custom SRP, which wouldn't have these).
 - **Collision**: fully custom (`vertoker.CollisionDetection2D`), because a purpose-built system can skip work generic engines can't and stays fast and precise for this game's specific needs.
-- **UI**: UI Toolkit — performs better than the alternatives for complex screens like the level editor.
+- **UI**: UI Toolkit — performs better than the alternatives for complex screens like the level editor. **Overlay UI is drawn by the engine, not by URP**: `Shared`'s `OverlayUIOwnershipFeature` (wired into `Renderer.asset`) turns `SupportedRenderingFeatures.active.rendersUIOverlay` off, because UI Toolkit's stencil-based clipping silently fails inside URP's own `DrawScreenSpaceUIPass` — a `ScrollView` or an open dropdown ends up laid out and clickable but invisible or unclipped, and since the broken path is only taken when the camera needs an intermediate texture (i.e. when post-processing is on), the same screen worked in the menu and broke in Game/Editor. The one cost is that URP can no longer composite UI for **HDR output**; safe while HDR is off project-wide, and the feature's header comment is the place that records this.
 
 ## Rules
 

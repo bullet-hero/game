@@ -20,12 +20,12 @@ using PointerTypeStatic = UnityEngine.UIElements.PointerType;
 namespace BH.Services.GameEditor.ViewsUnmanaged
 {
     // Which mouse button does what is a hard split, not a preference, and the left one is the reason:
-    // it steers the preview AVATAR (KeyboardMouse Absolute mode holds a button to follow the cursor, and
-    // it reads the mouse straight off the Input System, with no idea this view exists). So the left
-    // button keeps only what has to happen under the same press as steering - grabbing a gizmo handle -
-    // and everything else moved off it. The right button pans when dragged and SELECTS when clicked; the
-    // middle one pans. A left click selects nothing, because a left click is the player asking the
-    // avatar to go somewhere.
+    // it is the primary button, so everything an AUTHOR does in the viewport lives on it - grabbing a
+    // gizmo handle, panning by dragging, selecting by clicking (within ClickTolerance). The middle one
+    // also pans. The right button does nothing here at all, because it is what steers the preview AVATAR
+    // instead (KeyboardMouse Absolute mode holds a button to follow the cursor, and it reads the mouse
+    // straight off the Input System with no idea this view exists - EditorAvatarService points it at the
+    // secondary button for as long as this screen is up, see ControlService.OverrideHoldButton).
     //
     // A touch or a pen keeps doing everything it did - a phone has no second button, so a one-finger drag
     // still pans and a tap still selects. That is why the split is asked as "is this pointer a mouse",
@@ -135,14 +135,29 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
                 // BHLogger.LogWarning($"OnPointerDown, can't process more pointers than {MaxPointers}");
                 return;
             }
-            if (_entries.ContainsKey(e.pointerId))
-            {
-                BHLogger.LogWarning($"OnPointerDown, PointerId {e.pointerId} already in entries");
-                return;
-            }
+
             var entry = _pool.Get();
             Start(entry, e.pointerId, e.position);
             AssignRoles(entry, e);
+
+            // Asked BEFORE the duplicate check, and both of those matter. Every mouse button shares ONE
+            // pointerId, so a button with no role here taking the slot would make the very next press read
+            // as "already in entries" and do nothing - holding the steering button would silently disable
+            // panning, selecting and gizmos for as long as it is down. Asked first for the mirror of the
+            // same reason: pressing it WHILE panning is an ordinary two-handed gesture, not a warning.
+            if (!entry.Pans && !entry.Interacts && !entry.Selects)
+            {
+                Release(entry);
+                return;
+            }
+
+            if (_entries.ContainsKey(e.pointerId))
+            {
+                BHLogger.LogWarning($"OnPointerDown, PointerId {e.pointerId} already in entries");
+                Release(entry);
+                return;
+            }
+
             _entries.Add(e.pointerId, entry);
 
             Root.CapturePointer(e.pointerId);
@@ -217,12 +232,9 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
 
         private void HandlePointerUp(PointerUpEvent e)
         {
-            if (!_entries.ContainsKey(e.pointerId))
-            {
-                BHLogger.LogWarning($"OnPointerUp, PointerId {e.pointerId} not in entries");
-                return;
-            }
-            var entry = _entries[e.pointerId];
+            // No entry is the ordinary case for a button this view has no role for (see HandlePointerDown)
+            // - releasing the steering button is not something to warn about.
+            if (!_entries.TryGetValue(e.pointerId, out var entry)) return;
 
             if (entry.Interacts)
                 _onPointerUp.OnNext(new PointerWorldEvent(e.pointerId, _cameraStart + entry.LocalPosition));
@@ -262,6 +274,11 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
                 }
             }
 
+            Release(entry);
+        }
+
+        private void Release(Entry entry)
+        {
             entry.Reset();
             _pool.Release(entry);
         }
@@ -309,16 +326,16 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             }
         }
         
-        /// <summary> What this gesture is allowed to do, decided once on pointer-down: a mouse splits
-        /// left (gizmo drags) from right (pan and select) and middle (pan); anything else does all three.
-        /// </summary>
+        /// <summary> What this gesture is allowed to do, decided once on pointer-down: a mouse gives the
+        /// left button all three and the middle one the pan, and leaves the right one to steering;
+        /// anything else does all three. </summary>
         private static void AssignRoles(Entry entry, PointerDownEvent e)
         {
             var isMouse = e.pointerType == PointerTypeStatic.mouse;
 
-            entry.Pans = !isMouse || e.button == RightButton || e.button == MiddleButton;
+            entry.Pans = !isMouse || e.button == LeftButton || e.button == MiddleButton;
             entry.Interacts = !isMouse || e.button == LeftButton;
-            entry.Selects = !isMouse || e.button == RightButton;
+            entry.Selects = !isMouse || e.button == LeftButton;
         }
 
         private void Start(Entry entry, int pointerId, Vector3 inputPosition)
@@ -373,11 +390,11 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             public bool IsDragging = false;
             public bool Claimed = false;
 
-            /// <summary>May move the camera - a right mouse button, or any touch/pen.</summary>
+            /// <summary>May move the camera - a left or middle mouse button, or any touch/pen.</summary>
             public bool Pans = false;
             /// <summary>May hit-test and drag gizmos - a left mouse button, or any touch/pen.</summary>
             public bool Interacts = false;
-            /// <summary>May select on release - a right mouse button, or any touch/pen.</summary>
+            /// <summary>May select on release - a left mouse button, or any touch/pen.</summary>
             public bool Selects = false;
 
             public bool IsValid => PointerId != PointerIdStatic.invalidPointerId;

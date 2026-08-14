@@ -82,56 +82,6 @@ namespace BH.Shared.Extensions
             return true;
         }
 
-        // UI Toolkit cannot scissor-clip across a group transform, so a ScrollView's own clip falls
-        // back to a STENCIL mask - and off Renderer2D that mask does not work: the content is laid
-        // out, hit-testable and correctly positioned, and either never appears or is never clipped,
-        // with nothing logged either way. Every symptom of it looks like a layout bug (a panel's
-        // content drawn over the tab bar above it, a settings list spilling under the buttons below
-        // it, an open dropdown showing no text) and none of them are.
-        //
-        // ScrollView tags its OWN contentContainer with GroupTransform, in its constructor. That
-        // element exists in no `.uxml`, and `usage-hints` is an element attribute rather than a USS
-        // property, so no selector reaches it either - clearing the hint in code is the only way.
-        // Nothing depends on it for correctness; it is a scroll-performance optimization, and
-        // dropping it puts the clip back on the scissor path, which needs no stencil and is
-        // therefore independent of whichever renderer the project ships with.
-
-        /// <summary> Puts this ScrollView's clipping back on the scissor path. </summary>
-        public static void ClearGroupTransform(this ScrollView view)
-        {
-            if (view?.contentContainer == null) return;
-            view.contentContainer.usageHints &= ~UsageHints.GroupTransform;
-        }
-
-        /// <summary> The same, for every ScrollView in a subtree (this element included). Safe to
-        /// re-run: clearing an already-cleared hint is a no-op. </summary>
-        public static void ClearGroupTransforms(this VisualElement root)
-        {
-            if (root == null) return;
-            if (root is ScrollView self) self.ClearGroupTransform();
-            root.Query<ScrollView>().ForEach(view => view.ClearGroupTransform());
-        }
-
-        // ScrollView is the hint's best-known source, not its only one: a control can set it on any
-        // element it builds in code, and a dropdown menu is exactly that - built fresh per open, out of
-        // elements no `.uxml` declares. Clearing only the ScrollViews inside one left its own containers
-        // grouped, so the menu kept the stencil path and kept drawing nothing. Every element in a menu
-        // is a handful, so the deep sweep costs nothing where it is used.
-
-        /// <summary> Clears the group-transform hint on every element in a subtree, whatever set it. </summary>
-        public static void ClearGroupTransformsDeep(this VisualElement root)
-        {
-            if (root == null) return;
-
-            root.usageHints &= ~UsageHints.GroupTransform;
-            if (root is ScrollView view) view.ClearGroupTransform();
-
-            // hierarchy.Children(), not Children(): the second one is the CONTENT view, so on a
-            // ScrollView it skips the viewport and the scrollers - the very elements a clip lives on.
-            foreach (var child in root.hierarchy.Children())
-                child.ClearGroupTransformsDeep();
-        }
-
         public static float GetProgress(this Scroller scroller)
             => math.unlerp(scroller.lowValue, scroller.highValue, scroller.value);
         

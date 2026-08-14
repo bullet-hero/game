@@ -17,6 +17,8 @@ using Unity.Mathematics;
 using UnityEngine;
 using UnityEngine.UIElements;
 
+using MouseButton = BH.SDK.Models.Enums.Controls.MouseButton;
+
 namespace BH.Services.Shared.Controls
 {
     // The control core's front door: everything above it (the avatar services, the on-screen controls,
@@ -62,6 +64,7 @@ namespace BH.Services.Shared.Controls
         private VisualElement _uiRoot;
         private VisualElement _uiSurface;
         private KeyBindingMask _claimedKeys;
+        private MouseButton? _holdButtonOverride;
         private int _sampledFrame = -1;
         private int _reportedFrame = -1;
         private int _steeredFrame = -1;
@@ -159,6 +162,23 @@ namespace BH.Services.Shared.Controls
         /// <summary> Hands them back. Always paired with <see cref="ClaimKeys"/> by the screen that took
         /// them - this service outlives every screen. </summary>
         public void ReleaseKeys(KeyBindingMask keys) => _claimedKeys &= ~keys;
+
+        // The mouse-button counterpart of ClaimKeys, and it moves rather than removes for one reason: a
+        // claimed key leaves the player with the rest of their dash keys, while the hold button is the
+        // ONLY way Absolute mode steers - taking it away would leave the editor's preview avatar with no
+        // mouse control at all. The level editor's primary button pans, selects and drags gizmos, so
+        // steering moves to the other one for as long as that screen is up.
+        //
+        // Not a settings write: the authored button is what the GAME uses, and a screen-scoped override
+        // must never reach the save file or the settings screen showing it.
+
+        /// <summary> Points steering's hold at another button for as long as the current screen needs the
+        /// authored one for itself. </summary>
+        public void OverrideHoldButton(MouseButton button) => _holdButtonOverride = button;
+
+        /// <summary> Hands the authored button back. Always paired with <see cref="OverrideHoldButton"/>
+        /// by the screen that took it - this service outlives every screen. </summary>
+        public void ClearHoldButtonOverride() => _holdButtonOverride = null;
 
         /// <summary> Adds a driver, replacing any previous one for the same device. Tests and later
         /// phases (the gyro/touchpad drivers) use this; the three shipped ones are registered in the
@@ -326,7 +346,8 @@ namespace BH.Services.Shared.Controls
             if (settings == null) return;
 
             var data = new ControlContextData(settings, ViewRect, _avatarPosition,
-                _cursorTarget, Time.deltaTime, _camera, _panel, _uiSurface, _claimedKeys);
+                _cursorTarget, Time.deltaTime, _camera, _panel, _uiSurface, _claimedKeys,
+                _holdButtonOverride);
 
             foreach (var device in ControlDeviceCatalog.Devices)
             {

@@ -99,7 +99,7 @@ namespace BH.Services.Shared.Controls.Drivers
         {
             if (mouse == null) return ControlSample.None;
 
-            dash |= settings.DashOnDoubleClick && ConsumeDoubleClick(settings, mouse);
+            dash |= settings.DashOnDoubleClick && ConsumeDoubleClick(settings, mouse, context);
 
             var position = (float2)mouse.position.ReadValue();
 
@@ -117,7 +117,7 @@ namespace BH.Services.Shared.Controls.Drivers
         {
             if (mouse == null) return ControlSample.None;
 
-            dash |= settings.DashOnDoubleClick && ConsumeDoubleClick(settings, mouse);
+            dash |= settings.DashOnDoubleClick && ConsumeDoubleClick(settings, mouse, context);
 
             var position = (float2)mouse.position.ReadValue();
 
@@ -152,9 +152,17 @@ namespace BH.Services.Shared.Controls.Drivers
             return ControlSample.FromDirection(direction, dash);
         }
 
-        private bool ConsumeDoubleClick(KeyboardMouseControlsSettings settings, Mouse mouse)
+        // Asked rather than stored, because the answer belongs to the screen currently up and this driver
+        // outlives every one of them: a level editor takes the authored button for its own pointer work
+        // and hands steering another (see ControlService.OverrideHoldButton). The double click is the same
+        // button, or double-clicking to dash would land on a button that no longer steers.
+        private static MouseButton HoldButton(KeyboardMouseControlsSettings settings,
+            in ControlContextData context) => context.HoldButtonOverride ?? settings.HoldButton;
+
+        private bool ConsumeDoubleClick(KeyboardMouseControlsSettings settings, Mouse mouse,
+            in ControlContextData context)
         {
-            if (!ControlBindings.WasPressed(settings.HoldButton, mouse)) return false;
+            if (!ControlBindings.WasPressed(HoldButton(settings, context), mouse)) return false;
 
             var now = Time.unscaledTime;
             var isDouble = now - _lastClickTime <= settings.DoubleClickTime;
@@ -164,15 +172,17 @@ namespace BH.Services.Shared.Controls.Drivers
             return isDouble;
         }
 
-        // Two conditions, both about whether the player is asking to steer at all. The hold is the
-        // authored one; the UI check is the one nothing else can make - a press that lands on a button
-        // belongs to that button, and without this the click that opens the pause menu also drags the
-        // avatar onto the pause button. It is asked every frame rather than latched on the press, so
-        // dragging a held cursor over the HUD pauses steering and leaving it resumes.
+        // Two conditions, both about whether the player is asking to steer at all. The hold is whichever
+        // button steers on this screen (see HoldButton); the UI check is the one nothing else can make -
+        // a press that lands on a button belongs to that button, and without this the click that opens
+        // the pause menu also drags the avatar onto the pause button. It is asked every frame rather than
+        // latched on the press, so dragging a held cursor over the HUD pauses steering and leaving it
+        // resumes.
         private static bool IsSteering(KeyboardMouseControlsSettings settings, Mouse mouse,
             in ControlContextData context, float2 position)
         {
-            if (settings.RequireHold && !ControlBindings.IsHeld(settings.HoldButton, mouse)) return false;
+            if (settings.RequireHold && !ControlBindings.IsHeld(HoldButton(settings, context), mouse))
+                return false;
 
             return !context.IsOverUi(position);
         }

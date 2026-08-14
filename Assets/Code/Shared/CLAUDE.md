@@ -155,9 +155,7 @@ trivial.
 - **`NativeCollectionsExtensions.cs`** — `NativeArray<T>.Fill(value)`, and `GetUnsafeRef`/
   `GetUnsafeReadOnlyRef` to get a `ref T`/`ref readonly T` directly out of a `NativeReference<T>`
   instead of round-tripping through `.Value`.
-- **`UIElementsExtensions.cs`** — also `ClearGroupTransform`/`ClearGroupTransforms`, the one-line fix
-  behind every ScrollView in the project clipping at all (read its own comment; `Services.Root`'s
-  `PanelClipFix` is what applies it per screen). Plus `IDisposable`-returning `SubscribeCallback`/`SubscribeValueChanged`
+- **`UIElementsExtensions.cs`** — `IDisposable`-returning `SubscribeCallback`/`SubscribeValueChanged`
   wrappers around UI Toolkit's `RegisterCallback`/`Scroller.valueChanged` (UniRx `Disposable.Create`
   for the unsubscribe) — the standard way `Services.*` views wire up UI Toolkit events so they can be
   disposed alongside everything else, instead of raw `+=`/`-=` pairs. Also `Scroller.GetProgress()`
@@ -182,6 +180,23 @@ trivial.
 - **`RichTextColorize`** — `string % RichTextColorize.Red` operator sugar for wrapping text in a UGUI
   rich-text `<color>` tag; also `AutoColorize(text)` which auto-wraps `[bracketed]` and `*single-star*`
   spans in two different default colors (used for structured log message formatting).
+
+## `Rendering/`
+
+The one URP-facing folder in this assembly (and the reason `Shared.asmdef` references URP at all).
+
+- **`OverlayUIOwnershipFeature`** — a `ScriptableRendererFeature` wired into
+  `Assets/Settings/Graphics/Renderer.asset` that sets `SupportedRenderingFeatures.active
+  .rendersUIOverlay = false`, i.e. hands screen-space overlay UI back to the engine instead of letting
+  URP draw it. **This is what makes UI Toolkit clipping work in this project**: drawn from inside
+  URP's `DrawScreenSpaceUIPass`, UI Toolkit's stencil masks silently fail, so a `ScrollView` or an
+  open dropdown ends up laid out and clickable but invisible or unclipped. Read the file's header
+  before touching it — it records what the symptom looked like, why it correlated with
+  post-processing (and therefore looked random across screens), and the two fixes that were tried
+  against that pass and measured as insufficient. It also carries the one caveat: with this flag off,
+  URP cannot composite UI for **HDR output**, which is safe only while HDR stays off project-wide.
+  A `Shared`-level home is deliberate — the flag is global to the pipeline, not per screen or per
+  gameplay layer.
 
 ## `Spatial/`
 

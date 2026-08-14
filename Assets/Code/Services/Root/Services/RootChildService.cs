@@ -1,6 +1,5 @@
 ﻿using System;
 using System.Collections.Generic;
-using BH.Services.Root.Utils;
 using BH.Services.Shared.Controls;
 using SimpleUITK;
 using UnityEngine.UIElements;
@@ -28,11 +27,9 @@ namespace BH.Services.Root.Services
         {
             var root = _document != null ? _document.rootVisualElement : null;
 
-            // Every screen's tree passes through here exactly once, which is why the clip fix is
-            // applied from this service rather than repeated in each *Scope - see PanelClipFix. The
-            // control core is handed the same root for the same reason: it needs to know what a pointer
-            // is over, and this is the one place that knows which screen is up.
-            PanelClipFix.Apply(root);
+            // The control core is handed the screen root from here because it needs to know what a
+            // pointer is over, and this is the one place that knows which screen is up - every screen's
+            // tree passes through this service exactly once.
             _controls.SetUiRoot(root);
 
             foreach (var view in _views)

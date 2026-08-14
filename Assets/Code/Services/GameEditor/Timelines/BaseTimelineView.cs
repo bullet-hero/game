@@ -62,12 +62,6 @@ namespace BH.Services.GameEditor.Timelines
 
         protected override void InitializeImpl()
         {
-            // Not optional and not a micro-optimization: without these three the timeline renders
-            // nothing at all. See ClearGroupTransform.
-            ClearGroupTransform(_view);
-            ClearGroupTransform(_viewHorizontal);
-            ClearGroupTransform(_viewVertical);
-
             _view.SubscribeCallback<PointerDownEvent>(View_OnDownEvent).AddTo(Disposables);
             _view.SubscribeCallback<PointerMoveEvent>(View_OnMoveEvent).AddTo(Disposables);
             _view.SubscribeCallback<PointerUpEvent>(View_OnUpEvent).AddTo(Disposables);
@@ -892,14 +886,6 @@ namespace BH.Services.GameEditor.Timelines
 
         /// <summary> То же самое, но для _containerVertical (панель дорожек). </summary>
         public VisualElement CreateVerticalLayer(string layerName = null) => CreateLayer(_containerVertical, layerName);
-
-        // Was this file's own private helper, and the timelines were the first place the broken clip
-        // surfaced - but it is a panel-wide problem (it also spills the inspector over its tab bar
-        // and empties an open dropdown), so the implementation and the full explanation moved to
-        // Shared's UIElementsExtensions.ClearGroupTransform. Every screen now gets one pass from
-        // Services.Root's PanelClipFix; these three calls stay because a timeline is unusable
-        // without them and must not depend on that pass having run first.
-        private static void ClearGroupTransform(ScrollView view) => view.ClearGroupTransform();
 
         private static VisualElement CreateLayer(VisualElement parent, string layerName)
         {

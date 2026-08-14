@@ -12,6 +12,8 @@ using Unity.Mathematics;
 using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
 
+using MouseButton = BH.SDK.Models.Enums.Controls.MouseButton;
+
 namespace BH.Services.GameEditor.Services
 {
     // Preview/test avatar for the in-game level editor - mirrors GameAvatarService's movement/
@@ -36,6 +38,10 @@ namespace BH.Services.GameEditor.Services
         /// <summary>Keys this screen takes from the control core for as long as it is up.</summary>
         private const KeyBindingMask EditorClaimedKeys = KeyBindingMask.Space;
 
+        /// <summary>Which button steers the preview avatar here - the primary one belongs to the viewport
+        /// (pan, select, gizmo drags), so steering takes the other.</summary>
+        private const MouseButton EditorHoldButton = MouseButton.Right;
+
         // Block avatar input only while UI Toolkit focus is actually inside a text-accepting field
         // (name field, a frame/layer IntegerField, ...) - otherwise WASD/Shift typed as characters
         // there would also move/dash the preview avatar. Same deny-list pattern already used to
@@ -44,11 +50,12 @@ namespace BH.Services.GameEditor.Services
         // "input-panel"), which incorrectly blocked WASD whenever ANY other panel/element held
         // focus - e.g. simply opening the right (Inspector) panel, with nothing being typed at all.
         //
-        // A gizmo drag is the second block, and it is the same conflict one layer up: dragging a handle
-        // and steering the avatar are both a held left button, so while one owns the button the other
-        // must see nothing at all. EditorInputCameraView already keeps the camera out of that gesture
-        // (ClaimPointer); the avatar reads the mouse straight off the Input System and cannot be kept
-        // out the same way, so it asks here instead.
+        // A gizmo drag is the second block. The two no longer share a button (steering moved to the
+        // secondary one, see EditorHoldButton), so this is no longer a conflict over one press - it is
+        // that a handle drag is an authoring gesture, and an avatar wandering off mid-drag because the
+        // other button happened to be down is never what was asked for. EditorInputCameraView keeps the
+        // camera out of that gesture through ClaimPointer; the avatar reads the mouse straight off the
+        // Input System and cannot be kept out the same way, so it asks here instead.
         protected override bool AllowInput => base.AllowInput
                                               && !_gizmosInput.IsDragging
                                               && !UIFocusUtils.IsEditingText(_inputPanel);
@@ -76,6 +83,13 @@ namespace BH.Services.GameEditor.Services
             // ControlService is a root singleton that outlives every screen.
             Controls.ClaimKeys(EditorClaimedKeys);
             Disposables.Add(Disposable.Create(() => Controls.ReleaseKeys(EditorClaimedKeys)));
+
+            // Same shape, same reason, one layer over: the primary mouse button is this screen's own
+            // (EditorInputCameraView pans, selects and drags handles with it), so steering is pointed at
+            // the secondary one for as long as the editor is up - without the player's authored button
+            // changing anywhere, since that one is what the game screen keeps using.
+            Controls.OverrideHoldButton(EditorHoldButton);
+            Disposables.Add(Disposable.Create(() => Controls.ClearHoldButtonOverride()));
 
             _gameCycleService.GameDamage.Subscribe(OnDamage).AddTo(Disposables);
             SetActive(ActiveDefault); // from start in must be active

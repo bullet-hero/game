@@ -99,9 +99,8 @@ namespace BH.Services.GameEditor.Services
         private readonly CompositeDisposable _disposables = new();
         private ActiveDrag _activeDrag;
 
-        /// <summary> Whether a handle is being dragged right now. Read by EditorAvatarService: a gizmo
-        /// drag is a left-button gesture, and so is steering the preview avatar, so exactly one of them
-        /// may have the button at a time. </summary>
+        /// <summary> Whether a handle is being dragged right now. Read by EditorAvatarService, which
+        /// denies the preview avatar every input while a handle is held - see its own AllowInput. </summary>
         public bool IsDragging => _activeDrag != null;
 
         public GizmosInputService(EditorInputCameraView inputCamera, GizmosModeService gizmosMode,

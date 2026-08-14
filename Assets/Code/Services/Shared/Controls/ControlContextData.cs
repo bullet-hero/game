@@ -6,6 +6,8 @@ using Unity.Mathematics;
 using UnityEngine;
 using UnityEngine.UIElements;
 
+using MouseButton = BH.SDK.Models.Enums.Controls.MouseButton;
+
 namespace BH.Services.Shared.Controls
 {
     // Everything a driver may read, handed to it once per Sample call. Drivers deliberately reach for
@@ -49,9 +51,14 @@ namespace BH.Services.Shared.Controls
         /// whatever the player bound them to. See ControlService.ClaimKeys.</summary>
         public readonly KeyBindingMask ClaimedKeys;
 
+        /// <summary>The button steering must hold on this screen instead of the authored one, or null
+        /// when the authored one is free. See ControlService.OverrideHoldButton.</summary>
+        public readonly MouseButton? HoldButtonOverride;
+
         public ControlContextData(ControlsSettings settings, in RectTransform2D cameraRect,
             float2 avatarPosition, float2 cursorTarget, float deltaTime, Camera camera,
-            PanelSettings panel, VisualElement uiSurface = null, KeyBindingMask claimedKeys = default)
+            PanelSettings panel, VisualElement uiSurface = null, KeyBindingMask claimedKeys = default,
+            MouseButton? holdButtonOverride = null)
         {
             Settings = settings;
             CameraRect = cameraRect;
@@ -62,6 +69,7 @@ namespace BH.Services.Shared.Controls
             Panel = panel;
             UiSurface = uiSurface;
             ClaimedKeys = claimedKeys;
+            HoldButtonOverride = holdButtonOverride;
         }
 
         /// <summary>Whether a screen position can be mapped into the world at all this frame.</summary>

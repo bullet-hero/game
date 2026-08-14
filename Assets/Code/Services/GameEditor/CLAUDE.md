@@ -309,8 +309,9 @@ matrix math.
 - `GizmosInputService` — turns a grab-drag-release gesture from `EditorInputCameraView` into exactly
   the `OpKeyXxx`/`OpKeyXxxValue` operations the rest of the editor already uses. Its public
   `IsDragging` exists for one consumer: `EditorAvatarService` denies avatar input while a handle is
-  held, since dragging a gizmo and steering the preview avatar are both a held left button and the
-  avatar reads the mouse straight off the Input System (`ClaimPointer` only reaches this view). **Dragging itself
+  held — the two no longer share a button, but a handle drag is an authoring gesture and the avatar
+  must not wander off mid-drag because the steering button happened to be down (`ClaimPointer` only
+  reaches this view; the avatar reads the mouse straight off the Input System). **Dragging itself
   creates no operation**: each tick writes the live value straight into the object's own native
   keyframe slot, bypassing undo/redo entirely, so the ordinary per-frame `Simulate` moves both the
   object and its handles — there is no separate "live preview override" render path to maintain. The
@@ -553,14 +554,10 @@ adding a generator means adding a class in the SDK and nothing at all here.
   keyframe inspector's routing/generic-track-base pair; read both together.
 - `Timelines/BaseTimelineView.cs` — pan/zoom/pinch/click/scroll input handling and the layered
   z-order trick (`CreateContentLayer`/`CreateHorizontalLayer`/`CreateVerticalLayer`) every drawer
-  depends on. Also `ClearGroupTransform`, called on all three ScrollViews at init: **without it the
-  timelines draw nothing at all** under URP's `UniversalRenderer`. A `ScrollView` tags its own
-  `unity-content-container` with `UsageHints.GroupTransform`, UI Toolkit cannot scissor-clip across
-  a group transform and falls back to a stencil mask, and that mask silently discards everything
-  inside it — content stays laid out, hit-testable and correctly positioned, and simply never
-  appears, with nothing logged. Read that method's comment before touching it; the hint can't be
-  cleared from `.uxml`/`.uss` (the element it sits on is created in `ScrollView`'s constructor), and
-  it is a scroll-performance optimization nothing depends on for correctness.
+  depends on. It used to also clear `UsageHints.GroupTransform` off its three ScrollViews, without
+  which the timelines drew nothing at all: UI Toolkit's stencil clipping did not work while URP drew
+  the overlay UI. Those calls are gone with the real fix (`Shared`'s `OverlayUIOwnershipFeature`) —
+  if a timeline ever draws nothing again, that feature is the first thing to check, not this file.
 - `Timelines/Drawers/TimelineItemsDrawer.cs` — clip/point rendering, click resolution via
   point-query against the same spatial tree, and the drag-to-move gesture (threshold, cosmetic
   live-preview, commit as `ItemsDragged`).
@@ -571,12 +568,16 @@ adding a generator means adding a class in the SDK and nothing at all here.
   wiring every resource tab (`LevelTexturesView`/`LevelFontsView`/`LevelAudiosView`) extends;
   read this before adding a new resource category.
 - `ViewsUnmanaged/EditorInputCameraView.cs` — multi-pointer pan/pinch-zoom input state machine
-  (mobile + desktop unified). **On a mouse the buttons are split three ways**: left drags gizmo handles
-  and nothing else, right pans when dragged and selects when clicked (within `ClickTolerance`), middle
-  pans. The left button is the constraint — it also steers the preview avatar (`KeyboardMouse` Absolute
-  mode holds a button to follow the cursor and reads the mouse straight off the Input System), so
-  nothing else may live on it. Touch and pen keep all three — a phone has no second button. The split is
-  `Entry.Pans`/`Entry.Interacts`/`Entry.Selects`, assigned once on pointer-down.
+  (mobile + desktop unified). **On a mouse the left button is the primary one and does all three**:
+  drags gizmo handles, pans when dragged, selects when clicked (within `ClickTolerance`); the middle one
+  also pans. The right button has **no role here at all** — it is what steers the preview avatar
+  (`KeyboardMouse` Absolute mode holds a button to follow the cursor and reads the mouse straight off
+  the Input System, so it cannot be routed through this view), pointed there by
+  `EditorAvatarService`/`ControlService.OverrideHoldButton` for as long as this screen is up. Touch and
+  pen keep all three — a phone has no second button. The split is
+  `Entry.Pans`/`Entry.Interacts`/`Entry.Selects`, assigned once on pointer-down; a press with none of
+  the three is dropped before it ever becomes an entry, since every mouse button shares one `pointerId`
+  and an entry made for the steering button would block the next real press.
 - `InspectorEffect/Groups/InspectorEffectColorView.cs` — swaps visible fields by `EffectColorType`,
   opens the shared `GradientEditorView` modal, and is reused in "draft" mode by `EffectEditorView` —
   read before adding a new `EffectColorType` variant.
