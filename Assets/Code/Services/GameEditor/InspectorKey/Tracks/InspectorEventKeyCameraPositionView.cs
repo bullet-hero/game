@@ -1,14 +1,16 @@
-using System.Collections.Generic;
-using BH.GameEditor;
+using BH.GameEditor.Composites.Fields;
 using BH.GameEditor.Composites.Values;
 using BH.GameEditor.Operations.LevelKeyframeValues;
 using BH.GameEditor.Services;
-using BH.SDK.Models;
+using BH.GameEditor;
 using BH.SDK.Models.Enums;
 using BH.SDK.Models.Interfaces.Values;
 using BH.SDK.Models.Keyframes;
+using BH.SDK.Models;
+using BH.SDK.Rules;
 using BH.Services.GameEditor.Settings;
 using BH.Services.Shared;
+using System.Collections.Generic;
 using UnityEngine.UIElements;
 
 namespace BH.Services.GameEditor.InspectorKey.Tracks
@@ -18,7 +20,7 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
         public InspectorEventKeyCameraPositionView(VisualElement root, EditorSettings settings,
             LevelEditor editor, OperationPool operationPool, GameData gameData)
             : base(root, "keyframe-cameraposition-foldout",
-                new Vector2ValueView(settings.Vector2ValueViewTemplate, settings.DirtyFieldDelay),
+                new Vector2ValueView(settings.Vector2ValueViewTemplate, settings.DirtyFieldDelay, ValueRange.Of(ValueRules.MinPos, ValueRules.MaxPos), "Camera.Position"),
                 typeof(OpCameraKeyPositionValue), editor, operationPool, gameData) { }
 
         protected override List<PosKey> GetKeyframes(Level level) => level.Game.CameraEvents.Positions;

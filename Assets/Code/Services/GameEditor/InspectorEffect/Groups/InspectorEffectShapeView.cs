@@ -1,13 +1,12 @@
-using System;
-using System.Collections.Generic;
 using BH.Core.Extensions;
 using BH.Core.Models.States;
-using BH.GameEditor;
 using BH.GameEditor.Base;
-using BH.GameEditor.Composites;
+using BH.GameEditor.Composites.Fields;
 using BH.GameEditor.Composites.Values;
+using BH.GameEditor.Composites;
 using BH.GameEditor.Operations.Objects;
 using BH.GameEditor.Services;
+using BH.GameEditor;
 using BH.SDK.Models.Data;
 using BH.SDK.Models.Enums.Effects;
 using BH.SDK.Models.Interfaces.Values;
@@ -17,6 +16,8 @@ using BH.Services.GameEditor.Settings;
 using BH.Services.GameEditor.Utils;
 using BH.Services.Shared;
 using BH.Shared.Extensions;
+using System.Collections.Generic;
+using System;
 using UniRx;
 using UnityEngine.UIElements;
 
@@ -158,7 +159,7 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
             var labelElement = new Label(label);
             labelElement.AddToClassList("text1");
             row.Add(labelElement);
-            var view = new FloatValueView(settings.FloatValueViewTemplate, settings.DirtyFieldDelay) { style = { flexGrow = 1 } };
+            var view = new FloatValueView(settings.FloatValueViewTemplate, settings.DirtyFieldDelay, ValueRange.Unbounded, "Effect.Shape") { style = { flexGrow = 1 } };
             row.Add(view);
             parent.Add(row);
             return (row, labelElement, view);
@@ -170,7 +171,7 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
             var labelElement = new Label(label);
             labelElement.AddToClassList("text1");
             row.Add(labelElement);
-            var view = new Vector2ValueView(settings.Vector2ValueViewTemplate, settings.DirtyFieldDelay) { style = { flexGrow = 1 } };
+            var view = new Vector2ValueView(settings.Vector2ValueViewTemplate, settings.DirtyFieldDelay, ValueRange.Unbounded, "Effect.Shape") { style = { flexGrow = 1 } };
             row.Add(view);
             parent.Add(row);
             return (row, labelElement, view);

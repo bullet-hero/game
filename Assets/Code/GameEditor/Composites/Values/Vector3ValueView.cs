@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Threading;
+using BH.GameEditor.Composites.Fields;
 using BH.SDK.Models.Enums.Values;
 using BH.SDK.Models.Interfaces.Values;
 using BH.SDK.Models.Values;
@@ -39,11 +40,21 @@ namespace BH.GameEditor.Composites.Values
 
         private VectorType _currentType;
 
+        // Handed over by the owner - see Vector2ValueView's note on why the bound cannot live here.
+        private readonly ValueRange _range;
+        private readonly ValueRange _magnitude;
+        private readonly string _fieldPath;
+
         public bool IsBind { get; private set; }
 
-        public Vector3ValueView(VisualTreeAsset template, float dirtyFieldDelay)
+        public Vector3ValueView(VisualTreeAsset template, float dirtyFieldDelay,
+            ValueRange range, string fieldPath = null)
         {
             if (template != null) template.CloneTree(this);
+
+            _range = range;
+            _magnitude = ValueFieldClamp.MagnitudeOf(range);
+            _fieldPath = string.IsNullOrEmpty(fieldPath) ? nameof(Vector3ValueView) : fieldPath;
 
             _type = this.Q<DropdownField>("value-type");
             _panelValue = this.Q<VisualElement>("panel-value");
@@ -78,8 +89,11 @@ namespace BH.GameEditor.Composites.Values
             foreach (var field in AllFields())
             {
                 field.isDelayed = true;
+                ValueFieldClamp.SetRangeTooltip(field, _range);
                 field.SubscribeCallbackValue(_fieldRunner.CallAsync).AddTo(_disposables);
             }
+            ValueFieldClamp.SetRangeTooltip(_rectStepStep, _magnitude);
+            ValueFieldClamp.SetRangeTooltip(_circleRadius, _magnitude);
             _type.SubscribeCallbackValue(OnTypeChanged).AddTo(_disposables);
         }
 
@@ -185,17 +199,29 @@ namespace BH.GameEditor.Composites.Values
         {
             if (!IsBind) return UniTask.CompletedTask;
 
+            // Only the visible variant's fields are clamped - see Vector2ValueView's note.
             IVector3 value = _currentType switch
             {
-                VectorType.Value => new Vector3Value(_valueX.value, _valueY.value, _valueZ.value),
-                VectorType.RandomRect => new Vector3Rect(_rectMinX.value, _rectMinY.value, _rectMinZ.value, _rectMaxX.value, _rectMaxY.value, _rectMaxZ.value),
-                VectorType.RandomRectStep => new Vector3RectStep(_rectStepMinX.value, _rectStepMinY.value, _rectStepMinZ.value, _rectStepMaxX.value, _rectStepMaxY.value, _rectStepMaxZ.value, _rectStepStep.value),
-                VectorType.RandomCircle => new Vector3Circle(_circleX.value, _circleY.value, _circleZ.value, _circleRadius.value),
+                VectorType.Value => new Vector3Value(C(_valueX, "x"), C(_valueY, "y"), C(_valueZ, "z")),
+                VectorType.RandomRect => new Vector3Rect(
+                    C(_rectMinX, "minX"), C(_rectMinY, "minY"), C(_rectMinZ, "minZ"),
+                    C(_rectMaxX, "maxX"), C(_rectMaxY, "maxY"), C(_rectMaxZ, "maxZ")),
+                VectorType.RandomRectStep => new Vector3RectStep(
+                    C(_rectStepMinX, "minX"), C(_rectStepMinY, "minY"), C(_rectStepMinZ, "minZ"),
+                    C(_rectStepMaxX, "maxX"), C(_rectStepMaxY, "maxY"), C(_rectStepMaxZ, "maxZ"),
+                    M(_rectStepStep, "step")),
+                VectorType.RandomCircle => new Vector3Circle(
+                    C(_circleX, "x"), C(_circleY, "y"), C(_circleZ, "z"), M(_circleRadius, "radius")),
                 _ => new Vector3Value(0f, 0f, 0f),
             };
             _valueChanged.OnNext(value);
             return UniTask.CompletedTask;
         }
+
+        private float C(FloatField field, string suffix) =>
+            ValueFieldClamp.Apply(field, _range, _fieldPath + "." + suffix);
+        private float M(FloatField field, string suffix) =>
+            ValueFieldClamp.Apply(field, _magnitude, _fieldPath + "." + suffix);
 
         public void Dispose()
         {

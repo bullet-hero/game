@@ -2,6 +2,7 @@ using System;
 using System.Threading;
 using BH.GameEditor;
 using BH.GameEditor.Base;
+using BH.GameEditor.Composites.Fields;
 using BH.GameEditor.Operations.Objects;
 using BH.GameEditor.Services;
 using BH.SDK.Models.Data;
@@ -36,6 +37,9 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
 
         private readonly Foldout _foldout;
         private readonly Toggle _hasStopFrame;
+        private static readonly ValueRange StopFrameRange =
+            ValueRange.Of(EffectRules.StopLocalFrame_Min, EffectRules.StopLocalFrame_Max);
+
         private readonly IntegerField _stopFrame;
 
         private readonly AsyncRunner<ChangeEvent<int>> _stopFrameRunner;
@@ -120,7 +124,9 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
         {
             if (!IsBind || !TryGetEffectData(out var effectData)) return UniTask.CompletedTask;
 
-            var value = Mathf.Max(_stopFrame.value, FrameRules.MinFrame);
+            // StopLocalFrame counts from the emitter's own start, so its bound is EffectRules'
+            // rather than the level timeline's - the old Mathf.Max only held the floor.
+            var value = ValueFieldClamp.Apply(_stopFrame, StopFrameRange, "Effect.StopLocalFrame");
             if (value == effectData.StopLocalFrame)
             {
                 _stopFrame.SetValueWithoutNotify(value);

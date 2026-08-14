@@ -130,20 +130,20 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks.PostProcessing
         }
         private void OnLiftColorChanged(IColor4 value)
         {
-            _currentLiftColor4 = value;
             if (!IsBind) return;
+            _currentLiftColor4 = value;
             Execute();
         }
         private void OnGammaColorChanged(IColor4 value)
         {
-            _currentGammaColor4 = value;
             if (!IsBind) return;
+            _currentGammaColor4 = value;
             Execute();
         }
         private void OnGainColorChanged(IColor4 value)
         {
-            _currentGainColor4 = value;
             if (!IsBind) return;
+            _currentGainColor4 = value;
             Execute();
         }
         private void Execute()

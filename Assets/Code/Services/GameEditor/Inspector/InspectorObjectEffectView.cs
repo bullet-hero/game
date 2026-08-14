@@ -3,6 +3,7 @@ using BH.Core;
 using BH.Core.Services;
 using BH.GameEditor;
 using BH.GameEditor.Base;
+using BH.GameEditor.Composites.Fields;
 using BH.GameEditor.Operations.Objects;
 using BH.GameEditor.Services;
 using BH.SDK.Models;
@@ -51,6 +52,9 @@ namespace BH.Services.GameEditor.Inspector
         private readonly TextField _nameField;
 
         private readonly Button _hasStopTime;
+        private static readonly ValueRange StopFrameRange =
+            ValueRange.Of(EffectRules.StopLocalFrame_Min, EffectRules.StopLocalFrame_Max);
+
         private readonly IntegerField _stopTime;
 
         private readonly IntegerField _particleCount;
@@ -215,7 +219,9 @@ namespace BH.Services.GameEditor.Inspector
         {
             if (!TryGetEffectData(out var effectData)) return UniTask.CompletedTask;
 
-            var value = Mathf.Max(_stopTime.value, FrameRules.MinFrame);
+            // Same bound InspectorEffectConfigView applies - this box is the quick-params duplicate
+            // of that one, so the two must not disagree about what is allowed.
+            var value = ValueFieldClamp.Apply(_stopTime, StopFrameRange, "Effect.StopLocalFrame");
             if (value == effectData.StopLocalFrame)
             {
                 _stopTime.SetValueWithoutNotify(value);

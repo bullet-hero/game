@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Threading;
+using BH.GameEditor.Composites.Fields;
 using BH.SDK.Models.Enums.Values;
 using BH.SDK.Models.Interfaces.Values;
 using BH.SDK.Models.Values;
@@ -39,11 +40,23 @@ namespace BH.GameEditor.Composites.Values
 
         private VectorType _currentType;
 
+        // The bound belongs to the TRACK, not to this view: the same Vector2ValueView edits a
+        // PosKey (+-10000) and a ScaKey (+-100), and the rule sits on the keyframe wrapper rather
+        // than on the Vector2Value underneath. So the owning track view hands it over.
+        private readonly ValueRange _range;
+        private readonly ValueRange _magnitude;
+        private readonly string _fieldPath;
+
         public bool IsBind { get; private set; }
 
-        public Vector2ValueView(VisualTreeAsset template, float dirtyFieldDelay)
+        public Vector2ValueView(VisualTreeAsset template, float dirtyFieldDelay,
+            ValueRange range, string fieldPath = null)
         {
             if (template != null) template.CloneTree(this);
+
+            _range = range;
+            _magnitude = ValueFieldClamp.MagnitudeOf(range);
+            _fieldPath = string.IsNullOrEmpty(fieldPath) ? nameof(Vector2ValueView) : fieldPath;
 
             _type = this.Q<DropdownField>("value-type");
             _panelValue = this.Q<VisualElement>("panel-value");
@@ -72,8 +85,11 @@ namespace BH.GameEditor.Composites.Values
             foreach (var field in AllFields())
             {
                 field.isDelayed = true;
+                ValueFieldClamp.SetRangeTooltip(field, _range);
                 field.SubscribeCallbackValue(_fieldRunner.CallAsync).AddTo(_disposables);
             }
+            ValueFieldClamp.SetRangeTooltip(_rectStepStep, _magnitude);
+            ValueFieldClamp.SetRangeTooltip(_circleRadius, _magnitude);
             _type.SubscribeCallbackValue(OnTypeChanged).AddTo(_disposables);
         }
 
@@ -171,17 +187,29 @@ namespace BH.GameEditor.Composites.Values
         {
             if (!IsBind) return UniTask.CompletedTask;
 
+            // Only the visible variant's fields are clamped: the hidden panels still hold whatever
+            // they were last refreshed with, and running a range over a field the author cannot
+            // see would report a clamp they did not cause.
             IVector2 value = _currentType switch
             {
-                VectorType.Value => new Vector2Value(_valueX.value, _valueY.value),
-                VectorType.RandomRect => new Vector2Rect(_rectMinX.value, _rectMinY.value, _rectMaxX.value, _rectMaxY.value),
-                VectorType.RandomRectStep => new Vector2RectStep(_rectStepMinX.value, _rectStepMinY.value, _rectStepMaxX.value, _rectStepMaxY.value, _rectStepStep.value),
-                VectorType.RandomCircle => new Vector2Circle(_circleX.value, _circleY.value, _circleRadius.value),
+                VectorType.Value => new Vector2Value(C(_valueX, "x"), C(_valueY, "y")),
+                VectorType.RandomRect => new Vector2Rect(
+                    C(_rectMinX, "minX"), C(_rectMinY, "minY"), C(_rectMaxX, "maxX"), C(_rectMaxY, "maxY")),
+                VectorType.RandomRectStep => new Vector2RectStep(
+                    C(_rectStepMinX, "minX"), C(_rectStepMinY, "minY"), C(_rectStepMaxX, "maxX"), C(_rectStepMaxY, "maxY"),
+                    M(_rectStepStep, "step")),
+                VectorType.RandomCircle => new Vector2Circle(
+                    C(_circleX, "x"), C(_circleY, "y"), M(_circleRadius, "radius")),
                 _ => new Vector2Value(0f, 0f),
             };
             _valueChanged.OnNext(value);
             return UniTask.CompletedTask;
         }
+
+        private float C(FloatField field, string suffix) =>
+            ValueFieldClamp.Apply(field, _range, _fieldPath + "." + suffix);
+        private float M(FloatField field, string suffix) =>
+            ValueFieldClamp.Apply(field, _magnitude, _fieldPath + "." + suffix);
 
         public void Dispose()
         {

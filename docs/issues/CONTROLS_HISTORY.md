@@ -204,10 +204,15 @@ supersedes what is written further down:
     and pointer up alike, which is nothing at all on almost every click.
     **Superseded, and the whole entry was treating a symptom**: the hint was never the cause, and no
     sweep could win reliably (a `ScrollView` re-applies it, and a rounded corner picks the stencil path
-    regardless of any hint) - which is why the same dropdowns worked or broke seemingly at random. UI
-    Toolkit's stencil masks simply do not work while URP draws the overlay UI, and taking that job back
-    from URP fixed every case at once: `Shared/Rendering/OverlayUIOwnershipFeature.cs`. Both
-    `PanelClipFix` and the `ClearGroupTransform*` helpers are deleted.
+    regardless of any hint) - which is why the same dropdowns worked or broke seemingly at random. The
+    real cause is that UI Toolkit's rendering is broken in the presence of URP post-processing, Bloom
+    most sharply, and that NEITHER way of drawing a screen-space overlay panel survives it: drawn by URP
+    the stencil masks do not work, drawn by the engine instead Bloom scales the whole UI into a corner by
+    its `Downscale` factor. Five attempts at restoring or clearing pipeline state all failed (they are
+    listed in the composite feature's header). The UI now renders into its own render texture with its
+    own depth-stencil, composited over the finished frame: `Services.Root`'s `OverlayUIPanelService` +
+    `Shared/Rendering/OverlayUICompositeFeature.cs`. Both `PanelClipFix` and the
+    `ClearGroupTransform*` helpers are deleted.
 17. **The cursor exists only while something steers with it.** `HasCursor` was a stored flag, and a
     stored flag outlives what set it: toggling the editor's preview avatar off, or a level ending and
     the game's avatar being destroyed, left the cursor drawn alone over a level with no player in it -

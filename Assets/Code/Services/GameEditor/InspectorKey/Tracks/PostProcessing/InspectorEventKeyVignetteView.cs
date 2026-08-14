@@ -1,18 +1,17 @@
 using System.Collections.Generic;
-using System.Threading;
 using BH.GameEditor;
+using BH.GameEditor.Composites.Fields;
 using BH.GameEditor.Composites.Values;
 using BH.GameEditor.Operations.LevelKeyframeValues;
 using BH.GameEditor.Services;
 using BH.SDK.Models.Enums;
 using BH.SDK.Models.Interfaces.Values;
 using BH.SDK.Models.PostProcessing;
+using BH.SDK.Rules;
 using BH.Services.GameEditor.Settings;
 using BH.Services.GameEditor.Utils;
 using BH.Services.Shared;
-using BH.Shared.Async;
 using BH.Shared.Extensions;
-using Cysharp.Threading.Tasks;
 using UniRx;
 using UnityEngine.UIElements;
 
@@ -24,14 +23,13 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks.PostProcessing
         private readonly Toggle _active;
         private readonly Color4ValueView _color;
         private readonly Vector2ValueView _center;
-        private readonly FloatField _intensity;
-        private readonly FloatField _smoothness;
+        private readonly BoundedFieldRow _intensity;
+        private readonly BoundedFieldRow _smoothness;
         private readonly Toggle _rounded;
 
         private readonly LevelEditor _editor;
         private readonly OperationPool _operationPool;
         private readonly GameData _gameData;
-        private readonly AsyncRunner<ChangeEvent<float>> _fieldRunner;
         private readonly CompositeDisposable _disposables = new(8);
 
         private int _frame;
@@ -53,11 +51,13 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks.PostProcessing
             _active = new Toggle("Active");
             _active.AddToClassList("toggle1");
             _color = new Color4ValueView(settings.Color4ValueViewTemplate, settings.ColorWheelViewTemplate, themeRefPicker) { style = { flexGrow = 1 } };
-            _center = new Vector2ValueView(settings.Vector2ValueViewTemplate, settings.DirtyFieldDelay) { style = { flexGrow = 1 } };
-            _intensity = new FloatField("Intensity") { isDelayed = true };
-            _intensity.AddToClassList("field1");
-            _smoothness = new FloatField("Smoothness") { isDelayed = true };
-            _smoothness.AddToClassList("field1");
+            _center = new Vector2ValueView(settings.Vector2ValueViewTemplate, settings.DirtyFieldDelay, ValueRange.Of(PostProcessingRules.Vignette.CenterMin, PostProcessingRules.Vignette.CenterMax), "Vignette.Center") { style = { flexGrow = 1 } };
+            _intensity = new BoundedFieldRow("Intensity",
+                ValueRange.Of(PostProcessingRules.Vignette.IntensityMin, PostProcessingRules.Vignette.IntensityMax),
+                settings.MaxSliderSpan, settings.DirtyFieldDelay, "Vignette.Intensity");
+            _smoothness = new BoundedFieldRow("Smoothness",
+                ValueRange.Of(PostProcessingRules.Vignette.SmoothnessMin, PostProcessingRules.Vignette.SmoothnessMax),
+                settings.MaxSliderSpan, settings.DirtyFieldDelay, "Vignette.Smoothness");
             _rounded = new Toggle("Rounded");
             _rounded.AddToClassList("toggle1");
             _foldout.Add(_active);
@@ -71,9 +71,8 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks.PostProcessing
             _operationPool = operationPool;
             _gameData = gameData;
 
-            _fieldRunner = new AsyncRunner<ChangeEvent<float>>(OnFieldChanged, settings.DirtyFieldDelay);
-            _intensity.SubscribeCallbackValue(_fieldRunner.CallAsync).AddTo(_disposables);
-            _smoothness.SubscribeCallbackValue(_fieldRunner.CallAsync).AddTo(_disposables);
+            _intensity.ValueChanged.Subscribe(OnFieldChanged).AddTo(_disposables);
+            _smoothness.ValueChanged.Subscribe(OnFieldChanged).AddTo(_disposables);
             _active.SubscribeCallbackValue(OnActiveChanged).AddTo(_disposables);
             _rounded.SubscribeCallbackValue(OnActiveChanged).AddTo(_disposables);
             _color.ValueChanged.Subscribe(OnColorChanged).AddTo(_disposables);
@@ -124,25 +123,24 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks.PostProcessing
         }
         private void OnColorChanged(IColor4 value)
         {
-            _currentColor4 = value;
             if (!IsBind) return;
+            _currentColor4 = value;
             Execute();
         }
         private void OnCenterChanged(IVector2 value)
         {
+            if (!IsBind) return;
             _currentCenter = value;
+            Execute();
+        }
+        private void OnFieldChanged(float value)
+        {
             if (!IsBind) return;
             Execute();
         }
-        private UniTask OnFieldChanged(ChangeEvent<float> evt, CancellationToken token)
-        {
-            if (!IsBind) return UniTask.CompletedTask;
-            Execute();
-            return UniTask.CompletedTask;
-        }
         private void Execute()
         {
-            var keyframe = new VignetteKey(_currentColor4, _currentCenter, _intensity.value, _smoothness.value,
+            var keyframe = new VignetteKey(_currentColor4, _currentCenter, _intensity.Value, _smoothness.Value,
                 _rounded.value, _active.value, _frame, _ease);
             var operation = _operationPool.Get<OpPostKeyVignetteValue>();
             operation.Init(_frame, keyframe);
@@ -167,7 +165,8 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks.PostProcessing
         public void Dispose()
         {
             _disposables.Dispose();
-            _fieldRunner.Dispose();
+            _intensity.Dispose();
+            _smoothness.Dispose();
             _color.Dispose();
             _center.Dispose();
         }

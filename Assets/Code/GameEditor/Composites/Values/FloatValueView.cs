@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Threading;
+using BH.GameEditor.Composites.Fields;
 using BH.SDK.Models.Enums.Values;
 using BH.SDK.Models.Interfaces.Values;
 using BH.SDK.Models.Values;
@@ -38,11 +39,22 @@ namespace BH.GameEditor.Composites.Values
 
         private FloatType _currentType;
 
+        // Handed over by the owning track view - the bound lives on the keyframe wrapper (ZoomKey
+        // is 0..100, an AngleKey is +-1000 turns), never on the FloatValue underneath.
+        private readonly ValueRange _range;
+        private readonly ValueRange _magnitude;
+        private readonly string _fieldPath;
+
         public bool IsBind { get; private set; }
 
-        public FloatValueView(VisualTreeAsset template, float dirtyFieldDelay)
+        public FloatValueView(VisualTreeAsset template, float dirtyFieldDelay,
+            ValueRange range, string fieldPath = null)
         {
             if (template != null) template.CloneTree(this);
+
+            _range = range;
+            _magnitude = ValueFieldClamp.MagnitudeOf(range);
+            _fieldPath = string.IsNullOrEmpty(fieldPath) ? nameof(FloatValueView) : fieldPath;
 
             _type = this.Q<DropdownField>("value-type");
             _panelValue = this.Q<VisualElement>("panel-value");
@@ -63,6 +75,13 @@ namespace BH.GameEditor.Composites.Values
             _minMaxStepMin.isDelayed = true;
             _minMaxStepMax.isDelayed = true;
             _minMaxStepStep.isDelayed = true;
+
+            ValueFieldClamp.SetRangeTooltip(_valueSingle, _range);
+            ValueFieldClamp.SetRangeTooltip(_minMaxMin, _range);
+            ValueFieldClamp.SetRangeTooltip(_minMaxMax, _range);
+            ValueFieldClamp.SetRangeTooltip(_minMaxStepMin, _range);
+            ValueFieldClamp.SetRangeTooltip(_minMaxStepMax, _range);
+            ValueFieldClamp.SetRangeTooltip(_minMaxStepStep, _magnitude);
 
             _fieldRunner = new AsyncRunner<ChangeEvent<float>>(OnFieldChanged, dirtyFieldDelay);
             _valueSingle.SubscribeCallbackValue(_fieldRunner.CallAsync).AddTo(_disposables);
@@ -145,16 +164,22 @@ namespace BH.GameEditor.Composites.Values
         {
             if (!IsBind) return UniTask.CompletedTask;
 
+            // Only the visible variant's fields are clamped - see Vector2ValueView's note.
             IFloat value = _currentType switch
             {
-                FloatType.Value => new FloatValue(_valueSingle.value),
-                FloatType.RandomMinMax => new FloatMinMax(_minMaxMin.value, _minMaxMax.value),
-                FloatType.RandomMinMaxStep => new FloatMinMaxStep(_minMaxStepMin.value, _minMaxStepMax.value, _minMaxStepStep.value),
+                FloatType.Value => new FloatValue(C(_valueSingle, "value")),
+                FloatType.RandomMinMax => new FloatMinMax(C(_minMaxMin, "min"), C(_minMaxMax, "max")),
+                FloatType.RandomMinMaxStep => new FloatMinMaxStep(
+                    C(_minMaxStepMin, "min"), C(_minMaxStepMax, "max"),
+                    ValueFieldClamp.Apply(_minMaxStepStep, _magnitude, _fieldPath + ".step")),
                 _ => new FloatValue(0f),
             };
             _valueChanged.OnNext(value);
             return UniTask.CompletedTask;
         }
+
+        private float C(FloatField field, string suffix) =>
+            ValueFieldClamp.Apply(field, _range, _fieldPath + "." + suffix);
 
         public void Dispose()
         {

@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using BH.GameEditor;
+using BH.GameEditor.Composites.Fields;
 using BH.GameEditor.Composites.Values;
 using BH.GameEditor.Operations.KeyframeValues;
 using BH.GameEditor.Services;
@@ -8,6 +9,7 @@ using BH.SDK.Models.Enums;
 using BH.SDK.Models.Interfaces.Values;
 using BH.SDK.Models.Keyframes;
 using BH.SDK.Models.Objects;
+using BH.SDK.Rules;
 using BH.Services.GameEditor.Settings;
 using BH.Services.Shared;
 using UnityEngine.UIElements;
@@ -19,7 +21,8 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
         public InspectorKeyPositionView(VisualElement root, EditorSettings settings,
             LevelEditor editor, OperationPool operationPool, GameData gameData)
             : base(root, "keyframe-position-foldout",
-                new Vector2ValueView(settings.Vector2ValueViewTemplate, settings.DirtyFieldDelay),
+                new Vector2ValueView(settings.Vector2ValueViewTemplate, settings.DirtyFieldDelay,
+                    ValueRange.Of(ValueRules.MinPos, ValueRules.MaxPos), "Position"),
                 typeof(OpKeyPositionValue), editor, operationPool, gameData, Names.Position) { }
 
         protected override List<PosKey> GetKeyframes(RectObject obj) => obj.Positions;

@@ -19,7 +19,12 @@ empty keyframe collections are valid data, etc.) — this file only adds folder-
   `ConfigureUI` wires every UI Toolkit view to its root element name via
   `RegisterView`/`RegisterViewUnmanaged` (SimpleUITK) — the string given there is the ground truth
   for which `.uxml` element a view binds to; check it before guessing at UXML element names.
-- `EditorEntryPoint.cs` — `IAsyncStartable`, just shows `EditorView` + `EditorSettingsView` on scope start.
+- `EditorEntryPoint.cs` — `IAsyncStartable`, shows `EditorView` + `EditorSettingsView` on scope start,
+  and claims `GameEditor`'s `ValueClampReporter` for the editor's lifetime: `Sink` is repointed at
+  `UserLogger.Warn` so a clamped field reports into the console the author already has open, and
+  `Enabled` comes from `EditorSettings.LogValueClamps`. Both are restored on `Dispose` — the static
+  outlives the scope, and leaving it pointing at a disposed `UserLogger` would make the next screen's
+  first clamp report into a dead object (same reset-on-Dispose shape as `EditorAudioMuteService`).
 
 ## Layer map (folders)
 
@@ -538,6 +543,16 @@ adding a generator means adding a class in the SDK and nothing at all here.
   `GetKeyframes`/`ExtractValue`/`BuildKeyframe`. Color and UV are hand-rolled
   (`InspectorKeyColorView`, `InspectorKeyUVView`) because their payload shape isn't a single
   polymorphic value.
+- **A numeric field whose SDK rule has real bounds is a `BoundedFieldRow`, not a bare `FloatField`.**
+  The 12 `InspectorKey/Tracks/PostProcessing/*` leaves are the worked example: each builds its rows
+  from `PostProcessingRules` (`new BoundedFieldRow("Intensity", ValueRange.Of(Bloom.IntensityMin,
+  Bloom.IntensityMax), settings.MaxSliderSpan, settings.DirtyFieldDelay, "Bloom.Intensity")`),
+  subscribes to `ValueChanged` and reads `.Value` — the row owns the debounce, so these views no
+  longer carry an `AsyncRunner` of their own. `InspectorAudioEffectGroupView`'s `FieldSpec` is the
+  older declarative form of the same idea and stays as it is; anything new uses the row. Still on
+  bare fields, and next in line: the `*ValueView` family (Position/Scale/Size/Anchors/Pivot/Zoom
+  take no range at all yet), `InspectorRectView`'s Layer, `InspectorEventKeyScreenLimitView`,
+  `InspectorEventKeyCameraShakeView`, `InspectorEffectCoreView`/`ConfigView`.
 - **Rotation is stored/processed in radians everywhere except the UI boundary** — only
   `InspectorKeyRotationView` (via `Utils/AngleUnits`) converts to/from `EditorSettings.RotationDisplayUnit`.
 - Selection border/camera-bounds overlays (`InframeSelectionService`, `InframeCameraRectService`)
@@ -556,8 +571,9 @@ adding a generator means adding a class in the SDK and nothing at all here.
   z-order trick (`CreateContentLayer`/`CreateHorizontalLayer`/`CreateVerticalLayer`) every drawer
   depends on. It used to also clear `UsageHints.GroupTransform` off its three ScrollViews, without
   which the timelines drew nothing at all: UI Toolkit's stencil clipping did not work while URP drew
-  the overlay UI. Those calls are gone with the real fix (`Shared`'s `OverlayUIOwnershipFeature`) —
-  if a timeline ever draws nothing again, that feature is the first thing to check, not this file.
+  the overlay UI. Those calls are gone with the real fix — the UI now renders into its own texture
+  (`Services.Root`'s `OverlayUIPanelService` + `Shared`'s `OverlayUICompositeFeature`). If a timeline
+  ever draws nothing again, those two are the first thing to check, not this file.
 - `Timelines/Drawers/TimelineItemsDrawer.cs` — clip/point rendering, click resolution via
   point-query against the same spatial tree, and the drag-to-move gesture (threshold, cosmetic
   live-preview, commit as `ItemsDragged`).

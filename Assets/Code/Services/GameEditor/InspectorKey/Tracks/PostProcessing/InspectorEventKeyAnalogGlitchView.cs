@@ -1,16 +1,15 @@
 using System.Collections.Generic;
-using System.Threading;
 using BH.GameEditor;
+using BH.GameEditor.Composites.Fields;
 using BH.GameEditor.Operations.LevelKeyframeValues;
 using BH.GameEditor.Services;
 using BH.SDK.Models.Enums;
 using BH.SDK.Models.PostProcessing;
+using BH.SDK.Rules;
 using BH.Services.GameEditor.Settings;
 using BH.Services.GameEditor.Utils;
 using BH.Services.Shared;
-using BH.Shared.Async;
 using BH.Shared.Extensions;
-using Cysharp.Threading.Tasks;
 using UniRx;
 using UnityEngine.UIElements;
 
@@ -20,15 +19,14 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks.PostProcessing
     {
         private readonly Foldout _foldout;
         private readonly Toggle _active;
-        private readonly FloatField _scanLineJitter;
-        private readonly FloatField _verticalJump;
-        private readonly FloatField _horizontalShake;
-        private readonly FloatField _colorDrift;
+        private readonly BoundedFieldRow _scanLineJitter;
+        private readonly BoundedFieldRow _verticalJump;
+        private readonly BoundedFieldRow _horizontalShake;
+        private readonly BoundedFieldRow _colorDrift;
 
         private readonly LevelEditor _editor;
         private readonly OperationPool _operationPool;
         private readonly GameData _gameData;
-        private readonly AsyncRunner<ChangeEvent<float>> _fieldRunner;
         private readonly CompositeDisposable _disposables = new(6);
 
         private int _frame;
@@ -47,14 +45,22 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks.PostProcessing
 
             _active = new Toggle("Active");
             _active.AddToClassList("toggle1");
-            _scanLineJitter = new FloatField("Scan Line Jitter") { isDelayed = true };
-            _scanLineJitter.AddToClassList("field1");
-            _verticalJump = new FloatField("Vertical Jump") { isDelayed = true };
-            _verticalJump.AddToClassList("field1");
-            _horizontalShake = new FloatField("Horizontal Shake") { isDelayed = true };
-            _horizontalShake.AddToClassList("field1");
-            _colorDrift = new FloatField("Color Drift") { isDelayed = true };
-            _colorDrift.AddToClassList("field1");
+            _scanLineJitter = new BoundedFieldRow("Scan Line Jitter",
+                ValueRange.Of(PostProcessingRules.AnalogGlitch.ScanLineJitterMin,
+                    PostProcessingRules.AnalogGlitch.ScanLineJitterMax),
+                settings.MaxSliderSpan, settings.DirtyFieldDelay, "AnalogGlitch.ScanLineJitter");
+            _verticalJump = new BoundedFieldRow("Vertical Jump",
+                ValueRange.Of(PostProcessingRules.AnalogGlitch.VerticalJumpMin,
+                    PostProcessingRules.AnalogGlitch.VerticalJumpMax),
+                settings.MaxSliderSpan, settings.DirtyFieldDelay, "AnalogGlitch.VerticalJump");
+            _horizontalShake = new BoundedFieldRow("Horizontal Shake",
+                ValueRange.Of(PostProcessingRules.AnalogGlitch.HorizontalShakeMin,
+                    PostProcessingRules.AnalogGlitch.HorizontalShakeMax),
+                settings.MaxSliderSpan, settings.DirtyFieldDelay, "AnalogGlitch.HorizontalShake");
+            _colorDrift = new BoundedFieldRow("Color Drift",
+                ValueRange.Of(PostProcessingRules.AnalogGlitch.ColorDriftMin,
+                    PostProcessingRules.AnalogGlitch.ColorDriftMax),
+                settings.MaxSliderSpan, settings.DirtyFieldDelay, "AnalogGlitch.ColorDrift");
             _foldout.Add(_active);
             _foldout.Add(_scanLineJitter);
             _foldout.Add(_verticalJump);
@@ -65,11 +71,10 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks.PostProcessing
             _operationPool = operationPool;
             _gameData = gameData;
 
-            _fieldRunner = new AsyncRunner<ChangeEvent<float>>(OnFieldChanged, settings.DirtyFieldDelay);
-            _scanLineJitter.SubscribeCallbackValue(_fieldRunner.CallAsync).AddTo(_disposables);
-            _verticalJump.SubscribeCallbackValue(_fieldRunner.CallAsync).AddTo(_disposables);
-            _horizontalShake.SubscribeCallbackValue(_fieldRunner.CallAsync).AddTo(_disposables);
-            _colorDrift.SubscribeCallbackValue(_fieldRunner.CallAsync).AddTo(_disposables);
+            _scanLineJitter.ValueChanged.Subscribe(OnFieldChanged).AddTo(_disposables);
+            _verticalJump.ValueChanged.Subscribe(OnFieldChanged).AddTo(_disposables);
+            _horizontalShake.ValueChanged.Subscribe(OnFieldChanged).AddTo(_disposables);
+            _colorDrift.ValueChanged.Subscribe(OnFieldChanged).AddTo(_disposables);
             _active.SubscribeCallbackValue(OnActiveChanged).AddTo(_disposables);
         }
 
@@ -109,16 +114,15 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks.PostProcessing
             if (!IsBind) return;
             Execute();
         }
-        private UniTask OnFieldChanged(ChangeEvent<float> evt, CancellationToken token)
+        private void OnFieldChanged(float value)
         {
-            if (!IsBind) return UniTask.CompletedTask;
+            if (!IsBind) return;
             Execute();
-            return UniTask.CompletedTask;
         }
         private void Execute()
         {
-            var keyframe = new AnalogGlitchKey(_scanLineJitter.value, _verticalJump.value,
-                _horizontalShake.value, _colorDrift.value, _active.value, _frame, _ease);
+            var keyframe = new AnalogGlitchKey(_scanLineJitter.Value, _verticalJump.Value,
+                _horizontalShake.Value, _colorDrift.Value, _active.value, _frame, _ease);
             var operation = _operationPool.Get<OpPostKeyAnalogGlitchValue>();
             operation.Init(_frame, keyframe);
             _editor.Execute(operation, _gameData);
@@ -142,7 +146,10 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks.PostProcessing
         public void Dispose()
         {
             _disposables.Dispose();
-            _fieldRunner.Dispose();
+            _scanLineJitter.Dispose();
+            _verticalJump.Dispose();
+            _horizontalShake.Dispose();
+            _colorDrift.Dispose();
         }
     }
 }

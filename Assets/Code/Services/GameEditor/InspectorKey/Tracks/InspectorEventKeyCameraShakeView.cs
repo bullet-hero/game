@@ -1,17 +1,15 @@
 using System.Collections.Generic;
-using System.Threading;
 using BH.GameEditor;
+using BH.GameEditor.Composites.Fields;
 using BH.GameEditor.Operations.LevelKeyframeValues;
 using BH.GameEditor.Services;
 using BH.SDK.Models;
 using BH.SDK.Models.Enums;
 using BH.SDK.Models.Keyframes;
+using BH.SDK.Rules;
 using BH.Services.GameEditor.Settings;
 using BH.Services.GameEditor.Utils;
 using BH.Services.Shared;
-using BH.Shared.Async;
-using BH.Shared.Extensions;
-using Cysharp.Threading.Tasks;
 using UniRx;
 using UnityEngine.UIElements;
 
@@ -24,15 +22,14 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
     public class InspectorEventKeyCameraShakeView : IInspectorEventKeyTrackView
     {
         private readonly Foldout _foldout;
-        private readonly FloatField _intensity;
-        private readonly FloatField _speed;
-        private readonly FloatField _intensityX;
-        private readonly FloatField _intensityY;
+        private readonly BoundedFieldRow _intensity;
+        private readonly BoundedFieldRow _speed;
+        private readonly BoundedFieldRow _intensityX;
+        private readonly BoundedFieldRow _intensityY;
 
         private readonly LevelEditor _editor;
         private readonly OperationPool _operationPool;
         private readonly GameData _gameData;
-        private readonly AsyncRunner<ChangeEvent<float>> _fieldRunner;
         private readonly CompositeDisposable _disposables = new(4);
 
         private int _frame;
@@ -49,14 +46,15 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
             _foldout.Clear();
             _foldout.style.display = DisplayStyle.None;
 
-            _intensity = new FloatField("Intensity") { isDelayed = true };
-            _intensity.AddToClassList("field1");
-            _speed = new FloatField("Speed") { isDelayed = true };
-            _speed.AddToClassList("field1");
-            _intensityX = new FloatField("Intensity X") { isDelayed = true };
-            _intensityX.AddToClassList("field1");
-            _intensityY = new FloatField("Intensity Y") { isDelayed = true };
-            _intensityY.AddToClassList("field1");
+            var shake = ValueRange.Of(ValueRules.MinShake, ValueRules.MaxShake);
+            _intensity = new BoundedFieldRow("Intensity", shake,
+                settings.MaxSliderSpan, settings.DirtyFieldDelay, "CameraShake.Intensity");
+            _speed = new BoundedFieldRow("Speed", shake,
+                settings.MaxSliderSpan, settings.DirtyFieldDelay, "CameraShake.Speed");
+            _intensityX = new BoundedFieldRow("Intensity X", shake,
+                settings.MaxSliderSpan, settings.DirtyFieldDelay, "CameraShake.IntensityX");
+            _intensityY = new BoundedFieldRow("Intensity Y", shake,
+                settings.MaxSliderSpan, settings.DirtyFieldDelay, "CameraShake.IntensityY");
             _foldout.Add(_intensity);
             _foldout.Add(_speed);
             _foldout.Add(_intensityX);
@@ -66,11 +64,10 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
             _operationPool = operationPool;
             _gameData = gameData;
 
-            _fieldRunner = new AsyncRunner<ChangeEvent<float>>(OnFieldChanged, settings.DirtyFieldDelay);
-            _intensity.SubscribeCallbackValue(_fieldRunner.CallAsync).AddTo(_disposables);
-            _speed.SubscribeCallbackValue(_fieldRunner.CallAsync).AddTo(_disposables);
-            _intensityX.SubscribeCallbackValue(_fieldRunner.CallAsync).AddTo(_disposables);
-            _intensityY.SubscribeCallbackValue(_fieldRunner.CallAsync).AddTo(_disposables);
+            _intensity.ValueChanged.Subscribe(OnFieldChanged).AddTo(_disposables);
+            _speed.ValueChanged.Subscribe(OnFieldChanged).AddTo(_disposables);
+            _intensityX.ValueChanged.Subscribe(OnFieldChanged).AddTo(_disposables);
+            _intensityY.ValueChanged.Subscribe(OnFieldChanged).AddTo(_disposables);
         }
 
         public void Bind(int frame)
@@ -103,15 +100,14 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
             Execute();
         }
 
-        private UniTask OnFieldChanged(ChangeEvent<float> evt, CancellationToken token)
+        private void OnFieldChanged(float value)
         {
-            if (!IsBind) return UniTask.CompletedTask;
+            if (!IsBind) return;
             Execute();
-            return UniTask.CompletedTask;
         }
         private void Execute()
         {
-            var keyframe = new ShakeKey(_intensity.value, _speed.value, _intensityX.value, _intensityY.value, _frame, _ease);
+            var keyframe = new ShakeKey(_intensity.Value, _speed.Value, _intensityX.Value, _intensityY.Value, _frame, _ease);
             var operation = _operationPool.Get<OpCameraKeyShakeValue>();
             operation.Init(_frame, keyframe);
             _editor.Execute(operation, _gameData);
@@ -135,7 +131,10 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
         public void Dispose()
         {
             _disposables.Dispose();
-            _fieldRunner.Dispose();
+            _intensity.Dispose();
+            _speed.Dispose();
+            _intensityX.Dispose();
+            _intensityY.Dispose();
         }
     }
 }

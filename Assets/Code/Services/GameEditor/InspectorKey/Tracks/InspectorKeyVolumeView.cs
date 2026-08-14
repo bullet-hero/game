@@ -1,14 +1,16 @@
-using System.Collections.Generic;
-using BH.GameEditor;
+using BH.GameEditor.Composites.Fields;
 using BH.GameEditor.Composites.Values;
 using BH.GameEditor.Operations.KeyframeValues;
 using BH.GameEditor.Services;
+using BH.GameEditor;
 using BH.SDK.Models.Audio;
 using BH.SDK.Models.Enums;
 using BH.SDK.Models.Interfaces.Values;
 using BH.SDK.Models.Keyframes;
+using BH.SDK.Rules;
 using BH.Services.GameEditor.Settings;
 using BH.Services.Shared;
+using System.Collections.Generic;
 using UnityEngine.UIElements;
 
 namespace BH.Services.GameEditor.InspectorKey.Tracks
@@ -18,7 +20,7 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
         public InspectorKeyVolumeView(VisualElement root, EditorSettings settings,
             LevelEditor editor, OperationPool operationPool, GameData gameData)
             : base(root, "keyframe-volume-foldout",
-                new FloatValueView(settings.FloatValueViewTemplate, settings.DirtyFieldDelay),
+                new FloatValueView(settings.FloatValueViewTemplate, settings.DirtyFieldDelay, ValueRange.Of(AudioRules.MinVolume, AudioRules.MaxVolume), "Volume"),
                 typeof(OpKeyVolumeValue), editor, operationPool, gameData)
         {
         }

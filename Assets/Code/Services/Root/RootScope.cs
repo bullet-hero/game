@@ -89,6 +89,11 @@ namespace BH.Services.Root
             builder.Register<UserLogger>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             
             builder.RegisterInstance(gameData).AsSelf();
+
+            // Before ScopeManager on purpose: the first screen is created from its Boot(), and the panel
+            // it builds must already have a target texture to render into (see OverlayUIPanelService).
+            builder.Register<OverlayUIPanelService>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
+
             builder.Register<ScopeManager>(Lifetime.Singleton).AsSelf();
             builder.Register<SettingsApplier>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
             builder.Register<RootEntryPoint>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();

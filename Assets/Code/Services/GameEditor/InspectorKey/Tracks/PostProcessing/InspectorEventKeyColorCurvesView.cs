@@ -1,16 +1,15 @@
 using System.Collections.Generic;
-using System.Threading;
 using BH.GameEditor;
+using BH.GameEditor.Composites.Fields;
 using BH.GameEditor.Operations.LevelKeyframeValues;
 using BH.GameEditor.Services;
 using BH.SDK.Models.Enums;
 using BH.SDK.Models.PostProcessing;
+using BH.SDK.Rules;
 using BH.Services.GameEditor.Settings;
 using BH.Services.GameEditor.Utils;
 using BH.Services.Shared;
-using BH.Shared.Async;
 using BH.Shared.Extensions;
-using Cysharp.Threading.Tasks;
 using UniRx;
 using UnityEngine.UIElements;
 
@@ -20,13 +19,12 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks.PostProcessing
     {
         private readonly Foldout _foldout;
         private readonly Toggle _active;
-        private readonly FloatField _hueVsHue;
-        private readonly FloatField _satVsSat;
+        private readonly BoundedFieldRow _hueVsHue;
+        private readonly BoundedFieldRow _satVsSat;
 
         private readonly LevelEditor _editor;
         private readonly OperationPool _operationPool;
         private readonly GameData _gameData;
-        private readonly AsyncRunner<ChangeEvent<float>> _fieldRunner;
         private readonly CompositeDisposable _disposables = new(4);
 
         private int _frame;
@@ -45,10 +43,12 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks.PostProcessing
 
             _active = new Toggle("Active");
             _active.AddToClassList("toggle1");
-            _hueVsHue = new FloatField("Hue Vs Hue") { isDelayed = true };
-            _hueVsHue.AddToClassList("field1");
-            _satVsSat = new FloatField("Sat Vs Sat") { isDelayed = true };
-            _satVsSat.AddToClassList("field1");
+            _hueVsHue = new BoundedFieldRow("Hue Vs Hue",
+                ValueRange.Of(PostProcessingRules.ColorCurves.HueVsHueMin, PostProcessingRules.ColorCurves.HueVsHueMax),
+                settings.MaxSliderSpan, settings.DirtyFieldDelay, "ColorCurves.HueVsHue");
+            _satVsSat = new BoundedFieldRow("Sat Vs Sat",
+                ValueRange.Of(PostProcessingRules.ColorCurves.SatVsSatMin, PostProcessingRules.ColorCurves.SatVsSatMax),
+                settings.MaxSliderSpan, settings.DirtyFieldDelay, "ColorCurves.SatVsSat");
             _foldout.Add(_active);
             _foldout.Add(_hueVsHue);
             _foldout.Add(_satVsSat);
@@ -57,9 +57,8 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks.PostProcessing
             _operationPool = operationPool;
             _gameData = gameData;
 
-            _fieldRunner = new AsyncRunner<ChangeEvent<float>>(OnFieldChanged, settings.DirtyFieldDelay);
-            _hueVsHue.SubscribeCallbackValue(_fieldRunner.CallAsync).AddTo(_disposables);
-            _satVsSat.SubscribeCallbackValue(_fieldRunner.CallAsync).AddTo(_disposables);
+            _hueVsHue.ValueChanged.Subscribe(OnFieldChanged).AddTo(_disposables);
+            _satVsSat.ValueChanged.Subscribe(OnFieldChanged).AddTo(_disposables);
             _active.SubscribeCallbackValue(OnActiveChanged).AddTo(_disposables);
         }
 
@@ -97,15 +96,14 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks.PostProcessing
             if (!IsBind) return;
             Execute();
         }
-        private UniTask OnFieldChanged(ChangeEvent<float> evt, CancellationToken token)
+        private void OnFieldChanged(float value)
         {
-            if (!IsBind) return UniTask.CompletedTask;
+            if (!IsBind) return;
             Execute();
-            return UniTask.CompletedTask;
         }
         private void Execute()
         {
-            var keyframe = new ColorCurvesKey(_hueVsHue.value, _satVsSat.value, _active.value, _frame, _ease);
+            var keyframe = new ColorCurvesKey(_hueVsHue.Value, _satVsSat.Value, _active.value, _frame, _ease);
             var operation = _operationPool.Get<OpPostKeyColorCurvesValue>();
             operation.Init(_frame, keyframe);
             _editor.Execute(operation, _gameData);
@@ -129,7 +127,8 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks.PostProcessing
         public void Dispose()
         {
             _disposables.Dispose();
-            _fieldRunner.Dispose();
+            _hueVsHue.Dispose();
+            _satVsSat.Dispose();
         }
     }
 }

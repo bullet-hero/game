@@ -1,5 +1,6 @@
 using System;
 using System.Threading;
+using BH.GameEditor.Composites.Fields;
 using BH.SDK.Models.Values;
 using BH.Shared.Async;
 using BH.Shared.Extensions;
@@ -27,10 +28,19 @@ namespace BH.GameEditor.Composites.Values
         public IObservable<Vector2Value> ValueChanged => _valueChanged;
 
         private readonly CompositeDisposable _disposables = new(4);
+        private readonly ValueRange _range;
+        private readonly string _fieldPath;
 
-        public Vector2Fields(VisualTreeAsset template, float dirtyFieldDelay)
+        /// <param name="range">Allowed interval for both components; <see cref="ValueRange.Unbounded"/>
+        /// where the SDK states no bound for this field.</param>
+        /// <param name="fieldPath">What a clamp report names, e.g. "UV.Tilling".</param>
+        public Vector2Fields(VisualTreeAsset template, float dirtyFieldDelay,
+            ValueRange range, string fieldPath = null)
         {
             if (template != null) template.CloneTree(this);
+
+            _range = range;
+            _fieldPath = string.IsNullOrEmpty(fieldPath) ? nameof(Vector2Fields) : fieldPath;
 
             _x = this.Q<FloatField>("field-x") ?? new FloatField("X");
             _y = this.Q<FloatField>("field-y") ?? new FloatField("Y");
@@ -41,6 +51,8 @@ namespace BH.GameEditor.Composites.Values
             }
             _x.isDelayed = true;
             _y.isDelayed = true;
+            ValueFieldClamp.SetRangeTooltip(_x, _range);
+            ValueFieldClamp.SetRangeTooltip(_y, _range);
 
             _xRunner = new AsyncRunner<ChangeEvent<float>>(OnFieldChanged, dirtyFieldDelay);
             _yRunner = new AsyncRunner<ChangeEvent<float>>(OnFieldChanged, dirtyFieldDelay);
@@ -57,7 +69,9 @@ namespace BH.GameEditor.Composites.Values
 
         private UniTask OnFieldChanged(ChangeEvent<float> evt, CancellationToken token)
         {
-            _valueChanged.OnNext(new Vector2Value(_x.value, _y.value));
+            var x = ValueFieldClamp.Apply(_x, _range, _fieldPath + ".x");
+            var y = ValueFieldClamp.Apply(_y, _range, _fieldPath + ".y");
+            _valueChanged.OnNext(new Vector2Value(x, y));
             return UniTask.CompletedTask;
         }
 

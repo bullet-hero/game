@@ -1,7 +1,9 @@
 using System.Threading;
 using BH.GameEditor;
+using BH.GameEditor.Composites.Fields;
 using BH.SDK.Models.Objects;
 using BH.SDK.Models.Primitives;
+using BH.SDK.Rules;
 using BH.Services.GameEditor.Services;
 using BH.Services.GameEditor.Settings;
 using BH.Services.GameEditor.Timelines;
@@ -36,6 +38,9 @@ namespace BH.Services.GameEditor.Inspector
         private readonly VisualElement _placeholder;
         private readonly TextField _prefabId;
         private readonly TextField _name;
+        private static readonly ValueRange FrameDurationRange =
+            ValueRange.Of(FrameRules.MinFrameDuration, PrefabRules.MaxFrameDuration);
+
         private readonly IntegerField _frameDuration;
         private readonly Button _exit;
         private readonly VisualElement _objectsList;
@@ -128,7 +133,8 @@ namespace BH.Services.GameEditor.Inspector
         private UniTask OnFrameDurationChanged(ChangeEvent<int> evt, CancellationToken token)
         {
             if (_prefabModeService.ActivePrefab is not { } prefab) return UniTask.CompletedTask;
-            _levelPrefabs.SetFrameDuration(prefab.PrefabId, _frameDuration.value);
+            _levelPrefabs.SetFrameDuration(prefab.PrefabId,
+                ValueFieldClamp.Apply(_frameDuration, FrameDurationRange, "Prefab.FrameDuration"));
             return UniTask.CompletedTask;
         }
     }

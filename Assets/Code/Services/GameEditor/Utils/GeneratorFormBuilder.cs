@@ -1,15 +1,14 @@
 ﻿using System;
-using System.Collections.Generic;
-using System.Reflection;
-using BH.Core;
 using BH.Core.Services;
-using BH.GameEditor.Composites;
+using BH.Core;
+using BH.GameEditor.Composites.Fields;
 using BH.GameEditor.Composites.Values;
+using BH.GameEditor.Composites;
 using BH.SDK.Generators;
 using BH.SDK.Models.Enums;
 using BH.SDK.Models.Interfaces.Values;
-using BH.SDK.Models.Primitives;
 using BH.SDK.Models.Primitives.Resources;
+using BH.SDK.Models.Primitives;
 using BH.SDK.Models.Values;
 using BH.Services.GameEditor.Inspector.Contextual;
 using BH.Services.GameEditor.Settings;
@@ -18,9 +17,11 @@ using BH.Services.Shared;
 using BH.Shared.Async;
 using BH.Shared.Extensions;
 using Cysharp.Threading.Tasks;
+using System.Collections.Generic;
+using System.Reflection;
 using UniRx;
-using UnityEngine;
 using UnityEngine.UIElements;
+using UnityEngine;
 
 namespace BH.Services.GameEditor.Utils
 {
@@ -264,13 +265,13 @@ namespace BH.Services.GameEditor.Utils
             // The SDK's polymorphic value interfaces already have full editors - reuse them rather
             // than flattening a themeable color or a random-range float down to a plain number.
             if (typeof(IFloat).IsAssignableFrom(type))
-                return Bind(new FloatValueView(_settings.FloatValueViewTemplate, _settings.DirtyFieldDelay),
+                return Bind(new FloatValueView(_settings.FloatValueViewTemplate, _settings.DirtyFieldDelay, ValueRange.Unbounded, field.Name),
                     (IFloat)value, field, form, row);
             if (typeof(IVector2).IsAssignableFrom(type))
-                return Bind(new Vector2ValueView(_settings.Vector2ValueViewTemplate, _settings.DirtyFieldDelay),
+                return Bind(new Vector2ValueView(_settings.Vector2ValueViewTemplate, _settings.DirtyFieldDelay, ValueRange.Unbounded, field.Name),
                     (IVector2)value, field, form, row);
             if (typeof(IVector3).IsAssignableFrom(type))
-                return Bind(new Vector3ValueView(_settings.Vector3ValueViewTemplate, _settings.DirtyFieldDelay),
+                return Bind(new Vector3ValueView(_settings.Vector3ValueViewTemplate, _settings.DirtyFieldDelay, ValueRange.Unbounded, field.Name),
                     (IVector3)value, field, form, row);
             if (typeof(IColor4).IsAssignableFrom(type))
                 return Bind(new Color4ValueView(_settings.Color4ValueViewTemplate, _settings.ColorWheelViewTemplate,

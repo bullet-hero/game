@@ -217,6 +217,19 @@ namespace BH.Services.GameEditor.Settings
         [SerializeField] private VisualTreeAsset _frameSpanViewTemplate;
         public VisualTreeAsset FrameSpanViewTemplate => _frameSpanViewTemplate;
 
+        // Widest interval a BoundedFieldRow still draws a slider for. Above it the row is a number
+        // field alone: at +-10000 (Position) one pixel of slider travel is tens of units, so the
+        // control stops being an imprecise editor and becomes a wrong one. The default lets Layer
+        // (+-1000, i.e. span 2000) and Framerate (1..1000) keep a slider while Position and the
+        // generic +-1e6 range do not - move it and that boundary moves with it.
+        [SerializeField] private float _maxSliderSpan = 2000f;
+        public float MaxSliderSpan => _maxSliderSpan;
+        // Whether a value clamped back into its rule is reported to the editor console. The clamp
+        // itself is not optional; only the telling is. Applied once, in EditorScope, to
+        // ValueClampReporter - the single place the whole editor's clamps pass through.
+        [SerializeField] private bool _logValueClamps = true;
+        public bool LogValueClamps => _logValueClamps;
+
         [Header("World")]
         [SerializeField] private float4 _marchingLineColorA = color.black;
         public float4 MarchingLineColorA => _marchingLineColorA;

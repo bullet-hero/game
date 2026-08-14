@@ -185,18 +185,24 @@ trivial.
 
 The one URP-facing folder in this assembly (and the reason `Shared.asmdef` references URP at all).
 
-- **`OverlayUIOwnershipFeature`** — a `ScriptableRendererFeature` wired into
-  `Assets/Settings/Graphics/Renderer.asset` that sets `SupportedRenderingFeatures.active
-  .rendersUIOverlay = false`, i.e. hands screen-space overlay UI back to the engine instead of letting
-  URP draw it. **This is what makes UI Toolkit clipping work in this project**: drawn from inside
-  URP's `DrawScreenSpaceUIPass`, UI Toolkit's stencil masks silently fail, so a `ScrollView` or an
-  open dropdown ends up laid out and clickable but invisible or unclipped. Read the file's header
-  before touching it — it records what the symptom looked like, why it correlated with
-  post-processing (and therefore looked random across screens), and the two fixes that were tried
-  against that pass and measured as insufficient. It also carries the one caveat: with this flag off,
-  URP cannot composite UI for **HDR output**, which is safe only while HDR stays off project-wide.
-  A `Shared`-level home is deliberate — the flag is global to the pipeline, not per screen or per
-  gameplay layer.
+- **`OverlayUICompositeFeature`** + **`OverlayUIComposite.shader`** — a `ScriptableRendererFeature`
+  wired into `Assets/Settings/Graphics/Renderer.asset` that draws the UI Toolkit panel's render texture
+  over the finished frame, at `RenderPassEvent.AfterRendering` (URP records that event's custom passes
+  after the final blit, so `activeColorTexture` is the backbuffer and the UI is not itself bloomed or
+  tone-mapped). **This is what makes UI Toolkit clipping work in this project** — read the file's header
+  before touching any of it: UI Toolkit's rendering is broken in the presence of URP post-processing
+  (Bloom most sharply), *both* ways of drawing a screen-space overlay panel fail, and the header
+  enumerates all five state-restoring fixes that were measured and rejected before the UI was given its
+  own target. Two knobs exist because their correct value is not derivable: `Premultiplied Alpha` (a
+  dark halo around text means the other pass) and `Flip` (`Auto` follows
+  `SystemInfo.graphicsUVStartsAtTop` — a render texture and the screen disagree on which way up they
+  are, and which of them is flipped depends on the graphics API, so a constant would mirror the UI on
+  half the platforms).
+- **`OverlayUITarget`** — the static holding that render texture, and the only state shared between the
+  feature and `Services.Root`'s `OverlayUIPanelService` (which owns the texture's lifetime). A static
+  rather than injection because a `ScriptableRendererFeature` is an asset the pipeline instantiates and
+  takes part in no container; it holds no URP types on purpose, so the owning service does not need URP
+  references to reach it.
 
 ## `Spatial/`
 

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using BH.GameEditor;
+using BH.GameEditor.Composites.Fields;
 using BH.GameEditor.Composites.Values;
 using BH.GameEditor.Operations.KeyframeValues;
 using BH.GameEditor.Services;
@@ -8,6 +9,7 @@ using BH.SDK.Models;
 using BH.SDK.Models.Enums;
 using BH.SDK.Models.Keyframes;
 using BH.SDK.Models.Objects;
+using BH.SDK.Rules;
 using BH.SDK.Models.Primitives;
 using BH.SDK.Models.Values;
 using BH.Services.GameEditor.Inspector;
@@ -50,8 +52,10 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
             _foldout.Clear();
             _foldout.style.display = DisplayStyle.None; // hidden until Bind() - only the selected key's track shows
 
-            _tilling = new Vector2Fields(settings.Vector2FieldsTemplate, settings.DirtyFieldDelay);
-            _offset = new Vector2Fields(settings.Vector2FieldsTemplate, settings.DirtyFieldDelay);
+            _tilling = new Vector2Fields(settings.Vector2FieldsTemplate, settings.DirtyFieldDelay,
+                ValueRange.Of(ValueRules.MinUv, ValueRules.MaxUv), "UV.Tilling");
+            _offset = new Vector2Fields(settings.Vector2FieldsTemplate, settings.DirtyFieldDelay,
+                ValueRange.Of(ValueRules.MinUv, ValueRules.MaxUv), "UV.Offset");
             _tilling.style.flexGrow = 1; // stretch to the Foldout's full width (VisualElements don't grow by default)
             _offset.style.flexGrow = 1;
             _foldout.Add(new Label("Tilling"));

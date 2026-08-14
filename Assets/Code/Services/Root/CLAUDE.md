@@ -41,13 +41,23 @@ empty keyframe collections are valid data, etc.) — this file only adds folder-
   `RootChildService`, then hands off to the subclass's `ConfigureChild(builder, document)`. This is
   the file to read to understand how a screen's UI root gets created — it's not visible from inside
   any individual screen's own `*Scope.cs`.
-- **UI clipping is not this layer's problem any more.** `Utils/PanelClipFix.cs` used to sweep
-  `UsageHints.GroupTransform` off every `ScrollView` here, per screen and again per popup click,
-  because UI Toolkit's stencil-based clipping did not work off Renderer2D. It is deleted, along with
-  `Shared`'s `ClearGroupTransform*` helpers: the cause was never the hint but the fact that URP drew
-  the overlay UI itself, and the fix lives in `Shared/Rendering/OverlayUIOwnershipFeature.cs` (read
-  its header). Don't reintroduce a UI-side sweep — the hint is re-applied by controls this project
-  does not own, which made every such pass a race it sometimes lost.
+- `Services/OverlayUIPanelService.cs` — **the UI is not a screen-space overlay panel; it renders into a
+  render texture this service owns**, and `Shared`'s `OverlayUICompositeFeature` composites that texture
+  over the finished frame. Registered **before `ScopeManager`** deliberately: the first screen is created
+  from its `Boot()` and the panel must already have a target. Read the service's header for the reason
+  it exists at all — UI Toolkit's rendering is broken in the presence of URP post-processing (Bloom most
+  sharply) and *no* overlay-panel configuration survives it. Three things here are requirements, not
+  choices: the texture carries a **depth-stencil** buffer (the stencil is what a `ScrollView` clips
+  with), it is exactly screen-sized (so the screen-to-panel input mapping stays the identity and text
+  stays crisp), and the panel is switched to **clearing** it (`clearColor` is off in
+  `PanelSettings.asset`, correct for an overlay panel, but in a texture it would accumulate every past
+  frame). `PanelSettings` is one shared asset, so `Dispose` restores every field this service touched.
+- **UI clipping is not a UI-layer problem, and no sweep belongs here.** `Utils/PanelClipFix.cs` used to
+  clear `UsageHints.GroupTransform` off every `ScrollView`, per screen and again per popup click; it is
+  deleted along with `Shared`'s `ClearGroupTransform*` helpers. The hint was never the cause, and such a
+  pass cannot win: the hint is re-applied by controls this project does not own, and a rounded corner
+  picks the stencil path regardless of any hint — which is why the same dropdown worked or broke
+  seemingly at random.
 - `Services/RootChildService.cs` — `IInitializable`/`IDisposable` companion `RootChildLifetimeScope`
   always registers: on `Initialize`, hands the document root to `ControlService` (the one place that
   knows which screen is up), then registers every `View` in the child scope's container with

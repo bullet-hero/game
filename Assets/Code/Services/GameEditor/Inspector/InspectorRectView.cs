@@ -3,6 +3,7 @@ using BH.Core.Services;
 using BH.Core.Utils;
 using BH.GameEditor;
 using BH.GameEditor.Base;
+using BH.GameEditor.Composites.Fields;
 using BH.GameEditor.Operations;
 using BH.GameEditor.Operations.Objects;
 using BH.GameEditor.Services;
@@ -14,9 +15,9 @@ using BH.SDK.Rules;
 using BH.Services.GameEditor.Inspector.Contextual;
 using BH.Services.GameEditor.Models;
 using BH.Services.GameEditor.Services;
-using BH.Services.GameEditor.Views.Values;
 using BH.Services.GameEditor.Settings;
 using BH.Services.GameEditor.Utils;
+using BH.Services.GameEditor.Views.Values;
 using BH.Services.Shared;
 using BH.Shared.Async;
 using BH.Shared.Extensions;
@@ -49,6 +50,9 @@ namespace BH.Services.GameEditor.Inspector
         private readonly TextField _objectName;
 
         private readonly FrameSpanView _span;
+        private static readonly ValueRange LayerRange =
+            ValueRange.Of(ValueRules.MinLayer, ValueRules.MaxLayer);
+
         private readonly IntegerField _layer;
         private readonly IntegerField _globalLayer;
 
@@ -93,6 +97,11 @@ namespace BH.Services.GameEditor.Inspector
 
             _objectName.isDelayed = true;
             _layer.isDelayed = true;
+            // The Layer field comes from EditorScreen.uxml, so it cannot be swapped for a
+            // BoundedIntFieldRow without editing that file - the bound is applied on commit and
+            // shown on hover instead. _globalLayer is read-only (LayerMath's parent-chain sum), so
+            // it is deliberately left alone: its value is derived, not authored.
+            ValueFieldClamp.SetRangeTooltip(_layer, LayerRange);
 
             _nameChangedRunner = new AsyncRunner<ChangeEvent<string>>(OnNameChanged, editorSettings.DirtyFieldDelay);
             _layerChangedRunner = new AsyncRunner<ChangeEvent<int>>(OnLayerChanged, editorSettings.DirtyFieldDelay);
@@ -322,7 +331,7 @@ namespace BH.Services.GameEditor.Inspector
         private UniTask OnLayerChanged(ChangeEvent<int> evt, CancellationToken token)
         {
             var operation = OperationPool.Get<OpLevelObjectLayer>();
-            operation.Init(Object.ObjectId, _layer.value);
+            operation.Init(Object.ObjectId, ValueFieldClamp.Apply(_layer, LayerRange, "Object.Layer"));
             Editor.Execute(operation, GameData);
             return UniTask.CompletedTask;
         }

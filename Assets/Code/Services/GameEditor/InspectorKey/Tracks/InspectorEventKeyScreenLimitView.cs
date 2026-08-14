@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
-using System.Threading;
 using BH.GameEditor;
+using BH.GameEditor.Composites.Fields;
 using BH.GameEditor.Operations.LevelKeyframeValues;
 using BH.GameEditor.Services;
 using BH.SDK.Models;
@@ -14,9 +14,7 @@ using BH.SDK.Rules;
 using BH.Services.GameEditor.Settings;
 using BH.Services.GameEditor.Utils;
 using BH.Services.Shared;
-using BH.Shared.Async;
 using BH.Shared.Extensions;
-using Cysharp.Threading.Tasks;
 using UniRx;
 using UnityEngine.UIElements;
 
@@ -35,18 +33,17 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
         private readonly Foldout _foldout;
         private readonly DropdownField _type;
         private readonly VisualElement _panelFixed;
-        private readonly IntegerField _fixedWidth;
-        private readonly IntegerField _fixedHeight;
+        private readonly BoundedIntFieldRow _fixedWidth;
+        private readonly BoundedIntFieldRow _fixedHeight;
         private readonly VisualElement _panelBounds;
-        private readonly IntegerField _minWidth;
-        private readonly IntegerField _minHeight;
-        private readonly IntegerField _maxWidth;
-        private readonly IntegerField _maxHeight;
+        private readonly BoundedIntFieldRow _minWidth;
+        private readonly BoundedIntFieldRow _minHeight;
+        private readonly BoundedIntFieldRow _maxWidth;
+        private readonly BoundedIntFieldRow _maxHeight;
 
         private readonly LevelEditor _editor;
         private readonly OperationPool _operationPool;
         private readonly GameData _gameData;
-        private readonly AsyncRunner<ChangeEvent<int>> _fieldRunner;
         private readonly CompositeDisposable _disposables = new(8);
 
         private int _frame;
@@ -68,23 +65,28 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
             _type.AddToClassList("dropdown1");
             _type.style.flexGrow = 1;
             _type.style.width = new StyleLength(new Length(100f, LengthUnit.Percent));
+            // Both variants store a ScreenAspect, so every one of these six carries the very same
+            // ScreenAspect.Width/Height rule.
+            var width = ValueRange.Of(ValueRules.MinAspectWidth, ValueRules.MaxAspectWidth);
+            var height = ValueRange.Of(ValueRules.MinAspectHeight, ValueRules.MaxAspectHeight);
+
             _panelFixed = new VisualElement();
-            _fixedWidth = new IntegerField("Width") { isDelayed = true };
-            _fixedWidth.AddToClassList("field1");
-            _fixedHeight = new IntegerField("Height") { isDelayed = true };
-            _fixedHeight.AddToClassList("field1");
+            _fixedWidth = new BoundedIntFieldRow("Width", width,
+                settings.MaxSliderSpan, settings.DirtyFieldDelay, "ScreenLimit.Fixed.Width");
+            _fixedHeight = new BoundedIntFieldRow("Height", height,
+                settings.MaxSliderSpan, settings.DirtyFieldDelay, "ScreenLimit.Fixed.Height");
             _panelFixed.Add(_fixedWidth);
             _panelFixed.Add(_fixedHeight);
 
             _panelBounds = new VisualElement();
-            _minWidth = new IntegerField("Min Width") { isDelayed = true };
-            _minWidth.AddToClassList("field1");
-            _minHeight = new IntegerField("Min Height") { isDelayed = true };
-            _minHeight.AddToClassList("field1");
-            _maxWidth = new IntegerField("Max Width") { isDelayed = true };
-            _maxWidth.AddToClassList("field1");
-            _maxHeight = new IntegerField("Max Height") { isDelayed = true };
-            _maxHeight.AddToClassList("field1");
+            _minWidth = new BoundedIntFieldRow("Min Width", width,
+                settings.MaxSliderSpan, settings.DirtyFieldDelay, "ScreenLimit.Bounds.MinWidth");
+            _minHeight = new BoundedIntFieldRow("Min Height", height,
+                settings.MaxSliderSpan, settings.DirtyFieldDelay, "ScreenLimit.Bounds.MinHeight");
+            _maxWidth = new BoundedIntFieldRow("Max Width", width,
+                settings.MaxSliderSpan, settings.DirtyFieldDelay, "ScreenLimit.Bounds.MaxWidth");
+            _maxHeight = new BoundedIntFieldRow("Max Height", height,
+                settings.MaxSliderSpan, settings.DirtyFieldDelay, "ScreenLimit.Bounds.MaxHeight");
             _panelBounds.Add(_minWidth);
             _panelBounds.Add(_minHeight);
             _panelBounds.Add(_maxWidth);
@@ -98,13 +100,12 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
             _operationPool = operationPool;
             _gameData = gameData;
 
-            _fieldRunner = new AsyncRunner<ChangeEvent<int>>(OnFieldChanged, settings.DirtyFieldDelay);
-            _fixedWidth.SubscribeCallbackValue(_fieldRunner.CallAsync).AddTo(_disposables);
-            _fixedHeight.SubscribeCallbackValue(_fieldRunner.CallAsync).AddTo(_disposables);
-            _minWidth.SubscribeCallbackValue(_fieldRunner.CallAsync).AddTo(_disposables);
-            _minHeight.SubscribeCallbackValue(_fieldRunner.CallAsync).AddTo(_disposables);
-            _maxWidth.SubscribeCallbackValue(_fieldRunner.CallAsync).AddTo(_disposables);
-            _maxHeight.SubscribeCallbackValue(_fieldRunner.CallAsync).AddTo(_disposables);
+            _fixedWidth.ValueChanged.Subscribe(OnFieldChanged).AddTo(_disposables);
+            _fixedHeight.ValueChanged.Subscribe(OnFieldChanged).AddTo(_disposables);
+            _minWidth.ValueChanged.Subscribe(OnFieldChanged).AddTo(_disposables);
+            _minHeight.ValueChanged.Subscribe(OnFieldChanged).AddTo(_disposables);
+            _maxWidth.ValueChanged.Subscribe(OnFieldChanged).AddTo(_disposables);
+            _maxHeight.ValueChanged.Subscribe(OnFieldChanged).AddTo(_disposables);
             _type.SubscribeCallbackValue(OnTypeChanged).AddTo(_disposables);
         }
 
@@ -191,20 +192,19 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
 
             Execute();
         }
-        private UniTask OnFieldChanged(ChangeEvent<int> evt, CancellationToken token)
+        private void OnFieldChanged(int value)
         {
-            if (!IsBind) return UniTask.CompletedTask;
+            if (!IsBind) return;
             Execute();
-            return UniTask.CompletedTask;
         }
         private void Execute()
         {
             IScreenLimit screenLimit = _currentType switch
             {
-                ScreenLimitType.Fixed => new ScreenLimitFixed(new ScreenAspect(_fixedWidth.value, _fixedHeight.value)),
+                ScreenLimitType.Fixed => new ScreenLimitFixed(new ScreenAspect(_fixedWidth.Value, _fixedHeight.Value)),
                 ScreenLimitType.Bounds => new ScreenLimitBounds(
-                    new ScreenAspect(_minWidth.value, _minHeight.value),
-                    new ScreenAspect(_maxWidth.value, _maxHeight.value)),
+                    new ScreenAspect(_minWidth.Value, _minHeight.Value),
+                    new ScreenAspect(_maxWidth.Value, _maxHeight.Value)),
                 _ => new ScreenLimitNone(),
             };
             var keyframe = new ScreenLimitKey(screenLimit, _frame, _ease);
@@ -231,7 +231,12 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
         public void Dispose()
         {
             _disposables.Dispose();
-            _fieldRunner.Dispose();
+            _fixedWidth.Dispose();
+            _fixedHeight.Dispose();
+            _minWidth.Dispose();
+            _minHeight.Dispose();
+            _maxWidth.Dispose();
+            _maxHeight.Dispose();
         }
     }
 }

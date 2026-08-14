@@ -4,6 +4,7 @@ using BH.Core;
 using BH.Core.Services;
 using BH.GameEditor;
 using BH.GameEditor.Base;
+using BH.GameEditor.Composites.Fields;
 using BH.GameEditor.Operations.Audio;
 using BH.GameEditor.Services;
 using BH.SDK.Models.Audio;
@@ -14,8 +15,8 @@ using BH.Services.GameEditor.Inspector.Contextual;
 using BH.Services.GameEditor.InspectorAudio.Groups;
 using BH.Services.GameEditor.Services;
 using BH.Services.GameEditor.Settings;
-using BH.Services.GameEditor.Views.Values;
 using BH.Services.GameEditor.Utils;
+using BH.Services.GameEditor.Views.Values;
 using BH.Services.Shared;
 using BH.Shared.Async;
 using BH.Shared.Extensions;
@@ -56,6 +57,11 @@ namespace BH.Services.GameEditor.InspectorAudio
         private readonly TextField _name;
         private readonly FrameSpanView _span;
         private readonly Button _spanFit;
+        private static readonly ValueRange OffsetTimeRange =
+            ValueRange.Of(AudioRules.MinOffsetTime, AudioRules.MaxOffsetTime, 0f, "s");
+        private static readonly ValueRange AudioLayerRange =
+            ValueRange.Of(AudioRules.MinAudioLayer, AudioRules.MaxAudioLayer);
+
         private readonly FloatField _offsetTime;
         private readonly Slider _speed;
         private readonly IntegerField _layer;
@@ -115,9 +121,13 @@ namespace BH.Services.GameEditor.InspectorAudio
             _span = new FrameSpanView(editorSettings.FrameSpanViewTemplate, editorSettings.DirtyFieldDelay);
             root.Q<VisualElement>("inspector-audio-span")?.Add(_span);
             _spanFit = root.Q<Button>("inspector-audio-span-fit");
+            // Both come from EditorScreen.uxml, so the bound is applied on commit and shown on
+            // hover rather than as a BoundedFieldRow - see InspectorRectView's Layer.
             _offsetTime = root.Q<FloatField>("inspector-offset-time");
+            ValueFieldClamp.SetRangeTooltip(_offsetTime, OffsetTimeRange);
             _speed = root.Q<Slider>("inspector-audio-speed");
             _layer = root.Q<IntegerField>("inspector-layer");
+            ValueFieldClamp.SetRangeTooltip(_layer, AudioLayerRange);
             _audioId = root.Q<Button>("inspector-audio-id");
             _previewPlay = root.Q<Button>("inspector-audio-preview-play");
             _effectsActive = root.Q<Toggle>("inspector-audio-effects-active");
@@ -327,7 +337,7 @@ namespace BH.Services.GameEditor.InspectorAudio
         private UniTask OnOffsetTimeChanged(ChangeEvent<float> evt, CancellationToken token)
         {
             var operation = _operationPool.Get<OpLevelAudioTrackOffsetTime>();
-            operation.Init(_boundAudioId, _offsetTime.value);
+            operation.Init(_boundAudioId, ValueFieldClamp.Apply(_offsetTime, OffsetTimeRange, "AudioTrack.OffsetTime"));
             _editor.Execute(operation, _gameData);
             return UniTask.CompletedTask;
         }
@@ -341,7 +351,7 @@ namespace BH.Services.GameEditor.InspectorAudio
         private UniTask OnLayerChanged(ChangeEvent<int> evt, CancellationToken token)
         {
             var operation = _operationPool.Get<OpLevelAudioTrackLayer>();
-            operation.Init(_boundAudioId, _layer.value);
+            operation.Init(_boundAudioId, ValueFieldClamp.Apply(_layer, AudioLayerRange, "AudioTrack.Layer"));
             _editor.Execute(operation, _gameData);
             return UniTask.CompletedTask;
         }

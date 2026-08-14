@@ -304,6 +304,24 @@ custom state bookkeeping the bases don't model:
   - `BaseCompositeField<TField>`/`FloatCompositeField`/`IField` are an older, mostly-stubbed
     parallel abstraction (`OnTypeChanged` still has a `// TODO operation` placeholder) — treat as
     legacy/in-progress, prefer the `IValueView<T>` family above for anything new.
+- **`Composites/Fields/`** — how an authored value's SDK limits reach the control editing it. The
+  `[RuleInRange]` sits on the MODEL, and a widget cannot read it (one `Vector2ValueView` edits both
+  a `PosKey`, ±10000, and a `ScaKey`, ±100 — and the bound lives on the *keyframe wrapper*, not on
+  the `Vector2Value` underneath), so the limits travel as a value instead:
+  - `ValueRange` — min/max + optional step + optional display unit; `Clamp`/`Snap`/`Apply`/
+    `Describe`. Pure arithmetic, no Unity types, so every decision is testable
+    (`Tests/ValueRangeTests`). Build it from `BH.SDK.Rules.*` constants — **never write the numbers
+    as literals**, or the limit the author sees drifts from the one validation enforces.
+  - `ValueClampReporter` — the **single** place a clamp happens and the only place it is reported.
+    `Sink` (default `BHLogger`, repointed at the editor's own `UserLogger` by
+    `Services.GameEditor`'s `EditorEntryPoint`) and `Enabled` are the two switches. Snapping is
+    deliberately never reported — a step is the field's resolution, not the author overstepping.
+  - `BoundedFieldRow` / `BoundedIntFieldRow` — slider + number field for a narrow interval, number
+    field alone past `EditorSettings.MaxSliderSpan`. The number field is built here rather than via
+    `Slider.showInputField` on purpose: the built-in one clamps *inside* the slider before any
+    `ChangeEvent` escapes, so the typed value never reaches us and there would be nothing to report.
+    `SetValueWithoutNotify` shows the model's value untouched, out of range included — an existing
+    level's bad number is not an edit the author just made.
 - **`Composites/Values/IThemeRefAware.cs` / `IThemeRefPicker.cs`** — the ThemeRef color-index
   picker's `GameEditor`-side contract. `Color3ValueView`/`Color4ValueView` implement
   `IThemeRefAware.SetGlobalFrame(int)` so a generic track-view base (which doesn't know its concrete

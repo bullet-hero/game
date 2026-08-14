@@ -1,11 +1,13 @@
 using System.Collections.Generic;
 using BH.GameEditor;
+using BH.GameEditor.Composites.Fields;
 using BH.GameEditor.Composites.Values;
 using BH.GameEditor.Operations.LevelKeyframeValues;
 using BH.GameEditor.Services;
 using BH.SDK.Models.Enums;
 using BH.SDK.Models.Interfaces.Values;
 using BH.SDK.Models.PostProcessing;
+using BH.SDK.Rules;
 using BH.Services.GameEditor.Settings;
 using BH.Services.GameEditor.Utils;
 using BH.Services.Shared;
@@ -63,8 +65,14 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks.PostProcessing
             _highlights = new Toggle("Highlights");
             _highlights.AddToClassList("toggle1");
             _highlightsColor = new Color4ValueView(settings.Color4ValueViewTemplate, settings.ColorWheelViewTemplate, themeRefPicker) { style = { flexGrow = 1 } };
-            _shadowLimits = new Vector2ValueView(settings.Vector2ValueViewTemplate, settings.DirtyFieldDelay) { style = { flexGrow = 1 } };
-            _highlightLimits = new Vector2ValueView(settings.Vector2ValueViewTemplate, settings.DirtyFieldDelay) { style = { flexGrow = 1 } };
+            _shadowLimits = new Vector2ValueView(settings.Vector2ValueViewTemplate, settings.DirtyFieldDelay,
+                ValueRange.Of(PostProcessingRules.ShadowsMidtonesHighlights.ShadowLimitMin,
+                    PostProcessingRules.ShadowsMidtonesHighlights.ShadowLimitMax),
+                "ShadowsMidtonesHighlights.ShadowLimits") { style = { flexGrow = 1 } };
+            _highlightLimits = new Vector2ValueView(settings.Vector2ValueViewTemplate, settings.DirtyFieldDelay,
+                ValueRange.Of(PostProcessingRules.ShadowsMidtonesHighlights.HighlightLimitMin,
+                    PostProcessingRules.ShadowsMidtonesHighlights.HighlightLimitMax),
+                "ShadowsMidtonesHighlights.HighlightLimits") { style = { flexGrow = 1 } };
             _foldout.Add(_active);
             _foldout.Add(_shadows);
             _foldout.Add(_shadowsColor);
@@ -146,32 +154,32 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks.PostProcessing
         }
         private void OnShadowsColorChanged(IColor4 value)
         {
-            _currentShadowsColor4 = value;
             if (!IsBind) return;
+            _currentShadowsColor4 = value;
             Execute();
         }
         private void OnMidtonesColorChanged(IColor4 value)
         {
-            _currentMidtonesColor4 = value;
             if (!IsBind) return;
+            _currentMidtonesColor4 = value;
             Execute();
         }
         private void OnHighlightsColorChanged(IColor4 value)
         {
-            _currentHighlightsColor4 = value;
             if (!IsBind) return;
+            _currentHighlightsColor4 = value;
             Execute();
         }
         private void OnShadowLimitsChanged(IVector2 value)
         {
-            _currentShadowLimits = value;
             if (!IsBind) return;
+            _currentShadowLimits = value;
             Execute();
         }
         private void OnHighlightLimitsChanged(IVector2 value)
         {
-            _currentHighlightLimits = value;
             if (!IsBind) return;
+            _currentHighlightLimits = value;
             Execute();
         }
         private void Execute()

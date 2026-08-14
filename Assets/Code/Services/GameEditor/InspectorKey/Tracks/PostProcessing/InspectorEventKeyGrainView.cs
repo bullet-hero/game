@@ -1,17 +1,16 @@
 using System;
 using System.Collections.Generic;
-using System.Threading;
 using BH.GameEditor;
+using BH.GameEditor.Composites.Fields;
 using BH.GameEditor.Operations.LevelKeyframeValues;
 using BH.GameEditor.Services;
 using BH.SDK.Models.Enums;
 using BH.SDK.Models.PostProcessing;
+using BH.SDK.Rules;
 using BH.Services.GameEditor.Settings;
 using BH.Services.GameEditor.Utils;
 using BH.Services.Shared;
-using BH.Shared.Async;
 using BH.Shared.Extensions;
-using Cysharp.Threading.Tasks;
 using UniRx;
 using UnityEngine.UIElements;
 
@@ -29,12 +28,11 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks.PostProcessing
         private readonly Foldout _foldout;
         private readonly Toggle _active;
         private readonly DropdownField _type;
-        private readonly FloatField _intensity;
+        private readonly BoundedFieldRow _intensity;
 
         private readonly LevelEditor _editor;
         private readonly OperationPool _operationPool;
         private readonly GameData _gameData;
-        private readonly AsyncRunner<ChangeEvent<float>> _fieldRunner;
         private readonly CompositeDisposable _disposables = new(6);
 
         private int _frame;
@@ -55,8 +53,9 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks.PostProcessing
             _active.AddToClassList("toggle1");
             _type = new DropdownField("Type") { choices = new List<string>(TypeChoices) };
             _type.AddToClassList("dropdown1");
-            _intensity = new FloatField("Intensity") { isDelayed = true };
-            _intensity.AddToClassList("field1");
+            _intensity = new BoundedFieldRow("Intensity",
+                ValueRange.Of(PostProcessingRules.FilmGrain.IntensityMin, PostProcessingRules.FilmGrain.IntensityMax),
+                settings.MaxSliderSpan, settings.DirtyFieldDelay, "FilmGrain.Intensity");
             _foldout.Add(_active);
             _foldout.Add(_type);
             _foldout.Add(_intensity);
@@ -65,8 +64,7 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks.PostProcessing
             _operationPool = operationPool;
             _gameData = gameData;
 
-            _fieldRunner = new AsyncRunner<ChangeEvent<float>>(OnFieldChanged, settings.DirtyFieldDelay);
-            _intensity.SubscribeCallbackValue(_fieldRunner.CallAsync).AddTo(_disposables);
+            _intensity.ValueChanged.Subscribe(OnFieldChanged).AddTo(_disposables);
             _active.SubscribeCallbackValue(OnActiveChanged).AddTo(_disposables);
             _type.SubscribeCallbackValue(OnTypeChanged).AddTo(_disposables);
         }
@@ -110,16 +108,15 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks.PostProcessing
             if (!IsBind) return;
             Execute();
         }
-        private UniTask OnFieldChanged(ChangeEvent<float> evt, CancellationToken token)
+        private void OnFieldChanged(float value)
         {
-            if (!IsBind) return UniTask.CompletedTask;
+            if (!IsBind) return;
             Execute();
-            return UniTask.CompletedTask;
         }
         private void Execute()
         {
             var type = (FilmGrainType)Enum.Parse(typeof(FilmGrainType), _type.value);
-            var keyframe = new FilmGrainKey(type, _intensity.value, _active.value, _frame, _ease);
+            var keyframe = new FilmGrainKey(type, _intensity.Value, _active.value, _frame, _ease);
             var operation = _operationPool.Get<OpPostKeyGrainValue>();
             operation.Init(_frame, keyframe);
             _editor.Execute(operation, _gameData);
@@ -143,7 +140,7 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks.PostProcessing
         public void Dispose()
         {
             _disposables.Dispose();
-            _fieldRunner.Dispose();
+            _intensity.Dispose();
         }
     }
 }

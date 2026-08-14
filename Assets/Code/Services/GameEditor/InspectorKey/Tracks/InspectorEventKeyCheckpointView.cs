@@ -103,8 +103,8 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
         }
         private void OnColorChanged(IColor4 value)
         {
-            _currentColor4 = value;
             if (!IsBind) return;
+            _currentColor4 = value;
             Execute();
         }
         private UniTask OnTextChanged(ChangeEvent<string> evt, CancellationToken token)

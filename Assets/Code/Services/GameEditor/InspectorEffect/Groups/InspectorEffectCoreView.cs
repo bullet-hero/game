@@ -4,6 +4,7 @@ using BH.Core;
 using BH.Core.Services;
 using BH.GameEditor;
 using BH.GameEditor.Base;
+using BH.GameEditor.Composites.Fields;
 using BH.GameEditor.Composites.Values;
 using BH.GameEditor.Operations.Objects;
 using BH.GameEditor.Services;
@@ -90,9 +91,13 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
             _shapePreview.style.height = Length.Percent(100);
             root.Q<VisualElement>("effect-core-shape-preview").Add(_shapePreview);
 
-            _lifetimeBounds = new Vector2ValueView(settings.Vector2ValueViewTemplate, settings.DirtyFieldDelay) { style = { flexGrow = 1 } };
+            _lifetimeBounds = new Vector2ValueView(settings.Vector2ValueViewTemplate, settings.DirtyFieldDelay,
+                ValueRange.Of(EffectRules.Core.LifetimeBounds_Min, EffectRules.Core.LifetimeBounds_Max, 0f, "s"),
+                "Effect.LifetimeBounds") { style = { flexGrow = 1 } };
             root.Q<VisualElement>("effect-core-lifetime-bounds").Add(_lifetimeBounds);
-            _particlePivot = new Vector2ValueView(settings.Vector2ValueViewTemplate, settings.DirtyFieldDelay) { style = { flexGrow = 1 } };
+            _particlePivot = new Vector2ValueView(settings.Vector2ValueViewTemplate, settings.DirtyFieldDelay,
+                ValueRange.Of(ValueRules.MinAlignment, ValueRules.MaxAlignment),
+                "Effect.ParticlePivot") { style = { flexGrow = 1 } };
             root.Q<VisualElement>("effect-core-particle-pivot").Add(_particlePivot);
 
             _particleCountRunner = new AsyncRunner<ChangeEvent<int>>(OnParticleCountChanged, settings.DirtyFieldDelay);

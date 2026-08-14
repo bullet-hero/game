@@ -1,4 +1,5 @@
 using System;
+using BH.GameEditor.Composites.Fields;
 using BH.SDK.Models.Interfaces.Values;
 using BH.SDK.Models.Values;
 using UniRx;
@@ -30,12 +31,13 @@ namespace BH.GameEditor.Composites.Values
         public bool IsBind { get; private set; }
 
         public AlignmentValueView(VisualTreeAsset template, VisualTreeAsset vector2Template,
-            VisualTreeAsset presetsTemplate, float dirtyFieldDelay)
+            VisualTreeAsset presetsTemplate, float dirtyFieldDelay,
+            ValueRange range, string fieldPath = null)
         {
             if (template != null) template.CloneTree(this);
 
             var container = this.Q<VisualElement>("vector2-container");
-            _inner = new Vector2ValueView(vector2Template, dirtyFieldDelay) { style = { flexGrow = 1 } };
+            _inner = new Vector2ValueView(vector2Template, dirtyFieldDelay, range, fieldPath) { style = { flexGrow = 1 } };
             container.Add(_inner);
             _inner.ValueChanged.Subscribe(OnInnerValueChanged).AddTo(_disposables);
 
