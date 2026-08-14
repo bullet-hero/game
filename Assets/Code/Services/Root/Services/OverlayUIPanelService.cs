@@ -28,6 +28,12 @@ namespace BH.Services.Root.Services
     // that identified the second one). Owning the target is what removes the question entirely: the
     // stencil lives in our texture, and no pipeline state decides where the UI lands.
     //
+    // MEASURED AFTERWARDS, so that nobody retries it: migrating to `PanelRenderer` changed none of this.
+    // Unity describes it as rendering natively where `UIDocument` needed hidden companion components,
+    // which sounded like the very layer both failures live in - but a plain overlay panel on
+    // `PanelRenderer` clips exactly as badly (and takes other elements down with it), with URP drawing it
+    // or with the engine drawing it. The component's own bug is unrelated to how the panel is rendered.
+    //
     // Three things about the texture are requirements rather than choices:
     //
     // - It carries a DEPTH-STENCIL buffer, because the stencil is what UI Toolkit clips a ScrollView
@@ -43,20 +49,12 @@ namespace BH.Services.Root.Services
 
     /// <summary>
     /// Owns the render texture the UI Toolkit panel draws into, keeps it screen-sized, and publishes it
-    /// through <see cref="OverlayUITarget"/> for the render pipeline to composite.
+    /// through <see cref="OverlayUICompositeFeature"/> for the render pipeline to composite.
     /// </summary>
     public class OverlayUIPanelService : IInitializable, ITickable, IDisposable
     {
-        // TEMPORARY SWITCH, and the question it answers is whether this whole service is still needed.
-        // `PanelRenderer` (which replaced `UIDocument`) renders the panel natively instead of through the
-        // hidden companion components `UIDocument` needed - and that is exactly the layer both failures
-        // lived in. If a plain screen-space overlay panel now clips correctly AND survives Bloom, then the
-        // texture, the composite pass and its shader all go away. Set to false to find out.
-        public static bool RenderToTexture = true;
-
         private readonly PanelSettings _panelSettings;
 
-        private bool _applied;
         private RenderTexture _texture;
         private bool _clearColorBefore;
         private Color _clearColorValueBefore;
@@ -65,8 +63,7 @@ namespace BH.Services.Root.Services
 
         public void Initialize()
         {
-            if (_panelSettings == null || !RenderToTexture) return;
-            _applied = true;
+            if (!_panelSettings) return;
 
             _clearColorBefore = _panelSettings.clearColor;
             _clearColorValueBefore = _panelSettings.colorClearValue;
@@ -83,7 +80,7 @@ namespace BH.Services.Root.Services
 
         public void Tick()
         {
-            if (_texture == null) return;
+            if (!_texture) return;
             if (_texture.width == Screen.width && _texture.height == Screen.height) return;
 
             Rebuild();
@@ -91,9 +88,7 @@ namespace BH.Services.Root.Services
 
         public void Dispose()
         {
-            if (!_applied) return;
-
-            if (_panelSettings != null)
+            if (_panelSettings)
             {
                 _panelSettings.targetTexture = null;
                 _panelSettings.SetScreenToPanelSpaceFunction(null);
@@ -112,7 +107,7 @@ namespace BH.Services.Root.Services
             // UNorm, deliberately NOT the sRGB format. An sRGB target makes the GPU decode on every
             // read, and the composite that samples it writes to the backbuffer without a matching
             // encode - so the UI arrives as linear values displayed as sRGB, i.e. visibly darker with
-            // shifted colours. Without the flag nothing is converted anywhere: UI Toolkit writes exactly
+            // shifted colors. Without the flag nothing is converted anywhere: UI Toolkit writes exactly
             // what it would have written to the screen, and the composite copies those bits.
             var descriptor = new RenderTextureDescriptor(Mathf.Max(1, Screen.width), Mathf.Max(1, Screen.height))
             {
@@ -132,7 +127,7 @@ namespace BH.Services.Root.Services
 
         private void Release()
         {
-            if (_texture == null) return;
+            if (!_texture) return;
 
             _texture.Release();
             UnityEngine.Object.Destroy(_texture);

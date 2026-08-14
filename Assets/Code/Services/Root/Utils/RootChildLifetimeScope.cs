@@ -30,7 +30,7 @@ namespace BH.Services.Root.Utils
         // A budget, not a timeout in seconds: the wait is per-frame, and a screen that has not loaded
         // its tree in this many frames is broken rather than slow. Failing loudly here is the difference
         // between one error line and a screen that is silently never built.
-        private const int PanelReadyFrameBudget = 500;
+        private const int PanelReadyFrameBudget = 600;
 
         [SerializeField] private VisualTreeAsset _rootAsset;
         [SerializeField] private PanelSettings _panelSettings;
@@ -39,12 +39,15 @@ namespace BH.Services.Root.Utils
 
         protected override void Awake()
         {
-            // Cleared BEFORE base.Awake(): that is the call which would otherwise build the container
-            // immediately, against a panel whose tree does not exist yet.
             autoRun = false;
             base.Awake();
 
             BuildWhenPanelReady().Forget();
+        }
+
+        private void Reset()
+        {
+            autoRun = false;
         }
 
         protected override void Configure(IContainerBuilder builder)
