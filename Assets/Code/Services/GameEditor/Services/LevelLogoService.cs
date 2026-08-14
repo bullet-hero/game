@@ -8,7 +8,7 @@ using BH.GameEditor.Base;
 using BH.GameEditor.Operations;
 using BH.GameEditor.Services;
 using BH.SDK.Models;
-using BH.SDK.Models.Enum.Resources;
+using BH.SDK.Models.Enums.Resources;
 using BH.SDK.Models.Resources;
 using BH.Services.GameEditor.Utils;
 using BH.Services.Root.Services;

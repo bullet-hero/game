@@ -2,7 +2,7 @@ using System;
 using System.Linq;
 using BH.Core.Models.KeyStates;
 using BH.GamePlayer.Utils;
-using BH.SDK.Models.Enum;
+using BH.SDK.Models.Enums;
 using BH.Shared.Collections;
 using NUnit.Framework;
 using Unity.Collections;

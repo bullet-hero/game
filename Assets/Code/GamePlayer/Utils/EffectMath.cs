@@ -6,7 +6,7 @@ using BH.Core.Services;
 using BH.Core.Services.Registries;
 using BH.Core.Utils;
 using BH.GamePlayer.Models.Effects;
-using BH.SDK.Models.Enum.Effects;
+using BH.SDK.Models.Enums.Effects;
 using BH.SDK.Models.Primitives;
 using BH.SDK.Models.Primitives.Resources;
 using BH.SDK.Rules;

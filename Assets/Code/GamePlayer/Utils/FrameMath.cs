@@ -4,7 +4,7 @@ using BH.Core.Models.Groups;
 using BH.Core.Models.Interfaces;
 using BH.Core.Models.KeyStates;
 using BH.Core.Utils;
-using BH.SDK.Models.Enum;
+using BH.SDK.Models.Enums;
 using BH.SDK.Models.Primitives;
 using BH.Shared;
 using BH.Shared.Collections;

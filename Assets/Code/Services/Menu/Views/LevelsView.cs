@@ -6,7 +6,7 @@ using BH.Core.Services;
 using BH.Core.Extensions;
 using BH.Core.Models;
 using BH.Core.Utils;
-using BH.SDK.Models.Enum.Meta;
+using BH.SDK.Models.Enums.Meta;
 using BH.Services.Root;
 using BH.Services.Root.Services;
 using BH.Services.Shared;

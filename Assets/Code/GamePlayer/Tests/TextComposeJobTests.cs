@@ -1,7 +1,7 @@
 using BH.Core.Models;
 using BH.GamePlayer.Jobs;
 using BH.GamePlayer.Models;
-using BH.SDK.Models.Enum.Text;
+using BH.SDK.Models.Enums.Text;
 using BH.Shared.Collections;
 using NUnit.Framework;
 using Unity.Collections;

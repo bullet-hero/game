@@ -1,5 +1,5 @@
 ﻿using System.Runtime.CompilerServices;
-using BH.SDK.Models.Enum;
+using BH.SDK.Models.Enums;
 using BH.Shared;
 using BH.Shared.Utils;
 using Unity.Mathematics;

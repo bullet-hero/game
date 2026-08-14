@@ -1,11 +1,16 @@
-﻿using System;
+using System;
 using System.Threading;
+using BH.Core.Models.Controls;
 using BH.Core.Services;
 using BH.Core.Utils;
 using BH.SDK.Models;
 using BH.Services.Root.Services;
 using BH.Services.Shared;
+using BH.Services.Shared.Controls;
 using Cysharp.Threading.Tasks;
+using UniRx;
+using UnityEngine;
+using UnityEngine.InputSystem.EnhancedTouch;
 using VContainer.Unity;
 
 namespace BH.Services.Root
@@ -16,18 +21,32 @@ namespace BH.Services.Root
         private readonly ScopeManager _scopeManager;
         private readonly PlayerService _playerService;
         private readonly FileLoaderService _fileLoader;
+        private readonly ControlService _controls;
+        private readonly UserLogger _logger;
+
+        private readonly CompositeDisposable _disposables = new();
 
         public RootEntryPoint(GameData gameData, ScopeManager scopeManager,
-            PlayerService playerService, FileLoaderService fileLoader)
+            PlayerService playerService, FileLoaderService fileLoader, ControlService controls,
+            UserLogger logger)
         {
             _gameData = gameData;
             _scopeManager = scopeManager;
             _playerService = playerService;
             _fileLoader = fileLoader;
+            _controls = controls;
+            _logger = logger;
         }
 
         public async UniTask StartAsync(CancellationToken cancellation = new())
         {
+            // Multi-finger tracking (a second finger as dash, one finger per on-screen control) needs
+            // EnhancedTouch, and nothing else in the project enables it. Enabled before the first screen
+            // loads, so the very first level already has working touch input.
+            EnhancedTouchSupport.Enable();
+
+            _controls.Fallbacks.Subscribe(OnControlFallback).AddTo(_disposables);
+
             await LoadSettings();
             _playerService.InitGame();
             _gameData.RootEnabled = true;
@@ -35,19 +54,51 @@ namespace BH.Services.Root
         }
         public void Dispose()
         {
+            _disposables.Dispose();
+            EnhancedTouchSupport.Disable();
+
             _gameData.RootEnabled = false;
             _playerService.DisposeGame();
         }
-        
+
+        // The settings file is the third of the three places the "at least one active device" invariant
+        // is checked (the SDK rule and the controls UI are the other two). All three are needed: a rule
+        // only reports, the UI only guards the checkbox a player can reach, and neither helps a file that
+        // was hand-edited, copied from another machine, or written by an older build. Without this a
+        // player can start the game unable to move and unable to reach the menu that would fix it.
         private async UniTask LoadSettings()
         {
             var settings = await _fileLoader.Load<UserSettings>(BasePathType.PersistentData, FileNames.SettingsFileName);
+            var platform = InputPlatformRules.Resolve(Application.isMobilePlatform);
+
             if (settings == null)
             {
-                settings = new UserSettings();
+                settings = new UserSettings { Controls = InputPlatformRules.BuildDefaultControls(platform) };
                 await _fileLoader.Save(BasePathType.PersistentData, FileNames.SettingsFileName, settings);
             }
+            else if (settings.Controls == null || !settings.Controls.HasActiveDevice())
+            {
+                settings.Controls = InputPlatformRules.BuildDefaultControls(platform);
+
+                _logger.Log("Controls settings had no active device - platform defaults restored",
+                    UserLogger.Type.Warn);
+            }
+
             _gameData.PullSettings(settings);
+        }
+
+        private void OnControlFallback(ControlFallbackReport report)
+        {
+            var text = report.Reason switch
+            {
+                ControlFallbackReason.ManualDeviceUnavailable =>
+                    $"Selected control device ({report.Device}) is unavailable - falling back",
+                ControlFallbackReason.NoEligibleDevice =>
+                    $"No active control device - falling back to {report.Device}",
+                _ => "No usable control device at all",
+            };
+
+            _logger.Log(text, UserLogger.Type.Warn);
         }
     }
 }

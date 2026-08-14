@@ -4,7 +4,7 @@ using BH.GameEditor.Composites.Values;
 using BH.GameEditor.Operations.KeyframeValues;
 using BH.GameEditor.Services;
 using BH.SDK.Models.Audio;
-using BH.SDK.Models.Enum;
+using BH.SDK.Models.Enums;
 using BH.SDK.Models.Interfaces.Values;
 using BH.SDK.Models.Keyframes;
 using BH.Services.GameEditor.Settings;

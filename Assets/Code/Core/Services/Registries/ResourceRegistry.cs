@@ -1,7 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using BH.Core.Models.Primitives;
-using BH.SDK.Models.Enum.Resources;
+using BH.SDK.Models.Enums.Resources;
 using BH.SDK.Rules;
 
 namespace BH.Core.Services.Registries

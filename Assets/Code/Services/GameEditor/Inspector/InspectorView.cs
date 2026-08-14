@@ -3,7 +3,7 @@ using BH.Core;
 using BH.Core.Services;
 using BH.GameEditor;
 using BH.GameEditor.Services;
-using BH.SDK.Models.Enum;
+using BH.SDK.Models.Enums;
 using BH.SDK.Models.Objects;
 using BH.SDK.Models.Primitives;
 using BH.Services.GameEditor.Inspector.Contextual;

@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 using BH.Core.Models.Scriptables;
-using BH.SDK.Models.Enum.Resources;
+using BH.SDK.Models.Enums.Resources;
 
 namespace BH.Core.Services
 {

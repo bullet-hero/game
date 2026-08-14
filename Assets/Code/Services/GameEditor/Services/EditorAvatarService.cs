@@ -1,10 +1,12 @@
 ﻿using BH.GamePlayer;
 using BH.GamePlayer.Models;
+using BH.SDK.Models.Enums.Controls;
 using BH.Services.GameEditor.Utils;
 using BH.Services.Root.Services;
 using BH.Services.Root.Utils;
 using BH.Services.Shared;
 using BH.Services.Shared.Avatars;
+using BH.Services.Shared.Controls;
 using UniRx;
 using Unity.Mathematics;
 using UnityEngine.InputSystem;
@@ -20,6 +22,7 @@ namespace BH.Services.GameEditor.Services
     {
         private readonly AvatarSettings _settings;
         private readonly GameCycleService _gameCycleService;
+        private readonly GizmosInputService _gizmosInput;
         private readonly VisualElement _inputPanel;
 
         private int _avatarId = -1;
@@ -30,6 +33,9 @@ namespace BH.Services.GameEditor.Services
 
         public const bool ActiveDefault = true;
 
+        /// <summary>Keys this screen takes from the control core for as long as it is up.</summary>
+        private const KeyBindingMask EditorClaimedKeys = KeyBindingMask.Space;
+
         // Block avatar input only while UI Toolkit focus is actually inside a text-accepting field
         // (name field, a frame/layer IntegerField, ...) - otherwise WASD/Shift typed as characters
         // there would also move/dash the preview avatar. Same deny-list pattern already used to
@@ -37,22 +43,39 @@ namespace BH.Services.GameEditor.Services
         // comment for Delete/Space). Previously used an allow-list (focus strictly inside
         // "input-panel"), which incorrectly blocked WASD whenever ANY other panel/element held
         // focus - e.g. simply opening the right (Inspector) panel, with nothing being typed at all.
-        protected override bool AllowInput => base.AllowInput && !UIFocusUtils.IsEditingText(_inputPanel);
+        //
+        // A gizmo drag is the second block, and it is the same conflict one layer up: dragging a handle
+        // and steering the avatar are both a held left button, so while one owns the button the other
+        // must see nothing at all. EditorInputCameraView already keeps the camera out of that gesture
+        // (ClaimPointer); the avatar reads the mouse straight off the Input System and cannot be kept
+        // out the same way, so it asks here instead.
+        protected override bool AllowInput => base.AllowInput
+                                              && !_gizmosInput.IsDragging
+                                              && !UIFocusUtils.IsEditingText(_inputPanel);
 
         public EditorAvatarService(AvatarSettings settings, PlayerService playerService,
             GameData gameData, KeybindingsService keybindings, GameCycleService gameCycleService,
-            LevelPlayer player, InframeAvatarService inframeAvatar, VisualElement inputPanel)
-            : base(playerService, gameData, keybindings, player, inframeAvatar)
+            LevelPlayer player, InframeAvatarService inframeAvatar, ControlService controls,
+            GizmosInputService gizmosInput, VisualElement inputPanel)
+            : base(playerService, gameData, keybindings, player, inframeAvatar, controls)
         {
             Controller = new AvatarController(settings, gameData, player, gameCycleService);
             _settings = settings;
             _gameCycleService = gameCycleService;
+            _gizmosInput = gizmosInput;
             _inputPanel = inputPanel;
         }
 
         public override void Initialize()
         {
             base.Initialize();
+
+            // Space belongs to this screen: it is play/pause here (EditorView.OnSpacePerformed), so the
+            // control core must not read it as a dash while the editor is up - whatever the player has
+            // it bound to, and without that binding changing. Released with the scope, since
+            // ControlService is a root singleton that outlives every screen.
+            Controls.ClaimKeys(EditorClaimedKeys);
+            Disposables.Add(Disposable.Create(() => Controls.ReleaseKeys(EditorClaimedKeys)));
 
             _gameCycleService.GameDamage.Subscribe(OnDamage).AddTo(Disposables);
             SetActive(ActiveDefault); // from start in must be active
@@ -114,7 +137,7 @@ namespace BH.Services.GameEditor.Services
         {
             if (!HasAvatar) return;
 
-            Controller.UpdateAvatar(GetDirection());
+            DriveAvatar(Controller);
 
             var radius = Controller.RunData.avatarScale * _settings.ControllerSettings.collisionScale;
             Controller.RunData.avatarPosition = ClampToCameraView(Controller.RunData.avatarPosition, radius);
@@ -131,13 +154,10 @@ namespace BH.Services.GameEditor.Services
         {
             Controller.Blink();
         }
-        // Space already toggles play/pause in the editor (see EditorView.OnSpacePerformed) -
-        // dashing on Space here would fight that binding, so dash is only reachable via Sprint.
-        protected override void SpaceOnPerformedImpl(InputAction.CallbackContext ctx) { }
-        protected override void SprintOnPerformedImpl(InputAction.CallbackContext ctx)
-        {
-            Controller.Dash(Keybindings.MoveDirection);
-        }
+        // Space is NOT a dash here: it toggles play/pause in the editor (EditorView.OnSpacePerformed),
+        // which is why dash never went through that binding on this screen. Each device now carries its
+        // own dash source, so a keyboard player dashes on whatever KeyboardMouse.DashKeys says - Shift by
+        // default, exactly what this screen used to bind by hand.
 
         private void CreateAvatar()
         {

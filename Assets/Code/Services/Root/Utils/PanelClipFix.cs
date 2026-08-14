@@ -4,52 +4,60 @@ using UnityEngine.UIElements;
 namespace BH.Services.Root.Utils
 {
     /// <summary>
-    /// Applies <see cref="UIElementsExtensions.ClearGroupTransforms"/> to a screen's whole UI tree,
-    /// and keeps applying it to the dropdown menus that open on top of it - see the extension's own
-    /// comment for what the group transform breaks and why the hint has to be cleared in code.
+    /// Applies <see cref="UIElementsExtensions.ClearGroupTransformsDeep"/> to a screen's whole UI tree,
+    /// and keeps applying it to the popups that open on top of it - see the extension's own comment for
+    /// what the group transform breaks and why the hint has to be cleared in code.
     /// </summary>
     public static class PanelClipFix
     {
-        // A dropdown menu is NOT a descendant of the screen root: GenericDropdownMenu attaches it to
-        // the panel's own root container so it can overhang the field that opened it. It is also
-        // built fresh on every open, so one pass at startup reaches none of them - the pass has to
-        // re-run per open, which is what the pointer-down hook below is for.
-        private const string PopupFieldClass = "unity-base-popup-field"; // BasePopupField.ussClassName
-        private const string DropdownMenuClass = "unity-base-dropdown";  // GenericDropdownMenu.ussClassName
+        // A dropdown menu is NOT a descendant of the screen root: it is attached to the panel's own root
+        // container so it can overhang the field that opened it, and it is built fresh on every open, so
+        // one pass at startup reaches none of them. Hence the per-click pass below.
+        //
+        // That pass asks nothing about WHAT was clicked any more. The previous version only ran when the
+        // click landed inside a DropdownField or a `unity-base-popup-field`, which is a guess about which
+        // controls open popups - and every control it guessed wrong about (a selector modal, a control
+        // that opens on pointer UP, anything custom) kept the broken menu. Sweeping unconditionally costs
+        // one walk over whatever the panel holds BESIDE this screen, which is nothing at all on the
+        // overwhelming majority of clicks.
 
-        /// <summary> Fixes this screen's own tree once, then every dropdown menu it opens. </summary>
+        /// <summary> Fixes this screen's own tree once, then every popup it opens. </summary>
         public static void Apply(VisualElement documentRoot)
         {
             if (documentRoot == null) return;
 
-            documentRoot.ClearGroupTransforms();
-            documentRoot.RegisterCallback<PointerDownEvent>(OnPointerDown);
+            documentRoot.ClearGroupTransformsDeep();
+
+            // TrickleDown, not the default bubble phase: a popup field handles its own pointer-down and
+            // stops the event there, so a bubbling hook on the screen root never sees the click that
+            // opened the menu. Going down, the root is reached first and nothing can take the event away.
+            documentRoot.RegisterCallback<PointerDownEvent>(OnPointerEvent, TrickleDown.TrickleDown);
+            documentRoot.RegisterCallback<PointerUpEvent>(OnPointerEvent, TrickleDown.TrickleDown);
         }
 
-        private static void OnPointerDown(PointerDownEvent evt)
+        private static void OnPointerEvent(EventBase evt)
         {
             if (evt.currentTarget is not VisualElement root) return;
-            if (!OpensDropdown(evt.target as VisualElement)) return;
 
-            // Deferred by a frame rather than run inline: the menu is built inside the field's own
-            // handler, which has already run by the time this bubbles up here - but a control that
-            // opens on pointer UP would not exist yet, and one frame costs nothing either way.
-            root.schedule.Execute(() => FixOpenMenus(root)).ExecuteLater(0);
+            // Deferred by a frame: the menu is built inside the control's own handler, which has not run
+            // yet on the way down, and a control that opens on pointer up needs the same wait anyway.
+            root.schedule.Execute(() => FixOpenPopups(root)).ExecuteLater(0);
         }
 
-        private static bool OpensDropdown(VisualElement target)
+        // Everything the panel holds BESIDE this screen, rather than a query for one control's class
+        // name: the same "attached to the panel root, built in code, clipped by a stencil" shape belongs
+        // to every popup UI Toolkit opens. The screen's own tree was swept at startup and is skipped
+        // here, so this walks a menu, not a level editor.
+        private static void FixOpenPopups(VisualElement root)
         {
-            for (var element = target; element != null; element = element.hierarchy.parent)
-                if (element is DropdownField || element.ClassListContains(PopupFieldClass)) return true;
-            return false;
-        }
-
-        private static void FixOpenMenus(VisualElement root)
-        {
-            // From the PANEL root, not this screen's - see the class comment on where a menu lives.
             var panelRoot = root.panel?.visualTree;
-            panelRoot?.Query<VisualElement>(className: DropdownMenuClass)
-                .ForEach(menu => menu.ClearGroupTransforms());
+            if (panelRoot == null) return;
+
+            foreach (var child in panelRoot.hierarchy.Children())
+            {
+                if (ReferenceEquals(child, root) || child.Contains(root)) continue;
+                child.ClearGroupTransformsDeep();
+            }
         }
     }
 }

@@ -1,6 +1,6 @@
 using System;
 using System.Collections.Generic;
-using BH.SDK.Models.Enum.Meta;
+using BH.SDK.Models.Enums.Meta;
 using BH.SDK.Models.Interfaces.Values;
 using BH.SDK.Models.Values;
 using BH.Shared.Extensions;

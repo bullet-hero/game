@@ -1,8 +1,221 @@
 # CONTROLS_HISTORY
 
 Design record for the rewrite of the gameplay control core, written 2026-08-14 so the work can be
-picked up in a fresh session without redoing the exploration or re-asking the author. Nothing here
-has been implemented yet — this is the agreed design, not a changelog.
+picked up in a fresh session without redoing the exploration or re-asking the author.
+
+## 0. Status — implemented 2026-08-14, with five deviations
+
+The design below shipped in full: SDK settings tree, platform rules, the six drivers, the resolver,
+`AvatarInput`, the in-world cursor, the Controls UI, and the on-screen controls that replaced the
+temporary touch layer. Five things differ from what is written further down, and each is deliberate:
+
+1. **`DataVersion(UserSettings)` is NOT bumped.** The plan said to bump without a migration, but
+   `VersionedTypeRegistry.UpgradeToLatest` throws when a step is missing, so every existing
+   `settings.json` would fail to load. Removing `ClassicControlsType` needs no bump at all — the
+   contract is `MemberSerialization.OptIn`, so an unknown key is skipped on read.
+2. **Static device capability lives in the SDK, not in the settings tree.** `Models/Controls/
+   ControlDeviceInfo` + `ControlDeviceCatalog` state which modes a device implements and which scenes
+   modes it implements. It is never serialized. (It also carried which scenes a device may drive; that
+   half went with the context abstraction below.)
+3. **Platform defaults are code, not a `ScriptableObject`.** `Core`'s `InputPlatformRules` owns the
+   permitted mask, the priority order, the default mode and the default activity, plus
+   `BuildDefaultControls(PlatformKind)` — which is what `RootEntryPoint` writes when there is no
+   settings file, and what it restores when the file has no active device left. An asset could fail to
+   load; the very first settings file cannot wait for one.
+4. **One leading device per scene**, resolved every frame while every active driver is still sampled.
+   The Controls tab shows the result read-only, per scene, since the priority list plus four gates is
+   otherwise impossible for a player to reason about.
+5. **No separate Controls screen.** Everything lives inside the existing Settings screen's Controls tab
+   (`ControlsSettingsValues`, `SettingsValues`' sibling), so there is one settings screen rather than a
+   screen that opens another. The General tab also gained "Open Game Folder", revealing the directory
+   `settings.json` and every save sits in (`PathUtils.GetSaveRootDirectoryInfo`).
+
+Three things from the design below did not survive review and are gone: `Common.SwitchCooldown` (a switch
+is only ever triggered by real input - recency is measured on `ControlSample.HasInput`, so an untouched pad
+reporting zeroes never counts as used and there was nothing left to debounce), the whole
+**game/menu/editor context abstraction** (`ControlContext`, each device's `Capability`, the per-device
+`Contexts` setting and the three gates it made - these settings steer the AVATAR, and the menu and the level
+editor drive themselves through their own pointer/focus/shortcut handling without ever consulting this
+tree), and with it the "Active now" readout's three rows, now one.
+
+**The matrix shipped as FOUR devices, not six.** `GamepadTouchpad` and `GamepadGyro` were built exactly
+as designed, could not be made present on any platform (§12: the Input System exposes neither a pad's
+touchpad position nor its gyro on any layout it ships), and were then removed outright along with the
+per-brand layer they needed - `GamepadBrand`/`GamepadGlyphStyle` and the `GamepadShared` group with them,
+since detecting a brand meant reasoning about DualShock/XInput/Switch layouts rather than about a
+`Gamepad`. Everything gamepad-shaped now goes through the Input System's own `Gamepad`, and the pad's
+dash buttons live on `GamepadControlsSettings` where the shared block used to hold them. The phone's own
+`DeviceGyro` stays: that sensor is genuinely readable.
+
+`Assets/Code/Services/Shared/Tests/` shipped behind `BH_SERVICES_SHARED_TESTS` until the author added
+`Services.Shared.Tests.asmdef` (Rule 5); both the guard and the wait are gone, so `BH.Services.Shared`
+joins the default run listed in §13.
+
+### 0.1 What playing it changed, 2026-08-14
+
+What the suite and the design both missed, and what only playing it could have exposed. Each item
+supersedes what is written further down:
+
+1. **An idle frame is not a measured zero.** A driver that is alive but has nothing to read returns
+   `ControlSample.Idle`, whose payload fields are all zero - and a zero in `Absolute` mode *is* the
+   centre of the camera, so releasing the hold button teleported the cursor to (0, 0) and dragged the
+   avatar after it. `ControlSample.HasPayload` now separates the two, and `ControlService.RestCursor`
+   decides what an idle frame does with the cursor - a **player** decision, not a fix, so it is
+   `Common.CursorReturn` (default **off**): the cursor holds its place and the avatar finishes walking
+   to it (steering by pointing), or it snaps back onto the avatar so letting go stops it dead (steering
+   by dragging).
+2. **The cursor is clamped by the AVATAR's radius, not by zero** (§8's `ResolveCursor` said no
+   radius). The avatar's own camera clamp keeps it one radius inside the edge, so a cursor allowed all
+   the way to the edge is a target it can never reach - it presses into its own clamp for as long as
+   the cursor sits there. Same `CollisionUtils.ClampCircleInRect` call, same rect, now the same
+   radius, threaded through `GetInput(avatarPosition, cursorRadius)` from
+   `AvatarController.CollisionRadius`. This is the camera clamp, not collision: the cursor has no
+   hitbox.
+3. **Relative mode never touches the OS cursor.** `LockSystemCursor` (§5) is **removed** - the setting,
+   its `Names` key, its UI row and the driver's `Cursor.lockState`/`Cursor.visible` code. Relative is
+   Absolute with the mouse's delta instead of its position: the player pushes the in-world cursor with
+   the OS one, which stays visible and usable for the pause button and every menu. Removing it needs no
+   `DataVersion` bump for the same reason `ClassicControlsType` didn't (§0.1): `MemberSerialization
+   .OptIn` skips an unknown key on read. The cost is accepted, not overlooked - the OS pointer stops at
+   the screen edge and reports no further delta, so the in-world cursor stops with it, which is the very
+   thing §8's original note said the lock existed to avoid. "Like Absolute" is taken literally, so
+   `AbsoluteRequireHold` is now `RequireHold` and gates BOTH cursor modes (the JSON key was already
+   `require_hold`, so nothing on disk moved): without it a Relative player drags the avatar around
+   every time they reach for the pause button, which is what the hold exists to prevent in the other
+   mode. **And the movement is a difference of two POSITIONS, not `Mouse.delta`** - delta is the raw
+   device movement, while the OS decides what the arrow does with it (acceleration, pointer speed,
+   per-monitor DPI), so a delta-driven cursor drifts away from the arrow at exactly the rate those
+   settings say and no `Sensitivity` number corrects it. Reading positions is only safe because nothing
+   captures the cursor any more - that is what the original note in §8 was protecting against.
+4. **The editor's camera pans on the RIGHT and MIDDLE mouse buttons.** The left one now steers the
+   preview avatar (Absolute mode holds a button, and the driver reads the mouse with no idea the editor
+   exists), so a left drag would have panned the viewport and moved the avatar at once.
+   `EditorInputCameraView.Entry` gained `Pans`/`Interacts`/`Selects`, assigned once per gesture: on a
+   mouse the left button keeps only the `OnPointerDown/Move/Up` stream (gizmo drags - the one thing that
+   has to happen under the same press as steering), the right one pans when dragged and fires `OnClick`
+   when it did not, and the middle one pans. A touch or pen keeps all three, since a phone has no second
+   button. "Did not drag" is a tolerance (`ClickTolerance`, 8 panel units) rather than `IsDragging`,
+   which any single pixel sets - the button that selects is also the button that pans, so a click that
+   twitched has to still read as a click.
+
+   The left button then has to be shared between two things that both want it held, and the camera's
+   own `ClaimPointer` cannot help the avatar, which reads the mouse straight off the Input System:
+   `GizmosInputService.IsDragging` is public for exactly this, and `EditorAvatarService.AllowInput`
+   denies input while a handle is being dragged. Without it, dragging a gizmo also walked the avatar
+   across the level.
+5. **A pointer resolves against the REAL camera, and only the clamp against the level one.**
+   `ControlService` had one `CameraRect` (the level camera) doing both jobs, which is right in the game
+   and wrong everywhere else: the editor pans and zooms the actual Unity camera freely, so a sample
+   normalized to what the player is looking at resolved to wherever the *level* camera happened to be
+   pointing - nowhere near the mouse. It is now two properties. `ViewRect` is built from the real
+   camera (`position`, `eulerAngles.z`, `GetCameraSize()`) and is what Absolute remaps into and what
+   Relative's delta is scaled by, so both modes are world coordinates the pointer actually sits on, and
+   a zoomed-out editor view moves the cursor further per pixel exactly as it should. `ClampRect` stays
+   the level camera - the avatar is bounded by it (`BaseAvatarService.ClampToCameraView`), so a cursor
+   outside it is a target that can never be reached. In the game the two coincide; the only cost is
+   that the real camera is written by `GameCameraService.Tick`, so a cursor reads it one frame late
+   while the camera itself is moving.
+6. **Space stays a dash key, and the editor CLAIMS it.** `DashKeys` still ships as `Space | Shift` -
+   Space is the key players arrive with, and dropping it because of one screen taxes every player for
+   a conflict that exists in exactly one place. The conflict is resolved where it lives instead:
+   `ControlService.ClaimKeys`/`ReleaseKeys` marks keys as belonging to the current screen (threaded to
+   drivers as `ControlContextData.ClaimedKeys`, subtracted from `DashKeys` before they are read), and
+   `EditorAvatarService` claims `Space` for as long as the editor scope is up. The player's own
+   binding never changes, and nothing has to be re-ticked after visiting the editor.
+7. **Arriving is a snap, and "was this device used" is movement.** Two separate causes of the same
+   symptom - an avatar twitching in place under a held, motionless cursor:
+   - `AvatarController` landed on its target with `position += dir * dist`, whose float residue is the
+     same order as the "is any distance left" test right below it, so `nextMove` flipped every frame and
+     the squish spring, the eye tween and the move trail all restarted with it. It now assigns the
+     target outright once the remaining distance fits inside one step.
+   - `ControlSample.HasInput` counted a non-zero **Absolute** payload as intent. A position is a state,
+     not an act: a mouse anywhere but the exact centre of the screen and a stick resting a hair outside
+     its dead zone both reported "just used" forever, so two devices traded the lead frame by frame and
+     dragged the avatar between two cursors. Absolute intent is now MOVEMENT of that position, measured
+     against the previous frame in `ControlService.EnsureSampled` with a noise threshold.
+8. **A pointer press that lands on the UI belongs to the UI.** A driver reads the mouse one layer below
+   UI Toolkit, so clicking the pause button also put the cursor on the pause button and walked the
+   avatar there. `ControlPointerGuard` asks the live screen's panel what is under the pointer, and the
+   question is an **allow-list**: steering is on only while the pointer is on the one element the game
+   is played through, marked in UXML with `control-surface` (`input-camera` in the editor, `game-screen`
+   in the game) and falling back to the document root for a screen that marks nothing.
+   `RootChildService` hands the root over, since it is the one place every screen's document passes
+   through. A deny-list was tried first and is the wrong shape: it has to name what counts as
+   interactive, every answer is a UI Toolkit implementation detail (a `Button`'s `focusable` flag) and
+   every miss is a hole (the editor's timelines take drags without being focusable). An allow-list only
+   has to be told where the game is, and anything that covers it - panel, modal, menu, dropdown - blocks
+   by being on top.
+
+   The pointer is converted into panel space by hand (`ControlPointerGuard.TryScreenToPanel`) rather
+   than through `RuntimePanelUtils.ScreenToPanel`: an Input-style screen position has its origin at the
+   bottom-left and a panel position at the top-left, that helper does not say which one it wants, and
+   getting it wrong mirrors the entire screen. It shipped mirrored once - the bottom timeline panel read
+   as a phantom panel of the same height along the TOP, the toolbar registered only while the pointer
+   was near the bottom, and a band across the middle behaved correctly because it is its own mirror
+   image. The panel's size comes from its root layout, so every `PanelSettings` scale mode lands on the
+   numbers the elements were laid out with.
+9. **The OS cursor can hide while steering, per mode.** `HideCursorAbsolute` (default **on**) and
+   `HideCursorRelative` (default **off**): Absolute puts the avatar where the arrow is, so the arrow
+   duplicates the in-world cursor drawn over it, while Relative moves the in-world cursor BY the arrow
+   and hiding it costs the player the thing they are pushing with. Visibility only, never `lockState` -
+   the arrow is back the instant the button is up (see item 3 for why nothing captures it).
+10. **A gamepad's A button no longer toggles play/pause.** The `Space` action carried a
+    `<Gamepad>/buttonSouth` binding, and the editor binds Space to play/pause, so the pad's dash button
+    also stopped playback. The binding is gone from `InputSystem_Actions.inputactions`, and
+    `EditorView.OnSpacePerformed` additionally refuses anything that is not a `Keyboard` - the asset can
+    be re-bound by anyone, the editor's own shortcut cannot.
+11. **A stick resolves against the play field, not the view.** See item 5 for the pointer half: a
+    normalized deflection has no place on the screen, so "centre" for it is the level camera's centre.
+    Resolving it against the view meant a released stick parked the cursor in the middle of whatever a
+    panned-away editor happened to be showing.
+12. **"Last used" is asked about the GAME, not about the app.** Recency used to be recorded inside
+    `EnsureSampled`, which runs for two different reasons and only one of them is the player playing -
+    the settings screen's own readout asks `ActiveDevice()` every frame, so the mouse that navigated to
+    that screen was always the answer it showed. Reporting moved into `ReportUsage`, called from
+    `GetInput` alone: a device counts as used when it was read for STEERING an avatar, which is what
+    "Active now" is asked to mean. A menu, a settings tab and a paused game report nothing at all.
+13. **An arrival radius, not just an arrival snap.** The snap fixed a float residue; it could not fix a
+    target that genuinely moves by a hair - stick noise, a re-clamp against a moving camera, a pointer
+    resting between two pixels - and chasing that produced the same twitch, since `nextMove` was true
+    every frame and the squish spring, the eye tween and the move trail restart on it.
+    `AvatarController.ArrivedDistance` (0.01 world units, against an avatar ~0.5 across) is the radius
+    inside which the avatar IS on its cursor: no direction, no movement, nothing animating. A knockback
+    still moves, because it sets a direction of its own.
+14. **A held cursor is re-clamped every frame**, not replayed as stored: the level camera moves and the
+    avatar's radius is animated, so a target that was legal when the gesture ended can be outside the
+    allowed region a second later - and then the avatar walks to it, the service's own clamp pushes it
+    back, and the two fight frame by frame.
+15. **The pad reads its sticks UNPROCESSED, and `MotionStick.Both` is the default.** `ReadValue()`
+    applies the layout's own `stickDeadzone` first, which stacks with the player's `DeadZone` and
+    rescales what it passes through, so the number this driver shapes was not the number the stick
+    reported. `Both` (a new `0`, with `Left`/`Right` renumbered and no migration - a settings file is
+    local device state) reads whichever stick is pushed further, never their sum, so two half-pushed
+    sticks cannot add up to a third direction. The pad also carries its own
+    `ControlsRules.DefaultGamepadSensitivity` of 2: a stick is a rate, and one camera per second reads
+    as sluggish next to a mouse.
+16. **The group-transform sweep goes deep, and runs on every click.** Clearing the hint on ScrollViews
+    alone left a dropdown menu's own containers grouped, so the menu kept the stencil path and kept
+    drawing nothing - laid out, clickable, invisible. `ClearGroupTransformsDeep` walks
+    `hierarchy.Children()` (the content view skips a ScrollView's viewport and scrollers, which is where
+    a clip lives) and clears the bit on every element. `PanelClipFix` no longer guesses which controls
+    open popups either: it sweeps whatever the panel holds beside the current screen, on pointer down
+    and pointer up alike, which is nothing at all on almost every click.
+17. **The cursor exists only while something steers with it.** `HasCursor` was a stored flag, and a
+    stored flag outlives what set it: toggling the editor's preview avatar off, or a level ending and
+    the game's avatar being destroyed, left the cursor drawn alone over a level with no player in it -
+    neither path is obliged to tell `ControlService` anything. It is now a per-frame answer (did an
+    avatar ask for input in the last frame or two), which no new teardown path can forget. "Last frame
+    or two" rather than "this frame": `InframeCursorService` draws from `Tick` and the avatar services
+    steer from `LevelSimulated`, and VContainer does not order those two.
+18. **A cursor dash keeps the direction it was launched with.** Skipping the step clamp during a dash
+   (§8) was not enough on its own: the direction was still recomputed as "towards the cursor" every
+   frame, so the dash reversed the moment it overshot and spent the rest of `dashTime` oscillating
+   around a point the avatar was already standing on - covering nothing, which is why a cursor player
+   moved at walking speed with no burst at all. `AvatarController` latches `_dashDirection` in
+   `Dash()` and drives the whole dash along it, exactly as a held WASD direction does. The
+   consequence is a real one and intended: a dash under a follow-cursor overshoots by
+   `dashSpeed * dashTime` minus the gap and then walks back to the pointer, because the pointer is
+   still where the hand left it.
 
 ## 1. Why
 
@@ -22,7 +235,7 @@ There is no cursor-driven control of any kind. Touch is a placeholder — `Keybi
 but **has no consumer in gameplay at all**. There are no per-platform control defaults; the only
 platform split anywhere in the runtime is `LevelPlayerSettings.Profile`.
 
-The goal is a control core where **six input sources x three modes** is a uniform matrix, every
+The goal is a control core where **N input sources x three modes** is a uniform matrix, every
 combination exists on every platform, each platform ships its own defaults, and the player can
 retune all of it.
 
@@ -88,12 +301,11 @@ already uses. `Direction` produces no cursor.
 | `KeyboardMouse` | **mouse position** (PC default) | lock + delta x sens | WASD |
 | `Touchscreen` | finger is the cursor | **drag delta** (mobile default) | on-screen joystick |
 | `Gamepad` | stick deflection is the position | stick moves the cursor | **stick is direction** (default) |
-| `GamepadTouchpad` | **finger on the pad is the position** | finger delta | drag from touch origin |
-| `GamepadGyro` | tilt angle is the position | **angular velocity is delta** | tilt is direction |
 | `DeviceGyro` | tilt angle is the position | angular velocity is delta | **tilt is direction** (default) |
 
-The matrix is deliberately uniform. Every one of the six genuinely supports all three, which is what
-lets one driver interface cover them instead of eighteen special cases.
+The matrix is deliberately uniform. Every device genuinely supports all three, which is what lets one
+driver interface cover them instead of a special case per pair. (The two gamepad-attached rows this table
+used to carry - its touchpad and its gyro - are gone; see §0 and §12.)
 
 ## 5. Settings tree
 
@@ -105,21 +317,14 @@ UserSettings.Controls : ControlsSettings
 +-- Common : CommonControlsSettings
 |   +-- Selection      : DeviceSelection {Auto, Manual}   default Auto
 |   +-- ManualDevice   : ControlDevice                     Manual only
-|   +-- SwitchCooldown : float                             debounce for auto switching
 |   +-- CursorVisible  : bool
 |   +-- CursorScale    : float
 |   +-- CursorRecenter : bool                              cursor is born on the avatar
 |
 +-- Priority : ControlDevice[6]   a permutation, each exactly once; priority and UI order
 |
-+-- GamepadShared : GamepadSharedControlsSettings          shared by all three gamepad sources
-|   +-- Brand       : GamepadBrand {Auto, PlayStation, Xbox, Nintendo, Generic}
-|   +-- GlyphStyle  : GamepadGlyphStyle {FollowBrand, PlayStation, Xbox, Nintendo, Abstract}
-|   +-- DashButtons : GamepadButtonMask
-|
 +-- six device groups, all : BaseDeviceControlsSettings
     |   +-- Active      : bool        invariant: at least one active among Permitted
-    |   +-- Contexts    : ControlContext mask {Game, Editor, Menu}   may only narrow Capability
     |   +-- Sensitivity : float       Relative
     |   +-- DeadZone    : float       Absolute / Direction
     |   +-- Smoothing   : float       0 disables
@@ -151,13 +356,13 @@ UserSettings.Controls : ControlsSettings
     |   +-- MotionStick   : {Left, Right}
     |   +-- ResponseCurve : float
     |
-    +-- GamepadTouchpad : GamepadTouchpadControlsSettings
+    +-- (removed) GamepadTouchpad : GamepadTouchpadControlsSettings
     |   +-- Mode                : GamepadTouchpadControlMode   default Absolute
     |   +-- PositionSource      : {Auto, NativeTouchpad, RawHid, FallbackStick}
     |   +-- PadArea             : Rect
     |   +-- DashOnTouchpadClick : bool
     |
-    +-- GamepadGyro : GamepadGyroControlsSettings
+    +-- (removed) GamepadGyro : GamepadGyroControlsSettings
     |   +-- Mode              : GamepadGyroControlMode   default Relative
     |   +-- AxisMapping       : {YawPitch, RollPitch}
     |   +-- AlwaysOn          : bool
@@ -209,43 +414,38 @@ platform decision as an argument rather than reading `Application` inside:
 enum PlatformKind : byte { Desktop, Mobile, Console, XR }   // extensible
 
 static ControlDevice   GetPermitted(PlatformKind kind);
-static ControlContext  GetCapability(ControlDevice device);
 static ControlDevice[] GetDefaultPriority(PlatformKind kind);
 static ControlMode     GetDefaultMode(PlatformKind kind, ControlDevice device);
 static PlatformKind    Resolve(bool isMobile);
 ```
 
-Three gates, and conflating any two of them is the mistake to avoid:
+Two gates, and conflating them is the mistake to avoid:
 
 | Gate | When | Example of a "no" |
 |---|---|---|
 | `Permitted` | static, per platform | `DeviceGyro` on Desktop |
-| `Capability` | static, per device x context | `DeviceGyro` in Menu or Editor |
-| `Present` | runtime | pad unplugged; `SystemInfo.supportsGyroscope == false`; touchpad position unavailable; an Xbox pad has neither gyro nor touchpad |
+| `Present` | runtime | pad unplugged; `SystemInfo.supportsGyroscope == false` |
 
 Defaults:
 
-- **Desktop**: `KeyboardMouse(Absolute)` -> `Gamepad(Direction)` -> `GamepadTouchpad(Absolute)` ->
-  `GamepadGyro(Relative)` -> `Touchscreen(Relative)` for Surface-class tablets. `DeviceGyro` is not
-  permitted.
+- **Desktop**: `KeyboardMouse(Absolute)` -> `Gamepad(Direction)` -> `Touchscreen(Relative)` for
+  Surface-class tablets. `DeviceGyro` is not permitted.
 - **Mobile**: `Touchscreen(Relative)` -> `DeviceGyro(Direction)` -> `Gamepad(Direction)` ->
-  `GamepadGyro(Relative)` -> `GamepadTouchpad(Absolute)` -> `KeyboardMouse(Direction)` for Android
-  with a mouse attached.
+  `KeyboardMouse(Direction)` for Android with a mouse attached.
 
-Capability by context: `KeyboardMouse`/`Touchscreen` are `Game|Editor|Menu`; `Gamepad` is
-`Game|Editor`, gaining `Menu` when gamepad UI navigation ships; `GamepadTouchpad`/`GamepadGyro`/
-`DeviceGyro` are `Game` only.
+There is no capability-by-scene table any more (see §0): every permitted, present, active device may steer
+the avatar, wherever that avatar lives.
 
 ## 7. Resolving the active device
 
 `Assets/Code/Services/Shared/Controls/ControlDeviceResolver.cs`:
 
 ```
-Manual -> ManualDevice, if Permitted && Present && Active && Contexts.Has(ctx)
+Manual -> ManualDevice, if Permitted && Present && Active
           otherwise fall through below and record it in UserLogger
-Auto   -> candidates = Active && Permitted && Present && Contexts.Has(ctx)
+Auto   -> candidates = Active && Permitted && Present
           empty     -> first Permitted && Present by DefaultPriority, recorded in UserLogger
-          otherwise -> most recently used among candidates, subject to SwitchCooldown
+          otherwise -> most recently used among candidates, effective the frame it reports input
           at start  -> first candidate by Priority
 ```
 
@@ -295,17 +495,16 @@ away together, which is exactly what the TODO block itself asks for.
 
 ### `BaseAvatarService` (`Assets/Code/Services/Root/Utils/BaseAvatarService.cs`)
 
-`GetDirection()` becomes `GetInput(ControlContext ctx)` returning an `AvatarInput` via
+`GetDirection()` becomes `GetInput(avatarPosition)` returning an `AvatarInput` via
 `ControlService`. The `SubscribeSpace`/`SubscribeShift` dash subscriptions are replaced by
 `ControlSample.DashPressed`, since each device carries its own dash source. `SubscribeInteract`
 (blink) stays. `ClampToCameraView` is reused unchanged.
 
 ### `EditorAvatarService` (`Assets/Code/Services/GameEditor/Services/EditorAvatarService.cs`)
 
-Passes `ControlContext.Editor`. No dedicated setting is needed — gameplay-only methods simply lack
-`Editor` in their capability and the resolver drops them. The existing `UIFocusUtils.IsEditingText`
-guard stays, and cursor drivers additionally respect `EditorInputCameraView.ClaimPointer` so a gizmo
-drag is never also an avatar move.
+Nothing extra to pass — the same settings drive the preview avatar, and the editor's own tooling runs on
+the editor's own input. The existing `UIFocusUtils.IsEditingText` guard stays, and cursor drivers
+additionally respect `EditorInputCameraView.ClaimPointer` so a gizmo drag is never also an avatar move.
 
 ### `CameraMath` (`Assets/Code/Core/Utils/CameraMath.cs`) - a real letterbox bug
 
@@ -351,7 +550,7 @@ Assets/Plugins/BulletHeroSDK/  (submodule, Rule 4)
       BaseDeviceControlsSettings, GamepadSharedControlsSettings,
       KeyboardMouseControlsSettings, TouchscreenControlsSettings, GamepadControlsSettings,
       GamepadTouchpadControlsSettings, GamepadGyroControlsSettings, DeviceGyroControlsSettings}.cs
-  Models/Enum/Settings/{ControlDevice, ControlMode, ControlContext, DeviceSelection,
+  Models/Enum/Settings/{ControlDevice, ControlMode, DeviceSelection,
       GamepadBrand, GamepadGlyphStyle, GamepadButtonMask, MouseButton,
       KeyboardMouseControlMode, TouchscreenControlMode, GamepadControlMode,
       GamepadTouchpadControlMode, GamepadGyroControlMode, DeviceGyroControlMode}.cs
@@ -384,8 +583,8 @@ per-scope via `builder.RegisterView<T>(root, "controls-screen")` in `GameScope`/
 
 ## 10. UI
 
-The Controls tab in `SettingsScreen.uxml` currently holds a single dropdown. It is replaced by a
-button opening a dedicated `ControlsScreen`.
+The Controls tab in `SettingsScreen.uxml` currently holds a single dropdown. It is replaced by the
+whole control tree, inline in that same tab - not a separate screen (see §0.5).
 
 **`SettingsValues` must not be extended for this.** It is flat one-field-per-line by design —
 `Services/Shared/CLAUDE.md` says outright to resist collapsing it into a reflection-driven loop —
@@ -393,16 +592,15 @@ whereas this screen needs a reorderable list and fields whose visibility depends
 separate `ControlsSettingsView`.
 
 ```
-[Common]      Selection, ManualDevice, SwitchCooldown, Cursor*
+[Common]      Selection, ManualDevice, Cursor*
 [Priority]    reorderable list of six rows, drag or up/down buttons:
                 [x] Keyboard & Mouse    [Absolute v]
                 [x] Touchscreen         [Relative v]
                 [ ] Gamepad             [Direction v]
                 [-] Device Gyroscope    (not permitted here -> row disabled)
 [Device]      expands for the selected row:
-                base fields + device-unique fields + fields gated on Mode
-                Contexts shown only where Capability has more than one bit
-[Gamepad]     GamepadShared: Brand, GlyphStyle, DashButtons
+                Mode, base fields + device-unique fields + fields gated on Mode
+(the pad's dash buttons are part of the Gamepad device panel itself)
 ```
 
 Element names are `kebab-case` (`controls-screen`, `controls-priority-list`,
@@ -419,7 +617,7 @@ Every test carries the three attributes and every `Tests/` folder owns its `Meta
 | `Core/Tests/InputPlatformRulesTests.cs` | permitted / capability / priority / default modes per platform; `Priority` is a permutation with no gaps or duplicates | `VeryEasy`, `Easy` |
 | `Core/Tests/CursorResolverTests.cs` | absolute remap, relative accumulation, clamp into the camera rect, letterbox correction | `Easy` |
 | `Core/Tests/CameraMathTests.cs` | viewport-aware overloads agree with the old ones on a full-screen camera | `Easy` |
-| `Services.Shared/Tests/ControlDeviceResolverTests.cs` | Auto and Manual, empty candidate set, SwitchCooldown, the at-least-one-active invariant, corrupt-file fallback | `Normal` |
+| `Services.Shared/Tests/ControlDeviceResolverTests.cs` | Auto and Manual, empty candidate set, the at-least-one-active invariant, corrupt-file fallback | `Normal` |
 | `Services.Shared/Tests/AvatarControllerTests.cs` | chase without overshoot, dash ignoring the clamp, dash on a zero vector using `avatarAngle`, cooldown | `Normal` |
 | `BulletHeroSDK/Tests/` | round trip of every new group, `Reset`/`Copy`/`Pull`/`Equals`, `[RuleEnumValid]` on each mode enum | `Hard` |
 

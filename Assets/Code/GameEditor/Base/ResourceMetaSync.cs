@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 using BH.SDK.Models;
-using BH.SDK.Models.Enum.Resources;
+using BH.SDK.Models.Enums.Resources;
 using BH.SDK.Models.Meta;
 using BH.SDK.Models.Primitives.Resources;
 using BH.SDK.Rules;

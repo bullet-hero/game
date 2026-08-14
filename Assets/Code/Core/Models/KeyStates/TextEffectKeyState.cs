@@ -1,8 +1,8 @@
 using System;
 using System.Runtime.CompilerServices;
 using BH.Core.Models.Interfaces;
-using BH.SDK.Models.Enum;
-using BH.SDK.Models.Enum.Text;
+using BH.SDK.Models.Enums;
+using BH.SDK.Models.Enums.Text;
 using BH.SDK.Models.Keyframes;
 using BH.SDK.Rules;
 using BH.Shared.Utils;

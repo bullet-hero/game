@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using BH.SDK.Models;
@@ -6,8 +6,8 @@ using BH.SDK.Models.Audio;
 using BH.SDK.Models.AudioEffects;
 using BH.SDK.Models.Data;
 using BH.SDK.Models.Effects;
-using BH.SDK.Models.Enum.Meta;
-using BH.SDK.Models.Enum.Resources;
+using BH.SDK.Models.Enums.Meta;
+using BH.SDK.Models.Enums.Resources;
 using BH.SDK.Models.Interfaces.Values;
 using BH.SDK.Models.Keyframes;
 using BH.SDK.Models.Meta;

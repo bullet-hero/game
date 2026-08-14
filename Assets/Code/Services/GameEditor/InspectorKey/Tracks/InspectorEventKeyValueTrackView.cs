@@ -6,7 +6,7 @@ using BH.GameEditor.Composites;
 using BH.GameEditor.Composites.Values;
 using BH.GameEditor.Services;
 using BH.SDK.Models;
-using BH.SDK.Models.Enum;
+using BH.SDK.Models.Enums;
 using BH.SDK.Models.Interfaces;
 using BH.Services.GameEditor.Utils;
 using BH.Services.Shared;

@@ -370,6 +370,11 @@ namespace BH.Services.GameEditor.Views
             // guard, typing a space while renaming an object/editing a text field also toggles play.
             if (UIFocusUtils.IsEditingText(Root)) return;
 
+            // Keyboard only, whatever else the Space action ends up bound to. A pad's face button is a
+            // dash (GamepadControlsSettings.DashButtons) and must not also stop playback - one press
+            // doing two unrelated things is the failure, and this screen is the only place both meet.
+            if (ctx.control?.device is not Keyboard) return;
+
             _playButton.Value.Value = !_playButton.Value.Value;
         }
 

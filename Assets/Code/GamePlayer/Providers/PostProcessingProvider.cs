@@ -1,6 +1,6 @@
 using System;
 using BH.GamePlayer.Models.PostProcessing;
-using BH.SDK.Models.Enum;
+using BH.SDK.Models.Enums;
 using BH.Shared.Extensions;
 using Unity.Mathematics;
 using UnityEngine;

@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 using BH.GameEditor.Composites;
-using BH.SDK.Models.Enum.Values;
+using BH.SDK.Models.Enums.Values;
 using BH.SDK.Models.Values;
 using BH.SDK.Rules;
 using BH.Services.GameEditor.Settings;

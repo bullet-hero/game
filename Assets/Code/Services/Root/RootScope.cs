@@ -6,6 +6,7 @@ using BH.SDK.Serialization;
 using BH.Services.Root.Models;
 using BH.Services.Root.Services;
 using BH.Services.Shared;
+using BH.Services.Shared.Controls;
 using BH.Services.Shared.Avatars;
 using SimpleUITK;
 using UnityEngine;
@@ -71,6 +72,11 @@ namespace BH.Services.Root
             builder.Register<LevelPlayer>(Lifetime.Singleton).WithParameter(gameData.Settings).AsSelf().AsImplementedInterfaces();
             builder.Register<PlayerService>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
             builder.Register<InframeAvatarService>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
+
+            // The control core is root-lifetime on purpose: last-used device and gyro calibration have
+            // to survive a screen swap (see ControlService's own comment).
+            builder.Register<ControlService>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
+            builder.Register<InframeCursorService>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
             
             builder.Register<LevelsCache>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<LevelsExplorer>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();

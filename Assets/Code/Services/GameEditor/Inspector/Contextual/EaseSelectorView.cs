@@ -1,7 +1,7 @@
 using System;
 using BH.Core;
 using BH.Core.Models.Scriptables;
-using BH.SDK.Models.Enum;
+using BH.SDK.Models.Enums;
 using BH.Services.GameEditor.Settings;
 using BH.Services.GameEditor.ViewsUnmanaged.Resources;
 using BH.Shared.Extensions;

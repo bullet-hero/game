@@ -2,7 +2,7 @@
 using System.Runtime.CompilerServices;
 using BH.Core.Extensions;
 using BH.Core.Models.Interfaces;
-using BH.SDK.Models.Enum;
+using BH.SDK.Models.Enums;
 using BH.SDK.Models.Keyframes;
 using BH.Shared.Utils;
 using Unity.Mathematics;

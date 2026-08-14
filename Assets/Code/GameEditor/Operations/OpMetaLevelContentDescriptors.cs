@@ -1,6 +1,6 @@
 using BH.GameEditor.Base;
 using BH.SDK.Models;
-using BH.SDK.Models.Enum.Meta;
+using BH.SDK.Models.Enums.Meta;
 
 namespace BH.GameEditor.Operations
 {

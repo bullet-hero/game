@@ -5,7 +5,7 @@ using BH.GameEditor.Composites.Values;
 using BH.GameEditor.Operations.KeyframeValues;
 using BH.GameEditor.Services;
 using BH.SDK.Models;
-using BH.SDK.Models.Enum;
+using BH.SDK.Models.Enums;
 using BH.SDK.Models.Keyframes;
 using BH.SDK.Models.Objects;
 using BH.SDK.Models.Primitives;

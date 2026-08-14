@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 using BH.Core.Utils;
-using BH.SDK.Models.Enum;
+using BH.SDK.Models.Enums;
 using BH.SDK.Models.Interfaces;
 using BH.SDK.Models.Objects;
 using BH.SDK.Models.Primitives;

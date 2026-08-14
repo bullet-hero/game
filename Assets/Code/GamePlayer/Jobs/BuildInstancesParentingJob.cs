@@ -1,7 +1,7 @@
 using System;
 using BH.Core.Models.Primitives;
 using BH.GamePlayer.Models.Groups;
-using BH.SDK.Models.Enum;
+using BH.SDK.Models.Enums;
 using BH.SDK.Models.Primitives;
 using BH.SDK.Rules;
 using BH.Shared.Transforms;

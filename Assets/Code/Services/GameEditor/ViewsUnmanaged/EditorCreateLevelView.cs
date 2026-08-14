@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using System.Threading;
 using BH.SDK.Generators;
 using BH.SDK.Generators.External;
-using BH.SDK.Models.Enum.Resources;
+using BH.SDK.Models.Enums.Resources;
 using BH.SDK.Serialization.Serializers;
 using BH.Services.GameEditor.Services;
 using BH.Services.GameEditor.Utils;

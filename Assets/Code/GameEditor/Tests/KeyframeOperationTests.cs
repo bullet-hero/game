@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using BH.Core;
 using BH.Core.Models.KeyStates;
 using BH.GameEditor.Base;
-using BH.SDK.Models.Enum;
+using BH.SDK.Models.Enums;
 using BH.SDK.Models.Keyframes;
 using BH.SDK.Models.Objects;
 using BH.SDK.Models.Primitives;

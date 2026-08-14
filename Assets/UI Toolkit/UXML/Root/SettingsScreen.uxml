@@ -1,6 +1,12 @@
 <ui:UXML xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" noNamespaceSchemaLocation="../../../../UIElementsSchema/UIElements.xsd" editor-extension-mode="False">
     <Style src="project://database/Assets/UI%20Toolkit/USS/Style.uss?fileID=7433441132597879392&amp;guid=43478bdec2f4eda43b9297ea2b8160d2&amp;type=3#Style"/>
     <Style src="project://database/Assets/UI%20Toolkit/UXML/Root/SettingsStyle.uss?fileID=7433441132597879392&amp;guid=c30d792a11b944d42893ecf252ef750e&amp;type=3#SettingsStyle"/>
+    <Style src="project://database/Assets/UI%20Toolkit/UXML/Root/ControlsStyle.uss"/>
+    <ui:Template name="ControlsActivePanel" src="project://database/Assets/UI%20Toolkit/UXML/Root/Controls/ControlsActivePanel.uxml"/>
+    <ui:Template name="ControlsCommonPanel" src="project://database/Assets/UI%20Toolkit/UXML/Root/Controls/ControlsCommonPanel.uxml"/>
+    <ui:Template name="ControlsPriorityPanel" src="project://database/Assets/UI%20Toolkit/UXML/Root/Controls/ControlsPriorityPanel.uxml"/>
+    <ui:Template name="ControlsUnsupportedPanel" src="project://database/Assets/UI%20Toolkit/UXML/Root/Controls/ControlsUnsupportedPanel.uxml"/>
+    <ui:Template name="ControlsDevicePanel" src="project://database/Assets/UI%20Toolkit/UXML/Root/Controls/ControlsDevicePanel.uxml"/>
     <ui:VisualElement name="container" class="bg1" style="flex-grow: 1; flex-direction: row;">
         <ui:VisualElement style="flex-grow: 1; width: 15%;">
             <ui:Label text="Settings" name="Label" class="container1 text1" style="-unity-text-align: middle-center; padding-top: 12px; padding-right: 12px; padding-bottom: 12px; padding-left: 12px; margin-top: 8px; margin-right: 8px; margin-bottom: 8px; margin-left: 8px;">
@@ -23,6 +29,7 @@
                         </Bindings>
                     </ui:FloatField>
                     <ui:DropdownField label="Language" name="general-language" class="dropdown2" style="width: 100%;"/>
+                    <ui:Button text="Open Game Folder" name="general-open-folder" class="btn1" style="width: 100%;"/>
                 </ui:ScrollView>
                 <Bindings>
                     <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(82159204823040)"/>
@@ -30,11 +37,12 @@
             </ui:Tab>
             <ui:Tab label="Controls">
                 <ui:ScrollView class="scrollview1">
-                    <ui:DropdownField label="Classic Controls Type" name="controls-classic-controls-type" choices="Keyboard,Mouse" index="0" class="dropdown2" style="width: 100%;">
-                        <Bindings>
-                            <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(71718667808768)"/>
-                        </Bindings>
-                    </ui:DropdownField>
+                    <ui:Button text="Reset Controls" name="controls-reset" class="btn1" style="width: 100%;"/>
+                    <ui:Instance template="ControlsActivePanel" name="controls-active-summary"/>
+                    <ui:Instance template="ControlsCommonPanel" name="controls-common"/>
+                    <ui:Instance template="ControlsPriorityPanel" name="controls-priority"/>
+                    <ui:Instance template="ControlsUnsupportedPanel" name="controls-unsupported"/>
+                    <ui:Instance template="ControlsDevicePanel" name="controls-device-panel"/>
                 </ui:ScrollView>
                 <Bindings>
                     <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(82217228824576)"/>

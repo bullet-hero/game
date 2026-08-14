@@ -1,7 +1,7 @@
 using BH.GameEditor.Base;
 using BH.SDK.Models;
-using BH.SDK.Models.Enum.Meta;
-using BH.SDK.Models.Enum.Resources;
+using BH.SDK.Models.Enums.Meta;
+using BH.SDK.Models.Enums.Resources;
 using BH.SDK.Models.Primitives.Resources;
 using BH.SDK.Models.Values;
 using BH.SDK.Rules;

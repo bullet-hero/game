@@ -1,5 +1,5 @@
 using BH.Core.Models;
-using BH.SDK.Models.Enum.Text;
+using BH.SDK.Models.Enums.Text;
 using BH.SDK.Models.Primitives.Resources;
 using Unity.Mathematics;
 

@@ -307,7 +307,10 @@ matrix math.
   numeric config this feature puts on `EditorSettings`; handle *shape* geometry stays as local
   consts inside `GizmosShapeFactory` so each mode can be tuned independently.
 - `GizmosInputService` — turns a grab-drag-release gesture from `EditorInputCameraView` into exactly
-  the `OpKeyXxx`/`OpKeyXxxValue` operations the rest of the editor already uses. **Dragging itself
+  the `OpKeyXxx`/`OpKeyXxxValue` operations the rest of the editor already uses. Its public
+  `IsDragging` exists for one consumer: `EditorAvatarService` denies avatar input while a handle is
+  held, since dragging a gizmo and steering the preview avatar are both a held left button and the
+  avatar reads the mouse straight off the Input System (`ClaimPointer` only reaches this view). **Dragging itself
   creates no operation**: each tick writes the live value straight into the object's own native
   keyframe slot, bypassing undo/redo entirely, so the ordinary per-frame `Simulate` moves both the
   object and its handles — there is no separate "live preview override" render path to maintain. The
@@ -568,7 +571,12 @@ adding a generator means adding a class in the SDK and nothing at all here.
   wiring every resource tab (`LevelTexturesView`/`LevelFontsView`/`LevelAudiosView`) extends;
   read this before adding a new resource category.
 - `ViewsUnmanaged/EditorInputCameraView.cs` — multi-pointer pan/pinch-zoom input state machine
-  (mobile + desktop unified).
+  (mobile + desktop unified). **On a mouse the buttons are split three ways**: left drags gizmo handles
+  and nothing else, right pans when dragged and selects when clicked (within `ClickTolerance`), middle
+  pans. The left button is the constraint — it also steers the preview avatar (`KeyboardMouse` Absolute
+  mode holds a button to follow the cursor and reads the mouse straight off the Input System), so
+  nothing else may live on it. Touch and pen keep all three — a phone has no second button. The split is
+  `Entry.Pans`/`Entry.Interacts`/`Entry.Selects`, assigned once on pointer-down.
 - `InspectorEffect/Groups/InspectorEffectColorView.cs` — swaps visible fields by `EffectColorType`,
   opens the shared `GradientEditorView` modal, and is reused in "draft" mode by `EffectEditorView` —
   read before adding a new `EffectColorType` variant.

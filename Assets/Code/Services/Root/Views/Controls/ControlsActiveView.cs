@@ -1,0 +1,46 @@
+using BH.Services.Shared;
+using BH.Services.Shared.Controls;
+using UnityEngine.UIElements;
+
+namespace BH.Services.Root.Views.Controls
+{
+    // The output of the rules, next to their input. Everything else on this tab is what a player SETS -
+    // the gates, a priority order, a mode per device - and none of it says which device is steering right
+    // now. Without this row the only way to find out is to move the avatar and watch.
+    //
+    // Refreshed by asking rather than by subscribing, because resolving is what produces the answer: with
+    // no level loaded nothing else resolves, so a lead-change subscription alone would leave this reading
+    // "-" until gameplay started.
+
+    /// <summary>
+    /// The read-only "Active now" row: which device drives the avatar, in which mode.
+    /// </summary>
+    public class ControlsActiveView : BaseControlsPanelView
+    {
+        private readonly Label _device;
+
+        public ControlsActiveView(GameData gameData, ControlService controls, VisualElement root)
+            : base(gameData, controls, root)
+        {
+            _device = Root.Q<Label>("controls-active-device");
+        }
+
+        protected override void RegisterImpl() { }
+
+        protected override void PushImpl() => Refresh();
+
+        /// <summary> Driven by SettingsView's own Tick while the screen is open. </summary>
+        public void Tick() => Refresh();
+
+        private void Refresh() => _device.text = Describe();
+
+        private string Describe()
+        {
+            var device = Controls.ActiveDevice();
+            if (!device.HasValue) return "-";
+
+            var mode = Settings.GetDevice(device.Value).GeneralMode;
+            return $"{Humanize(device.Value.ToString())} ({mode})";
+        }
+    }
+}

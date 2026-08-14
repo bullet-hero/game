@@ -1,5 +1,5 @@
 using BH.GameEditor.Operations.Audio;
-using BH.SDK.Models.Enum;
+using BH.SDK.Models.Enums;
 using BH.SDK.Models.Primitives;
 using NUnit.Framework;
 

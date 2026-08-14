@@ -1,0 +1,13 @@
+<ui:UXML xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" noNamespaceSchemaLocation="../../../../../UIElementsSchema/UIElements.xsd" editor-extension-mode="False">
+    <Style src="project://database/Assets/UI%20Toolkit/USS/Style.uss"/>
+    <Style src="project://database/Assets/UI%20Toolkit/UXML/Root/ControlsStyle.uss"/>
+    <!-- Read-only, live. The priority list and its checkboxes are the INPUT to the resolver; this is its
+         OUTPUT, so a player can see which device is actually steering the avatar right now instead of
+         deducing it from the gates plus recency. -->
+    <ui:VisualElement name="container" class="container1 controls-section">
+        <ui:VisualElement class="controls-summary-row">
+            <ui:Label text="Active now" class="text1 controls-section-title"/>
+            <ui:Label text="-" name="controls-active-device" class="text1 controls-summary-value"/>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

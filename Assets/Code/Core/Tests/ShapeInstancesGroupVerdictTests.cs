@@ -1,7 +1,7 @@
 using System;
 using BH.Core.Models;
 using BH.Core.Models.Groups;
-using BH.SDK.Models.Enum;
+using BH.SDK.Models.Enums;
 using BH.SDK.Models.Keyframes;
 using BH.SDK.Models.Objects;
 using BH.SDK.Models.Primitives;

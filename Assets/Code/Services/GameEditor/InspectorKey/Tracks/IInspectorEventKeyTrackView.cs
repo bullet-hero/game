@@ -1,5 +1,5 @@
 using System;
-using BH.SDK.Models.Enum;
+using BH.SDK.Models.Enums;
 
 namespace BH.Services.GameEditor.InspectorKey.Tracks
 {

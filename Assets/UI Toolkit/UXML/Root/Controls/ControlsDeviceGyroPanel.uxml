@@ -1,0 +1,14 @@
+<ui:UXML xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" noNamespaceSchemaLocation="../../../../../UIElementsSchema/UIElements.xsd" editor-extension-mode="False">
+    <Style src="project://database/Assets/UI%20Toolkit/USS/Style.uss"/>
+    <Style src="project://database/Assets/UI%20Toolkit/UXML/Root/ControlsStyle.uss"/>
+    <ui:VisualElement name="container">
+        <ui:DropdownField label="Axis Mapping" name="controls-gyro-axis" class="dropdown2"/>
+        <ui:Toggle label="Calibrate On Start" name="controls-gyro-calibrate" class="toggle1"/>
+        <ui:Slider label="Tilt Center X" name="controls-gyro-center-x" low-value="-1" high-value="1" show-input-field="true" class="slider1"/>
+        <ui:Slider label="Tilt Center Y" name="controls-gyro-center-y" low-value="-1" high-value="1" show-input-field="true" class="slider1"/>
+        <ui:Slider label="Max Tilt Angle" name="controls-gyro-tilt" low-value="5" high-value="90" show-input-field="true" class="slider1"/>
+        <ui:DropdownField label="Dash Source" name="controls-gyro-dash-source" class="dropdown2"/>
+        <ui:DropdownField label="Dash Button Anchor" name="controls-gyro-dash-anchor" class="dropdown2"/>
+        <ui:Slider label="Dash Button Size" name="controls-gyro-dash-size" low-value="0.05" high-value="0.5" show-input-field="true" class="slider1"/>
+    </ui:VisualElement>
+</ui:UXML>

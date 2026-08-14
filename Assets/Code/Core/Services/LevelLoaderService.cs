@@ -4,7 +4,7 @@ using BH.Core.Models;
 using BH.Core.Models.Primitives;
 using BH.Core.Utils;
 using BH.SDK.Models;
-using BH.SDK.Models.Enum.Resources;
+using BH.SDK.Models.Enums.Resources;
 using BH.SDK.Rules;
 using BH.SDK.Serialization.Serializers;
 using BH.SDK.Validations;

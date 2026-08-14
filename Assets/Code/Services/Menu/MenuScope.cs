@@ -2,6 +2,7 @@
 using BH.Services.Menu.Views;
 using BH.Services.Root.Utils;
 using BH.Services.Root.Views;
+using BH.Services.Root.Views.Controls;
 using BH.Services.Shared;
 using BH.Services.Shared.Utils;
 using UnityEngine;
@@ -34,6 +35,17 @@ namespace BH.Services.Menu
             var root = document.rootVisualElement;
             builder.RegisterView<StartMenuView>(root, "start-menu-screen");
             builder.RegisterView<ExitGameView>(root, "exit-game-view");
+            // The Controls tab's panels: each is its own .uxml and its own unmanaged view, adopted by
+            // SettingsView (and the device panel adopts the six device ones plus the shared gamepad block).
+            builder.RegisterViewUnmanaged<ControlsActiveView>(root, "controls-active-summary");
+            builder.RegisterViewUnmanaged<ControlsCommonView>(root, "controls-common");
+            builder.RegisterViewUnmanaged<ControlsPriorityView>(root, "controls-priority");
+            builder.RegisterViewUnmanaged<ControlsKeyboardMouseView>(root, "controls-keyboard-mouse-group");
+            builder.RegisterViewUnmanaged<ControlsTouchscreenView>(root, "controls-touchscreen-group");
+            builder.RegisterViewUnmanaged<ControlsGamepadView>(root, "controls-gamepad-group");
+            builder.RegisterViewUnmanaged<ControlsDeviceGyroView>(root, "controls-device-gyro-group");
+            builder.RegisterViewUnmanaged<ControlsUnsupportedView>(root, "controls-unsupported");
+            builder.RegisterViewUnmanaged<ControlsDeviceView>(root, "controls-device-panel");
             builder.RegisterView<SettingsView>(root, "settings-screen");
             builder.RegisterView<ErrorView>(root, "error-screen");
             builder.RegisterView<LevelsView>(root, "levels-screen");

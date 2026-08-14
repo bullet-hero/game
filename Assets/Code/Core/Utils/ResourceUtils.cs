@@ -2,7 +2,7 @@
 using System.IO;
 using BH.Core.Models;
 using BH.Core.Services.Registries;
-using BH.SDK.Models.Enum.Resources;
+using BH.SDK.Models.Enums.Resources;
 using LightSide;
 using UnityEngine;
 using Object = UnityEngine.Object;

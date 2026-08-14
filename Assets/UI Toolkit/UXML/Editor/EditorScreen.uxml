@@ -2,7 +2,7 @@
     <Style src="project://database/Assets/UI%20Toolkit/USS/Style.uss?fileID=7433441132597879392&amp;guid=43478bdec2f4eda43b9297ea2b8160d2&amp;type=3#Style"/>
     <Style src="project://database/Assets/UI%20Toolkit/UXML/Editor/EditorStyle.uss?fileID=7433441132597879392&amp;guid=1dbca10fdebe9ed4bbaf035252518ad3&amp;type=3#EditorStyle"/>
     <Style src="project://database/Assets/UI%20Toolkit/UXML/Utils/FrameHierarchyStyle.uss?fileID=7433441132597879392&amp;guid=4c1f8ba26d3e7f04ab52c9d17e6f30a8&amp;type=3#FrameHierarchyStyle"/>
-    <ui:VisualElement name="input-camera" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0;"/>
+    <ui:VisualElement name="input-camera" class="control-surface" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0;"/>
     <ui:VisualElement name="container" picking-mode="Ignore" style="flex-grow: 1; flex-direction: row;">
         <ui:VisualElement name="main-panel" picking-mode="Ignore" style="flex-grow: 60; flex-shrink: 1; flex-basis: 0; flex-direction: column; min-width: 0;">
             <ui:VisualElement name="top-panel" picking-mode="Ignore" style="flex-grow: 50; flex-shrink: 1; flex-basis: 0; flex-direction: row; min-height: 0;">

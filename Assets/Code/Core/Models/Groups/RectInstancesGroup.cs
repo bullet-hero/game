@@ -2,7 +2,7 @@ using System;
 using System.Linq;
 using BH.Core.Models.Instances;
 using BH.Core.Models.KeyStates;
-using BH.SDK.Models.Enum;
+using BH.SDK.Models.Enums;
 using BH.SDK.Models.Objects;
 using BH.SDK.Models.Primitives;
 using BH.Shared.Collections;

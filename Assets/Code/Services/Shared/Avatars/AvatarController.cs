@@ -25,10 +25,15 @@ namespace BH.Services.Shared.Avatars
         public AvatarRunData RunData;
         
         private bool _prevMove;
+
+        /// <summary> How close to a cursor counts as standing on it, in world units. Well under what a
+        /// player can see (the avatar is ~0.5 across) and well over the noise a resting stick, a moving
+        /// camera or a pointer between two pixels can produce. </summary>
+        private const float ArrivedDistance = 0.01f;
         
         private TimePoint _dashTime;
         private bool _initialDashHasMove;
-        // private float2 _initialDashDirection;
+        private float2 _dashDirection;
         
         private TimePoint _damageTime;
         private float2 _knockoutDirection;
@@ -48,10 +53,16 @@ namespace BH.Services.Shared.Avatars
             
             Reset();
         }
+        /// <summary> The avatar's own collision radius this frame - what ClampToCameraView bounds it by,
+        /// and what the control cursor is bounded by so it can never ask for a place the avatar is not
+        /// allowed to stand. Zero while the avatar is hidden, exactly as its own clamp reads it. </summary>
+        public float CollisionRadius => RunData.avatarScale * _settings.collisionScale;
+
         public void Reset()
         {
             RunData = _avatarSettings.DefaultRunData;
             _emote = _avatarSettings.FallbackEmote;
+            _dashDirection = float2.zero;
 
             _dashTime = TimePoint.Invalid;
             _damageTime = TimePoint.Invalid;
@@ -94,20 +105,68 @@ namespace BH.Services.Shared.Avatars
             if (_dashTime.InCooldown(time, _settings.dashCooldown))
                 return;
             
+            var length = math.length(direction);
+
             _dashTime = new TimePoint(time);
-            _initialDashHasMove = math.length(direction) > 0;
-            // _initialDashDirection = _initialDashHasMove ? float2.zero : UtilsMath.GetVector(RunData.avatarAngle);
+            _initialDashHasMove = length > 0;
+            _dashDirection = _initialDashHasMove ? direction / length : float2.zero;
             // BHLogger.Log<AvatarService>($"Dash, time: {_dashTime}");
         }
         
+        // Cursor modes are a CHASE, not a snap: the avatar drives towards the cursor at its ordinary
+        // moveSpeed and lags behind a fast mouse. Everything below the first few lines is therefore
+        // unchanged from the direction-only version - a cursor is turned into a direction plus a
+        // distance here, once, and the rest of the method never learns which mode produced it.
+        //
+        // The step clamp (never move further than the remaining distance) is what makes the avatar stop
+        // ON the cursor instead of oscillating around it, and it is deliberately SKIPPED during a dash:
+        // a dash covers dashSpeed * dashTime by design, and clamping it to the distance left would make
+        // a dash with the cursor nearby do nothing at all - which also destroys the fixed dash distance
+        // the whole dashSpeed/dashTime balance is built on.
+        //
+        // Skipping the clamp is not enough on its own, which is why a dash keeps the direction it was
+        // LAUNCHED with instead of re-aiming at the cursor every frame: the cursor is a point the avatar
+        // is already closing on, so a re-aimed dash reverses the moment it overshoots and spends the rest
+        // of dashTime oscillating around it, covering nothing. That made a cursor dash useless - the very
+        // thing the direction-mode dash it has to match does in one burst.
+
         // TODO add shattered effect for player health via future universal texture shader, feature mask
-        public void UpdateAvatar(float2 direction)
+        public void UpdateAvatar(in AvatarInput input)
         {
             var time = _gameData.PlayerTime;
-            if (!_player.LevelFrameState.FramePlayerData.Value.Controls)
-                direction = float2.zero;
+            var controlsEnabled = _player.LevelFrameState.FramePlayerData.Value.Controls;
+
+            var deltaDashTime = _dashTime.GetDelta(time);
+            var inDash = TimePoint.IsActive(deltaDashTime, _settings.dashTime);
+
+            var direction = controlsEnabled ? input.Direction : float2.zero;
             var length = math.length(direction);
-            
+
+            var hasTarget = controlsEnabled && input.HasTarget;
+            var distanceToTarget = 0f;
+            var arrived = false;
+
+            if (hasTarget && inDash && _initialDashHasMove)
+            {
+                direction = _dashDirection;
+                length = 1f;
+            }
+            else if (hasTarget)
+            {
+                var toTarget = input.Target - RunData.avatarPosition;
+                distanceToTarget = math.length(toTarget);
+
+                // Inside the arrival radius the avatar IS on its target: no direction, which also means
+                // nextMove stays false - and that is the visible half of the fix, since the twitch was
+                // never the position moving but the squish spring, the eye tween and the move trail
+                // restarting on every frame that claimed movement.
+                arrived = distanceToTarget <= ArrivedDistance;
+
+                direction = !arrived && distanceToTarget > math.EPSILON
+                    ? toTarget / distanceToTarget : float2.zero;
+                length = math.length(direction);
+            }
+
             var nextMove = length > 0;
             // var startMove = nextMove && !_prevMove;
             var stopMove = !nextMove && _prevMove;
@@ -116,7 +175,6 @@ namespace BH.Services.Shared.Avatars
             // if (startMove) _startTime = new TimePoint(time);
             if (stopMove) _stopTime = new TimePoint(time);
 
-            var deltaDashTime = _dashTime.GetDelta(time);
             var deltaDamageTime = _damageTime.GetDelta(time);
             // var deltaStartTime = _startTime.GetDelta(time);
             var deltaStopTime = _stopTime.GetDelta(time);
@@ -127,7 +185,6 @@ namespace BH.Services.Shared.Avatars
             _emote.MoveTo(_targetEmote, _settings.emoteEyelidsLerpSpeed);
 
             var inDamage = TimePoint.IsActive(deltaDamageTime, _settings.damageTime);
-            var inDash = TimePoint.IsActive(deltaDashTime, _settings.dashTime);
             RunData.renderDamageEffect = TimePoint.IsActive(deltaDamageTime, _settings.damageEffectTime);
             RunData.renderDashEffect = TimePoint.IsActive(deltaDashTime, _settings.dashEffectTime);
             
@@ -138,7 +195,21 @@ namespace BH.Services.Shared.Avatars
             var targetMoveAngle = math.atan2(targetDirection.y, targetDirection.x);
             
             // Data
-            RunData.avatarPosition += targetDirection * targetSpeed * time.DeltaTime;
+            var step = targetSpeed * time.DeltaTime;
+
+            // Arriving is a SNAP onto the target, not a step of exactly the remaining distance. The two
+            // look identical and are not: `position += dir * dist` where `dir = toTarget / dist` leaves a
+            // rounding residue of about one float epsilon, which is the same order as the "is there any
+            // distance left" test below it - so a held, motionless cursor alternated between "moving" and
+            // "stopped" every frame, and the avatar sat there flickering its squish, its eyes and its
+            // move trail. Landing exactly on the target makes the next frame's distance exactly zero.
+            //
+            // An avatar that has already arrived falls through to the ordinary line below, where its own
+            // direction is zero and the step adds nothing - while a knockback, which sets a direction of
+            // its own, still moves. Following the last hundredth of a unit would be chasing noise.
+            if (hasTarget && !inDash && !arrived && distanceToTarget <= step)
+                RunData.avatarPosition = input.Target;
+            else RunData.avatarPosition += targetDirection * step;
             RunData.backgroundShadowOffset = _settings.backgroundShadowOffset;
 
             var visible = _player.LevelFrameState.FramePlayerData.Value.Visible;

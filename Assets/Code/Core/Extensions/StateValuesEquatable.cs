@@ -1,6 +1,6 @@
 ﻿using System;
 using BH.Core.Models.Interfaces;
-using BH.SDK.Models.Enum.Values;
+using BH.SDK.Models.Enums.Values;
 
 namespace BH.Core.Extensions
 {

@@ -1,6 +1,6 @@
 ﻿using System.Threading;
 using BH.Core.Services.Registries;
-using BH.SDK.Models.Enum.Resources;
+using BH.SDK.Models.Enums.Resources;
 using Cysharp.Threading.Tasks;
 
 namespace BH.Core.Services.Loaders

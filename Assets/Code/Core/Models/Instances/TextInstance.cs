@@ -1,4 +1,4 @@
-using BH.SDK.Models.Enum.Text;
+using BH.SDK.Models.Enums.Text;
 using BH.SDK.Models.Objects;
 using BH.SDK.Models.Primitives.Resources;
 using BH.SDK.Rules;

@@ -6,7 +6,7 @@ using BH.GameEditor.Base;
 using BH.GameEditor.Composites.Values;
 using BH.GameEditor.Operations;
 using BH.GameEditor.Services;
-using BH.SDK.Models.Enum.Meta;
+using BH.SDK.Models.Enums.Meta;
 using BH.SDK.Models.Interfaces.Values;
 using BH.SDK.Models.Meta;
 using BH.Services.GameEditor.Inspector.Contextual;

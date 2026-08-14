@@ -5,7 +5,7 @@ using BH.GameEditor.Composites.Values;
 using BH.GameEditor.Operations.Objects;
 using BH.GameEditor.Services;
 using BH.SDK.Models;
-using BH.SDK.Models.Enum.Text;
+using BH.SDK.Models.Enums.Text;
 using BH.SDK.Models.Interfaces.Values;
 using BH.SDK.Models.Objects;
 using BH.SDK.Models.Primitives.Resources;

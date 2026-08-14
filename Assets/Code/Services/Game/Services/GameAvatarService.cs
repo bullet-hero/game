@@ -3,6 +3,7 @@ using BH.Services.Root.Services;
 using BH.Services.Root.Utils;
 using BH.Services.Shared;
 using BH.Services.Shared.Avatars;
+using BH.Services.Shared.Controls;
 using UniRx;
 using Unity.Mathematics;
 using UnityEngine.InputSystem;
@@ -20,8 +21,8 @@ namespace BH.Services.Game.Services
 
         public GameAvatarService(AvatarSettings settings, PlayerService playerService,
             GameData gameData, KeybindingsService keybindings, GameCycleService gameCycleService,
-            LevelPlayer player, InframeAvatarService inframeAvatar)
-            : base(playerService, gameData, keybindings, player, inframeAvatar)
+            LevelPlayer player, InframeAvatarService inframeAvatar, ControlService controls)
+            : base(playerService, gameData, keybindings, player, inframeAvatar, controls)
         {
             _controller = new AvatarController(settings, gameData, player, gameCycleService);
             _settings = settings;
@@ -51,7 +52,7 @@ namespace BH.Services.Game.Services
         {
             if (!HasAvatar) return;
 
-            _controller.UpdateAvatar(GetDirection());
+            DriveAvatar(_controller);
             
             var radius = _controller.RunData.avatarScale * _settings.ControllerSettings.collisionScale;
             _controller.RunData.avatarPosition = ClampToCameraView(_controller.RunData.avatarPosition, radius);
@@ -71,14 +72,6 @@ namespace BH.Services.Game.Services
         protected override void InteractOnPerformedImpl(InputAction.CallbackContext ctx)
         {
             _controller.Blink();
-        }
-        protected override void SpaceOnPerformedImpl(InputAction.CallbackContext ctx)
-        {
-            _controller.Dash(Keybindings.MoveDirection);
-        }
-        protected override void SprintOnPerformedImpl(InputAction.CallbackContext ctx)
-        {
-            _controller.Dash(Keybindings.MoveDirection);
         }
     }
 }

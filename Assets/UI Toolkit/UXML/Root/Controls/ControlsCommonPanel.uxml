@@ -1,0 +1,13 @@
+<ui:UXML xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" noNamespaceSchemaLocation="../../../../../UIElementsSchema/UIElements.xsd" editor-extension-mode="False">
+    <Style src="project://database/Assets/UI%20Toolkit/USS/Style.uss"/>
+    <Style src="project://database/Assets/UI%20Toolkit/UXML/Root/ControlsStyle.uss"/>
+    <ui:VisualElement name="container" class="container1 controls-section">
+        <ui:Label text="Common" class="text1 controls-section-title"/>
+        <ui:DropdownField label="Selection" name="controls-selection" class="dropdown2"/>
+        <ui:DropdownField label="Manual Device" name="controls-manual-device" class="dropdown2"/>
+        <ui:Toggle label="Cursor Visible" name="controls-cursor-visible" class="toggle1"/>
+        <ui:Slider label="Cursor Scale" name="controls-cursor-scale" low-value="0.1" high-value="4" show-input-field="true" class="slider1"/>
+        <ui:Toggle label="Cursor Starts On Avatar" name="controls-cursor-recenter" class="toggle1"/>
+        <ui:Toggle label="Cursor Returns To Avatar" name="controls-cursor-return" class="toggle1"/>
+    </ui:VisualElement>
+</ui:UXML>

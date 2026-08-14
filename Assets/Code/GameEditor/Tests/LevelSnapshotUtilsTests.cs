@@ -1,6 +1,6 @@
 using BH.GameEditor.Utils;
 using BH.SDK.Models;
-using BH.SDK.Models.Enum.Meta;
+using BH.SDK.Models.Enums.Meta;
 using BH.SDK.Models.Objects;
 using BH.SDK.Models.Primitives;
 using BH.SDK.Models.Values;

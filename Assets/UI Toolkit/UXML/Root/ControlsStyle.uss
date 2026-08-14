@@ -1,0 +1,96 @@
+.controls-section {
+    margin-top: 8px;
+    margin-right: 8px;
+    margin-bottom: 8px;
+    margin-left: 8px;
+    padding-top: 8px;
+    padding-right: 8px;
+    padding-bottom: 8px;
+    padding-left: 8px;
+}
+
+.controls-section-title {
+    font-size: 28px;
+    -unity-font-style: bold;
+    margin-bottom: 6px;
+}
+
+.controls-summary-row {
+    flex-direction: row;
+    justify-content: space-between;
+    padding-top: 2px;
+    padding-bottom: 2px;
+}
+
+.controls-summary-value {
+    -unity-font-style: bold;
+}
+
+/* One colour for both states, on purpose. The stock unfocused highlight is near-white and leaves the
+   row's own light text unreadable, and leaving the focused blue to Unity would mean the row changing
+   colour every time focus moved to another field - which reads as the selection having changed. Both
+   selectors are spelled out because Unity's own :focus rule would otherwise out-specify the first. */
+.controls-priority-list .unity-collection-view__item--selected,
+.controls-priority-list .unity-collection-view__item--selected:hover,
+.controls-priority-list:focus .unity-collection-view__item--selected {
+    background-color: var(--color-background-checked);
+}
+
+/* Hover is the theme's own grey, for the same reason the selection above is spelled out: Unity's stock
+   hover is near-white and swallows the row's light text. Same rule the frame hierarchy already uses. */
+.controls-priority-list .unity-collection-view__item:hover {
+    background-color: var(--color-background-hovered);
+}
+
+.controls-priority-row {
+    flex-direction: row;
+    align-items: center;
+    padding-top: 4px;
+    padding-bottom: 4px;
+}
+
+.controls-priority-row-selected {
+    background-color: rgba(255, 255, 255, 0.08);
+}
+
+.controls-priority-name {
+    flex-grow: 1;
+    -unity-text-align: middle-left;
+}
+
+.controls-priority-move {
+    width: 44px;
+    margin-left: 2px;
+    margin-right: 2px;
+}
+
+/* A grid that fills itself: each toggle is a fixed width, the row wraps, and the wrapped rows are centred.
+   Fixed rather than a percentage so the count per row follows the panel's actual width instead of being
+   decided once - a flags mask is a dozen toggles whose labels are the only way to tell them apart. */
+.controls-mask-row {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: center;
+}
+
+.controls-mask-toggle {
+    width: 480px;
+    margin-right: 8px;
+    margin-bottom: 4px;
+}
+
+.controls-row-disabled {
+    opacity: 0.4;
+}
+
+/* The "this platform does not offer that device" banner. Amber rather than red: nothing is broken, the
+   device simply is not on offer here. */
+.controls-notice {
+    background-color: rgba(255, 190, 60, 0.12);
+    border-left-width: 6px;
+    border-left-color: rgb(255, 190, 60);
+}
+
+.controls-notice-text {
+    white-space: normal;
+}

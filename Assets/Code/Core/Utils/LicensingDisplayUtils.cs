@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using System.Text;
 using BH.Core.Models.Scriptables;
-using BH.SDK.Models.Enum.Meta;
+using BH.SDK.Models.Enums.Meta;
 using BH.SDK.Models.Interfaces.Values;
 using BH.SDK.Models.Values;
 

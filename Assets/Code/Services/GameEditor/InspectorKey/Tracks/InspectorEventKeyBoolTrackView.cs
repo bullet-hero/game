@@ -4,7 +4,7 @@ using BH.GameEditor;
 using BH.GameEditor.Base;
 using BH.GameEditor.Services;
 using BH.SDK.Models;
-using BH.SDK.Models.Enum;
+using BH.SDK.Models.Enums;
 using BH.SDK.Models.Keyframes;
 using BH.Services.GameEditor.Utils;
 using BH.Services.Shared;

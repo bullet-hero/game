@@ -10,7 +10,7 @@ using BH.GameEditor.Composites.Values;
 using BH.GameEditor.Operations.Objects;
 using BH.GameEditor.Services;
 using BH.SDK.Models.Data;
-using BH.SDK.Models.Enum.Effects;
+using BH.SDK.Models.Enums.Effects;
 using BH.SDK.Models.Interfaces.Values;
 using BH.SDK.Models.Primitives;
 using BH.SDK.Models.Values;

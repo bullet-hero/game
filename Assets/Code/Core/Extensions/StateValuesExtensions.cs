@@ -5,7 +5,7 @@ using BH.Core.Models.Interfaces;
 using BH.Core.Models.KeyStates;
 using BH.Core.Models.States;
 using BH.Core.Utils;
-using BH.SDK.Models.Enum.Values;
+using BH.SDK.Models.Enums.Values;
 using BH.SDK.Rules;
 using BH.Shared;
 using BH.Shared.Extensions;

@@ -27,13 +27,13 @@
     margin: 0;
 }
 
-/* A hierarchy row is mostly text, and the theme's saturated selection blue wins the contrast fight
-   against it - so selection is a grey one shade off the row instead, present enough to locate and
-   quiet enough to read through. */
+/* Selection is the project's own blue, the same one every checked control uses - a row one shade off
+   the background was too quiet to find at a glance. All three states carry it so the row does not
+   change colour when focus moves elsewhere, which reads as the selection having changed. */
 #frame-hierarchy-tree .unity-collection-view__item--selected,
 #frame-hierarchy-tree .unity-collection-view__item--selected:hover,
 #frame-hierarchy-tree .unity-collection-view__item--selected:focus {
-    background-color: var(--color-btn-background-hovered);
+    background-color: var(--color-background-checked);
 }
 #frame-hierarchy-tree .unity-collection-view__item:hover {
     background-color: var(--color-background-hovered);

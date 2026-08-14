@@ -8,7 +8,7 @@ using BH.GameEditor.Base;
 using BH.GameEditor.Services;
 using BH.GamePlayer;
 using BH.GamePlayer.Utils;
-using BH.SDK.Models.Enum;
+using BH.SDK.Models.Enums;
 using BH.SDK.Models.Interfaces;
 using BH.SDK.Models.Interfaces.Values;
 using BH.SDK.Models.Keyframes;
@@ -98,6 +98,11 @@ namespace BH.Services.GameEditor.Services
 
         private readonly CompositeDisposable _disposables = new();
         private ActiveDrag _activeDrag;
+
+        /// <summary> Whether a handle is being dragged right now. Read by EditorAvatarService: a gizmo
+        /// drag is a left-button gesture, and so is steering the preview avatar, so exactly one of them
+        /// may have the button at a time. </summary>
+        public bool IsDragging => _activeDrag != null;
 
         public GizmosInputService(EditorInputCameraView inputCamera, GizmosModeService gizmosMode,
             GizmosOverlayService overlay, PlayData playData,

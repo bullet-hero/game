@@ -1,7 +1,7 @@
 using System;
 using System.Runtime.CompilerServices;
 using BH.Core.Models.Interfaces.PostProcessing;
-using BH.SDK.Models.Enum;
+using BH.SDK.Models.Enums;
 
 namespace BH.Core.Models.States.PostProcessing
 {

@@ -4,7 +4,7 @@ using BH.Core.Extensions;
 using BH.Core.Models.Scriptables;
 using BH.Core.Services;
 using BH.Core.Utils;
-using BH.SDK.Models.Enum.Resources;
+using BH.SDK.Models.Enums.Resources;
 using BH.SDK.Models.Meta;
 using BH.Services.Shared;
 using SimpleUITK;

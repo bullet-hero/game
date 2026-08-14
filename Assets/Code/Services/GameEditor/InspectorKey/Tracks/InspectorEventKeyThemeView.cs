@@ -3,7 +3,7 @@ using BH.Core;
 using BH.GameEditor;
 using BH.GameEditor.Operations.LevelKeyframeValues;
 using BH.GameEditor.Services;
-using BH.SDK.Models.Enum;
+using BH.SDK.Models.Enums;
 using BH.SDK.Models.Events;
 using BH.SDK.Models.Primitives;
 using BH.Services.GameEditor.Inspector.Contextual;

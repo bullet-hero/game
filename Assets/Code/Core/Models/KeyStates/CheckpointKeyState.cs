@@ -1,7 +1,7 @@
 using System;
 using System.Runtime.CompilerServices;
 using BH.Core.Models.Interfaces;
-using BH.SDK.Models.Enum;
+using BH.SDK.Models.Enums;
 using BH.SDK.Models.Events;
 using BH.SDK.Rules;
 using BH.Shared.Utils;

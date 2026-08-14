@@ -5,7 +5,7 @@ using BH.GameEditor.Base;
 using BH.GameEditor.Composites;
 using BH.GameEditor.Services;
 using BH.SDK.Models.Audio;
-using BH.SDK.Models.Enum;
+using BH.SDK.Models.Enums;
 using BH.SDK.Models.Interfaces;
 using BH.SDK.Models.Primitives;
 using BH.Services.GameEditor.Utils;

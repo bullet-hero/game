@@ -1,0 +1,23 @@
+<ui:UXML xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" noNamespaceSchemaLocation="../../../../../UIElementsSchema/UIElements.xsd" editor-extension-mode="False">
+    <Style src="project://database/Assets/UI%20Toolkit/USS/Style.uss"/>
+    <Style src="project://database/Assets/UI%20Toolkit/UXML/Root/ControlsStyle.uss"/>
+    <ui:VisualElement name="container">
+        <ui:Slider label="Finger Offset X" name="controls-touch-finger-offset-x" low-value="-1" high-value="1" show-input-field="true" class="slider1"/>
+        <ui:Slider label="Finger Offset Y" name="controls-touch-finger-offset-y" low-value="-1" high-value="1" show-input-field="true" class="slider1"/>
+        <ui:Toggle label="Dash On Second Finger" name="controls-touch-dash-second-finger" class="toggle1"/>
+        <ui:Toggle label="Dash On Double Tap" name="controls-touch-dash-double-tap" class="toggle1"/>
+        <ui:Slider label="Double Tap Time" name="controls-touch-double-tap-time" low-value="0.05" high-value="1" show-input-field="true" class="slider1"/>
+        <ui:Slider label="Tap Max Travel" name="controls-touch-tap-travel" low-value="0" high-value="0.5" show-input-field="true" class="slider1"/>
+        <ui:DropdownField label="Handedness" name="controls-touch-handedness" class="dropdown2"/>
+        <!-- The on-screen layout only exists in Direction mode - the other two modes steer with the whole
+             screen, so a stick there would cover play area for nothing. -->
+        <ui:VisualElement name="controls-touch-direction-group">
+            <ui:DropdownField label="Joystick Anchor" name="controls-touch-joystick-anchor" class="dropdown2"/>
+            <ui:Slider label="Joystick Size" name="controls-touch-joystick-size" low-value="0.05" high-value="0.5" show-input-field="true" class="slider1"/>
+            <ui:Slider label="Joystick Travel" name="controls-touch-joystick-travel" low-value="20" high-value="400" show-input-field="true" class="slider1"/>
+            <ui:Toggle label="Joystick Follows Finger" name="controls-touch-joystick-dynamic" class="toggle1"/>
+            <ui:DropdownField label="Dash Button Anchor" name="controls-touch-dash-anchor" class="dropdown2"/>
+            <ui:Slider label="Dash Button Size" name="controls-touch-dash-size" low-value="0.05" high-value="0.5" show-input-field="true" class="slider1"/>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

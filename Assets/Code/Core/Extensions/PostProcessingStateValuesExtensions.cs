@@ -1,7 +1,7 @@
 using BH.Core.Models;
 using BH.Core.Models.Interfaces.PostProcessing;
 using BH.Core.Utils;
-using BH.SDK.Models.Enum;
+using BH.SDK.Models.Enums;
 using Unity.Mathematics;
 
 namespace BH.Core.Extensions

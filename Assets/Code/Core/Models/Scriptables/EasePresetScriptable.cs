@@ -1,5 +1,5 @@
 using BH.Core.Utils;
-using BH.SDK.Models.Enum;
+using BH.SDK.Models.Enums;
 using NaughtyAttributes;
 using UnityEngine;
 

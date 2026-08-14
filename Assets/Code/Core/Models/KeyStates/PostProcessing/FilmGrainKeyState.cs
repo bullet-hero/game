@@ -2,7 +2,7 @@ using System;
 using System.Runtime.CompilerServices;
 using BH.Core.Models.Interfaces;
 using BH.Core.Models.Interfaces.PostProcessing;
-using BH.SDK.Models.Enum;
+using BH.SDK.Models.Enums;
 using BH.SDK.Models.PostProcessing;
 using BH.Shared.Utils;
 

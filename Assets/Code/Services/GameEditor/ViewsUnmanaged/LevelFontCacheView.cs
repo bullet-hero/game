@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using System.Text;
 using BH.Core.Services;
-using BH.SDK.Models.Enum.Values;
+using BH.SDK.Models.Enums.Values;
 using BH.SDK.Models.Interfaces.Values;
 using BH.SDK.Models.Primitives.Resources;
 using BH.SDK.Models.Values;

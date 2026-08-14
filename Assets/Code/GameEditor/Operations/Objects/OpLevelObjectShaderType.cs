@@ -1,6 +1,6 @@
 using BH.GameEditor.Base;
 using BH.SDK.Models;
-using BH.SDK.Models.Enum;
+using BH.SDK.Models.Enums;
 using BH.SDK.Models.Objects;
 
 namespace BH.GameEditor.Operations.Objects

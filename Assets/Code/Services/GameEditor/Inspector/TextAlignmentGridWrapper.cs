@@ -1,6 +1,6 @@
 using System;
 using System.Collections.Generic;
-using BH.SDK.Models.Enum.Text;
+using BH.SDK.Models.Enums.Text;
 using BH.Shared.Extensions;
 using UniRx;
 using UnityEngine.UIElements;

@@ -15,9 +15,22 @@ using UnityEngine.Pool;
 using UnityEngine.UIElements;
 
 using PointerIdStatic = UnityEngine.UIElements.PointerId;
+using PointerTypeStatic = UnityEngine.UIElements.PointerType;
 
 namespace BH.Services.GameEditor.ViewsUnmanaged
 {
+    // Which mouse button does what is a hard split, not a preference, and the left one is the reason:
+    // it steers the preview AVATAR (KeyboardMouse Absolute mode holds a button to follow the cursor, and
+    // it reads the mouse straight off the Input System, with no idea this view exists). So the left
+    // button keeps only what has to happen under the same press as steering - grabbing a gizmo handle -
+    // and everything else moved off it. The right button pans when dragged and SELECTS when clicked; the
+    // middle one pans. A left click selects nothing, because a left click is the player asking the
+    // avatar to go somewhere.
+    //
+    // A touch or a pen keeps doing everything it did - a phone has no second button, so a one-finger drag
+    // still pans and a tap still selects. That is why the split is asked as "is this pointer a mouse",
+    // never as "is button 0 down".
+
     public class EditorInputCameraView : View
     {
         public readonly struct PointerWorldEvent
@@ -38,6 +51,15 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private readonly KeybindingsService _keybindings;
 
         private const int MaxPointers = 2;
+
+        /// <summary>PointerDownEvent.button, which carries no enum of its own.</summary>
+        private const int LeftButton = 0;
+        private const int RightButton = 1;
+        private const int MiddleButton = 2;
+
+        /// <summary>How far a press may travel and still count as a click, in panel units.</summary>
+        private const float ClickTolerance = 8f;
+
         private readonly ObjectPool<Entry> _pool;
         private readonly Dictionary<int, Entry> _entries;
 
@@ -120,6 +142,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             }
             var entry = _pool.Get();
             Start(entry, e.pointerId, e.position);
+            AssignRoles(entry, e);
             _entries.Add(e.pointerId, entry);
 
             Root.CapturePointer(e.pointerId);
@@ -127,7 +150,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _cameraStart = _camera.transform.position.ToFloat2();
             _cameraSize = _camera.orthographicSize;
 
-            _onPointerDown.OnNext(new PointerWorldEvent(e.pointerId, _cameraStart + entry.LocalPosition));
+            if (entry.Interacts)
+                _onPointerDown.OnNext(new PointerWorldEvent(e.pointerId, _cameraStart + entry.LocalPosition));
         }
 
         private void HandlePointerMove(PointerMoveEvent e)
@@ -139,7 +163,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             }
             Update(entry, e.position);
 
-            _onPointerMove.OnNext(new PointerWorldEvent(e.pointerId, _cameraStart + entry.LocalPosition));
+            if (entry.Interacts)
+                _onPointerMove.OnNext(new PointerWorldEvent(e.pointerId, _cameraStart + entry.LocalPosition));
 
             switch (_entries.Count)
             {
@@ -147,7 +172,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
                 {
                     // A gizmo handle claimed this pointer (see ClaimPointer) - it's driving its own
                     // drag via OnPointerMove above, the camera must not also pan underneath it.
-                    if (entry.Claimed) break;
+                    if (entry.Claimed || !entry.Pans) break;
 
                     var delta = entry.LocalPosition - entry.StartLocalPosition;
                     var invertMultiplier = _settings.InvertMultiplier;
@@ -199,7 +224,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             }
             var entry = _entries[e.pointerId];
 
-            _onPointerUp.OnNext(new PointerWorldEvent(e.pointerId, _cameraStart + entry.LocalPosition));
+            if (entry.Interacts)
+                _onPointerUp.OnNext(new PointerWorldEvent(e.pointerId, _cameraStart + entry.LocalPosition));
 
             _entries.Remove(e.pointerId);
 
@@ -216,7 +242,12 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
                 {
                     // A claimed pointer was a gizmo drag, not a selection click - don't also fire
                     // OnClick for it (see ClaimPointer's own doc comment).
-                    if (!entry.IsDragging && !entry.Claimed)
+                    //
+                    // "Did not drag" is a TOLERANCE, not IsDragging, which any single pixel of movement
+                    // sets: the button that selects is also the button that pans, so a click that
+                    // twitched by a pixel has to still read as a click or selecting would be a matter of
+                    // how steady the hand is.
+                    if (entry.Selects && !entry.Claimed && !MovedBeyondClick(entry))
                     {
                         FireClick(entry);
                     }
@@ -234,6 +265,9 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             entry.Reset();
             _pool.Release(entry);
         }
+
+        private static bool MovedBeyondClick(Entry entry)
+            => math.distance(entry.StartScreenPosition, entry.ScreenPosition) > ClickTolerance;
 
         private void FireClick(Entry entry)
         {
@@ -275,6 +309,18 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             }
         }
         
+        /// <summary> What this gesture is allowed to do, decided once on pointer-down: a mouse splits
+        /// left (gizmo drags) from right (pan and select) and middle (pan); anything else does all three.
+        /// </summary>
+        private static void AssignRoles(Entry entry, PointerDownEvent e)
+        {
+            var isMouse = e.pointerType == PointerTypeStatic.mouse;
+
+            entry.Pans = !isMouse || e.button == RightButton || e.button == MiddleButton;
+            entry.Interacts = !isMouse || e.button == LeftButton;
+            entry.Selects = !isMouse || e.button == RightButton;
+        }
+
         private void Start(Entry entry, int pointerId, Vector3 inputPosition)
         {
             entry.PointerId = pointerId;
@@ -327,6 +373,13 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             public bool IsDragging = false;
             public bool Claimed = false;
 
+            /// <summary>May move the camera - a right mouse button, or any touch/pen.</summary>
+            public bool Pans = false;
+            /// <summary>May hit-test and drag gizmos - a left mouse button, or any touch/pen.</summary>
+            public bool Interacts = false;
+            /// <summary>May select on release - a right mouse button, or any touch/pen.</summary>
+            public bool Selects = false;
+
             public bool IsValid => PointerId != PointerIdStatic.invalidPointerId;
 
             public void UpdateStartPositions()
@@ -345,6 +398,9 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
                 IsDown = false;
                 IsDragging = false;
                 Claimed = false;
+                Pans = false;
+                Interacts = false;
+                Selects = false;
                 // Debug.Log($"Reset, PointerId={prevPointerId}");
             }
         }

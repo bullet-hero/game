@@ -1,6 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
-using BH.SDK.Models.Enum.Settings;
+using BH.SDK.Models.Enums.Settings;
 using BH.Shared.Extensions;
 using UniRx;
 using UnityEngine.UIElements;
@@ -22,8 +22,6 @@ namespace BH.Services.Shared.Utils
         // carry any BCP-47 code, and resolution falls back rather than rejecting it.
         private const string SystemLanguageChoice = "System";
         private static readonly string[] LanguageCodes = { "", "en", "ru", "uk", "de", "fr", "es", "pt", "it", "pl", "tr", "ja", "ko", "zh-Hans" };
-        
-        public readonly DropdownField Controls_ClassicControlsType;
         
         public readonly Slider Audio_Volume;
         public readonly Slider Audio_Game;
@@ -81,8 +79,6 @@ namespace BH.Services.Shared.Utils
             General_Language = root.Q<DropdownField>("general-language");
             General_Language.choices = BuildLanguageChoices();
             
-            Controls_ClassicControlsType = root.Q<DropdownField>("controls-classic-controls-type");
-            
             Audio_Volume = root.Q<Slider>("audio-volume");
             Audio_Game = root.Q<Slider>("audio-game");
             Audio_UI = root.Q<Slider>("audio-ui");
@@ -131,8 +127,6 @@ namespace BH.Services.Shared.Utils
             General_ResourceParallelLoadCount.SubscribeCallbackValue(General_ResourceParallelLoadCount_Changed).AddTo(_disposables);
             General_ResourceWebTimeout.SubscribeCallbackValue(General_ResourceWebTimeout_Changed).AddTo(_disposables);
             General_Language.SubscribeCallbackValue(General_Language_Changed).AddTo(_disposables);
-            
-            Controls_ClassicControlsType.SubscribeCallbackValue(Controls_ClassicControlsType_Changed, Controls_ClassicControlsType).AddTo(_disposables);
             
             Audio_Volume.SubscribeCallbackValue(Audio_Volume_Changed).AddTo(_disposables);
             Audio_Game.SubscribeCallbackValue(Audio_Game_Changed).AddTo(_disposables);
@@ -206,9 +200,7 @@ namespace BH.Services.Shared.Utils
         private void General_Language_Changed(ChangeEvent<string> e)
             { _gameData.Settings.General.Language = CodeOfChoice(e.newValue); _onAnyChanged.OnNext(Unit.Default); }
         // TODO bug on start, it changes on loading, also for all other enums (i guess)
-        private void Controls_ClassicControlsType_Changed(ChangeEvent<string> e, DropdownField field)
-            { _gameData.Settings.Controls.ClassicControlsType = (ClassicControlsType)field.index; _onAnyChanged.OnNext(Unit.Default); }
-        
+
         private void Audio_Volume_Changed(ChangeEvent<float> e)
             { _gameData.Settings.Audio.Volume = e.newValue; _onAnyChanged.OnNext(Unit.Default); }
         private void Audio_Game_Changed(ChangeEvent<float> e)
@@ -294,8 +286,6 @@ namespace BH.Services.Shared.Utils
             General_ResourceWebTimeout.value = _gameData.Settings.General.ResourceWebTimeout;
             General_Language.value = ChoiceOfCode(_gameData.Settings.General.Language);
 
-            Controls_ClassicControlsType.index = (int)_gameData.Settings.Controls.ClassicControlsType;
-            
             Audio_Volume.value = _gameData.Settings.Audio.Volume;
             Audio_Game.value = _gameData.Settings.Audio.Game;
             Audio_UI.value = _gameData.Settings.Audio.UI;
@@ -343,8 +333,6 @@ namespace BH.Services.Shared.Utils
             _gameData.Settings.General.ResourceParallelLoadCount = General_ResourceParallelLoadCount.value;
             _gameData.Settings.General.ResourceWebTimeout = General_ResourceWebTimeout.value;
             _gameData.Settings.General.Language = CodeOfChoice(General_Language.value);
-
-            _gameData.Settings.Controls.ClassicControlsType = (ClassicControlsType)Controls_ClassicControlsType.index;
 
             _gameData.Settings.Audio.Volume = Audio_Volume.value;
             _gameData.Settings.Audio.Game = Audio_Game.value;

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Reflection;
 using BH.Core;
@@ -6,7 +6,7 @@ using BH.Core.Services;
 using BH.GameEditor.Composites;
 using BH.GameEditor.Composites.Values;
 using BH.SDK.Generators;
-using BH.SDK.Models.Enum;
+using BH.SDK.Models.Enums;
 using BH.SDK.Models.Interfaces.Values;
 using BH.SDK.Models.Primitives;
 using BH.SDK.Models.Primitives.Resources;

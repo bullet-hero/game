@@ -1,0 +1,265 @@
+using System.Collections.Generic;
+using BH.Core.Utils;
+using BH.SDK.Models.Enums.Controls;
+using BH.SDK.Models.Enums.Controls.Modes;
+using BH.SDK.Models.SettingGroups.Controls;
+using Unity.Mathematics;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.EnhancedTouch;
+using Touch = UnityEngine.InputSystem.EnhancedTouch.Touch;
+
+namespace BH.Services.Shared.Controls.Drivers
+{
+    // The touchscreen, and the one device whose three modes are genuinely different gestures rather than
+    // three readings of the same axis:
+    //
+    //   Relative  - drag anywhere, the cursor moves by the drag. The default, because the thumb never
+    //               covers the avatar it is steering.
+    //   Absolute  - the finger IS the cursor, offset by FingerOffset so the avatar is still visible.
+    //   Direction - an on-screen stick, which this driver computes and OnScreenControlsView only draws.
+    //
+    // The stick lives here rather than in the view for the reason the deleted TouchJoystickView proves:
+    // that one wrote into a "virtual input" seam on KeybindingsService, so touch existed as a special
+    // case in a service every screen shares. A view that only draws cannot grow that seam back.
+    //
+    // Dash defaults to a second finger anywhere on screen: it needs no on-screen button, so it costs no
+    // play area, and it cannot be missed the way a small button can.
+
+    /// <summary>
+    /// The device's own touchscreen: drag, finger-as-cursor, or an on-screen stick.
+    /// </summary>
+    public class TouchscreenDriver : IControlDriver
+    {
+        private int _moveFingerId = -1;
+        private float2 _stickOrigin;
+        private bool _hasStickOrigin;
+
+        private float _lastTapTime;
+        private float2 _lastTapPosition;
+
+        public ControlDevice Device => ControlDevice.Touchscreen;
+
+        public bool IsPresent => Touchscreen.current != null;
+
+        public void Dispose() { }
+
+        public void Reset()
+        {
+            _moveFingerId = -1;
+            _hasStickOrigin = false;
+            _lastTapTime = 0f;
+        }
+
+        public ControlSample Sample(in ControlContextData context)
+        {
+            var settings = context.Settings?.Touchscreen;
+            if (settings == null) return ControlSample.None;
+            if (Touchscreen.current == null) return ControlSample.None;
+
+            // EnhancedTouch is what makes per-finger tracking possible at all; without it a second
+            // finger is invisible and the dash gesture silently never fires. RootEntryPoint enables it.
+            if (!EnhancedTouchSupport.enabled) return ControlSample.None;
+
+            var touches = Touch.activeTouches;
+            var dash = ResolveDash(settings, touches, context);
+
+            return settings.Mode switch
+            {
+                TouchscreenControlMode.Absolute => SampleAbsolute(settings, touches, context, dash),
+                TouchscreenControlMode.Relative => SampleRelative(settings, touches, context, dash),
+                _ => SampleDirection(settings, touches, context, dash),
+            };
+        }
+
+        private ControlSample SampleAbsolute(TouchscreenControlsSettings settings,
+            IReadOnlyList<Touch> touches, in ControlContextData context, bool dash)
+        {
+            if (!TryGetMoveTouch(touches, out var touch)) return ControlSample.Idle(ControlMode.Absolute, dash);
+
+            // A finger that came down on a button belongs to that button - same rule the mouse follows,
+            // see ControlPointerGuard.
+            if (context.IsOverUi((float2)touch.screenPosition))
+                return ControlSample.Idle(ControlMode.Absolute, dash);
+
+            var normalized = ControlInputMath.ScreenToNormalized((float2)touch.screenPosition, context.Camera);
+            normalized += new float2(settings.FingerOffsetX, settings.FingerOffsetY);
+            normalized = CursorResolver.ApplyInvert(normalized, settings.InvertX, settings.InvertY);
+
+            return ControlSample.FromAbsolute(math.clamp(normalized, -1f, 1f), dash);
+        }
+
+        private ControlSample SampleRelative(TouchscreenControlsSettings settings,
+            IReadOnlyList<Touch> touches, in ControlContextData context, bool dash)
+        {
+            if (!TryGetMoveTouch(touches, out var touch)) return ControlSample.Idle(ControlMode.Relative, dash);
+
+            if (context.IsOverUi((float2)touch.screenPosition))
+                return ControlSample.Idle(ControlMode.Relative, dash);
+
+            var delta = ControlInputMath.PixelDeltaToNormalized((float2)touch.delta, context.Camera);
+            delta = CursorResolver.ApplyInvert(delta, settings.InvertX, settings.InvertY);
+
+            return ControlSample.FromDelta(delta, dash);
+        }
+
+        private ControlSample SampleDirection(TouchscreenControlsSettings settings,
+            IReadOnlyList<Touch> touches, in ControlContextData context, bool dash)
+        {
+            var aspect = CameraMath.GetRealAspect();
+            var stickRect = OnScreenLayout.GetRect(settings.JoystickAnchor, settings.JoystickSize,
+                settings.Handedness, aspect);
+
+            if (!TryGetStickTouch(touches, stickRect, settings, out var touch))
+            {
+                _hasStickOrigin = false;
+                return ControlSample.Idle(ControlMode.Direction, dash);
+            }
+
+            var position = ControlInputMath.ScreenToFraction((float2)touch.screenPosition);
+
+            if (!_hasStickOrigin)
+            {
+                _stickOrigin = settings.JoystickDynamicOrigin ? position : OnScreenLayout.Center(stickRect);
+                _hasStickOrigin = true;
+            }
+
+            // Travel is a pixel distance by design: a thumb moves the same physical distance whatever the
+            // screen's aspect is, so this one measurement stays in pixels rather than in fractions.
+            var screen = CameraMath.GetScreenRealSize();
+            var travelPixels = math.max(settings.JoystickTravel, math.EPSILON);
+            var offset = (position - _stickOrigin) * screen / travelPixels;
+
+            var direction = math.lengthsq(offset) > 1f ? math.normalize(offset) : offset;
+            direction = CursorResolver.ApplyDeadZone(direction, settings.DeadZone);
+            direction = CursorResolver.ApplyInvert(direction, settings.InvertX, settings.InvertY);
+
+            return ControlSample.FromDirection(direction, dash);
+        }
+
+        // The move finger is the FIRST one that is not on an on-screen control, and it is remembered by
+        // id: picking "touches[0]" instead would hand movement to whichever finger the OS happened to
+        // list first, so a dash tap in Relative mode would jerk the cursor to the second finger.
+        private bool TryGetMoveTouch(IReadOnlyList<Touch> touches, out Touch result)
+        {
+            result = default;
+
+            foreach (var touch in touches)
+            {
+                if (touch.finger == null) continue;
+                if (touch.finger.index != _moveFingerId) continue;
+                if (touch.phase is UnityEngine.InputSystem.TouchPhase.Ended
+                    or UnityEngine.InputSystem.TouchPhase.Canceled) break;
+
+                result = touch;
+                return true;
+            }
+
+            foreach (var touch in touches)
+            {
+                if (touch.finger == null) continue;
+                if (touch.phase is UnityEngine.InputSystem.TouchPhase.Ended
+                    or UnityEngine.InputSystem.TouchPhase.Canceled) continue;
+
+                _moveFingerId = touch.finger.index;
+                result = touch;
+                return true;
+            }
+
+            _moveFingerId = -1;
+            return false;
+        }
+
+        private bool TryGetStickTouch(IReadOnlyList<Touch> touches, Rect stickRect,
+            TouchscreenControlsSettings settings, out Touch result)
+        {
+            result = default;
+
+            foreach (var touch in touches)
+            {
+                if (touch.finger == null) continue;
+                if (touch.phase is UnityEngine.InputSystem.TouchPhase.Ended
+                    or UnityEngine.InputSystem.TouchPhase.Canceled) continue;
+
+                // A dynamic-origin stick accepts a touch anywhere on its own half of the screen, since
+                // the point of a dynamic origin is that a thumb does not have to find the widget.
+                var start = ControlInputMath.ScreenToFraction((float2)touch.startScreenPosition);
+                var accepted = settings.JoystickDynamicOrigin
+                    ? IsOnStickSide(start, settings)
+                    : OnScreenLayout.Contains(stickRect, start);
+
+                if (!accepted) continue;
+
+                result = touch;
+                return true;
+            }
+            return false;
+        }
+
+        private static bool IsOnStickSide(float2 startFraction, TouchscreenControlsSettings settings)
+        {
+            var anchor = OnScreenLayout.Mirror(settings.JoystickAnchor, settings.Handedness);
+            var horizontal = OnScreenLayout.HorizontalOf(anchor);
+
+            return horizontal switch
+            {
+                -1 => startFraction.x <= 0.5f,
+                1 => startFraction.x >= 0.5f,
+                _ => true,
+            };
+        }
+
+        private bool ResolveDash(TouchscreenControlsSettings settings, IReadOnlyList<Touch> touches,
+            in ControlContextData context)
+        {
+            var dash = false;
+
+            foreach (var touch in touches)
+            {
+                if (touch.finger == null) continue;
+                if (touch.phase != UnityEngine.InputSystem.TouchPhase.Began) continue;
+
+                var position = ControlInputMath.ScreenToFraction((float2)touch.screenPosition);
+
+                if (settings.DashOnSecondFinger && touches.Count > 1 && touch.finger.index != _moveFingerId)
+                    dash = true;
+
+                if (settings.DashOnDoubleTap && ConsumeDoubleTap(settings, position))
+                    dash = true;
+
+                // The dash button is only drawn in Direction mode - the other two modes have the whole
+                // screen free for gestures, so a button there would cover play area for nothing.
+                if (settings.Mode == TouchscreenControlMode.Direction && HitsDashButton(settings, position))
+                    dash = true;
+            }
+
+            return dash;
+        }
+
+        private bool ConsumeDoubleTap(TouchscreenControlsSettings settings, float2 position)
+        {
+            var now = Time.unscaledTime;
+
+            var inTime = now - _lastTapTime <= settings.DoubleTapTime;
+            var inPlace = math.length(position - _lastTapPosition) <= settings.TapMaxTravel;
+
+            if (inTime && inPlace)
+            {
+                _lastTapTime = 0f;
+                return true;
+            }
+
+            _lastTapTime = now;
+            _lastTapPosition = position;
+            return false;
+        }
+
+        private static bool HitsDashButton(TouchscreenControlsSettings settings, float2 position)
+        {
+            var rect = OnScreenLayout.GetRect(settings.DashButtonAnchor, settings.DashButtonSize,
+                settings.Handedness, CameraMath.GetRealAspect());
+
+            return OnScreenLayout.Contains(rect, position);
+        }
+    }
+}

@@ -57,6 +57,9 @@
     --size-slider-min-height: 60px;
     --size-slider-dragger: 36px;
     --size-slider-dragger-radius: 18px;
+    /* Half the dragger, negated - what centres it against the theme's own `top: 50%`. Keep the three in
+       step: radius is half the size, offset is minus half the size. */
+    --size-slider-dragger-offset: -18px;
     /* Only slider-progressbar1 reads these, and its only user is the editor toolbar's fixed-height
        transport bar - left at their original size deliberately, a taller tracker there is a
        different control, not a bigger one. */
@@ -943,12 +946,16 @@
 
 }
 
+/* The dragger is centred by the theme as `top: 50%` plus a negative margin-top of half its OWN height,
+   so overriding the height without the margin leaves it hanging half the difference too low - which is
+   what a bigger knob did here. The margin has to move with the size, hence the second variable. */
 .slider1 .unity-base-slider__dragger {
     transition-duration: var(--transition-duration);
     background-color: var(--color-foreground3);
     border-color: var(--color-field-border);
     width: var(--size-slider-dragger);
     height: var(--size-slider-dragger);
+    margin-top: var(--size-slider-dragger-offset);
     border-width: 2px;
     border-radius: var(--size-slider-dragger-radius);
 }

@@ -1,8 +1,8 @@
 ﻿using System.Collections.Generic;
 using BH.Core.Models;
 using BH.Core.Models.KeyStates;
-using BH.SDK.Models.Enum;
-using BH.SDK.Models.Enum.Values;
+using BH.SDK.Models.Enums;
+using BH.SDK.Models.Enums.Values;
 using BH.SDK.Models.Objects;
 using BH.SDK.Models.Primitives;
 using Unity.Collections;

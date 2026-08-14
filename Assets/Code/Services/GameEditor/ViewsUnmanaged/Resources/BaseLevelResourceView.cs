@@ -5,7 +5,7 @@ using System.Threading;
 using BH.GameEditor;
 using BH.GameEditor.Operations;
 using BH.GameEditor.Services;
-using BH.SDK.Models.Enum.Resources;
+using BH.SDK.Models.Enums.Resources;
 using BH.SDK.Models.Interfaces.Primitives;
 using BH.SDK.Models.Meta;
 using BH.SDK.Models.Primitives.Resources;

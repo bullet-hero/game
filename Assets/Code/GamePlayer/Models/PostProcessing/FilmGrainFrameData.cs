@@ -1,5 +1,5 @@
 ﻿using System.Runtime.CompilerServices;
-using BH.SDK.Models.Enum;
+using BH.SDK.Models.Enums;
 using Unity.Mathematics;
 
 namespace BH.GamePlayer.Models.PostProcessing

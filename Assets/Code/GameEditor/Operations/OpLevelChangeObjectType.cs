@@ -2,7 +2,7 @@ using System;
 using BH.Core;
 using BH.GameEditor.Base;
 using BH.SDK.Models;
-using BH.SDK.Models.Enum;
+using BH.SDK.Models.Enums;
 using BH.SDK.Models.Objects;
 using BH.SDK.Models.Primitives;
 

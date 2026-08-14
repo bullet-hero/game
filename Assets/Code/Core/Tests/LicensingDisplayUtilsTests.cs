@@ -1,5 +1,5 @@
 using BH.Core.Utils;
-using BH.SDK.Models.Enum.Meta;
+using BH.SDK.Models.Enums.Meta;
 using BH.SDK.Models.Values;
 using NUnit.Framework;
 

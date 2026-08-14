@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using BH.Core;
 using BH.Core.Services;
 using BH.Core.Utils;
-using BH.SDK.Models.Enum.Resources;
+using BH.SDK.Models.Enums.Resources;
 using BH.SDK.Models.Primitives.Resources;
 using BH.Services.GameEditor.Services;
 using BH.Services.GameEditor.Settings;

@@ -112,6 +112,26 @@ namespace BH.Shared.Extensions
             root.Query<ScrollView>().ForEach(view => view.ClearGroupTransform());
         }
 
+        // ScrollView is the hint's best-known source, not its only one: a control can set it on any
+        // element it builds in code, and a dropdown menu is exactly that - built fresh per open, out of
+        // elements no `.uxml` declares. Clearing only the ScrollViews inside one left its own containers
+        // grouped, so the menu kept the stencil path and kept drawing nothing. Every element in a menu
+        // is a handful, so the deep sweep costs nothing where it is used.
+
+        /// <summary> Clears the group-transform hint on every element in a subtree, whatever set it. </summary>
+        public static void ClearGroupTransformsDeep(this VisualElement root)
+        {
+            if (root == null) return;
+
+            root.usageHints &= ~UsageHints.GroupTransform;
+            if (root is ScrollView view) view.ClearGroupTransform();
+
+            // hierarchy.Children(), not Children(): the second one is the CONTENT view, so on a
+            // ScrollView it skips the viewport and the scrollers - the very elements a clip lives on.
+            foreach (var child in root.hierarchy.Children())
+                child.ClearGroupTransformsDeep();
+        }
+
         public static float GetProgress(this Scroller scroller)
             => math.unlerp(scroller.lowValue, scroller.highValue, scroller.value);
         

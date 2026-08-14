@@ -6,7 +6,7 @@ using BH.Core.Services.Loaders;
 using BH.Core.Services.Registries;
 using BH.Core.Utils;
 using BH.SDK.Models;
-using BH.SDK.Models.Enum.Resources;
+using BH.SDK.Models.Enums.Resources;
 using BH.SDK.Rules;
 using BH.Shared.Logging;
 using Cysharp.Threading.Tasks;

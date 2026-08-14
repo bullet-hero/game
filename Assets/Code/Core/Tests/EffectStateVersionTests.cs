@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using BH.Core.Models.Groups;
 using BH.Core.Models.States;
 using BH.Core.Services;
-using BH.SDK.Models.Enum.Values;
+using BH.SDK.Models.Enums.Values;
 using BH.SDK.Models.Primitives;
 using BH.SDK.Models.Values;
 using NUnit.Framework;
