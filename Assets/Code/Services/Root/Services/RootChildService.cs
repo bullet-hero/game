@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using BH.Services.Root.Utils;
 using BH.Services.Shared.Controls;
 using SimpleUITK;
 using UnityEngine.UIElements;
@@ -10,22 +11,22 @@ namespace BH.Services.Root.Services
 {
     public class RootChildService : IInitializable, IDisposable
     {
-        private readonly UIDocument _document;
+        private readonly ScreenPanel _panel;
         private readonly ViewManager _viewManager;
         private readonly ControlService _controls;
         private readonly IReadOnlyList<View> _views;
 
-        public RootChildService(UIDocument document,
+        public RootChildService(ScreenPanel panel,
             ViewManager viewManager, ControlService controls, IReadOnlyList<View> views)
         {
-            _document = document;
+            _panel = panel;
             _viewManager = viewManager;
             _controls = controls;
             _views = views;
         }
         public void Initialize()
         {
-            var root = _document != null ? _document.rootVisualElement : null;
+            var root = _panel?.Root;
 
             // The control core is handed the screen root from here because it needs to know what a
             // pointer is over, and this is the one place that knows which screen is up - every screen's
@@ -38,10 +39,10 @@ namespace BH.Services.Root.Services
         public void Dispose()
         {
             _viewManager.Clear();
-            _controls.ClearUiRoot(_document != null ? _document.rootVisualElement : null);
+            _controls.ClearUiRoot(_panel?.Root);
 
-            if (_document)
-                Object.Destroy(_document.gameObject);
+            if (_panel != null && _panel.Renderer)
+                Object.Destroy(_panel.Renderer.gameObject);
         }
     }
 }

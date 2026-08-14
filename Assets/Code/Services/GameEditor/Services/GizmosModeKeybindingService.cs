@@ -1,9 +1,9 @@
 using System;
 using BH.Services.GameEditor.Models;
 using BH.Services.GameEditor.Utils;
+using BH.Services.Root.Utils;
 using BH.Services.Shared;
 using UniRx;
-using UnityEngine.UIElements;
 using VContainer.Unity;
 
 namespace BH.Services.GameEditor.Services
@@ -20,16 +20,16 @@ namespace BH.Services.GameEditor.Services
     {
         private readonly KeybindingsService _keybindings;
         private readonly GizmosModeService _gizmosMode;
-        private readonly UIDocument _document;
+        private readonly ScreenPanel _panel;
 
         private readonly CompositeDisposable _disposables = new(7);
 
         public GizmosModeKeybindingService(KeybindingsService keybindings, GizmosModeService gizmosMode,
-            UIDocument document)
+            ScreenPanel panel)
         {
             _keybindings = keybindings;
             _gizmosMode = gizmosMode;
-            _document = document;
+            _panel = panel;
         }
 
         public void Initialize()
@@ -47,7 +47,7 @@ namespace BH.Services.GameEditor.Services
 
         private void TrySetMode(GizmosMode mode)
         {
-            if (UIFocusUtils.IsEditingText(_document.rootVisualElement)) return;
+            if (UIFocusUtils.IsEditingText(_panel.Root)) return;
             _gizmosMode.SetMode(mode);
         }
     }

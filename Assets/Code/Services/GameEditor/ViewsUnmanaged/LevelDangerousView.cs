@@ -2,6 +2,7 @@
 using BH.Core.Services;
 using BH.Services.GameEditor.Services;
 using BH.Services.GameEditor.Views;
+using BH.Services.Root.Utils;
 using BH.Services.Shared;
 using BH.Shared.Async;
 using BH.Shared.Extensions;
@@ -28,13 +29,13 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private readonly CompositeDisposable _disposables;
 
         public LevelDangerousView(ViewManager manager, EditorService editor,
-            UIDocument document, VisualElement root) : base(root)
+            ScreenPanel panel, VisualElement root) : base(root)
         {
             _deleteLevelOpen = root.Q<Button>("delete-level-open");
 
             _manager = manager;
             _editor = editor;
-            _confirmWindow = document.rootVisualElement.Q<VisualElement>("delete-level-window");
+            _confirmWindow = panel.Root.Q<VisualElement>("delete-level-window");
             _deleteLevelConfirm = _confirmWindow.Q<Button>("delete-level-confirm");
             _deleteLevelCancel = _confirmWindow.Q<Button>("delete-level-cancel");
 

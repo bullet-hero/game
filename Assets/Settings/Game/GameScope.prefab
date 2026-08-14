@@ -46,16 +46,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Services.Game.GameScope
   parentReference:
     TypeName: 
-  autoRun: 1
+  autoRun: 0
   autoInjectGameObjects: []
   _rootAsset: {fileID: 9197481963319205126, guid: b43164506bf6311498ec2af7991de791, type: 3}
   _panelSettings: {fileID: 11400000, guid: 3be19a23238770e4aa403dc581adb9fd, type: 2}
-  _playData:
-    play: 1
-    timeCounter: 0
-    speedModifier: 1
-    frameCounter: 0
-    initialized: 0
   _gameSettings: {fileID: 11400000, guid: ea97428a0b92d51438f1f1db7df9e974, type: 2}
-  _avatarSettings: {fileID: 11400000, guid: a99680e39bf6ce14ba4acac4f47337cb, type: 2}
-  _stateSettings: {fileID: 11400000, guid: 35ca46ac39500084c8c0816a30ce36ef, type: 2}

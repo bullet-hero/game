@@ -12,9 +12,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 701381bc60bf7ee45a36f07968ce2f7e, type: 3}
   m_Name: OverlayUICompositeFeature
   m_EditorClassIdentifier: Shared::BH.Shared.Rendering.OverlayUICompositeFeature
-  m_Active: 1
+  m_Active: 0
   _compositeShader: {fileID: 4800000, guid: 474e13fedd3b24b4084b13436298276a, type: 3}
   _premultipliedAlpha: 1
+  _flip: 0
 --- !u!114 &-1937588041989464331
 MonoBehaviour:
   m_ObjectHideFlags: 1

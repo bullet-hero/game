@@ -47,8 +47,16 @@ namespace BH.Services.Root.Services
     /// </summary>
     public class OverlayUIPanelService : IInitializable, ITickable, IDisposable
     {
+        // TEMPORARY SWITCH, and the question it answers is whether this whole service is still needed.
+        // `PanelRenderer` (which replaced `UIDocument`) renders the panel natively instead of through the
+        // hidden companion components `UIDocument` needed - and that is exactly the layer both failures
+        // lived in. If a plain screen-space overlay panel now clips correctly AND survives Bloom, then the
+        // texture, the composite pass and its shader all go away. Set to false to find out.
+        public static bool RenderToTexture = true;
+
         private readonly PanelSettings _panelSettings;
 
+        private bool _applied;
         private RenderTexture _texture;
         private bool _clearColorBefore;
         private Color _clearColorValueBefore;
@@ -57,7 +65,8 @@ namespace BH.Services.Root.Services
 
         public void Initialize()
         {
-            if (_panelSettings == null) return;
+            if (_panelSettings == null || !RenderToTexture) return;
+            _applied = true;
 
             _clearColorBefore = _panelSettings.clearColor;
             _clearColorValueBefore = _panelSettings.colorClearValue;
@@ -82,6 +91,8 @@ namespace BH.Services.Root.Services
 
         public void Dispose()
         {
+            if (!_applied) return;
+
             if (_panelSettings != null)
             {
                 _panelSettings.targetTexture = null;
@@ -90,7 +101,7 @@ namespace BH.Services.Root.Services
                 _panelSettings.colorClearValue = _clearColorValueBefore;
             }
 
-            OverlayUITarget.Current = null;
+            OverlayUICompositeFeature.Current = null;
             Release();
         }
 
@@ -116,7 +127,7 @@ namespace BH.Services.Root.Services
             _texture.Create();
 
             _panelSettings.targetTexture = _texture;
-            OverlayUITarget.Current = _texture;
+            OverlayUICompositeFeature.Current = _texture;
         }
 
         private void Release()

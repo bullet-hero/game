@@ -8,11 +8,11 @@ using BH.GameEditor.Services;
 using BH.Services.GameEditor.Models;
 using BH.Services.GameEditor.Timelines;
 using BH.Services.GameEditor.Utils;
+using BH.Services.Root.Utils;
 using BH.Services.Shared;
 using UniRx;
 using Unity.Collections;
 using UnityEngine.InputSystem;
-using UnityEngine.UIElements;
 using VContainer.Unity;
 
 namespace BH.Services.GameEditor.Services
@@ -46,7 +46,7 @@ namespace BH.Services.GameEditor.Services
         private readonly GameData _gameData;
         private readonly LevelEditor _editor;
         private readonly OperationPool _operationPool;
-        private readonly UIDocument _document;
+        private readonly ScreenPanel _panel;
         private readonly PrefabModeService _prefabModeService;
         private readonly PrefabTimelineView _prefabTimeline;
 
@@ -54,7 +54,7 @@ namespace BH.Services.GameEditor.Services
 
         public DeleteSelectionService(KeybindingsService keybindings, KeySelectionService keySelection,
             SelectionService objectSelection, AudioSelectionService audioSelection, GameData gameData,
-            LevelEditor editor, OperationPool operationPool, UIDocument document,
+            LevelEditor editor, OperationPool operationPool, ScreenPanel panel,
             PrefabModeService prefabModeService, PrefabTimelineView prefabTimeline)
         {
             _keybindings = keybindings;
@@ -64,7 +64,7 @@ namespace BH.Services.GameEditor.Services
             _gameData = gameData;
             _editor = editor;
             _operationPool = operationPool;
-            _document = document;
+            _panel = panel;
             _prefabModeService = prefabModeService;
             _prefabTimeline = prefabTimeline;
         }
@@ -83,7 +83,7 @@ namespace BH.Services.GameEditor.Services
             // Delete is a raw InputSystem action, not routed through UI Toolkit focus - without
             // this guard, deleting a character while renaming an object/editing a frame field also
             // deletes the selected object/keyframe underneath the field.
-            if (UIFocusUtils.IsEditingText(_document.rootVisualElement)) return;
+            if (UIFocusUtils.IsEditingText(_panel.Root)) return;
 
             if (TryDeleteSelectedKeyframes()) return;
             if (TryDeletePrefabHighlightedObject()) return;

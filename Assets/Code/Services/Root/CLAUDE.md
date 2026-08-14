@@ -37,7 +37,7 @@ empty keyframe collections are valid data, etc.) — this file only adds folder-
   mirrors this in reverse (`RootEnabled = false`, `PlayerService.DisposeGame()`).
 - `Utils/RootChildLifetimeScope.cs` — the abstract base every screen scope (`MenuScope`,
   `GameScope`, `EditorScope` in their own `Services.*` assemblies) derives from. Builds a
-  `UIDocument` GameObject from the scope's own `VisualTreeAsset`/`PanelSettings`, registers
+  `PanelRenderer` GameObject from the scope's own `VisualTreeAsset`/`PanelSettings`, registers
   `RootChildService`, then hands off to the subclass's `ConfigureChild(builder, document)`. This is
   the file to read to understand how a screen's UI root gets created — it's not visible from inside
   any individual screen's own `*Scope.cs`.
@@ -61,7 +61,7 @@ empty keyframe collections are valid data, etc.) — this file only adds folder-
 - `Services/RootChildService.cs` — `IInitializable`/`IDisposable` companion `RootChildLifetimeScope`
   always registers: on `Initialize`, hands the document root to `ControlService` (the one place that
   knows which screen is up), then registers every `View` in the child scope's container with
-  `ViewManager`; on `Dispose`, clears the `ViewManager` and destroys the `UIDocument` GameObject.
+  `ViewManager`; on `Dispose`, clears the `ViewManager` and destroys the `PanelRenderer` GameObject.
   This is what makes tearing down a screen (e.g. `ScopeManager.Unload()`) clean up its whole UI tree
   without each screen having to do it manually.
 

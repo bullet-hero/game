@@ -7,7 +7,6 @@ using BH.Services.Root.Views.Controls;
 using BH.Services.Shared;
 using BH.Services.Shared.Utils;
 using UnityEngine;
-using UnityEngine.UIElements;
 using VContainer;
 
 namespace BH.Services.Game
@@ -16,7 +15,7 @@ namespace BH.Services.Game
     {
         [SerializeField] private GameSettings _gameSettings;
 
-        protected override void ConfigureChild(IContainerBuilder builder, UIDocument document)
+        protected override void ConfigureChild(IContainerBuilder builder, ScreenPanel panel)
         {
             builder.RegisterInstance(_gameSettings).AsSelf();
 
@@ -27,14 +26,14 @@ namespace BH.Services.Game
             
             builder.Register<GameAvatarService>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
             
-            ConfigureUI(builder, document);
+            ConfigureUI(builder, panel);
             
             builder.Register<GameEntryPoint>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
         }
 
-        private static void ConfigureUI(IContainerBuilder builder, UIDocument document)
+        private static void ConfigureUI(IContainerBuilder builder, ScreenPanel panel)
         {
-            var root = document.rootVisualElement;
+            var root = panel.Root;
             // Unmanaged: GameView adopts it, so it gets an initialize/dispose lifecycle without entering
             // the ViewManager's own show/hide stack - it is an overlay, never a screen.
             builder.RegisterViewUnmanaged<OnScreenControlsView>(root, "onscreen-controls");

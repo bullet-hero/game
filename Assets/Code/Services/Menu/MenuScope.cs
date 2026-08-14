@@ -6,7 +6,6 @@ using BH.Services.Root.Views.Controls;
 using BH.Services.Shared;
 using BH.Services.Shared.Utils;
 using UnityEngine;
-using UnityEngine.UIElements;
 using VContainer;
 
 namespace BH.Services.Menu
@@ -16,7 +15,7 @@ namespace BH.Services.Menu
         [SerializeField] private BackgroundShapesService.Settings _backgroundSettings;
         [SerializeField] private MenuSettings _menuSettings;
         
-        protected override void ConfigureChild(IContainerBuilder builder, UIDocument document)
+        protected override void ConfigureChild(IContainerBuilder builder, ScreenPanel panel)
         {
             builder.RegisterInstance(_backgroundSettings);
             builder.RegisterInstance(_menuSettings);
@@ -24,15 +23,15 @@ namespace BH.Services.Menu
             builder.Register<KeybindingsService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<BackgroundShapesService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             
-            ConfigureUI(builder, document);
+            ConfigureUI(builder, panel);
 
             builder.Register<MenuCameraService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<MenuEntryPoint>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
         }
 
-        private static void ConfigureUI(IContainerBuilder builder, UIDocument document)
+        private static void ConfigureUI(IContainerBuilder builder, ScreenPanel panel)
         {
-            var root = document.rootVisualElement;
+            var root = panel.Root;
             builder.RegisterView<StartMenuView>(root, "start-menu-screen");
             builder.RegisterView<ExitGameView>(root, "exit-game-view");
             // The Controls tab's panels: each is its own .uxml and its own unmanaged view, adopted by

@@ -46,12 +46,14 @@ namespace BH.Shared.Rendering
     // texture, and its lifetime.
 
     /// <summary>
-    /// Composites <see cref="OverlayUITarget.Current"/> - the UI Toolkit panel's render texture - over
+    /// Composites <see cref="Current"/> - the UI Toolkit panel's render texture - over
     /// the camera target after everything else, post-processing included. See the note above for why the
     /// UI is rendered into a texture rather than as a screen-space overlay.
     /// </summary>
     public class OverlayUICompositeFeature : ScriptableRendererFeature
     {
+        public static RenderTexture Current { get; set; }
+        
         /// <summary> Whether the panel texture is sampled upside down - see <see cref="FlipMode"/>. </summary>
         public enum FlipMode
         {
@@ -85,10 +87,9 @@ namespace BH.Shared.Rendering
 
         public override void AddRenderPasses(ScriptableRenderer renderer, ref RenderingData renderingData)
         {
-            var source = OverlayUITarget.Current;
-            if (_material == null || source == null) return;
+            if (_material == null || Current == null) return;
 
-            _pass.Setup(_material, source, _premultipliedAlpha ? 0 : 1, ResolveFlip());
+            _pass.Setup(_material, Current, _premultipliedAlpha ? 0 : 1, ResolveFlip());
             renderer.EnqueuePass(_pass);
         }
 

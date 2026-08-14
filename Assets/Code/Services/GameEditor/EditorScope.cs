@@ -30,7 +30,7 @@ namespace BH.Services.GameEditor
         [SerializeField] private CameraDragViewportSettings _cameraDragViewportSettings;
         [SerializeField] private GameSettings _gameSettings;
 
-        protected override void ConfigureChild(IContainerBuilder builder, UIDocument document)
+        protected override void ConfigureChild(IContainerBuilder builder, ScreenPanel panel)
         {
             builder.RegisterInstance(_editorSettings);
             builder.RegisterInstance(_levelEditorSettings);
@@ -43,7 +43,7 @@ namespace BH.Services.GameEditor
             builder.Register<OperationBuffer>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<LevelEditor>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             
-            ConfigureUI(builder, document);
+            ConfigureUI(builder, panel);
             
             builder.Register<EditorCameraService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<MarchingLinesPool>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
@@ -77,9 +77,9 @@ namespace BH.Services.GameEditor
             builder.Register<EditorEntryPoint>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
         }
 
-        private static void ConfigureUI(IContainerBuilder builder, UIDocument document)
+        private static void ConfigureUI(IContainerBuilder builder, ScreenPanel panel)
         {
-            var root = document.rootVisualElement;
+            var root = panel.Root;
 
             // Disables UI Toolkit's built-in arrow-key/Tab/gamepad focus-ring navigation across
             // the whole editor UI - see UIFocusUtils.DisableFocusNavigation.
