@@ -239,6 +239,7 @@
                             <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(74585495564288)"/>
                         </Bindings>
                     </ui:FloatField>
+                    <ui:Toggle label="Multi Select Requires Hold" name="game-editor-multi-select-requires-hold" value="true" tooltip="On: multi-selection only applies while Ctrl is held, so a plain click replaces the selection. Off: once multi-select mode is on, every click adds to it." class="toggle1"/>
                 </ui:ScrollView>
                 <Bindings>
                     <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(81537822879744)"/>

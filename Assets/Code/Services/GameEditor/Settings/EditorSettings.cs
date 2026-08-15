@@ -30,19 +30,11 @@ namespace BH.Services.GameEditor.Settings
         /// <summary> Panel-space travel that turns a hold into a drag and cancels it. </summary>
         public float LongPressMoveThreshold => _longPressMoveThreshold;
 
-        // On by default because a mode that silently outlives the gesture that started it is the
-        // usual complaint about sticky multi-selection: the author Ctrl-clicks three objects, lets
-        // go, clicks a fourth somewhere else and loses the three. Gated on Ctrl, releasing it
-        // downgrades to a plain Select WITHOUT dropping what was already picked - only the next
-        // plain click replaces.
-        //
-        // A mode entered by LONG PRESS ignores this, and has to: a finger has no modifier to hold,
-        // so gating it there would make the touch entry point reach a mode that never applies.
-        [FormerlySerializedAs("_multiSelectRequiresShift")]
-        [FormerlySerializedAs("_multiSelectRequiresCtrl")]
-        [SerializeField] private bool _multiSelectRequiresHold = true;
-        /// <summary> Whether multi-selection applies only while Ctrl is held down. </summary>
-        public bool MultiSelectRequiresHold => _multiSelectRequiresHold;
+        // "Does multi-selection need the modifier held" used to live here, as a designer-facing
+        // SerializeField. It is a preference of the person editing, not tuning of the editor, so it
+        // moved to UserSettings (BH.SDK's GameEditorSettings.MultiSelectRequiresHold) where the
+        // author can actually find and change it - Settings > Game Editor. Nothing reads it off this
+        // asset any more; don't reintroduce a second copy here.
 
         [SerializeField] private VisualTreeAsset _levelPreviewTemplate;
         public VisualTreeAsset LevelPreviewTemplate => _levelPreviewTemplate;

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using BH.SDK.Models.Interfaces;
 using BH.SDK.Models.Objects;
 using BH.SDK.Models.Primitives;
@@ -41,6 +42,60 @@ namespace BH.Core.Utils
             }
 
             return layer;
+        }
+
+        // Lives here rather than on CreateObjectOperation (its original home, still its thinnest
+        // caller) because a paste needs the same answer and cannot reach a protected static on an
+        // operation base. Collision must be checked on the EFFECTIVE layer: two objects under
+        // different parents can share the same local Layer without colliding, and can also collide
+        // despite different local ones.
+
+        /// <summary> Smallest LOCAL layer at or above <paramref name="startLayer"/> (relative to
+        /// <paramref name="parentId"/>) whose effective layer no object in scope already occupies. </summary>
+        public static int FindFirstFreeLayer(IObjectScope scope, int startLayer, ObjectId parentId)
+        {
+            var usedGlobalLayers = new HashSet<int>();
+            foreach (var obj in scope.Objects.Values)
+                usedGlobalLayers.Add(GetGlobalLayer(obj, scope));
+
+            var parentGlobalLayer = GetGlobalLayer(parentId, scope);
+            var globalLayer = parentGlobalLayer + startLayer;
+            while (usedGlobalLayers.Contains(globalLayer)) globalLayer++;
+            return globalLayer - parentGlobalLayer;
+        }
+
+        // The multi-object counterpart of FindFirstFreeLayer, and deliberately not a loop over it:
+        // pasting N objects one at a time would let each one settle into the nearest hole, which
+        // collapses the spacing the author gave them. One shared offset moves the whole set and
+        // keeps their relative order AND their gaps, exactly like the paste's single frame offset
+        // does for time. Bounded by MaxLayer, since a level dense enough to have no room at all
+        // must land somewhere rather than spin.
+
+        /// <summary> Smallest offset that puts every one of <paramref name="localLayers"/> (relative to
+        /// <paramref name="parentId"/>) on an effective layer no object in scope occupies. </summary>
+        public static int FindFreeLayerOffset(IObjectScope scope, IReadOnlyCollection<int> localLayers, ObjectId parentId)
+        {
+            if (localLayers.Count == 0) return 0;
+
+            var usedGlobalLayers = new HashSet<int>();
+            foreach (var obj in scope.Objects.Values)
+                usedGlobalLayers.Add(GetGlobalLayer(obj, scope));
+
+            var parentGlobalLayer = GetGlobalLayer(parentId, scope);
+
+            for (var offset = 0; offset <= ValueRules.MaxLayer; offset++)
+            {
+                var free = true;
+                foreach (var localLayer in localLayers)
+                {
+                    if (!usedGlobalLayers.Contains(parentGlobalLayer + localLayer + offset)) continue;
+                    free = false;
+                    break;
+                }
+                if (free) return offset;
+            }
+
+            return 0;
         }
 
         // The runtime twin of the two overloads above, walking LevelState's native maps instead of a

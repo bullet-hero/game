@@ -64,6 +64,7 @@ namespace BH.Services.Shared.Utils
         public readonly IntegerField GameEditor_MaxAutosaveFiles;
         public readonly FloatField GameEditor_CameraMinSize;
         public readonly FloatField GameEditor_CameraMaxSize;
+        public readonly Toggle GameEditor_MultiSelectRequiresHold;
         
         private readonly CompositeDisposable _disposables = new();
 
@@ -120,6 +121,7 @@ namespace BH.Services.Shared.Utils
             GameEditor_MaxAutosaveFiles = root.Q<IntegerField>("game-editor-max-autosave-files");
             GameEditor_CameraMinSize = root.Q<FloatField>("game-editor-camera-min-size");
             GameEditor_CameraMaxSize = root.Q<FloatField>("game-editor-camera-max-size");
+            GameEditor_MultiSelectRequiresHold = root.Q<Toggle>("game-editor-multi-select-requires-hold");
         }
 
         public void Register()
@@ -169,6 +171,7 @@ namespace BH.Services.Shared.Utils
             GameEditor_MaxAutosaveFiles.SubscribeCallbackValue(GameEditor_MaxAutosaveFiles_Changed).AddTo(_disposables);
             GameEditor_CameraMinSize.SubscribeCallbackValue(GameEditor_CameraMinSize_Changed).AddTo(_disposables);
             GameEditor_CameraMaxSize.SubscribeCallbackValue(GameEditor_CameraMaxSize_Changed).AddTo(_disposables);
+            GameEditor_MultiSelectRequiresHold.SubscribeCallbackValue(GameEditor_MultiSelectRequiresHold_Changed).AddTo(_disposables);
         }
         public void Unregister()
         {
@@ -278,6 +281,8 @@ namespace BH.Services.Shared.Utils
             { _gameData.Settings.GameEditor.CameraMinSize = e.newValue; _onAnyChanged.OnNext(Unit.Default); }
         private void GameEditor_CameraMaxSize_Changed(ChangeEvent<float> e)
             { _gameData.Settings.GameEditor.CameraMaxSize = e.newValue; _onAnyChanged.OnNext(Unit.Default); }
+        private void GameEditor_MultiSelectRequiresHold_Changed(ChangeEvent<bool> e)
+            { _gameData.Settings.GameEditor.MultiSelectRequiresHold = e.newValue; _onAnyChanged.OnNext(Unit.Default); }
 
         
         public void Push()
@@ -327,6 +332,7 @@ namespace BH.Services.Shared.Utils
             GameEditor_MaxAutosaveFiles.value = _gameData.Settings.GameEditor.MaxAutosaveFiles;
             GameEditor_CameraMinSize.value = _gameData.Settings.GameEditor.CameraMinSize;
             GameEditor_CameraMaxSize.value = _gameData.Settings.GameEditor.CameraMaxSize;
+            GameEditor_MultiSelectRequiresHold.value = _gameData.Settings.GameEditor.MultiSelectRequiresHold;
         }
         public void Pull()
         {
@@ -375,6 +381,7 @@ namespace BH.Services.Shared.Utils
             _gameData.Settings.GameEditor.MaxAutosaveFiles = GameEditor_MaxAutosaveFiles.value;
             _gameData.Settings.GameEditor.CameraMinSize = GameEditor_CameraMinSize.value;
             _gameData.Settings.GameEditor.CameraMaxSize = GameEditor_CameraMaxSize.value;
+            _gameData.Settings.GameEditor.MultiSelectRequiresHold = GameEditor_MultiSelectRequiresHold.value;
         }
     }
 }

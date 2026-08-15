@@ -61,6 +61,7 @@ namespace BH.Services.GameEditor
             builder.Register<GizmosModeKeybindingService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<AudioSelectionService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<DeleteSelectionService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
+            builder.Register<ClipboardService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<ObjectSearchService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<FrameSpanContextService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<LevelResourcesService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
@@ -118,6 +119,7 @@ namespace BH.Services.GameEditor
             builder.RegisterViewUnmanaged<GradientEditorView>(root, "gradient-editor-view");
             builder.RegisterViewUnmanaged<StringLocalizedEditorView>(root, "string-localized-editor-container");
             builder.RegisterViewUnmanaged<GeneratorsView>(root, "generators-view");
+            builder.RegisterViewUnmanaged<ClipboardView>(root, "clipboard-view");
             builder.RegisterViewUnmanaged<DangerousActionView>(root, "dangerous-action-view");
 
             builder.RegisterView<EditorSettingsView>(root, "editor-settings-screen");

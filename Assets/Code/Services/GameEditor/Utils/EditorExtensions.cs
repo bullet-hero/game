@@ -133,6 +133,34 @@ namespace BH.Services.GameEditor.Utils
             selection.Select(newSelection);
             operation.SelectionSnapshotAfter = new[] { newSelection };
         }
+        // The N-object form, for an operation that inserts a whole set at once (a paste). Selecting
+        // what was just pasted is exactly the "genuine consequence of the operation itself" case the
+        // single-object overload above documents, so it folds into the same undo step.
+        //
+        // What to select is a CALLBACK, not a list: a paste mints its ids inside its own first Redo,
+        // so nothing can name them until Execute has returned. Taking a list would mean either
+        // reading it before it is filled or running the operation before the helper it is passed to.
+        public static void ExecuteAndSelect(this LevelEditor editor, LevelEditorOperation operation, GameData gameData,
+            SelectionService selection, Func<IReadOnlyList<ObjectId>> resolveNewSelection)
+        {
+            var before = SnapshotObjectSelection(selection);
+            editor.Execute(operation, gameData); // clears both snapshot fields first - see its own comment
+
+            var newSelection = resolveNewSelection();
+            if (newSelection == null || newSelection.Count == 0) return;
+
+            operation.SelectionSnapshotBefore = before;
+            selection.DeselectAll();
+
+            var after = new ObjectId[newSelection.Count];
+            for (var i = 0; i < newSelection.Count; i++)
+            {
+                selection.Select(newSelection[i]);
+                after[i] = newSelection[i];
+            }
+            operation.SelectionSnapshotAfter = after;
+        }
+
         public static void ExecuteAndSelectKey(this LevelEditor editor, LevelEditorOperation operation, GameData gameData,
             KeySelectionService keySelection, KeyId newSelection)
         {

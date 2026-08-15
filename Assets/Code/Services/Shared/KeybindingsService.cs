@@ -22,6 +22,15 @@ namespace BH.Services.Shared
         public readonly InputAction ControlAction = InputSystem.actions.FindAction("Control");
         public readonly InputAction DeleteAction = InputSystem.actions.FindAction("Delete");
 
+        // The only three actions in the asset bound through a OneModifier composite: everything else
+        // here is a bare key, and Ctrl is a Button of its own that callers poll (MultiSelectModeService,
+        // BaseTimelineView's wheel). That shape is right where the modifier REFINES a gesture already
+        // happening; a copy shortcut has no gesture without it, so the composite does the filtering
+        // and the handler never sees a bare C/V/D.
+        public readonly InputAction CopyAction = InputSystem.actions.FindAction("Copy");
+        public readonly InputAction PasteAction = InputSystem.actions.FindAction("Paste");
+        public readonly InputAction DuplicateAction = InputSystem.actions.FindAction("Duplicate");
+
         public readonly InputAction CancelAction = InputSystem.actions.FindAction("Cancel");
 
         public readonly InputAction Digit1Action = InputSystem.actions.FindAction("1");
@@ -57,6 +66,9 @@ namespace BH.Services.Shared
         public IDisposable SubscribeShift(Handler handler) => SubscribeImpl(ShiftAction, handler);
         public IDisposable SubscribeControl(Handler handler) => SubscribeImpl(ControlAction, handler);
         public IDisposable SubscribeDelete(Handler handler) => SubscribeImpl(DeleteAction, handler);
+        public IDisposable SubscribeCopy(Handler handler) => SubscribeImpl(CopyAction, handler);
+        public IDisposable SubscribePaste(Handler handler) => SubscribeImpl(PasteAction, handler);
+        public IDisposable SubscribeDuplicate(Handler handler) => SubscribeImpl(DuplicateAction, handler);
         
         public IDisposable SubscribeCancel(Handler handler) => SubscribeImpl(CancelAction, handler);
 

@@ -217,6 +217,16 @@ custom state bookkeeping the bases don't model:
   exactly the path it has always been on.
 - `OpLevelDeleteObject`, `OpLevelChangeObjectType` — whole-object remove/replace via
   `StateBuilder.AddObject`/`RemoveObject`.
+- `OpLevelPasteObjects` / `Operations/Audio/OpLevelPasteAudioTrack` — the clipboard's insert half.
+  Deliberately not `CreateObjectOperation`/`OpLevelCreateAudioTrack` subclasses: those BUILD their
+  object and have no way to take one that already exists, and a pasted subtree's internal parent
+  links only become valid once every id in it has been minted, which is one step by construction.
+  Both follow `CreateObjectOperation`'s "mint once, replay forever" cache (`OperationValueCached`),
+  so a redo-after-undo re-inserts the same instances rather than a second copy. The object one
+  delegates the copy/remap/shift arithmetic to `Core`'s `ObjectSubtreeUtils` (`Collect` on the copy
+  side, `Materialize` here) and re-runs `PrefabMaterializer.MaterializePlacement` for any copied
+  `PrefabObject`, whose `ObjectIds` arrive deliberately empty. Neither implements
+  `IObjectTargetedOperation` — a paste has no one target, same as `OpGroup`.
 - `OpLevelObjectColliderId` / `OpLevelObjectShapeId` — one pair, one shape per question: what the
   object is HIT as, what it is DRAWN as. Both need a `levelState.ShapeInstances` map updated in
   lockstep with the model field (`Colliders` / `Shapes`), and `EditObjectOperation` has no hook for a
@@ -409,6 +419,10 @@ custom state bookkeeping the bases don't model:
   since the pool only null-checks them.
 - `Tests/MixedValueTests.cs` — `TryGetCommon`/`AllEqual`/`Mask`, including the case the mask exists
   for: a shared X beside a differing Y.
+- `Tests/OpLevelPasteObjectsTests.cs` — the paste's model half, driven against a `Prefab` as
+  `TargetScope` so the `LevelState` writes are skipped and no native collections are needed:
+  fresh ids, internal parent remap, root-only frame alignment, an Undo that removes exactly what it
+  added, and the one that the cache exists for — redo-after-undo reusing the same `ObjectId`s.
 - `Tests/CreateObjectOperationTests.cs` — `CreateObjectOperation`'s `FindFirstFreeLayer`, through a
   minimal `TestOp`/`TestScope` pair: an occupied layer under the same parent pushes the new object
   apart, two different parents can reuse the same *local* layer without colliding, and two different

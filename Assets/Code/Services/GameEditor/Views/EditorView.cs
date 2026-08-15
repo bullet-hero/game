@@ -29,7 +29,6 @@ using BH.Shared.Utils;
 using SimpleUITK;
 using UniRx;
 using Unity.Collections;
-using Unity.Mathematics;
 using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
 using VContainer.Unity;
@@ -57,6 +56,8 @@ namespace BH.Services.GameEditor.Views
         private readonly EditorPanelsService _panels;
         private readonly PrefabModeService _prefabModeService;
         private readonly ControlService _controls;
+        private readonly ClipboardService _clipboard;
+        private readonly ClipboardView _clipboardView;
 
         private readonly Button _settingsLevel;
         private readonly Button _settingsEditor;
@@ -67,6 +68,8 @@ namespace BH.Services.GameEditor.Views
         private readonly Button _save;
         private readonly Button _copy;
         private readonly Button _paste;
+        private readonly Button _duplicate;
+        private readonly Button _clipboardOpen;
         private readonly Button _camera;
         private readonly Button _mute;
         private readonly Button _minimizePanels;
@@ -145,8 +148,11 @@ namespace BH.Services.GameEditor.Views
             EditorPostProcessingService editorPostProcessing, EditorPanelsService panels,
             PrefabModeService prefabModeService, ControlService controls,
             AudioSelectionService audioSelection, MultiSelectModeService multiSelectMode,
+            ClipboardService clipboard, ClipboardView clipboardView,
             VisualElement root) : base(root)
         {
+            _clipboard = clipboard;
+            _clipboardView = clipboardView;
             _controls = controls;
             _gameData = gameData;
             _playerService = playerService;
@@ -180,6 +186,8 @@ namespace BH.Services.GameEditor.Views
             _save = root.Q<Button>("save");
             _copy = root.Q<Button>("copy");
             _paste = root.Q<Button>("paste");
+            _duplicate = root.Q<Button>("duplicate");
+            _clipboardOpen = root.Q<Button>("clipboard-open");
             _camera = root.Q<Button>("camera");
             _mute = root.Q<Button>("editor-mute");
             _minimizePanels = root.Q<Button>("editor-minimize-panels");
@@ -250,6 +258,7 @@ namespace BH.Services.GameEditor.Views
             AddChild(gradientEditorView);
             AddChild(stringLocalizedEditorView);
             AddChild(generatorsView);
+            AddChild(clipboardView);
 
             _disposables = new CompositeDisposable(32);
         }
@@ -267,6 +276,8 @@ namespace BH.Services.GameEditor.Views
             _save.SubscribeCallback<ClickEvent>(OnSaveClicked).AddTo(_disposables);
             _copy.SubscribeCallback<ClickEvent>(OnCopyClicked).AddTo(_disposables);
             _paste.SubscribeCallback<ClickEvent>(OnPasteClicked).AddTo(_disposables);
+            _duplicate.SubscribeCallback<ClickEvent>(OnDuplicateClicked).AddTo(_disposables);
+            _clipboardOpen.SubscribeCallback<ClickEvent>(OnClipboardOpenClicked).AddTo(_disposables);
             _camera.SubscribeCallback<ClickEvent>(OnCameraClicked).AddTo(_disposables);
             _search.SubscribeCallback<ClickEvent>(OnSearchClicked).AddTo(_disposables);
 
@@ -383,6 +394,9 @@ namespace BH.Services.GameEditor.Views
             // Outside the ValidLevel guard on purpose: the modifier can be released with no level
             // loaded, and the status must not be left reading "Multi select" after that.
             RefreshMultiSelectStatus();
+            // Polled for the same reason, plus one of its own: what Copy/Paste can do changes with
+            // the active bottom tab, which nothing pushes an event for.
+            RefreshClipboardStatus();
 
             if (!_gameData.ValidLevel) return;
             _playButton.Value.Value = _playData.playLevel;
@@ -454,13 +468,31 @@ namespace BH.Services.GameEditor.Views
             _operationBuffer.ResetDirty();
         }
 
-        private void OnCopyClicked(ClickEvent evt)
+        private void OnCopyClicked(ClickEvent evt) => _clipboard.Copy();
+        private void OnPasteClicked(ClickEvent evt) => _clipboard.Paste();
+        private void OnDuplicateClicked(ClickEvent evt) => _clipboard.Duplicate();
+        private void OnClipboardOpenClicked(ClickEvent evt) => _clipboardView.Open();
+
+        // Same shape as RefreshMultiSelectStatus, and for the same reason: this is polled as well as
+        // pushed (the answer changes with the active TAB, not only with the selection), and a
+        // per-frame write into UI Toolkit is layout plus text shaping even when nothing moved.
+        private void RefreshClipboardStatus()
         {
-            _logger.Debug($"TODO Copy");
-        }
-        private void OnPasteClicked(ClickEvent evt)
-        {
-            _logger.Debug($"TODO Paste");
+            var canCopy = _clipboard.CanCopy;
+            var canPaste = _clipboard.CanPaste;
+            // Nullable so the very first pass always writes - a plain bool starts at false, which is
+            // also the correct answer on an empty selection, and the buttons would keep whatever
+            // enabled state the UXML happened to give them.
+            if (_shownCanCopy == canCopy && _shownCanPaste == canPaste) return;
+
+            _shownCanCopy = canCopy;
+            _shownCanPaste = canPaste;
+
+            // Duplicate is Copy+Paste in one step against a fresh snapshot, so it is available under
+            // exactly Copy's condition - never Paste's, which asks about the buffer instead.
+            _copy.SetEnabled(canCopy);
+            _duplicate.SetEnabled(canCopy);
+            _paste.SetEnabled(canPaste);
         }
         private void OnCameraClicked(ClickEvent evt)
         {
@@ -526,6 +558,9 @@ namespace BH.Services.GameEditor.Views
         // frame. -1 so the first refresh always lands.
         private int _shownSelectedCount = -1;
         private bool _shownMultiSelect;
+
+        private bool? _shownCanCopy;
+        private bool? _shownCanPaste;
 
         private int TotalSelectedCount =>
             _selection.SelectedCount + _keySelection.SelectedCount + _audioSelection.SelectedCount;
@@ -617,21 +652,9 @@ namespace BH.Services.GameEditor.Views
             _editor.Execute(operation, _gameData);
         }
 
-        // The playhead's frame, converted to LOCAL (relative to the active placement) when the
-        // Prefab tab is the one currently selected AND Prefab Mode is actually active - otherwise
-        // the ordinary GLOBAL level frame, same as always. Objects created while looking at a
-        // prefab's own timeline must land INSIDE that prefab (see PrefabMaterializer.
-        // ApplyPlacementFrameOffset's comment on the local/global frame convention), not at
-        // whatever huge absolute frame the level's playhead happens to be sitting at.
-        private int GetCreateFrame()
-        {
-            if (!_panels.IsPrefabTimelineActive || _prefabModeService.ActivePlacement is not { } placement)
-                return _playData.frameLevel;
-
-            var clampedGlobalFrame = math.max(_playData.frameLevel, placement.Span.StartFrame);
-            return math.clamp(placement.Span.ToLocalFrame(clampedGlobalFrame),
-                0, placement.Span.FrameDuration - 1);
-        }
+        // The playhead's frame in whichever coordinate system the active timeline authors in - see
+        // EditorFrameUtils, which owns that distinction now that pasting needs the same answer.
+        private int GetCreateFrame() => EditorFrameUtils.GetActiveFrame(_panels, _prefabModeService, _playData);
         private void OnAddAudio(ClickEvent evt)
         {
             var operation = _operationPool.Get<OpLevelCreateAudioTrack>();

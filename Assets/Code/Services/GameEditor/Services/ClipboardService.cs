@@ -1,0 +1,824 @@
+using System;
+using System.Collections.Generic;
+using BH.Core.Utils;
+using BH.GameEditor;
+using BH.GameEditor.Base;
+using BH.GameEditor.Operations;
+using BH.GameEditor.Operations.Audio;
+using BH.GameEditor.Services;
+using BH.SDK.Models.Audio;
+using BH.SDK.Models.Clipboard;
+using BH.SDK.Models.Enums;
+using BH.SDK.Models.Interfaces;
+using BH.SDK.Models.Objects;
+using BH.SDK.Models.Primitives;
+using BH.Services.GameEditor.Models;
+using BH.Services.GameEditor.Timelines;
+using BH.Services.GameEditor.Utils;
+using BH.Services.Root.Models;
+using BH.Services.Root.Services;
+using BH.Services.Root.Utils;
+using BH.Services.Shared;
+using UniRx;
+using Unity.Collections;
+using Unity.Mathematics;
+using UnityEngine.InputSystem;
+using VContainer.Unity;
+
+namespace BH.Services.GameEditor.Services
+{
+    /// <summary>
+    /// Wires the Copy/Paste/Duplicate keybindings and the toolbar's own buttons to whichever
+    /// timeline is currently active. Each timeline gets its own buffer, all of them living in one
+    /// <see cref="ClipboardData"/> - see <see cref="ClipboardDomainPolicy"/> for why routing is by
+    /// active tab rather than by a Delete-style priority chain.
+    ///
+    /// Buffers are session state, not level state: <see cref="PlayerService.LevelInitialized"/>
+    /// clears them, because every id, resource reference and frame number in them is answered by the
+    /// level that was open when they were filled.
+    /// </summary>
+    public class ClipboardService : IInitializable, IDisposable
+    {
+        private readonly KeybindingsService _keybindings;
+        private readonly EditorPanelsService _panels;
+        private readonly SelectionService _objectSelection;
+        private readonly KeySelectionService _keySelection;
+        private readonly AudioSelectionService _audioSelection;
+        private readonly PrefabModeService _prefabModeService;
+        private readonly PrefabTimelineView _prefabTimeline;
+        private readonly PlayerService _playerService;
+        private readonly PlayData _playData;
+        private readonly GameData _gameData;
+        private readonly LevelEditor _editor;
+        private readonly OperationPool _operationPool;
+        private readonly ScreenPanel _panel;
+        private readonly UserLogger _logger;
+
+        private readonly ClipboardData _buffer = new();
+        private readonly Subject<Unit> _changed = new();
+        private readonly Subject<ClipboardReport> _reported = new();
+        private readonly CompositeDisposable _disposables = new(4);
+
+        private bool _reportedProblem;
+
+        /// <summary> The live buffer set - read-only to everything but this service. </summary>
+        public ClipboardData Buffer => _buffer;
+
+        /// <summary> Fires once per real mutation of any buffer, for status buttons and the modal. </summary>
+        public IObservable<Unit> Changed => _changed;
+
+        /// <summary> One human-readable outcome per operation - what the clipboard modal displays. </summary>
+        public IObservable<ClipboardReport> Reported => _reported;
+
+        /// <summary> Which domain the active tab copies and pastes right now. </summary>
+        public ClipboardDomain ActiveDomain => ClipboardDomainPolicy.Resolve(_panels.BottomTab.Value);
+
+        public ClipboardService(KeybindingsService keybindings, EditorPanelsService panels,
+            SelectionService objectSelection, KeySelectionService keySelection,
+            AudioSelectionService audioSelection, PrefabModeService prefabModeService,
+            PrefabTimelineView prefabTimeline, PlayerService playerService, PlayData playData,
+            GameData gameData, LevelEditor editor, OperationPool operationPool,
+            ScreenPanel panel, UserLogger logger)
+        {
+            _keybindings = keybindings;
+            _panels = panels;
+            _objectSelection = objectSelection;
+            _keySelection = keySelection;
+            _audioSelection = audioSelection;
+            _prefabModeService = prefabModeService;
+            _prefabTimeline = prefabTimeline;
+            _playerService = playerService;
+            _playData = playData;
+            _gameData = gameData;
+            _editor = editor;
+            _operationPool = operationPool;
+            _panel = panel;
+            _logger = logger;
+        }
+        public void Initialize()
+        {
+            _keybindings.SubscribeCopy(OnCopyPerformed).AddTo(_disposables);
+            _keybindings.SubscribePaste(OnPastePerformed).AddTo(_disposables);
+            _keybindings.SubscribeDuplicate(OnDuplicatePerformed).AddTo(_disposables);
+            _playerService.LevelInitialized.Subscribe(_ => ClearBuffers()).AddTo(_disposables);
+        }
+        public void Dispose()
+        {
+            _disposables.Dispose();
+            _changed.Dispose();
+            _reported.Dispose();
+        }
+
+        // One place turns an outcome into a sentence, so the modal and the editor console can never
+        // disagree about what happened. Only problems reach UserLogger: an ordinary Ctrl+C succeeding
+        // is not console-worthy, but it IS what the modal exists to show.
+        //
+        // Within ONE operation a problem outranks the summary that follows it: a paste that placed
+        // most of its keyframes and skipped three is a partial success, and "Pasted into Local."
+        // arriving last would bury the only half the author needs to act on.
+        private void Report(string text, bool isError)
+        {
+            if (isError)
+            {
+                _logger.Warn(text);
+                _reportedProblem = true;
+            }
+            _reported.OnNext(new ClipboardReport(text, isError));
+        }
+        private void BeginOperation() => _reportedProblem = false;
+        private void ReportOutcome(string text, bool isError)
+        {
+            if (_reportedProblem) return;
+            Report(text, isError);
+        }
+
+        // Ctrl+C/V/D are raw InputSystem actions, not routed through UI Toolkit focus - without this
+        // guard, copying a few characters out of an object's Name field would copy the object too,
+        // and pasting into it would paste objects behind the field the author is typing in.
+        private void OnCopyPerformed(InputAction.CallbackContext ctx)
+        {
+            if (!CanReachLevel()) return;
+            Copy();
+        }
+        private void OnPastePerformed(InputAction.CallbackContext ctx)
+        {
+            if (!CanReachLevel()) return;
+            Paste();
+        }
+        private void OnDuplicatePerformed(InputAction.CallbackContext ctx)
+        {
+            if (!CanReachLevel()) return;
+            Duplicate();
+        }
+        private bool CanReachLevel()
+        {
+            if (_gameData.Level == null) return false;
+            return !UIFocusUtils.IsEditingText(_panel.Root);
+        }
+
+        #region Public surface
+
+        /// <summary> Whether the active timeline currently has something worth copying. </summary>
+        public bool CanCopy => ActiveDomain switch
+        {
+            ClipboardDomain.Objects => _objectSelection.SelectedCount > 0,
+            ClipboardDomain.PrefabObjects => _prefabTimeline.HighlightedObjectId.HasValue,
+            ClipboardDomain.LocalKeys => HasSelectedKeys(false),
+            ClipboardDomain.EventKeys => HasSelectedKeys(true),
+            ClipboardDomain.AudioTracks => _audioSelection.SelectedCount > 0,
+            _ => false,
+        };
+
+        /// <summary> Whether the active timeline's own buffer holds something to paste. </summary>
+        public bool CanPaste => ClipboardDomainPolicy.HasContent(_buffer, ActiveDomain);
+
+        /// <summary> Whether any buffer at all holds something - what the modal's Clear/Copy act on. </summary>
+        public bool HasAnyContent => _buffer.Content != ClipboardContent.None;
+
+        public bool Copy()
+        {
+            BeginOperation();
+            var domain = ActiveDomain;
+            var copied = domain switch
+            {
+                ClipboardDomain.Objects => CopyObjects(),
+                ClipboardDomain.PrefabObjects => CopyPrefabObjects(),
+                ClipboardDomain.LocalKeys => CopyLocalKeys(),
+                ClipboardDomain.EventKeys => CopyEventKeys(),
+                ClipboardDomain.AudioTracks => CopyAudioTracks(),
+                _ => false,
+            };
+
+            if (copied)
+            {
+                _changed.OnNext(Unit.Default);
+                ReportOutcome($"Copied {ClipboardDomainPolicy.Describe(_buffer, domain)} from {Name(domain)}.", false);
+            }
+            else
+            {
+                ReportOutcome($"Nothing to copy on {Name(domain)}.", true);
+            }
+            return copied;
+        }
+
+        public bool Paste()
+        {
+            BeginOperation();
+            var domain = ActiveDomain;
+            var pasted = domain switch
+            {
+                ClipboardDomain.Objects => PasteObjects(_buffer.Objects),
+                ClipboardDomain.PrefabObjects => PasteObjects(_buffer.PrefabObjects),
+                ClipboardDomain.LocalKeys => PasteLocalKeys(_buffer.KeyObjects, _buffer.KeyTracks),
+                ClipboardDomain.EventKeys => PasteEventKeys(_buffer),
+                ClipboardDomain.AudioTracks => PasteAudioTracks(_buffer.AudioTracks),
+                _ => false,
+            };
+
+            if (pasted) ReportOutcome($"Pasted into {Name(domain)}.", false);
+            else if (!CanPaste) ReportOutcome($"The {Name(domain)} buffer is empty.", true);
+            else ReportOutcome($"Nothing could be pasted into {Name(domain)}.", true);
+            return pasted;
+        }
+
+        private static string Name(ClipboardDomain domain) => domain switch
+        {
+            ClipboardDomain.Objects => "Level",
+            ClipboardDomain.PrefabObjects => "Prefab",
+            ClipboardDomain.LocalKeys => "Local",
+            ClipboardDomain.AudioTracks => "Audio",
+            ClipboardDomain.EventKeys => "Events",
+            _ => "this timeline",
+        };
+
+        // Duplicate deliberately does NOT write to any buffer: it is a copy and a paste of the same
+        // snapshot, and clobbering what the author copied earlier is exactly the surprise every
+        // other editor avoids by keeping the two apart.
+        public bool Duplicate()
+        {
+            BeginOperation();
+            var domain = ActiveDomain;
+            var duplicated = DuplicateImpl(domain);
+
+            ReportOutcome(duplicated
+                ? $"Duplicated on {Name(domain)}."
+                : $"Nothing to duplicate on {Name(domain)}.", !duplicated);
+            return duplicated;
+        }
+        private bool DuplicateImpl(ClipboardDomain domain)
+        {
+            switch (domain)
+            {
+                case ClipboardDomain.Objects:
+                    return PasteObjects(CollectSelectedObjects());
+                case ClipboardDomain.PrefabObjects:
+                    return PasteObjects(CollectHighlightedPrefabObject());
+                case ClipboardDomain.AudioTracks:
+                    return PasteAudioTracks(CollectSelectedAudioTracks());
+                case ClipboardDomain.LocalKeys:
+                {
+                    var scratch = new ClipboardData();
+                    return CollectSelectedKeys(scratch, false)
+                           && PasteLocalKeys(scratch.KeyObjects, scratch.KeyTracks);
+                }
+                case ClipboardDomain.EventKeys:
+                {
+                    var scratch = new ClipboardData();
+                    return CollectSelectedKeys(scratch, true) && PasteEventKeys(scratch);
+                }
+                default:
+                    return false;
+            }
+        }
+
+        // Pastes every non-empty section that the CURRENT SCOPE can hold, each against its own
+        // cursor, as ONE undo step - what the clipboard modal's own Paste does after an import.
+        // Deliberately ignores the active TAB (an import is not an edit of whichever timeline the
+        // author happens to be looking at) but not the active SCOPE: every operation in one group is
+        // pinned to the same IObjectScope (EditorExtensions.PinScope), so inside Prefab Mode the
+        // level's own sections would land in the template and vice versa. Whichever half cannot
+        // apply is reported rather than silently misplaced.
+        public bool PasteAll()
+        {
+            BeginOperation();
+            using var group = _editor.BeginGroup(_operationPool, _gameData, "op_level_paste_clipboard");
+
+            var pasted = false;
+            string skippedReason = null;
+
+            if (_prefabModeService.IsActive)
+            {
+                pasted = FillPasteObjects(group, _buffer.PrefabObjects, ObjectId.Null,
+                    EditorFrameUtils.GetPrefabLocalFrame(_prefabModeService, _playData));
+
+                if (HasLevelScopedContent())
+                    skippedReason = "Level content was skipped - close Prefab Mode to paste it.";
+            }
+            else
+            {
+                pasted |= FillPasteObjects(group, _buffer.Objects, ObjectId.Null, _playData.frameLevel);
+                pasted |= FillPasteLocalKeys(group, _buffer.KeyObjects, _buffer.KeyTracks);
+                pasted |= FillPasteEventKeys(group, _buffer);
+                pasted |= FillPasteAudioTracks(group, _buffer.AudioTracks);
+
+                if (_buffer.PrefabObjects.Count > 0)
+                    skippedReason = "Prefab content was skipped - open Prefab Mode to paste it.";
+            }
+
+            var applied = group.Commit() && pasted;
+
+            if (skippedReason != null) Report(skippedReason, true);
+            else if (applied) ReportOutcome("Pasted every buffer into its own timeline.", false);
+            else ReportOutcome("There was nothing to paste.", true);
+
+            return applied;
+        }
+
+        private bool HasLevelScopedContent() =>
+            _buffer.Objects.Count > 0 || _buffer.KeyObjects.Count > 0 || _buffer.KeyTracks.Count > 0
+            || _buffer.AudioTracks.Count > 0
+            || (_buffer.Content & ClipboardContent.EventKeys) != ClipboardContent.None;
+
+        /// <summary> Empties every buffer at once - the modal's only destructive action. </summary>
+        public void ClearAll()
+        {
+            BeginOperation();
+            var hadContent = ClearBuffers();
+            ReportOutcome(hadContent ? "Cleared every buffer." : "Every buffer is already empty.", false);
+        }
+
+        // The silent form, so the level-reload clear does not report an outcome nobody asked for.
+        private bool ClearBuffers()
+        {
+            if (_buffer.Content == ClipboardContent.None) return false;
+
+            _buffer.Reset();
+            _changed.OnNext(Unit.Default);
+            return true;
+        }
+
+        /// <summary> Replaces every buffer with an imported set - see ClipboardView's paste. </summary>
+        public void ReplaceAll(ClipboardData imported)
+        {
+            _buffer.Reset();
+            if (imported != null)
+            {
+                foreach (var pair in imported.Objects) _buffer.Objects[pair.Key] = pair.Value;
+                foreach (var pair in imported.PrefabObjects) _buffer.PrefabObjects[pair.Key] = pair.Value;
+                foreach (var pair in imported.KeyObjects) _buffer.KeyObjects[pair.Key] = pair.Value;
+                foreach (var pair in imported.KeyTracks) _buffer.KeyTracks[pair.Key] = pair.Value;
+                foreach (var pair in imported.AudioTracks) _buffer.AudioTracks[pair.Key] = pair.Value;
+                _buffer.GameKeys = imported.GameKeys;
+                _buffer.CameraKeys = imported.CameraKeys;
+                _buffer.PostProcessingKeys = imported.PostProcessingKeys;
+                _buffer.PlayerKeys = imported.PlayerKeys;
+                _buffer.Content = imported.Content;
+            }
+            _changed.OnNext(Unit.Default);
+        }
+
+        #endregion
+
+        #region Objects (Level / Prefab timelines)
+
+        private bool CopyObjects()
+        {
+            var collected = CollectSelectedObjects();
+            if (collected == null) return false;
+
+            _buffer.Objects.Clear();
+            foreach (var pair in collected) _buffer.Objects.Add(pair.Key, pair.Value);
+            _buffer.Content |= ClipboardContent.Objects;
+            return true;
+        }
+        private bool CopyPrefabObjects()
+        {
+            var collected = CollectHighlightedPrefabObject();
+            if (collected == null) return false;
+
+            _buffer.PrefabObjects.Clear();
+            foreach (var pair in collected) _buffer.PrefabObjects.Add(pair.Key, pair.Value);
+            _buffer.Content |= ClipboardContent.PrefabObjects;
+            return true;
+        }
+
+        private Dictionary<ObjectId, RectObject> CollectSelectedObjects()
+        {
+            if (_objectSelection.SelectedCount == 0) return null;
+
+            using var ids = _objectSelection.SelectedIds.ToNativeArray(Allocator.Temp);
+            var roots = new List<ObjectId>(ids.Length);
+            foreach (var id in ids) roots.Add(id);
+
+            var collected = ObjectSubtreeUtils.Collect(_gameData.ActiveObjectScope, roots);
+            return collected.Count == 0 ? null : collected;
+        }
+        private Dictionary<ObjectId, RectObject> CollectHighlightedPrefabObject()
+        {
+            if (!_prefabModeService.IsActive) return null;
+            if (_prefabTimeline.HighlightedObjectId is not { } objectId) return null;
+
+            var collected = ObjectSubtreeUtils.Collect(_gameData.ActiveObjectScope, new[] { objectId });
+            return collected.Count == 0 ? null : collected;
+        }
+
+        // Parents the paste to nothing rather than to whatever happens to be selected, the same call
+        // a generator run makes and for the same reason: a copy that silently inherits a transform,
+        // a layer and a lifetime from an unrelated object reads as the paste having produced the
+        // wrong thing. Where it lands in TIME is the playhead's business, and that is the one thing
+        // the author did point at.
+        private bool PasteObjects(IReadOnlyDictionary<ObjectId, RectObject> source)
+        {
+            if (source == null || source.Count == 0) return false;
+
+            var targetFrame = EditorFrameUtils.GetActiveFrame(_panels, _prefabModeService, _playData);
+
+            var operation = _operationPool.Get<OpLevelPasteObjects>();
+            operation.Init(source, targetFrame, ObjectId.Null);
+
+            // Prefab Mode never shares SelectionService (see PrefabTimelineView's header comment),
+            // so the two halves select through different mechanisms - the level's through the undo
+            // step itself, the template's through the prefab timeline's own local highlight.
+            if (ActiveDomain == ClipboardDomain.PrefabObjects)
+            {
+                _editor.Execute(operation, _gameData);
+
+                var pastedRoots = CollectCreatedRoots(operation);
+                if (pastedRoots.Count > 0) _prefabTimeline.HighlightObject(pastedRoots[0]);
+                return pastedRoots.Count > 0;
+            }
+
+            List<ObjectId> roots = null;
+            _editor.ExecuteAndSelect(operation, _gameData, _objectSelection,
+                () => roots = CollectCreatedRoots(operation));
+            return roots is { Count: > 0 };
+        }
+
+        // The batch form: no selection change, since PasteAll fans out over several timelines at
+        // once and there is no single thing for the author to end up looking at. The frame is passed
+        // in rather than read off the active tab, because this runs for sections whose own timeline
+        // is not the one currently selected.
+        private static bool FillPasteObjects(GroupBuilder group, IReadOnlyDictionary<ObjectId, RectObject> source,
+            ObjectId parentId, int targetFrame)
+        {
+            if (source == null || source.Count == 0) return false;
+
+            group.Add<OpLevelPasteObjects>().Init(source, targetFrame, parentId);
+            return true;
+        }
+
+        private static List<ObjectId> CollectCreatedRoots(OpLevelPasteObjects operation)
+        {
+            var roots = new List<ObjectId>();
+            if (operation.Created is not { } objects) return roots;
+
+            for (var i = 0; i < objects.Count; i++)
+            {
+                // Roots alone: selecting a whole subtree would make the next drag move every child
+                // by its parent's delta on top of its own.
+                if (objects[i].ParentObjectId.IsValid()) continue;
+                roots.Add(objects[i].ObjectId);
+            }
+            return roots;
+        }
+
+        #endregion
+
+        #region Keyframes (Local / Events timelines)
+
+        private bool HasSelectedKeys(bool eventKeys)
+        {
+            if (_keySelection.SelectedCount == 0) return false;
+            foreach (var key in _keySelection.SelectedKeys)
+            {
+                if (key.IsEventKey == eventKeys) return true;
+            }
+            return false;
+        }
+
+        private bool CopyLocalKeys()
+        {
+            _buffer.KeyObjects.Clear();
+            _buffer.KeyTracks.Clear();
+            _buffer.Content &= ~(ClipboardContent.ObjectKeys | ClipboardContent.AudioKeys);
+
+            return CollectSelectedKeys(_buffer, false);
+        }
+        private bool CopyEventKeys()
+        {
+            _buffer.GameKeys.Reset();
+            _buffer.CameraKeys.Reset();
+            _buffer.PostProcessingKeys.Reset();
+            _buffer.PlayerKeys.Reset();
+            _buffer.Content &= ~ClipboardContent.EventKeys;
+
+            return CollectSelectedKeys(_buffer, true);
+        }
+
+        // A copied keyframe travels inside a STRIPPED COPY of its owner rather than as a standalone
+        // record, because "which track is this" has no representation in the format other than which
+        // property of which object the list hangs off. The carrier also keeps the owner's own id, so
+        // a paste knows where to put the keyframes back.
+        private bool CollectSelectedKeys(ClipboardData target, bool eventKeys)
+        {
+            if (_keySelection.SelectedCount == 0) return false;
+
+            var scope = _gameData.ActiveObjectScope;
+            var collected = false;
+
+            foreach (var key in _keySelection.SelectedKeys)
+            {
+                if (key.IsEventKey != eventKeys) continue;
+                var track = (KeyTrack)key.Track;
+
+                if (key.IsEventKey)
+                {
+                    var source = EventTracks.Get(track, _gameData.Level.Game.Events,
+                        _gameData.Level.Game.CameraEvents, _gameData.Level.Game.PostProcessingEvents,
+                        _gameData.Level.Game.PlayerEvents);
+                    if (!source.IsValid || source.Find(key.Frame) is not { } keyframe) continue;
+
+                    var destination = EventTracks.Get(track, target.GameKeys, target.CameraKeys,
+                        target.PostProcessingKeys, target.PlayerKeys);
+                    if (!destination.IsValid) continue;
+
+                    destination.Add(CloneKeyframe(keyframe));
+                    target.Content |= ClipboardContent.EventKeys;
+                    collected = true;
+                    continue;
+                }
+
+                if (key.IsAudioKey)
+                {
+                    if (!_gameData.Level.Audio.Tracks.TryGetValue(key.AsAudioId, out var levelTrack)) continue;
+
+                    var source = LocalTracks.Get(levelTrack, track);
+                    if (!source.IsValid || source.Find(key.Frame) is not { } keyframe) continue;
+
+                    var carrier = GetOrCreateCarrier(target.KeyTracks, key.AsAudioId, levelTrack);
+                    var destination = LocalTracks.Get(carrier, track);
+                    if (!destination.IsValid) continue;
+
+                    destination.Add(CloneKeyframe(keyframe));
+                    target.Content |= ClipboardContent.AudioKeys;
+                    collected = true;
+                    continue;
+                }
+
+                if (!scope.Objects.TryGetValue(key.AsObjectId, out var obj)) continue;
+
+                var objectSource = LocalTracks.Get(obj, track);
+                if (!objectSource.IsValid || objectSource.Find(key.Frame) is not { } objectKeyframe) continue;
+
+                var objectCarrier = GetOrCreateCarrier(target.KeyObjects, key.AsObjectId, obj);
+                var objectDestination = LocalTracks.Get(objectCarrier, track);
+                if (!objectDestination.IsValid) continue;
+
+                objectDestination.Add(CloneKeyframe(objectKeyframe));
+                target.Content |= ClipboardContent.ObjectKeys;
+                collected = true;
+            }
+
+            return collected;
+        }
+
+        private static RectObject GetOrCreateCarrier(IDictionary<ObjectId, RectObject> carriers,
+            ObjectId objectId, RectObject source)
+        {
+            if (carriers.TryGetValue(objectId, out var existing)) return existing;
+
+            var carrier = source.Copy();
+            foreach (var track in LocalTracks.Of(carrier)) track.Clear();
+            carriers[objectId] = carrier;
+            return carrier;
+        }
+        private static LevelTrack GetOrCreateCarrier(IDictionary<AudioId, LevelTrack> carriers,
+            AudioId audioId, LevelTrack source)
+        {
+            if (carriers.TryGetValue(audioId, out var existing)) return existing;
+
+            var carrier = source.Copy();
+            foreach (var track in LocalTracks.Of(carrier)) track.Clear();
+            carriers[audioId] = carrier;
+            return carrier;
+        }
+
+        private static IFrame CloneKeyframe(IFrame keyframe) => (IFrame)((ICloneable)keyframe).Clone();
+
+        private bool PasteLocalKeys(IReadOnlyDictionary<ObjectId, RectObject> keyObjects,
+            IReadOnlyDictionary<AudioId, LevelTrack> keyTracks)
+        {
+            using var group = _editor.BeginGroup(_operationPool, _gameData, "op_level_paste_keys");
+            if (!FillPasteLocalKeys(group, keyObjects, keyTracks)) return false;
+            return group.Commit();
+        }
+        private bool PasteEventKeys(ClipboardData source)
+        {
+            using var group = _editor.BeginGroup(_operationPool, _gameData, "op_level_paste_keys");
+            if (!FillPasteEventKeys(group, source)) return false;
+            return group.Commit();
+        }
+
+        // A keyframe's Frame is LOCAL to its owner's span, while the playhead is a level-global
+        // number, so the target is converted per owner. That also means several owners each align
+        // their own earliest keyframe onto the playhead rather than preserving the offsets BETWEEN
+        // owners - which is the honest reading of "paste here" when the owners' spans start at
+        // different places, and the ordinary case is one owner anyway (LocalTimelineView binds
+        // exactly one object or one audio track at a time).
+        private bool FillPasteLocalKeys(GroupBuilder group, IReadOnlyDictionary<ObjectId, RectObject> keyObjects,
+            IReadOnlyDictionary<AudioId, LevelTrack> keyTracks)
+        {
+            var scope = _gameData.ActiveObjectScope;
+            var globalFrame = _playData.frameLevel;
+            var filled = false;
+            var skipped = 0;
+
+            if (keyObjects != null)
+            {
+                foreach (var pair in keyObjects)
+                {
+                    if (!scope.Objects.TryGetValue(pair.Key, out var target)) { skipped++; continue; }
+
+                    var offset = ToLocalFrame(target.Span, globalFrame) - GetMinFrame(LocalTracks.Of(pair.Value));
+                    foreach (var track in LocalTracks.Of(pair.Value))
+                    {
+                        var targetTrack = LocalTracks.Get(target, track.Track);
+                        if (!targetTrack.IsValid) { skipped += track.Count; continue; }
+
+                        for (var i = 0; i < track.Count; i++)
+                        {
+                            var keyframe = track.At(i);
+                            var frame = keyframe.Frame + offset;
+                            if (!CanPlaceKeyframe(targetTrack, frame, target.Span.FrameDuration)) { skipped++; continue; }
+
+                            var structural = (IKeyframeOperation)group.Add(
+                                KeyOperationTypes.GetStructural(track.Track, target));
+                            structural.InitAdd(pair.Key, frame);
+
+                            var value = (IKeyframeValueOperation)group.Add(
+                                KeyOperationTypes.GetValue(track.Track, target));
+                            value.Init(pair.Key, frame, (IKeyframe)WithFrame(CloneKeyframe(keyframe), frame));
+                            filled = true;
+                        }
+                    }
+                }
+            }
+
+            if (keyTracks != null)
+            {
+                foreach (var pair in keyTracks)
+                {
+                    if (!_gameData.Level.Audio.Tracks.TryGetValue(pair.Key, out var target)) { skipped++; continue; }
+
+                    var offset = ToLocalFrame(target.Span, globalFrame) - GetMinFrame(LocalTracks.Of(pair.Value));
+                    foreach (var track in LocalTracks.Of(pair.Value))
+                    {
+                        var targetTrack = LocalTracks.Get(target, track.Track);
+                        if (!targetTrack.IsValid) { skipped += track.Count; continue; }
+
+                        for (var i = 0; i < track.Count; i++)
+                        {
+                            var keyframe = track.At(i);
+                            var frame = keyframe.Frame + offset;
+                            if (!CanPlaceKeyframe(targetTrack, frame, target.Span.FrameDuration)) { skipped++; continue; }
+
+                            var structural = (IAudioKeyframeOperation)group.Add(
+                                AudioKeyOperationTypes.GetStructural(track.Track));
+                            structural.InitAdd(pair.Key, frame);
+
+                            var value = (IAudioKeyframeValueOperation)group.Add(
+                                AudioKeyOperationTypes.GetValue(track.Track));
+                            value.Init(pair.Key, frame, (IKeyframe)WithFrame(CloneKeyframe(keyframe), frame));
+                            filled = true;
+                        }
+                    }
+                }
+            }
+
+            ReportSkipped(skipped);
+            return filled;
+        }
+
+        // Event tracks are level-global, so there is one owner, one span - the level's own - and
+        // therefore one shared offset across every track, which is what keeps a copied camera move
+        // and the post-processing pulse that went with it landing the same distance apart.
+        private bool FillPasteEventKeys(GroupBuilder group, ClipboardData source)
+        {
+            if (source == null) return false;
+
+            var tracks = EventTracks.Of(source.GameKeys, source.CameraKeys,
+                source.PostProcessingKeys, source.PlayerKeys);
+
+            var minFrame = int.MaxValue;
+            foreach (var track in tracks)
+            {
+                for (var i = 0; i < track.Count; i++)
+                    minFrame = Math.Min(minFrame, track.At(i).Frame);
+            }
+            if (minFrame == int.MaxValue) return false;
+
+            var offset = _playData.frameLevel - minFrame;
+            var frameDuration = _gameData.Level.Settings.FrameDuration;
+            var filled = false;
+            var skipped = 0;
+
+            foreach (var track in tracks)
+            {
+                var targetTrack = EventTracks.Get(track.Track, _gameData.Level.Game.Events,
+                    _gameData.Level.Game.CameraEvents, _gameData.Level.Game.PostProcessingEvents,
+                    _gameData.Level.Game.PlayerEvents);
+                if (!targetTrack.IsValid) { skipped += track.Count; continue; }
+
+                for (var i = 0; i < track.Count; i++)
+                {
+                    var keyframe = track.At(i);
+                    var frame = keyframe.Frame + offset;
+                    if (!CanPlaceEventKeyframe(targetTrack, frame, frameDuration)) { skipped++; continue; }
+
+                    var structural = (ILevelKeyframeOperation)group.Add(
+                        LevelKeyOperationTypes.GetStructural(track.Track));
+                    structural.InitAdd(frame);
+
+                    var value = (ILevelKeyframeValueOperation)group.Add(
+                        LevelKeyValueOperationTypes.GetValue(track.Track));
+                    value.Init(frame, WithFrame(CloneKeyframe(keyframe), frame));
+                    filled = true;
+                }
+            }
+
+            ReportSkipped(skipped);
+            return filled;
+        }
+
+        private static int GetMinFrame(IEnumerable<LocalTracks.LocalTrack> tracks)
+        {
+            var min = int.MaxValue;
+            foreach (var track in tracks)
+            {
+                for (var i = 0; i < track.Count; i++)
+                    min = Math.Min(min, track.At(i).Frame);
+            }
+            return min == int.MaxValue ? 0 : min;
+        }
+
+        private static int ToLocalFrame(FrameSpan span, int globalFrame)
+        {
+            var clamped = math.max(globalFrame, span.StartFrame);
+            return math.clamp(span.ToLocalFrame(clamped), 0, span.FrameDuration - 1);
+        }
+
+        // Two ways a keyframe cannot land, both silent per keyframe and reported once at the end:
+        // outside the owner's own timeline (the format rejects it - RuleLevelFrame), or on a frame
+        // the track already uses (Frame is unique per track - RuleCollectionUnique - so adding a
+        // second one would collapse them and drop all but one).
+        private static bool CanPlaceKeyframe(LocalTracks.LocalTrack track, int frame, int frameDuration)
+            => frame >= 0 && frame < frameDuration && track.Find(frame) == null;
+        private static bool CanPlaceEventKeyframe(EventTracks.EventTrack track, int frame, int frameDuration)
+            => frame >= 0 && frame < frameDuration && track.Find(frame) == null;
+
+        private static IFrame WithFrame(IFrame keyframe, int frame)
+        {
+            keyframe.Frame = frame;
+            return keyframe;
+        }
+
+        private void ReportSkipped(int skipped)
+        {
+            if (skipped <= 0) return;
+            Report(skipped == 1
+                ? "1 keyframe skipped - its owner is gone, or the frame is out of range or taken."
+                : $"{skipped} keyframes skipped - their owners are gone, or the frames are out of range or taken.", true);
+        }
+
+        #endregion
+
+        #region Audio tracks (Audio timeline)
+
+        private bool CopyAudioTracks()
+        {
+            var collected = CollectSelectedAudioTracks();
+            if (collected == null) return false;
+
+            _buffer.AudioTracks.Clear();
+            foreach (var pair in collected) _buffer.AudioTracks.Add(pair.Key, pair.Value);
+            _buffer.Content |= ClipboardContent.AudioTracks;
+            return true;
+        }
+
+        private Dictionary<AudioId, LevelTrack> CollectSelectedAudioTracks()
+        {
+            if (_audioSelection.SelectedCount == 0) return null;
+
+            var collected = new Dictionary<AudioId, LevelTrack>();
+            foreach (var audioId in _audioSelection.SelectedIds)
+            {
+                if (!_gameData.Level.Audio.Tracks.TryGetValue(audioId, out var track)) continue;
+                collected[audioId] = track.Copy();
+            }
+            return collected.Count == 0 ? null : collected;
+        }
+
+        private bool PasteAudioTracks(IReadOnlyDictionary<AudioId, LevelTrack> source)
+        {
+            using var group = _editor.BeginGroup(_operationPool, _gameData, "op_level_paste_audio_track");
+            if (!FillPasteAudioTracks(group, source)) return false;
+            return group.Commit();
+        }
+
+        private bool FillPasteAudioTracks(GroupBuilder group, IReadOnlyDictionary<AudioId, LevelTrack> source)
+        {
+            if (source == null || source.Count == 0) return false;
+
+            var minStart = int.MaxValue;
+            foreach (var pair in source) minStart = Math.Min(minStart, pair.Value.Span.StartFrame);
+
+            var offset = _playData.frameLevel - minStart;
+            foreach (var pair in source)
+                group.Add<OpLevelPasteAudioTrack>().Init(pair.Value, offset);
+
+            return true;
+        }
+
+        #endregion
+    }
+}

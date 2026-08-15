@@ -1,5 +1,4 @@
 using System;
-using BH.Services.GameEditor.Settings;
 using BH.Services.GameEditor.Utils;
 using BH.Services.Root.Utils;
 using BH.Services.Shared;
@@ -31,7 +30,7 @@ namespace BH.Services.GameEditor.Services
     {
         private readonly KeybindingsService _keybindings;
         private readonly ScreenPanel _panel;
-        private readonly EditorSettings _settings;
+        private readonly GameData _gameData;
 
         private readonly Subject<bool> _modeChanged = new();
         private readonly CompositeDisposable _disposables = new(2);
@@ -58,13 +57,19 @@ namespace BH.Services.GameEditor.Services
         public bool ModifierHeld => _keybindings.ControlAction.IsPressed();
 
         /// <summary>
-        /// Whether multi-selection applies to the click happening right now. Releasing Ctrl under
-        /// <see cref="EditorSettings.MultiSelectRequiresHold"/> turns this false WITHOUT leaving the
-        /// mode or clearing anything - what was already picked stays picked, only the next plain
-        /// click replaces it.
+        /// Whether multi-selection applies to the click happening right now. Releasing Ctrl while
+        /// <see cref="BH.SDK.Models.SettingGroups.GameEditorSettings.MultiSelectRequiresHold"/> is on
+        /// turns this false WITHOUT leaving the mode or clearing anything - what was already picked
+        /// stays picked, only the next plain click replaces it. Turn that setting off (Settings >
+        /// Game Editor) and the mode applies on its own, modifier or not.
         /// </summary>
         public bool IsMultiSelectNow =>
-            IsActive && (_sticky || !_settings.MultiSelectRequiresHold || ModifierHeld);
+            IsActive && (_sticky || !RequiresHold || ModifierHeld);
+
+        // Read live off UserSettings rather than cached: the author can flip it in the settings
+        // screen without leaving the editor, and a cached copy would keep answering the old way
+        // until the scope was rebuilt.
+        private bool RequiresHold => _gameData.Settings.GameEditor.MultiSelectRequiresHold;
 
         /// <summary>
         /// What every click policy asks instead of reading a modifier itself - see
@@ -72,11 +77,11 @@ namespace BH.Services.GameEditor.Services
         /// </summary>
         public bool AdditiveClick => IsMultiSelectNow || ModifierHeld;
 
-        public MultiSelectModeService(KeybindingsService keybindings, ScreenPanel panel, EditorSettings settings)
+        public MultiSelectModeService(KeybindingsService keybindings, ScreenPanel panel, GameData gameData)
         {
             _keybindings = keybindings;
             _panel = panel;
-            _settings = settings;
+            _gameData = gameData;
         }
 
         public void Initialize()
@@ -98,7 +103,7 @@ namespace BH.Services.GameEditor.Services
         }
 
         /// <param name="sticky">True for a gesture with no modifier behind it (a long press) - such
-        /// a mode ignores <see cref="EditorSettings.MultiSelectRequiresHold"/>.</param>
+        /// a mode ignores the MultiSelectRequiresHold setting.</param>
         public void Enter(bool sticky = false)
         {
             // Upgrading an already-active mode to sticky is allowed: long-pressing after a

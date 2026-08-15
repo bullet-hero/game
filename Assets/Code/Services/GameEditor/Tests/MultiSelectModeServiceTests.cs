@@ -1,9 +1,8 @@
 using System.Collections.Generic;
 using BH.Services.GameEditor.Services;
-using BH.Services.GameEditor.Settings;
+using BH.Services.Shared;
 using NUnit.Framework;
 using UniRx;
-using UnityEngine;
 
 namespace BH.Services.GameEditor.Tests
 {
@@ -17,12 +16,15 @@ namespace BH.Services.GameEditor.Tests
     // MultiSelectRequiresHold, where a finger has no key to hold.
     public class MultiSelectModeServiceTests
     {
-        private static MultiSelectModeService Service(out List<bool> emitted)
+        private static MultiSelectModeService Service(out List<bool> emitted) =>
+            Service(out emitted, out _);
+
+        private static MultiSelectModeService Service(out List<bool> emitted, out GameData gameData)
         {
-            // A fresh asset carries the field initialisers, so MultiSelectRequiresHold is the
+            // A fresh GameData carries UserSettings' own defaults, so MultiSelectRequiresHold is the
             // shipped default (true) - which is the configuration the sticky short circuit matters in.
-            var settings = ScriptableObject.CreateInstance<EditorSettings>();
-            var service = new MultiSelectModeService(null, null, settings);
+            gameData = new GameData();
+            var service = new MultiSelectModeService(null, null, gameData);
             var captured = new List<bool>();
             service.ModeChanged.Subscribe(captured.Add);
             emitted = captured;
@@ -127,6 +129,39 @@ namespace BH.Services.GameEditor.Tests
 
             Assert.IsTrue(service.IsMultiSelectNow);
             Assert.AreEqual(new[] { true, false, true }, emitted.ToArray());
+        }
+
+        // The setting's whole point, and the reason it moved from a designer-facing ScriptableObject
+        // into UserSettings: with it OFF the mode applies on its own, so an ordinary click adds to
+        // the selection instead of replacing it - no modifier consulted, which is also what makes
+        // this half reachable in EditMode at all.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
+        public void RequiresHoldOff_AppliesWithoutAModifier()
+        {
+            var service = Service(out _, out var gameData);
+            gameData.Settings.GameEditor.MultiSelectRequiresHold = false;
+
+            service.Enter(); // non-sticky: only the setting can make this apply
+            Assert.IsTrue(service.IsMultiSelectNow);
+
+            // And it stays a MODE rather than a permanent state - leaving still turns it off.
+            service.Exit();
+            Assert.IsFalse(service.IsMultiSelectNow);
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
+        public void RequiresHoldOff_InactiveModeStillDoesNotApply()
+        {
+            var service = Service(out _, out var gameData);
+            gameData.Settings.GameEditor.MultiSelectRequiresHold = false;
+
+            Assert.IsFalse(service.IsMultiSelectNow);
         }
 
         [Test]

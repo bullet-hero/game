@@ -37,7 +37,16 @@ empty keyframe collections are valid data, etc.) — this file only adds folder-
   metadata/resources).
 - **ViewsUnmanaged/** — sub-panels registered via `RegisterViewUnmanaged` (visibility driven by
   their own parent, e.g. a `TabView` or a modal open/close call) — hierarchy view, camera input,
-  log/notifications, level create/open, level metadata/resources tabs, `LevelDangerousView`
+  log/notifications, level create/open, level metadata/resources tabs, `ClipboardView` (the
+  clipboard's serialized-exchange modal: one status line per timeline buffer, plus Clear / Copy
+  (serialize every buffer into `GUIUtility.systemCopyBuffer`) / Paste (read it back, refill the
+  buffers, then `ClipboardService.PasteAll`), plus a **result line** driven off
+  `ClipboardService.Reported` — so an outcome produced with Ctrl+C/V while it is open lands there
+  too, not only the button's own. Its deserialize is wrapped in a `try/catch` on purpose — the
+  system clipboard holds whatever the user last copied anywhere, so "this is not our JSON" is the
+  ordinary case and reports rather than throws. Like every unmanaged view here it only works once
+  `EditorView` has `AddChild`ed it: that is what runs `InitializeImpl`, and without it the modal
+  opens with every one of its buttons inert, close included), `LevelDangerousView`
   ("dangerous actions" panel, e.g. level delete). `LevelCoreView` is the Level Settings "Core" tab —
   Frame Length, Framerate and **two separate seed rows**, which is the part worth reading twice:
   - *Seed* is the level's own authored one (`OpLevelSettingsSeed`, undoable, Randomize/Clear;
@@ -191,7 +200,24 @@ empty keyframe collections are valid data, etc.) — this file only adds folder-
   `TryGetName(...)` is a separate best-effort lookup against game-defined/user-defined resources — a
   theme can `Exist` without a resolvable name; a past bug gated existence on the name lookup, making
   every game-defined theme read as "not found" — don't reintroduce that coupling), `UIFocusUtils`
-  (guards raw InputSystem shortcuts like Delete/Space from firing while a text field has focus).
+  (guards raw InputSystem shortcuts like Delete/Space/Ctrl+C from firing while a text field has focus).
+  - **`LocalTracks` / `EventTracks`** are the clipboard's track-access pair, and they read the SDK
+    MODEL rather than `LevelState` — that is what separates them from `EventsTimelineView`'s own
+    `CollectFrames`, whose branches answer "what frames exist" for drawing. A copy needs the authored
+    keyframe object itself, and only the model has one. `LocalTracks` covers the 12 per-object tracks
+    plus an audio track's 2 (the SDK's own `ObjectTracks` covers the same properties but exposes only
+    frames, which is all a frame-level modifier needs, and keys off `ObjectTrackMask` rather than this
+    assembly's `KeyTrack`); `EventTracks` covers the 25 level-global ones. Adding an animatable field
+    or an event track means touching these alongside `KeyOperationTypes`/`LevelKeyOperationTypes` and
+    their `*Value` twins — the same "one track, several tables" bookkeeping that family already carries.
+  - **`EditorFrameUtils`** owns the one place that decides which coordinate system the playhead is
+    read in: local to the active placement while the Prefab tab is up, global everywhere else. Both
+    "create an object here" (`EditorView`) and "paste here" (`ClipboardService`) need that same
+    answer, which is why it is not re-derived per caller.
+  - **`KeyOperationTypes.GetValue`/`AudioKeyOperationTypes.GetValue` now mirror their `GetStructural`
+    twins one-for-one.** They used to cover only the tracks gizmos drag; a paste adds a keyframe with
+    the structural operation and then writes the copied payload with the value one, so every track
+    a selection can hold has to be reachable.
 - **Tests/** — `Services.GameEditor.Tests.asmdef`, `Shared.Tests`-style EditMode tests for this
   assembly's non-Unity-touching types: `KeyIdTests`, `GizmosMathTests` (every
   `WorldDeltaTo*` conversion against rotated/scaled parents, plus the snap helpers),
@@ -200,9 +226,11 @@ empty keyframe collections are valid data, etc.) — this file only adds folder-
   unwrapped - plus scope pinning and the release-on-abandon path), `SelectionClickPolicyTests`,
   `MultiSelectModeServiceTests` (transitions only: `KeybindingsService` resolves its InputActions at
   field-init, so anything touching `AdditiveClick` or `Initialize` is out of reach in EditMode) and
-  `KeySelectionGroupingTests`. Per root CLAUDE.md's Testing section, `Models`/`Utils` stay the
-  highest-value target here — `AngleUnits`, `KeyTrackModificationPaths` and `TimelineRulerMath` are
-  the obvious next candidates.
+  `KeySelectionGroupingTests` and `ClipboardDomainPolicyTests` (the tab→domain routing table, the
+  per-domain content flags and the modal's own labels - `ClipboardService` itself is out of reach
+  for the same `KeybindingsService` reason). Per root CLAUDE.md's Testing section, `Models`/`Utils`
+  stay the highest-value target here — `AngleUnits`, `KeyTrackModificationPaths`, `LocalTracks`/
+  `EventTracks` and `TimelineRulerMath` are the obvious next candidates.
 
 ## Central services (read these first when touching selection/editing flow)
 
@@ -253,6 +281,36 @@ empty keyframe collections are valid data, etc.) — this file only adds folder-
   silently draw nothing while their tab headers, buttons and scrollbars all still look fine).
 - `DeleteSelectionService` — routes the global Delete keybinding: selected keyframes take priority
   over the selected object(s) that own them.
+- `ClipboardService` — Ctrl+C/Ctrl+V/Ctrl+D plus the toolbar's own Copy/Paste buttons.
+  **Routed by the ACTIVE TIMELINE, not by a Delete-style priority chain**, and that is the whole
+  design: Delete acts on "whatever is selected", which has one obvious most-specific answer, while a
+  paste has to land *somewhere* and the only honest answer is the timeline the author is looking at.
+  Five tabs, five independent buffers — copying clips can never be pasted over keyframes, because
+  the two never resolve to the same domain (`Utils/ClipboardDomainPolicy`, extracted for the same
+  reason `SelectionClickPolicy` was: `KeybindingsService` resolves its `InputAction`s at field-init,
+  so the service itself is out of reach in EditMode). All five buffers live in ONE
+  `BH.SDK.Models.Clipboard.ClipboardData`, which is also exactly what the modal serializes.
+  Four things worth knowing before touching it:
+  - **Buffers are session state, cleared on `PlayerService.LevelInitialized`** — every id, resource
+    reference and frame number in them is answered by the level that was open when they were filled.
+  - **`Ctrl+D` writes to no buffer**: it is a copy and a paste of the same snapshot, and clobbering
+    what the author copied earlier is the surprise every other editor avoids by keeping the two apart.
+  - **A keyframe's `Frame` is local to its owner's span**, so a keyframe paste converts the playhead
+    per owner; whole objects and audio tracks take one shared offset instead, which is what keeps
+    their authored spacing. Layers move the same way (`Core`'s `LayerMath.FindFreeLayerOffset`).
+  - **`PasteAll` respects the active SCOPE even though it ignores the active TAB.** Every operation
+    in one group is pinned to the same `IObjectScope` (`EditorExtensions.PinScope`), so inside
+    Prefab Mode the level's own sections would land in the template; whichever half cannot apply is
+    reported to `UserLogger` rather than silently misplaced.
+  - A keyframe whose owner is gone, or whose target frame is out of range or already taken, is
+    skipped and counted, with **one** message at the end - `RuleCollectionUnique(Frame)` is why the
+    taken-frame case cannot just overwrite.
+  - **Every outcome goes through one `Report`**, which emits a `ClipboardReport` (`Models/`) on
+    `Reported` and additionally writes to `UserLogger` **only for problems** - an ordinary Ctrl+C
+    succeeding is not console-worthy, but it is exactly what the modal exists to show. Within one
+    operation a problem outranks the summary that follows it (`BeginOperation`/`ReportOutcome`): a
+    paste that placed most of its keyframes and skipped three is a partial success, and "Pasted into
+    Local." arriving last would bury the only half the author can act on.
 - `PrefabModeService` — enters/exits **Prefab Mode**: editing a `Prefab` template's content through
   a specific placed `PrefabObject` instance. Doesn't build a synthetic `Level` or an isolated undo
   stack — it just repoints `GameData.ActiveObjectScope`/`ActivePrefabId` at the referenced `Prefab`
@@ -277,9 +335,14 @@ empty keyframe collections are valid data, etc.) — this file only adds folder-
   which was the one way the status button could disagree with what was actually selected.
   **`IsActive` and `IsMultiSelectNow` are different questions and must not be conflated.** `IsActive`
   is the mode itself; `IsMultiSelectNow` is whether it applies to the click happening *right now*,
-  which under `EditorSettings.MultiSelectRequiresHold` (default **on**) additionally needs Ctrl held
-  at that instant. Releasing Ctrl turns the second false **without leaving the mode or clearing
-  anything** - what was picked stays picked, only the next plain click replaces it. A mode entered
+  which under `GameEditorSettings.MultiSelectRequiresHold` (default **on**) additionally needs Ctrl
+  held at that instant. Releasing Ctrl turns the second false **without leaving the mode or clearing
+  anything** - what was picked stays picked, only the next plain click replaces it; turning the
+  setting OFF makes the mode apply on its own, so an ordinary click adds instead of replacing.
+  **That setting lives in `UserSettings` (SDK's `GameEditorSettings`), not on the `EditorSettings`
+  asset**, and is read live off `GameData` per query - it is a preference of the person editing, and
+  it moved specifically so the author can find it (Settings > Game Editor) and change it without a
+  rebuild. Don't reintroduce a `SerializeField` copy. A mode entered
   by long press is `sticky` and ignores that option outright: a finger has no key to hold, so gating
   it there would leave touch entering a mode that never applies. The long press is wired identically
   in the frame hierarchy (`Utils/LongPressGesture`, one per recycled row) and on every timeline clip

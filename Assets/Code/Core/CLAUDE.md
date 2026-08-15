@@ -159,6 +159,22 @@ touching level load/save or the runtime data model, it's the map of which SDK ty
     is the per-frame twin used by `BuildInstancesJob` to key randomness (see "Determinism") — same
     result, bounded by `LevelRules.MaxObjectDepth` instead of by the object count, and silent rather
     than logging, since it runs inside a job.
+  - **`LayerMath.FindFirstFreeLayer` / `FindFreeLayerOffset`** answer "where does a new object go in
+    draw order". The first moved here from `CreateObjectOperation` (still its thinnest caller) once a
+    paste needed the same answer without being an operation; the second is its multi-object form and
+    is deliberately **not** a loop over it — moving N objects one at a time lets each settle into the
+    nearest hole, which collapses the spacing the author gave them, so one shared offset moves the
+    whole set exactly like the paste's single frame offset does for time.
+  - **`ObjectSubtreeUtils`** is the copy/paste counterpart of `PrefabMaterializer` — `Collect` deep-
+    copies a selection plus everything under it (an object whose parent stayed behind becomes a root,
+    a placement's materialized children are skipped since the copy re-materializes them),
+    `Materialize` writes it into a scope with fresh ids, remapped parents and root-only frame/layer
+    offsets. It is kept separate from `PrefabMaterializer` because that service owns a placement's own
+    identity (`ObjectIds`/`Modifications`/resync/cycle checks) and an authored selection has none —
+    but the two share the Copy → mint → remap → shift shape, so read `MaterializePlacement`/
+    `RemapParents` alongside it if either changes. Free of `LevelState` and every Unity type on
+    purpose (`Tests/ObjectSubtreeUtilsTests`); writing the result into `LevelState` and
+    re-materializing any copied placement are `GameEditor`'s `OpLevelPasteObjects`' job.
   - **`HierarchyMath`** is `LayerMath`'s depth counterpart and the single owner of the parent-depth
     budget: `GetDepth` (chain length **including the object itself** — so an object parented under X
     has exactly `GetDepth(X)` ancestors), `GetSubtreeHeight`, `GetTemplateDepth`, and the two

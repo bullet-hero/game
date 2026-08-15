@@ -88,6 +88,8 @@
                                     <ui:VisualElement name="" class="container1" style="flex-grow: 0; flex-direction: row;">
                                         <ui:Button name="copy" class="btn-icon1" style="height: 50px; width: 50px; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Content%20Copy.psd?fileID=2800000&amp;guid=60ee49e7240d6e24bbfd21db73815fb6&amp;type=3#Content Copy&quot;);"/>
                                         <ui:Button name="paste" class="btn-icon1" style="height: 50px; width: 50px; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Content%20Paste.psd?fileID=2800000&amp;guid=19eb65a0a08495445b41f9acfa7d04f8&amp;type=3#Content Paste&quot;);"/>
+                                        <ui:Button text="D" name="duplicate" tooltip="Duplicate the selection (Ctrl+D)" class="btn-icon1" style="height: 50px; width: 50px;"/>
+                                        <ui:Button text="..." name="clipboard-open" tooltip="Clipboard - share copied content as text" class="btn-icon1" style="height: 50px; width: 50px;"/>
                                     </ui:VisualElement>
                                     <ui:VisualElement name="" class="container1" style="flex-grow: 0; flex-direction: row;">
                                         <ui:Button name="add-shape" class="btn-icon1" style="height: 50px; width: 50px; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Plus.psd?fileID=2800000&amp;guid=c169cfbbbe557d54a8e4f66af273fb42&amp;type=3#Plus&quot;);">
@@ -928,6 +930,31 @@
             </ui:VisualElement>
             <ui:VisualElement name="buttons" style="height: 12%; flex-direction: row; justify-content: center; align-items: center;">
                 <ui:Button text="Cancel" name="cancel" class="btn1" style="font-size: 30px;"/>
+            </ui:VisualElement>
+            <ui:Button text="" name="close" class="btn-icon1" style="position: absolute; top: 5px; right: 5px; width: 50px; aspect-ratio: 1; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Clear.psd?fileID=2800000&amp;guid=486f41415993c214fb4679ddbb568b1d&amp;type=3#Clear&quot;);"/>
+        </ui:VisualElement>
+    </ui:VisualElement>
+    <ui:VisualElement name="clipboard-view" style="flex-grow: 1; position: absolute; top: -2px; left: 0; right: 0; bottom: 3px; background-color: rgba(0, 0, 0, 0.2); display: none;">
+        <ui:VisualElement name="window" class="background bg1" style="position: absolute; top: 20%; right: 25%; bottom: 20%; left: 25%;">
+            <ui:VisualElement name="top" style="height: 10%; flex-direction: row;">
+                <ui:Label text="Clipboard" class="text1" style="flex-grow: 1; flex-shrink: 1; font-size: 36px; -unity-text-align: middle-center;"/>
+            </ui:VisualElement>
+            <ui:VisualElement name="content" style="flex-grow: 1; padding-top: 4px; padding-right: 12px; padding-bottom: 4px; padding-left: 12px;">
+                <ui:ScrollView class="scrollview1" style="flex-grow: 1;">
+                    <ui:Label text="Level: empty" name="clipboard-status-level" class="text1"/>
+                    <ui:Label text="Local: empty" name="clipboard-status-local" class="text1"/>
+                    <ui:Label text="Audio: empty" name="clipboard-status-audio" class="text1"/>
+                    <ui:Label text="Events: empty" name="clipboard-status-events" class="text1"/>
+                    <ui:Label text="Prefab: empty" name="clipboard-status-prefab" class="text1"/>
+                </ui:ScrollView>
+            </ui:VisualElement>
+            <ui:VisualElement name="clipboard-result-panel" style="min-height: 40px; justify-content: center; padding-right: 12px; padding-left: 12px;">
+                <ui:Label text="" name="clipboard-result" class="text2" style="white-space: normal;"/>
+            </ui:VisualElement>
+            <ui:VisualElement name="buttons" style="height: 12%; flex-direction: row; justify-content: center; align-items: center;">
+                <ui:Button text="Clear" name="clipboard-clear" class="btn-dangerous1" style="font-size: 30px;"/>
+                <ui:Button text="Copy" name="clipboard-copy" tooltip="Serialize every buffer into the system clipboard" class="btn1" style="font-size: 30px;"/>
+                <ui:Button text="Paste" name="clipboard-paste" tooltip="Read the system clipboard back and paste it into every timeline" class="btn1" style="font-size: 30px;"/>
             </ui:VisualElement>
             <ui:Button text="" name="close" class="btn-icon1" style="position: absolute; top: 5px; right: 5px; width: 50px; aspect-ratio: 1; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Clear.psd?fileID=2800000&amp;guid=486f41415993c214fb4679ddbb568b1d&amp;type=3#Clear&quot;);"/>
         </ui:VisualElement>
