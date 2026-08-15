@@ -35,12 +35,21 @@ namespace BH.Services.GameEditor.Services
         private readonly Subject<ObjectId> _onAdd = new();
         private readonly Subject<ObjectId> _onRemove = new();
         private readonly Subject<ObjectId> _onSceneSelected = new();
+        private readonly Subject<Unit> _onChanged = new();
         private readonly CompositeDisposable _disposables;
 
         public int SelectedCount => SelectedIds.Count;
 
         public IObservable<ObjectId> OnAdd => _onAdd;
         public IObservable<ObjectId> OnRemove => _onRemove;
+
+        /// <summary>
+        /// Fires once per real mutation of the set - once for the whole of SelectAll/DeselectAll,
+        /// and never from <see cref="ReaffirmSelection"/>. This is what "the selection actually
+        /// changed" listeners subscribe to; OnAdd/OnRemove stay the per-id VISUAL channel and keep
+        /// firing on every reaffirm, which is exactly why they cannot answer this question.
+        /// </summary>
+        public IObservable<Unit> OnChanged => _onChanged;
 
         /// <summary>
         /// Fires only when a click on the actual scene/world (Process, below) results in newly
@@ -87,6 +96,10 @@ namespace BH.Services.GameEditor.Services
         public void Dispose()
         {
             _disposables.Dispose();
+            _onAdd.Dispose();
+            _onRemove.Dispose();
+            _onSceneSelected.Dispose();
+            _onChanged.Dispose();
         }
 
         private void UpdateFrame(bool frameChanged)
@@ -115,6 +128,7 @@ namespace BH.Services.GameEditor.Services
             if (!objectId.IsValid()) return;
             if (!SelectedIds.Add(objectId)) return;
             _onAdd.OnNext(objectId);
+            _onChanged.OnNext(Unit.Default);
             BHLogger.Log<SelectionService>($"Select {objectId}, count={SelectedCount}");
         }
         public void Deselect(ObjectId objectId)
@@ -122,18 +136,24 @@ namespace BH.Services.GameEditor.Services
             if (!objectId.IsValid()) return;
             if (!SelectedIds.Remove(objectId)) return;
             _onRemove.OnNext(objectId);
+            _onChanged.OnNext(Unit.Default);
             BHLogger.Log<SelectionService>($"Deselect {objectId}, count={SelectedCount}");
         }
         
         public void SelectAll()
         {
             if (_gameData.ActivePrefabId != null) return;
+            var changed = false;
             for (var i = 0; i < _player.LevelFrameState.FrameIds.InstanceCount; i++)
             {
                 var selectedId = _player.LevelFrameState.FrameIds.Ids[i];
-                if (SelectedIds.Add(selectedId))
-                    _onAdd.OnNext(selectedId);
+                if (!SelectedIds.Add(selectedId)) continue;
+                _onAdd.OnNext(selectedId);
+                changed = true;
             }
+            // Once for the whole sweep, not once per id - a listener that rebuilds a panel off this
+            // must not rebuild it N times for one action.
+            if (changed) _onChanged.OnNext(Unit.Default);
             BHLogger.Log<SelectionService>($"Select all frame, count={SelectedCount}");
         }
         public void DeselectAll()
@@ -149,6 +169,7 @@ namespace BH.Services.GameEditor.Services
             SelectedIds.Clear();
             foreach (var selectedId in selectedIds)
                 _onRemove.OnNext(selectedId);
+            _onChanged.OnNext(Unit.Default);
 
             BHLogger.Log<SelectionService>($"Deselect all, lastCount={selectedIds.Length}");
         }
@@ -168,7 +189,10 @@ namespace BH.Services.GameEditor.Services
 
         /// <summary> Process selection main function </summary>
         /// <param name="worldPosition">Where user click in the world (mouse or finger or pointer)</param>
-        /// <param name="multipleSelection">Disable removal of previous selected ids (ctrl+click or [no phone support])</param>
+        /// <param name="multipleSelection">Disable removal of previous selected ids. Decided by the
+        /// caller through MultiSelectModeService.AdditiveClick - Ctrl+click on desktop, or an
+        /// ordinary tap once a long press has entered the mode, which is what gives touch a way in
+        /// (the "no phone support" this used to say stopped being true).</param>
         public void Process(float2 worldPosition, bool multipleSelection = false)
         {
             if (_gameData.ActivePrefabId != null) return;

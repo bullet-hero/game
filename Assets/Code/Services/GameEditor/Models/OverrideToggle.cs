@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using BH.GameEditor;
 using BH.GameEditor.Base;
+using BH.GameEditor.Composites.Fields;
 using BH.GameEditor.Operations.Objects;
 using BH.GameEditor.Services;
 using BH.SDK.Models.Objects;
@@ -29,8 +30,15 @@ namespace BH.Services.GameEditor.Models
         private readonly Toggle _toggle;
         private readonly string[] _paths;
 
-        private PrefabObject _placement;
+        private readonly ObjectId[] _singleId = new ObjectId[1];
         private readonly List<ModificationKey> _keys = new();
+        private readonly HashSet<PrefabObject> _batchedPlacements = new();
+
+        // One entry per (placement, key) actually found across the bound objects. A multi-selection
+        // can straddle several placements, so unchecking has to remove overrides from each of them -
+        // and it must still be ONE undo step, which is what the group is for.
+        private readonly List<(PrefabObject placement, ModificationKey key)> _found = new();
+        private bool _anyPlacement;
 
         public OverrideToggle(LevelEditor editor, OperationPool operationPool, GameData gameData, Toggle toggle, params string[] paths)
         {
@@ -46,23 +54,40 @@ namespace BH.Services.GameEditor.Models
 
         public void Refresh(ObjectId objectId)
         {
-            _placement = null;
-            _keys.Clear();
-            var hasOverride = false;
+            _singleId[0] = objectId;
+            Refresh(_singleId);
+        }
 
-            foreach (var path in _paths)
+        /// <summary>
+        /// Checked when EVERY bound object carries an override, mixed when only some do, unchecked
+        /// when none does - the same three-way reading every other multi-editable field gets, since
+        /// "some of them are overridden" is neither of the two boolean answers.
+        /// </summary>
+        public void Refresh(IReadOnlyList<ObjectId> objectIds)
+        {
+            _found.Clear();
+            _anyPlacement = false;
+
+            var overridden = 0;
+            for (var i = 0; i < objectIds.Count; i++)
             {
-                var found = ModificationRecorder.TryFind(_gameData.ActiveObjectScope, objectId, path,
-                    out var placement, out var key, out _);
-                if (placement != null) _placement = placement; // same object every path - same placement
-                if (!found) continue;
+                var hasOverride = false;
+                foreach (var path in _paths)
+                {
+                    var found = ModificationRecorder.TryFind(_gameData.ActiveObjectScope, objectIds[i], path,
+                        out var placement, out var key, out _);
+                    if (placement != null) _anyPlacement = true;
+                    if (!found) continue;
 
-                _keys.Add(key);
-                hasOverride = true;
+                    _found.Add((placement, key));
+                    hasOverride = true;
+                }
+                if (hasOverride) overridden++;
             }
 
-            _toggle.SetEnabled(_placement != null);
-            _toggle.SetValueWithoutNotify(hasOverride);
+            _toggle.SetEnabled(_anyPlacement);
+            _toggle.SetValueWithoutNotify(overridden > 0);
+            MixedValueUI.Set(_toggle, overridden > 0 && overridden < objectIds.Count);
         }
 
         private void OnValueChanged(ChangeEvent<bool> evt)
@@ -72,11 +97,26 @@ namespace BH.Services.GameEditor.Models
                 _toggle.SetValueWithoutNotify(false); // no "create" action - revert the visual
                 return;
             }
-            if (_placement == null || _keys.Count == 0) return;
+            if (_found.Count == 0) return;
 
-            var operation = _operationPool.Get<OpLevelObjectRemoveModifications>();
-            operation.Init(_placement.ObjectId, _keys);
-            _editor.Execute(operation, _gameData);
+            // Grouped by placement first: OpLevelObjectRemoveModifications takes one placement and
+            // its keys, and a selection straddling several placements needs one operation per
+            // placement - all of them still a single undo step.
+            using var group = _editor.BeginGroup(_operationPool, _gameData);
+            for (var i = 0; i < _found.Count; i++)
+            {
+                var placement = _found[i].placement;
+                if (_batchedPlacements.Contains(placement)) continue;
+                _batchedPlacements.Add(placement);
+
+                _keys.Clear();
+                for (var j = i; j < _found.Count; j++)
+                    if (_found[j].placement == placement) _keys.Add(_found[j].key);
+
+                group.Add<OpLevelObjectRemoveModifications>().Init(placement.ObjectId, _keys);
+            }
+            _batchedPlacements.Clear();
+            group.Commit();
         }
     }
 }

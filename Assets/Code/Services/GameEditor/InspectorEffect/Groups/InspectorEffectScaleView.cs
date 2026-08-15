@@ -70,7 +70,11 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
         private IVector2 _scaleB = new Vector2Value(1f, 1f);
         private EffectScaleType _currentType;
 
+        // The representative preset - what every READ shows. _effectIds is what edits fan out
+        // over; the two agree whenever the selection holds a single preset, which is the
+        // common case since one preset is usually shared by the whole group of objects using it.
         private EffectId _effectId = EffectId.Null;
+        private readonly List<EffectId> _effectIds = new();
         private EffectData _draft;
         public bool IsBind { get; private set; }
 
@@ -148,9 +152,11 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
             return _gameData.ValidLevel && _gameData.Level.Resources.Effects.TryGetValue(_effectId, out effectData);
         }
 
-        public void Bind(EffectId effectId, EffectData draft = null)
+        public void Bind(IReadOnlyList<EffectId> effectIds, EffectData draft = null)
         {
-            _effectId = effectId;
+            _effectIds.Clear();
+            if (effectIds != null) _effectIds.AddRange(effectIds);
+            _effectId = _effectIds.Count > 0 ? _effectIds[0] : EffectId.Null;
             _draft = draft;
             IsBind = true;
             _foldout.style.display = DisplayStyle.Flex;
@@ -187,6 +193,7 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
             if (!IsBind) return;
             IsBind = false;
             _effectId = EffectId.Null;
+            _effectIds.Clear();
             _draft = null;
             _foldout.style.display = DisplayStyle.None;
             _scaleAView.Unbind();
@@ -260,22 +267,30 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
                 scaleB = new Vector2State(_scaleB),
             };
 
-            var operation = _operationPool.Get<OpLevelObjectEffectScale>();
-            operation.Init(_effectId, state.ToIEffectScale(_curveX, _curveY));
-            ExecuteOrApply(operation);
+            ExecuteOrApply<OpLevelObjectEffectScale>((operation, effectId) => operation.Init(effectId, state.ToIEffectScale(_curveX, _curveY)));
         }
 
-        private void ExecuteOrApply<TValue>(EditEffectResourceOperation<TValue> operation)
+        // One operation per DISTINCT EffectId, as a single undo step. The targets are presets, not
+        // objects: OpLevelObjectEffectXxx is keyed by EffectId and already reaches every
+        // EffectObject pointing at it, so five selected objects sharing one preset must produce ONE
+        // operation - five would be five identical writes and five children in the undo step for
+        // one logical edit.
+        //
+        // Draft mode is unchanged and deliberately single-target: the resource editor edits one
+        // copy before Save, and there is no selection behind it at all.
+        private void ExecuteOrApply<TOperation>(Action<TOperation, EffectId> init)
+            where TOperation : LevelEditorOperation, IEffectResourceOperation
         {
             if (_draft != null)
             {
+                var operation = _operationPool.Get<TOperation>();
+                init(operation, _effectId);
                 operation.ApplyTo(_draft);
                 _operationPool.Release(operation);
+                return;
             }
-            else
-            {
-                _editor.Execute(operation, _gameData);
-            }
+
+            _editor.ExecuteForEach(_operationPool, _gameData, _effectIds, init);
         }
 
         public void Dispose()

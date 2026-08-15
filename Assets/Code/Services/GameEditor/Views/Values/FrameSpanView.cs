@@ -1,4 +1,5 @@
 using System;
+using BH.GameEditor.Composites.Fields;
 using BH.SDK.Models.Enums;
 using BH.SDK.Models.Primitives;
 using BH.SDK.Rules;
@@ -118,6 +119,29 @@ namespace BH.Services.GameEditor.Views.Values
         public void Unbind()
         {
             IsBind = false;
+            SetMixed(ValueMixedMask.None, false, false);
+        }
+
+        // The three number fields are DERIVED from each other, so which of them may show a dash is
+        // decided per field rather than for the row as a whole: a multi-selection can share a Start
+        // and differ in Duration, and it reads honestly only if Start shows its number. Editing one
+        // of them stays absolute for whichever field the author typed - the other two are then
+        // recomputed per target from that target's own numbers, so typing Start = 40 keeps every
+        // object's own length while typing End = 40 does not.
+        /// <param name="mask">X = Start, Y = End, Z = Duration.</param>
+        public void SetMixed(ValueMixedMask mask, bool startAnchor, bool endAnchor)
+        {
+            MixedValueUI.Set(_start, mask.HasFlag(ValueMixedMask.X));
+            MixedValueUI.Set(_end, mask.HasFlag(ValueMixedMask.Y));
+            MixedValueUI.Set(_duration, mask.HasFlag(ValueMixedMask.Z));
+            MixedValueUI.Set(_startAnchor, startAnchor);
+            MixedValueUI.Set(_endAnchor, endAnchor);
+
+            // A global frame is a single object's absolute position - there is no honest shared
+            // reading of it across a disagreeing selection, so the labels blank rather than show
+            // the representative's.
+            if (mask.HasFlag(ValueMixedMask.X)) _startGlobal.text = MixedValueUI.Dash;
+            if (mask.HasFlag(ValueMixedMask.Y)) _endGlobal.text = MixedValueUI.Dash;
         }
 
         // The fields read local, the labels beside them read global: the same edge in the two

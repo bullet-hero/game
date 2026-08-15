@@ -1,22 +1,26 @@
 using System;
+using System.Collections.Generic;
 using BH.SDK.Models.Enums;
-using BH.SDK.Models.Objects;
+using BH.Services.GameEditor.Utils;
 
 namespace BH.Services.GameEditor.InspectorKey.Tracks
 {
     /// <summary>
-    /// Non-generic surface every per-track child view shares, so InspectorKeyView (root) can hold
-    /// all 10 (one per KeyTrack) in a single Dictionary and Bind/Unbind whichever one currently
-    /// matches the selected KeyId.Track without caring about each view's own generic closure.
+    /// One per-object keyframe track's editor (Position/Rotation/Scale/... - see InspectorKeyView's
+    /// own routing dictionary). Binds a SET of targets, since a selection can hold several keys on
+    /// this track, belonging to several different objects.
     /// </summary>
     public interface IInspectorKeyTrackView : IDisposable
     {
-        void Bind(RectObject obj, int frame);
+        void Bind(IReadOnlyList<ObjectKeyTarget> targets);
         void Unbind();
 
-        /// <summary> Ease of the currently bound keyframe (only meaningful while bound). </summary>
-        EaseType CurrentEase { get; }
-        /// <summary> Re-executes the bound keyframe's value-edit operation with the same value but a new Ease (see InspectorKeyView's Ease picker button). </summary>
-        void SetEase(EaseType ease);
+        /// <summary> Ease shared by every bound keyframe, or null when they disagree. </summary>
+        EaseType? CurrentEase { get; }
+
+        // Adds to a caller-owned batch rather than executing, because the Ease picker applies
+        // across tracks: a selection spanning Position and Rotation has to become ONE undo step,
+        // and only InspectorKeyView knows how many tracks are involved.
+        void AddSetEase(GroupBuilder builder, EaseType ease);
     }
 }

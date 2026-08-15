@@ -87,8 +87,19 @@ namespace BH.GameEditor.Composites.Fields
             return range.Unit == null ? caption : $"{caption} {range.Unit}";
         }
 
+        // "The bound targets disagree about this number." Cleared by SetValueWithoutNotify below,
+        // because a row left flagged shows a dash over a perfectly good value for the rest of the
+        // session. The slider deliberately stays interactive while mixed: the first drag commits an
+        // absolute value to every target, which is the whole point of editing from a mixed state.
+        public void SetMixed(bool mixed)
+        {
+            MixedValueUI.Set(_field, mixed);
+            MixedValueUI.Set(_slider, mixed);
+        }
+
         public void SetValueWithoutNotify(int value)
         {
+            SetMixed(false);
             _value = value;
             _field.SetValueWithoutNotify(value);
             _slider?.SetValueWithoutNotify((int)_range.Clamp(value));

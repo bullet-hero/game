@@ -15,7 +15,14 @@ namespace BH.GameEditor.Base
     /// Core/Forces/Shape/Angle/Scale/Color/Config itself, so editing one of these fields is a
     /// resource edit and, by design, updates every EffectObject pointing at that EffectId.
     /// </summary>
-    public abstract class EditEffectResourceOperation<TValue> : LevelEditorOperation
+    // Lets a caller holding only an open generic apply the edit to a DRAFT EffectData - the effect
+    // resource editor edits a copy before Save, and it must not need the closed TValue to do so.
+    public interface IEffectResourceOperation
+    {
+        void ApplyTo(EffectData effectData);
+    }
+
+    public abstract class EditEffectResourceOperation<TValue> : LevelEditorOperation, IEffectResourceOperation
     {
         public EffectId EffectId;
         public TValue Value;

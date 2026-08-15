@@ -49,6 +49,10 @@ namespace BH.Services.GameEditor
             builder.Register<MarchingLinesPool>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<InframeCameraRectService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<InframeSelectionService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
+            // Before SelectionService deliberately: the click policies read this, and it must not
+            // reach a selection service itself - see MultiSelectModeService's own header comment on
+            // the dependency cycle that would close.
+            builder.Register<MultiSelectModeService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<SelectionService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<KeySelectionService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<GizmosModeService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();

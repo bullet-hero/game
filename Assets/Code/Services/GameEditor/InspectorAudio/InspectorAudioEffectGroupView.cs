@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System;
 using BH.Core;
 using BH.GameEditor;
@@ -82,7 +83,9 @@ namespace BH.Services.GameEditor.InspectorAudio
         private readonly CompositeDisposable _disposables = new(16);
 
         private TValue _current = new();
+        // The representative track - what every READ shows. _audioIds is what edits fan out over.
         private AudioId _audioId = AudioId.Null;
+        private readonly List<AudioId> _audioIds = new();
         public bool IsBind { get; private set; }
 
         protected InspectorAudioEffectGroupView(VisualElement root, string foldoutName, string title,
@@ -138,12 +141,15 @@ namespace BH.Services.GameEditor.InspectorAudio
             return toggle;
         }
 
-        public void Bind(AudioId audioId, LevelTrack track)
+        public void Bind(IReadOnlyList<AudioId> audioIds, LevelTrack track)
         {
-            _audioId = audioId;
-            IsBind = true;
-            _foldout.style.display = DisplayStyle.Flex;
-            Refresh(track);
+            _audioIds.Clear();
+            if (audioIds != null) _audioIds.AddRange(audioIds);
+            _audioId = _audioIds.Count > 0 ? _audioIds[0] : AudioId.Null;
+
+            IsBind = _audioIds.Count > 0;
+            _foldout.style.display = IsBind ? DisplayStyle.Flex : DisplayStyle.None;
+            if (IsBind) Refresh(track);
         }
         public void Refresh(LevelTrack track)
         {
@@ -167,6 +173,7 @@ namespace BH.Services.GameEditor.InspectorAudio
             if (!IsBind) return;
             IsBind = false;
             _audioId = AudioId.Null;
+            _audioIds.Clear();
             _foldout.style.display = DisplayStyle.None;
         }
 
@@ -208,9 +215,11 @@ namespace BH.Services.GameEditor.InspectorAudio
                 _fields[i].SetValueWithoutNotify(clamped);
             }
 
-            var operation = _operationPool.Get<TOp>();
-            operation.Init(_audioId, CopyValue(_current));
-            _editor.Execute(operation, _gameData);
+            // One operation per bound track, as a single undo step - and a FRESH copy of the value
+            // per track, because AudioEffect is a reference type and one shared instance would put
+            // the same object into several tracks.
+            _editor.ExecuteForEach<TOp, AudioId>(_operationPool, _gameData, _audioIds,
+                (operation, audioId) => operation.Init(audioId, CopyValue(_current)));
         }
 
         // AudioEffect (the class constraint) declares its OWN non-virtual Copy() (via

@@ -1,3 +1,6 @@
+using Unity.Collections;
+using BH.GameEditor.Composites.Fields;
+using System.Collections.Generic;
 using BH.Core;
 using BH.Core.Services;
 using BH.GameEditor;
@@ -55,8 +58,10 @@ namespace BH.Services.GameEditor.InspectorEffect
 
         private readonly CompositeDisposable _disposables = new(8);
 
-        private ObjectId _boundObjectId = ObjectId.Null;
-        private bool IsBound => _boundObjectId.IsValid();
+        private readonly List<EffectObject> _boundObjects = new();
+        private readonly List<EffectId> _effectIds = new();
+
+        private IVisualElementScheduledItem _pendingRebind;
 
         public InspectorEffectView(GameData gameData, SelectionService selection, LevelEditor editor,
             OperationPool operationPool, EditorSettings settings, EditorPanelsService panels,
@@ -94,15 +99,22 @@ namespace BH.Services.GameEditor.InspectorEffect
         {
             base.InitializeImpl();
 
-            _selection.OnAdd.Subscribe(OnSelectionAdd).AddTo(_disposables);
-            _selection.OnRemove.Subscribe(OnSelectionRemove).AddTo(_disposables);
+            // OnChanged, not OnAdd/OnRemove: SelectionService.ReaffirmSelection re-emits OnAdd for
+            // the WHOLE selection after every operation, so a per-id bind path rebinds N times per
+            // edit. The rebind is additionally coalesced onto the next frame, so the DeselectAll +
+            // N x Select storm an Undo produces costs one rebind rather than N + 1.
+            _selection.OnChanged.Subscribe(_ => MarkDirty()).AddTo(_disposables);
             _editor.AnyApplied.Subscribe(OnOperationApplied).AddTo(_disposables);
             _toObject.SubscribeCallback<ClickEvent>(OnToObjectClicked).AddTo(_disposables);
             _nameField.SubscribeCallbackValue(OnNameChanged).AddTo(_disposables);
+
+            Rebind(); // a selection can already exist by the time this view initializes
         }
         protected override void DisposeImpl()
         {
             base.DisposeImpl();
+            _pendingRebind?.Pause();
+            _pendingRebind = null;
             _disposables.Dispose();
             _configView.Dispose();
             _coreView.Dispose();
@@ -113,46 +125,78 @@ namespace BH.Services.GameEditor.InspectorEffect
             _colorView.Dispose();
         }
 
-        private void OnSelectionAdd(ObjectId objectId)
+        private void MarkDirty()
         {
-            if (_gameData.Level == null || !_gameData.LevelState.Initialized) return;
-            // Read the type off the model directly, not LevelState.Instances.ObjectTypes - an inner
-            // template object selected while in Prefab Mode has no LevelState entry at all (see
-            // BH.Core.Services.PrefabMaterializer's own doc comment on why materialization is
-            // edit-time only) - same reasoning as InspectorView.OnAdd.
-            if (!_gameData.ActiveObjectScope.Objects.TryGetValue(objectId, out var obj)) return;
-            if (obj.GetModelType() != ObjectType.EffectObject) return;
-
-            UnbindCurrent();
-            _boundObjectId = objectId;
-            var effectObject = (EffectObject)obj;
-
-            _core.style.display = DisplayStyle.Flex;
-            _placeholder.style.display = DisplayStyle.None;
-            RefreshBriefInfo(effectObject);
-            RefreshName(effectObject);
-
-            _configView.Bind(effectObject.EffectId);
-            _coreView.Bind(effectObject.EffectId);
-            _forcesView.Bind(effectObject.EffectId);
-            _shapeView.Bind(effectObject.EffectId);
-            _angleView.Bind(effectObject.EffectId);
-            _scaleView.Bind(effectObject.EffectId);
-            _colorView.Bind(effectObject.EffectId);
+            _pendingRebind?.Pause();
+            _pendingRebind = Root.schedule.Execute(Rebind);
         }
-        private void OnSelectionRemove(ObjectId objectId)
+
+        // Targets are the DISTINCT EffectIds of the selected EffectObjects, not the objects: every
+        // field below the id row edits the shared EffectData RESOURCE, and OpLevelObjectEffectXxx
+        // already reaches every object pointing at it. Five objects sharing one preset is one
+        // target, not five.
+        private void Rebind()
         {
-            if (_boundObjectId != objectId) return;
-            UnbindCurrent();
+            _pendingRebind?.Pause();
+            _pendingRebind = null;
+
+            _boundObjects.Clear();
+            _effectIds.Clear();
+
+            if (_gameData.Level != null && _gameData.LevelState.Initialized)
+            {
+                using var ids = _selection.SelectedIds.ToNativeArray(Allocator.Temp);
+                foreach (var objectId in ids)
+                {
+                    // Read the type off the model directly, not LevelState.Instances.ObjectTypes - an
+                    // inner template object selected while in Prefab Mode has no LevelState entry at
+                    // all (see BH.Core.Services.PrefabMaterializer) - same reasoning as InspectorView.
+                    if (!_gameData.ActiveObjectScope.Objects.TryGetValue(objectId, out var obj)) continue;
+                    if (obj.GetModelType() != ObjectType.EffectObject) continue;
+
+                    var effectObject = (EffectObject)obj;
+                    _boundObjects.Add(effectObject);
+                    if (!_effectIds.Contains(effectObject.EffectId)) _effectIds.Add(effectObject.EffectId);
+                }
+            }
+
+            BindGroups();
+        }
+
+        private void BindGroups()
+        {
+            var any = _boundObjects.Count > 0;
+            _core.style.display = any ? DisplayStyle.Flex : DisplayStyle.None;
+            _placeholder.style.display = any ? DisplayStyle.None : DisplayStyle.Flex;
+
+            if (!any)
+            {
+                UnbindCurrent();
+                return;
+            }
+
+            // A coarse marker rather than a per-field dash, and deliberately so: every control below
+            // belongs to a whole preset, and two different presets disagree about all of it at once -
+            // "these are not the same preset" is the honest thing to say, and the fields go on
+            // showing the representative's real values so an edit still has a baseline to start from.
+            MixedValueUI.Set(_core, _effectIds.Count > 1);
+
+            RefreshBriefInfo(_boundObjects[0]);
+            RefreshName(_boundObjects[0]);
+
+            _configView.Bind(_effectIds);
+            _coreView.Bind(_effectIds);
+            _forcesView.Bind(_effectIds);
+            _shapeView.Bind(_effectIds);
+            _angleView.Bind(_effectIds);
+            _scaleView.Bind(_effectIds);
+            _colorView.Bind(_effectIds);
         }
         private void UnbindCurrent()
         {
-            if (!IsBound) return;
-            _boundObjectId = ObjectId.Null;
-            _core.style.display = DisplayStyle.None;
-            _placeholder.style.display = DisplayStyle.Flex;
             _briefInfo.text = string.Empty;
             _nameField.SetValueWithoutNotify(string.Empty);
+            MixedValueUI.Set(_core, false);
 
             _configView.Unbind();
             _coreView.Unbind();
@@ -167,40 +211,35 @@ namespace BH.Services.GameEditor.InspectorEffect
         // must refresh every field here too - both views act on the very same EffectObject.
         private void OnOperationApplied(LevelEditorOperation operation)
         {
-            if (!IsBound) return;
-            if (!_gameData.ActiveObjectScope.Objects.TryGetValue(_boundObjectId, out var obj)) return;
-
-            var effectObject = (EffectObject)obj;
-            RefreshBriefInfo(effectObject);
-            RefreshName(effectObject);
-            _configView.Refresh();
-            _coreView.Refresh();
-            _forcesView.Refresh();
-            _shapeView.Refresh();
-            _angleView.Refresh();
-            _scaleView.Refresh();
-            _colorView.Refresh();
+            if (_boundObjects.Count == 0) return;
+            Rebind();
         }
 
-        private void RefreshBriefInfo(EffectObject obj) => _briefInfo.text = $"{obj.Name} (id={obj.ObjectId.value})";
+        private void RefreshBriefInfo(EffectObject obj)
+            => _briefInfo.text = _boundObjects.Count > 1
+                ? $"{_boundObjects.Count} effect objects, {_effectIds.Count} preset(s)"
+                : $"{obj.Name} (id={obj.ObjectId.value})";
 
         private void RefreshName(EffectObject obj)
         {
             var hasEffectData = _gameData.Level.Resources.Effects.TryGetValue(obj.EffectId, out var effectData);
             _nameField.SetEnabled(hasEffectData);
-            _nameField.SetValueWithoutNotify(hasEffectData ? effectData.Name : string.Empty);
+            MixedValueUI.Write(_nameField, _effectIds.Count > 1,
+                hasEffectData ? effectData.Name : string.Empty);
         }
         private void OnNameChanged(ChangeEvent<string> evt)
         {
-            if (!IsBound) return;
-            if (!_gameData.ActiveObjectScope.Objects.TryGetValue(_boundObjectId, out var obj)) return;
+            if (_effectIds.Count == 0) return;
+            var value = evt.newValue;
 
-            var effectObject = (EffectObject)obj;
-            if (!_gameData.Level.Resources.Effects.TryGetValue(effectObject.EffectId, out var effectData) || evt.newValue == effectData.Name) return;
-
-            var operation = _operationPool.Get<OpLevelObjectEffectName>();
-            operation.Init(effectObject.EffectId, evt.newValue);
-            _editor.Execute(operation, _gameData);
+            _editor.ExecuteForEach<OpLevelObjectEffectName, EffectId>(_operationPool, _gameData, _effectIds,
+                (operation, effectId) =>
+                {
+                    if (!_gameData.Level.Resources.Effects.TryGetValue(effectId, out var effectData)
+                        || effectData.Name == value) return false;
+                    operation.Init(effectId, value);
+                    return true;
+                });
         }
 
         private void OnToObjectClicked(ClickEvent evt) => _panels.SetRightPanelTab(RightPanelTab.Object);

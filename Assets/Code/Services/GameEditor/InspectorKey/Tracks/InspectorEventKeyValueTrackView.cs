@@ -8,6 +8,7 @@ using BH.GameEditor.Services;
 using BH.SDK.Models;
 using BH.SDK.Models.Enums;
 using BH.SDK.Models.Interfaces;
+using BH.GameEditor.Composites.Fields;
 using BH.Services.GameEditor.Utils;
 using BH.Services.Shared;
 using UniRx;
@@ -36,13 +37,18 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
         private readonly Type _operationType;
         private readonly CompositeDisposable _disposables = new(4);
 
-        private int _frame;
+        private readonly List<int> _frames = new();
+        private readonly List<TKeyframe> _keyframes = new();
+
         private EaseType _ease;
         private TValue _currentValue;
 
-        public bool IsBind { get; private set; }
+        public bool IsBind => _frames.Count > 0;
         public bool HasEase => true;
-        public EaseType CurrentEase => _ease;
+
+        // Null once the bound keyframes disagree - the Ease button shows a dash rather than one of
+        // them, and picking still applies the choice to every one.
+        public EaseType? CurrentEase { get; private set; }
 
         protected InspectorEventKeyValueTrackView(VisualElement root, string foldoutName, TValueViewImpl valueView,
             Type operationType, LevelEditor editor, OperationPool operationPool, GameData gameData)
@@ -62,70 +68,65 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
             ValueView.ValueChanged.Subscribe(OnValueChanged).AddTo(_disposables);
         }
 
-        /// <summary> Called by InspectorKeyView once a level-global key on this track is selected. </summary>
-        public void Bind(int frame)
+        /// <summary> Called by InspectorKeyView with every selected key on this track. </summary>
+        public void Bind(IReadOnlyList<int> frames)
         {
-            var list = GetKeyframes(_gameData.Level);
-            var index = FindIndexByFrame(list, frame);
-            if (index < 0) return; // shouldn't happen (frame came from a real selected key) - stay defensive
+            KeyTrackMultiEdit.Collect(GetKeyframes(_gameData.Level), frames, _frames, _keyframes);
+            if (_frames.Count == 0)
+            {
+                Unbind();
+                return;
+            }
 
-            var keyframe = list[index];
-            _frame = frame;
-            _ease = keyframe.Ease;
-            _currentValue = ExtractValue(keyframe);
-            IsBind = true;
+            _ease = _keyframes[0].Ease;
+            CurrentEase = MixedValue.TryGetCommon(_keyframes, k => k.Ease, out var commonEase)
+                ? commonEase : null;
+
+            _currentValue = ExtractValue(_keyframes[0]);
             Foldout.style.display = DisplayStyle.Flex;
             ValueView.Bind(_currentValue);
+
+            // The representative supplies the baseline; the mask is what turns the components the
+            // keyframes disagree on into a dash beside it.
+            if (ValueView is IMixedAware mixedAware)
+                mixedAware.SetMixed(MixedValue.AllEqual(_keyframes, ExtractValue)
+                    ? ValueMixedMask.None : ValueMixedMask.All);
 
             // Frame here is already GLOBAL (level-global event track, no owning object) - see
             // IThemeRefAware. ValueView isn't always a color view (CameraPosition/Rotation/Zoom/
             // Pivot use Vector2/float-ish views), hence the type test instead of a hard dependency.
-            if (ValueView is IThemeRefAware themeRefAware) themeRefAware.SetGlobalFrame(frame);
+            if (ValueView is IThemeRefAware themeRefAware) themeRefAware.SetGlobalFrame(_frames[0]);
         }
         public void Unbind()
         {
-            if (!IsBind) return;
-            IsBind = false;
+            if (_frames.Count == 0) return;
+            _frames.Clear();
+            _keyframes.Clear();
+            CurrentEase = null;
             Foldout.style.display = DisplayStyle.None;
             ValueView.Unbind();
         }
 
-        /// <summary> Re-executes the same value under a new Ease (InspectorKeyView's Ease picker button). </summary>
-        public void SetEase(EaseType ease)
+        public void AddSetEase(GroupBuilder builder, EaseType ease)
         {
             if (!IsBind) return;
             _ease = ease;
-            Execute(_currentValue);
+            CurrentEase = ease;
+            AddEdits(builder, _currentValue);
         }
 
         private void OnValueChanged(TValue value)
         {
             if (!IsBind) return;
             _currentValue = value;
-            Execute(value);
-        }
-        private void Execute(TValue value)
-        {
-            var keyframe = BuildKeyframe(value, _frame, _ease);
-            var operation = _operationPool.Get(_operationType);
-            ((ILevelKeyframeValueOperation)operation).Init(_frame, keyframe);
-            _editor.Execute(operation, _gameData);
-        }
 
-        private static int FindIndexByFrame(List<TKeyframe> list, int frame)
-        {
-            var lo = 0;
-            var hi = list.Count - 1;
-            while (lo <= hi)
-            {
-                var mid = (lo + hi) / 2;
-                var midFrame = list[mid].Frame;
-                if (midFrame == frame) return mid;
-                if (midFrame < frame) lo = mid + 1;
-                else hi = mid - 1;
-            }
-            return -1;
+            using var group = _editor.BeginGroup(_operationPool, _gameData);
+            AddEdits(group, value);
+            group.Commit();
         }
+        private void AddEdits(GroupBuilder builder, TValue value)
+            => KeyTrackMultiEdit.AddEventEdits(builder, _operationType, _frames,
+                frame => BuildKeyframe(value, frame, _ease));
 
         protected abstract List<TKeyframe> GetKeyframes(Level level);
         protected abstract TValue ExtractValue(TKeyframe keyframe);

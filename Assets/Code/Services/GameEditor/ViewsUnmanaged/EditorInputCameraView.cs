@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using BH.Core.Utils;
+using BH.Services.GameEditor.Services;
 using BH.Services.GameEditor.Settings;
 using BH.Services.GameEditor.Utils;
 using BH.Services.Shared;
@@ -51,6 +52,14 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private readonly PanelSettings _panelSettings;
         private readonly CameraDragViewportSettings _settings;
         private readonly KeybindingsService _keybindings;
+        private readonly MultiSelectModeService _multiSelectMode;
+        private readonly EditorSettings _editorSettings;
+
+        // A finger has no modifier key, so without this there is no way into multi-select mode from
+        // the canvas at all - the hierarchy and the timelines would be the only entry points, and
+        // picking objects by eye is exactly what the canvas is for. One shared item because only a
+        // single-pointer press can be a hold: a second finger arriving is a pinch and cancels it.
+        private IVisualElementScheduledItem _longPress;
 
         private const int MaxPointers = 2;
 
@@ -80,12 +89,15 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         public IObservable<(float2 worldPosition, bool multipleSelection)> OnClick => _onClick;
 
         public EditorInputCameraView(Camera camera, PanelSettings panelSettings,
-            CameraDragViewportSettings settings, KeybindingsService keybindings, VisualElement root) : base(root)
+            CameraDragViewportSettings settings, KeybindingsService keybindings,
+            MultiSelectModeService multiSelectMode, EditorSettings editorSettings, VisualElement root) : base(root)
         {
             _camera = camera;
             _panelSettings = panelSettings;
             _settings = settings;
             _keybindings = keybindings;
+            _multiSelectMode = multiSelectMode;
+            _editorSettings = editorSettings;
 
             _pool = ObjectPoolFactory.CreateDefault<Entry>(MaxPointers);
             _entries = new Dictionary<int, Entry>(MaxPointers);
@@ -166,6 +178,30 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
 
             if (entry.Interacts)
                 _onPointerDown.OnNext(new PointerWorldEvent(e.pointerId, _cameraStart + entry.LocalPosition));
+
+            CancelLongPress(); // a second pointer is a pinch, never a hold
+            if (_entries.Count == 1 && entry.Selects && !entry.Claimed)
+                _longPress = Root.schedule.Execute(() => FireLongPress(entry))
+                    .StartingIn((long)(_editorSettings.LongPressDelay * 1000f));
+        }
+
+        // Selects through the ordinary click path so the raycast-stack cycling and the Prefab Mode
+        // guard in SelectionService.Process stay the single implementation - only the additive flag
+        // is forced, since the mode is being entered by this very gesture and IsActive is not
+        // observable to AdditiveClick until Enter returns.
+        private void FireLongPress(Entry entry)
+        {
+            CancelLongPress();
+            if (!entry.IsValid || entry.Claimed || MovedBeyondClick(entry)) return;
+
+            entry.LongPressFired = true;
+            _multiSelectMode.Enter(sticky: true);
+            _onClick.OnNext((_cameraStart + entry.LocalPosition, true));
+        }
+        private void CancelLongPress()
+        {
+            _longPress?.Pause();
+            _longPress = null;
         }
 
         private void HandlePointerMove(PointerMoveEvent e)
@@ -176,6 +212,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
                 return;
             }
             Update(entry, e.position);
+
+            if (_longPress != null && MovedBeyondClick(entry)) CancelLongPress();
 
             if (entry.Interacts)
                 _onPointerMove.OnNext(new PointerWorldEvent(e.pointerId, _cameraStart + entry.LocalPosition));
@@ -239,6 +277,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
                 _onPointerUp.OnNext(new PointerWorldEvent(e.pointerId, _cameraStart + entry.LocalPosition));
 
             _entries.Remove(e.pointerId);
+            CancelLongPress();
 
             // === (fix #1) === симметрично CapturePointer из OnPointerDown
             if (Root.HasPointerCapture(e.pointerId))
@@ -258,7 +297,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
                     // sets: the button that selects is also the button that pans, so a click that
                     // twitched by a pixel has to still read as a click or selecting would be a matter of
                     // how steady the hand is.
-                    if (entry.Selects && !entry.Claimed && !MovedBeyondClick(entry))
+                    if (entry.Selects && !entry.Claimed && !entry.LongPressFired && !MovedBeyondClick(entry))
                     {
                         FireClick(entry);
                     }
@@ -285,10 +324,16 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private static bool MovedBeyondClick(Entry entry)
             => math.distance(entry.StartScreenPosition, entry.ScreenPosition) > ClickTolerance;
 
+        // A modifier-click is also how the mode is ENTERED here, not just how one click is made
+        // additive - exactly as in the timelines and the hierarchy. Without it a Ctrl-click on the
+        // canvas built a multi-selection the mode (and therefore the toolbar) never learned about,
+        // which is the one place the status button could disagree with what was actually selected.
         private void FireClick(Entry entry)
         {
+            if (_multiSelectMode.ModifierHeld) _multiSelectMode.Enter();
+
             var worldPosition = _cameraStart + entry.LocalPosition;
-            _onClick.OnNext((worldPosition, _keybindings.ControlAction.IsPressed()));
+            _onClick.OnNext((worldPosition, _multiSelectMode.AdditiveClick));
         }
 
         /// <summary> Called by a gizmo-drag consumer (GizmosInputService) right after it hit-tests
@@ -450,6 +495,10 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             /// <summary>May select on release - a left mouse button, or any touch/pen.</summary>
             public bool Selects = false;
 
+            /// <summary>A long press already selected through this pointer - its release must not
+            /// also fire a click, which would toggle straight back off what it just added.</summary>
+            public bool LongPressFired = false;
+
             public bool IsValid => PointerId != PointerIdStatic.invalidPointerId;
 
             public void UpdateStartPositions()
@@ -472,6 +521,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
                 Pans = false;
                 Interacts = false;
                 Selects = false;
+                LongPressFired = false;
                 // Debug.Log($"Reset, PointerId={prevPointerId}");
             }
         }

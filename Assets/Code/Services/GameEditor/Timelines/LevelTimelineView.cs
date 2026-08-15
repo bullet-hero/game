@@ -36,7 +36,7 @@ namespace BH.Services.GameEditor.Timelines
         private readonly LevelEditor _levelEditor;
         private readonly OperationPool _operationPool;
         private readonly PlayerService _playerService;
-        private readonly KeybindingsService _keybindings;
+        private readonly MultiSelectModeService _multiSelectMode;
 
         private readonly FrameLinesDrawer _frameLinesDrawer;
         private readonly LaneLinesDrawer _laneLinesDrawer;
@@ -67,7 +67,7 @@ namespace BH.Services.GameEditor.Timelines
         public void SetCurrentFrame(int frame) => _timeArrowDrawer.SetFrame(frame);
 
         public LevelTimelineView(GameData gameData, PlayData playData, SelectionService selection,
-            EditorSettings settings, KeybindingsService keybindings,
+            EditorSettings settings, KeybindingsService keybindings, MultiSelectModeService multiSelectMode,
             LevelEditor levelEditor, OperationPool operationPool, PlayerService playerService, VisualElement root)
             : base(keybindings, settings.TimelineConfig, root)
         {
@@ -78,11 +78,12 @@ namespace BH.Services.GameEditor.Timelines
             _levelEditor = levelEditor;
             _operationPool = operationPool;
             _playerService = playerService;
-            _keybindings = keybindings;
+            _multiSelectMode = multiSelectMode;
 
             _frameLinesDrawer = new FrameLinesDrawer(settings.FrameLinesDrawerConfig);
             _laneLinesDrawer = new LaneLinesDrawer(settings.LaneLinesDrawerConfig);
-            _itemsDrawer = new TimelineItemsDrawer(settings.TimelineItemsDrawerConfig, this);
+            _itemsDrawer = new TimelineItemsDrawer(settings.TimelineItemsDrawerConfig, this, null,
+                settings.LongPressDelay, settings.LongPressMoveThreshold);
             _frameTextDrawer = new FrameTextDrawer(settings.FrameTextDrawerConfig);
             _laneTextDrawer = new LaneTextDrawer(settings.LaneTextDrawerConfig, this);
             _timeArrowDrawer = new TimeArrowDrawer(settings.TimeArrowDrawerConfig, 42);
@@ -219,6 +220,7 @@ namespace BH.Services.GameEditor.Timelines
         private void SetupSelection()
         {
             _itemsDrawer.ItemClicked.Subscribe(OnTimelineItemClicked).AddTo(Disposables);
+            _itemsDrawer.ItemLongPressed.Subscribe(OnTimelineItemLongPressed).AddTo(Disposables);
             _itemsDrawer.EmptyAreaClicked.Subscribe(_ => _selection.DeselectAll()).AddTo(Disposables);
             _itemsDrawer.ItemsDragged.Subscribe(OnItemsDragged).AddTo(Disposables);
             _selection.OnAdd.Subscribe(OnSelectionAdd).AddTo(Disposables);
@@ -226,11 +228,24 @@ namespace BH.Services.GameEditor.Timelines
             _selection.OnSceneSelected.Subscribe(OnSceneObjectSelected).AddTo(Disposables);
         }
 
+        // Entering the mode AND adding the held clip, because a hold has no click behind it to do
+        // the adding - the click that would have followed is suppressed by the drawer.
+        private void OnTimelineItemLongPressed(int id)
+        {
+            if (!_bindings.TryGet(id, out var objectId)) return;
+            _multiSelectMode.Enter(sticky: true);
+            _selection.Select(objectId);
+        }
         private void OnTimelineItemClicked(int id)
         {
             if (!_bindings.TryGet(id, out var objectId)) return;
 
-            if (_keybindings.ShiftAction.IsPressed())
+            // Shift-clicking is also how the sticky mode is ENTERED, not just how one click is
+            // made additive - after this, plain clicks keep adding until the mode is left. That is
+            // what gives touch a way in at all; see MultiSelectModeService.
+            if (_multiSelectMode.ModifierHeld) _multiSelectMode.Enter();
+
+            if (SelectionClickPolicy.Resolve(_multiSelectMode.AdditiveClick) == SelectionClickAction.Toggle)
             {
                 _selection.ToggleSelect(objectId);
             }
@@ -275,6 +290,12 @@ namespace BH.Services.GameEditor.Timelines
         {
             if (_gameData.Level == null) return;
 
+            // One drag is one undo step, however many clips it moved. Each object still gets its
+            // own clamp (a selection straddling frame 0 or the layer bounds moves by different
+            // deltas per object), and an object left with nothing to do is discarded rather than
+            // contributing a no-op child.
+            using var group = _levelEditor.BeginGroup(_operationPool, _gameData, "op_level_object_move");
+
             foreach (var id in drag.ids)
             {
                 if (!_bindings.TryGet(id, out var objectId)) continue;
@@ -295,10 +316,11 @@ namespace BH.Services.GameEditor.Timelines
 
                 if (deltaFrame == 0 && deltaLane == 0) continue;
 
-                var operation = _operationPool.Get<OpLevelObjectMove>();
+                var operation = group.Add<OpLevelObjectMove>();
                 operation.Init(objectId, deltaFrame, deltaLane);
-                _levelEditor.Execute(operation, _gameData);
             }
+
+            group.Commit();
         }
 
         // ==================== Context menu (right-click -> create object here) ====================

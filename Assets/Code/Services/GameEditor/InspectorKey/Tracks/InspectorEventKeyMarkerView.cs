@@ -1,3 +1,4 @@
+using BH.GameEditor.Composites.Fields;
 using System.Collections.Generic;
 using System.Threading;
 using BH.GameEditor;
@@ -44,12 +45,17 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
         private readonly AsyncRunner<ChangeEvent<string>> _textRunner;
         private readonly CompositeDisposable _disposables = new(6);
 
-        private int _frame;
+        private readonly List<int> _frames = new();
+        private readonly List<Marker> _keyframes = new();
+
         private Color4Value _currentColor4;
 
-        public bool IsBind { get; private set; }
+        public bool IsBind => _frames.Count > 0;
         public bool HasEase => false;
-        public EaseType CurrentEase => EaseType.Linear;
+
+        // A Marker has no Ease at all (it is an IFrame, not an IKeyframe), so there is nothing for
+        // the picker to read - null is the same answer it gets from a disagreeing selection.
+        public EaseType? CurrentEase => null;
 
         public InspectorEventKeyMarkerView(VisualElement root, EditorSettings settings,
             LevelEditor editor, OperationPool operationPool, GameData gameData)
@@ -93,30 +99,34 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
             _color.ColorChanged.Subscribe(OnColorChanged).AddTo(_disposables);
         }
 
-        public void Bind(int frame)
+        public void Bind(IReadOnlyList<int> frames)
         {
-            var list = _gameData.Level.Game.Events.Markers;
-            var index = FindIndexByFrame(list, frame);
-            if (index < 0) return;
+            KeyTrackMultiEdit.Collect(_gameData.Level.Game.Events.Markers, frames, _frames, _keyframes);
+            if (_frames.Count == 0)
+            {
+                Unbind();
+                return;
+            }
 
-            var keyframe = list[index];
-            _frame = frame;
+            var keyframe = _keyframes[0];
             _currentColor4 = keyframe.Color4;
-            IsBind = true;
             _foldout.style.display = DisplayStyle.Flex;
-            _name.SetValueWithoutNotify(keyframe.Name);
-            _description.SetValueWithoutNotify(keyframe.Description);
+
+            MixedValueUI.Write(_name, !MixedValue.AllEqual(_keyframes, k => k.Name), keyframe.Name);
+            MixedValueUI.Write(_description, !MixedValue.AllEqual(_keyframes, k => k.Description), keyframe.Description);
             _color.SetColor(new Color(keyframe.Color4.R, keyframe.Color4.G, keyframe.Color4.B, keyframe.Color4.A));
+            _color.SetMixed(!MixedValue.AllEqual(_keyframes, k => k.Color4));
         }
         public void Unbind()
         {
-            if (!IsBind) return;
-            IsBind = false;
+            if (_frames.Count == 0) return;
+            _frames.Clear();
+            _keyframes.Clear();
             _foldout.style.display = DisplayStyle.None;
         }
 
         // Marker has no Ease - no-op, guarded by InspectorKeyView checking HasEase before calling this.
-        public void SetEase(EaseType ease) { }
+        public void AddSetEase(GroupBuilder builder, EaseType ease) { }
 
         private void OnColorChanged(Color color)
         {
@@ -133,25 +143,14 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
         }
         private void Execute()
         {
-            var marker = new Marker(_name.value, _description.value, _currentColor4, _frame);
-            var operation = _operationPool.Get<OpGameKeyMarkerValue>();
-            operation.Init(_frame, marker);
-            _editor.Execute(operation, _gameData);
-        }
+            if (!IsBind) return;
 
-        private static int FindIndexByFrame(List<Marker> list, int frame)
-        {
-            var lo = 0;
-            var hi = list.Count - 1;
-            while (lo <= hi)
-            {
-                var mid = (lo + hi) / 2;
-                var midFrame = list[mid].Frame;
-                if (midFrame == frame) return mid;
-                if (midFrame < frame) lo = mid + 1;
-                else hi = mid - 1;
-            }
-            return -1;
+            using var group = _editor.BeginGroup(_operationPool, _gameData);
+            // A fresh Marker per bound frame, never one shared instance: a Marker carries its own
+            // Frame, so reusing one would move every selected marker onto the representative's.
+            KeyTrackMultiEdit.AddEventEdits<OpGameKeyMarkerValue>(group, _frames,
+                frame => new Marker(_name.value, _description.value, _currentColor4, frame));
+            group.Commit();
         }
 
         public void Dispose()

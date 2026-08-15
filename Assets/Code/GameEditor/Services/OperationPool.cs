@@ -46,8 +46,19 @@ namespace BH.GameEditor.Services
         public TOperation Get<TOperation>() where TOperation : LevelEditorOperation
             => (TOperation)_pools[typeof(TOperation)].Get();
 
+        // Children FIRST, and that ordering is the whole point: pool.Release runs OnRelease ->
+        // operation.Reset(), and OpGroup.Reset() clears its child list, so anything read after that
+        // point is empty and every child leaks out of the pool permanently. Depth-first, so a
+        // nested group returns its own children before it is itself reset.
         public void Release(LevelEditorOperation operation)
         {
+            if (operation is ICompositeOperation composite)
+            {
+                var children = composite.Children;
+                for (var i = 0; i < children.Count; i++)
+                    Release(children[i]);
+            }
+
             var pool = _pools[operation.GetType()];
             pool.Release(operation);
         }

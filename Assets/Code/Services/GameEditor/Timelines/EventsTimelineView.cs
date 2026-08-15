@@ -101,7 +101,7 @@ namespace BH.Services.GameEditor.Timelines
         private readonly LevelEditor _levelEditor;
         private readonly OperationPool _operationPool;
         private readonly PlayerService _playerService;
-        private readonly KeybindingsService _keybindings;
+        private readonly MultiSelectModeService _multiSelectMode;
 
         private readonly FrameLinesDrawer _frameLinesDrawer;
         private readonly LaneLinesDrawer _laneLinesDrawer;
@@ -123,7 +123,7 @@ namespace BH.Services.GameEditor.Timelines
         public void SetCurrentFrame(int frame) => _timeArrowDrawer.SetFrame(frame);
 
         public EventsTimelineView(GameData gameData, PlayData playData, KeySelectionService keySelection,
-            EditorSettings settings, KeybindingsService keybindings, LevelEditor levelEditor,
+            EditorSettings settings, KeybindingsService keybindings, MultiSelectModeService multiSelectMode, LevelEditor levelEditor,
             OperationPool operationPool, PlayerService playerService, VisualElement root)
             : base(keybindings, settings.EventsTimelineConfig, root)
         {
@@ -133,12 +133,13 @@ namespace BH.Services.GameEditor.Timelines
             _levelEditor = levelEditor;
             _operationPool = operationPool;
             _playerService = playerService;
-            _keybindings = keybindings;
+            _multiSelectMode = multiSelectMode;
 
             _frameLinesDrawer = new FrameLinesDrawer(settings.FrameLinesDrawerConfig);
             // `this` as ITimelineLaneSource - lets LaneLinesDrawer skip the center line on header/spacer lanes.
             _laneLinesDrawer = new LaneLinesDrawer(settings.EventsLaneLinesDrawerConfig, this);
-            _itemsDrawer = new TimelineItemsDrawer(settings.EventsTimelineItemsDrawerConfig, this);
+            _itemsDrawer = new TimelineItemsDrawer(settings.EventsTimelineItemsDrawerConfig, this, null,
+                settings.LongPressDelay, settings.LongPressMoveThreshold);
             _frameTextDrawer = new FrameTextDrawer(settings.FrameTextDrawerConfig);
             _laneTextDrawer = new LaneTextDrawer(settings.EventsLaneTextDrawerConfig, this);
             _timeArrowDrawer = new TimeArrowDrawer(settings.TimeArrowDrawerConfig, 0);
@@ -345,16 +346,25 @@ namespace BH.Services.GameEditor.Timelines
         private void SetupKeyCrud()
         {
             _itemsDrawer.ItemClicked.Subscribe(OnPointClicked).AddTo(Disposables);
+            _itemsDrawer.ItemLongPressed.Subscribe(OnPointLongPressed).AddTo(Disposables);
             _itemsDrawer.EmptyAreaClicked.Subscribe(OnEmptyLaneClicked).AddTo(Disposables);
             _itemsDrawer.ItemRightClicked.Subscribe(OnPointRightClicked).AddTo(Disposables);
             _itemsDrawer.ItemsDragged.Subscribe(OnItemsDragged).AddTo(Disposables);
         }
 
+        private void OnPointLongPressed(int id)
+        {
+            if (!_bindings.TryGet(id, out var keyId)) return;
+            _multiSelectMode.Enter(sticky: true);
+            _keySelection.Select(keyId);
+        }
         private void OnPointClicked(int id)
         {
             if (!_bindings.TryGet(id, out var keyId)) return;
 
-            if (_keybindings.ShiftAction.IsPressed())
+            if (_multiSelectMode.ModifierHeld) _multiSelectMode.Enter();
+
+            if (SelectionClickPolicy.Resolve(_multiSelectMode.AdditiveClick) == SelectionClickAction.Toggle)
             {
                 _keySelection.ToggleSelect(keyId);
             }
@@ -412,6 +422,12 @@ namespace BH.Services.GameEditor.Timelines
             if (_gameData.Level == null || drag.deltaFrame == 0) return;
             var maxFrame = _gameData.Level.Settings.FrameDuration - 1;
 
+            // One drag, one undo step, re-selection folded in - same shape as
+            // LocalTimelineView.OnItemsDragged, including collecting the moves first because
+            // MoveSkipped is only knowable once the batch has run.
+            using var group = _levelEditor.BeginGroup(_operationPool, _gameData);
+            var moves = new List<(ILevelKeyframeOperation operation, KeyId oldId, KeyId newId)>();
+
             foreach (var id in drag.ids)
             {
                 if (!_bindings.TryGet(id, out var keyId)) continue;
@@ -420,16 +436,23 @@ namespace BH.Services.GameEditor.Timelines
                 if (newFrame == keyId.Frame) continue;
 
                 var track = (KeyTrack)keyId.Track;
-                var operation = (ILevelKeyframeOperation)_operationPool.Get(LevelKeyOperationTypes.GetStructural(track));
+                var operation = (ILevelKeyframeOperation)group.Add(LevelKeyOperationTypes.GetStructural(track));
                 operation.InitMove(keyId.Frame, newFrame);
-                _levelEditor.Execute((LevelEditorOperation)operation, _gameData);
 
                 // KeyId is (track, frame) here - moving the frame changes identity, so re-select
                 // the moved key at its new KeyId (mirrors LocalTimelineView.OnItemsDragged).
-                if (operation.MoveSkipped) continue;
-                _keySelection.Deselect(keyId);
-                _keySelection.Select(KeyId.Event(keyId.Track, newFrame));
+                moves.Add((operation, keyId, KeyId.Event(keyId.Track, newFrame)));
             }
+
+            group.CommitAndReselectKeys(_keySelection, () =>
+            {
+                foreach (var move in moves)
+                {
+                    if (move.operation.MoveSkipped) continue;
+                    _keySelection.Deselect(move.oldId);
+                    _keySelection.Select(move.newId);
+                }
+            });
         }
 
         /// <summary> True if a keyframe was actually inserted - callers must not select/act on

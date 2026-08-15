@@ -1,3 +1,4 @@
+using BH.GameEditor.Composites.Fields;
 using System.Collections.Generic;
 using System.Threading;
 using BH.GameEditor;
@@ -36,12 +37,17 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
         private readonly AsyncRunner<ChangeEvent<string>> _textRunner;
         private readonly CompositeDisposable _disposables = new(6);
 
-        private int _frame;
+        private readonly List<int> _frames = new();
+        private readonly List<Checkpoint> _keyframes = new();
+
         private IColor4 _currentColor4;
 
-        public bool IsBind { get; private set; }
+        public bool IsBind => _frames.Count > 0;
         public bool HasEase => false;
-        public EaseType CurrentEase => EaseType.Linear;
+
+        // A Checkpoint is an IFrame, not an IKeyframe - it has no Ease at all, so there is nothing
+        // for the picker to read. Null is the same answer a disagreeing selection gives.
+        public EaseType? CurrentEase => null;
 
         public InspectorEventKeyCheckpointView(VisualElement root, EditorSettings settings,
             LevelEditor editor, OperationPool operationPool, GameData gameData, IThemeRefPicker themeRefPicker)
@@ -69,32 +75,37 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
             _color.ValueChanged.Subscribe(OnColorChanged).AddTo(_disposables);
         }
 
-        public void Bind(int frame)
+        public void Bind(IReadOnlyList<int> frames)
         {
-            var list = _gameData.Level.Game.Events.Checkpoints;
-            var index = FindIndexByFrame(list, frame);
-            if (index < 0) return;
+            KeyTrackMultiEdit.Collect(_gameData.Level.Game.Events.Checkpoints, frames, _frames, _keyframes);
+            if (_frames.Count == 0)
+            {
+                Unbind();
+                return;
+            }
 
-            var keyframe = list[index];
-            _frame = frame;
+            var keyframe = _keyframes[0];
             _currentColor4 = keyframe.Color4;
-            IsBind = true;
+
             _foldout.style.display = DisplayStyle.Flex;
-            _name.SetValueWithoutNotify(keyframe.Name);
-            _active.SetValueWithoutNotify(keyframe.Active);
-            _color.SetGlobalFrame(frame); // GameEvents.Checkpoints is level-global - frame is already global
+            MixedValueUI.Write(_name, !MixedValue.AllEqual(_keyframes, k => k.Name), keyframe.Name);
+            MixedValueUI.Write(_active, !MixedValue.AllEqual(_keyframes, k => k.Active), keyframe.Active);
+            _color.SetGlobalFrame(_frames[0]); // GameEvents.Checkpoints is level-global - frame is already global
             _color.Bind(keyframe.Color4);
+            _color.SetMixed(MixedValue.AllEqual(_keyframes, k => k.Color4)
+                ? ValueMixedMask.None : ValueMixedMask.All);
         }
         public void Unbind()
         {
-            if (!IsBind) return;
-            IsBind = false;
+            if (_frames.Count == 0) return;
+            _frames.Clear();
+            _keyframes.Clear();
             _foldout.style.display = DisplayStyle.None;
             _color.Unbind();
         }
 
         // Checkpoint has no Ease - no-op, guarded by InspectorKeyView checking HasEase before calling this.
-        public void SetEase(EaseType ease) { }
+        public void AddSetEase(GroupBuilder builder, EaseType ease) { }
 
         private void OnActiveChanged(ChangeEvent<bool> evt)
         {
@@ -115,26 +126,18 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
         }
         private void Execute()
         {
-            var keyframe = new Checkpoint(_name.value, _active.value, _currentColor4, _frame);
-            var operation = _operationPool.Get<OpGameKeyCheckpointValue>();
-            operation.Init(_frame, keyframe);
-            _editor.Execute(operation, _gameData);
+            if (!IsBind) return;
+
+            using var group = _editor.BeginGroup(_operationPool, _gameData);
+            AddEdits(group);
+            group.Commit();
         }
 
-        private static int FindIndexByFrame(List<Checkpoint> list, int frame)
-        {
-            var lo = 0;
-            var hi = list.Count - 1;
-            while (lo <= hi)
-            {
-                var mid = (lo + hi) / 2;
-                var midFrame = list[mid].Frame;
-                if (midFrame == frame) return mid;
-                if (midFrame < frame) lo = mid + 1;
-                else hi = mid - 1;
-            }
-            return -1;
-        }
+        // A fresh keyframe per bound frame, never one shared instance: a keyframe carries its own
+        // Frame, so reusing one would move every selected key onto the representative's frame.
+        private void AddEdits(GroupBuilder builder)
+            => KeyTrackMultiEdit.AddEventEdits<OpGameKeyCheckpointValue>(builder, _frames,
+                frame => new Checkpoint(_name.value, _active.value, _currentColor4, frame));
 
         public void Dispose()
         {

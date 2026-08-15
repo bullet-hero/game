@@ -76,7 +76,7 @@ namespace BH.Services.GameEditor.Timelines
         private readonly OperationPool _operationPool;
         private readonly PlayData _playData;
         private readonly PlayerService _playerService;
-        private readonly KeybindingsService _keybindings;
+        private readonly MultiSelectModeService _multiSelectMode;
 
         private readonly FrameLinesDrawer _frameLinesDrawer;
         private readonly LaneLinesDrawer _laneLinesDrawer;
@@ -131,7 +131,7 @@ namespace BH.Services.GameEditor.Timelines
         public void SetCurrentFrame(int frame) => _timeArrowDrawer.SetFrame(frame);
 
         public LocalTimelineView(GameData gameData, KeySelectionService keySelection, SelectionService selection,
-            AudioSelectionService audioSelection, EditorSettings settings, KeybindingsService keybindings,
+            AudioSelectionService audioSelection, EditorSettings settings, KeybindingsService keybindings, MultiSelectModeService multiSelectMode,
             LevelEditor levelEditor, OperationPool operationPool, PlayData playData, PlayerService playerService,
             VisualElement root)
             : base(keybindings, settings.TimelineConfig, root)
@@ -145,11 +145,12 @@ namespace BH.Services.GameEditor.Timelines
             _operationPool = operationPool;
             _playData = playData;
             _playerService = playerService;
-            _keybindings = keybindings;
+            _multiSelectMode = multiSelectMode;
 
             _frameLinesDrawer = new FrameLinesDrawer(settings.FrameLinesDrawerConfig);
             _laneLinesDrawer = new LaneLinesDrawer(settings.LocalLaneLinesDrawerConfig);
-            _itemsDrawer = new TimelineItemsDrawer(settings.LocalTimelineItemsDrawerConfig, this);
+            _itemsDrawer = new TimelineItemsDrawer(settings.LocalTimelineItemsDrawerConfig, this, null,
+                settings.LongPressDelay, settings.LongPressMoveThreshold);
             _frameTextDrawer = new FrameTextDrawer(settings.FrameTextDrawerConfig);
             _laneTextDrawer = new LaneTextDrawer(settings.LocalLaneTextDrawerConfig, this);
             _timeArrowDrawer = new TimeArrowDrawer(settings.TimeArrowDrawerConfig, 0);
@@ -512,6 +513,7 @@ namespace BH.Services.GameEditor.Timelines
         private void SetupKeySelection()
         {
             _itemsDrawer.ItemClicked.Subscribe(OnPointClicked).AddTo(Disposables);
+            _itemsDrawer.ItemLongPressed.Subscribe(OnPointLongPressed).AddTo(Disposables);
             _itemsDrawer.EmptyAreaClicked.Subscribe(OnEmptyLaneClicked).AddTo(Disposables);
             _itemsDrawer.ItemRightClicked.Subscribe(OnPointRightClicked).AddTo(Disposables);
             _itemsDrawer.ItemsDragged.Subscribe(OnItemsDragged).AddTo(Disposables);
@@ -527,6 +529,13 @@ namespace BH.Services.GameEditor.Timelines
             if (!IsBound || drag.deltaFrame == 0) return;
             var duration = GetBoundDurationFrames();
 
+            // One drag is one undo step for every key it moved, and the re-selection it causes is
+            // folded into that same step - the batch form of ExecuteAndReselectKeyUnlessSkipped.
+            // The moves are collected first because MoveSkipped ("target frame already occupied")
+            // is only knowable once the batch has run, and a skipped key must keep its old KeyId.
+            using var group = _levelEditor.BeginGroup(_operationPool, _gameData);
+            var moves = new List<(IKeyframeOperation objectOp, IAudioKeyframeOperation audioOp, KeyId oldId, KeyId newId)>();
+
             foreach (var id in drag.ids)
             {
                 if (!_bindings.TryGet(id, out var keyId)) continue;
@@ -536,30 +545,43 @@ namespace BH.Services.GameEditor.Timelines
 
                 if (keyId.IsAudioKey)
                 {
-                    var audioOperation = (IAudioKeyframeOperation)_operationPool.Get(AudioKeyOperationTypes.GetStructural((KeyTrack)keyId.Track));
+                    var audioOperation = (IAudioKeyframeOperation)group.Add(AudioKeyOperationTypes.GetStructural((KeyTrack)keyId.Track));
                     audioOperation.InitMove(keyId.AsAudioId, keyId.Frame, newFrame);
-                    var newAudioKeyId = new KeyId(keyId.AsAudioId, keyId.Track, newFrame);
-                    _levelEditor.ExecuteAndReselectKeyUnlessSkipped((LevelEditorOperation)audioOperation, _gameData,
-                        _keySelection, keyId, newAudioKeyId, () => audioOperation.MoveSkipped);
+                    moves.Add((null, audioOperation, keyId, new KeyId(keyId.AsAudioId, keyId.Track, newFrame)));
                     continue;
                 }
 
                 // KeyId is (ObjectId, Track, Frame) - moving the frame changes identity, so
-                // re-select the moved key at its new KeyId (mirrors InspectorKeyView.OnFrameChanged) -
-                // folded into the move operation's own undo step, see ExecuteAndReselectKeyUnlessSkipped.
-                var operation = (IKeyframeOperation)_operationPool.Get(KeyOperationTypes.GetStructural((KeyTrack)keyId.Track, _boundObject));
+                // re-select the moved key at its new KeyId (mirrors InspectorKeyView.OnFrameChanged).
+                var operation = (IKeyframeOperation)group.Add(KeyOperationTypes.GetStructural((KeyTrack)keyId.Track, _boundObject));
                 operation.InitMove(keyId.AsObjectId, keyId.Frame, newFrame);
-                var newObjectKeyId = new KeyId(keyId.AsObjectId, keyId.Track, newFrame);
-                _levelEditor.ExecuteAndReselectKeyUnlessSkipped((LevelEditorOperation)operation, _gameData,
-                    _keySelection, keyId, newObjectKeyId, () => operation.MoveSkipped);
+                moves.Add((operation, null, keyId, new KeyId(keyId.AsObjectId, keyId.Track, newFrame)));
             }
+
+            group.CommitAndReselectKeys(_keySelection, () =>
+            {
+                foreach (var move in moves)
+                {
+                    if (move.objectOp?.MoveSkipped ?? move.audioOp.MoveSkipped) continue;
+                    _keySelection.Deselect(move.oldId);
+                    _keySelection.Select(move.newId);
+                }
+            });
         }
 
+        private void OnPointLongPressed(int id)
+        {
+            if (!_bindings.TryGet(id, out var keyId)) return;
+            _multiSelectMode.Enter(sticky: true);
+            _keySelection.Select(keyId);
+        }
         private void OnPointClicked(int id)
         {
             if (!_bindings.TryGet(id, out var keyId)) return;
 
-            if (_keybindings.ShiftAction.IsPressed())
+            if (_multiSelectMode.ModifierHeld) _multiSelectMode.Enter();
+
+            if (SelectionClickPolicy.Resolve(_multiSelectMode.AdditiveClick) == SelectionClickAction.Toggle)
             {
                 _keySelection.ToggleSelect(keyId);
             }

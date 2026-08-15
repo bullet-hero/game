@@ -39,6 +39,7 @@ namespace BH.Services.GameEditor.Inspector
         /// <summary> Fires only when the user picks a DIFFERENT cell than the current one - see SetCurrent. </summary>
         public IObservable<(TextObjectHorizontalAlignment horizontal, TextObjectVerticalAlignment vertical)> Picked => _picked;
 
+        private bool _mixed;
         private TextObjectHorizontalAlignment _currentHorizontal;
         private TextObjectVerticalAlignment _currentVertical;
 
@@ -53,15 +54,28 @@ namespace BH.Services.GameEditor.Inspector
         /// <summary> Refreshes which cell shows :checked to match the object's current alignment - call on Bind and after every external change (Undo/Redo, AnyApplied). </summary>
         public void SetCurrent(TextObjectHorizontalAlignment horizontal, TextObjectVerticalAlignment vertical)
         {
+            _mixed = false;
             _currentHorizontal = horizontal;
             _currentVertical = vertical;
             foreach (var cell in _cells)
                 cell.Button.SetCheckedPseudoState(cell.Horizontal == horizontal && cell.Vertical == vertical);
         }
 
+        // No cell is current when the bound objects disagree - a 3x3 grid has no square meaning
+        // "several answers", so the honest reading is none of them highlighted. Clicking one still
+        // commits that absolute alignment to every target, which is why the same-cell no-op below
+        // has to be skipped while mixed: the cell that LOOKS unselected may already be the
+        // representative's, and refusing the click would make the grid feel broken.
+        public void SetMixed()
+        {
+            _mixed = true;
+            foreach (var cell in _cells)
+                cell.Button.SetCheckedPseudoState(false);
+        }
+
         private void OnClicked(Cell cell)
         {
-            if (cell.Horizontal == _currentHorizontal && cell.Vertical == _currentVertical) return; // already the current cell - no-op, matches other pickers skipping same-value re-execution
+            if (!_mixed && cell.Horizontal == _currentHorizontal && cell.Vertical == _currentVertical) return; // already the current cell - no-op, matches other pickers skipping same-value re-execution
             SetCurrent(cell.Horizontal, cell.Vertical);
             _picked.OnNext((cell.Horizontal, cell.Vertical));
         }

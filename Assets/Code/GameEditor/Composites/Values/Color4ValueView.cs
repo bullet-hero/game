@@ -1,3 +1,4 @@
+using BH.GameEditor.Composites.Fields;
 using System;
 using System.Collections.Generic;
 using BH.SDK.Models.Enums.Values;
@@ -24,7 +25,7 @@ namespace BH.GameEditor.Composites.Values
     /// bounded IntegerField - clicking opens the picker via the injected IThemeRefPicker (see that
     /// interface's doc comment for why it exists instead of a direct Services.GameEditor reference).
     /// </summary>
-    public class Color4ValueView : VisualElement, IValueView<IColor4>, IThemeRefAware
+    public class Color4ValueView : VisualElement, IValueView<IColor4>, IThemeRefAware, IMixedAware
     {
         private static readonly List<string> TypeChoices = new()
         {
@@ -88,6 +89,22 @@ namespace BH.GameEditor.Composites.Values
             IsBind = true;
             Refresh(value);
         }
+        // X carries the colour itself - a colour has no honest per-channel mixed reading here,
+        // because the wheel is one control over all of them and a dash cannot live inside it. The
+        // ThemeRef button and the wheels therefore share one flag, while the variant dropdown mixes
+        // on its own axis.
+        public void SetMixed(ValueMixedMask mask)
+        {
+            MixedValueUI.Set(_type, mask.HasFlag(ValueMixedMask.Type));
+
+            var mixedColor = mask.HasFlag(ValueMixedMask.X);
+            _wheelValue.SetMixed(mixedColor);
+            _wheelMin.SetMixed(mixedColor);
+            _wheelMax.SetMixed(mixedColor);
+            if (mixedColor) MixedValueUI.Write(_themeButton, true, string.Empty);
+            MixedValueUI.Set(_themeSwatch, mixedColor);
+        }
+
         public void Unbind()
         {
             IsBind = false;

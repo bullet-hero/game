@@ -1,3 +1,4 @@
+using BH.GameEditor.Composites.Fields;
 using System.Collections.Generic;
 using BH.Core;
 using BH.GameEditor;
@@ -36,13 +37,18 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
         private readonly ThemeSelectorView _themeSelector;
         private readonly CompositeDisposable _disposables = new(1);
 
-        private int _frame;
         private ThemeId _themeId;
+        private readonly List<int> _frames = new();
+        private readonly List<ThemeKeyframe> _keyframes = new();
+
         private EaseType _ease;
 
-        public bool IsBind { get; private set; }
+        public bool IsBind => _frames.Count > 0;
         public bool HasEase => true;
-        public EaseType CurrentEase => _ease;
+
+        // Null once the bound keyframes disagree - the Ease button shows a dash rather than
+        // one of them, and picking still applies the choice to every one.
+        public EaseType? CurrentEase { get; private set; }
 
         public InspectorEventKeyThemeView(VisualElement root, EditorSettings settings,
             LevelEditor editor, OperationPool operationPool, GameData gameData, GameResources gameResources,
@@ -66,32 +72,43 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
             _themeButton.SubscribeCallback<ClickEvent>(OnThemeButtonClicked).AddTo(_disposables);
         }
 
-        public void Bind(int frame)
+        public void Bind(IReadOnlyList<int> frames)
         {
-            var list = _gameData.Level.Game.Events.Themes;
-            var index = FindIndexByFrame(list, frame);
-            if (index < 0) return;
+            KeyTrackMultiEdit.Collect(_gameData.Level.Game.Events.Themes, frames, _frames, _keyframes);
+            if (_frames.Count == 0)
+            {
+                Unbind();
+                return;
+            }
 
-            var keyframe = list[index];
-            _frame = frame;
-            _themeId = keyframe.ThemeId;
+            var keyframe = _keyframes[0];
             _ease = keyframe.Ease;
-            IsBind = true;
+            CurrentEase = MixedValue.TryGetCommon(_keyframes, k => k.Ease, out var commonEase)
+                ? commonEase : null;
+
+            _themeId = keyframe.ThemeId;
+
             _foldout.style.display = DisplayStyle.Flex;
             RefreshButtonText();
+            // The button is a value stand-in, so a disagreement replaces its label with the dash -
+            // showing the representative's theme name would read as "they all use this one".
+            MixedValueUI.Set(_themeButton, !MixedValue.AllEqual(_keyframes, k => k.ThemeId));
         }
         public void Unbind()
         {
-            if (!IsBind) return;
-            IsBind = false;
+            if (_frames.Count == 0) return;
+            _frames.Clear();
+            _keyframes.Clear();
+            CurrentEase = null;
             _foldout.style.display = DisplayStyle.None;
         }
 
-        public void SetEase(EaseType ease)
+        public void AddSetEase(GroupBuilder builder, EaseType ease)
         {
             if (!IsBind) return;
             _ease = ease;
-            Execute();
+            CurrentEase = ease;
+            AddEdits(builder);
         }
 
         private void RefreshButtonText()
@@ -130,26 +147,18 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
 
         private void Execute()
         {
-            var keyframe = new ThemeKeyframe(_themeId, _frame, _ease);
-            var operation = _operationPool.Get<OpGameKeyThemeValue>();
-            operation.Init(_frame, keyframe);
-            _editor.Execute(operation, _gameData);
+            if (!IsBind) return;
+
+            using var group = _editor.BeginGroup(_operationPool, _gameData);
+            AddEdits(group);
+            group.Commit();
         }
 
-        private static int FindIndexByFrame(List<ThemeKeyframe> list, int frame)
-        {
-            var lo = 0;
-            var hi = list.Count - 1;
-            while (lo <= hi)
-            {
-                var mid = (lo + hi) / 2;
-                var midFrame = list[mid].Frame;
-                if (midFrame == frame) return mid;
-                if (midFrame < frame) lo = mid + 1;
-                else hi = mid - 1;
-            }
-            return -1;
-        }
+        // A fresh keyframe per bound frame, never one shared instance: a keyframe carries its own
+        // Frame, so reusing one would move every selected key onto the representative's frame.
+        private void AddEdits(GroupBuilder builder)
+            => KeyTrackMultiEdit.AddEventEdits<OpGameKeyThemeValue>(builder, _frames,
+                frame => new ThemeKeyframe(_themeId, frame, _ease));
 
         public void Dispose()
         {

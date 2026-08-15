@@ -54,6 +54,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         private readonly CompositeDisposable _disposables = new(6);
         private EffectId _effectId = EffectId.Null;
         private EffectData _draft;
+        private readonly EffectId[] _draftIds = new EffectId[1];
         private bool IsBound => _effectId != EffectId.Null;
 
         public EffectEditorView(GameData gameData, LevelEditor editor, OperationPool operationPool, EditorSettings settings,
@@ -121,13 +122,16 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             _regenerateId.style.display = DisplayStyle.Flex;
             _nameField.SetValueWithoutNotify(_draft.Name);
 
-            _configView.Bind(effectId, _draft);
-            _coreView.Bind(effectId, _draft);
-            _forcesView.Bind(effectId, _draft);
-            _shapeView.Bind(effectId, _draft);
-            _angleView.Bind(effectId, _draft);
-            _scaleView.Bind(effectId, _draft);
-            _colorView.Bind(effectId, _draft);
+            // Draft mode is single-target by nature - this screen edits one copy of one preset, with
+            // no selection behind it - so the group views get a one-element set.
+            _draftIds[0] = effectId;
+            _configView.Bind(_draftIds, _draft);
+            _coreView.Bind(_draftIds, _draft);
+            _forcesView.Bind(_draftIds, _draft);
+            _shapeView.Bind(_draftIds, _draft);
+            _angleView.Bind(_draftIds, _draft);
+            _scaleView.Bind(_draftIds, _draft);
+            _colorView.Bind(_draftIds, _draft);
 
             Show();
         }

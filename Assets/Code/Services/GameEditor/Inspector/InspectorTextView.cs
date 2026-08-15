@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using BH.GameEditor.Composites.Fields;
 using BH.GameEditor;
 using BH.GameEditor.Composites.Values;
 using BH.GameEditor.Operations.Objects;
@@ -113,25 +114,41 @@ namespace BH.Services.GameEditor.Inspector
 
         private void RefreshFields()
         {
+            var objects = Objects;
+            if (objects.Count == 0) return;
+
+            // Text is a polymorphic IString (plain or localized), so agreement is compared on what
+            // the editor actually shows rather than on reference identity.
             _text.Bind(Object.Text);
-            _fontId.text = Object.FontResourceId.ToString();
-            _wordWrap.SetValueWithoutNotify(Object.WordWrap);
-            _alignment.SetCurrent(Object.HorizontalAlignment, Object.VerticalAlignment);
+            _text.SetMixed(!MixedValue.AllEqual(objects, o => o.Text?.ToString()));
 
-            _appearingMask.SetValueWithoutNotify(Object.AppearingMask);
+            MixedValueUI.Write(_fontId, !MixedValue.AllEqual(objects, o => o.FontResourceId),
+                Object.FontResourceId.ToString());
 
-            _textOverride.Refresh(Object.ObjectId);
-            _fontIdOverride.Refresh(Object.ObjectId);
-            _wordWrapOverride.Refresh(Object.ObjectId);
-            _alignmentOverride.Refresh(Object.ObjectId);
-            _appearingMaskOverride.Refresh(Object.ObjectId);
+            var wrapAgrees = MixedValue.TryGetCommon(objects, o => o.WordWrap, out var commonWrap);
+            MixedValueUI.Write(_wordWrap, !wrapAgrees, commonWrap);
+
+            // Horizontal and Vertical are one logical field here (OpLevelObjectAlignment edits them
+            // atomically), so the grid is mixed if either axis disagrees - there is no cell that
+            // could show "these agree on the row but not the column".
+            if (MixedValue.AllEqual(objects, o => o.HorizontalAlignment)
+                && MixedValue.AllEqual(objects, o => o.VerticalAlignment))
+                _alignment.SetCurrent(Object.HorizontalAlignment, Object.VerticalAlignment);
+            else _alignment.SetMixed();
+
+            MixedValueUI.Write(_appearingMask, !MixedValue.AllEqual(objects, o => o.AppearingMask),
+                Object.AppearingMask);
+
+            _textOverride.Refresh(ObjectIds);
+            _fontIdOverride.Refresh(ObjectIds);
+            _wordWrapOverride.Refresh(ObjectIds);
+            _alignmentOverride.Refresh(ObjectIds);
+            _appearingMaskOverride.Refresh(ObjectIds);
         }
 
         private void OnTextChanged(IString value)
         {
-            var operation = OperationPool.Get<OpLevelObjectText>();
-            operation.Init(Object.ObjectId, value);
-            Editor.Execute(operation, GameData);
+            ExecuteForAll<OpLevelObjectText>((operation, obj) => operation.Init(obj.ObjectId, value));
         }
         private void OnEditLocalizedRequested()
         {
@@ -143,23 +160,32 @@ namespace BH.Services.GameEditor.Inspector
         }
         private void OnFontPicked(FontResourceId fontResourceId)
         {
-            if (fontResourceId == Object.FontResourceId) return;
-
-            var operation = OperationPool.Get<OpLevelObjectFontId>();
-            operation.Init(Object.ObjectId, fontResourceId);
-            Editor.Execute(operation, GameData);
+            ExecuteForAll<OpLevelObjectFontId>((operation, obj) =>
+            {
+                if (obj.FontResourceId == fontResourceId) return false;
+                operation.Init(obj.ObjectId, fontResourceId);
+                return true;
+            });
         }
         private void OnWordWrapChanged(ChangeEvent<bool> evt)
         {
-            var operation = OperationPool.Get<OpLevelObjectWordWrap>();
-            operation.Init(Object.ObjectId, evt.newValue);
-            Editor.Execute(operation, GameData);
+            var value = evt.newValue;
+            ExecuteForAll<OpLevelObjectWordWrap>((operation, obj) =>
+            {
+                if (obj.WordWrap == value) return false;
+                operation.Init(obj.ObjectId, value);
+                return true;
+            });
         }
         private void OnAlignmentPicked((TextObjectHorizontalAlignment horizontal, TextObjectVerticalAlignment vertical) alignment)
         {
-            var operation = OperationPool.Get<OpLevelObjectAlignment>();
-            operation.Init(Object.ObjectId, alignment.horizontal, alignment.vertical);
-            Editor.Execute(operation, GameData);
+            ExecuteForAll<OpLevelObjectAlignment>((operation, obj) =>
+            {
+                if (obj.HorizontalAlignment == alignment.horizontal
+                    && obj.VerticalAlignment == alignment.vertical) return false;
+                operation.Init(obj.ObjectId, alignment.horizontal, alignment.vertical);
+                return true;
+            });
         }
 
         // The fill direction and appearing mode used to live here as object-wide dropdowns. They are
@@ -170,11 +196,13 @@ namespace BH.Services.GameEditor.Inspector
         {
             var value = evt.newValue ?? string.Empty;
             if (value.Length > TextRules.MaxAppearingMask) value = value[..TextRules.MaxAppearingMask];
-            if (value == Object.AppearingMask) return;
 
-            var operation = OperationPool.Get<OpLevelObjectTextAppearingMask>();
-            operation.Init(Object.ObjectId, value);
-            Editor.Execute(operation, GameData);
+            ExecuteForAll<OpLevelObjectTextAppearingMask>((operation, obj) =>
+            {
+                if (obj.AppearingMask == value) return false;
+                operation.Init(obj.ObjectId, value);
+                return true;
+            });
         }
     }
 }

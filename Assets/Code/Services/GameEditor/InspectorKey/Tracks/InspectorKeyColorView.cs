@@ -1,3 +1,4 @@
+using BH.GameEditor.Composites.Fields;
 using System.Collections.Generic;
 using BH.GameEditor;
 using BH.GameEditor.Composites.Values;
@@ -52,14 +53,18 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
         private readonly IColor4[] _cornerColors = new IColor4[4];
 
         private Mode _mode = Mode.None;
-        private ObjectId _objectId;
-        private int _frame;
+        private readonly List<ObjectKeyTarget> _targets = new();
+        private readonly List<ObjectId> _overrideIds = new();
+
         private int _globalFrame;
         private EaseType _ease;
         private Color4X4KeyType _currentShape;
 
-        public bool IsBind => _mode != Mode.None;
-        public EaseType CurrentEase => _ease;
+        public bool IsBind => _mode != Mode.None && _targets.Count > 0;
+
+        // Null once the bound keyframes disagree - the Ease button shows a dash rather than one of
+        // them, and picking still applies the choice to every one.
+        public EaseType? CurrentEase { get; private set; }
 
         public InspectorKeyColorView(VisualElement root, EditorSettings settings,
             LevelEditor editor, OperationPool operationPool, GameData gameData, IThemeRefPicker themeRefPicker)
@@ -91,61 +96,148 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
             }
         }
 
-        public void Bind(RectObject obj, int frame)
+        // One KeyTrack.Color serves both TextObject and ShapeObject, so a selection can straddle the
+        // two - and their keyframes are different types edited through different operations. The
+        // representative decides the mode and the rest of that mode's targets come along; targets of
+        // the OTHER kind are dropped rather than silently edited through the wrong operation.
+        public void Bind(IReadOnlyList<ObjectKeyTarget> targets)
         {
-            if (obj is ShapeObject) BindShape(obj, frame);
-            else BindText(obj, frame);
+            _targets.Clear();
+            if (targets == null || targets.Count == 0)
+            {
+                Unbind();
+                return;
+            }
+
+            var shapeMode = targets[0].Object is ShapeObject;
+            for (var i = 0; i < targets.Count; i++)
+            {
+                if (targets[i].Object is ShapeObject != shapeMode) continue;
+                if (Keyframe(targets[i]) == null) continue; // the selection outlived this keyframe - skip it, never abort
+                _targets.Add(targets[i]);
+            }
+            if (_targets.Count == 0)
+            {
+                Unbind();
+                return;
+            }
+
+            _mode = shapeMode ? Mode.Texture : Mode.Text;
+            if (shapeMode) BindShape();
+            else BindText();
+
+            _overrideIds.Clear();
+            for (var i = 0; i < _targets.Count; i++) _overrideIds.Add(_targets[i].ObjectId);
+            _overrideToggle.Refresh(_overrideIds);
         }
 
-        private void BindText(RectObject obj, int frame)
+        private void BindText()
         {
-            var list = ((TextObject)obj).Colors;
-            var index = FindIndexByFrame(list, frame);
-            if (index < 0) return;
-            var keyframe = list[index];
-
-            _mode = Mode.Text;
-            _objectId = obj.ObjectId;
-            _frame = frame;
+            var keyframe = (Color4Key)Keyframe(_targets[0]);
             // ThemeKeyframe.Frame is always GLOBAL (Theme is a level-wide GameEvents track, not
-            // per-object) - this track's own frame is LOCAL to obj, so it must be converted before
-            // any bound Color4ValueView can resolve/pick a ThemeRef correctly (see IThemeRefAware).
-            _globalFrame = obj.Span.ToGlobalFrame(frame);
+            // per-object) - this track's own frame is LOCAL to the object, so it must be converted
+            // before any bound Color4ValueView can resolve/pick a ThemeRef (see IThemeRefAware).
+            _globalFrame = _targets[0].Object.Span.ToGlobalFrame(_targets[0].Frame);
             _ease = keyframe.Ease;
+            RefreshCommonEase();
 
             _foldout.style.display = DisplayStyle.Flex;
             ShowCorners(1);
             _cornerColors[0] = keyframe.Value;
             _colorViews[0].SetGlobalFrame(_globalFrame);
             _colorViews[0].Bind(keyframe.Value);
-            _overrideToggle.Refresh(_objectId);
+            _colorViews[0].SetMixed(CornerMixedMask(0));
         }
-        private void BindShape(RectObject obj, int frame)
+        private void BindShape()
         {
-            var list = ((ShapeObject)obj).Colors;
-            var index = FindIndexByFrame(list, frame);
-            if (index < 0) return;
-            var keyframe = list[index];
-
-            _mode = Mode.Texture;
-            _objectId = obj.ObjectId;
-            _frame = frame;
-            _globalFrame = obj.Span.ToGlobalFrame(frame);
+            var keyframe = (IColor4X4Key)Keyframe(_targets[0]);
+            _globalFrame = _targets[0].Object.Span.ToGlobalFrame(_targets[0].Frame);
             _ease = keyframe.Ease;
+            RefreshCommonEase();
             _currentShape = keyframe.GetModelType();
 
             _foldout.style.display = DisplayStyle.Flex;
             ApplyShape(keyframe);
-            _overrideToggle.Refresh(_objectId);
         }
         public void Unbind()
         {
-            if (!IsBind) return;
+            if (_mode == Mode.None && _targets.Count == 0) return;
             _mode = Mode.None;
+            _targets.Clear();
+            CurrentEase = null;
 
             foreach (var view in _colorViews)
                 view.Unbind();
             _foldout.style.display = DisplayStyle.None;
+        }
+
+        // ==================== Multi-target plumbing ====================
+
+        // The two owner kinds keep different keyframe types on the same KeyTrack, so the lookup is
+        // written once over IKeyframe rather than twice over two concrete lists.
+        private static IKeyframe Keyframe(ObjectKeyTarget target)
+        {
+            if (target.Object is ShapeObject shape)
+                return Find(shape.Colors, target.Frame);
+            return Find(((TextObject)target.Object).Colors, target.Frame);
+
+            static IKeyframe Find<TKeyframe>(List<TKeyframe> list, int frame) where TKeyframe : IKeyframe
+            {
+                var index = FindIndexByFrame(list, frame);
+                return index < 0 ? null : list[index];
+            }
+        }
+
+        private void RefreshCommonEase()
+        {
+            EaseType? common = null;
+            for (var i = 0; i < _targets.Count; i++)
+            {
+                var keyframe = Keyframe(_targets[i]);
+                if (keyframe == null) continue;
+                if (common == null) common = keyframe.Ease;
+                else if (common.Value != keyframe.Ease) { CurrentEase = null; return; }
+            }
+            CurrentEase = common;
+        }
+
+        // A corner is mixed when the bound keyframes hold different colours THERE - the other
+        // corners keep showing their own shared value, which is the whole point of a per-control
+        // marker rather than one flag for the foldout.
+        private ValueMixedMask CornerMixedMask(int corner)
+        {
+            IColor4 first = null;
+            for (var i = 0; i < _targets.Count; i++)
+            {
+                if (!TryGetCorner(Keyframe(_targets[i]), corner, out var value)) continue;
+                if (first == null) first = value;
+                else if (!Equals(first, value)) return ValueMixedMask.All;
+            }
+            return ValueMixedMask.None;
+        }
+        private static bool TryGetCorner(IKeyframe keyframe, int corner, out IColor4 value)
+        {
+            value = null;
+            switch (keyframe)
+            {
+                case Color4Key single:
+                    if (corner != 0) return false;
+                    value = single.Value;
+                    return true;
+                case ColorHorizontalKey horizontal:
+                    value = corner == 0 ? horizontal.Color4Left : corner == 1 ? horizontal.Color4Right : null;
+                    return value != null;
+                case ColorVerticalKey vertical:
+                    value = corner == 0 ? vertical.Color4Bottom : corner == 1 ? vertical.Color4Top : null;
+                    return value != null;
+                case Color4X4Key bari:
+                    value = corner switch
+                    {
+                        0 => bari.Color4BL, 1 => bari.Color4BR, 2 => bari.Color4TL, 3 => bari.Color4TR, _ => null,
+                    };
+                    return value != null;
+                default: return false;
+            }
         }
 
         private void ApplyShape(IColor4X4Key keyframe)
@@ -192,6 +284,7 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
                 _cornerColors[corner] = value;
                 _colorViews[corner].SetGlobalFrame(_globalFrame);
                 _colorViews[corner].Bind(value);
+                _colorViews[corner].SetMixed(CornerMixedMask(corner));
             }
         }
         private void ShowCorners(int count)
@@ -200,18 +293,12 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
                 _colorViews[i].style.display = i < count ? DisplayStyle.Flex : DisplayStyle.None;
         }
 
-        /// <summary> Re-executes the currently bound corner(s) under a new Ease (InspectorKeyView's Ease picker button). </summary>
-        public void SetEase(EaseType ease)
+        public void AddSetEase(GroupBuilder builder, EaseType ease)
         {
             if (!IsBind) return;
             _ease = ease;
-
-            if (_mode == Mode.Text)
-            {
-                ExecuteText(_cornerColors[0]);
-                return;
-            }
-            ExecuteShape(BuildShapeKeyframeFromCorners());
+            CurrentEase = ease;
+            AddEdits(builder);
         }
 
         private void OnColorChanged(int cornerIndex, IColor4 value)
@@ -219,36 +306,35 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
             _cornerColors[cornerIndex] = value;
             if (!IsBind) return;
 
+            using var group = _editor.BeginGroup(_operationPool, _gameData);
+            AddEdits(group);
+            group.Commit();
+        }
+
+        // The corner colours the author sees are written to every bound keyframe as an ABSOLUTE
+        // value, and the SHAPE follows the representative too: applying a 4-corner gradient to a
+        // selection that held single-colour keys is a legitimate "make them all this" edit, not an
+        // error. Only the Frame is taken from each target, because a keyframe carries its own.
+        private void AddEdits(GroupBuilder builder)
+        {
             if (_mode == Mode.Text)
             {
-                ExecuteText(value);
+                KeyTrackMultiEdit.AddObjectEdits(builder, typeof(OpKeyTextColorValue), _targets,
+                    target => new Color4Key(_cornerColors[0], target.Frame, _ease));
                 return;
             }
-            ExecuteShape(BuildShapeKeyframeFromCorners());
+            KeyTrackMultiEdit.AddObjectEdits(builder, typeof(OpKeyShapeColorValue), _targets,
+                target => (IKeyframe)BuildShapeKeyframeFromCorners(target.Frame));
         }
 
-        private IColor4X4Key BuildShapeKeyframeFromCorners() => _currentShape switch
+        private IColor4X4Key BuildShapeKeyframeFromCorners(int frame) => _currentShape switch
         {
-            Color4X4KeyType.Value => new Color4Key(_cornerColors[0], _frame, _ease),
-            Color4X4KeyType.Horizontal => new ColorHorizontalKey(_cornerColors[0], _cornerColors[1], _frame, _ease),
-            Color4X4KeyType.Vertical => new ColorVerticalKey(_cornerColors[0], _cornerColors[1], _frame, _ease),
-            Color4X4KeyType.BariCentrical => new Color4X4Key(_cornerColors[0], _cornerColors[1], _cornerColors[2], _cornerColors[3], _frame, _ease),
-            _ => new Color4Key(_cornerColors[0], _frame, _ease),
+            Color4X4KeyType.Value => new Color4Key(_cornerColors[0], frame, _ease),
+            Color4X4KeyType.Horizontal => new ColorHorizontalKey(_cornerColors[0], _cornerColors[1], frame, _ease),
+            Color4X4KeyType.Vertical => new ColorVerticalKey(_cornerColors[0], _cornerColors[1], frame, _ease),
+            Color4X4KeyType.BariCentrical => new Color4X4Key(_cornerColors[0], _cornerColors[1], _cornerColors[2], _cornerColors[3], frame, _ease),
+            _ => new Color4Key(_cornerColors[0], frame, _ease),
         };
-
-        private void ExecuteText(IColor4 value)
-        {
-            var keyframe = new Color4Key(value, _frame, _ease);
-            var operation = _operationPool.Get<OpKeyTextColorValue>();
-            operation.Init(_objectId, _frame, keyframe);
-            _editor.Execute(operation, _gameData);
-        }
-        private void ExecuteShape(IColor4X4Key keyframe)
-        {
-            var operation = _operationPool.Get<OpKeyShapeColorValue>();
-            operation.Init(_objectId, _frame, keyframe);
-            _editor.Execute(operation, _gameData);
-        }
 
         private static int FindIndexByFrame<TKeyframe>(List<TKeyframe> list, int frame) where TKeyframe : IKeyframe
         {

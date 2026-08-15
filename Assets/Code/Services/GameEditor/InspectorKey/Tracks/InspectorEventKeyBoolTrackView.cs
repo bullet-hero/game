@@ -1,3 +1,4 @@
+using BH.GameEditor.Composites.Fields;
 using System;
 using System.Collections.Generic;
 using BH.GameEditor;
@@ -32,11 +33,15 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
         private readonly GameData _gameData;
         private readonly CompositeDisposable _disposables = new(2);
 
-        private int _frame;
+        private readonly List<int> _frames = new();
+        private readonly List<BoolKey> _keyframes = new();
 
-        public bool IsBind { get; private set; }
+        public bool IsBind => _frames.Count > 0;
         public bool HasEase => false;
-        public EaseType CurrentEase => EaseType.Linear;
+
+        // A BoolKey has no Ease at all (it is an IFrame, not an IKeyframe), so there is nothing for
+        // the picker to read - null is the same answer it gets from a disagreeing selection.
+        public EaseType? CurrentEase => null;
 
         public InspectorEventKeyBoolTrackView(VisualElement root, string foldoutName, string label,
             Func<Level, List<BoolKey>> getKeyframes, Type operationType,
@@ -59,51 +64,39 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
             _value.SubscribeCallbackValue(OnValueChanged).AddTo(_disposables);
         }
 
-        public void Bind(int frame)
+        public void Bind(IReadOnlyList<int> frames)
         {
-            var list = _getKeyframes(_gameData.Level);
-            var index = FindIndexByFrame(list, frame);
-            if (index < 0) return;
+            KeyTrackMultiEdit.Collect(_getKeyframes(_gameData.Level), frames, _frames, _keyframes);
+            if (_frames.Count == 0)
+            {
+                Unbind();
+                return;
+            }
 
-            var keyframe = list[index];
-            _frame = frame;
-            IsBind = true;
             _foldout.style.display = DisplayStyle.Flex;
-            _value.SetValueWithoutNotify(keyframe.Value);
+            MixedValueUI.Write(_value, !MixedValue.AllEqual(_keyframes, k => k.Value), _keyframes[0].Value);
         }
         public void Unbind()
         {
-            if (!IsBind) return;
-            IsBind = false;
+            if (_frames.Count == 0) return;
+            _frames.Clear();
+            _keyframes.Clear();
             _foldout.style.display = DisplayStyle.None;
         }
 
         // BoolKey has no Ease - no-op, guarded by InspectorKeyView checking HasEase before calling this.
-        public void SetEase(EaseType ease) { }
+        public void AddSetEase(GroupBuilder builder, EaseType ease) { }
 
         private void OnValueChanged(ChangeEvent<bool> evt)
         {
             if (!IsBind) return;
 
-            var keyframe = new BoolKey(_value.value, _frame);
-            var operation = _operationPool.Get(_operationType);
-            ((ILevelKeyframeValueOperation)operation).Init(_frame, keyframe);
-            _editor.Execute(operation, _gameData);
-        }
-
-        private static int FindIndexByFrame(List<BoolKey> list, int frame)
-        {
-            var lo = 0;
-            var hi = list.Count - 1;
-            while (lo <= hi)
-            {
-                var mid = (lo + hi) / 2;
-                var midFrame = list[mid].Frame;
-                if (midFrame == frame) return mid;
-                if (midFrame < frame) lo = mid + 1;
-                else hi = mid - 1;
-            }
-            return -1;
+            using var group = _editor.BeginGroup(_operationPool, _gameData);
+            // A fresh BoolKey per bound frame, never one shared instance: a keyframe carries its own
+            // Frame, so reusing one would move every selected key onto the representative's.
+            KeyTrackMultiEdit.AddEventEdits(group, _operationType, _frames,
+                frame => new BoolKey(_value.value, frame));
+            group.Commit();
         }
 
         public void Dispose()

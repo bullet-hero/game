@@ -37,6 +37,7 @@ namespace BH.Services.GameEditor.Services
         private readonly HashSet<KeyId> _selectedKeys = new();
         private readonly Subject<KeyId> _onAdd = new();
         private readonly Subject<KeyId> _onRemove = new();
+        private readonly Subject<Unit> _onChanged = new();
         private readonly CompositeDisposable _disposables;
 
         public int SelectedCount => _selectedKeys.Count;
@@ -46,6 +47,13 @@ namespace BH.Services.GameEditor.Services
 
         public IObservable<KeyId> OnAdd => _onAdd;
         public IObservable<KeyId> OnRemove => _onRemove;
+
+        /// <summary>
+        /// Fires once per real mutation of the set - once for the whole of a bulk deselect, never
+        /// for a no-op. Multi-bind listeners (InspectorKeyView) rebuild off this rather than off
+        /// per-key OnAdd/OnRemove, so one action rebuilds them once.
+        /// </summary>
+        public IObservable<Unit> OnChanged => _onChanged;
 
         public KeySelectionService(SelectionService objectSelection, AudioSelectionService audioSelection)
         {
@@ -72,6 +80,9 @@ namespace BH.Services.GameEditor.Services
         public void Dispose()
         {
             _disposables.Dispose();
+            _onAdd.Dispose();
+            _onRemove.Dispose();
+            _onChanged.Dispose();
         }
 
         public bool IsSelected(KeyId key) => _selectedKeys.Contains(key);
@@ -91,12 +102,14 @@ namespace BH.Services.GameEditor.Services
                 _audioSelection.DeselectAll();
             }
             _onAdd.OnNext(key);
+            _onChanged.OnNext(Unit.Default);
             BHLogger.Log<KeySelectionService>($"Select {key}, count={SelectedCount}");
         }
         public void Deselect(KeyId key)
         {
             if (!_selectedKeys.Remove(key)) return;
             _onRemove.OnNext(key);
+            _onChanged.OnNext(Unit.Default);
             BHLogger.Log<KeySelectionService>($"Deselect {key}, count={SelectedCount}");
         }
         public void DeselectAll()
@@ -107,77 +120,47 @@ namespace BH.Services.GameEditor.Services
             _selectedKeys.Clear();
             foreach (var key in snapshot)
                 _onRemove.OnNext(key);
+            _onChanged.OnNext(Unit.Default);
 
             BHLogger.Log<KeySelectionService>("Deselect all keys");
         }
 
         /// <summary> Deselects every currently selected key belonging to the given object. </summary>
+        // KeyId.Id is a raw int shared across owner domains (Object/Audio/Event) - IsObjectKey must
+        // gate the comparison, or an audio/event key whose Id numerically matches objectId.value
+        // would be misidentified as belonging to this object. Same for IsAudioKey below.
         private void DeselectForObject(ObjectId objectId)
-        {
-            if (_selectedKeys.Count == 0) return;
+            => DeselectWhere(key => key.IsObjectKey && key.AsObjectId == objectId);
 
-            var snapshot = ToArray(_selectedKeys);
-            foreach (var key in snapshot)
-            {
-                // KeyId.Id is a raw int shared across owner domains (Object/Audio/Event) - IsObjectKey
-                // must gate the comparison, or an audio/event key whose Id numerically matches
-                // objectId.value would be misidentified as belonging to this object.
-                if (!key.IsObjectKey || key.AsObjectId != objectId) continue;
-                _selectedKeys.Remove(key);
-                _onRemove.OnNext(key);
-            }
-        }
         /// <summary> Deselects every currently selected key belonging to the given audio track. </summary>
         private void DeselectForAudio(AudioId audioId)
-        {
-            if (_selectedKeys.Count == 0) return;
+            => DeselectWhere(key => key.IsAudioKey && key.AsAudioId == audioId);
 
-            var snapshot = ToArray(_selectedKeys);
-            foreach (var key in snapshot)
-            {
-                if (!key.IsAudioKey || key.AsAudioId != audioId) continue;
-                _selectedKeys.Remove(key);
-                _onRemove.OnNext(key);
-            }
-        }
         /// <summary> Deselects every currently selected event-domain key. </summary>
-        private void DeselectEventKeys()
-        {
-            if (_selectedKeys.Count == 0) return;
+        private void DeselectEventKeys() => DeselectWhere(key => key.IsEventKey);
 
-            var snapshot = ToArray(_selectedKeys);
-            foreach (var key in snapshot)
-            {
-                if (!key.IsEventKey) continue;
-                _selectedKeys.Remove(key);
-                _onRemove.OnNext(key);
-            }
-        }
         /// <summary> Deselects every currently selected audio-domain key. </summary>
-        private void DeselectAudioKeys()
-        {
-            if (_selectedKeys.Count == 0) return;
+        private void DeselectAudioKeys() => DeselectWhere(key => key.IsAudioKey);
 
-            var snapshot = ToArray(_selectedKeys);
-            foreach (var key in snapshot)
-            {
-                if (!key.IsAudioKey) continue;
-                _selectedKeys.Remove(key);
-                _onRemove.OnNext(key);
-            }
-        }
         /// <summary> Deselects every currently selected object-domain key. </summary>
-        private void DeselectObjectKeys()
+        private void DeselectObjectKeys() => DeselectWhere(key => key.IsObjectKey);
+
+        // One OnChanged for the whole sweep, and none at all when the predicate matched nothing -
+        // this is the difference between OnChanged and OnRemove, which still fires per key.
+        private void DeselectWhere(Func<KeyId, bool> predicate)
         {
             if (_selectedKeys.Count == 0) return;
 
             var snapshot = ToArray(_selectedKeys);
+            var changed = false;
             foreach (var key in snapshot)
             {
-                if (key.IsEventKey || key.IsAudioKey) continue;
+                if (!predicate(key)) continue;
                 _selectedKeys.Remove(key);
                 _onRemove.OnNext(key);
+                changed = true;
             }
+            if (changed) _onChanged.OnNext(Unit.Default);
         }
 
         // Snapshot so DeselectAll/DeselectForObject/DeselectForAudio/DeselectEventKeys/

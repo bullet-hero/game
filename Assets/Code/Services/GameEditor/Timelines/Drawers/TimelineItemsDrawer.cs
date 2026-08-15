@@ -61,11 +61,16 @@ namespace BH.Services.GameEditor.Timelines.Drawers
         private readonly Subject<(int[] ids, int deltaFrame, int deltaLane)> _itemsDragged = new();
 
         private readonly Subject<int> _itemRightClicked = new();
+        private readonly Subject<int> _itemLongPressed = new();
 
         /// <summary> Raised when a click (not a drag) resolves onto a specific item. </summary>
         public IObservable<int> ItemClicked => _itemClicked;
         /// <summary> Raised on a right-click / context-click directly on an item (e.g. delete). </summary>
         public IObservable<int> ItemRightClicked => _itemRightClicked;
+
+        /// <summary> A clip was held still long enough to be a hold rather than a tap or a drag -
+        /// the touch way into multi-select mode. Fires for an unselected clip too. </summary>
+        public IObservable<int> ItemLongPressed => _itemLongPressed;
         /// <summary> Raised when a click (not a drag) in the Main area resolves onto NOTHING — empty space, at that (frame, lane). </summary>
         public IObservable<(float frame, int lane)> EmptyAreaClicked => _emptyAreaClicked;
         /// <summary>
@@ -82,6 +87,24 @@ namespace BH.Services.GameEditor.Timelines.Drawers
         private bool _dragging;
         private float2 _dragStartContent;
 
+        // Hold a clip still and the editor enters multi-select mode with it added - the touch
+        // counterpart of shift-clicking, since a finger has no modifier key.
+        //
+        // Two things about this are easy to get wrong and are load-bearing here. The timer is armed
+        // BEFORE the "is this clip already selected" gate in OnItemPointerDown: that gate exists to
+        // decide whether a DRAG starts, and long-pressing an UNSELECTED clip is precisely the case
+        // that has to work. And firing has to suppress the click that is still coming - UI Toolkit
+        // raises one regardless of how long the button was held - through BOTH paths, because an
+        // already-selected clip resolves its click here (propagation was stopped on pointer-down)
+        // while an unselected one resolves it at the view level in OnViewClicked. Miss either and
+        // the click toggles straight back off what the hold just selected.
+        private readonly float _longPressDelay;
+        private readonly float _longPressMoveThreshold;
+        private IVisualElementScheduledItem _longPress;
+        private int _longPressPointerId = -1;
+        private float2 _longPressStart;
+        private bool _longPressConsumed;
+
         // Optional: invoked whenever an item's Content slot (see ItemElement.Content, "timeline-item-content"
         // in TimelineItem.uxml) needs its custom-painted content refreshed - same trigger as the label text
         // refresh (isNew || sourceChanged), since both represent "this element now stands for different/changed
@@ -89,11 +112,18 @@ namespace BH.Services.GameEditor.Timelines.Drawers
         // AudioTimelineView is the current sole user, for its waveform overlay.
         private readonly Action<VisualElement, int> _onItemContentRefresh;
 
-        public TimelineItemsDrawer(Config config, ITimelineItemsSource source, Action<VisualElement, int> onItemContentRefresh = null)
+        public TimelineItemsDrawer(Config config, ITimelineItemsSource source,
+            Action<VisualElement, int> onItemContentRefresh = null,
+            float longPressDelay = 0.5f, float longPressMoveThreshold = 8f)
         {
             _config = config;
             _source = source;
             _onItemContentRefresh = onItemContentRefresh;
+            // Passed in rather than added to Config, which is a serialized struct on EditorSettings:
+            // a new field there reads 0 out of every existing asset, and a zero hold delay would
+            // fire this on every tap.
+            _longPressDelay = longPressDelay;
+            _longPressMoveThreshold = longPressMoveThreshold;
         }
 
         public void Initialize(BaseTimelineView view)
@@ -114,6 +144,8 @@ namespace BH.Services.GameEditor.Timelines.Drawers
             _emptyAreaClicked.Dispose();
             _itemsDragged.Dispose();
             _itemRightClicked.Dispose();
+            _itemLongPressed.Dispose();
+            CancelLongPress();
         }
 
         public void Draw(in TimelineDrawContext context)
@@ -235,6 +267,7 @@ namespace BH.Services.GameEditor.Timelines.Drawers
         // on the same call stack (single-threaded UI dispatch), so sharing the buffer is safe.
         private void OnViewClicked(BaseTimelineView.TimelineClickEvent e)
         {
+            if (ConsumeLongPress()) return;
             if (e.Area != BaseTimelineView.TimelineArea.Main) return;
             if (!TryContentToFrameLane(e.ContentPosition, out var frame, out var lane)) return;
 
@@ -281,6 +314,8 @@ namespace BH.Services.GameEditor.Timelines.Drawers
         // for this gesture. Actual drag-vs-click disambiguation happens in OnItemPointerMove/Up.
         private void OnItemPointerDown(PointerDownEvent e, ItemElement element)
         {
+            StartLongPress(e, element);
+
             if (_dragPointerId != -1) return;
             if (!_selectedIds.Contains(element.CurrentId)) return;
 
@@ -293,6 +328,10 @@ namespace BH.Services.GameEditor.Timelines.Drawers
         }
         private void OnItemPointerMove(PointerMoveEvent e, ItemElement element)
         {
+            if (_longPress != null && _longPressPointerId == e.pointerId
+                && math.length(_layer.WorldToLocal(e.position).ToFloat2() - _longPressStart) >= _longPressMoveThreshold)
+                CancelLongPress();
+
             if (_dragPointerId != e.pointerId) return;
 
             var current = _layer.WorldToLocal(e.position).ToFloat2();
@@ -325,6 +364,7 @@ namespace BH.Services.GameEditor.Timelines.Drawers
         }
         private void OnItemPointerUp(PointerUpEvent e, ItemElement element)
         {
+            CancelLongPress();
             if (_dragPointerId != e.pointerId) return;
 
             if (element.Container.HasPointerCapture(e.pointerId))
@@ -339,6 +379,7 @@ namespace BH.Services.GameEditor.Timelines.Drawers
                 // No movement — an ordinary (re)selection click on an already-selected item.
                 // Propagation was stopped in OnItemPointerDown, so the usual view-level click
                 // path (OnViewClicked -> tree query -> ItemClicked) never ran for this gesture.
+                if (ConsumeLongPress()) return;
                 _itemClicked.OnNext(element.CurrentId);
                 return;
             }
@@ -363,6 +404,36 @@ namespace BH.Services.GameEditor.Timelines.Drawers
 
         #endregion
 
+        private void StartLongPress(PointerDownEvent e, ItemElement element)
+        {
+            CancelLongPress();
+            _longPressConsumed = false;
+            _longPressPointerId = e.pointerId;
+            _longPressStart = _layer.WorldToLocal(e.position).ToFloat2();
+
+            var id = element.CurrentId;
+            _longPress = element.schedule.Execute(() => FireLongPress(id))
+                .StartingIn((long)(_longPressDelay * 1000f));
+        }
+        private void FireLongPress(int id)
+        {
+            CancelLongPress();
+            _longPressConsumed = true;
+            _itemLongPressed.OnNext(id);
+        }
+        private void CancelLongPress()
+        {
+            _longPress?.Pause();
+            _longPress = null;
+            _longPressPointerId = -1;
+        }
+        private bool ConsumeLongPress()
+        {
+            if (!_longPressConsumed) return false;
+            _longPressConsumed = false;
+            return true;
+        }
+
         private ItemElement CreateElement()
         {
             var element = new ItemElement(_config.template);
@@ -371,6 +442,8 @@ namespace BH.Services.GameEditor.Timelines.Drawers
             element.Container.RegisterCallback<PointerDownEvent>(e => OnItemPointerDown(e, element));
             element.Container.RegisterCallback<PointerMoveEvent>(e => OnItemPointerMove(e, element));
             element.Container.RegisterCallback<PointerUpEvent>(e => OnItemPointerUp(e, element));
+            element.Container.RegisterCallback<PointerLeaveEvent>(_ => CancelLongPress());
+            element.Container.RegisterCallback<PointerCaptureOutEvent>(_ => CancelLongPress());
             element.Container.RegisterCallback<ContextClickEvent>(e =>
             {
                 _itemRightClicked.OnNext(element.CurrentId);

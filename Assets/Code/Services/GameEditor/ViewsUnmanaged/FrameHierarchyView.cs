@@ -43,6 +43,11 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private readonly OperationPool _operationPool;
         private readonly LevelEditor _editor;
         private readonly EditorSettings _editorSettings;
+        private readonly MultiSelectModeService _multiSelectMode;
+
+        // One per recycled row element, never per bind - the gesture only has to know WHICH row it
+        // is on at the moment it fires, and GetRow already answers that.
+        private readonly List<LongPressGesture> _rowLongPresses = new();
         
         private readonly Button _options;
         private readonly VisualElement _optionsWindow;
@@ -89,7 +94,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
 
         public FrameHierarchyView(PlayerService playerService, LevelPlayer player, SelectionService selection,
             GameData gameData, PlayData playData, UserLogger logger, OperationPool operationPool, LevelEditor editor,
-            LevelPlayerSettings playerSettings, EditorSettings editorSettings, VisualElement root) : base(root)
+            LevelPlayerSettings playerSettings, EditorSettings editorSettings,
+            MultiSelectModeService multiSelectMode, VisualElement root) : base(root)
         {
             _playerService = playerService;
             _player = player;
@@ -100,6 +106,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _operationPool = operationPool;
             _editor = editor;
             _editorSettings = editorSettings;
+            _multiSelectMode = multiSelectMode;
 
             _disposables = new CompositeDisposable(8);
 
@@ -174,6 +181,12 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             element.userData = row;
             active.userData = row;
             active.RegisterCallback<ChangeEvent<bool>>(OnActiveChanged);
+
+            // The touch way into multi-select mode. The row itself needs no selecting here: the
+            // TreeView already selected it on pointer-down, long before this fires - all that is
+            // missing by then is the mode.
+            _rowLongPresses.Add(new LongPressGesture(element, _editorSettings.LongPressDelay,
+                _editorSettings.LongPressMoveThreshold, () => _multiSelectMode.Enter(sticky: true)));
             return row;
         }
 
@@ -231,8 +244,27 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         {
             if (_suppressSelectionSync) return;
 
+            // A modifier-click is also how the mode is ENTERED, exactly as in the timelines and the
+            // viewport. The TreeView's own range/toggle selection still runs - that is the feature,
+            // not a conflict - this only makes the mode (and therefore the toolbar) aware of the
+            // multi-selection the click just built.
+            if (_multiSelectMode.ModifierHeld) _multiSelectMode.Enter();
+
             var select = indexes.Select(idx => _treeView.GetItemDataForIndex<Entry>(idx).ObjectId);
             var newIds = new HashSet<ObjectId>(select);
+
+            // A TreeView reports a plain click as "the selection is now exactly this one row",
+            // which is a replace - the one thing sticky mode must not do. Treated as a toggle on
+            // top of whatever was already selected instead, then mirrored back into the tree. A
+            // multi-row report (the TreeView's own shift range-select) is left alone: that IS a
+            // deliberate replace, and range-select is the one thing Shift still owns here.
+            if (_multiSelectMode.IsActive && newIds.Count == 1)
+            {
+                foreach (var clicked in newIds)
+                    _selection.ToggleSelect(clicked);
+                ResyncTreeSelection();
+                return;
+            }
             
             using var selectedIds = _selection.SelectedIds.ToNativeArray(Allocator.Temp);
             foreach (var id in selectedIds)
@@ -277,6 +309,11 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         {
             base.DisposeImpl();
             StopHiddenRetry();
+
+            foreach (var gesture in _rowLongPresses)
+                gesture.Dispose();
+            _rowLongPresses.Clear();
+
             _disposables.Dispose();
         }
         protected override void HideImpl()
@@ -388,12 +425,15 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             ResyncTreeSelection();
         }
 
+        // Clears before re-adding, and never early-outs on an empty selection: this now also runs
+        // after a toggle, where the row that was just deselected still carries the tree's own
+        // highlight. Add-only would leave that highlight behind for good.
         private void ResyncTreeSelection()
         {
             using var selectedIds = _selection.SelectedIds.ToNativeArray(Allocator.Temp);
-            if (selectedIds.Length == 0) return;
 
             _suppressSelectionSync = true;
+            _treeView.ClearSelection();
             foreach (var objectId in selectedIds)
             {
                 if (_childrenRegistry.TryGetValue(objectId, out var bind))

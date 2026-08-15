@@ -1,9 +1,12 @@
 ﻿using System;
+using System.Collections.Generic;
 using BH.Core;
+using BH.Core.Services;
 using BH.GameEditor.Base;
 using BH.GameEditor.Services;
 using BH.SDK.Models;
 using BH.SDK.Models.Objects;
+using BH.SDK.Models.Primitives;
 using BH.Shared.Logging;
 using UniRx;
 
@@ -13,6 +16,10 @@ namespace BH.GameEditor
     {
         private readonly OperationBuffer _operationBuffer;
         private readonly OperationPool _operationPool;
+
+        // Reused across every resync pass rather than allocated per call - see
+        // ResyncIfPrefabScoped, which clears it on entry.
+        private readonly HashSet<PrefabId> _resyncedPrefabs = new();
 
         private readonly Subject<LevelEditorOperation> _undoApplied = new();
         private readonly Subject<LevelEditorOperation> _redoApplied = new();
@@ -68,26 +75,58 @@ namespace BH.GameEditor
         // ... - is not guaranteed, so a reactive resync could run after another AnyApplied listener
         // already rebuilt off stale/incomplete materialized data). Resync is a pure function of a
         // template's current content, so both cases also correctly cover Undo.
-        private static void ResyncIfPrefabScoped(LevelEditorOperation operation, Level level, ref LevelState levelState)
+        //
+        // The two cases traverse an OpGroup DIFFERENTLY, and the asymmetry is deliberate. Case 1
+        // stays top-level only: EditorExtensions.Execute pins the identical TargetScope onto a
+        // group AND every one of its children, so recursing there would run the same whole-template
+        // Resync once per child. Case 2 must recurse, because a group's children are what carry the
+        // IObjectTargetedOperation identity - OpGroup implements only ICompositeOperation, since
+        // TargetObjectId is singular and a group has no single target.
+        //
+        // The PrefabId de-duplication is a requirement rather than an optimization: a 50-object
+        // multi-drag containing ten placements of one prefab would otherwise run ten full template
+        // resyncs per group, and again on every Undo and Redo of it.
+        private void ResyncIfPrefabScoped(LevelEditorOperation operation, Level level, ref LevelState levelState)
         {
+            _resyncedPrefabs.Clear();
+
             // 1. The edit landed INSIDE a Prefab template (TargetScope pinned to that Prefab - see
             //    LevelEditorOperation.TargetScope's own doc comment) - fan out to every placement
             //    referencing it.
             if (operation.TargetScope is Prefab editedTemplate)
-                operation.PrefabMaterializer.Resync(editedTemplate.PrefabId, level, ref levelState);
+                ResyncOnce(operation.PrefabMaterializer, editedTemplate.PrefabId, level, ref levelState);
 
-            // 2. The edit changed a PLACEMENT's OWN fields directly (dragging it in
-            //    LevelTimelineView, editing it via Inspector while its root row is selected in
-            //    Prefab Mode - see IObjectTargetedOperation/EditorExtensions.Execute's host-scope
-            //    redirect) - its own materialization anchor (PrefabMaterializer.
-            //    ApplyPlacementFrameOffset reads placement.Span.StartFrame) just moved, so its
-            //    materialized children need refreshing even though nothing inside the referenced
-            //    template itself changed.
+            ResyncTargetedPlacements(operation, level, ref levelState);
+        }
+
+        // 2. The edit changed a PLACEMENT's OWN fields directly (dragging it in LevelTimelineView,
+        //    editing it via Inspector while its root row is selected in Prefab Mode - see
+        //    IObjectTargetedOperation/EditorExtensions.Execute's host-scope redirect) - its own
+        //    materialization anchor (PrefabMaterializer.ApplyPlacementFrameOffset reads
+        //    placement.Span.StartFrame) just moved, so its materialized children need refreshing
+        //    even though nothing inside the referenced template itself changed.
+        private void ResyncTargetedPlacements(LevelEditorOperation operation, Level level, ref LevelState levelState)
+        {
+            if (operation is ICompositeOperation composite)
+            {
+                var children = composite.Children;
+                for (var i = 0; i < children.Count; i++)
+                    ResyncTargetedPlacements(children[i], level, ref levelState);
+                return;
+            }
+
             if (operation is IObjectTargetedOperation targeted
                 && (operation.TargetScope ?? level.Game).Objects.TryGetValue(targeted.TargetObjectId, out var obj)
                 && obj is PrefabObject placement)
-                operation.PrefabMaterializer.Resync(placement.PrefabId, level, ref levelState);
+                ResyncOnce(operation.PrefabMaterializer, placement.PrefabId, level, ref levelState);
         }
+
+        private void ResyncOnce(PrefabMaterializer materializer, PrefabId prefabId, Level level, ref LevelState levelState)
+        {
+            if (!_resyncedPrefabs.Add(prefabId)) return;
+            materializer.Resync(prefabId, level, ref levelState);
+        }
+
         public void Clear()
         {
             foreach (var operation in _operationBuffer.UndoBuffer)

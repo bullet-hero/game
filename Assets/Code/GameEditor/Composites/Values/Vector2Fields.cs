@@ -60,6 +60,14 @@ namespace BH.GameEditor.Composites.Values
             _y.SubscribeCallbackValue(_yRunner.CallAsync).AddTo(_disposables);
         }
 
+        // Per component, because a selection can share an X and differ in Y - the honest reading is
+        // the number beside a dash, not two dashes.
+        public void SetMixed(ValueMixedMask mask)
+        {
+            MixedValueUI.Set(_x, mask.HasFlag(ValueMixedMask.X));
+            MixedValueUI.Set(_y, mask.HasFlag(ValueMixedMask.Y));
+        }
+
         public void SetValue(float x, float y)
         {
             _x.SetValueWithoutNotify(x);

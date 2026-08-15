@@ -1,3 +1,4 @@
+using BH.GameEditor.Composites.Values;
 using System;
 using System.Collections.Generic;
 using BH.GameEditor;
@@ -8,6 +9,7 @@ using BH.SDK.Models.Audio;
 using BH.SDK.Models.Enums;
 using BH.SDK.Models.Interfaces;
 using BH.SDK.Models.Primitives;
+using BH.GameEditor.Composites.Fields;
 using BH.Services.GameEditor.Utils;
 using BH.Services.Shared;
 using UniRx;
@@ -34,13 +36,17 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
         private readonly Type _operationType;
         private readonly CompositeDisposable _disposables = new(4);
 
-        private AudioId _audioId;
-        private int _frame;
+        private readonly List<AudioKeyTarget> _targets = new();
+        private readonly List<TKeyframe> _keyframes = new();
+
         private EaseType _ease;
         private TValue _currentValue;
 
-        public bool IsBind { get; private set; }
-        public EaseType CurrentEase => _ease;
+        public bool IsBind => _targets.Count > 0;
+
+        // Null once the bound keyframes disagree - the Ease button shows a dash rather than one of
+        // them, and picking still applies the choice to every one.
+        public EaseType? CurrentEase { get; private set; }
 
         protected InspectorAudioKeyValueTrackView(VisualElement root, string foldoutName, TValueViewImpl valueView,
             Type operationType, LevelEditor editor, OperationPool operationPool, GameData gameData)
@@ -60,65 +66,58 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
             ValueView.ValueChanged.Subscribe(OnValueChanged).AddTo(_disposables);
         }
 
-        /// <summary> Called by InspectorKeyView once it has resolved which audio track/frame this track's selected key belongs to. </summary>
-        public void Bind(LevelTrack track, int frame)
+        /// <summary> Called by InspectorKeyView with every selected key on this track. </summary>
+        public void Bind(IReadOnlyList<AudioKeyTarget> targets)
         {
-            var list = GetKeyframes(track);
-            var index = FindIndexByFrame(list, frame);
-            if (index < 0) return;
+            KeyTrackMultiEdit.Collect(targets, t => GetKeyframes(t.Track), t => t.Frame, _targets, _keyframes);
+            if (_targets.Count == 0)
+            {
+                Unbind();
+                return;
+            }
 
-            var keyframe = list[index];
-            _audioId = track.AudioId;
-            _frame = frame;
-            _ease = keyframe.Ease;
-            _currentValue = ExtractValue(keyframe);
-            IsBind = true;
+            _ease = _keyframes[0].Ease;
+            CurrentEase = MixedValue.TryGetCommon(_keyframes, k => k.Ease, out var commonEase)
+                ? commonEase : null;
+
+            _currentValue = ExtractValue(_keyframes[0]);
             Foldout.style.display = DisplayStyle.Flex;
             ValueView.Bind(_currentValue);
+
+            if (ValueView is IMixedAware mixedAware)
+                mixedAware.SetMixed(MixedValue.AllEqual(_keyframes, ExtractValue)
+                    ? ValueMixedMask.None : ValueMixedMask.All);
         }
         public void Unbind()
         {
-            if (!IsBind) return;
-            IsBind = false;
+            if (_targets.Count == 0) return;
+            _targets.Clear();
+            _keyframes.Clear();
+            CurrentEase = null;
             Foldout.style.display = DisplayStyle.None;
             ValueView.Unbind();
         }
 
-        public void SetEase(EaseType ease)
+        public void AddSetEase(GroupBuilder builder, EaseType ease)
         {
             if (!IsBind) return;
             _ease = ease;
-            Execute(_currentValue);
+            CurrentEase = ease;
+            AddEdits(builder, _currentValue);
         }
 
         private void OnValueChanged(TValue value)
         {
             if (!IsBind) return;
             _currentValue = value;
-            Execute(value);
-        }
-        private void Execute(TValue value)
-        {
-            var keyframe = BuildKeyframe(value, _frame, _ease);
-            var operation = _operationPool.Get(_operationType);
-            ((IAudioKeyframeValueOperation)operation).Init(_audioId, _frame, keyframe);
-            _editor.Execute(operation, _gameData);
-        }
 
-        private static int FindIndexByFrame(List<TKeyframe> list, int frame)
-        {
-            var lo = 0;
-            var hi = list.Count - 1;
-            while (lo <= hi)
-            {
-                var mid = (lo + hi) / 2;
-                var midFrame = list[mid].Frame;
-                if (midFrame == frame) return mid;
-                if (midFrame < frame) lo = mid + 1;
-                else hi = mid - 1;
-            }
-            return -1;
+            using var group = _editor.BeginGroup(_operationPool, _gameData);
+            AddEdits(group, value);
+            group.Commit();
         }
+        private void AddEdits(GroupBuilder builder, TValue value)
+            => KeyTrackMultiEdit.AddAudioEdits(builder, _operationType, _targets,
+                target => BuildKeyframe(value, target.Frame, _ease));
 
         protected abstract List<TKeyframe> GetKeyframes(LevelTrack track);
         protected abstract TValue ExtractValue(TKeyframe keyframe);

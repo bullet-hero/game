@@ -29,8 +29,12 @@ namespace BH.GameEditor.Services
         
         public bool IsDirty => _dirtyBranchChanged || UndoCount != _dirtyUndoCountCached;
         
-        public OperationBuffer(LevelEditorSettings levelEditorSettings)
+        private readonly OperationPool _operationPool;
+
+        public OperationBuffer(LevelEditorSettings levelEditorSettings, OperationPool operationPool)
         {
+            _operationPool = operationPool;
+
             Length = levelEditorSettings.OperationBufferLength;
             _bufferUndo = new CircularBuffer<LevelEditorOperation>(Length);
             _bufferRedo = new CircularBuffer<LevelEditorOperation>(Length);
@@ -42,20 +46,26 @@ namespace BH.GameEditor.Services
             _dirtyBranchChanged = false;
         }
 
+        // Everything this method drops is unreachable from here on, so it goes back to the pool
+        // rather than being left to the GC. That matters more than it looks: an OpGroup holds N
+        // rented children, so one evicted entry can be a whole multi-object edit's worth of pooled
+        // instances (OperationPool.Release recurses into them).
         public void Add(LevelEditorOperation operation)
         {
             if (!_bufferRedo.IsEmpty)
             {
                 if (_bufferUndo.Count < _dirtyUndoCountCached) // If dirty point in redo buffer
                     _dirtyBranchChanged = true; // not dirty point doesn't exist anymore
-                
+
                 // TODO save previous branch before clearing (create new buffer) (feature for editor)
+                foreach (var discarded in _bufferRedo)
+                    _operationPool.Release(discarded);
                 _bufferRedo.Clear();
             }
-            
+
             if (_bufferUndo.IsFull)
             {
-                _bufferUndo.Dequeue(); // remove most oldest element
+                _operationPool.Release(_bufferUndo.Dequeue()); // remove most oldest element
                 // Once the ring buffer is full, Count is pinned at Length across every future
                 // Add (dequeue then push nets to the same Count) - IsDirty's UndoCount !=
                 // _dirtyUndoCountCached comparison can never see a change again this way, so

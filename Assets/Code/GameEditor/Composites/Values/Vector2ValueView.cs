@@ -14,7 +14,7 @@ using UnityEngine.UIElements;
 namespace BH.GameEditor.Composites.Values
 {
     /// <summary> IValueView&lt;IVector2&gt; - Value (X/Y) / RandomRect (Min/Max) / RandomRectStep (+Step) / RandomCircle (Center/Radius). </summary>
-    public class Vector2ValueView : VisualElement, IValueView<IVector2>
+    public class Vector2ValueView : VisualElement, IValueView<IVector2>, IMixedAware
     {
         private static readonly List<string> TypeChoices = new()
         {
@@ -106,6 +106,34 @@ namespace BH.GameEditor.Composites.Values
             IsBind = true;
             Refresh(value);
         }
+        // Per-component, because Bind() still supplies the baseline for whatever the targets DO
+        // agree on - three positions sharing X and differing in Y have to read as the number beside
+        // a dash, not as two dashes. The variant dropdown mixes independently of the numbers under
+        // it: the targets can all be a plain Value and differ only numerically, or agree on every
+        // number while one of them is a Random variant.
+        public void SetMixed(ValueMixedMask mask)
+        {
+            MixedValueUI.Set(_type, mask.HasFlag(ValueMixedMask.Type));
+
+            var mixedX = mask.HasFlag(ValueMixedMask.X);
+            MixedValueUI.Set(_valueX, mixedX);
+            MixedValueUI.Set(_rectMinX, mixedX);
+            MixedValueUI.Set(_rectMaxX, mixedX);
+            MixedValueUI.Set(_rectStepMinX, mixedX);
+            MixedValueUI.Set(_rectStepMaxX, mixedX);
+            MixedValueUI.Set(_circleX, mixedX);
+            MixedValueUI.Set(_circleRadius, mixedX);
+            MixedValueUI.Set(_rectStepStep, mixedX);
+
+            var mixedY = mask.HasFlag(ValueMixedMask.Y);
+            MixedValueUI.Set(_valueY, mixedY);
+            MixedValueUI.Set(_rectMinY, mixedY);
+            MixedValueUI.Set(_rectMaxY, mixedY);
+            MixedValueUI.Set(_rectStepMinY, mixedY);
+            MixedValueUI.Set(_rectStepMaxY, mixedY);
+            MixedValueUI.Set(_circleY, mixedY);
+        }
+
         public void Unbind()
         {
             IsBind = false;

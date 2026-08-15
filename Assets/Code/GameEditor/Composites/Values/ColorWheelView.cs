@@ -1,3 +1,4 @@
+using BH.GameEditor.Composites.Fields;
 using System;
 using BH.Shared.Extensions;
 using UniRx;
@@ -114,6 +115,11 @@ namespace BH.GameEditor.Composites.Values
         /// distinctly from VisualElement.SetEnabled (not overridden - that method isn't virtual)
         /// since in bind mode `this` is never added to the visual tree, so the inherited SetEnabled
         /// would silently do nothing there. </summary>
+        // Dimmed rather than disabled: the wheel has no way to draw "several colours at once", but
+        // it must stay grabbable - the first drag is what commits one absolute colour to every
+        // target, which is the only way out of a mixed state.
+        public void SetMixed(bool mixed) => MixedValueUI.Set(_root, mixed);
+
         public void SetWheelEnabled(bool enabled) => _root.SetEnabled(enabled);
 
         /// <summary> Syncs the wheel/sliders from an external color change without notifying. </summary>

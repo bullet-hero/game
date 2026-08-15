@@ -14,7 +14,7 @@ using UnityEngine.UIElements;
 namespace BH.GameEditor.Composites.Values
 {
     /// <summary> IValueView&lt;IFloat&gt; - Value (1 field) / RandomMinMax (2) / RandomMinMaxStep (3). </summary>
-    public class FloatValueView : VisualElement, IValueView<IFloat>
+    public class FloatValueView : VisualElement, IValueView<IFloat>, IMixedAware
     {
         private static readonly List<string> TypeChoices = new()
         {
@@ -98,6 +98,24 @@ namespace BH.GameEditor.Composites.Values
             IsBind = true;
             Refresh(value);
         }
+        // Per-component, because Bind() still supplies the baseline for whatever the targets DO
+        // agree on - three positions sharing X and differing in Y have to read as the number beside
+        // a dash, not as two dashes. The variant dropdown mixes independently of the numbers under
+        // it: the targets can all be a plain Value and differ only numerically, or agree on every
+        // number while one of them is a Random variant.
+        public void SetMixed(ValueMixedMask mask)
+        {
+            MixedValueUI.Set(_type, mask.HasFlag(ValueMixedMask.Type));
+
+            var mixedX = mask.HasFlag(ValueMixedMask.X);
+            MixedValueUI.Set(_valueSingle, mixedX);
+            MixedValueUI.Set(_minMaxMin, mixedX);
+            MixedValueUI.Set(_minMaxMax, mixedX);
+            MixedValueUI.Set(_minMaxStepMin, mixedX);
+            MixedValueUI.Set(_minMaxStepMax, mixedX);
+            MixedValueUI.Set(_minMaxStepStep, mixedX);
+        }
+
         public void Unbind()
         {
             IsBind = false;

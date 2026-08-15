@@ -1,3 +1,4 @@
+using BH.GameEditor.Composites.Fields;
 using BH.Core;
 using BH.Core.Services;
 using BH.GameEditor;
@@ -125,11 +126,25 @@ namespace BH.Services.GameEditor.Inspector
 
         private void RefreshFields()
         {
+            var objects = Objects;
+            if (objects.Count == 0) return;
+
+            // Each of the three id rows is a Button standing in for a value, so a disagreement shows
+            // as a dash in the button's own text - and the preview beside it clears, because a
+            // preview of the representative would read as "this is what they all are".
+            var textureAgrees = MixedValue.AllEqual(objects, o => o.TextureResourceId);
+            var shapeAgrees = MixedValue.AllEqual(objects, o => o.ShapeId);
+            var colliderAgrees = MixedValue.AllEqual(objects, o => o.ColliderId);
+
             // "(none)" rather than an id: no image is the DEFAULT state of a shape now, so this row
             // reads as an ordinary value - and all three rows share one format (ReferenceLabels).
-            _textureId.text = ReferenceLabels.Format("Texture", Object.TextureResourceId);
+            MixedValueUI.Write(_textureId, !textureAgrees, ReferenceLabels.Format("Texture", Object.TextureResourceId));
 
-            if (_registryManager.Textures.Indexes.TryGetValue(Object.TextureResourceId, out var entry))
+            if (!textureAgrees)
+            {
+                _texturePreview.image = null;
+            }
+            else if (_registryManager.Textures.Indexes.TryGetValue(Object.TextureResourceId, out var entry))
             {
                 var uv = entry.UV; // (scale.x, scale.y, offset.z, offset.w) — see TextureRegistry.Register
 
@@ -146,21 +161,43 @@ namespace BH.Services.GameEditor.Inspector
                 _texturePreview.image = null;
             }
 
-            _shapeId.text = ReferenceLabels.Format("Shape", Object.ShapeId);
-            _shapePreview.SetTriangles(ShapePreviewUtils.GetTriangles(_gameResources, GameData, Object.ShapeId));
+            MixedValueUI.Write(_shapeId, !shapeAgrees, ReferenceLabels.Format("Shape", Object.ShapeId));
+            _shapePreview.SetTriangles(shapeAgrees
+                ? ShapePreviewUtils.GetTriangles(_gameResources, GameData, Object.ShapeId)
+                : null);
 
-            _collisionActive.style.backgroundImage = Object.ColliderId.IsEnabled()
+            // The collision toggle has three readings once several objects are bound: all on, all
+            // off, and a genuine split - the last one gets the disabled icon plus the mixed class,
+            // since there is no third icon and inventing one would be a design decision this row
+            // has no business making.
+            var collisionOn = MixedValue.TryGetCommon(objects, o => o.ColliderId.IsEnabled(), out var anyCollision)
+                ? anyCollision
+                : false;
+            _collisionActive.style.backgroundImage = collisionOn
                 ? EditorSettings.CollisionEnable : EditorSettings.CollisionDisable;
-            _collisionId.text = ReferenceLabels.Format("Collision", Object.ColliderId);
-            _collisionPreview.SetTriangles(ShapePreviewUtils.GetTriangles(_gameResources, GameData, Object.ColliderId));
+            MixedValueUI.Set(_collisionActive,
+                !MixedValue.AllEqual(objects, o => o.ColliderId.IsEnabled()));
 
-            _shaderType.SetValueWithoutNotify(_shaderType.choices[(int)Object.ShaderType]);
-            _shaderResolved.SetValueWithoutNotify(DescribeResolvedShader());
+            MixedValueUI.Write(_collisionId, !colliderAgrees, ReferenceLabels.Format("Collision", Object.ColliderId));
+            _collisionPreview.SetTriangles(colliderAgrees
+                ? ShapePreviewUtils.GetTriangles(_gameResources, GameData, Object.ColliderId)
+                : null);
 
-            _textureIdOverride.Refresh(Object.ObjectId);
-            _shapeIdOverride.Refresh(Object.ObjectId);
-            _colliderIdOverride.Refresh(Object.ObjectId);
-            _shaderTypeOverride.Refresh(Object.ObjectId);
+            var shaderAgrees = MixedValue.TryGetCommon(objects, o => o.ShaderType, out var commonShader);
+            _shaderType.SetValueWithoutNotify(_shaderType.choices[(int)commonShader]);
+            MixedValueUI.Set(_shaderType, !shaderAgrees);
+
+            // The resolved row answers "what did Auto decide for THIS object" - a selection that
+            // resolved differently has no single answer, and guessing one is the exact confusion
+            // this row exists to remove.
+            var resolved = DescribeResolvedShader();
+            var resolvedAgrees = MixedValue.AllEqual(objects, DescribeResolvedShader);
+            MixedValueUI.Write(_shaderResolved, !resolvedAgrees, resolved);
+
+            _textureIdOverride.Refresh(ObjectIds);
+            _shapeIdOverride.Refresh(ObjectIds);
+            _colliderIdOverride.Refresh(ObjectIds);
+            _shaderTypeOverride.Refresh(ObjectIds);
         }
 
         // Read back from the SAME native map the render path reads (ShapeInstances.Shaders), never
@@ -168,13 +205,16 @@ namespace BH.Services.GameEditor.Inspector
         // that decision could disagree with the pixels - which is the exact confusion it is meant to
         // remove. An object with no entry is one Prefab Mode is showing from a template, which has
         // no LevelState of its own; there is nothing to report rather than something to guess.
-        private string DescribeResolvedShader()
+        private string DescribeResolvedShader() => DescribeResolvedShader(Object);
+
+        private string DescribeResolvedShader(ShapeObject obj)
         {
-            if (Object.ShaderType != ShaderType.Auto) return Object.ShaderType.ToString();
+            if (obj == null) return "Auto";
+            if (obj.ShaderType != ShaderType.Auto) return obj.ShaderType.ToString();
 
             ref var levelState = ref GameData.LevelState;
             if (!levelState.Initialized) return "Auto";
-            if (!levelState.ShapeInstances.Shaders.TryGetValue(Object.ObjectId, out var isOpaque)) return "Auto";
+            if (!levelState.ShapeInstances.Shaders.TryGetValue(obj.ObjectId, out var isOpaque)) return "Auto";
 
             return isOpaque ? "Auto → Opaque" : "Auto → Transparent";
         }
@@ -182,11 +222,12 @@ namespace BH.Services.GameEditor.Inspector
         private void OnShaderTypeChanged(ChangeEvent<string> evt)
         {
             var shaderType = (ShaderType)_shaderType.index;
-            if (shaderType == Object.ShaderType) return;
-
-            var operation = OperationPool.Get<OpLevelObjectShaderType>();
-            operation.Init(Object.ObjectId, shaderType);
-            Editor.Execute(operation, GameData);
+            ExecuteForAll<OpLevelObjectShaderType>((operation, obj) =>
+            {
+                if (obj.ShaderType == shaderType) return false;
+                operation.Init(obj.ObjectId, shaderType);
+                return true;
+            });
         }
 
         // Null is legal and is what a fresh object carries: the shape supplies the silhouette, the
@@ -197,30 +238,30 @@ namespace BH.Services.GameEditor.Inspector
         }
         private void OnTexturePicked(TextureResourceId textureResourceId)
         {
-            if (textureResourceId == Object.TextureResourceId) return;
-
-            var operation = OperationPool.Get<OpLevelObjectTextureId>();
-            operation.Init(Object.ObjectId, textureResourceId);
-            Editor.Execute(operation, GameData);
+            ExecuteForAll<OpLevelObjectTextureId>((operation, obj) =>
+            {
+                if (obj.TextureResourceId == textureResourceId) return false;
+                operation.Init(obj.ObjectId, textureResourceId);
+                return true;
+            });
         }
 
+        // With several objects bound the toggle follows the REPRESENTATIVE's state, so one click
+        // means one thing for the whole selection rather than flipping each object independently -
+        // "switch collision off" has to be able to reach every object, including the ones that were
+        // already off, or a second click would be needed to finish the job.
         private void OnCollisionActiveClicked(ClickEvent evt)
         {
-            var operation = OperationPool.Get<OpLevelObjectColliderId>();
+            var disabling = Object.ColliderId.IsEnabled();
+            if (disabling) _cachedColliderId = Object.ColliderId; // remember before disabling
 
-            ShapeId colliderId;
-            if (Object.ColliderId.IsEnabled())
+            var target = disabling ? ShapeId.Null : _cachedColliderId;
+            ExecuteForAll<OpLevelObjectColliderId>((operation, obj) =>
             {
-                _cachedColliderId = Object.ColliderId; // remember before disabling
-                colliderId = ShapeId.Null;
-            }
-            else
-            {
-                colliderId = _cachedColliderId; // restore whatever was active before disabling
-            }
-
-            operation.Init(Object.ObjectId, colliderId);
-            Editor.Execute(operation, GameData);
+                if (obj.ColliderId == target) return false;
+                operation.Init(obj.ObjectId, target);
+                return true;
+            });
         }
 
         // Null is offered in the picker as well as through the collision toggle next to it: the
@@ -233,13 +274,13 @@ namespace BH.Services.GameEditor.Inspector
         }
         private void OnColliderPicked(ShapeId colliderId)
         {
-            if (colliderId == Object.ColliderId) return;
-
             _cachedColliderId = colliderId;
-
-            var operation = OperationPool.Get<OpLevelObjectColliderId>();
-            operation.Init(Object.ObjectId, colliderId);
-            Editor.Execute(operation, GameData);
+            ExecuteForAll<OpLevelObjectColliderId>((operation, obj) =>
+            {
+                if (obj.ColliderId == colliderId) return false;
+                operation.Init(obj.ObjectId, colliderId);
+                return true;
+            });
         }
 
         // None is legal here too, and means something different from the collision row's None: this
@@ -251,11 +292,12 @@ namespace BH.Services.GameEditor.Inspector
         }
         private void OnShapePicked(ShapeId shapeId)
         {
-            if (shapeId == Object.ShapeId) return;
-
-            var operation = OperationPool.Get<OpLevelObjectShapeId>();
-            operation.Init(Object.ObjectId, shapeId);
-            Editor.Execute(operation, GameData);
+            ExecuteForAll<OpLevelObjectShapeId>((operation, obj) =>
+            {
+                if (obj.ShapeId == shapeId) return false;
+                operation.Init(obj.ObjectId, shapeId);
+                return true;
+            });
         }
 
         protected override void ShowImpl() => _foldout.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.Flex);

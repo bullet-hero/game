@@ -1,0 +1,69 @@
+using System.Collections.Generic;
+using BH.Core;
+using BH.SDK.Models;
+
+namespace BH.GameEditor.Base
+{
+    // Undo applies the children in REVERSE order, and that is a correctness requirement rather than
+    // symmetry for its own sake: the operations a group holds do not commute. A group deleting a
+    // parent and its child restores nothing if the child is re-added before the parent exists, and
+    // a group of OpLevelObjectParent reparents lands the subtree somewhere else entirely. Forward
+    // Redo / reverse Undo is the only order under which "the group is one edit" actually holds.
+    //
+    // The group owns no scope of its own. Services.GameEditor's EditorExtensions pins
+    // TargetScope/TargetCounter recursively onto every child once, right before the first Redo -
+    // NOT here, per Redo, because re-deriving the scope on every replay is exactly what
+    // LevelEditorOperation.TargetScope's own doc comment forbids. A child left with a null scope
+    // would silently fall back to level.Game, and since ObjectId numbering is scope-relative that
+    // is not a harmless miss inside Prefab Mode - it edits an unrelated object sharing the number.
+
+    /// <summary>
+    /// Several operations applied, undone and redone as one step. Children are rented from
+    /// <see cref="Services.OperationPool"/> like any other operation and returned by it recursively;
+    /// this type only owns their order.
+    /// </summary>
+    public sealed class OpGroup : LevelEditorOperation, ICompositeOperation
+    {
+        private readonly List<LevelEditorOperation> _children = new();
+        private string _nameKey;
+
+        public IReadOnlyList<LevelEditorOperation> Children => _children;
+        public int Count => _children.Count;
+
+        /// <summary>
+        /// The key its caller passed at <see cref="Init"/>, so an editor log line or undo-history
+        /// entry for a 40-clip drag reads "op_level_object_move" rather than a useless "op_group".
+        /// </summary>
+        public override string OperationNameKey => _nameKey ?? "op_group";
+
+        public void Init(string nameKey)
+        {
+            _nameKey = nameKey;
+        }
+        public void Add(LevelEditorOperation child)
+        {
+            _children.Add(child);
+        }
+
+        // Clears the list but does NOT release the children - Reset has no pool reference, and
+        // Dispose() routes here too, so releasing from this method would double-release. Returning
+        // children is OperationPool.Release's job, and it does it BEFORE the pool resets the group
+        // (by then this list is empty).
+        public override void Reset()
+        {
+            _children.Clear();
+            _nameKey = null;
+        }
+
+        public override void Redo(Level level, LevelMeta meta, ref LevelState levelState)
+        {
+            for (var i = 0; i < _children.Count; i++)
+                _children[i].Redo(level, meta, ref levelState);
+        }
+        public override void Undo(Level level, LevelMeta meta, ref LevelState levelState)
+        {
+            for (var i = _children.Count - 1; i >= 0; i--)
+                _children[i].Undo(level, meta, ref levelState);
+        }
+    }
+}

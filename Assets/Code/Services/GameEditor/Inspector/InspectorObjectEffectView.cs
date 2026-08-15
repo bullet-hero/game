@@ -1,4 +1,6 @@
 ﻿using System.Threading;
+using System.Collections.Generic;
+using System;
 using BH.Core;
 using BH.Core.Services;
 using BH.GameEditor;
@@ -132,19 +134,57 @@ namespace BH.Services.GameEditor.Inspector
         {
         }
 
+        private readonly List<EffectId> _distinctEffectIds = new();
+        private readonly List<EffectData> _distinctEffectDatas = new();
+
         private void OnOperationApplied(LevelEditorOperation operation) => RefreshFields();
 
         private bool TryGetEffectData(out EffectData effectData)
+            => TryGetEffectData(Object == null ? default : Object.EffectId, out effectData);
+
+        private bool TryGetEffectData(EffectId effectId, out EffectData effectData)
         {
             effectData = null;
-            return GameData.ValidLevel && GameData.Level.Resources.Effects.TryGetValue(Object.EffectId, out effectData);
+            return GameData.ValidLevel && GameData.Level.Resources.Effects.TryGetValue(effectId, out effectData);
         }
+
+        // Every field below the EffectId row edits the shared EffectData RESOURCE, not the object -
+        // OpLevelObjectEffectXxx is keyed by EffectId and intentionally reaches every EffectObject
+        // pointing at it. So the fan-out targets are the DISTINCT EffectIds of the selection: five
+        // objects sharing one preset is one operation, not five identical writes and five children
+        // in the undo step. Only the EffectId row itself is a per-object edit.
+        private List<EffectId> DistinctEffectIds()
+        {
+            _distinctEffectIds.Clear();
+            var objects = Objects;
+            for (var i = 0; i < objects.Count; i++)
+            {
+                var id = objects[i].EffectId;
+                if (!_distinctEffectIds.Contains(id)) _distinctEffectIds.Add(id);
+            }
+            return _distinctEffectIds;
+        }
+        private List<EffectData> DistinctEffectDatas()
+        {
+            _distinctEffectDatas.Clear();
+            foreach (var id in DistinctEffectIds())
+                if (TryGetEffectData(id, out var data)) _distinctEffectDatas.Add(data);
+            return _distinctEffectDatas;
+        }
+        private bool ExecuteForEachEffect<TOperation>(Func<TOperation, EffectId, bool> init)
+            where TOperation : LevelEditorOperation
+            => Editor.ExecuteForEach(OperationPool, GameData, DistinctEffectIds(), init);
 
         private void RefreshFields()
         {
-            _effectId.text = $"EffectId={Object.EffectId.value}";
-            _effectIdOverride.Refresh(Object.ObjectId);
+            var objects = Objects;
+            if (objects.Count == 0) return;
 
+            MixedValueUI.Write(_effectId, !MixedValue.AllEqual(objects, o => o.EffectId),
+                $"EffectId={Object.EffectId.value}");
+            _effectIdOverride.Refresh(ObjectIds);
+
+            var datas = DistinctEffectDatas();
             if (!TryGetEffectData(out var effectData))
             {
                 _nameField.SetEnabled(false);
@@ -162,19 +202,33 @@ namespace BH.Services.GameEditor.Inspector
             _shapeId.SetEnabled(true);
             _textureId.SetEnabled(true);
 
-            _nameField.SetValueWithoutNotify(effectData.Name);
+            MixedValueUI.Write(_nameField, !MixedValue.AllEqual(datas, d => d.Name), effectData.Name);
 
+            var stopAgrees = MixedValue.AllEqual(datas, d => d.HasStopLocalFrame);
             _hasStopTime.SetCheckedPseudoState(effectData.HasStopLocalFrame);
-            _stopTime.SetValueWithoutNotify(effectData.StopLocalFrame);
-            _stopTime.SetEnabled(effectData.HasStopLocalFrame);
+            MixedValueUI.Set(_hasStopTime, !stopAgrees);
 
-            _particleCount.SetValueWithoutNotify((int)effectData.Core.ParticleCount);
+            MixedValueUI.Write(_stopTime, !MixedValue.AllEqual(datas, d => d.StopLocalFrame), effectData.StopLocalFrame);
+            // Editable while the presets disagree about the flag: with several bound, "some have a
+            // stop time" still leaves a value worth typing for the ones that do.
+            _stopTime.SetEnabled(effectData.HasStopLocalFrame || !stopAgrees);
 
-            _shapeId.text = ReferenceLabels.Format("Shape", effectData.Core.ParticleShapeId);
-            _shapePreview.SetTriangles(ShapePreviewUtils.GetTriangles(_gameResources, GameData, effectData.Core.ParticleShapeId));
+            MixedValueUI.Write(_particleCount, !MixedValue.AllEqual(datas, d => d.Core.ParticleCount),
+                (int)effectData.Core.ParticleCount);
 
-            _textureId.text = ReferenceLabels.Format("Texture", effectData.Core.TextureResourceId);
-            if (_registryManager.Textures.Indexes.TryGetValue(effectData.Core.TextureResourceId, out var entry))
+            var shapeAgrees = MixedValue.AllEqual(datas, d => d.Core.ParticleShapeId);
+            MixedValueUI.Write(_shapeId, !shapeAgrees, ReferenceLabels.Format("Shape", effectData.Core.ParticleShapeId));
+            _shapePreview.SetTriangles(shapeAgrees
+                ? ShapePreviewUtils.GetTriangles(_gameResources, GameData, effectData.Core.ParticleShapeId)
+                : null);
+
+            var textureAgrees = MixedValue.AllEqual(datas, d => d.Core.TextureResourceId);
+            MixedValueUI.Write(_textureId, !textureAgrees, ReferenceLabels.Format("Texture", effectData.Core.TextureResourceId));
+            if (!textureAgrees)
+            {
+                _texturePreview.image = null;
+            }
+            else if (_registryManager.Textures.Indexes.TryGetValue(effectData.Core.TextureResourceId, out var entry))
             {
                 var uv = entry.UV;
                 _texturePreview.image = null;
@@ -190,29 +244,39 @@ namespace BH.Services.GameEditor.Inspector
         private void OnEffectIdClicked(ClickEvent evt) => _effectSelector.Open(Object.EffectId, OnEffectPicked);
         private void OnEffectPicked(EffectId effectId)
         {
-            if (effectId == Object.EffectId) return;
-
-            var operation = OperationPool.Get<OpLevelObjectEffectId>();
-            operation.Init(Object.ObjectId, effectId);
-            Editor.Execute(operation, GameData);
+            ExecuteForAll<OpLevelObjectEffectId>((operation, obj) =>
+            {
+                if (obj.EffectId == effectId) return false;
+                operation.Init(obj.ObjectId, effectId);
+                return true;
+            });
         }
 
         private void OnNameChanged(ChangeEvent<string> evt)
         {
-            if (!TryGetEffectData(out var effectData) || evt.newValue == effectData.Name) return;
-
-            var operation = OperationPool.Get<OpLevelObjectEffectName>();
-            operation.Init(Object.EffectId, evt.newValue);
-            Editor.Execute(operation, GameData);
+            var value = evt.newValue;
+            ExecuteForEachEffect<OpLevelObjectEffectName>((operation, effectId) =>
+            {
+                if (!TryGetEffectData(effectId, out var data) || data.Name == value) return false;
+                operation.Init(effectId, value);
+                return true;
+            });
         }
 
+        // Follows the REPRESENTATIVE preset, so one click means one thing for the whole selection
+        // rather than flipping each preset independently - "turn stop times off" has to reach the
+        // ones that were already off too, or a second click would be needed to finish the job.
         private void OnHasStopTimeClicked(ClickEvent evt)
         {
-            if (!TryGetEffectData(out var effectData)) return;
+            if (!TryGetEffectData(out var representative)) return;
+            var target = !representative.HasStopLocalFrame;
 
-            var operation = OperationPool.Get<OpLevelObjectEffectHasStopLocalFrame>();
-            operation.Init(Object.EffectId, !effectData.HasStopLocalFrame);
-            Editor.Execute(operation, GameData);
+            ExecuteForEachEffect<OpLevelObjectEffectHasStopLocalFrame>((operation, effectId) =>
+            {
+                if (!TryGetEffectData(effectId, out var data) || data.HasStopLocalFrame == target) return false;
+                operation.Init(effectId, target);
+                return true;
+            });
         }
 
         private UniTask OnStopTimeChanged(ChangeEvent<int> evt, CancellationToken token)
@@ -222,15 +286,14 @@ namespace BH.Services.GameEditor.Inspector
             // Same bound InspectorEffectConfigView applies - this box is the quick-params duplicate
             // of that one, so the two must not disagree about what is allowed.
             var value = ValueFieldClamp.Apply(_stopTime, StopFrameRange, "Effect.StopLocalFrame");
-            if (value == effectData.StopLocalFrame)
-            {
-                _stopTime.SetValueWithoutNotify(value);
-                return UniTask.CompletedTask;
-            }
+            _stopTime.SetValueWithoutNotify(value);
 
-            var operation = OperationPool.Get<OpLevelObjectEffectStopLocalFrame>();
-            operation.Init(Object.EffectId, value);
-            Editor.Execute(operation, GameData);
+            ExecuteForEachEffect<OpLevelObjectEffectStopLocalFrame>((operation, effectId) =>
+            {
+                if (!TryGetEffectData(effectId, out var data) || data.StopLocalFrame == value) return false;
+                operation.Init(effectId, value);
+                return true;
+            });
             return UniTask.CompletedTask;
         }
 
@@ -239,15 +302,14 @@ namespace BH.Services.GameEditor.Inspector
             if (!TryGetEffectData(out var effectData)) return UniTask.CompletedTask;
 
             var value = (uint)Mathf.Clamp(_particleCount.value, (int)EffectRules.Core.ParticleCount_Min, (int)EffectRules.Core.ParticleCount_Max);
-            if (value == effectData.Core.ParticleCount)
-            {
-                _particleCount.SetValueWithoutNotify((int)value);
-                return UniTask.CompletedTask;
-            }
+            _particleCount.SetValueWithoutNotify((int)value);
 
-            var operation = OperationPool.Get<OpLevelObjectEffectParticleCount>();
-            operation.Init(Object.EffectId, value);
-            Editor.Execute(operation, GameData);
+            ExecuteForEachEffect<OpLevelObjectEffectParticleCount>((operation, effectId) =>
+            {
+                if (!TryGetEffectData(effectId, out var data) || data.Core.ParticleCount == value) return false;
+                operation.Init(effectId, value);
+                return true;
+            });
             return UniTask.CompletedTask;
         }
 
@@ -261,11 +323,12 @@ namespace BH.Services.GameEditor.Inspector
         }
         private void OnShapePicked(ShapeId shapeId)
         {
-            if (!TryGetEffectData(out var effectData) || shapeId == effectData.Core.ParticleShapeId) return;
-
-            var operation = OperationPool.Get<OpLevelObjectEffectParticleShapeId>();
-            operation.Init(Object.EffectId, shapeId);
-            Editor.Execute(operation, GameData);
+            ExecuteForEachEffect<OpLevelObjectEffectParticleShapeId>((operation, effectId) =>
+            {
+                if (!TryGetEffectData(effectId, out var data) || data.Core.ParticleShapeId == shapeId) return false;
+                operation.Init(effectId, shapeId);
+                return true;
+            });
         }
 
         private void OnTextureIdClicked(ClickEvent evt)
@@ -275,13 +338,16 @@ namespace BH.Services.GameEditor.Inspector
         }
         private void OnTexturePicked(TextureResourceId textureResourceId)
         {
-            if (!TryGetEffectData(out var effectData) || textureResourceId == effectData.Core.TextureResourceId) return;
-
             // Full cell when the texture never loaded - a zero rect would sample nothing at all.
             _registryManager.Textures.TryGetTextureUV(textureResourceId, out var uv);
-            var operation = OperationPool.Get<OpLevelObjectEffectTextureResourceId>();
-            operation.Init(Object.EffectId, textureResourceId, uv);
-            Editor.Execute(operation, GameData);
+
+            ExecuteForEachEffect<OpLevelObjectEffectTextureResourceId>((operation, effectId) =>
+            {
+                if (!TryGetEffectData(effectId, out var data)
+                    || data.Core.TextureResourceId == textureResourceId) return false;
+                operation.Init(effectId, textureResourceId, uv);
+                return true;
+            });
         }
 
         private void OnParametersClicked(ClickEvent evt) => _panels.SetRightPanelTab(RightPanelTab.Effect);

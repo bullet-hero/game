@@ -72,6 +72,39 @@
     color: rgb(216, 180, 254);
 }
 
+/* "The selected objects disagree about this field." Two mechanisms, because the controls split in
+   two: UIElements' own BaseField<T>.showMixedValue puts the dash into the text of a field/dropdown
+   by itself, and the class it adds is styled here rather than left to the runtime theme (the
+   Editor theme styles it, a runtime panel is not guaranteed to). Everything hand-drawn - the
+   colour wheel, the alignment grids, a Button standing in for a resource picker - carries the
+   project's own .mixed-value instead, since it has no such notion at all.
+   See BH.GameEditor.Composites.Fields.MixedValueUI. */
+.unity-base-field__input--mixed-values {
+    opacity: 0.6;
+}
+.unity-base-field__mixed-value-label {
+    opacity: 0.6;
+    -unity-font-style: italic;
+}
+/* A Toggle's mixed state has no text to carry a dash, so the checkmark box reads as a partial
+   fill - neither the empty box of "off" nor the tick of "on". */
+.unity-toggle__checkmark.unity-base-field__input--mixed-values {
+    background-color: var(--color-foreground1);
+    opacity: 0.35;
+}
+.mixed-value {
+    opacity: 0.6;
+}
+
+/* input-panel's multi-select status button - a teal accent rather than the Prefab Mode violet, so
+   the two modes read as different states at a glance when both happen to be on. Checked = an
+   ordinary click adds to the selection instead of replacing it (MultiSelectModeService). */
+#multi-select-status:enabled:checked {
+    transition-duration: var(--transition-duration);
+    background-color: rgb(19, 78, 74);
+    color: rgb(153, 246, 228);
+}
+
 /* Per-field Prefab override status checkbox (see Services.GameEditor.Inspector.OverrideToggle) -
    small and visually distinct from an ordinary settings Toggle so it reads at a glance as "this
    field has a per-instance override", not a regular checkbox. Checked = override active on the

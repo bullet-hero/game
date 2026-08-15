@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using BH.GameEditor.Composites.Fields;
 using BH.SDK.Models.Enums.Values;
 using BH.SDK.Models.Interfaces.Values;
 using BH.SDK.Models.Values;
@@ -20,7 +21,7 @@ namespace BH.GameEditor.Composites.Values
     /// (InspectorTextView's Text foldout), so it just queries pre-existing named elements off the
     /// shared root, the same way BaseInspectorObjectView's own views do.
     /// </summary>
-    public class StringValueView : IValueView<IString>
+    public class StringValueView : IValueView<IString>, IMixedAware
     {
         private static readonly List<string> TypeChoices = new()
         {
@@ -67,7 +68,26 @@ namespace BH.GameEditor.Composites.Values
             IsBind = true;
             Refresh(value);
         }
-        public void Unbind() => IsBind = false;
+        public void Unbind()
+        {
+            IsBind = false;
+            SetMixed(ValueMixedMask.None);
+        }
+
+        // X is the text itself. There is no per-language mixed reading for the Localized variant -
+        // its editor is a modal over an unbounded list, and a summary line saying "two selections
+        // disagree" is as much as this row can honestly say.
+        public void SetMixed(ValueMixedMask mask)
+        {
+            var mixed = mask != ValueMixedMask.None;
+            MixedValueUI.Set(_type, mask.HasFlag(ValueMixedMask.Type));
+            MixedValueUI.Set(_valueSingle, mask.HasFlag(ValueMixedMask.X));
+            if (mixed) _localizedSummary.text = MixedValueUI.Dash;
+        }
+
+        /// <summary> Convenience for callers with a single "do they agree" answer. </summary>
+        public void SetMixed(bool mixed)
+            => SetMixed(mixed ? ValueMixedMask.Type | ValueMixedMask.X : ValueMixedMask.None);
 
         private void Refresh(IString value)
         {

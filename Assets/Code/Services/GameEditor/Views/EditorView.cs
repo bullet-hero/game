@@ -85,6 +85,7 @@ namespace BH.Services.GameEditor.Views
         private readonly Button _addAudio;
         private readonly Button _openGenerators;
         private readonly Button _prefabModeStatus;
+        private readonly Button _multiSelectStatus;
 
         private readonly Button _gizmosSelection;
         private readonly Button _gizmosPosition;
@@ -112,6 +113,8 @@ namespace BH.Services.GameEditor.Views
 
         private readonly SelectionService _selection;
         private readonly KeySelectionService _keySelection;
+        private readonly AudioSelectionService _audioSelection;
+        private readonly MultiSelectModeService _multiSelectMode;
         private readonly KeybindingsService _keybindings;
         private readonly GizmosModeService _gizmosMode;
         private readonly GeneratorsView _generatorsView;
@@ -140,7 +143,9 @@ namespace BH.Services.GameEditor.Views
             LevelPlayer player, OperationBuffer operationBuffer, OperationPool operationPool,
             EditorSettings editorSettings, EditorAudioMuteService audioMute, EditorAvatarService editorAvatar,
             EditorPostProcessingService editorPostProcessing, EditorPanelsService panels,
-            PrefabModeService prefabModeService, ControlService controls, VisualElement root) : base(root)
+            PrefabModeService prefabModeService, ControlService controls,
+            AudioSelectionService audioSelection, MultiSelectModeService multiSelectMode,
+            VisualElement root) : base(root)
         {
             _controls = controls;
             _gameData = gameData;
@@ -160,6 +165,8 @@ namespace BH.Services.GameEditor.Views
             _prefabModeService = prefabModeService;
             _selection = selection;
             _keySelection = keySelection;
+            _audioSelection = audioSelection;
+            _multiSelectMode = multiSelectMode;
             _keybindings = keybindings;
             _gizmosMode = gizmosMode;
             _generatorsView = generatorsView;
@@ -191,6 +198,7 @@ namespace BH.Services.GameEditor.Views
             _addAudio = root.Q<Button>("add-audio");
             _openGenerators = root.Q<Button>("open-generators");
             _prefabModeStatus = root.Q<Button>("prefab-mode-status");
+            _multiSelectStatus = root.Q<Button>("multi-select-status");
 
             _gizmosSelection = root.Q<Button>("gizmos-selection");
             _gizmosPosition = root.Q<Button>("gizmos-position");
@@ -273,6 +281,19 @@ namespace BH.Services.GameEditor.Views
             _prefabModeStatus.SubscribeCallback<ClickEvent>(OnPrefabModeStatusClicked).AddTo(_disposables);
             _prefabModeService.ModeChanged.Subscribe(_ => RefreshPrefabModeStatus()).AddTo(_disposables);
             RefreshPrefabModeStatus();
+
+            // The two rules that need to see selection state live HERE rather than inside
+            // MultiSelectModeService: that service deliberately depends on nothing that can reach a
+            // selection service, or the VContainer graph would close a cycle through
+            // EditorInputCameraService -> SelectionService (see its own header comment). This view
+            // already holds all three selections and the mode, so it is the natural place.
+            _multiSelectStatus.SubscribeCallback<ClickEvent>(OnMultiSelectStatusClicked).AddTo(_disposables);
+            _multiSelectMode.ModeChanged.Subscribe(_ => RefreshMultiSelectStatus()).AddTo(_disposables);
+            _selection.OnChanged.Subscribe(_ => OnAnySelectionChanged()).AddTo(_disposables);
+            _keySelection.OnChanged.Subscribe(_ => OnAnySelectionChanged()).AddTo(_disposables);
+            _audioSelection.OnChanged.Subscribe(_ => OnAnySelectionChanged()).AddTo(_disposables);
+            _prefabModeService.ModeChanged.Subscribe(_ => _multiSelectMode.Exit()).AddTo(_disposables);
+            RefreshMultiSelectStatus();
 
             // The 7 gizmos-* mode buttons are a radio group (exactly one active at a time,
             // "gizmos-selection" = GizmosMode.None) - not a fit for ButtonMaskGroupWrapper (that's
@@ -359,6 +380,10 @@ namespace BH.Services.GameEditor.Views
         }
         public void Tick()
         {
+            // Outside the ValidLevel guard on purpose: the modifier can be released with no level
+            // loaded, and the status must not be left reading "Multi select" after that.
+            RefreshMultiSelectStatus();
+
             if (!_gameData.ValidLevel) return;
             _playButton.Value.Value = _playData.playLevel;
             // All three mirror PlayData into the HUD and none of them may report it as an edit: the
@@ -497,6 +522,52 @@ namespace BH.Services.GameEditor.Views
             var prefab = _prefabModeService.ActivePrefab;
             _prefabModeStatus.text = $"Editing Prefab '{(string.IsNullOrEmpty(prefab.Name) ? prefab.PrefabId.ToString() : prefab.Name)}'";
         }
+        // What the button currently SHOWS - the guard that keeps Tick from rewriting its text every
+        // frame. -1 so the first refresh always lands.
+        private int _shownSelectedCount = -1;
+        private bool _shownMultiSelect;
+
+        private int TotalSelectedCount =>
+            _selection.SelectedCount + _keySelection.SelectedCount + _audioSelection.SelectedCount;
+
+        private void OnAnySelectionChanged()
+        {
+            // A mode with nothing selected has nothing to add to, and leaving it silently is what
+            // the author expects after clearing the selection - the alternative is a sticky mode
+            // that outlives its own reason and surprises the next plain click.
+            if (TotalSelectedCount == 0) _multiSelectMode.Exit();
+            RefreshMultiSelectStatus();
+        }
+        // Enabled by the SELECTION, not by the mode: its action is "drop everything selected", so
+        // it is available exactly when there is something to drop - and it reads as a live status
+        // line the rest of the time. The label answers what the next plain click will do, which
+        // under MultiSelectRequiresCtrl changes with Ctrl rather than with the mode, so
+        // it is polled from Tick as well as pushed from the events - and rewritten only when the
+        // answer actually changed, because a per-frame text write is UI Toolkit layout plus text
+        // shaping (see the timeline drawers' own note on this).
+        private void RefreshMultiSelectStatus()
+        {
+            var count = TotalSelectedCount;
+            var multi = _multiSelectMode.IsMultiSelectNow;
+            if (_shownSelectedCount == count && _shownMultiSelect == multi) return;
+
+            _shownSelectedCount = count;
+            _shownMultiSelect = multi;
+
+            _multiSelectStatus.SetEnabled(count > 0);
+            _multiSelectStatus.SetCheckedPseudoState(multi);
+            _multiSelectStatus.text = count == 0
+                ? "Nothing selected"
+                : multi ? $"Multi select ({count})" : $"Select ({count})";
+        }
+        private void OnMultiSelectStatusClicked(ClickEvent evt)
+        {
+            _selection.DeselectAll();
+            _keySelection.DeselectAll();
+            _audioSelection.DeselectAll();
+            _multiSelectMode.Exit(); // idempotent - the empty-selection rule above fires too
+        }
+
         private void OnPrefabModeStatusClicked(ClickEvent evt)
         {
             _prefabModeService.ExitPrefabMode();

@@ -43,7 +43,7 @@ namespace BH.Services.GameEditor.Timelines
         private readonly LevelEditor _levelEditor;
         private readonly OperationPool _operationPool;
         private readonly PlayerService _playerService;
-        private readonly KeybindingsService _keybindings;
+        private readonly MultiSelectModeService _multiSelectMode;
 
         private readonly FrameLinesDrawer _frameLinesDrawer;
         private readonly LaneLinesDrawer _laneLinesDrawer;
@@ -71,7 +71,7 @@ namespace BH.Services.GameEditor.Timelines
         public void SetCurrentFrame(int frame) => _timeArrowDrawer.SetFrame(frame);
 
         public AudioTimelineView(GameData gameData, PlayData playData, AudioSelectionService selection,
-            EditorSettings settings, KeybindingsService keybindings, RegistryManager registryManager,
+            EditorSettings settings, KeybindingsService keybindings, MultiSelectModeService multiSelectMode, RegistryManager registryManager,
             LevelEditor levelEditor, OperationPool operationPool, PlayerService playerService, VisualElement root)
             : base(keybindings, BuildLaneHeightConfig(settings.TimelineConfig, settings.AudioLaneHeight), root)
         {
@@ -83,11 +83,12 @@ namespace BH.Services.GameEditor.Timelines
             _levelEditor = levelEditor;
             _operationPool = operationPool;
             _playerService = playerService;
-            _keybindings = keybindings;
+            _multiSelectMode = multiSelectMode;
 
             _frameLinesDrawer = new FrameLinesDrawer(settings.FrameLinesDrawerConfig);
             _laneLinesDrawer = new LaneLinesDrawer(BuildLaneHeightConfig(settings.LaneLinesDrawerConfig, settings.AudioLaneHeight));
-            _itemsDrawer = new TimelineItemsDrawer(BuildLaneHeightConfig(settings.TimelineItemsDrawerConfig, settings.AudioLaneHeight), this, DrawWaveform);
+            _itemsDrawer = new TimelineItemsDrawer(BuildLaneHeightConfig(settings.TimelineItemsDrawerConfig, settings.AudioLaneHeight), this, DrawWaveform,
+                settings.LongPressDelay, settings.LongPressMoveThreshold);
             _frameTextDrawer = new FrameTextDrawer(settings.FrameTextDrawerConfig);
             _laneTextDrawer = new LaneTextDrawer(BuildLaneHeightConfig(settings.LaneTextDrawerConfig, settings.AudioLaneHeight), this);
             _timeArrowDrawer = new TimeArrowDrawer(settings.TimeArrowDrawerConfig, 0);
@@ -199,17 +200,26 @@ namespace BH.Services.GameEditor.Timelines
         private void SetupSelection()
         {
             _itemsDrawer.ItemClicked.Subscribe(OnTimelineItemClicked).AddTo(Disposables);
+            _itemsDrawer.ItemLongPressed.Subscribe(OnTimelineItemLongPressed).AddTo(Disposables);
             _itemsDrawer.EmptyAreaClicked.Subscribe(_ => _selection.DeselectAll()).AddTo(Disposables);
             _itemsDrawer.ItemsDragged.Subscribe(OnItemsDragged).AddTo(Disposables);
             _selection.OnAdd.Subscribe(OnSelectionAdd).AddTo(Disposables);
             _selection.OnRemove.Subscribe(OnSelectionRemove).AddTo(Disposables);
         }
 
+        private void OnTimelineItemLongPressed(int id)
+        {
+            if (!_bindings.TryGet(id, out var audioId)) return;
+            _multiSelectMode.Enter(sticky: true);
+            _selection.Select(audioId);
+        }
         private void OnTimelineItemClicked(int id)
         {
             if (!_bindings.TryGet(id, out var audioId)) return;
 
-            if (_keybindings.ShiftAction.IsPressed())
+            if (_multiSelectMode.ModifierHeld) _multiSelectMode.Enter();
+
+            if (SelectionClickPolicy.Resolve(_multiSelectMode.AdditiveClick) == SelectionClickAction.Toggle)
             {
                 _selection.ToggleSelect(audioId);
             }
@@ -230,14 +240,16 @@ namespace BH.Services.GameEditor.Timelines
                 _itemsDrawer.SetItemSelected(id, false);
         }
 
-        // Drag-to-move: one OpLevelAudioTrackMove per dragged track (same "N clips need N undos"
-        // tradeoff OpLevelObjectMove accepts - no batch/transaction operation exists yet). Delta
-        // is clamped independently per track against level bounds (frame [0, FrameDuration], layer
-        // [MinAudioLayer, MaxAudioLayer]) so a track already near an edge just stops there.
+        // Drag-to-move: one OpLevelAudioTrackMove per dragged track, all of them one undo step.
+        // Delta is clamped independently per track against level bounds (frame [0, FrameDuration],
+        // layer [MinAudioLayer, MaxAudioLayer]) so a track already near an edge just stops there,
+        // and a track left with nothing to do contributes no child at all.
         private void OnItemsDragged((int[] ids, int deltaFrame, int deltaLane) drag)
         {
             if (_gameData.Level == null) return;
             var frameDuration = _gameData.Level.Settings.FrameDuration;
+
+            using var group = _levelEditor.BeginGroup(_operationPool, _gameData, "op_level_audio_track_move");
 
             foreach (var id in drag.ids)
             {
@@ -264,10 +276,10 @@ namespace BH.Services.GameEditor.Timelines
 
                 if (deltaFrame == 0 && deltaLane == 0) continue;
 
-                var operation = _operationPool.Get<OpLevelAudioTrackMove>();
-                operation.Init(audioId, deltaFrame, deltaLane);
-                _levelEditor.Execute(operation, _gameData);
+                group.Add<OpLevelAudioTrackMove>().Init(audioId, deltaFrame, deltaLane);
             }
+
+            group.Commit();
         }
 
         private static LevelTrack FindTrack(Level level, AudioId audioId) => level.Audio.Tracks.GetValueOrDefault(audioId);

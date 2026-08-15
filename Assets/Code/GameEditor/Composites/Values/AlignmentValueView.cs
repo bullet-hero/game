@@ -19,7 +19,7 @@ namespace BH.GameEditor.Composites.Values
     /// Random variants have no single point to snap, so the grid only ever shows a cell as :checked
     /// when the bound value IS a Vector2Value matching that preset exactly.
     /// </summary>
-    public class AlignmentValueView : VisualElement, IValueView<IVector2>
+    public class AlignmentValueView : VisualElement, IValueView<IVector2>, IMixedAware
     {
         private readonly Vector2ValueView _inner;
         private readonly AlignmentPresetsView _presets;
@@ -53,6 +53,15 @@ namespace BH.GameEditor.Composites.Values
             _inner.Bind(value);
             RefreshPresetHighlight(value);
         }
+        // Forwarded straight to the inner Vector2 editor, and the preset grid clears: a 13-cell
+        // grid has no cell meaning "several answers", so none highlighted is the honest reading -
+        // AlignmentPresetsView.SetCurrent(null) already expressed exactly that.
+        public void SetMixed(ValueMixedMask mask)
+        {
+            _inner.SetMixed(mask);
+            if (mask != ValueMixedMask.None) _presets.SetCurrent(null);
+        }
+
         public void Unbind()
         {
             IsBind = false;

@@ -1,4 +1,4 @@
-using System;
+using System.Collections.Generic;
 using BH.Core;
 using BH.Core.Services;
 using BH.GameEditor;
@@ -9,14 +9,28 @@ using BH.SDK.Models.Primitives;
 using BH.Services.GameEditor.Inspector.Contextual;
 using BH.Services.GameEditor.Services;
 using BH.Services.GameEditor.Settings;
+using BH.Services.GameEditor.Utils;
 using BH.Services.GameEditor.ViewsUnmanaged;
 using BH.Services.Shared;
 using SimpleUITK;
 using UniRx;
+using Unity.Collections;
 using UnityEngine.UIElements;
 
 namespace BH.Services.GameEditor.Inspector
 {
+    // Rebinds off the whole selection once, rather than binding per OnAdd. Two reasons, and the
+    // second is not optional:
+    //
+    // Multi-editing needs the set, not the last id - binding per OnAdd was "last one wins" and made
+    // an inspector that silently ignored everything but the most recently clicked object.
+    //
+    // And OnAdd does not mean "newly selected": SelectionService.ReaffirmSelection re-emits it for
+    // the ENTIRE selection after every single operation, so a per-id bind path runs N times per
+    // edit. SelectionService.OnChanged is the "the set really changed" channel, and the rebind is
+    // additionally coalesced onto the next frame so the DeselectAll + N x Select storm that
+    // EditorExtensions.ApplySelectionSnapshot produces on an Undo costs one rebind, not N + 1.
+
     public class InspectorView : View
     {
         private readonly GameData _gameData;
@@ -31,6 +45,16 @@ namespace BH.Services.GameEditor.Inspector
 
         private readonly VisualElement _scrollView;
         private readonly VisualElement _placeholder;
+
+        private readonly List<ObjectId> _selectedIds = new();
+        private readonly List<RectObject> _all = new();
+        private readonly Dictionary<ObjectType, List<RectObject>> _byType = new();
+        private readonly List<ShapeObject> _shapes = new();
+        private readonly List<EffectObject> _effects = new();
+        private readonly List<TextObject> _texts = new();
+        private readonly List<PrefabObject> _prefabs = new();
+
+        private IVisualElementScheduledItem _pendingRebind;
 
         public InspectorView(GameData gameData, SelectionService selection, LevelEditor editor,
             OperationPool operationPool, EditorSettings editorSettings, ParentSelectorView parentSelectorView,
@@ -64,10 +88,7 @@ namespace BH.Services.GameEditor.Inspector
         protected override void InitializeImpl()
         {
             base.InitializeImpl();
-            _selection.OnAdd.Subscribe(OnAdd).AddTo(_disposables);
-            _selection.OnRemove.Subscribe(OnRemove).AddTo(_disposables);
-
-            UpdateSelectionVisibility(_selection.SelectedCount > 0);
+            _selection.OnChanged.Subscribe(_ => MarkDirty()).AddTo(_disposables);
 
             _rectView.Initialize();
             _shapeView.Initialize();
@@ -80,11 +101,54 @@ namespace BH.Services.GameEditor.Inspector
             _effectView.AddTo(_disposables);
             _textView.AddTo(_disposables);
             _prefabView.AddTo(_disposables);
+
+            Rebind(); // a selection can already exist by the time this view initializes
         }
         protected override void DisposeImpl()
         {
             base.DisposeImpl();
+            _pendingRebind?.Pause();
+            _pendingRebind = null;
             _disposables.Dispose();
+        }
+
+        private void MarkDirty()
+        {
+            _pendingRebind?.Pause();
+            _pendingRebind = Root.schedule.Execute(Rebind);
+        }
+
+        private void Rebind()
+        {
+            _pendingRebind?.Pause();
+            _pendingRebind = null;
+
+            _selectedIds.Clear();
+            using (var ids = _selection.SelectedIds.ToNativeArray(Allocator.Temp))
+            {
+                foreach (var id in ids) _selectedIds.Add(id);
+            }
+
+            SelectionBuckets.Split(_gameData.ActiveObjectScope, _selectedIds, _all, _byType);
+            BindBuckets();
+        }
+
+        private void BindBuckets()
+        {
+            UpdateSelectionVisibility(_all.Count > 0);
+
+            if (_all.Count == 0)
+            {
+                UnbindAll();
+                return;
+            }
+
+            // Every object gets the shared Rect fields; each type foldout gets only its own kind.
+            _rectView.Bind(_all);
+            _shapeView.Bind(SelectionBuckets.Typed(_byType, ObjectType.ShapeObject, _shapes));
+            _effectView.Bind(SelectionBuckets.Typed(_byType, ObjectType.EffectObject, _effects));
+            _textView.Bind(SelectionBuckets.Typed(_byType, ObjectType.TextObject, _texts));
+            _prefabView.Bind(SelectionBuckets.Typed(_byType, ObjectType.PrefabObject, _prefabs));
         }
 
         private void UpdateSelectionVisibility(bool hasSelection)
@@ -93,81 +157,32 @@ namespace BH.Services.GameEditor.Inspector
             _placeholder.style.display = hasSelection ? DisplayStyle.None : DisplayStyle.Flex;
         }
 
-        private void OnAdd(ObjectId objectId)
-        {
-            // TryGetValue, not the indexer: a raw 3D-canvas click still resolves against whatever is
-            // actually RENDERED - i.e. a real, level-scoped materialized object (see
-            // PrefabMaterializer) - which can legitimately not exist in ActiveObjectScope in edge
-            // cases; ignore it rather than crash. Prefab-template objects never reach here at all
-            // any more - PrefabTimelineView binds them directly via BindPrefabObject, bypassing
-            // SelectionService entirely (see that type's own header comment).
-            if (!_gameData.ActiveObjectScope.Objects.TryGetValue(objectId, out var obj)) return;
-
-            UpdateSelectionVisibility(true);
-            BindObjectImpl(obj);
-        }
-        private void OnRemove(ObjectId objectId)
-        {
-            UnbindObjectImpl();
-            if (_selection.SelectedCount == 0) UpdateSelectionVisibility(false);
-        }
-
         /// <summary> Direct entry point for PrefabTimelineView - bypasses SelectionService entirely
         /// (Prefab Mode never shares selection with the rest of the editor). </summary>
         public void BindPrefabObject(RectObject obj)
         {
-            UpdateSelectionVisibility(true);
-            BindObjectImpl(obj);
+            // Drop any rebind still queued from before Prefab Mode opened - it would read
+            // SelectionService (empty in Prefab Mode) a frame later and clear what this just bound.
+            _pendingRebind?.Pause();
+            _pendingRebind = null;
+
+            _selectedIds.Clear();
+            _selectedIds.Add(obj.ObjectId);
+            SelectionBuckets.Split(_gameData.ActiveObjectScope, _selectedIds, _all, _byType);
+            BindBuckets();
         }
         public void UnbindPrefabObject()
         {
-            UnbindObjectImpl();
-            UpdateSelectionVisibility(false);
+            _pendingRebind?.Pause();
+            _pendingRebind = null;
+
+            _selectedIds.Clear();
+            _all.Clear();
+            foreach (var bucket in _byType.Values) bucket.Clear();
+            BindBuckets();
         }
 
-        private void BindObjectImpl(RectObject obj)
-        {
-            // Read the type off the model directly, not LevelState.Instances.ObjectTypes - an inner
-            // template object selected while in Prefab Mode has no LevelState entry at all (see
-            // BH.Core.Services.PrefabMaterializer's own doc comment on why materialization is
-            // edit-time only).
-            var objectType = obj.GetModelType();
-
-            switch (objectType)
-            {
-                case ObjectType.RectObject:
-                {
-                    _rectView.Bind(obj);
-                    break;
-                }
-                case ObjectType.ShapeObject:
-                {
-                    _rectView.Bind(obj);
-                    _shapeView.Bind((ShapeObject)obj);
-                    break;
-                }
-                case ObjectType.EffectObject:
-                {
-                    _rectView.Bind(obj);
-                    _effectView.Bind((EffectObject)obj);
-                    break;
-                }
-                case ObjectType.TextObject:
-                {
-                    _rectView.Bind(obj);
-                    _textView.Bind((TextObject)obj);
-                    break;
-                }
-                case ObjectType.PrefabObject:
-                {
-                    _rectView.Bind(obj);
-                    _prefabView.Bind((PrefabObject)obj);
-                    break;
-                }
-                default: throw new ArgumentOutOfRangeException();
-            }
-        }
-        private void UnbindObjectImpl()
+        private void UnbindAll()
         {
             _textView.Unbind();
             _effectView.Unbind();

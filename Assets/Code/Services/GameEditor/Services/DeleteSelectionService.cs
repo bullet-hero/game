@@ -115,30 +115,35 @@ namespace BH.Services.GameEditor.Services
 
             var keys = _keySelection.SelectedKeys.ToArray(); // snapshot - Execute below can trigger re-entrant selection changes
 
+            // One Delete press is one undo step, whichever mix of object/audio/event tracks the
+            // selection spans - the child types are heterogeneous, which is exactly what a builder
+            // is for over ExecuteForEach. No name key: every track has its own OpKeyXxx, so the
+            // first child's is the only honest label.
+            using var group = _editor.BeginGroup(_operationPool, _gameData);
+
             foreach (var key in keys)
             {
                 if (key.IsEventKey)
                 {
-                    var levelOperation = (ILevelKeyframeOperation)_operationPool.Get(LevelKeyOperationTypes.GetStructural((KeyTrack)key.Track));
+                    var levelOperation = (ILevelKeyframeOperation)group.Add(LevelKeyOperationTypes.GetStructural((KeyTrack)key.Track));
                     levelOperation.InitRemove(key.Frame);
-                    _editor.Execute((LevelEditorOperation)levelOperation, _gameData);
                     continue;
                 }
 
                 if (key.IsAudioKey)
                 {
-                    var audioOperation = (IAudioKeyframeOperation)_operationPool.Get(AudioKeyOperationTypes.GetStructural((KeyTrack)key.Track));
+                    var audioOperation = (IAudioKeyframeOperation)group.Add(AudioKeyOperationTypes.GetStructural((KeyTrack)key.Track));
                     audioOperation.InitRemove(key.AsAudioId, key.Frame);
-                    _editor.Execute((LevelEditorOperation)audioOperation, _gameData);
                     continue;
                 }
 
                 if (!_gameData.ActiveObjectScope.Objects.TryGetValue(key.AsObjectId, out var obj)) continue;
 
-                var operation = (IKeyframeOperation)_operationPool.Get(KeyOperationTypes.GetStructural((KeyTrack)key.Track, obj));
+                var operation = (IKeyframeOperation)group.Add(KeyOperationTypes.GetStructural((KeyTrack)key.Track, obj));
                 operation.InitRemove(key.AsObjectId, key.Frame);
-                _editor.Execute((LevelEditorOperation)operation, _gameData);
             }
+
+            group.Commit();
             _keySelection.DeselectAll();
             return true;
         }
@@ -156,12 +161,15 @@ namespace BH.Services.GameEditor.Services
             using var objectIds = _objectSelection.SelectedIds.ToNativeArray(Allocator.Temp);
             _objectSelection.DeselectAll();
 
+            // Grouped, so deleting a parent together with its child is ONE undo press - and, more
+            // importantly, so the restore runs in reverse (OpGroup.Undo), which is what puts the
+            // parent back before its child looks for it.
+            using var group = _editor.BeginGroup(_operationPool, _gameData, "op_level_delete_object");
+
             foreach (var objectId in objectIds)
-            {
-                var operation = _operationPool.Get<OpLevelDeleteObject>();
-                operation.Init(objectId);
-                _editor.Execute(operation, _gameData);
-            }
+                group.Add<OpLevelDeleteObject>().Init(objectId);
+
+            group.Commit();
             return true;
         }
 
@@ -175,12 +183,12 @@ namespace BH.Services.GameEditor.Services
             var audioIds = _audioSelection.SelectedIds.ToArray();
             _audioSelection.DeselectAll();
 
+            using var group = _editor.BeginGroup(_operationPool, _gameData);
+
             foreach (var audioId in audioIds)
-            {
-                var operation = _operationPool.Get<OpLevelDeleteAudioTrack>();
-                operation.Init(audioId);
-                _editor.Execute(operation, _gameData);
-            }
+                group.Add<OpLevelDeleteAudioTrack>().Init(audioId);
+
+            group.Commit();
             return true;
         }
     }

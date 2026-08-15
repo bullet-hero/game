@@ -38,12 +38,17 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
         private readonly OverrideToggle _overrideToggle;
         private readonly CompositeDisposable _disposables = new(4);
 
-        private ObjectId _objectId;
-        private int _frame;
+        private readonly List<ObjectKeyTarget> _targets = new();
+        private readonly List<UVKey> _keyframes = new();
+        private readonly List<ObjectId> _overrideIds = new();
+
         private EaseType _ease;
 
-        public bool IsBind { get; private set; }
-        public EaseType CurrentEase => _ease;
+        public bool IsBind => _targets.Count > 0;
+
+        // Null once the bound keyframes disagree - the Ease button shows a dash rather than one of
+        // them, and picking still applies the choice to every one.
+        public EaseType? CurrentEase { get; private set; }
 
         public InspectorKeyUVView(VisualElement root, EditorSettings settings,
             LevelEditor editor, OperationPool operationPool, GameData gameData)
@@ -75,64 +80,65 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
             _offset.ValueChanged.Subscribe(_ => OnChanged()).AddTo(_disposables);
         }
 
-        public void Bind(RectObject obj, int frame)
+        public void Bind(IReadOnlyList<ObjectKeyTarget> targets)
         {
-            var list = ((ShapeObject)obj).UVs;
-            var index = FindIndexByFrame(list, frame);
-            if (index < 0) return;
+            KeyTrackMultiEdit.Collect(targets, t => ((ShapeObject)t.Object).UVs, t => t.Frame, _targets, _keyframes);
+            if (_targets.Count == 0)
+            {
+                Unbind();
+                return;
+            }
 
-            var keyframe = list[index];
-            _objectId = obj.ObjectId;
-            _frame = frame;
+            var keyframe = _keyframes[0];
             _ease = keyframe.Ease;
-            IsBind = true;
+            CurrentEase = MixedValue.TryGetCommon(_keyframes, k => k.Ease, out var commonEase)
+                ? commonEase : null;
+
             _foldout.style.display = DisplayStyle.Flex;
 
             _tilling.SetValue(keyframe.Tilling.X, keyframe.Tilling.Y);
+            _tilling.SetMixed(MixedValue.Mask(_keyframes, k => k.Tilling.X, k => k.Tilling.Y));
             _offset.SetValue(keyframe.Offset.X, keyframe.Offset.Y);
-            _overrideToggle.Refresh(_objectId);
+            _offset.SetMixed(MixedValue.Mask(_keyframes, k => k.Offset.X, k => k.Offset.Y));
+
+            _overrideIds.Clear();
+            for (var i = 0; i < _targets.Count; i++) _overrideIds.Add(_targets[i].ObjectId);
+            _overrideToggle.Refresh(_overrideIds);
         }
         public void Unbind()
         {
-            if (!IsBind) return;
-            IsBind = false;
+            if (_targets.Count == 0) return;
+            _targets.Clear();
+            _keyframes.Clear();
+            CurrentEase = null;
             _foldout.style.display = DisplayStyle.None;
         }
 
-        /// <summary> Re-executes the currently bound Tilling/Offset under a new Ease (InspectorKeyView's Ease picker button). </summary>
-        public void SetEase(EaseType ease)
+        public void AddSetEase(GroupBuilder builder, EaseType ease)
         {
             if (!IsBind) return;
             _ease = ease;
-            OnChanged();
+            CurrentEase = ease;
+            AddEdits(builder);
         }
 
         private void OnChanged()
         {
             if (!IsBind) return;
 
-            var (tx, ty) = _tilling.GetValue();
-            var (ox, oy) = _offset.GetValue();
-            var keyframe = new UVKey(new Vector2Value(tx, ty), new Vector2Value(ox, oy), _frame, _ease);
-
-            var operation = _operationPool.Get<OpKeyShapeUVValue>();
-            operation.Init(_objectId, _frame, keyframe);
-            _editor.Execute(operation, _gameData);
+            using var group = _editor.BeginGroup(_operationPool, _gameData);
+            AddEdits(group);
+            group.Commit();
         }
 
-        private static int FindIndexByFrame(List<UVKey> list, int frame)
+        // A fresh UVKey per bound target, never one shared instance: a keyframe carries its own
+        // Frame, so reusing one would move every selected key onto the representative's.
+        private void AddEdits(GroupBuilder builder)
         {
-            var lo = 0;
-            var hi = list.Count - 1;
-            while (lo <= hi)
-            {
-                var mid = (lo + hi) / 2;
-                var midFrame = list[mid].Frame;
-                if (midFrame == frame) return mid;
-                if (midFrame < frame) lo = mid + 1;
-                else hi = mid - 1;
-            }
-            return -1;
+            var (tx, ty) = _tilling.GetValue();
+            var (ox, oy) = _offset.GetValue();
+            KeyTrackMultiEdit.AddObjectEdits(builder, typeof(OpKeyShapeUVValue), _targets,
+                target => new UVKey(new Vector2Value(tx, ty), new Vector2Value(ox, oy), target.Frame, _ease));
         }
 
         public void Dispose()

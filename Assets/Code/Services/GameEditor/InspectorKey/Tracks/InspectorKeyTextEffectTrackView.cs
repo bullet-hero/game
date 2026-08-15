@@ -1,3 +1,4 @@
+using BH.GameEditor.Composites.Values;
 using System;
 using System.Collections.Generic;
 using BH.GameEditor;
@@ -9,6 +10,7 @@ using BH.SDK.Models.Keyframes;
 using BH.SDK.Models.Objects;
 using BH.SDK.Models.Primitives;
 using BH.Services.GameEditor.Models;
+using BH.GameEditor.Composites.Fields;
 using BH.Services.GameEditor.Utils;
 using BH.Services.Shared;
 using BH.Shared.Extensions;
@@ -48,14 +50,19 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
 
         private readonly string[] _modeNames = Enum.GetNames(typeof(TMode));
 
-        private ObjectId _objectId;
-        private int _frame;
+        private readonly List<ObjectKeyTarget> _targets = new();
+        private readonly List<TKeyframe> _keyframes = new();
+        private readonly List<ObjectId> _overrideIds = new();
+
         private EaseType _ease;
         private float _currentValue;
         private TMode _currentMode;
 
-        public bool IsBind { get; private set; }
-        public EaseType CurrentEase => _ease;
+        public bool IsBind => _targets.Count > 0;
+
+        // Null once the bound keyframes disagree - the Ease button shows a dash rather than one of
+        // them, and picking still applies the choice to every one.
+        public EaseType? CurrentEase { get; private set; }
 
         protected InspectorKeyTextEffectTrackView(VisualElement root, string foldoutName, string valueLabel,
             string modeLabel, float min, float max, Type operationType,
@@ -88,38 +95,46 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
             _mode.SubscribeCallbackValue(OnModeChanged).AddTo(_disposables);
         }
 
-        public void Bind(RectObject obj, int frame)
+        public void Bind(IReadOnlyList<ObjectKeyTarget> targets)
         {
-            var list = GetKeyframes(obj);
-            var index = FindIndexByFrame(list, frame);
-            if (index < 0) return; // shouldn't happen (frame came from a real selected key) - stay defensive
+            KeyTrackMultiEdit.Collect(targets, t => GetKeyframes(t.Object), t => t.Frame, _targets, _keyframes);
+            if (_targets.Count == 0)
+            {
+                Unbind();
+                return;
+            }
 
-            var keyframe = list[index];
-            _objectId = obj.ObjectId;
-            _frame = frame;
-            _ease = keyframe.Ease;
-            _currentValue = ExtractValue(keyframe);
-            _currentMode = ExtractMode(keyframe);
+            _ease = _keyframes[0].Ease;
+            CurrentEase = MixedValue.TryGetCommon(_keyframes, k => k.Ease, out var commonEase)
+                ? commonEase : null;
 
-            IsBind = true;
+            _currentValue = ExtractValue(_keyframes[0]);
+            _currentMode = ExtractMode(_keyframes[0]);
+
             Foldout.style.display = DisplayStyle.Flex;
-            _value.SetValueWithoutNotify(_currentValue);
-            _mode.SetValueWithoutNotify(_modeNames[Convert.ToInt32(_currentMode)]);
-            _overrideToggle.Refresh(_objectId);
+            MixedValueUI.Write(_value, !MixedValue.AllEqual(_keyframes, ExtractValue), _currentValue);
+            MixedValueUI.Write(_mode, !MixedValue.AllEqual(_keyframes, ExtractMode),
+                _modeNames[Convert.ToInt32(_currentMode)]);
+
+            _overrideIds.Clear();
+            for (var i = 0; i < _targets.Count; i++) _overrideIds.Add(_targets[i].ObjectId);
+            _overrideToggle.Refresh(_overrideIds);
         }
         public void Unbind()
         {
-            if (!IsBind) return;
-            IsBind = false;
+            if (_targets.Count == 0) return;
+            _targets.Clear();
+            _keyframes.Clear();
+            CurrentEase = null;
             Foldout.style.display = DisplayStyle.None;
         }
 
-        /// <summary> Re-executes the same keyframe under a new Ease (InspectorKeyView's Ease picker). </summary>
-        public void SetEase(EaseType ease)
+        public void AddSetEase(GroupBuilder builder, EaseType ease)
         {
             if (!IsBind) return;
             _ease = ease;
-            Execute();
+            CurrentEase = ease;
+            AddEdits(builder);
         }
 
         private void OnValueChanged(ChangeEvent<float> evt)
@@ -138,11 +153,13 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
         }
         private void Execute()
         {
-            var keyframe = BuildKeyframe(_currentValue, _currentMode, _frame, _ease);
-            var operation = _operationPool.Get(_operationType);
-            ((IKeyframeValueOperation)operation).Init(_objectId, _frame, keyframe);
-            _editor.Execute(operation, _gameData);
+            using var group = _editor.BeginGroup(_operationPool, _gameData);
+            AddEdits(group);
+            group.Commit();
         }
+        private void AddEdits(GroupBuilder builder)
+            => KeyTrackMultiEdit.AddObjectEdits(builder, _operationType, _targets,
+                target => BuildKeyframe(_currentValue, _currentMode, target.Frame, _ease));
 
         // A Foldout lays its children out in a COLUMN, so flexGrow alone stretches a control
         // vertically and leaves it at its content width - which is what makes a code-built field look
@@ -158,21 +175,6 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
             element.style.marginRight = 0;
             element.style.marginBottom = 0;
             element.style.marginLeft = 0;
-        }
-
-        private static int FindIndexByFrame(List<TKeyframe> list, int frame)
-        {
-            var lo = 0;
-            var hi = list.Count - 1;
-            while (lo <= hi)
-            {
-                var mid = (lo + hi) / 2;
-                var midFrame = list[mid].Frame;
-                if (midFrame == frame) return mid;
-                if (midFrame < frame) lo = mid + 1;
-                else hi = mid - 1;
-            }
-            return -1;
         }
 
         protected abstract List<TKeyframe> GetKeyframes(RectObject obj);

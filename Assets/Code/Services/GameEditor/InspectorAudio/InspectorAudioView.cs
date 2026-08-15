@@ -93,8 +93,10 @@ namespace BH.Services.GameEditor.InspectorAudio
         // LevelAudiosView use for their own previews).
         private AudioSource _previewSource;
 
-        private AudioId _boundAudioId = AudioId.Null;
-        private bool IsBound => _boundAudioId.IsValid();
+        private readonly List<AudioId> _audioIds = new();
+        private readonly List<LevelTrack> _tracks = new();
+
+        private IVisualElementScheduledItem _pendingRebind;
 
         public InspectorAudioView(GameData gameData, AudioSelectionService selection, LevelEditor editor,
             OperationPool operationPool, EditorSettings editorSettings, RegistryManager registryManager,
@@ -161,8 +163,9 @@ namespace BH.Services.GameEditor.InspectorAudio
         {
             base.InitializeImpl();
 
-            _selection.OnAdd.Subscribe(OnSelectionAdd).AddTo(_disposables);
-            _selection.OnRemove.Subscribe(OnSelectionRemove).AddTo(_disposables);
+            // OnChanged, not OnAdd/OnRemove - one rebind per real selection change rather than one
+            // per id, and coalesced onto the next frame so a bulk change costs a single rebind.
+            _selection.OnChanged.Subscribe(_ => MarkDirty()).AddTo(_disposables);
             _editor.AnyApplied.Subscribe(OnOperationApplied).AddTo(_disposables);
             _editorAudio.Finished.Subscribe(OnAudioFinished).AddTo(_disposables);
 
@@ -176,10 +179,14 @@ namespace BH.Services.GameEditor.InspectorAudio
             _audioId.SubscribeCallback<ClickEvent>(OnAudioIdClicked).AddTo(_disposables);
             _previewPlay.SubscribeCallback<ClickEvent>(OnPreviewPlayClicked).AddTo(_disposables);
             _effectsActive.SubscribeCallbackValue<bool>(OnEffectsActiveChanged).AddTo(_disposables);
+
+            Rebind(); // a selection can already exist by the time this view initializes
         }
         protected override void DisposeImpl()
         {
             base.DisposeImpl();
+            _pendingRebind?.Pause();
+            _pendingRebind = null;
             _disposables.Dispose();
 
             _lowpassView.Dispose();
@@ -197,43 +204,62 @@ namespace BH.Services.GameEditor.InspectorAudio
 
         // ==================== Bind / Unbind ====================
 
-        private void OnSelectionAdd(AudioId audioId)
+        private void MarkDirty()
         {
-            if (_gameData.Level == null) return;
-            var track = FindTrack(audioId);
-            if (track == null) return;
-
-            UnbindCurrent();
-            _boundAudioId = audioId;
-
-            _core.style.display = DisplayStyle.Flex;
-            _placeholder.style.display = DisplayStyle.None;
-            RefreshFields(track);
-
-            _lowpassView.Bind(audioId, track);
-            _highpassView.Bind(audioId, track);
-            _echoView.Bind(audioId, track);
-            _reverbView.Bind(audioId, track);
-            _chorusView.Bind(audioId, track);
-            _pitchShifterView.Bind(audioId, track);
-            _distortionView.Bind(audioId, track);
-            _flangeView.Bind(audioId, track);
-            _compressorView.Bind(audioId, track);
-            _normalizeView.Bind(audioId, track);
-            _paramEQView.Bind(audioId, track);
+            _pendingRebind?.Pause();
+            _pendingRebind = Root.schedule.Execute(Rebind);
         }
-        private void OnSelectionRemove(AudioId audioId)
+
+        private void Rebind()
         {
-            if (_boundAudioId != audioId) return;
-            UnbindCurrent();
+            _pendingRebind?.Pause();
+            _pendingRebind = null;
+
+            _audioIds.Clear();
+            _tracks.Clear();
+            if (_gameData.Level != null)
+            {
+                foreach (var audioId in _selection.SelectedIds)
+                {
+                    var track = FindTrack(audioId);
+                    if (track == null) continue; // the selection outlived this track - skip it
+                    _audioIds.Add(audioId);
+                    _tracks.Add(track);
+                }
+            }
+
+            BindTracks();
+        }
+
+        private void BindTracks()
+        {
+            var any = _tracks.Count > 0;
+            _core.style.display = any ? DisplayStyle.Flex : DisplayStyle.None;
+            _placeholder.style.display = any ? DisplayStyle.None : DisplayStyle.Flex;
+
+            if (!any)
+            {
+                UnbindCurrent();
+                return;
+            }
+
+            RefreshFields(_tracks[0]);
+
+            _lowpassView.Bind(_audioIds, _tracks[0]);
+            _highpassView.Bind(_audioIds, _tracks[0]);
+            _echoView.Bind(_audioIds, _tracks[0]);
+            _reverbView.Bind(_audioIds, _tracks[0]);
+            _chorusView.Bind(_audioIds, _tracks[0]);
+            _pitchShifterView.Bind(_audioIds, _tracks[0]);
+            _distortionView.Bind(_audioIds, _tracks[0]);
+            _flangeView.Bind(_audioIds, _tracks[0]);
+            _compressorView.Bind(_audioIds, _tracks[0]);
+            _normalizeView.Bind(_audioIds, _tracks[0]);
+            _paramEQView.Bind(_audioIds, _tracks[0]);
         }
         private void UnbindCurrent()
         {
-            if (!IsBound) return;
-            _boundAudioId = AudioId.Null;
             StopPreview();
-            _core.style.display = DisplayStyle.None;
-            _placeholder.style.display = DisplayStyle.Flex;
 
             _lowpassView.Unbind();
             _highpassView.Unbind();
@@ -251,38 +277,41 @@ namespace BH.Services.GameEditor.InspectorAudio
         // Any edit (including Undo/Redo) must refresh every field here too.
         private void OnOperationApplied(LevelEditorOperation operation)
         {
-            if (!IsBound) return;
-            var track = FindTrack(_boundAudioId);
-            if (track == null) return;
-
-            RefreshFields(track);
-            _lowpassView.Refresh(track);
-            _highpassView.Refresh(track);
-            _echoView.Refresh(track);
-            _reverbView.Refresh(track);
-            _chorusView.Refresh(track);
-            _pitchShifterView.Refresh(track);
-            _distortionView.Refresh(track);
-            _flangeView.Refresh(track);
-            _compressorView.Refresh(track);
-            _normalizeView.Refresh(track);
-            _paramEQView.Refresh(track);
+            if (_tracks.Count == 0) return;
+            Rebind();
         }
 
         private void RefreshFields(LevelTrack track)
         {
-            _briefInfo.text = $"AudioId={track.AudioId.value}";
-            _name.SetValueWithoutNotify(track.Name);
+            _briefInfo.text = _tracks.Count > 1
+                ? $"{_tracks.Count} audio tracks selected"
+                : $"AudioId={track.AudioId.value}";
+
+            MixedValueUI.Write(_name, !MixedValue.AllEqual(_tracks, t => t.Name), track.Name);
+
             _span.Bind(track.Span, _spanContext.GetTrackParentSpan(), track.AudioId.value);
-            _offsetTime.SetValueWithoutNotify(track.OffsetTime);
-            _speed.SetValueWithoutNotify(track.Speed);
-            _layer.SetValueWithoutNotify(track.AudioLayer);
+            _span.SetMixed(MixedValue.Mask(_tracks,
+                    t => t.Span.StartFrame, t => t.Span.EndFrame, t => t.Span.FrameDuration),
+                !MixedValue.AllEqual(_tracks, t => t.Span.IsAnchoredStart),
+                !MixedValue.AllEqual(_tracks, t => t.Span.IsAnchoredEnd));
+
+            MixedValueUI.Write(_offsetTime, !MixedValue.AllEqual(_tracks, t => t.OffsetTime), track.OffsetTime);
+            MixedValueUI.Write(_speed, !MixedValue.AllEqual(_tracks, t => t.Speed), track.Speed);
+            MixedValueUI.Write(_layer, !MixedValue.AllEqual(_tracks, t => t.AudioLayer), track.AudioLayer);
 
             // Nothing to fit against without a clip, and a frozen track has no length at all - its
             // playhead never moves, so "as much as it can play" is undefined rather than infinite.
-            _spanFit.SetEnabled(TryGetClip(track, out _) && track.Speed != 0f);
-            _audioId.text = $"AudioResourceId={track.AudioResourceId.value}";
-            _effectsActive.SetValueWithoutNotify(track.Effects.Active);
+            // With several bound, one fittable track is enough to offer the button: the fan-out
+            // skips the rest per target.
+            var anyFittable = false;
+            for (var i = 0; i < _tracks.Count; i++)
+                if (TryGetClip(_tracks[i], out _) && _tracks[i].Speed != 0f) anyFittable = true;
+            _spanFit.SetEnabled(anyFittable);
+
+            MixedValueUI.Write(_audioId, !MixedValue.AllEqual(_tracks, t => t.AudioResourceId),
+                $"AudioResourceId={track.AudioResourceId.value}");
+            MixedValueUI.Write(_effectsActive, !MixedValue.AllEqual(_tracks, t => t.Effects.Active),
+                track.Effects.Active);
         }
 
         private LevelTrack FindTrack(AudioId audioId)
@@ -296,99 +325,131 @@ namespace BH.Services.GameEditor.InspectorAudio
 
         // ==================== Field edits ====================
 
+        // Deselect AFTER snapshotting but BEFORE executing, same ordering and reason as
+        // DeleteSelectionService: AnyApplied fires synchronously and a listener re-reading the live
+        // selection would find tracks this delete just removed.
         private void OnDeleteClicked(ClickEvent evt)
         {
-            var audioId = _boundAudioId;
+            if (_audioIds.Count == 0) return;
 
-            var operation = _operationPool.Get<OpLevelDeleteAudioTrack>();
-            operation.Init(audioId);
-            _editor.Execute(operation, _gameData);
+            var ids = _audioIds.ToArray();
+            foreach (var audioId in ids) _selection.Deselect(audioId);
 
-            _selection.Deselect(audioId);
+            _editor.ExecuteForEach<OpLevelDeleteAudioTrack, AudioId>(_operationPool, _gameData, ids,
+                (operation, audioId) => operation.Init(audioId));
         }
 
         private UniTask OnNameChanged(ChangeEvent<string> evt, CancellationToken token)
         {
-            var operation = _operationPool.Get<OpLevelAudioTrackName>();
-            operation.Init(_boundAudioId, _name.value);
-            _editor.Execute(operation, _gameData);
+            var value = _name.value;
+            ExecuteForAll<OpLevelAudioTrackName>((operation, audioId, track) =>
+            {
+                if (track.Name == value) return false;
+                operation.Init(audioId, value);
+                return true;
+            });
             return UniTask.CompletedTask;
         }
         // No clamping here: an illegal span is unrepresentable, and the track is bounded by
         // nothing but the format's own limits - unlike an object, it has no parent.
         private void OnSpanChanged(FrameSpan span)
         {
-            var operation = _operationPool.Get<OpLevelAudioTrackSpan>();
-            operation.Init(_boundAudioId, span);
-            _editor.Execute(operation, _gameData);
+            ExecuteForAll<OpLevelAudioTrackSpan>((operation, audioId, track) =>
+            {
+                if (track.Span.Equals(span)) return false;
+                operation.Init(audioId, span);
+                return true;
+            });
         }
         // The button only ever asks for the clip's own length - every other input (OffsetTime, Speed,
         // the level's framerate and length) is the operation's own to read, see its Fit().
         private void OnSpanFitClicked(ClickEvent evt)
         {
-            if (!IsBound) return;
-            var track = FindTrack(_boundAudioId);
-            if (track == null || !TryGetClip(track, out var clip)) return;
-
-            var operation = _operationPool.Get<OpLevelAudioTrackSpanFit>();
-            operation.Init(_boundAudioId, clip.length);
-            _editor.Execute(operation, _gameData);
+            // Each track fits to ITS OWN clip - the length is the one input the operation cannot
+            // read for itself, so a shared value would fit every track to the first one's clip.
+            ExecuteForAll<OpLevelAudioTrackSpanFit>((operation, audioId, track) =>
+            {
+                if (!TryGetClip(track, out var clip) || track.Speed == 0f) return false;
+                operation.Init(audioId, clip.length);
+                return true;
+            });
         }
         private UniTask OnOffsetTimeChanged(ChangeEvent<float> evt, CancellationToken token)
         {
-            var operation = _operationPool.Get<OpLevelAudioTrackOffsetTime>();
-            operation.Init(_boundAudioId, ValueFieldClamp.Apply(_offsetTime, OffsetTimeRange, "AudioTrack.OffsetTime"));
-            _editor.Execute(operation, _gameData);
+            var value = ValueFieldClamp.Apply(_offsetTime, OffsetTimeRange, "AudioTrack.OffsetTime");
+            ExecuteForAll<OpLevelAudioTrackOffsetTime>((operation, audioId, track) =>
+            {
+                if (Mathf.Approximately(track.OffsetTime, value)) return false;
+                operation.Init(audioId, value);
+                return true;
+            });
             return UniTask.CompletedTask;
         }
         private UniTask OnSpeedChanged(ChangeEvent<float> evt, CancellationToken token)
         {
-            var operation = _operationPool.Get<OpLevelAudioTrackSpeed>();
-            operation.Init(_boundAudioId, Mathf.Clamp(_speed.value, AudioRules.MinSpeed, AudioRules.MaxSpeed));
-            _editor.Execute(operation, _gameData);
+            var value = Mathf.Clamp(_speed.value, AudioRules.MinSpeed, AudioRules.MaxSpeed);
+            ExecuteForAll<OpLevelAudioTrackSpeed>((operation, audioId, track) =>
+            {
+                if (Mathf.Approximately(track.Speed, value)) return false;
+                operation.Init(audioId, value);
+                return true;
+            });
             return UniTask.CompletedTask;
         }
         private UniTask OnLayerChanged(ChangeEvent<int> evt, CancellationToken token)
         {
-            var operation = _operationPool.Get<OpLevelAudioTrackLayer>();
-            operation.Init(_boundAudioId, ValueFieldClamp.Apply(_layer, AudioLayerRange, "AudioTrack.Layer"));
-            _editor.Execute(operation, _gameData);
+            var value = ValueFieldClamp.Apply(_layer, AudioLayerRange, "AudioTrack.Layer");
+            ExecuteForAll<OpLevelAudioTrackLayer>((operation, audioId, track) =>
+            {
+                if (track.AudioLayer == value) return false;
+                operation.Init(audioId, value);
+                return true;
+            });
             return UniTask.CompletedTask;
         }
         private void OnEffectsActiveChanged(ChangeEvent<bool> evt)
         {
-            if (!IsBound) return;
+            var value = evt.newValue;
+            ExecuteForAll<OpLevelAudioTrackEffectsActive>((operation, audioId, track) =>
+            {
+                if (track.Effects.Active == value) return false;
+                operation.Init(audioId, value);
+                return true;
+            });
+        }
 
-            var operation = _operationPool.Get<OpLevelAudioTrackEffectsActive>();
-            operation.Init(_boundAudioId, evt.newValue);
-            _editor.Execute(operation, _gameData);
+        // One operation per bound track, as a single undo step. init returns false to skip a track -
+        // the per-target "already this value" check every field below needs, since checking only the
+        // representative would suppress a legitimate "make them all this".
+        private bool ExecuteForAll<TOperation>(System.Func<TOperation, AudioId, LevelTrack, bool> init)
+            where TOperation : LevelEditorOperation
+        {
+            if (_tracks.Count == 0) return false;
+            return _editor.ExecuteForEach<TOperation, LevelTrack>(_operationPool, _gameData, _tracks,
+                (operation, track) => init(operation, track.AudioId, track));
         }
 
         private void OnAudioIdClicked(ClickEvent evt)
         {
-            if (!IsBound) return;
-            var track = FindTrack(_boundAudioId);
-            if (track == null) return;
-
-            _audioSelector.Open(track.AudioResourceId, OnAudioResourcePicked);
+            if (_tracks.Count == 0) return;
+            _audioSelector.Open(_tracks[0].AudioResourceId, OnAudioResourcePicked);
         }
         private void OnAudioResourcePicked(AudioResourceId audioResourceId)
         {
-            if (!IsBound) return;
-            var track = FindTrack(_boundAudioId);
-            if (track == null || audioResourceId == track.AudioResourceId) return;
-
             StopPreview();
-            var operation = _operationPool.Get<OpLevelAudioTrackResourceId>();
-            operation.Init(_boundAudioId, audioResourceId);
-            _editor.Execute(operation, _gameData);
+            ExecuteForAll<OpLevelAudioTrackResourceId>((operation, audioId, track) =>
+            {
+                if (track.AudioResourceId == audioResourceId) return false;
+                operation.Init(audioId, audioResourceId);
+                return true;
+            });
         }
 
         // ==================== Preview play (see LevelAudiosView for the same play/pause idea) ====================
 
         private void OnPreviewPlayClicked(ClickEvent evt)
         {
-            if (!IsBound) return;
+            if (_tracks.Count == 0) return;
 
             if (_previewSource != null)
             {
@@ -405,7 +466,7 @@ namespace BH.Services.GameEditor.InspectorAudio
                 return;
             }
 
-            var track = FindTrack(_boundAudioId);
+            var track = _tracks.Count > 0 ? _tracks[0] : null;
             if (track == null || !TryGetClip(track, out var clip)) return;
 
             _previewSource = _editorAudio.Play(clip);

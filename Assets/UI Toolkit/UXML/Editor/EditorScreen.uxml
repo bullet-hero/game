@@ -131,6 +131,7 @@
                                 </ui:VisualElement>
                                 <ui:VisualElement name="" style="flex-grow: 1; flex-direction: row;">
                                     <ui:Button text="Not editing a Prefab" name="prefab-mode-status" class="btn1" style="height: 50px; font-size: 24px;"/>
+                                    <ui:Button text="Nothing selected" name="multi-select-status" class="btn1" style="height: 50px; font-size: 24px;"/>
                                 </ui:VisualElement>
                             </ui:VisualElement>
                             <ui:VisualElement style="flex-grow: 1; position: absolute; top: 0; right: 0;">

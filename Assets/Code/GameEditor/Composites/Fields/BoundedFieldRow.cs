@@ -101,6 +101,16 @@ namespace BH.GameEditor.Composites.Fields
             return range.Unit == null ? caption : $"{caption} {range.Unit}";
         }
 
+        // "The bound targets disagree about this number." Cleared by SetValueWithoutNotify below,
+        // because a row left flagged shows a dash over a perfectly good value for the rest of the
+        // session. The slider deliberately stays interactive while mixed: the first drag commits an
+        // absolute value to every target, which is the whole point of editing from a mixed state.
+        public void SetMixed(bool mixed)
+        {
+            MixedValueUI.Set(_field, mixed);
+            MixedValueUI.Set(_slider, mixed);
+        }
+
         // Bind shows what the model actually holds, out of range included, and reports nothing: an
         // existing level's bad number is not something the author just did, and rewriting it here
         // would be an edit nobody asked for and no operation could undo. The slider cannot
@@ -108,6 +118,7 @@ namespace BH.GameEditor.Composites.Fields
         // real edit is what brings the two back together, through Apply.
         public void SetValueWithoutNotify(float value)
         {
+            SetMixed(false);
             _value = value;
             _field.SetValueWithoutNotify(value);
             _slider?.SetValueWithoutNotify(_range.Clamp(value));

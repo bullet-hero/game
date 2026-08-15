@@ -19,6 +19,30 @@ namespace BH.Services.GameEditor.Settings
         [Header("UI")]
         [SerializeField] private float _dirtyFieldDelay = 1f;
         public float DirtyFieldDelay => _dirtyFieldDelay;
+
+        // Kept separate from BaseTimelineView's own focusMarkerHoldDelay despite starting at the
+        // same number: they are two different gestures on two different surfaces, and tuning one
+        // must not move the other.
+        [SerializeField] private float _longPressDelay = 0.5f;
+        /// <summary> How long a hierarchy row / timeline clip must be held to enter multi-select mode. </summary>
+        public float LongPressDelay => _longPressDelay;
+        [SerializeField] private float _longPressMoveThreshold = 8f;
+        /// <summary> Panel-space travel that turns a hold into a drag and cancels it. </summary>
+        public float LongPressMoveThreshold => _longPressMoveThreshold;
+
+        // On by default because a mode that silently outlives the gesture that started it is the
+        // usual complaint about sticky multi-selection: the author Ctrl-clicks three objects, lets
+        // go, clicks a fourth somewhere else and loses the three. Gated on Ctrl, releasing it
+        // downgrades to a plain Select WITHOUT dropping what was already picked - only the next
+        // plain click replaces.
+        //
+        // A mode entered by LONG PRESS ignores this, and has to: a finger has no modifier to hold,
+        // so gating it there would make the touch entry point reach a mode that never applies.
+        [FormerlySerializedAs("_multiSelectRequiresShift")]
+        [SerializeField] private bool _multiSelectRequiresCtrl = true;
+        /// <summary> Whether multi-selection applies only while Ctrl is held. </summary>
+        public bool MultiSelectRequiresCtrl => _multiSelectRequiresCtrl;
+
         [SerializeField] private VisualTreeAsset _levelPreviewTemplate;
         public VisualTreeAsset LevelPreviewTemplate => _levelPreviewTemplate;
         [SerializeField] private float _leftWidthPercent = 25f;

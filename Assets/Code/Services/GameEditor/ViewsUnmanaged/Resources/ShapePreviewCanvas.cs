@@ -25,10 +25,13 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             generateVisualContent += OnGenerateVisualContent;
         }
 
+        /// <param name="triangles">Null means "nothing to preview" - the inspector passes it when
+        /// several selected objects disagree about which shape they use, where drawing the first
+        /// one would read as "this is what they all are".</param>
         public void SetTriangles(IEnumerable<(Vector2 P1, Vector2 P2, Vector2 P3)> triangles)
         {
             _triangles.Clear();
-            _triangles.AddRange(triangles);
+            if (triangles != null) _triangles.AddRange(triangles);
             MarkDirtyRepaint();
         }
 

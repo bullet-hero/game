@@ -29,12 +29,17 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks.PostProcessing
         private readonly GameData _gameData;
         private readonly CompositeDisposable _disposables = new(6);
 
-        private int _frame;
+        private readonly List<int> _frames = new();
+        private readonly List<AnalogGlitchKey> _keyframes = new();
+
         private EaseType _ease;
 
-        public bool IsBind { get; private set; }
+        public bool IsBind => _frames.Count > 0;
         public bool HasEase => true;
-        public EaseType CurrentEase => _ease;
+
+        // Null once the bound keyframes disagree - the Ease button shows a dash rather than
+        // one of them, and picking still applies the choice to every one.
+        public EaseType? CurrentEase { get; private set; }
 
         public InspectorEventKeyAnalogGlitchView(VisualElement root, EditorSettings settings,
             LevelEditor editor, OperationPool operationPool, GameData gameData)
@@ -78,35 +83,46 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks.PostProcessing
             _active.SubscribeCallbackValue(OnActiveChanged).AddTo(_disposables);
         }
 
-        public void Bind(int frame)
+        public void Bind(IReadOnlyList<int> frames)
         {
-            var list = _gameData.Level.Game.PostProcessingEvents.AnalogGlitches;
-            var index = FindIndexByFrame(list, frame);
-            if (index < 0) return;
+            KeyTrackMultiEdit.Collect(_gameData.Level.Game.PostProcessingEvents.AnalogGlitches, frames, _frames, _keyframes);
+            if (_frames.Count == 0)
+            {
+                Unbind();
+                return;
+            }
 
-            var keyframe = list[index];
-            _frame = frame;
+            var keyframe = _keyframes[0];
             _ease = keyframe.Ease;
-            IsBind = true;
+            CurrentEase = MixedValue.TryGetCommon(_keyframes, k => k.Ease, out var commonEase)
+                ? commonEase : null;
+
             _foldout.style.display = DisplayStyle.Flex;
-            _active.SetValueWithoutNotify(keyframe.Active);
+            MixedValueUI.Write(_active, !MixedValue.AllEqual(_keyframes, k => k.Active), keyframe.Active);
             _scanLineJitter.SetValueWithoutNotify(keyframe.ScanLineJitter);
+            _scanLineJitter.SetMixed(!MixedValue.AllEqual(_keyframes, k => k.ScanLineJitter));
             _verticalJump.SetValueWithoutNotify(keyframe.VerticalJump);
+            _verticalJump.SetMixed(!MixedValue.AllEqual(_keyframes, k => k.VerticalJump));
             _horizontalShake.SetValueWithoutNotify(keyframe.HorizontalShake);
+            _horizontalShake.SetMixed(!MixedValue.AllEqual(_keyframes, k => k.HorizontalShake));
             _colorDrift.SetValueWithoutNotify(keyframe.ColorDrift);
+            _colorDrift.SetMixed(!MixedValue.AllEqual(_keyframes, k => k.ColorDrift));
         }
         public void Unbind()
         {
-            if (!IsBind) return;
-            IsBind = false;
+            if (_frames.Count == 0) return;
+            _frames.Clear();
+            _keyframes.Clear();
+            CurrentEase = null;
             _foldout.style.display = DisplayStyle.None;
         }
 
-        public void SetEase(EaseType ease)
+        public void AddSetEase(GroupBuilder builder, EaseType ease)
         {
             if (!IsBind) return;
             _ease = ease;
-            Execute();
+            CurrentEase = ease;
+            AddEdits(builder);
         }
 
         private void OnActiveChanged(ChangeEvent<bool> evt)
@@ -121,27 +137,19 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks.PostProcessing
         }
         private void Execute()
         {
-            var keyframe = new AnalogGlitchKey(_scanLineJitter.Value, _verticalJump.Value,
-                _horizontalShake.Value, _colorDrift.Value, _active.value, _frame, _ease);
-            var operation = _operationPool.Get<OpPostKeyAnalogGlitchValue>();
-            operation.Init(_frame, keyframe);
-            _editor.Execute(operation, _gameData);
+            if (!IsBind) return;
+
+            using var group = _editor.BeginGroup(_operationPool, _gameData);
+            AddEdits(group);
+            group.Commit();
         }
 
-        private static int FindIndexByFrame(List<AnalogGlitchKey> list, int frame)
-        {
-            var lo = 0;
-            var hi = list.Count - 1;
-            while (lo <= hi)
-            {
-                var mid = (lo + hi) / 2;
-                var midFrame = list[mid].Frame;
-                if (midFrame == frame) return mid;
-                if (midFrame < frame) lo = mid + 1;
-                else hi = mid - 1;
-            }
-            return -1;
-        }
+        // A fresh keyframe per bound frame, never one shared instance: a keyframe carries its own
+        // Frame, so reusing one would move every selected key onto the representative's frame.
+        private void AddEdits(GroupBuilder builder)
+            => KeyTrackMultiEdit.AddEventEdits<OpPostKeyAnalogGlitchValue>(builder, _frames,
+                frame => new AnalogGlitchKey(_scanLineJitter.Value, _verticalJump.Value,
+                _horizontalShake.Value, _colorDrift.Value, _active.value, frame, _ease));
 
         public void Dispose()
         {

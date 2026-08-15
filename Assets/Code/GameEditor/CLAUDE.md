@@ -130,6 +130,15 @@ none of these match (see "Direct `LevelEditorOperation`" below).
   changed a `PrefabObject` placement's own fields directly" (dragging it in the level timeline,
   removing its overrides, ...) and resync that placement's materialized children — without a per-
   operation case in that switch. **Implement it on any new single-object-targeted operation.**
+- **`ICompositeOperation`** (`IReadOnlyList<LevelEditorOperation> Children`) — not a base class, a
+  marker interface, in exactly `IObjectTargetedOperation`'s role: it is what lets `LevelEditor`
+  and `OperationPool` see through a composite without a per-type case. Implemented only by
+  `OpGroup` (see "Direct `LevelEditorOperation`" below). Two consequences worth knowing:
+  `LevelEditor.ResyncIfPrefabScoped` recurses through it for the `IObjectTargetedOperation` case
+  (a group's CHILDREN carry that identity, the group deliberately does not) but NOT for the
+  `TargetScope is Prefab` case (the scope is pinned identically on group and children, so recursing
+  would resync one template once per child); and `OperationPool.Release` returns children BEFORE
+  the group, because the pool's own release hook runs `Reset()`, which empties the child list.
 - **`EditObjectOperation<TValue, TObject>`** — same idea as `UpdateValueOperation` but scoped to one
   `RectObject` by `ObjectId` (`ActiveLevel`/`ActiveState` only — no meta target). This is the
   workhorse for simple single-field object edits (`Operations/Objects/*` — Name, Active, Layer,
@@ -194,6 +203,18 @@ none of these match (see "Direct `LevelEditorOperation`" below).
 
 Reach past the bases above when an edit touches more than one field/target atomically, or needs
 custom state bookkeeping the bases don't model:
+- `OpGroup` — several operations applied, undone and redone as ONE step; the only
+  `ICompositeOperation`. **Undo runs the children in reverse**, and that is correctness rather than
+  symmetry: a group deleting a parent and its child restores nothing if the child is re-added
+  before the parent exists, and reparents do not commute either. It owns no scope of its own —
+  `Services.GameEditor`'s `EditorExtensions.PinScope` pins `TargetScope`/`TargetCounter` recursively
+  onto every child once, before the first `Redo`, because a child left unpinned falls back to
+  `level.Game` and, `ObjectId` numbering being scope-relative, would edit an unrelated object inside
+  Prefab Mode. `OperationNameKey` forwards whatever key its caller passed, so a forty-clip drag
+  still reads as `op_level_object_move` in the log. Built through
+  `Services.GameEditor`'s `GroupBuilder`, which never wraps 0 or 1 operations — zero executes
+  nothing, one executes itself unwrapped, keeping every ordinary single-selection field edit on
+  exactly the path it has always been on.
 - `OpLevelDeleteObject`, `OpLevelChangeObjectType` — whole-object remove/replace via
   `StateBuilder.AddObject`/`RemoveObject`.
 - `OpLevelObjectColliderId` / `OpLevelObjectShapeId` — one pair, one shape per question: what the
@@ -322,6 +343,19 @@ custom state bookkeeping the bases don't model:
     `ChangeEvent` escapes, so the typed value never reaches us and there would be nothing to report.
     `SetValueWithoutNotify` shows the model's value untouched, out of range included — an existing
     level's bad number is not an edit the author just made.
+- **`Composites/Fields/MixedValue.cs` / `MixedValueUI.cs`, `Composites/Values/IMixedAware.cs`** —
+  "the selected targets disagree about this field". `MixedValue` is pure comparison
+  (`TryGetCommon`/`AllEqual`/`Mask`, covered by `Tests/MixedValueTests`); `MixedValueUI` is the one
+  place that decides HOW a disagreement is shown, and the split between its two mechanisms is
+  decided by what the control IS, not by preference: anything deriving from `BaseField<T>` uses
+  UIElements' own `showMixedValue` (verified present in the RUNTIME UIElements module on
+  6000.5.3f1), everything hand-drawn takes the project's `.mixed-value` class plus, where it shows
+  text, the em dash. `IMixedAware.SetMixed(ValueMixedMask)` is the opt-in every `IValueView<T>`
+  implements — deliberately NOT a member of `IValueView<T>` itself, copying `IThemeRefAware`'s
+  shape next door for the same three reasons (a generic base reaches it via `is`, a view with no
+  mixed state simply does not implement it, and `IValueView<T>` stays the minimal contract its own
+  doc comment is proud of). It takes a MASK and not a bool because `Bind` still supplies the
+  baseline for the components that DO agree.
 - **`Composites/Values/IThemeRefAware.cs` / `IThemeRefPicker.cs`** — the ThemeRef color-index
   picker's `GameEditor`-side contract. `Color3ValueView`/`Color4ValueView` implement
   `IThemeRefAware.SetGlobalFrame(int)` so a generic track-view base (which doesn't know its concrete
@@ -342,15 +376,19 @@ custom state bookkeeping the bases don't model:
 
 ## `Services/`
 
-- `OperationBuffer` — undo/redo `CircularBuffer<LevelEditorOperation>` pair with dirty-tracking
+- `OperationBuffer` — everything it drops now goes back to the pool rather than to the GC (an
+  evicted `OpGroup` holds N rented children, so one eviction can be a whole multi-object edit's
+  worth of instances). Undo/redo `CircularBuffer<LevelEditorOperation>` pair with dirty-tracking
   (`IsDirty` compares live undo depth against a `ResetDirty()` checkpoint, e.g. "since last save");
   pushing a new op after undoing clears the redo branch (`_dirtyBranchChanged` flags if that branch
   contained the save checkpoint).
 - `OperationPool` — reflects `ReflectionUtils.GetImplementations<LevelEditorOperation>()` once
   (static ctor) to build one `ObjectPool<T>` per concrete operation type; `Get<TOp>()`/`Get(Type)`
   both exist because some callers (timeline drag/drop) only have a `System.Type` at hand. Always
-  pair `Get` with either an `Execute` (pool releases it on `LevelEditor.Clear()`, when it eventually
-  ages out of the undo buffer) or an explicit `Release` if you decide not to execute it after all.
+  pair `Get` with either an `Execute` (pool releases it on `LevelEditor.Clear()`, or when it ages
+  out of the undo buffer) or an explicit `Release` if you decide not to execute it after all.
+  `Release` recurses into an `ICompositeOperation`'s children **first** — see that interface's own
+  entry in `Base/` for why the order is not negotiable.
 
 ## Testing
 
@@ -361,6 +399,16 @@ custom state bookkeeping the bases don't model:
   section).
 - `Tests/AudioTrackSpanFitTests.cs` — `OpLevelAudioTrackSpanFit.Fit`'s clip-seconds→level-frames
   math (Speed both ways, `OffsetTime`, round-up, the level-end cut, the degenerate one-frame cases).
+- `Tests/OpGroupTests.cs` — the composite's order guarantees (forward Redo, REVERSE Undo, nesting)
+  and that `Reset` clears the group without touching the children themselves, through minimal
+  journalling stand-in operations. Note the stand-in must stay constructible with no arguments:
+  `OperationPool`'s static constructor `Activator.CreateInstance`s every non-abstract
+  `LevelEditorOperation` in the AppDomain, this fixture's included.
+- `Tests/OperationPoolCompositeTests.cs` — that `Release` returns a group's children before
+  resetting it, and recurses through nesting; the collaborators are constructed with null innards,
+  since the pool only null-checks them.
+- `Tests/MixedValueTests.cs` — `TryGetCommon`/`AllEqual`/`Mask`, including the case the mask exists
+  for: a shared X beside a differing Y.
 - `Tests/CreateObjectOperationTests.cs` — `CreateObjectOperation`'s `FindFirstFreeLayer`, through a
   minimal `TestOp`/`TestScope` pair: an occupied layer under the same parent pushes the new object
   apart, two different parents can reuse the same *local* layer without colliding, and two different

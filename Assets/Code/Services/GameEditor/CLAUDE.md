@@ -194,19 +194,27 @@ empty keyframe collections are valid data, etc.) — this file only adds folder-
   (guards raw InputSystem shortcuts like Delete/Space from firing while a text field has focus).
 - **Tests/** — `Services.GameEditor.Tests.asmdef`, `Shared.Tests`-style EditMode tests for this
   assembly's non-Unity-touching types: `KeyIdTests`, `GizmosMathTests` (every
-  `WorldDeltaTo*` conversion against rotated/scaled parents, plus the snap helpers) and
-  `PanelLayoutMathTests` (the panel frame's share math, including the left-panel rescale). Per root
-  CLAUDE.md's Testing section, `Models`/`Utils` stay the highest-value target here — `AngleUnits`,
-  `KeyTrackModificationPaths` and `TimelineRulerMath` are the obvious next candidates.
+  `WorldDeltaTo*` conversion against rotated/scaled parents, plus the snap helpers),
+  `PanelLayoutMathTests` (the panel frame's share math, including the left-panel rescale),
+  `GroupBuilderTests` (the batch's degenerate counts - 0 executes nothing, 1 executes itself
+  unwrapped - plus scope pinning and the release-on-abandon path), `SelectionClickPolicyTests`,
+  `MultiSelectModeServiceTests` (transitions only: `KeybindingsService` resolves its InputActions at
+  field-init, so anything touching `AdditiveClick` or `Initialize` is out of reach in EditMode) and
+  `KeySelectionGroupingTests`. Per root CLAUDE.md's Testing section, `Models`/`Utils` stay the
+  highest-value target here — `AngleUnits`, `KeyTrackModificationPaths` and `TimelineRulerMath` are
+  the obvious next candidates.
 
 ## Central services (read these first when touching selection/editing flow)
 
 - `SelectionService` — the single source of truth for "which objects are selected"
   (`NativeHashSet<ObjectId>`), driven by raw-world-space clicks (`Process`, cycling through
   overlapping hits via `SelectionData`) or programmatically (`Select`/`Deselect`/`SelectAll`).
-  `OnAdd`/`OnRemove` (UniRx `Subject`s) are what every other selection-reactive piece
-  (`InspectorView`, `LevelTimelineView`, `FrameHierarchyView`, `InframeSelectionService`, ...)
-  subscribes to. `ReaffirmSelection()` re-emits `OnAdd` for the existing selection without changing
+  **Two event channels, and picking the wrong one is a real bug**: `OnAdd`/`OnRemove` (UniRx
+  `Subject`s) are the per-id VISUAL channel every highlight-driving piece (`LevelTimelineView`,
+  `FrameHierarchyView`, `InframeSelectionService`, ...) subscribes to, and they deliberately fire
+  again on every `ReaffirmSelection`; `OnChanged` fires ONCE per real mutation of the set - once for
+  the whole of `SelectAll`/`DeselectAll`, never from a reaffirm - and is what every multi-bind
+  inspector rebuilds off. `KeySelectionService`/`AudioSelectionService` carry the same pair. `ReaffirmSelection()` re-emits `OnAdd` for the existing selection without changing
   it — needed because some listeners drive visuals off literal UI Toolkit panel focus, which
   unrelated UI interactions can silently steal.
 - `KeySelectionService` — same shape as `SelectionService` but for individual keyframes (`KeyId`),
@@ -255,7 +263,30 @@ empty keyframe collections are valid data, etc.) — this file only adds folder-
   supported — `CanEnter` refuses to re-enter while already active rather than silently losing the
   outer context.
 - `AudioSelectionService` — `SelectionService`'s analog scoped to `AudioId`, drives
-  `AudioTimelineView`.
+  `AudioTimelineView` and the Audio inspector tab.
+- `MultiSelectModeService` — the multi-selection mode. **Ctrl is the only modifier**, everywhere:
+  entered by Ctrl-clicking or long-pressing a hierarchy row / timeline clip / **the viewport**, and
+  every click policy asks its `AdditiveClick` rather than reading an `InputAction` itself (see
+  `Utils/SelectionClickPolicy`, extracted for the same reason `ViewportPointerRoles` was). Shift is
+  deliberately not a second way in - UI Toolkit's `TreeView` already owns shift-click as RANGE
+  select, and a modifier meaning "toggle this one" in five places and "take everything between" in
+  a sixth is worse than one that means the same thing everywhere. The timelines used to read
+  `ShiftAction` directly for this and no longer hold a `KeybindingsService` field at all.
+  **Entering is part of every entry point, not just the touch one**: a modifier-click that only made
+  itself additive without entering the mode built a multi-selection the toolbar never learned about,
+  which was the one way the status button could disagree with what was actually selected.
+  **`IsActive` and `IsMultiSelectNow` are different questions and must not be conflated.** `IsActive`
+  is the mode itself; `IsMultiSelectNow` is whether it applies to the click happening *right now*,
+  which under `EditorSettings.MultiSelectRequiresCtrl` (default **on**) additionally needs Ctrl held
+  at that instant. Releasing Ctrl turns the second false **without leaving the mode or clearing
+  anything** - what was picked stays picked, only the next plain click replaces it. A mode entered
+  by long press is `sticky` and ignores that option outright: a finger has no key to hold, so gating
+  it there would leave touch entering a mode that never applies.
+  **It deliberately depends on nothing that can reach a selection service**: the chain runs
+  `MultiSelectModeService` → `EditorInputCameraView` → `SelectionService` → `PrefabModeService`, so
+  taking one here would close a VContainer cycle. The two rules that need selection state - leave
+  the mode when nothing is selected, leave it when Prefab Mode opens - are wired from `EditorView`,
+  which already holds every piece involved.
 - `LevelThemesService`, `LevelEffectsService`, `LevelPrefabsService` — same shape as
   `LevelResourcesService`/`LevelCollidersService` below (add/remove/rename a resource, routed through
   `OperationPool`/`LevelEditor.Execute`), plus `AddFromLibrary`/`ExportToLibrary` bridging to the
@@ -453,8 +484,26 @@ adding a generator means adding a class in the SDK and nothing at all here.
   StereoPan), and `Dictionary<KeyTrack, IInspectorEventKeyTrackView>` (25 entries — CameraPosition/
   Rotation/Zoom/Pivot/Shake, Marker, Checkpoint, ScreenLimit, Background, Theme, the 12
   `InspectorKey/Tracks/PostProcessing/*` tracks, and PlayerVisible/Control/Collision via the generic
-  `InspectorEventKeyBoolTrackView`) — 37 leaves total. `OnKeyAdd` branches three ways on
-  `key.IsEventKey`/`key.IsAudioKey`/else before picking a dictionary.
+  `InspectorEventKeyBoolTrackView`) — 37 leaves total. `Utils/KeySelectionGrouping.Split` is what
+  branches three ways on `key.IsEventKey`/`key.IsAudioKey`/else, once per rebind, into one bucket
+  per (domain, `KeyTrack`) — extracted so it is testable at all (`Tests/KeySelectionGroupingTests`).
+- **EVERY track the selection touches is bound and visible at once**, not one. A selection can hold
+  Position and Rotation keys, keys of several different objects, and object/audio/event keys
+  together; showing only the last-clicked key's track would hide most of what the author just
+  selected. Structurally this is `InspectorEffectView`'s "one foldout per group, all visible" shape.
+  Each track view binds a SET (`IReadOnlyList<ObjectKeyTarget>` / `AudioKeyTarget` / bare frames —
+  see `Tracks/KeyTrackTargets.cs`), and the owner travels WITH the frame because one selection can
+  span several owners, which a single "current object" field cannot express.
+- **The Ease picker is cross-track, so it does not execute — it fills a batch.**
+  `IInspectorKeyTrackView.AddSetEase(GroupBuilder, EaseType)` (and the audio/event twins) only ADD
+  to a builder `InspectorKeyView` owns, so a selection spanning Position and Rotation becomes ONE
+  undo step. This is the single place the operation layer's `GroupBuilder` reaches into a view
+  interface; it is deliberate, the alternative being a service owning the batch for one caller.
+  `CurrentEase` is `EaseType?` for the same reason every other multi-editable read is nullable —
+  null means the bound keyframes disagree, and the button dims rather than showing one of them.
+- **The frame field is disabled while several keys are selected.** `Frame` is unique per track
+  (`RuleCollectionUnique`), so typing one number for N keys would collapse them onto each other and
+  silently drop all but one. Moving several keys at once is the timeline drag's job.
 - **ThemeRef picking**: `Color3ValueView`/`Color4ValueView` and any `InspectorEventKeyXxxView`/track
   view that edits a themeable color take an injected `GameEditor.Composites.Values.IThemeRefPicker`.
   `EditorScope` registers the concrete implementation, `ThemeRefSelectorView`, via
@@ -467,9 +516,37 @@ adding a generator means adding a class in the SDK and nothing at all here.
 - **Bind/Unbind pattern**: any view that shows "whatever is currently selected" (`InspectorRectView`
   and siblings via `BaseInspectorObjectView<T>`, `InspectorEffectView`, `InspectorAudioView`,
   `InspectorKeyView`'s track leaves via `IInspectorKeyTrackView`/`IInspectorAudioKeyTrackView`/
-  `IInspectorEventKeyTrackView`) exposes `Bind(obj)`/`Unbind()`, guarded by an `IsBind` check, and is
-  driven by `SelectionService.OnAdd/OnRemove` or `KeySelectionService.OnAdd/OnRemove` from the
-  parent view — never by directly polling selection state.
+  `IInspectorEventKeyTrackView`) exposes `Bind(targets)`/`Unbind()`, guarded by an `IsBind` check,
+  and is driven from the parent view — never by directly polling selection state.
+- **Multi-editing: bind a SET, drive it off `OnChanged`, fan edits out through one undo step.**
+  Three rules make the difference between working and subtly wrong:
+  - **Subscribe `OnChanged`, never `OnAdd`/`OnRemove`.** `SelectionService.ReaffirmSelection`
+    re-emits `OnAdd` for the WHOLE selection after every operation, so a per-id bind path rebinds N
+    times per edit; `OnChanged` fires once per real mutation and never from a reaffirm. Every
+    rebind is additionally coalesced onto the next frame (`Root.schedule.Execute`), so the
+    `DeselectAll` + N × `Select` storm an Undo produces costs one rebind rather than N + 1.
+  - **Hold targets by id, re-resolve on read.** `OpLevelChangeObjectType` REPLACES the `RectObject`
+    instance, so a cached reference goes stale on an ordinary edit — see
+    `BaseInspectorObjectView.Objects`. It is also what lets a refresh survive an operation that
+    deleted part of what was bound (`AnyApplied` fires before the scheduled rebind).
+  - **The "already this value" check moves INSIDE the fan-out**, per target
+    (`EditorExtensions.ExecuteForEach`'s `Func<TOp,TTarget,bool>` overload). Checking only the
+    representative suppresses a legitimate "make them all 8" whenever the first one already was 8 —
+    the single most repeated bug shape across the ~60 call sites this touched.
+- **What a disagreement looks like is `MixedValueUI`'s call, not each view's.** `BaseField<T>`
+  descendants get UIElements' own `showMixedValue`; hand-drawn controls (colour wheel, alignment
+  grids, a `Button` standing in for a resource picker, a `Painter2D` preview) get the project's
+  `.mixed-value` class and, where they show text, the em dash. Per-component where the control has
+  components: `IMixedAware.SetMixed(ValueMixedMask)` marks X/Y/Z/W and the variant dropdown
+  independently, because three positions sharing X and differing in Y must read as the number
+  beside a dash, not as two dashes. Write the VALUE first and the flag second, and clear the flag
+  when the targets agree — a control left flagged shows a dash over a good value forever.
+- **The Effect tab fans out over distinct `EffectId`s, not over objects.**
+  `OpLevelObjectEffectXxx` is keyed by `EffectId` and already reaches every `EffectObject` pointing
+  at it, so five selected objects sharing one preset is ONE operation. Only
+  `OpLevelObjectEffectId` (which preset an object points at) is per-object. Two different presets
+  disagree about all of their fields at once, so the marker there is one class on the tab's own
+  root rather than a per-field dash.
 - **Contextual pickers** (`Inspector/Contextual/*`) all share one shape: `Open(current, Action<T>
   onPicked)` populates a grid/list and shows the view; `Pick(value)` hides first, then invokes the
   callback once; Cancel/Close just hide with no callback. Copy this shape for any new picker.
@@ -501,6 +578,14 @@ adding a generator means adding a class in the SDK and nothing at all here.
   `KeyTrackModificationPaths`), and revert through `OpLevelObjectRemoveModifications`/
   `ClearModifications`. Overrides are *created* only as a side effect of a normal field edit, by the
   operation's own `ModificationPath` — never by UI code writing `placement.Modifications` directly.
+- **The `multi-select-status` toolbar button is enabled by the SELECTION, not by the mode.** Its
+  action is "drop everything selected", so it is available exactly when there is something to drop,
+  and it doubles as the live status line: `Nothing selected` / `Select (N)` / `Multi select (N)`,
+  `:checked` only while `IsMultiSelectNow`. The label answers what the next plain click will do,
+  which under `MultiSelectRequiresCtrl` changes with Ctrl rather than with the mode - so it
+  is polled from `EditorView.Tick` as well as pushed from the selection/mode events, and rewritten
+  only when the answer actually changed (a per-frame text write is UI Toolkit layout plus text
+  shaping - the same cost the timeline drawers guard against).
 - **Everything showing the playhead binds two ways, and only the user's direction may notify.** A
   frame number is a *snapped* time, so writing one back into `PlayData.timeLevel` throws away
   whatever the clock had accumulated past that frame's start. Do that on a timer and the master clock

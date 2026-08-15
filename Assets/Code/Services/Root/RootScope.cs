@@ -94,7 +94,7 @@ namespace BH.Services.Root
 
             // Before ScopeManager on purpose: the first screen is created from its Boot(), and the panel
             // it builds must already have a target texture to render into (see OverlayUIPanelService).
-            // builder.Register<OverlayUIPanelService>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
+            builder.Register<OverlayUIPanelService>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
             
             builder.Register<ScopeManager>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
             builder.Register<CameraColorService>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();

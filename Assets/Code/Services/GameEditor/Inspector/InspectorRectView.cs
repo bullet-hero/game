@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Threading;
 using BH.Core.Services;
 using BH.Core.Utils;
@@ -148,33 +149,67 @@ namespace BH.Services.GameEditor.Inspector
 
         private void RefreshFields()
         {
-            _briefInfo.text = $"id={Object.ObjectId.value} · pid={Object.ParentObjectId.value}";
+            // The bound objects can be gone by the time this runs: LevelEditor fires AnyApplied
+            // synchronously, and InspectorView's rebind is scheduled for the next frame, so a delete
+            // lands here first. Objects re-resolves by id, so "gone" reads as an empty set.
+            var objects = Objects;
+            if (objects.Count == 0) return;
+
+            _briefInfo.text = objects.Count > 1
+                ? $"{objects.Count} objects selected"
+                : $"id={Object.ObjectId.value} · pid={Object.ParentObjectId.value}";
+
             RefreshActive();
-            _parent.text = GetParentText();
-            _selectParent.SetEnabled(TryResolveSelectableParentId(out _) || IsUnparentedInPrefabMode());
+
+            var parentAgrees = MixedValue.AllEqual(objects, o => o.ParentObjectId);
+            MixedValueUI.Write(_parent, !parentAgrees, GetParentText());
             _parent.SetEnabled(true);
             _delete.SetEnabled(true);
+
+            // Both of these lead somewhere singular - one parent to select, one template to open -
+            // so a multi-selection has no answer for them.
+            _selectParent.SetEnabled(!IsMulti && (TryResolveSelectableParentId(out _) || IsUnparentedInPrefabMode()));
 
             // A PrefabObject placement can't be swapped to/from another type via this generic
             // dropdown (it needs a PrefabId at creation, and carries a materialized subtree - see
             // OpLevelChangeObjectType's own guard) - shown, but disabled, rather than hidden, so its
-            // type is still visible at a glance.
-            var isPrefabObject = Object.GetModelType() == ObjectType.PrefabObject;
-            _objectType.SetEnabled(!isPrefabObject);
-            _objectType.SetValueWithoutNotify(_objectType.choices[(int)Object.GetModelType()]);
-            _objectName.SetValueWithoutNotify(Object.Name);
-            _span.Bind(Object.Span, _spanContext.GetParentSpan(Object), Object.ObjectId.value);
-            _layer.SetValueWithoutNotify(Object.Layer);
-            _globalLayer.SetValueWithoutNotify(LayerMath.GetGlobalLayer(Object, GameData.ActiveObjectScope));
+            // type is still visible at a glance. With several selected, one placement among them is
+            // enough to disable it: the operation refuses that object either way.
+            var anyPrefabObject = false;
+            for (var i = 0; i < objects.Count; i++)
+                if (objects[i].GetModelType() == ObjectType.PrefabObject) anyPrefabObject = true;
 
-            _nameOverride.Refresh(Object.ObjectId);
-            _activeOverride.Refresh(Object.ObjectId);
-            _parentOverride.Refresh(Object.ObjectId);
-            _spanOverride.Refresh(Object.ObjectId);
-            _layerOverride.Refresh(Object.ObjectId);
+            var typeAgrees = MixedValue.TryGetCommon(objects, o => o.GetModelType(), out var commonType);
+            _objectType.SetEnabled(!anyPrefabObject);
+            _objectType.SetValueWithoutNotify(_objectType.choices[(int)commonType]);
+            MixedValueUI.Set(_objectType, !typeAgrees);
+
+            MixedValueUI.Write(_objectName, !MixedValue.AllEqual(objects, o => o.Name), Object.Name);
+
+            _span.Bind(Object.Span, _spanContext.GetParentSpan(Object), Object.ObjectId.value);
+            _span.SetMixed(SpanMixedMask(objects),
+                !MixedValue.AllEqual(objects, o => o.Span.IsAnchoredStart),
+                !MixedValue.AllEqual(objects, o => o.Span.IsAnchoredEnd));
+
+            MixedValueUI.Write(_layer, !MixedValue.AllEqual(objects, o => o.Layer), Object.Layer);
+            MixedValueUI.Write(_globalLayer,
+                !MixedValue.AllEqual(objects, o => LayerMath.GetGlobalLayer(o, GameData.ActiveObjectScope)),
+                LayerMath.GetGlobalLayer(Object, GameData.ActiveObjectScope));
+
+            _nameOverride.Refresh(ObjectIds);
+            _activeOverride.Refresh(ObjectIds);
+            _parentOverride.Refresh(ObjectIds);
+            _spanOverride.Refresh(ObjectIds);
+            _layerOverride.Refresh(ObjectIds);
 
             RefreshOpenParentPrefab();
         }
+
+        private static ValueMixedMask SpanMixedMask(IReadOnlyList<RectObject> objects)
+            => MixedValue.Mask(objects,
+                o => o.Span.StartFrame,
+                o => o.Span.EndFrame,
+                o => o.Span.FrameDuration);
 
         // Shown whenever there's a template this object leads into: either it's itself a placed
         // PrefabObject (same target template "Edit Prefab" in InspectorPrefabView's own leaf would
@@ -185,7 +220,8 @@ namespace BH.Services.GameEditor.Inspector
         // instead of first having to locate/select the placement itself.
         private void RefreshOpenParentPrefab()
         {
-            var found = TryGetRelevantPlacement(out var placement);
+            // Leads somewhere singular - one template to open - so a multi-selection has no answer.
+            var found = TryGetRelevantPlacement(out var placement) && !IsMulti;
 
             _openParentPrefab.style.display = found ? DisplayStyle.Flex : DisplayStyle.None;
             if (found) _openParentPrefab.SetEnabled(_prefabModeService.CanEnter(placement));
@@ -202,33 +238,39 @@ namespace BH.Services.GameEditor.Inspector
                 && PrefabMaterializer.TryFindOwningPlacement(GameData.ActiveObjectScope, Object.ObjectId, out placement);
         }
 
+        // Every handler below skips PER TARGET rather than returning early on the representative:
+        // "they are all already 8" is the only case worth skipping, and checking only the first
+        // object would suppress a legitimate "make them all 8" whenever the first one already was.
         private void OnActiveChanged(ChangeEvent<bool> evt)
         {
-            if (evt.newValue == Object.Active) return;
-
-            var operation = OperationPool.Get<OpLevelObjectActive>();
-            operation.Init(Object.ObjectId, evt.newValue);
-            Editor.Execute(operation, GameData);
+            var value = evt.newValue;
+            ExecuteForAll<OpLevelObjectActive>((operation, obj) =>
+            {
+                if (obj.Active == value) return false;
+                operation.Init(obj.ObjectId, value);
+                return true;
+            });
         }
         private void OnObjectTypeChanged(ChangeEvent<string> evt)
         {
-            // Defensive - the dropdown is disabled while bound to a PrefabObject (see RefreshFields)
-            // so this shouldn't normally fire, but never build an OpLevelChangeObjectType targeting
-            // PrefabObject either way (it doesn't support that type in either direction).
-            if (Object.GetModelType() == ObjectType.PrefabObject) return;
-
             var targetType = (ObjectType)_objectType.index;
             if (targetType == ObjectType.PrefabObject) return;
-            if (targetType == Object.GetModelType()) return;
 
-            var objectId = Object.ObjectId;
+            ExecuteForAll<OpLevelChangeObjectType>((operation, obj) =>
+            {
+                // Never build an OpLevelChangeObjectType targeting a PrefabObject - that type is
+                // unsupported in either direction. The dropdown is already disabled when the
+                // selection holds one; this is the defensive half.
+                var current = obj.GetModelType();
+                if (current == ObjectType.PrefabObject || current == targetType) return false;
 
-            var operation = OperationPool.Get<OpLevelChangeObjectType>();
-            operation.Init(objectId, targetType);
-            Editor.Execute(operation, GameData);
+                operation.Init(obj.ObjectId, targetType);
+                return true;
+            });
 
-            _selection.Deselect(objectId);
-            _selection.Select(objectId);
+            // The objects are REPLACED by the change, so every view bound to them has to rebind -
+            // re-asserting the same ids is what drives that (see SelectionService.ReaffirmSelection).
+            _selection.ReaffirmSelection();
         }
         private void OnParentClicked(ClickEvent evt)
         {
@@ -284,11 +326,14 @@ namespace BH.Services.GameEditor.Inspector
         }
         private void OnParentPicked(ObjectId newParentId)
         {
-            if (newParentId == Object.ParentObjectId) return;
-
-            var operation = OperationPool.Get<OpLevelObjectParent>();
-            operation.Init(Object.ObjectId, newParentId);
-            Editor.Execute(operation, GameData);
+            ExecuteForAll<OpLevelObjectParent>((operation, obj) =>
+            {
+                // Reparenting an object onto itself is the one no-op a multi-selection can actually
+                // produce, by picking a parent that is itself part of the selection.
+                if (obj.ObjectId == newParentId || obj.ParentObjectId == newParentId) return false;
+                operation.Init(obj.ObjectId, newParentId);
+                return true;
+            });
         }
         private string GetParentText()
         {
@@ -303,39 +348,59 @@ namespace BH.Services.GameEditor.Inspector
         }
         private void OnDeleteClicked(ClickEvent evt)
         {
-            var objectId = Object.ObjectId;
+            // Deselect BEFORE executing, same ordering and same reason as DeleteSelectionService:
+            // AnyApplied fires synchronously and SelectionService.ReaffirmSelection re-emits OnAdd
+            // for whatever is still selected, which would be objects the delete just removed.
+            var targets = new List<RectObject>(Objects);
+            var ids = new List<ObjectId>(ObjectIds);
+            foreach (var id in ids) _selection.Deselect(id);
 
-            var operation = OperationPool.Get<OpLevelDeleteObject>();
-            operation.Init(objectId);
-            Editor.Execute(operation, GameData);
-
-            _selection.Deselect(objectId);
+            Editor.ExecuteForEach<OpLevelDeleteObject, RectObject>(OperationPool, GameData, targets,
+                (operation, obj) => operation.Init(obj.ObjectId));
         }
 
         private UniTask OnNameChanged(ChangeEvent<string> evt, CancellationToken token)
         {
-            var operation = OperationPool.Get<OpLevelObjectName>();
-            operation.Init(Object.ObjectId, _objectName.value);
-            Editor.Execute(operation, GameData);
+            var value = _objectName.value;
+            ExecuteForAll<OpLevelObjectName>((operation, obj) =>
+            {
+                if (obj.Name == value) return false;
+                operation.Init(obj.ObjectId, value);
+                return true;
+            });
             return UniTask.CompletedTask;
         }
         // No clamping here: FrameSpan cannot represent an illegal lifetime in the first place,
         // and OpLevelObjectSpan fits the result into the parent object. Going past the level's
         // own end stays deliberately allowed for a root object.
+        // Absolute, not relative: the field the author typed is what every target gets. Shifting a
+        // whole selection by a delta is the timeline drag's job (OpLevelObjectMove), and folding the
+        // two into one control would make the same number mean two different things.
         private void OnSpanChanged(FrameSpan span)
         {
-            var operation = OperationPool.Get<OpLevelObjectSpan>();
-            operation.Init(Object.ObjectId, span);
-            Editor.Execute(operation, GameData);
+            ExecuteForAll<OpLevelObjectSpan>((operation, obj) =>
+            {
+                if (obj.Span.Equals(span)) return false;
+                operation.Init(obj.ObjectId, span);
+                return true;
+            });
         }
         private UniTask OnLayerChanged(ChangeEvent<int> evt, CancellationToken token)
         {
-            var operation = OperationPool.Get<OpLevelObjectLayer>();
-            operation.Init(Object.ObjectId, ValueFieldClamp.Apply(_layer, LayerRange, "Object.Layer"));
-            Editor.Execute(operation, GameData);
+            var value = ValueFieldClamp.Apply(_layer, LayerRange, "Object.Layer");
+            ExecuteForAll<OpLevelObjectLayer>((operation, obj) =>
+            {
+                if (obj.Layer == value) return false;
+                operation.Init(obj.ObjectId, value);
+                return true;
+            });
             return UniTask.CompletedTask;
         }
 
-        private void RefreshActive() => _active.SetValueWithoutNotify(Object.Active);
+        private void RefreshActive()
+        {
+            var agrees = MixedValue.TryGetCommon(Objects, o => o.Active, out var common);
+            MixedValueUI.Write(_active, !agrees, common);
+        }
     }
 }

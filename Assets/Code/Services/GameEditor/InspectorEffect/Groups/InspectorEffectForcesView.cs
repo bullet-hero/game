@@ -45,7 +45,11 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
         private readonly Vector3ValueView _orbitalCenterOffset;
         private readonly FloatValueView _velocitySpeed;
 
+        // The representative preset - what every READ shows. _effectIds is what edits fan out
+        // over; the two agree whenever the selection holds a single preset, which is the
+        // common case since one preset is usually shared by the whole group of objects using it.
         private EffectId _effectId = EffectId.Null;
+        private readonly List<EffectId> _effectIds = new();
         private EffectData _draft;
         public bool IsBind { get; private set; }
 
@@ -95,21 +99,32 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
             return view;
         }
 
+        // One operation per DISTINCT EffectId, as a single undo step. The targets are presets, not
+        // objects: OpLevelObjectEffectXxx is keyed by EffectId and already reaches every
+        // EffectObject pointing at it, so five selected objects sharing one preset must produce ONE
+        // operation rather than five identical writes.
+        //
+        // Draft mode is unchanged and deliberately single-target: the resource editor edits one copy
+        // before Save, and there is no selection behind it at all.
         private void Execute<TValue>(Type operationType, TValue value)
         {
             if (!IsBind) return;
-            var operation = (EditEffectResourceOperation<TValue>)_operationPool.Get(operationType);
-            operation.Init(_effectId, value);
 
             if (_draft != null)
             {
+                var operation = (EditEffectResourceOperation<TValue>)_operationPool.Get(operationType);
+                operation.Init(_effectId, value);
                 operation.ApplyTo(_draft);
                 _operationPool.Release(operation);
+                return;
             }
-            else
-            {
-                _editor.Execute(operation, _gameData);
-            }
+
+            // Rented by Type, not by generic parameter: OperationPool keys its pools on the CONCRETE
+            // type, and LevelEditorOperation itself has none - asking for one would throw at runtime.
+            using var group = _editor.BeginGroup(_operationPool, _gameData);
+            for (var i = 0; i < _effectIds.Count; i++)
+                ((EditEffectResourceOperation<TValue>)group.Add(operationType)).Init(_effectIds[i], value);
+            group.Commit();
         }
 
         private bool TryGetEffectData(out EffectData effectData)
@@ -123,9 +138,11 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
             return _gameData.ValidLevel && _gameData.Level.Resources.Effects.TryGetValue(_effectId, out effectData);
         }
 
-        public void Bind(EffectId effectId, EffectData draft = null)
+        public void Bind(IReadOnlyList<EffectId> effectIds, EffectData draft = null)
         {
-            _effectId = effectId;
+            _effectIds.Clear();
+            if (effectIds != null) _effectIds.AddRange(effectIds);
+            _effectId = _effectIds.Count > 0 ? _effectIds[0] : EffectId.Null;
             _draft = draft;
             IsBind = true;
             _foldout.style.display = DisplayStyle.Flex;
@@ -158,6 +175,7 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
             if (!IsBind) return;
             IsBind = false;
             _effectId = EffectId.Null;
+            _effectIds.Clear();
             _draft = null;
             _foldout.style.display = DisplayStyle.None;
             _startGravityMin.Unbind();
