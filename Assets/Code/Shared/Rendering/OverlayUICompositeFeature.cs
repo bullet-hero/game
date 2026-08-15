@@ -50,116 +50,115 @@ namespace BH.Shared.Rendering
     /// the camera target after everything else, post-processing included. See the note above for why the
     /// UI is rendered into a texture rather than as a screen-space overlay.
     /// </summary>
-}
-
-public class OverlayUICompositeFeature : ScriptableRendererFeature
-{
-    public static RenderTexture Current { get; set; }
+    public class OverlayUICompositeFeature : ScriptableRendererFeature
+    {
+        public static RenderTexture Current { get; set; }
         
-    public enum FlipMode
-    {
-        /// <summary> Follow <c>SystemInfo.graphicsUVStartsAtTop</c>: flip on D3D, not on GLES/Metal. </summary>
-        Auto,
-        /// <summary> Always flip vertically. </summary>
-        Always,
-        /// <summary> Never flip. </summary>
-        Never,
-    }
-
-    [SerializeField] private Shader _compositeShader;
-        
-    [SerializeField] private bool _premultipliedAlpha = true;
-        
-    [SerializeField] private FlipMode _flip = FlipMode.Auto;
-
-    private Material _material;
-    private CompositePass _pass;
-
-    public override void Create()
-    {
-        _pass = new CompositePass();
-        _material = _compositeShader == null ? null : CoreUtils.CreateEngineMaterial(_compositeShader);
-    }
-
-    public override void AddRenderPasses(ScriptableRenderer renderer, ref RenderingData renderingData)
-    {
-        if (_material == null || Current == null) return;
-
-        _pass.Setup(_material, Current, _premultipliedAlpha ? 0 : 1, ResolveFlip());
-        renderer.EnqueuePass(_pass);
-    }
-
-    protected override void Dispose(bool disposing)
-    {
-        CoreUtils.Destroy(_material);
-        _material = null;
-        base.Dispose(disposing);
-    }
-
-    private bool ResolveFlip() => _flip switch
-    {
-        FlipMode.Always => true,
-        FlipMode.Never => false,
-        _ => SystemInfo.graphicsUVStartsAtTop,
-    };
-        
-    private class CompositePass : ScriptableRenderPass
-    {
-        private class PassData
+        public enum FlipMode
         {
-            internal Material Material;
-            internal RenderTexture Source;
-            internal int ShaderPass;
-            internal Vector4 ScaleBias;
+            /// <summary> Follow <c>SystemInfo.graphicsUVStartsAtTop</c>: flip on D3D, not on GLES/Metal. </summary>
+            Auto,
+            /// <summary> Always flip vertically. </summary>
+            Always,
+            /// <summary> Never flip. </summary>
+            Never,
         }
+
+        [SerializeField] private Shader _compositeShader;
+        
+        [SerializeField] private bool _premultipliedAlpha = true;
+        
+        [SerializeField] private FlipMode _flip = FlipMode.Auto;
 
         private Material _material;
-        private RenderTexture _source;
-        private int _shaderPass;
-        private Vector4 _scaleBias;
+        private CompositePass _pass;
 
-        public CompositePass()
+        public override void Create()
         {
-            renderPassEvent = RenderPassEvent.AfterRendering;
-            profilingSampler = new ProfilingSampler("Composite Overlay UI");
+            _pass = new CompositePass();
+            _material = _compositeShader == null ? null : CoreUtils.CreateEngineMaterial(_compositeShader);
         }
 
-        // The flip rides in the blit's scale-bias rather than in the shader: `Blitter` already
-        // multiplies the sampled coordinate by it, so a negative Y scale with a matching bias of 1
-        // is the whole of it, and the shader stays free of orientation logic.
-        public void Setup(Material material, RenderTexture source, int shaderPass, bool flip)
+        public override void AddRenderPasses(ScriptableRenderer renderer, ref RenderingData renderingData)
         {
-            _material = material;
-            _source = source;
-            _shaderPass = shaderPass;
-            _scaleBias = flip ? new Vector4(1f, -1f, 0f, 1f) : new Vector4(1f, 1f, 0f, 0f);
+            if (_material == null || Current == null) return;
+
+            _pass.Setup(_material, Current, _premultipliedAlpha ? 0 : 1, ResolveFlip());
+            renderer.EnqueuePass(_pass);
         }
 
-        public override void RecordRenderGraph(RenderGraph renderGraph, ContextContainer frameData)
+        protected override void Dispose(bool disposing)
         {
-            if (_material == null || _source == null) return;
+            CoreUtils.Destroy(_material);
+            _material = null;
+            base.Dispose(disposing);
+        }
 
-            var cameraData = frameData.Get<UniversalCameraData>();
-            if (!cameraData.resolveFinalTarget) return;
+        private bool ResolveFlip() => _flip switch
+        {
+            FlipMode.Always => true,
+            FlipMode.Never => false,
+            _ => SystemInfo.graphicsUVStartsAtTop,
+        };
+        
+        private class CompositePass : ScriptableRenderPass
+        {
+            private class PassData
+            {
+                internal Material Material;
+                internal RenderTexture Source;
+                internal int ShaderPass;
+                internal Vector4 ScaleBias;
+            }
 
-            var resourceData = frameData.Get<UniversalResourceData>();
-            var target = resourceData.activeColorTexture;
-            if (!target.IsValid()) return;
+            private Material _material;
+            private RenderTexture _source;
+            private int _shaderPass;
+            private Vector4 _scaleBias;
 
-            using var builder = renderGraph.AddRasterRenderPass<PassData>(
-                "Composite Overlay UI", out var passData, profilingSampler);
+            public CompositePass()
+            {
+                renderPassEvent = RenderPassEvent.AfterRendering;
+                profilingSampler = new ProfilingSampler("Composite Overlay UI");
+            }
 
-            passData.Material = _material;
-            passData.Source = _source;
-            passData.ShaderPass = _shaderPass;
-            passData.ScaleBias = _scaleBias;
+            // The flip rides in the blit's scale-bias rather than in the shader: `Blitter` already
+            // multiplies the sampled coordinate by it, so a negative Y scale with a matching bias of 1
+            // is the whole of it, and the shader stays free of orientation logic.
+            public void Setup(Material material, RenderTexture source, int shaderPass, bool flip)
+            {
+                _material = material;
+                _source = source;
+                _shaderPass = shaderPass;
+                _scaleBias = flip ? new Vector4(1f, -1f, 0f, 1f) : new Vector4(1f, 1f, 0f, 0f);
+            }
 
-            // ReadWrite, never Write: the finished frame is already in there and the UI blends over it.
-            builder.SetRenderAttachment(target, 0, AccessFlags.ReadWrite);
-            builder.AllowPassCulling(false);
-            builder.SetRenderFunc(static (PassData data, RasterGraphContext context)
-                => Blitter.BlitTexture(context.cmd, data.Source, data.ScaleBias,
-                    data.Material, data.ShaderPass));
+            public override void RecordRenderGraph(RenderGraph renderGraph, ContextContainer frameData)
+            {
+                if (_material == null || _source == null) return;
+
+                var cameraData = frameData.Get<UniversalCameraData>();
+                if (!cameraData.resolveFinalTarget) return;
+
+                var resourceData = frameData.Get<UniversalResourceData>();
+                var target = resourceData.activeColorTexture;
+                if (!target.IsValid()) return;
+
+                using var builder = renderGraph.AddRasterRenderPass<PassData>(
+                    "Composite Overlay UI", out var passData, profilingSampler);
+
+                passData.Material = _material;
+                passData.Source = _source;
+                passData.ShaderPass = _shaderPass;
+                passData.ScaleBias = _scaleBias;
+
+                // ReadWrite, never Write: the finished frame is already in there and the UI blends over it.
+                builder.SetRenderAttachment(target, 0, AccessFlags.ReadWrite);
+                builder.AllowPassCulling(false);
+                builder.SetRenderFunc(static (PassData data, RasterGraphContext context)
+                    => Blitter.BlitTexture(context.cmd, data.Source, data.ScaleBias,
+                        data.Material, data.ShaderPass));
+            }
         }
     }
 }
