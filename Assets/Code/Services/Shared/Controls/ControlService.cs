@@ -223,6 +223,19 @@ namespace BH.Services.Shared.Controls
             return settings?.GetDevice(device.Value).GeneralMode;
         }
 
+        // Narrower than ResetSession on purpose: re-zeroing a tilt is something a player asks for
+        // mid-session, and routing it through the session reset would also drop the leading device and
+        // the cursor - the phone would recalibrate and the avatar would jump at the same time.
+
+        /// <summary> Re-zeroes the gyro's neutral orientation to however the device is being held right
+        /// now. Does nothing when there is no gyro to calibrate. </summary>
+        public void RecalibrateGyro()
+        {
+            if (_drivers.TryGetValue(ControlDevice.DeviceGyro, out var driver)
+                && driver is DeviceGyroDriver gyro)
+                gyro.Recalibrate();
+        }
+
         /// <summary> Drops per-session state: recency, the cursor, and every driver's own. Called on
         /// level start and whenever the control settings change. </summary>
         public void ResetSession()

@@ -137,6 +137,25 @@ namespace BH.Core.Tests
             }
         }
 
+        // The preview player owns the editor viewport's touches while it exists, so this answer is
+        // "does a finger or a pointer edit on this platform" rather than a cosmetic preference.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void DefaultPlayerActive_OffOnMobileOnly()
+        {
+            Assert.IsFalse(InputPlatformRules.GetDefaultPlayerActive(PlatformKind.Mobile));
+
+            foreach (var kind in AllPlatforms)
+            {
+                if (kind == PlatformKind.Mobile) continue;
+
+                Assert.IsTrue(InputPlatformRules.GetDefaultPlayerActive(kind),
+                    $"{kind} hides the preview player by default, which only a touch platform should");
+            }
+        }
+
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]

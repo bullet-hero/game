@@ -3,6 +3,7 @@ using BH.GameEditor.Operations;
 using BH.GameEditor.Operations.Audio;
 using BH.GameEditor.Services;
 using BH.GamePlayer;
+using BH.SDK.Models.Enums.Controls;
 using BH.SDK.Models.Primitives;
 using BH.SDK.Rules;
 using BH.Services.GameEditor.Inspector;
@@ -21,6 +22,7 @@ using BH.Services.Root.Models;
 using BH.Services.Root.Services;
 using BH.Services.Root.Views;
 using BH.Services.Shared;
+using BH.Services.Shared.Controls;
 using BH.Services.Shared.UI;
 using BH.Shared.Extensions;
 using BH.Shared.Utils;
@@ -54,6 +56,7 @@ namespace BH.Services.GameEditor.Views
         private readonly EditorPostProcessingService _editorPostProcessing;
         private readonly EditorPanelsService _panels;
         private readonly PrefabModeService _prefabModeService;
+        private readonly ControlService _controls;
 
         private readonly Button _settingsLevel;
         private readonly Button _settingsEditor;
@@ -70,6 +73,9 @@ namespace BH.Services.GameEditor.Views
         private readonly Button _search;
         private readonly Button _playerActive;
         private readonly Button _postProcessingActive;
+        private readonly Button _gyroRecalibrate;
+
+        private readonly VisualElement _playerInputIndicator;
 
         private readonly Button _addShape;
         private readonly Button _addEffect;
@@ -134,8 +140,9 @@ namespace BH.Services.GameEditor.Views
             LevelPlayer player, OperationBuffer operationBuffer, OperationPool operationPool,
             EditorSettings editorSettings, EditorAudioMuteService audioMute, EditorAvatarService editorAvatar,
             EditorPostProcessingService editorPostProcessing, EditorPanelsService panels,
-            PrefabModeService prefabModeService, VisualElement root) : base(root)
+            PrefabModeService prefabModeService, ControlService controls, VisualElement root) : base(root)
         {
+            _controls = controls;
             _gameData = gameData;
             _playerService = playerService;
             _playData = playData;
@@ -172,6 +179,9 @@ namespace BH.Services.GameEditor.Views
             _search = root.Q<Button>("search");
             _playerActive = root.Q<Button>("editor-player-active");
             _postProcessingActive = root.Q<Button>("editor-postprocessing-active");
+            _gyroRecalibrate = root.Q<Button>("gyro-recalibrate");
+
+            _playerInputIndicator = root.Q<VisualElement>("player-input-indicator");
 
             _addShape = root.Q<Button>("add-shape");
             _addEffect = root.Q<Button>("add-effect");
@@ -294,8 +304,21 @@ namespace BH.Services.GameEditor.Views
             _muteButton.Register().AddTo(_disposables);
             _muteButton.Value.Value = _audioMute.Muted;
             _muteButton.Value.Subscribe(_audioMute.SetMuted).AddTo(_disposables);
-            _playerActive.SetCheckedPseudoState(EditorAvatarService.ActiveDefault);
+            _playerActive.SetCheckedPseudoState(_editorAvatar.ActiveDefault);
             _playerActive.SubscribeCallback<ClickEvent>(OnPlayerActiveClicked).AddTo(_disposables);
+            _editorAvatar.TouchOwnershipChanged.Subscribe(RefreshPlayerInputIndicator).AddTo(_disposables);
+
+            // Seeded from the live answer rather than from false: VContainer does not order this view
+            // against EditorAvatarService, so the avatar may already exist by the time this runs and
+            // its one notification is already spent.
+            RefreshPlayerInputIndicator(_editorAvatar.HasAvatar);
+
+            // Hidden rather than disabled where there is no sensor: a disabled button still says the
+            // feature exists, and on a desktop it never will.
+            _gyroRecalibrate.style.display = _controls.IsPresent(ControlDevice.DeviceGyro)
+                ? DisplayStyle.Flex
+                : DisplayStyle.None;
+            _gyroRecalibrate.SubscribeCallback<ClickEvent>(OnGyroRecalibrateClicked).AddTo(_disposables);
             _postProcessingActive.SetCheckedPseudoState(_editorPostProcessing.Active);
             _postProcessingActive.SubscribeCallback<ClickEvent>(OnPostProcessingActiveClicked).AddTo(_disposables);
             _minimizePanels.SubscribeCallback<ClickEvent>(OnMinimizePanelsClicked).AddTo(_disposables);
@@ -432,6 +455,19 @@ namespace BH.Services.GameEditor.Views
             var active = !_editorAvatar.Active;
             _editorAvatar.SetActive(active);
             _playerActive.SetCheckedPseudoState(active);
+        }
+
+        private void OnGyroRecalibrateClicked(ClickEvent evt) => _controls.RecalibrateGyro();
+
+        // Shown only where a finger is what was taken: the rule itself is platform-independent (see
+        // ViewportPointerRoles), but on a machine with no touchscreen the viewport loses nothing and
+        // the notice would be a lie. The touch check is asked per change rather than cached, since a
+        // phone with a keyboard attached - or a tablet in a dock - gains and loses one at runtime.
+        private void RefreshPlayerInputIndicator(bool avatarOwnsTouch)
+        {
+            var show = avatarOwnsTouch && _controls.IsPresent(ControlDevice.Touchscreen);
+
+            _playerInputIndicator.style.display = show ? DisplayStyle.Flex : DisplayStyle.None;
         }
 
         // Style-only toggle (no icon swap), same shape as OnPlayerActiveClicked.

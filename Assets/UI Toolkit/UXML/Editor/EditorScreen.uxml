@@ -41,6 +41,9 @@
                             </ui:VisualElement>
                         </ui:VisualElement>
                         <ui:VisualElement name="input-panel" picking-mode="Ignore" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0;">
+                            <ui:VisualElement name="player-input-indicator" picking-mode="Ignore" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: none; border-left-width: 3px; border-right-width: 3px; border-top-width: 3px; border-bottom-width: 3px; border-left-color: rgba(255, 214, 64, 0.75); border-right-color: rgba(255, 214, 64, 0.75); border-top-color: rgba(255, 214, 64, 0.75); border-bottom-color: rgba(255, 214, 64, 0.75); justify-content: center; align-items: center;">
+                                <ui:Label text="Player controls the viewport" name="player-input-indicator-label" picking-mode="Ignore" class="text1" style="position: absolute; top: 12px; font-size: 22px; padding-top: 4px; padding-right: 12px; padding-bottom: 4px; padding-left: 12px; background-color: rgba(26, 26, 26, 0.75); color: rgb(255, 214, 64);"/>
+                            </ui:VisualElement>
                             <ui:VisualElement name="bottom-input-panel" style="position: absolute; bottom: 0; align-self: center; flex-direction: column-reverse; left: 0; right: 0; top: auto;">
                                 <ui:VisualElement name="timeline-panel" style="align-self: center; flex-direction: row-reverse; height: 60px; background-color: rgb(26, 26, 26); width: 100%;">
                                     <ui:Button text="" name="bottom-panel-open" class="btn1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Up.psd?fileID=2800000&amp;guid=d8079c22f35f7204a97af219dc95610e&amp;type=3#Up&quot;); width: 50px; height: 50px; align-self: center;"/>
@@ -78,6 +81,7 @@
                                         <ui:Button name="editor-mute" class="btn-icon1" style="height: 50px; width: 50px; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Sound.psd?fileID=2800000&amp;guid=14556eed78a935746b7ff55001a2be1b&amp;type=3#Sound&quot;);"/>
                                         <ui:Button name="editor-postprocessing-active" class="btn-icon1" style="height: 50px; width: 50px; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/PostProcessing.psd?fileID=2800000&amp;guid=65802d473814aeb4c878222d3acc3be0&amp;type=3#PostProcessing&quot;);"/>
                                         <ui:Button name="editor-player-active" class="btn-icon1" style="height: 50px; width: 50px; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/ObjectPlayer.psd?fileID=2800000&amp;guid=7d8b19274e134654f876eda18390f2a1&amp;type=3#ObjectPlayer&quot;);"/>
+                                        <ui:Button name="gyro-recalibrate" tooltip="Recalibrate tilt" class="btn-icon1" style="height: 50px; width: 50px; display: none; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/GyroCalibrate.png?fileID=2800000&amp;guid=f2a7c1d94b8e3f04a91d65c7e08b3a2d&amp;type=3#GyroCalibrate&quot;);"/>
                                     </ui:VisualElement>
                                 </ui:VisualElement>
                                 <ui:VisualElement name="" style="flex-grow: 1; flex-direction: row;">

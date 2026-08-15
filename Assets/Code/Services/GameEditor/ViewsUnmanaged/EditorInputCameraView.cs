@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using BH.Core.Utils;
 using BH.Services.GameEditor.Settings;
+using BH.Services.GameEditor.Utils;
 using BH.Services.Shared;
 using BH.Shared.Extensions;
 using BH.Shared.Logging;
@@ -27,9 +28,10 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
     // straight off the Input System with no idea this view exists - EditorAvatarService points it at the
     // secondary button for as long as this screen is up, see ControlService.OverrideHoldButton).
     //
-    // A touch or a pen keeps doing everything it did - a phone has no second button, so a one-finger drag
-    // still pans and a tap still selects. That is why the split is asked as "is this pointer a mouse",
-    // never as "is button 0 down".
+    // A finger has no second button to move steering onto, so it takes turns with the avatar instead:
+    // while the preview player exists, SetAvatarOwnsTouch leaves every touch with no role here at all.
+    // The whole table lives in Utils/ViewportPointerRoles - read its header for why a pen sides with the
+    // mouse and why there is no per-platform branch.
 
     public class EditorInputCameraView : View
     {
@@ -52,13 +54,10 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
 
         private const int MaxPointers = 2;
 
-        /// <summary>PointerDownEvent.button, which carries no enum of its own.</summary>
-        private const int LeftButton = 0;
-        private const int RightButton = 1;
-        private const int MiddleButton = 2;
-
         /// <summary>How far a press may travel and still count as a click, in panel units.</summary>
         private const float ClickTolerance = 8f;
+
+        private bool _avatarOwnsTouch;
 
         private readonly ObjectPool<Entry> _pool;
         private readonly Dictionary<int, Entry> _entries;
@@ -326,16 +325,67 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             }
         }
         
-        /// <summary> What this gesture is allowed to do, decided once on pointer-down: a mouse gives the
-        /// left button all three and the middle one the pan, and leaves the right one to steering;
-        /// anything else does all three. </summary>
-        private static void AssignRoles(Entry entry, PointerDownEvent e)
+        /// <summary> What this gesture is allowed to do, decided once on pointer-down - see
+        /// <see cref="ViewportPointerRoles"/> for the table itself. </summary>
+        private void AssignRoles(Entry entry, PointerDownEvent e)
         {
-            var isMouse = e.pointerType == PointerTypeStatic.mouse;
+            var roles = ViewportPointerRoles.Resolve(e.pointerType, e.button, _avatarOwnsTouch);
 
-            entry.Pans = !isMouse || e.button == LeftButton || e.button == MiddleButton;
-            entry.Interacts = !isMouse || e.button == LeftButton;
-            entry.Selects = !isMouse || e.button == LeftButton;
+            entry.IsTouch = e.pointerType == PointerTypeStatic.touch;
+            entry.Pans = roles.Pans;
+            entry.Interacts = roles.Interacts;
+            entry.Selects = roles.Selects;
+        }
+
+        // Called when the preview player appears or goes away (EditorAvatarService). Gaining ownership
+        // in the middle of a live gesture is the case worth writing down: the finger is already down,
+        // and simply flipping the flag would leave the camera panning under a touch this view has
+        // stopped listening to, and a gizmo drag waiting forever for a PointerUp that no longer comes.
+        // So the running touches are ENDED properly - the up event first, so GizmosInputService commits
+        // its operation exactly as it would on a real release - rather than dropped.
+
+        /// <summary> Hands every touch to the avatar, or takes them back. Mouse and pen are untouched
+        /// either way. </summary>
+        public void SetAvatarOwnsTouch(bool owns)
+        {
+            if (_avatarOwnsTouch == owns) return;
+            _avatarOwnsTouch = owns;
+
+            if (!owns) return;
+            EndTouchGestures();
+        }
+
+        private void EndTouchGestures()
+        {
+            using var pooled = ListPool<int>.Get(out var touchIds);
+
+            foreach (var pair in _entries)
+            {
+                if (pair.Value.IsTouch) touchIds.Add(pair.Key);
+            }
+
+            foreach (var pointerId in touchIds)
+            {
+                if (!_entries.TryGetValue(pointerId, out var entry)) continue;
+
+                if (entry.Interacts)
+                    _onPointerUp.OnNext(new PointerWorldEvent(pointerId, _cameraStart + entry.LocalPosition));
+
+                _entries.Remove(pointerId);
+
+                if (Root.HasPointerCapture(pointerId))
+                    Root.ReleasePointer(pointerId);
+
+                Release(entry);
+            }
+
+            _cameraStart = _camera.transform.position.ToFloat2();
+            _cameraSize = _camera.orthographicSize;
+
+            // The pinch's other finger may have survived (a pen, a mouse) - whatever is left restarts
+            // its gesture from where it currently is, same as it does after an ordinary pointer-up.
+            foreach (var remainingEntry in _entries.Values)
+                UpdateStart(remainingEntry);
         }
 
         private void Start(Entry entry, int pointerId, Vector3 inputPosition)
@@ -390,6 +440,9 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             public bool IsDragging = false;
             public bool Claimed = false;
 
+            /// <summary>Whether this pointer is a finger - the one kind the avatar can take away.</summary>
+            public bool IsTouch = false;
+
             /// <summary>May move the camera - a left or middle mouse button, or any touch/pen.</summary>
             public bool Pans = false;
             /// <summary>May hit-test and drag gizmos - a left mouse button, or any touch/pen.</summary>
@@ -415,6 +468,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
                 IsDown = false;
                 IsDragging = false;
                 Claimed = false;
+                IsTouch = false;
                 Pans = false;
                 Interacts = false;
                 Selects = false;

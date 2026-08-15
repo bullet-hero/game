@@ -168,6 +168,8 @@ empty keyframe collections are valid data, etc.) — this file only adds folder-
   (`FrameLabelField`, `SpeedLabelField`).
 - **Utils/** — static helpers: `AngleUnits` (radians↔display-unit conversion, only at the UI
   boundary), `GizmosMath`/`GizmosShapeFactory` (see "Viewport gizmos" below),
+  `ViewportPointerRoles` (which of pan/interact/select one pointer press may do — see
+  `EditorInputCameraView` above; covered by `Tests/ViewportPointerRolesTests`),
   `KeyTrackModificationPaths` (`KeyTrack` → the `Names.Xxx` `[JsonProperty]` path the matching
   `OpKeyXxx` declares as its `ModificationPath`; lets `LocalTimelineView` ask "does this track carry
   a per-instance override?" via `ModificationRecorder.TryFind` without renting a pooled operation
@@ -268,7 +270,15 @@ empty keyframe collections are valid data, etc.) — this file only adds folder-
   distinct from `GamePlayer`'s fixed-size gameplay `AudioProvider` pool.
 - `EditorAvatarService`, `EditorCameraService` — the preview/test avatar and its camera used for
   in-editor playback; `EditorAvatarService` is this screen's `BaseAvatarService`
-  (`Services.Root.Utils`) subclass, the sibling of `Services.Game`'s `GameAvatarService`.
+  (`Services.Root.Utils`) subclass, the sibling of `Services.Game`'s `GameAvatarService`. Its toggle
+  (`editor-player-active`) is **also the input-ownership switch**: creating the avatar claims every
+  viewport touch (see `EditorInputCameraView` above), emits `TouchOwnershipChanged` for `EditorView`'s
+  on-screen notice, and drops the gizmo mode to `None` (gated by
+  `GameEditorSettings.GizmosResetOnPlayer` — handles that cannot be grabbed are worse than no handles).
+  The toggle's starting state is `GameEditorSettings.PlayerActiveDefault`, seeded per platform into a
+  fresh settings file by `RootEntryPoint`/`InputPlatformRules.GetDefaultPlayerActive` (off on mobile)
+  and the author's own from then on. Claims are released on `Dispose`, same shape as the service's
+  existing `ClaimKeys`/`OverrideHoldButton` pair.
 - `FileSystemService` — native OS file-picker/reveal-in-explorer wrapper (desktop + Editor only,
   no-op on mobile/WebGL).
 - `ObjectSearchService` — object search/lookup across the currently open level.
@@ -589,11 +599,18 @@ adding a generator means adding a class in the SDK and nothing at all here.
   also pans. The right button has **no role here at all** — it is what steers the preview avatar
   (`KeyboardMouse` Absolute mode holds a button to follow the cursor and reads the mouse straight off
   the Input System, so it cannot be routed through this view), pointed there by
-  `EditorAvatarService`/`ControlService.OverrideHoldButton` for as long as this screen is up. Touch and
-  pen keep all three — a phone has no second button. The split is
+  `EditorAvatarService`/`ControlService.OverrideHoldButton` for as long as this screen is up. **A finger
+  has no second button to move steering onto, so it takes turns with the avatar instead**: while the
+  preview player exists, every touch loses all three roles (`SetAvatarOwnsTouch`, pushed by
+  `EditorAvatarService` on avatar create/destroy) and the viewport goes deaf — no pan, no pinch (the
+  second finger never becomes an entry either), no tap-to-select, no gizmo drag. A pen sides with the
+  mouse, not the finger. The whole table is `Utils/ViewportPointerRoles` (pure, so it is testable at
+  all — a `PointerDownEvent` cannot be constructed in EditMode), and the split is
   `Entry.Pans`/`Entry.Interacts`/`Entry.Selects`, assigned once on pointer-down; a press with none of
   the three is dropped before it ever becomes an entry, since every mouse button shares one `pointerId`
-  and an entry made for the steering button would block the next real press.
+  and an entry made for the steering button would block the next real press. Taking ownership mid-drag
+  **ends** the running touches (up event first, so `GizmosInputService` commits normally) rather than
+  dropping them.
 - `InspectorEffect/Groups/InspectorEffectColorView.cs` — swaps visible fields by `EffectColorType`,
   opens the shared `GradientEditorView` modal, and is reused in "draft" mode by `EffectEditorView` —
   read before adding a new `EffectColorType` variant.

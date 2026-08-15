@@ -1,7 +1,10 @@
-﻿using BH.GamePlayer;
+﻿using System;
+using BH.GamePlayer;
 using BH.GamePlayer.Models;
 using BH.SDK.Models.Enums.Controls;
+using BH.Services.GameEditor.Models;
 using BH.Services.GameEditor.Utils;
+using BH.Services.GameEditor.ViewsUnmanaged;
 using BH.Services.Root.Services;
 using BH.Services.Root.Utils;
 using BH.Services.Shared;
@@ -25,7 +28,11 @@ namespace BH.Services.GameEditor.Services
         private readonly AvatarSettings _settings;
         private readonly GameCycleService _gameCycleService;
         private readonly GizmosInputService _gizmosInput;
+        private readonly GizmosModeService _gizmosMode;
+        private readonly EditorInputCameraView _inputCamera;
         private readonly VisualElement _inputPanel;
+
+        private readonly Subject<bool> _touchOwnershipChanged = new();
 
         private int _avatarId = -1;
 
@@ -33,7 +40,17 @@ namespace BH.Services.GameEditor.Services
         public bool Active { get; private set; }
         public bool HasAvatar => _avatarId >= 0;
 
-        public const bool ActiveDefault = true;
+        // A preference rather than a constant, because the answer differs by platform and the platform
+        // is not the one asking: a mouse loses nothing to a live preview player, a finger loses the
+        // whole viewport to it (see ViewportPointerRoles). InputPlatformRules.GetDefaultPlayerActive
+        // seeds the value into a fresh settings file; from then on it is the author's own.
+
+        /// <summary> Whether the preview player starts switched on. </summary>
+        public bool ActiveDefault => GameData.Settings.GameEditor.PlayerActiveDefault;
+
+        /// <summary> Whether the viewport's touches currently belong to the avatar, and when that
+        /// changes. Consumed by EditorView, which says so on screen. </summary>
+        public IObservable<bool> TouchOwnershipChanged => _touchOwnershipChanged;
 
         /// <summary>Keys this screen takes from the control core for as long as it is up.</summary>
         private const KeyBindingMask EditorClaimedKeys = KeyBindingMask.Space;
@@ -63,13 +80,16 @@ namespace BH.Services.GameEditor.Services
         public EditorAvatarService(AvatarSettings settings, PlayerService playerService,
             GameData gameData, KeybindingsService keybindings, GameCycleService gameCycleService,
             LevelPlayer player, InframeAvatarService inframeAvatar, ControlService controls,
-            GizmosInputService gizmosInput, VisualElement inputPanel)
+            GizmosInputService gizmosInput, GizmosModeService gizmosMode,
+            EditorInputCameraView inputCamera, VisualElement inputPanel)
             : base(playerService, gameData, keybindings, player, inframeAvatar, controls)
         {
             Controller = new AvatarController(settings, gameData, player, gameCycleService);
             _settings = settings;
             _gameCycleService = gameCycleService;
             _gizmosInput = gizmosInput;
+            _gizmosMode = gizmosMode;
+            _inputCamera = inputCamera;
             _inputPanel = inputPanel;
         }
 
@@ -90,6 +110,13 @@ namespace BH.Services.GameEditor.Services
             // changing anywhere, since that one is what the game screen keeps using.
             Controls.OverrideHoldButton(EditorHoldButton);
             Disposables.Add(Disposable.Create(() => Controls.ClearHoldButtonOverride()));
+
+            // Third of the same shape: the viewport's touches are claimed for as long as an avatar
+            // exists, and handed back with the screen. EditorInputCameraView dies with this scope too,
+            // but a claim that is released only by its owner's disposal is a claim nobody has to
+            // remember - same reasoning as the two above.
+            Disposables.Add(Disposable.Create(() => SetTouchOwnership(false)));
+            Disposables.Add(_touchOwnershipChanged);
 
             _gameCycleService.GameDamage.Subscribe(OnDamage).AddTo(Disposables);
             SetActive(ActiveDefault); // from start in must be active
@@ -177,11 +204,28 @@ namespace BH.Services.GameEditor.Services
         {
             _avatarId = InframeAvatar.CreateAvatar();
             _gameCycleService.Start();
+
+            SetTouchOwnership(true);
+
+            // Handles that cannot be grabbed are worse than no handles: on a phone the viewport has
+            // just gone deaf, so every gizmo on screen is now a control that ignores being touched.
+            // Dropping to None is one-way on purpose - restoring the old mode on the way out would
+            // undo an author's own click if they picked a gizmo while the player was up.
+            if (GameData.Settings.GameEditor.GizmosResetOnPlayer)
+                _gizmosMode.SetMode(GizmosMode.None);
         }
         private void DestroyAvatar()
         {
             InframeAvatar.DestroyAvatar(_avatarId);
             _avatarId = -1;
+
+            SetTouchOwnership(false);
+        }
+
+        private void SetTouchOwnership(bool owns)
+        {
+            _inputCamera.SetAvatarOwnsTouch(owns);
+            _touchOwnershipChanged.OnNext(owns);
         }
     }
 }
