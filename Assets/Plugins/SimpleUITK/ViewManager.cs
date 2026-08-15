@@ -40,7 +40,16 @@ namespace SimpleUITK
 		public void Clear()
 		{
 			foreach (var view in Registry.Values)
-				Dispose(view);
+			{
+				try
+				{
+					Dispose(view);
+				}
+				catch (Exception exception)
+				{
+					Debug.LogException(exception);
+				}
+			}
 			_stack.Clear();
 			_registry.Clear();
 		}
