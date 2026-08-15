@@ -34,6 +34,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private readonly SerializationService _serialization;
         private readonly KeybindingsService _keybindings;
         private readonly UserLogger _logger;
+        private readonly GameData _gameData;
 
         private readonly Label _result;
 
@@ -46,19 +47,21 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private readonly Label _statusPrefab;
 
         private readonly Button _clear;
-        private readonly Button _copy;
-        private readonly Button _paste;
+        private readonly Button _serializeCopy;
+        private readonly Button _deserializePaste;
         private readonly Button _close;
 
         private readonly CompositeDisposable _disposables = new(6);
 
         public ClipboardView(ClipboardService clipboard, SerializationService serialization,
-            KeybindingsService keybindings, UserLogger logger, VisualElement root) : base(root)
+            KeybindingsService keybindings, UserLogger logger, GameData gameData,
+            VisualElement root) : base(root)
         {
             _clipboard = clipboard;
             _serialization = serialization;
             _keybindings = keybindings;
             _logger = logger;
+            _gameData = gameData;
 
             _result = Root.Q<Label>("clipboard-result");
             _statusLevel = Root.Q<Label>("clipboard-status-level");
@@ -68,8 +71,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _statusPrefab = Root.Q<Label>("clipboard-status-prefab");
 
             _clear = Root.Q<Button>("clipboard-clear");
-            _copy = Root.Q<Button>("clipboard-copy");
-            _paste = Root.Q<Button>("clipboard-paste");
+            _serializeCopy = Root.Q<Button>("clipboard-serialize-copy");
+            _deserializePaste = Root.Q<Button>("clipboard-deserialize-paste");
             _close = Root.Q<Button>("close");
         }
 
@@ -77,8 +80,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         {
             base.InitializeImpl();
             _clear.SubscribeCallback<ClickEvent>(OnClearClicked).AddTo(_disposables);
-            _copy.SubscribeCallback<ClickEvent>(OnCopyClicked).AddTo(_disposables);
-            _paste.SubscribeCallback<ClickEvent>(OnPasteClicked).AddTo(_disposables);
+            _serializeCopy.SubscribeCallback<ClickEvent>(OnSerializeCopyClicked).AddTo(_disposables);
+            _deserializePaste.SubscribeCallback<ClickEvent>(OnDeserializePasteClicked).AddTo(_disposables);
             _close.SubscribeCallback<ClickEvent>(_ => Hide()).AddTo(_disposables);
 
             _clipboard.Changed.Subscribe(_ => Refresh()).AddTo(_disposables);
@@ -125,7 +128,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _statusPrefab.text = $"Prefab: {ClipboardDomainPolicy.Describe(buffer, ClipboardDomain.PrefabObjects)}";
 
             _clear.SetEnabled(_clipboard.HasAnyContent);
-            _copy.SetEnabled(_clipboard.HasAnyContent);
+            _serializeCopy.SetEnabled(_clipboard.HasAnyContent);
         }
 
         private void ShowResult(ClipboardReport report) => ShowResult(report.Text, report.IsError);
@@ -146,11 +149,16 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             Refresh();
         }
 
-        private void OnCopyClicked(ClickEvent evt)
+        // GameEditorSettings.CopySerializeMode picks the shape of what lands in the system clipboard,
+        // and it only ever means compact vs. indented here: the clipboard carries TEXT, so Bson has no
+        // form to take and resolves to the same compact JSON as Json (SerializationTypeExtensions
+        // .ToFormatting). Paste reads either without being told which - it is one document.
+        private void OnSerializeCopyClicked(ClickEvent evt)
         {
             try
             {
-                GUIUtility.systemCopyBuffer = _serialization.SerializeData(_clipboard.Buffer);
+                var format = _gameData.Settings.GameEditor.CopySerializeMode;
+                GUIUtility.systemCopyBuffer = _serialization.SerializeData(_clipboard.Buffer, format);
                 ShowResult("Copied every buffer to the system clipboard.", false);
             }
             catch (Exception exception)
@@ -165,7 +173,14 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         // The system clipboard holds whatever the user last copied ANYWHERE, so "this is not our
         // JSON" is the ordinary case rather than an error condition - it reports and leaves the
         // buffers exactly as they were.
-        private void OnPasteClicked(ClickEvent evt)
+        //
+        // It fills the BUFFERS and stops there - nothing reaches the level. Deserializing and
+        // pasting are two decisions, and merging them took the second one away from the author:
+        // where each section lands depends on the playhead and the active scope, so an import that
+        // also pasted wrote into the level at whatever moment the author happened to press a button
+        // in a settings-shaped modal. Now the import is just the buffers arriving, and Ctrl+V on the
+        // timeline the author actually wants is what puts anything into the level.
+        private void OnDeserializePasteClicked(ClickEvent evt)
         {
             var json = GUIUtility.systemCopyBuffer;
             if (string.IsNullOrWhiteSpace(json))
@@ -192,8 +207,10 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             }
 
             _clipboard.ReplaceAll(imported);
-            _clipboard.PasteAll(); // reports its own outcome through Reported
             Refresh();
+            ShowResult(_clipboard.HasAnyContent
+                ? "Deserialized into the buffers - paste on a timeline to place it."
+                : "Deserialized, but every buffer in it was empty.", !_clipboard.HasAnyContent);
         }
     }
 }

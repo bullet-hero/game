@@ -38,16 +38,25 @@ empty keyframe collections are valid data, etc.) — this file only adds folder-
 - **ViewsUnmanaged/** — sub-panels registered via `RegisterViewUnmanaged` (visibility driven by
   their own parent, e.g. a `TabView` or a modal open/close call) — hierarchy view, camera input,
   log/notifications, level create/open, level metadata/resources tabs, `ClipboardView` (the
-  clipboard's serialized-exchange modal: one status line per timeline buffer, plus Clear / Copy
-  (serialize every buffer into `GUIUtility.systemCopyBuffer`) / Paste (read it back, refill the
-  buffers, then `ClipboardService.PasteAll`), plus a **result line** driven off
+  clipboard's serialized-exchange modal: one status line per timeline buffer, plus Clear /
+  **Serialize Copy** (serialize every buffer into `GUIUtility.systemCopyBuffer`) / **Deserialize
+  Paste** (read it back into the buffers — and **stop there**: nothing is written into the level.
+  Deserializing and pasting are two decisions, and merging them took the second one from the author,
+  since where a section lands depends on the playhead and the active scope. Ctrl+V on the timeline
+  they actually chose is what places anything), plus a **result line** driven off
   `ClipboardService.Reported` — so an outcome produced with Ctrl+C/V while it is open lands there
   too, not only the button's own. Its deserialize is wrapped in a `try/catch` on purpose — the
   system clipboard holds whatever the user last copied anywhere, so "this is not our JSON" is the
   ordinary case and reports rather than throws. Like every unmanaged view here it only works once
   `EditorView` has `AddChild`ed it: that is what runs `InitializeImpl`, and without it the modal
   opens with every one of its buttons inert, close included), `LevelDangerousView`
-  ("dangerous actions" panel, e.g. level delete). `LevelCoreView` is the Level Settings "Core" tab —
+  ("dangerous actions" panel: level delete, plus the level's own **on-disk file format** — one
+  dropdown + Save per file, `EditorService.SaveLevelAs`/`SaveMetaAs`. They live here because
+  rewriting a level in another format DELETES the file the old one left behind
+  (`FileLoaderService.SaveEnvelope`), and they touch the files only: no reload, no resimulation, no
+  selection or undo-stack reset, since the model in memory is already what gets written. Both
+  dropdowns are pushed on every `ShowImpl` from `GameData.MetaInfo`, which creating/loading/converting
+  all move behind this screen's back). `LevelCoreView` is the Level Settings "Core" tab —
   Frame Length, Framerate and **two separate seed rows**, which is the part worth reading twice:
   - *Seed* is the level's own authored one (`OpLevelSettingsSeed`, undoable, Randomize/Clear;
     0 means "reroll every run" and is the default).
@@ -298,10 +307,11 @@ empty keyframe collections are valid data, etc.) — this file only adds folder-
   - **A keyframe's `Frame` is local to its owner's span**, so a keyframe paste converts the playhead
     per owner; whole objects and audio tracks take one shared offset instead, which is what keeps
     their authored spacing. Layers move the same way (`Core`'s `LayerMath.FindFreeLayerOffset`).
-  - **`PasteAll` respects the active SCOPE even though it ignores the active TAB.** Every operation
-    in one group is pinned to the same `IObjectScope` (`EditorExtensions.PinScope`), so inside
-    Prefab Mode the level's own sections would land in the template; whichever half cannot apply is
-    reported to `UserLogger` rather than silently misplaced.
+  - **There is no "paste every buffer at once", deliberately.** An import used to apply itself as
+    well, which wrote into the level at whatever moment a button in a settings-shaped modal was
+    pressed - and inside Prefab Mode half the sections could not legally land anyway, since one
+    group pins one `IObjectScope` (`EditorExtensions.PinScope`). `ReplaceAll` fills the buffers and
+    stops; a paste always goes through the active timeline. Don't reintroduce a `PasteAll`.
   - A keyframe whose owner is gone, or whose target frame is out of range or already taken, is
     skipped and counted, with **one** message at the end - `RuleCollectionUnique(Frame)` is why the
     taken-frame case cannot just overwrite.
@@ -364,7 +374,12 @@ empty keyframe collections are valid data, etc.) — this file only adds folder-
   device-wide library services in `Services.Root` (`ThemeLibraryService`/`EffectLibraryService`/
   `PrefabLibraryService`). `LevelPrefabsService` differs from Theme/Effect/Shape: prefabs have no
   game-defined preset tier ("prefabs are always per-level authored data"), so `AddFromLibrary`/
-  `ExportToLibrary` are its only bridge to reuse across levels.
+  `ExportToLibrary` are its only bridge to reuse across levels. **`ExportToLibrary` takes no format
+  argument** — all four read `GameEditorSettings.ResourcesSerializeMode` themselves, since the wire
+  format is one device-wide preference rather than a per-export decision. That is why the resource
+  rows no longer carry an `export-format` dropdown each (four `Level*Item.uxml` templates and the
+  four views' `== "Bson" ? Bson : Json` ternaries went with them — see `Core`'s
+  `SerializationModeUtils` for why that shape was a bug waiting on a third enum member).
 - `EditorAudioMuteService`, `EditorPostProcessingService` — tiny editor-preview-toggle services (mute
   all audio / force post-processing off while editing); both reset their `LevelPlayer` flag to the
   "on" default in `Dispose` so leaving the editor never leaves gameplay silently muted/PP-disabled.
@@ -527,7 +542,8 @@ adding a generator means adding a class in the SDK and nothing at all here.
 - `ViewsUnmanaged/EditorCreateLevelView.cs` — the same treatment for `Level` generators: preset
   buttons come from `GeneratorRegistry.OfKind(GeneratorKind.Level)`, parameters from the same
   auto-form. The two file-format dropdowns stay hand-written (they describe how the level is
-  *written*, not what is generated).
+  *written*, not what is generated); both start on `GameEditorSettings.LevelSerializeMode` and stay
+  overridable for this one creation — the setting is the author's usual answer, not a lock.
 - `Services/GeneratorExternalInputsService.cs` — the host half of
   `GeneratorRequirements.ExternalAnalysis`. A generator declares *what* it needs by implementing one
   of the SDK's `Generators/External/` interfaces; this decides *how* it is obtained from the running

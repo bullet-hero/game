@@ -94,9 +94,10 @@ namespace BH.Services.GameEditor.Services
             _levelEditor.Execute(operation, _gameData);
         }
         /// <summary> Exports an effect from the current level into the device library. Throws if a library file for its EffectId already exists. </summary>
-        public UniTask ExportToLibrary(EffectId effectId, SerializationType format, CancellationToken token = default)
+        public UniTask ExportToLibrary(EffectId effectId, CancellationToken token = default)
         {
             var effect = _gameData.Level.Resources.Effects[effectId];
+            var format = _gameData.Settings.GameEditor.ResourcesSerializeMode;
             return _effectLibrary.SaveEffect(effect.Copy(), format, token);
         }
     }

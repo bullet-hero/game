@@ -53,6 +53,12 @@ namespace BH.Core.Models
         public LevelMetaInfo WithLevelFormat(SerializationType levelFormat) =>
             new(LevelDirectory, Meta, Logo, LogoResourceId, levelFormat, MetaFormat);
 
+        // Its counterpart, used when the author converts an already-created level to another format
+        // (EditorService.SaveMetaAs): the file on disk moved, so what this struct claims about it has
+        // to move with it, or the next ordinary Save would write the old format back.
+        public LevelMetaInfo WithMetaFormat(SerializationType metaFormat) =>
+            new(LevelDirectory, Meta, Logo, LogoResourceId, LevelFormat, metaFormat);
+
         // The logo is the one part of this struct that can change while a level is open (the editor
         // lets the author set it), and it is a pair - a Texture is meaningless without the
         // ResourceId that owns its lifetime, so the two are always replaced together.

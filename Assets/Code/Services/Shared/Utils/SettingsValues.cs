@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using BH.Core.Utils;
 using BH.SDK.Models.Enums.Settings;
 using BH.Shared.Extensions;
 using UniRx;
@@ -65,7 +66,10 @@ namespace BH.Services.Shared.Utils
         public readonly FloatField GameEditor_CameraMinSize;
         public readonly FloatField GameEditor_CameraMaxSize;
         public readonly Toggle GameEditor_MultiSelectRequiresHold;
-        
+        public readonly DropdownField GameEditor_LevelSerializeMode;
+        public readonly DropdownField GameEditor_ResourcesSerializeMode;
+        public readonly DropdownField GameEditor_CopySerializeMode;
+
         private readonly CompositeDisposable _disposables = new();
 
         private readonly Subject<Unit> _onAnyChanged = new();
@@ -122,6 +126,9 @@ namespace BH.Services.Shared.Utils
             GameEditor_CameraMinSize = root.Q<FloatField>("game-editor-camera-min-size");
             GameEditor_CameraMaxSize = root.Q<FloatField>("game-editor-camera-max-size");
             GameEditor_MultiSelectRequiresHold = root.Q<Toggle>("game-editor-multi-select-requires-hold");
+            GameEditor_LevelSerializeMode = root.Q<DropdownField>("game-editor-level-serialize-mode");
+            GameEditor_ResourcesSerializeMode = root.Q<DropdownField>("game-editor-resources-serialize-mode");
+            GameEditor_CopySerializeMode = root.Q<DropdownField>("game-editor-copy-serialize-mode");
         }
 
         public void Register()
@@ -172,6 +179,9 @@ namespace BH.Services.Shared.Utils
             GameEditor_CameraMinSize.SubscribeCallbackValue(GameEditor_CameraMinSize_Changed).AddTo(_disposables);
             GameEditor_CameraMaxSize.SubscribeCallbackValue(GameEditor_CameraMaxSize_Changed).AddTo(_disposables);
             GameEditor_MultiSelectRequiresHold.SubscribeCallbackValue(GameEditor_MultiSelectRequiresHold_Changed).AddTo(_disposables);
+            GameEditor_LevelSerializeMode.SubscribeCallbackValue(GameEditor_LevelSerializeMode_Changed, GameEditor_LevelSerializeMode).AddTo(_disposables);
+            GameEditor_ResourcesSerializeMode.SubscribeCallbackValue(GameEditor_ResourcesSerializeMode_Changed, GameEditor_ResourcesSerializeMode).AddTo(_disposables);
+            GameEditor_CopySerializeMode.SubscribeCallbackValue(GameEditor_CopySerializeMode_Changed, GameEditor_CopySerializeMode).AddTo(_disposables);
         }
         public void Unregister()
         {
@@ -283,6 +293,12 @@ namespace BH.Services.Shared.Utils
             { _gameData.Settings.GameEditor.CameraMaxSize = e.newValue; _onAnyChanged.OnNext(Unit.Default); }
         private void GameEditor_MultiSelectRequiresHold_Changed(ChangeEvent<bool> e)
             { _gameData.Settings.GameEditor.MultiSelectRequiresHold = e.newValue; _onAnyChanged.OnNext(Unit.Default); }
+        private void GameEditor_LevelSerializeMode_Changed(ChangeEvent<string> e, DropdownField field)
+            { _gameData.Settings.GameEditor.LevelSerializeMode = SerializationModeUtils.FromIndex(field.index); _onAnyChanged.OnNext(Unit.Default); }
+        private void GameEditor_ResourcesSerializeMode_Changed(ChangeEvent<string> e, DropdownField field)
+            { _gameData.Settings.GameEditor.ResourcesSerializeMode = SerializationModeUtils.FromIndex(field.index); _onAnyChanged.OnNext(Unit.Default); }
+        private void GameEditor_CopySerializeMode_Changed(ChangeEvent<string> e, DropdownField field)
+            { _gameData.Settings.GameEditor.CopySerializeMode = SerializationModeUtils.FromIndex(field.index); _onAnyChanged.OnNext(Unit.Default); }
 
         
         public void Push()
@@ -333,6 +349,9 @@ namespace BH.Services.Shared.Utils
             GameEditor_CameraMinSize.value = _gameData.Settings.GameEditor.CameraMinSize;
             GameEditor_CameraMaxSize.value = _gameData.Settings.GameEditor.CameraMaxSize;
             GameEditor_MultiSelectRequiresHold.value = _gameData.Settings.GameEditor.MultiSelectRequiresHold;
+            GameEditor_LevelSerializeMode.index = SerializationModeUtils.ToIndex(_gameData.Settings.GameEditor.LevelSerializeMode);
+            GameEditor_ResourcesSerializeMode.index = SerializationModeUtils.ToIndex(_gameData.Settings.GameEditor.ResourcesSerializeMode);
+            GameEditor_CopySerializeMode.index = SerializationModeUtils.ToIndex(_gameData.Settings.GameEditor.CopySerializeMode);
         }
         public void Pull()
         {
@@ -382,6 +401,9 @@ namespace BH.Services.Shared.Utils
             _gameData.Settings.GameEditor.CameraMinSize = GameEditor_CameraMinSize.value;
             _gameData.Settings.GameEditor.CameraMaxSize = GameEditor_CameraMaxSize.value;
             _gameData.Settings.GameEditor.MultiSelectRequiresHold = GameEditor_MultiSelectRequiresHold.value;
+            _gameData.Settings.GameEditor.LevelSerializeMode = SerializationModeUtils.FromIndex(GameEditor_LevelSerializeMode.index);
+            _gameData.Settings.GameEditor.ResourcesSerializeMode = SerializationModeUtils.FromIndex(GameEditor_ResourcesSerializeMode.index);
+            _gameData.Settings.GameEditor.CopySerializeMode = SerializationModeUtils.FromIndex(GameEditor_CopySerializeMode.index);
         }
     }
 }

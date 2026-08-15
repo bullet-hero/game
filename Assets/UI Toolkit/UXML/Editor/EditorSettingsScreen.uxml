@@ -16,6 +16,7 @@
                 <ui:Button text="Guidelines" name="guidelines" class="btn-check1"/>
             </ui:ScrollView>
             <ui:VisualElement name="bottom-container" class="bg1" style="flex-direction: column; flex-shrink: 0;">
+                <ui:Button text="Open Game Folder" name="open-game-folder" class="btn1"/>
                 <ui:Button text="Quit" name="quit" class="btn-dangerous1"/>
                 <ui:Button text="Close" name="close" class="btn1"/>
             </ui:VisualElement>
@@ -53,11 +54,11 @@
                     <ui:VisualElement name="create-level-parameters" style="flex-grow: 1;"/>
                     <ui:VisualElement style="flex-direction: row; width: 100%;">
                         <ui:Label text="&quot;level&quot; File Format" class="text1" style="width: 50%;"/>
-                        <ui:DropdownField index="0" choices="Json,Bson" name="create-level-format" class="dropdown1" style="flex-grow: 1;"/>
+                        <ui:DropdownField index="0" choices="Json,Bson,Json Pretty" name="create-level-format" class="dropdown1" style="flex-grow: 1;"/>
                     </ui:VisualElement>
                     <ui:VisualElement style="flex-direction: row; width: 100%;">
                         <ui:Label text="&quot;metadata&quot; File Format" name="" class="text1" style="width: 50%;"/>
-                        <ui:DropdownField index="0" choices="Json,Bson" name="create-metadata-format" class="dropdown1" style="flex-grow: 1;"/>
+                        <ui:DropdownField index="0" choices="Json,Bson,Json Pretty" name="create-metadata-format" class="dropdown1" style="flex-grow: 1;"/>
                     </ui:VisualElement>
                 </ui:ScrollView>
             </ui:VisualElement>

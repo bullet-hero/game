@@ -240,6 +240,9 @@
                         </Bindings>
                     </ui:FloatField>
                     <ui:Toggle label="Multi Select Requires Hold" name="game-editor-multi-select-requires-hold" value="true" tooltip="On: multi-selection only applies while Ctrl is held, so a plain click replaces the selection. Off: once multi-select mode is on, every click adds to it." class="toggle1"/>
+                    <ui:DropdownField label="Level Serialize Mode" name="game-editor-level-serialize-mode" choices="Json,Bson,Json Pretty" index="0" tooltip="Format new levels are created with - level and metadata files alike. Reading always follows the file itself, so this never makes existing levels unreadable." class="dropdown2"/>
+                    <ui:DropdownField label="Resources Serialize Mode" name="game-editor-resources-serialize-mode" choices="Json,Bson,Json Pretty" index="0" tooltip="Format every resource exported to the device library is written with." class="dropdown2"/>
+                    <ui:DropdownField label="Copy Serialize Mode" name="game-editor-copy-serialize-mode" choices="Json,Bson,Json Pretty" index="0" tooltip="Format a copied selection is serialized with for the clipboard." class="dropdown2"/>
                 </ui:ScrollView>
                 <Bindings>
                     <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(81537822879744)"/>

@@ -168,6 +168,44 @@ namespace BH.Services.GameEditor.Services
             _logger.Info("Level saved");
         }
 
+        // Converting an already-created level to another format is a FILE operation and nothing else:
+        // the model in memory is already what has to be written, so there is no reload, no
+        // resimulation, no selection or undo-stack reset - only which serializer writes it and the one
+        // format field MetaInfo carries for the next ordinary Save. FileLoaderService.SaveEnvelope
+        // removes the file the old format left behind, so the pair (directory, base name) still names
+        // exactly one file afterwards. Don't "helpfully" reopen the level here for consistency.
+
+        /// <summary> Rewrites level.* in another format and points MetaInfo at it. </summary>
+        public async UniTask SaveLevelAs(SerializationType format, CancellationToken token = new())
+        {
+            if (!_playData.levelInitialized) return;
+
+            _gameData.AssertLevel();
+            _gameData.AssertMeta();
+
+            var levelDirectory = _gameData.MetaInfo.LevelDirectory;
+            _levelLoader.ValidateLevelDirectory(levelDirectory);
+            await _levelLoader.SaveLevel(levelDirectory, _gameData.Level, format, token);
+            _gameData.SetMeta(_gameData.MetaInfo.WithLevelFormat(format));
+
+            _logger.Info($"Level file saved as {SerializationModeUtils.GetDisplayName(format)}");
+        }
+
+        /// <summary> Rewrites metadata.* in another format and points MetaInfo at it. </summary>
+        public async UniTask SaveMetaAs(SerializationType format, CancellationToken token = new())
+        {
+            if (!_playData.levelInitialized) return;
+
+            _gameData.AssertMeta();
+
+            var levelDirectory = _gameData.MetaInfo.LevelDirectory;
+            _levelLoader.ValidateLevelDirectory(levelDirectory);
+            await _levelLoader.SaveMetaInfo(levelDirectory, _gameData.MetaInfo.Meta, format, token);
+            _gameData.SetMeta(_gameData.MetaInfo.WithMetaFormat(format));
+
+            _logger.Info($"Metadata file saved as {SerializationModeUtils.GetDisplayName(format)}");
+        }
+
         public async UniTask Delete()
         {
             _gameData.AssertLevel();

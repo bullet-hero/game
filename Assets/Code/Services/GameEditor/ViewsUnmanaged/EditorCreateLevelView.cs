@@ -2,11 +2,12 @@ using System.Collections.Generic;
 using System.Threading;
 using BH.SDK.Generators;
 using BH.SDK.Generators.External;
+using BH.Core.Utils;
 using BH.SDK.Models.Enums.Resources;
-using BH.SDK.Serialization.Serializers;
 using BH.Services.GameEditor.Services;
 using BH.Services.GameEditor.Utils;
 using BH.Services.GameEditor.Views;
+using BH.Services.Shared;
 using BH.Shared.Async;
 using BH.Shared.Extensions;
 using Cysharp.Threading.Tasks;
@@ -21,8 +22,9 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
     // a level preset means adding a BaseLevelGenerator subclass in the SDK and nothing else.
     //
     // The file-format dropdowns stay hand-written: they describe how the level is WRITTEN
-    // (json/bson), not what is generated, so they belong to this screen rather than to any
-    // generator's parameters.
+    // (json/bson/pretty json), not what is generated, so they belong to this screen rather than to
+    // any generator's parameters. Both start on GameEditorSettings.LevelSerializeMode and stay
+    // overridable for this one creation - the setting is the author's usual answer, not a lock.
 
     /// <summary> The Create Level screen: pick a level generator, fill its form, write the files. </summary>
     public class EditorCreateLevelView : View
@@ -31,6 +33,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private readonly ViewManager _manager;
         private readonly GeneratorFormBuilder _formBuilder;
         private readonly FileSystemService _fileSystem;
+        private readonly GameData _gameData;
 
         private readonly VisualElement _presets;
         private readonly VisualElement _parameters;
@@ -48,12 +51,14 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private GeneratorForm _form;
 
         public EditorCreateLevelView(EditorService editorService, ViewManager manager,
-            GeneratorFormBuilder formBuilder, FileSystemService fileSystem, VisualElement root) : base(root)
+            GeneratorFormBuilder formBuilder, FileSystemService fileSystem, GameData gameData,
+            VisualElement root) : base(root)
         {
             _editorService = editorService;
             _manager = manager;
             _formBuilder = formBuilder;
             _fileSystem = fileSystem;
+            _gameData = gameData;
 
             _presets = root.Q<VisualElement>("create-level-presets");
             _parameters = root.Q<VisualElement>("create-level-parameters");
@@ -71,6 +76,10 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
 
             _createLevel.SubscribeCallback<ClickEvent>(_createLevelRunner.CallAsync).AddTo(_disposables);
             _createLevelRunner.AddTo(_disposables);
+
+            var defaultFormat = SerializationModeUtils.ToIndex(_gameData.Settings.GameEditor.LevelSerializeMode);
+            _levelFormat.index = defaultFormat;
+            _metadataFormat.index = defaultFormat;
 
             RebuildPresets();
         }
@@ -174,13 +183,10 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             if (_current == null) return;
 
             var (level, meta) = _current.Create(_parametersByKey[_current.NameKey]);
-            var levelFormat = ParseFormat(_levelFormat.value);
-            var metaFormat = ParseFormat(_metadataFormat.value);
+            var levelFormat = SerializationModeUtils.FromIndex(_levelFormat.index);
+            var metaFormat = SerializationModeUtils.FromIndex(_metadataFormat.index);
             await _editorService.CreateLevelAsync(level, meta, levelFormat, metaFormat, token);
             _manager.Hide<EditorSettingsView>();
         }
-
-        private static SerializationType ParseFormat(string value) =>
-            value == "Bson" ? SerializationType.Bson : SerializationType.Json;
     }
 }

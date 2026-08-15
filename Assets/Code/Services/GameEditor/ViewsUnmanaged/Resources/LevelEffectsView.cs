@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using BH.GameEditor;
 using BH.SDK.Models.Data;
 using BH.SDK.Models.Primitives;
-using BH.SDK.Serialization.Serializers;
 using BH.Services.GameEditor.Services;
 using BH.Services.GameEditor.Settings;
 using BH.Services.Root.Services;
@@ -105,11 +104,10 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             var state = new ItemState();
             element.userData = state;
             element.RegisterCallback<ClickEvent>(_ => state.OnEdit?.Invoke());
-            var exportFormat = element.Q<DropdownField>("export-format");
             element.Q<Button>("export").RegisterCallback<ClickEvent>(evt =>
             {
                 evt.StopPropagation();
-                state.OnExport?.Invoke(exportFormat.value);
+                state.OnExport?.Invoke();
             });
             element.Q<Button>("remove").RegisterCallback<ClickEvent>(evt =>
             {
@@ -121,7 +119,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         private sealed class ItemState
         {
             public Action OnEdit;
-            public Action<string> OnExport;
+            public Action OnExport;
             public Action OnRemove;
         }
         private void BindItem(VisualElement element, int index)
@@ -132,7 +130,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
 
             var state = (ItemState)element.userData;
             state.OnEdit = () => _editor.Open(effectData.EffectId);
-            state.OnExport = format => ExportEffect(effectData.EffectId, format);
+            state.OnExport = () => ExportEffect(effectData.EffectId);
             state.OnRemove = () =>
             {
                 _effectsService.RemoveEffect(effectData.EffectId);
@@ -148,12 +146,11 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         }
         private void OnImportClicked(ClickEvent evt) => _libraryBrowser.Open(Refresh);
 
-        private async void ExportEffect(EffectId effectId, string formatValue)
+        private async void ExportEffect(EffectId effectId)
         {
-            var format = formatValue == "Bson" ? SerializationType.Bson : SerializationType.Json;
             try
             {
-                await _effectsService.ExportToLibrary(effectId, format);
+                await _effectsService.ExportToLibrary(effectId);
                 _logger.Info("Effect exported to the device library.");
             }
             catch (InvalidOperationException e)

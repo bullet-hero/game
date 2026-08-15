@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using BH.SDK.Models.Data;
 using BH.SDK.Models.Primitives;
 using BH.SDK.Models.Values;
-using BH.SDK.Serialization.Serializers;
 using BH.Services.GameEditor.Services;
 using BH.Services.GameEditor.Settings;
 using BH.Services.Root.Services;
@@ -98,11 +97,10 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             var state = new ItemState();
             element.userData = state;
             element.RegisterCallback<ClickEvent>(_ => state.OnEdit?.Invoke());
-            var exportFormat = element.Q<DropdownField>("export-format");
             element.Q<Button>("export").RegisterCallback<ClickEvent>(evt =>
             {
                 evt.StopPropagation();
-                state.OnExport?.Invoke(exportFormat.value);
+                state.OnExport?.Invoke();
             });
             element.Q<Button>("remove").RegisterCallback<ClickEvent>(evt =>
             {
@@ -114,7 +112,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         private sealed class ItemState
         {
             public Action OnEdit;
-            public Action<string> OnExport;
+            public Action OnExport;
             public Action OnRemove;
         }
         private void BindItem(VisualElement element, int index)
@@ -126,7 +124,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             var state = (ItemState)element.userData;
             state.OnEdit = () => _editor.OpenExisting(shape.ShapeId, shape.ShapeName,
                 shape.Vertices, shape.Indices, Refresh);
-            state.OnExport = format => ExportShape(shape.ShapeId, format);
+            state.OnExport = () => ExportShape(shape.ShapeId);
             state.OnRemove = () =>
             {
                 _shapesService.RemoveShape(shape.ShapeId);
@@ -137,12 +135,11 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         private void OnAddClicked(ClickEvent evt) => _editor.OpenNew(Refresh);
         private void OnImportClicked(ClickEvent evt) => _libraryBrowser.Open(Refresh);
 
-        private async void ExportShape(ShapeId shapeId, string formatValue)
+        private async void ExportShape(ShapeId shapeId)
         {
-            var format = formatValue == "Bson" ? SerializationType.Bson : SerializationType.Json;
             try
             {
-                await _shapesService.ExportToLibrary(shapeId, format);
+                await _shapesService.ExportToLibrary(shapeId);
                 _logger.Info("Shape exported to the device library.");
             }
             catch (InvalidOperationException e)

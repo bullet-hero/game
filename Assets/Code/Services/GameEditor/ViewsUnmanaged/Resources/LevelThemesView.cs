@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using BH.SDK.Models.Data;
 using BH.SDK.Models.Primitives;
 using BH.SDK.Models.Values;
-using BH.SDK.Serialization.Serializers;
 using BH.Services.GameEditor.Services;
 using BH.Services.GameEditor.Settings;
 using BH.Services.Root.Services;
@@ -97,11 +96,10 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             var state = new ItemState();
             element.userData = state;
             element.RegisterCallback<ClickEvent>(_ => state.OnEdit?.Invoke());
-            var exportFormat = element.Q<DropdownField>("export-format");
             element.Q<Button>("export").RegisterCallback<ClickEvent>(evt =>
             {
                 evt.StopPropagation();
-                state.OnExport?.Invoke(exportFormat.value);
+                state.OnExport?.Invoke();
             });
             element.Q<Button>("remove").RegisterCallback<ClickEvent>(evt =>
             {
@@ -113,7 +111,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         private sealed class ItemState
         {
             public Action OnEdit;
-            public Action<string> OnExport;
+            public Action OnExport;
             public Action OnRemove;
         }
         private void BindItem(VisualElement element, int index)
@@ -124,7 +122,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
 
             var state = (ItemState)element.userData;
             state.OnEdit = () => _editor.OpenExisting(theme.ThemeId, theme.Name, theme.Matrix, Refresh);
-            state.OnExport = format => ExportTheme(theme.ThemeId, format);
+            state.OnExport = () => ExportTheme(theme.ThemeId);
             state.OnRemove = () =>
             {
                 _themesService.RemoveTheme(theme.ThemeId);
@@ -135,12 +133,11 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         private void OnAddClicked(ClickEvent evt) => _editor.OpenNew(Refresh);
         private void OnImportClicked(ClickEvent evt) => _libraryBrowser.Open(Refresh);
 
-        private async void ExportTheme(ThemeId themeId, string formatValue)
+        private async void ExportTheme(ThemeId themeId)
         {
-            var format = formatValue == "Bson" ? SerializationType.Bson : SerializationType.Json;
             try
             {
-                await _themesService.ExportToLibrary(themeId, format);
+                await _themesService.ExportToLibrary(themeId);
                 _logger.Info("Theme exported to the device library.");
             }
             catch (InvalidOperationException e)

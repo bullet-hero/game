@@ -92,9 +92,10 @@ namespace BH.Services.GameEditor.Services
             _levelEditor.Execute(operation, _gameData);
         }
         /// <summary> Exports a theme from the current level into the device library. Throws if a library file for its ThemeId already exists. </summary>
-        public UniTask ExportToLibrary(ThemeId themeId, SerializationType format, CancellationToken token = default)
+        public UniTask ExportToLibrary(ThemeId themeId, CancellationToken token = default)
         {
             var theme = _gameData.Level.Resources.Themes[themeId];
+            var format = _gameData.Settings.GameEditor.ResourcesSerializeMode;
             return _themeLibrary.SaveTheme(theme.Copy(), format, token);
         }
     }

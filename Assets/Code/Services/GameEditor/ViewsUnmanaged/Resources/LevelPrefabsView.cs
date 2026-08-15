@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using BH.SDK.Models.Objects;
 using BH.SDK.Models.Primitives;
-using BH.SDK.Serialization.Serializers;
 using BH.Services.GameEditor.Services;
 using BH.Services.GameEditor.Settings;
 using BH.Services.Root.Services;
@@ -95,11 +94,10 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             var element = _editorSettings.LevelPrefabItemTemplate.Instantiate();
             var state = new ItemState();
             element.userData = state;
-            var exportFormat = element.Q<DropdownField>("export-format");
             element.Q<Button>("export").RegisterCallback<ClickEvent>(evt =>
             {
                 evt.StopPropagation();
-                state.OnExport?.Invoke(exportFormat.value);
+                state.OnExport?.Invoke();
             });
             element.Q<Button>("remove").RegisterCallback<ClickEvent>(evt =>
             {
@@ -110,7 +108,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         }
         private sealed class ItemState
         {
-            public Action<string> OnExport;
+            public Action OnExport;
             public Action OnRemove;
         }
         private void BindItem(VisualElement element, int index)
@@ -120,7 +118,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             element.Q<Label>("name").text = $"{name} ({prefab.Objects.Count} objects)";
 
             var state = (ItemState)element.userData;
-            state.OnExport = format => ExportPrefab(prefab.PrefabId, format);
+            state.OnExport = () => ExportPrefab(prefab.PrefabId);
             state.OnRemove = () =>
             {
                 _prefabsService.RemovePrefab(prefab.PrefabId);
@@ -136,12 +134,11 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         }
         private void OnImportClicked(ClickEvent evt) => _libraryBrowser.Open(Refresh);
 
-        private async void ExportPrefab(PrefabId prefabId, string formatValue)
+        private async void ExportPrefab(PrefabId prefabId)
         {
-            var format = formatValue == "Bson" ? SerializationType.Bson : SerializationType.Json;
             try
             {
-                await _prefabsService.ExportToLibrary(prefabId, format);
+                await _prefabsService.ExportToLibrary(prefabId);
                 _logger.Info("Prefab exported to the device library.");
             }
             catch (InvalidOperationException e)

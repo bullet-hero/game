@@ -146,7 +146,8 @@ touching level load/save or the runtime data model, it's the map of which SDK ty
   mixer-parameter index tables, see "Files that punch above their size"), `CameraMath`,
   `ComponentUtils`, `CompositeShapeUtils`, `Easings`, `LayerMath` (see below), `RandomTracks`
   (see "Determinism"), `ShapeMeshUtils`/`ShapeShaderResolver` (see "Shapes: geometry and the two
-  render paths"), `PathUtils`, `ResourceUtils`, `UIMath`, `WebRequestUtils`.
+  render paths"), `PathUtils`, `ResourceUtils`, `SerializationModeUtils`, `UIMath`,
+  `WebRequestUtils`.
   - **`LayerMath.GetGlobalLayer(objectId|obj, IObjectScope)`** is the edit-time counterpart of what
     `RectTransform2D.Apply` already does at runtime (`layer += parent.layer`): `Layer` is local to an
     object's immediate parent *everywhere*, so anything that needs a real draw order must sum the
@@ -192,6 +193,7 @@ touching level load/save or the runtime data model, it's the map of which SDK ty
   `PostProcessingStateValuesExtensions` (the reverse `*State` → SDK round-trip, used by the in-game
   editor's Effect/PostProcessing inspectors).
 - **Tests/** — `Core.Tests.asmdef`, EditMode/NUnit (`FileLoaderServiceEnvelopeTests`,
+  `SerializationModeUtilsTests`,
   `LayerMathTests`, `PathUtilsTests`, `RandomResolveTests`/`SettingsGroupSeedTests` — the two that
   pin "Determinism" below).
 
@@ -406,6 +408,20 @@ uses one process-wide shared `CancellationTokenSource` so overlapping debounced 
 one write) and `LevelLoaderService` (meta/level file read+write, level directory create/delete) sit
 one layer above `ResourceManager`/`FileLoaderService` and are what `Services.*` screens actually call
 for level open/save/delete — see their SDK-facing `Level`/`LevelMeta`/`LevelMetaInfo` return types.
+
+**One (directory, base name) pair names exactly ONE file, and `SaveEnvelope` is what enforces it**:
+after writing, it deletes the same base name under every *other* `SerializationType`'s extension.
+Without that, converting a level to Bson left `level.json` beside `level.bson`, and
+`PathUtils.FindDataFile` prefers `.json` unconditionally — so every edit after the conversion went
+to a file nothing ever read again. `Json`/`JsonPretty` share `.json`, so switching between those two
+overwrites rather than deletes. The deletion runs **after** the write, never before: a failed write
+must not take the only copy with it. Which format a save uses is still the caller's argument —
+`LevelMetaInfo.LevelFormat`/`MetaFormat` (what the files on disk *are*, resolved by extension at
+load, carried over by `WithLevelFormat`/`WithMetaFormat`) for a level, and
+`GameEditorSettings.LevelSerializeMode`/`ResourcesSerializeMode`/`CopySerializeMode` (the author's
+per-device preference) for a new level, a library export and the clipboard respectively.
+`Utils/SerializationModeUtils` is the display/index half every mode dropdown maps through — its
+`Choices` order IS the mapping, since UI Toolkit dropdowns here bind by `index`.
 
 ## Other central services
 

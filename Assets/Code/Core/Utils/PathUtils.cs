@@ -18,8 +18,9 @@ namespace BH.Core.Utils
     
     public static class PathUtils
     {
-        // The root of every persisted save (levels/, resources/) - what "Open Save Folder" should
-        // reveal, as opposed to GetLevelDirectoryInfo() which is scoped to just the levels/ subfolder.
+        // The root of every persisted save (settings.json, levels/, resources/) - what "Open Game
+        // Folder" opens, as opposed to GetLevelDirectoryInfo() which is scoped to just the levels/
+        // subfolder and GetLevelDirectoryInfo(levelId) to one level's own folder ("Open Level Folder").
         public static DirectoryInfo GetSaveRootDirectoryInfo()
         {
             return new DirectoryInfo(Application.persistentDataPath);
@@ -123,7 +124,18 @@ namespace BH.Core.Utils
             }
         }
 
-        /// <summary> Reveals a folder in the OS file explorer (Explorer/Finder/xdg-open). </summary>
+        // Two things here are the fix for "it opens the parent and highlights the folder instead of
+        // opening it", and both look like details until one of them is wrong:
+        //
+        // - EditorUtility.RevealInFinder REVEALS - it selects the target inside its parent, which is
+        //   right for a file and wrong for every caller here, since all of them mean "show me what is
+        //   inside". The Editor branch is gone entirely; the Editor takes the same OS call a build
+        //   does, picked by the *_EDITOR_* platform defines.
+        // - explorer.exe does not accept forward slashes. Unity's own paths (Application
+        //   .persistentDataPath) are forward-slashed, and handing one over silently opens the user's
+        //   Documents folder rather than failing, so the separators are normalized first.
+
+        /// <summary> Opens a folder in the OS file explorer (Explorer/Finder/xdg-open). </summary>
         public static void OpenFolder(string path)
         {
             if (!CanOpenFolder)
@@ -137,14 +149,14 @@ namespace BH.Core.Utils
                 return;
             }
 
-#if UNITY_EDITOR
-            UnityEditor.EditorUtility.RevealInFinder(path);
-#elif UNITY_STANDALONE_WIN
-            System.Diagnostics.Process.Start("explorer.exe", $"\"{path}\"");
-#elif UNITY_STANDALONE_OSX
-            System.Diagnostics.Process.Start("open", $"\"{path}\"");
-#elif UNITY_STANDALONE_LINUX
-            System.Diagnostics.Process.Start("xdg-open", $"\"{path}\"");
+            var fullPath = Path.GetFullPath(path);
+
+#if UNITY_STANDALONE_WIN || UNITY_EDITOR_WIN
+            System.Diagnostics.Process.Start("explorer.exe", $"\"{fullPath.Replace('/', '\\')}\"");
+#elif UNITY_STANDALONE_OSX || UNITY_EDITOR_OSX
+            System.Diagnostics.Process.Start("open", $"\"{fullPath}\"");
+#elif UNITY_STANDALONE_LINUX || UNITY_EDITOR_LINUX
+            System.Diagnostics.Process.Start("xdg-open", $"\"{fullPath}\"");
 #endif
         }
     }

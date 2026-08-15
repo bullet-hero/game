@@ -80,11 +80,16 @@ namespace BH.Services.GameEditor.Services
             operation.Init(shape.Copy(), _registryManager);
             _levelEditor.Execute(operation, _gameData);
         }
+        // The wire format is read here rather than taken as an argument: it is one device-wide
+        // preference (GameEditorSettings.ResourcesSerializeMode), not a per-export decision, so the
+        // resource rows that used to carry a dropdown each no longer have one to pass down.
+
         /// <summary> Exports a shape from the current level into the device library. Throws if a
         /// library file for its ShapeId already exists. </summary>
-        public UniTask ExportToLibrary(ShapeId shapeId, SerializationType format, CancellationToken token = default)
+        public UniTask ExportToLibrary(ShapeId shapeId, CancellationToken token = default)
         {
             var shape = _gameData.Level.Resources.CompositeShapes[shapeId];
+            var format = _gameData.Settings.GameEditor.ResourcesSerializeMode;
             return _shapeLibrary.SaveShape(shape.Copy(), format, token);
         }
     }

@@ -19,8 +19,8 @@ using BH.SDK.Models.SettingGroups;
 using BH.SDK.Models.Values;
 using BH.SDK.Rules;
 using BH.SDK.Serialization;
+using BH.SDK.Serialization.Serializers;
 using NaughtyAttributes;
-using Newtonsoft.Json;
 using Unity.Mathematics;
 using UnityEngine;
 
@@ -31,9 +31,9 @@ namespace Test
         [Button]
         public void GenerateLevel()
         {
-            var serialization = new SerializationService(new SerializationSettings(Formatting.Indented));
+            var serialization = new SerializationService(new SerializationSettings());
             var level = CreateLevelInstance();
-            var data = serialization.SerializeData(level);
+            var data = serialization.SerializeData(level, SerializationType.JsonPretty);
             Debug.Log(data);
             File.WriteAllText(Path.Combine(Application.persistentDataPath,
                 FileNames.LevelDirectory, "test", FileNames.LevelFileBaseName + ".json"), data);
@@ -41,9 +41,9 @@ namespace Test
         [Button]
         public void GenerateMetadata()
         {
-            var serialization = new SerializationService(new SerializationSettings(Formatting.Indented));
+            var serialization = new SerializationService(new SerializationSettings());
             var level = CreateLevelMetaInstance();
-            var data = serialization.SerializeData(level);
+            var data = serialization.SerializeData(level, SerializationType.JsonPretty);
             Debug.Log(data);
             File.WriteAllText(Path.Combine(Application.persistentDataPath,
                 FileNames.LevelDirectory, "test", FileNames.MetadataFileBaseName + ".json"), data);
@@ -51,9 +51,9 @@ namespace Test
         [Button]
         public void GenerateEmptyLevel()
         {
-            var serialization = new SerializationService(new SerializationSettings(Formatting.Indented));
+            var serialization = new SerializationService(new SerializationSettings());
             var level = CreateEmptyLevelInstance();
-            var data = serialization.SerializeData(level);
+            var data = serialization.SerializeData(level, SerializationType.JsonPretty);
             Debug.Log(data);
             File.WriteAllText(Path.Combine(Application.persistentDataPath,
                 FileNames.LevelDirectory, "test", FileNames.LevelFileBaseName + ".json"), data);
@@ -61,9 +61,9 @@ namespace Test
         [Button]
         public void GenerateEmptyMetadata()
         {
-            var serialization = new SerializationService(new SerializationSettings(Formatting.Indented));
+            var serialization = new SerializationService(new SerializationSettings());
             var level = CreateEmptyLevelMetaInstance();
-            var data = serialization.SerializeData(level);
+            var data = serialization.SerializeData(level, SerializationType.JsonPretty);
             Debug.Log(data);
             File.WriteAllText(Path.Combine(Application.persistentDataPath,
                 FileNames.LevelDirectory, "test", FileNames.MetadataFileBaseName + ".json"), data);

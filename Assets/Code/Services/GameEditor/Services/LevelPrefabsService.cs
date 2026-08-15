@@ -82,9 +82,10 @@ namespace BH.Services.GameEditor.Services
             _levelEditor.Execute(operation, _gameData);
         }
         /// <summary> Exports a prefab from the current level into the device library. Throws if a library file for its PrefabId already exists. </summary>
-        public UniTask ExportToLibrary(PrefabId prefabId, SerializationType format, CancellationToken token = default)
+        public UniTask ExportToLibrary(PrefabId prefabId, CancellationToken token = default)
         {
             var prefab = _gameData.Level.Resources.Prefabs[prefabId];
+            var format = _gameData.Settings.GameEditor.ResourcesSerializeMode;
             return _prefabLibrary.SavePrefab(prefab.Copy(), format, token);
         }
     }

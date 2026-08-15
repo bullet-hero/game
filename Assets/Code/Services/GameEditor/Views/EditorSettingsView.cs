@@ -1,4 +1,5 @@
 ﻿using System;
+using BH.Core.Utils;
 using BH.Services.GameEditor.Services;
 using BH.Services.GameEditor.Settings;
 using BH.Services.GameEditor.ViewsUnmanaged;
@@ -24,24 +25,27 @@ namespace BH.Services.GameEditor.Views
         private readonly PlayData _playData;
         private readonly EditorService _editorService;
         private readonly ScopeManager _scopeManager;
+        private readonly FileSystemService _fileSystem;
         
         private readonly EditorLevelsView _levelsView;
         private readonly EditorCreateLevelView _createLevelView;
         
         private readonly Button _close;
         private readonly Button _quit;
+        private readonly Button _openGameFolder;
         private readonly ButtonMaskGroupWrapper _buttonGroupWrapper;
-        
+
         private readonly CompositeDisposable _disposables;
-        
+
         public EditorSettingsView(EditorLevelsView levelsView, EditorCreateLevelView createLevelView,
             KeybindingsService keybindings, PlayData playData, EditorService editorService,
-            ScopeManager scopeManager, VisualElement root) : base(root)
+            ScopeManager scopeManager, FileSystemService fileSystem, VisualElement root) : base(root)
         {
             _keybindings = keybindings;
             _playData = playData;
             _editorService = editorService;
             _scopeManager = scopeManager;
+            _fileSystem = fileSystem;
             
             _levelsView = levelsView;
             _createLevelView = createLevelView;
@@ -51,6 +55,7 @@ namespace BH.Services.GameEditor.Views
             
             _close = Root.Q<Button>("close");
             _quit = Root.Q<Button>("quit");
+            _openGameFolder = Root.Q<Button>("open-game-folder");
 
             var mask = new BitMask64(false, true);
             mask.Set(0, true);
@@ -64,6 +69,8 @@ namespace BH.Services.GameEditor.Views
             base.InitializeImpl();
             _close.SubscribeCallback<ClickEvent>(Close).AddTo(_disposables);
             _quit.SubscribeCallback<ClickEvent>(Quit).AddTo(_disposables);
+            _openGameFolder.SubscribeCallback<ClickEvent>(OpenGameFolder).AddTo(_disposables);
+            _openGameFolder.SetEnabled(PathUtils.CanOpenFolder);
 
             _buttonGroupWrapper.Add(Root, "home", "home-view");
             _buttonGroupWrapper.Add(Root, "open-level", _levelsView);
@@ -114,6 +121,14 @@ namespace BH.Services.GameEditor.Views
         {
             await _editorService.Save();
             _scopeManager.Load("Menu");
+        }
+
+        // The game's own folder - settings.json, levels/, resources/ - the same place Settings'
+        // "Open Game Folder" opens. Reachable from here because this screen is where an author
+        // without a level open already is, and Level Settings' own button is scoped to one level.
+        private void OpenGameFolder(ClickEvent evt)
+        {
+            _fileSystem.OpenFolder(PathUtils.GetSaveRootDirectoryInfo().FullName);
         }
     }
 }

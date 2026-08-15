@@ -1,6 +1,5 @@
 using System;
 using BH.Core.Services;
-using BH.Core.Utils;
 using BH.GameEditor;
 using BH.GameEditor.Services;
 using BH.Services.GameEditor.Services;
@@ -26,11 +25,12 @@ namespace BH.Services.GameEditor.Views
         private readonly KeybindingsService _keybindings;
         private readonly ScopeManager _scopeManager;
         private readonly FileSystemService _fileSystem;
+        private readonly GameData _gameData;
 
         private readonly Button _close;
         private readonly Button _quit;
         private readonly Button _save;
-        private readonly Button _openSaveFolder;
+        private readonly Button _openLevelFolder;
         private readonly ButtonMaskGroupWrapper _buttonGroupWrapper;
 
         private readonly GeneratorsView _generatorsView;
@@ -70,16 +70,17 @@ namespace BH.Services.GameEditor.Views
             LevelRulesView rulesView, LevelFontCacheView fontCacheView, LevelDangerousView dangerousView,
             GeneratorsView generatorsView,
             EditorService editor, KeybindingsService keybindings, FileSystemService fileSystem,
-            ScopeManager scopeManager, VisualElement root) : base(root)
+            ScopeManager scopeManager, GameData gameData, VisualElement root) : base(root)
         {
             _editor = editor;
             _keybindings = keybindings;
             _scopeManager = scopeManager;
             _fileSystem = fileSystem;
+            _gameData = gameData;
             _close = Root.Q<Button>("close");
             _quit = Root.Q<Button>("quit");
             _save = Root.Q<Button>("save");
-            _openSaveFolder = Root.Q<Button>("open-save-folder");
+            _openLevelFolder = Root.Q<Button>("open-level-folder");
 
             _generatorsView = generatorsView;
             _levelView = levelView;
@@ -141,7 +142,7 @@ namespace BH.Services.GameEditor.Views
             _close.SubscribeCallback<ClickEvent>(Close).AddTo(_disposables);
             _quit.SubscribeCallback<ClickEvent>(Quit).AddTo(_disposables);
             _save.SubscribeCallback<ClickEvent>(OnSaveClicked).AddTo(_disposables);
-            _openSaveFolder.SubscribeCallback<ClickEvent>(OnOpenSaveFolderClicked).AddTo(_disposables);
+            _openLevelFolder.SubscribeCallback<ClickEvent>(OnOpenLevelFolderClicked).AddTo(_disposables);
             
             _buttonGroupWrapper.Add(Root, "play", _levelView);
             _buttonGroupWrapper.Add(Root, "core", _coreView);
@@ -206,9 +207,13 @@ namespace BH.Services.GameEditor.Views
         {
             await _editor.Save();
         }
-        private void OnOpenSaveFolderClicked(ClickEvent evt)
+        // The level's OWN folder, not the save root: this screen is scoped to one level, and its
+        // resources (images, audio) sit next to level.json rather than anywhere above it - the save
+        // root is one click up from here and is what Settings' "Open Game Folder" answers instead.
+        private void OnOpenLevelFolderClicked(ClickEvent evt)
         {
-            _fileSystem.OpenFolder(PathUtils.GetSaveRootDirectoryInfo().FullName);
+            _gameData.AssertMeta();
+            _fileSystem.OpenFolder(_gameData.MetaInfo.LevelDirectory.FullName);
         }
     }
 }

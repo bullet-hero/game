@@ -271,53 +271,12 @@ namespace BH.Services.GameEditor.Services
             }
         }
 
-        // Pastes every non-empty section that the CURRENT SCOPE can hold, each against its own
-        // cursor, as ONE undo step - what the clipboard modal's own Paste does after an import.
-        // Deliberately ignores the active TAB (an import is not an edit of whichever timeline the
-        // author happens to be looking at) but not the active SCOPE: every operation in one group is
-        // pinned to the same IObjectScope (EditorExtensions.PinScope), so inside Prefab Mode the
-        // level's own sections would land in the template and vice versa. Whichever half cannot
-        // apply is reported rather than silently misplaced.
-        public bool PasteAll()
-        {
-            BeginOperation();
-            using var group = _editor.BeginGroup(_operationPool, _gameData, "op_level_paste_clipboard");
-
-            var pasted = false;
-            string skippedReason = null;
-
-            if (_prefabModeService.IsActive)
-            {
-                pasted = FillPasteObjects(group, _buffer.PrefabObjects, ObjectId.Null,
-                    EditorFrameUtils.GetPrefabLocalFrame(_prefabModeService, _playData));
-
-                if (HasLevelScopedContent())
-                    skippedReason = "Level content was skipped - close Prefab Mode to paste it.";
-            }
-            else
-            {
-                pasted |= FillPasteObjects(group, _buffer.Objects, ObjectId.Null, _playData.frameLevel);
-                pasted |= FillPasteLocalKeys(group, _buffer.KeyObjects, _buffer.KeyTracks);
-                pasted |= FillPasteEventKeys(group, _buffer);
-                pasted |= FillPasteAudioTracks(group, _buffer.AudioTracks);
-
-                if (_buffer.PrefabObjects.Count > 0)
-                    skippedReason = "Prefab content was skipped - open Prefab Mode to paste it.";
-            }
-
-            var applied = group.Commit() && pasted;
-
-            if (skippedReason != null) Report(skippedReason, true);
-            else if (applied) ReportOutcome("Pasted every buffer into its own timeline.", false);
-            else ReportOutcome("There was nothing to paste.", true);
-
-            return applied;
-        }
-
-        private bool HasLevelScopedContent() =>
-            _buffer.Objects.Count > 0 || _buffer.KeyObjects.Count > 0 || _buffer.KeyTracks.Count > 0
-            || _buffer.AudioTracks.Count > 0
-            || (_buffer.Content & ClipboardContent.EventKeys) != ClipboardContent.None;
+        // There is deliberately NO "paste every buffer at once". An import used to also apply itself,
+        // and that took a decision away from the author: where each section lands depends on the
+        // playhead and the active scope, so it wrote into the level at whatever moment a button in a
+        // settings-shaped modal was pressed - and inside Prefab Mode half the sections could not
+        // legally land at all (one group pins one IObjectScope, see EditorExtensions.PinScope).
+        // Deserializing fills the buffers; Ctrl+V on the timeline the author chose does the rest.
 
         /// <summary> Empties every buffer at once - the modal's only destructive action. </summary>
         public void ClearAll()
@@ -434,18 +393,6 @@ namespace BH.Services.GameEditor.Services
             return roots is { Count: > 0 };
         }
 
-        // The batch form: no selection change, since PasteAll fans out over several timelines at
-        // once and there is no single thing for the author to end up looking at. The frame is passed
-        // in rather than read off the active tab, because this runs for sections whose own timeline
-        // is not the one currently selected.
-        private static bool FillPasteObjects(GroupBuilder group, IReadOnlyDictionary<ObjectId, RectObject> source,
-            ObjectId parentId, int targetFrame)
-        {
-            if (source == null || source.Count == 0) return false;
-
-            group.Add<OpLevelPasteObjects>().Init(source, targetFrame, parentId);
-            return true;
-        }
 
         private static List<ObjectId> CollectCreatedRoots(OpLevelPasteObjects operation)
         {

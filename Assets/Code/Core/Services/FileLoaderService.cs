@@ -87,9 +87,39 @@ namespace BH.Core.Services
             var serializer = _serializationService.GetDataSerializer(format);
             var bytes = serializer.SerializeEnvelope(attribute.Domain, new EnvelopeData(attribute.Version, value));
 
-            var fileName = Path.Combine(directory.FullName, baseFileName + format.ToFileExtension());
+            var extension = format.ToFileExtension();
+            var fileName = Path.Combine(directory.FullName, baseFileName + extension);
             await File.WriteAllBytesAsync(fileName, bytes, token);
+            DeleteOtherFormats(directory, baseFileName, extension);
             BHLogger.Log($"Save {typeof(TValue).Name} at {fileName}", null, nameof(FileLoaderService));
+        }
+
+        // One (directory, baseFileName) pair means exactly ONE file on disk, and this is what enforces
+        // it. Writing level.bson next to an existing level.json used to leave both there, and
+        // PathUtils.FindDataFile prefers .json unconditionally - so a format change wrote a file
+        // nothing would ever read again and kept loading the stale one. Runs after the write, never
+        // before: a failed write must not take the only copy with it. Json/JsonPretty share ".json",
+        // so switching between those two overwrites rather than deletes.
+        private static void DeleteOtherFormats(DirectoryInfo directory, string baseFileName, string writtenExtension)
+        {
+            foreach (SerializationType other in Enum.GetValues(typeof(SerializationType)))
+            {
+                var extension = other.ToFileExtension();
+                if (extension == writtenExtension) continue;
+
+                var stale = new FileInfo(Path.Combine(directory.FullName, baseFileName + extension));
+                if (!stale.Exists) continue;
+
+                try
+                {
+                    stale.Delete();
+                    BHLogger.Log($"Removed stale {stale.Name}", null, nameof(FileLoaderService));
+                }
+                catch (Exception e)
+                {
+                    BHLogger.LogError($"Can't remove stale {stale.FullName} ({e})", null, nameof(FileLoaderService));
+                }
+            }
         }
 
         // Shared for ALL functions because disk write resource is limited
