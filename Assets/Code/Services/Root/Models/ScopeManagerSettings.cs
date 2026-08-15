@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using UnityEngine;
 using VContainer.Unity;
 
@@ -10,6 +10,7 @@ namespace BH.Services.Root.Models
     {
         [SerializeField] private string _bootKey;
         public string BootKey => _bootKey;
+        
         [SerializeField] private ScopeBinding[] _bindings = Array.Empty<ScopeBinding>();
         public ScopeBinding[] Bindings => _bindings;
 

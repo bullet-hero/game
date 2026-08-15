@@ -77,11 +77,16 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
 
         private void ClearRows()
         {
+            ReleaseRows();
+            _list.Clear();
+        }
+
+        private void ReleaseRows()
+        {
             _rowDisposables.Clear();
             foreach (var view in _rowViews)
                 view.Dispose();
             _rowViews.Clear();
-            _list.Clear();
         }
 
         private VisualElement CreateRow(int index)
@@ -136,9 +141,16 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _changed.OnNext(copy);
         }
 
+        // Teardown never touches the tree, only the subscriptions over it. A screen's PanelRenderer
+        // can release its elements BEFORE the container owning this view is disposed (Play-mode exit
+        // destroys both GameObjects in an order Unity does not define), and any hierarchy write past
+        // that point throws - which aborts VContainer's whole dispose chain, so the scope's
+        // player-loop items are never stopped and keep ticking against root services already gone.
+        // The rows die with the tree anyway, same reasoning as the timeline drawers'.
+
         public void Dispose()
         {
-            ClearRows();
+            ReleaseRows();
             _rowDisposables.Dispose();
             _disposables.Dispose();
             _changed.Dispose();

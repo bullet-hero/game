@@ -12,34 +12,38 @@ namespace BH.Core
         fileName = nameof(GameResources))]
     public class GameResources : ScriptableObject
     {
-        // Every serialized member here is a plain [SerializeField] field with a read-only property
-        // over it, never a [field: SerializeField] auto-property. The auto-property form serializes
-        // under the compiler's "<Name>k__BackingField" key, so renaming the property silently renamed
-        // the key and dropped the stored reference - no compile error, just every shape rendering as
-        // a pink error quad. Renaming a field still means editing the .asset, but the key is now the
-        // field name, which is greppable and says what it is.
-
+        [SerializeField] private Color _loadingColor = new Color32(26, 26, 26, 255);
+        public Color LoadingColor => _loadingColor;
+        
+        [SerializeField] private Color _defaultColor = new Color32(0, 0, 0, 255);
+        public Color DefaultColor => _defaultColor;
+        
         [Header("Resources")]
+        
         [SerializeField] private Mesh _shapeMesh;
         public Mesh ShapeMesh => _shapeMesh;
+        
         [SerializeField] private Material _shapeMaterialTransparent;
         public Material ShapeMaterialTransparent => _shapeMaterialTransparent;
-
-        // Null until the opaque material asset exists. RegistryManager falls back to the
-        // transparent template and warns rather than failing, so the project keeps running with
-        // today's behaviour while the second material is still being authored.
+        
         [SerializeField] private Material _shapeMaterialOpaque;
         public Material ShapeMaterialOpaque => _shapeMaterialOpaque;
+        
         [SerializeField] private VisualEffect _universalVFX;
         public VisualEffect UniversalVFX => _universalVFX;
+        
         [SerializeField] private VisualEffectAsset[] _effects;
         public VisualEffectAsset[] Effects => _effects;
+        
         [SerializeField] private AudioSource _trackPrefab;
         public AudioSource TrackPrefab => _trackPrefab;
+        
         [SerializeField] private UniTextWorld _textPrefab;
         public UniTextWorld TextPrefab => _textPrefab;
+        
         [SerializeField] private UniTextWorld _textCachePrefab;
         public UniTextWorld TextCachePrefab => _textCachePrefab;
+        
         
         [SerializeField] private AudioMixer[] _audioMixers = Array.Empty<AudioMixer>();
         public IReadOnlyList<AudioMixer> AudioMixers => _audioMixers;
@@ -55,6 +59,7 @@ namespace BH.Core
         // disk - it is simply referenced by nothing here.
 
         [Header("Default Presets")]
+        
         [SerializeField] private FontResourceScriptable[] _fontPresets = Array.Empty<FontResourceScriptable>();
         public IReadOnlyList<FontResourceScriptable> FontPresets => _fontPresets;
         
@@ -86,6 +91,7 @@ namespace BH.Core
         // Order here is the order attribution is shown in: Textures, Audios, Fonts.
 
         [Header("Licensing")]
+        
         [SerializeField] private GameResourceMetaScriptable[] _textureMetas = Array.Empty<GameResourceMetaScriptable>();
         public IReadOnlyList<GameResourceMetaScriptable> TextureMetas => _textureMetas;
 

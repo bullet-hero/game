@@ -101,7 +101,7 @@ namespace BH.Core.Services
         {
             // Depth backstop only - the graph is expected to already be acyclic (validated when a
             // PrefabId is assigned, see WouldCreateCycle), this just guards against a bug upstream.
-            if (depth >= _resourceSettings.Prefabs_MaxInheritanceLevel) return;
+            if (depth >= _resourceSettings.PrefabsMaxInheritanceLevel) return;
             if (!level.Resources.Prefabs.TryGetValue(editedPrefabId, out var template)) return;
 
             var framerate = level.Settings.Framerate;
@@ -336,7 +336,7 @@ namespace BH.Core.Services
 
         private bool ContainsPrefabTransitively(PrefabId scanId, PrefabId searchForId, Level level, int depth)
         {
-            if (depth >= _resourceSettings.Prefabs_MaxInheritanceLevel) return false;
+            if (depth >= _resourceSettings.PrefabsMaxInheritanceLevel) return false;
             if (!level.Resources.Prefabs.TryGetValue(scanId, out var scan)) return false;
 
             foreach (var obj in scan.Objects.Values)

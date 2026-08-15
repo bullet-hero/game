@@ -103,13 +103,8 @@ namespace BH.Services.Root.Services
         private void Rebuild()
         {
             Release();
-
-            // UNorm, deliberately NOT the sRGB format. An sRGB target makes the GPU decode on every
-            // read, and the composite that samples it writes to the backbuffer without a matching
-            // encode - so the UI arrives as linear values displayed as sRGB, i.e. visibly darker with
-            // shifted colors. Without the flag nothing is converted anywhere: UI Toolkit writes exactly
-            // what it would have written to the screen, and the composite copies those bits.
-            var descriptor = new RenderTextureDescriptor(Mathf.Max(1, Screen.width), Mathf.Max(1, Screen.height))
+            
+            var descriptor = new RenderTextureDescriptor(Screen.width, Screen.height)
             {
                 graphicsFormat = GraphicsFormat.R8G8B8A8_UNorm,
                 depthStencilFormat = GraphicsFormat.D24_UNorm_S8_UInt,

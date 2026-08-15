@@ -26,6 +26,7 @@ namespace BH.Services.Root
         [SerializeField] private Camera _camera;
         [SerializeField] private Volume _volume;
         [SerializeField] private PanelSettings _panelSettings;
+        [Space]
         [SerializeField] private UserLoggerSettings _loggerSettings;
         [SerializeField] private LevelPlayerSettings _playerSettings;
         [SerializeField] private ScopeManagerSettings _scopeManagerSettings;
@@ -46,6 +47,7 @@ namespace BH.Services.Root
             builder.RegisterInstance(_camera);
             builder.RegisterInstance(_volume);
             builder.RegisterInstance(_panelSettings);
+            
             builder.RegisterInstance(_loggerSettings);
             builder.RegisterInstance(_playerSettings);
             builder.RegisterInstance(_scopeManagerSettings);
@@ -92,9 +94,11 @@ namespace BH.Services.Root
 
             // Before ScopeManager on purpose: the first screen is created from its Boot(), and the panel
             // it builds must already have a target texture to render into (see OverlayUIPanelService).
-            builder.Register<OverlayUIPanelService>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
+            // builder.Register<OverlayUIPanelService>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
+            
+            builder.Register<ScopeManager>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
+            builder.Register<CameraColorService>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
 
-            builder.Register<ScopeManager>(Lifetime.Singleton).AsSelf();
             builder.Register<SettingsApplier>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
             builder.Register<RootEntryPoint>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
         }
