@@ -244,21 +244,22 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         {
             if (_suppressSelectionSync) return;
 
-            // A modifier-click is also how the mode is ENTERED, exactly as in the timelines and the
-            // viewport. The TreeView's own range/toggle selection still runs - that is the feature,
-            // not a conflict - this only makes the mode (and therefore the toolbar) aware of the
-            // multi-selection the click just built.
-            if (_multiSelectMode.ModifierHeld) _multiSelectMode.Enter();
-
             var select = indexes.Select(idx => _treeView.GetItemDataForIndex<Entry>(idx).ObjectId);
             var newIds = new HashSet<ObjectId>(select);
 
+            // Two ways in, and both have to enter the mode or the toolbar ends up disagreeing with
+            // what is actually selected - the exact failure the viewport had. Ctrl is the deliberate
+            // one, same key as everywhere else. A multi-row report is the other: the TreeView's own
+            // shift range-select genuinely produced a multi-selection, whatever key made it, and a
+            // status button that called that "Select" would be lying about the level's state.
+            if (_multiSelectMode.ModifierHeld || newIds.Count > 1) _multiSelectMode.Enter();
+
             // A TreeView reports a plain click as "the selection is now exactly this one row",
-            // which is a replace - the one thing sticky mode must not do. Treated as a toggle on
-            // top of whatever was already selected instead, then mirrored back into the tree. A
-            // multi-row report (the TreeView's own shift range-select) is left alone: that IS a
-            // deliberate replace, and range-select is the one thing Shift still owns here.
-            if (_multiSelectMode.IsActive && newIds.Count == 1)
+            // which is a replace - the one thing the mode must not do while it applies. Treated as a
+            // toggle on top of whatever was already selected instead, then mirrored back into the
+            // tree. Gated on IsMultiSelectNow rather than IsActive, so releasing Ctrl under
+            // MultiSelectRequiresHold gives back a plain replacing click here too.
+            if (_multiSelectMode.IsMultiSelectNow && newIds.Count == 1)
             {
                 foreach (var clicked in newIds)
                     _selection.ToggleSelect(clicked);

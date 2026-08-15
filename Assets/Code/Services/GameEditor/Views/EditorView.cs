@@ -541,7 +541,7 @@ namespace BH.Services.GameEditor.Views
         // Enabled by the SELECTION, not by the mode: its action is "drop everything selected", so
         // it is available exactly when there is something to drop - and it reads as a live status
         // line the rest of the time. The label answers what the next plain click will do, which
-        // under MultiSelectRequiresCtrl changes with Ctrl rather than with the mode, so
+        // under MultiSelectRequiresHold changes with Ctrl rather than with the mode, so
         // it is polled from Tick as well as pushed from the events - and rewritten only when the
         // answer actually changed, because a per-frame text write is UI Toolkit layout plus text
         // shaping (see the timeline drawers' own note on this).

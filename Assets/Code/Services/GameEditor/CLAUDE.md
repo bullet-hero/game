@@ -277,11 +277,19 @@ empty keyframe collections are valid data, etc.) — this file only adds folder-
   which was the one way the status button could disagree with what was actually selected.
   **`IsActive` and `IsMultiSelectNow` are different questions and must not be conflated.** `IsActive`
   is the mode itself; `IsMultiSelectNow` is whether it applies to the click happening *right now*,
-  which under `EditorSettings.MultiSelectRequiresCtrl` (default **on**) additionally needs Ctrl held
+  which under `EditorSettings.MultiSelectRequiresHold` (default **on**) additionally needs Ctrl held
   at that instant. Releasing Ctrl turns the second false **without leaving the mode or clearing
   anything** - what was picked stays picked, only the next plain click replaces it. A mode entered
   by long press is `sticky` and ignores that option outright: a finger has no key to hold, so gating
-  it there would leave touch entering a mode that never applies.
+  it there would leave touch entering a mode that never applies. The long press is wired identically
+  in the frame hierarchy (`Utils/LongPressGesture`, one per recycled row) and on every timeline clip
+  (`TimelineItemsDrawer.ItemLongPressed`), and both share two non-obvious rules that are what make it
+  work on touch at all - see that helper's own header: **PointerLeave is never a cancel** (an
+  ancestor taking pointer capture makes a perfectly still finger produce one, which silently killed
+  every hold), and a clip's cancels live on the timeline LAYER as well as on the clip itself, since
+  an unselected clip never captures the pointer and stops seeing moves the moment the finger drifts
+  off it. In the hierarchy the hold only turns the MODE on - the TreeView's own click is what selects
+  the row, and selecting here too would be toggled straight back off by it.
   **It deliberately depends on nothing that can reach a selection service**: the chain runs
   `MultiSelectModeService` → `EditorInputCameraView` → `SelectionService` → `PrefabModeService`, so
   taking one here would close a VContainer cycle. The two rules that need selection state - leave
@@ -582,7 +590,7 @@ adding a generator means adding a class in the SDK and nothing at all here.
   action is "drop everything selected", so it is available exactly when there is something to drop,
   and it doubles as the live status line: `Nothing selected` / `Select (N)` / `Multi select (N)`,
   `:checked` only while `IsMultiSelectNow`. The label answers what the next plain click will do,
-  which under `MultiSelectRequiresCtrl` changes with Ctrl rather than with the mode - so it
+  which under `MultiSelectRequiresHold` changes with Ctrl rather than with the mode - so it
   is polled from `EditorView.Tick` as well as pushed from the selection/mode events, and rewritten
   only when the answer actually changed (a per-frame text write is UI Toolkit layout plus text
   shaping - the same cost the timeline drawers guard against).

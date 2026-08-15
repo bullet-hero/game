@@ -14,10 +14,18 @@ namespace BH.Services.GameEditor.Utils
     // never perfectly still, so a zero-tolerance cancel would make the gesture unreachable on
     // touch, while no cancel at all would fire it in the middle of dragging a clip.
     //
-    // Firing does NOT consume the press by itself. The caller decides what to do with the click
-    // that is still coming (UI Toolkit raises ClickEvent regardless of how long the button was
-    // held), because the two hosts differ: a hierarchy row suppresses it, a timeline clip has a
-    // second, view-level click path to suppress as well.
+    // PointerLeave is deliberately NOT a cancel, and that is the difference between this working on
+    // touch and not working at all. A press that never moved can still produce a leave: the moment
+    // an ancestor takes pointer capture - which a ScrollView does on the first touch, to scroll -
+    // UI Toolkit recomputes enter/leave around the capturing element and the row underneath the
+    // finger gets a PointerLeaveEvent while the finger is sitting perfectly still on it. Movement,
+    // pointer-up and losing our OWN capture already cover every legitimate cancel.
+    //
+    // Firing does NOT consume the press. The click that is still coming (UI Toolkit raises one
+    // regardless of how long the button was held) is left to run, and in the hierarchy that is the
+    // point: the TreeView's own click is what SELECTS the row, while this only turns the mode on.
+    // Selecting here as well would fight it - the mode is active by then, so the click that follows
+    // would toggle straight back off whatever this had added.
 
     /// <summary>
     /// Fires <paramref name="onLongPress"/> once when a pointer is held on an element without
@@ -31,10 +39,8 @@ namespace BH.Services.GameEditor.Utils
         private readonly long _delayMs;
 
         private IVisualElementScheduledItem _pending;
+        private bool _armed;
         private Vector2 _downPosition;
-
-        /// <summary> True from the moment the gesture fired until the next pointer-down. </summary>
-        public bool Fired { get; private set; }
 
         public LongPressGesture(VisualElement target, float delaySeconds, float moveThreshold, Action onLongPress)
         {
@@ -49,7 +55,6 @@ namespace BH.Services.GameEditor.Utils
             _target.RegisterCallback<PointerMoveEvent>(OnPointerMove, TrickleDown.TrickleDown);
             _target.RegisterCallback<PointerUpEvent>(OnPointerUp, TrickleDown.TrickleDown);
             _target.RegisterCallback<PointerCaptureOutEvent>(OnPointerCaptureOut);
-            _target.RegisterCallback<PointerLeaveEvent>(OnPointerLeave);
         }
 
         public void Dispose()
@@ -59,45 +64,39 @@ namespace BH.Services.GameEditor.Utils
             _target.UnregisterCallback<PointerMoveEvent>(OnPointerMove, TrickleDown.TrickleDown);
             _target.UnregisterCallback<PointerUpEvent>(OnPointerUp, TrickleDown.TrickleDown);
             _target.UnregisterCallback<PointerCaptureOutEvent>(OnPointerCaptureOut);
-            _target.UnregisterCallback<PointerLeaveEvent>(OnPointerLeave);
-        }
-
-        /// <summary> Clears <see cref="Fired"/> once the caller has acted on it. </summary>
-        public bool ConsumeFired()
-        {
-            if (!Fired) return false;
-            Fired = false;
-            return true;
         }
 
         private void OnPointerDown(PointerDownEvent evt)
         {
-            Fired = false;
+            _armed = true;
             _downPosition = evt.position;
 
-            Cancel();
-            _pending = _target.schedule.Execute(Fire).StartingIn(_delayMs);
+            // ONE scheduled item for the element's whole life, re-armed rather than replaced: a
+            // paused item stays registered with the panel's scheduler, and these elements are pooled
+            // and long-lived (a hierarchy row is rebound thousands of times per session), so a fresh
+            // item per press would pile up paused items on it for good.
+            if (_pending == null) _pending = _target.schedule.Execute(Fire).StartingIn(_delayMs);
+            else _pending.ExecuteLater(_delayMs);
         }
         private void OnPointerMove(PointerMoveEvent evt)
         {
-            if (_pending == null) return;
+            if (!_armed) return;
             if ((((Vector2)evt.position) - _downPosition).sqrMagnitude < _moveThreshold * _moveThreshold) return;
             Cancel();
         }
         private void OnPointerUp(PointerUpEvent evt) => Cancel();
         private void OnPointerCaptureOut(PointerCaptureOutEvent evt) => Cancel();
-        private void OnPointerLeave(PointerLeaveEvent evt) => Cancel();
 
         private void Fire()
         {
+            if (!_armed) return; // a cancelled item can still be mid-flight for this frame's tick
             Cancel();
-            Fired = true;
             _onLongPress();
         }
         private void Cancel()
         {
+            _armed = false;
             _pending?.Pause();
-            _pending = null;
         }
     }
 }

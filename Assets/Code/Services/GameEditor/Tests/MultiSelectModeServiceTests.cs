@@ -14,12 +14,12 @@ namespace BH.Services.GameEditor.Tests
     // button flickering and a listener rebuilding twice for one action), and a STICKY mode applies
     // without consulting a modifier at all, short-circuiting before it would touch keybindings.
     // That short circuit is not an implementation detail - it is what keeps touch working under
-    // MultiSelectRequiresCtrl, where a finger has no key to hold.
+    // MultiSelectRequiresHold, where a finger has no key to hold.
     public class MultiSelectModeServiceTests
     {
         private static MultiSelectModeService Service(out List<bool> emitted)
         {
-            // A fresh asset carries the field initialisers, so MultiSelectRequiresCtrl is the
+            // A fresh asset carries the field initialisers, so MultiSelectRequiresHold is the
             // shipped default (true) - which is the configuration the sticky short circuit matters in.
             var settings = ScriptableObject.CreateInstance<EditorSettings>();
             var service = new MultiSelectModeService(null, null, settings);
@@ -77,7 +77,7 @@ namespace BH.Services.GameEditor.Tests
         }
 
         // The touch path: a long press enters sticky, and sticky applies straight away even though
-        // MultiSelectRequiresCtrl is on and no key is held.
+        // MultiSelectRequiresHold is on and no key is held.
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]

@@ -102,6 +102,7 @@ namespace BH.Services.GameEditor.Timelines.Drawers
         private readonly float _longPressMoveThreshold;
         private IVisualElementScheduledItem _longPress;
         private int _longPressPointerId = -1;
+        private int _longPressId;
         private float2 _longPressStart;
         private bool _longPressConsumed;
 
@@ -134,6 +135,21 @@ namespace BH.Services.GameEditor.Timelines.Drawers
             _queryResults = new NativeList<int>(256, Allocator.Persistent);
 
             _view.OnClicked.Subscribe(OnViewClicked);
+
+            // The hold's cancels also live on the LAYER, not only on the clip. An UNSELECTED clip
+            // never captures the pointer, so a finger that drifts off it stops delivering moves to
+            // it entirely - the distance check would never run and the hold would fire on a clip the
+            // author had already dragged away from. The layer spans the whole content, so it keeps
+            // seeing the gesture for as long as it stays inside the timeline.
+            _layer.RegisterCallback<PointerMoveEvent>(OnLayerPointerMove, TrickleDown.TrickleDown);
+            _layer.RegisterCallback<PointerUpEvent>(_ => CancelLongPress(), TrickleDown.TrickleDown);
+        }
+
+        private void OnLayerPointerMove(PointerMoveEvent e)
+        {
+            if (_longPressPointerId != e.pointerId) return;
+            if (math.length(_layer.WorldToLocal(e.position).ToFloat2() - _longPressStart) < _longPressMoveThreshold) return;
+            CancelLongPress();
         }
         public void Dispose()
         {
@@ -328,10 +344,6 @@ namespace BH.Services.GameEditor.Timelines.Drawers
         }
         private void OnItemPointerMove(PointerMoveEvent e, ItemElement element)
         {
-            if (_longPress != null && _longPressPointerId == e.pointerId
-                && math.length(_layer.WorldToLocal(e.position).ToFloat2() - _longPressStart) >= _longPressMoveThreshold)
-                CancelLongPress();
-
             if (_dragPointerId != e.pointerId) return;
 
             var current = _layer.WorldToLocal(e.position).ToFloat2();
@@ -409,22 +421,29 @@ namespace BH.Services.GameEditor.Timelines.Drawers
             CancelLongPress();
             _longPressConsumed = false;
             _longPressPointerId = e.pointerId;
+            _longPressId = element.CurrentId;
             _longPressStart = _layer.WorldToLocal(e.position).ToFloat2();
 
-            var id = element.CurrentId;
-            _longPress = element.schedule.Execute(() => FireLongPress(id))
+            // Scheduled on the LAYER, not on the clip, and re-armed rather than replaced. Clips are
+            // pooled and recycled across ids, so a per-clip item would both pile up paused items and
+            // outlive the id it captured; the layer is one long-lived element and the id it should
+            // fire for is read from a field at fire time.
+            if (_longPress == null) _longPress = _layer.schedule.Execute(FireLongPress)
                 .StartingIn((long)(_longPressDelay * 1000f));
+            else _longPress.ExecuteLater((long)(_longPressDelay * 1000f));
         }
-        private void FireLongPress(int id)
+        private void FireLongPress()
         {
+            if (_longPressPointerId == -1) return; // cancelled, but this tick's item was already queued
+            var id = _longPressId;
             CancelLongPress();
+
             _longPressConsumed = true;
             _itemLongPressed.OnNext(id);
         }
         private void CancelLongPress()
         {
             _longPress?.Pause();
-            _longPress = null;
             _longPressPointerId = -1;
         }
         private bool ConsumeLongPress()
@@ -442,7 +461,9 @@ namespace BH.Services.GameEditor.Timelines.Drawers
             element.Container.RegisterCallback<PointerDownEvent>(e => OnItemPointerDown(e, element));
             element.Container.RegisterCallback<PointerMoveEvent>(e => OnItemPointerMove(e, element));
             element.Container.RegisterCallback<PointerUpEvent>(e => OnItemPointerUp(e, element));
-            element.Container.RegisterCallback<PointerLeaveEvent>(_ => CancelLongPress());
+            // PointerLeave is deliberately not a cancel here either - see LongPressGesture's own
+            // header: an ancestor taking pointer capture (the timeline's own pan, a ScrollView's
+            // touch scroll) makes a perfectly still finger produce a leave on the element under it.
             element.Container.RegisterCallback<PointerCaptureOutEvent>(_ => CancelLongPress());
             element.Container.RegisterCallback<ContextClickEvent>(e =>
             {

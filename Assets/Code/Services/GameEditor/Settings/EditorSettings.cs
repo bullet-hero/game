@@ -39,9 +39,10 @@ namespace BH.Services.GameEditor.Settings
         // A mode entered by LONG PRESS ignores this, and has to: a finger has no modifier to hold,
         // so gating it there would make the touch entry point reach a mode that never applies.
         [FormerlySerializedAs("_multiSelectRequiresShift")]
-        [SerializeField] private bool _multiSelectRequiresCtrl = true;
-        /// <summary> Whether multi-selection applies only while Ctrl is held. </summary>
-        public bool MultiSelectRequiresCtrl => _multiSelectRequiresCtrl;
+        [FormerlySerializedAs("_multiSelectRequiresCtrl")]
+        [SerializeField] private bool _multiSelectRequiresHold = true;
+        /// <summary> Whether multi-selection applies only while Ctrl is held down. </summary>
+        public bool MultiSelectRequiresHold => _multiSelectRequiresHold;
 
         [SerializeField] private VisualTreeAsset _levelPreviewTemplate;
         public VisualTreeAsset LevelPreviewTemplate => _levelPreviewTemplate;

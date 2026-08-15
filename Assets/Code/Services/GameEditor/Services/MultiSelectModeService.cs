@@ -39,11 +39,11 @@ namespace BH.Services.GameEditor.Services
         // Two different questions, and conflating them is what made the toolbar button lie.
         // IsActive is the mode itself - entered by a gesture, left by an explicit action.
         // IsMultiSelectNow is whether it APPLIES to the click happening right now, which under
-        // MultiSelectRequiresCtrl additionally depends on Ctrl being held at this instant.
+        // MultiSelectRequiresHold additionally depends on Ctrl being held at this instant.
         public bool IsActive { get; private set; }
 
         // A mode entered by a gesture that had no modifier to offer - a long press. It ignores
-        // MultiSelectRequiresCtrl, and has to: a finger has no Ctrl, so gating it there would leave
+        // MultiSelectRequiresHold, and has to: a finger has no Ctrl, so gating it there would leave
         // touch entering a mode that never applies to anything.
         private bool _sticky;
 
@@ -59,12 +59,12 @@ namespace BH.Services.GameEditor.Services
 
         /// <summary>
         /// Whether multi-selection applies to the click happening right now. Releasing Ctrl under
-        /// <see cref="EditorSettings.MultiSelectRequiresCtrl"/> turns this false WITHOUT leaving the
+        /// <see cref="EditorSettings.MultiSelectRequiresHold"/> turns this false WITHOUT leaving the
         /// mode or clearing anything - what was already picked stays picked, only the next plain
         /// click replaces it.
         /// </summary>
         public bool IsMultiSelectNow =>
-            IsActive && (_sticky || !_settings.MultiSelectRequiresCtrl || ModifierHeld);
+            IsActive && (_sticky || !_settings.MultiSelectRequiresHold || ModifierHeld);
 
         /// <summary>
         /// What every click policy asks instead of reading a modifier itself - see
@@ -98,7 +98,7 @@ namespace BH.Services.GameEditor.Services
         }
 
         /// <param name="sticky">True for a gesture with no modifier behind it (a long press) - such
-        /// a mode ignores <see cref="EditorSettings.MultiSelectRequiresCtrl"/>.</param>
+        /// a mode ignores <see cref="EditorSettings.MultiSelectRequiresHold"/>.</param>
         public void Enter(bool sticky = false)
         {
             // Upgrading an already-active mode to sticky is allowed: long-pressing after a
