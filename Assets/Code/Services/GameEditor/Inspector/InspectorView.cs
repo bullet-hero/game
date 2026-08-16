@@ -57,11 +57,9 @@ namespace BH.Services.GameEditor.Inspector
         private IVisualElementScheduledItem _pendingRebind;
 
         public InspectorView(GameData gameData, SelectionService selection, LevelEditor editor,
-            OperationPool operationPool, EditorSettings editorSettings, ParentSelectorView parentSelectorView,
-            TextureSelectorView textureSelectorView, ShapeSelectorView colliderSelectorView,
-            EffectSelectorView effectSelectorView, PrefabSelectorView prefabSelectorView,
+            OperationPool operationPool, EditorSettings editorSettings, SearchPickerView picker,
             PrefabModeService prefabModeService,
-            StringLocalizedEditorView stringLocalizedEditorView, FontSelectorView fontSelectorView,
+            StringLocalizedEditorView stringLocalizedEditorView,
             RegistryManager registryManager, GameResources gameResources, EditorPanelsService panels,
             FrameSpanContextService spanContext,
             VisualElement root) : base(root)
@@ -70,16 +68,15 @@ namespace BH.Services.GameEditor.Inspector
             _selection = selection;
             _disposables = new CompositeDisposable(8);
 
-            _rectView = new InspectorRectView(editor, operationPool, editorSettings, gameData, selection, parentSelectorView, prefabModeService, panels, spanContext, root);
+            _rectView = new InspectorRectView(editor, operationPool, editorSettings, gameData, selection, picker, prefabModeService, panels, spanContext, root);
             _shapeView = new InspectorShapeView(editor, operationPool, editorSettings, gameData, registryManager,
-                gameResources, textureSelectorView, colliderSelectorView, root);
+                gameResources, picker, root);
             _effectView = new InspectorObjectEffectView(editor, operationPool, editorSettings, gameData,
-                registryManager, gameResources, textureSelectorView, colliderSelectorView,
-                effectSelectorView, panels, root);
+                registryManager, gameResources, picker, panels, root);
             _textView = new InspectorTextView(editor, operationPool, editorSettings, gameData,
-                stringLocalizedEditorView, fontSelectorView, root);
+                stringLocalizedEditorView, picker, root);
             _prefabView = new InspectorPrefabView(editor, operationPool, editorSettings, gameData,
-                prefabSelectorView, prefabModeService, selection, root);
+                picker, prefabModeService, selection, root);
 
             _scrollView = root.Q<VisualElement>("inspector-scrollview");
             _placeholder = root.Q<VisualElement>("inspector-object-placeholder");

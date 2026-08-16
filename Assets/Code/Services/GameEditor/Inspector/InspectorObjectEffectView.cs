@@ -17,6 +17,7 @@ using BH.SDK.Rules;
 using BH.Services.GameEditor.Inspector.Contextual;
 using BH.Services.GameEditor.Models;
 using BH.Services.GameEditor.Services;
+using BH.Services.GameEditor.Models.Search;
 using BH.Services.GameEditor.Settings;
 using BH.Services.GameEditor.Utils;
 using BH.Services.GameEditor.ViewsUnmanaged.Resources;
@@ -43,9 +44,7 @@ namespace BH.Services.GameEditor.Inspector
     {
         private readonly GameResources _gameResources;
         private readonly RegistryManager _registryManager;
-        private readonly TextureSelectorView _textureSelector;
-        private readonly ShapeSelectorView _shapeSelector;
-        private readonly EffectSelectorView _effectSelector;
+        private readonly SearchPickerView _picker;
         private readonly EditorPanelsService _panels;
 
         private readonly Foldout _foldout;
@@ -74,16 +73,13 @@ namespace BH.Services.GameEditor.Inspector
 
         public InspectorObjectEffectView(LevelEditor editor, OperationPool operationPool,
             EditorSettings editorSettings, GameData gameData, RegistryManager registryManager,
-            GameResources gameResources, TextureSelectorView textureSelector,
-            ShapeSelectorView shapeSelector, EffectSelectorView effectSelector,
+            GameResources gameResources, SearchPickerView picker,
             EditorPanelsService panels, VisualElement root)
             : base(editor, operationPool, editorSettings, gameData, root)
         {
             _gameResources = gameResources;
             _registryManager = registryManager;
-            _textureSelector = textureSelector;
-            _shapeSelector = shapeSelector;
-            _effectSelector = effectSelector;
+            _picker = picker;
             _panels = panels;
 
             _foldout = root.Q<Foldout>("inspector-effect-foldout");
@@ -241,7 +237,9 @@ namespace BH.Services.GameEditor.Inspector
             }
         }
 
-        private void OnEffectIdClicked(ClickEvent evt) => _effectSelector.Open(Object.EffectId, OnEffectPicked);
+        private void OnEffectIdClicked(ClickEvent evt) => _picker.Open(SearchPickerRequest.For(
+            SearchDomain.Effect, SearchPayload.Of(Object.EffectId),
+            payload => OnEffectPicked(payload.AsEffectId())));
         private void OnEffectPicked(EffectId effectId)
         {
             ExecuteForAll<OpLevelObjectEffectId>((operation, obj) =>
@@ -319,7 +317,14 @@ namespace BH.Services.GameEditor.Inspector
         private void OnShapeIdClicked(ClickEvent evt)
         {
             if (!TryGetEffectData(out var effectData)) return;
-            _shapeSelector.Open(effectData.Core.ParticleShapeId, OnShapePicked, allowNone: true);
+            _picker.Open(SearchPickerRequest.For(SearchDomain.Shape,
+                SearchPayload.Of(effectData.Core.ParticleShapeId),
+                payload => OnShapePicked(payload.AsShapeId()),
+                extraOptions: new[]
+                {
+                    new SearchFixedOption("None", SearchPayload.Of(ShapeId.Null),
+                        !effectData.Core.ParticleShapeId.IsEnabled(), "particles take no silhouette"),
+                }));
         }
         private void OnShapePicked(ShapeId shapeId)
         {
@@ -334,7 +339,14 @@ namespace BH.Services.GameEditor.Inspector
         private void OnTextureIdClicked(ClickEvent evt)
         {
             if (!TryGetEffectData(out var effectData)) return;
-            _textureSelector.Open(effectData.Core.TextureResourceId, OnTexturePicked, allowNone: true);
+            _picker.Open(SearchPickerRequest.For(SearchDomain.Texture,
+                SearchPayload.Of(effectData.Core.TextureResourceId),
+                payload => OnTexturePicked(payload.AsTextureResourceId()),
+                extraOptions: new[]
+                {
+                    new SearchFixedOption("None", SearchPayload.Of(TextureResourceId.Null),
+                        !effectData.Core.TextureResourceId.IsValid(), "particles are drawn unpainted"),
+                }));
         }
         private void OnTexturePicked(TextureResourceId textureResourceId)
         {

@@ -1,0 +1,340 @@
+/* Styling for the generic search surfaces - the picker modal that replaced nine per-type ones, and
+   the command palette. Kept in this per-screen sheet rather than the shared Style.uss because every
+   number here is about this screen's own layout (rule 6 in the root CLAUDE.md). */
+
+/* 12% margins left a 76%-wide window, which was more empty space than content once the rows carry
+   their own text. 23% margins make it 54% - about 30% narrower - and the list still fits a full row
+   of grid cells. */
+.search-window {
+    position: absolute;
+    top: 8%;
+    right: 23%;
+    bottom: 8%;
+    left: 23%;
+}
+
+.search-header {
+    flex-shrink: 0;
+    flex-direction: row;
+    align-items: center;
+    padding-top: 8px;
+    padding-bottom: 8px;
+    padding-right: 12px;
+    padding-left: 12px;
+}
+
+.search-title {
+    flex-grow: 1;
+    flex-shrink: 1;
+    font-size: 36px;
+    -unity-text-align: middle-center;
+}
+
+.search-input-row {
+    flex-shrink: 0;
+    flex-direction: row;
+    align-items: center;
+    padding-right: 12px;
+    padding-left: 12px;
+    padding-bottom: 4px;
+}
+
+.search-input {
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-width: 0;
+    font-size: 26px;
+}
+
+/* A locked domain reads as a chip rather than as a control: it cannot be removed, so giving it the
+   affordances of a toggle would promise something it does not do.
+
+   Absolutely positioned against the filter row's right edge so the two share one band: it is a label
+   of the row, not another item in it, and giving it a row of its own cost the list a strip of height
+   for one short line. */
+.search-chip {
+    position: absolute;
+    top: 0;
+    right: 12px;
+    flex-shrink: 0;
+    padding-top: 4px;
+    padding-bottom: 4px;
+    padding-right: 16px;
+    padding-left: 16px;
+    font-size: 24px;
+    border-top-left-radius: 12px;
+    border-top-right-radius: 12px;
+    border-bottom-left-radius: 12px;
+    border-bottom-right-radius: 12px;
+    background-color: rgba(255, 255, 255, 0.12);
+}
+
+/* No right padding HERE, deliberately: an absolutely positioned child is inset from its parent's
+   PADDING box, so reserving the chip's room on this element would push the chip inwards by exactly
+   the amount reserved. The reserve goes on the flowing bar inside instead. */
+.search-filters-row {
+    flex-shrink: 0;
+    position: relative;
+    padding-left: 12px;
+    padding-bottom: 6px;
+}
+
+/* Groups keep domain, origin and tag filters visually apart without a separator element. */
+.search-filter-group {
+    flex-direction: row;
+    flex-wrap: wrap;
+    margin-right: 18px;
+}
+
+/* Room kept clear on the right for the chip floating above this row - a long run of filters wraps
+   before it reaches the chip rather than sliding underneath it. */
+.search-filters {
+    flex-direction: row;
+    flex-wrap: wrap;
+    padding-right: 200px;
+}
+
+/* Three states, so the middle one has to look different from both neighbours rather than merely
+   "on": require reads as a positive, exclude as a negation. */
+.search-filter {
+    flex-shrink: 0;
+    margin-right: 6px;
+    margin-bottom: 4px;
+    padding-right: 12px;
+    padding-left: 12px;
+    font-size: 18px;
+    opacity: 0.55;
+}
+
+.search-filter--require {
+    opacity: 1;
+    background-color: rgba(120, 200, 120, 0.28);
+}
+
+.search-filter--exclude {
+    opacity: 1;
+    background-color: rgba(220, 110, 110, 0.28);
+}
+
+.search-body {
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-height: 0;
+    padding-right: 12px;
+    padding-left: 12px;
+    padding-bottom: 8px;
+}
+
+.search-fixed {
+    flex-shrink: 0;
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: center;
+    margin-bottom: 4px;
+}
+
+.search-grid {
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-height: 0;
+}
+
+/* Centred rather than left-packed: a wrapping grid whose last row is half empty reads as broken
+   when it is flush left, and the cells are large enough now that the ragged edge is obvious. */
+.search-grid > .unity-scroll-view__content-container {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: flex-start;
+}
+
+.search-list {
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-height: 0;
+}
+
+.search-empty {
+    flex-grow: 1;
+    font-size: 26px;
+    -unity-text-align: middle-center;
+    opacity: 0.6;
+}
+
+.search-footer {
+    flex-shrink: 0;
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-end;
+    padding-right: 12px;
+    padding-left: 12px;
+    padding-bottom: 8px;
+}
+
+.search-hint {
+    flex-grow: 1;
+    font-size: 20px;
+    opacity: 0.7;
+}
+
+/* --- one cell, two arrangements, two rows of content ---------------------------------------- */
+
+.search-cell {
+    margin-top: 3px;
+    margin-right: 3px;
+    margin-bottom: 3px;
+    margin-left: 3px;
+    border-top-width: 3px;
+    border-right-width: 3px;
+    border-bottom-width: 3px;
+    border-left-width: 3px;
+    border-top-color: rgba(0, 0, 0, 0);
+    border-right-color: rgba(0, 0, 0, 0);
+    border-bottom-color: rgba(0, 0, 0, 0);
+    border-left-color: rgba(0, 0, 0, 0);
+}
+
+.search-cell:hover {
+    background-color: rgba(255, 255, 255, 0.08);
+}
+
+/* Selected has to survive being pointed at, and relying on declaration order to make that happen is
+   what broke it before: `.search-cell:hover` is (0,2,0) while a bare `.search-cell--current` is only
+   (0,1,0), so hover wins on SPECIFICITY and no amount of reordering helps. Every selected rule below
+   therefore names both classes, which puts it at (0,2,0) / (0,3,0) and above the hover it competes
+   with. */
+.search-cell.search-cell--current {
+    border-top-color: rgb(255, 200, 60);
+    border-right-color: rgb(255, 200, 60);
+    border-bottom-color: rgb(255, 200, 60);
+    border-left-color: rgb(255, 200, 60);
+    background-color: rgba(255, 200, 60, 0.12);
+}
+
+.search-cell.search-cell--current:hover {
+    border-top-color: rgb(255, 220, 120);
+    border-right-color: rgb(255, 220, 120);
+    border-bottom-color: rgb(255, 220, 120);
+    border-left-color: rgb(255, 220, 120);
+    background-color: rgba(255, 200, 60, 0.2);
+}
+
+/* The list's own selection, same rule: pointing at the selected row must not make it look unselected.
+   ListView marks the row's CONTAINER, not our cell, so the cell is reached through it - which also
+   lifts these above the cell's own hover. */
+.search-list .unity-collection-view__item--selected .search-cell,
+.search-list .unity-collection-view__item--selected .search-cell:hover,
+.search-list .unity-collection-view__item--selected:hover .search-cell {
+    background-color: rgba(255, 255, 255, 0.16);
+    border-top-color: rgba(255, 255, 255, 0.5);
+    border-right-color: rgba(255, 255, 255, 0.5);
+    border-bottom-color: rgba(255, 255, 255, 0.5);
+    border-left-color: rgba(255, 255, 255, 0.5);
+}
+
+.search-cell--grid {
+    width: 220px;
+    align-items: center;
+    padding-top: 8px;
+    padding-bottom: 8px;
+}
+
+.search-cell--grid .search-preview {
+    width: 144px;
+    height: 144px;
+}
+
+.search-cell--grid .search-cell__text {
+    width: 100%;
+    align-items: center;
+}
+
+.search-cell--grid .search-cell__title {
+    font-size: 26px;
+    white-space: normal;
+    -unity-text-align: upper-center;
+}
+
+.search-cell--grid .search-cell__meta {
+    justify-content: center;
+}
+
+.search-cell--grid .search-cell__action-label {
+    -unity-text-align: middle-center;
+    margin-top: 2px;
+}
+
+.search-cell--list {
+    flex-direction: row;
+    align-items: center;
+    width: 100%;
+    min-height: 84px;
+    padding-top: 8px;
+    padding-bottom: 8px;
+    padding-left: 10px;
+}
+
+.search-cell--list .search-preview {
+    width: 64px;
+    height: 64px;
+    flex-shrink: 0;
+    margin-right: 12px;
+}
+
+.search-cell--list .search-cell__text {
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-width: 0;
+    justify-content: center;
+}
+
+.search-cell--list .search-cell__title {
+    font-size: 28px;
+    -unity-text-align: middle-left;
+}
+
+.search-preview {
+    flex-shrink: 0;
+}
+
+/* Row two - everything that tells two similar names apart, on one line under the name. */
+.search-cell__meta {
+    flex-direction: row;
+    align-items: center;
+    flex-wrap: wrap;
+}
+
+.search-cell__type {
+    font-size: 18px;
+    opacity: 0.85;
+    margin-right: 8px;
+}
+
+.search-cell__subtitle {
+    font-size: 18px;
+    opacity: 0.6;
+    margin-right: 8px;
+}
+
+.search-cell__badge {
+    flex-shrink: 0;
+    font-size: 16px;
+    opacity: 0.5;
+}
+
+/* What pressing the row will do, parked on the right where it reads as an outcome rather than as
+   another piece of the row's name. */
+.search-cell__action-label {
+    flex-shrink: 0;
+    font-size: 20px;
+    opacity: 0.75;
+    margin-left: 10px;
+    margin-right: 6px;
+}
+
+.search-cell__button {
+    flex-shrink: 0;
+    width: 64px;
+    height: 64px;
+    margin-left: 8px;
+}

@@ -7,11 +7,14 @@ using BH.Services.GameEditor.InspectorAudio;
 using BH.Services.GameEditor.InspectorEffect;
 using BH.Services.GameEditor.InspectorKey;
 using BH.Services.GameEditor.Services;
+using BH.Services.GameEditor.Services.Search;
+using BH.Services.GameEditor.Services.Search.Sources;
 using BH.Services.GameEditor.Settings;
 using BH.Services.GameEditor.Timelines;
 using BH.Services.GameEditor.Utils;
 using BH.Services.GameEditor.Views;
 using BH.Services.GameEditor.ViewsUnmanaged;
+using BH.Services.GameEditor.ViewsUnmanaged.Raw;
 using BH.Services.GameEditor.ViewsUnmanaged.Resources;
 using BH.Services.Root.Utils;
 using BH.Services.Root.Views;
@@ -74,7 +77,29 @@ namespace BH.Services.GameEditor
             builder.Register<SelectionSummaryService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<DeleteSelectionService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<ClipboardService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
-            builder.Register<ObjectSearchService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
+
+            // The search stack, bottom-up: navigation (what choosing a result does), one source per
+            // domain, the registry collecting them, the index they fill, the service querying it.
+            // Sources register AsImplementedInterfaces so SearchSourceRegistry's IEnumerable<ISearchSource>
+            // resolves without naming any of them - adding a domain is a registration and nothing else.
+            builder.Register<EditorCommandRegistry>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
+            builder.Register<SearchNavigationService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
+            builder.Register<CommandSearchProvider>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
+            builder.Register<ObjectSearchProvider>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
+            builder.Register<ShapeSearchProvider>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
+            builder.Register<TextureSearchProvider>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
+            builder.Register<FontSearchProvider>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
+            builder.Register<AudioSearchProvider>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
+            builder.Register<EffectSearchProvider>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
+            builder.Register<PrefabSearchProvider>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
+            builder.Register<ThemeSearchProvider>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
+            builder.Register<EaseSearchProvider>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
+            builder.Register<MarkerSearchProvider>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
+            builder.Register<BeatSearchProvider>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
+            builder.Register<AudioTrackSearchProvider>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
+            builder.Register<SearchSourceRegistry>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
+            builder.Register<SearchIndexService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
+            builder.Register<SearchService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<FrameSpanContextService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<LevelResourcesService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<LevelShapesService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
@@ -89,6 +114,7 @@ namespace BH.Services.GameEditor
             builder.Register<EditorService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<PrefabModeService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<LevelRulesService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
+            builder.Register<RawEditService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<GeneratorExternalInputsService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
 
             builder.Register<EditorEntryPoint>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
@@ -122,16 +148,12 @@ namespace BH.Services.GameEditor
             builder.RegisterViewUnmanaged<AudioTimelineView>(root, "timeline-audio-tab");
             builder.RegisterViewUnmanaged<EventsTimelineView>(root, "timeline-events-tab");
             builder.RegisterViewUnmanaged<PrefabTimelineView>(root, "timeline-prefab-tab");
-            builder.RegisterViewUnmanaged<ParentSelectorView>(root, "parent-selector-view");
-            builder.RegisterViewUnmanaged<TextureSelectorView>(root, "texture-selector-view");
-            builder.RegisterViewUnmanaged<AudioSelectorView>(root, "audio-selector-view");
-            builder.RegisterViewUnmanaged<ShapeSelectorView>(root, "shape-selector-view");
-            builder.RegisterViewUnmanaged<PrefabSelectorView>(root, "prefab-selector-view");
-            builder.RegisterViewUnmanaged<ThemeSelectorView>(root, "theme-selector-view");
-            builder.RegisterViewUnmanaged<EffectSelectorView>(root, "effect-selector-view");
+            // One picker for nine domains - see SearchPickerView. ThemeRefSelectorView keeps its own
+            // modal: it picks an INDEX into the theme active on one frame, its cells are colours with
+            // no names, and there is nothing there to search.
+            builder.RegisterViewUnmanaged<SearchPickerView>(root, "search-picker-view");
+            builder.RegisterViewUnmanaged<SearchPaletteView>(root, "search-palette-view");
             builder.RegisterViewUnmanaged<ThemeRefSelectorView>(root, "theme-ref-selector-view");
-            builder.RegisterViewUnmanaged<EaseSelectorView>(root, "ease-selector-view");
-            builder.RegisterViewUnmanaged<FontSelectorView>(root, "font-selector-view");
             builder.RegisterViewUnmanaged<CurveEditorView>(root, "curve-editor-view");
             builder.RegisterViewUnmanaged<GradientEditorView>(root, "gradient-editor-view");
             builder.RegisterViewUnmanaged<StringLocalizedEditorView>(root, "string-localized-editor-container");
@@ -164,6 +186,11 @@ namespace BH.Services.GameEditor
             builder.RegisterViewUnmanaged<LevelPrefabsView>(root, "prefabs-view");
             builder.RegisterViewUnmanaged<LevelRulesView>(root, "rules-view");
             builder.RegisterViewUnmanaged<LevelFontCacheView>(root, "fontcache-view");
+            // RawAddView before RawView: the tab injects the modal it opens, and both live inside
+            // LevelSettingsScreen.uxml rather than the editor screen - a modal on the other side would
+            // open underneath this screen.
+            builder.RegisterViewUnmanaged<RawAddView>(root, "raw-add-view");
+            builder.RegisterViewUnmanaged<RawView>(root, "raw-view");
             builder.RegisterViewUnmanaged<LevelDangerousView>(root, "dangerous-view");
             
             // The Controls tab's panels: each is its own .uxml and its own unmanaged view, adopted by

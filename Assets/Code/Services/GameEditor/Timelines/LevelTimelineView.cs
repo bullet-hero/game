@@ -10,6 +10,7 @@ using BH.SDK.Models.Objects;
 using BH.SDK.Models.Primitives;
 using BH.SDK.Rules;
 using BH.Services.GameEditor.Models;
+using BH.Services.GameEditor.Models.Search;
 using BH.Services.GameEditor.Services;
 using BH.Services.GameEditor.Settings;
 using BH.Services.GameEditor.Timelines.Drawers;
@@ -41,6 +42,7 @@ namespace BH.Services.GameEditor.Timelines
         private readonly PlayerService _playerService;
         private readonly MultiSelectModeService _multiSelectMode;
         private readonly SelectionSummaryService _selectionSummary;
+        private readonly EditorCommandRegistry _commands;
 
         private readonly FrameLinesDrawer _frameLinesDrawer;
         private readonly LaneLinesDrawer _laneLinesDrawer;
@@ -81,7 +83,7 @@ namespace BH.Services.GameEditor.Timelines
             EditorSettings settings, KeybindingsService keybindings, MultiSelectModeService multiSelectMode,
             TimelineToolModeService toolMode, LevelEditor levelEditor, OperationPool operationPool,
             PlayerService playerService, ContextMenuView contextMenu,
-            SelectionSummaryService selectionSummary, VisualElement root)
+            SelectionSummaryService selectionSummary, EditorCommandRegistry commands, VisualElement root)
             : base(keybindings, toolMode, contextMenu, settings.TimelineConfig,
                 settings.TimelineSnapThresholdPx, settings.LongPressMoveThreshold, root)
         {
@@ -94,6 +96,7 @@ namespace BH.Services.GameEditor.Timelines
             _playerService = playerService;
             _multiSelectMode = multiSelectMode;
             _selectionSummary = selectionSummary;
+            _commands = commands;
 
             _frameLinesDrawer = new FrameLinesDrawer(settings.FrameLinesDrawerConfig);
             _laneLinesDrawer = new LaneLinesDrawer(settings.LaneLinesDrawerConfig);
@@ -469,7 +472,7 @@ namespace BH.Services.GameEditor.Timelines
             if (_selectionSummary.HasSelection)
             {
                 items.Add(ContextMenuItem.Separator());
-                items.Add(ContextMenuItem.Of(_selectionSummary.Label, _selectionSummary.Activate));
+                items.Add(ContextMenuItem.OfCommand(_commands, EditorCommandIds.SelectionSummary));
             }
         }
 

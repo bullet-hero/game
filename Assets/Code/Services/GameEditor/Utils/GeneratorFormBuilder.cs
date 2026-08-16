@@ -11,6 +11,7 @@ using BH.SDK.Models.Primitives.Resources;
 using BH.SDK.Models.Primitives;
 using BH.SDK.Models.Values;
 using BH.Services.GameEditor.Inspector.Contextual;
+using BH.Services.GameEditor.Models.Search;
 using BH.Services.GameEditor.Settings;
 using BH.Services.GameEditor.ViewsUnmanaged.Resources;
 using BH.Services.Shared;
@@ -52,22 +53,12 @@ namespace BH.Services.GameEditor.Utils
         private readonly GameResources _gameResources;
         private readonly GameData _gameData;
         private readonly IThemeRefPicker _themeRefPicker;
-        private readonly TextureSelectorView _textureSelector;
-        private readonly FontSelectorView _fontSelector;
-        private readonly AudioSelectorView _audioSelector;
-        private readonly PrefabSelectorView _prefabSelector;
-        private readonly ThemeSelectorView _themeSelector;
-        private readonly EffectSelectorView _effectSelector;
-        private readonly ShapeSelectorView _colliderSelector;
-        private readonly ParentSelectorView _parentSelector;
-        private readonly EaseSelectorView _easeSelector;
+        private readonly SearchPickerView _picker;
         private readonly StringLocalizedEditorView _localizedEditor;
 
         public GeneratorFormBuilder(EditorSettings settings, RegistryManager registryManager,
             GameResources gameResources, GameData gameData, IThemeRefPicker themeRefPicker,
-            TextureSelectorView textureSelector, FontSelectorView fontSelector, AudioSelectorView audioSelector,
-            PrefabSelectorView prefabSelector, ThemeSelectorView themeSelector, EffectSelectorView effectSelector,
-            ShapeSelectorView colliderSelector, ParentSelectorView parentSelector, EaseSelectorView easeSelector,
+            SearchPickerView picker,
             StringLocalizedEditorView localizedEditor)
         {
             _settings = settings;
@@ -75,15 +66,7 @@ namespace BH.Services.GameEditor.Utils
             _gameResources = gameResources;
             _gameData = gameData;
             _themeRefPicker = themeRefPicker;
-            _textureSelector = textureSelector;
-            _fontSelector = fontSelector;
-            _audioSelector = audioSelector;
-            _prefabSelector = prefabSelector;
-            _themeSelector = themeSelector;
-            _effectSelector = effectSelector;
-            _colliderSelector = colliderSelector;
-            _parentSelector = parentSelector;
-            _easeSelector = easeSelector;
+            _picker = picker;
             _localizedEditor = localizedEditor;
         }
 
@@ -208,11 +191,14 @@ namespace BH.Services.GameEditor.Utils
             // actual curve, which a 29-entry dropdown of names can't match.
             if (type == typeof(EaseType))
                 return CreatePickerButton(EaseLabel((EaseType)value), button =>
-                    _easeSelector.Open((EaseType)field.GetValue(form.Parameters), picked =>
-                    {
-                        form.Write(field.Name, picked);
-                        button.text = EaseLabel(picked);
-                    }));
+                    _picker.Open(SearchPickerRequest.For(SearchDomain.Ease,
+                        SearchPayload.FromInt((int)(EaseType)field.GetValue(form.Parameters)),
+                        payload =>
+                        {
+                            var picked = (EaseType)payload.Int;
+                            form.Write(field.Name, picked);
+                            button.text = EaseLabel(picked);
+                        })));
 
             if (type == typeof(int)) return CreateIntField(field, form, hints, (int)value);
             if (type == typeof(uint)) return CreateUIntField(field, form, hints, (uint)value);
@@ -228,39 +214,76 @@ namespace BH.Services.GameEditor.Utils
 
             if (type == typeof(FontResourceId))
                 return CreatePickerButton(IdLabel(((FontResourceId)value).value), button =>
-                    _fontSelector.Open((FontResourceId)field.GetValue(form.Parameters), picked =>
-                        Assign(field, form, button, picked, IdLabel(picked.value))));
+                    _picker.Open(SearchPickerRequest.For(SearchDomain.Font,
+                        SearchPayload.Of((FontResourceId)field.GetValue(form.Parameters)),
+                        payload =>
+                        {
+                            var picked = payload.AsFontResourceId();
+                            Assign(field, form, button, picked, IdLabel(picked.value));
+                        })));
 
             // Null is offered here but not in the Inspector's audio picker: a generator's clip
             // parameter is optional (an ExternalAnalysis generator handed nothing produces nothing),
             // while a LevelTrack's own AudioResourceId must reference something.
             if (type == typeof(AudioResourceId))
                 return CreatePickerButton(IdLabel(((AudioResourceId)value).value), button =>
-                    _audioSelector.Open((AudioResourceId)field.GetValue(form.Parameters), picked =>
-                        Assign(field, form, button, picked, IdLabel(picked.value)), allowNone: true));
+                    _picker.Open(SearchPickerRequest.For(SearchDomain.Audio,
+                        SearchPayload.Of((AudioResourceId)field.GetValue(form.Parameters)),
+                        payload =>
+                        {
+                            var picked = payload.AsAudioResourceId();
+                            Assign(field, form, button, picked, IdLabel(picked.value));
+                        },
+                        extraOptions: new[]
+                        {
+                            new SearchFixedOption("None", SearchPayload.Of(AudioResourceId.Null),
+                                !((AudioResourceId)field.GetValue(form.Parameters)).IsValid(),
+                                "the generator runs without a clip"),
+                        })));
 
             if (type == typeof(PrefabId))
                 return CreatePickerButton(GuidLabel(((PrefabId)value).value), button =>
-                    _prefabSelector.Open((PrefabId)field.GetValue(form.Parameters), picked =>
-                        Assign(field, form, button, picked, GuidLabel(picked.value))));
+                    _picker.Open(SearchPickerRequest.For(SearchDomain.Prefab,
+                        SearchPayload.Of((PrefabId)field.GetValue(form.Parameters)),
+                        payload =>
+                        {
+                            var picked = payload.AsPrefabId();
+                            Assign(field, form, button, picked, GuidLabel(picked.value));
+                        })));
 
             if (type == typeof(ThemeId))
                 return CreatePickerButton(GuidLabel(((ThemeId)value).value), button =>
-                    _themeSelector.Open((ThemeId)field.GetValue(form.Parameters), picked =>
-                        Assign(field, form, button, picked, GuidLabel(picked.value))));
+                    _picker.Open(SearchPickerRequest.For(SearchDomain.Theme,
+                        SearchPayload.Of((ThemeId)field.GetValue(form.Parameters)),
+                        payload =>
+                        {
+                            var picked = payload.AsThemeId();
+                            Assign(field, form, button, picked, GuidLabel(picked.value));
+                        })));
 
             if (type == typeof(EffectId))
                 return CreatePickerButton(GuidLabel(((EffectId)value).value), button =>
-                    _effectSelector.Open((EffectId)field.GetValue(form.Parameters), picked =>
-                        Assign(field, form, button, picked, GuidLabel(picked.value))));
+                    _picker.Open(SearchPickerRequest.For(SearchDomain.Effect,
+                        SearchPayload.Of((EffectId)field.GetValue(form.Parameters)),
+                        payload =>
+                        {
+                            var picked = payload.AsEffectId();
+                            Assign(field, form, button, picked, GuidLabel(picked.value));
+                        })));
 
             if (type == typeof(ShapeId))
                 return CreateColliderEditor(field, form, (ShapeId)value);
 
             if (type == typeof(ObjectId))
                 return CreatePickerButton(ObjectLabel((ObjectId)value), button =>
-                    _parentSelector.Open((ObjectId)field.GetValue(form.Parameters), picked =>
-                        Assign(field, form, button, picked, ObjectLabel(picked))));
+                    _picker.Open(SearchPickerRequest.For(SearchDomain.Object,
+                        SearchPayload.Of((ObjectId)field.GetValue(form.Parameters)),
+                        payload =>
+                        {
+                            var picked = payload.AsObjectId();
+                            Assign(field, form, button, picked, ObjectLabel(picked));
+                        },
+                        "Select Object")));
 
             // The SDK's polymorphic value interfaces already have full editors - reuse them rather
             // than flattening a themeable color or a random-range float down to a plain number.
@@ -464,11 +487,14 @@ namespace BH.Services.GameEditor.Utils
             container.Add(preview);
 
             var button = CreatePickerButton(IdLabel(value.value), picker =>
-                _textureSelector.Open((TextureResourceId)field.GetValue(form.Parameters), picked =>
-                {
-                    Assign(field, form, picker, picked, IdLabel(picked.value));
-                    ApplyTexturePreview(preview, picked);
-                }));
+                _picker.Open(SearchPickerRequest.For(SearchDomain.Texture,
+                    SearchPayload.Of((TextureResourceId)field.GetValue(form.Parameters)),
+                    payload =>
+                    {
+                        var picked = payload.AsTextureResourceId();
+                        Assign(field, form, picker, picked, IdLabel(picked.value));
+                        ApplyTexturePreview(preview, picked);
+                    })));
             container.Add(button);
 
             ApplyTexturePreview(preview, value);
@@ -503,11 +529,21 @@ namespace BH.Services.GameEditor.Utils
 
             // Null is a real choice for a spawned object - decoration, drawn but never collided with.
             var button = CreatePickerButton(ColliderLabel(value), picker =>
-                _colliderSelector.Open((ShapeId)field.GetValue(form.Parameters), picked =>
-                {
-                    Assign(field, form, picker, picked, ColliderLabel(picked));
-                    ApplyColliderPreview(preview, picked);
-                }, allowNone: true));
+                _picker.Open(SearchPickerRequest.For(SearchDomain.Shape,
+                    SearchPayload.Of((ShapeId)field.GetValue(form.Parameters)),
+                    payload =>
+                    {
+                        var picked = payload.AsShapeId();
+                        Assign(field, form, picker, picked, ColliderLabel(picked));
+                        ApplyColliderPreview(preview, picked);
+                    },
+                    "Select Collider",
+                    new[]
+                    {
+                        new SearchFixedOption("None", SearchPayload.Of(ShapeId.Null),
+                            !((ShapeId)field.GetValue(form.Parameters)).IsEnabled(),
+                            "drawn, never collided with"),
+                    })));
             container.Add(button);
 
             ApplyColliderPreview(preview, value);

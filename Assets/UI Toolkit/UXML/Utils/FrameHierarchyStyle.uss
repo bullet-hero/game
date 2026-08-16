@@ -30,9 +30,13 @@
 /* Selection is the project's own blue, the same one every checked control uses - a row one shade off
    the background was too quiet to find at a glance. All three states carry it so the row does not
    change colour when focus moves elsewhere, which reads as the selection having changed. */
+/* The hovered-while-selected selector names BOTH classes the element carries, and that is the whole
+   point: written as a bare `--selected:hover` it ties with the plain `:hover` below on specificity
+   and loses on declaration order, so pointing at a selected row painted it as merely hovered. Naming
+   the base class too lifts it above that tie. Do not simplify it back. */
 #frame-hierarchy-tree .unity-collection-view__item--selected,
-#frame-hierarchy-tree .unity-collection-view__item--selected:hover,
-#frame-hierarchy-tree .unity-collection-view__item--selected:focus {
+#frame-hierarchy-tree .unity-collection-view__item.unity-collection-view__item--selected:hover,
+#frame-hierarchy-tree .unity-collection-view__item.unity-collection-view__item--selected:focus {
     background-color: var(--color-background-checked);
 }
 #frame-hierarchy-tree .unity-collection-view__item:hover {

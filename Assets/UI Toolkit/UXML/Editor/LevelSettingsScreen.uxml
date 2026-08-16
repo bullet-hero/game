@@ -2,6 +2,7 @@
     <ui:Template name="ColorWheelView" src="project://database/Assets/UI%20Toolkit/UXML/Values/ColorWheelView.uxml?fileID=9197481963319205126&amp;guid=9be05b378de713b498dbafc01cb9ba60&amp;type=3#ColorWheelView"/>
     <Style src="project://database/Assets/UI%20Toolkit/USS/Style.uss?fileID=7433441132597879392&amp;guid=43478bdec2f4eda43b9297ea2b8160d2&amp;type=3#Style"/>
     <Style src="project://database/Assets/UI%20Toolkit/UXML/Editor/LevelSettingsStyle.uss?fileID=7433441132597879392&amp;guid=5eb9b8b7e49ca994ca60807863355fc6&amp;type=3#LevelSettingsStyle"/>
+    <Style src="project://database/Assets/UI%20Toolkit/UXML/Utils/RawStyle.uss?fileID=7433441132597879392&amp;guid=50e42ca84401a154cb7113b8a957afa0&amp;type=3#RawStyle"/>
     <ui:VisualElement name="container" class="bg1" style="flex-grow: 1; flex-direction: row;">
         <ui:VisualElement name="buttons" style="width: 20%;">
             <ui:Label text="Level Settings" class="text1" style="-unity-text-align: middle-center; -unity-text-auto-size: best-fit 15px 30px; -unity-text-generator: advanced; flex-shrink: 0;"/>
@@ -32,10 +33,11 @@
                 </ui:VisualElement>
                 <ui:Button text="Save" name="save" class="btn1"/>
                 <ui:Button text="Open Level Folder" name="open-level-folder" class="btn1"/>
+                <ui:Button text="Raw" name="raw" class="btn-check-dangerous1"/>
                 <ui:Button text="Dangerous Zone" name="dangerous-zone" class="btn-check-dangerous1"/>
             </ui:ScrollView>
             <ui:VisualElement name="bottom-container" class="bg1" style="flex-direction: column; flex-shrink: 0;">
-                <ui:VisualElement name="border-horizontal1" class="border-horizontal1" style="height: 100px;">
+                <ui:VisualElement name="border-horizontal1" class="border-horizontal1" style="height: 30px;">
                     <ui:VisualElement name="border-line-horizontal4" class="border-line-horizontal1"/>
                 </ui:VisualElement>
                 <ui:Button text="Quit" name="quit" class="btn-dangerous1"/>
@@ -104,6 +106,11 @@
                         <ui:Label text="Changing this directly speeds every object up or down: keyframes keep their frame numbers, so the same level plays at a different speed. Use the generator to remap the content onto another framerate." name="core-framerate-hint" class="text1" style="font-size: 26px; white-space: normal; -unity-text-align: middle-left; color: rgb(173, 115, 116);"/>
                         <ui:Button text="Open Generator" name="core-framerate-generator" class="btn1"/>
                     </ui:VisualElement>
+                    <ui:Label text="Identity" class="text1"/>
+                    <ui:VisualElement name="core-level-id" class="inspector-fields" style="flex-grow: 0;">
+                        <ui:TextField label="Level Id" value="" readonly="true" name="core-level-id-value" class="field1"/>
+                        <ui:Label text="This level&apos;s permanent identifier, generated once when it was created and never edited. Quote it when reporting a problem with the level, and use it to tell two copies of the same level apart." name="core-level-id-hint" class="text1" style="font-size: 26px; white-space: normal; -unity-text-align: middle-left;"/>
+                    </ui:VisualElement>
                     <ui:Label text="Seed" class="text1"/>
                     <ui:VisualElement name="core-seed" class="inspector-fields" style="flex-grow: 0;">
                         <ui:IntegerField label="Level Seed" value="0" name="core-seed-value" class="field1"/>
@@ -117,11 +124,6 @@
                         <ui:TextField label="Runtime Seed" value="0" readonly="true" name="core-runtime-seed-value" class="field1"/>
                         <ui:Label text="What this editor session is actually playing on right now. With no seed above it is a fresh number on every level load; Regenerate rolls another one without touching the level." name="core-runtime-seed-hint" class="text1" style="font-size: 26px; white-space: normal; -unity-text-align: middle-left;"/>
                         <ui:Button text="Regenerate" name="core-runtime-seed-regenerate" class="btn1"/>
-                    </ui:VisualElement>
-                    <ui:Label text="Identity" class="text1"/>
-                    <ui:VisualElement name="core-level-id" class="inspector-fields" style="flex-grow: 0;">
-                        <ui:TextField label="Level Id" value="" readonly="true" name="core-level-id-value" class="field1"/>
-                        <ui:Label text="This level&apos;s permanent identifier, generated once when it was created and never edited. Quote it when reporting a problem with the level, and use it to tell two copies of the same level apart." name="core-level-id-hint" class="text1" style="font-size: 26px; white-space: normal; -unity-text-align: middle-left;"/>
                     </ui:VisualElement>
                 </ui:ScrollView>
             </ui:VisualElement>
@@ -271,6 +273,17 @@
                 </ui:VisualElement>
                 <ui:Label text="Not loaded" name="fontcache-status" class="text1" style="font-size: 22px;"/>
                 <ui:ListView name="fontcache-list" virtualization-method="DynamicHeight" fixed-item-height="60" selection-type="None" class="scrollview1" style="flex-grow: 1;"/>
+            </ui:VisualElement>
+            <ui:VisualElement name="raw-view" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: none;">
+                <ui:Label text="Raw" class="text1" style="-unity-text-align: middle-center;"/>
+                <ui:Label text="Direct access to the level file. Nothing here is validated, clamped or checked - a value written here is written exactly as typed, and a level can be broken beyond loading. That is intentional: this is also how the editor and the runtime get tested against bad data." name="raw-disclaimer" class="text1" style="font-size: 34px; white-space: normal; -unity-text-align: middle-left; color: rgb(255, 150, 150);"/>
+                <ui:VisualElement style="flex-direction: row; align-items: center; margin-bottom: 4px;">
+                    <ui:Button text="Enter Edit Mode" name="raw-enter" class="btn-dangerous1" style="flex-grow: 1;"/>
+                    <ui:Button text="Apply" name="raw-apply" class="btn1" style="flex-grow: 1;"/>
+                    <ui:Button text="Discard" name="raw-discard" class="btn-dangerous1" style="flex-grow: 1;"/>
+                </ui:VisualElement>
+                <ui:Label text="Read only" name="raw-status" class="text1" style="font-size: 32px;"/>
+                <ui:ListView name="raw-list" fixed-item-height="56" selection-type="Single" class="scrollview1" style="flex-grow: 1;"/>
             </ui:VisualElement>
             <ui:VisualElement name="dangerous-view" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: none;">
                 <ui:Label text="Dangerous Zone" class="text1" style="-unity-text-align: middle-center;"/>
@@ -575,6 +588,35 @@
                 <ui:Button text="Apply" name="apply" class="btn1"/>
                 <ui:Button text="Remove" name="remove" class="btn1"/>
                 <ui:Button text="Cancel" name="cancel" class="btn1"/>
+            </ui:VisualElement>
+            <ui:Button text="" name="close" class="btn-icon1" style="position: absolute; top: 5px; right: 5px; width: 50px; aspect-ratio: 1; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Clear.psd?fileID=2800000&amp;guid=486f41415993c214fb4679ddbb568b1d&amp;type=3#Clear&quot;);"/>
+        </ui:VisualElement>
+    </ui:VisualElement>
+    <ui:VisualElement name="raw-add-view" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background-color: rgba(0, 0, 0, 0.2); display: none;">
+        <ui:VisualElement name="window" class="background bg1" style="position: absolute; top: 10%; right: 15%; bottom: 10%; left: 15%;">
+            <ui:VisualElement name="top" style="height: 10%; flex-direction: row;">
+                <ui:Label text="Add Element" class="text1" style="flex-grow: 1; flex-shrink: 1; font-size: 36px; -unity-text-align: middle-center;"/>
+            </ui:VisualElement>
+            <ui:VisualElement name="content" style="flex-grow: 1; padding-top: 4px; padding-right: 12px; padding-bottom: 4px; padding-left: 12px;">
+                <ui:Label text="path" name="raw-add-path" class="text1" style="font-size: 30px; white-space: normal; opacity: 0.7;"/>
+                <ui:VisualElement name="raw-add-type-row" style="flex-direction: row; align-items: center;">
+                    <ui:Label text="Type" class="text1" style="width: 25%;"/>
+                    <ui:DropdownField name="raw-add-type" class="dropdown1" style="flex-grow: 1;"/>
+                </ui:VisualElement>
+                <ui:VisualElement name="raw-add-key-row" style="flex-direction: row; align-items: center;">
+                    <ui:Label text="Key" class="text1" style="width: 25%;"/>
+                    <ui:TextField name="raw-add-key" class="textfield1" style="flex-grow: 1;"/>
+                    <ui:Button text="New" name="raw-add-key-mint" class="btn1" style="width: 96px;"/>
+                </ui:VisualElement>
+                <ui:Label text="" name="raw-add-warning" class="text1" style="font-size: 28px; white-space: normal; color: rgb(255, 150, 150);"/>
+                <ui:ScrollView name="raw-add-fields" vertical-scroller-visibility="Auto" class="scrollview1" style="flex-grow: 1;"/>
+            </ui:VisualElement>
+            <ui:VisualElement name="buttons" style="height: 15%; flex-direction: row; justify-content: center; align-items: center;">
+                <ui:VisualElement style="flex-grow: 1;"/>
+                <ui:Button text="Insert" name="raw-add-insert" class="btn1" style="font-size: 30px;"/>
+                <ui:VisualElement style="flex-grow: 1;"/>
+                <ui:Button text="Cancel" name="raw-add-cancel" class="btn1" style="font-size: 30px;"/>
+                <ui:VisualElement style="flex-grow: 1;"/>
             </ui:VisualElement>
             <ui:Button text="" name="close" class="btn-icon1" style="position: absolute; top: 5px; right: 5px; width: 50px; aspect-ratio: 1; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Clear.psd?fileID=2800000&amp;guid=486f41415993c214fb4679ddbb568b1d&amp;type=3#Clear&quot;);"/>
         </ui:VisualElement>

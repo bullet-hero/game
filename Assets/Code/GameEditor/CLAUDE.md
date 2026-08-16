@@ -195,6 +195,16 @@ none of these match (see "Direct `LevelEditorOperation`" below).
   template-inner id can collide with an unrelated level object's, and resyncing against the template
   would overwrite *that* object's verdict with a reading taken from a different object. A template
   edit reaches the canvas through `PrefabMaterializer.Resync` instead.
+- **`LevelSnapshotOperation`** — the whole-aggregate swap: `Init(before, after, beforeMeta, afterMeta)`
+  and a `Redo`/`Undo` pair that runs `StateBuilder.RemoveLevel` → `LevelSnapshotUtils.Apply` (level and
+  meta together) → `StateBuilder.AddLevel`. Two leaves, `OpLevelFixRules` and `OpLevelRawEdit`, and
+  both exist for the same reason: their session writes by reflection to arbitrary properties, so there
+  is no per-field operation to decompose into and no incremental `LevelState` path that covers "an
+  object appeared, a resource left, a polymorphic value changed shape" at once. `RemoveLevel` MUST run
+  against the OLD model (it reads the level's own `Resources` to decide what leaves `LevelState`).
+  Shared known limit: `RegistryManager` is not rebuilt, so a batch that re-files a resource under a
+  different id leaves its id map stale — both callers compare the resource id sets across the commit
+  and tell the author to reload.
 - **`NotImplementedOperation`** — thrown by the unused `GetValue`/`SetValue` overload pair on
   `UpdateValueOperation`/`EditObjectOperation` when a target you didn't opt into gets called; not a
   general-purpose exception type.
@@ -355,6 +365,60 @@ custom state bookkeeping the bases don't model:
   AnchorMin, AnchorMax, Pivot, TextColor, TextFontSize, TextureColor, TextureUV) — adding a new
   animatable field means adding both, plus wiring `KeyOperationTypes` in `Services.GameEditor`.
 
+## `Raw/` — the level file as an addressable tree
+
+The domain half of the in-game editor's **Raw** tab (`Services.GameEditor`'s `RawEditService` +
+`ViewsUnmanaged/Raw/`). Engine- and UI-agnostic on purpose: it does no scheduling, so the yielding
+policy lives with the thing that owns a frame, and every decision in it is testable in EditMode.
+
+- **Nodes are `[JsonProperty]` members and nothing else** (`RawTreeBuilder`, filtered on
+  `CanRead && CanWrite` + the attribute). What Raw shows IS what the file holds — a field added to the
+  SDK appears with no code written here, and a field that never reaches the disk never appears.
+  Members are sorted by **C# name**, never left in `GetProperties()` order: reflection does not
+  contract that order (`GeneratorFormBuilder` documents the same trap on `GetFields()`), and a tree
+  whose rows move between sessions is unreadable.
+- **A reference type unfolds, a value type does not** (`RawTreeBuilder.ResolveKind`). That is
+  correctness, not taste: reflection writing into a nested STRUCT property writes into a boxed copy and
+  the edit disappears silently. Every struct — `FrameSpan`, every id wrapper, every enum — is therefore
+  a `Leaf` edited as a whole. `List<T>`/arrays and `Dictionary<K,V>` are their own kinds.
+- **Expansion is chunked and lazy** (`ExpandChunk`, `RawRules.ChildrenChunk`). The tree that exists at
+  any moment is the part the author opened; the whole level would be millions of nodes.
+  `RawTreeBuilder.Invalidate` is what every structural edit goes through — a removed item shifts every
+  index after it, so patching nodes one by one is how a raw editor grows a stale-cache bug.
+- **`RawPathUtils` shares its grammar with `ModificationKey.Path`** (dots + `[key]`, `[JsonProperty]`
+  names), so a path shown in Raw and a path stored as a prefab override describe the same slot. The two
+  roots each carry their own first segment (`level`/`meta`) so a field of `Level` and one of `LevelMeta`
+  can never collide.
+- **`RawValueCodec` gives four shapes a real control and round-trips everything else through the SDK's
+  own `JsonSerializer`** — the same converters, the same wire form the file holds. That is what keeps
+  Raw from needing a "type → editor" table it would forever be behind on, and it is also how a
+  polymorphic VARIANT is swapped: the custom converters write `[typeEnum, payload]`, so changing the
+  variant is editing the number at the head of that array. No variant picker, no per-family switch.
+- **`RawTypeCatalog` answers "what can go in this slot" by reflection**
+  (`ReflectionUtils.GetImplementations`), never by a table: the SDK's discriminator is a virtual method
+  on the instance (`GetModelType()`), so a hand-written list would drift from `ObjectConverter`'s switch
+  the first time a subtype is added. Known limit, surfaced in the picker rather than hidden — a type
+  reachable here is not automatically one the converter knows how to WRITE, and inserting one it does
+  not know succeeds and then throws on save.
+- **`RawVersionUtils` surfaces the `[DataVersion]` boundaries**, resolved from the value's RUNTIME
+  type and cached per type. `[DataVersion]` marks an aggregate ROOT — a slice that gets its own
+  `{"version", "value"}` envelope on disk and migrates as one unit — and the Raw tree is the only place
+  in the editor where that shape is visible at all: fifteen types carry it, nested three deep
+  (`Level` → `GameLevel` → `GameEvents`). Resolved from the runtime type because a slot declared as an
+  interface (`IObjectScope`) or a base class can hold a versioned type, and reading the declaration
+  would report the boundary as absent exactly where it matters; looked up with `inherit: false`,
+  since a subtype that is not itself an aggregate root must not borrow its base's envelope.
+- **`RawCollectionOps.SyncKeyProperty` is load-bearing.** The `DictionaryAsListConverter` family drops
+  the key and recovers it from the value, so an entry inserted under a key the value does not itself
+  carry saves fine and reloads somewhere else. It matches the id property by NAME first: `RectObject`
+  carries two `ObjectId` properties and picking "the one of that type" would silently reparent
+  everything inserted here.
+- **Nothing in this folder validates anything, and that is the feature.** No `RuleContext`, no
+  `IsValueAllowed`/`SetValueChecked`, no clamping, no `ValueClampReporter`. `RawWriter`'s only refusal
+  is a parse failure, and it is not a judgement — there is physically no value to write. Raw is the one
+  surface through which deliberately broken data goes into a level to find out whether the editor and
+  the runtime survive it; a crash reached from here is a bug found. Don't "harden" it.
+
 ## `Composites/` and `Values/`
 
 - **`Composites/`** — typed field-editing widgets for the SDK's polymorphic `IFloat`/`IVector2`/
@@ -468,6 +532,26 @@ custom state bookkeeping the bases don't model:
   minimal `TestOp`/`TestScope` pair: an occupied layer under the same parent pushes the new object
   apart, two different parents can reuse the same *local* layer without colliding, and two different
   parents **can still** collide despite different local layers when their effective layers coincide.
+- `Tests/RawPathUtilsTests.cs` / `RawTreeBuilderTests.cs` / `RawCollectionOpsTests.cs` — the Raw tree
+  driven against the real `Level`/`RectObject`/`ThemeData` rather than a stand-in, on purpose: the
+  builder's whole claim is "what Raw shows is what the file holds", and a hand-written fixture would let
+  that claim stay true about the fixture while quietly ceasing to be true about the format. Pins the
+  member filter and its ordering, chunked expansion, the value-type-is-a-leaf rule, `Invalidate`, and
+  the two collection decisions that look like details and are not (a dictionary entry must carry its own
+  key; `ParentObjectId` must not be the property that receives it).
+- `Tests/RawValueCodecTests.cs` / `RawWriterTests.cs` — the text half. Round trips run against real
+  model types (an id wrapper, a `FrameSpan`, a polymorphic `IFloat`, a keyframe class) rather than
+  stand-ins, since "every value in the format is reachable as text" is a claim about the FORMAT.
+  **`GameEditor.Tests.asmdef` carries `Newtonsoft.Json.dll` in `precompiledReferences` for these two**
+  — it sets `overrideReferences: true`, so without that line the fixtures cannot even name the
+  `JsonSerializer` parameter the codec takes.
+  Three of these are contracts rather than behaviour checks, and are the reason the files exist:
+  a value outside its property's own `[RuleInRange]` is written **unchanged**, a failed parse leaves
+  the model **untouched**, and editing the enum at the head of the `[typeEnum, payload]` wire form
+  **swaps the concrete variant** (which is why no polymorphic value needs a picker of its own). If
+  someone later "hardens" the write path with a clamp, the first of those is what says no.
+- `Tests/RawVersionUtilsTests.cs` — the label's format, that an ordinary model has none, that it is
+  **not inherited** from a base, and that the three nested envelopes under `Level` all report one.
 - Still uncovered and worth doing next: `ModificationRecorder`'s `TryFind`/`Record`/`Revert` triad
   (pure logic over a `Dictionary`, no Unity dependency, and the scope-relative-id trap above is
   exactly the kind of thing a test pins down).

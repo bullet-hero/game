@@ -12,6 +12,7 @@ using BH.SDK.Models.Primitives;
 using BH.SDK.Models.Primitives.Resources;
 using BH.Services.GameEditor.Inspector.Contextual;
 using BH.Services.GameEditor.Models;
+using BH.Services.GameEditor.Models.Search;
 using BH.Services.GameEditor.Settings;
 using BH.Services.GameEditor.Utils;
 using BH.Services.GameEditor.ViewsUnmanaged.Resources;
@@ -27,12 +28,17 @@ namespace BH.Services.GameEditor.Inspector
     {
         private readonly RegistryManager _registryManager;
         private readonly GameResources _gameResources;
-        private readonly TextureSelectorView _textureSelector;
+        // The shape picker answers two questions on two adjacent Inspector rows, so each names the
+        // one it is asking - a collider row headed "Select Shape" reads as the wrong field being
+        // edited. The constant lived on ShapeSelectorView before that view was replaced.
+        private const string ColliderTitle = "Select Collider";
+
+        private readonly SearchPickerView _picker;
 
         // One picker instance serves both rows. A shape and a hitbox are the same kind of value and
         // resolve against the same two collections, so a second selector would only be able to show
         // the same grid twice.
-        private readonly ShapeSelectorView _shapeSelector;
+
 
         private readonly Foldout _foldout;
 
@@ -65,14 +71,13 @@ namespace BH.Services.GameEditor.Inspector
 
         public InspectorShapeView(LevelEditor editor, OperationPool operationPool, EditorSettings editorSettings,
             GameData gameData, RegistryManager registryManager, GameResources gameResources,
-            TextureSelectorView textureSelector, ShapeSelectorView shapeSelector,
+            SearchPickerView picker,
             VisualElement root)
             : base(editor, operationPool, editorSettings, gameData, root)
         {
             _registryManager = registryManager;
             _gameResources = gameResources;
-            _textureSelector = textureSelector;
-            _shapeSelector = shapeSelector;
+            _picker = picker;
 
             _foldout = root.Q<Foldout>("inspector-shape-foldout");
 
@@ -234,7 +239,14 @@ namespace BH.Services.GameEditor.Inspector
         // texture only paints it, so "no image" has to be reachable back from the picker as well.
         private void OnTextureIdClicked(ClickEvent evt)
         {
-            _textureSelector.Open(Object.TextureResourceId, OnTexturePicked, allowNone: true);
+            _picker.Open(SearchPickerRequest.For(SearchDomain.Texture,
+                SearchPayload.Of(Object.TextureResourceId),
+                payload => OnTexturePicked(payload.AsTextureResourceId()),
+                extraOptions: new[]
+                {
+                    new SearchFixedOption("None", SearchPayload.Of(TextureResourceId.Null),
+                        !Object.TextureResourceId.IsValid(), "the shape is drawn unpainted"),
+                }));
         }
         private void OnTexturePicked(TextureResourceId textureResourceId)
         {
@@ -269,8 +281,15 @@ namespace BH.Services.GameEditor.Inspector
         // "this object is decoration" - both write the same ShapeId.Null.
         private void OnCollisionIdClicked(ClickEvent evt)
         {
-            _shapeSelector.Open(Object.ColliderId, OnColliderPicked, allowNone: true,
-                title: ShapeSelectorView.ColliderTitle);
+            _picker.Open(SearchPickerRequest.For(SearchDomain.Shape,
+                SearchPayload.Of(Object.ColliderId),
+                payload => OnColliderPicked(payload.AsShapeId()),
+                ColliderTitle,
+                new[]
+                {
+                    new SearchFixedOption("None", SearchPayload.Of(ShapeId.Null),
+                        !Object.ColliderId.IsEnabled(), "drawn, never collided with"),
+                }));
         }
         private void OnColliderPicked(ShapeId colliderId)
         {
@@ -288,7 +307,14 @@ namespace BH.Services.GameEditor.Inspector
         // hitbox is authored, so the picker must offer it rather than force a silhouette.
         private void OnShapeIdClicked(ClickEvent evt)
         {
-            _shapeSelector.Open(Object.ShapeId, OnShapePicked, allowNone: true);
+            _picker.Open(SearchPickerRequest.For(SearchDomain.Shape,
+                SearchPayload.Of(Object.ShapeId),
+                payload => OnShapePicked(payload.AsShapeId()),
+                extraOptions: new[]
+                {
+                    new SearchFixedOption("None", SearchPayload.Of(ShapeId.Null),
+                        !Object.ShapeId.IsEnabled(), "not drawn - an invisible hitbox"),
+                }));
         }
         private void OnShapePicked(ShapeId shapeId)
         {

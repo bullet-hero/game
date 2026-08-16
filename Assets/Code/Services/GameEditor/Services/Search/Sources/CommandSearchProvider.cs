@@ -1,0 +1,91 @@
+using System.Collections.Generic;
+using System.Threading;
+using BH.Services.GameEditor.Models.Search;
+using BH.Services.GameEditor.Views.Search;
+using Cysharp.Threading.Tasks;
+
+namespace BH.Services.GameEditor.Services.Search.Sources
+{
+    // Commands as search results. The palette's "> " mode, and the reason the registry exists rather
+    // than a list of buttons: a command describes itself, so the palette costs nothing per command.
+    //
+    // The index is COLLECTED FROM THE REGISTRY EVERY TIME rather than invalidated: the registry is
+    // filled once when the screen comes up and never changes afterwards, so there is nothing to
+    // invalidate on - what changes is whether a command CanExecute right now, which is a live tag
+    // resolved per query, never a stored one.
+
+    /// <summary> Every registered editor command. </summary>
+    public class CommandSearchProvider : BaseSearchProvider, ISearchLiveTagSource
+    {
+        private readonly EditorCommandRegistry _commands;
+
+        public override SearchDomain Domain => SearchDomain.Command;
+        public override string PickerTitle => "Run Command";
+        public override SearchCellLayout Layout => SearchCellLayout.List;
+        public override string ActionLabel => "Execute";
+        public override string TypeLabel => "Command";
+
+        public CommandSearchProvider(EditorCommandRegistry commands) => _commands = commands;
+
+        // The payload is the command's POSITION in the registry, not a hash of its id: a hash would
+        // have to be collision-checked to be usable as an identity, and the registry's order is stable
+        // for the screen's whole lifetime (it is append-only and never cleared until the scope goes).
+        public override UniTask CollectAsync(List<SearchEntry> output, CancellationToken token)
+        {
+            var all = _commands.All;
+            for (var i = 0; i < all.Count; i++)
+            {
+                var command = all[i];
+                output.Add(SearchEntry.Of(Domain, SearchOrigin.Game, SearchPayload.FromInt(i),
+                    command.Label, command.Category));
+            }
+
+            return Completed;
+        }
+
+        public void PrepareLiveTags() { }
+
+        public SearchTag ResolveLiveTags(in SearchEntry entry)
+            => TryGet(entry, out var command) && !command.CanExecute ? SearchTag.Disabled : SearchTag.None;
+
+        // A command's label can change between collections (SelectionSummary reads "Select (3)"), so
+        // the cell reads it live rather than trusting what the index stored - otherwise the palette
+        // would show a count from whenever the command domain was last collected.
+        public override void BindCell(SearchCell cell, in SearchEntry entry, in SearchMatchRanges ranges)
+        {
+            if (!TryGet(entry, out var command))
+            {
+                base.BindCell(cell, entry, ranges);
+                return;
+            }
+
+            cell.SetTitle(command.Label, ranges);
+            cell.SetType(TypeLabel);
+            cell.SetSubtitle(command.Category);
+            cell.SetBadge(command.Shortcut);
+            cell.SetActionLabel(ActionLabel);
+            cell.SetEnabled(command.CanExecute);
+            cell.Preview.SetEmpty();
+        }
+
+        public override void Activate(in SearchEntry entry)
+        {
+            if (TryGet(entry, out var command)) _commands.Execute(command.Id);
+        }
+
+        private bool TryGet(in SearchEntry entry, out EditorCommand command)
+        {
+            var index = entry.Payload.Int;
+            var all = _commands.All;
+
+            if (index >= 0 && index < all.Count)
+            {
+                command = all[index];
+                return true;
+            }
+
+            command = default;
+            return false;
+        }
+    }
+}

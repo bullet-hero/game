@@ -31,6 +31,10 @@ namespace BH.Services.Shared
         public readonly InputAction PasteAction = InputSystem.actions.FindAction("Paste");
         public readonly InputAction DuplicateAction = InputSystem.actions.FindAction("Duplicate");
 
+        // A Ctrl composite for the same reason the clipboard trio is: a bare F is a character an
+        // author types into every name field on the screen.
+        public readonly InputAction SearchAction = InputSystem.actions.FindAction("Search");
+
         // The editor's tap-tempo key. A bare key like Delete rather than a Ctrl composite: it is
         // pressed dozens of times in a row, in time with the music, and a modifier would be held
         // down through the whole run (see BeatTapService).
@@ -74,6 +78,7 @@ namespace BH.Services.Shared
         public IDisposable SubscribeCopy(Handler handler) => SubscribeImpl(CopyAction, handler);
         public IDisposable SubscribePaste(Handler handler) => SubscribeImpl(PasteAction, handler);
         public IDisposable SubscribeDuplicate(Handler handler) => SubscribeImpl(DuplicateAction, handler);
+        public IDisposable SubscribeSearch(Handler handler) => SubscribeImpl(SearchAction, handler);
         
         public IDisposable SubscribeBeatTap(Handler handler) => SubscribeImpl(BeatTapAction, handler);
 

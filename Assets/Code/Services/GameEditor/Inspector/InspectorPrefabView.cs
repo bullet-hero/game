@@ -7,6 +7,7 @@ using BH.SDK.Models.Objects;
 using BH.SDK.Models.Primitives;
 using BH.Services.GameEditor.Inspector.Contextual;
 using BH.Services.GameEditor.Services;
+using BH.Services.GameEditor.Models.Search;
 using BH.Services.GameEditor.Settings;
 using BH.Services.GameEditor.Utils;
 using BH.Services.Shared;
@@ -27,7 +28,7 @@ namespace BH.Services.GameEditor.Inspector
     // the template's own value. "Edit Prefab" enters Prefab Mode (PrefabModeService).
     public class InspectorPrefabView : BaseInspectorObjectView<PrefabObject>
     {
-        private readonly PrefabSelectorView _prefabSelector;
+        private readonly SearchPickerView _picker;
         private readonly PrefabModeService _prefabModeService;
         private readonly SelectionService _selection;
 
@@ -40,11 +41,11 @@ namespace BH.Services.GameEditor.Inspector
         private readonly Button _modificationsClear;
 
         public InspectorPrefabView(LevelEditor editor, OperationPool operationPool, EditorSettings editorSettings,
-            GameData gameData, PrefabSelectorView prefabSelector, PrefabModeService prefabModeService,
+            GameData gameData, SearchPickerView picker, PrefabModeService prefabModeService,
             SelectionService selection, VisualElement root)
             : base(editor, operationPool, editorSettings, gameData, root)
         {
-            _prefabSelector = prefabSelector;
+            _picker = picker;
             _prefabModeService = prefabModeService;
             _selection = selection;
 
@@ -168,7 +169,9 @@ namespace BH.Services.GameEditor.Inspector
 
         private void OnPrefabIdClicked(ClickEvent evt)
         {
-            _prefabSelector.Open(Object.PrefabId, OnPrefabPicked);
+            _picker.Open(SearchPickerRequest.For(SearchDomain.Prefab,
+                SearchPayload.Of(Object.PrefabId),
+                payload => OnPrefabPicked(payload.AsPrefabId())));
         }
         private void OnEditPrefabClicked(ClickEvent evt)
         {

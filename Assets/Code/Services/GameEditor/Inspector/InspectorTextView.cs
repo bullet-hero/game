@@ -13,6 +13,7 @@ using BH.SDK.Models.Primitives.Resources;
 using BH.SDK.Rules;
 using BH.Services.GameEditor.Inspector.Contextual;
 using BH.Services.GameEditor.Models;
+using BH.Services.GameEditor.Models.Search;
 using BH.Services.GameEditor.Settings;
 using BH.Services.GameEditor.Utils;
 using BH.Services.Shared;
@@ -25,7 +26,7 @@ namespace BH.Services.GameEditor.Inspector
     public class InspectorTextView : BaseInspectorObjectView<TextObject>
     {
         private readonly StringLocalizedEditorView _localizedEditor;
-        private readonly FontSelectorView _fontSelector;
+        private readonly SearchPickerView _picker;
         private readonly TextAlignmentGridWrapper _alignment;
 
         private readonly Foldout _foldout;
@@ -44,10 +45,10 @@ namespace BH.Services.GameEditor.Inspector
 
         public InspectorTextView(LevelEditor editor, OperationPool operationPool,
             EditorSettings editorSettings, GameData gameData, StringLocalizedEditorView localizedEditor,
-            FontSelectorView fontSelector, VisualElement root) : base(editor, operationPool, editorSettings, gameData, root)
+            SearchPickerView picker, VisualElement root) : base(editor, operationPool, editorSettings, gameData, root)
         {
             _localizedEditor = localizedEditor;
-            _fontSelector = fontSelector;
+            _picker = picker;
 
             _foldout = root.Q<Foldout>("inspector-text-foldout");
 
@@ -156,7 +157,9 @@ namespace BH.Services.GameEditor.Inspector
         }
         private void OnFontIdClicked(ClickEvent evt)
         {
-            _fontSelector.Open(Object.FontResourceId, OnFontPicked);
+            _picker.Open(SearchPickerRequest.For(SearchDomain.Font,
+                SearchPayload.Of(Object.FontResourceId),
+                payload => OnFontPicked(payload.AsFontResourceId())));
         }
         private void OnFontPicked(FontResourceId fontResourceId)
         {

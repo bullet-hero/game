@@ -1,0 +1,182 @@
+using BH.Services.GameEditor.Models;
+using BH.Services.GameEditor.Models.Search;
+using BH.Services.GameEditor.Services;
+using NUnit.Framework;
+using UnityEngine.TestTools;
+
+namespace BH.Services.GameEditor.Tests
+{
+    /// <summary>
+    /// EditorCommandRegistry and the ContextMenuItem bridge onto it. What is worth pinning is the
+    /// behaviour under mistakes - a duplicate id, an unknown id, an unavailable command - because the
+    /// registry is filled imperatively at screen start-up and every one of those is a wiring error
+    /// that must be loud rather than silent.
+    /// </summary>
+    public class EditorCommandRegistryTests
+    {
+        private const string Id = "cmd_test_thing";
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void Register_ThenExecute_RunsTheAction()
+        {
+            var registry = new EditorCommandRegistry();
+            var ran = 0;
+            registry.Register(Id, "Thing", () => ran++);
+
+            Assert.IsTrue(registry.Execute(Id));
+            Assert.AreEqual(1, ran);
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void Register_KeepsRegistrationOrder()
+        {
+            var registry = new EditorCommandRegistry();
+            registry.Register("a", "A", () => { });
+            registry.Register("b", "B", () => { });
+
+            Assert.AreEqual(2, registry.All.Count);
+            Assert.AreEqual("a", registry.All[0].Id);
+            Assert.AreEqual("b", registry.All[1].Id);
+        }
+
+        // The second registration is refused rather than merged: the palette would show one and the
+        // toolbar would run the other, decided by registration order.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
+        public void Register_DuplicateId_KeepsTheFirstAndReports()
+        {
+            var registry = new EditorCommandRegistry();
+            var first = 0;
+            var second = 0;
+
+            registry.Register(Id, "First", () => first++);
+            LogAssert.ignoreFailingMessages = true;
+            registry.Register(Id, "Second", () => second++);
+            LogAssert.ignoreFailingMessages = false;
+
+            registry.Execute(Id);
+
+            Assert.AreEqual(1, first);
+            Assert.AreEqual(0, second);
+            Assert.AreEqual(1, registry.All.Count);
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
+        public void Register_WithoutAnAction_IsRefused()
+        {
+            var registry = new EditorCommandRegistry();
+
+            LogAssert.ignoreFailingMessages = true;
+            registry.Register(Id, "Thing", null);
+            LogAssert.ignoreFailingMessages = false;
+
+            Assert.AreEqual(0, registry.All.Count);
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
+        public void Execute_UnavailableCommand_RunsNothing()
+        {
+            var registry = new EditorCommandRegistry();
+            var ran = 0;
+            registry.Register(Id, "Thing", () => ran++, canExecute: () => false);
+
+            Assert.IsFalse(registry.Execute(Id));
+            Assert.AreEqual(0, ran);
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
+        public void Execute_UnknownId_ReportsAndDoesNothing()
+        {
+            var registry = new EditorCommandRegistry();
+
+            LogAssert.ignoreFailingMessages = true;
+            Assert.IsFalse(registry.Execute("cmd_test_missing"));
+            LogAssert.ignoreFailingMessages = false;
+        }
+
+        // The label is a Func for exactly this: the selection control reads "Select (3)" or
+        // "No Selection" and must say the same thing wherever it is shown.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
+        public void Label_FollowsItsProvider()
+        {
+            var count = 0;
+            var command = new EditorCommand(Id, null, () => { }, labelProvider: () => $"Select ({count})");
+
+            Assert.AreEqual("Select (0)", command.Label);
+            count = 3;
+            Assert.AreEqual("Select (3)", command.Label);
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
+        public void OfCommand_SnapshotsLabelShortcutAndAvailability()
+        {
+            var registry = new EditorCommandRegistry();
+            var available = false;
+            registry.Register(Id, "Thing", () => { }, shortcut: "Ctrl+T", canExecute: () => available);
+
+            var disabled = ContextMenuItem.OfCommand(registry, Id);
+            Assert.AreEqual("Thing", disabled.Label);
+            Assert.AreEqual("Ctrl+T", disabled.Shortcut);
+            Assert.IsFalse(disabled.Enabled);
+
+            available = true;
+            var enabled = ContextMenuItem.OfCommand(registry, Id);
+            Assert.IsTrue(enabled.Enabled, "a menu is rebuilt per opening, so it re-reads the state");
+        }
+
+        // A missing entry is the hardest wiring mistake to notice, so it is shown disabled and named
+        // rather than dropped.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
+        public void OfCommand_UnknownId_YieldsADisabledRowNamingIt()
+        {
+            var item = ContextMenuItem.OfCommand(new EditorCommandRegistry(), "cmd_test_missing");
+
+            Assert.IsFalse(item.Enabled);
+            Assert.IsTrue(item.Label.Contains("cmd_test_missing"));
+            Assert.IsFalse(item.IsSeparator);
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void CommandIds_AreAllDistinct()
+        {
+            var seen = new System.Collections.Generic.HashSet<string>();
+
+            foreach (var field in typeof(EditorCommandIds).GetFields())
+            {
+                if (field.FieldType != typeof(string)) continue;
+
+                var id = (string)field.GetValue(null);
+                Assert.IsTrue(seen.Add(id), $"{field.Name} repeats the id '{id}'");
+            }
+        }
+    }
+}

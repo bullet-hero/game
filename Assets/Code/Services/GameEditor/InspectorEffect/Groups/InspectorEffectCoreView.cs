@@ -15,6 +15,7 @@ using BH.SDK.Models.Primitives;
 using BH.SDK.Models.Primitives.Resources;
 using BH.SDK.Rules;
 using BH.Services.GameEditor.Inspector.Contextual;
+using BH.Services.GameEditor.Models.Search;
 using BH.Services.GameEditor.Settings;
 using BH.Services.GameEditor.Utils;
 using BH.Services.GameEditor.ViewsUnmanaged.Resources;
@@ -43,8 +44,7 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
         private readonly GameData _gameData;
         private readonly GameResources _gameResources;
         private readonly RegistryManager _registryManager;
-        private readonly TextureSelectorView _textureSelector;
-        private readonly ShapeSelectorView _shapeSelector;
+        private readonly SearchPickerView _picker;
         private readonly LevelEditor _editor;
         private readonly OperationPool _operationPool;
 
@@ -71,14 +71,13 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
         public bool IsBind { get; private set; }
 
         public InspectorEffectCoreView(VisualElement root, EditorSettings settings, RegistryManager registryManager,
-            TextureSelectorView textureSelector, ShapeSelectorView shapeSelector, LevelEditor editor,
+            SearchPickerView picker, LevelEditor editor,
             OperationPool operationPool, GameData gameData, GameResources gameResources)
         {
             _gameData = gameData;
             _gameResources = gameResources;
             _registryManager = registryManager;
-            _textureSelector = textureSelector;
-            _shapeSelector = shapeSelector;
+            _picker = picker;
             _editor = editor;
             _operationPool = operationPool;
 
@@ -223,7 +222,14 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
         private void OnShapeIdClicked(ClickEvent evt)
         {
             if (!IsBind || !TryGetEffectData(out var effectData)) return;
-            _shapeSelector.Open(effectData.Core.ParticleShapeId, OnShapePicked, allowNone: true);
+            _picker.Open(SearchPickerRequest.For(SearchDomain.Shape,
+                SearchPayload.Of(effectData.Core.ParticleShapeId),
+                payload => OnShapePicked(payload.AsShapeId()),
+                extraOptions: new[]
+                {
+                    new SearchFixedOption("None", SearchPayload.Of(ShapeId.Null),
+                        !effectData.Core.ParticleShapeId.IsEnabled(), "particles take no silhouette"),
+                }));
         }
         private void OnShapePicked(ShapeId shapeId)
         {
@@ -237,7 +243,14 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
             if (!IsBind || !TryGetEffectData(out var effectData)) return;
             // Null is this field's default now - an untextured particle - so the picker has to be
             // able to get back to it (same call ShapeObject's texture row makes).
-            _textureSelector.Open(effectData.Core.TextureResourceId, OnTexturePicked, allowNone: true);
+            _picker.Open(SearchPickerRequest.For(SearchDomain.Texture,
+                SearchPayload.Of(effectData.Core.TextureResourceId),
+                payload => OnTexturePicked(payload.AsTextureResourceId()),
+                extraOptions: new[]
+                {
+                    new SearchFixedOption("None", SearchPayload.Of(TextureResourceId.Null),
+                        !effectData.Core.TextureResourceId.IsValid(), "particles are drawn unpainted"),
+                }));
         }
         private void OnTexturePicked(TextureResourceId textureResourceId)
         {

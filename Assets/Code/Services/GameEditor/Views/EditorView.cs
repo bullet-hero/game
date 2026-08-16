@@ -15,6 +15,7 @@ using BH.Services.GameEditor.InspectorBeat;
 using BH.Services.GameEditor.InspectorEffect;
 using BH.Services.GameEditor.InspectorKey;
 using BH.Services.GameEditor.Models;
+using BH.Services.GameEditor.Models.Search;
 using BH.Services.GameEditor.Services;
 using BH.Services.GameEditor.Settings;
 using BH.Services.GameEditor.Timelines;
@@ -108,6 +109,10 @@ namespace BH.Services.GameEditor.Views
 
         private readonly FrameLabelField _frameLabelField;
         private readonly SpeedLabelField _speedLabelField;
+        private readonly EditorCommandRegistry _commands;
+        private readonly SearchPaletteView _searchPaletteView;
+        private readonly DeleteSelectionService _deleteSelection;
+
         private readonly ToggleImageButtonWrapper _playButton;
         private readonly ToggleImageButtonWrapper _muteButton;
         private readonly Slider _timelineProgress;
@@ -139,12 +144,8 @@ namespace BH.Services.GameEditor.Views
             InspectorView inspectorView, InspectorKeyView inspectorKeyView, InspectorEffectView inspectorEffectView,
             InspectorAudioView inspectorAudioView, InspectorPrefabModeView inspectorPrefabModeView,
             InspectorBeatView inspectorBeatView, BeatPanelView beatPanelView,
-            ParentSelectorView parentSelectorView, TextureSelectorView textureSelectorView,
-            AudioSelectorView audioSelectorView,
-            ShapeSelectorView colliderSelectorView, EaseSelectorView easeSelectorView,
-            ThemeSelectorView themeSelectorView, ThemeRefSelectorView themeRefSelectorView,
-            EffectSelectorView effectSelectorView, PrefabSelectorView prefabSelectorView,
-            FontSelectorView fontSelectorView, StringLocalizedEditorView stringLocalizedEditorView,
+            SearchPickerView searchPickerView, ThemeRefSelectorView themeRefSelectorView,
+            StringLocalizedEditorView stringLocalizedEditorView,
             CurveEditorView curveEditorView, GradientEditorView gradientEditorView,
             GeneratorsView generatorsView,
             SelectionService selection, KeySelectionService keySelection, KeybindingsService keybindings,
@@ -158,8 +159,13 @@ namespace BH.Services.GameEditor.Views
             AudioSelectionService audioSelection, MultiSelectModeService multiSelectMode,
             ClipboardService clipboard, ClipboardView clipboardView,
             ContextMenuView contextMenuView, SelectionSummaryService selectionSummary,
+            EditorCommandRegistry commands, SearchPaletteView searchPaletteView,
+            DeleteSelectionService deleteSelection,
             VisualElement root) : base(root)
         {
+            _commands = commands;
+            _searchPaletteView = searchPaletteView;
+            _deleteSelection = deleteSelection;
             _clipboard = clipboard;
             _clipboardView = clipboardView;
             _contextMenuView = contextMenuView;
@@ -257,21 +263,14 @@ namespace BH.Services.GameEditor.Views
             AddChild(inspectorBeatView);
             AddChild(beatPanelView);
 
-            AddChild(parentSelectorView);
-            AddChild(audioSelectorView);
-            AddChild(textureSelectorView);
-            AddChild(colliderSelectorView);
-            AddChild(easeSelectorView);
-            AddChild(themeSelectorView);
+            AddChild(searchPickerView);
             AddChild(themeRefSelectorView);
-            AddChild(effectSelectorView);
-            AddChild(prefabSelectorView);
-            AddChild(fontSelectorView);
             AddChild(curveEditorView);
             AddChild(gradientEditorView);
             AddChild(stringLocalizedEditorView);
             AddChild(generatorsView);
             AddChild(clipboardView);
+            AddChild(_searchPaletteView);
             AddChild(_contextMenuView);
 
             _disposables = new CompositeDisposable(32);
@@ -302,6 +301,8 @@ namespace BH.Services.GameEditor.Views
             _addPrefab.SubscribeCallback<ClickEvent>(OnAddPrefab).AddTo(_disposables);
             _addAudio.SubscribeCallback<ClickEvent>(OnAddAudio).AddTo(_disposables);
             _openGenerators.SubscribeCallback<ClickEvent>(OnOpenGenerators).AddTo(_disposables);
+
+            RegisterCommands();
 
             _prefabModeStatus.SubscribeCallback<ClickEvent>(OnPrefabModeStatusClicked).AddTo(_disposables);
             _prefabModeService.ModeChanged.Subscribe(_ => RefreshPrefabModeStatus()).AddTo(_disposables);
@@ -379,6 +380,7 @@ namespace BH.Services.GameEditor.Views
             UpdateUndoRedo();
 
             _keybindings.SubscribeSpace(OnSpacePerformed).AddTo(_disposables);
+            _keybindings.SubscribeSearch(OnSearchPerformed).AddTo(_disposables);
             // The frame label reads as time, so its text depends on the level's framerate as well as
             // on the frame number - a new level can change the former while the latter stays 0.
             _playerService.LevelInitialized.Subscribe(_ => InvalidateShownPlayback()).AddTo(_disposables);
@@ -519,10 +521,111 @@ namespace BH.Services.GameEditor.Views
             var cameraTransform = _player.LevelFrameState.FrameInstances.CameraTransform;
             _editorInputCameraView.FocusCamera(cameraTransform);
         }
-        private void OnSearchClicked(ClickEvent evt)
+        // The toolbar's own way in, and the only one a finger has: Ctrl+F reaches the same call, and
+        // a phone has no Ctrl. Opening with no prefix means "everything" - see SearchPaletteView.
+        private void OnSearchClicked(ClickEvent evt) => _searchPaletteView.Open();
+
+        // Ctrl+F is a raw InputSystem action, so it fires while the author is typing into a field -
+        // the same guard Space and Delete carry, for the same reason. Ctrl+F inside a name field is
+        // the author looking for a character in what they are typing, not asking for the palette.
+        private void OnSearchPerformed(InputAction.CallbackContext ctx)
         {
-            _logger.Debug($"TODO Search");
+            if (!EditorInputRoles.ResolveShortcut(EditorShortcut.Search,
+                    UIFocusUtils.IsEditingText(Root))) return;
+
+            _searchPaletteView.Open();
         }
+
+        // Every argument-free action this screen offers, described once. The toolbar keeps its own
+        // wiring - a button is a button - but the palette and the context menus read from here, so an
+        // action's NAME, its availability and the key that runs it are stated in one place instead of
+        // three. Anything needing an argument stays out (see EditorCommand): "Create Rect Here" is the
+        // context menu's own closure over the point it was opened on, "Add Rect" is the command.
+        private void RegisterCommands()
+        {
+            _commands.Register(EditorCommandIds.TogglePlay, "Play / Pause",
+                () => _playButton.Value.Value = !_playButton.Value.Value,
+                EditorCommandIds.Category.Playback, "Space", () => _gameData.ValidLevel);
+
+            _commands.Register(EditorCommandIds.Undo, "Undo", () => OnUndoClicked(null),
+                EditorCommandIds.Category.Edit, "Ctrl+Z", () => _operationBuffer.CanUndo);
+            _commands.Register(EditorCommandIds.Redo, "Redo", () => OnRedoClicked(null),
+                EditorCommandIds.Category.Edit, "Ctrl+Y", () => _operationBuffer.CanRedo);
+            _commands.Register(EditorCommandIds.Save, "Save Level", () => OnSaveClicked(null),
+                EditorCommandIds.Category.Level, canExecute: () => _gameData.ValidLevel);
+
+            _commands.Register(EditorCommandIds.Copy, "Copy", () => _clipboard.Copy(),
+                EditorCommandIds.Category.Edit, "Ctrl+C");
+            _commands.Register(EditorCommandIds.Paste, "Paste", () => _clipboard.Paste(),
+                EditorCommandIds.Category.Edit, "Ctrl+V");
+            _commands.Register(EditorCommandIds.Duplicate, "Duplicate", () => _clipboard.Duplicate(),
+                EditorCommandIds.Category.Edit, "Ctrl+D");
+            _commands.Register(EditorCommandIds.OpenClipboard, "Open Clipboard",
+                () => _clipboardView.Open(), EditorCommandIds.Category.Edit);
+
+            _commands.Register(EditorCommandIds.DeleteSelection, "Delete Selection",
+                () => _deleteSelection.DeleteSelected(), EditorCommandIds.Category.Selection, "Del");
+
+            // The one dynamic label in the set, and the reason EditorCommand takes a Func: this
+            // control must read the same on every surface (SelectionSummaryService owns that text).
+            _commands.Register(new EditorCommand(EditorCommandIds.SelectionSummary, null,
+                _selectionSummary.Activate, EditorCommandIds.Category.Selection,
+                labelProvider: () => _selectionSummary.Label));
+
+            _commands.Register(EditorCommandIds.AddRect, "Add Rect", () => OnAddRect(null),
+                EditorCommandIds.Category.Create);
+            _commands.Register(EditorCommandIds.AddShape, "Add Shape", () => OnAddShape(null),
+                EditorCommandIds.Category.Create);
+            _commands.Register(EditorCommandIds.AddEffect, "Add Effect", () => OnAddEffect(null),
+                EditorCommandIds.Category.Create);
+            _commands.Register(EditorCommandIds.AddText, "Add Text", () => OnAddText(null),
+                EditorCommandIds.Category.Create);
+            _commands.Register(EditorCommandIds.AddPrefab, "Add Prefab", () => OnAddPrefab(null),
+                EditorCommandIds.Category.Create);
+            _commands.Register(EditorCommandIds.AddAudio, "Add Audio Track", () => OnAddAudio(null),
+                EditorCommandIds.Category.Create);
+
+            _commands.Register(EditorCommandIds.OpenGenerators, "Open Generators",
+                () => _generatorsView.Open(), EditorCommandIds.Category.Level);
+            _commands.Register(EditorCommandIds.OpenLevelSettings, "Open Level Settings",
+                () => Manager.Show<LevelSettingsView>(), EditorCommandIds.Category.Level);
+            _commands.Register(EditorCommandIds.OpenEditorSettings, "Open Editor Settings",
+                () => Manager.Show<EditorSettingsView>(), EditorCommandIds.Category.View);
+            _commands.Register(EditorCommandIds.OpenSettings, "Open Settings",
+                () => Manager.Show<SettingsView>(), EditorCommandIds.Category.View);
+            _commands.Register(EditorCommandIds.OpenSearch, "Search Everything",
+                () => _searchPaletteView.Open(), EditorCommandIds.Category.View, "Ctrl+F");
+
+            _commands.Register(EditorCommandIds.ToggleMinimizePanels, "Toggle Panels",
+                () => _panels.ToggleMinimizeAllPanels(), EditorCommandIds.Category.View);
+            // Toggles the same reactive Value the button drives, exactly like TogglePlay above, so
+            // the toolbar's icon updates immediately instead of on the next Tick.
+            _commands.Register(EditorCommandIds.ToggleMute, "Toggle Editor Mute",
+                () => _muteButton.Value.Value = !_muteButton.Value.Value,
+                EditorCommandIds.Category.View);
+            _commands.Register(EditorCommandIds.TogglePostProcessing, "Toggle Post Processing",
+                () => OnPostProcessingActiveClicked(null), EditorCommandIds.Category.View);
+            _commands.Register(EditorCommandIds.TogglePlayerActive, "Toggle Preview Player",
+                () => OnPlayerActiveClicked(null), EditorCommandIds.Category.View);
+            _commands.Register(EditorCommandIds.ToggleCamera, "Focus Camera",
+                () => OnCameraClicked(null), EditorCommandIds.Category.View);
+
+            RegisterGizmoCommand(EditorCommandIds.GizmoSelection, "Gizmo: Selection", GizmosMode.None);
+            RegisterGizmoCommand(EditorCommandIds.GizmoPosition, "Gizmo: Position", GizmosMode.Position);
+            RegisterGizmoCommand(EditorCommandIds.GizmoRotation, "Gizmo: Rotation", GizmosMode.Rotation);
+            RegisterGizmoCommand(EditorCommandIds.GizmoScale, "Gizmo: Scale", GizmosMode.Scale);
+            RegisterGizmoCommand(EditorCommandIds.GizmoSize, "Gizmo: Size", GizmosMode.Size);
+            RegisterGizmoCommand(EditorCommandIds.GizmoAnchors, "Gizmo: Anchors", GizmosMode.Anchors);
+            RegisterGizmoCommand(EditorCommandIds.GizmoPivot, "Gizmo: Pivot", GizmosMode.Pivot);
+
+            _commands.Register(EditorCommandIds.GizmoMagnet, "Gizmo: Toggle Snapping",
+                () => _gizmosMode.ToggleSnap(), EditorCommandIds.Category.Gizmos);
+        }
+
+        private void RegisterGizmoCommand(string id, string label, GizmosMode mode)
+            => _commands.Register(id, label, () => _gizmosMode.SetMode(mode),
+                EditorCommandIds.Category.Gizmos);
+
         private void OnMinimizePanelsClicked(ClickEvent evt) => _panels.ToggleMinimizeAllPanels();
 
         // Style-only toggle (no icon swap) - the ":checked" highlight comes from the shared
@@ -670,7 +773,7 @@ namespace BH.Services.GameEditor.Views
             _editor.Execute(operation, _gameData);
         }
         // Created empty (PrefabId.Null) - the author picks the target Prefab afterward via the
-        // Inspector's PrefabSelectorView (see InspectorPrefabView/OpLevelObjectPrefabId).
+        // Inspector's prefab picker (see InspectorPrefabView/OpLevelObjectPrefabId).
         private void OnAddPrefab(ClickEvent evt)
         {
             var operation = _operationPool.Get<OpLevelCreatePrefabObject>();
@@ -707,7 +810,7 @@ namespace BH.Services.GameEditor.Views
             if (_selectionSummary.HasSelection)
             {
                 _viewportMenuItems.Add(ContextMenuItem.Separator());
-                _viewportMenuItems.Add(ContextMenuItem.Of(_selectionSummary.Label, _selectionSummary.Activate));
+                _viewportMenuItems.Add(ContextMenuItem.OfCommand(_commands, EditorCommandIds.SelectionSummary));
             }
 
             _contextMenuView.Open(anchor, _viewportMenuItems);

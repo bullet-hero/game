@@ -89,6 +89,18 @@ namespace BH.Services.GameEditor.Services
             if (!EditorInputRoles.ResolveShortcut(EditorShortcut.Delete,
                     UIFocusUtils.IsEditingText(_panel.Root))) return;
 
+            DeleteSelected();
+        }
+
+        // Split from the key handler so a surface that is NOT the keyboard can run the same delete -
+        // the toolbar's registered command, and through it the palette. The focus guard stays with
+        // the key press alone, since it is about typing into a field and nothing else is typing.
+
+        /// <summary> Deletes whatever is selected, by the priority EditorInputRoles decides. </summary>
+        public void DeleteSelected()
+        {
+            if (_gameData.Level == null) return;
+
             // The priority itself is EditorInputRoles' call; this service only carries it out. Each
             // TryDeleteXxx still re-checks its own selection - the flags answer WHICH domains a press
             // reaches, not whether the delete then succeeds.

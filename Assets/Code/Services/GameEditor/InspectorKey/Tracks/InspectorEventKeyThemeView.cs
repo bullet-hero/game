@@ -8,6 +8,7 @@ using BH.SDK.Models.Enums;
 using BH.SDK.Models.Events;
 using BH.SDK.Models.Primitives;
 using BH.Services.GameEditor.Inspector.Contextual;
+using BH.Services.GameEditor.Models.Search;
 using BH.Services.GameEditor.Settings;
 using BH.Services.GameEditor.Utils;
 using BH.Services.Shared;
@@ -34,7 +35,7 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
         private readonly OperationPool _operationPool;
         private readonly GameData _gameData;
         private readonly GameResources _gameResources;
-        private readonly ThemeSelectorView _themeSelector;
+        private readonly SearchPickerView _picker;
         private readonly CompositeDisposable _disposables = new(1);
 
         private ThemeId _themeId;
@@ -52,7 +53,7 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
 
         public InspectorEventKeyThemeView(VisualElement root, EditorSettings settings,
             LevelEditor editor, OperationPool operationPool, GameData gameData, GameResources gameResources,
-            ThemeSelectorView themeSelector)
+            SearchPickerView picker)
         {
             _foldout = root.Q<Foldout>("keyframe-theme-foldout");
             _foldout.Clear();
@@ -67,7 +68,7 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
             _operationPool = operationPool;
             _gameData = gameData;
             _gameResources = gameResources;
-            _themeSelector = themeSelector;
+            _picker = picker;
 
             _themeButton.SubscribeCallback<ClickEvent>(OnThemeButtonClicked).AddTo(_disposables);
         }
@@ -134,7 +135,9 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
         private void OnThemeButtonClicked(ClickEvent evt)
         {
             if (!IsBind) return;
-            _themeSelector.Open(_themeId, OnThemePicked);
+            _picker.Open(SearchPickerRequest.For(SearchDomain.Theme,
+                SearchPayload.Of(_themeId),
+                payload => OnThemePicked(payload.AsThemeId())));
         }
         private void OnThemePicked(ThemeId themeId)
         {

@@ -2,6 +2,7 @@
     <Style src="project://database/Assets/UI%20Toolkit/USS/Style.uss?fileID=7433441132597879392&amp;guid=43478bdec2f4eda43b9297ea2b8160d2&amp;type=3#Style"/>
     <Style src="project://database/Assets/UI%20Toolkit/UXML/Editor/EditorStyle.uss?fileID=7433441132597879392&amp;guid=1dbca10fdebe9ed4bbaf035252518ad3&amp;type=3#EditorStyle"/>
     <Style src="project://database/Assets/UI%20Toolkit/UXML/Utils/FrameHierarchyStyle.uss?fileID=7433441132597879392&amp;guid=4c1f8ba26d3e7f04ab52c9d17e6f30a8&amp;type=3#FrameHierarchyStyle"/>
+    <Style src="project://database/Assets/UI%20Toolkit/UXML/Editor/SearchStyle.uss?fileID=7433441132597879392&amp;guid=add5840e3d0a6344c879d7daba2fb709&amp;type=3#SearchStyle"/>
     <ui:VisualElement name="input-camera" class="control-surface" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0;"/>
     <ui:VisualElement name="container" picking-mode="Ignore" style="flex-grow: 1; flex-direction: row;">
         <ui:VisualElement name="main-panel" picking-mode="Ignore" style="flex-grow: 60; flex-shrink: 1; flex-basis: 0; flex-direction: column; min-width: 0;">
@@ -823,149 +824,6 @@
             <ui:Button text="" name="close" class="btn-icon1" style="position: absolute; top: 5px; right: 5px; width: 50px; aspect-ratio: 1; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Clear.psd?fileID=2800000&amp;guid=486f41415993c214fb4679ddbb568b1d&amp;type=3#Clear&quot;);"/>
         </ui:VisualElement>
     </ui:VisualElement>
-    <ui:VisualElement name="parent-selector-view" style="flex-grow: 1; position: absolute; top: -2px; left: 0; right: 0; bottom: 3px; background-color: rgba(0, 0, 0, 0.2); display: none;">
-        <ui:VisualElement name="window" class="background bg1" style="position: absolute; top: 15%; right: 30%; bottom: 15%; left: 30%;">
-            <ui:VisualElement name="top" style="height: 10%; flex-direction: row;">
-                <ui:Label text="Select Parent" class="text1" style="flex-grow: 1; flex-shrink: 1; font-size: 36px; -unity-text-align: middle-center;"/>
-            </ui:VisualElement>
-            <ui:VisualElement name="content" style="flex-grow: 1; padding-top: 4px; padding-right: 12px; padding-bottom: 4px; padding-left: 12px;">
-                <ui:TextField placeholder-text="Search..." name="search" class="searchfield1" style="font-size: 30px;"/>
-                <ui:Button text="No Parent" name="no-parent" class="btn1" style="font-size: 28px; margin-top: 4px; margin-bottom: 4px;"/>
-                <ui:Button text="Prefab Root" name="prefab-root-parent" class="btn1" style="font-size: 28px; margin-bottom: 4px; display: none;"/>
-                <ui:Button text="Camera" name="camera-parent" class="btn1" style="font-size: 28px; margin-bottom: 4px;"/>
-                <ui:ListView name="content-list" fixed-item-height="48" selection-type="Single" class="scrollview1" style="flex-grow: 1;"/>
-            </ui:VisualElement>
-            <ui:VisualElement name="buttons" style="height: 12%; flex-direction: row; justify-content: center; align-items: center;">
-                <ui:Button text="Cancel" name="cancel" class="btn1" style="font-size: 30px;"/>
-            </ui:VisualElement>
-            <ui:Button text="" name="close" class="btn-icon1" style="position: absolute; top: 5px; right: 5px; width: 50px; aspect-ratio: 1; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Clear.psd?fileID=2800000&amp;guid=486f41415993c214fb4679ddbb568b1d&amp;type=3#Clear&quot;);"/>
-        </ui:VisualElement>
-    </ui:VisualElement>
-    <ui:VisualElement name="texture-selector-view" style="flex-grow: 1; position: absolute; top: -2px; left: 0; right: 0; bottom: 3px; background-color: rgba(0, 0, 0, 0.2); display: none;">
-        <ui:VisualElement name="window" class="background bg1" style="position: absolute; top: 15%; right: 30%; bottom: 15%; left: 30%;">
-            <ui:VisualElement name="top" style="height: auto; min-height: 15%; flex-shrink: 0; flex-direction: row; padding-top: 8px; padding-bottom: 8px;">
-                <ui:Label text="Select Texture" class="text1" style="flex-grow: 1; flex-shrink: 1; font-size: 36px; -unity-text-align: middle-center;"/>
-            </ui:VisualElement>
-            <ui:VisualElement name="content" style="flex-grow: 1; padding-top: 4px; padding-right: 12px; padding-bottom: 4px; padding-left: 12px;">
-                <ui:Button text="None" name="texture-selector-none" class="btn1" style="font-size: 28px; margin-bottom: 4px; display: none;"/>
-                <ui:ScrollView class="scrollview1" style="flex-grow: 1;">
-                    <ui:Foldout text="Game-defined" value="true" class="foldout1">
-                        <ui:VisualElement name="texture-selector-gamedefined-grid" style="flex-direction: row; flex-wrap: wrap;"/>
-                    </ui:Foldout>
-                    <ui:Foldout text="User-defined" value="true" class="foldout1" style="margin-top: 8px;">
-                        <ui:VisualElement name="texture-selector-userdefined-grid" style="flex-direction: row; flex-wrap: wrap;"/>
-                    </ui:Foldout>
-                </ui:ScrollView>
-            </ui:VisualElement>
-            <ui:VisualElement name="buttons" style="height: 12%; flex-direction: row; justify-content: center; align-items: center;">
-                <ui:Button text="Cancel" name="cancel" class="btn1" style="font-size: 30px;"/>
-            </ui:VisualElement>
-            <ui:Button text="" name="close" class="btn-icon1" style="position: absolute; top: 5px; right: 5px; width: 50px; aspect-ratio: 1; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Clear.psd?fileID=2800000&amp;guid=486f41415993c214fb4679ddbb568b1d&amp;type=3#Clear&quot;);"/>
-        </ui:VisualElement>
-    </ui:VisualElement>
-    <ui:VisualElement name="audio-selector-view" style="flex-grow: 1; position: absolute; top: -2px; left: 0; right: 0; bottom: 3px; background-color: rgba(0, 0, 0, 0.2); display: none;">
-        <ui:VisualElement name="window" class="background bg1" style="position: absolute; top: 15%; right: 30%; bottom: 15%; left: 30%;">
-            <ui:VisualElement name="top" style="height: 10%; flex-direction: row;">
-                <ui:Label text="Select Audio" class="text1" style="flex-grow: 1; flex-shrink: 1; font-size: 36px; -unity-text-align: middle-center;"/>
-            </ui:VisualElement>
-            <ui:VisualElement name="content" style="flex-grow: 1; padding-top: 4px; padding-right: 12px; padding-bottom: 4px; padding-left: 12px;">
-                <ui:Button text="None" name="audio-selector-none" class="btn1" style="font-size: 28px; margin-bottom: 4px; display: none;"/>
-                <ui:ScrollView class="scrollview1" style="flex-grow: 1;">
-                    <ui:Foldout text="Game-defined" value="true" class="foldout1">
-                        <ui:VisualElement name="audio-selector-gamedefined-list" style="flex-grow: 1;"/>
-                    </ui:Foldout>
-                    <ui:Foldout text="User-defined" value="true" class="foldout1" style="margin-top: 8px;">
-                        <ui:VisualElement name="audio-selector-userdefined-list" style="flex-grow: 1;"/>
-                    </ui:Foldout>
-                </ui:ScrollView>
-            </ui:VisualElement>
-            <ui:VisualElement name="buttons" style="height: 12%; flex-direction: row; justify-content: center; align-items: center;">
-                <ui:Button text="Cancel" name="cancel" class="btn1" style="font-size: 30px;"/>
-            </ui:VisualElement>
-            <ui:Button text="" name="close" class="btn-icon1" style="position: absolute; top: 5px; right: 5px; width: 50px; aspect-ratio: 1; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Clear.psd?fileID=2800000&amp;guid=486f41415993c214fb4679ddbb568b1d&amp;type=3#Clear&quot;);"/>
-        </ui:VisualElement>
-    </ui:VisualElement>
-    <ui:VisualElement name="shape-selector-view" style="flex-grow: 1; position: absolute; top: -2px; left: 0; right: 0; bottom: 3px; background-color: rgba(0, 0, 0, 0.2); display: none;">
-        <ui:VisualElement name="window" class="background bg1" style="position: absolute; top: 15%; right: 30%; bottom: 15%; left: 30%;">
-            <ui:VisualElement name="top" style="height: auto; min-height: 15%; flex-shrink: 0; flex-direction: row; padding-top: 8px; padding-bottom: 8px;">
-                <ui:Label text="Select Shape" name="shape-selector-title" class="text1" style="flex-grow: 1; flex-shrink: 1; font-size: 36px; -unity-text-align: middle-center;"/>
-            </ui:VisualElement>
-            <ui:VisualElement name="content" style="flex-grow: 1; padding-top: 4px; padding-right: 12px; padding-bottom: 4px; padding-left: 12px;">
-                <ui:Button text="None" name="shape-selector-none" class="btn1" style="font-size: 28px; margin-bottom: 4px; display: none;"/>
-                <ui:ScrollView class="scrollview1" style="flex-grow: 1;">
-                    <ui:Foldout text="Game-defined" value="true" class="foldout1">
-                        <ui:VisualElement name="shape-selector-gamedefined-grid" style="flex-direction: row; flex-wrap: wrap;"/>
-                    </ui:Foldout>
-                    <ui:Foldout text="User-defined" value="true" class="foldout1" style="margin-top: 8px;">
-                        <ui:VisualElement name="shape-selector-userdefined-grid" style="flex-direction: row; flex-wrap: wrap;"/>
-                    </ui:Foldout>
-                </ui:ScrollView>
-            </ui:VisualElement>
-            <ui:VisualElement name="buttons" style="height: 12%; flex-direction: row; justify-content: center; align-items: center;">
-                <ui:Button text="Cancel" name="cancel" class="btn1" style="font-size: 30px;"/>
-            </ui:VisualElement>
-            <ui:Button text="" name="close" class="btn-icon1" style="position: absolute; top: 5px; right: 5px; width: 50px; aspect-ratio: 1; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Clear.psd?fileID=2800000&amp;guid=486f41415993c214fb4679ddbb568b1d&amp;type=3#Clear&quot;);"/>
-        </ui:VisualElement>
-    </ui:VisualElement>
-    <ui:VisualElement name="prefab-selector-view" style="flex-grow: 1; position: absolute; top: -2px; left: 0; right: 0; bottom: 3px; background-color: rgba(0, 0, 0, 0.2); display: none;">
-        <ui:VisualElement name="window" class="background bg1" style="position: absolute; top: 15%; right: 30%; bottom: 15%; left: 30%;">
-            <ui:VisualElement name="top" style="height: 10%; flex-direction: row;">
-                <ui:Label text="Select Prefab" class="text1" style="flex-grow: 1; flex-shrink: 1; font-size: 36px; -unity-text-align: middle-center;"/>
-            </ui:VisualElement>
-            <ui:VisualElement name="content" style="flex-grow: 1; padding-top: 4px; padding-right: 12px; padding-bottom: 4px; padding-left: 12px;">
-                <ui:ScrollView class="scrollview1" style="flex-grow: 1;">
-                    <ui:VisualElement name="prefab-selector-grid" style="flex-direction: row; flex-wrap: wrap;"/>
-                </ui:ScrollView>
-            </ui:VisualElement>
-            <ui:VisualElement name="buttons" style="height: 12%; flex-direction: row; justify-content: center; align-items: center;">
-                <ui:Button text="Cancel" name="cancel" class="btn1" style="font-size: 30px;"/>
-            </ui:VisualElement>
-            <ui:Button text="" name="close" class="btn-icon1" style="position: absolute; top: 5px; right: 5px; width: 50px; aspect-ratio: 1; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Clear.psd?fileID=2800000&amp;guid=486f41415993c214fb4679ddbb568b1d&amp;type=3#Clear&quot;);"/>
-        </ui:VisualElement>
-    </ui:VisualElement>
-    <ui:VisualElement name="theme-selector-view" style="flex-grow: 1; position: absolute; top: -2px; left: 0; right: 0; bottom: 3px; background-color: rgba(0, 0, 0, 0.2); display: none;">
-        <ui:VisualElement name="window" class="background bg1" style="position: absolute; top: 15%; right: 30%; bottom: 15%; left: 30%;">
-            <ui:VisualElement name="top" style="height: 10%; flex-direction: row;">
-                <ui:Label text="Select Theme" class="text1" style="flex-grow: 1; flex-shrink: 1; font-size: 36px; -unity-text-align: middle-center;"/>
-            </ui:VisualElement>
-            <ui:VisualElement name="content" style="flex-grow: 1; padding-top: 4px; padding-right: 12px; padding-bottom: 4px; padding-left: 12px;">
-                <ui:ScrollView class="scrollview1" style="flex-grow: 1;">
-                    <ui:Foldout text="Game-defined" value="true" class="foldout1">
-                        <ui:VisualElement name="theme-selector-gamedefined-grid" style="flex-direction: column;"/>
-                    </ui:Foldout>
-                    <ui:Foldout text="User-defined" value="true" class="foldout1" style="margin-top: 8px;">
-                        <ui:VisualElement name="theme-selector-userdefined-grid" style="flex-direction: column;"/>
-                    </ui:Foldout>
-                </ui:ScrollView>
-            </ui:VisualElement>
-            <ui:VisualElement name="buttons" style="height: 12%; flex-direction: row; justify-content: center; align-items: center;">
-                <ui:Button text="Cancel" name="cancel" class="btn1" style="font-size: 30px;"/>
-            </ui:VisualElement>
-            <ui:Button text="" name="close" class="btn-icon1" style="position: absolute; top: 5px; right: 5px; width: 50px; aspect-ratio: 1; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Clear.psd?fileID=2800000&amp;guid=486f41415993c214fb4679ddbb568b1d&amp;type=3#Clear&quot;);"/>
-        </ui:VisualElement>
-    </ui:VisualElement>
-    <ui:VisualElement name="effect-selector-view" style="flex-grow: 1; position: absolute; top: -2px; left: 0; right: 0; bottom: 3px; background-color: rgba(0, 0, 0, 0.2); display: none;">
-        <ui:VisualElement name="window" class="background bg1" style="position: absolute; top: 15%; right: 30%; bottom: 15%; left: 30%;">
-            <ui:VisualElement name="top" style="height: 10%; flex-direction: row;">
-                <ui:Label text="Select Effect" class="text1" style="flex-grow: 1; flex-shrink: 1; font-size: 36px; -unity-text-align: middle-center;"/>
-            </ui:VisualElement>
-            <ui:VisualElement name="content" style="flex-grow: 1; padding-top: 4px; padding-right: 12px; padding-bottom: 4px; padding-left: 12px;">
-                <ui:ScrollView class="scrollview1" style="flex-grow: 1;">
-                    <ui:Foldout text="Game-defined" value="true" class="foldout1">
-                        <ui:VisualElement name="effect-selector-gamedefined-grid" style="flex-direction: column;"/>
-                    </ui:Foldout>
-                    <ui:Foldout text="User-defined" value="true" class="foldout1" style="margin-top: 8px;">
-                        <ui:VisualElement name="effect-selector-userdefined-grid" style="flex-direction: column;"/>
-                    </ui:Foldout>
-                </ui:ScrollView>
-            </ui:VisualElement>
-            <ui:VisualElement name="buttons" style="height: 12%; flex-direction: row; justify-content: center; align-items: center;">
-                <ui:Button text="+ New Effect" name="effect-selector-add" class="btn1" style="font-size: 30px;"/>
-                <ui:Button text="Cancel" name="cancel" class="btn1" style="font-size: 30px;"/>
-            </ui:VisualElement>
-            <ui:Button text="" name="close" class="btn-icon1" style="position: absolute; top: 5px; right: 5px; width: 50px; aspect-ratio: 1; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Clear.psd?fileID=2800000&amp;guid=486f41415993c214fb4679ddbb568b1d&amp;type=3#Clear&quot;);"/>
-        </ui:VisualElement>
-    </ui:VisualElement>
     <ui:VisualElement name="theme-ref-selector-view" style="flex-grow: 1; position: absolute; top: -2px; left: 0; right: 0; bottom: 3px; background-color: rgba(0, 0, 0, 0.2); display: none;">
         <ui:VisualElement name="window" class="background bg1" style="position: absolute; top: 10%; right: 15%; bottom: 10%; left: 15%;">
             <ui:VisualElement name="top" style="height: 8%; flex-direction: row;">
@@ -996,22 +854,6 @@
             <ui:Button text="" name="close" class="btn-icon1" style="position: absolute; top: 5px; right: 5px; width: 50px; aspect-ratio: 1; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Clear.psd?fileID=2800000&amp;guid=486f41415993c214fb4679ddbb568b1d&amp;type=3#Clear&quot;);"/>
         </ui:VisualElement>
     </ui:VisualElement>
-    <ui:VisualElement name="ease-selector-view" style="flex-grow: 1; position: absolute; top: -2px; left: 0; right: 0; bottom: 3px; background-color: rgba(0, 0, 0, 0.2); display: none;">
-        <ui:VisualElement name="window" class="background bg1" style="position: absolute; top: 15%; right: 30%; bottom: 15%; left: 30%;">
-            <ui:VisualElement name="top" style="height: 10%; flex-direction: row;">
-                <ui:Label text="Select Ease" class="text1" style="flex-grow: 1; flex-shrink: 1; font-size: 36px; -unity-text-align: middle-center;"/>
-            </ui:VisualElement>
-            <ui:VisualElement name="content" style="flex-grow: 1; padding-top: 4px; padding-right: 12px; padding-bottom: 4px; padding-left: 12px;">
-                <ui:ScrollView class="scrollview1" style="flex-grow: 1;">
-                    <ui:VisualElement name="ease-selector-grid" style="flex-direction: row; flex-wrap: wrap;"/>
-                </ui:ScrollView>
-            </ui:VisualElement>
-            <ui:VisualElement name="buttons" style="height: 12%; flex-direction: row; justify-content: center; align-items: center;">
-                <ui:Button text="Cancel" name="cancel" class="btn1" style="font-size: 30px;"/>
-            </ui:VisualElement>
-            <ui:Button text="" name="close" class="btn-icon1" style="position: absolute; top: 5px; right: 5px; width: 50px; aspect-ratio: 1; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Clear.psd?fileID=2800000&amp;guid=486f41415993c214fb4679ddbb568b1d&amp;type=3#Clear&quot;);"/>
-        </ui:VisualElement>
-    </ui:VisualElement>
     <ui:VisualElement name="clipboard-view" style="flex-grow: 1; position: absolute; top: -2px; left: 0; right: 0; bottom: 3px; background-color: rgba(0, 0, 0, 0.2); display: none;">
         <ui:VisualElement name="window" class="background bg1" style="position: absolute; top: 20%; right: 25%; bottom: 20%; left: 25%;">
             <ui:VisualElement name="top" style="height: 10%; flex-direction: row;">
@@ -1033,27 +875,6 @@
                 <ui:Button text="Clear" name="clipboard-clear" class="btn-dangerous1" style="font-size: 30px;"/>
                 <ui:Button text="Serialize Copy" name="clipboard-serialize-copy" tooltip="Serialize every buffer into the system clipboard as text" class="btn1" style="font-size: 30px;"/>
                 <ui:Button text="Deserialize Paste" name="clipboard-deserialize-paste" tooltip="Read the system clipboard back into the buffers - nothing is written into the level" class="btn1" style="font-size: 30px;"/>
-            </ui:VisualElement>
-            <ui:Button text="" name="close" class="btn-icon1" style="position: absolute; top: 5px; right: 5px; width: 50px; aspect-ratio: 1; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Clear.psd?fileID=2800000&amp;guid=486f41415993c214fb4679ddbb568b1d&amp;type=3#Clear&quot;);"/>
-        </ui:VisualElement>
-    </ui:VisualElement>
-    <ui:VisualElement name="font-selector-view" style="flex-grow: 1; position: absolute; top: -2px; left: 0; right: 0; bottom: 3px; background-color: rgba(0, 0, 0, 0.2); display: none;">
-        <ui:VisualElement name="window" class="background bg1" style="position: absolute; top: 15%; right: 30%; bottom: 15%; left: 30%;">
-            <ui:VisualElement name="top" style="height: 10%; flex-direction: row;">
-                <ui:Label text="Select Font" class="text1" style="flex-grow: 1; flex-shrink: 1; font-size: 36px; -unity-text-align: middle-center;"/>
-            </ui:VisualElement>
-            <ui:VisualElement name="content" style="flex-grow: 1; padding-top: 4px; padding-right: 12px; padding-bottom: 4px; padding-left: 12px;">
-                <ui:ScrollView class="scrollview1" style="flex-grow: 1;">
-                    <ui:Foldout text="Game-defined" value="true" class="foldout1">
-                        <ui:VisualElement name="font-selector-gamedefined-list"/>
-                    </ui:Foldout>
-                    <ui:Foldout text="User-defined" value="true" class="foldout1" style="margin-top: 8px;">
-                        <ui:VisualElement name="font-selector-userdefined-list"/>
-                    </ui:Foldout>
-                </ui:ScrollView>
-            </ui:VisualElement>
-            <ui:VisualElement name="buttons" style="height: 12%; flex-direction: row; justify-content: center; align-items: center;">
-                <ui:Button text="Cancel" name="cancel" class="btn1" style="font-size: 30px;"/>
             </ui:VisualElement>
             <ui:Button text="" name="close" class="btn-icon1" style="position: absolute; top: 5px; right: 5px; width: 50px; aspect-ratio: 1; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Clear.psd?fileID=2800000&amp;guid=486f41415993c214fb4679ddbb568b1d&amp;type=3#Clear&quot;);"/>
         </ui:VisualElement>
@@ -1099,6 +920,62 @@
             <ui:VisualElement name="buttons" style="height: 22%; flex-direction: row; justify-content: center; align-items: center;">
                 <ui:Button text="Cancel" name="cancel" class="btn1" style="flex-shrink: 0; font-size: 30px;"/>
                 <ui:Button text="I Understand, Continue" name="dangerous-action-confirm" class="btn-dangerous1" style="flex-shrink: 0; font-size: 30px;"/>
+            </ui:VisualElement>
+            <ui:Button text="" name="close" class="btn-icon1" style="position: absolute; top: 5px; right: 5px; width: 50px; aspect-ratio: 1; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Clear.psd?fileID=2800000&amp;guid=486f41415993c214fb4679ddbb568b1d&amp;type=3#Clear&quot;);"/>
+        </ui:VisualElement>
+    </ui:VisualElement>
+    <!-- The generic value picker, which replaced nine per-type selector modals. It is deliberately
+         the size of the generators window (8%/12%) rather than the 15%/30% those nine used: a picker
+         with a search box and a ranked list needs room to show enough rows to be worth searching.
+         Everything inside it beyond this frame is built in code (SearchPickerView + the domain's own
+         provider), since which cells exist and what they draw is per-domain. -->
+    <ui:VisualElement name="search-picker-view" style="flex-grow: 1; position: absolute; top: -2px; left: 0; right: 0; bottom: 3px; background-color: rgba(0, 0, 0, 0.2); display: none;">
+        <ui:VisualElement name="window" class="background bg1 search-window">
+            <ui:VisualElement name="header" class="search-header">
+                <ui:Label text="Select" name="search-picker-title" class="text1 search-title"/>
+            </ui:VisualElement>
+            <ui:VisualElement name="input-row" class="search-input-row">
+                <ui:TextField name="search-picker-input" class="field1 search-input"/>
+            </ui:VisualElement>
+            <!-- Filters and the locked-domain chip share ONE row: the chip is absolutely positioned
+                 against the row's right edge, so it costs no height of its own while the filters flow
+                 normally from the left. Two stacked rows ate a band of the list for two short lines. -->
+            <ui:VisualElement name="search-picker-filters" class="search-filters-row">
+                <ui:Label text="" name="search-picker-chip" class="text1 search-chip"/>
+            </ui:VisualElement>
+            <ui:VisualElement name="body" class="search-body">
+                <ui:VisualElement name="search-picker-fixed" class="search-fixed"/>
+                <ui:ScrollView name="search-picker-grid" class="scrollview1 search-grid"/>
+                <ui:ListView name="search-picker-list" class="scrollview1 search-list" virtualization-method="DynamicHeight"/>
+                <ui:Label text="Nothing found" name="search-picker-empty" class="text1 search-empty" style="display: none;"/>
+            </ui:VisualElement>
+            <ui:VisualElement name="footer" class="search-footer">
+                <ui:Label text="Type to filter · tag:unused · origin:user · press Enter to choose" class="text1 search-hint"/>
+                <ui:Button text="Cancel" name="cancel" class="btn1" style="flex-shrink: 0; font-size: 24px;"/>
+            </ui:VisualElement>
+            <ui:Button text="" name="close" class="btn-icon1" style="position: absolute; top: 5px; right: 5px; width: 50px; aspect-ratio: 1; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Clear.psd?fileID=2800000&amp;guid=486f41415993c214fb4679ddbb568b1d&amp;type=3#Clear&quot;);"/>
+        </ui:VisualElement>
+    </ui:VisualElement>
+    <!-- The command palette. Declared after every modal but BEFORE the context menu, which has to stay
+         last of all - a menu is opened on something, the palette covers everything. Same frame as the
+         picker next door, because they are the same surface asking a different question. -->
+    <ui:VisualElement name="search-palette-view" style="flex-grow: 1; position: absolute; top: -2px; left: 0; right: 0; bottom: 3px; background-color: rgba(0, 0, 0, 0.35); display: none;">
+        <ui:VisualElement name="window" class="background bg1 search-window">
+            <ui:VisualElement name="header" class="search-header">
+                <ui:Label text="Search Everything" class="text1 search-title"/>
+            </ui:VisualElement>
+            <ui:VisualElement name="input-row" class="search-input-row">
+                <ui:TextField name="search-palette-input" class="field1 search-input"/>
+            </ui:VisualElement>
+            <ui:VisualElement name="search-palette-filters" class="search-filters-row">
+                <ui:Label text="Everything" name="search-palette-scope" class="text1 search-chip"/>
+            </ui:VisualElement>
+            <ui:VisualElement name="body" class="search-body">
+                <ui:ListView name="search-palette-list" class="scrollview1 search-list" virtualization-method="DynamicHeight"/>
+                <ui:Label text="Nothing found" name="search-palette-empty" class="text1 search-empty" style="display: none;"/>
+            </ui:VisualElement>
+            <ui:VisualElement name="footer" class="search-footer">
+                <ui:Label text="" name="search-palette-hint" class="text1 search-hint"/>
             </ui:VisualElement>
             <ui:Button text="" name="close" class="btn-icon1" style="position: absolute; top: 5px; right: 5px; width: 50px; aspect-ratio: 1; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Clear.psd?fileID=2800000&amp;guid=486f41415993c214fb4679ddbb568b1d&amp;type=3#Clear&quot;);"/>
         </ui:VisualElement>

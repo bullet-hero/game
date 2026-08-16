@@ -1,0 +1,95 @@
+using System.Collections.Generic;
+using System.Threading;
+using BH.Core;
+using BH.SDK.Models.Primitives;
+using BH.SDK.Rules;
+using BH.Services.GameEditor.Models.Search;
+using BH.Services.GameEditor.Utils;
+using BH.Services.GameEditor.Views.Search;
+using BH.Services.Shared;
+using Cysharp.Threading.Tasks;
+using UnityEngine;
+
+namespace BH.Services.GameEditor.Services.Search.Sources
+{
+    // Themes are collected from the RUNTIME matrices (LevelState.Themes.Matrices), not from the
+    // level's resource list, because that is the set the renderer actually resolves against - a theme
+    // exists as far as the game is concerned when it has a matrix. The name is a separate,
+    // best-effort lookup: a theme can exist without a resolvable name, and a past bug gated existence
+    // on the name lookup, which made every game-defined theme read as "not found". Don't reintroduce
+    // that coupling (see ThemeDisplayUtils).
+    //
+    // "Null" is offered unconditionally, as it was: ThemeSelectorView built it as the first cell of
+    // its game-defined section rather than behind an allowNone flag.
+
+    /// <summary> Every theme the open level resolves - game-defined and level-authored alike. </summary>
+    public class ThemeSearchProvider : BaseSearchProvider
+    {
+        private static readonly int GridSide = Mathf.RoundToInt(Mathf.Sqrt(ValueRules.ThemeCount));
+
+        private readonly GameData _gameData;
+        private readonly GameResources _gameResources;
+        private readonly SearchNavigationService _navigation;
+
+        public override SearchDomain Domain => SearchDomain.Theme;
+        public override string PickerTitle => "Select Theme";
+        public override string ActionLabel => "Open";
+
+        public ThemeSearchProvider(GameData gameData, GameResources gameResources,
+            SearchNavigationService navigation)
+        {
+            _gameData = gameData;
+            _gameResources = gameResources;
+            _navigation = navigation;
+        }
+
+        public override UniTask CollectAsync(List<SearchEntry> output, CancellationToken token)
+        {
+            if (!_gameData.LevelState.Initialized) return Completed;
+
+            foreach (var pair in _gameData.LevelState.Themes.Matrices)
+            {
+                var themeId = pair.Key;
+
+                var origin = _gameData.ValidLevel
+                    && _gameData.Level.Resources.Themes.ContainsKey(themeId)
+                    ? SearchOrigin.User
+                    : SearchOrigin.Game;
+
+                var name = ThemeDisplayUtils.TryGetName(_gameData, _gameResources, themeId, out var resolved)
+                    ? resolved
+                    : themeId.value.ToString();
+
+                output.Add(SearchEntry.Of(Domain, origin, SearchPayload.Of(themeId), name,
+                    themeId.value.ToString()));
+            }
+
+            return Completed;
+        }
+
+        protected override void BindPreview(SearchCell cell, in SearchEntry entry)
+        {
+            var themeId = entry.Payload.AsThemeId();
+
+            if (!_gameData.LevelState.Initialized
+                || !_gameData.LevelState.Themes.Matrices.TryGetValue(themeId, out var matrix))
+            {
+                cell.Preview.SetCanvas(() => new ThemeMatrixPreview(GridSide),
+                    preview => preview.SetNull());
+                return;
+            }
+
+            var copy = matrix;
+            cell.Preview.SetCanvas(() => new ThemeMatrixPreview(GridSide),
+                preview => preview.SetMatrix(copy));
+        }
+
+        public override void CollectFixedOptions(List<SearchFixedOption> output, SearchPayload current)
+        {
+            output.Add(new SearchFixedOption("Null", SearchPayload.Of(ThemeId.Null),
+                current.Guid == ThemeId.NullValue, "renders as ThemeMatrix.Default - plain white"));
+        }
+
+        public override void Activate(in SearchEntry entry) => _navigation.GoToResource(SearchDomain.Theme);
+    }
+}

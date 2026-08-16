@@ -34,6 +34,24 @@ namespace BH.Services.GameEditor.Models
         public static ContextMenuItem Of(string label, Action action, bool enabled = true, string shortcut = null)
             => new(label, action, enabled, isSeparator: false, shortcut);
 
+        // Snapshotting the label, the shortcut and the enabled state HERE rather than holding the
+        // command is correct because a menu is rebuilt per opening (see this file's header): what the
+        // command said at the moment the menu opened is what it will say for as long as it is up.
+        //
+        // An unknown id yields a disabled row naming the id rather than nothing at all. A menu entry
+        // silently missing is the hardest kind of wiring mistake to notice; a greyed row saying
+        // "cmd_editor_undo?" is one nobody can miss.
+
+        /// <summary> One row taken from a registered command, so both surfaces say the same thing. </summary>
+        public static ContextMenuItem OfCommand(Services.EditorCommandRegistry registry, string id)
+        {
+            if (registry == null || !registry.TryGet(id, out var command))
+                return new ContextMenuItem($"{id}?", null, enabled: false, isSeparator: false, null);
+
+            return new ContextMenuItem(command.Label, () => registry.Execute(id),
+                command.CanExecute, isSeparator: false, command.Shortcut);
+        }
+
         public static ContextMenuItem Separator()
             => new(null, null, enabled: false, isSeparator: true, shortcut: null);
     }

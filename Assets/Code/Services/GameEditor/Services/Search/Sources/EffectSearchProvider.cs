@@ -1,0 +1,58 @@
+using System.Collections.Generic;
+using System.Threading;
+using BH.Core;
+using BH.SDK.Models.Primitives;
+using BH.Services.GameEditor.Models.Search;
+using BH.Services.Shared;
+using Cysharp.Threading.Tasks;
+
+namespace BH.Services.GameEditor.Services.Search.Sources
+{
+    // A list domain with no preview: an EffectData is a parameter set, not a picture, and the old
+    // picker drew exactly a name and an id for the same reason. Nothing here calls SetEmpty
+    // explicitly - the base does, and a cell recycled from a domain that DOES draw pictures would
+    // otherwise keep showing the last one's.
+
+    /// <summary> Built-in effect presets and the level's own effects. </summary>
+    public class EffectSearchProvider : BaseSearchProvider
+    {
+        private const string Unnamed = "(unnamed)";
+
+        private readonly GameData _gameData;
+        private readonly GameResources _gameResources;
+        private readonly SearchNavigationService _navigation;
+
+        public override SearchDomain Domain => SearchDomain.Effect;
+        public override string PickerTitle => "Select Effect";
+        public override string ActionLabel => "Open";
+        public override SearchCellLayout Layout => SearchCellLayout.List;
+
+        public EffectSearchProvider(GameData gameData, GameResources gameResources,
+            SearchNavigationService navigation)
+        {
+            _gameData = gameData;
+            _gameResources = gameResources;
+            _navigation = navigation;
+        }
+
+        public override UniTask CollectAsync(List<SearchEntry> output, CancellationToken token)
+        {
+            foreach (var preset in _gameResources.EffectDataPresets)
+                output.Add(Build(preset.EffectId, preset.name, SearchOrigin.Game));
+
+            if (_gameData.ValidLevel)
+            {
+                foreach (var effectData in _gameData.Level.Resources.Effects.Values)
+                    output.Add(Build(effectData.EffectId, effectData.Name, SearchOrigin.User));
+            }
+
+            return Completed;
+        }
+
+        private SearchEntry Build(EffectId id, string name, SearchOrigin origin)
+            => SearchEntry.Of(Domain, origin, SearchPayload.Of(id),
+                string.IsNullOrEmpty(name) ? Unnamed : name, id.value.ToString());
+
+        public override void Activate(in SearchEntry entry) => _navigation.GoToResource(SearchDomain.Effect);
+    }
+}

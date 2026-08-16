@@ -1,0 +1,16 @@
+/* Raw tree. Referenced by `Editor/LevelSettingsScreen.uxml` alone - the rows are built in code (see
+   RawView's own header on why), so the only thing that needs a stylesheet is what UI Toolkit draws
+   around them: a collection view's own hover and selection states, which no inline style can express. */
+
+/* The default runtime theme hovers a collection item with a near-white background, which leaves the
+   project's own light text unreadable on the row under the cursor. Both states take the same colours
+   the hierarchy tree already uses, for the same reason its own sheet gives: a selection that changes
+   shade when focus moves elsewhere reads as the selection having changed. */
+#raw-list .unity-collection-view__item:hover {
+    background-color: var(--color-background-hovered);
+}
+#raw-list .unity-collection-view__item--selected,
+#raw-list .unity-collection-view__item--selected:hover,
+#raw-list .unity-collection-view__item--selected:focus {
+    background-color: var(--color-background-checked);
+}

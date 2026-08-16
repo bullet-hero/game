@@ -14,6 +14,7 @@ using BH.SDK.Rules;
 using BH.Services.GameEditor.Inspector.Contextual;
 using BH.Services.GameEditor.InspectorAudio.Groups;
 using BH.Services.GameEditor.Services;
+using BH.Services.GameEditor.Models.Search;
 using BH.Services.GameEditor.Settings;
 using BH.Services.GameEditor.Utils;
 using BH.Services.GameEditor.Views.Values;
@@ -45,7 +46,7 @@ namespace BH.Services.GameEditor.InspectorAudio
         private readonly LevelEditor _editor;
         private readonly OperationPool _operationPool;
         private readonly RegistryManager _registryManager;
-        private readonly AudioSelectorView _audioSelector;
+        private readonly SearchPickerView _picker;
         private readonly EditorAudioService _editorAudio;
         private readonly EditorSettings _editorSettings;
         private readonly FrameSpanContextService _spanContext;
@@ -100,7 +101,7 @@ namespace BH.Services.GameEditor.InspectorAudio
 
         public InspectorAudioView(GameData gameData, AudioSelectionService selection, LevelEditor editor,
             OperationPool operationPool, EditorSettings editorSettings, RegistryManager registryManager,
-            AudioSelectorView audioSelector, EditorAudioService editorAudio,
+            SearchPickerView picker, EditorAudioService editorAudio,
             FrameSpanContextService spanContext, VisualElement root) : base(root)
         {
             _spanContext = spanContext;
@@ -109,7 +110,7 @@ namespace BH.Services.GameEditor.InspectorAudio
             _editor = editor;
             _operationPool = operationPool;
             _registryManager = registryManager;
-            _audioSelector = audioSelector;
+            _picker = picker;
             _editorAudio = editorAudio;
             _editorSettings = editorSettings;
 
@@ -432,7 +433,9 @@ namespace BH.Services.GameEditor.InspectorAudio
         private void OnAudioIdClicked(ClickEvent evt)
         {
             if (_tracks.Count == 0) return;
-            _audioSelector.Open(_tracks[0].AudioResourceId, OnAudioResourcePicked);
+            _picker.Open(SearchPickerRequest.For(SearchDomain.Audio,
+                SearchPayload.Of(_tracks[0].AudioResourceId),
+                payload => OnAudioResourcePicked(payload.AsAudioResourceId())));
         }
         private void OnAudioResourcePicked(AudioResourceId audioResourceId)
         {

@@ -1,0 +1,188 @@
+using System.Collections.Generic;
+using System.Threading;
+using BH.GamePlayer;
+using BH.SDK.Models.Objects;
+using BH.SDK.Models.Primitives;
+using BH.Services.GameEditor.Models.Search;
+using BH.Services.GameEditor.Settings;
+using BH.Services.GameEditor.Views.Search;
+using BH.Services.GameEditor.ViewsUnmanaged;
+using BH.Services.Shared;
+using UnityEngine;
+using Cysharp.Threading.Tasks;
+
+namespace BH.Services.GameEditor.Services.Search.Sources
+{
+    // Replaces ObjectSearchService, whose own header asked to grow sideways rather than to generalise
+    // prematurely. What it did - one pass over the active scope, no cache, superseding calls - is
+    // still here; what changed is WHICH objects it offers and how it stays current.
+    //
+    // It now offers EVERY object in the active scope, not only the ones in the currently simulated
+    // frame. The old behaviour was right for a parent picker and wrong for a search: an object the
+    // author is looking for is usually one they cannot see, which is why they are searching. What was
+    // lost is recovered as a tag - InFrame, resolved per query - and as SearchQuery.SpanFilter, which
+    // a caller sets when its own field really is about one stretch of the timeline.
+    //
+    // Spans are stored AUTHORED (RectObject.Span), never resolved (FrameSpanFitMath). That is what
+    // makes patching sound - see SearchIndexService's header - and it is also what the editor shows.
+
+    /// <summary> Objects of the active object scope - a level's own, or a Prefab template's. </summary>
+    public class ObjectSearchProvider : BaseSearchProvider, IPatchableSearchSource, ISearchLiveTagSource,
+        ISearchScopedFilter
+    {
+        private readonly GameData _gameData;
+        private readonly LevelPlayer _player;
+        private readonly EditorSettings _editorSettings;
+        private readonly SearchNavigationService _navigation;
+
+        private readonly HashSet<int> _inFrame = new();
+
+        public override SearchDomain Domain => SearchDomain.Object;
+        public override string PickerTitle => "Select Object";
+
+        // The only domain that can reach LevelRules.MaxObjects, so the only one that must virtualise.
+        public override SearchCellLayout Layout => SearchCellLayout.List;
+        public override string ActionLabel => "Select";
+
+        public ObjectSearchProvider(GameData gameData, LevelPlayer player, EditorSettings editorSettings,
+            SearchNavigationService navigation)
+        {
+            _gameData = gameData;
+            _player = player;
+            _editorSettings = editorSettings;
+            _navigation = navigation;
+        }
+
+        public override async UniTask CollectAsync(List<SearchEntry> output, CancellationToken token)
+        {
+            var scope = _gameData.ActiveObjectScope;
+            if (scope == null) return;
+
+            var chunk = _editorSettings.SearchIndexChunkSize;
+            var sinceYield = 0;
+
+            foreach (var obj in scope.Objects.Values)
+            {
+                if (token.IsCancellationRequested) return;
+                if (!obj.ObjectId.IsValid()) continue;
+
+                output.Add(Build(obj));
+
+                if (++sinceYield < chunk) continue;
+
+                sinceYield = 0;
+                await UniTask.Yield(PlayerLoopTiming.Update, token);
+            }
+        }
+
+        public bool TryBuild(ObjectId objectId, out SearchEntry entry)
+        {
+            var scope = _gameData.ActiveObjectScope;
+            if (scope != null && objectId.IsValid() && scope.Objects.TryGetValue(objectId, out var obj))
+            {
+                entry = Build(obj);
+                return true;
+            }
+
+            entry = default;
+            return false;
+        }
+
+        private static SearchEntry Build(RectObject obj)
+        {
+            var tags = SearchTag.None;
+            if (!obj.Active) tags |= SearchTag.Inactive;
+            if (obj is PrefabObject) tags |= SearchTag.Placement;
+
+            return SearchEntry.OfSpanned(SearchDomain.Object, SearchOrigin.User,
+                SearchPayload.Of(obj.ObjectId), obj.Name, obj.Span,
+                obj.GetModelType().ToString(), tags);
+        }
+
+        // Being in the frame being simulated is a fact about NOW, so it is answered per query rather
+        // than stored: baking it in would invalidate the whole index on every tick of playback. Read
+        // off the same FrameIds set InframeSelectionService and SelectionService already use, so the
+        // search and the viewport can never disagree about what is on screen.
+        //
+        // The set is built ONCE per query, not probed per entry. Walking FrameIds inside
+        // ResolveLiveTags is a scan of the frame's contents repeated once per indexed object, which
+        // at LevelRules.MaxObjects is the one place in this whole feature that could hang the editor.
+        public void PrepareLiveTags()
+        {
+            _inFrame.Clear();
+
+            if (!_gameData.LevelState.Initialized) return;
+            if (_gameData.ActiveObjectScope != _gameData.Level?.Game) return;
+
+            var frameIds = _player.LevelFrameState.FrameIds;
+            for (var i = 0; i < frameIds.InstanceCount; i++)
+            {
+                var objectId = frameIds.Ids[i];
+                if (objectId.IsValid()) _inFrame.Add(objectId.value);
+            }
+        }
+
+        public SearchTag ResolveLiveTags(in SearchEntry entry)
+            => _inFrame.Contains(entry.Payload.Int) ? SearchTag.InFrame : SearchTag.None;
+
+        public override void Activate(in SearchEntry entry)
+            => _navigation.GoToObject(entry.Payload.AsObjectId(), entry.Span);
+
+        // Every object is authored - a level ships none of its own - so the badge would say "Level" on
+        // every single row and teach nothing. The subtitle already carries the type and the id.
+        public override void BindCell(SearchCell cell, in SearchEntry entry, in SearchMatchRanges ranges)
+        {
+            cell.SetTitle(entry.Title, ranges);
+            cell.SetType(entry.Subtitle);            // the object's own type, resolved while collecting
+            cell.SetSubtitle($"id {entry.Payload.Int}");
+            cell.SetBadge(null);
+            cell.SetActionLabel(ActionLabel);
+            cell.Preview.SetImage(TypeLogo(entry));
+        }
+
+        private Texture2D TypeLogo(in SearchEntry entry)
+        {
+            var scope = _gameData.ActiveObjectScope;
+            if (scope == null || !scope.Objects.TryGetValue(entry.Payload.AsObjectId(), out var obj))
+                return null;
+
+            var logos = _editorSettings.ObjectTypeLogos;
+            var index = (int)FrameHierarchyEntry.ConvertObject(obj.GetModelType());
+
+            return index >= 0 && index < logos.Length ? logos[index] : null;
+        }
+
+        /// <summary>
+        /// Drops the object a parent picker is reparenting, and everything under it - an object may
+        /// not become its own parent, directly or transitively.
+        /// </summary>
+        public bool Accepts(in SearchEntry entry, in SearchQuery query)
+        {
+            if (!query.ExcludeSubtreeRoot.IsValid()) return true;
+            return !IsSameOrDescendant(entry.Payload.AsObjectId(), query.ExcludeSubtreeRoot);
+        }
+
+        /// <summary>
+        /// True if candidateId IS ancestorId, or has ancestorId somewhere above it in the parent
+        /// chain. Used to keep an object from being parented under itself or one of its own children.
+        /// Walks the active scope's own ParentObjectId chain rather than LevelState.Ids.Id2ParentId,
+        /// so it works identically for a Prefab template's objects, which have no LevelState entry.
+        /// </summary>
+        public bool IsSameOrDescendant(ObjectId candidateId, ObjectId ancestorId)
+        {
+            var scope = _gameData.ActiveObjectScope;
+            if (scope == null) return false;
+
+            var currentId = candidateId;
+            var guard = scope.Objects.Count + 1; // cycle guard - should never trigger with valid data
+
+            while (currentId.IsValid() && guard-- > 0)
+            {
+                if (currentId == ancestorId) return true;
+                if (!scope.Objects.TryGetValue(currentId, out var obj)) break;
+                currentId = obj.ParentObjectId;
+            }
+            return false;
+        }
+    }
+}

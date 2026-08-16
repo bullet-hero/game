@@ -19,6 +19,7 @@ using BH.Services.GameEditor.InspectorKey.Tracks;
 using BH.Services.GameEditor.InspectorKey.Tracks.PostProcessing;
 using BH.Services.GameEditor.Models;
 using BH.Services.GameEditor.Services;
+using BH.Services.GameEditor.Models.Search;
 using BH.Services.GameEditor.Settings;
 using BH.Services.GameEditor.Timelines;
 using BH.Services.GameEditor.Timelines.Utils;
@@ -54,8 +55,7 @@ namespace BH.Services.GameEditor.InspectorKey
         private readonly KeySelectionService _keySelection;
         private readonly LevelEditor _editor;
         private readonly OperationPool _operationPool;
-        private readonly EaseSelectorView _easeSelector;
-        private readonly ThemeSelectorView _themeSelector;
+        private readonly SearchPickerView _picker;
         private readonly LocalTimelineView _localTimeline;
         private readonly EventsTimelineView _eventsTimeline;
 
@@ -86,7 +86,7 @@ namespace BH.Services.GameEditor.InspectorKey
         private IVisualElementScheduledItem _pendingRebind;
 
         public InspectorKeyView(GameData gameData, GameResources gameResources, KeySelectionService keySelection, LevelEditor editor,
-            OperationPool operationPool, EaseSelectorView easeSelector, ThemeSelectorView themeSelector,
+            OperationPool operationPool, SearchPickerView picker,
             ThemeRefSelectorView themeRefSelector, LocalTimelineView localTimeline, EventsTimelineView eventsTimeline,
             EditorSettings settings, VisualElement root) : base(root)
         {
@@ -95,8 +95,7 @@ namespace BH.Services.GameEditor.InspectorKey
             _keySelection = keySelection;
             _editor = editor;
             _operationPool = operationPool;
-            _easeSelector = easeSelector;
-            _themeSelector = themeSelector;
+            _picker = picker;
             _localTimeline = localTimeline;
             _eventsTimeline = eventsTimeline;
 
@@ -114,7 +113,7 @@ namespace BH.Services.GameEditor.InspectorKey
 
             // The button only had a click handler to OPEN the picker - nothing ever showed which
             // Ease is currently assigned. Same EasePreviewCanvas the picker's own grid cells use
-            // (see EaseSelectorView.CreateCell), sized to fill the button.
+            // (see EaseSearchProvider's own preview binding), sized to fill the button.
             _easePreview = new EasePreviewCanvas(settings) { style = { width = Length.Percent(100), height = Length.Percent(100) } };
             _ease.Add(_easePreview);
 
@@ -152,7 +151,7 @@ namespace BH.Services.GameEditor.InspectorKey
                 { KeyTrack.Checkpoint, new InspectorEventKeyCheckpointView(root, settings, editor, operationPool, gameData, themeRefSelector) },
                 { KeyTrack.ScreenLimit, new InspectorEventKeyScreenLimitView(root, settings, editor, operationPool, gameData) },
                 { KeyTrack.Background, new InspectorEventKeyBackgroundView(root, settings, editor, operationPool, gameData, themeRefSelector) },
-                { KeyTrack.Theme, new InspectorEventKeyThemeView(root, settings, editor, operationPool, gameData, gameResources, themeSelector) },
+                { KeyTrack.Theme, new InspectorEventKeyThemeView(root, settings, editor, operationPool, gameData, gameResources, picker) },
 
                 { KeyTrack.Bloom, new InspectorEventKeyBloomView(root, settings, editor, operationPool, gameData, themeRefSelector) },
                 { KeyTrack.Chromatic, new InspectorEventKeyChromaticView(root, settings, editor, operationPool, gameData) },
@@ -638,7 +637,9 @@ namespace BH.Services.GameEditor.InspectorKey
                 else if (common.Value != view.Ease.Value) { common = null; break; }
             }
 
-            _easeSelector.Open(common ?? EaseType.Linear, ApplyEase);
+            _picker.Open(SearchPickerRequest.For(SearchDomain.Ease,
+                SearchPayload.FromInt((int)(common ?? EaseType.Linear)),
+                payload => ApplyEase((EaseType)payload.Int)));
         }
         private void ApplyEase(EaseType ease)
         {

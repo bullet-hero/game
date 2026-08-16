@@ -13,6 +13,9 @@ MonoBehaviour:
   m_Name: EditorSettings
   m_EditorClassIdentifier: Services.GameEditor::BH.Services.GameEditor.GameEditorSettings
   _dirtyFieldDelay: 0.05
+  _searchMaxResults: 200
+  _searchIndexChunkSize: 2048
+  _searchDebounceDelay: 0.12
   _levelPreviewTemplate: {fileID: 9197481963319205126, guid: 0f1424347d3342c42bcc882dfb589ea4, type: 3}
   _leftWidthPercent: 25
   _rightWidthPercent: 40

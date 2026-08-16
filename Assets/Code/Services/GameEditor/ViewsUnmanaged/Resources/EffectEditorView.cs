@@ -59,7 +59,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
 
         public EffectEditorView(GameData gameData, LevelEditor editor, OperationPool operationPool, EditorSettings settings,
             LevelEffectsService effectsService, RegistryManager registryManager, GameResources gameResources,
-            TextureSelectorView textureSelector, ShapeSelectorView shapeSelector,
+            SearchPickerView picker,
             CurveEditorView curveEditor, GradientEditorView gradientEditor, ThemeRefSelectorView themeRefSelector,
             VisualElement root) : base(root)
         {
@@ -75,7 +75,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             _regenerateId = Root.Q<Button>("effect-editor-regenerate-id");
 
             _configView = new InspectorEffectConfigView(root, settings, editor, operationPool, gameData);
-            _coreView = new InspectorEffectCoreView(root, settings, registryManager, textureSelector, shapeSelector,
+            _coreView = new InspectorEffectCoreView(root, settings, registryManager, picker,
                 editor, operationPool, gameData, gameResources);
             _forcesView = new InspectorEffectForcesView(root, settings, editor, operationPool, gameData);
             _shapeView = new InspectorEffectShapeView(root, settings, editor, operationPool, gameData);

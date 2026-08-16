@@ -124,6 +124,15 @@
                     "initialStateCheck": false
                 },
                 {
+                    "name": "Search",
+                    "type": "Button",
+                    "id": "4076edaa-e480-4b96-978e-2fa430500ee7",
+                    "expectedControlType": "",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false
+                },
+                {
                     "name": "BeatTap",
                     "type": "Button",
                     "id": "3a1f5c72-8b64-4c0e-9d21-7f6a0b5e4c11",
@@ -604,6 +613,39 @@
                     "processors": "",
                     "groups": "Keyboard&Mouse",
                     "action": "Duplicate",
+                    "isComposite": false,
+                    "isPartOfComposite": true
+                },
+                {
+                    "name": "Ctrl+F",
+                    "id": "cb7b9354-a3ab-4dfa-af6d-e6acbeeb0861",
+                    "path": "OneModifier",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "Search",
+                    "isComposite": true,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "modifier",
+                    "id": "26d7075d-788f-4a7a-9b72-2770cc4d406f",
+                    "path": "<Keyboard>/ctrl",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "Keyboard&Mouse",
+                    "action": "Search",
+                    "isComposite": false,
+                    "isPartOfComposite": true
+                },
+                {
+                    "name": "binding",
+                    "id": "c43d8446-19e9-4bfd-a910-ccf78ea6b8f6",
+                    "path": "<Keyboard>/f",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "Keyboard&Mouse",
+                    "action": "Search",
                     "isComposite": false,
                     "isPartOfComposite": true
                 },

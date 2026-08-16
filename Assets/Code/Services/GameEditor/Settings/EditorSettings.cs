@@ -20,6 +20,32 @@ namespace BH.Services.GameEditor.Settings
         [SerializeField] private float _dirtyFieldDelay = 1f;
         public float DirtyFieldDelay => _dirtyFieldDelay;
 
+        // A field added to an existing ScriptableObject reads back as 0 out of serialized data that
+        // predates it - the trap a *Drawer.Config carries, and here it would mean a picker showing one
+        // row and an index collecting one entry per frame. So a non-positive value falls back to the
+        // code default rather than being clamped up to some arbitrary floor: 0 means "this asset was
+        // written before the field existed", not "the author chose zero", and the number the author
+        // would have chosen is the default sitting right here.
+        //
+        // Only the two counts do this. A debounce of zero is a legitimate choice - it means "run on
+        // every keystroke" - so that one is merely floored.
+
+        [Header("Search")]
+        [SerializeField] private int _searchMaxResults = DefaultSearchMaxResults;
+        private const int DefaultSearchMaxResults = 200;
+        /// <summary> How many ranked rows one query keeps. </summary>
+        public int SearchMaxResults => _searchMaxResults > 0 ? _searchMaxResults : DefaultSearchMaxResults;
+
+        [SerializeField] private int _searchIndexChunkSize = DefaultSearchIndexChunkSize;
+        private const int DefaultSearchIndexChunkSize = 2048;
+        /// <summary> Entries one indexing pass collects before yielding a frame. </summary>
+        public int SearchIndexChunkSize
+            => _searchIndexChunkSize > 0 ? _searchIndexChunkSize : DefaultSearchIndexChunkSize;
+
+        [SerializeField] private float _searchDebounceDelay = 0.12f;
+        /// <summary> Quiet time after a keystroke before the query runs. Zero means every keystroke. </summary>
+        public float SearchDebounceDelay => Mathf.Max(0f, _searchDebounceDelay);
+
         // Kept separate from BaseTimelineView's own focusMarkerHoldDelay despite starting at the
         // same number: they are two different gestures on two different surfaces, and tuning one
         // must not move the other.

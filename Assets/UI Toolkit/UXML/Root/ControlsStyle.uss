@@ -30,8 +30,12 @@
    row's own light text unreadable, and leaving the focused blue to Unity would mean the row changing
    colour every time focus moved to another field - which reads as the selection having changed. Both
    selectors are spelled out because Unity's own :focus rule would otherwise out-specify the first. */
+/* The hovered-while-selected selector names BOTH classes the element carries, and that is the whole
+   point: written as a bare `--selected:hover` it ties with the plain `:hover` below on specificity
+   and loses on declaration order, so pointing at a selected row painted it as merely hovered. Naming
+   the base class too lifts it above that tie. Do not simplify it back. */
 .controls-priority-list .unity-collection-view__item--selected,
-.controls-priority-list .unity-collection-view__item--selected:hover,
+.controls-priority-list .unity-collection-view__item.unity-collection-view__item--selected:hover,
 .controls-priority-list:focus .unity-collection-view__item--selected {
     background-color: var(--color-background-checked);
 }

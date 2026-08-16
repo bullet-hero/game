@@ -80,6 +80,62 @@ empty keyframe collections are valid data, etc.) — this file only adds folder-
   `EditorLevelView` is the editor's own launch screen and carries the per-launch seed override that
   outranks both (with its own Randomize/Clear pair, field-only — nothing is committed until Play).
   See `Core`'s CLAUDE.md "Determinism" for the three tiers.
+- **ViewsUnmanaged/Raw/** — the Level Settings **Raw** tab: the whole persisted model as one tree of
+  `[JsonProperty]` slots (`GameEditor`'s `Raw/` folder is the domain half — read its CLAUDE.md section
+  first, especially the note on why nothing here validates anything). Four things about this UI are
+  decisions rather than accidents:
+  - **It is a `ListView` over a FLAT list of visible rows, not a `TreeView`**, and that is not taste:
+    `TreeView.SetRootItems` wants the whole tree materialized up front, and the Raw tree over a real
+    level is every field of every keyframe of every object. `FrameHierarchyView` can afford a `TreeView`
+    because it only ever shows one frame's objects. Here both the reflection work and the element count
+    stay proportional to what is on screen — the timeline drawers' rule, in a stock container.
+  - **Rows are hand-built rather than cloned from a `.uxml`** (the same call `LevelRulesView`'s journal
+    rows make): a row assembled once per POOLED element has nothing to lay out in UI Builder, and a
+    template would need a serialized slot on `EditorSettings` that must be assigned by hand before the
+    tab works at all. One element type, because `ListView.makeItem` is a single factory and two pooled
+    element types break recycling.
+  - **A row owns ALL THREE editing controls from creation** (`RawFieldFactory`: a `Toggle`, a
+    `DropdownField` and a `TextField`), and a bind only decides which one is displayed. Building the
+    matching control on demand was the obvious first shape and the wrong one: a `ListView` recycles its
+    elements, so a control created per bind is rebuilt on every scroll AND on every switch in or out of
+    Edit Mode — visible as the row flickering and as a focused field losing focus the moment the mode
+    changed. **Read-only is the same row with its controls hidden**, falling back to the summary label;
+    there is no separate "start editing this field" button and no per-node editing set.
+  - **Keyboard: all four arrows are handled here, by necessity.** `EditorScope.ConfigureUI` calls
+    `UIFocusUtils.DisableFocusNavigation` on the whole panel, which swallows `NavigationMoveEvent` —
+    exactly the event UI Toolkit's own `KeyboardNavigationManipulator` drives a collection view off, so
+    `ListView`'s built-in up/down does not exist in this project. `RawView` registers one `KeyDownEvent`
+    on the TAB (not the list, so focus anywhere inside it works) in the capture phase, guarded by
+    `UIFocusUtils.IsEditingText` so a focused field keeps its caret keys. Up/down walk the visible rows,
+    right unfolds then steps IN, left folds then steps OUT. The selection is remembered as the NODE,
+    never as a row index — every expand, collapse and structural edit renumbers the visible list.
+  - **A versioned aggregate root shows `(v1.0)` beside its name**, in its own dimmed label rather than
+    appended to the name text: it describes the FILE's structure — which envelopes the level is split
+    into (`GameEditor`'s `RawVersionUtils`) — not the field, and reading as loudly as the name would say
+    otherwise. Absent rows hide the label outright so it costs no width.
+  - **`UXML/Utils/RawStyle.uss` exists for exactly one reason**: the default runtime theme hovers a
+    collection item with a near-white background, which leaves the project's light text unreadable, and
+    a `:hover` state is the one thing an inline style cannot express. It reuses the hierarchy tree's own
+    two colours (`--color-background-hovered` / `--color-background-checked`).
+  - **Everything that can outlast a frame yields.** The first expansion chunk runs inline so a
+    five-field object opens in the same frame; a dictionary of a hundred thousand objects walks chunk by
+    chunk and stops after `RawRules.ChunksPerExpansion`, leaving the rest behind a `… +N more` row. One
+    `CancellationTokenSource` per visibility, so a closed tab loads nothing in the background.
+  - **The override dot is session state, not a prefab override** (`Models/RawTouchedPaths`): filled
+    means "this field was rewritten in this session", hollow means "something under this was". Without
+    the second one a change three levels down a collapsed branch is invisible and a session looks empty.
+    `HasChanges` off the same set is what makes `Apply` **absent** rather than disabled with nothing to
+    commit — an empty commit is a level swap pushed onto the undo stack for no reason.
+  - `RawAddView` is the `+` modal, generated per opening from the target slot (candidate types, a key
+    row only for a dictionary, and the new element's own LEAF fields through the same
+    `RawFieldFactory` the tree uses — anything nested keeps its default and is edited in the tree).
+    It lives in `LevelSettingsScreen.uxml` rather than `EditorScreen.uxml` because that screen is a
+    sibling instance drawn OVER the editor screen: a modal declared on the other side opens underneath
+    it, which is the same effect `LevelSettingsView.OnOpenGeneratorRequested` closes the screen to
+    avoid. That is also why the disclaimer here is a permanent in-tab banner rather than the shared
+    `DangerousActionView`, which is unreachable from this screen. There is **no confirmation checkbox**
+    — the banner is always on screen, and a tickbox that has to be found before the one button below it
+    becomes usable is a step, not a warning.
 - **ViewsUnmanaged/Resources/** — the "Level Settings" resource-management tabs. Beyond the
   originally-documented textures/fonts/audios/colliders, this now also covers **Effects, Prefabs,
   and Themes** as first-class resource categories, each with the same
@@ -190,6 +246,8 @@ empty keyframe collections are valid data, etc.) — this file only adds folder-
   `INativePoolPolicy<float>` handing out ever-increasing layers from `ValueRules.MinLayerSelection`
   or `MinLayerGizmos` in `MinLayerDelta` steps — this is how every editor overlay piece gets its own
   distinct draw layer above authored content, without z-fighting against its own siblings).
+  `RawTouchedPaths` (the Raw session's changed-path set plus their ancestors — see ViewsUnmanaged/Raw/
+  above, covered by `Tests/RawTouchedPathsTests`).
   Two things in here are **not** plain data despite the folder: `OverrideToggle` (a reusable
   Inspector checkbox showing/reverting a materialized prefab child's per-instance override for one
   or more field paths, via `OpLevelObjectRemoveModifications` — checking an unchecked box is
@@ -261,7 +319,10 @@ empty keyframe collections are valid data, etc.) — this file only adds folder-
   field-init, so anything touching `AdditiveClick` or `Initialize` is out of reach in EditMode) and
   `KeySelectionGroupingTests` and `ClipboardDomainPolicyTests` (what a buffer HOLDS - content flags,
   counts, the modal's labels; the tab→domain routing moved to `EditorInputRolesTests` with the rule
-  itself - `ClipboardService` is out of reach for the same `KeybindingsService` reason). Per root CLAUDE.md's Testing section, `Models`/`Utils`
+  itself - `ClipboardService` is out of reach for the same `KeybindingsService` reason),
+  `RawTouchedPathsTests` (the override dot's whole state - the ancestor half is the part worth pinning,
+  since a change down a collapsed branch is otherwise invisible; `RawEditService` itself stays out of
+  reach, being `GameData`/`LevelEditor`-bound exactly like `LevelRulesService`). Per root CLAUDE.md's Testing section, `Models`/`Utils`
   stay the highest-value target here — `AngleUnits`, `KeyTrackModificationPaths`, `LocalTracks`/
   `EventTracks` and `TimelineRulerMath` are the obvious next candidates.
 
@@ -359,6 +420,29 @@ empty keyframe collections are valid data, etc.) — this file only adds folder-
   (editing a nested placement's own template while already inside another Prefab Mode session) isn't
   supported — `CanEnter` refuses to re-enter while already active rather than silently losing the
   outer context.
+- `RawEditService` — the **Raw** tab's session, and deliberately `LevelRulesService`'s shape exactly
+  (read that one first; every trap it documents applies here). Three states: `ReadOnly` (the tree reads
+  the live model, nothing here has touched it), `Preparing` (a draft copy is being taken off the main
+  thread — legal because the SDK assembly is `noEngineReferences`, so the model is plain managed data),
+  `Editing` (every write lands on the draft; playback, selection and the undo stack all keep working).
+  Out via `Apply` — one `OpLevelRawEdit` carrying the whole batch — or `Discard`. Blocked in Prefab Mode
+  for `LevelRulesService`'s reason and read off `GameData.ActivePrefabId` rather than
+  `PrefabModeService` (injecting that closes a VContainer cycle through
+  `EditorPanelsService`→`LevelSettingsView`). Four things worth knowing:
+  - **It validates nothing, on purpose, and that is half the feature.** No `RuleContext`, no
+    `ValidationFacade`, no `IsValueAllowed`/`SetValueChecked`, no clamp, no "this value breaks a rule"
+    marker. Raw is the one surface through which deliberately broken data reaches a level, so the
+    editor and the runtime can be tested against it; a crash found this way is a bug found. Don't add
+    a check here.
+  - **`ModelVersion` and the model INSTANCE answer different questions.** Entering/leaving Edit Mode
+    swaps which model the tree reads; an operation from elsewhere rewrites the same instance in place,
+    which the instance cannot show. A committed field edit inside the session bumps neither, because
+    collapsing the tree on every edited value would make the tab unusable.
+  - A draft goes stale the moment the level moves under it, so any external `AnyApplied` drops the
+    session — and cancels a copy still in flight rather than adopting one born stale.
+  - After a commit it reports a resource-id drift to `UserLogger` as **information, not a warning about
+    the data**: `AddLevel` does not rebuild `RegistryManager`, so textures/fonts/audio keep resolving
+    against ids the level no longer uses until a reload. See `GameEditor`'s `LevelSnapshotOperation`.
 - `AudioSelectionService` — `SelectionService`'s analog scoped to `AudioId`, drives
   `AudioTimelineView` and the Audio inspector tab.
 - `MultiSelectModeService` — the multi-selection mode. **Ctrl is the only modifier**, everywhere:

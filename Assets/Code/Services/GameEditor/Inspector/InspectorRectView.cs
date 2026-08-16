@@ -15,6 +15,7 @@ using BH.SDK.Models.Primitives;
 using BH.SDK.Rules;
 using BH.Services.GameEditor.Inspector.Contextual;
 using BH.Services.GameEditor.Models;
+using BH.Services.GameEditor.Models.Search;
 using BH.Services.GameEditor.Services;
 using BH.Services.GameEditor.Settings;
 using BH.Services.GameEditor.Utils;
@@ -32,7 +33,7 @@ namespace BH.Services.GameEditor.Inspector
     public class InspectorRectView : BaseInspectorObjectView<RectObject>
     {
         private readonly SelectionService _selection;
-        private readonly ParentSelectorView _parentSelector;
+        private readonly SearchPickerView _picker;
         private readonly PrefabModeService _prefabModeService;
         private readonly EditorPanelsService _panels;
 
@@ -69,14 +70,14 @@ namespace BH.Services.GameEditor.Inspector
         private readonly AsyncRunner<ChangeEvent<int>> _layerChangedRunner;
 
         public InspectorRectView(LevelEditor editor, OperationPool operationPool, EditorSettings editorSettings,
-            GameData gameData, SelectionService selection, ParentSelectorView parentSelector,
+            GameData gameData, SelectionService selection, SearchPickerView picker,
             PrefabModeService prefabModeService, EditorPanelsService panels,
             FrameSpanContextService spanContext, VisualElement root)
             : base(editor, operationPool, editorSettings, gameData, root)
         {
             _spanContext = spanContext;
             _selection = selection;
-            _parentSelector = parentSelector;
+            _picker = picker;
             _prefabModeService = prefabModeService;
             _panels = panels;
 
@@ -274,7 +275,35 @@ namespace BH.Services.GameEditor.Inspector
         }
         private void OnParentClicked(ClickEvent evt)
         {
-            _parentSelector.Open(Object.ObjectId, OnParentPicked);
+            var inPrefabMode = GameData.ActivePrefabId != null;
+
+            // Prefab Root and Camera are mutually exclusive by scope, not merely both offered:
+            // ObjectId.PrefabRoot only means anything inside a template, and the camera is a
+            // level-global reserved object with no meaning inside one. Both resolve like No Parent
+            // once materialized - see PrefabMaterializer.RemapParents.
+            var options = new List<SearchFixedOption>(2)
+            {
+                new("No Parent", SearchPayload.Of(ObjectId.Null), Object.ParentObjectId == ObjectId.Null,
+                    $"object is {Object.Span.StartFrame}-{Object.Span.LastFrame}"),
+            };
+
+            if (inPrefabMode)
+            {
+                options.Add(new SearchFixedOption("Prefab Root", SearchPayload.Of(ObjectId.PrefabRoot),
+                    Object.ParentObjectId == ObjectId.PrefabRoot, "this placement's own root"));
+            }
+            else
+            {
+                options.Add(new SearchFixedOption("Camera", SearchPayload.Of(ObjectId.Camera),
+                    Object.ParentObjectId == ObjectId.Camera, "the level-global camera object"));
+            }
+
+            _picker.Open(new SearchPickerRequest(
+                SearchQuery.Locked(SearchDomain.Object).WithExcludedSubtree(Object.ObjectId),
+                SearchPayload.Of(Object.ParentObjectId),
+                payload => OnParentPicked(payload.AsObjectId()),
+                "Select Parent",
+                options));
         }
         private void OnSelectParentClicked(ClickEvent evt)
         {

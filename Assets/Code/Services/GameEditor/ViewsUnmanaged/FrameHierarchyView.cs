@@ -12,6 +12,7 @@ using BH.SDK.Models.Enums;
 using BH.SDK.Models.Primitives;
 using BH.SDK.Rules;
 using BH.Services.GameEditor.Models;
+using BH.Services.GameEditor.Models.Search;
 using BH.Services.GameEditor.Services;
 using BH.Services.GameEditor.Settings;
 using BH.Services.GameEditor.Utils;
@@ -49,6 +50,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
 
         private readonly ContextMenuView _contextMenu;
         private readonly SelectionSummaryService _selectionSummary;
+        private readonly EditorCommandRegistry _commands;
 
         // One per recycled row element, never per bind - the gesture only has to know WHICH row it
         // is on at the moment it fires, and GetRow already answers that.
@@ -103,10 +105,11 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             GameData gameData, PlayData playData, UserLogger logger, OperationPool operationPool, LevelEditor editor,
             LevelPlayerSettings playerSettings, EditorSettings editorSettings,
             MultiSelectModeService multiSelectMode, ContextMenuView contextMenu,
-            SelectionSummaryService selectionSummary, VisualElement root) : base(root)
+            SelectionSummaryService selectionSummary, EditorCommandRegistry commands, VisualElement root) : base(root)
         {
             _contextMenu = contextMenu;
             _selectionSummary = selectionSummary;
+            _commands = commands;
             _playerService = playerService;
             _player = player;
             _selection = selection;
@@ -226,7 +229,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             // TreeView selected it on pointer-down, before this menu existed.
             if (_selectionSummary.HasSelection)
             {
-                _rowMenuItems.Add(ContextMenuItem.Of(_selectionSummary.Label, _selectionSummary.Activate));
+                _rowMenuItems.Add(ContextMenuItem.OfCommand(_commands, EditorCommandIds.SelectionSummary));
                 _rowMenuItems.Add(ContextMenuItem.Separator());
             }
 

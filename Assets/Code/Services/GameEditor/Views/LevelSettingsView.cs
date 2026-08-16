@@ -5,6 +5,7 @@ using BH.GameEditor.Services;
 using BH.Services.GameEditor.Services;
 using BH.Services.GameEditor.Settings;
 using BH.Services.GameEditor.ViewsUnmanaged;
+using BH.Services.GameEditor.ViewsUnmanaged.Raw;
 using BH.Services.GameEditor.ViewsUnmanaged.Resources;
 using BH.Services.Root.Services;
 using BH.Services.Shared;
@@ -55,9 +56,22 @@ namespace BH.Services.GameEditor.Views
         private readonly PrefabLibraryBrowserView _prefabLibraryBrowserView;
         private readonly LevelRulesView _rulesView;
         private readonly LevelFontCacheView _fontCacheView;
+        private readonly RawView _rawView;
+        private readonly RawAddView _rawAddView;
         private readonly LevelDangerousView _dangerousView;
 
         private readonly CompositeDisposable _disposables;
+
+        // The tab names, as the UXML spells them, so a caller sending the author to one does not have
+        // to know this screen's registration order. Used by the search palette: choosing a resource
+        // out of it opens the screen ON the tab that resource lives on.
+        public const string TabTextures = "textures";
+        public const string TabFonts = "fonts";
+        public const string TabAudios = "audios";
+        public const string TabShapes = "shapes";
+        public const string TabThemes = "themes";
+        public const string TabEffects = "effects";
+        public const string TabPrefabs = "prefabs";
 
         public LevelSettingsView(EditorLevelView levelView, LevelCoreView coreView, LevelMetadataView metadataView,
             ResourceMetaEditorView resourceMetaEditorView, LevelTexturesView texturesView,
@@ -67,7 +81,8 @@ namespace BH.Services.GameEditor.Views
             ThemeEditorView themeEditorView, ThemeLibraryBrowserView themeLibraryBrowserView,
             LevelEffectsView effectsView, EffectEditorView effectEditorView, EffectLibraryBrowserView effectLibraryBrowserView,
             LevelPrefabsView prefabsView, PrefabLibraryBrowserView prefabLibraryBrowserView,
-            LevelRulesView rulesView, LevelFontCacheView fontCacheView, LevelDangerousView dangerousView,
+            LevelRulesView rulesView, LevelFontCacheView fontCacheView,
+            RawView rawView, RawAddView rawAddView, LevelDangerousView dangerousView,
             GeneratorsView generatorsView,
             EditorService editor, KeybindingsService keybindings, FileSystemService fileSystem,
             ScopeManager scopeManager, GameData gameData, VisualElement root) : base(root)
@@ -103,6 +118,8 @@ namespace BH.Services.GameEditor.Views
             _prefabLibraryBrowserView = prefabLibraryBrowserView;
             _rulesView = rulesView;
             _fontCacheView = fontCacheView;
+            _rawView = rawView;
+            _rawAddView = rawAddView;
             _dangerousView = dangerousView;
 
             AddChild(_levelView);
@@ -127,6 +144,10 @@ namespace BH.Services.GameEditor.Views
             AddChild(_prefabLibraryBrowserView);
             AddChild(_rulesView);
             AddChild(_fontCacheView);
+            AddChild(_rawView);
+            // Opened from the Raw tab's + buttons, never by the tab button group - same treatment as
+            // the library browser modals above.
+            AddChild(_rawAddView);
             AddChild(_dangerousView);
             
             var mask = new BitMask64(false, true);
@@ -134,6 +155,16 @@ namespace BH.Services.GameEditor.Views
             _buttonGroupWrapper = new ButtonMaskGroupWrapper(mask);
             
             _disposables = new CompositeDisposable(8);
+        }
+
+        /// <summary>
+        /// Shows this screen with <paramref name="tabName"/> open. Already-open tabs stay open - the
+        /// tab group is a mask, not a radio group, so this adds one rather than replacing the set.
+        /// </summary>
+        public void ShowWithTab(string tabName)
+        {
+            Show();
+            if (!string.IsNullOrEmpty(tabName)) _buttonGroupWrapper.Open(Root, tabName);
         }
 
         protected override void InitializeImpl()
@@ -156,6 +187,7 @@ namespace BH.Services.GameEditor.Views
             _buttonGroupWrapper.Add(Root, "prefabs", _prefabsView);
             _buttonGroupWrapper.Add(Root, "rules", _rulesView);
             _buttonGroupWrapper.Add(Root, "fontcache", _fontCacheView);
+            _buttonGroupWrapper.Add(Root, "raw", _rawView);
             _buttonGroupWrapper.Add(Root, "dangerous-zone", _dangerousView);
             _buttonGroupWrapper.AddTo(_disposables);
 
